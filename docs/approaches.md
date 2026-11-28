@@ -707,7 +707,9 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   kept side ran a line a cold search would leave about twice as often. Kept as its lift instead
   (`warm` "lift", `liftOf`: the worth of the states its ways of ending lead to less their
   leaves'), each first step run afresh before its lift counts, it won 0.565 (0.496 to 0.630, 115
-  units), knockouts within 60 s 50.0 % against 35.7 %, at the same 50 runs. Pickable, unset.
+  units), knockouts within 60 s 50.0 % against 35.7 %, at the same 50 runs. Every body's,
+  installed in the shared settings (`option-shared`): on 58 bouts of `warrior-drawn` against
+  `option-lean` before it, 0.552 (0.431 to 0.672), knockouts within 60 s 43.1 % against 37.9 %.
   *Shown.*
   At 25 runs it played even with `option-lean` at 50: 0.524 (0.460 to 0.588, 125 units). *Shown.*
 - **Between punches the body stands outside the punch's window, and braking is not why**: half
