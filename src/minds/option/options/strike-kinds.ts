@@ -254,8 +254,8 @@ export const SWORD_THRUST_OPTION = strikeKind("sword-thrust", "Sword thrust", { 
 
 /**
  * **The stomp** (`stomp`, `assets/skills/strikes/stomp/stomp.json`): with either foot at the
- * trunk's middle, aimed at its centre; its chamber high and its height band low, so it strikes down
- * on a body lying ahead and nothing standing.
+ * trunk's middle, aimed at its centre; its chamber high, and admitting what lies under its
+ * chamber, so it strikes down on a body lying ahead and nothing standing.
  */
 export const STOMP_OPTION = strikeKind("stomp", "Stomp", { limbs: "either-foot", regions: MIDDLE, aim: CENTRE });
 

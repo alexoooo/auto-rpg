@@ -3,7 +3,7 @@
  * (`bodyNumbers`, `STANCES`, `NEAREST`), a profile's trials as a sample of them (`Sample`) and
  * the trees its nearest trials are found through (`Tree`, `eachNearest`).
  */
-import type { Asked, ItemNumbers, Stances, StanceNumbers, Start, Trial } from "./profile.ts";
+import type { Asked, ItemNumbers, StanceNumbers, Start, Trial } from "./profile.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { heldNumbers, struckNumbers } from "./numbers.ts";
 import { remembered } from "../../../core/remembered.ts";
@@ -39,9 +39,30 @@ export const STANCE_SPANS = handSet<Readonly<Record<keyof StanceNumbers, number>
  */
 const STANCES = Object.freeze(((["own", "target"] as const).flatMap((of) => (["stagger", "width", "height"] as const).map((key) => ({ of, key, span: STANCE_SPANS[key] })))));
 
-/** `stance`'s numbers in `STANCES`' order into `out` from `at`, NaN where it records none. */
-function stanceInto(stance: Stances | undefined, out: Float64Array, at = 0): void {
-  for (let k = 0; k < STANCES.length; k++) { const { of, key } = STANCES[k]!; out[at + k] = stance?.[of]?.[key] ?? NaN; }
+/**
+ * The span over which two window targets' heights are taken as alike (`Start.height`), m: a quarter
+ * of the depth of the height band a kick's window was once set to admit (0.24 m), as the place's
+ * span is a quarter of a stomp window's depth.
+ */
+const NEAREST_HEIGHT = handSet({
+  name: "NEAREST_HEIGHT", sort: "own",
+  says: "The span over which the heights of two starts' window targets are taken as alike, m.",
+  value: .05,
+});
+
+/**
+ * **The numbers a start may record or not**, each read as alike any where a start lacks it: the
+ * stance numbers (`STANCES`), and the height of its window's target (`Start.height`), each with
+ * the span over which trials are taken as alike and how a start gives it.
+ */
+const OPTIONAL: readonly { readonly span: number; of(at: Asked): number | undefined }[] = Object.freeze([
+  ...STANCES.map(({ of, key, span }) => ({ span, of: (at: Asked) => at.stance?.[of]?.[key] })),
+  { span: NEAREST_HEIGHT, of: (at: Asked) => at.height },
+]);
+
+/** `at`'s optional numbers in `OPTIONAL`'s order into `out` from `from`, NaN where it records none. */
+function optionalInto(at: Asked, out: Float64Array, from = 0): void {
+  for (let k = 0; k < OPTIONAL.length; k++) out[from + k] = OPTIONAL[k]!.of(at) ?? NaN;
 }
 
 /**
@@ -121,7 +142,7 @@ const TIE = handSet({
  * **Where each of a start's coordinates lies** in a sample's (`Sample.coords`): the range, m; the
  * velocity closing and across, m/s (`startVelocity`); the place in its window ahead and aside, m;
  * from `levels` on, the body numbers its trials differ in (`Sample.kept`); and from `Sample.stanced`
- * on, where any of its trials records how its bodies stood, each stance number (`STANCES`' order).
+ * on, where any of its trials records one, each optional number (`OPTIONAL`'s order).
  */
 export const COORDINATE = Object.freeze({ range: 0, closing: 1, across: 2, ahead: 3, aside: 4, levels: 5 });
 
@@ -155,16 +176,16 @@ function coordinatesInto(shape: Pick<Sample, "kept" | "dims" | "stanced">, at: A
   out[from + COORDINATE.range] = at.range; out[from + COORDINATE.closing] = velocity[0]; out[from + COORDINATE.across] = velocity[1];
   out[from + COORDINATE.ahead] = place[0]; out[from + COORDINATE.aside] = place[1];
   for (let k = 0; k < shape.kept.length; k++) out[from + COORDINATE.levels + k] = asked[shape.kept[k]!]!;
-  if (shape.dims > shape.stanced) stanceInto(at.stance, out, from + shape.stanced);
+  if (shape.dims > shape.stanced) optionalInto(at, out, from + shape.stanced);
 }
 
 /** `trials` as a sample, compared by `numbers` (`bodyNumbers`) beside their starts. */
 export function sampleOf(trials: readonly Trial[], numbers: readonly BodyNumber[]): Sample {
   const sorted = [...trials].sort((a, b) => a.start.range - b.start.range), n = sorted.length, asked = sorted.map((trial) => numbersAt(trial.start, numbers));
   const kept = Int32Array.from(numbers.keys()).filter((k) => asked.some((one) => one[k] !== asked[0]![k]));
-  const stanced = COORDINATE.levels + kept.length, dims = stanced + (sorted.some((trial) => trial.start.stance) ? STANCES.length : 0), shape = { kept, dims, stanced };
+  const stanced = COORDINATE.levels + kept.length, dims = stanced + (sorted.some((trial) => trial.start.stance || trial.start.height !== undefined) ? OPTIONAL.length : 0), shape = { kept, dims, stanced };
   const spans = Float64Array.from([NEAREST.range, NEAREST.speed, NEAREST.speed, NEAREST.place, NEAREST.place, ...Array.from(kept, (k) => numbers[k]!.span),
-    ...dims > stanced ? STANCES.map((one) => one.span) : []]);
+    ...dims > stanced ? OPTIONAL.map((one) => one.span) : []]);
   const coords = new Float64Array(n * dims), low = new Float64Array(dims).fill(Infinity), high = new Float64Array(dims).fill(-Infinity);
   sorted.forEach((trial, i) => coordinatesInto(shape, trial.start, asked[i]!, coords, i * dims));
   for (let i = 0; i < coords.length; i++) { const d = i % dims, v = coords[i]!; if (v === v) { low[d] = Math.min(low[d]!, v); high[d] = Math.max(high[d]!, v); } }
@@ -296,7 +317,7 @@ const BEST = new Float64Array(NEAREST.trials);
 interface Nearest { bound: number; start: Float64Array; query: Float64Array; hits: Int32Array; count: number; mark: number; nodes: Int32Array; leasts: Float64Array }
 
 /** One query's work; nested queries use a frame of their own until the outer aggregation ends. Its start, query, hits and stack grow to the most a sample asks. */
-const nearestWork = (): Nearest => ({ bound: 0, start: new Float64Array(COORDINATE.levels + STANCES.length), query: new Float64Array(COORDINATE.levels + STANCES.length),
+const nearestWork = (): Nearest => ({ bound: 0, start: new Float64Array(COORDINATE.levels + OPTIONAL.length), query: new Float64Array(COORDINATE.levels + OPTIONAL.length),
   hits: new Int32Array(WORK_ROOM), count: 0, mark: 0, nodes: new Int32Array(WORK_ROOM), leasts: new Float64Array(WORK_ROOM) });
 const QUERY_WORK = { depth: 0, frames: [nearestWork()], marks: 0 };
 

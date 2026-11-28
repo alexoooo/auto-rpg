@@ -81,11 +81,10 @@ const KICK_STAGES = Object.freeze({
   /**
    * The window, each a share of the kicking leg's reach (hip to sole), so a body of any size kicks
    * alike: the target from `alongNear` to `alongFar` ahead of the body's centre and within `across`
-   * either side of its line, and from `low` to `high` over the kicking sole, a target outside that
-   * band one the kick does not strike (`Readiness`' `beyond`); its facing, rad, and the most ground
-   * speed it admits, m/s.
+   * either side of its line; its facing, rad, and the most ground speed it admits, m/s. A target
+   * the leg cannot reach from that window's near edge it does not strike (`Readiness`' `beyond`).
    */
-  alongNear: .5178, alongFar: 1.1391, across: .2589, low: .6, high: 1.4, facing: .5, admitSpeed: .6,
+  alongNear: .5178, alongFar: 1.1391, across: .2589, facing: .5, admitSpeed: .6,
 });
 
 /**
@@ -136,8 +135,8 @@ export type FrontKickTuning = { readonly [K in keyof typeof FRONT_KICK_PATH]: nu
 /** Whether `tuning`'s stages are a kick's: each setting finite, its times and window positive where they must be. */
 const validStages = (tuning: StageTuning): boolean => Object.values(tuning).every(Number.isFinite)
   && [tuning.transferLimit, tuning.setLimit, tuning.recenterLimit, tuning.transferSeconds, tuning.transferSlow, tuning.across, tuning.facing, tuning.decel].every((v) => v > 0)
-  && [tuning.hold, tuning.lower, tuning.follow, tuning.admitSpeed, tuning.low, tuning.capture].every((v) => v >= 0)
-  && tuning.alongFar > tuning.alongNear && tuning.high > tuning.low;
+  && [tuning.hold, tuning.lower, tuning.follow, tuning.admitSpeed, tuning.capture].every((v) => v >= 0)
+  && tuning.alongFar > tuning.alongNear;
 
 /** Whether `tuning` is a push kick's: its stages' (`validStages`), its drive's longest positive and its reach not negative, each push's level within -1 and 1 and its window not negative. */
 export function validKickTuning(tuning: KickTuning): boolean {
@@ -386,7 +385,10 @@ function kick(body: Body, actions: readonly string[], resolve: TargetResolver, d
       if (!at) return { kind: "blocked", reason: "target has no aim" };
       const side = sideOf(effector), sole = view.stance.ends[nameOf(side)]!.middle.y;
       const reach = reaches[side];
-      if (at[1] < sole + tuning.low * reach || at[1] > sole + tuning.high * reach) return { kind: "beyond", reason: "target is outside the kick's height band" };
+      // The leg reaches the target from the window's near edge: at most its reach from the hip there, and not under the sole.
+      hipAt.set(...legs[side].hip).applyRotationQuaternionToRef(view.root.rotation, hipAt).addInPlace(view.root.position);
+      const near = tuning.alongNear * reach, rise = at[1] - hipAt.y;
+      if (at[1] < sole || near * near + rise * rise > reach * reach) return { kind: "beyond", reason: "target is out of the leg's reach" };
       const window = { at, along: [tuning.alongNear * reach, tuning.alongFar * reach] as const, across: [-tuning.across * reach, tuning.across * reach] as const,
         facing: tuning.facing, speed: tuning.admitSpeed, ...(target.kind === "body" ? { on: target.body } : {}) };
       return withinActionWindow(view, window, around.heading) ? { kind: "ready", window } : { kind: "position", window };

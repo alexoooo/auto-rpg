@@ -101,6 +101,13 @@ export function placeInWindow(window: Window, x: number, z: number, heading: num
   return [dx * sin(heading) + dz * cos(heading) - (window.along[0] + window.along[1]) / 2, dx * cos(heading) - dz * sin(heading) - (window.across[0] + window.across[1]) / 2];
 }
 
+/** **How high `window`'s target is over `view`'s lower sole**, m: what a profile reads a strike's start at (`Start.height`). */
+export function windowHeight(window: Window, view: Pick<BodyView, "stance">): number {
+  let sole = Infinity;
+  for (const end of Object.values(view.stance.ends)) sole = Math.min(sole, end.middle.y);
+  return window.at[1] - sole;
+}
+
 /**
  * **Where a body at `from` stands with `window`'s middle on it**, walking straight: the ground point,
  * the way it faces there, rad, and how near it stands in the window (`windowNear`). What a body

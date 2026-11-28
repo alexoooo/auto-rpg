@@ -67,7 +67,7 @@ export interface Window {
 export type Readiness = { readonly kind: "ready"; readonly window?: Window } | { readonly kind: "position"; readonly window: Window }
   /**
    * Waiting; refused (`blocked`); or refused as `beyond`, the target outside what the skill strikes
-   * at all, as its body is now and wherever it stands (a kick's height band): an Option takes its
+   * at all, as its body is now and wherever it stands (out of a kick's leg's reach): an Option takes its
    * next region there, and a drill does not count the trial (`strikeOffered`).
    */
   | { readonly kind: "waiting" | "blocked" | "beyond"; readonly reason: string };

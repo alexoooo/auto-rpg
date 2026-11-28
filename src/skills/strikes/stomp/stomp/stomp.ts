@@ -16,7 +16,6 @@ import type { BearingEnd } from "../../../../core/bodies/spec/body.ts";
 import type { ActionEnding, ActionRequest, Executor, LifecycleUpdate, TargetResolver } from "../../../framework/action.ts";
 import type { LegsGoal } from "../../../framework/skill.ts";
 import { withinActionWindow } from "../../../intent/action-window.ts";
-import { segmentOf } from "../../../../core/bodies/spec/body.ts";
 import { type Side, otherSide } from "../../../../core/bodies/bilateral.ts";
 
 /**
@@ -38,7 +37,7 @@ export const STOMP_PATH = Object.freeze({
   transferLimit: 6, transferSeconds: .2,
   /** The most centre-of-mass speed at which the stance counts as quiet. */
   transferSlow: .12,
-  /** The chamber's height over the strike point, and how far it is drawn back along the heading. */
+  /** The chamber's height over the strike point, the highest it strikes (its readiness), and how far it is drawn back along the heading. */
   lift: .45, windup: .15,
   /** The tracker's paths to the chamber, down the stroke, and back. */
   chamberSeconds: .6, swingSeconds: .4, returnSeconds: .6,
@@ -71,8 +70,6 @@ export const STOMP_PATH = Object.freeze({
   recenterLimit: 4,
   /** Where the chamber sits across the ground, as a share of the way from the strike point to the target: 0 over the foot, 1 over the target. */
   over: 0,
-  /** The height band's top over the stomping sole, as a share of the leg's reach (hip to sole); its bottom is `near` under the sole. */
-  top: 1,
   /** The window: the target this far ahead of the stomping sole, and within `across` either side of it. */
   alongNear: .25, alongFar: .65, across: .16,
   /** The most the heading may differ from the target's bearing, and the most ground speed the window admits. */
@@ -86,7 +83,7 @@ export function validStompTuning(tuning: StompTuning): boolean {
     && [tuning.setupLimit, tuning.transferLimit, tuning.transferSeconds, tuning.chamberSeconds, tuning.swingSeconds, tuning.returnSeconds, tuning.prepareLimit,
       tuning.returnLimit, tuning.hold, tuning.response, tuning.placeSeconds, tuning.placeLimit, tuning.recenterLimit].every(v => v > 0)
     && tuning.contactSpeed > 0 && tuning.normalAlignment <= 1 && tuning.rotationError <= 1 && tuning.soleTurn <= 1
-    && tuning.over <= 1 && tuning.top > 0 && tuning.top <= 1 && tuning.alongFar > tuning.alongNear && tuning.across > 0 && tuning.facing > 0;
+    && tuning.over <= 1 && tuning.alongFar > tuning.alongNear && tuning.across > 0 && tuning.facing > 0;
 }
 type Rotation = readonly [number, number, number, number];
 /** One named stomp executor shares its support transfer between its actions. */
@@ -172,11 +169,10 @@ export function stompExecutor(body: Body, actions: readonly string[], tuning: St
       if (state.live) return { kind: "waiting", reason: "a stomp is under way" };
       const at = resolve(view, target, action, effector);
       if (!at) return { kind: "blocked", reason: "target has no aim" };
-      const foot = sideOf(effector), hip = body.built.spec.joints.find(j => j.name === `hip.${foot}`)!.centre.value;
-      const sole = segmentOf(body.built.spec, `foot.${foot}`)!.distal.value;
-      const reach = hypot(hip[0] - sole[0], hip[1] - sole[1], hip[2] - sole[2]);
-      const soleAt = view.stance.ends[nameOf(foot)]!.middle;
-      if (at[1] < soleAt.y - tuning.near || at[1] > soleAt.y + tuning.top * reach) return { kind: "blocked", reason: "target is outside the leg's height band" };
+      const foot = sideOf(effector), soleAt = view.stance.ends[nameOf(foot)]!.middle;
+      // It stamps down from its chamber, `lift` over its strike point (`capture`), on what lies under it, and not more than `near` under the sole.
+      const top = worldPoint(view, view.effectors[`foot.${foot}`]!.points.strike!)[1] + tuning.lift;
+      if (at[1] < soleAt.y - tuning.near || at[1] > top) return { kind: "blocked", reason: "target is above the stomp's chamber" };
       const dx = soleAt.x - view.stance.centre.x, dz = soleAt.z - view.stance.centre.z;
       const ahead = dx * sin(around.heading) + dz * cos(around.heading), across = dx * cos(around.heading) - dz * sin(around.heading);
       // The entry uses the tracking selection's reach; admission can brake an ordinary walk.

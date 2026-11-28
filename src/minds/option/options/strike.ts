@@ -1,6 +1,6 @@
 import { sameRegion, type Spot } from "../../../skills/framework/menu.ts";
 import type { Readiness, Resource, TargetRef, Window } from "../../../skills/framework/action.ts";
-import { heldBeside, placeInWindow, SIDES, windowHolds, windowSpot, type Side } from "../../../skills/intent/action-window.ts";
+import { heldBeside, placeInWindow, SIDES, windowHeight, windowHolds, windowSpot, type Side } from "../../../skills/intent/action-window.ts";
 import { orderAllows, orderedTargets } from "../../orders.ts";
 import type { ActionConfig, ExecutorEntry } from "../../../skills/config.ts";
 import { changes, measuredOn, strikeSkill } from "../../../skills/framework/profile/lookup.ts";
@@ -151,7 +151,8 @@ export function strike({ action, walk, throws, measure, guesses, name }: Strikin
   const readingAt = (now: Situation): ProfileReading | null => now.focus ? readingOf(now, { own: "standing", target: now.foePosture }) : null;
   /**
    * What `reading` (`readingAt` of `now`) expects begun where the body stands now, as it moves
-   * (`startOf`) and at `place` in its window (`placeInWindow`; its middle unless given), and, its
+   * (`startOf`), at `place` in its window (`placeInWindow`; its middle unless given) and at the
+   * height its window's target is (`heightOf`), and, its
    * motion `progress` s under way, what letting it go there costs (`ProfileReading.expect`); null
    * where none prices it. A search calls it for every state it prices, so it takes its arguments
    * by place and no argument object is made.
@@ -159,9 +160,15 @@ export function strike({ action, walk, throws, measure, guesses, name }: Strikin
   const expected = (now: Situation, reading: ProfileReading | null, place?: readonly [number, number] | null, progress?: number): Expected | null => {
     const focus = now.focus;
     if (!reading || !focus) return null;
+    const height = heightOf(now);
     const start: StartAsked & { readonly progress?: number } = { range: Math.min(now.apart, reading.reach(now.phase)), phase: now.phase, velocity: startOf(now), stance: now.stances,
-      ...(place ? { window: place } : {}), ...(progress === undefined ? {} : { progress }) };
+      ...(place ? { window: place } : {}), ...(height === null ? {} : { height }), ...(progress === undefined ? {} : { progress }) };
     return reading.expect(start, focus.spec);
+  };
+  /** How high the window of its limb offered at `now` (`offer`) has its target over the body's lower sole, m (`Start.height`); null where it offers none. */
+  const heightOf = (now: Situation): number | null => {
+    const offered = offer(now), window = (offered.ready ?? offered.placed)?.readiness;
+    return window && (window.kind === "ready" || window.kind === "position") && window.window ? windowHeight(window.window, now.sight.view) : null;
   };
   /** Where it may strike the situation's focus: each of its regions the focus has, as orders put them (`orderedTargets`). */
   const targetsOf = (now: Situation): readonly TargetRef[] => {

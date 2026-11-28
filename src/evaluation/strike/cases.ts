@@ -49,9 +49,11 @@ import { between } from "../twin.ts";
 
 /**
  * A subject's value: a mind given whole, the skill it drills (its executor's kind, as an order
- * names it, `Orders.skill`), and what its striker holds in each hand, empty hands where it names nothing.
+ * names it, `Orders.skill`), what its striker holds in each hand, empty hands where it names
+ * nothing, and the bodies its trials are played on (`bodies`), striker and struck alike, a rung's
+ * every body where it names none: a trial on another is no case of it.
  */
-export type StrikeSubject = { readonly mind: MindConfig; readonly skill: string; readonly held?: Loadout };
+export type StrikeSubject = { readonly mind: MindConfig; readonly skill: string; readonly held?: Loadout; readonly bodies?: readonly BodyModel[] };
 
 /**
  * A bout recipe's `loadouts` for the striker holding what `subject` names, the target empty-handed;
@@ -455,7 +457,7 @@ const SPARRING_STANCES = deepFreeze({ ...SPARRING, models: ["man"] as BodyModel[
  * **Sparring with the feet**, the `sparring-feet` rung: sparring's starts on a stream of their own,
  * thrown with each foot at each mark a kick at a standing foe aims at, the kick Option's own
  * (`KICK_REGIONS`), by turns, as many as `sparring-drawn` and `sparring-judge` together, which a
- * profile the Mind fights by rests on. A kick whose height band does not reach a mark refuses it,
+ * profile the Mind fights by rests on. A kick whose leg does not reach a mark refuses it,
  * and a trial so refused is not begun. Its own rung, so the hands' draws stay as they were.
  */
 const SPARRING_FEET = deepFreeze({ ...SPARRING, hands: [] as Hand[], feet: [...SIDES] as Hand[], seed: 6,
@@ -537,7 +539,10 @@ export const createStrikeCases = perContext((context: GameContext) => {
   function caseFaults(value: Json, condition: StrikeCondition, subject?: Subject): readonly string[] {
     const faults = faultsOf(value, condition.model, subject);
     if (faults.length) return faults;
-    const { mind, skill, held } = value as unknown as StrikeSubject;
+    const { mind, skill, held, bodies } = value as unknown as StrikeSubject;
+    // The still rungs' struck body is its target, the man where it names none; a fight's is its foe's, which the striker's limit does not reach.
+    const outside = bodies && [condition.model, ...("foe" in condition ? [] : [condition.target ?? "man"])].find((body) => !bodies.includes(body));
+    if (outside) return [`its trials are played on ${bodies.join(", ")}; ${outside} is not`];
     const kit = kitOn(mind, seatBody(condition.model, held ?? EMPTY_LOADOUT, subject));
     return kit === null || kitOffers(kit, skill, limbOf(condition), { kind: "mark", mark: condition.mark }) ? []
       : [`${skill} is not offered with ${limbOf(condition)} at the ${condition.mark} mark`];

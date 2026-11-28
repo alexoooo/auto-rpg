@@ -111,7 +111,9 @@ export const STANDING: Postures = Object.freeze({ own: "standing", target: "stan
  * still; and, for a skill begun from a window (`Window`), where in it the body stood
  * (`placeInWindow`: the target's offset from the window's middle, ahead and to the right, m),
  * absent where it begins from none or its drill did not record it, read as at the middle; how each
- * body stood (`Stances`), absent where its drill did not record it, read as alike any. A trial
+ * body stood (`Stances`), absent where its drill did not record it, read as alike any; and how
+ * high its window's target was over the striker's lower sole, m (`Window.at`), absent where it
+ * begins from no window or its drill did not record it, read as alike any. A trial
  * records as well what its bodies held (`Held`) and the body it struck (`StruckNumbers`, absent
  * for a skill with no foe); a reading is asked at neither, its bodies' being their specs' (`Asked`).
  */
@@ -122,6 +124,7 @@ export interface Start {
   readonly velocity?: readonly [number, number];
   readonly window?: readonly [number, number];
   readonly stance?: Stances;
+  readonly height?: number;
   readonly held?: Held;
   readonly struck?: StruckNumbers;
 }
@@ -263,6 +266,7 @@ const profileTrial = (value: unknown): boolean => profileObject(value) && profil
   && (value.start.velocity === undefined || profilePair(value.start.velocity))
   && (value.start.window === undefined || profilePair(value.start.window))
   && (value.start.stance === undefined || profileStances(value.start.stance))
+  && (value.start.height === undefined || profileNumber(value.start.height))
   && (value.start.held === undefined || profileHeld(value.start.held))
   && (value.start.struck === undefined || profileStruck(value.start.struck))
   && typeof value.done === "boolean" && typeof value.down === "boolean"

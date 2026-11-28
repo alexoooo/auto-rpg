@@ -16,7 +16,7 @@ type Bodies = { readonly spec: BodySpec; readonly struck: BodySpec };
 
 /**
  * **Where the trial `r` started**, the strike by a body of `spec` at one of `struck`: where the
- * striker sensed the target as it began (`StrikeReading.foeAt`, `foePhase`, `inWindow`), what each
+ * striker sensed the target as it began (`StrikeReading.foeAt`, `foePhase`, `inWindow`, `aimHeight`), what each
  * held (`startHeld`) and the body struck (`struckNumbers`); null where its start was not sensed or
  * its action never began.
  */
@@ -24,7 +24,7 @@ function trialStart(r: StrikeReading, { spec, struck }: Bodies): { readonly star
   if (r.foePhase === null || r.foeAt === null || r.began === null) return null;
   const posture = r.foeAt.posture ?? "standing", held = startHeld(spec, struck);
   const start = { range: round(r.foeAt.apart), phase: r.foePhase, ...(posture === "standing" ? {} : { postures: { own: "standing", target: posture } }),
-    ...(r.foeAt.velocity ? { velocity: r.foeAt.velocity.map(round) as [number, number] } : {}), ...(r.inWindow ? { window: r.inWindow.map(round) as [number, number] } : {}),
+    ...(r.foeAt.velocity ? { velocity: r.foeAt.velocity.map(round) as [number, number] } : {}), ...(r.inWindow ? { window: r.inWindow.map(round) as [number, number] } : {}), ...(r.aimHeight === null ? {} : { height: round(r.aimHeight) }),
     ...(r.foeAt.stance ? { stance: r.foeAt.stance } : {}), ...(held ? { held } : {}), struck: struckNumbers(struck) };
   return { start, began: r.began, apart: r.foeAt.apart };
 }

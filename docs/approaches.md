@@ -290,6 +290,20 @@ though it lands on the mark in few trials. What it found:
   stomp and knocked out within 60 s in 22.6 % (15.7 to 31.5) of its mirror bouts against 34.8 %;
   the Warrior does not hold it. Searched again at a foe that fights back (48 of `sparring-laid`'s
   trials), the schedule read flat for twenty generations (`research/runs/low/`). *Shown.*
+- **A kick strikes what its leg reaches, and its profile reads the target's height**: the owner,
+  "there were many opportunities where it could clearly have landed but there was no attempt".
+  A kick refused a target outside a height band set by hand (the front kick's 0.9 to 1.15 of the
+  leg's reach, the stomp's top 0.4), so a foe sitting up or on all fours was nobody's, and the
+  profiles, keyed on no height, read a kick at a lying trunk as one at a standing middle. Now a
+  kick admits a target its leg reaches from its window's near edge, not below its sole, and the
+  stomp one under its own chamber (`lift`); a trial records the height of its window's target
+  over the striker's lower sole (`Start.height`), and the Mind asks its profile at that height,
+  an optional coordinate of the nearest reading. Measured again on `sparring-feet` and
+  `sparring-laid`, the man at the man alone (a strike subject's `bodies`): the front kick at a
+  laid foe began 49 of 80 and dealt in two thirds, 1.75 s from its start against the stomp's
+  5.7; the stomp began 35 against 19. Over 24 of `option-lean`'s mirror bouts, a low strike was
+  begun in 14 of 20 downs against 3 of 19, the stander ending 0.84 m from the foe against 1.60.
+  *Shown.*
 - **The drill's falls are not the fights', and the set-down is the stance's own catch**: the owner,
   "reducing falls of the kicker should be the main priority now they basically work". On the
   drill's middle rung every push kick throws the pelvis back as the hip drives (its forward

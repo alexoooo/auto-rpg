@@ -63,8 +63,7 @@ function variation<S>(key: KickRecordKey, bodies: readonly string[], executor: (
  * The kick's variations, each by its own record: the kick (`kick/kick`), its leg thrown up on its
  * schedule; the push kick (`kick/push`), its leg the aimed drive's, folded up and driven out
  * level at the foe's middle; and the front kick (`kick/front`), its leg carried along authored paths,
- * chambered, extended at the target and retracted (`frontKickExecutor`), its height band about
- * its own hip's, where a person's push kick meets a body; and the stepping front kick
+ * chambered, extended at the target and retracted (`frontKickExecutor`); and the stepping front kick
  * (`kick/stepping`), the front kick lifting its foot as a step does, once the place its centre is
  * going is over the standing foot (`capture`), not once the centre stands still over it.
  */

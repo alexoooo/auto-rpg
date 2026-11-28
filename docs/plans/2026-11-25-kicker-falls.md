@@ -116,6 +116,8 @@ stretch with no blow taking life.
   the first its skill does not refuse so, and a drill does not count a trial so refused
   (`strikeOffered`). Its window is in shares of the leg's reach too. The front kick's band, 0.9 to
   1.15 of the man's leg, holds his base and not his middle; set by hand from where its foot meets.
+  *Replaced*: a kick now strikes what its leg reaches, its profile read at the target's height
+  (approaches, Unarmed strikes).
 - **The front kick, from closer, stands every time.** Its window 0.7 to 0.9 m ahead (from 0.8 to
   1.0): landed 7 of 14 (one 0.77 of a life, most 0.04 to 0.15), guarded 5, down after none, value
   0.035; at the old window it went down after 5 of 14 at the middle. Its neighbours, 0.6 to 0.85

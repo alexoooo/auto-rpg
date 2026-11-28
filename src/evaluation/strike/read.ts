@@ -27,7 +27,7 @@ import type { BodyView } from "../../control/body.ts";
 import { modelSpec } from "../../core/bodies/models.ts";
 import { startVelocity } from "../../skills/framework/profile/numbers.ts";
 import { type Stances } from "../../skills/framework/profile/profile.ts";
-import { placeInWindow } from "../../skills/intent/action-window.ts";
+import { placeInWindow, windowHeight } from "../../skills/intent/action-window.ts";
 import type { Reader } from "../evaluation.ts";
 import { type Side, SIDES } from "../../core/bodies/bilateral.ts";
 import { swingMotion, type SwingMotion } from "./motion.ts";
@@ -328,6 +328,8 @@ export type StrikeReading = {
    * m (`placeInWindow`); null where its readiness named no window.
    */
   readonly inWindow: readonly [number, number] | null;
+  /** How high that window's target was over the striker's lower sole then, m (`Start.height`); null where its readiness named no window. */
+  readonly aimHeight: number | null;
   readonly reason: string;
   /** When the drill had the body, s: the bout's start, or the moment its fight was handed to it; null where it never was. */
   readonly handed: number | null;
@@ -553,15 +555,18 @@ export function readStrike({ world, duel, catalog }: Pick<BuiltBout, "world" | "
     return Math.sqrt(dx * dx + dz * dz);
   };
   let exit: StrikeReading["exit"] = null;
-  type Sensed = { readonly phase: string; readonly at: StrikeReading["foeAt"]; readonly window: StrikeReading["inWindow"] };
-  /** Where the striker stands now in the window of the drill's choice (`placeInWindow`), as its menu reads it; null where it names none. */
-  const placed = (): StrikeReading["inWindow"] => {
-    if (!view) return null;
+  type Sensed = { readonly phase: string; readonly at: StrikeReading["foeAt"]; readonly window: StrikeReading["inWindow"]; readonly height: StrikeReading["aimHeight"] };
+  /**
+   * Where the striker stands now in the window of the drill's choice (`placeInWindow`), as its menu
+   * reads it, and how high the window's target is over its lower sole; null where it names none.
+   */
+  const placed = (): Pick<Sensed, "window" | "height"> => {
+    if (!view) return { window: null, height: null };
     const entry = skills.actions.menu().find((one) => one.limb === effector && one.foe === struck.id && covers(one.region, { kind: "mark", mark })
       && (drilled === undefined || one.skill === drilled));
     const ready = entry?.readiness;
-    return (ready?.kind === "ready" || ready?.kind === "position") && ready.window
-      ? placeInWindow(ready.window, view.stance.centre.x, view.stance.centre.z, skills.report.legs.heading) : null;
+    if (!((ready?.kind === "ready" || ready?.kind === "position") && ready.window)) return { window: null, height: null };
+    return { window: placeInWindow(ready.window, view.stance.centre.x, view.stance.centre.z, skills.report.legs.heading), height: windowHeight(ready.window, view) };
   };
   const velocity = new Vector3(), segments = [...striker.built.segments.values()], mass = segments.reduce((sum, segment) => sum + segment.rigid.mass, 0);
   /** The striker's centre of mass's velocity over the ground, as this step left it, m/s. */
@@ -579,7 +584,7 @@ export function readStrike({ world, duel, catalog }: Pick<BuiltBout, "world" | "
     head.update();
     const at = striker.body.observe().centre;
     const foe = sensedFoe({ spec: striker.built.spec, senses: striker.senses(), head: head.centre, view, at: { x: at[0], y: at[1], z: at[2] }, going: moving() }, struck.id);
-    return { phase: foe.phase, at: foe.at, window: foe.at ? placed() : null };
+    return { phase: foe.phase, at: foe.at, ...foe.at ? placed() : { window: null, height: null } };
   };
   /** Which feet bear on the ground, and the centre of mass's speed over it, as this step left them. */
   const footing = (): NonNullable<StrikeReading["asked"]> => {
@@ -787,7 +792,7 @@ export function readStrike({ world, duel, catalog }: Pick<BuiltBout, "world" | "
         const by = blow.sides.find((side) => side.fighter === striker.id), on = blow.sides.find((side) => side.fighter === struck.id);
         if (by && on && on.item === null && striking.has(by.segment)) dealt[on.segment] = (dealt[on.segment] ?? 0) + on.damage;
       }
-      return { outcome, phase, foePhase: foe?.phase ?? null, foeAt: foe?.at ?? null, inWindow: foe?.window ?? null, reason, handed, ready: ready ?? times.began, asked, ...times, ending: ledger?.ending.kind ?? null, hit, bar, dealt, taken,
+      return { outcome, phase, foePhase: foe?.phase ?? null, foeAt: foe?.at ?? null, inWindow: foe?.window ?? null, aimHeight: foe?.height ?? null, reason, handed, ready: ready ?? times.began, asked, ...times, ending: ledger?.ending.kind ?? null, hit, bar, dealt, taken,
         ...(letAt === null ? {} : { letGo: { at: letAt, again, opening } }),
         recovers: watching !== null && again !== null ? again - watching : null, nearest, exit, down, felled, seconds: world.time,
         ...(motion ? { motion: motion.reading() } : {}) };

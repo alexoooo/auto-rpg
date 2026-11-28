@@ -56,14 +56,15 @@ export function heldPast(trials: readonly { readonly start: Start }[], of: "own"
 
 /**
  * **`reading` of `profile`, for a body of `striker`**: as it is where the profile was measured on
- * that body, else read at ranges scaled by the two bodies' statures (`Measured.stature`,
+ * that body, else read at ranges and window heights scaled by the two bodies' statures (`Measured.stature`,
  * `BodySpec.stature`), what the measured body did at as far for its height. One number of a body,
  * so a body measured on none is fought with by another's trials, coarsely.
  */
 export function acrossBodies(profile: Profile, striker: BodySpec, reading: ProfileReading): ProfileReading {
   const from = profile.measured.stature, to = striker.stature.value;
   if (profile.measured.body === striker.model || !(to > 0) || from === to) return reading;
-  const ratio = from / to, at = <A extends { readonly range: number }>(asked: A): A => ({ ...asked, range: asked.range * ratio });
+  const ratio = from / to, at = <A extends { readonly range: number; readonly height?: number }>(asked: A): A =>
+    ({ ...asked, range: asked.range * ratio, ...(asked.height === undefined ? {} : { height: asked.height * ratio }) });
   return {
     profile: reading.profile,
     reach: (phase) => reading.reach(phase) / ratio,

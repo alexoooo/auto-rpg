@@ -68,6 +68,9 @@ reading named, before any work on it; an item the rebuild answers is struck from
   other than a low attack, in 88 of which none is weighed: the bands, unchanged. Since a band that
   reaches it lands nothing there (0fa6f77c5, each strike's lead-in outlasting the all fours), what
   it waits on is the next item's.
+  *Mended*: no band; a kick admits what its leg reaches and the stomp what lies under its chamber,
+  each profile read at the target's height (approaches, Unarmed strikes). Over 24 of
+  `option-lean`'s mirror bouts a low strike was begun in 14 of 20 downs against 3 of 19.
 - [ ] **The start-ups**: the front kick's transfer, its weight shift, 0.63 to 0.68 s from a stand
   (6d40c9664); the stomp's setup and transfer about 1.5 s (0fa6f77c5). *Read again* on each
   skill's own twin trials at 120 Hz with the man's records: the front kick's contact at about
