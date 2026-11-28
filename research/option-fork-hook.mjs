@@ -21,9 +21,9 @@
  *   whether it was. Refused, it leaves the decision and the Option's aim as the game's.
  *
  * And once that decision has made its set, the set is handed to `globalThis.__optionSet`: `side`,
- * `time`, `now` and `running`, each choice that runs from then on, the same three and whether it ran on
- * from before this decision (false where it was begun at it, though it ran before and was over),
- * the first chosen first. A choice that is not in it, or that did not run on, or runs at another
+ * `time`, `now` and `running`, each choice that runs from then on, the same three, whether it ran on
+ * from before this decision (false where it was begun at it, though it ran before and was over)
+ * and its Option's kind, the first chosen first. A choice that is not in it, or that did not run on, or runs at another
  * target, has ended or been let go.
  *
  * And as a decision afresh ends a running choice that is over or out of its entry, before it ends
@@ -84,7 +84,7 @@ const SET = `      state.running = [...chosen];
 
 /** The same, handed to `__optionSet` once made, before it replaces the set that ran. */
 const SET_TOLD = `      globalThis.__optionSet?.({ side: now.sight.view.senses.side, time: now.time, now,
-        running: chosen.map((i) => [i, Math.max(0, state.aims[i]), choices[i].name, state.running.includes(i)]) });
+        running: chosen.map((i) => [i, Math.max(0, state.aims[i]), choices[i].name, state.running.includes(i), choices[i].kind]) });
       state.running = [...chosen];
 `;
 

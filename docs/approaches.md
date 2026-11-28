@@ -775,7 +775,11 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   `assets/minds/switch-costs.json`, `research/minds/switch-costs.mjs`), `option-lean` scored 0.259
   (0.155 to 0.379) against it over 29 units of `warrior-drawn`; keeping none, 0.414 (0.293 to
   0.552). A fork of one choice against another measures no commitment: past it, both arms are the
-  same Mind. Not installed. *Shown.*
+  same Mind. Forked by policy instead from 1000 states with a walk running, the Mind its own for
+  6 s under each (`research/minds/fork-keeps.mjs`), none measured apart from the keep: keeping none
+  +0.006 (± 0.046), 0.1 while the walk has run under 1 s +0.005, 1 so +0.015, though they began
+  from 3.80 walks a second to 0.94 (to another window 2.07 to 0.61) against the keep's 3.35, and
+  strikes alike (0.68 to 0.70). Not installed. *Shown.*
 - **A walk by one navigator does not beat a walk by either**: in the open arena both navigators
   price a walk to a site the same (seconds, life taken and its spot within a centimetre at 73,978
   pairs), so each site was weighed six ways where three gaits differ (the best other gait a median

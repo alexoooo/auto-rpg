@@ -1,11 +1,13 @@
 // One rollout at a time (`rollouts.mjs`): each job is answered only when its rollout is done.
-// The option fork's hook and the move prior's are registered first, so a job may name an Option
-// and measure its run (`rollout`'s `option` and its `measure`); a job that does neither plays as it did without them.
+// The option fork's hook, the move prior's and the switch costs' are registered first, so a job may
+// name an Option, measure its run and give its Mind switch costs (`rollout`'s `option`, its `measure`
+// and `switchCosts`); a job that does none plays as it did without them.
 import { register } from "node:module";
 import { parentPort } from "node:worker_threads";
 
 register("./option-fork-hook.mjs", import.meta.url);
 register("./minds/move-prior-hook.mjs", import.meta.url);
+register("./minds/switch-costs-hook.mjs", import.meta.url);
 const { rollout } = await import("./rollouts.mjs");
 
 parentPort.on("message", async ({ id, ...job }) => {

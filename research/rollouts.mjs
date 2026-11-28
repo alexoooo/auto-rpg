@@ -26,8 +26,8 @@ export function poseDigest(builts) {
  * let go past them, since a thread may fork the states of many bouts.
  */
 const bouts = new Map(), KEPT = 4;
-function boutOf(recipe, engine) {
-  const key = `${engine} ${JSON.stringify(recipe)}`, kept = bouts.get(key) ?? buildBout(recipe, { engine });
+function boutOf(recipe, engine, switchCosts) {
+  const key = `${engine} ${JSON.stringify(recipe)} ${JSON.stringify(switchCosts)}`, kept = bouts.get(key) ?? builtWith(switchCosts, () => buildBout(recipe, { engine }));
   bouts.delete(key);
   bouts.set(key, kept);
   if (bouts.size > KEPT) {
@@ -36,6 +36,13 @@ function boutOf(recipe, engine) {
     void built.then((bout) => bout.dispose());
   }
   return kept;
+}
+
+/** `build`'s bout, its Minds reading `switchCosts` in place of the asset where given (`minds/switch-costs-hook.mjs`). */
+async function builtWith(switchCosts, build) {
+  if (switchCosts && !globalThis.__switchCostsHook) throw new Error("a fork with switch costs of its own needs research/minds/switch-costs-hook.mjs registered before the Mind's code loads");
+  globalThis.__switchCosts = switchCosts ?? undefined;
+  try { return await build(); } finally { globalThis.__switchCosts = undefined; }
 }
 
 /** **What a measured run is** (`rollout`'s `measure`), as a number: a row of an older one is not read as one of this, nor forked on as one. */
@@ -111,6 +118,13 @@ const termsOf = (terms) => terms && {
  * A run ends at a decision, so its seconds are the Mind's: it sees an Option over at its next
  * look (`OptionMindConfig.rate`), and an open one's `until` at its next decision.
  *
+ * With `switchCosts` (`SwitchCosts`), each Mind that prices letting a running Option go as
+ * measured (`switches` measured) reads them in place of the asset; that needs the switch costs'
+ * hook (`minds/switch-costs-hook.mjs`) registered before the Mind's code loads. With `tally` (a
+ * side), the row also holds each choice that side's Mind began from the fork on (`begun`: when, s,
+ * its Option's kind, its name and its target, as `option-fork-hook.mjs` gives its set; one begun
+ * afresh where it ran before and was over counts).
+ *
  * The row: the step reached; the poses' digest at the fork (`at`: two forks of one bout at one
  * step agree in it, or one of them is not that bout), the digest of the trace from the fork on,
  * and the poses' digest at the end; the verdict, each side's bar, who is out, and where each
@@ -120,10 +134,10 @@ const termsOf = (terms) => terms && {
  * `chose` is null where the side made no decision afresh in the fork. Nothing in the row says how
  * the fork was reached.
  */
-export async function rollout({ recipe, tape = [], from, branch = [], steps, nudges = [], save = null, option = null, engine = BOUT_ENGINE }) {
+export async function rollout({ recipe, tape = [], from, branch = [], steps, nudges = [], save = null, option = null, switchCosts = null, tally = null, engine = BOUT_ENGINE }) {
   if (branch.some((entry) => entry.step < from)) throw new Error("a branch cannot order the past");
   if (option && !globalThis.__optionForkHook) throw new Error("a fork that takes an Option needs research/option-fork-hook.mjs registered before the Mind's code loads");
-  const { world, duel, dispose } = await (save ? boutOf(recipe, engine) : buildBout(recipe, { engine }));
+  const { world, duel, dispose } = await (save ? boutOf(recipe, engine, switchCosts) : builtWith(switchCosts, () => buildBout(recipe, { engine })));
   // A fork reports its decisions to no one outside it: an outer watcher is set aside until it is over.
   const before = HOOKED.map((name) => globalThis[name]);
   for (const name of HOOKED) globalThis[name] = undefined;
@@ -217,6 +231,13 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
         else ended = true;
       };
     }
+    const begun = [];
+    if (tally) {
+      if (option) throw new Error("a fork tallies the choices begun only where it names no Option");
+      globalThis.__optionSet = ({ side, time, running }) => {
+        if (side === tally) for (const [i, k, name, on, kind] of running) if (!on) begun.push([time, kind, name, k]);
+      };
+    }
     const trace = traceOf(builts);
     while (!duel.verdict && duel.steps < from + steps && !(measure && (ended || chose?.taken === false))) { world.step(); trace.take(); }
     if (measure && chose?.taken && !ended) finish(duel.verdict ? "verdict" : "cap", null);
@@ -225,7 +246,7 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
       bars: SIDES.map((side) => duel.duelists[side].pool.bar()),
       out: SIDES.filter((side) => !duel.duelists[side].standing),
       centres: SIDES.map((side) => duel.duelists[side].body.view.stance.centre.asArray()),
-      ...(option ? { chose } : {}), ...(measure ? { predicted, run } : {}),
+      ...(option ? { chose } : {}), ...(measure ? { predicted, run } : {}), ...(tally ? { begun } : {}),
     };
   } finally {
     HOOKED.forEach((name, k) => { globalThis[name] = before[k]; });

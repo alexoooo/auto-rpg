@@ -1,0 +1,183 @@
+/**
+ * **What keeping a running Option is worth, forked by policy**: each state of a matchup's bank
+ * (`bank.mjs`) where a choice of `--kind` ran on to the decision and yielded there, forked under
+ * each of the same nudges once for each arm, the side's Mind its own throughout for `--window` s.
+ * An arm is the Mind as it played (`keep`, its target kept a while: `Deciding.keep`), or the Mind
+ * charging letting a running choice of the kind go `c` while it has run at its target less than
+ * `τ` s, none after (`c@τ`; `c` alone, for as long as it runs), its target not kept (`switches`
+ * measured, the arm's costs read in place of the asset: `rollout`'s `switchCosts`). A fork of one
+ * choice against another measures no commitment, past it both arms the same Mind
+ * (`fork-switch.mjs`); a fork by policy measures what each Mind does with the choice, its own
+ * choices after.
+ *
+ *   node research/minds/fork-keeps.mjs <entrant> [--bank <sha>] [--kind walk] [--arms keep,0,0.1@1,1@1,0.1] [--window 6] [--nudges 2] [--nudge 0.5] [--states N] [--workers N]
+ *   node research/minds/fork-keeps.mjs <entrant> --read [--bank <sha>] [--kind walk] [--window 6] [--aggression 4] [--write <arm>]
+ *
+ * Its rows are a line a state in the bank's `keeps.jsonl`: the state (its bout's key, side, time
+ * and save), the settings, the running choice (its key, its kind, how long it had run at its
+ * target, s), and each arm's forks, one a nudge: each side's bar and who was out at the window's
+ * end, and each choice the side began (`rollout`'s `tally`). A state is forked again only for arms,
+ * settings or a game it has no line of, so a run stopped by its PID goes on when run again. It
+ * refuses with the game changed and not committed (`gameChanged`), and fails where a fork did not
+ * start on the bank's poses.
+ *
+ * `--read` says, for each arm against `keep` on the same states and nudges, what it gained in life
+ * at the objective's aggression (its aggression times the life dealt less the life taken, over the
+ * window), each state's nudges averaged first, with its standard error; and, a second each, the
+ * strikes it began, the walks it began, and of those the ones to another window or target than the
+ * walk before (`window`) and the ones to the same by another gait or navigator (`gait`). `--write <arm>`
+ * puts that arm's costs in `assets/minds/switch-costs.json` (`SwitchCosts`), naming the bank, the
+ * game, the forks' settings and the states read.
+ */
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
+import { parseArgs } from "node:util";
+import { deserialize } from "node:v8";
+import { gunzipSync } from "node:zlib";
+import { defaultLanes } from "../../scripts/lanes.mjs";
+import { commitOf } from "../../scripts/build-identity.mjs";
+import { rolloutPool } from "../rollout-pool.mjs";
+import { nudgesOf } from "../rollouts.mjs";
+import { bankFor, gameChanged, gameCommit, gameOf } from "./record.mjs";
+
+const USAGE = "usage: node research/minds/fork-keeps.mjs <entrant> [--read] [--bank <sha>] [--kind walk] [--arms keep,0,0.1@1,1@1,0.1] [--window 6] [--nudges 2] [--nudge 0.5] [--states N] [--workers N] [--aggression 4] [--write <arm>]";
+const { values: flags, positionals } = parseArgs({ allowPositionals: true, options: {
+  read: { type: "boolean", default: false }, bank: { type: "string" }, kind: { type: "string", default: "walk" }, arms: { type: "string", default: "keep,0,0.1@1,1@1,0.1" },
+  window: { type: "string", default: "6" }, nudges: { type: "string", default: "2" }, nudge: { type: "string", default: "0.5" }, states: { type: "string" }, workers: { type: "string" },
+  aggression: { type: "string", default: "4" }, write: { type: "string" },
+} });
+if (positionals.length !== 1) { console.error(USAGE); process.exit(1); }
+const window = Number(flags.window), nudges = Number(flags.nudges), nudge = Number(flags.nudge), kind = flags.kind, HZ = 120, SIDES = ["left", "right"];
+const KEEP = "keep", arms = flags.arms.split(",");
+if (!arms.includes(KEEP)) throw new Error(`the arms must hold ${KEEP}, the Mind as it played: each other is read against it`);
+
+/** The costs arm `arm` charges (`SwitchCosts`, for the body `body`), or null for the Mind as it played. */
+function costsOf(arm, body) {
+  if (arm === KEEP) return null;
+  const [c, tau] = arm.split("@").map(Number);
+  if (!(c >= 0) || tau !== undefined && !(tau > 0)) throw new Error(`an arm is ${KEEP}, c or c@τ, c not negative and τ more than none: ${arm}`);
+  const costs = tau === undefined ? [{ upTo: null, cost: c, states: 1 }] : [{ upTo: tau, cost: c, states: 1 }, { upTo: null, cost: 0, states: 1 }];
+  return { made: { script: "research/minds/fork-keeps.mjs", arm }, bodies: [body], kinds: { [kind]: costs } };
+}
+
+await import("../../tests/harness/preload-data.mjs");
+const { EVALUATIONS } = await import("../../src/app/node/evaluation.ts");
+const entrant = EVALUATIONS.tournament.subjects([positionals[0]])[0].id, body = entrant.split("/")[1];
+const folder = bankFor([entrant, entrant], flags.bank), commit = basename(folder), index = join(folder, "bank.jsonl"), out = join(folder, "keeps.jsonl");
+const settings = { kind, window, nudge };
+const same = (line) => line.kind === kind && line.window === window && line.nudge === nudge;
+if (flags.read) read();
+else await fork();
+
+async function fork() {
+  const { DEFAULT_ENGINE } = await import("../../src/core/physics/engines.ts");
+  const game = gameCommit(), changed = gameChanged(), at = commitOf(), lanes = flags.workers ? Number(flags.workers) : defaultLanes();
+  if (changed.length) throw new Error(`each fork names the game it was forked on: commit ${changed.join(", ")} first`);
+  if (!existsSync(index)) throw new Error(`no bank of this matchup at ${commit}: node research/minds/bank.mjs first`);
+  /** The first choice of the kind that ran on to the state's decision and yielded there, not open, as the bank's line keeps it; null where none did. */
+  const runningOf = (state) => state.running?.find(([, , status, open, , of]) => status === "yields" && !open && of === kind) ?? null;
+  const states = readFileSync(index, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)).filter((state) => !state.none);
+  const running = states.filter(runningOf);
+  /** What each state was forked under already, on this game and these settings: each arm's nudges. */
+  const done = new Map();
+  if (existsSync(out)) for (const line of readFileSync(out, "utf8").split("\n").filter(Boolean).map((text) => JSON.parse(text))) if (same(line) && gameOf(line, commit) === game)
+    for (const [arm, forks] of Object.entries(line.arms)) done.set(`${line.file} ${arm}`, Math.max(done.get(`${line.file} ${arm}`) ?? 0, line.trials[0] + forks.length));
+  const left = (state) => arms.filter((arm) => (done.get(`${state.file} ${arm}`) ?? 0) < nudges);
+  // In an order drawn from the saves' names, so the first states forked are spread over the bank's bouts and times.
+  const drawn = (name) => { let h = 2166136261; for (const c of name) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
+  const todo = running.filter((state) => left(state).length).sort((a, b) => drawn(a.file) - drawn(b.file)).slice(0, flags.states === undefined ? Infinity : Number(flags.states));
+  console.log(`keeps forked from the bank made at ${commit}, on the game at ${game}: ${running.length} of its ${states.length} states had a running ${kind} yield, ${todo.length} to fork; arms ${arms.join(", ")}, ${nudges} nudges, ${window} s, ${nudge} N s, on ${lanes} workers`);
+  const pool = rolloutPool(lanes), began = performance.now();
+  let forked = 0, failed = 0;
+  try {
+    for (let b = 0; b < todo.length; b += lanes) {
+      const batch = todo.slice(b, b + lanes), from = performance.now();
+      const jobs = batch.flatMap((state) => {
+        const save = deserialize(gunzipSync(readFileSync(join(folder, state.file)))), engine = EVALUATIONS.tournament.protocols[state.protocol].engine ?? DEFAULT_ENGINE;
+        const mind = save.recipe.minds[state.side], measured = { ...mind, predictions: { ...mind.predictions, switches: "measured" } };
+        return left(state).flatMap((arm) => {
+          const first = done.get(`${state.file} ${arm}`) ?? 0, recipe = arm === KEEP ? save.recipe : { ...save.recipe, minds: { ...save.recipe.minds, [state.side]: measured } };
+          return Array.from({ length: nudges - first }, (_, n) => ({ state, arm, trial: first + n,
+            job: { recipe, save, from: state.from, steps: Math.round(window * HZ), engine, nudges: nudgesOf(state.from, first + n, nudge), switchCosts: costsOf(arm, body), tally: state.side } }));
+        });
+      });
+      const rows = await pool.run(jobs.map(({ job }) => job));
+      for (const state of batch) {
+        const forks = jobs.flatMap((fork, n) => fork.state === state ? [{ ...fork, row: rows[n] }] : []);
+        const astray = forks.filter(({ row }) => row.at !== state.at).length;
+        if (astray) { failed++; console.log(`${state.key} ${state.side} at ${state.t.toFixed(3)} s: ${astray} of ${forks.length} forks did not start on the bank's poses`); }
+        const [i, k, , , since] = runningOf(state), first = Math.min(...forks.map(({ trial }) => trial));
+        const byArm = Object.fromEntries([...new Set(forks.map(({ arm }) => arm))].map((arm) => [arm, forks.filter((fork) => fork.arm === arm).sort((p, q) => p.trial - q.trial)
+          .map(({ row }) => ({ bars: row.bars, out: row.out, verdict: row.verdict, begun: row.begun.map(([time, of, name, target]) => [time - state.time, of, name, target]) }))]));
+        appendFileSync(out, JSON.stringify({ commit: at, game, key: state.key, side: state.side, t: state.t, time: state.time, from: state.from, file: state.file, ...settings,
+          trials: [first, nudges], running: { key: `${i}:${k}`, kind, ran: state.time - since }, arms: byArm }, round) + "\n");
+        forked++;
+      }
+      if (b === 0) {
+        const perState = (performance.now() - from) / 1000 * lanes / batch.length;
+        console.log(`the price, from the first ${batch.length} states: ${perState.toFixed(0)} worker-seconds a state; about ${((todo.length - batch.length) * perState / lanes / 60).toFixed(0)} min more for the other ${todo.length - batch.length}`);
+      } else console.log(`${forked} of ${todo.length} states, ${((performance.now() - began) / 60000).toFixed(1)} min`);
+    }
+  } finally { await pool.close(); }
+  console.log(`forked ${forked} states in ${((performance.now() - began) / 60000).toFixed(1)} min; ${failed} states astray`);
+  if (failed) process.exitCode = 1;
+}
+
+function read() {
+  if (!existsSync(out)) throw new Error(`no forked keeps at ${commit}: fork them first`);
+  const aggression = Number(flags.aggression), games = new Set();
+  /** Each state's forks of this kind and window, arm by arm, nudge by nudge, its lines merged. */
+  const byState = new Map();
+  for (const line of readFileSync(out, "utf8").split("\n").filter(Boolean).map((text) => JSON.parse(text))) {
+    if (!same(line)) continue;
+    games.add(line.game);
+    const state = byState.get(line.file) ?? { side: line.side, arms: {} };
+    for (const [arm, forks] of Object.entries(line.arms)) forks.forEach((fork, n) => { (state.arms[arm] ??= [])[line.trials[0] + n] = fork; });
+    byState.set(line.file, state);
+  }
+  if (games.size !== 1) throw new Error(`read one game's forks: ${[...games].join(", ")}`);
+  const life = (fork, side) => { const own = SIDES.indexOf(side); return aggression * (1 - fork.bars[1 - own]) - (1 - fork.bars[own]); };
+  const seen = [...new Set([...byState.values()].flatMap((state) => Object.keys(state.arms)))].sort((a, b) => a === KEEP ? -1 : b === KEEP ? 1 : a.localeCompare(b));
+  console.log(`keeps of ${entrant} at ${commit}: running ${kind}, ${window} s, ${nudge} N s; against ${KEEP}, life at aggression ${aggression}`);
+  for (const arm of seen) {
+    const gains = [], rates = { strikes: [], walks: [], window: [], gait: [] };
+    for (const state of byState.values()) {
+      const mine = state.arms[arm], theirs = state.arms[KEEP];
+      if (!mine || !theirs) continue;
+      const paired = mine.flatMap((fork, n) => fork && theirs[n] ? [life(fork, state.side) - life(theirs[n], state.side)] : []);
+      if (paired.length) gains.push(mean(paired));
+      for (const fork of mine.filter(Boolean)) for (const [name, count] of Object.entries(tallied(fork.begun))) rates[name].push(count / window);
+    }
+    const m = mean(gains), se = Math.sqrt(gains.reduce((s, g) => s + (g - m) ** 2, 0) / Math.max(1, gains.length - 1) / gains.length);
+    console.log(`${arm.padEnd(8)} ${String(gains.length).padStart(5)} states: gained ${m.toFixed(4)} (± ${(1.96 * se).toFixed(4)}); a second, strikes ${mean(rates.strikes).toFixed(2)}, walks ${mean(rates.walks).toFixed(2)} (window ${mean(rates.window).toFixed(2)}, gait ${mean(rates.gait).toFixed(2)})`);
+    if (flags.write === arm) {
+      const costs = costsOf(arm, body);
+      if (!costs) throw new Error(`${KEEP} charges nothing: write a priced arm`);
+      const file = "assets/minds/switch-costs.json";
+      writeFileSync(file, `${JSON.stringify({ made: { script: "research/minds/fork-keeps.mjs", bank: commit, game: [...games][0], forks: `${window} s, ${nudge} N s`, arm, aggression, gained: round4(m), states: gains.length },
+        bodies: [body], kinds: { [kind]: costs.kinds[kind].map((one) => ({ ...one, states: gains.length })) } }, null, 2)}\n`);
+      console.log(`wrote ${file}`);
+    }
+  }
+}
+
+/** Of the choices `begun`, the strikes, the walks, and of those the ones to another window or target than the walk before, and to the same by another gait or navigator. */
+function tallied(begun) {
+  const counts = { strikes: 0, walks: 0, window: 0, gait: 0 };
+  let last = null, lastName = null;
+  for (const [, of, name, target] of begun) {
+    if (of === "strike") counts.strikes++;
+    if (of !== "walk") continue;
+    counts.walks++;
+    const to = `${/ to (.*?'s window)/.exec(name)?.[1] ?? name.split(" (")[0]} ${target}`;
+    if (last !== null && to !== last) counts.window++;
+    else if (last !== null && name !== lastName) counts.gait++;
+    last = to; lastName = name;
+  }
+  return counts;
+}
+
+function mean(values) { return values.length ? values.reduce((s, v) => s + v, 0) / values.length : 0; }
+function round4(v) { return Math.round(v * 1e4) / 1e4; }
+/** Numbers to four places, as the record's rows (`rowText`). */
+function round(_, v) { return typeof v === "number" && !Number.isInteger(v) ? Math.round(v * 1e4) / 1e4 : v; }
