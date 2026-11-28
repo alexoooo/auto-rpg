@@ -6,6 +6,7 @@ import type { Offer } from "../../engagement.ts";
 import type { Chooser, Chosen } from "../contract/chooser.ts";
 import type { Option } from "../contract/option.ts";
 import type { Situation } from "../contract/situation.ts";
+import type { LetGo } from "../contract/predictors.ts";
 import { NOTHING, onOffer } from "../options/readiness.ts";
 
 /**
@@ -14,12 +15,13 @@ import { NOTHING, onOffer } from "../options/readiness.ts";
  * least every one and a half periods. Every body's periods start at one time, so the bodies of a
  * fight decide within a step of one another, each on its own step (`BodyHost.phase`): bodies a
  * part of a period apart see each other's choices at unlike ages, and a mirror bout leans to one
- * side. A running choice with targets keeps the one it runs at for `keep` s: it, and each choice
- * that claims what it claims, is priced at that
+ * side. A running choice is raised by what letting it go costs where `letGo` measured its kind
+ * (`LetGo`, by how long it has run at its target); one with targets whose kind it did not keeps the
+ * one it runs at for `keep` s: it, and each choice that claims what it claims, is priced at that
  * target alone (by name) where it has it on offer, so two targets near alike are not taken by
  * turns, nor one target and another by two choices with both.
  */
-export interface Deciding { readonly rethink: number; readonly keep: number }
+export interface Deciding { readonly rethink: number; readonly keep: number; readonly letGo?: LetGo | null }
 
 /**
  * How often an Option Mind's chooser rethinks (`Deciding.rethink`), s, unless the Mind's config says
@@ -90,7 +92,7 @@ const overlaps = (a: readonly Resource[], b: readonly Resource[]): boolean =>
  * none of either, it
  * takes the situation (`now`, or one of `others`, another target) whose best choice is worth most,
  * `now` where none is worth more; then, of the choices on offer there (`onOffer`), each running one
- * raised by what letting it go costs (`Offer.letGo`) at the target it runs at, it takes the best (drawn by `chance` where
+ * raised by what letting it go costs at the target it runs at (`Offer.letGo`, else `Deciding.letGo`), it takes the best (drawn by `chance` where
  * it gives a margin), then the best of the rest whose claims are still free, the first of equals,
  * until none is left. Another situation's best is held as `holding` says, where it is not null. A
  * rest choice takes a resource nothing else is worth more on: it is chosen
@@ -109,14 +111,17 @@ export function selectSet({ choices, appraise, deciding, cue, chance, memory, ho
   const values: number[] = [], order: number[] = [], chosen: number[] = [], held: (readonly Resource[])[] = [], set: Option[] = [], bests: number[] = [];
   /** The target each choice was aimed at by the last pricing, -1 where it has none or none was on offer. */
   const aimed: number[] = choices.map(() => -1);
+  /** What letting the running choice at `i` go costs at `time` where its kind is measured (`Deciding.letGo`), else null. */
+  const measuredLetGo = (i: number, time: number): number | null => deciding.letGo?.(choices[i]!.kind, time - state.since[i]!) ?? null;
   /**
    * The index among `choice`'s targets of the one a running choice claiming what it claims has
-   * kept since less than `Deciding.keep` before `time`, by name; -1 where none is kept or it has not that one.
+   * kept since less than `Deciding.keep` before `time`, by name; -1 where none is kept or it has not
+   * that one. A running choice whose letting go is measured keeps none: its cost is charged instead.
    */
   const keptTarget = (choice: Option, time: number): number => {
     for (const r of state.running) {
       const running = choices[r]!, k = state.aims[r]!;
-      if (k < 0 || time - state.since[r]! >= deciding.keep || !overlaps(running.claims, choice.claims)) continue;
+      if (k < 0 || time - state.since[r]! >= deciding.keep || !overlaps(running.claims, choice.claims) || measuredLetGo(r, time) !== null) continue;
       const at = choice.targets!.indexOf(running.targets![k]!);
       if (at >= 0) return at;
     }
@@ -157,11 +162,11 @@ export function selectSet({ choices, appraise, deciding, cue, chance, memory, ho
         for (let k = pass === 0 ? kept : 0; k < (pass === 0 ? kept + 1 : Math.max(1, targets)); k++) {
           if (targets) choice.aim!(k);
           if (!onOffer(choice, now)) continue;
-          // What letting it go costs raises the target it runs at alone: run at another, it is let go.
+          // What letting it go costs raises the target it runs at alone: run at another, it is let go. Its own where its Option prices it (a strike's preparation), else its kind's measured.
           const offer = appraise(choice, i, now, k);
           if (!offer) continue;
           const runs = state.running.includes(i) && (!targets || k === state.aims[i]);
-          const value = offer.worth + (runs ? offer.letGo : 0);
+          const value = offer.worth + (runs ? offer.letGo || (measuredLetGo(i, now.time) ?? 0) : 0);
           state.offers.push(offer);
           if (value > best) { best = value; at = k; }
         }

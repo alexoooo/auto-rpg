@@ -64,14 +64,14 @@ async function playBout({ protocol, index, entrants, bank = null }) {
   let save = null, from = 0, at = null;
   const made = { left: 0, right: 0 }, banked = [];
   // The selection's pick, for the roots its side searched at this decision; a root searched at an earlier one took none.
-  globalThis.__optionDecision = ({ side, time, offered, pick }) => {
+  globalThis.__optionDecision = ({ side, time, offered, worths, pick, running }) => {
     if (!duel) return;
     for (const row of deciding[side]) if (row.t === duel.clock && pick) row.ran = [optionOf(pick[2]), pick[1]];
     deciding[side].length = 0;
     if (!bank || !pick || offered.length === 0 || (made[side]++ + index) % bank.every !== 0) return;
     const file = `${bank.name}-${side}-${from}.v8.gz`;
     writeFileSync(join(bank.folder, file), gzipSync(serialize(save)));
-    banked.push({ side, t: duel.clock, time, from, at, offered, pick, file });
+    banked.push({ side, t: duel.clock, time, from, at, offered, worths, pick, running, file });
   };
   if (bank) mkdirSync(bank.folder, { recursive: true });
   const keep = () => { save = duel.save(); from = duel.steps; at = poseDigest(SIDES.map((side) => duel.duelists[side].built)); };

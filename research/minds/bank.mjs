@@ -11,7 +11,7 @@
  * before the step it was made in, in `.cache/bank/<matchup>/<commit>/` (the last commit that changed
  * what the game computes, `gameCommit`), and a line in that folder's
  * `bank.jsonl` saying the bout, its side, its time, the save's step and poses, what was on offer
- * and what the Mind took. The record keeps no saves and replays only on the code that played it;
+ * and at what value, what the Mind took and what ran on to the decision (`option-fork-hook.mjs`). The record keeps no saves and replays only on the code that played it;
  * a save stands when the Mind changes after it.
  *
  * A bank is of one commit: it refuses to play with what the game computes from changed and not

@@ -56,9 +56,17 @@ export interface Predictors {
   readonly walkArrivals: ((body: string) => Arrivals | null) | null;
   /** What a body's tries on the ground did, for the body as a fitted model names it (`bodyOf`), where they are priced by what the record's tries did (`groundTries`); null where profiles and guesses price them, or none of the body's tries were measured. */
   readonly groundTries: ((body: string) => MeasuredTries | null) | null;
+  /** What letting a running Option go costs, for the body as a fitted model names it (`bodyOf`), where it is priced so (`switchCosts`); null where the selection keeps a target a while instead (`Deciding.keep`), or none of the body's were measured. */
+  readonly switchCosts: ((body: string) => LetGo | null) | null;
   /** What it guesses where nothing is measured. Null where it guesses nothing: a strike, a limb, a blow coming or a way up with no measurement is then not priced. */
   readonly guesses: Guesses | null;
 }
+
+/**
+ * **What letting a running choice go costs**, in the selection's values (life): of a choice whose
+ * Option is of `kind`, run at its target `ran` s; null for a kind nothing measured.
+ */
+export type LetGo = (kind: string, ran: number) => number | null;
 
 /** **A walk's arrival as measured**: the seconds it takes to its spot, the speed along its way it arrives at, m/s, and where that reading comes from. */
 export interface Arrival { readonly seconds: number; readonly speed: number; readonly source: Source }

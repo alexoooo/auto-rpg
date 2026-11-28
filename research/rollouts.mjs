@@ -79,8 +79,13 @@ const termsOf = (terms) => terms && {
  * with `hold` (`{ side, key, hold: true }`) the Mind takes it again at each decision it runs on to
  * while it yields, so it runs to its exit as a search's line runs it (over, out of its entry, no
  * longer on offer, or at its exit, where the Mind keeps it or lets it go as it always does). An
- * open Option is not held. That needs the option fork's hook (`option-fork-hook.mjs`) registered
- * before the Mind's code loads.
+ * open Option is not held. With `instead` (`{ side, key, hold: true, instead: true }`), `key` names
+ * a choice running on to that decision, and the Mind takes in its place the best other on offer
+ * that claims what it claims (it at another target among them), held as above; `chose` then also says how long the running one had
+ * run at its target (`since`, s) and its Option's kind, and, where there was such another, its
+ * key and the two as the selection valued them (`worths`, the running one's at its target first);
+ * none is taken where the running one did not yield or was not on offer at its target. That needs the option fork's hook
+ * (`option-fork-hook.mjs`) registered before the Mind's code loads.
  *
  * With `measure` (`{ side, key, measure: { until } }`) the Option is held, an open one for `until` s,
  * and at its exit left to the Mind (a strike kept there strikes again), and the fork is played until the Option's run ends and no further. That needs the move
@@ -140,7 +145,7 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
       root.body.applyImpulse(new Vector3(...impulse), centreOfToRef(root, new Vector3()));
     }
     // Armed only from the fork on: a replay's decisions before it are the trunk's.
-    const [index, target] = option ? option.key.split(":").map(Number) : [];
+    let [index, target] = option ? option.key.split(":").map(Number) : [];
     const measure = option?.measure ?? null, hold = option?.hold === true || measure !== null, foe = option && other(option.side);
     let choseAt = null, offered = null, open = false, lives = null, start = null, predicted = null, run = null, status = null, first = true, ended = false, exit = null, why = null;
     const bar = (side) => duel.duelists[side].pool.bar();
@@ -174,7 +179,20 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
           return;
         }
         choseAt = duel.clock;
-        chose = { time: decision.time, own: decision.pick && `${decision.pick[0]}:${decision.pick[1]}`, taken: decision.force(index, target) };
+        const picked = decision.pick && `${decision.pick[0]}:${decision.pick[1]}`;
+        if (option.instead) {
+          // In place of the running choice named, the best other on offer that claims what it claims, both as the selection valued them.
+          const key = ([i, k]) => `${i}:${k}`, running = decision.running.find(([i, k]) => i === index && k === target);
+          const kept = running?.[2] === "yields" ? decision.valueAt(index, target) : null;
+          const rival = kept === null ? -1 : decision.offered.findIndex((one) => key(one) !== option.key && decision.overlaps(one[0], index));
+          chose = { time: decision.time, own: picked, taken: false, ...running ? { since: decision.time - running[4], kind: running[5] } : {} };
+          if (rival < 0) return;
+          const worths = [kept, decision.worths[rival]];
+          [index, target] = decision.offered[rival];
+          Object.assign(chose, { key: key(decision.offered[rival]), worths, taken: decision.force(index, target) });
+          return;
+        }
+        chose = { time: decision.time, own: picked, taken: decision.force(index, target) };
         if (!measure || !chose.taken) return;
         const choice = decision.choice(index);
         open = choice.open === true;

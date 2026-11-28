@@ -67,7 +67,7 @@ export function buildOptionMind(host: BodyHost, config: ResolvedConfig): MindMad
       const options = optionsOf(config.options, { spec, hz, rate, delay: body.delay, parts, walk, legs, guards: guard, outcomes: predictors.outcomes, guesses: predictors.guesses, tries: predictors.groundTries?.(bodyOf(spec)) ?? null, record });
       const exchange = predictors.exchange({ strikes: options.flatMap((option) => option.modelled ? [option.modelled] : []) });
       const reader = situationReader({ spec, hz, rate, delay: body.delay, rules: host.rules, exchange, ordersOf: (sight) => host.orders(sight.view.senses), record, parts, techniques: named.techniques });
-      const chooser = chooserOf(parts, config.chooser, { options, seed: host.seed, body: bodyOf(spec), exchange, rethink: config.rethink ?? RETHINK });
+      const chooser = chooserOf(parts, config.chooser, { options, seed: host.seed, body: bodyOf(spec), exchange, rethink: config.rethink ?? RETHINK, letGo: predictors.switchCosts?.(bodyOf(spec)) ?? null });
 
       const mind = new OptionMind({ layers, skills, reader, options, chooser, pace: new Pace(every, host.phase, (senses) => host.orders(senses)),
         record, aims: aimsState(aims), facing: walk.facing });

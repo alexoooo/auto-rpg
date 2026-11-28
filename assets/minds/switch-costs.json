@@ -1,0 +1,21 @@
+{
+  "made": {
+    "script": "research/minds/switch-costs.mjs",
+    "bank": "fdc8705eb03f2735edc3651922121227589f24bf",
+    "game": "fdc8705eb03f2735edc3651922121227589f24bf",
+    "forks": "6 s, 0.5 N s, held",
+    "aggression": 4
+  },
+  "bodies": [
+    "man"
+  ],
+  "kinds": {
+    "walk": [
+      {
+        "upTo": null,
+        "cost": 0.1266,
+        "states": 635
+      }
+    ]
+  }
+}

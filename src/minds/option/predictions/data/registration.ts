@@ -10,6 +10,11 @@ export const GROUND_TRIES_DATA = {
   "ground-tries": () => import("./ground-tries.ts").then((m) => m.GROUND_TRIES),
 } satisfies DataLoaders;
 
+/** What letting a running Option go costs (`SwitchCosts`), read by a selection that prices it so: every body's (no `identity`). */
+export const SWITCH_COSTS_DATA = {
+  "switch-costs": () => import("./switch-costs.ts").then((m) => m.SWITCH_COSTS),
+} satisfies DataLoaders;
+
 /** How long walks took to arrive (`WalkTimes`), read by a walk timed by what walks measured: every body's (no `identity`). */
 export const WALK_TIMES_DATA = {
   "walk-times": () => import("./walk-times.ts").then((m) => m.WALK_TIMES),

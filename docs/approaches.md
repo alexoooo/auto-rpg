@@ -765,6 +765,17 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   (the stomp's readiness at a lying trunk flipping on its height band, step to step). Keeping none
   (`keep` 0), `option-lean` scored 0.397 (0.335 to 0.459) against it over 121 units of
   `warrior-drawn`, margin -0.077 (-0.130 to -0.029). *Shown.*
+- **A running walk charged what the values miss over its best rival loses to the keep**: forked
+  from 1000 states of the mirror's bank at `fdc8705eb` where a choice ran on, kept against its best
+  rival that claims what it claims (`research/minds/fork-switch.mjs`), a walk the selection would
+  let go (635 states, the rival valued 0.155 above it) measured -0.028 kept over 6 s: the rival's
+  edge is the best of several valued with error, 0.127 (0.091 to 0.163) of it missed, at 3 s held,
+  3 s once and 6 s alike; the values rank the forks' outcomes little (kept on valued, slope 0.1).
+  Charging a running walk that, its target no longer kept (`switches` measured,
+  `assets/minds/switch-costs.json`, `research/minds/switch-costs.mjs`), `option-lean` scored 0.259
+  (0.155 to 0.379) against it over 29 units of `warrior-drawn`; keeping none, 0.414 (0.293 to
+  0.552). A fork of one choice against another measures no commitment: past it, both arms are the
+  same Mind. Not installed. *Shown.*
 - **A walk by one navigator does not beat a walk by either**: in the open arena both navigators
   price a walk to a site the same (seconds, life taken and its spot within a centimetre at 73,978
   pairs), so each site was weighed six ways where three gaits differ (the best other gait a median
