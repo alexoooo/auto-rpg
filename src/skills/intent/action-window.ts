@@ -295,19 +295,21 @@ export function windowSpot(view: BodyView, window: Window, heading: number, side
  * **A walk to `spot`** (`Spot`), facing its way: a place goal there (its route where it has one,
  * round the body it names, which is not kept off as a fallen one, `MovementRequest`'s `by`) under
  * `ceiling` and no faster than it closes in `RESPONSE`, the spot moving at its velocity along the way
- * there (`approachPace`). It counts as arrived within the spot's `near` (`stands`, as the navigator
+ * there (`approachPace`); or, `stopping`, braked only as its gait stops at a place moving so
+ * (`MovementRequest`'s `drift`, `travelSpeed`). It counts as arrived within the spot's `near` (`stands`, as the navigator
  * reads it) once the body, facing `heading`, faces within its `facing`, and not before, since the
  * legs turn only as they step.
  */
-export function approachSpot(view: BodyView, spot: Spot, ceiling: number, heading: number): {
+export function approachSpot(view: BodyView, spot: Spot, ceiling: number, heading: number, stopping = false): {
   readonly move: null; readonly face: number; readonly movement?: MovementRequest; readonly pace?: number;
 } {
   const x = spot.x - view.stance.centre.x, z = spot.z - view.stance.centre.z, distance = hypot(x, z), velocity = spot.velocity;
   const drift = velocity && distance > 0 ? (velocity.x * x + velocity.z * z) / distance : 0;
   const near = spot.facing !== undefined && Math.abs(wrap(spot.face - heading)) > spot.facing ? 0 : spot.near;
-  const movement: MovementRequest = spot.route ? { kind: "place", points: spot.route.map((point) => ({ x: point.x, z: point.z })), near, ...(spot.by === undefined ? {} : { by: spot.by }) }
+  const placed: MovementRequest = spot.route ? { kind: "place", points: spot.route.map((point) => ({ x: point.x, z: point.z })), near, ...(spot.by === undefined ? {} : { by: spot.by }) }
     : placeMovement({ x: spot.x, z: spot.z }, near);
-  return { move: null, face: spot.face, movement, pace: approachPace(ceiling, distance, drift) };
+  if (!stopping) return { move: null, face: spot.face, movement: placed, pace: approachPace(ceiling, distance, drift) };
+  return { move: null, face: spot.face, movement: drift === 0 ? placed : { ...placed, drift } as MovementRequest, pace: ceiling };
 }
 
 /** **`windowSpot` as the menu asks it** (`SpotFinder`): no side held, beside a body lying on the side `going` goes to. */

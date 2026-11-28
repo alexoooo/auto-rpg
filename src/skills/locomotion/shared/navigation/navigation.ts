@@ -157,7 +157,7 @@ export function routeWalker(spec: BodySpec, search: PlaceSearch): Navigator {
     /** The speed going the ground way (`x`, `z`) with `left` m to stop in, standing within `near` m of its end, and `corners` ahead, from the speed the body has that way. */
     const going = (x: number, z: number, left: number, corners: readonly Corner[], near: number): number => {
       const h = report.legs.heading, way = hypot(x, z), velocity = view.stance.velocity, on = way > 0 ? (velocity.x * x + velocity.z * z) / way : 0;
-      GOING.way = [x * sin(h) + z * cos(h), x * cos(h) - z * sin(h)]; GOING.left = left; GOING.corners = corners; GOING.on = on; GOING.ceiling = ceiling; GOING.near = near;
+      GOING.way = [x * sin(h) + z * cos(h), x * cos(h) - z * sin(h)]; GOING.left = left; GOING.corners = corners; GOING.on = on; GOING.ceiling = ceiling; GOING.near = near; GOING.drift = request?.kind === "place" ? request.drift ?? 0 : 0;
       const speed = travelSpeed(gait, GOING);
       return Number.isFinite(speed) ? speed : 0;
     };

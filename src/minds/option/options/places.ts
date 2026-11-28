@@ -165,7 +165,7 @@ const NOWHERE = blocked("no site to walk to"), THERE = blocked("at its site"), N
  * where it goes. Its memory is which site it runs at. Walks by one gait to the same sites price
  * alike, so they may share one `model` (`walkModel`), as a search asks it once a state.
  */
-export function walkBy(gait: GaitOf, { all: sites, names }: Sites, walk: Walker, model: Option["model"]): Option {
+export function walkBy(gait: GaitOf, { all: sites, names }: Sites, walk: Walker, model: Option["model"], stopping = false): Option {
   const state = { at: 0 }, label = keyOf(gait.label), away = awayAt(sites);
   return {
     get name() { return `${label} to ${names[state.at] ?? "nowhere"}`; },
@@ -182,7 +182,7 @@ export function walkBy(gait: GaitOf, { all: sites, names }: Sites, walk: Walker,
     model,
     step: (now) => {
       const spot = away(now, state.at), heading = now.sight.report.legs.heading;
-      const asked = spot ? approachSpot(now.sight.view, spot, now.orders?.pace ?? Infinity, heading) : { move: null, face: walk.facing(now) };
+      const asked = spot ? approachSpot(now.sight.view, spot, now.orders?.pace ?? Infinity, heading, stopping) : { move: null, face: walk.facing(now) };
       return { asked: { ...walk.kept(now, asked, spot?.by ?? null), actions: [], gait: gait.name }, holds: LEGS };
     },
   };

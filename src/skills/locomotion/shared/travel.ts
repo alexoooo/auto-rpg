@@ -102,7 +102,8 @@ function slowFrom(gait: GaitLimits, distance: number, on: number, near: number, 
  * `way`, forward and to the right in its heading's frame (any length); how far it has `left` to
  * go, m; its way's `corners` (`cornersOf`), it `gone` m along them; the speed it has the way it
  * goes, `on`, m/s; the goal's own `ceiling`, m/s (Infinity where it gives none); and how near
- * its end it stands, m (`near`: how far past the end it may come). Called in a step, its caller
+ * its end it stands, m (`near`: how far past the end it may come); and how fast its end moves
+ * along the way, m/s (`drift`, away more than none; none unless given). Called in a step, its caller
  * fills one it made once.
  */
 export interface Going {
@@ -113,6 +114,7 @@ export interface Going {
   on: number;
   ceiling: number;
   near: number;
+  drift?: number;
 }
 
 /**
@@ -121,14 +123,15 @@ export interface Going {
  * - the gait's top speed the way it is going, relative to where it faces (`heldPace` on its
  *   envelope; none stated, no bound);
  * - the speed it stops from in the m it has left, coming no farther past than it stands near its
- *   end, by how its gait stops (`Locomotion.stops`, `slowFrom`);
+ *   end, by how its gait stops (`Locomotion.stops`, `slowFrom`); its end moving (`drift`), the
+ *   speed it stops from against it, and its end's;
  * - for each corner ahead, the speed it slows from to that corner's (`cornerSpeed`) by the corner, the
  *   same way: each one past the m it has gone along the way, that much nearer;
  * - its ceiling, the goal's own.
  */
-export function travelSpeed(gait: GaitLimits, { way, left, corners, gone, on, ceiling, near }: Readonly<Going>): number {
-  const envelope = gait.envelope;
-  let speed = Math.min(ceiling, envelope ? heldPace(envelope, way[0], way[1]) : Infinity, slowFrom(gait, left, on, near));
+export function travelSpeed(gait: GaitLimits, { way, left, corners, gone, on, ceiling, near, drift = 0 }: Readonly<Going>): number {
+  const envelope = gait.envelope, stop = drift === 0 ? slowFrom(gait, left, on, near) : Math.max(0, slowFrom(gait, left, on - drift, near) + drift);
+  let speed = Math.min(ceiling, envelope ? heldPace(envelope, way[0], way[1]) : Infinity, stop);
   for (let k = 0; k < corners.length; k++) {
     const corner = corners[k]!;
     if (!(corner.distance > gone)) continue;

@@ -27,11 +27,12 @@ export const ORDERS_OPTION = deepFreeze({ ...kind("orders", "Follow orders",
   given => given.parts.selected("navigation", given.spec).map(config => choosingSkill(
     followOrders(gaitsOf(given.parts, given.legs, given.spec).map(gait => gait.name), given.walk), config, "navigation"))), obeys: true });
 
-/** A walk's gait and planner; omitted, every enabled gait and navigation is available to the chooser. */
+/** A walk's gait and planner, and how it slows into its site (`arrive`, `ARRIVE_FIELD`); omitted, every enabled gait and navigation is available to the chooser. */
 export interface WalkConfig {
   readonly kind: "walk";
   readonly gait?: GaitName;
   readonly navigation?: ConfigFor<"navigation"> | null;
+  readonly arrive?: "stopping";
 }
 
 /**
@@ -39,10 +40,16 @@ export interface WalkConfig {
  * config names, meaning go to a place by that gait, its places the sites its mind's options name
  * (`Sites`); none on legs without that gait. Its way is planned by its navigation.
  */
+/**
+ * How a walk slows into its site (`WalkConfig.arrive`, `approachSpot`): to close what is left in a
+ * second, or braked only as its gait stops at a place moving as its site does (`stopping`).
+ */
+const ARRIVE_FIELD = optionalChoice<WalkConfig, "arrive">("arrive", "Slows into its site", "To close it in a second", () => [["stopping", "As its gait stops, at the site's pace"]]);
+
 export const WALK_OPTION = deepFreeze<OptionPart<WalkConfig>>({
-  role: "option", label: "Walk to a site", stands: false, fields: [optionalChoice<WalkConfig, "gait">("gait", "Gait", "Every gait", gaitChoices)],
+  role: "option", label: "Walk to a site", stands: false, fields: [optionalChoice<WalkConfig, "gait">("gait", "Gait", "Every gait", gaitChoices), ARRIVE_FIELD],
   slots: [slotOne("navigation", "Navigation", "navigation", true)], defaults: { kind: "walk" },
-  keys: { kind: true, gait: true, navigation: true }, fits: anyBody, faults: () => [],
+  keys: { kind: true, gait: true, navigation: true, arrive: true }, fits: anyBody, faults: (config: WalkConfig) => config.arrive === undefined || config.arrive === "stopping" ? [] : ["arrive: stopping or none"],
   applicable: (config: WalkConfig, { parts, legs, spec }) => legs === null || gaitsOf(parts, legs, spec).some(gait => config.gait === undefined || gait.name === config.gait),
   skills: (config: WalkConfig) => config.navigation ? { navigation: config.navigation } : {},
   make: (config: WalkConfig, given: OptionContext) => {
@@ -50,7 +57,7 @@ export const WALK_OPTION = deepFreeze<OptionPart<WalkConfig>>({
     const gaits = gaitsOf(given.parts, given.legs, given.spec).filter(gait => config.gait === undefined || gait.name === config.gait)
       .map(gait => ({ gait, model: walkModel(gait, given.sites, given.walk, given.spec) }));
     return given.parts.selected("navigation", given.spec).filter(navigation => !config.navigation || config.navigation.kind === navigation.kind)
-      .flatMap(navigation => gaits.map(({ gait, model }) => choosingSkill(walkBy(gait, given.sites, given.walk, model), navigation, "navigation")));
+      .flatMap(navigation => gaits.map(({ gait, model }) => choosingSkill(walkBy(gait, given.sites, given.walk, model, config.arrive === "stopping"), navigation, "navigation")));
   },
 });
 

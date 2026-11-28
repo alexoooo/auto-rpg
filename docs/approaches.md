@@ -680,6 +680,19 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   leaves'), each first step run afresh before its lift counts, it won 0.565 (0.496 to 0.630, 115
   units), knockouts within 60 s 50.0 % against 35.7 %, at the same 50 runs. Pickable, unset.
   *Shown.*
+  At 25 runs it played even with `option-lean` at 50: 0.524 (0.460 to 0.588, 125 units). *Shown.*
+- **Between punches the body stands outside the punch's window, and braking is not why**: half
+  of the time `option-lean`'s mirror stands within 1.5 m of its reach (49.6 %, 8 bouts) it begins
+  no strike for a second or more, a walk to the punch's window running between punches. The
+  punch's limb reads "position" at every such decision: the window's along band is 0.20 m deep,
+  the body a median 0.08 m too far, the window's target point moving about 1 m/s, and the walk,
+  braked to close what is left in a second (`approachPace`), closing at 0.04 m/s. Braked only as
+  its gait stops, at the site's pace (the walk's `arrive` "stopping": the place request's
+  `drift`, `travelSpeed` stopping against it), it closed no faster (0.05 m/s), its miss centred
+  on the band but spread both ways (too near 22 % to 41 % of those decisions), stalls fell to
+  45.3 %, it began fewer strikes (36.9 to 30.9 a side-minute) and lost, 0.433 (0.369 to 0.500,
+  109 units). A band 0.20 m deep read where the bodies stand now, as the target point moves 1 m/s,
+  is the gate. Pickable, unset. *Shown.*
 - **A walk timed as the record's walks arrived beats its gait's braking rule**: the rule priced a
   walk as setting off at speed and braking to a stop at the measured stopping rate the whole way,
   over a way the closing foe shortens, about 1.1 s long on a punch's window, the walk arriving
