@@ -37,7 +37,7 @@ export type Prices = { n: number; taken: number; lost: number; dealing: number; 
 export type SideReading = {
   readonly decisions: number;
   readonly prices: Readonly<Record<string, Prices>>;
-  /** When each strike it began and committed began, s. */
+  /** When each strike it began and committed began, s: an action aimed at a body, not a way up or a rest, which act where the body is. */
   readonly strikes: readonly number[];
   readonly downs: number;
 };
@@ -143,7 +143,7 @@ export function readScorecard(built: BuiltBout): Reader<ScorecardReading> {
         wasDown[s] = down;
         for (const record of me.minded.skills?.report.ledger ?? []) if (record.sequence > sequence[s]!) {
           sequence[s] = record.sequence;
-          if (record.committed) strikes[s]!.push(record.began);
+          if (record.committed && record.target.kind === "body") strikes[s]!.push(record.began);
         }
         const engagement = me.minded.report?.engagement, offers = engagement?.offers;
         if (!engagement || !offers || offers === offered[s]) return;
