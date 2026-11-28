@@ -79,6 +79,17 @@ the existing mind (but more efficient and accurate). basically i want to impleme
 (for scalability and new capabilities), and then use that to helps us finish the
 kicks/locomotion (but with a better foundation)".
 
+**The mechanisms first, the fighting after** (2026-11-28): "would it make more sense to add all of
+the mechanisms, and then separately do the fighting quality work? we know that we want the
+general mechanisms, and any fighting refression from them is a bug that can be fixed. we know that
+we want predictors to be systematically trained in a principled way. we know that we want the
+scalability even if it slightly reduces fighting performance, because the non-scalable approaches
+simply won't work the scale that i want. and i don't want to hold these changes back by also
+worrying about the fighting performance"; and, asked: "yes, go ahead with the mechanisms first".
+So no mechanism waits on a match: each is judged by whether it does what it says (step 4), and
+the fighting is read once they are all in, against the old Mind, a loss a bug of a named
+mechanism (the quality phase, step 6).
+
 So five things at once. Every number the Option Mind predicts with comes from fights the game's
 bodies have played, read by a few mechanisms that are the same for every body. What the game
 needs measured grows with the bodies, items and skills added, never with their pairings. Work on
@@ -551,7 +562,7 @@ One procedure, as a skill has ([the skill recipe](../recipes/skill.md#the-proced
 step's output is the next step's input. A step that fails goes back to step 1, never on.
 
 1. **Name it.** 2. **Build it as a kind.** 3. **Look at its prices.** 4. **Read it on its
-scope.** 5. **Install and confirm.**
+scope.** 5. **Install and confirm.** Then, once every mechanism is in, 6. **the quality phase**.
 
 ### 1. Name it
 
@@ -612,8 +623,15 @@ scope.** 5. **Install and confirm.**
 
 ### 4. Read it on its scope
 
-- **The Warrior**, where he is in scope: a match of 288 warrior-drawn bouts against the game's
-  Mind as it stands (`option-lean`), and his knockouts within 60 s on the scorecard beside it.
+- **It does what it says, seen**: a trace or a look shows the thing the row names happening (a
+  turn stepped, a switch charged, a fork replayed to the bit); a predictor's own error held out,
+  on the record it is fitted from, beside the guess it replaces. This is what accepts it.
+- **A tripwire, not a judge**: the Warrior's mirror against `option-lean`, 24 warrior-drawn bouts,
+  its reading kept in the commit, so a later search for a loss has a point at each step. A
+  reading far under (falls, a frozen body, a score near 0.2) is a bug traced at once; a reading
+  near even accepts and refuses nothing (the owner, 2026-11-28).
+- **The Warrior's full match is the quality phase's** (step 6), not each mechanism's: 288
+  warrior-drawn bouts against the old Mind, and his knockouts within 60 s on the scorecard.
 - **The rat**, where it is in scope: `gaps` against `option-lean` on the man, 1 HP or more by 60 s
   and killed within 60 s, of 48. Before the work, on the rat's Minds at steadiness 25:
   `option-lean` 34 and 19; `option-lean` at best line and aggression 5, 42 and 22;
@@ -657,6 +675,15 @@ scope.** 5. **Install and confirm.**
   and not read.
 - A mechanism that reads flat is kept: it removes a guess. That is the goal, the same Mind
   priced from measurement.
+
+### 6. The quality phase, once every mechanism is in
+
+- **Against the old Mind**, kept pickable as the fixed baseline: the full match and the
+  scorecard (step 4's last item), and the thinking.
+- **Each loss is a bug of a named mechanism**: traced to the decisions it moves, found by the
+  tripwire readings kept at each commit, and mended there. No mechanism is taken out for it.
+- **The fighting work parked for it**: the steady window (the approaches), the walk's slow close
+  on its window, and whatever the readings point to.
 
 ## What done is
 
@@ -1093,7 +1120,8 @@ game or to unpark something, and the work goes on meanwhile.
   stays a setting, so `option-lean` with every one of them at its old setting is today's Mind on
   the code in hand. At the end it is matched against the new default (288 warrior-drawn bouts),
   with the thinking and each Option's model error against the forks beside it. A step lands on
-  the match against the game's Mind as it stands; knockouts within 60 s are reported beside it.
+  the procedure's step 4 (it does what it says, and the tripwire); the match is the quality
+  phase's (step 6, the owner, 2026-11-28).
 
   A run that reads time (a price said from a first chunk, a Mind's thinking) has the machine to
   itself; runs that read only outcomes may share it. Nothing that moves a fight lands while a

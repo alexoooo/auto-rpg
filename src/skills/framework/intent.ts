@@ -27,6 +27,8 @@ export interface Intent {
   readonly travelFacing?: true | number;
   /** Face this way, rad about up (0 faces +z, growing to the right); the body turns toward it as its walk allows. */
   readonly face: number;
+  /** Face within this of `face`, rad: standing, legs that turn on the spot step round to it (`LegsGoal.facing`); absent, they turn only as they walk. */
+  readonly facing?: number;
   /**
    * What each hand covers (`Cover`), by the hand's segment; a hand not named, or null, holds the
    * guard's pose. The guard skill puts what the hand covers with between the threat and the place

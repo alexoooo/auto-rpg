@@ -23,18 +23,19 @@ import { byHand, type Source } from "../../../skills/framework/profile/source.ts
 import { remembered } from "../../../core/remembered.ts";
 import type { Walker } from "../contract/context.ts";
 
-/** A gait as Option Mind's legs go by it: its name, its label and its legs' config. */
+/** A gait as Option Mind's legs go by it: its name, its label, its legs' config, and whether they turn standing (`GaitPart.turnsStanding`). */
 interface GaitOf {
   readonly name: GaitName;
   readonly label: string;
   readonly legs: PartConfig;
+  readonly turns: boolean;
 }
 
 /** **The gaits `legs` go by to a place** (`LocomotionPart.gaits`): none for legs that go by no gait by name, nor a gait that carries the body nowhere (`GaitPart.travels`). */
 export const gaitsOf = (parts: PartLookup, legs: PartConfig, spec: BodySpec): readonly GaitOf[] =>
-  (parts.of("locomotion", legs).gaits?.(legs, spec, parts) ?? []).filter(gait => {
+  (parts.of("locomotion", legs).gaits?.(legs, spec, parts) ?? []).flatMap(gait => {
     const part = parts.find("gait", gait.legs) ?? parts.find("paw-gait", gait.legs);
-    return part !== null && part.travels && part.fits(spec, gait.legs, parts) === null;
+    return part !== null && part.travels && part.fits(spec, gait.legs, parts) === null ? [{ ...gait, turns: "turnsStanding" in part && part.turnsStanding?.(gait.legs) === true }] : [];
   });
 
 /** **Whether `legs` go by the gait `name`** (`LocomotionPart.gaits`), one that fits a body of `spec`, whether or not it carries the body anywhere. */
@@ -182,7 +183,7 @@ export function walkBy(gait: GaitOf, { all: sites, names }: Sites, walk: Walker,
     model,
     step: (now) => {
       const spot = away(now, state.at), heading = now.sight.report.legs.heading;
-      const asked = spot ? approachSpot(now.sight.view, spot, now.orders?.pace ?? Infinity, heading, stopping) : { move: null, face: walk.facing(now) };
+      const asked = spot ? approachSpot(now.sight.view, spot, now.orders?.pace ?? Infinity, heading, stopping, gait.turns) : { move: null, face: walk.facing(now) };
       return { asked: { ...walk.kept(now, asked, spot?.by ?? null), actions: [], gait: gait.name }, holds: LEGS };
     },
   };

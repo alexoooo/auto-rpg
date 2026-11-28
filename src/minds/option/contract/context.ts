@@ -40,7 +40,7 @@ export interface OptionContext {
 }
 
 /** What an Option asks of the legs: a movement goal under a ceiling, and a facing. */
-export type Walk = Pick<Intent, "move" | "face" | "movement" | "pace" | "travelFacing">;
+export type Walk = Pick<Intent, "move" | "face" | "facing" | "movement" | "pace" | "travelFacing">;
 
 /**
  * **How a standing Option walks its body**: what its gaits hold, under its orders' pace; which way

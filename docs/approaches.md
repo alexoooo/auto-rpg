@@ -81,6 +81,21 @@ steps and walks to about 1.7 m/s straight (`af46f126`, `62c7a814`).
   rule for both moved the back step's evaluation from 1 fall in 24 to 3 to 9 (`855e15b25`,
   `c060d7472`). The idle footing does not cost balance: in 768 falls none began within 2 s of a
   placement. *Shown.*
+- **The stance walk turns on the spot, where it is asked to face within a facing**: standing and
+  asked to face a way within a facing (`LegsGoal.facing`, `Intent.facing`) its legs' heading is
+  not within, each placement of either standing rule is made about a heading up to 1.6 rad round
+  (`TURN_STEP`), within what the idle footing would step for, and the next made as its feet are
+  set. The empty-handed man in the guard faces a quarter round in 1.7 s by three steps, half round
+  in 4.3 s by six, the staggered carriage a quarter round in 3.0 s, none falling; at 1 rad a step a
+  quarter round took 3.0 s, and settling between placements 1.3 s more. Before it the legs turned
+  only walking, so a walk to a strike's window turned the wrong way chased the exact spot to turn
+  (its nearness 0): the owner saw a Warrior beside a fallen foe step a long roundabout way and
+  arrive as he rose. A walk now stands within its window's nearness and asks its window's facing
+  there, by any gait that turns standing (`GaitPart.turnsStanding`). Turning wherever the facing
+  asked was 0.2 rad off, as the idle footing reads a sole, the man stepped round in his guard and
+  before a strike: in the punch's drill at a still target he landed 3 of 11 against 9, the trunk
+  twisted by the punch read as facing wrong. So the turn is read from the legs' heading, and only
+  an asker that names a facing has one. *Built.*
 
 ## Standing up
 
@@ -693,6 +708,15 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   45.3 %, it began fewer strikes (36.9 to 30.9 a side-minute) and lost, 0.433 (0.369 to 0.500,
   109 units). A band 0.20 m deep read where the bodies stand now, as the target point moves 1 m/s,
   is the gate. Pickable, unset. *Shown.*
+- **A punch's window judged at a steady point lost, the point not the one struck**: the surface aim
+  re-picks its opening about 4.2 times a side-second, the window's point jumping 0.13 m on one
+  segment. Judged instead at the surface nearest the striking hand, which moves only as the foe
+  does (`Aimed.steady`, the strikes' readiness), `option-lean` lost 0.307 (0.250 to 0.373, 114
+  units of `warrior-drawn`): it stood for the upper trunk (342 of 406 starts) and struck the
+  middle trunk's opening (275), 0.045 m nearer and 0.11 m lower. On the chosen opening's own
+  segment, 0.326 (0.271 to 0.382, 144). The walk's speed, not the two nearnesses, holds it: at 92 %
+  of the decisions between punches the walk is still under way 0.24 m from its spot at 0.18 m/s,
+  the pace that closes the distance in a second (`approachPace`), and arrived at 8 %. Not kept.
 - **A walk timed as the record's walks arrived beats its gait's braking rule**: the rule priced a
   walk as setting off at speed and braking to a stop at the measured stopping rate the whole way,
   over a way the closing foe shortens, about 1.1 s long on a punch's window, the walk arriving

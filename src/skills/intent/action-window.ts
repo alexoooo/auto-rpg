@@ -297,19 +297,21 @@ export function windowSpot(view: BodyView, window: Window, heading: number, side
  * `ceiling` and no faster than it closes in `RESPONSE`, the spot moving at its velocity along the way
  * there (`approachPace`); or, `stopping`, braked only as its gait stops at a place moving so
  * (`MovementRequest`'s `drift`, `travelSpeed`). It counts as arrived within the spot's `near` (`stands`, as the navigator
- * reads it) once the body, facing `heading`, faces within its `facing`, and not before, since the
- * legs turn only as they step.
+ * reads it), where the legs turn standing (`turns`) to face within its `facing` there (`Intent.facing`); where they turn only as
+ * they step, once the body, facing `heading`, faces within its `facing`, and not before.
  */
-export function approachSpot(view: BodyView, spot: Spot, ceiling: number, heading: number, stopping = false): {
-  readonly move: null; readonly face: number; readonly movement?: MovementRequest; readonly pace?: number;
+export function approachSpot(view: BodyView, spot: Spot, ceiling: number, heading: number, stopping = false, turns = false): {
+  readonly move: null; readonly face: number; readonly facing?: number; readonly movement?: MovementRequest; readonly pace?: number;
 } {
   const x = spot.x - view.stance.centre.x, z = spot.z - view.stance.centre.z, distance = hypot(x, z), velocity = spot.velocity;
   const drift = velocity && distance > 0 ? (velocity.x * x + velocity.z * z) / distance : 0;
-  const near = spot.facing !== undefined && Math.abs(wrap(spot.face - heading)) > spot.facing ? 0 : spot.near;
+  const near = !turns && spot.facing !== undefined && Math.abs(wrap(spot.face - heading)) > spot.facing ? 0 : spot.near;
   const placed: MovementRequest = spot.route ? { kind: "place", points: spot.route.map((point) => ({ x: point.x, z: point.z })), near, ...(spot.by === undefined ? {} : { by: spot.by }) }
     : placeMovement({ x: spot.x, z: spot.z }, near);
-  if (!stopping) return { move: null, face: spot.face, movement: placed, pace: approachPace(ceiling, distance, drift) };
-  return { move: null, face: spot.face, movement: drift === 0 ? placed : { ...placed, drift } as MovementRequest, pace: ceiling };
+  // Arrived, legs that turn on the spot turn to face within the spot's facing (`Intent.facing`).
+  const facing = turns && spot.facing !== undefined ? { facing: spot.facing } : {};
+  if (!stopping) return { move: null, face: spot.face, ...facing, movement: placed, pace: approachPace(ceiling, distance, drift) };
+  return { move: null, face: spot.face, ...facing, movement: drift === 0 ? placed : { ...placed, drift } as MovementRequest, pace: ceiling };
 }
 
 /** **`windowSpot` as the menu asks it** (`SpotFinder`): no side held, beside a body lying on the side `going` goes to. */

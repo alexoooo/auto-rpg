@@ -4,7 +4,7 @@ import { SUPPORT_REFERENCE } from "../../../control/support-reference.ts";
 import { soleRefusal } from "../../../control/support.ts";
 import type { GaitPart } from "../../framework/locomotion-part.ts";
 import { deepFreeze } from "../../../core/state.ts";
-import { STAGGERED, validCarriage, validTurnLimit, validTurnStartup, type Carriage, type TurnStartup } from "../shared/locomotion.ts";
+import { STAGGERED, validCarriage, validTurnLimit, validTurnStartup, validTurnStep, type Carriage, type TurnStartup } from "../shared/locomotion.ts";
 import { stanceWalk } from "../shared/stance-walk.ts";
 import { measuredStops } from "../shared/stops.ts";
 import { STANCE_GAIT, type GaitTuning } from "../../../control/stance/stance-tuning.ts";
@@ -17,6 +17,8 @@ interface StanceWalkConfig extends Varied {
     readonly turnLimit?: number;
     /** A brief heading-speed ceiling while setting off (`TurnStartup`). */
     readonly turnStartup?: TurnStartup;
+    /** How far a step of a turn on the spot turns, rad (`WalkOptions.turnStep`); none, `TURN_STEP`. */
+    readonly turnStep?: number;
   };
   /** The carriage it holds until a legs goal names another (`Carriage`); the square stance where none. */
   readonly carriage?: Carriage;
@@ -36,11 +38,19 @@ const FOOTWORK_STEPS: GaitTuning = deepFreeze({ ...STANCE_GAIT, startsToward: tr
 const QUICK_START_STEPS: GaitTuning = deepFreeze({ ...STANCE_GAIT, fallsToStart: true });
 
 /**
+ * How far each placement of a turn on the spot turns, rad (`WalkOptions.turnStep`), authored: the
+ * empty-handed man in the guard, asked to face a quarter round standing, faces within 0.2 rad of it
+ * in 1.7 s by three steps, and half round in 4.3 s by six, none falling; at 1 rad a step, a quarter
+ * round took 3.0 s.
+ */
+const TURN_STEP = 1.6;
+
+/**
  * The walk in the stance (`stanceWalk`) of the variation `variation` as `config` sets it, by the
  * stance's own steps or by `steps`, stopping as that variation was measured to (`measuredStops`).
  */
 const walk = (body: Body, config: StanceWalkConfig, variation: string, steps?: GaitTuning) =>
-  stanceWalk(body, { turnLimit: config.tuning?.turnLimit, turnStartup: config.tuning?.turnStartup, carriage: config.carriage,
+  stanceWalk(body, { turnLimit: config.tuning?.turnLimit, turnStartup: config.tuning?.turnStartup, turnStep: config.tuning?.turnStep ?? TURN_STEP, carriage: config.carriage,
     stops: measuredStops(body.built.spec, `stance-walk/${variation}`) ?? undefined }, steps);
 
 /**
@@ -62,16 +72,19 @@ export const STANCE_WALK_PART = deepFreeze<GaitPart<StanceWalkConfig>>({
   // Two footprints.
   icon: "M8 3.3a2.8 4.2 0 0 1 0 8.4a2.8 4.2 0 0 1 0-8.4ZM8 12.6a1.9 1.9 0 0 1 0 3.8a1.9 1.9 0 0 1 0-3.8ZM16 7.8a2.8 4.2 0 0 1 0 8.4a2.8 4.2 0 0 1 0-8.4ZM16 17.1a1.9 1.9 0 0 1 0 3.8a1.9 1.9 0 0 1 0-3.8Z",
   role: "gait", requires: [SUPPORT_REFERENCE], label: "Walk in the stance", travels: true, fields: [], slots: [], defaults: { kind: "stance-walk" },
+  // Standing, it turns on the spot (`WalkOptions.turnStep`).
+  turnsStanding: () => true,
   // Braced, the fighting step; the footwork, that walk started with the other foot; staggered, that walk in the staggered carriage; the quick start, that walk falling to start.
   gaits: [{ name: "braced", label: "Braced", legs: { kind: "stance-walk", variation: "stance-walk" } },
     { name: "quick-start", label: "Quick start", legs: { kind: "stance-walk", variation: "quick-start" } },
     { name: "footwork", label: "Footwork", legs: { kind: "stance-walk", variation: "footwork" } },
     { name: "staggered", label: "Staggered", legs: { kind: "stance-walk", variation: "staggered" } }],
-  keys: { kind: true, variation: true, tuning: true, carriage: true }, tuning: ["turnLimit", "turnStartup"],
+  keys: { kind: true, variation: true, tuning: true, carriage: true }, tuning: ["turnLimit", "turnStartup", "turnStep"],
   ...varied({ skill: "stance-walk", label: "walk in the stance", variations: VARIATIONS, of: (body, config) => [body.built.spec, config], fits: [soleRefusal] }),
   faults: (config) => [
     ...(validTurnLimit(config.tuning?.turnLimit) ? [] : ["locomotion turn limit must be finite and positive"]),
     ...(validTurnStartup(config.tuning?.turnStartup) ? [] : ["invalid combat turn startup settings"]),
+    ...(validTurnStep(config.tuning?.turnStep) ? [] : ["a turn on the spot's step must be finite and positive"]),
     ...(config.carriage === undefined || validCarriage(config.carriage) ? [] : ["a carriage needs a positive width or none, and a finite stagger and lowering"]),
   ],
   asSkill: { group: "Travel", ends: ["standing"] },

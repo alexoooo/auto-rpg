@@ -56,6 +56,8 @@ export interface GaitPart<C extends PartConfig = PartConfig> extends Part<C> {
   readonly gaits: readonly Gait[];
   /** Whether it carries the body to a place: a walk goes by it; not the back step's sway. */
   readonly travels: boolean;
+  /** Whether its legs of `config` turn standing, asked to face another way with no walk; none, they do not. */
+  readonly turnsStanding?: (config: C) => boolean;
   /** The walk of `config` for `body`. */
   make(body: Body, config: C): Locomotion;
 }

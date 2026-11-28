@@ -34,6 +34,7 @@ export interface Skill<V = BodyView> {
 export interface LegsGoal {
   readonly walk?: readonly [forward: number, right: number] | null;
   readonly face?: number;
+  readonly facing?: number;
   readonly footing?: Readonly<Record<BearingEnd, readonly [number, number]>>;
   readonly destination?: number;
   readonly carriage?: string;
@@ -48,7 +49,7 @@ export interface LegsGoal {
 }
 
 /** Every field of a legs goal, in `LegsGoal`'s order. */
-export const LEGS_FIELDS = Object.freeze(["walk", "face", "footing", "destination", "carriage", "gait", "feet", "height", "heading",
+export const LEGS_FIELDS = Object.freeze(["walk", "face", "facing", "footing", "destination", "carriage", "gait", "feet", "height", "heading",
   "centre", "pose", "swing", "halt"] as const satisfies readonly (keyof LegsGoal)[]);
 
 /** A legs goal's field's name (`LEGS_FIELDS`). */

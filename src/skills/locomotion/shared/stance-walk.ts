@@ -10,9 +10,9 @@ import { locomotion, type Carriage, type TurnStartup } from "./locomotion.ts";
  * (`TurnStartup`); the carriage it holds (`Carriage`, the square stance where none); and how it
  * stops (`Locomotion.stops`; the stance's unmeasured stop where none).
  */
-export interface StanceWalkSettings { readonly turnLimit?: number; readonly turnStartup?: TurnStartup; readonly carriage?: Carriage; readonly stops?: readonly GaitStop[] }
+export interface StanceWalkSettings { readonly turnLimit?: number; readonly turnStartup?: TurnStartup; readonly turnStep?: number; readonly carriage?: Carriage; readonly stops?: readonly GaitStop[] }
 
 /** **The walk in the stance** (`locomotion`) of `body`, by the stance's own steps or by `steps`: what the stance walk's variations and the gaits built on it walk by. */
 export const stanceWalk = (body: Body, settings: StanceWalkSettings, steps?: GaitTuning) => locomotion(stanceFeetOf(body.built.spec), body.envelope, {
-  turnLimit: settings.turnLimit, turnStartup: settings.turnStartup, carriage: settings.carriage, segments: stanceSegmentsOf(body.built.spec),
+  turnLimit: settings.turnLimit, turnStartup: settings.turnStartup, turnStep: settings.turnStep, carriage: settings.carriage, segments: stanceSegmentsOf(body.built.spec),
   builtFooting: standingFooting(body.built), ...(steps ? { gait: () => steps } : {}), ...(settings.stops ? { stops: settings.stops } : {}) });
