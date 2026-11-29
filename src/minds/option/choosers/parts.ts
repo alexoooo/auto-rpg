@@ -166,7 +166,7 @@ const EXPLORATION = handSet({
  * none unless given) and how (`against`, `AGAINST`; its worst unless given), and what every
  * search is given (`SearchConfig`).
  */
-interface TreeConfig extends SearchConfig { readonly kind: "tree"; readonly runs?: number; readonly exploration?: number; readonly leaf?: LeafName; readonly holds?: HoldsName; readonly keeps?: number; readonly best?: number; readonly replies?: number; readonly against?: AgainstName; readonly alike?: "one"; readonly warm?: "lift" }
+interface TreeConfig extends SearchConfig { readonly kind: "tree"; readonly runs?: number; readonly exploration?: number; readonly leaf?: LeafName; readonly holds?: HoldsName; readonly keeps?: number; readonly best?: number; readonly replies?: number; readonly against?: AgainstName; readonly alike?: "one"; readonly manners?: "best"; readonly warm?: "lift" }
 
 /**
  * **How long the tree holds an open Option** (`Option.open`: a hold, a guard) on a line
@@ -229,6 +229,13 @@ const LEAF_FIELD = kindField("leaf", "Leaf", LEAVES, "tail");
  */
 const ALIKE_FIELD = optionalChoice<TreeConfig, "alike">("alike", "Options made on one model are searched", "Each as its own line", () => [["one", "As one line"]]);
 
+/**
+ * Whether the tree searches Options doing one thing at one target (`Option.does`: a walk to a site
+ * by each gait) as one line, taking at each state the manner worth most at a glance (`manners`
+ * "best", `treeSearch`), or each as its own (none).
+ */
+const MANNERS_FIELD = optionalChoice<TreeConfig, "manners">("manners", "Ways of doing one thing are searched", "Each as its own line", () => [["best", "As one line, the best at a glance"]]);
+
 /** How long the tree holds an open Option (`HOLDS`), to the horizon written as none. */
 const HOLDS_FIELD = kindField("holds", "Holds an open Option", HOLDS, "horizon");
 
@@ -245,8 +252,8 @@ const AGAINST_FIELD = kindField("against", "Against its replies", AGAINST, "wors
  * targets keeps the one it runs at as long as its config says (`keep`), `KEEP` s unless given.
  */
 export const TREE_CHOOSER = deepFreeze<ChooserPart<TreeConfig>>({
-  role: "chooser", label: "By tree", fields: [obedienceField<TreeConfig>(), horizonField<TreeConfig>(), carryField<TreeConfig>(), keepField<TreeConfig>(), ...Object.keys(LEAVES).length > 1 ? [LEAF_FIELD] : [], HOLDS_FIELD, REPLIES_FIELD, AGAINST_FIELD, RUNS_FIELD, EXPLORATION_FIELD, BEST_FIELD, KEEPS_FIELD, WARM_FIELD, ALIKE_FIELD], slots: OBJECTIVE_SLOTS, supplies: objectiveSupplied,
-  defaults: { kind: "tree" }, reads: (config) => LEAVES[config.leaf ?? "tail"].reads, keys: { kind: true, runs: true, exploration: true, leaf: true, holds: true, replies: true, against: true, keeps: true, warm: true, best: true, alike: true, horizon: true, carry: true, keep: true, obedience: true, margin: true, objective: true }, fits: anyBody,
+  role: "chooser", label: "By tree", fields: [obedienceField<TreeConfig>(), horizonField<TreeConfig>(), carryField<TreeConfig>(), keepField<TreeConfig>(), ...Object.keys(LEAVES).length > 1 ? [LEAF_FIELD] : [], HOLDS_FIELD, REPLIES_FIELD, AGAINST_FIELD, RUNS_FIELD, EXPLORATION_FIELD, BEST_FIELD, KEEPS_FIELD, WARM_FIELD, ALIKE_FIELD, MANNERS_FIELD], slots: OBJECTIVE_SLOTS, supplies: objectiveSupplied,
+  defaults: { kind: "tree" }, reads: (config) => LEAVES[config.leaf ?? "tail"].reads, keys: { kind: true, runs: true, exploration: true, leaf: true, holds: true, replies: true, against: true, keeps: true, warm: true, best: true, alike: true, manners: true, horizon: true, carry: true, keep: true, obedience: true, margin: true, objective: true }, fits: anyBody,
   faults: (config: TreeConfig) => [...searchFaults(config),
     ...config.runs === undefined || Number.isSafeInteger(config.runs) && config.runs > 0 ? [] : ["runs: a whole number, more than none"],
     ...config.exploration === undefined || Number.isFinite(config.exploration) && config.exploration >= 0 ? [] : ["exploration: a finite number, not negative"],
@@ -257,11 +264,12 @@ export const TREE_CHOOSER = deepFreeze<ChooserPart<TreeConfig>>({
     ...config.keeps === undefined || Number.isFinite(config.keeps) && config.keeps > 0 ? [] : ["keeps: a finite time, more than none"],
     ...config.warm === undefined || config.warm === "lift" && config.keeps !== undefined ? [] : ["warm: lift, with keeps"],
     ...config.best === undefined || Number.isFinite(config.best) && config.best >= 0 && config.best <= 1 ? [] : ["best: a number from 0 to 1"],
-    ...config.alike === undefined || config.alike === "one" ? [] : ["alike: one or none"]],
+    ...config.alike === undefined || config.alike === "one" ? [] : ["alike: one or none"],
+    ...config.manners === undefined || config.manners === "best" ? [] : ["manners: best or none"]],
   make: ({ config, options, seed, parts, body, exchange, rethink, letGo }) => {
     const { obedience, objective } = pricing(config, parts), horizon = config.horizon ?? HORIZON, runs = config.runs ?? RUNS, exploration = config.exploration ?? EXPLORATION;
     const stream = randomStream(seed), warm = config.keeps === undefined ? null : warmStart(options, config.keeps, config.warm === "lift");
-    const searched = { options, objective, obedience, horizon, exchange, carry: config.carry ?? 0, body, runs, exploration, best: config.best ?? 1, held: HOLDS[config.holds ?? "horizon"].held({ horizon, rethink }), stream, leaf: LEAVES[config.leaf ?? "tail"].make(body), replies: config.replies ?? 0, against: config.against ?? "worst", start: warm?.start ?? COLD, alike: config.alike === "one" };
+    const searched = { options, objective, obedience, horizon, exchange, carry: config.carry ?? 0, body, runs, exploration, best: config.best ?? 1, held: HOLDS[config.holds ?? "horizon"].held({ horizon, rethink }), stream, leaf: LEAVES[config.leaf ?? "tail"].make(body), replies: config.replies ?? 0, against: config.against ?? "worst", start: warm?.start ?? COLD, alike: config.alike === "one", manners: config.manners === "best" };
     return chooser({ options, appraise: searching((now) => pricedLines(repliedSearch(now, searched))), deciding: { rethink, keep: config.keep ?? KEEP, letGo },
       chance: { margin: config.margin ?? 0, seed }, objective, holding: FOE_HOLDING, own: { tree: stream.state, ...(warm ? { warm: warm.state } : {}) } });
   },

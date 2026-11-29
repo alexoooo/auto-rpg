@@ -6,7 +6,8 @@
  * charging letting a running choice of the kind go `c` while it has run at its target less than
  * `τ` s, none after (`c@τ`; `c` alone, for as long as it runs), its target not kept (`switches`
  * measured, the arm's costs read in place of the asset: `rollout`'s `switchCosts`), or the Mind
- * keeping no target of any kind (`unkept`, `keep` 0). States are taken where the bout had run from
+ * keeping no target of any kind (`unkept`, `keep` 0), or the Mind as it played with one setting
+ * changed (`<path>=<JSON>`, the path in its config by dots, as `--ablate` names a slot). States are taken where the bout had run from
  * `--after` s to before `--before` s. A fork of one
  * choice against another measures no commitment, past it both arms the same Mind
  * (`fork-switch.mjs`); a fork by policy measures what each Mind does with the choice, its own
@@ -59,14 +60,21 @@ if (!arms.includes(KEEP)) throw new Error(`the arms must hold ${KEEP}, the Mind 
 
 /** The costs arm `arm` charges a running choice of `kind` (`SwitchCost`s, by how long it has run), or null for the Mind as it played. */
 function costsOf(arm) {
-  if (arm === KEEP || arm === UNKEPT) return null;
+  if (arm === KEEP || arm === UNKEPT || setting(arm)) return null;
   const [c, tau] = arm.split("@").map(Number);
   if (!(c >= 0) || tau !== undefined && !(tau > 0)) throw new Error(`an arm is ${KEEP}, c or c@τ, c not negative and τ more than none: ${arm}`);
   const costs = tau === undefined ? [{ upTo: null, cost: c, states: 1 }] : [{ upTo: tau, cost: c, states: 1 }, { upTo: null, cost: 0, states: 1 }];
   return costs;
 }
 /** The switch costs arm `arm` reads in a fork (`SwitchCosts`, for the body `body`), or null for the Mind as it played. */
-const armCosts = (arm, body) => arm === KEEP || arm === UNKEPT ? null : { made: { script: "research/minds/fork-keeps.mjs", arm }, bodies: [body], kinds: { [kind]: costsOf(arm) } };
+/** The setting arm `arm` changes in the Mind as it played (`<path>=<JSON>`, the path in its config by dots), or null where it is no such arm. */
+function setting(arm) {
+  const at = arm.indexOf("=");
+  return at < 0 ? null : { path: arm.slice(0, at).split("."), value: JSON.parse(arm.slice(at + 1)) };
+}
+/** `mind` with the value at `path` set to `value`, each object along it copied. */
+const withSetting = (mind, [key, ...rest], value) => ({ ...mind, [key]: rest.length ? withSetting(mind[key] ?? {}, rest, value) : value });
+const armCosts = (arm, body) => arm === KEEP || arm === UNKEPT || setting(arm) ? null : { made: { script: "research/minds/fork-keeps.mjs", arm }, bodies: [body], kinds: { [kind]: costsOf(arm) } };
 
 await import("../../tests/harness/preload-data.mjs");
 const { EVALUATIONS } = await import("../../src/app/node/evaluation.ts");
@@ -103,7 +111,7 @@ async function fork() {
       const jobs = batch.flatMap((state) => {
         const save = deserialize(gunzipSync(readFileSync(join(folder, state.file)))), engine = EVALUATIONS.tournament.protocols[state.protocol].engine ?? DEFAULT_ENGINE;
         const mind = save.recipe.minds[state.side], measured = { ...mind, predictions: { ...mind.predictions, switches: "measured" } }, unkept = { ...mind, chooser: { ...mind.chooser, keep: 0 } };
-        const mindOf = (arm) => arm === KEEP ? mind : arm === UNKEPT ? unkept : measured;
+        const mindOf = (arm) => arm === KEEP ? mind : arm === UNKEPT ? unkept : setting(arm) ? withSetting(mind, setting(arm).path, setting(arm).value) : measured;
         return left(state).flatMap((arm) => {
           const first = done.get(`${state.file} ${arm}`) ?? 0, recipe = arm === KEEP ? save.recipe : { ...save.recipe, minds: { ...save.recipe.minds, [state.side]: mindOf(arm) } };
           return Array.from({ length: nudges - first }, (_, n) => ({ state, arm, trial: first + n,
@@ -171,7 +179,7 @@ async function read() {
     // Charged nothing unless a charge measured better than none, by more than its error: then the best such.
     if (!seen.includes(NONE)) { console.log(`  no arm ${NONE}: nothing to read a charge against`); continue; }
     let best = { arm: NONE, mean: 0, states: gained(states, NONE, KEEP).states };
-    for (const arm of seen.filter((one) => one !== KEEP && one !== UNKEPT && one !== NONE)) {
+    for (const arm of seen.filter((one) => one !== KEEP && one !== UNKEPT && one !== NONE && !setting(one))) {
       const g = gained(states, arm, NONE);
       if (g.mean - 1.96 * g.se > 0 && g.mean > best.mean) best = { arm, mean: g.mean, states: g.states };
     }

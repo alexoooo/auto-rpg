@@ -140,8 +140,11 @@ function backedUp(node: TreeNode, best: number): number {
  * at `root` is run at least once. Its root's Options start from what `start` gives them, as
  * evidence of as many runs as it says. Where `alike`, Options made on one model at one target (a
  * search's slot, `Pair.slot`) are one line at each state, the first's, and each priced as it.
+ * Where `manners`, Options doing one thing at one target (`Option.does`) are one line at each
+ * state: the one whose first step is worth most at a glance (`glance`); at the root each other is
+ * priced as that line, less what it is worth less at a glance.
  */
-export function treeSearch(root: Situation, searched: Searched & { readonly runs: number; readonly exploration: number; readonly best: number; readonly held: number; readonly stream: { next(): number }; readonly leaf: Leaf; readonly start: RootStart; readonly alike?: boolean }): PricedLine[] {
+export function treeSearch(root: Situation, searched: Searched & { readonly runs: number; readonly exploration: number; readonly best: number; readonly held: number; readonly stream: { next(): number }; readonly leaf: Leaf; readonly start: RootStart; readonly alike?: boolean; readonly manners?: boolean }): PricedLine[] {
   const { runs, exploration, best, held, stream, start } = searched;
   const predictions = root.predictions;
   let pressure: Pressure | undefined;
@@ -154,14 +157,30 @@ export function treeSearch(root: Situation, searched: Searched & { readonly runs
     return { at: state, dealt: from.dealt, taken: from.taken, orders: from.orders, seconds: from.seconds, floor, runs: 0, worth: floor, edges: null };
   };
   const top = nodeAt(root, UNBEGUN), started = start(root);
+  /** The thing `pair` does at its target, where its manners are one line (`Option.does`); null where it is its own. */
+  const doing = (pair: Pair): string | null => searched.manners && pair.option.does !== undefined ? `${pair.option.does} ${pair.target}` : null;
+  /** What `step` from `node` is worth at a glance: where its likeliest way of ending leaves the body, worth its leaf; a cut step its own (`cutWorth`). */
+  const glance = (node: TreeNode, step: TreeEdge["step"]): number => {
+    if (step.cut) return at.cutWorth(node.at, step);
+    const likeliest = step.terms.outcomes.reduce((a, b) => b.chance > a.chance ? b : a);
+    return leafAt.worth(at.child(node.at, likeliest.leaves, step.terms.duration), step);
+  };
   // A cut edge draws no way of ending (`run`): it shares one empty store.
   const edgesOf = (node: TreeNode): TreeEdge[] => {
     if (node.edges) return node.edges;
-    const pairs = at.pairsAt(node.at), edges: TreeEdge[] = [], slots = new Set<number>();
+    const pairs = at.pairsAt(node.at), edges: TreeEdge[] = [], slots = new Set<number>(), things = new Map<string, { at: number; glance: number }>();
     for (const pair of pairs) {
       if (searched.alike) { if (slots.has(pair.slot)) continue; slots.add(pair.slot); }
       const step = at.heldStepOf(pair, node.at, node, held), was = node === top ? started.kept(pair) : undefined;
-      edges.push({ pair, runs: 0, worth: was?.worth ?? 0, ends: [], step, ...(was && was.weight > 0 ? { kept: was } : {}) });
+      const edge: TreeEdge = { pair, runs: 0, worth: was?.worth ?? 0, ends: [], step, ...(was && was.weight > 0 ? { kept: was } : {}) };
+      // A manner of a thing done already takes its line where it is worth more at a glance.
+      const thing = doing(pair);
+      if (thing !== null) {
+        const seen = things.get(thing), worth = glance(node, step);
+        if (seen) { if (worth > seen.glance) { edges[seen.at] = edge; seen.glance = worth; } continue; }
+        things.set(thing, { at: edges.length, glance: worth });
+      }
+      edges.push(edge);
     }
     if (node === top) for (const edge of edges) node.runs += edge.kept?.weight ?? 0;
     return node.edges = edges;
@@ -224,10 +243,16 @@ export function treeSearch(root: Situation, searched: Searched & { readonly runs
   // A line cut at its first step is priced by where that step leaves the body (`cutWorth`) and reaches no leaf, so its end is not priced.
   const foe = foeSource(searched.carry);
   const line = (pair: Pair, edge: TreeEdge): PricedLine => ({ pair, worth: edge.worth, terms: edge.step.terms, foe, end: edge.step.cut ? END_UNPRICED : leafAt.source });
-  if (!searched.alike) return edges.map((edge) => line(edge.pair, edge));
-  // Each pair on offer at the root is priced as its slot's line.
-  const bySlot = new Map(edges.map((edge) => [edge.pair.slot, edge]));
-  return at.pairsAt(root).map((pair) => line(pair, bySlot.get(pair.slot)!));
+  if (!searched.alike && !searched.manners) return edges.map((edge) => line(edge.pair, edge));
+  // Each pair on offer at the root is priced as its own line, or its slot's; a manner not taken as its thing's line, less what it is worth less at a glance.
+  const byPair = new Map(edges.map((edge) => [edge.pair, edge])), bySlot = new Map(edges.map((edge) => [edge.pair.slot, edge]));
+  const byThing = new Map(edges.flatMap((edge) => { const thing = doing(edge.pair); return thing === null ? [] : [[thing, edge] as const]; }));
+  return at.pairsAt(root).map((pair) => {
+    const edge = byPair.get(pair) ?? (searched.alike ? bySlot.get(pair.slot) : undefined);
+    if (edge) return line(pair, edge);
+    const taken = byThing.get(doing(pair)!)!, step = at.heldStepOf(pair, root, top, held);
+    return { pair, worth: taken.worth - (glance(top, taken.step) - glance(top, step)), terms: step.terms, foe, end: step.cut ? END_UNPRICED : leafAt.source };
+  });
 }
 
 /** What a tree search is given (`treeSearch`). */

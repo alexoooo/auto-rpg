@@ -163,14 +163,14 @@ const NOWHERE = blocked("no site to walk to"), THERE = blocked("at its site"), N
  * It always yields and asks for no blow. Its model at a state where the body stands (`standing`)
  * and is not still at its site is the walk there from where it stands (`walkTerms`); its walk goes there (`approachSpot`) by the gait, at the orders' pace, kept out of
  * every fallen body's reach but the one the spot is beside (`Walker.kept`). Named for the gait and
- * where it goes. Its memory is which site it runs at. Walks by one gait to the same sites price
+ * where it goes, a manner of walking there (`Option.does`). Its memory is which site it runs at. Walks by one gait to the same sites price
  * alike, so they may share one `model` (`walkModel`), as a search asks it once a state.
  */
 export function walkBy(gait: GaitOf, { all: sites, names }: Sites, walk: Walker, model: Option["model"], stopping = false): Option {
   const state = { at: 0 }, label = keyOf(gait.label), away = awayAt(sites);
   return {
     get name() { return `${label} to ${names[state.at] ?? "nowhere"}`; },
-    kind: "walk", claims: LEGS, state, targets: names,
+    kind: "walk", does: "walk", claims: LEGS, state, targets: names,
     aim(index) { state.at = index; },
     entry: (now) => {
       const legs = legsReadiness(now.sight.view);

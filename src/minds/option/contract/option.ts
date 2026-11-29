@@ -34,6 +34,12 @@ export interface Option {
   readonly name: string;
   /** What kind of course it is, as its maker names it (a strike, a walk, a hold, a back step, …): what its offers say they are (`Offer.kind`). */
   readonly kind: string;
+  /**
+   * What it does, apart from how (a walk by any gait: "walk"), where its maker says: Options doing
+   * one thing at one target are its manners of doing it, which a search may weigh as one line,
+   * taking the manner it values best at each state (`TreeConfig.manners`). Absent, its own.
+   */
+  readonly does?: string;
   /** Its memory (`src/core/state.ts`), plain data. */
   readonly state: object;
   /** The resources it takes from the set while it runs (`Resource`; `WHOLE`, all of them): what no other Option chosen beside it may hold. */
