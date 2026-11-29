@@ -708,7 +708,10 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   for what it takes, each leaf the value's, each root line the prior's. Reading the bringing's
   state once a state, not once an Option, moved no pose and thought 5.66 s against 5.73: the
   walks are the cost, so thinking shrinks with fewer or shallower trees, not with less reading.
-  Not kept. *Shown.*
+  Not kept. Nor are the bringing's trees larger than their truth needs: fitted with a third of the
+  rounds (100 at 0.15), or 100 at depth 7, they read every kind a little less true held out
+  (taken by a strike 0.297 and 0.317 against 0.331, a lying body's taken 0.239 and 0.192 against
+  0.249). *Shown.*
 - **A state worth the mean of its lines, its leaf fitted to what followed, a blow now worth more,
   beats a state worth its best line on the tail**: the tree chooser's fitted leaf, each state worth
   its leaf once and each line by its runs (`best` 0), at aggression 4 and initiative 0.3, at 50
