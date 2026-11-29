@@ -685,7 +685,11 @@ scope.** 5. **Install and confirm.** Then, once every mechanism is in, 6. **the 
 ### 6. The quality phase, once every mechanism is in
 
 - **Against the old Mind**, kept pickable as the fixed baseline: the full match and the
-  scorecard (step 4's last item), and the thinking.
+  scorecard (step 4's last item), and the thinking. The old Mind is `option-before`, `option-lean` as
+  this plan began, on the game as it stands (reached by a link: `?control=option-before,option-lean`).
+  *First read* at `c3b4f64cf`: 0.847 (0.806 to 0.885) over 144 units of `warrior-drawn` and 0.750
+  (0.681 to 0.819) over 72 of `warrior`, the game's Mind knocking out within 60 s in 61.5 % of
+  bouts against 4.5 %; each mirror about as dear (the approaches).
 - **Each loss is a bug of a named mechanism**: traced to the decisions it moves, found by the
   tripwire readings kept at each commit, and mended there. No mechanism is taken out for it.
 - **The fighting work parked for it**: the steady window (the approaches), the walk's slow close
