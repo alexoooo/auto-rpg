@@ -527,7 +527,7 @@ The numbers plan's census, as the code stands. Rules 1 and 2 ask each of these m
 | How a body stands in a gait (`src/skills/locomotion/move/gaits.ts` `GAIT_STANCES`, `gaitStance`, `carriageOf`; the back step's `SWAYS_FROM`) | the gait and the model, typed in source | the man's | measured as any Option's (the table above) |
 | How fast a body walks and a foe turns (`stance/envelope.ts` `stanceEnvelopeOf`, `envelope-table.ts` `envelopeIn`) | the model, and the right hand's item by its name (`heldIn(spec, "right")`); the left hand is not read | the man's, the woman's and the skeleton's, each with four things held. The reptile and the rat have none, so as foes they turn at once | by numbers, as a strike's; a body with none reads the nearest, marked borrowed |
 | The edges a body gets up by (`edge-profiles.json`) | the body's stature, as a strike's (`profilesFor`); the technique by its name (`techniqueSkill`) and the posture begun in | 17: the man's 5 techniques, the woman's and the skeleton's 6 | done by numbers (step 12); the technique by its name, as a skill's row |
-| A profile's written form (`src/skills/framework/form.ts`) | least squares over all of a profile's trials in a phase, what was held among its terms | the edges' forms fit every loadout's falls at once | read from the rows nearest in the numbers, so rows of one loadout do not move another that has its own (rule 2) |
+| A profile's written form (`src/skills/framework/form.ts`) | least squares over the trials of a phase begun at the bodies' levels asked, where those determine a form (`ownForms`); else over all of them, the levels among its terms | the edges begin at no range and determine no form, so are read by their nearest trials | done (step 12): a body read along the others' levels only where it has none of its own; held out, each struck body reads as before |
 | The fitted value (`fitted-value.json`) | the names of the body and of its foe (`bodyOf`, `fittedOn`) | 1, the empty-handed man against himself | mechanism 4 |
 | Whether a body is offered a skill's Option (`records.ts` `recordFault`, `tunedSettings`; `held-strike.ts`; `staged/records.ts` `STEP_UP_BODIES`) | the model's name among the bodies its record names | a body with no record under its name is offered no such Option; the nearest body's record is never borrowed | the nearest body's that has drilled it, marked borrowed (what a new thing costs) |
 | A weapon's strike (`held-face.ts` `heldFace`; the bonk, the club blow, the sword thrust) | the name of the item in the hand ("club", "sword") | an item of another name is offered no weapon strike | the item by what its spec has: its faces, its mass and its reach |
@@ -855,7 +855,10 @@ game or to unpark something, and the work goes on meanwhile.
     foe's strikes across bodies, the sways and the edges found by numbers (done: each by its
     stature, `nearestStature`, `throwable`; the empty-handed Warrior's mirror plays to the bit as
     before, its sources now saying "by numbers"), and the written form
-    read from the rows nearest in the numbers. This is code, and it plays nothing new; the
+    read from the rows nearest in the numbers (done: its own levels' trials where they determine a
+    form; no case moved, and each struck body held out reads as before, where fitting the nearest
+    body's trials alone read worse: 0.28 to 0.65 landed error with the man held out of the
+    drive punch's left). This is code, and it plays nothing new; the
     struck body held out is read again over the assets' trials, one striker at a time
     (`research/skills/strikes/struck-held-out.mjs <striker's body>`), which plays nothing either. Scope: the
     empty-handed Warrior, read where the form's change moves him.
