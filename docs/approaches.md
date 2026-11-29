@@ -687,7 +687,8 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   that read 0.575 (0.512 to 0.632) over 144, and moved the man's fights against the woman, where
   the asset reads nothing. Read over each Option's whole seconds instead, which counts what the
   body did after it, the taken alone (`3ba714a06`'s record) played even, 0.511 (0.453 to 0.569)
-  over 137. *Shown better.*
+  over 137. Both are every body's (the settings every body shares: `brings` measured, read where
+  it was fitted on both bodies, and `alike` unset, still pickable). *Installed.*
 - **A state worth the mean of its lines, its leaf fitted to what followed, a blow now worth more,
   beats a state worth its best line on the tail**: the tree chooser's fitted leaf, each state worth
   its leaf once and each line by its runs (`best` 0), at aggression 4 and initiative 0.3, at 50
