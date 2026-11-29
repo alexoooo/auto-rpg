@@ -664,7 +664,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   record, up to 35 lines at a root; so he is the wide body the plan named. A guided run taking an
   Option no run has taken as worth its state's worth so far (`untried` mean), not its leaf, scored
   0.486 (0.444 to 0.528) over 144 units, margin -0.023 (-0.056 to 0.008): pickable. *Installed.*
-- **At 10 runs the standing search is a one-step read, and a tree only on the ground**: 2,802
+- **At 10 runs the search is a one-step read wherever 10 Options or more are on offer**: 2,802
   searches of three 40 s bouts of `option-lean`'s empty-handed mirror, each root read by a probe
   put in `treeSearch` for the run and taken out. With 10 Options or more at the root (78 % of
   searches, a median 27, 82 % of them walks) no run went past its first Option, and the pick was
