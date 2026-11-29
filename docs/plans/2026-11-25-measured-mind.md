@@ -429,8 +429,8 @@ is where they are listed. "Where" says so of each.
 | A second down is priced at the foe's peak | `profile.ts` `downCostOf` (`PressureFields.peak`) | Lying 5 m away costs as much as lying at his feet: 0.075 of the rat's life a second, where its time down in fights cost about 0.004 | 3 |
 | The foe stands still in imagined lines, or carries on as he was | `carry` 0 by default, 0.5 s in the settings every body shares; `imagined.ts` | Waiting near a foe who would close looks free, or is priced by where his velocity takes him | 3, 5 |
 | The foe's replies are searched only against the same body | `replies.ts` `repliedSearch` (`bodyOf(focus.spec) !== searched.body`) | Against any other body, replies are never searched | 3, 5: the foe's Options built from his own body, weighted by the prior |
-| A walk never falls outside a clinch | `places.ts` `walkTerms` | Walks look safer than strikes, whose falls are measured | 2 |
-| The clinch | `by-hand.ts` `CLINCH`: 0.65 m centre to centre, 0.2 falls a second, every body | Holds and walks near the foe fall at one rate, rat or Warrior | 2 |
+| A walk never falls outside a clinch | `places.ts` `walkTerms`, `by-hand.ts` `CLINCHED` | Walks look safer than strikes, whose falls are measured | 2: `falls` measured (`falls.ts`), pickable, even |
+| The clinch | `by-hand.ts` `CLINCH`: 0.65 m centre to centre, 0.2 falls a second, every body | Holds and walks near the foe fall at one rate, rat or Warrior | 2: `falls` measured, pickable, even; found by the bodies' names |
 | Ways up and recoveries not measured | `by-hand.ts` `WAYS` (a way up 5 s, 7 in 10; the regain 9 in 10, over the 2 s of `rise-memory.ts` `REGAIN_TRY`; a brace 0.25 s), `BRACED` (1 s) | Getting up is priced by hand only for a technique no body's drill measured, or begun where no trial of it begins; a body without its own drill reads the drill of the body nearest in stature (`profilesFor`), as a strike does. `REGAIN_TRY` is sorted as the Mind's own, a timer, and is also this guess's seconds | 2 |
 | Blows not measured | `by-hand.ts` `PRIOR` of `record` (0.3 lands, 0.6 s), `BLOW_SPEED` 5 m/s, `LANDS` 0.3, `RATE` 1 a second | A foe's limb with no profile is priced by hand | 2 |
 | The cover | `by-hand.ts` `STOPS` 0.6 | A cover keeps off six tenths of any blow | 2 |
@@ -841,8 +841,8 @@ game or to unpark something, and the work goes on meanwhile.
    (`pressure: "measured"`). Scope: the rat against the Warrior, then the Warrior's mirror before
    it becomes his default.
 10. *In progress*: walks timed as measured (`736ecce00`, installed `dbbd2ffe5`), tries on the ground
-    (`efdc88cb9`, pickable) and strikes priced to their exit (`d69d34c9e`, pickable) done; the falls and
-    the clinch, the ways up and the rest not started. **What each Option does** (mechanism 2), one kind at a time, each its own commit and its own
+    (`efdc88cb9`, pickable), strikes priced to their exit (`d69d34c9e`, pickable) and the falls holding or
+    walking measured (`falls`, pickable, even: the approaches) done; the ways up and the rest not started. **What each Option does** (mechanism 2), one kind at a time, each its own commit and its own
     scope: the walks' falls and the clinch together (where `CLINCH` and the walk's no-fall are
     read now); then the ways up, the regain, the settle and the brace; then the cover; then where
     a fall leaves the body; then the unmeasured blows; then the stances. Where the forked record

@@ -6,6 +6,7 @@ import { STOPS } from "../predictions/by-hand.ts";
 import { blocked, READY, NOTHING } from "./readiness.ts";
 import type { Situation } from "../contract/situation.ts";
 import type { Option } from "../contract/option.ts";
+import type { StandingFalls } from "../contract/predictors.ts";
 import { GUARDING, holding, PLAIN, type Held } from "./rest.ts";
 import { byHand, weaker } from "../../../skills/framework/profile/source.ts";
 import type { TakenFrom } from "../contract/terms.ts";
@@ -39,7 +40,7 @@ const COVERED: Held = Object.freeze({
  * runs as long as it is held (`Option.open`) and always yields. Its memory is the hand, read once a
  * step. None for a body without hands among `hands` (those its guard covers with, `GuardPart.covers`).
  */
-export function covers(spec: BodySpec, hands: readonly string[]): readonly Option[] {
+export function covers(spec: BodySpec, hands: readonly string[], falls: StandingFalls): readonly Option[] {
   const state = { read: -Infinity, hand: null as Side | null };
   /** The blow at `now`, once a step: which hand covers it, or null where none does. The blow is asked for at each call, so a chooser watches it (`Cues`). */
   const handAt = (now: Situation): Side | null => {
@@ -64,7 +65,7 @@ export function covers(spec: BodySpec, hands: readonly string[]): readonly Optio
       return now.sight.report.actions.some((action) => hasResource(action.holds, segmentResource(pairedSegment("hand", side)))) ? HELD : READY;
     },
     open: true, status: () => "yields", begin() {}, end() {},
-    model: (at, ask) => at.incoming ? holding(at, ask, COVERED) : null,
+    model: (at, ask) => at.incoming ? holding(at, ask, falls, COVERED) : null,
     step: (now) => {
       const hand = pairedSegment("hand", handAt(now)!);
       return { asked: { move: null, face: now.sight.report.legs.heading, actions: [], guard: { [hand]: now.incoming! } }, holds: NOTHING };

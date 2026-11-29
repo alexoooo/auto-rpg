@@ -16,8 +16,9 @@ import { LEGS } from "../../../skills/framework/action.ts";
 import { bearingAround } from "../situation/percepts.ts";
 import { graceAt } from "../situation/reach-memory.ts";
 import { gaitStance } from "../../../skills/locomotion/move/gaits.ts";
-import { CLINCH, CLINCH_FALLS, clinched } from "../predictions/by-hand.ts";
-import { NO_BLOW, PRESSED, STILL, upOrDown } from "./outcomes.ts";
+import { CLINCH_FALLS } from "../predictions/by-hand.ts";
+import type { StandingFalls } from "../contract/predictors.ts";
+import { leavingBy, NO_BLOW, PRESSED, STILL, upOrDown } from "./outcomes.ts";
 import type { Terms, TermSources } from "../contract/terms.ts";
 import { byHand, type Source } from "../../../skills/framework/profile/source.ts";
 import { remembered } from "../../../core/remembered.ts";
@@ -57,16 +58,16 @@ const WALK_SPACING = PROFILE_SPANS.range / 2;
  * `WALK_SPACING` of that part, so the reads follow the way's length within reach and not its time),
  * past its grace (`graceAt`: spent as the way goes within its reach, restored as it goes out of it,
  * never past the focus's latency); leaving the body still at the spot with that grace, the focus
- * turned toward it as far as it turns in that time (`Predictions.turns`), and, in a clinch
- * (`CLINCH`), down in its chance of going down behind. A gait's falls are its own profile's to
- * measure; none is, so a walk is taken to stay up. Given how the gait stands the body (`stance`,
+ * turned toward it as far as it turns in that time (`Predictions.turns`), and down in its chance
+ * of going down on the way as `falls` says (`StandingFalls`: the clinch's, `CLINCHED`, where
+ * nothing measured them). Given how the gait stands the body (`stance`,
  * `gaitStance`), the pressure along the way is read at it, and the body is left standing so.
  * Where walks were measured to arrive (`Walker.arrival`), its legs take the measured seconds
  * between them as the rule shares them out, and it leaves the body at the spot moving along its
  * last leg at the measured speed. A walk timed so (`Walker.measured`) has no model where its way
  * has no length: it arrives moving, and has nothing to walk where the body is at its spot already.
  */
-export function walkTerms(at: Situation, spot: Spot, gait: GaitOf, walk: Walker, stance: StanceNumbers | null = null): Terms | null {
+export function walkTerms(at: Situation, spot: Spot, gait: GaitOf, walk: Walker, falls: StandingFalls, stance: StanceNumbers | null = null): Terms | null {
   // Walking by the gait, the body stands as the gait stands it, and the focus's pressure is read there.
   const focus = at.focus, from = at.where, offset = at.apart - at.range, pressure = stance ? at.predictions.pressure.stanced(stance) : at.predictions.pressure;
   const reach = focus ? pressure.edge(at) + offset : 0, points = spot.route ?? [spot];
@@ -107,18 +108,18 @@ export function walkTerms(at: Situation, spot: Spot, gait: GaitOf, walk: Walker,
     x = point.x; z = point.z;
   }
   if (!focus) return { duration, dealt: 0, taken: at.predictions.danger.life, orders: 0, outcomes: upOrDown({ where: { x: spot.x, z: spot.z, face: spot.face }, velocity: STILL, ...(stance ? { stance } : {}) }, 0), from: WALKED };
-  const where = { x: spot.x, z: spot.z, face: spot.face }, apart = hypot(where.x - focus.centre.x, where.z - focus.centre.z), bearing = bearingAround(focus, where.x, where.z);
+  const where = { x: spot.x, z: spot.z, face: spot.face }, bearing = bearingAround(focus, where.x, where.z);
   const around = (bearing < 0 ? -1 : 1) * Math.max(0, Math.abs(bearing) - at.predictions.turns * duration);
   const last = points.length > 1 ? points[points.length - 2]! : from, lx = spot.x - last.x, lz = spot.z - last.z, length = hypot(lx, lz);
   const velocity = timed && length > 0 ? { x: lx / length * arrival.speed, z: lz / length * arrival.speed } : STILL;
   return { duration, dealt: 0, taken: at.predictions.danger.life + taken, orders: 0,
-    outcomes: upOrDown({ where, around, velocity, grace, ...(stance ? { stance } : {}) }, apart >= CLINCH.within ? 0 : clinched(at, duration)), from: timed ? measuredWalk(arrival.source) : WALKED };
+    outcomes: upOrDown({ where, around, velocity, grace, ...(stance ? { stance } : {}) }, falls.chance(at, duration, where)), from: leavingBy(timed ? measuredWalk(arrival.source) : WALKED)(falls.source(at)) };
 }
 
 /**
  * Where each answer of a walk's price comes from (`Terms.from`). No drill measured a walk: its
  * seconds are its gait's own reckoning of its pace (`Walker.seconds`), a rule written by hand,
- * and its falls are the clinch's, set by hand. It throws no blow, and what it takes on the way is
+ * and its falls are the clinch's, set by hand, unless the Mind's are measured (`leavingBy`). It throws no blow, and what it takes on the way is
  * the focus's pressure.
  */
 const WALKED: TermSources = Object.freeze({
@@ -140,11 +141,11 @@ const awayAt = (sites: Sites["all"]) => (at: Situation, k: number): Spot | null 
  * is not still at the site, the walk there from where it stands (`walkTerms`), standing as the gait
  * stands it where that was measured on a body of its model (`gaitStance`); else nothing.
  */
-export function walkModel(gait: GaitOf, { all: sites }: Sites, walk: Walker, spec: BodySpec): Option["model"] {
+export function walkModel(gait: GaitOf, { all: sites }: Sites, walk: Walker, spec: BodySpec, falls: StandingFalls): Option["model"] {
   const stance = gaitStance(gait.legs as { readonly kind: string; readonly variation?: string }, spec.model), away = awayAt(sites);
   return (at, ask) => {
     const spot = standing(at) ? away(at, ask.target ?? 0) : null;
-    return spot ? walkTerms(at, spot, gait, walk, stance) : null;
+    return spot ? walkTerms(at, spot, gait, walk, falls, stance) : null;
   };
 }
 

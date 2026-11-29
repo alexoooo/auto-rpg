@@ -15,6 +15,11 @@ export const SWITCH_COSTS_DATA = {
   "switch-costs": () => import("./switch-costs.ts").then((m) => m.SWITCH_COSTS),
 } satisfies DataLoaders;
 
+/** How often a body fell while it held or walked (`Falls`), read by a Mind whose falls are measured: every body's (no `identity`). */
+export const FALLS_DATA = {
+  "falls": () => import("./falls.ts").then((m) => m.FALLS),
+} satisfies DataLoaders;
+
 /** How long walks took to arrive (`WalkTimes`), read by a walk timed by what walks measured: every body's (no `identity`). */
 export const WALK_TIMES_DATA = {
   "walk-times": () => import("./walk-times.ts").then((m) => m.WALK_TIMES),

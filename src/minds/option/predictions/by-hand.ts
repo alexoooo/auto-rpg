@@ -6,9 +6,10 @@ import type { Ended } from "../../../skills/framework/action.ts";
 import { regionSegments } from "../../../skills/framework/action-aim.ts";
 import { readProfile, type ProfileReading } from "../../../skills/framework/profile/reading.ts";
 import { byHand, notPriced, type Source } from "../../../skills/framework/profile/source.ts";
-import type { GuessedWay, Guesses, Prior } from "../contract/predictors.ts";
+import type { GuessedWay, Guesses, Prior, StandingFalls } from "../contract/predictors.ts";
 import type { Situation } from "../contract/situation.ts";
 import { blowLife, limbReach } from "./damage.ts";
+import { hypot } from "../../../core/math/real.ts";
 import { REGAIN_TRY } from "../situation/rise-memory.ts";
 
 /**
@@ -194,6 +195,12 @@ export const CLINCH_FALLS = byHand(["CLINCH"], "no drill measured how often a bo
 
 /** The chance of going down in `seconds` s of a clinch, if the body is in one `apart` m centre to centre from the focus (as it stands at `now` unless given). */
 export const clinched = (now: Situation, seconds: number, apart = now.apart): number => now.focus && apart < CLINCH.within ? Math.min(1, CLINCH.falls * seconds) : 0;
+
+/** **A body's falls holding or walking, as the clinch says** (`StandingFalls`): in one where it begins and where it is left (`clinched`), else none. */
+export const CLINCHED: StandingFalls = Object.freeze({
+  chance: (at: Situation, seconds: number, end: { readonly x: number; readonly z: number } | null) => end && at.focus && hypot(end.x - at.focus.centre.x, end.z - at.focus.centre.z) >= CLINCH.within ? 0 : clinched(at, seconds),
+  source: () => CLINCH_FALLS,
+});
 
 /** The share of a blow's life on the head a cover keeps off. */
 export const STOPS = handSet({

@@ -633,7 +633,10 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   empty-handed man searches 10 runs (`option-lean` `runs`), his mirror's searches guided.
   Refitted on its own play (the measuring bouts played again at `3ba714a06`, the newest play
   counting double), the prior read its held-out takes at 1.554 nats against the asset's 1.613
-  (1.803 on the old Minds' play): too little to move a match, so not written. *Installed.*
+  (1.803 on the old Minds' play): too little to move a match, so not written. Its exploration
+  other than the tree's own 1 (`exploration`, `EXPLORATION`), 10 runs, against the game's Mind over 29 units each:
+  0.5 scored 0.431, 2 0.466, 4 0.466, 8 0.440, each margin under 0 (-0.051 to -0.076): the
+  tree's own holds. *Installed.*
 - **Where a body goes is read worse from its Options' models, by the prior or by what it took,
   than from its velocity**: over 111,021 held-out roots of the mirror's record at `3ba714a06`
   (`research/minds/prior-placement.mjs`), the body's place 0.5 s on is a median 0.083 m (mean
@@ -875,6 +878,20 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   `warrior-drawn`, margin 0.018 (-0.009 to 0.045): the guesses' errors cost no fights. Not
   installed: its readings are of one pairing, found by the bodies' names, where the profiles are
   read by numbers. *Shown even.*
+- **A body's falls holding or walking, measured, read the record far better than the clinch**: the
+  clinch (`CLINCH`) has a body within 0.65 m of its foe go down 0.2 times a second and never
+  outside it; over the mirror's record at `3ba714a06` a body fell unstruck (no blow taken in the
+  0.5 s before) about 0.007 times a second holding or walking, not in a clinch at all but walking
+  fast (1.25 a second above 1.5 m/s, 0.001 under 0.5) and in the `run` gait (0.038 against 0.004
+  and 0.001 for the others). Boosted trees over where the two stand and move, the body's posture
+  and stance and the Option's seconds and end (`falls` measured, `assets/minds/falls.json`,
+  `npm run measure -- … --fits falls`; never its kind or name), fitted on a Poisson loss over
+  122,103 tries, read the 31,715 held out at -0.0056 a try against -0.0091 for one rate and
+  -0.0348 for the clinch, which expected 25.4 falls of 15.6.
+  `option-lean` so changed scored 0.481 (0.427 to 0.534) against it over 103 units of
+  `warrior-drawn`, margin -0.000 (-0.042 to 0.042), knocking out within 60 s in 40.8 % against
+  43.7 %: the clinch's errors cost no fights, as the walk's falls are rare either way. Not
+  installed, as the ground tries are not: one pairing, found by the bodies' names. *Shown even.*
 - **A strike priced to its exit, its limb's recovery left off, does not beat it priced until the
   limb is back**: a strike's Option ends at its release and hands the limb on, and its skill takes
   it again at once (a same-hand punch 0.62 s after a release at the median, the early ones landing

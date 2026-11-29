@@ -1,4 +1,5 @@
-import type { Ground, Leaves, Outcome, TakenFrom } from "../contract/terms.ts";
+import type { Ground, Leaves, Outcome, TakenFrom, TermSources } from "../contract/terms.ts";
+import { remembered } from "../../../core/remembered.ts";
 import type { Position } from "../../../control/ground-reading.ts";
 import { FALLEN } from "../predictions/by-hand.ts";
 import type { Footing } from "../../../skills/framework/menu.ts";
@@ -26,6 +27,9 @@ export const NO_BLOW = given("it throws no blow");
 export const AS_ASKED = given("it runs for the time it is asked to");
 /** and an Option that moves nothing leaves the body as it is. */
 export const STAYS = given("it moves nothing");
+
+/** **`sources` with where the body is left taken from `leaves`** (`TermSources.leaves`): `sources` itself where it says so already; made once a pair. */
+export const leavingBy = remembered((sources: TermSources) => remembered((leaves: Source): TermSources => sources.leaves === leaves ? sources : Object.freeze({ ...sources, leaves })));
 
 /** No motion over the ground. */
 export const STILL: Ground = Object.freeze({ x: 0, z: 0 });

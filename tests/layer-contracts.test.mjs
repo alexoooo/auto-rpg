@@ -20,6 +20,7 @@ import { bodyClearance } from "../src/skills/locomotion/shared/navigation/sensed
 import { clearStep } from "../src/skills/locomotion/shared/navigation/clear-step.ts";
 import { fallenSolids } from "../src/skills/locomotion/shared/navigation/crowd.ts";
 import { walkTerms } from "../src/minds/option/options/places.ts";
+import { CLINCHED } from "../src/minds/option/predictions/by-hand.ts";
 import { walker } from "../src/minds/option/options/walk.ts";
 import { locomotion } from "../src/skills/locomotion/shared/locomotion.ts";
 import { orderedIntent } from "../src/minds/ordered.ts";
@@ -205,10 +206,10 @@ test("walk pricing refuses zero pace and bounds tiny-pace pressure sampling", ()
     focus: { centre: new Vector3(1, 0, 0), velocity: new Vector3(), segments: new Map(), spec },
     orders: { pace: 0, face: null }, predictions: { pressure, danger: { life: 0 }, turns: 0, steps: () => ({ x: 0, z: 0 }) }, sight: { legs: { envelope: null, limitsOf: () => null }, report: { legs: { heading: 0 } }, view: { stance: { centre: new Vector3() } } } };
   const spot = { x: 0, z: 1, face: 0 }, walk = walker(spec, "speed", null);
-  assert.equal(walkTerms(at, spot, gait, walk), null);
+  assert.equal(walkTerms(at, spot, gait, walk, CLINCHED), null);
   at.orders.pace = 1e-12;
   Object.defineProperty(at.focus, "centre", { get() { samples++; return new Vector3(1, 0, 0); } });
-  const terms = walkTerms(at, spot, gait, walk);
+  const terms = walkTerms(at, spot, gait, walk, CLINCHED);
   assert.ok(terms && Number.isFinite(terms.duration));
   assert.ok(samples < 100, `a walk at a tiny pace sampled the focus ${samples} times`);
 });

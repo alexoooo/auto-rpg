@@ -55,7 +55,7 @@ export const WALK_OPTION = deepFreeze<OptionPart<WalkConfig>>({
   make: (config: WalkConfig, given: OptionContext) => {
     // A gait's walks by each navigator price alike, so share one model (`walkModel`).
     const gaits = gaitsOf(given.parts, given.legs, given.spec).filter(gait => config.gait === undefined || gait.name === config.gait)
-      .map(gait => ({ gait, model: walkModel(gait, given.sites, given.walk, given.spec) }));
+      .map(gait => ({ gait, model: walkModel(gait, given.sites, given.walk, given.spec, given.falls) }));
     return given.parts.selected("navigation", given.spec).filter(navigation => !config.navigation || config.navigation.kind === navigation.kind)
       .flatMap(navigation => gaits.map(({ gait, model }) => choosingSkill(walkBy(gait, given.sites, given.walk, model, config.arrive === "stopping"), navigation, "navigation")));
   },
@@ -80,24 +80,24 @@ const placeFaults = (config: PlaceConfig): readonly string[] => [
 export const HOLD_AT_OPTION = deepFreeze<OptionPart<PlaceConfig>>({
   role: "option", label: "Hold at a place", offered: false, stands: false, fields: [], slots: [], defaults: { kind: "hold-at-place", x: 0, z: 0, within: HELD_WITHIN },
   keys: { kind: true, x: true, z: true, within: true }, fits: anyBody, faults: placeFaults,
-  make: (config: PlaceConfig, given: OptionContext) => [holdAt(config.x, config.z, config.within, given.walk)],
+  make: (config: PlaceConfig, given: OptionContext) => [holdAt(config.x, config.z, config.within, given.walk, given.falls)],
 });
 
 /** **The cover** of the head by the hand on the side a blow closes from (`covers`). */
 export const COVER_OPTION = kind("covers", "Cover", given => given.guards.flatMap(config => {
   const part = given.parts.of("guard", config);
-  return covers(given.spec, part.covers?.(given.spec, config) ?? []).map(option => choosingSkill(option, config, "guard"));
+  return covers(given.spec, part.covers?.(given.spec, config) ?? [], given.falls).map(option => choosingSkill(option, config, "guard"));
 }));
 
 /** **The back step** (`backStepping`), where its body's steps' profiles measured it and its legs go by its gait (`goesBy`). */
 export const BACK_STEP_OPTION = kind("steps-back", "Back step", given => goesBy(given.parts, given.legs, given.spec, "back-step") ? backStepping(given) : []);
 
 /** **Hold the position** (`hold`), a rest option. */
-export const HOLD_OPTION = deepFreeze({ ...kind("hold-position", "Hold the position", (given) => [hold(given.walk)]), stands: true });
+export const HOLD_OPTION = deepFreeze({ ...kind("hold-position", "Hold the position", (given) => [hold(given.walk, given.falls)]), stands: true });
 
 /** Each enabled guard as its own rest option, explicitly selected by the mind. */
 export const GUARD_OPTION = deepFreeze({ ...kind("hands-at-guard", "Hands at guard", given => given.guards.map(config =>
-  choosingSkill(guardOf(given.spec, given.parts.of("guard", config).covers?.(given.spec, config) ?? []), config, "guard"))),
+  choosingSkill(guardOf(given.spec, given.parts.of("guard", config).covers?.(given.spec, config) ?? [], given.falls), config, "guard"))),
   stands: true });
 
 /**

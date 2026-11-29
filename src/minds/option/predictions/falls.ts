@@ -1,0 +1,76 @@
+import { deepFreeze } from "../../../core/state.ts";
+import { exp, hypot } from "../../../core/math/real.ts";
+import { POSITIONS } from "../../../control/ground-reading.ts";
+import type { Origin } from "../../../skills/framework/profile/profile.ts";
+import { treesAt, validTrees, type Trees } from "./value/boosted-trees.ts";
+import { fittedSource, type Reading } from "./value/fitted-value.ts";
+import { CLINCHED } from "./by-hand.ts";
+import type { StandingFalls } from "../contract/predictors.ts";
+import type { Situation } from "../contract/situation.ts";
+
+/** What a fall's model reads of a state (`Reading`): where the two stand and how they move, the body's posture and stance. */
+export type FallReading = Pick<Reading, "range" | "apart" | "posture" | "stance" | "velocity" | "foeVelocity" | "at" | "foeAt">;
+
+/**
+ * **What a fall's model reads** (`fallFeatures`), by name: of the state as an Option is begun, the
+ * range and the centres apart (m), the two closing and crossing along the line between them and
+ * each one's speed (m/s), the body's posture and its stance's stagger, width and height; of the
+ * Option, as its model says, its seconds, how far it moves the body and how far from the foe it
+ * leaves it (m; -1 where it names no end). Never its kind or its name.
+ */
+export const FALL_FEATURES = deepFreeze(["range", "apart", "closing", "across", "ownSpeed", "foeSpeed", "posture", "stagger", "width", "height", "seconds", "moved", "endApart"]);
+
+/** **The state `r` and an Option of `seconds` ending at `end` as numbers** (`FALL_FEATURES`). */
+export function fallFeatures(r: FallReading, seconds: number, end: { readonly x: number; readonly z: number } | null): number[] {
+  const dx = r.foeAt[0] - r.at[0], dz = r.foeAt[1] - r.at[1], d = hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
+  const rvx = r.velocity[0] - r.foeVelocity[0], rvz = r.velocity[1] - r.foeVelocity[1], posture = POSITIONS.indexOf(r.posture as (typeof POSITIONS)[number]);
+  return [r.range, r.apart, rvx * ux + rvz * uz, Math.abs(-rvx * uz + rvz * ux), hypot(...r.velocity), hypot(...r.foeVelocity), posture < 0 ? POSITIONS.length : posture, ...r.stance,
+    seconds, end ? hypot(end.x - r.at[0], end.z - r.at[1]) : -1, end ? hypot(end.x - r.foeAt[0], end.z - r.foeAt[1]) : -1];
+}
+
+/**
+ * **How often a body falls, unstruck, while an Option that holds or walks runs**
+ * (`assets/minds/falls.json`, fitted by `research/minds/measure.mjs` from the fight record): boosted
+ * trees over `FALL_FEATURES` reading the log of its falls a second; the bodies its bouts played
+ * (`bodyOf`) and where it came from.
+ */
+export interface Falls {
+  readonly origin: string;
+  readonly from?: Origin;
+  readonly bodies: readonly string[];
+  readonly features: readonly string[];
+  readonly rate: Trees;
+}
+
+/** Whether `value` is a fall model over today's `FALL_FEATURES`. */
+export const validFalls = (value: unknown): value is Falls => {
+  const v = value as Falls | null;
+  return !!v && typeof v === "object" && Array.isArray(v.bodies) && v.bodies.every((body) => typeof body === "string")
+    && Array.isArray(v.features) && v.features.length === FALL_FEATURES.length && v.features.every((name, i) => name === FALL_FEATURES[i]) && validTrees(v.rate);
+};
+
+/** What a fall's model reads of the body at `at` (`FallReading`), as the fitted value reads it (`readingAt`); null with no focus. */
+function fallReading(at: Situation): FallReading | null {
+  const focus = at.focus, own = at.stances?.own;
+  return focus && { range: at.range, apart: at.apart, posture: at.posture, stance: own ? [own.stagger, own.width, own.height] : [0, 0, 0],
+    velocity: [at.velocity.x, at.velocity.z], foeVelocity: [focus.velocity.x, focus.velocity.z], at: [at.where.x, at.where.z], foeAt: [focus.centre.x, focus.centre.z] };
+}
+
+/**
+ * **A body's falls holding or walking, as `value` measured them** (`StandingFalls`), for the body
+ * `body` (`bodyOf`): against a foe it was fitted on (`fittedSource`), one less the chance of none
+ * over the seconds, falls coming at the rate its trees read; against any other, and with no focus,
+ * as the clinch says (`CLINCHED`). Null for a body it was not fitted on.
+ */
+export function standingFalls(value: Falls, body: string): StandingFalls | null {
+  if (!value.bodies.includes(body)) return null;
+  const sourceOf = fittedSource(value.bodies, body);
+  return {
+    chance(at, seconds, end) {
+      const reading = sourceOf(at.focus) ? fallReading(at) : null;
+      if (!reading) return CLINCHED.chance(at, seconds, end);
+      return seconds > 0 ? 1 - exp(-exp(treesAt(value.rate, fallFeatures(reading, seconds, end))) * seconds) : 0;
+    },
+    source: (at) => sourceOf(at.focus) ?? CLINCHED.source(at),
+  };
+}
