@@ -645,7 +645,9 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   prior's chances (`mean` prior) scored 0.507 (0.457 to 0.553) over 141 units, margin 0.016
   (-0.016 to 0.046). The empty-handed man is offered every Option kind that fits him (all but
   holding at a place, which no Mind offers), one skill of each: 27 Options in his mirror's
-  record, up to 35 lines at a root; so he is the wide body the plan named. *Installed.*
+  record, up to 35 lines at a root; so he is the wide body the plan named. A guided run taking an
+  Option no run has taken as worth its state's worth so far (`untried` mean), not its leaf, scored
+  0.486 (0.444 to 0.528) over 144 units, margin -0.023 (-0.056 to 0.008): pickable. *Installed.*
 - **Where a body goes is read worse from its Options' models, by the prior or by what it took,
   than from its velocity**: over 111,021 held-out roots of the mirror's record at `3ba714a06`
   (`research/minds/prior-placement.mjs`), the body's place 0.5 s on is a median 0.083 m (mean

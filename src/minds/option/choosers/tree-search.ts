@@ -159,12 +159,13 @@ function backedUp(node: TreeNode, best: number, byPrior: boolean): number {
  * state: the one whose first step is worth most at a glance (`glance`); at the root each other is
  * priced as that line, less what it is worth less at a glance. Where a `prior` guides it (PUCT,
  * at a root whose two bodies it was fitted on), each Option's chance there (`PriorAt`) guides the runs: past the root's first runs, a run takes
- * the Option of best bound by its worth (an untried one its state's leaf) and `exploration` times
+ * the Option of best bound by its worth (an untried one its state's leaf, or its state's worth so
+ * far where `untried`) and `exploration` times
  * the spread of its state's worths, its chance and the square root of the state's runs over one
  * more than its own, the likelier on a tie; and where `byPrior`, a state's mean of its lines weighs
  * them by their chances (`backedUp`).
  */
-export function treeSearch(root: Situation, searched: Searched & { readonly runs: number; readonly exploration: number; readonly best: number; readonly held: number; readonly stream: { next(): number }; readonly leaf: Leaf; readonly start: RootStart; readonly alike?: boolean; readonly manners?: boolean; readonly prior?: ((root: Situation) => PriorAt | null) | null; readonly byPrior?: boolean }): PricedLine[] {
+export function treeSearch(root: Situation, searched: Searched & { readonly runs: number; readonly exploration: number; readonly best: number; readonly held: number; readonly stream: { next(): number }; readonly leaf: Leaf; readonly start: RootStart; readonly alike?: boolean; readonly manners?: boolean; readonly prior?: ((root: Situation) => PriorAt | null) | null; readonly byPrior?: boolean; readonly untried?: boolean }): PricedLine[] {
   const { runs, exploration, best, held, stream, start } = searched;
   const predictions = root.predictions;
   let pressure: Pressure | undefined;
@@ -224,10 +225,10 @@ export function treeSearch(root: Situation, searched: Searched & { readonly runs
       if (node === top && edge.runs === 0 && (!edge.kept || edge.kept.lift)) return edge;
       if (edge.runs > 0 || edge.kept) { low = Math.min(low, edge.worth); high = Math.max(high, edge.worth); }
     }
-    const scale = exploration * (high - low), spread = Math.sqrt(node.runs);
+    const scale = exploration * (high - low), spread = Math.sqrt(node.runs), fresh = searched.untried ? node.worth : node.floor;
     let chosen = edges[0]!, bound = -Infinity;
     for (const edge of edges) {
-      const ran = edge.runs + (edge.kept?.weight ?? 0), value = (ran > 0 ? edge.worth : node.floor) + scale * edge.chance * spread / (1 + ran);
+      const ran = edge.runs + (edge.kept?.weight ?? 0), value = (ran > 0 ? edge.worth : fresh) + scale * edge.chance * spread / (1 + ran);
       if (value > bound || value === bound && edge.chance > chosen.chance) { chosen = edge; bound = value; }
     }
     return chosen;
