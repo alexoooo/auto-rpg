@@ -349,7 +349,6 @@
   "man, empty-handed, in front of the man holding a made-up item"
  ],
  "by hand: where it leaves the body, of a guard (CLINCH)": [
-  "man, empty-handed, in front of man, empty-handed",
   "man, holding sword, in front of man, empty-handed",
   "woman, empty-handed, in front of man, empty-handed",
   "woman, holding sword, in front of man, empty-handed",
@@ -370,7 +369,6 @@
   "man, empty-handed, in front of the man holding a made-up item"
  ],
  "by hand: where it leaves the body, of a hold (CLINCH)": [
-  "man, empty-handed, in front of man, empty-handed",
   "man, holding sword, in front of man, empty-handed",
   "woman, empty-handed, in front of man, empty-handed",
   "woman, holding sword, in front of man, empty-handed",
@@ -391,7 +389,6 @@
   "man, empty-handed, in front of the man holding a made-up item"
  ],
  "by hand: where it leaves the body, of a walk (CLINCH)": [
-  "man, empty-handed, in front of man, empty-handed",
   "man, holding sword, in front of man, empty-handed",
   "woman, empty-handed, in front of man, empty-handed",
   "woman, holding sword, in front of man, empty-handed",
@@ -836,6 +833,15 @@
  "found by a name: what its line's end is worth, of a walk": [
   "man, empty-handed, in front of man, empty-handed"
  ],
+ "found by a name: where it leaves the body, of a guard": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "found by a name: where it leaves the body, of a hold": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "found by a name: where it leaves the body, of a walk": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
  "found by a rule: reading the foe's kick foot.left": [
   "man, empty-handed, in front of reptile, empty-handed",
   "man, empty-handed, in front of a made-up body, empty-handed"
@@ -887,6 +893,15 @@
   "man, empty-handed, in front of rat, empty-handed"
  ],
  "measured for the pairing: what its line's end is worth, of a walk": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "measured for the pairing: where it leaves the body, of a guard": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "measured for the pairing: where it leaves the body, of a hold": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "measured for the pairing: where it leaves the body, of a walk": [
   "man, empty-handed, in front of man, empty-handed"
  ],
  "not priced: what its line's end is worth, of a guard": [

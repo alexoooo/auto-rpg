@@ -945,7 +945,8 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   `option-lean` so changed scored 0.481 (0.427 to 0.534) against it over 103 units of
   `warrior-drawn`, margin -0.000 (-0.042 to 0.042), knocking out within 60 s in 40.8 % against
   43.7 %: the clinch's errors cost no fights, as the walk's falls are rare either way. Not
-  installed, as the ground tries are not: one pairing, found by the bodies' names. *Shown even.*
+  installed then, as the ground tries are not: one pairing, found by the bodies' names; installed
+  with the landings below. *Installed.*
 - **Every fall lying as the record's came to rest plays even with every fall on the back**: the
   guess (`FALLEN`) lays every fall on the back; the mirror's 473 fitted falls came to rest on the
   back 35.1 %, the front 23.6 %, the left 19.7 %, the right 15.2 %, crouched 5.6 % (the 143 held
@@ -954,7 +955,11 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   measured), each Option's fall, a strike's and a back step's too, is one outcome a posture. The
   falls and their landings measured scored 0.479 (0.431 to 0.528) against the game's Mind over
   144 units of `warrior-drawn`, margin -0.005 (-0.043 to 0.032), knocking out within 60 s in
-  41.3 % against 42.7 %. *Shown even.*
+  41.3 % against 42.7 %. Against the game's Mind once it read what Options bring measured, each its
+  own line, standing or lying (`75a53e39e`): 0.496 (0.456 to 0.535) over 114 units of
+  `warrior-drawn` and 0.486 (0.424 to 0.556) over 72 of `warrior`; even, and measured where the
+  clinch was set by hand, so every body's (the settings every body shares), read where fitted on
+  both bodies. *Installed.*
 - **A strike priced to its exit, its limb's recovery left off, does not beat it priced until the
   limb is back**: a strike's Option ends at its release and hands the limb on, and its skill takes
   it again at once (a same-hand punch 0.62 s after a release at the median, the early ones landing

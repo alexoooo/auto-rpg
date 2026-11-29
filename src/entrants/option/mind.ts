@@ -27,13 +27,15 @@ const OPTION_DEFAULTS: OptionMindConfig = deepFreeze({ kind: "option", chooser: 
  * while. Its runs are guided by what the record's bodies took (`prior` took, PUCT), where the prior
  * was fitted on both bodies, else by their worths alone. What each Option deals and takes is what
  * the record's bodies dealt and took a second while one ran (`brings` measured), where that was
- * fitted on both bodies, else as its model prices it. The gain is in its timing: it looks for a change it watches 20 times a second
+ * fitted on both bodies, else as its model prices it; and how often a body holding or walking
+ * falls, and where the fall leaves it, as the record's fell (`falls` measured), where fitted on
+ * both bodies, else as the clinch's numbers say. The gain is in its timing: it looks for a change it watches 20 times a second
  * and searches every 0.1 s. On the empty-handed Warrior, searching every 0.1 s beats 0.2 s, and
  * 20 Hz plays 60 Hz even for a sixth less thinking; the rat plays the Warrior as it did at
  * 60 Hz every 0.2 s (`docs/approaches.md`).
  */
 const SHARED = deepFreeze({
-  kind: "option", chooser: { kind: "tree", leaf: "fitted-when", carry: .5, keeps: .5, warm: "lift", prior: "took" }, predictions: { kind: "measured", walkStart: "signed", sways: "own", switches: "measured", brings: "measured" }, rate: 20, rethink: .1,
+  kind: "option", chooser: { kind: "tree", leaf: "fitted-when", carry: .5, keeps: .5, warm: "lift", prior: "took" }, predictions: { kind: "measured", walkStart: "signed", sways: "own", switches: "measured", brings: "measured", falls: "measured" }, rate: 20, rethink: .1,
 }) satisfies OptionMindConfig;
 
 /**
