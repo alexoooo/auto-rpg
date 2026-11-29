@@ -1,5 +1,6 @@
 import type { Situation } from "../contract/situation.ts";
-import { bodyOf } from "../predictions/value/fitted-value.ts";
+import type { BodySpec } from "../../../core/bodies/spec/body.ts";
+import { bodiesApart, measuredBody } from "../../../skills/framework/profile/measured-body.ts";
 import { hypot } from "../../../core/math/real.ts";
 import type { PricedLine } from "./search.ts";
 import { COLD, treeSearch, type TreeSearched } from "./tree-search.ts";
@@ -13,14 +14,14 @@ const FOE_REPLIES = byHand([], "the foe is imagined making the body's own moves 
  * `root` worth its worst (`worst`) or the mean (`mean`) of what a tree search prices it at with the
  * foe standing (`treeSearch`) and with the foe running each of `replies` replies over the line's
  * first step, a joint step; past it the foe stands, as in any line. It asks a reply only of a foe
- * of the body's own build (`body`, `bodyOf`), one reply a line (`ExchangePredictor.reply`). Its replies are those moves that go furthest each way
+ * of the body's own build (`body`, as numbers: `bodiesApart`), one reply a line (`ExchangePredictor.reply`). Its replies are those moves that go furthest each way
  * (`DIRECTIONS`): closing on the body, backing off, and to either side, the first `replies` of
  * them, so the worst of them is the foe's best reply whatever it prefers. Elsewhere, and where
  * none moves, the foe stands.
  */
-export function repliedSearch(root: Situation, searched: TreeSearched & { readonly replies: number; readonly against: AgainstName; readonly body: string }): PricedLine[] {
+export function repliedSearch(root: Situation, searched: TreeSearched & { readonly replies: number; readonly against: AgainstName; readonly body: BodySpec }): PricedLine[] {
   const own = treeSearch(root, searched), focus = root.focus, where = root.where;
-  if (searched.replies === 0 || !focus || !where || bodyOf(focus.spec) !== searched.body) return own;
+  if (searched.replies === 0 || !focus || !where || bodiesApart(measuredBody(focus.spec), measuredBody(searched.body)) !== 0) return own;
   const apart = hypot(where.x - focus.centre.x, where.z - focus.centre.z);
   if (!(apart > 0)) return own;
   // From the foe toward the body, and across.

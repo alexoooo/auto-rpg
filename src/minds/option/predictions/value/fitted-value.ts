@@ -2,7 +2,8 @@ import { deepFreeze } from "../../../../core/state.ts";
 import { handSet } from "../../../../core/hand-set.ts";
 import { hypot } from "../../../../core/math/real.ts";
 import type { Followed, FollowedBy, Offered, Valued, ValuePredictor, ValueReader } from "../../contract/predictors.ts";
-import { measuredFrom, type Side, type Source } from "../../../../skills/framework/profile/source.ts";
+import { measuredFrom, type Source } from "../../../../skills/framework/profile/source.ts";
+import { bodySide, nearestBody, validBodies, type MeasuredBody } from "../../../../skills/framework/profile/measured-body.ts";
 import { remembered } from "../../../../core/remembered.ts";
 import type { Situation } from "../../contract/situation.ts";
 import { POSITIONS } from "../../../../control/ground-reading.ts";
@@ -147,36 +148,33 @@ export interface FittedValue {
   readonly origin: string;
   /** The Minds that played the bouts it was fitted to (`Origin.minds`), where its tool wrote them. */
   readonly from?: Origin;
-  /** The bodies its bouts played, each its model and what it held (`bodyOf`): it reads a state between two of them alone (`fittedOn`). */
-  readonly bodies: readonly string[];
+  /** The bodies its bouts played, each as numbers (`MeasuredBody`): it reads a state between two bodies near them alone (`fittedOn`). */
+  readonly bodies: readonly MeasuredBody[];
   readonly features: readonly string[];
   readonly horizons: readonly number[];
   readonly models: readonly { readonly dealt: Trees; readonly taken: Trees }[];
 }
 
-/** Whether `bodies` names bodies (`FittedValue.bodies`). */
-const validBodies = (bodies: unknown): boolean => Array.isArray(bodies) && bodies.every((body) => typeof body === "string");
-
-/** **A body as a fitted model names it**: its model, and what it holds by name where it holds anything ("man", "man holding sword"). */
-export const bodyOf = (spec: Pick<BodySpec, "model" | "held">): string =>
-  spec.held?.length ? `${spec.model} holding ${spec.held.map((held) => held.item.name).sort().join(" and ")}` : spec.model;
+/**
+ * **Whether a model fitted on `bodies`' bouts reads a search** for a body of `own` against
+ * `focus`: each near one of the bodies it was fitted on (`nearestBody`). Elsewhere what it reads
+ * was never seen.
+ */
+export const fittedOn = (bodies: readonly MeasuredBody[], own: BodySpec, focus: Situation["focus"]): boolean =>
+  !!focus && nearestBody(bodies, own) !== null && nearestBody(bodies, focus.spec) !== null;
 
 /**
- * **Whether a model fitted on `bodies`' bouts reads a search** for the body `own` (`bodyOf`)
- * against `focus`: both bodies it was fitted on. Elsewhere what it reads was never seen.
+ * **Where a reading of a model fitted on `bodies`' bouts comes from** for a body of `own` against
+ * `focus`: measured for that pairing, each body found by its numbers among those it was fitted on
+ * (`nearestBody`); null against a focus it reads nothing of (`fittedOn`). Made once a foe's body.
  */
-export const fittedOn = (bodies: readonly string[], own: string, focus: Situation["focus"]): boolean =>
-  !!focus && bodies.includes(own) && bodies.includes(bodyOf(focus.spec));
-
-/**
- * **Where a reading of a model fitted on `bodies`' bouts comes from** for the body `own` (`bodyOf`)
- * against `focus`: measured for that pairing, each body found by its name among those it was
- * fitted on; null against a focus it reads nothing of (`fittedOn`). Made once a foe's body.
- */
-export function fittedSource(bodies: readonly string[], own: string): (focus: Situation["focus"]) => Source | null {
-  const side = (name: string): Side => ({ own: true, of: name, by: "name", gaps: [] });
-  const against = remembered((foe: string): Source => measuredFrom({ body: side(own), target: side(foe), pairing: true }));
-  return (focus) => focus && fittedOn(bodies, own, focus) ? against(bodyOf(focus.spec)) : null;
+export function fittedSource(bodies: readonly MeasuredBody[], own: BodySpec): (focus: Situation["focus"]) => Source | null {
+  const mine = nearestBody(bodies, own);
+  const against = remembered((foe: BodySpec): Source | null => {
+    const theirs = nearestBody(bodies, foe);
+    return mine && theirs ? measuredFrom({ body: bodySide(mine, own), target: bodySide(theirs, foe), pairing: true }) : null;
+  });
+  return (focus) => focus ? against(focus.spec) : null;
 }
 
 /** Whether `value` is a fitted value over today's `FEATURES`, its horizons rising and dealt and taken fitted at each. */
@@ -226,13 +224,13 @@ export function fittedBy(value: FittedValue, x: readonly number[], seconds: numb
 }
 
 /**
- * **A fitted value as a search asks it** (`ValuePredictor`), for the body `body` (`bodyOf`):
+ * **A fitted value as a search asks it** (`ValuePredictor`), for a body of `body`, found by its numbers (`fittedOn`):
  * `value` read at a state as its features (`readingAt`, `featuresOf`) over the seconds asked
  * (`fittedBy`). It has a reader for a search whose body and focus are both bodies it was
  * fitted on (`fittedOn`), and no reading of a state without a focus. An error where `value` is
  * no fitted value over today's features (`validFitted`).
  */
-export function fittedValue(value: unknown, body: string): ValuePredictor {
+export function fittedValue(value: unknown, body: BodySpec): ValuePredictor {
   if (!validFitted(value)) throw new Error("fitted-value: not a value over today's features");
   const read: ValueReader = (at, grace, offered, seconds) => {
     const reading = readingAt(at, grace, offered);

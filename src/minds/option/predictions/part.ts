@@ -1,4 +1,5 @@
 import { dataOf, type DataKey, type DataOf } from "../../../core/data/store.ts";
+import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { PredictionsPart } from "../contract/parts.ts";
 import { anyBody } from "../../../parts/parts.ts";
 import { validProfiles, type Profile } from "../../../skills/framework/profile/profile.ts";
@@ -111,10 +112,10 @@ const OUTCOMES: Readonly<Record<NonNullable<MeasuredConfig<string>["outcomes"]>,
 };
 
 /**
- * **A body's reader of the measured data `key`** (`dataOf`): `read` of it for the body asked, as a
- * fitted model names it (`bodyOf`); an error where `valid` says it is not what its reader reads.
+ * **A body's reader of the measured data `key`** (`dataOf`): `read` of it for the body asked;
+ * an error where `valid` says it is not what its reader reads.
  */
-function measured<K extends DataKey & keyof DataOf, R>(key: K, valid: (value: unknown) => value is DataOf[K], read: (value: DataOf[K], body: string) => R): (body: string) => R {
+function measured<K extends DataKey & keyof DataOf, R>(key: K, valid: (value: unknown) => value is DataOf[K], read: (value: DataOf[K], body: BodySpec) => R): (body: BodySpec) => R {
   const value: unknown = dataOf(key);
   if (!valid(value)) throw new Error(`${key}: not what its reader reads`);
   return (body) => read(value, body);

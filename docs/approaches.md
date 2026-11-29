@@ -762,7 +762,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   its leaf once and each line by its runs (`best` 0), at aggression 4 and initiative 0.3, at 50
   runs: 0.646 (0.606 to 0.686) over 576 bouts held out against the tail leaf's best line, its
   mirror knocking out within 60 s in 81.0% (91.2%). By the owner's word, the empty-handed man's
-  default since e5eacbb22 (`DEFAULT_BODIES` by `bodyOf`), the body it was measured on. Every
+  default since e5eacbb22 (`DEFAULT_BODIES`, by his model and what he holds), the body it was measured on. Every
   other body but the rat keeps the Mind before it (`option-tail`): off the empty-handed man its
   fitted models stand aside (`fittedOn`), and the mean backup with initiative 0.3 on the tail's
   leaf knocked out in 0.0% on the Warrior. The rat (steadiness 25 %) plays `option-presses`,
@@ -1177,7 +1177,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   and the walker's bout at a sword allocated 789 KiB a step against the ceiling's 570, the
   nearest search's distances boxed as numbers; written to arrays, 382. *Shown.*
 - **The pressure is found by its two bodies' numbers, and is still a table a pairing**: a table
-  records the striker and the struck as stature, mass and what each holds (`PressureBody`), and
+  records the striker and the struck as stature, mass and what each holds (`MeasuredBody`), and
   is read by a pairing within a span of both (`pressureTable`, `pairingApart`; `19d6a6d39`), the
   empty-handed mirror 24 of 24 to the bit. A pairing near no table is priced by its strikes'
   rate. Three tables since the rat's work: a man on a man, a man on a rat, a rat on a man.

@@ -1,4 +1,6 @@
 import { deepFreeze } from "../../../core/state.ts";
+import type { BodySpec } from "../../../core/bodies/spec/body.ts";
+import { nearestBody, type MeasuredBody, validBodies } from "../../../skills/framework/profile/measured-body.ts";
 import { hypot } from "../../../core/math/real.ts";
 import type { Origin } from "../../../skills/framework/profile/profile.ts";
 import { remembered } from "../../../core/remembered.ts";
@@ -36,12 +38,12 @@ export function goesFeatures(r: Reading): number[] {
  * **Where foes went** (`assets/minds/goes.json`, fitted by `research/minds/measure.mjs` from the
  * fight record): boosted trees over `GOES_FEATURES` reading how far the foe had moved over the
  * ground at each of `horizons` s on, along the line from the body to him and across it; the
- * bodies its bouts played (`bodyOf`) and where it came from.
+ * bodies its bouts played (`MeasuredBody`) and where it came from.
  */
 export interface Goes {
   readonly origin: string;
   readonly from?: Origin;
-  readonly bodies: readonly string[];
+  readonly bodies: readonly MeasuredBody[];
   readonly features: readonly string[];
   readonly horizons: readonly number[];
   readonly along: readonly Trees[];
@@ -51,21 +53,21 @@ export interface Goes {
 /** Whether `value` is a measured foe's going over today's `GOES_FEATURES`, its horizons rising, along and across fitted at each. */
 export const validGoes = (value: unknown): value is Goes => {
   const v = value as Goes | null;
-  return !!v && typeof v === "object" && Array.isArray(v.bodies) && v.bodies.every((body) => typeof body === "string")
+  return !!v && typeof v === "object" && validBodies(v.bodies)
     && Array.isArray(v.features) && v.features.length === GOES_FEATURES.length && v.features.every((name, i) => name === GOES_FEATURES[i])
     && Array.isArray(v.horizons) && v.horizons.length > 0 && v.horizons.every((h, i) => Number.isFinite(h) && h > (v.horizons[i - 1] ?? 0))
     && Array.isArray(v.along) && v.along.length === v.horizons.length && v.along.every(validTrees) && Array.isArray(v.across) && v.across.length === v.horizons.length && v.across.every(validTrees);
 };
 
 /**
- * **Where the foe goes, as `value` measured it** (`MeasuredGoes`), for the body `body` (`bodyOf`):
+ * **Where the foe goes, as `value` measured it** (`MeasuredGoes`), for the body `body` (found by its numbers, `nearestBody`):
  * against a foe it was fitted on (`fittedSource`), how far its trees read him moved at each of
  * its horizons, along the line from the body to him and across it, read off at the seconds asked
  * along straight lines between them (from none at none), and as far as the last past it. Null for
  * a body it was not fitted on.
  */
-export function measuredGoes(value: Goes, body: string): MeasuredGoes | null {
-  if (!value.bodies.includes(body)) return null;
+export function measuredGoes(value: Goes, body: BodySpec): MeasuredGoes | null {
+  if (!nearestBody(value.bodies, body)) return null;
   const sourceOf = fittedSource(value.bodies, body), horizons = value.horizons;
   return {
     from: remembered((at: Situation) => {

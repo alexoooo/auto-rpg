@@ -27,7 +27,7 @@ const { Logger } = await import("@babylonjs/core/Misc/logger.js");
 const { EVALUATIONS, playCase } = await import("../../src/app/node/evaluation.ts");
 const { DEFAULT_ENGINE } = await import("../../src/core/physics/engines.ts");
 const { isRefused } = await import("../../src/core/refusal.ts");
-const { bodyOf } = await import("../../src/minds/option/predictions/value/fitted-value.ts");
+const { measuredBody } = await import("./bodies.mjs");
 const { rootReading, sideOf } = await import("./root-reading.mjs");
 const { struckNumbers } = await import("../../src/skills/framework/profile/numbers.ts");
 const { SIDES } = await import("../../src/game/arena/duel.ts");
@@ -88,7 +88,7 @@ async function playBout({ protocol, index, entrants, bank = null }) {
   if (isRefused(played)) throw new Error(played.refused);
   const sides = Object.fromEntries(SIDES.map((side, k) => {
     const { body, mind } = duel.duelists[side], spec = body.built.spec;
-    return [side, { entrant: entrants[k].id, body: bodyOf(spec), numbers: struckNumbers(spec), played: playedBy(spec, mind) }];
+    return [side, { entrant: entrants[k].id, body: measuredBody(spec), numbers: struckNumbers(spec), played: playedBy(spec, mind) }];
   }));
   return { protocol, index, condition, sides, end: duel.clock, lives, options: [...options.keys()], roots, ...(bank ? { banked } : {}) };
 }

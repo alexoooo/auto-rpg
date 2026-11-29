@@ -32,7 +32,8 @@ if (positionals.length !== 1) { console.error(USAGE); process.exit(1); }
 const aggression = Number(flags.aggression), edges = flags.bins.split(",").map(Number), fewest = Number(flags.states), window = Number(flags.window), held = !flags.once;
 await import("../../tests/harness/preload-data.mjs");
 const { EVALUATIONS } = await import("../../src/app/node/evaluation.ts");
-const entrant = EVALUATIONS.tournament.subjects([positionals[0]])[0].id, folder = bankFor([entrant, entrant], flags.bank), file = join(folder, "switches.jsonl");
+const { subjectBody } = await import("./bodies.mjs");
+const subject = EVALUATIONS.tournament.subjects([positionals[0]])[0], entrant = subject.id, folder = bankFor([entrant, entrant], flags.bank), file = join(folder, "switches.jsonl");
 if (!existsSync(file)) throw new Error(`no forked switches at ${basename(folder)}: node research/minds/fork-switch.mjs first`);
 const SIDES = ["left", "right"];
 
@@ -73,7 +74,7 @@ for (const kind of kinds) {
 }
 if (flags.write) {
   const out = "assets/minds/switch-costs.json";
-  writeFileSync(out, `${JSON.stringify({ made: { script: "research/minds/switch-costs.mjs", bank: basename(folder), game: [...games][0], forks, aggression }, bodies: [entrant.split("/")[1]], kinds: costs }, null, 2)}\n`);
+  writeFileSync(out, `${JSON.stringify({ made: { script: "research/minds/switch-costs.mjs", bank: basename(folder), game: [...games][0], forks, aggression }, bodies: [subjectBody(subject)], kinds: costs }, null, 2)}\n`);
   console.log(`wrote ${out}`);
 }
 

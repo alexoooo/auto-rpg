@@ -18,7 +18,7 @@
  * comes, and what it takes on arriving is in the later horizons. Past the end of a bout a body's
  * life ended, its last bars hold; a moment whose last horizon is past the end of a bout that
  * ended otherwise is none, as is one within `UNSETTLED` s of either side's fall. Moments are kept summed in bins of `BIN` m by phase. A table is of
- * a striker's body on a struck body, each as numbers (`pressureBody`: each side of a bout the struck, the other the striker); it is
+ * a striker's body on a struck body, each as numbers (`measuredBody`: each side of a bout the struck, the other the striker); it is
  * measured from the minds that fought them, and read again where those change. Bouts are empty-handed
  * (a record's `held` `empty`), so a table is of bodies holding nothing; others are refused.
  */
@@ -26,7 +26,7 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { savedBouts } from "../skills/strikes/bout-save.mjs";
 import { execSync } from "node:child_process";
 import { resolveCharacter } from "../../src/core/bodies/models.ts";
-import { pressureBody } from "../../src/minds/option/predictions/exchange/pressure-table.ts";
+import { measuredBody } from "../../src/skills/framework/profile/measured-body.ts";
 import { playedOnce } from "../skills/profile-origin.mjs";
 
 const OUT = "assets/minds/pressure-profiles.json", SCRIPT = "research/minds/pressure-profiles.mjs";
@@ -49,7 +49,7 @@ for (const file of files) {
     bouts++;
     for (const i of [0, 1]) {
       const rows = record.decisions[i], foe = record.sides[1 - i], own = record.sides[i];
-      const measured = pressureBody(resolveCharacter({ model: foe.model }).spec), target = pressureBody(resolveCharacter({ model: own.model }).spec);
+      const measured = measuredBody(resolveCharacter({ model: foe.model }).spec), target = measuredBody(resolveCharacter({ model: own.model }).spec);
       const key = JSON.stringify([measured, target]);
       const table = tables.get(key) ?? { measured, target, minds: [], bins: new Map() };
       tables.set(key, table);

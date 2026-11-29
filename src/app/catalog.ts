@@ -1,8 +1,8 @@
 import { isRefused } from "../core/refusal.ts";
+import type { BodySpec } from "../core/bodies/spec/body.ts";
 import type { MindConfig } from "../minds/catalog/config.ts";
 import { modelHoldingChecked, type BodyModel } from "../core/bodies/models.ts";
 import type { Loadout } from "../core/bodies/items/held.ts";
-import { bodyOf } from "../minds/option/predictions/value/fitted-value.ts";
 import type { BodyAsked } from "../game/arena/context.ts";
 import { catalogOf, type Catalog, type EntryRule } from "../minds/catalog/catalog.ts";
 import { toolkitLists } from "./toolkit.ts";
@@ -31,7 +31,7 @@ const DEFAULT_MINDS: Readonly<Record<BodyModel, string>> = Object.freeze({
 });
 
 /**
- * **The mind a body plays where it is not its model's**, by the body's name (`bodyOf`): the
+ * **The mind a body plays where it is not its model's**, by the body's name (`bodyName`): the
  * empty-handed man adds to the shared settings the mean backup, aggression and initiative read on
  * him (`option-lean`).
  */
@@ -40,12 +40,16 @@ const DEFAULT_BODIES: Readonly<Record<string, string>> = Object.freeze({ man: "o
 /** **The game's own minds**, by preset id: those some body plays unless its fight or run says otherwise, the few the Arena's menu lists. */
 export const GAME_MINDS: ReadonlySet<string> = new Set([...Object.values(DEFAULT_MINDS), ...Object.values(DEFAULT_BODIES)]);
 
+/** **A body as `DEFAULT_BODIES` names it**: its model, and what it holds by name ("man", "man holding sword"). */
+const bodyName = (spec: BodySpec): string =>
+  spec.held?.length ? `${spec.model} holding ${spec.held.map((held) => held.item.name).sort().join(" and ")}` : spec.model;
+
 /**
  * The mind a body of `model` holding `loadout` plays unless its fight or run says otherwise: its
  * body's (`DEFAULT_BODIES`), else its model's (`DEFAULT_MINDS`).
  */
 export function defaultMind(model: BodyModel, loadout: Loadout): MindConfig {
-  const spec = modelHoldingChecked(model, loadout), body = isRefused(spec) ? null : bodyOf(spec);
+  const spec = modelHoldingChecked(model, loadout), body = isRefused(spec) ? null : bodyName(spec);
   return MINDS[body !== null && Object.hasOwn(DEFAULT_BODIES, body) ? DEFAULT_BODIES[body]! : DEFAULT_MINDS[model]]!.config;
 }
 

@@ -1,4 +1,6 @@
 import { deepFreeze } from "../../../core/state.ts";
+import type { BodySpec } from "../../../core/bodies/spec/body.ts";
+import { nearestBody, type MeasuredBody, validBodies } from "../../../skills/framework/profile/measured-body.ts";
 import { exp, hypot } from "../../../core/math/real.ts";
 import { POSITIONS, type Position } from "../../../control/ground-reading.ts";
 import type { Origin } from "../../../skills/framework/profile/profile.ts";
@@ -32,12 +34,12 @@ export function fallFeatures(r: FallReading, seconds: number, end: { readonly x:
  * **How a body falls** (`assets/minds/falls.json`, fitted by `research/minds/measure.mjs` from the
  * fight record): how often, unstruck, while an Option that holds or walks runs, boosted trees over
  * `FALL_FEATURES` reading the log of its falls a second; the posture each of its falls came to rest
- * in, with the share of them; the bodies its bouts played (`bodyOf`) and where it came from.
+ * in, with the share of them; the bodies its bouts played (`MeasuredBody`) and where it came from.
  */
 export interface Falls {
   readonly origin: string;
   readonly from?: Origin;
-  readonly bodies: readonly string[];
+  readonly bodies: readonly MeasuredBody[];
   readonly features: readonly string[];
   readonly rate: Trees;
   readonly lands: readonly (readonly [string, number])[];
@@ -46,7 +48,7 @@ export interface Falls {
 /** Whether `value` is a fall model over today's `FALL_FEATURES`. */
 export const validFalls = (value: unknown): value is Falls => {
   const v = value as Falls | null;
-  return !!v && typeof v === "object" && Array.isArray(v.bodies) && v.bodies.every((body) => typeof body === "string")
+  return !!v && typeof v === "object" && validBodies(v.bodies)
     && Array.isArray(v.features) && v.features.length === FALL_FEATURES.length && v.features.every((name, i) => name === FALL_FEATURES[i]) && validTrees(v.rate)
     && Array.isArray(v.lands) && v.lands.length > 0 && v.lands.every((land) => Array.isArray(land) && POSITIONS.includes(land[0] as Position) && land[1] > 0);
 };
@@ -60,13 +62,13 @@ function fallReading(at: Situation): FallReading | null {
 
 /**
  * **A body's falls holding or walking, as `value` measured them** (`Falling`), for the body
- * `body` (`bodyOf`): against a foe it was fitted on (`fittedSource`), one less the chance of none
+ * `body` (found by its numbers, `nearestBody`): against a foe it was fitted on (`fittedSource`), one less the chance of none
  * over the seconds, falls coming at the rate its trees read, and each fall lying as its falls came
  * to rest (its shares made to sum to one); against any other, and with no focus, as the clinch and the guess say (`CLINCHED`).
  * Null for a body it was not fitted on.
  */
-export function falling(value: Falls, body: string): Falling | null {
-  if (!value.bodies.includes(body)) return null;
+export function falling(value: Falls, body: BodySpec): Falling | null {
+  if (!nearestBody(value.bodies, body)) return null;
   const sourceOf = fittedSource(value.bodies, body);
   const whole = value.lands.reduce((sum, land) => sum + land[1], 0);
   const lands: readonly Landing[] = Object.freeze(value.lands.map(([posture, share]) => Object.freeze({ posture: posture as Position, share: share / whole })));

@@ -8,7 +8,8 @@
  * - `protocol`, `index`, `condition`: the tournament's protocol, the condition's place and the
  *   condition itself (`TournamentCondition`).
  * - `sides`, for `left` and `right`: the entrant (`mind/body/left,right`), the body as the fitted
- *   value names it (`bodyOf`), the body as numbers (`struckNumbers`), and the Mind that played it
+ *   value finds it, as numbers (`MeasuredBody`; `sideBody` reads a row written when it was named), the
+ *   body's numbers as a struck body's (`struckNumbers`), and the Mind that played it
  *   with a digest of every record it read (`Played`, `research/skills/profile-origin.mjs`).
  * - `commit`, `changed`, `date`: the commit it was played on, whether a build input differed from
  *   it, and when.

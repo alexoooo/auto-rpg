@@ -78,7 +78,8 @@ const armCosts = (arm, body) => arm === KEEP || arm === UNKEPT || setting(arm) ?
 
 await import("../../tests/harness/preload-data.mjs");
 const { EVALUATIONS } = await import("../../src/app/node/evaluation.ts");
-const entrant = EVALUATIONS.tournament.subjects([positionals[0]])[0].id, body = entrant.split("/")[1];
+const { subjectBody } = await import("./bodies.mjs");
+const subject = EVALUATIONS.tournament.subjects([positionals[0]])[0], entrant = subject.id, body = subjectBody(subject);
 const folder = bankFor([entrant, entrant], flags.bank), commit = basename(folder), index = join(folder, "bank.jsonl"), out = join(folder, "keeps.jsonl");
 const settings = { kind, window, nudge };
 const same = (line) => line.kind === kind && line.window === window && line.nudge === nudge;

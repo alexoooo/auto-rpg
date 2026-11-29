@@ -1,4 +1,6 @@
 import type { MeasuredTries } from "../contract/predictors.ts";
+import type { BodySpec } from "../../../core/bodies/spec/body.ts";
+import { nearestBody, type MeasuredBody, validBodies } from "../../../skills/framework/profile/measured-body.ts";
 import type { Origin } from "../../../skills/framework/profile/profile.ts";
 import { fittedSource } from "./value/fitted-value.ts";
 
@@ -18,26 +20,26 @@ export interface TriedFrom {
 export interface GroundTries {
   readonly origin: string;
   readonly from: Origin;
-  readonly bodies: readonly string[];
+  readonly bodies: readonly MeasuredBody[];
   readonly ways: Readonly<Record<string, Readonly<Record<string, TriedFrom>>>>;
 }
 
 /** Whether `value` is ground tries: each posture's tries with their seconds and the share ending in each posture. */
 export const validGroundTries = (value: unknown): value is GroundTries => {
   const v = value as GroundTries | null;
-  return !!v && typeof v === "object" && Array.isArray(v.bodies) && v.bodies.every((body) => typeof body === "string") && !!v.ways && typeof v.ways === "object"
+  return !!v && typeof v === "object" && validBodies(v.bodies) && !!v.ways && typeof v.ways === "object"
     && Object.values(v.ways).every((froms) => !!froms && typeof froms === "object" && Object.values(froms).every((tried) => tried.tries > 0 && tried.seconds >= 0
       && Array.isArray(tried.ends) && tried.ends.every((end) => Array.isArray(end) && typeof end[0] === "string" && end[1] >= 0)));
 };
 
 /**
  * **Ground tries as a ground Option asks them** (`MeasuredTries`), for the body `body`
- * (`bodyOf`), none for a body they were not fitted on: read where its focus is a body they were
+ * (found by its numbers, `nearestBody`), none for a body they were not fitted on: read where its focus is a body they were
  * fitted on too (`fittedOn`) and its Option was measured begun where the body lies; done in the
  * share that ended where it goes, the rest ending where they did.
  */
-export function groundTries(value: GroundTries, body: string): MeasuredTries | null {
-  if (!value.bodies.includes(body)) return null;
+export function groundTries(value: GroundTries, body: BodySpec): MeasuredTries | null {
+  if (!nearestBody(value.bodies, body)) return null;
   const sourceOf = fittedSource(value.bodies, body);
   return {
     of(at, name, from, to) {

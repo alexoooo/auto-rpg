@@ -1,4 +1,5 @@
 import type { FollowedBy, Offered, ValuePredictor } from "../contract/predictors.ts";
+import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { Situation } from "../contract/situation.ts";
 import type { Tally } from "../contract/objective.ts";
 import { graceAt } from "../situation/reach-memory.ts";
@@ -23,12 +24,12 @@ interface LeafAt {
 
 /**
  * **A kind of leaf** (`TreeConfig.leaf`): its name on the page, the mind data it reads, and the
- * leaf it makes for a chooser's `body` (`bodyOf`), once a chooser.
+ * leaf it makes for a chooser's `body`, once a chooser.
  */
 interface LeafKind {
   readonly label: string;
   readonly reads: readonly DataKey[];
-  make(body: string): Leaf;
+  make(body: BodySpec): Leaf;
 }
 
 /** **The tail**: the best of each Option on offer run again to the horizon or held, and of a walk to each site (`space`'s `leaf`, whole). */
@@ -43,8 +44,8 @@ const tailLeaf: Leaf = (search) => ({ worth: (at, from) => search.leaf(at, "whol
  */
 export const LEAVES = Object.freeze({
   tail: Object.freeze({ label: "Tail", reads: Object.freeze([]), make: () => tailLeaf }),
-  fitted: Object.freeze({ label: "Fitted to what followed", reads: Object.freeze(["fitted-value"] as const), make: (body: string) => predictedLeaf(fittedValue(dataOf("fitted-value"), body), evenly) }),
-  "fitted-when": Object.freeze({ label: "Fitted to what followed, by when it comes", reads: Object.freeze(["fitted-value"] as const), make: (body: string) => predictedLeaf(fittedValue(dataOf("fitted-value"), body), byWhen) }),
+  fitted: Object.freeze({ label: "Fitted to what followed", reads: Object.freeze(["fitted-value"] as const), make: (body: BodySpec) => predictedLeaf(fittedValue(dataOf("fitted-value"), body), evenly) }),
+  "fitted-when": Object.freeze({ label: "Fitted to what followed, by when it comes", reads: Object.freeze(["fitted-value"] as const), make: (body: BodySpec) => predictedLeaf(fittedValue(dataOf("fitted-value"), body), byWhen) }),
 } satisfies Readonly<Record<string, LeafKind>>);
 
 /**
