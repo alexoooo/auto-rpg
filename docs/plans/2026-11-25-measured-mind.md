@@ -519,7 +519,7 @@ The numbers plan's census, as the code stands. Rules 1 and 2 ask each of these m
 | A strike's skill and limb (`lookup.ts` `profilesFor`: `Measured.skill`, `Measured.limb`) | their names, matched whole | each profile is of one skill, variation and limb by name | a skill by its kind and what its model says (rule 1) |
 | Whether a borrowed profile is scaled (`across.ts` `acrossBodies`) | the two statures: scaled wherever they differ | only its ranges scale, by the two statures; what a blow deals and takes is read as measured | done (step 12) |
 | A struck body that matches no profile (`across.ts` `profileAgainst`) | the profile whose trials struck a body nearest its numbers (`STRUCK_SPANS`) | not met yet: one profile a striker's body, skill and limb | done (step 12) |
-| A profile's reach, its peak and its fastest blow (`reading.ts` `reach`, `extremes`) | the trials are cut to the postures read at; then the reach is the farthest start of any, and the peak and the fastest are the most over every run trial's start, whatever was held, how the two stood in their stances, and the body struck | pooled, where a profile's outcomes are read from the nearest trials or its written form (`predictions/part.ts` `OUTCOMES`, "written" by default) | from the rows nearest in the numbers, as its outcomes are (rule 2) |
+| A profile's reach, its peak and its fastest blow (`reading.ts` `reach`, `extremes`) | the trials are cut to the postures read at; then the reach is the farthest start of any, and the peak and the fastest are the most over every run trial's start, whatever was held, how the two stood in their stances, and the body struck | pooled, where a profile's outcomes are read from the nearest trials or its written form (`predictions/part.ts` `OUTCOMES`, "written" by default) | from the rows nearest in the numbers, as its outcomes are (rule 2). Waits on the foe's strikes read each as its own (the pooled row): a pooled profile mixes what each hand held by design, and taking the trials begun holding as the body holds left a club holder's bonk alone to set his reach and peak (the club cases moved; tried at `fc2df9923`, not kept) |
 | The foe's strikes (`profilesOn`, `throwable`) | the foe's stature: those measured at the stature nearest his of a limb he has and throws as he holds, borrowed where not his own; a foe none of whose limbs throws one is priced as the reader's own strikes, by a rule | the same asset | done (step 12) |
 | The foe's strikes as one (`exchange/model.ts` `pooled`) | every measured strike's trials pooled under the first profile's `measured` | a foe's every skill and limb is one reading, which his pressure's rate reads | mechanism 3: each strike read as its own, weighted by the chance he throws it |
 | A foe's measured reach (`exchange/model.ts` `measuredReach`) | the foe's stature, as his strikes (`throwable`) | read by the back step's evaluation and the scorecard (`src/evaluation/back-step/read.ts`, `scorecard/read.ts`) | done (step 12) |
@@ -851,14 +851,15 @@ game or to unpark something, and the work goes on meanwhile.
     search, and a body deciding by the prior alone, each read for strength and thinking. Scope:
     the empty-handed Warrior offered every Option that fits him. A Crypt room of many is armed
     bodies, read on the owner's word (parked, below).
-12. *In progress.* **What a name or a pooled reading still finds** (its table above): the striker's side, the
+12. *Done* (`83126292f`, `fc2df9923`). **What a name or a pooled reading still finds** (its table above): the striker's side, the
     foe's strikes across bodies, the sways and the edges found by numbers (done: each by its
     stature, `nearestStature`, `throwable`; the empty-handed Warrior's mirror plays to the bit as
     before, its sources now saying "by numbers"), and the written form
     read from the rows nearest in the numbers (done: its own levels' trials where they determine a
     form; no case moved, and each struck body held out reads as before, where fitting the nearest
     body's trials alone read worse: 0.28 to 0.65 landed error with the man held out of the
-    drive punch's left). This is code, and it plays nothing new; the
+    drive punch's left); a profile's reach and extremes wait on the pooled strikes, their row
+    says why). This is code, and it plays nothing new; the
     struck body held out is read again over the assets' trials, one striker at a time
     (`research/skills/strikes/struck-held-out.mjs <striker's body>`), which plays nothing either. Scope: the
     empty-handed Warrior, read where the form's change moves him.
