@@ -655,6 +655,12 @@ scope.** 5. **Install and confirm.** Then, once every mechanism is in, 6. **the 
   a fix of its own. (A punch priced right once stood off and was walked into: its overprice had
   been paying for a stay that nothing priced. The punch's price was put back, and the stay is
   still not priced.) Only a trace that shows the fix's own prices wrong sends it back to step 1.
+- **A fit made again on newer play is read in play before it is written**, not by its held-out
+  reading alone: refitted on the mirror's newer plays, the fitted value read truer and fought
+  worse, and the measured going read truer and fought no better, where the walk times and the
+  prior read truer and fought no worse (the approaches). Each is matched against a Mind that
+  reads none of it (`option-tail`), the fit in place against the fit made again, since a match
+  of two Minds plays both on the same assets.
 - **The inventory clean for every body on its default config**: with the kind set, no body reads
   what this mechanism prices by hand, by a name, or from a table of a pairing. It plays nothing.
 - **Shown once on a body with nothing of its own**: one body that has no measurement for this
