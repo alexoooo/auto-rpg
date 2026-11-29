@@ -138,6 +138,22 @@ it was deleted without a reading (`a107a3ee`), not ruled out.
   it: it moved to research (`316db64d2`, its equipment and constrained mass after it,
   `fc5d1e492`) and was deleted by the owner's word. A solve's
   convergence is not the engine's agreement. *Shown.*
+- **A roll repeated over the same side stays stuck against a foe lying beside the body; over the
+  other side it gets out more often**: within one attempt the roll changed sides only after it
+  ended, so a roll that left the body on its back played again over the same side, about 4.1 s a
+  try, up to the 16 s limit. A roll from the back with the foe's centre within 1.5 m took 7 s or
+  more in about 27 % of runs, against 0.7 % with it farther off (60 falls of the empty-handed
+  Warrior's mirror, each forked 16 times for 20 s). With the next roll over the other side
+  (`3f6c4b31c`), on 58 of those falls forked 9 times before and after: rolls from the back of 7 s
+  or more fell from 16.7 % to 8.5 %, the falls not stood in 20 s with the foe near from 28 % to
+  19 % (-0.09 ± 0.07), the life lost and dealt unmoved. Not fixed: a body blocked on its side
+  repeats the roll from its side to its front, up to eight times of 1.5 s; it needs a way back
+  off the side and over the other. *Shown.*
+- **In the mirror, the life traded does not show the seconds a body lies down**: within a fall,
+  each second more to stand went with -0.0011 of a bar of life net over 20 s (895 futures of 60
+  falls). Which fall it was explained 66 % of the spread in the time to stand, a 0.5 N s nudge
+  the rest. A change to a way up is read in its seconds and its share stood, not in life.
+  *Shown.*
 
 ## Weapon strikes
 

@@ -213,6 +213,23 @@ Options; nor did the life measured alone. So no label ranks a state's Options.
 
   These go first in the measured-mind plan's step 10.
 
+- **A pick by playouts, scored on playouts it was not picked on** (2026-11-28, on the game at
+  `fdc8705eb`; one-off scripts, not kept). At 18 decisions with both up, each of about 7 Options
+  was forced and held to its exit, then the Mind played on, under 12 draws of 8 s: a nudge, and
+  the foe's next Option drawn among its near-best. The Option picked on half the draws, scored on
+  the other half, less the Mind left to itself on those draws: +0.014 ± 0.019 of a bar at 2 s,
+  0.000 ± 0.016 at 4 s, +0.005 ± 0.029 at 8 s. Scored on the draws it was picked on it reads
+  +0.058, the pick's own luck. A playout's worth spreads 0.09 to 0.18 where the Options' means
+  spread 0.02 to 0.04: 130 to 330 playouts each to tell two apart. A forced Option ran 0.59 s at
+  the median, and by 4 s no life had changed in 81 % of playouts. So a Mind boosted by playing
+  each Option forward is not stronger at this cost, as step 4 found of the labels.
+- **Falls forked far find a skill's defect and measure its fix.** 60 falls of the mirror, each
+  forked 16 times for 20 s, the Mind left to itself: the slow futures of a fall against its quick
+  ones named the roll stuck against a foe lying beside the body, and the same falls forked again
+  under the same nudges read the fix (`3f6c4b31c`; [the approaches](../approaches.md#standing-up)).
+  A fork cost 7.5 worker-seconds. The measure was the skill's own, its seconds and its share
+  stood; the life traded did not move.
+
 What this leaves: step 5 on every Option that fits the Warrior; the fits of the Options' models on
 these labels are the measured-mind plan's (its step 10). Nothing ranks a state's Options, so the
 action prior gets no forked target (the measured-mind plan's step 6 fits on the targets it has)
