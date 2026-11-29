@@ -613,6 +613,15 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   uniform, the taken one its likeliest at 40.9 % against 24.0 % (2 to 4 on offer, 0.627 nats and
   83.2 %; 31 and more, 2.558 and 28.3 %); to where the search's runs went, 2.204 against 2.362
   and 2.445, the runs' own entropy 1.880. *Shown.*
+- **PUCT guided by the action prior passes the tripwire against the game's Mind**: the tree's runs
+  guided by the prior (`prior`, `treeSearch`: past the root's first runs, each Option's bound its
+  worth, an untried one its state's leaf, and exploration times its state's spread of worths, its
+  chance and the root of the state's runs over one more than its own), `option-lean` otherwise as
+  it is, over 29 units of `warrior-drawn` at `4a006629c`: the prior of what the selection took
+  0.621 (0.500 to 0.724), margin 0.159 (0.060 to 0.259), knocking out within 60 s in 58.6 %;
+  of where the runs went 0.603 (0.466 to 0.741), margin 0.128; that with a state's mean weighing
+  its lines by the prior's chances (`mean` prior) 0.569 (0.431 to 0.707), margin 0.044.
+  *Tripwire only.*
 - **A state worth the mean of its lines, its leaf fitted to what followed, a blow now worth more,
   beats a state worth its best line on the tail**: the tree chooser's fitted leaf, each state worth
   its leaf once and each line by its runs (`best` 0), at aggression 4 and initiative 0.3, at 50
