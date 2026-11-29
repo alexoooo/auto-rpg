@@ -631,7 +631,18 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   margin -0.024; at 10, 0.496 (0.444 to 0.548) over 135, margin 0.013 (-0.037 to 0.060), a bout of
   one side at 10 and one at 50 taking 1.84 s a simulated second against 2.03 at 50 each. The
   empty-handed man searches 10 runs (`option-lean` `runs`), his mirror's searches guided.
-  *Installed.*
+  Refitted on its own play (the measuring bouts played again at `3ba714a06`, the newest play
+  counting double), the prior read its held-out takes at 1.554 nats against the asset's 1.613
+  (1.803 on the old Minds' play): too little to move a match, so not written. *Installed.*
+- **Where a body goes is read worse from its Options' models, by the prior or by what it took,
+  than from its velocity**: over 111,021 held-out roots of the mirror's record at `3ba714a06`
+  (`research/minds/prior-placement.mjs`), the body's place 0.5 s on is a median 0.083 m (mean
+  0.098) from its velocity kept 0.5 s (`carry`), 0.106 from standing, 0.164 from its Options each
+  moved along its first step to its likeliest end and weighted by the prior's chances, 0.193 from
+  the prior's likeliest, and 0.204 from the Option it took; 1 s on, 0.160, 0.192, 0.217, 0.248 and
+  0.248. The body decides again every 0.1 s, so no one Option's path is the way it goes. A foe
+  moved by his Options weighted by the prior (step 8) would be placed worse than `carry` places
+  him. *Shown; not built.*
 - **A state worth the mean of its lines, its leaf fitted to what followed, a blow now worth more,
   beats a state worth its best line on the tail**: the tree chooser's fitted leaf, each state worth
   its leaf once and each line by its runs (`best` 0), at aggression 4 and initiative 0.3, at 50

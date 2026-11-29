@@ -829,7 +829,7 @@ game or to unpark something, and the work goes on meanwhile.
    the run counts, the wide body, the refits on its own runs and the bound. Each variant
    screened on the regret bank where it exists, and pickable. Kept as a body's search if it plays as well for less thinking, or better. Scope: the
    empty-handed Warrior, and him offered every Option that fits him.
-8. *Not started* (on the Warrior's mirror; as read on the rat, out of scope). **Where the foe goes** (mechanism 3): the foe's Options built from his own body and weighted by
+8. *Read flat on the Warrior's mirror, not built* (the approaches: his Options weighted by the prior place a body 0.164 m off 0.5 s on, his velocity kept 0.083); as read on the rat, out of scope. **Where the foe goes** (mechanism 3): the foe's Options built from his own body and weighted by
    the prior, read along every line where `carry` and the same-body reply search are read now;
    the direct placement fit beside it; the foe's turning from the same where nothing else
    measured it. Scope: the rat against the Warrior. It may read flat on the Warrior's mirror
