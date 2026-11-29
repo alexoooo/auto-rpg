@@ -770,7 +770,7 @@ unattended"). None waits on the owner. What reads a step in the owner's place is
 reader (the procedure's step 5). The owner's word is asked only to remove something from the
 game or to unpark something, and the work goes on meanwhile.
 
-1. **The inventory, and what holds rules 1 and 3.** The registry of numbers set by hand, each
+1. *Done.* **The inventory, and what holds rules 1 and 3.** The registry of numbers set by hand, each
    read through it; a reading's source in its type, of the body and of the foe; each asset
    naming what it was measured from (the body, the skill, the Minds that played and what they
    read), compared when the inventory runs, so how stale it is costs nothing to know; the
@@ -783,7 +783,7 @@ game or to unpark something, and the work goes on meanwhile.
    prices in (`src/minds/option/`, `src/skills/framework/profile/`,
    `src/skills/framework/form.ts`). What it finds and the tables lack is added to them. This is
    the one time the list grows.
-2. **Today's three configs sorted by the owner's rule** (the goal: a fix is every body's). Each
+2. *Done* (`f3743dea2`). **Today's three configs sorted by the owner's rule** (the goal: a fix is every body's). Each
    setting `option-lean` and `option-presses` hold apart from `option-tail` is named a fix, a
    gain in scale or speed, or one situation's, with its reason. The first two are set for every
    body; the third stays where it was read. The agent's sorting to start from, each checked in
@@ -798,7 +798,7 @@ game or to unpark something, and the work goes on meanwhile.
    reading one body, so a situation's. Scope: the empty-handed Warrior and the rat against him,
    by the procedure's step 4. Nothing is played for the other bodies: the fingerprint names
    each case moved, and the report lists them as moved and not read.
-3. **The fight record and the measuring command, which holds rules 2 and 4.** One row format
+3. *Done* (`91054ef50`). **The fight record and the measuring command, which holds rules 2 and 4.** One row format
    that each fit and profile reads: the decision states `fitted-value.mjs` keeps, with every
    Option on offer and its model (as `move-prior.mjs` keeps them), the share of the search's
    runs each took, the Option run, what followed, and where the foe went; and room for what each
@@ -808,9 +808,9 @@ game or to unpark something, and the work goes on meanwhile.
    as rules 2 and 4 say. Scope: the empty-handed Warrior's mirror. Its first rows are a new
    collection, its price said from its first chunk: the fitted value's 1044 bouts are in
    `research/runs/`, outside Git and not on every machine, and were not `option-lean`'s.
-4. **The end of every line priced** (mechanism 4): the fitted value read at cut lines and open
+4. *Done* (`58edcf86c`, `2dbbce2ff`; its re-look answered). **The end of every line priced** (mechanism 4): the fitted value read at cut lines and open
    Options, through the fitted leaf the man already uses. Scope: the empty-handed Warrior.
-5. **The fitted value's own fits and its pooled fallback** (mechanism 4), as a kind beside
+5. *Out of scope* (the rat's, the owner, 2026-11-27). **The fitted value's own fits and its pooled fallback** (mechanism 4), as a kind beside
    `fittedOn`'s standing aside: the asset a list of fits, each naming its bodies and foes; a
    state read by its own pairing's fit where there is one, else by one fit pooled over every row
    of the record, both bodies' numbers (and what each holds) among its features, marked borrowed
@@ -821,46 +821,50 @@ game or to unpark something, and the work goes on meanwhile.
    check compares only the readings of pairings with rows of their own. Read with it: each
    pairing's own fit against the pooled one on that pairing's held-out bouts. Scope: the rat
    against the Warrior; the Warrior's mirror shown unmoved.
-6. **The action prior** (mechanism 5): fitted on the record, on each target it has (the forks give it
+6. *Not started*: next after step 14. **The action prior** (mechanism 5): fitted on the record, on each target it has (the forks give it
    none: [the forked record](2026-11-26-forked-record.md#where-it-stands)), reading no Option's kind;
    read in the game as an asset, as the fitted value is. Its held-out nats against the price's
    softmax, by how many Options were on offer. Scope: the empty-handed Warrior's record, step 3's.
-7. **PUCT with the prior**, tried as the section above says: the prior-weighted mean first, then
+7. *Not started.* **PUCT with the prior**, tried as the section above says: the prior-weighted mean first, then
    the run counts, the wide body, the refits on its own runs and the bound. Each variant
    screened on the regret bank where it exists, and pickable. Kept as a body's search if it plays as well for less thinking, or better. Scope: the
    empty-handed Warrior, and him offered every Option that fits him.
-8. **Where the foe goes** (mechanism 3): the foe's Options built from his own body and weighted by
+8. *Not started* (on the Warrior's mirror; as read on the rat, out of scope). **Where the foe goes** (mechanism 3): the foe's Options built from his own body and weighted by
    the prior, read along every line where `carry` and the same-body reply search are read now;
    the direct placement fit beside it; the foe's turning from the same where nothing else
    measured it. Scope: the rat against the Warrior. It may read flat on the Warrior's mirror
    (below), which is read only before it becomes his default.
-9. **What the foe deals** (mechanism 3): his strikes' measured outcomes on the struck body's
+9. *Not started* (on the Warrior's mirror; as read on the rat, out of scope). **What the foe deals** (mechanism 3): his strikes' measured outcomes on the struck body's
    numbers, weighted by the prior, standing or lying, where the pressure tables, `Pressure.peak`
    for a second down, and the rate are read now. Read first against the three tables there are,
    on the pairings they measured, with nothing new played. The tables stay pickable
    (`pressure: "measured"`). Scope: the rat against the Warrior, then the Warrior's mirror before
    it becomes his default.
-10. **What each Option does** (mechanism 2), one kind at a time, each its own commit and its own
+10. *In progress*: walks timed as measured (`736ecce00`, installed `dbbd2ffe5`), tries on the ground
+    (`efdc88cb9`, pickable) and strikes priced to their exit (`d69d34c9e`, pickable) done; the falls and
+    the clinch, the ways up and the rest not started. **What each Option does** (mechanism 2), one kind at a time, each its own commit and its own
     scope: the walks' falls and the clinch together (where `CLINCH` and the walk's no-fall are
     read now); then the ways up, the regain, the settle and the brace; then the cover; then where
     a fall leaves the body; then the unmeasured blows; then the stances. Where the forked record
     has read each Option's model against its forks, its largest errors go first.
-11. **The prior's other uses at scale**: a wide body's Options narrowed by the prior before the
+11. *Not started.* **The prior's other uses at scale**: a wide body's Options narrowed by the prior before the
     search, and a body deciding by the prior alone, each read for strength and thinking. Scope:
     the empty-handed Warrior offered every Option that fits him. A Crypt room of many is armed
     bodies, read on the owner's word (parked, below).
-12. **What a name or a pooled reading still finds** (its table above): the striker's side, the
+12. *Not started.* **What a name or a pooled reading still finds** (its table above): the striker's side, the
     foe's strikes across bodies, the sways and the edges found by numbers, and the written form
     read from the rows nearest in the numbers. This is code, and it plays nothing new; the
     struck body held out is read again over the assets' trials, one striker at a time
     (`research/skills/strikes/struck-held-out.mjs <striker's body>`), which plays nothing either. Scope: the
     empty-handed Warrior, read where the form's change moves him.
-13. **The rat's own config, read again.** `option-presses` pushes past wrong prices. With the
+13. *Out of scope* (the rat's, the owner, 2026-11-27). **The rat's own config, read again.** `option-presses` pushes past wrong prices. With the
     prices measured, the rat on the settings every body shares is read against it, by the rat's
     reading. If it is as good, that becomes the rat's default, and retiring `option-presses`
     waits on the owner's word. If not, what the rat keeps is named as its situation's.
 
-14. **What to do is branched on; how to do it is chosen inside the Option.** Today each gait and
+14. *In progress*: the navigators as one line done (`6565b9d93`, `0460936ee`, installed `a426848b3`);
+    the switch priced as forks measured done (`7c7f2d385`, installed `c7a1fe364`); the gait chosen inside
+    the walk's line pickable (`ed22d819f`), being read. **What to do is branched on; how to do it is chosen inside the Option.** Today each gait and
     each navigator is a walk Option of its own, every site its target (`WALK_OPTION`,
     `src/minds/option/options/kinds.ts`), so the search branches on navigators times gaits times
     sites: each new strike window adds about six walk branches, and a new gait multiplies every
@@ -875,7 +879,7 @@ game or to unpark something, and the work goes on meanwhile.
     the thinking. What it gives up is a gait chosen for what it sets up a step or two later. The
     rule holds for every skill after it: a manner of doing a thing is chosen inside its Option.
     Scope: the empty-handed Warrior, then him offered every Option that fits him.
-15. **The record's size and its plays** (mechanism 1, rule 4). Its rows compressed as they are
+15. *Done* (`56219e92d` and after). **The record's size and its plays** (mechanism 1, rule 4). Its rows compressed as they are
     kept (gzip members appended to a matchup's file and read back as one stream), so a stopped
     run still goes on where it stopped. A row's weight halved for each newer play of its
     matchup (the game and the Minds that played, as each row says), whatever bouts that play

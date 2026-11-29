@@ -67,7 +67,7 @@ labels for every Option on offer, not just the one chosen:
 Scope throughout: the empty-handed Warrior's mirror. Then, from step 5, him offered every Option
 that fits him, because that is where the number of Options is large.
 
-1. **A fork that takes a given Option.** The research fork (`rollout`, `research/rollouts.mjs`)
+1. *Done.* **A fork that takes a given Option.** The research fork (`rollout`, `research/rollouts.mjs`)
    gains a branch that is an Option. At the fork's first search, the side's Mind takes the named
    Option, then decides as it always does; held (`hold`), it is taken again while it runs on, to its exit. An Option is named by its key: its place in the Mind's
    Options and its target, as the warm start keys them (`warmStart`,
@@ -77,7 +77,7 @@ that fits him, because that is where the number of Options is large.
    *Checked*: at every decision of one bout, the trunk's own choice with no nudge ends in the
    trunk's poses, to the bit. At the same decisions, a different Option moves the bout. The
    fingerprint moves nothing.
-2. **The bank, and its price.** The states are decision states from the bouts of the
+2. *Done* (the bank at `62c688f5f`; banks taken again since at `2dbbce2ff` and `fdc8705eb`). **The bank, and its price.** The states are decision states from the bouts of the
    measured-mind record (its step 3), the Warrior's mirror, played again on the code that played
    them. The record keeps no saves, and its bouts play again only on that code and those assets;
    where they have moved, the record's matchup is played anew on the code in hand
@@ -88,7 +88,7 @@ that fits him, because that is where the number of Options is large.
    playing on both sides. Before the rest is run, its price is said from its first chunk: forks a state,
    worker-seconds a fork with today's Mind inside it, and states a night on this machine's
    workers.
-3. **What a row holds: what the Option did, measured to its end.** Each fork holds its Option
+3. *Done.* **What a row holds: what the Option did, measured to its end.** Each fork holds its Option
    (step 1) while it yields and plays until its run ends: over, out of its entry, no longer on
    offer, or let go by the Mind at its exit (there it is the Mind's, as in the game: a strike kept
    on strikes again). At that step it reads what the Option's model gives (`Terms`,
@@ -108,25 +108,26 @@ that fits him, because that is where the number of Options is large.
    read as an exit. Beside each label is what the Option's model predicted at the decision it was
    taken at, as that decision's search asked it. The rows are in the format of the measured-mind record (its
    step 3), so every fit there can read them.
-4. **How sure a label is**, read before any fit uses it, for each quantity step 3 reads: how much
+4. *Done.* **How sure a label is**, read before any fit uses it, for each quantity step 3 reads: how much
    of its variance across a state's forks lies between the Options rather than across the
    nudges, and how far its mean over some nudges is from its mean over others, against the gaps
    a fit has to learn (between the Options at a state, and between a model's prediction and the
    mean). Also the share of runs cut at the cap. The nudge count and the cap are chosen from this:
    the least that reads those gaps through the spread. A quantity whose spread swamps them at a
    count that can be afforded is said, and is not fitted at that count.
-5. **First readings, with nothing fitted.** Each Option's model against the forks: predicted
+5. *In progress*: read on the Warrior's own Options; on every Option that fits him, not started.
+   **First readings, with nothing fitted.** Each Option's model against the forks: predicted
    against measured seconds, dealt, taken, landing and where it leaves the body, by kind of
    Option, with the largest errors named. This is the order for the measured-mind plan's step 10.
    Read on the Warrior's own Options, then on every Option that fits him.
-6. **The regret bank as a command.** It waits on a worth that ranks a state's Options (step 4's
+6. *Waiting* on a worth that ranks a state's Options. **The regret bank as a command.** It waits on a worth that ranks a state's Options (step 4's
    reading of the first forks). Then it takes a Mind config and a bank, and builds that Mind at
    each banked state. The Mind that played the bank keeps the memory its save holds; any other
    config starts cold. Each Mind searches once at each state. The command prints the mean regret
    with its spread, and the thinking. *Checked*: the Mind that played the bank, read both warm and
    cold, shows what a cold start costs a reading. Then one pair of configs is read both by
    regret and by a match, which shows whether regret ranks Minds as bouts do.
-7. **A skill added, shown once.** One Option that fits the Warrior but is not offered to him is
+7. *Not started.* **A skill added, shown once.** One Option that fits the Warrior but is not offered to him is
    forked on the bank alone and its rows are added. Nothing else is forked again. Its cost is
    stated as one Option's share of a state's forks.
 
