@@ -864,7 +864,8 @@ game or to unpark something, and the work goes on meanwhile.
 
 14. *In progress*: the navigators as one line done (`6565b9d93`, `0460936ee`, installed `a426848b3`);
     the switch priced as forks measured done (`7c7f2d385`, installed `c7a1fe364`); the gait chosen inside
-    the walk's line pickable (`ed22d819f`), being read. **What to do is branched on; how to do it is chosen inside the Option.** Today each gait and
+    the walk's line at a glance pickable (`ed22d819f`) and read losing (0.437, the approaches), so
+    not installed; left, a gait chosen inside that sees past its first step. **What to do is branched on; how to do it is chosen inside the Option.** Today each gait and
     each navigator is a walk Option of its own, every site its target (`WALK_OPTION`,
     `src/minds/option/options/kinds.ts`), so the search branches on navigators times gaits times
     sites: each new strike window adds about six walk branches, and a new gait multiplies every

@@ -14,7 +14,7 @@
  * choices after.
  *
  *   node research/minds/fork-keeps.mjs <entrant> [--bank <sha>] [--kind walk] [--arms keep,0,0.1@1,1@1,0.1] [--after 0] [--before Infinity] [--window 6] [--nudges 2] [--nudge 0.5] [--states N] [--workers N]
- *   node research/minds/fork-keeps.mjs <entrant> --read [--bank <sha>] [--kind <kind>] [--window 6] [--aggression 4] [--fewest 100] [--write]
+ *   node research/minds/fork-keeps.mjs <entrant> --read [--bank <sha>] [--kind <kind>] [--window 6] [--aggression 4] [--game <sha>] [--fewest 100] [--write]
  *
  * Its rows are a line a state in the bank's `keeps.jsonl`: the state (its bout's key, side, time
  * and save), the settings, the running choice (its key, its kind, how long it had run at its
@@ -24,7 +24,7 @@
  * refuses with the game changed and not committed (`gameChanged`), and fails where a fork did not
  * start on the bank's poses.
  *
- * `--read` says, for each kind forked (or `--kind`) and each arm against `keep` on the same states
+ * `--read` says, of the forks played on the game in hand (or `--game`'s), for each kind forked (or `--kind`) and each arm against `keep` on the same states
  * and nudges, what it gained in life at the objective's aggression (its aggression times the life
  * dealt less the life taken, over the window), each state's nudges averaged first, with its
  * standard error; and, a second each, the strikes it began, the walks it began, and of those the
@@ -46,12 +46,12 @@ import { rolloutPool } from "../rollout-pool.mjs";
 import { nudgesOf } from "../rollouts.mjs";
 import { bankFor, gameChanged, gameCommit, gameOf } from "./record.mjs";
 
-const USAGE = "usage: node research/minds/fork-keeps.mjs <entrant> [--read] [--bank <sha>] [--kind walk] [--arms keep,0,0.1@1,1@1,0.1] [--after 0] [--before Infinity] [--window 6] [--nudges 2] [--nudge 0.5] [--states N] [--workers N] [--aggression 4] [--fewest 100] [--write]";
+const USAGE = "usage: node research/minds/fork-keeps.mjs <entrant> [--read] [--bank <sha>] [--kind walk] [--arms keep,0,0.1@1,1@1,0.1] [--after 0] [--before Infinity] [--window 6] [--nudges 2] [--nudge 0.5] [--states N] [--workers N] [--aggression 4] [--game <sha>] [--fewest 100] [--write]";
 const { values: flags, positionals } = parseArgs({ allowPositionals: true, options: {
   read: { type: "boolean", default: false }, bank: { type: "string" }, kind: { type: "string" }, arms: { type: "string", default: "keep,0,0.1@1,1@1,0.1" },
   window: { type: "string", default: "6" }, nudges: { type: "string", default: "2" }, nudge: { type: "string", default: "0.5" }, states: { type: "string" }, workers: { type: "string" },
   after: { type: "string", default: "0" }, before: { type: "string", default: "Infinity" },
-  aggression: { type: "string", default: "4" }, fewest: { type: "string", default: "100" }, write: { type: "boolean", default: false },
+  aggression: { type: "string", default: "4" }, game: { type: "string" }, fewest: { type: "string", default: "100" }, write: { type: "boolean", default: false },
 } });
 if (positionals.length !== 1) { console.error(USAGE); process.exit(1); }
 const window = Number(flags.window), nudges = Number(flags.nudges), nudge = Number(flags.nudge), kind = flags.kind ?? "walk", HZ = 120, SIDES = ["left", "right"];
@@ -142,18 +142,18 @@ async function fork() {
 
 async function read() {
   if (!existsSync(out)) throw new Error(`no forked keeps at ${commit}: fork them first`);
-  const aggression = Number(flags.aggression), games = new Set();
+  const aggression = Number(flags.aggression), games = new Set(), game = flags.game ?? gameCommit();
   /** Each kind's states' forks at this window, arm by arm, nudge by nudge, each state's lines merged. */
   const byKind = new Map();
   for (const line of readFileSync(out, "utf8").split("\n").filter(Boolean).map((text) => JSON.parse(text))) {
-    if (line.window !== window || line.nudge !== nudge || flags.kind !== undefined && line.kind !== flags.kind) continue;
+    if (line.window !== window || line.nudge !== nudge || flags.kind !== undefined && line.kind !== flags.kind || gameOf(line, commit) !== game) continue;
     games.add(line.game);
     const states = byKind.get(line.kind) ?? new Map(), state = states.get(line.file) ?? { side: line.side, arms: {} };
     for (const [arm, forks] of Object.entries(line.arms)) forks.forEach((fork, n) => { (state.arms[arm] ??= [])[line.trials[0] + n] = fork; });
     states.set(line.file, state);
     byKind.set(line.kind, states);
   }
-  if (games.size !== 1) throw new Error(`read one game's forks: ${[...games].join(", ") || "none"}`);
+  if (!games.size) throw new Error(`no forks on the game at ${game}${flags.game ? "" : " (the game in hand; --game names another)"}`);
   const life = (fork, side) => { const own = SIDES.indexOf(side); return aggression * (1 - fork.bars[1 - own]) - (1 - fork.bars[own]); };
   /** What `arm` gained over `against` on the states both were forked from, each state's nudges averaged first: the mean, its standard error and the states. */
   const gained = (states, arm, against) => {

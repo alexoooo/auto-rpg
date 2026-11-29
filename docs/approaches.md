@@ -792,6 +792,17 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   (`assets/minds/switch-costs.json`), every body's in the keep's place (`switches` measured), on
   the owner's word that the general mechanism replaces the hand-set one whatever its first
   reading; the keep stays pickable. *Installed.*
+- **A walk's gait chosen inside its line at a glance loses to the gait searched as a branch**: the
+  tree searching the ways of doing one thing as one line (`manners` best, `Option.does`), the way
+  whose first step's likeliest end its leaf values most taken at each state, picked the root's
+  own best gait at 81.8 % of sites (the worker's 13 bouts at `c7a1fe364`, a mean 0.008 of root
+  worth lost; the shortest step 76.7 %, the least taken 72.7 %). `option-lean` so set scored 0.437
+  (0.378 to 0.504) against it over 119 units of `warrior-drawn`, margin -0.030 (-0.087 to 0.028),
+  knocking out within 60 s in 32.8 % of bouts against 43.7 %. Forked by policy from 400 walk
+  states over 6 s it gained 0.032 (± 0.064), beginning 1.93 walks a second against 3.23 (to
+  another window 0.44 against 0.90, another gait 1.29 against 2.14: the glance flips too) and
+  0.61 strikes against 0.67. What a gait sets up past its first step, which the search sees and a
+  glance does not, is worth its branch. Not installed. *Shown.*
 - **A walk by one navigator does not beat a walk by either**: in the open arena both navigators
   price a walk to a site the same (seconds, life taken and its spot within a centimetre at 73,978
   pairs), so each site was weighed six ways where three gaits differ (the best other gait a median
