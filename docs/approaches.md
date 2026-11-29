@@ -700,6 +700,15 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   (0.528 to 0.694) over 72 of `warrior`, margin 0.065, where reading a standing body alone read
   0.581 and 0.576. One set of trees for both instead read 0.508 and 0.542, though no less true
   held out on a standing body: its standing trees were another draw. *Installed.*
+- **The measured Mind thinks by walking trees; a state read once for all its Options saves
+  nothing**: one mirror case of `option-lean` at `a2151597c` profiled (`node --cpu-prof`, the
+  fingerprint's 1.5 m), its decisions 5.7 s: walking boosted trees 29 % of that by itself and 35 %
+  once the bringing's own share is seen to be its walks, the profiles' nearest rows 10 %, the
+  fitted value's reading 4 %. Each Option at each state walks 300 trees for what it deals and 300
+  for what it takes, each leaf the value's, each root line the prior's. Reading the bringing's
+  state once a state, not once an Option, moved no pose and thought 5.66 s against 5.73: the
+  walks are the cost, so thinking shrinks with fewer or shallower trees, not with less reading.
+  Not kept. *Shown.*
 - **A state worth the mean of its lines, its leaf fitted to what followed, a blow now worth more,
   beats a state worth its best line on the tail**: the tree chooser's fitted leaf, each state worth
   its leaf once and each line by its runs (`best` 0), at aggression 4 and initiative 0.3, at 50
