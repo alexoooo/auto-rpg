@@ -429,12 +429,12 @@ is where they are listed. "Where" says so of each.
 | A second down is priced at the foe's peak | `profile.ts` `downCostOf` (`PressureFields.peak`) | Lying 5 m away costs as much as lying at his feet: 0.075 of the rat's life a second, where its time down in fights cost about 0.004 | 3 |
 | The foe stands still in imagined lines, or carries on as he was | `carry` 0 by default, 0.5 s in the settings every body shares; `imagined.ts` | Waiting near a foe who would close looks free, or is priced by where his velocity takes him | 3, 5 |
 | The foe's replies are searched only against the same body | `replies.ts` `repliedSearch` (`bodyOf(focus.spec) !== searched.body`) | Against any other body, replies are never searched | 3, 5: the foe's Options built from his own body, weighted by the prior |
-| A walk never falls outside a clinch | `places.ts` `walkTerms` | Walks look safer than strikes, whose falls are measured | 2 |
-| The clinch | `by-hand.ts` `CLINCH`: 0.65 m centre to centre, 0.2 falls a second, every body | Holds and walks near the foe fall at one rate, rat or Warrior | 2 |
+| A walk never falls outside a clinch | `places.ts` `walkTerms`, `by-hand.ts` `CLINCHED` | Walks look safer than strikes, whose falls are measured | 2: `falls` measured (`falls.ts`), pickable, even |
+| The clinch | `by-hand.ts` `CLINCH`: 0.65 m centre to centre, 0.2 falls a second, every body | Holds and walks near the foe fall at one rate, rat or Warrior | 2: `falls` measured, pickable, even; found by the bodies' names |
 | Ways up and recoveries not measured | `by-hand.ts` `WAYS` (a way up 5 s, 7 in 10; the regain 9 in 10, over the 2 s of `rise-memory.ts` `REGAIN_TRY`; a brace 0.25 s), `BRACED` (1 s) | Getting up is priced by hand only for a technique no body's drill measured, or begun where no trial of it begins; a body without its own drill reads the drill of the body nearest in stature (`profilesFor`), as a strike does. `REGAIN_TRY` is sorted as the Mind's own, a timer, and is also this guess's seconds | 2 |
 | Blows not measured | `by-hand.ts` `PRIOR` of `record` (0.3 lands, 0.6 s), `BLOW_SPEED` 5 m/s, `LANDS` 0.3, `RATE` 1 a second | A foe's limb with no profile is priced by hand | 2 |
 | The cover | `by-hand.ts` `STOPS` 0.6 | A cover keeps off six tenths of any blow | 2 |
-| Where a fall leaves the body | `by-hand.ts` `FALLEN` "back" | Every fall is priced as landing on the back | 2 |
+| Where a fall leaves the body | `by-hand.ts` `FALLEN` "back" (`CLINCHED.lands`) | Every fall is priced as landing on the back | 2: `falls` measured (`Falling.lands`, the postures the record's falls came to rest in), pickable |
 | A foe with no turning measured turns at once | `by-hand.ts` `UNMEASURED_TURN` (Infinity), read by `profile.ts` `turnOf` | Going round a foe is worth nothing | 3, 5 |
 | The search weighs every Option evenly | `tree-search.ts` `treeSearch`: UCT, no prior | With dozens of Options, 50 runs spread too thin to find the strong line | 5 |
 | Stances read by the model's name | `gaitStance`, `carriageOf` (`places.ts`, `back-step.ts`, `percepts.ts`) | A model with no entry gets no stance and no back step | 2, its stance measured like any Option's |
@@ -821,28 +821,28 @@ game or to unpark something, and the work goes on meanwhile.
    check compares only the readings of pairings with rows of their own. Read with it: each
    pairing's own fit against the pooled one on that pairing's held-out bouts. Scope: the rat
    against the Warrior; the Warrior's mirror shown unmoved.
-6. *Not started*: next after step 14. **The action prior** (mechanism 5): fitted on the record, on each target it has (the forks give it
+6. *Done* (`assets/minds/action-prior.json`, the approaches): fitted to both targets the record has, the selection's take reading 1.803 nats a root held out against the price's 2.509. **The action prior** (mechanism 5): fitted on the record, on each target it has (the forks give it
    none: [the forked record](2026-11-26-forked-record.md#where-it-stands)), reading no Option's kind;
    read in the game as an asset, as the fitted value is. Its held-out nats against the price's
    softmax, by how many Options were on offer. Scope: the empty-handed Warrior's record, step 3's.
-7. *Not started.* **PUCT with the prior**, tried as the section above says: the prior-weighted mean first, then
+7. *Done*: PUCT guided by either prior, the prior-weighted mean and an untried Option's worth, pickable (`prior`, `mean`, `untried`); the prior of what was taken installed (0.619 against the game's Mind, the approaches), and 10 runs for the empty-handed man, which play as 50 (1 loses, 0.391); the prior-weighted mean even in full (0.507), the man already the wide body (every Option kind that fits him), the refit on the guided Mind's own play read flat (1.554 nats against 1.613, not written), exploration 0.5 to 8 each under the tree's own 1, and an untried Option at its state's worth so far even (0.486). **PUCT with the prior**, tried as the section above says: the prior-weighted mean first, then
    the run counts, the wide body, the refits on its own runs and the bound. Each variant
    screened on the regret bank where it exists, and pickable. Kept as a body's search if it plays as well for less thinking, or better. Scope: the
    empty-handed Warrior, and him offered every Option that fits him.
-8. *Not started* (on the Warrior's mirror; as read on the rat, out of scope). **Where the foe goes** (mechanism 3): the foe's Options built from his own body and weighted by
+8. *Read flat on the Warrior's mirror, not built* (the approaches: his Options weighted by the prior place a body 0.164 m off 0.5 s on, his velocity kept 0.083); as read on the rat, out of scope. **Where the foe goes** (mechanism 3): the foe's Options built from his own body and weighted by
    the prior, read along every line where `carry` and the same-body reply search are read now;
    the direct placement fit beside it; the foe's turning from the same where nothing else
    measured it. Scope: the rat against the Warrior. It may read flat on the Warrior's mirror
    (below), which is read only before it becomes his default.
-9. *Not started* (on the Warrior's mirror; as read on the rat, out of scope). **What the foe deals** (mechanism 3): his strikes' measured outcomes on the struck body's
+9. *Done on the Warrior's mirror* (as read on the rat, out of scope): read first (the approaches: an Option's taken priced right on the mean, correlation 0.347 with what it took, trees from the state and the price 0.433); every Option's dealt and taken read as the record's while one ran (`brings` measured, pickable), each Option its own line (`alike` none), beats the game's Mind, 0.581; either alone plays it even. Both installed, and read where the body lies too on trees of its own (0.577 and 0.611, installed). What every Option takes there, standing or lying, is now measured, so the foe's strikes weighted by the prior would price nothing the search reads; the pressure tables still give the reach and the latency (`Pressure.edge`, `latency`) the state is read by, and the letting go's threat. **What the foe deals** (mechanism 3): his strikes' measured outcomes on the struck body's
    numbers, weighted by the prior, standing or lying, where the pressure tables, `Pressure.peak`
    for a second down, and the rate are read now. Read first against the three tables there are,
    on the pairings they measured, with nothing new played. The tables stay pickable
    (`pressure: "measured"`). Scope: the rat against the Warrior, then the Warrior's mirror before
    it becomes his default.
 10. *In progress*: walks timed as measured (`736ecce00`, installed `dbbd2ffe5`), tries on the ground
-    (`efdc88cb9`, pickable) and strikes priced to their exit (`d69d34c9e`, pickable) done; the falls and
-    the clinch, the ways up and the rest not started. **What each Option does** (mechanism 2), one kind at a time, each its own commit and its own
+    (`efdc88cb9`, installed), strikes priced to their exit (`d69d34c9e`, pickable) and the falls holding or
+    walking measured and where a fall leaves the body (`falls`, each even: the approaches; installed) done; the ways up and the rest not started. **What each Option does** (mechanism 2), one kind at a time, each its own commit and its own
     scope: the walks' falls and the clinch together (where `CLINCH` and the walk's no-fall are
     read now); then the ways up, the regain, the settle and the brace; then the cover; then where
     a fall leaves the body; then the unmeasured blows; then the stances. Where the forked record
@@ -862,7 +862,8 @@ game or to unpark something, and the work goes on meanwhile.
     reading. If it is as good, that becomes the rat's default, and retiring `option-presses`
     waits on the owner's word. If not, what the rat keeps is named as its situation's.
 
-14. *In progress*: the navigators as one line done (`6565b9d93`, `0460936ee`, installed `a426848b3`);
+14. *In progress*: the navigators as one line done (`6565b9d93`, `0460936ee`, installed `a426848b3`, unset
+    with the measured bringing, which beats the game's Mind only with each its own line; step 9);
     the switch priced as forks measured done (`7c7f2d385`, installed `c7a1fe364`); the gait chosen inside
     the walk's line at a glance pickable (`ed22d819f`) and read losing (0.437, the approaches), so
     not installed; left, a gait chosen inside that sees past its first step. **What to do is branched on; how to do it is chosen inside the Option.** Today each gait and

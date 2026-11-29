@@ -151,7 +151,6 @@
   "man, empty-handed, in front of the man holding a made-up item"
  ],
  "by hand: reading regain (WAYS)": [
-  "man, empty-handed, in front of man, empty-handed",
   "man, holding sword, in front of man, empty-handed",
   "woman, empty-handed, in front of man, empty-handed",
   "woman, holding sword, in front of man, empty-handed",
@@ -176,7 +175,6 @@
   "reptile, empty-handed, in front of man, empty-handed"
  ],
  "by hand: reading roll (WAYS)": [
-  "man, empty-handed, in front of man, empty-handed",
   "man, holding sword, in front of man, empty-handed",
   "woman, empty-handed, in front of man, empty-handed",
   "woman, holding sword, in front of man, empty-handed",
@@ -294,7 +292,6 @@
   "man, empty-handed, in front of the man holding a made-up item"
  ],
  "by hand: what it takes, of a guard (RATE, PRIOR, BLOW_SPEED)": [
-  "man, empty-handed, in front of man, empty-handed",
   "man, holding sword, in front of man, empty-handed",
   "woman, empty-handed, in front of man, empty-handed",
   "woman, holding sword, in front of man, empty-handed",
@@ -314,7 +311,6 @@
   "man, empty-handed, in front of the man holding a made-up item"
  ],
  "by hand: what it takes, of a hold (RATE, PRIOR, BLOW_SPEED)": [
-  "man, empty-handed, in front of man, empty-handed",
   "man, holding sword, in front of man, empty-handed",
   "woman, empty-handed, in front of man, empty-handed",
   "woman, holding sword, in front of man, empty-handed",
@@ -334,7 +330,6 @@
   "man, empty-handed, in front of the man holding a made-up item"
  ],
  "by hand: what it takes, of a walk (RATE, PRIOR, BLOW_SPEED)": [
-  "man, empty-handed, in front of man, empty-handed",
   "man, holding sword, in front of man, empty-handed",
   "woman, empty-handed, in front of man, empty-handed",
   "woman, holding sword, in front of man, empty-handed",
@@ -352,7 +347,6 @@
   "man, empty-handed, in front of the man holding a made-up item"
  ],
  "by hand: where it leaves the body, of a guard (CLINCH)": [
-  "man, empty-handed, in front of man, empty-handed",
   "man, holding sword, in front of man, empty-handed",
   "woman, empty-handed, in front of man, empty-handed",
   "woman, holding sword, in front of man, empty-handed",
@@ -373,7 +367,6 @@
   "man, empty-handed, in front of the man holding a made-up item"
  ],
  "by hand: where it leaves the body, of a hold (CLINCH)": [
-  "man, empty-handed, in front of man, empty-handed",
   "man, holding sword, in front of man, empty-handed",
   "woman, empty-handed, in front of man, empty-handed",
   "woman, holding sword, in front of man, empty-handed",
@@ -394,7 +387,6 @@
   "man, empty-handed, in front of the man holding a made-up item"
  ],
  "by hand: where it leaves the body, of a walk (CLINCH)": [
-  "man, empty-handed, in front of man, empty-handed",
   "man, holding sword, in front of man, empty-handed",
   "woman, empty-handed, in front of man, empty-handed",
   "woman, holding sword, in front of man, empty-handed",
@@ -562,6 +554,12 @@
   "man, empty-handed, in front of rat, empty-handed",
   "man, empty-handed, in front of a made-up body, empty-handed",
   "man, empty-handed, in front of the man holding a made-up item"
+ ],
+ "found by a name: reading regain": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "found by a name: reading roll": [
+  "man, empty-handed, in front of man, empty-handed"
  ],
  "found by a name: reading sit-back": [
   "man, empty-handed, in front of man, empty-handed",
@@ -818,7 +816,34 @@
   "man, empty-handed, in front of woman, empty-handed",
   "man, empty-handed, in front of skeleton, empty-handed"
  ],
+ "found by a name: what it deals, of a guard": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "found by a name: what it deals, of a hold": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "found by a name: what it deals, of a walk": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "found by a name: what it takes, of a guard": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "found by a name: what it takes, of a hold": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "found by a name: what it takes, of a walk": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
  "found by a name: what its line's end is worth, of a walk": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "found by a name: where it leaves the body, of a guard": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "found by a name: where it leaves the body, of a hold": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "found by a name: where it leaves the body, of a walk": [
   "man, empty-handed, in front of man, empty-handed"
  ],
  "found by a rule: reading the foe's kick foot.left": [
@@ -843,6 +868,27 @@
  "measured for the pairing: how long it takes, of a walk": [
   "man, empty-handed, in front of man, empty-handed"
  ],
+ "measured for the pairing: reading flatten": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "measured for the pairing: reading front-sit-back": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "measured for the pairing: reading regain": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "measured for the pairing: reading roll": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "measured for the pairing: reading sit-back": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "measured for the pairing: reading staged-down": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "measured for the pairing: reading staged-roll": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
  "measured for the pairing: reading the foe's fighting, in bouts": [
   "man, empty-handed, in front of man, empty-handed",
   "reptile, empty-handed, in front of man, empty-handed",
@@ -850,16 +896,37 @@
   "man, empty-handed, in front of reptile, empty-handed",
   "man, empty-handed, in front of rat, empty-handed"
  ],
+ "measured for the pairing: what it deals, of a guard": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "measured for the pairing: what it deals, of a hold": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "measured for the pairing: what it deals, of a walk": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
  "measured for the pairing: what it takes, of a guard": [
+  "man, empty-handed, in front of man, empty-handed",
   "man, empty-handed, in front of rat, empty-handed"
  ],
  "measured for the pairing: what it takes, of a hold": [
+  "man, empty-handed, in front of man, empty-handed",
   "man, empty-handed, in front of rat, empty-handed"
  ],
  "measured for the pairing: what it takes, of a walk": [
+  "man, empty-handed, in front of man, empty-handed",
   "man, empty-handed, in front of rat, empty-handed"
  ],
  "measured for the pairing: what its line's end is worth, of a walk": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "measured for the pairing: where it leaves the body, of a guard": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "measured for the pairing: where it leaves the body, of a hold": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "measured for the pairing: where it leaves the body, of a walk": [
   "man, empty-handed, in front of man, empty-handed"
  ],
  "not priced: what its line's end is worth, of a guard": [

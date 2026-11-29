@@ -374,7 +374,7 @@ export const BRACE_TUMBLING_OPTION = groundKind("brace-tumbling", "Brace while t
 export const BRACE_OPTION = deepFreeze<OptionPart<GroundConfig<"brace-down">>>({ ...groundKind("brace-down", "Brace", "brace", null, () => []),
   skills: (config: GroundConfig<"brace-down">, spec: BodySpec, parts: PartLookup): NamedSkills => fitting(config, spec, parts) ? { technique: skillOf(config) } : {},
   make: (config: GroundConfig<"brace-down">, given: OptionContext) =>
-    [brace(fitting(config, given.spec, given.parts) ? { action: skillOf(config).kind, effector: bindingSegments(given.parts.of("technique", skillOf(config)), given.spec, skillOf(config))(given.parts.of("technique", skillOf(config)).starts[0]!) } : null)] });
+    [brace(fitting(config, given.spec, given.parts) ? { action: skillOf(config).kind, effector: bindingSegments(given.parts.of("technique", skillOf(config)), given.spec, skillOf(config))(given.parts.of("technique", skillOf(config)).starts[0]!) } : null, given.falls)] });
 
 /** The way-up options of `techniques`, each a way up of its own (`WAY_UP_OPTION`). */
 const waysUp = (kind: "way-up" | "reposition", techniques: readonly ConfigFor<"technique">[]): readonly ConfigFor<"option">[] => techniques.map((skill) => ({ kind, skill }));

@@ -11,7 +11,7 @@ import { type Asked as StartAsked, type Postures, type Measured, type Profile } 
 import type { ActOutcomes } from "../../../skills/framework/outcomes.ts";
 import { standIn } from "../predictions/by-hand.ts";
 import type { OptionContext, Walker } from "../contract/context.ts";
-import type { GuessedStrike, Guesses } from "../contract/predictors.ts";
+import type { Falling, GuessedStrike, Guesses } from "../contract/predictors.ts";
 import { asking, blocked, READY, standing } from "./readiness.ts";
 import { exitOutcomes, PRESSED } from "./outcomes.ts";
 import type { Asked, Option, Site } from "../contract/option.ts";
@@ -41,6 +41,8 @@ interface StrikeMeasure {
   readonly spec: BodySpec;
   readonly measured: Measured;
   readonly act: ActOutcomes | null;
+  /** How its body falls (`OptionContext.falls`), where a fall leaves it. */
+  readonly falls: Falling;
 }
 
 /**
@@ -48,9 +50,9 @@ interface StrikeMeasure {
  * limb by a body of `spec` at `hz` whose mind looks `rate` times a second (its world's unless given) and
  * whose command is `delay` steps late, asked of `outcomes`.
  */
-export const strikeMeasure = ({ spec, outcomes, hz, rate = hz, delay }: Pick<OptionContext, "spec" | "outcomes" | "hz" | "rate" | "delay">, executors: readonly ExecutorEntry[], action: ActionConfig): StrikeMeasure => {
+export const strikeMeasure = ({ spec, outcomes, hz, rate = hz, delay, falls }: Pick<OptionContext, "spec" | "outcomes" | "hz" | "rate" | "delay" | "falls">, executors: readonly ExecutorEntry[], action: ActionConfig): StrikeMeasure => {
   const measured = measuredOn(spec, { skill: strikeSkill(spec, executors, action), limb: action.effectors[0] ?? null }, { hz, reaction: null, rate, delay });
-  return { spec, measured, act: outcomes.act("strikes", measured) };
+  return { spec, measured, act: outcomes.act("strikes", measured), falls };
 };
 
 /**
@@ -260,7 +262,7 @@ export function strike({ action, walk, throws, measure, guesses, name }: Strikin
     if (!e) return null;
     const duration = Math.max(0, e.seconds + e.recovers - progress);
     const terms: { -readonly [K in keyof Terms]: Terms[K] } = { duration, dealt: met ? 0 : e.dealt, taken: at.predictions.danger.life + threatened(at, duration), orders: 0,
-      outcomes: exitOutcomes(at, e.exit, e.down), from: fromOf(read && reading ? sourceAt(at, reading) : NEVER_MEASURED) };
+      outcomes: exitOutcomes(at, e.exit, e.down, measure.falls.lands(at)), from: fromOf(read && reading ? sourceAt(at, reading) : NEVER_MEASURED) };
     if (preparing && e.letGo) terms.letGo = e.letGo;
     return terms;
   };

@@ -617,6 +617,105 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   PUCT spending a thin state's runs unevenly under the mean backup. A search costs three times
   as much. *Shown, then removed: the priors and the prior asset are gone from the game, the fit
   still read by research/minds/move-prior.mjs.*
+- **A prior that reads no Option's kind ranks what the selection takes far better than the
+  price**: the action prior (`ActionPrior`, `assets/minds/action-prior.json`, fitted by
+  `npm run measure -- <entrant> --fits prior`; `research/minds/prior-fit.mjs`), boosted trees over a
+  root's state as the fitted value reads it less its features that read a kind and each Option
+  weighed there as its model prices its first step (open, seconds, dealt, taken, price, the price
+  less the best, dealt and taken a second, how far its end leaves the body from where it stands and
+  from the foe, how many are on offer), a softmax over the root's. Fitted on the Warrior mirror's
+  record (814,366 roots by target, a fifth of the conditions held out): to the Option the
+  selection took, 1.803 nats a root held out against 2.509 for a softmax of the price and 2.605
+  uniform, the taken one its likeliest at 40.9 % against 24.0 % (2 to 4 on offer, 0.627 nats and
+  83.2 %; 31 and more, 2.558 and 28.3 %); to where the search's runs went, 2.204 against 2.362
+  and 2.445, the runs' own entropy 1.880. *Shown.*
+- **PUCT guided by the action prior beats the game's Mind, and plays the keep's Mind even**: the tree's runs
+  guided by the prior (`prior`, `treeSearch`: past the root's first runs, each Option's bound its
+  worth, an untried one its state's leaf, and exploration times its state's spread of worths, its
+  chance and the root of the state's runs over one more than its own), `option-lean` otherwise as
+  it is, over 29 units of `warrior-drawn` at `4a006629c`: the prior of what the selection took
+  0.621 (0.500 to 0.724), margin 0.159 (0.060 to 0.259), knocking out within 60 s in 58.6 %;
+  of where the runs went 0.603 (0.466 to 0.741), margin 0.128; that with a state's mean weighing
+  its lines by the prior's chances (`mean` prior) 0.569 (0.431 to 0.707), margin 0.044. In full,
+  the prior of what was taken scored 0.619 (0.555 to 0.678) over 118 units, margin 0.115 (0.060 to
+  0.167), knocking out within 60 s in 54.7 % of bouts, at the same thinking (2.03 s a simulated
+  second, both sides); and against the Mind that kept its target (before `c7a1fe364`) 0.483 (0.416
+  to 0.546) over 119, margin -0.021 (-0.073 to 0.028): what letting the keep go lost, the prior
+  wins back. Every body's (`prior` took), a search guided where the prior was fitted on both its
+  bodies; the fingerprint moves the 25 cases of the empty-handed man's mirror alone. So guided, it
+  plays as well on fewer runs: at 25 against itself at 50, 0.481 (0.419 to 0.547) over 129 units,
+  margin -0.024; at 10, 0.496 (0.444 to 0.548) over 135, margin 0.013 (-0.037 to 0.060), a bout of
+  one side at 10 and one at 50 taking 1.84 s a simulated second against 2.03 at 50 each. The
+  empty-handed man searches 10 runs (`option-lean` `runs`), his mirror's searches guided.
+  Refitted on its own play (the measuring bouts played again at `3ba714a06`, the newest play
+  counting double), the prior read its held-out takes at 1.554 nats against the asset's 1.613
+  (1.803 on the old Minds' play): too little to move a match, so not written. Its exploration
+  other than the tree's own 1 (`exploration`, `EXPLORATION`), 10 runs, against the game's Mind over 29 units each:
+  0.5 scored 0.431, 2 0.466, 4 0.466, 8 0.440, each margin under 0 (-0.051 to -0.076): the
+  tree's own holds. A search runs at least once each line at its root (`treeSearch`: as many
+  runs as the root has lines, where that is more), so at 10 runs most of its runs are the root's
+  first, and the prior guides the few past them. Those few count: at 1 run, the root's lines
+  once each and no deeper, it scored 0.391 (0.335 to 0.447) against 10 over 117 units, margin
+  -0.113 (-0.165 to -0.063), knocking out within 60 s in 28.2 % against 34.2 %, at the same
+  wall time a simulated second (1.58 s, both sides). At 10, the state's mean weighed by the
+  prior's chances (`mean` prior) scored 0.507 (0.457 to 0.553) over 141 units, margin 0.016
+  (-0.016 to 0.046). The empty-handed man is offered every Option kind that fits him (all but
+  holding at a place, which no Mind offers), one skill of each: 27 Options in his mirror's
+  record, up to 35 lines at a root; so he is the wide body the plan named. A guided run taking an
+  Option no run has taken as worth its state's worth so far (`untried` mean), not its leaf, scored
+  0.486 (0.444 to 0.528) over 144 units, margin -0.023 (-0.056 to 0.008): pickable. *Installed.*
+- **Where a body goes is read worse from its Options' models, by the prior or by what it took,
+  than from its velocity**: over 111,021 held-out roots of the mirror's record at `3ba714a06`
+  (`research/minds/prior-placement.mjs`), the body's place 0.5 s on is a median 0.083 m (mean
+  0.098) from its velocity kept 0.5 s (`carry`), 0.106 from standing, 0.164 from its Options each
+  moved along its first step to its likeliest end and weighted by the prior's chances, 0.193 from
+  the prior's likeliest, and 0.204 from the Option it took; 1 s on, 0.160, 0.192, 0.217, 0.248 and
+  0.248. The body decides again every 0.1 s, so no one Option's path is the way it goes. A foe
+  moved by his Options weighted by the prior (step 8) would be placed worse than `carry` places
+  him. *Shown; not built.*
+- **What an Option takes is priced right on the mean and reads little root to root**: over 81,040
+  held-out roots of the mirror's record at `3ba714a06` where a standing body ran an Option
+  (`research/minds/pressure-read.mjs`), the life its line priced it as taking (the blow coming and
+  the foe's pressure, `pressure` measured) over its own seconds (at most 3 s) against what it took:
+  0.0167 against 0.0148, correlation 0.347; a walk 0.0075 against 0.0070 (correlation 0.093), a
+  strike 0.0391 against 0.0387 (0.215), a hold 0.0063 against 0.0079 (0.320), a guard 0.0795
+  against 0.0572 (0.126). Trees fitted to it from the state alone (the fitted value's features
+  that read no Option on offer) and the line's own numbers read it at 0.433, a walk at 0.295 and
+  a guard at 0.265 with its mean right (0.0560): the price leaves much that the state says.
+  *Shown.*
+- **Every Option dealing and taking what the record's dealt and took while one ran, each its own
+  line, beats the game's Mind; either alone plays it even**: each Option's price as a search reads
+  it (`brought`, `space`), its dealt and taken read as boosted trees read the life a standing body
+  dealt and took each second the Option it ran ran on (until it took another or went down, no
+  longer than its seconds), from the state alone and the Option's own price, seconds and end,
+  times its seconds (`brings` measured, `assets/minds/brings.json`, `npm run measure -- … --fits
+  brings`; never its kind or name). Held out, over the seconds each ran on: taken 0.0037 against
+  0.0034, correlation 0.284 (as priced 0.0039, 0.130; a guard 0.0083 against 0.0056, priced
+  0.0130); dealt 0.0041 against 0.0039, 0.380, where the price read 0.0007 and -0.002: a blow's
+  life lands after its strike has handed on, so a walk is read to deal (0.0043 against 0.0041)
+  where its model says none. Against `option-lean` as it was (at `6914f12a7`) over `warrior-drawn`:
+  `brings` measured alone 0.511 (0.449 to 0.573) over 137 units, margin 0.016; Options made on one
+  model searched apart alone (`alike` none) 0.489 (0.431 to 0.544) over 137, margin -0.010; both
+  0.581 (0.515 to 0.642) over 132, margin 0.069 (0.015 to 0.120), knocking out within 60 s in
+  48.5 % against 34.5 %, at 1.74 s a simulated second against 1.64 for the two Minds apart. The
+  both were found by mistake: the measurement first wrapped each Option's model in one of its own
+  (`fc1166215`), which the search's sharing of a model's line keys on, so it searched each apart;
+  that read 0.575 (0.512 to 0.632) over 144, and moved the man's fights against the woman, where
+  the asset reads nothing. Read over each Option's whole seconds instead, which counts what the
+  body did after it, the taken alone (`3ba714a06`'s record) played even, 0.511 (0.453 to 0.569)
+  over 137. Both are every body's (the settings every body shares: `brings` measured, read where
+  it was fitted on both bodies, and `alike` unset, still pickable). *Installed.*
+- **A lying body's Options dealing and taking what the record's did, on trees of their own, play
+  no worse and price far truer**: the measured bringing read where the body lies too, its span
+  ending where the Option changes or the body gets up, on trees fitted apart from a standing
+  body's (`lying` of `assets/minds/brings.json`; the standing trees as they were, byte for byte).
+  Held out, a way up was priced to take 0.0206 a second against 0.0013 taken, correlation 0.235,
+  and its trees read 0.0013, 0.326; a brace 0.0092 against 0.0007, its trees 0.0013; what a way
+  up deals, priced none, its trees read at correlation 0.495. Against `option-lean` as it was at
+  `6914f12a7`: 0.577 (0.518 to 0.636) over 136 units of `warrior-drawn`, margin 0.088, and 0.611
+  (0.528 to 0.694) over 72 of `warrior`, margin 0.065, where reading a standing body alone read
+  0.581 and 0.576. One set of trees for both instead read 0.508 and 0.542, though no less true
+  held out on a standing body: its standing trees were another draw. *Installed.*
 - **A state worth the mean of its lines, its leaf fitted to what followed, a blow now worth more,
   beats a state worth its best line on the tail**: the tree chooser's fitted leaf, each state worth
   its leaf once and each line by its runs (`best` 0), at aggression 4 and initiative 0.3, at 50
@@ -807,7 +906,12 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   10 s swings of 0.4 or more (46 against, 21 for). Every kind measured is charged none
   (`assets/minds/switch-costs.json`), every body's in the keep's place (`switches` measured), on
   the owner's word that the general mechanism replaces the hand-set one whatever its first
-  reading; the keep stays pickable. *Installed.*
+  reading; the keep stays pickable. So installed, `option-lean` scored 0.421 (0.356 to 0.486)
+  against the Mind it replaced over 108 units of `warrior-drawn` at `26c410434`, margin -0.058
+  (-0.118 to 0.003), knocking out within 60 s in 35.6 % of bouts against 48.1 %: what the keep
+  buys lies past the forks' 6 s and 10 s, where a cost that measures it is still to be found.
+  Forked so over 30 s from 1988 of the first engagement's walk states (the game at `c7a1fe364`),
+  keeping none gained -0.025 (± 0.058): the fork does not resolve what the bouts do. *Installed.*
 - **A walk's gait chosen inside its line at a glance loses to the gait searched as a branch**: the
   tree searching the ways of doing one thing as one line (`manners` best, `Option.does`), the way
   whose first step's likeliest end its leaf values most taken at each state, picked the root's
@@ -842,8 +946,40 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   `npm run measure -- … --fits ground`), the profiles' cells read within a few tenths of a second.
   `option-lean` so changed scored 0.500 (0.459 to 0.541) against it over 97 units of
   `warrior-drawn`, margin 0.018 (-0.009 to 0.045): the guesses' errors cost no fights. Not
-  installed: its readings are of one pairing, found by the bodies' names, where the profiles are
-  read by numbers. *Shown even.*
+  installed then: its readings are of one pairing, found by the bodies' names, where the profiles
+  are read by numbers. Against the game's Mind once it read what Options bring and the falls
+  measured (`56a63959b`): 0.500 (0.458 to 0.538) over 106 units of `warrior-drawn`, and 0.542
+  (0.500 to 0.590) over 72 of `warrior`, margin 0.041 (0.011 to 0.073); measured where guesses
+  stood, so every body's, read where fitted (a roll from the back still a guess: too few tries).
+  *Installed.*
+- **A body's falls holding or walking, measured, read the record far better than the clinch**: the
+  clinch (`CLINCH`) has a body within 0.65 m of its foe go down 0.2 times a second and never
+  outside it; over the mirror's record at `3ba714a06` a body fell unstruck (no blow taken in the
+  0.5 s before) about 0.007 times a second holding or walking, not in a clinch at all but walking
+  fast (1.25 a second above 1.5 m/s, 0.001 under 0.5) and in the `run` gait (0.038 against 0.004
+  and 0.001 for the others). Boosted trees over where the two stand and move, the body's posture
+  and stance and the Option's seconds and end (`falls` measured, `assets/minds/falls.json`,
+  `npm run measure -- … --fits falls`; never its kind or name), fitted on a Poisson loss over
+  122,103 tries, read the 31,715 held out at -0.0056 a try against -0.0091 for one rate and
+  -0.0348 for the clinch, which expected 25.4 falls of 15.6.
+  `option-lean` so changed scored 0.481 (0.427 to 0.534) against it over 103 units of
+  `warrior-drawn`, margin -0.000 (-0.042 to 0.042), knocking out within 60 s in 40.8 % against
+  43.7 %: the clinch's errors cost no fights, as the walk's falls are rare either way. Not
+  installed then, as the ground tries are not: one pairing, found by the bodies' names; installed
+  with the landings below. *Installed.*
+- **Every fall lying as the record's came to rest plays even with every fall on the back**: the
+  guess (`FALLEN`) lays every fall on the back; the mirror's 473 fitted falls came to rest on the
+  back 35.1 %, the front 23.6 %, the left 19.7 %, the right 15.2 %, crouched 5.6 % (the 143 held
+  out: left 27.1 %, back 25.9 %, front 22.0 %, right 21.8 %), the first posture read down that is
+  not tumbling (`landingsOf`, `fall-fit.mjs`). With them (`Falling.lands`, the same `falls`
+  measured), each Option's fall, a strike's and a back step's too, is one outcome a posture. The
+  falls and their landings measured scored 0.479 (0.431 to 0.528) against the game's Mind over
+  144 units of `warrior-drawn`, margin -0.005 (-0.043 to 0.032), knocking out within 60 s in
+  41.3 % against 42.7 %. Against the game's Mind once it read what Options bring measured, each its
+  own line, standing or lying (`75a53e39e`): 0.496 (0.456 to 0.535) over 114 units of
+  `warrior-drawn` and 0.486 (0.424 to 0.556) over 72 of `warrior`; even, and measured where the
+  clinch was set by hand, so every body's (the settings every body shares), read where fitted on
+  both bodies. *Installed.*
 - **A strike priced to its exit, its limb's recovery left off, does not beat it priced until the
   limb is back**: a strike's Option ends at its release and hands the limb on, and its skill takes
   it again at once (a same-hand punch 0.62 s after a release at the median, the early ones landing

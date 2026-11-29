@@ -15,6 +15,16 @@ export const SWITCH_COSTS_DATA = {
   "switch-costs": () => import("./switch-costs.ts").then((m) => m.SWITCH_COSTS),
 } satisfies DataLoaders;
 
+/** How often a body fell while it held or walked (`Falls`), read by a Mind whose falls are measured: every body's (no `identity`). */
+export const FALLS_DATA = {
+  "falls": () => import("./falls.ts").then((m) => m.FALLS),
+} satisfies DataLoaders;
+
+/** What a body's Options dealt and took while they ran (`Brings`), read by a Mind whose Options' bringing is measured: every body's (no `identity`). */
+export const BRINGS_DATA = {
+  "brings": () => import("./brings.ts").then((m) => m.BRINGS),
+} satisfies DataLoaders;
+
 /** How long walks took to arrive (`WalkTimes`), read by a walk timed by what walks measured: every body's (no `identity`). */
 export const WALK_TIMES_DATA = {
   "walk-times": () => import("./walk-times.ts").then((m) => m.WALK_TIMES),
@@ -26,3 +36,8 @@ export const FITTED_VALUE_DATA = {
 } satisfies DataLoaders;
 
 
+
+/** What a body does at a state, learned (`ActionPrior`), read by a tree search its prior guides: every body's (no `identity`). */
+export const ACTION_PRIOR_DATA = {
+  "action-prior": () => import("./action-prior.ts").then((m) => m.ACTION_PRIOR),
+} satisfies DataLoaders;

@@ -100,6 +100,10 @@ its kind or running those tools.
   `git update-index --assume-unchanged` on the three makes it clean.
 - **Python's `open(path, 'w')` writes cp1252**: Vite's build then refuses the file while `tsc` and
   `npm test` pass. Pass `encoding='utf-8'`.
+- **Python's text mode writes `\r\n`**: Git commits the file as LF, so the commit looks right, but
+  the working copy keeps CRLF, and a research load hook that finds the source it patches by `\n`
+  (`move-prior-hook.mjs`, `option-fork-hook.mjs`) refuses it there. Pass `newline='\n'`;
+  `git ls-files --eol` names a file left so, and deleting it and checking it out again mends it.
 - **Git Bash dies in its own startup at times**, leaving `bash.exe.stackdump` in the repository
   root (every frame in `msys-2.0.dll`, the runtime's fatal-error exit). Many bash launches at
   once or in quick succession are the common thread. A dump's first lines and time, and what was
