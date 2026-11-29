@@ -973,7 +973,10 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   60 s in 79.6 % (73.8 to 84.5) of 216 against 72.7 %, downs 1.38 a bout against 1.69. Read while a
   walk is priced at about twice its run, so a strike priced true beside it is not yet the fix read
   alone. With walks timed as measured on both sides, even: 0.518 (0.456 to 0.580) over 113 units,
-  margin 0.003 (-0.050 to 0.056). *Shown.*
+  margin 0.003 (-0.050 to 0.056). Against the game's Mind once it read what Options bring, the
+  falls and the ground tries measured (`112545783`): 0.537 (0.472 to 0.603) over 107 units of
+  `warrior-drawn`, 0.535 (0.451 to 0.618) over 72 of `warrior`; a truer price, no weaker, so
+  every body's. *Installed.*
 - **The fitted leaf weighed by when the value says the life comes beats it weighed evenly**: the
   leaf counted what the fitted value says follows a state as traded evenly from that state to the
   horizon, so under initiative (0.3 a second) a state 0.1 s into a line had its 20 s of trading
