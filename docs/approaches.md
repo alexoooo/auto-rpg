@@ -968,7 +968,14 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   measured (`56a63959b`): 0.500 (0.458 to 0.538) over 106 units of `warrior-drawn`, and 0.542
   (0.500 to 0.590) over 72 of `warrior`, margin 0.041 (0.011 to 0.073); measured where guesses
   stood, so every body's, read where fitted (a roll from the back still a guess: too few tries).
-  *Installed.*
+  *Installed.* The brace read so too: the empty-handed man's brace while tumbling was the
+  woman's profile (no drill fall of his braced), where his mirror's record holds 41 to 496 tries
+  of it from each lying posture but a crouch and on all fours (from between his feet 0.51 s, 40 %
+  ending on the back; from the back 0.17 s). Its tries read as a regain's are (it yields, so taken
+  again it goes on; `ground-fit.mjs`), refitted with the ways up on the record at `b6899c153`,
+  `option-lean` scored 0.750 (0.701 to 0.799) against `option-tail` over 144 units of
+  `warrior-drawn`, margin 0.267 (0.220 to 0.312), where the asset before scored 0.750 (0.705 to
+  0.795), margin 0.287. *Installed.*
 - **A body's falls holding or walking, measured, read the record far better than the clinch**: the
   clinch (`CLINCH`) has a body within 0.65 m of its foe go down 0.2 times a second and never
   outside it; over the mirror's record at `3ba714a06` a body fell unstruck (no blow taken in the
@@ -1261,6 +1268,16 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   0.828 of the other's life by 60 s against 0.787. Two matches against one opponent, not one
   paired: every figure moved the same way, each by less than its interval. It is the game's.
   *Counted.*
+- **Refitted on the record's newest play, the fitted value reads truer and fights worse.** At
+  `b6899c153` the mirror's record (plays at `df9f674d6` to `3ba714a06`, 416,977 states) refits it
+  to R² of dealt held out 0.160, 0.238, 0.372 at 3, 8 and 20 s, where the asset in place (369,074
+  states of the plays at `4d44b5579` to `292eb8155`) reads the same states 0.128, 0.187, 0.320.
+  In play, `option-lean` against `option-tail` (which reads no fitted value) over the 144 units
+  of `warrior-drawn`: 0.646 (0.594 to 0.698), margin 0.151, on the refit, against 0.750 (0.705 to
+  0.795), margin 0.287, on the asset in place; with the walk times and the prior refitted too,
+  each reading truer held out (walks' mean error 0.39 s a gait against 0.41 to 0.44, the prior's
+  takes 1.554 nats against 1.613), 0.632 (0.576 to 0.691). A reading truer held out is not by
+  that a better guide to choosing; why this one is worse is open. *Not written.*
 - **The fitted value read by blows, its postures apart, reads truer and fights no worse.** It
   read every lying posture as one (its code listed "lying", which no position is), so it could not
   tell the back from the front a way up leads to; and its targets were the lives the end rule
