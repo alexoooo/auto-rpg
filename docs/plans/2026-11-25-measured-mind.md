@@ -847,7 +847,11 @@ game or to unpark something, and the work goes on meanwhile.
     read now); then the ways up, the regain, the settle and the brace; then the cover; then where
     a fall leaves the body; then the unmeasured blows; then the stances. Where the forked record
     has read each Option's model against its forks, its largest errors go first.
-11. *Not started.* **The prior's other uses at scale**: a wide body's Options narrowed by the prior before the
+11. *Read before it is built*: the prior reads each Option by its modelled terms, so narrowing by it saves the
+    search's runs over an Option and never its pricing; saving runs alone, as the likeliest manner
+    does (step 14), is about 2 % of a mirror's wall time and plays even, so narrowing the empty-handed
+    Warrior is not built; deciding by the prior alone is for a body that cannot afford a search,
+    the Crypt room's (parked). **The prior's other uses at scale**: a wide body's Options narrowed by the prior before the
     search, and a body deciding by the prior alone, each read for strength and thinking. Scope:
     the empty-handed Warrior offered every Option that fits him. A Crypt room of many is armed
     bodies, read on the owner's word (parked, below).
