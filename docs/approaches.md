@@ -791,7 +791,11 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   10 s swings of 0.4 or more (46 against, 21 for). Every kind measured is charged none
   (`assets/minds/switch-costs.json`), every body's in the keep's place (`switches` measured), on
   the owner's word that the general mechanism replaces the hand-set one whatever its first
-  reading; the keep stays pickable. *Installed.*
+  reading; the keep stays pickable. So installed, `option-lean` scored 0.421 (0.356 to 0.486)
+  against the Mind it replaced over 108 units of `warrior-drawn` at `26c410434`, margin -0.058
+  (-0.118 to 0.003), knocking out within 60 s in 35.6 % of bouts against 48.1 %: what the keep
+  buys lies past the forks' 6 s and 10 s, where a cost that measures it is still to be found.
+  *Installed.*
 - **A walk's gait chosen inside its line at a glance loses to the gait searched as a branch**: the
   tree searching the ways of doing one thing as one line (`manners` best, `Option.does`), the way
   whose first step's likeliest end its leaf values most taken at each state, picked the root's
