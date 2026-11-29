@@ -636,7 +636,16 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   (1.803 on the old Minds' play): too little to move a match, so not written. Its exploration
   other than the tree's own 1 (`exploration`, `EXPLORATION`), 10 runs, against the game's Mind over 29 units each:
   0.5 scored 0.431, 2 0.466, 4 0.466, 8 0.440, each margin under 0 (-0.051 to -0.076): the
-  tree's own holds. *Installed.*
+  tree's own holds. A search runs at least once each line at its root (`treeSearch`: as many
+  runs as the root has lines, where that is more), so at 10 runs most of its runs are the root's
+  first, and the prior guides the few past them. Those few count: at 1 run, the root's lines
+  once each and no deeper, it scored 0.391 (0.335 to 0.447) against 10 over 117 units, margin
+  -0.113 (-0.165 to -0.063), knocking out within 60 s in 28.2 % against 34.2 %, at the same
+  wall time a simulated second (1.58 s, both sides). At 10, the state's mean weighed by the
+  prior's chances (`mean` prior) scored 0.507 (0.457 to 0.553) over 141 units, margin 0.016
+  (-0.016 to 0.046). The empty-handed man is offered every Option kind that fits him (all but
+  holding at a place, which no Mind offers), one skill of each: 27 Options in his mirror's
+  record, up to 35 lines at a root; so he is the wide body the plan named. *Installed.*
 - **Where a body goes is read worse from its Options' models, by the prior or by what it took,
   than from its velocity**: over 111,021 held-out roots of the mirror's record at `3ba714a06`
   (`research/minds/prior-placement.mjs`), the body's place 0.5 s on is a median 0.083 m (mean
