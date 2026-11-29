@@ -664,6 +664,17 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   record, up to 35 lines at a root; so he is the wide body the plan named. A guided run taking an
   Option no run has taken as worth its state's worth so far (`untried` mean), not its leaf, scored
   0.486 (0.444 to 0.528) over 144 units, margin -0.023 (-0.056 to 0.008): pickable. *Installed.*
+- **At 10 runs the standing search is a one-step read, and a tree only on the ground**: 2,802
+  searches of three 40 s bouts of `option-lean`'s empty-handed mirror, each root read by a probe
+  put in `treeSearch` for the run and taken out. With 10 Options or more at the root (78 % of
+  searches, a median 27, 82 % of them walks) no run went past its first Option, and the pick was
+  the best of each Option's ends weighed by their chances, each worth its leaf, in 99.5 %. The
+  ends are near certain as modelled (the likeliest's chance a median 1.000, a tenth under 0.986),
+  and the kept lift was not zero for 1.1 % of the Options that had one. With fewer than 10 (22 %:
+  a guard and a hold alone in half, a brace with ways up and regains in most of the rest) 18.5 %
+  of runs went deeper, up to 8 Options, the ends uncertain (a way up 0.70 to 0.30), and the pick
+  was not the one-step read's in 15.7 % (another kind in 6.5 %, mostly a way up for a brace or a
+  regain). *Shown*, on three bouts.
 - **Where a body goes is read worse from its Options' models, by the prior or by what it took,
   than from its velocity**: over 111,021 held-out roots of the mirror's record at `3ba714a06`
   (`research/minds/prior-placement.mjs`), the body's place 0.5 s on is a median 0.083 m (mean
