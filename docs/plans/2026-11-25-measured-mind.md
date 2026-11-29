@@ -834,7 +834,7 @@ game or to unpark something, and the work goes on meanwhile.
    the direct placement fit beside it; the foe's turning from the same where nothing else
    measured it. Scope: the rat against the Warrior. It may read flat on the Warrior's mirror
    (below), which is read only before it becomes his default.
-9. *Not started* (on the Warrior's mirror; as read on the rat, out of scope). **What the foe deals** (mechanism 3): his strikes' measured outcomes on the struck body's
+9. *In progress* (on the Warrior's mirror; as read on the rat, out of scope): read first (the approaches: an Option's taken priced right on the mean, correlation 0.347 with what it took, trees from the state and the price 0.433). **What the foe deals** (mechanism 3): his strikes' measured outcomes on the struck body's
    numbers, weighted by the prior, standing or lying, where the pressure tables, `Pressure.peak`
    for a second down, and the rate are read now. Read first against the three tables there are,
    on the pairings they measured, with nothing new played. The tables stay pickable

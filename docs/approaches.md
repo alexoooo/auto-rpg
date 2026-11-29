@@ -657,6 +657,16 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   0.248. The body decides again every 0.1 s, so no one Option's path is the way it goes. A foe
   moved by his Options weighted by the prior (step 8) would be placed worse than `carry` places
   him. *Shown; not built.*
+- **What an Option takes is priced right on the mean and reads little root to root**: over 81,040
+  held-out roots of the mirror's record at `3ba714a06` where a standing body ran an Option
+  (`research/minds/pressure-read.mjs`), the life its line priced it as taking (the blow coming and
+  the foe's pressure, `pressure` measured) over its own seconds (at most 3 s) against what it took:
+  0.0167 against 0.0148, correlation 0.347; a walk 0.0075 against 0.0070 (correlation 0.093), a
+  strike 0.0391 against 0.0387 (0.215), a hold 0.0063 against 0.0079 (0.320), a guard 0.0795
+  against 0.0572 (0.126). Trees fitted to it from the state alone (the fitted value's features
+  that read no Option on offer) and the line's own numbers read it at 0.433, a walk at 0.295 and
+  a guard at 0.265 with its mean right (0.0560): the price leaves much that the state says.
+  *Shown.*
 - **A state worth the mean of its lines, its leaf fitted to what followed, a blow now worth more,
   beats a state worth its best line on the tail**: the tree chooser's fitted leaf, each state worth
   its leaf once and each line by its runs (`best` 0), at aggression 4 and initiative 0.3, at 50
