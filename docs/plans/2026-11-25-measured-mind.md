@@ -842,7 +842,7 @@ game or to unpark something, and the work goes on meanwhile.
    it becomes his default.
 10. *In progress*: walks timed as measured (`736ecce00`, installed `dbbd2ffe5`), tries on the ground
     (`efdc88cb9`, installed), strikes priced to their exit (`d69d34c9e`, installed) and the falls holding or
-    walking measured and where a fall leaves the body (`falls`, each even: the approaches; installed) done; the ways up and the rest not started. **What each Option does** (mechanism 2), one kind at a time, each its own commit and its own
+    walking measured and where a fall leaves the body (`falls`, each even: the approaches; installed) done, and what every Option deals and takes, standing or lying (`brings`, step 9); the ways up and the regain as the record's tries (`ground`) done but a roll from the back, too few tries; the settle, the brace, the cover and the stances not started. The unmeasured blows read first: on the mirror the foe's stomps at a standing target are guessed (`RATE`, `PRIOR`, `BLOW_SPEED`) because they were measured only at a lying one, and their foot's guess may set the pressure's reach and latency, which the grace and the reach every fitted asset reads are made of; so whether the guess ever sets them is read before a strike measured at other postures is taken as not thrown at these. **What each Option does** (mechanism 2), one kind at a time, each its own commit and its own
     scope: the walks' falls and the clinch together (where `CLINCH` and the walk's no-fall are
     read now); then the ways up, the regain, the settle and the brace; then the cover; then where
     a fall leaves the body; then the unmeasured blows; then the stances. Where the forked record
