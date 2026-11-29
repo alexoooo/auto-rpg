@@ -738,7 +738,11 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   Not kept. Nor are the bringing's trees larger than their truth needs: fitted with a third of the
   rounds (100 at 0.15), or 100 at depth 7, they read every kind a little less true held out
   (taken by a strike 0.297 and 0.317 against 0.331, a lying body's taken 0.239 and 0.192 against
-  0.249). *Shown.*
+  0.249). *Shown.* Profiled again at `ae9dfe934`, the same case (27.7 s with its start): the
+  decisions 32 % of it, the tree search 26 %, the Options' models 19 % (what each brings 8.3 %, a
+  walk's 6.9 % of which its measured arrival 3.0 % and its falls 1.3 %, the ground's 3 %, a
+  strike's 0.7 %), the leaf 5.9 %, where the foe goes 0.3 %; the trees' walk alone 8.7 %, in
+  typed arrays already.
 - **A state worth the mean of its lines, its leaf fitted to what followed, a blow now worth more,
   beats a state worth its best line on the tail**: the tree chooser's fitted leaf, each state worth
   its leaf once and each line by its runs (`best` 0), at aggression 4 and initiative 0.3, at 50
