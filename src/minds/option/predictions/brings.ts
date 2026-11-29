@@ -1,0 +1,105 @@
+import { deepFreeze } from "../../../core/state.ts";
+import { hypot } from "../../../core/math/real.ts";
+import { remembered } from "../../../core/remembered.ts";
+import type { Origin } from "../../../skills/framework/profile/profile.ts";
+import type { Source } from "../../../skills/framework/profile/source.ts";
+import type { Option } from "../contract/option.ts";
+import type { MeasuredBrings } from "../contract/predictors.ts";
+import type { TermSources } from "../contract/terms.ts";
+import { graceAt } from "../situation/reach-memory.ts";
+import { treesAt, validTrees, type Trees } from "./value/boosted-trees.ts";
+import { FEATURES, featuresOf, fittedSource, OFFER_FEATURES, readingAt, type Reading } from "./value/fitted-value.ts";
+
+/** What a measured bringing reads of the state: the fitted value's features (`FEATURES`) that read the state alone, not the Options on offer. */
+export const BRINGS_STATE = deepFreeze(FEATURES.filter((name) => !OFFER_FEATURES.includes(name)));
+const STATE_AT = BRINGS_STATE.map((name) => FEATURES.indexOf(name));
+
+/**
+ * What it reads of the Option, as its model prices it: its seconds, the life it deals and takes
+ * (`Terms`), whether it is open, how far its likeliest end moves the body and how far from the
+ * foe it leaves it (m; -1 where it names none). Never its kind or its name.
+ */
+export const BRINGS_LINE = deepFreeze(["seconds", "dealt", "taken", "open", "moved", "endApart"]);
+
+/** **Everything a measured bringing reads**, by name, in `bringsFeatures`' order: what its asset is checked against. */
+export const BRINGS_FEATURES = deepFreeze([...BRINGS_STATE, ...BRINGS_LINE]);
+
+/** An Option as a measured bringing reads it (`BRINGS_LINE`). */
+export interface BringsLine {
+  readonly seconds: number;
+  readonly dealt: number;
+  readonly taken: number;
+  readonly open: boolean;
+  readonly where: { readonly x: number; readonly z: number } | null;
+}
+
+/** **The state `r` and the Option `line` as numbers** (`BRINGS_FEATURES`). */
+export function bringsFeatures(r: Reading, line: BringsLine): number[] {
+  const state = featuresOf(r), end = line.where;
+  return [...STATE_AT.map((i) => state[i]!), line.seconds, line.dealt, line.taken, line.open ? 1 : 0,
+    end ? hypot(end.x - r.at[0], end.z - r.at[1]) : -1, end ? hypot(end.x - r.foeAt[0], end.z - r.foeAt[1]) : -1];
+}
+
+/**
+ * **What a body's Options brought while they ran** (`assets/minds/brings.json`, fitted by
+ * `research/minds/measure.mjs` from the fight record): boosted trees over `BRINGS_FEATURES` reading
+ * the life a standing body dealt by blows, and took, each second the Option it ran ran; the bodies
+ * its bouts played (`bodyOf`) and where it came from.
+ */
+export interface Brings {
+  readonly origin: string;
+  readonly from?: Origin;
+  readonly bodies: readonly string[];
+  readonly features: readonly string[];
+  readonly dealt: Trees;
+  readonly taken: Trees;
+}
+
+/** Whether `value` is a measured bringing over today's `BRINGS_FEATURES`. */
+export const validBrings = (value: unknown): value is Brings => {
+  const v = value as Brings | null;
+  return !!v && typeof v === "object" && Array.isArray(v.bodies) && v.bodies.every((body) => typeof body === "string")
+    && Array.isArray(v.features) && v.features.length === BRINGS_FEATURES.length && v.features.every((name, i) => name === BRINGS_FEATURES[i]) && validTrees(v.dealt) && validTrees(v.taken);
+};
+
+/**
+ * **What a body's Options bring, as `value` measured it** (`MeasuredBrings`), for the body `body`
+ * (`bodyOf`): standing, against a foe it was fitted on (`fittedSource`), what its trees read a
+ * second of the state and the Option's price, none less than none, over the Option's seconds.
+ * Null for a body it was not fitted on.
+ */
+export function measuredBrings(value: Brings, body: string): MeasuredBrings | null {
+  if (!value.bodies.includes(body)) return null;
+  const sourceOf = fittedSource(value.bodies, body);
+  return {
+    of(at, open, terms) {
+      if (at.down || !sourceOf(at.focus)) return null;
+      const reading = readingAt(at, graceAt(at), []);
+      if (!reading) return null;
+      const where = terms.outcomes.reduce((a, b) => b.chance > a.chance ? b : a).leaves.where ?? null;
+      const x = bringsFeatures(reading, { seconds: terms.duration, dealt: terms.dealt, taken: terms.taken, open, where });
+      return { dealt: Math.max(0, treesAt(value.dealt, x)) * terms.duration, taken: Math.max(0, treesAt(value.taken, x)) * terms.duration };
+    },
+    source: (at) => sourceOf(at.focus),
+  };
+}
+
+/** `sources` with what is dealt and taken from `source` (`TermSources`); made once a pair. */
+const measuredFrom = remembered((sources: TermSources) => remembered((source: Source): TermSources => Object.freeze({ ...sources, dealt: source, taken: () => source })));
+
+/**
+ * **`options` with what each brings read as `brings` measured it** (`MeasuredBrings`): each Option
+ * as it is, its model's price dealing and taking what was measured where that reads it;
+ * `options` themselves with nothing measured.
+ */
+export function broughtBy(brings: MeasuredBrings | null, options: readonly Option[]): readonly Option[] {
+  if (!brings) return options;
+  return options.map((option) => Object.create(option, {
+    model: { value: (at: Parameters<Option["model"]>[0], ask: Parameters<Option["model"]>[1]) => {
+      const terms = option.model(at, ask);
+      if (!terms) return terms;
+      const read = brings.of(at, option.open === true, terms), source = read && brings.source(at);
+      return read && source ? { ...terms, dealt: read.dealt, taken: read.taken, from: measuredFrom(terms.from)(source) } : terms;
+    } },
+  }) as Option);
+}

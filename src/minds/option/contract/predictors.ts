@@ -60,6 +60,8 @@ export interface Predictors {
   readonly switchCosts: ((body: string) => LetGo | null) | null;
   /** How a body falls, for the body as a fitted model names it (`bodyOf`), where that is measured (`falling`); null where the clinch's numbers and the guess say it (`CLINCHED`), or none of the body's falls were measured. */
   readonly falling: ((body: string) => Falling | null) | null;
+  /** What a body's Options deal and take, for the body as a fitted model names it (`bodyOf`), where that is read as the record's brought (`measuredBrings`); null where each Option's model prices it alone, or none of the body's were measured. */
+  readonly measuredBrings: ((body: string) => MeasuredBrings | null) | null;
   /** What it guesses where nothing is measured. Null where it guesses nothing: a strike, a limb, a blow coming or a way up with no measurement is then not priced. */
   readonly guesses: Guesses | null;
 }
@@ -80,6 +82,16 @@ export interface Falling {
   chance(at: Situation, seconds: number, end: GroundPoint | null): number;
   source(at: Situation): Source;
   lands(at: Situation): readonly Landing[];
+}
+
+/**
+ * **What a body's Options bring, as measured** (`broughtBy`): what an Option, `open` or not, whose
+ * model prices it at `terms` deals and takes from the body at `at`; null where nothing measured
+ * reads it, where its own price stands. And where that comes from; null where nothing measured is read.
+ */
+export interface MeasuredBrings {
+  of(at: Situation, open: boolean, terms: Terms): { readonly dealt: number; readonly taken: number } | null;
+  source(at: Situation): Source | null;
 }
 
 /**

@@ -21,6 +21,7 @@ import { situationReader } from "../situation/reader.ts";
 import { skillsOf } from "./skills.ts";
 import { walker } from "../options/walk.ts";
 import { CLINCHED } from "../predictions/by-hand.ts";
+import { broughtBy } from "../predictions/brings.ts";
 import { guardConfigs } from "../../../skills/assembly/guards.ts";
 import type { Intent } from "../../../skills/framework/intent.ts";
 
@@ -65,7 +66,7 @@ export function buildOptionMind(host: BodyHost, config: ResolvedConfig): MindMad
       // What it predicts by, as its predictions part makes it; then its Options, its exchange predictor, given the strikes they model, its reader and its chooser.
       const predictors = parts.of("predictions", config.predictions).make(config.predictions);
       const walk = walker(spec, predictors.walkStart, predictors.walkArrivals?.(bodyOf(spec)) ?? null), record = optionRecord();
-      const options = optionsOf(config.options, { spec, hz, rate, delay: body.delay, parts, walk, legs, guards: guard, outcomes: predictors.outcomes, guesses: predictors.guesses, tries: predictors.groundTries?.(bodyOf(spec)) ?? null, falls: predictors.falling?.(bodyOf(spec)) ?? CLINCHED, record });
+      const options = broughtBy(predictors.measuredBrings?.(bodyOf(spec)) ?? null, optionsOf(config.options, { spec, hz, rate, delay: body.delay, parts, walk, legs, guards: guard, outcomes: predictors.outcomes, guesses: predictors.guesses, tries: predictors.groundTries?.(bodyOf(spec)) ?? null, falls: predictors.falling?.(bodyOf(spec)) ?? CLINCHED, record }));
       const exchange = predictors.exchange({ strikes: options.flatMap((option) => option.modelled ? [option.modelled] : []) });
       const reader = situationReader({ spec, hz, rate, delay: body.delay, rules: host.rules, exchange, ordersOf: (sight) => host.orders(sight.view.senses), record, parts, techniques: named.techniques });
       const chooser = chooserOf(parts, config.chooser, { options, seed: host.seed, body: bodyOf(spec), exchange, rethink: config.rethink ?? RETHINK, letGo: predictors.switchCosts?.(bodyOf(spec)) ?? null });

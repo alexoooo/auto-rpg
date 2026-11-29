@@ -667,6 +667,21 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   that read no Option on offer) and the line's own numbers read it at 0.433, a walk at 0.295 and
   a guard at 0.265 with its mean right (0.0560): the price leaves much that the state says.
   *Shown.*
+- **Every Option dealing and taking what the record's dealt and took while one ran beats the
+  game's Mind**: each Option's model wrapped (`broughtBy`), its dealt and taken read as boosted
+  trees read the life a standing body dealt and took each second the Option it ran ran on (until
+  it took another or went down, no longer than its seconds), from the state alone and the
+  Option's own price, seconds and end, times its seconds (`brings` measured,
+  `assets/minds/brings.json`, `npm run measure -- … --fits brings`; never its kind or name). Held
+  out, over the seconds each ran on: taken 0.0037 against 0.0034, correlation 0.284 (as priced
+  0.0039, 0.130; a guard 0.0083 against 0.0056, priced 0.0130); dealt 0.0041 against 0.0039,
+  0.380, where the price read 0.0007 and -0.002: a blow's life lands after its strike has handed
+  on, so a walk is read to deal (0.0043 against 0.0041) where its model says none. `option-lean`
+  so changed scored 0.575 (0.512 to 0.632) against it over 144 units of `warrior-drawn`, margin
+  0.062 (0.010 to 0.108), knocking out within 60 s in 48.3 % against 35.1 %, at 1.84 s a
+  simulated second against 1.58 (both sides, one bout). Read over each Option's whole seconds
+  instead, which counts what the body did after it, the taken alone (`3ba714a06`'s record)
+  played even, 0.511 (0.453 to 0.569) over 137. *Shown better.*
 - **A state worth the mean of its lines, its leaf fitted to what followed, a blow now worth more,
   beats a state worth its best line on the tail**: the tree chooser's fitted leaf, each state worth
   its leaf once and each line by its runs (`best` 0), at aggression 4 and initiative 0.3, at 50

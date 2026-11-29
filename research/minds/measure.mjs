@@ -3,7 +3,7 @@
  * matchup, it plays its bouts, adds their rows to the fight record (`record.mjs`) and fits that
  * matchup's bodies' entries from the record's rows of it alone.
  *
- *   npm run measure -- <entrant> [<entrant>] [--protocol measuring] [--again] [--workers N] [--fits value,walks,ground,prior,falls] [--write]
+ *   npm run measure -- <entrant> [<entrant>] [--protocol measuring] [--again] [--workers N] [--fits value,walks,ground,prior,falls,brings] [--write]
  *
  * An entrant is the tournament's (`mind/body/left,right`: `option-lean/man/empty,empty`); one
  * entrant is its mirror. It plays the tournament's `--protocol` (`measuring` unless named: draws no
@@ -31,6 +31,7 @@ import { fitWalks, readWalks, walksOf } from "./walk-fit.mjs";
 import { fitTries, readTries, triesOf } from "./ground-fit.mjs";
 import { fitPrior, priorRootsOf, readPrior } from "./prior-fit.mjs";
 import { fallTriesOf, fitFalls, fitLandings, landingsOf, readFalls } from "./fall-fit.mjs";
+import { bringsOf, fitBrings, readBrings } from "./brings-fit.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const USAGE = "usage: npm run measure -- <entrant> [<entrant>] [--protocol measuring] [--again] [--workers N] [--fits value,walks] [--write]\n  an entrant is mind/body/left,right, as option-lean/man/empty,empty";
@@ -49,6 +50,7 @@ const { WALK_FEATURES, walkFeatures } = await import("../../src/minds/option/pre
 const { drainOf, GAME_ENDS } = await import("../../src/game/arena/end-rule.ts");
 const { PRIOR_FEATURES, PRIOR_TARGETS, priorFeatures, validActionPrior } = await import("../../src/minds/option/predictions/action-prior.ts");
 const { FALL_FEATURES, fallFeatures, validFalls } = await import("../../src/minds/option/predictions/falls.ts");
+const { BRINGS_FEATURES, bringsFeatures, validBrings } = await import("../../src/minds/option/predictions/brings.ts");
 const { CLINCH } = await import("../../src/minds/option/predictions/by-hand.ts");
 /** What the tournament's bouts drained of each side's life by a clock: they are played under the game's end rules. */
 const drained = drainOf(GAME_ENDS);
@@ -149,6 +151,22 @@ const FITS = [{
   },
   // A body reads it against a foe where both are among its bodies (`fittedOn`); an asset in place that is no fall model, by none.
   readings: (value) => validFalls(value) ? new Map(value.bodies.flatMap((own) => value.bodies.map((foe) => [`${own} against ${foe}`, digestOf({ rate: value.rate, lands: value.lands })]))) : new Map(),
+}, {
+  key: "brings",
+  name: "what Options brought (assets/minds/brings.json)",
+  asset: "assets/minds/brings.json",
+  fit(record) {
+    const { dealt, taken, fitted, held } = fitBrings(record.brings, BRINGS_FEATURES.length, (line) => console.log(`  ${line}`));
+    const origin = `research/minds/measure.mjs: ${fitted} roots where a standing body ran an Option of ${matchup}, on ${record.protocols.join(" and ")}, played at ${record.commits.join(" and ")} (.cache/record/${folder.split(/[\\/]/).pop()}), ${held} held out`;
+    return { origin, from: { minds: record.played }, bodies: [...record.bodies].sort(), features: BRINGS_FEATURES, dealt, taken };
+  },
+  inPlace(value, record) {
+    if (!validBrings(value)) return console.log("  the asset in place reads other features");
+    console.log(`  the asset in place (${value.origin}), on the same roots:`);
+    readBrings(value, record.brings, treesAt, (line) => console.log(`  ${line}`));
+  },
+  // A body reads it against a foe where both are among its bodies (`fittedOn`); an asset in place that is no measured bringing, by none.
+  readings: (value) => validBrings(value) ? new Map(value.bodies.flatMap((own) => value.bodies.map((foe) => [`${own} against ${foe}`, digestOf({ dealt: value.dealt, taken: value.taken })]))) : new Map(),
 }];
 const asked = flags.fits ? flags.fits.split(",") : FITS.map((fit) => fit.key), unknown = asked.filter((key) => !FITS.some((fit) => fit.key === key));
 if (unknown.length) throw new Error(`no fit ${unknown.join(", ")}: ${FITS.map((fit) => fit.key).join(", ")}`);
@@ -193,9 +211,9 @@ async function statesOf(folder) {
   for await (const row of rowsIn(folder)) {
     const states = row.roots.map((root) => ({ x: featuresOf(readingOf(root)), after: HORIZONS.map((h) => followed(row.lives, row.end, root.side, root.t, h, drained)) }));
     rows.push({ key: row.key, date: row.date, play: playOf(row), bout: `${row.protocol}/${row.index}`, sides: row.sides, commit: row.commit, changed: row.changed, states, walks: walksOf(row, walkFeatures), tries: triesOf(row),
-      priors: asked.includes("prior") ? priorRootsOf(row, priorFeatures, readingOf) : null, falls: fallTriesOf(row, fallFeatures, readingOf), landings: landingsOf(row) });
+      priors: asked.includes("prior") ? priorRootsOf(row, priorFeatures, readingOf) : null, falls: fallTriesOf(row, fallFeatures, readingOf), landings: landingsOf(row), brings: asked.includes("brings") ? bringsOf(row, bringsFeatures, readingOf, drained) : [] });
   }
-  const states = [], walks = [], tries = [], priors = [], falls = [], landings = [], bodies = new Set(), pairings = new Set(), bouts = new Set(), played = [], commits = new Set(), protocols = new Set();
+  const states = [], walks = [], tries = [], priors = [], falls = [], landings = [], brings = [], bodies = new Set(), pairings = new Set(), bouts = new Set(), played = [], commits = new Set(), protocols = new Set();
   let held = 0;
   const weights = weightsOf(rows);
   for (const [i, row] of rows.entries()) {
@@ -210,8 +228,9 @@ async function statesOf(folder) {
     if (row.priors) priors.push({ ...row.priors, held: out, weight });
     for (const one of row.falls) falls.push({ ...one, held: out, weight });
     for (const posture of row.landings) landings.push({ posture, held: out, weight });
+    for (const one of row.brings) brings.push({ ...one, held: out, weight });
   }
-  return { states, walks, tries, priors, falls, landings, bodies, pairings, bouts, held, protocols: [...protocols].sort(), played: playedOnce(played), commits: [...commits] };
+  return { states, walks, tries, priors, falls, landings, brings, bodies, pairings, bouts, held, protocols: [...protocols].sort(), played: playedOnce(played), commits: [...commits] };
 }
 
 /** The bouts held out of a fit: one condition in five, by a hash of its protocol and place, both side orders together. */
