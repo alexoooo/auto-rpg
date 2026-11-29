@@ -23,15 +23,13 @@ export interface Model {
   readonly reads: readonly Read[];
 }
 
-/** Why a strike of `profile` is not read by its profile at `postures`, a sentence: none measured it, or measured it with the bodies standing otherwise (`measuredAt`); null where its profile reads them, stale or not. */
-const unreadAt = (profile: Profile | null, postures: Postures): string | null =>
-  !profile ? "no fight measured it as it is" : measuredAt(profile, postures) ? null : `measured with no ${postures.own} striker at a ${postures.target} target`;
 
 /**
  * **The model** (`Model`) of `strikes` thrown by a body of `striker` at one of `struck`, read at
  * `postures`: each by its profile against that body (`profileAgainst`) where it was measured at
- * those postures, each other left to the guess of every limb it is thrown with: a strike measured
- * only on a body standing says nothing of one lying (`measuredAt`). A profile measured at other
+ * those postures; none where it was measured only at others, as fights throw it only there (a
+ * stomp measured only at a lying target is not thrown at a standing one, `measuredAt`); and one
+ * no fight measured left to the guess of every limb it is thrown with. A profile measured at other
  * settings than the Mind reads at now is still read, and its source says what has changed
  * (`changes`). A strike left to a guess says so, or that it is not priced where the Mind has no
  * `guesses` (`standIn`).
@@ -40,13 +38,14 @@ export function modelOf(seen: Seen, { strikes, striker, struck, postures, guesse
   const at = { hz: seen.hz, reaction: reactionSteps(striker, seen.hz) / seen.hz, rate: seen.rate, delay: seen.delay };
   const measured: Model["measured"][number][] = [], unmeasured = new Set<string>(), reads: Read[] = [];
   for (const strike of strikes) {
-    const profile = profileAgainst(strike.profiles, struck), why = unreadAt(profile, postures);
-    if (why === null) {
-      const reading = readProfile(profile!, striker, postures), source = staler(reading.source(struck), changes(profile!, at));
+    const profile = profileAgainst(strike.profiles, struck);
+    if (profile && !measuredAt(profile, postures)) continue;
+    if (profile) {
+      const reading = readProfile(profile, striker, postures), source = staler(reading.source(struck), changes(profile, at));
       measured.push({ limbs: strike.limbs, reading, source });
       reads.push({ what: strike.name, source });
     } else {
-      reads.push({ what: strike.name, source: standIn(guesses, "limb", why) });
+      reads.push({ what: strike.name, source: standIn(guesses, "limb", "no fight measured it as it is") });
       for (const limb of strike.limbs) unmeasured.add(limb);
     }
   }

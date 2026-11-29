@@ -700,6 +700,14 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   (0.528 to 0.694) over 72 of `warrior`, margin 0.065, where reading a standing body alone read
   0.581 and 0.576. One set of trees for both instead read 0.508 and 0.542, though no less true
   held out on a standing body: its standing trees were another draw. *Installed.*
+- **A foe's strike measured only at other postures, taken as not thrown at these, plays even and
+  drops a guess**: the foe's stomps were measured only at a lying target, so at a standing one his
+  feet were guessed (`RATE`, `PRIOR`, `BLOW_SPEED`): a reach of 0.97 m and a blow a second, short
+  of the measured strikes' 1.21 m and 0.21 s, so they set neither his reach nor his latency, but
+  they set the rate near him that a price's take reads. Read as fights throw a strike, only where
+  it was measured (`modelOf`), with a guess only for one no fight measured, the game's Mind scored
+  0.566 (0.503 to 0.628) against `option-lean` as at `6914f12a7` over 144 units of
+  `warrior-drawn`, where it read 0.567 before. *Installed.*
 - **The measured Mind thinks by walking trees; a state read once for all its Options saves
   nothing**: one mirror case of `option-lean` at `a2151597c` profiled (`node --cpu-prof`, the
   fingerprint's 1.5 m), its decisions 5.7 s: walking boosted trees 29 % of that by itself and 35 %
