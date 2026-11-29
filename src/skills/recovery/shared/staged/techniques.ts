@@ -115,7 +115,8 @@ const readsAt = (tuning: StepUpTuning, g: GroundReading, to: Position): boolean 
 /**
  * **The roll**: the roll of the lie it reads at once, the attempt after one that failed over the
  * other side, or after one let go against an object (`obstructed`); lies slack after it and reads
- * again, rolling again where it is not on its front; and is done once its rolled body has been read
+ * again, rolling again where it is not on its front, over the other side where it reads on its back
+ * again; and is done once its rolled body has been read
  * on its front, slow enough to hand over, for `REACHED_SECONDS`. It yields only while it lies slack before it has turned the body: a roll's
  * settling and rolling again are its own until it reads on its front.
  */
@@ -126,7 +127,7 @@ function rollPart(own: OwnBody, view: BodyView, kind: StagedKind, tuning: StepUp
     whole: stagedRise(own, view, recipes[0]!),
     other: stagedRise(own, view, recipes[1]!),
   };
-  // `flip`: this attempt rolls over the other side, the last having failed. `rolled`: the roll has begun turning the body.
+  // `flip`: this roll goes over the other side, the last attempt having failed or the last roll having left the body on its back. `rolled`: the roll has begun turning the body.
   const state = { entry: "whole" as "whole" | "other", flip: false, rolled: false, ended: null as TechniqueEnd | null, elapsed: 0, reached: 0,
     rises: { whole: rises.whole.state, other: rises.other.state } };
   const finish = (end: TechniqueEnd) => { state.ended = end; return end; };
@@ -145,15 +146,21 @@ function rollPart(own: OwnBody, view: BodyView, kind: StagedKind, tuning: StepUp
     step(g, senses, control, dt) {
       if (state.ended !== null) return state.ended;
       state.elapsed += dt;
-      const rise = rises[state.entry];
-      if (state.elapsed > LIMIT) { rise.end(); return finish("timed-out"); }
+      if (state.elapsed > LIMIT) { rises[state.entry].end(); return finish("timed-out"); }
+      const settled = rises[state.entry].state.phase === "settle";
+      rises[state.entry].step(senses, control, dt);
+      // A roll that left the body on its back again has failed: the next one goes over the other side.
+      if (settled && state.rolled && rises[state.entry].state.phase === "roll" && rises[state.entry].state.lie === "back") {
+        rises[state.entry].end();
+        state.flip = !state.flip; state.entry = state.flip ? "other" : "whole";
+        rises[state.entry].beginRolling();
+      }
       // Already on its front at entry, or rolled there: slow enough to hand over.
-      rise.step(senses, control, dt);
-      const now: string = rise.state.phase;
+      const now: string = rises[state.entry].state.phase;
       if (now === "roll") state.rolled = true;
       state.reached = now !== "roll" && readsAt(tuning, g, "front") ? state.reached + dt : 0;
       if (state.reached + 1e-9 < REACHED_SECONDS) return null;
-      rise.end();
+      rises[state.entry].end();
       return finish("done");
     },
   };
