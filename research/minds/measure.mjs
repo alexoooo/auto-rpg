@@ -31,7 +31,7 @@ import { fitWalks, readWalks, walksOf } from "./walk-fit.mjs";
 import { fitTries, readTries, triesOf } from "./ground-fit.mjs";
 import { fitPrior, priorRootsOf, readPrior } from "./prior-fit.mjs";
 import { fallTriesOf, fitFalls, fitLandings, landingsOf, readFalls } from "./fall-fit.mjs";
-import { bringsOf, fitBrings, readBrings } from "./brings-fit.mjs";
+import { bringsOf, fitBringsBoth, readBrings } from "./brings-fit.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const USAGE = "usage: npm run measure -- <entrant> [<entrant>] [--protocol measuring] [--again] [--workers N] [--fits value,walks] [--write]\n  an entrant is mind/body/left,right, as option-lean/man/empty,empty";
@@ -156,9 +156,9 @@ const FITS = [{
   name: "what Options brought (assets/minds/brings.json)",
   asset: "assets/minds/brings.json",
   fit(record) {
-    const { dealt, taken, fitted, held } = fitBrings(record.brings, BRINGS_FEATURES.length, (line) => console.log(`  ${line}`));
-    const origin = `research/minds/measure.mjs: ${fitted} roots where a standing body ran an Option of ${matchup}, on ${record.protocols.join(" and ")}, played at ${record.commits.join(" and ")} (.cache/record/${folder.split(/[\\/]/).pop()}), ${held} held out`;
-    return { origin, from: { minds: record.played }, bodies: [...record.bodies].sort(), features: BRINGS_FEATURES, dealt, taken };
+    const { dealt, taken, lying, fitted, held } = fitBringsBoth(record.brings, BRINGS_FEATURES.length, (line) => console.log(`  ${line}`));
+    const origin = `research/minds/measure.mjs: ${fitted} roots where a body, standing or lying, ran an Option of ${matchup}, on ${record.protocols.join(" and ")}, played at ${record.commits.join(" and ")} (.cache/record/${folder.split(/[\\/]/).pop()}), ${held} held out`;
+    return { origin, from: { minds: record.played }, bodies: [...record.bodies].sort(), features: BRINGS_FEATURES, dealt, taken, lying };
   },
   inPlace(value, record) {
     if (!validBrings(value)) return console.log("  the asset in place reads other features");
@@ -166,7 +166,7 @@ const FITS = [{
     readBrings(value, record.brings, treesAt, (line) => console.log(`  ${line}`));
   },
   // A body reads it against a foe where both are among its bodies (`fittedOn`); an asset in place that is no measured bringing, by none.
-  readings: (value) => validBrings(value) ? new Map(value.bodies.flatMap((own) => value.bodies.map((foe) => [`${own} against ${foe}`, digestOf({ dealt: value.dealt, taken: value.taken })]))) : new Map(),
+  readings: (value) => validBrings(value) ? new Map(value.bodies.flatMap((own) => value.bodies.map((foe) => [`${own} against ${foe}`, digestOf({ dealt: value.dealt, taken: value.taken, lying: value.lying ?? null })]))) : new Map(),
 }];
 const asked = flags.fits ? flags.fits.split(",") : FITS.map((fit) => fit.key), unknown = asked.filter((key) => !FITS.some((fit) => fit.key === key));
 if (unknown.length) throw new Error(`no fit ${unknown.join(", ")}: ${FITS.map((fit) => fit.key).join(", ")}`);

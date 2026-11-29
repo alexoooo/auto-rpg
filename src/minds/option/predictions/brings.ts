@@ -43,8 +43,9 @@ export function bringsFeatures(r: Reading, line: BringsLine): number[] {
 /**
  * **What a body's Options brought while they ran** (`assets/minds/brings.json`, fitted by
  * `research/minds/measure.mjs` from the fight record): boosted trees over `BRINGS_FEATURES` reading
- * the life a standing body dealt by blows, and took, each second the Option it ran ran; the bodies
- * its bouts played (`bodyOf`) and where it came from.
+ * the life a standing body dealt by blows, and took, each second the Option it ran ran, and the same
+ * of a lying body (`lying`), fitted apart, where it has them; the bodies its bouts played (`bodyOf`)
+ * and where it came from.
  */
 export interface Brings {
   readonly origin: string;
@@ -53,34 +54,37 @@ export interface Brings {
   readonly features: readonly string[];
   readonly dealt: Trees;
   readonly taken: Trees;
+  readonly lying?: { readonly dealt: Trees; readonly taken: Trees };
 }
 
 /** Whether `value` is a measured bringing over today's `BRINGS_FEATURES`. */
 export const validBrings = (value: unknown): value is Brings => {
   const v = value as Brings | null;
   return !!v && typeof v === "object" && Array.isArray(v.bodies) && v.bodies.every((body) => typeof body === "string")
-    && Array.isArray(v.features) && v.features.length === BRINGS_FEATURES.length && v.features.every((name, i) => name === BRINGS_FEATURES[i]) && validTrees(v.dealt) && validTrees(v.taken);
+    && Array.isArray(v.features) && v.features.length === BRINGS_FEATURES.length && v.features.every((name, i) => name === BRINGS_FEATURES[i]) && validTrees(v.dealt) && validTrees(v.taken)
+    && (v.lying === undefined || !!v.lying && validTrees(v.lying.dealt) && validTrees(v.lying.taken));
 };
 
 /**
  * **What a body's Options bring, as `value` measured it** (`MeasuredBrings`), for the body `body`
- * (`bodyOf`): standing, against a foe it was fitted on (`fittedSource`), what its trees read a
- * second of the state and the Option's price, none less than none, over the Option's seconds.
- * Null for a body it was not fitted on.
+ * (`bodyOf`): against a foe it was fitted on (`fittedSource`), standing, or lying where it was
+ * fitted lying, what its trees read a second of the state and the Option's price, none less than
+ * none, over the Option's seconds. Null for a body it was not fitted on.
  */
 export function measuredBrings(value: Brings, body: string): MeasuredBrings | null {
   if (!value.bodies.includes(body)) return null;
   const sourceOf = fittedSource(value.bodies, body);
   return {
     of(at, open, terms) {
-      if (!sourceOf(at.focus) || at.down) return null;
+      const trees = at.down ? value.lying : value;
+      if (!trees || !sourceOf(at.focus)) return null;
       const reading = readingAt(at, graceAt(at), []);
       if (!reading) return null;
       const where = terms.outcomes.reduce((a, b) => b.chance > a.chance ? b : a).leaves.where ?? null;
       const x = bringsFeatures(reading, { seconds: terms.duration, dealt: terms.dealt, taken: terms.taken, open, where });
-      return { dealt: Math.max(0, treesAt(value.dealt, x)) * terms.duration, taken: Math.max(0, treesAt(value.taken, x)) * terms.duration };
+      return { dealt: Math.max(0, treesAt(trees.dealt, x)) * terms.duration, taken: Math.max(0, treesAt(trees.taken, x)) * terms.duration };
     },
-    source: (at) => sourceOf(at.focus),
+    source: (at) => (at.down ? value.lying : value) ? sourceOf(at.focus) : null,
   };
 }
 

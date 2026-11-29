@@ -689,6 +689,17 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   body did after it, the taken alone (`3ba714a06`'s record) played even, 0.511 (0.453 to 0.569)
   over 137. Both are every body's (the settings every body shares: `brings` measured, read where
   it was fitted on both bodies, and `alike` unset, still pickable). *Installed.*
+- **A lying body's Options dealing and taking what the record's did, on trees of their own, play
+  no worse and price far truer**: the measured bringing read where the body lies too, its span
+  ending where the Option changes or the body gets up, on trees fitted apart from a standing
+  body's (`lying` of `assets/minds/brings.json`; the standing trees as they were, byte for byte).
+  Held out, a way up was priced to take 0.0206 a second against 0.0013 taken, correlation 0.235,
+  and its trees read 0.0013, 0.326; a brace 0.0092 against 0.0007, its trees 0.0013; what a way
+  up deals, priced none, its trees read at correlation 0.495. Against `option-lean` as it was at
+  `6914f12a7`: 0.577 (0.518 to 0.636) over 136 units of `warrior-drawn`, margin 0.088, and 0.611
+  (0.528 to 0.694) over 72 of `warrior`, margin 0.065, where reading a standing body alone read
+  0.581 and 0.576. One set of trees for both instead read 0.508 and 0.542, though no less true
+  held out on a standing body: its standing trees were another draw. *Installed.*
 - **A state worth the mean of its lines, its leaf fitted to what followed, a blow now worth more,
   beats a state worth its best line on the tail**: the tree chooser's fitted leaf, each state worth
   its leaf once and each line by its runs (`best` 0), at aggression 4 and initiative 0.3, at 50
