@@ -156,8 +156,10 @@ function backedUp(node: TreeNode, best: number, byPrior: boolean): number {
  * evidence of as many runs as it says. Where `alike`, Options made on one model at one target (a
  * search's slot, `Pair.slot`) are one line at each state, the first's, and each priced as it.
  * Where `manners`, Options doing one thing at one target (`Option.does`) are one line at each
- * state: the one whose first step is worth most at a glance (`glance`); at the root each other is
- * priced as that line, less what it is worth less at a glance. Where a `prior` guides it (PUCT,
+ * state: the one whose first step is worth most at a glance (`glance`), or, `likeliest`, the one the
+ * prior gives the greatest chance where it reads the state (the chances then shared among the lines
+ * kept), at a glance where it does not; at the root each other is priced as that line, less what
+ * it is worth less at a glance. Where a `prior` guides it (PUCT,
  * at a root whose two bodies it was fitted on), each Option's chance there (`PriorAt`) guides the runs: past the root's first runs, a run takes
  * the Option of best bound by its worth (an untried one its state's leaf, or its state's worth so
  * far where `untried`) and `exploration` times
@@ -165,7 +167,7 @@ function backedUp(node: TreeNode, best: number, byPrior: boolean): number {
  * more than its own, the likelier on a tie; and where `byPrior`, a state's mean of its lines weighs
  * them by their chances (`backedUp`).
  */
-export function treeSearch(root: Situation, searched: Searched & { readonly runs: number; readonly exploration: number; readonly best: number; readonly held: number; readonly stream: { next(): number }; readonly leaf: Leaf; readonly start: RootStart; readonly alike?: boolean; readonly manners?: boolean; readonly prior?: ((root: Situation) => PriorAt | null) | null; readonly byPrior?: boolean; readonly untried?: boolean }): PricedLine[] {
+export function treeSearch(root: Situation, searched: Searched & { readonly runs: number; readonly exploration: number; readonly best: number; readonly held: number; readonly stream: { next(): number }; readonly leaf: Leaf; readonly start: RootStart; readonly alike?: boolean; readonly manners?: "best" | "likeliest"; readonly prior?: ((root: Situation) => PriorAt | null) | null; readonly byPrior?: boolean; readonly untried?: boolean }): PricedLine[] {
   const { runs, exploration, best, held, stream, start } = searched;
   const predictions = root.predictions;
   let pressure: Pressure | undefined;
@@ -180,14 +182,15 @@ export function treeSearch(root: Situation, searched: Searched & { readonly runs
   const top = nodeAt(root, UNBEGUN), started = start(root), prior = searched.prior?.(root) ?? null, byPrior = prior !== null && searched.byPrior === true;
   // The root's grace, for a state the prior reads whose Option did not reckon its own (as the fitted leaf reads one).
   const grace = prior ? graceAt(root) : 0;
-  /** Each of `edges`' chance at `node` (`TreeEdge.chance`): the prior's where it reads the state, else each alike. */
-  const chancesOf = (node: TreeNode, edges: TreeEdge[]): void => {
+  /** Each of `edges`' chance at `node` (`TreeEdge.chance`): the prior's where it reads the state, else each alike; whether the prior read it. */
+  const chancesOf = (node: TreeNode, edges: TreeEdge[]): boolean => {
     const offered: Offered[] = [];
     if (prior && edges.length > 1) for (const pair of at.pairsAt(node.at)) { const terms = at.modelAt(pair, node.at); if (terms) offered.push(offeredOf(pair.option.kind, pair.option.open === true, terms)); }
     const chances = prior && edges.length > 1 ? prior(node.at, node.at.grace ?? grace, offered, edges.map(({ pair, step }) => ({ open: pair.option.open === true,
       seconds: step.terms.duration, dealt: step.terms.dealt, taken: step.terms.taken, price: at.price(step, node.at),
       where: step.terms.outcomes.reduce((a, b) => b.chance > a.chance ? b : a).leaves.where ?? null }))) : null;
     for (let i = 0; i < edges.length; i++) edges[i]!.chance = chances ? chances[i]! : 1 / edges.length;
+    return chances !== null;
   };
   /** The thing `pair` does at its target, where its manners are one line (`Option.does`); null where it is its own. */
   const doing = (pair: Pair): string | null => searched.manners && pair.option.does !== undefined ? `${pair.option.does} ${pair.target}` : null;
@@ -200,23 +203,33 @@ export function treeSearch(root: Situation, searched: Searched & { readonly runs
   // A cut edge draws no way of ending (`run`): it shares one empty store.
   const edgesOf = (node: TreeNode): TreeEdge[] => {
     if (node.edges) return node.edges;
-    const pairs = at.pairsAt(node.at), edges: TreeEdge[] = [], slots = new Set<number>(), things = new Map<string, { at: number; glance: number }>();
+    const pairs = at.pairsAt(node.at), all: TreeEdge[] = [], slots = new Set<number>();
     for (const pair of pairs) {
       if (searched.alike) { if (slots.has(pair.slot)) continue; slots.add(pair.slot); }
       const step = at.heldStepOf(pair, node.at, node, held), was = node === top ? started.kept(pair) : undefined;
-      const edge: TreeEdge = { pair, runs: 0, worth: was?.worth ?? 0, chance: 0, ends: [], step, ...(was && was.weight > 0 ? { kept: was } : {}) };
-      // A manner of a thing done already takes its line where it is worth more at a glance.
-      const thing = doing(pair);
+      all.push({ pair, runs: 0, worth: was?.worth ?? 0, chance: 0, ends: [], step, ...(was && was.weight > 0 ? { kept: was } : {}) });
+    }
+    // The likeliest manner is read from the chances of every manner, the kept sharing theirs; the best at a glance, or where the prior reads nothing, from none.
+    const likeliest = searched.manners === "likeliest" && chancesOf(node, all);
+    const edges = searched.manners ? oneManner(node, all, likeliest) : all;
+    if (node === top) for (const edge of edges) node.runs += edge.kept?.weight ?? 0;
+    if (!likeliest) chancesOf(node, edges);
+    else { let whole = 0; for (const edge of edges) whole += edge.chance; for (const edge of edges) edge.chance /= whole; }
+    return node.edges = edges;
+  };
+  /** Of `all` the edges at `node`, each manner of a thing done kept only where it is its thing's likeliest (`likeliest`, by its chance) or worth most at a glance. */
+  const oneManner = (node: TreeNode, all: readonly TreeEdge[], likeliest: boolean): TreeEdge[] => {
+    const edges: TreeEdge[] = [], things = new Map<string, { at: number; by: number }>();
+    for (const edge of all) {
+      const thing = doing(edge.pair);
       if (thing !== null) {
-        const seen = things.get(thing), worth = glance(node, step);
-        if (seen) { if (worth > seen.glance) { edges[seen.at] = edge; seen.glance = worth; } continue; }
-        things.set(thing, { at: edges.length, glance: worth });
+        const seen = things.get(thing), by = likeliest ? edge.chance : glance(node, edge.step);
+        if (seen) { if (by > seen.by) { edges[seen.at] = edge; seen.by = by; } continue; }
+        things.set(thing, { at: edges.length, by });
       }
       edges.push(edge);
     }
-    if (node === top) for (const edge of edges) node.runs += edge.kept?.weight ?? 0;
-    chancesOf(node, edges);
-    return node.edges = edges;
+    return edges;
   };
   /** The edge a guided run takes from `node` (`prior`): the root's untried first, then the best bound by its chance. */
   const guided = (node: TreeNode, edges: readonly TreeEdge[]): TreeEdge => {

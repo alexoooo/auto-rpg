@@ -939,7 +939,15 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   states over 6 s it gained 0.032 (± 0.064), beginning 1.93 walks a second against 3.23 (to
   another window 0.44 against 0.90, another gait 1.29 against 2.14: the glance flips too) and
   0.61 strikes against 0.67. What a gait sets up past its first step, which the search sees and a
-  glance does not, is worth its branch. Not installed. *Shown.*
+  glance does not, is worth its branch. Not installed. *Shown.* Chosen as the prior has the
+  search likeliest to take it (`manners` likeliest: the manner the prior gives the greatest
+  chance, the chances shared among the lines kept; at a glance where the prior reads nothing),
+  which was fitted on what searches seeing past the first step took, at `dbdfb4fc5` it scored
+  0.498 (0.436 to 0.559) against `option-lean` over 144 units of `warrior-drawn`, margin 0.019
+  (-0.008 to 0.048), knocking out within 60 s in 12.2 % of bouts against 8.7 %; its mirror played
+  a fifth of them at 1,443 ms a simulated second against the game's mirror's 1,478 (two runs of
+  each, interleaved): even, and 2 % cheaper, every manner still priced at each state. Pickable,
+  not installed. *Shown even.*
 - **A walk by one navigator does not beat a walk by either**: in the open arena both navigators
   price a walk to a site the same (seconds, life taken and its spot within a centimetre at 73,978
   pairs), so each site was weighed six ways where three gaits differ (the best other gait a median
