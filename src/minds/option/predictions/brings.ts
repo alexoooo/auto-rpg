@@ -3,9 +3,9 @@ import { hypot } from "../../../core/math/real.ts";
 import { remembered } from "../../../core/remembered.ts";
 import type { Origin } from "../../../skills/framework/profile/profile.ts";
 import type { Source } from "../../../skills/framework/profile/source.ts";
-import type { Option } from "../contract/option.ts";
+import type { Situation } from "../contract/situation.ts";
 import type { MeasuredBrings } from "../contract/predictors.ts";
-import type { TermSources } from "../contract/terms.ts";
+import type { Terms, TermSources } from "../contract/terms.ts";
 import { graceAt } from "../situation/reach-memory.ts";
 import { treesAt, validTrees, type Trees } from "./value/boosted-trees.ts";
 import { FEATURES, featuresOf, fittedSource, OFFER_FEATURES, readingAt, type Reading } from "./value/fitted-value.ts";
@@ -73,7 +73,7 @@ export function measuredBrings(value: Brings, body: string): MeasuredBrings | nu
   const sourceOf = fittedSource(value.bodies, body);
   return {
     of(at, open, terms) {
-      if (at.down || !sourceOf(at.focus)) return null;
+      if (!sourceOf(at.focus) || at.down) return null;
       const reading = readingAt(at, graceAt(at), []);
       if (!reading) return null;
       const where = terms.outcomes.reduce((a, b) => b.chance > a.chance ? b : a).leaves.where ?? null;
@@ -88,18 +88,11 @@ export function measuredBrings(value: Brings, body: string): MeasuredBrings | nu
 const measuredFrom = remembered((sources: TermSources) => remembered((source: Source): TermSources => Object.freeze({ ...sources, dealt: source, taken: () => source })));
 
 /**
- * **`options` with what each brings read as `brings` measured it** (`MeasuredBrings`): each Option
- * as it is, its model's price dealing and taking what was measured where that reads it;
- * `options` themselves with nothing measured.
+ * **What an Option, `open` or not, whose model prices it at `terms` from `at` brings, as `brings`
+ * measured it** (`MeasuredBrings`): its model's price dealing and taking what was measured, where
+ * that reads it; `terms` itself where nothing measured does.
  */
-export function broughtBy(brings: MeasuredBrings | null, options: readonly Option[]): readonly Option[] {
-  if (!brings) return options;
-  return options.map((option) => Object.create(option, {
-    model: { value: (at: Parameters<Option["model"]>[0], ask: Parameters<Option["model"]>[1]) => {
-      const terms = option.model(at, ask);
-      if (!terms) return terms;
-      const read = brings.of(at, option.open === true, terms), source = read && brings.source(at);
-      return read && source ? { ...terms, dealt: read.dealt, taken: read.taken, from: measuredFrom(terms.from)(source) } : terms;
-    } },
-  }) as Option);
+export function brought(brings: MeasuredBrings, at: Situation, open: boolean, terms: Terms): Terms {
+  const read = brings.of(at, open, terms), source = read && brings.source(at);
+  return read && source ? { ...terms, dealt: read.dealt, taken: read.taken, from: measuredFrom(terms.from)(source) } : terms;
 }

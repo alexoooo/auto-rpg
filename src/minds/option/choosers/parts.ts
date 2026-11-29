@@ -132,9 +132,9 @@ export const VALUED_CHOOSER = deepFreeze<ChooserPart<ValuedConfig>>({
   role: "chooser", label: "By worth", fields: [obedienceField<ValuedConfig>(), horizonField<ValuedConfig>(), carryField<ValuedConfig>(), keepField<ValuedConfig>()], slots: OBJECTIVE_SLOTS, supplies: objectiveSupplied,
   defaults: { kind: "valued", depth: 2 }, keys: { kind: true, depth: true, horizon: true, carry: true, keep: true, obedience: true, margin: true, objective: true }, fits: anyBody,
   faults: (config: ValuedConfig) => [...depthFaults(config.depth), ...searchFaults(config)],
-  make: ({ config, options, seed, parts, exchange, rethink, letGo }) => {
+  make: ({ config, options, seed, parts, exchange, rethink, letGo, brings }) => {
     const { obedience, objective } = pricing(config, parts), horizon = config.horizon ?? HORIZON;
-    const searched = { options, objective, obedience, horizon, exchange, carry: config.carry ?? 0, depth: config.depth };
+    const searched = { options, objective, obedience, horizon, exchange, carry: config.carry ?? 0, depth: config.depth, brings };
     return chooser({ options, appraise: searching((now) => search(now, searched)), deciding: { rethink, keep: config.keep ?? KEEP, letGo },
       chance: { margin: config.margin ?? 0, seed }, objective, holding: FOE_HOLDING, own: {} });
   },
@@ -284,10 +284,10 @@ export const TREE_CHOOSER = deepFreeze<ChooserPart<TreeConfig>>({
     ...config.prior === undefined || PRIOR_TARGETS.includes(config.prior) ? [] : [`prior: ${PRIOR_TARGETS.join(", ")} or none`],
     ...config.mean === undefined || config.mean === "prior" && config.prior !== undefined ? [] : ["mean: prior, with a prior"],
     ...config.untried === undefined || config.untried === "mean" && config.prior !== undefined ? [] : ["untried: mean, with a prior"]],
-  make: ({ config, options, seed, parts, body, exchange, rethink, letGo }) => {
+  make: ({ config, options, seed, parts, body, exchange, rethink, letGo, brings }) => {
     const { obedience, objective } = pricing(config, parts), horizon = config.horizon ?? HORIZON, runs = config.runs ?? RUNS, exploration = config.exploration ?? EXPLORATION;
     const stream = randomStream(seed), warm = config.keeps === undefined ? null : warmStart(options, config.keeps, config.warm === "lift");
-    const searched = { options, objective, obedience, horizon, exchange, carry: config.carry ?? 0, body, runs, exploration, best: config.best ?? 1, held: HOLDS[config.holds ?? "horizon"].held({ horizon, rethink }), stream, leaf: LEAVES[config.leaf ?? "tail"].make(body), replies: config.replies ?? 0, against: config.against ?? "worst", start: warm?.start ?? COLD, alike: config.alike === "one", manners: config.manners === "best",
+    const searched = { options, objective, obedience, horizon, exchange, carry: config.carry ?? 0, brings, body, runs, exploration, best: config.best ?? 1, held: HOLDS[config.holds ?? "horizon"].held({ horizon, rethink }), stream, leaf: LEAVES[config.leaf ?? "tail"].make(body), replies: config.replies ?? 0, against: config.against ?? "worst", start: warm?.start ?? COLD, alike: config.alike === "one", manners: config.manners === "best",
       prior: config.prior ? actionPrior(dataOf("action-prior"), config.prior, body) : null, byPrior: config.mean === "prior", untried: config.untried === "mean" };
     return chooser({ options, appraise: searching((now) => pricedLines(repliedSearch(now, searched))), deciding: { rethink, keep: config.keep ?? KEEP, letGo },
       chance: { margin: config.margin ?? 0, seed }, objective, holding: FOE_HOLDING, own: { tree: stream.state, ...(warm ? { warm: warm.state } : {}) } });

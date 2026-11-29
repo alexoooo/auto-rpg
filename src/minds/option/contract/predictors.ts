@@ -85,7 +85,7 @@ export interface Falling {
 }
 
 /**
- * **What a body's Options bring, as measured** (`broughtBy`): what an Option, `open` or not, whose
+ * **What a body's Options bring, as measured** (`brought`, as a search reads them): what an Option, `open` or not, whose
  * model prices it at `terms` deals and takes from the body at `at`; null where nothing measured
  * reads it, where its own price stands. And where that comes from; null where nothing measured is read.
  */

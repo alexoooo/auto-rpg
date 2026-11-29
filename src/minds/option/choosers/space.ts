@@ -1,10 +1,11 @@
 import { onOffer } from "../options/readiness.ts";
-import type { ExchangePredictor } from "../contract/predictors.ts";
+import type { ExchangePredictor, MeasuredBrings } from "../contract/predictors.ts";
 import { placing } from "../situation/imagined.ts";
 import type { Option } from "../contract/option.ts";
 import type { Situation } from "../contract/situation.ts";
 import type { Objective, Tally, Obedience } from "../contract/objective.ts";
-import type { Leaves, Terms } from "../contract/terms.ts";
+import type { Ask, Leaves, Terms } from "../contract/terms.ts";
+import { brought } from "../predictions/brings.ts";
 import { unchanged } from "../options/outcomes.ts";
 import { notPriced } from "../../../skills/framework/profile/source.ts";
 import { type Rerun, again } from "./again.ts";
@@ -59,6 +60,8 @@ export interface Searched {
   readonly exchange: ExchangePredictor;
   /** The seconds of the focus's motion the states the search reads take in (`placing`): the config's `carry`, or a reply's seconds in its search (`repliedSearch`). */
   readonly carry: number;
+  /** What its Options deal and take, measured, where it reads that in place of their models' prices (`brought`); none unless given. */
+  readonly brings?: MeasuredBrings | null;
 }
 
 /**
@@ -76,8 +79,10 @@ export interface Searched {
  * objective weighs it by when it comes (`Objective.weigh`: `dealtWeight`, `takenWeight`), as
  * itself where it weighs none.
  */
-export function space(root: Situation, { options, objective, obedience, horizon, exchange, carry }: Searched) {
+export function space(root: Situation, { options, objective, obedience, horizon, exchange, carry, brings = null }: Searched) {
   const place = placing(exchange, carry);
+  /** What `option` asked `ask` at `at` brings: its model's terms, dealing and taking as `brings` measured where given (`brought`). */
+  const modelled = (option: Option, at: Situation, ask: Ask): Terms | null => { const terms = option.model(at, ask); return terms && brings ? brought(brings, at, option.open === true, terms) : terms; };
   /** What life dealt, and taken, traded evenly over `span` s from `from` s on counts for, a share (`Objective.weigh`); 1 where the objective weighs none. */
   const dealtWeight = (from: number, span: number): number => objective.weigh ? objective.weigh("dealt", from, span, horizon) : 1;
   const takenWeight = (from: number, span: number): number => objective.weigh ? objective.weigh("taken", from, span, horizon) : 1;
@@ -107,7 +112,7 @@ export function space(root: Situation, { options, objective, obedience, horizon,
     if (!row) models.set(at, row = new Array<Terms | null | undefined>(width));
     const { option, slot } = pair;
     let terms = row[slot];
-    if (terms === undefined) row[slot] = terms = option.model(at, pair.ask);
+    if (terms === undefined) row[slot] = terms = modelled(option, at, pair.ask);
     return terms;
   };
   /** The Options on offer at `at`, at each of their targets, out of the pairs `asked` lets through. A pair it leaves out is not modelled. */
@@ -163,7 +168,7 @@ export function space(root: Situation, { options, objective, obedience, horizon,
   };
   /** The model a line runs `pair` by from `at`, `seconds` s into the horizon: an open one's held `held` s, never past the horizon. */
   const heldTerms = (pair: Pair, at: Situation, seconds: number, held: number): Terms =>
-    (pair.option.open ? pair.option.model(at, { target: pair.target, until: Math.max(0, Math.min(held, horizon - seconds)) }) : modelAt(pair, at))!;
+    (pair.option.open ? modelled(pair.option, at, { target: pair.target, until: Math.max(0, Math.min(held, horizon - seconds)) }) : modelAt(pair, at))!;
   /** The model a line runs `pair` by from `at`, `seconds` s into the horizon: an open one's to the horizon. */
   const termsOf = (pair: Pair, at: Situation, seconds: number): Terms => heldTerms(pair, at, seconds, horizon);
   /**
