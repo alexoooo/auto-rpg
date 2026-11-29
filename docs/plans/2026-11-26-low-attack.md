@@ -38,6 +38,17 @@ Paused by the owner's word until the Mind's rebuild (the measured-mind and forke
 the Warrior's mirror) lands. Then each item is read again on the rebuilt Mind, one at a time, its
 reading named, before any work on it; an item the rebuild answers is struck from the list.
 
+*Read on the rebuilt Mind's mirror* (the record's 144 measuring bouts played at `c7a180243`,
+against its plays at `3ba714a06` and `8ce642f6b`; standing over a foe down, a stretch 0.3 s or
+more): 51 stretches over 467 s, where they were 164 over 1,092 s and 147 over 889: a third as
+many downs. A low strike or a kick was begun in 17 of them (29 strikes), against 93 (1,539) and
+37 (573), and 3,332 walks were begun, 7 a second. Over them the foe down lost 0.0041 of his life
+a second and the body standing over him 0.0040, the end's drain the most of both; the foe lost
+0.0036 a second where a low strike was begun and 0.0047 where none was (0.0031 and 0.0015 at
+`3ba714a06`). In no play does the low attack take much from a foe down, and the rebuilt Mind,
+pricing it as the record's strikes brought, mostly does not try it: what the low attack lands is
+the skills' work, not the Mind's.
+
 - [ ] **A strike's price counts its recovery.** Over the 24 downs of the refit scorecard
   (7a8b6e60c), a low strike begun at a body down is priced at 4.46 s and its action runs 1.68 s; a
   kick at a body standing, 2.65 s against 1.83 (the forked record's finding, read here; a walk to
