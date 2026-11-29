@@ -14,7 +14,7 @@ import { inReach, threatened } from "../situation/reach-memory.ts";
 import { startOf } from "../situation/start.ts";
 import { CLINCH_FALLS } from "../predictions/by-hand.ts";
 import type { Walker } from "../contract/context.ts";
-import type { StandingFalls } from "../contract/predictors.ts";
+import type { Falling } from "../contract/predictors.ts";
 import { atan2, hypot } from "../../../core/math/real.ts";
 
 /**
@@ -30,7 +30,7 @@ export interface Held {
 /**
  * **Holding as the body is** (`Held`): the whole blow coming gets through. A hold runs for the
  * time it is asked to and throws no blow. Standing, what it takes is the focus's pressure; lying,
- * what a second down costs. Lying, it moves nothing. Standing, its falls are as the Mind's say (`StandingFalls`), the clinch's where nothing measured them.
+ * what a second down costs. Lying, it moves nothing. Standing, its falls are as the Mind's say (`Falling`), the clinch's where nothing measured them.
  */
 export const PLAIN: Held = Object.freeze({
   coming: (at: Situation) => at.predictions.danger.life,
@@ -46,13 +46,13 @@ export const PLAIN: Held = Object.freeze({
  * leaving it where it lies; standing, under the focus's pressure where it stands (`threatened`),
  * read with the body still, as holding leaves it, the focus moving as it moves (`startOf`): what
  * the body was going at is not carried through a hold; and its chance of falling as `falls` says
- * (`StandingFalls`, where the body stands), lying where a fall leaves it (`upOrDown`).
+ * (`Falling`, where the body stands), lying where a fall leaves it (`upOrDown`).
  */
-export function holding(at: Situation, ask: Ask, falls: StandingFalls, held: Held = PLAIN): Terms {
+export function holding(at: Situation, ask: Ask, falls: Falling, held: Held = PLAIN): Terms {
   const seconds = ask.until ?? 0, coming = held.coming(at);
   if (at.down) return { duration: seconds, dealt: 0, orders: 0, taken: coming + at.predictions.down(at.posture).rate * seconds, outcomes: UNMOVED, from: held.lying };
   const still = startOf({ focus: at.focus, where: at.where, velocity: STILL });
-  return { duration: seconds, dealt: 0, orders: 0, taken: coming + threatened(at, seconds, still), outcomes: upOrDown(AS_IS, falls.chance(at, seconds, null)), from: leavingBy(held.standing)(falls.source(at)) };
+  return { duration: seconds, dealt: 0, orders: 0, taken: coming + threatened(at, seconds, still), outcomes: upOrDown(AS_IS, falls.chance(at, seconds, null), falls.lands(at)), from: leavingBy(held.standing)(falls.source(at)) };
 }
 
 /**
@@ -83,7 +83,7 @@ const OUT_OF_REACH: Site = Object.freeze({
  * where it stands, `standing`): the legs where they are (`still`). Its site is the nearest spot out
  * of the focus's reach (`OUT_OF_REACH`), where holding costs less.
  */
-export function hold(walk: Pick<Walker, "facing" | "kept">, falls: StandingFalls): Option {
+export function hold(walk: Pick<Walker, "facing" | "kept">, falls: Falling): Option {
   return { name: "hold", kind: "hold", claims: LEGS, state: {}, ...RESTING, sites: [OUT_OF_REACH],
     entry: (now) => legsReadiness(now.sight.view), model: (at, ask) => standing(at) ? holding(at, ask, falls) : null, step: still(walk) };
 }
@@ -94,7 +94,7 @@ export function hold(walk: Pick<Walker, "facing" | "kept">, falls: StandingFalls
  * legs where they are (`still`). Its site is the place, the body there within `within`, facing its
  * way there.
  */
-export function holdAt(x: number, z: number, within: number, walk: Pick<Walker, "facing" | "kept">, falls: StandingFalls): Option {
+export function holdAt(x: number, z: number, within: number, walk: Pick<Walker, "facing" | "kept">, falls: Falling): Option {
   const AWAY = blocked("away from its place"), off = (at: Situation): number => hypot(x - at.where.x, z - at.where.z);
   const site: Site = Object.freeze({ name: `(${x}, ${z})`,
     spot: (at: Situation) => ({ x, z, near: within, face: off(at) > 0 ? atan2(x - at.where.x, z - at.where.z) : at.where.face }) });
@@ -113,7 +113,7 @@ export function holdAt(x: number, z: number, within: number, walk: Pick<Walker, 
  * holding a covering face) between a foe's weapon and the body while one is near
  * (`Situation.ward`), as a shield's guard is held.
  */
-function guard(shields: readonly string[], falls: StandingFalls): Option {
+function guard(shields: readonly string[], falls: Falling): Option {
   const covers: Record<string, Cover> = {};
   return { name: "guard", kind: "guard", claims: GUARDING, state: {}, ...RESTING,
     entry: (now) => legsReadiness(now.sight.view), model: (at, ask) => standing(at) ? holding(at, ask, falls) : null,
@@ -130,7 +130,7 @@ function guard(shields: readonly string[], falls: StandingFalls): Option {
  * its guard covers with, `GuardPart.covers`) holding a covering face its shields (`facedHands`);
  * a body without them holds its guard's posture, shielding nothing.
  */
-export const guardOf = (spec: BodySpec, covering: readonly string[], falls: StandingFalls): Option =>
+export const guardOf = (spec: BodySpec, covering: readonly string[], falls: Falling): Option =>
   guard(facedHands(spec).filter((hand) => covering.includes(hand)), falls);
 
 /** What a guard's Options claim: the guard (`GUARD_RESOURCE`). */
@@ -146,7 +146,7 @@ const HERE: TargetRef = deepFreeze({ kind: "point", at: [0, 0, 0] });
  * has one, else asked for nothing; priced as lying where it lies (`holding`). Its memory is the
  * instance it asks.
  */
-export function brace(by: { readonly action: string; readonly effector: string } | null, falls: StandingFalls): Option {
+export function brace(by: { readonly action: string; readonly effector: string } | null, falls: Falling): Option {
   const STANDING = blocked("the legs carry the body"), state = { id: null as number | null };
   return { name: "brace", kind: "brace", claims: WHOLE, state, ...RESTING,
     begin() { state.id = null; }, end() { state.id = null; },

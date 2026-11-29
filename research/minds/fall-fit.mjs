@@ -2,7 +2,8 @@
  * **The falls' fit** (`Falls`, `src/minds/option/predictions/falls.ts`), for the measuring command
  * (`measure.mjs`): of a record's rows, each try of an Option that walks or holds (`fallTriesOf`),
  * and the rate a body falls unstruck while one runs, fitted to them by boosted trees on a Poisson
- * loss over each try's seconds (`fitFalls`).
+ * loss over each try's seconds (`fitFalls`); and of every fall, the posture it came to rest in
+ * (`landingsOf`), with the share of them in each (`fitLandings`).
  *
  * A try begins at a root whose Option taken (`ran`) is of a kind in `KINDS` (its line's, where the
  * search weighed it), the body standing, and ends at the next root of its side that takes another
@@ -47,6 +48,38 @@ export function fallTriesOf(row, features, readingOf) {
     if (open && last) close({ t: row.end }, false);
   }
   return tries.filter((one) => one.seconds > 0);
+}
+
+/**
+ * **Where the falls of a record's `row` came to rest**, the posture of each: a fall is a root that
+ * reads the body down after one of its side that read it up, and it rests at the first root of its
+ * side after that reads it down in a posture other than tumbling (`between`). A fall the body stood
+ * up from before resting, or the bout's end cut, is not read.
+ */
+export function landingsOf(row) {
+  const landings = [];
+  for (const side of ["left", "right"]) {
+    let up = false, falling = false;
+    for (const root of row.roots) {
+      if (root.side !== side) continue;
+      const down = root.reading.down;
+      if (down && up) falling = true;
+      if (falling && (!down || root.reading.posture !== "between")) { if (down) landings.push(root.reading.posture); falling = false; }
+      up = !down;
+    }
+  }
+  return landings;
+}
+
+/** **The share of `landings` (each `{ posture, held, weight }`) fitted that rested in each posture**, the likeliest first, said beside those held out. */
+export function fitLandings(landings, say = console.log) {
+  const shares = (some) => { const by = new Map(); let whole = 0; for (const one of some) { by.set(one.posture, (by.get(one.posture) ?? 0) + one.weight); whole += one.weight; } return [...by].sort((a, b) => b[1] - a[1]).map(([posture, w]) => [posture, w / whole]); };
+  const fitted = landings.filter((one) => !one.held), held = landings.filter((one) => one.held);
+  if (!fitted.length) throw new Error("the falls' fit needs falls that came to rest");
+  const lands = shares(fitted), text = (list) => list.map(([posture, share]) => `${posture} ${(share * 100).toFixed(1)} %`).join(", ");
+  say(`${fitted.length} falls fitted came to rest: ${text(lands)}`);
+  if (held.length) say(`  ${held.length} held out: ${text(shares(held))}`);
+  return lands;
 }
 
 /** The mean Poisson log-likelihood a try of `tries` (each `{ seconds, fell, weight }`) has at the rate `rateOf(k)` (falls a second), the expected falls and the falls. */

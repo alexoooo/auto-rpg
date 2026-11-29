@@ -45,7 +45,7 @@ function phased(striking: number | undefined, outcomes: (phase: FoePhase | null)
  * while they swayed, for their seconds; it leaves the body up where its trials ended, centre to
  * centre (`exitOutcomes`), still, in its carriage; and down in the share of its trials that fell.
  */
-export function backStepping({ spec, outcomes, walk, hz, rate, delay }: Pick<OptionContext, "spec" | "outcomes" | "walk" | "hz" | "rate" | "delay">): readonly Option[] {
+export function backStepping({ spec, outcomes, walk, hz, rate, delay, falls }: Pick<OptionContext, "spec" | "outcomes" | "walk" | "hz" | "rate" | "delay" | "falls">): readonly Option[] {
   const act = outcomes.act("steps", measuredOn(spec, { skill: BACK_STEP_GAIT.name, limb: null }, { hz, reaction: null, rate, delay })), read = act?.read ?? [];
   const carriage = gaitStance(SWAYS_FROM, spec.model);
   if (!read.length || !carriage) return [];
@@ -88,7 +88,7 @@ export function backStepping({ spec, outcomes, walk, hz, rate, delay }: Pick<Opt
       if (!standing(at) || at.stances.own !== carriage) return null;
       const focus = at.focus, reading = readingAt(at), expect = reading && expectedBy(reading, at);
       if (!focus || !reading || !expect) return null;
-      return { duration: expect.seconds, dealt: 0, taken: expect.taken, orders: 0, outcomes: phased(expect.exit?.striking, (phase) => exitOutcomes(at, expect.exit, expect.down, { velocity: STILL, stance: carriage, ...(phase ? { phase } : {}) })), from: fromOf(staled(reading.source(focus.spec))) };
+      return { duration: expect.seconds, dealt: 0, taken: expect.taken, orders: 0, outcomes: phased(expect.exit?.striking, (phase) => exitOutcomes(at, expect.exit, expect.down, falls.lands(at), { velocity: STILL, stance: carriage, ...(phase ? { phase } : {}) })), from: fromOf(staled(reading.source(focus.spec))) };
     },
     step: (now) => ({ asked: { ...walk.kept(now, { move: null, face: walk.facing(now), actions: [] }, null), gait: BACK_STEP_GAIT.name }, holds: LEGS }),
   }];

@@ -434,7 +434,7 @@ is where they are listed. "Where" says so of each.
 | Ways up and recoveries not measured | `by-hand.ts` `WAYS` (a way up 5 s, 7 in 10; the regain 9 in 10, over the 2 s of `rise-memory.ts` `REGAIN_TRY`; a brace 0.25 s), `BRACED` (1 s) | Getting up is priced by hand only for a technique no body's drill measured, or begun where no trial of it begins; a body without its own drill reads the drill of the body nearest in stature (`profilesFor`), as a strike does. `REGAIN_TRY` is sorted as the Mind's own, a timer, and is also this guess's seconds | 2 |
 | Blows not measured | `by-hand.ts` `PRIOR` of `record` (0.3 lands, 0.6 s), `BLOW_SPEED` 5 m/s, `LANDS` 0.3, `RATE` 1 a second | A foe's limb with no profile is priced by hand | 2 |
 | The cover | `by-hand.ts` `STOPS` 0.6 | A cover keeps off six tenths of any blow | 2 |
-| Where a fall leaves the body | `by-hand.ts` `FALLEN` "back" | Every fall is priced as landing on the back | 2 |
+| Where a fall leaves the body | `by-hand.ts` `FALLEN` "back" (`CLINCHED.lands`) | Every fall is priced as landing on the back | 2: `falls` measured (`Falling.lands`, the postures the record's falls came to rest in), pickable |
 | A foe with no turning measured turns at once | `by-hand.ts` `UNMEASURED_TURN` (Infinity), read by `profile.ts` `turnOf` | Going round a foe is worth nothing | 3, 5 |
 | The search weighs every Option evenly | `tree-search.ts` `treeSearch`: UCT, no prior | With dozens of Options, 50 runs spread too thin to find the strong line | 5 |
 | Stances read by the model's name | `gaitStance`, `carriageOf` (`places.ts`, `back-step.ts`, `percepts.ts`) | A model with no entry gets no stance and no back step | 2, its stance measured like any Option's |
@@ -842,7 +842,7 @@ game or to unpark something, and the work goes on meanwhile.
    it becomes his default.
 10. *In progress*: walks timed as measured (`736ecce00`, installed `dbbd2ffe5`), tries on the ground
     (`efdc88cb9`, pickable), strikes priced to their exit (`d69d34c9e`, pickable) and the falls holding or
-    walking measured (`falls`, pickable, even: the approaches) done; the ways up and the rest not started. **What each Option does** (mechanism 2), one kind at a time, each its own commit and its own
+    walking measured and where a fall leaves the body (`falls`, pickable, each even: the approaches) done; the ways up and the rest not started. **What each Option does** (mechanism 2), one kind at a time, each its own commit and its own
     scope: the walks' falls and the clinch together (where `CLINCH` and the walk's no-fall are
     read now); then the ways up, the regain, the settle and the brace; then the cover; then where
     a fall leaves the body; then the unmeasured blows; then the stances. Where the forked record

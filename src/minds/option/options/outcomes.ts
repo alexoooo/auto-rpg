@@ -1,7 +1,6 @@
 import type { Ground, Leaves, Outcome, TakenFrom, TermSources } from "../contract/terms.ts";
 import { remembered } from "../../../core/remembered.ts";
-import type { Position } from "../../../control/ground-reading.ts";
-import { FALLEN } from "../predictions/by-hand.ts";
+import type { Landing } from "../contract/predictors.ts";
 import type { Footing } from "../../../skills/framework/menu.ts";
 import type { Exit } from "../../../skills/framework/profile/profile.ts";
 import type { Situation } from "../contract/situation.ts";
@@ -35,13 +34,13 @@ export const leavingBy = remembered((sources: TermSources) => remembered((leaves
 export const STILL: Ground = Object.freeze({ x: 0, z: 0 });
 
 /**
- * **Up, or fallen**: leaving the body as `up` says in the share it stays up, lying in `posture`
- * (`FALLEN` unless given) in the share `down`; one outcome where either share is none.
+ * **Up, or fallen**: leaving the body as `up` says in the share it stays up, and in the share
+ * `down` lying still as `lands` shares its falls out (`Landing`); one outcome where it stays up.
  */
-export function upOrDown(up: Leaves, down: number, posture: Position = FALLEN): readonly Outcome[] {
+export function upOrDown(up: Leaves, down: number, lands: readonly Landing[]): readonly Outcome[] {
   if (!(down > 0)) return up === AS_IS ? UNMOVED : [{ leaves: up, chance: 1 }];
-  const fallen: Outcome = { leaves: { posture, velocity: STILL }, chance: Math.min(1, down) };
-  return down >= 1 ? [fallen] : [{ leaves: up, chance: 1 - down }, fallen];
+  const falls = Math.min(1, down), fallen = lands.map(({ posture, share }): Outcome => ({ leaves: { posture, velocity: STILL }, chance: falls * share }));
+  return down >= 1 ? fallen : [{ leaves: up, chance: 1 - down }, ...fallen];
 }
 
 /** Whether `leaves` changes nothing (`AS_IS`). */
@@ -63,12 +62,12 @@ export function along(at: Situation, range: number): Footing {
  * says but for where: where it stands in the share of its trials that ended within `ARRIVED` of
  * where they began centre to centre (`stays`), else as much further from the focus as the rest
  * moved (`moved`, m), on the line from the focus through it (`along`); where its trials do not
- * say, where it stands. Down in the share `down` (`upOrDown`).
+ * say, where it stands. Down in the share `down`, lying as `lands` shares its falls out (`upOrDown`).
  */
-export function exitOutcomes(at: Situation, exit: Exit | undefined, down: number, leaves: Omit<Leaves, "where"> = {}): readonly Outcome[] {
+export function exitOutcomes(at: Situation, exit: Exit | undefined, down: number, lands: readonly Landing[], leaves: Omit<Leaves, "where"> = {}): readonly Outcome[] {
   const stays = exit?.stays ?? 1, here = { ...leaves, where: along(at, at.range) };
-  if (!(stays < 1)) return upOrDown(here, down);
+  if (!(stays < 1)) return upOrDown(here, down, lands);
   const there = { ...leaves, where: along(at, at.range + (exit?.moved ?? 0)) };
-  if (!(stays > 0)) return upOrDown(there, down);
-  return upOrDown(here, down).flatMap((one) => one.leaves === here ? [{ leaves: here, chance: one.chance * stays }, { leaves: there, chance: one.chance * (1 - stays) }] : [one]);
+  if (!(stays > 0)) return upOrDown(there, down, lands);
+  return upOrDown(here, down, lands).flatMap((one) => one.leaves === here ? [{ leaves: here, chance: one.chance * stays }, { leaves: there, chance: one.chance * (1 - stays) }] : [one]);
 }

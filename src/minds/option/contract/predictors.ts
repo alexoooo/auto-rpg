@@ -58,20 +58,28 @@ export interface Predictors {
   readonly groundTries: ((body: string) => MeasuredTries | null) | null;
   /** What letting a running Option go costs, for the body as a fitted model names it (`bodyOf`), where it is priced so (`switchCosts`); null where the selection keeps a target a while instead (`Deciding.keep`), or none of the body's were measured. */
   readonly switchCosts: ((body: string) => LetGo | null) | null;
-  /** How often a body falls holding or walking, for the body as a fitted model names it (`bodyOf`), where that is measured (`standingFalls`); null where the clinch's numbers say it (`CLINCHED`), or none of the body's were measured. */
-  readonly standingFalls: ((body: string) => StandingFalls | null) | null;
+  /** How a body falls, for the body as a fitted model names it (`bodyOf`), where that is measured (`falling`); null where the clinch's numbers and the guess say it (`CLINCHED`), or none of the body's falls were measured. */
+  readonly falling: ((body: string) => Falling | null) | null;
   /** What it guesses where nothing is measured. Null where it guesses nothing: a strike, a limb, a blow coming or a way up with no measurement is then not priced. */
   readonly guesses: Guesses | null;
 }
 
+/** **Where a fall leaves a body** (`Falling.lands`): lying in `posture` in the share `share` of its falls. */
+export interface Landing {
+  readonly posture: Position;
+  readonly share: number;
+}
+
 /**
- * **How often a body falls while it holds or walks** (`OptionContext.falls`), a blow aside (a
- * blow's falls are the foe's pressure's): the chance the body at `at` goes down in `seconds` s of
- * an Option that leaves it at `end` (where it stands, where none), and where that chance comes from.
+ * **How a body falls** (`OptionContext.falls`): while it holds or walks, a blow aside (a blow's
+ * falls are the foe's pressure's), the chance the body at `at` goes down in `seconds` s of an
+ * Option that leaves it at `end` (where it stands, where none), and where that chance comes from;
+ * and where any fall of the body at `at` leaves it, the shares summing to one.
  */
-export interface StandingFalls {
+export interface Falling {
   chance(at: Situation, seconds: number, end: GroundPoint | null): number;
   source(at: Situation): Source;
+  lands(at: Situation): readonly Landing[];
 }
 
 /**

@@ -30,7 +30,7 @@ import { fitValue, followed, HORIZONS, readValue } from "./value-fit.mjs";
 import { fitWalks, readWalks, walksOf } from "./walk-fit.mjs";
 import { fitTries, readTries, triesOf } from "./ground-fit.mjs";
 import { fitPrior, priorRootsOf, readPrior } from "./prior-fit.mjs";
-import { fallTriesOf, fitFalls, readFalls } from "./fall-fit.mjs";
+import { fallTriesOf, fitFalls, fitLandings, landingsOf, readFalls } from "./fall-fit.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const USAGE = "usage: npm run measure -- <entrant> [<entrant>] [--protocol measuring] [--again] [--workers N] [--fits value,walks] [--write]\n  an entrant is mind/body/left,right, as option-lean/man/empty,empty";
@@ -139,7 +139,8 @@ const FITS = [{
   fit(record) {
     const { rate, fitted, held } = fitFalls(record.falls, FALL_FEATURES.length, { apart: FALL_FEATURES.indexOf("apart"), clinch: CLINCH }, (line) => console.log(`  ${line}`));
     const origin = `research/minds/measure.mjs: ${fitted} tries that walked or held of ${matchup}, on ${record.protocols.join(" and ")}, played at ${record.commits.join(" and ")} (.cache/record/${folder.split(/[\\/]/).pop()}), ${held} held out`;
-    return { origin, from: { minds: record.played }, bodies: [...record.bodies].sort(), features: FALL_FEATURES, rate };
+    const lands = fitLandings(record.landings, (line) => console.log(`  ${line}`));
+    return { origin, from: { minds: record.played }, bodies: [...record.bodies].sort(), features: FALL_FEATURES, rate, lands };
   },
   inPlace(value, record) {
     if (!validFalls(value)) return console.log("  the asset in place reads other features");
@@ -147,7 +148,7 @@ const FITS = [{
     readFalls(value.rate, record.falls, treesAt, (line) => console.log(`  ${line}`));
   },
   // A body reads it against a foe where both are among its bodies (`fittedOn`); an asset in place that is no fall model, by none.
-  readings: (value) => validFalls(value) ? new Map(value.bodies.flatMap((own) => value.bodies.map((foe) => [`${own} against ${foe}`, digestOf(value.rate)]))) : new Map(),
+  readings: (value) => validFalls(value) ? new Map(value.bodies.flatMap((own) => value.bodies.map((foe) => [`${own} against ${foe}`, digestOf({ rate: value.rate, lands: value.lands })]))) : new Map(),
 }];
 const asked = flags.fits ? flags.fits.split(",") : FITS.map((fit) => fit.key), unknown = asked.filter((key) => !FITS.some((fit) => fit.key === key));
 if (unknown.length) throw new Error(`no fit ${unknown.join(", ")}: ${FITS.map((fit) => fit.key).join(", ")}`);
@@ -192,9 +193,9 @@ async function statesOf(folder) {
   for await (const row of rowsIn(folder)) {
     const states = row.roots.map((root) => ({ x: featuresOf(readingOf(root)), after: HORIZONS.map((h) => followed(row.lives, row.end, root.side, root.t, h, drained)) }));
     rows.push({ key: row.key, date: row.date, play: playOf(row), bout: `${row.protocol}/${row.index}`, sides: row.sides, commit: row.commit, changed: row.changed, states, walks: walksOf(row, walkFeatures), tries: triesOf(row),
-      priors: asked.includes("prior") ? priorRootsOf(row, priorFeatures, readingOf) : null, falls: fallTriesOf(row, fallFeatures, readingOf) });
+      priors: asked.includes("prior") ? priorRootsOf(row, priorFeatures, readingOf) : null, falls: fallTriesOf(row, fallFeatures, readingOf), landings: landingsOf(row) });
   }
-  const states = [], walks = [], tries = [], priors = [], falls = [], bodies = new Set(), pairings = new Set(), bouts = new Set(), played = [], commits = new Set(), protocols = new Set();
+  const states = [], walks = [], tries = [], priors = [], falls = [], landings = [], bodies = new Set(), pairings = new Set(), bouts = new Set(), played = [], commits = new Set(), protocols = new Set();
   let held = 0;
   const weights = weightsOf(rows);
   for (const [i, row] of rows.entries()) {
@@ -208,8 +209,9 @@ async function statesOf(folder) {
     for (const one of row.tries) tries.push({ ...one, held: out, weight });
     if (row.priors) priors.push({ ...row.priors, held: out, weight });
     for (const one of row.falls) falls.push({ ...one, held: out, weight });
+    for (const posture of row.landings) landings.push({ posture, held: out, weight });
   }
-  return { states, walks, tries, priors, falls, bodies, pairings, bouts, held, protocols: [...protocols].sort(), played: playedOnce(played), commits: [...commits] };
+  return { states, walks, tries, priors, falls, landings, bodies, pairings, bouts, held, protocols: [...protocols].sort(), played: playedOnce(played), commits: [...commits] };
 }
 
 /** The bouts held out of a fit: one condition in five, by a hash of its protocol and place, both side orders together. */

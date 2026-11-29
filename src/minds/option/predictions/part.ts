@@ -14,7 +14,7 @@ import { WALK_STARTS } from "../options/walk.ts";
 import { validWalkTimes, walkArrivals } from "./walk-times.ts";
 import { groundTries, validGroundTries } from "./ground-tries.ts";
 import { switchCosts, validSwitchCosts } from "./switch-costs.ts";
-import { standingFalls, validFalls } from "./falls.ts";
+import { falling, validFalls } from "./falls.ts";
 
 /**
  * An experiment may supply the ground profiles measured for the skill settings it runs. Its foe's
@@ -85,7 +85,7 @@ const measuredPredictions = <K extends string>({ kind, label, guesses }: { reado
     return { outcomes, exchange: ({ strikes }) => new ProfileExchange({ strikes, measured: tables.strikes, pressures, guesses }), walkStart: config.walkStart ?? "speed", walkArrivals: config.walks === "measured" ? measured("walk-times", validWalkTimes, walkArrivals) : null,
       groundTries: config.ground === "measured" ? measured("ground-tries", validGroundTries, groundTries) : null,
       switchCosts: config.switches === "measured" ? measured("switch-costs", validSwitchCosts, switchCosts) : null,
-      standingFalls: config.falls === "measured" ? measured("falls", validFalls, standingFalls) : null, guesses };
+      falling: config.falls === "measured" ? measured("falls", validFalls, falling) : null, guesses };
   },
 });
 
@@ -120,7 +120,7 @@ function measuredPressures() {
 /** **The prior alone**: no profile, each model its guess, set by hand (`BY_HAND`); its walks priced as starting at the body's speed. */
 export const PRIOR_PREDICTIONS = deepFreeze<PredictionsPart<{ readonly kind: "prior" }>>({
   role: "predictions", label: "The prior alone", fields: [], slots: [], defaults: { kind: "prior" }, keys: { kind: true },
-  fits: anyBody, faults: () => [], make: () => ({ outcomes: nearestTrials({ strikes: [], edges: [] }), exchange: ({ strikes }) => new ProfileExchange({ strikes, measured: [], pressures: null, guesses: BY_HAND }), walkStart: "speed", walkArrivals: null, groundTries: null, switchCosts: null, standingFalls: null, guesses: BY_HAND }),
+  fits: anyBody, faults: () => [], make: () => ({ outcomes: nearestTrials({ strikes: [], edges: [] }), exchange: ({ strikes }) => new ProfileExchange({ strikes, measured: [], pressures: null, guesses: BY_HAND }), walkStart: "speed", walkArrivals: null, groundTries: null, switchCosts: null, falling: null, guesses: BY_HAND }),
 });
 
 declare module "../contract/parts.ts" {

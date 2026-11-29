@@ -1,11 +1,11 @@
 import { deepFreeze } from "../../../core/state.ts";
 import { exp, hypot } from "../../../core/math/real.ts";
-import { POSITIONS } from "../../../control/ground-reading.ts";
+import { POSITIONS, type Position } from "../../../control/ground-reading.ts";
 import type { Origin } from "../../../skills/framework/profile/profile.ts";
 import { treesAt, validTrees, type Trees } from "./value/boosted-trees.ts";
 import { fittedSource, type Reading } from "./value/fitted-value.ts";
 import { CLINCHED } from "./by-hand.ts";
-import type { StandingFalls } from "../contract/predictors.ts";
+import type { Falling, Landing } from "../contract/predictors.ts";
 import type { Situation } from "../contract/situation.ts";
 
 /** What a fall's model reads of a state (`Reading`): where the two stand and how they move, the body's posture and stance. */
@@ -29,10 +29,10 @@ export function fallFeatures(r: FallReading, seconds: number, end: { readonly x:
 }
 
 /**
- * **How often a body falls, unstruck, while an Option that holds or walks runs**
- * (`assets/minds/falls.json`, fitted by `research/minds/measure.mjs` from the fight record): boosted
- * trees over `FALL_FEATURES` reading the log of its falls a second; the bodies its bouts played
- * (`bodyOf`) and where it came from.
+ * **How a body falls** (`assets/minds/falls.json`, fitted by `research/minds/measure.mjs` from the
+ * fight record): how often, unstruck, while an Option that holds or walks runs, boosted trees over
+ * `FALL_FEATURES` reading the log of its falls a second; the posture each of its falls came to rest
+ * in, with the share of them; the bodies its bouts played (`bodyOf`) and where it came from.
  */
 export interface Falls {
   readonly origin: string;
@@ -40,13 +40,15 @@ export interface Falls {
   readonly bodies: readonly string[];
   readonly features: readonly string[];
   readonly rate: Trees;
+  readonly lands: readonly (readonly [string, number])[];
 }
 
 /** Whether `value` is a fall model over today's `FALL_FEATURES`. */
 export const validFalls = (value: unknown): value is Falls => {
   const v = value as Falls | null;
   return !!v && typeof v === "object" && Array.isArray(v.bodies) && v.bodies.every((body) => typeof body === "string")
-    && Array.isArray(v.features) && v.features.length === FALL_FEATURES.length && v.features.every((name, i) => name === FALL_FEATURES[i]) && validTrees(v.rate);
+    && Array.isArray(v.features) && v.features.length === FALL_FEATURES.length && v.features.every((name, i) => name === FALL_FEATURES[i]) && validTrees(v.rate)
+    && Array.isArray(v.lands) && v.lands.length > 0 && v.lands.every((land) => Array.isArray(land) && POSITIONS.includes(land[0] as Position) && land[1] > 0);
 };
 
 /** What a fall's model reads of the body at `at` (`FallReading`), as the fitted value reads it (`readingAt`); null with no focus. */
@@ -57,14 +59,17 @@ function fallReading(at: Situation): FallReading | null {
 }
 
 /**
- * **A body's falls holding or walking, as `value` measured them** (`StandingFalls`), for the body
+ * **A body's falls holding or walking, as `value` measured them** (`Falling`), for the body
  * `body` (`bodyOf`): against a foe it was fitted on (`fittedSource`), one less the chance of none
- * over the seconds, falls coming at the rate its trees read; against any other, and with no focus,
- * as the clinch says (`CLINCHED`). Null for a body it was not fitted on.
+ * over the seconds, falls coming at the rate its trees read, and each fall lying as its falls came
+ * to rest (its shares made to sum to one); against any other, and with no focus, as the clinch and the guess say (`CLINCHED`).
+ * Null for a body it was not fitted on.
  */
-export function standingFalls(value: Falls, body: string): StandingFalls | null {
+export function falling(value: Falls, body: string): Falling | null {
   if (!value.bodies.includes(body)) return null;
   const sourceOf = fittedSource(value.bodies, body);
+  const whole = value.lands.reduce((sum, land) => sum + land[1], 0);
+  const lands: readonly Landing[] = Object.freeze(value.lands.map(([posture, share]) => Object.freeze({ posture: posture as Position, share: share / whole })));
   return {
     chance(at, seconds, end) {
       const reading = sourceOf(at.focus) ? fallReading(at) : null;
@@ -72,5 +77,6 @@ export function standingFalls(value: Falls, body: string): StandingFalls | null 
       return seconds > 0 ? 1 - exp(-exp(treesAt(value.rate, fallFeatures(reading, seconds, end))) * seconds) : 0;
     },
     source: (at) => sourceOf(at.focus) ?? CLINCHED.source(at),
+    lands: (at) => sourceOf(at.focus) ? lands : CLINCHED.lands(at),
   };
 }

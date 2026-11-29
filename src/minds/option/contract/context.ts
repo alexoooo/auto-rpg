@@ -6,7 +6,7 @@ import type { GroundPoint } from "../../../skills/framework/movement.ts";
 import type { OutcomeModel } from "../../../skills/framework/outcomes.ts";
 import type { GaitName } from "../../../skills/framework/skill.ts";
 import type { Sites } from "./option.ts";
-import type { Arrival, Guesses, MeasuredTries, StandingFalls } from "./predictors.ts";
+import type { Arrival, Guesses, MeasuredTries, Falling } from "./predictors.ts";
 import type { Situation } from "./situation.ts";
 
 /**
@@ -34,8 +34,8 @@ export interface OptionContext {
   readonly guesses: Guesses | null;
   /** What its tries on the ground were measured to do, where they are priced so (`Predictors.groundTries`); null where profiles and guesses price them. */
   readonly tries: MeasuredTries | null;
-  /** How often it falls holding or walking (`Predictors.standingFalls`, the clinch's numbers where nothing measured says). */
-  readonly falls: StandingFalls;
+  /** How it falls (`Predictors.falling`, the clinch's numbers and the guess where nothing measured says). */
+  readonly falls: Falling;
   readonly walk: Walker;
   readonly record: OptionRecord;
   readonly sites: Sites;
