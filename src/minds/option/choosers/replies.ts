@@ -36,7 +36,7 @@ export function repliedSearch(root: Situation, searched: TreeSearched & { readon
     if (best < 0) continue;
     chosen.add(best);
     const reply = moves[best]!, moved = Object.create(root, { focus: { value: Object.create(focus, { velocity: { value: { x: reply.x, y: 0, z: reply.z } } }) } }) as Situation;
-    const replied = treeSearch(moved, { ...searched, carry: reply.seconds, start: COLD });
+    const replied = treeSearch(moved, { ...searched, carry: reply.seconds, goes: null, start: COLD });
     own.forEach((line, i) => {
       const same = replied.find((other) => other.pair.option === line.pair.option && other.pair.target === line.pair.target);
       if (same) worths[i]!.push(same.worth);

@@ -62,6 +62,8 @@ export interface Predictors {
   readonly falling: ((body: string) => Falling | null) | null;
   /** What a body's Options deal and take, for the body as a fitted model names it (`bodyOf`), where that is read as the record's brought (`measuredBrings`); null where each Option's model prices it alone, or none of the body's were measured. */
   readonly measuredBrings: ((body: string) => MeasuredBrings | null) | null;
+  /** Where the foe goes meanwhile, for the body as a fitted model names it (`bodyOf`), where that is read as the record's foes went (`measuredGoes`); null where a search carries him on as he moves (`Searched.carry`), or none of the body's foes were measured. */
+  readonly measuredGoes: ((body: string) => MeasuredGoes | null) | null;
   /** What it guesses where nothing is measured. Null where it guesses nothing: a strike, a limb, a blow coming or a way up with no measurement is then not priced. */
   readonly guesses: Guesses | null;
 }
@@ -91,6 +93,16 @@ export interface Falling {
  */
 export interface MeasuredBrings {
   of(at: Situation, open: boolean, terms: Terms): { readonly dealt: number; readonly taken: number } | null;
+  source(at: Situation): Source | null;
+}
+
+/**
+ * **Where the foe goes, as measured** (`placing`, as a search reads it): from the body at `at`,
+ * how far the foe has moved over the ground `seconds` s on, m, as a function of the seconds; and
+ * where that comes from. Each null where nothing measured reads it, where he is carried on as he moves.
+ */
+export interface MeasuredGoes {
+  from(at: Situation): ((seconds: number) => { readonly x: number; readonly z: number }) | null;
   source(at: Situation): Source | null;
 }
 

@@ -8,11 +8,10 @@ import type { MeasuredBrings } from "../contract/predictors.ts";
 import type { Terms, TermSources } from "../contract/terms.ts";
 import { graceAt } from "../situation/reach-memory.ts";
 import { treesAt, validTrees, type Trees } from "./value/boosted-trees.ts";
-import { FEATURES, featuresOf, fittedSource, OFFER_FEATURES, readingAt, type Reading } from "./value/fitted-value.ts";
+import { FEATURES, featuresOf, fittedSource, readingAt, STATE_FEATURES, type Reading } from "./value/fitted-value.ts";
 
-/** What a measured bringing reads of the state: the fitted value's features (`FEATURES`) that read the state alone, not the Options on offer. */
-export const BRINGS_STATE = deepFreeze(FEATURES.filter((name) => !OFFER_FEATURES.includes(name)));
-const STATE_AT = BRINGS_STATE.map((name) => FEATURES.indexOf(name));
+/** Where each of the state's features (`STATE_FEATURES`) is among the fitted value's. */
+const STATE_AT = STATE_FEATURES.map((name) => FEATURES.indexOf(name));
 
 /**
  * What it reads of the Option, as its model prices it: its seconds, the life it deals and takes
@@ -22,7 +21,7 @@ const STATE_AT = BRINGS_STATE.map((name) => FEATURES.indexOf(name));
 export const BRINGS_LINE = deepFreeze(["seconds", "dealt", "taken", "open", "moved", "endApart"]);
 
 /** **Everything a measured bringing reads**, by name, in `bringsFeatures`' order: what its asset is checked against. */
-export const BRINGS_FEATURES = deepFreeze([...BRINGS_STATE, ...BRINGS_LINE]);
+export const BRINGS_FEATURES = deepFreeze([...STATE_FEATURES, ...BRINGS_LINE]);
 
 /** An Option as a measured bringing reads it (`BRINGS_LINE`). */
 export interface BringsLine {

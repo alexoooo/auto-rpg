@@ -427,7 +427,7 @@ is where they are listed. "Where" says so of each.
 | The end of a line is not priced | `objectives.ts` `fewTermsWorth` never reads `path.end`; `space.ts` `cutWorth` | A line cut at the horizon, and every hold or guard, is worth the same ending on its back as on its feet | 4 |
 | The fitted value reads only the man | `assets/minds/fitted-value.json` fitted on man against man; `fittedOn` | Every other body, and the man against any other, falls back to the tail's leaf | 1, 4 |
 | A second down is priced at the foe's peak | `profile.ts` `downCostOf` (`PressureFields.peak`) | Lying 5 m away costs as much as lying at his feet: 0.075 of the rat's life a second, where its time down in fights cost about 0.004 | 3 |
-| The foe stands still in imagined lines, or carries on as he was | `carry` 0 by default, 0.5 s in the settings every body shares; `imagined.ts` | Waiting near a foe who would close looks free, or is priced by where his velocity takes him | 3, 5 |
+| The foe stands still in imagined lines, or carries on as he was | `carry` 0 by default, 0.5 s in the settings every body shares; `imagined.ts` | Waiting near a foe who would close looks free, or is priced by where his velocity takes him | 3: where foes went from such a state, measured (`goes`, `goes.ts`), installed; found by the bodies' names |
 | The foe's replies are searched only against the same body | `replies.ts` `repliedSearch` (`bodyOf(focus.spec) !== searched.body`) | Against any other body, replies are never searched | 3, 5: the foe's Options built from his own body, weighted by the prior |
 | A walk never falls outside a clinch | `places.ts` `walkTerms`, `by-hand.ts` `CLINCHED` | Walks look safer than strikes, whose falls are measured | 2: `falls` measured (`falls.ts`), pickable, even |
 | The clinch | `by-hand.ts` `CLINCH`: 0.65 m centre to centre, 0.2 falls a second, every body | Holds and walks near the foe fall at one rate, rat or Warrior | 2: `falls` measured, pickable, even; found by the bodies' names |
@@ -829,7 +829,7 @@ game or to unpark something, and the work goes on meanwhile.
    the run counts, the wide body, the refits on its own runs and the bound. Each variant
    screened on the regret bank where it exists, and pickable. Kept as a body's search if it plays as well for less thinking, or better. Scope: the
    empty-handed Warrior, and him offered every Option that fits him.
-8. *Read flat on the Warrior's mirror, not built* (the approaches: his Options weighted by the prior place a body 0.164 m off 0.5 s on, his velocity kept 0.083); as read on the rat, out of scope. **Where the foe goes** (mechanism 3): the foe's Options built from his own body and weighted by
+8. *The direct fit done on the Warrior's mirror* (`goes`, installed: it places him 0.061 m off 0.5 s on held out, against his velocity kept's 0.083, and plays even, 0.524 over 144 units; the approaches); the prior's *read flat, not built* (his Options weighted by the prior place a body 0.164 m off); as read on the rat, out of scope. **Where the foe goes** (mechanism 3): the foe's Options built from his own body and weighted by
    the prior, read along every line where `carry` and the same-body reply search are read now;
    the direct placement fit beside it; the foe's turning from the same where nothing else
    measured it. Scope: the rat against the Warrior. It may read flat on the Warrior's mirror

@@ -1,5 +1,5 @@
 import { onOffer } from "../options/readiness.ts";
-import type { ExchangePredictor, MeasuredBrings } from "../contract/predictors.ts";
+import type { ExchangePredictor, MeasuredBrings, MeasuredGoes } from "../contract/predictors.ts";
 import { placing } from "../situation/imagined.ts";
 import type { Option } from "../contract/option.ts";
 import type { Situation } from "../contract/situation.ts";
@@ -62,6 +62,8 @@ export interface Searched {
   readonly carry: number;
   /** What its Options deal and take, measured, where it reads that in place of their models' prices (`brought`); none unless given. */
   readonly brings?: MeasuredBrings | null;
+  /** Where the foe goes meanwhile, measured, where the states it reads place him so in place of carrying him on (`placing`); none unless given. */
+  readonly goes?: MeasuredGoes | null;
 }
 
 /**
@@ -79,8 +81,8 @@ export interface Searched {
  * objective weighs it by when it comes (`Objective.weigh`: `dealtWeight`, `takenWeight`), as
  * itself where it weighs none.
  */
-export function space(root: Situation, { options, objective, obedience, horizon, exchange, carry, brings = null }: Searched) {
-  const place = placing(exchange, carry);
+export function space(root: Situation, { options, objective, obedience, horizon, exchange, carry, brings = null, goes = null }: Searched) {
+  const place = placing(exchange, carry, goes);
   /** What `option` asked `ask` at `at` brings: its model's terms, dealing and taking as `brings` measured where given (`brought`). */
   const modelled = (option: Option, at: Situation, ask: Ask): Terms | null => { const terms = option.model(at, ask); return terms && brings ? brought(brings, at, option.open === true, terms) : terms; };
   /** What life dealt, and taken, traded evenly over `span` s from `from` s on counts for, a share (`Objective.weigh`); 1 where the objective weighs none. */

@@ -2,7 +2,7 @@ import type { PartLookup } from "../../../parts/lookup.ts";
 import type { PartConfig } from "../../../parts/parts.ts";
 import { selectSet, type Appraise, type Chance, type Cue, type Deciding, type Holding } from "./select-set.ts";
 import type { Chooser } from "../contract/chooser.ts";
-import type { ExchangePredictor, LetGo, MeasuredBrings } from "../contract/predictors.ts";
+import type { ExchangePredictor, LetGo, MeasuredBrings, MeasuredGoes } from "../contract/predictors.ts";
 import { placed } from "../situation/imagined.ts";
 import type { Option } from "../contract/option.ts";
 import type { Situation } from "../contract/situation.ts";
@@ -45,7 +45,7 @@ export const chooser = ({ options, appraise, deciding, chance, objective, holdin
  * `seed`, for its `body` (`bodyOf`), its search asking its `exchange` of the foe, deciding afresh
  * unasked every `rethink` s.
  */
-export const chooserOf = (parts: PartLookup, config: PartConfig, given: { readonly options: readonly Option[]; readonly seed: number; readonly body: string; readonly exchange: ExchangePredictor; readonly rethink: number; readonly letGo: LetGo | null; readonly brings: MeasuredBrings | null }): Chooser =>
+export const chooserOf = (parts: PartLookup, config: PartConfig, given: { readonly options: readonly Option[]; readonly seed: number; readonly body: string; readonly exchange: ExchangePredictor; readonly rethink: number; readonly letGo: LetGo | null; readonly brings: MeasuredBrings | null; readonly goes: MeasuredGoes | null }): Chooser =>
   parts.of("chooser", config).make({ config, parts, ...given });
 
 /**

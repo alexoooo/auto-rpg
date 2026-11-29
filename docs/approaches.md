@@ -657,6 +657,19 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   0.248. The body decides again every 0.1 s, so no one Option's path is the way it goes. A foe
   moved by his Options weighted by the prior (step 8) would be placed worse than `carry` places
   him. *Shown; not built.*
+- **Where the foe goes is read better from the state than from his velocity, and plays even**:
+  boosted trees over the state alone (the fitted value's features that read no Option on offer,
+  and both bodies' velocities along the line between them and across it) fitted to how far the
+  foe had moved 0.25, 0.5, 1, 2 and 3 s on (`assets/minds/goes.json`, `research/minds/goes-fit.mjs`),
+  over 110,465 held-out roots of the mirror's record, place him a median 0.061 m off 0.5 s on
+  against his velocity kept 0.5 s's 0.083, 0.125 against 0.159 1 s on, 0.342 against 0.414 3 s
+  on. A search moves him along that path, read once from the first state that places him, as a
+  line's seconds add up (`placing`, `predictions.goes`); a reply search still moves him as its
+  reply. Against `option-lean` as it was it scored 0.524 (0.465 to 0.587) over 144 units of
+  `warrior-drawn` and 0.500 (0.431 to 0.569) over 72 of `warrior`, margin 0.039 (-0.025 to
+  0.101), thinking alike, on trees 300 rounds deep 6 (6.7 MB); trees of 200 rounds, depth 5 and
+  400 roots a leaf read the same held out to a millimetre at every horizon in 2.4 MB, and those,
+  installed, scored 0.500 (0.434 to 0.559) over 144 units of `warrior-drawn`. *Installed.*
 - **What an Option takes is priced right on the mean and reads little root to root**: over 81,040
   held-out roots of the mirror's record at `3ba714a06` where a standing body ran an Option
   (`research/minds/pressure-read.mjs`), the life its line priced it as taking (the blow coming and

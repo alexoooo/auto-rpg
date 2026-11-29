@@ -289,7 +289,7 @@ export function treeSearch(root: Situation, searched: Searched & { readonly runs
   const edges = top.edges!;
   started.keep(edges);
   // A line cut at its first step is priced by where that step leaves the body (`cutWorth`) and reaches no leaf, so its end is not priced.
-  const foe = foeSource(searched.carry);
+  const foe = foeSource(root, searched);
   const line = (pair: Pair, edge: TreeEdge): PricedLine => ({ pair, worth: edge.worth, terms: edge.step.terms, foe, end: edge.step.cut ? END_UNPRICED : leafAt.source });
   if (!searched.alike && !searched.manners) return edges.map((edge) => line(edge.pair, edge));
   // Each pair on offer at the root is priced as its own line, or its slot's; a manner not taken as its thing's line, less what it is worth less at a glance.

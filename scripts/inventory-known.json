@@ -278,7 +278,6 @@
   "man, empty-handed, in front of the man holding a made-up item"
  ],
  "by hand: where the foe goes meanwhile, of a guard": [
-  "man, empty-handed, in front of man, empty-handed",
   "a made-up body, empty-handed, in front of man, empty-handed",
   "man, empty-handed, in front of man, holding sword",
   "man, empty-handed, in front of woman, empty-handed",
@@ -299,7 +298,6 @@
   "the man holding a made-up item, in front of man, empty-handed"
  ],
  "by hand: where the foe goes meanwhile, of a hold": [
-  "man, empty-handed, in front of man, empty-handed",
   "a made-up body, empty-handed, in front of man, empty-handed",
   "man, empty-handed, in front of man, holding sword",
   "man, empty-handed, in front of woman, empty-handed",
@@ -320,7 +318,6 @@
   "the man holding a made-up item, in front of man, empty-handed"
  ],
  "by hand: where the foe goes meanwhile, of a walk": [
-  "man, empty-handed, in front of man, empty-handed",
   "man, empty-handed, in front of man, holding sword",
   "man, empty-handed, in front of woman, empty-handed",
   "man, empty-handed, in front of woman, holding sword",
@@ -392,6 +389,15 @@
  "found by a name: where it leaves the body, of a walk": [
   "man, empty-handed, in front of man, empty-handed"
  ],
+ "found by a name: where the foe goes meanwhile, of a guard": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "found by a name: where the foe goes meanwhile, of a hold": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "found by a name: where the foe goes meanwhile, of a walk": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
  "its Mind is not made: the stance's envelope was not measured on made-up": [
   "a made-up body, empty-handed, in front of man, empty-handed"
  ],
@@ -460,6 +466,15 @@
   "man, empty-handed, in front of man, empty-handed"
  ],
  "measured for the pairing: where it leaves the body, of a walk": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "measured for the pairing: where the foe goes meanwhile, of a guard": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "measured for the pairing: where the foe goes meanwhile, of a hold": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "measured for the pairing: where the foe goes meanwhile, of a walk": [
   "man, empty-handed, in front of man, empty-handed"
  ],
  "not priced: what its line's end is worth, of a guard": [

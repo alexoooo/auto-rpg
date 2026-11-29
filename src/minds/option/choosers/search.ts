@@ -16,8 +16,12 @@ const FOE_STANDS = notPriced("the foe is imagined standing where it is");
 /** The foe is imagined carrying on as it moves, for seconds its Mind's config sets (`Searched.carry`): a rule written by hand. */
 const FOE_CARRIED = byHand([], "the foe is imagined carrying on as it moves, for the seconds its Mind's config sets");
 
-/** Where the foe's motion comes from in a search that carries the foe on for `carry` s (`Line.foe`). */
-export const foeSource = (carry: number): Source => carry > 0 ? FOE_CARRIED : FOE_STANDS;
+/**
+ * **Where the foe's motion comes from in a search at `root`** (`Line.foe`): where its foe goes as
+ * measured (`Searched.goes`) where that reads him there; else carried on for `carry` s, or standing.
+ */
+export const foeSource = (root: Situation, { carry, goes }: Pick<Searched, "carry" | "goes">): Source =>
+  (goes?.from(root) && goes.source(root)) || (carry > 0 ? FOE_CARRIED : FOE_STANDS);
 
 /** A line ends worth what its Options bring run again to the horizon (the tail): the place it ends in is not priced. */
 export const END_UNPRICED = notPriced("the place a line ends in is not priced");
@@ -30,7 +34,7 @@ export type PricedLine = Line & { readonly pair: Pair };
 
 /** **The valued chooser's search at `root`**: each Option's line from there at each of its targets, `depth` Options deep (`space`'s `line`). */
 export function search(root: Situation, searched: Searched & { readonly depth: number }): Lines {
-  const at = space(root, searched), { depth } = searched, lines = new Map<Option, (Line | null)[]>(), foe = foeSource(searched.carry);
+  const at = space(root, searched), { depth } = searched, lines = new Map<Option, (Line | null)[]>(), foe = foeSource(root, searched);
   return (option, target) => {
     let byTarget = lines.get(option);
     if (!byTarget) lines.set(option, byTarget = []);

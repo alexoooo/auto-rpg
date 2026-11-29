@@ -106,6 +106,9 @@ export const KIND_FEATURES = deepFreeze(["bestStrikeDealt", "bestStrikeRate", "b
 /** The features of `FEATURES` that read the Options on offer (`Reading.offered`), those of `KIND_FEATURES` among them: a reader of one Option at a time (a measured taken's, `TAKEN_STATE`) leaves them out. */
 export const OFFER_FEATURES = deepFreeze(["bestRate", "bestStrikeDealt", "bestStrikeRate", "bestWalkRate", "offers", "strikeOffers", "openTakenMax", "runTakenMin", "runTakenMax", "bestStrikeDur", "bestRateDur"]);
 
+/** The features of `FEATURES` that read the state alone, not the Options on offer (`OFFER_FEATURES`): what a measured bringing and a measured foe's going read of it. */
+export const STATE_FEATURES = deepFreeze(FEATURES.filter((name) => !OFFER_FEATURES.includes(name)));
+
 /**
  * **A reading as numbers** (`FEATURES`): the two's closing and crossing speeds along the line
  * between them, and of the Options on offer that run (not open) the best rate of 2 dealt less taken
