@@ -613,15 +613,20 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   uniform, the taken one its likeliest at 40.9 % against 24.0 % (2 to 4 on offer, 0.627 nats and
   83.2 %; 31 and more, 2.558 and 28.3 %); to where the search's runs went, 2.204 against 2.362
   and 2.445, the runs' own entropy 1.880. *Shown.*
-- **PUCT guided by the action prior passes the tripwire against the game's Mind**: the tree's runs
+- **PUCT guided by the action prior beats the game's Mind, and plays the keep's Mind even**: the tree's runs
   guided by the prior (`prior`, `treeSearch`: past the root's first runs, each Option's bound its
   worth, an untried one its state's leaf, and exploration times its state's spread of worths, its
   chance and the root of the state's runs over one more than its own), `option-lean` otherwise as
   it is, over 29 units of `warrior-drawn` at `4a006629c`: the prior of what the selection took
   0.621 (0.500 to 0.724), margin 0.159 (0.060 to 0.259), knocking out within 60 s in 58.6 %;
   of where the runs went 0.603 (0.466 to 0.741), margin 0.128; that with a state's mean weighing
-  its lines by the prior's chances (`mean` prior) 0.569 (0.431 to 0.707), margin 0.044.
-  *Tripwire only.*
+  its lines by the prior's chances (`mean` prior) 0.569 (0.431 to 0.707), margin 0.044. In full,
+  the prior of what was taken scored 0.619 (0.555 to 0.678) over 118 units, margin 0.115 (0.060 to
+  0.167), knocking out within 60 s in 54.7 % of bouts, at the same thinking (2.03 s a simulated
+  second, both sides); and against the Mind that kept its target (before `c7a1fe364`) 0.483 (0.416
+  to 0.546) over 119, margin -0.021 (-0.073 to 0.028): what letting the keep go lost, the prior
+  wins back. Every body's (`prior` took), a search guided where the prior was fitted on both its
+  bodies; the fingerprint moves the 25 cases of the empty-handed man's mirror alone. *Installed.*
 - **A state worth the mean of its lines, its leaf fitted to what followed, a blow now worth more,
   beats a state worth its best line on the tail**: the tree chooser's fitted leaf, each state worth
   its leaf once and each line by its runs (`best` 0), at aggression 4 and initiative 0.3, at 50
@@ -816,7 +821,8 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   against the Mind it replaced over 108 units of `warrior-drawn` at `26c410434`, margin -0.058
   (-0.118 to 0.003), knocking out within 60 s in 35.6 % of bouts against 48.1 %: what the keep
   buys lies past the forks' 6 s and 10 s, where a cost that measures it is still to be found.
-  *Installed.*
+  Forked so over 30 s from 1988 of the first engagement's walk states (the game at `c7a1fe364`),
+  keeping none gained -0.025 (± 0.058): the fork does not resolve what the bouts do. *Installed.*
 - **A walk's gait chosen inside its line at a glance loses to the gait searched as a branch**: the
   tree searching the ways of doing one thing as one line (`manners` best, `Option.does`), the way
   whose first step's likeliest end its leaf values most taken at each state, picked the root's

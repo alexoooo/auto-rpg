@@ -157,14 +157,14 @@ function backedUp(node: TreeNode, best: number, byPrior: boolean): number {
  * search's slot, `Pair.slot`) are one line at each state, the first's, and each priced as it.
  * Where `manners`, Options doing one thing at one target (`Option.does`) are one line at each
  * state: the one whose first step is worth most at a glance (`glance`); at the root each other is
- * priced as that line, less what it is worth less at a glance. Where a `prior` guides it (PUCT),
- * each Option's chance there (`PriorAt`) guides the runs: past the root's first runs, a run takes
+ * priced as that line, less what it is worth less at a glance. Where a `prior` guides it (PUCT,
+ * at a root whose two bodies it was fitted on), each Option's chance there (`PriorAt`) guides the runs: past the root's first runs, a run takes
  * the Option of best bound by its worth (an untried one its state's leaf) and `exploration` times
  * the spread of its state's worths, its chance and the square root of the state's runs over one
  * more than its own, the likelier on a tie; and where `byPrior`, a state's mean of its lines weighs
  * them by their chances (`backedUp`).
  */
-export function treeSearch(root: Situation, searched: Searched & { readonly runs: number; readonly exploration: number; readonly best: number; readonly held: number; readonly stream: { next(): number }; readonly leaf: Leaf; readonly start: RootStart; readonly alike?: boolean; readonly manners?: boolean; readonly prior?: PriorAt | null; readonly byPrior?: boolean }): PricedLine[] {
+export function treeSearch(root: Situation, searched: Searched & { readonly runs: number; readonly exploration: number; readonly best: number; readonly held: number; readonly stream: { next(): number }; readonly leaf: Leaf; readonly start: RootStart; readonly alike?: boolean; readonly manners?: boolean; readonly prior?: ((root: Situation) => PriorAt | null) | null; readonly byPrior?: boolean }): PricedLine[] {
   const { runs, exploration, best, held, stream, start } = searched;
   const predictions = root.predictions;
   let pressure: Pressure | undefined;
@@ -176,7 +176,7 @@ export function treeSearch(root: Situation, searched: Searched & { readonly runs
     const floor = leafAt.worth(state, from);
     return { at: state, dealt: from.dealt, taken: from.taken, orders: from.orders, seconds: from.seconds, floor, runs: 0, worth: floor, edges: null };
   };
-  const top = nodeAt(root, UNBEGUN), started = start(root), prior = searched.prior ?? null, byPrior = prior !== null && searched.byPrior === true;
+  const top = nodeAt(root, UNBEGUN), started = start(root), prior = searched.prior?.(root) ?? null, byPrior = prior !== null && searched.byPrior === true;
   // The root's grace, for a state the prior reads whose Option did not reckon its own (as the fitted leaf reads one).
   const grace = prior ? graceAt(root) : 0;
   /** Each of `edges`' chance at `node` (`TreeEdge.chance`): the prior's where it reads the state, else each alike. */

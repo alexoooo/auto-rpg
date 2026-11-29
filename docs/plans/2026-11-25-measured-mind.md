@@ -825,7 +825,7 @@ game or to unpark something, and the work goes on meanwhile.
    none: [the forked record](2026-11-26-forked-record.md#where-it-stands)), reading no Option's kind;
    read in the game as an asset, as the fitted value is. Its held-out nats against the price's
    softmax, by how many Options were on offer. Scope: the empty-handed Warrior's record, step 3's.
-7. *In progress*: PUCT guided by either prior, and the prior-weighted mean, pickable (`prior`, `mean`) and past the tripwire (the approaches); left, the full matches, the run counts, the wide body, the refits on its own runs and the bound. **PUCT with the prior**, tried as the section above says: the prior-weighted mean first, then
+7. *In progress*: PUCT guided by either prior, and the prior-weighted mean, pickable (`prior`, `mean`); the prior of what was taken installed (0.619 against the game's Mind, the approaches); left, the run counts, the wide body, the refits on its own runs and the bound. **PUCT with the prior**, tried as the section above says: the prior-weighted mean first, then
    the run counts, the wide body, the refits on its own runs and the bound. Each variant
    screened on the regret bank where it exists, and pickable. Kept as a body's search if it plays as well for less thinking, or better. Scope: the
    empty-handed Warrior, and him offered every Option that fits him.

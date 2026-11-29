@@ -24,13 +24,14 @@ const OPTION_DEFAULTS: OptionMindConfig = deepFreeze({ kind: "option", chooser: 
  * starts from what its last search found past its first step, fading by half in 0.5 s, its first
  * step priced afresh (`keeps`, `warm` lift). Letting a running Option go costs what forks measured
  * it cost (`switches`), where they measured its kind for the body, in place of keeping its target a
- * while. The gain is in its timing: it looks for a change it watches 20 times a second
+ * while. Its runs are guided by what the record's bodies took (`prior` took, PUCT), where the prior
+ * was fitted on both bodies, else by their worths alone. The gain is in its timing: it looks for a change it watches 20 times a second
  * and searches every 0.1 s. On the empty-handed Warrior, searching every 0.1 s beats 0.2 s, and
  * 20 Hz plays 60 Hz even for a sixth less thinking; the rat plays the Warrior as it did at
  * 60 Hz every 0.2 s (`docs/approaches.md`).
  */
 const SHARED = deepFreeze({
-  kind: "option", chooser: { kind: "tree", leaf: "fitted-when", carry: .5, alike: "one", keeps: .5, warm: "lift" }, predictions: { kind: "measured", walkStart: "signed", sways: "own", switches: "measured" }, rate: 20, rethink: .1,
+  kind: "option", chooser: { kind: "tree", leaf: "fitted-when", carry: .5, alike: "one", keeps: .5, warm: "lift", prior: "took" }, predictions: { kind: "measured", walkStart: "signed", sways: "own", switches: "measured" }, rate: 20, rethink: .1,
 }) satisfies OptionMindConfig;
 
 /**

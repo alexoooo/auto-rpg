@@ -83,18 +83,21 @@ export const validActionPrior = (value: unknown): value is ActionPrior => {
 /**
  * **What a body does at a state, as a search asks it** (`TreeSearched.prior`): each of `lines`'
  * chance at `at`, read with the Options on offer as their models price one try (`offered`) and the
- * reach's grace `grace` (`readingAt`); null where it has no reading there (no focus, or a body or a
- * focus it was not fitted on, `fittedOn`).
+ * reach's grace `grace` (`readingAt`); null where it has no reading there (no focus).
  */
 export type PriorAt = (at: Situation, grace: number, offered: readonly Offered[], lines: readonly PriorLine[]) => readonly number[] | null;
 
-/** **An action prior as a search asks it** (`PriorAt`), fitted to `target`, for the body `body` (`bodyOf`). An error where `value` is no prior over today's features. */
-export function actionPrior(value: unknown, target: PriorTarget, body: string): PriorAt {
+/**
+ * **An action prior as a search asks it**, fitted to `target`, for the body `body` (`bodyOf`): for a
+ * search at `root`, its reader (`PriorAt`) where the body and the root's focus are both bodies it
+ * was fitted on (`fittedOn`), else none. An error where `value` is no prior over today's features.
+ */
+export function actionPrior(value: unknown, target: PriorTarget, body: string): (root: Situation) => PriorAt | null {
   if (!validActionPrior(value)) throw new Error("action-prior: not a prior over today's features");
   const model = value.targets[target], bodies = value.bodies;
-  return (at, grace, offered, lines) => {
-    if (!fittedOn(bodies, body, at.focus)) return null;
+  const read: PriorAt = (at, grace, offered, lines) => {
     const reading = readingAt(at, grace, offered);
     return reading && priorChances(model, priorFeatures(reading, lines));
   };
+  return (root) => fittedOn(bodies, body, root.focus) ? read : null;
 }
