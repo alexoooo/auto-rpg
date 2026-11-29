@@ -850,7 +850,8 @@ game or to unpark something, and the work goes on meanwhile.
 11. *Not started.* **The prior's other uses at scale**: a wide body's Options narrowed by the prior before the
     search, and a body deciding by the prior alone, each read for strength and thinking. Scope:
     the empty-handed Warrior offered every Option that fits him. A Crypt room of many is armed
-    bodies, read on the owner's word (parked, below).
+    bodies, read on the owner's word (parked, below). A body deciding with no search by what
+    followed each Option is [the direct read](2026-11-29-direct-read.md)'s.
 12. *Not started.* **What a name or a pooled reading still finds** (its table above): the striker's side, the
     foe's strikes across bodies, the sways and the edges found by numbers, and the written form
     read from the rows nearest in the numbers. This is code, and it plays nothing new; the
