@@ -1051,6 +1051,16 @@ game or to unpark something, and the work goes on meanwhile.
   mean we need to keep using the hard-coded hack. The simple and general solution is the one
   that I want"; a loss is read as what it still misses. The pinned walks above were a
   diagnostic, never a candidate: "even if it scored better, it could not be the right solution".
+- **The switch, priced at what forks measured, is installed in the keep's place** (`switches`
+  measured, every body's, the keep pickable). A fork of one choice against its best rival read the
+  values' bias on the rival (0.127 for a walk), not a cost: charged, it lost 0.259. Forked by
+  policy, no charge measured better than none for any kind, so each is charged none; the keep
+  binds a walk's target alone, and its worth is in where the Mind's own play goes: keeping none
+  loses 0.434 over 91 units, 97 % of it by 30 s in a few large swings, where no fork from the
+  keep's own states sees it (-0.001 ± 0.060 at 8 to 20 s). Installed, the tripwire read 0.517
+  (0.379 to 0.638, 29 units). Left: what the keep buys in the first exchange, to be measured on
+  the play it leads to (a match cut at 30 s holds 97 % of the effect at the same error), and
+  charged as the switch's cost where it is ([the approaches](../approaches.md#minds)).
 - **The record cannot say what a gait's flips cost; walks under the Mind now arrive later.** Walk
   times fitted again on the mirror played at `8ce642f6b` with whether the legs went by the walk's
   gait (the report's `running`) as a feature priced a gait the legs are not on -0.016, +0.003 and

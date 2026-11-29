@@ -780,6 +780,18 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   +0.006 (± 0.046), 0.1 while the walk has run under 1 s +0.005, 1 so +0.015, though they began
   from 3.80 walks a second to 0.94 (to another window 2.07 to 0.61) against the keep's 3.35, and
   strikes alike (0.68 to 0.70). Not installed. *Shown.*
+- **No charge for letting a running Option go measures better than none, and the keep's worth is
+  in where play goes, not at a state**: forked by policy from the mirror's bank at `fdc8705eb`
+  (`research/minds/fork-keeps.mjs`), a strike, a way up, a brace and a back step running played
+  the same to the bit under the keep, none and 0.1 while under 1 s (388 to 400 states each): the
+  keep binds a running walk's target alone. From the first engagement's walk states (8 to 20 s,
+  1000), keeping no target of any kind gained -0.001 (± 0.060) over 10 s, the same to the bit as
+  keeping none for walks alone. Yet over the bouts it loses, 0.434 (0.357 to 0.505), margin -0.075
+  (-0.142 to -0.007), over 91 units of `warrior-drawn` at `9491c1866`: 97 % of it lands by 30 s, in
+  10 s swings of 0.4 or more (46 against, 21 for). Every kind measured is charged none
+  (`assets/minds/switch-costs.json`), every body's in the keep's place (`switches` measured), on
+  the owner's word that the general mechanism replaces the hand-set one whatever its first
+  reading; the keep stays pickable. *Installed.*
 - **A walk by one navigator does not beat a walk by either**: in the open arena both navigators
   price a walk to a site the same (seconds, life taken and its spot within a centimetre at 73,978
   pairs), so each site was weighed six ways where three gaits differ (the best other gait a median

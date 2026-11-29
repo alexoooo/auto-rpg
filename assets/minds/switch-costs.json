@@ -1,20 +1,90 @@
 {
+  "origin": "research/minds/fork-keeps.mjs: 2588 states of option-lean/man/empty,empty's mirror's bank at fdc8705eb03f2735edc3651922121227589f24bf, forked by policy on the game at 7c7f2d3853016a819aab896112be628895f8569f, 6 s under 0.5 N s, each kind charged as back step 0, brace 0, strike 0, walk 0, way up 0",
+  "from": {
+    "minds": [
+      {
+        "body": "man",
+        "spec": "f30c0303f5c80079",
+        "mind": "087464c9a1bfb38f",
+        "read": {
+          "bite/bite": "61a1b8003e759cfa",
+          "bonk/swing": "cd30223ae19938e0",
+          "club-blow/swing": "6654dd6e5fdda128",
+          "edge-profiles": "9a9b829ef9de2e14",
+          "fitted-value": "4cfee04139caa687",
+          "kick/front": "158588f11cf6183f",
+          "kick/kick": "434101bc4bb8a1ce",
+          "kick/push": "d383790378c89c51",
+          "kick/stepping": "1d27433e7edbcef0",
+          "pressure-profiles": "052ab194d259433a",
+          "righting": "d08e79efd9904eb9",
+          "sit-back": "f6e6dc359580c0f3",
+          "step-profiles": "276a83358d301f6b",
+          "step-up": "c128b2aead10ad0c",
+          "stomp/front": "5d05b51de4f4ada7",
+          "stomp/kick": "e038b1e9c190a2ef",
+          "stomp/stomp": "ca1cb6a27f72b0bc",
+          "straight-punch/drive": "0978ad4ea6686d04",
+          "straight-punch/moving": "d8a646e76cbe7dfd",
+          "strike-profiles": "3d61fe949f05ca22",
+          "sword-thrust/drive": "afb04821f3db1b6f",
+          "walk-run": "6604a269e724433b",
+          "walk-times": "5f3c3236334331a0"
+        }
+      }
+    ]
+  },
   "made": {
-    "script": "research/minds/switch-costs.mjs",
+    "script": "research/minds/fork-keeps.mjs",
     "bank": "fdc8705eb03f2735edc3651922121227589f24bf",
-    "game": "fdc8705eb03f2735edc3651922121227589f24bf",
-    "forks": "6 s, 0.5 N s, held",
-    "aggression": 4
+    "game": "7c7f2d3853016a819aab896112be628895f8569f",
+    "forks": "6 s, 0.5 N s",
+    "aggression": 4,
+    "chosen": {
+      "back step": "0",
+      "brace": "0",
+      "strike": "0",
+      "walk": "0",
+      "way up": "0"
+    }
   },
   "bodies": [
     "man"
   ],
   "kinds": {
+    "back step": [
+      {
+        "upTo": null,
+        "cost": 0,
+        "states": 388
+      }
+    ],
+    "brace": [
+      {
+        "upTo": null,
+        "cost": 0,
+        "states": 400
+      }
+    ],
+    "strike": [
+      {
+        "upTo": null,
+        "cost": 0,
+        "states": 400
+      }
+    ],
     "walk": [
       {
         "upTo": null,
-        "cost": 0.1266,
-        "states": 635
+        "cost": 0,
+        "states": 1000
+      }
+    ],
+    "way up": [
+      {
+        "upTo": null,
+        "cost": 0,
+        "states": 400
       }
     ]
   }
