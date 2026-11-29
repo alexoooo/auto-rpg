@@ -841,7 +841,7 @@ game or to unpark something, and the work goes on meanwhile.
    (`pressure: "measured"`). Scope: the rat against the Warrior, then the Warrior's mirror before
    it becomes his default.
 10. *In progress*: walks timed as measured (`736ecce00`, installed `dbbd2ffe5`), tries on the ground
-    (`efdc88cb9`, pickable), strikes priced to their exit (`d69d34c9e`, pickable) and the falls holding or
+    (`efdc88cb9`, installed), strikes priced to their exit (`d69d34c9e`, pickable) and the falls holding or
     walking measured and where a fall leaves the body (`falls`, each even: the approaches; installed) done; the ways up and the rest not started. **What each Option does** (mechanism 2), one kind at a time, each its own commit and its own
     scope: the walks' falls and the clinch together (where `CLINCH` and the walk's no-fall are
     read now); then the ways up, the regain, the settle and the brace; then the cover; then where

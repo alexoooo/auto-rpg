@@ -930,8 +930,12 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   `npm run measure -- … --fits ground`), the profiles' cells read within a few tenths of a second.
   `option-lean` so changed scored 0.500 (0.459 to 0.541) against it over 97 units of
   `warrior-drawn`, margin 0.018 (-0.009 to 0.045): the guesses' errors cost no fights. Not
-  installed: its readings are of one pairing, found by the bodies' names, where the profiles are
-  read by numbers. *Shown even.*
+  installed then: its readings are of one pairing, found by the bodies' names, where the profiles
+  are read by numbers. Against the game's Mind once it read what Options bring and the falls
+  measured (`56a63959b`): 0.500 (0.458 to 0.538) over 106 units of `warrior-drawn`, and 0.542
+  (0.500 to 0.590) over 72 of `warrior`, margin 0.041 (0.011 to 0.073); measured where guesses
+  stood, so every body's, read where fitted (a roll from the back still a guess: too few tries).
+  *Installed.*
 - **A body's falls holding or walking, measured, read the record far better than the clinch**: the
   clinch (`CLINCH`) has a body within 0.65 m of its foe go down 0.2 times a second and never
   outside it; over the mirror's record at `3ba714a06` a body fell unstruck (no blow taken in the

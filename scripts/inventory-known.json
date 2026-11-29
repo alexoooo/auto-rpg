@@ -151,7 +151,6 @@
   "man, empty-handed, in front of the man holding a made-up item"
  ],
  "by hand: reading regain (WAYS)": [
-  "man, empty-handed, in front of man, empty-handed",
   "man, holding sword, in front of man, empty-handed",
   "woman, empty-handed, in front of man, empty-handed",
   "woman, holding sword, in front of man, empty-handed",
@@ -176,7 +175,6 @@
   "reptile, empty-handed, in front of man, empty-handed"
  ],
  "by hand: reading roll (WAYS)": [
-  "man, empty-handed, in front of man, empty-handed",
   "man, holding sword, in front of man, empty-handed",
   "woman, empty-handed, in front of man, empty-handed",
   "woman, holding sword, in front of man, empty-handed",
@@ -557,6 +555,12 @@
   "man, empty-handed, in front of a made-up body, empty-handed",
   "man, empty-handed, in front of the man holding a made-up item"
  ],
+ "found by a name: reading regain": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "found by a name: reading roll": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
  "found by a name: reading sit-back": [
   "man, empty-handed, in front of man, empty-handed",
   "man, holding sword, in front of man, empty-handed",
@@ -862,6 +866,27 @@
   "a made-up body, empty-handed, in front of man, empty-handed"
  ],
  "measured for the pairing: how long it takes, of a walk": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "measured for the pairing: reading flatten": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "measured for the pairing: reading front-sit-back": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "measured for the pairing: reading regain": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "measured for the pairing: reading roll": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "measured for the pairing: reading sit-back": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "measured for the pairing: reading staged-down": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "measured for the pairing: reading staged-roll": [
   "man, empty-handed, in front of man, empty-handed"
  ],
  "measured for the pairing: reading the foe's fighting, in bouts": [
