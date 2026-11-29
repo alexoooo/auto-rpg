@@ -667,7 +667,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   line's seconds add up (`placing`, `predictions.goes`); a reply search still moves him as its
   reply. Against `option-lean` as it was it scored 0.524 (0.465 to 0.587) over 144 units of
   `warrior-drawn` and 0.500 (0.431 to 0.569) over 72 of `warrior`, margin 0.039 (-0.025 to
-  0.101), thinking alike, on trees 300 rounds deep 6 (6.7 MB); trees of 200 rounds, depth 5 and
+  0.101), on trees 300 rounds deep 6 (6.7 MB); trees of 200 rounds, depth 5 and
   400 roots a leaf read the same held out to a millimetre at every horizon in 2.4 MB, and those,
   installed, scored 0.500 (0.434 to 0.559) over 144 units of `warrior-drawn`. *Installed.*
 - **What an Option takes is priced right on the mean and reads little root to root**: over 81,040
