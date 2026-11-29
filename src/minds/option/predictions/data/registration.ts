@@ -26,3 +26,8 @@ export const FITTED_VALUE_DATA = {
 } satisfies DataLoaders;
 
 
+
+/** What a body does at a state, learned (`ActionPrior`), read by a tree search its prior guides: every body's (no `identity`). */
+export const ACTION_PRIOR_DATA = {
+  "action-prior": () => import("./action-prior.ts").then((m) => m.ACTION_PRIOR),
+} satisfies DataLoaders;

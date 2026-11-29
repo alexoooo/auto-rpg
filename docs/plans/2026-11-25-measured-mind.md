@@ -821,7 +821,7 @@ game or to unpark something, and the work goes on meanwhile.
    check compares only the readings of pairings with rows of their own. Read with it: each
    pairing's own fit against the pooled one on that pairing's held-out bouts. Scope: the rat
    against the Warrior; the Warrior's mirror shown unmoved.
-6. *Not started*: next after step 14. **The action prior** (mechanism 5): fitted on the record, on each target it has (the forks give it
+6. *Done* (`assets/minds/action-prior.json`, the approaches): fitted to both targets the record has, the selection's take reading 1.803 nats a root held out against the price's 2.509. **The action prior** (mechanism 5): fitted on the record, on each target it has (the forks give it
    none: [the forked record](2026-11-26-forked-record.md#where-it-stands)), reading no Option's kind;
    read in the game as an asset, as the fitted value is. Its held-out nats against the price's
    softmax, by how many Options were on offer. Scope: the empty-handed Warrior's record, step 3's.

@@ -601,6 +601,18 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   PUCT spending a thin state's runs unevenly under the mean backup. A search costs three times
   as much. *Shown, then removed: the priors and the prior asset are gone from the game, the fit
   still read by research/minds/move-prior.mjs.*
+- **A prior that reads no Option's kind ranks what the selection takes far better than the
+  price**: the action prior (`ActionPrior`, `assets/minds/action-prior.json`, fitted by
+  `npm run measure -- <entrant> --fits prior`; `research/minds/prior-fit.mjs`), boosted trees over a
+  root's state as the fitted value reads it less its features that read a kind and each Option
+  weighed there as its model prices its first step (open, seconds, dealt, taken, price, the price
+  less the best, dealt and taken a second, how far its end leaves the body from where it stands and
+  from the foe, how many are on offer), a softmax over the root's. Fitted on the Warrior mirror's
+  record (814,366 roots by target, a fifth of the conditions held out): to the Option the
+  selection took, 1.803 nats a root held out against 2.509 for a softmax of the price and 2.605
+  uniform, the taken one its likeliest at 40.9 % against 24.0 % (2 to 4 on offer, 0.627 nats and
+  83.2 %; 31 and more, 2.558 and 28.3 %); to where the search's runs went, 2.204 against 2.362
+  and 2.445, the runs' own entropy 1.880. *Shown.*
 - **A state worth the mean of its lines, its leaf fitted to what followed, a blow now worth more,
   beats a state worth its best line on the tail**: the tree chooser's fitted leaf, each state worth
   its leaf once and each line by its runs (`best` 0), at aggression 4 and initiative 0.3, at 50

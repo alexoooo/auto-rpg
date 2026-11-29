@@ -100,6 +100,9 @@ export const FEATURES = deepFreeze(["range", "apart", "closing", "across", "ownS
   "bestRate", "bestStrikeDealt", "bestStrikeRate", "bestWalkRate", "offers", "strikeOffers", "openTakenMax", "runTakenMin", "runTakenMax",
   "bestStrikeDur", "bestRateDur", "tumbled", "regained", "grace"]);
 
+/** The features of `FEATURES` that read an Option by its kind: a reader that reads none (the action prior's, `PRIOR_STATE`) leaves them out. */
+export const KIND_FEATURES = deepFreeze(["bestStrikeDealt", "bestStrikeRate", "bestWalkRate", "strikeOffers", "bestStrikeDur"]);
+
 /**
  * **A reading as numbers** (`FEATURES`): the two's closing and crossing speeds along the line
  * between them, and of the Options on offer that run (not open) the best rate of 2 dealt less taken
