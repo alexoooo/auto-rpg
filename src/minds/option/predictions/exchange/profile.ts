@@ -148,16 +148,17 @@ export class ProfileExchange implements ExchangePredictor {
   }
 
   /**
-   * **The strikes a foe of `foe` is modelled by**: every one measured on its body, whatever its
-   * character holds, which is not sensed (`profilesOn`, each skill's profiles with a limb one
+   * **The strikes a foe of `foe` is modelled by**: every one measured at the stature nearest its
+   * body's that its limbs throw as they hold, whatever its character holds, which is not sensed
+   * (`profilesOn`, `throwable`, each skill's profiles with a limb one
    * strike, `strikesOf`; its pressure reads them pooled, `pooled`), else this body's own measured
    * (`ProfileTables.strikes`), each read by its profile against this body (`modelOf`), fresh at the
    * foe's reaction time (`reactionSteps`) and this mind's rate (`Seen.rate`: a foe's mind is taken
    * for one like it) and thrown with the limb it names (`Measured.limb`); and each other limb the foe strikes
    * with (`defaultStrikeLimbs`), left to its guess. A foe's strikes are not sensed, so its limbs
    * stand for them: a limb no measured strike throws is priced by hand while the others are
-   * measured, or not priced where the Mind has no guesses (`standIn`). A foe with no strike
-   * measured on its body is read throwing this body's own strikes: a rule picked those rows, not
+   * measured, or not priced where the Mind has no guesses (`standIn`). A foe none of whose limbs
+   * throws a measured strike is read throwing this body's own strikes: a rule picked those rows, not
    * the foe's numbers, and each such reading's source says so (`foundBy`).
    */
   private foeModel(seen: Seen, foe: BodySpec, postures: Postures): Model {

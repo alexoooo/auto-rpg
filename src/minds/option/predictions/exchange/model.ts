@@ -1,7 +1,7 @@
 import type { BodySpec } from "../../../../core/bodies/spec/body.ts";
 import { reactionSteps } from "../../../../core/bodies/senses.ts";
 import { deepFreeze } from "../../../../core/state.ts";
-import { changes, limbHoldsAsMeasured } from "../../../../skills/framework/profile/lookup.ts";
+import { changes, throwable } from "../../../../skills/framework/profile/lookup.ts";
 import { STANDING, measuredAt, type Postures, type Profile } from "../../../../skills/framework/profile/profile.ts";
 import { profileAgainst } from "../../../../skills/framework/profile/across.ts";
 import { readProfile, type ProfileReading } from "../../../../skills/framework/profile/reading.ts";
@@ -64,13 +64,14 @@ export function strikesOf(profiles: readonly Profile[]): readonly ModelledStrike
 
 /**
  * **How far a foe of `foe` reaches a body of `struck` with the foe in `phase`**, m centre to centre:
- * the farthest any strike measured on its body reads (`ProfileReading.reach`), each read by its
- * profile against that body (`strikesOf`, `profileAgainst`), as a Mind reads a foe's reach
- * (`ProfileExchange.foeModel`, `ProfilePressure.edge`); -Infinity where none reads in that phase.
+ * the farthest any strike it is measured able to throw reads (`throwable`, `ProfileReading.reach`),
+ * each read by its profile against that body (`strikesOf`, `profileAgainst`), as a Mind reads a
+ * foe's reach (`ProfileExchange.foeModel`, `ProfilePressure.edge`); -Infinity where none reads in
+ * that phase.
  */
 export function measuredReach(profiles: readonly Profile[], foe: BodySpec, struck: BodySpec, phase: string): number {
   let reach = -Infinity;
-  for (const strike of strikesOf(profiles.filter((profile) => profile.measured.body === foe.model && limbHoldsAsMeasured(profile, foe)))) {
+  for (const strike of strikesOf(throwable(profiles, foe))) {
     const profile = profileAgainst(strike.profiles, struck);
     if (profile) reach = Math.max(reach, readProfile(profile, foe, STANDING).reach(phase));
   }
