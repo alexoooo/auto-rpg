@@ -626,7 +626,12 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   second, both sides); and against the Mind that kept its target (before `c7a1fe364`) 0.483 (0.416
   to 0.546) over 119, margin -0.021 (-0.073 to 0.028): what letting the keep go lost, the prior
   wins back. Every body's (`prior` took), a search guided where the prior was fitted on both its
-  bodies; the fingerprint moves the 25 cases of the empty-handed man's mirror alone. *Installed.*
+  bodies; the fingerprint moves the 25 cases of the empty-handed man's mirror alone. So guided, it
+  plays as well on fewer runs: at 25 against itself at 50, 0.481 (0.419 to 0.547) over 129 units,
+  margin -0.024; at 10, 0.496 (0.444 to 0.548) over 135, margin 0.013 (-0.037 to 0.060), a bout of
+  one side at 10 and one at 50 taking 1.84 s a simulated second against 2.03 at 50 each. The
+  empty-handed man searches 10 runs (`option-lean` `runs`), his mirror's searches guided.
+  *Installed.*
 - **A state worth the mean of its lines, its leaf fitted to what followed, a blow now worth more,
   beats a state worth its best line on the tail**: the tree chooser's fitted leaf, each state worth
   its leaf once and each line by its runs (`best` 0), at aggression 4 and initiative 0.3, at 50

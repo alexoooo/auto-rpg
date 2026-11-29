@@ -37,10 +37,11 @@ const SHARED = deepFreeze({
 /**
  * `option-lean`: the shared settings, each state worth its lines' mean (`best` 0) at aggression 4
  * and initiative 0.3, and a walk timed as the record's walks arrived (`walks` measured), as read on
- * the empty-handed man.
+ * the empty-handed man; and, its mirror's search guided by the prior fitted on it, 10 runs a search,
+ * which plays as 50 do.
  */
 const LEAN = deepFreeze({
-  ...SHARED, chooser: { ...SHARED.chooser, best: 0, objective: { kind: "few-terms", aggression: 4, initiative: .3 } }, predictions: { ...SHARED.predictions, walks: "measured" },
+  ...SHARED, chooser: { ...SHARED.chooser, best: 0, runs: 10, objective: { kind: "few-terms", aggression: 4, initiative: .3 } }, predictions: { ...SHARED.predictions, walks: "measured" },
 }) satisfies OptionMindConfig;
 
 /**
