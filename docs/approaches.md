@@ -1288,7 +1288,10 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   that a better guide to choosing; why this one is worse is open. *Not written.* The walk times
   and the prior so refitted without it, the brace read as measured (`f4ed97333`), scored 0.778
   (0.726 to 0.826), margin 0.308 (0.255 to 0.357), where the assets in place scored 0.750 (0.701
-  to 0.799), margin 0.267: truer and no worse. *Those two written.*
+  to 0.799), margin 0.267: truer and no worse. *Those two written.* The refitted value knocks out
+  less (52.1 % within 60 s against 62.8 %), as if it priced attacks lower; at aggression 5, on the
+  two written, it scored 0.707 (0.653 to 0.757), margin 0.220, knocking out in 59.7 %, against
+  the value in place's 0.778 at 4: retuned, still worse.
 - **The fitted value read by blows, its postures apart, reads truer and fights no worse.** It
   read every lying posture as one (its code listed "lying", which no position is), so it could not
   tell the back from the front a way up leads to; and its targets were the lives the end rule
