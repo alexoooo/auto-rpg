@@ -721,6 +721,13 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   it was measured (`modelOf`), with a guess only for one no fight measured, the game's Mind scored
   0.566 (0.503 to 0.628) against `option-lean` as at `6914f12a7` over 144 units of
   `warrior-drawn`, where it read 0.567 before. *Installed.*
+- **The game's Mind against its settings before what Options bring was measured**, both on the
+  game and the assets at `e2519b3aa`: `option-lean` against the same with no `brings`, `falls`,
+  `ground`, `strikesTo` or `goes` (the switch, the walks, the prior and the sways as now) scored
+  0.510 (0.458 to 0.563) over 144 units of `warrior-drawn`, margin 0.039 (-0.007 to 0.084),
+  knocking out within 60 s in 44.4 % of bouts against 40.3 %; and 0.604 (0.528 to 0.681) over 72
+  of `warrior`, margin 0.114 (0.042 to 0.183), knocking out in 52.1 % against 26.4 %; thinking
+  alike (1,883 against 1,904 ms a simulated second, both sides). *Read.*
 - **The measured Mind thinks by walking trees; a state read once for all its Options saves
   nothing**: one mirror case of `option-lean` at `a2151597c` profiled (`node --cpu-prof`, the
   fingerprint's 1.5 m), its decisions 5.7 s: walking boosted trees 29 % of that by itself and 35 %
