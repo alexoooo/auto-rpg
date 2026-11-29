@@ -1277,7 +1277,10 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   0.795), margin 0.287, on the asset in place; with the walk times and the prior refitted too,
   each reading truer held out (walks' mean error 0.39 s a gait against 0.41 to 0.44, the prior's
   takes 1.554 nats against 1.613), 0.632 (0.576 to 0.691). A reading truer held out is not by
-  that a better guide to choosing; why this one is worse is open. *Not written.*
+  that a better guide to choosing; why this one is worse is open. *Not written.* The walk times
+  and the prior so refitted without it, the brace read as measured (`f4ed97333`), scored 0.778
+  (0.726 to 0.826), margin 0.308 (0.255 to 0.357), where the assets in place scored 0.750 (0.701
+  to 0.799), margin 0.267: truer and no worse. *Those two written.*
 - **The fitted value read by blows, its postures apart, reads truer and fights no worse.** It
   read every lying posture as one (its code listed "lying", which no position is), so it could not
   tell the back from the front a way up leads to; and its targets were the lives the end rule
