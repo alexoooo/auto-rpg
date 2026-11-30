@@ -72,7 +72,7 @@ export const reactionOf = ({ focus, sight }: Seen): number | null =>
  */
 export function carriedStances(spec: BodySpec, view: Sight["view"], other: BodySense): Stances {
   const { own, target } = stancesOf(spec, view, other);
-  return { ...(own ? { own: carriageOf(spec.model, own) } : {}), ...(target ? { target: carriageOf(other.spec.model, target) } : {}) };
+  return { ...(own ? { own: carriageOf(spec, own) } : {}), ...(target ? { target: carriageOf(other.spec, target) } : {}) };
 }
 
 /** How two bodies stand with no focus: neither read. */
