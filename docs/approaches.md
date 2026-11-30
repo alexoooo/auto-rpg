@@ -734,7 +734,11 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   within 60 s in 61.5 % of bouts against 4.5 %; and 0.750 (0.681 to 0.819) over 72 of `warrior`,
   margin 0.293 (0.225 to 0.362), knocking out in 56.3 %. Each against itself over a fifth of
   `warrior-drawn`, 1,463 ms a simulated second against 1,481, the world's step and both minds.
-  Part of it is the rate: at 10 Hz the Mind before lost 0.344 to itself at 60. *Read.*
+  Part of it is the rate: at 10 Hz the Mind before lost 0.344 to itself at 60. Read again at
+  `5959a6019` (the roll back forked, the stances by numbers, every added variation forked): 0.851
+  (0.813 to 0.889) over 144 units of `warrior-drawn`, margin 0.402 (0.359 to 0.444), knocking out
+  within 60 s in 63.9 % of bouts against 6.6 %; and 0.813 (0.750 to 0.868) over 72 of `warrior`,
+  margin 0.338 (0.276 to 0.398), knocking out in 58.3 % against 8.3 %. *Read.*
 - **The game's Mind against its settings before what Options bring was measured**, both on the
   game and the assets at `e2519b3aa`: `option-lean` against the same with no `brings`, `falls`,
   `ground`, `strikesTo` or `goes` (the switch, the walks, the prior and the sways as now) scored

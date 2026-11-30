@@ -689,7 +689,9 @@ scope.** 5. **Install and confirm.** Then, once every mechanism is in, 6. **the 
   this plan began, on the game as it stands (reached by a link: `?control=option-before,option-lean`).
   *First read* at `c3b4f64cf`: 0.847 (0.806 to 0.885) over 144 units of `warrior-drawn` and 0.750
   (0.681 to 0.819) over 72 of `warrior`, the game's Mind knocking out within 60 s in 61.5 % of
-  bouts against 4.5 %; each mirror about as dear (the approaches).
+  bouts against 4.5 %; each mirror about as dear (the approaches). *Read again* at `5959a6019`:
+  0.851 (0.813 to 0.889) and 0.813 (0.750 to 0.868), knocking out within 60 s in 63.9 % of
+  `warrior-drawn`'s bouts against 6.6 %.
 - **Each loss is a bug of a named mechanism**: traced to the decisions it moves, found by the
   tripwire readings kept at each commit, and mended there. No mechanism is taken out for it.
 - **The fighting work parked for it**: the steady window (the approaches), the walk's slow close
