@@ -18,7 +18,7 @@ import type { TeamCard } from "../../worker/stage.ts";
 import { buildArena } from "./scene.ts";
 import { arenaCameraRig, type ArenaSubjects } from "./camera.ts";
 import { readArenaView } from "./view.ts";
-import { ARENA_SIDES } from "./side-highlights.ts";
+import { ARENA_SIDES } from "./sides.ts";
 import { endingText } from "../../../game/arena/end-rule.ts";
 import { teamSpec } from "../../../game/arena/team-bout.ts";
 import { crowdFight } from "../game.ts";

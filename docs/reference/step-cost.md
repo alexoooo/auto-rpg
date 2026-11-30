@@ -7,9 +7,9 @@ when a change affects them.
 
 ## Reading a step
 
-- **Bytes and counts are the same on any machine; times are the machine's.** Read times on a quiet
-  machine and compare rows of one run. A step is 8.33 ms of game time (120 Hz); a 60 Hz page takes
-  two steps a frame and draws.
+- **Bytes and counts are the same on any machine. Times are the machine's.** Read times on a quiet
+  machine and compare rows of one run. A step is 8.33 ms of game time (120 Hz). At real time a
+  60 Hz Arena page receives two steps per rendered frame on average.
 - **A bout plays the same to the bit each playing**, so the least of step k's times over the
   playings is what that work takes; the rest was the machine's or the collector's. The first
   playing warms the compiler and is not read.
@@ -23,9 +23,28 @@ when a change affects them.
   equal or better and its allocation is not worse; a slower rewrite is dropped whatever it saves
   in allocation. A change too small for the band is read by its profile's own time and allocation
   sites, and the time once over a group of them.
-- **A bout's slowest steps are Option Mind's decisions**: a speed rewrite moves the mean more than
-  the tail. A change to what the search computes is a change of the mind, judged on its play
-  (`npm run match`), not on the fingerprint.
+- **Arena decision spikes.** In two headless Edge runs of `?play=arena&matchup=warrior,warrior&gap=3`,
+  steps 121–3557 averaged 11–14 ms when neither fighter searched, 50–70 ms when one searched and
+  98–133 ms when both searched. The duel runs both Minds on the world worker. In the Node profile
+  (`step-time.mjs --link "?matchup=warrior,warrior&gap=3" --profile`), tree search used 35% of
+  sampled time, most of it evaluating the actions available at imagined positions. Rapier's
+  physics step used 12%. A change to what the search computes is judged on the Mind's play
+  (`npm run match`).
+- **Repeated follow-up scores.** In the first 720 steps of that sword matchup, all 142 searches
+  used the fallback leaf. Of its 196,702 calls, 178,287 repeated the same imagined state, kind of
+  follow-up, elapsed time, damage dealt and taken, and order progress within one search.
+  An in-memory Node experiment reused those scores. Across three warmed runs per version, the
+  median of the mean decision-step times fell from 52.3 to 37.5 ms, and the mean across all steps
+  from 13.7 to 12.1 ms (medians across runs). The saved duel state and physics snapshot matched
+  after 720 steps in every run. Browser timing and the full fingerprint remain unmeasured for
+  this experiment.
+- **The Arena meter's per-step time covers the simulation.** Packing the pose, reading HUD and
+  sound updates, and posting the message happen after that timer. Together they averaged
+  0.6–0.9 ms per step in those Edge runs. Both bouts averaged 33–44 steps/s over the first
+  3557 steps. A third run with the render loop stopped early reached 42 steps/s. The worker
+  keeps up to 33 ms of elapsed time for
+  catch-up and clears remaining debt after a pass takes 33 ms (`serve`). A decision spike can
+  therefore slow the bout even when subsequent steps are cheap.
 
 ```powershell
 node research/step-garbage.mjs --bodies 1,2,4,8,16,32,48   # time and allocation as bodies are added

@@ -4,6 +4,8 @@ import { BODY_HEAD, SEGMENT_ROW, frameLayout, type RosterBody } from "../../work
 import { configurationAt } from "../../../core/bodies/build/configurations.ts";
 import type { FromWorker, TapeEntry, ToWorker, WorldInput } from "../../worker/protocol.ts";
 import type { StageNews } from "../../worker/stage.ts";
+import type { DataKey } from "../../../core/data/store.ts";
+import type { WorldConnection } from "./serve.ts";
 
 /** How fast the shown moment is drawn back toward one step behind the newest frame, a share a second. */
 const SHOWN_CORRECTION = 5;
@@ -50,10 +52,54 @@ export interface WorldLink<Card = unknown> {
   dispose(): void;
 }
 
-/** Build, in a worker of its own, the world `start` names; resolved once it is built. */
-export function openWorld<Card>(start: Extract<ToWorker, { readonly kind: "team" | "duel" | "crypt" }>, signal: AbortSignal): Promise<WorldLink<Card>> {
+type WorldStart = Extract<ToWorker, { readonly kind: "team" | "duel" | "crypt" }>;
+const makeWorker = () => new Worker(new URL("./world.worker.ts", import.meta.url), { type: "module" });
+
+/** A screen owns the engine and data. Each world has its own port, so late frames belong only to that bout. */
+export function warmWorldWorker(keys: readonly DataKey[], signal: AbortSignal) {
   signal.throwIfAborted();
-  const worker = new Worker(new URL("./world.worker.ts", import.meta.url), { type: "module" });
+  const create = () => {
+    const worker = makeWorker();
+    worker.addEventListener("error", () => { worker.terminate(); current = null; }, { once: true });
+    worker.postMessage({ kind: "warm", keys } satisfies WorldConnection);
+    return worker;
+  };
+  let current: Worker | null = create();
+  signal.addEventListener("abort", () => current?.terminate(), { once: true });
+  return async <Card>(start: WorldStart): Promise<WorldLink<Card>> => {
+    signal.throwIfAborted();
+    const worker = current ??= create();
+    const { port1, port2 } = new MessageChannel();
+    try {
+      worker.postMessage({ kind: "connect", port: port2 } satisfies WorldConnection, [port2]);
+    } catch (error) { port1.close(); port2.close(); throw error; }
+    port1.start();
+    return linkWorld<Card>({ port: port1, worker, close() {
+      try { port1.postMessage({ kind: "stop" } satisfies ToWorker); }
+      finally { port1.close(); }
+    } }, start, signal).catch(error => {
+      // A failed engine initialization is cached in this worker. Retry in a fresh one.
+      if (current === worker) { current = null; worker.terminate(); }
+      throw error;
+    });
+  };
+}
+
+/** Build, in a worker of its own, the world `start` names; resolved once it is built. */
+export function openWorld<Card>(start: WorldStart, signal: AbortSignal): Promise<WorldLink<Card>> {
+  signal.throwIfAborted();
+  const worker = makeWorker();
+  return linkWorld({ worker, port: worker, close: () => worker.terminate() }, start, signal);
+}
+
+interface WorldPort {
+  postMessage(message: ToWorker): void;
+  addEventListener(type: "message" | "messageerror", listener: (event: MessageEvent<FromWorker>) => void, options: AddEventListenerOptions): void;
+}
+
+function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldPort; close(): void },
+  start: WorldStart, signal: AbortSignal): Promise<WorldLink<Card>> {
+  const events = new AbortController();
   let closed: { readonly reason: unknown } | null = null;
   const frames: Float64Array[] = [];
   const listeners: { news?: (news: StageNews) => void; fault?: (message: string) => void }[] = [];
@@ -73,7 +119,8 @@ export function openWorld<Card>(start: Extract<ToWorker, { readonly kind: "team"
       if (closed) return;
       closed = { reason };
       signal.removeEventListener("abort", abort);
-      worker.terminate();
+      events.abort();
+      close();
       for (const pending of stepped.values()) pending.reject(reason);
       for (const pending of taped.values()) pending.reject(reason);
       stepped.clear(); taped.clear();
@@ -86,7 +133,7 @@ export function openWorld<Card>(start: Extract<ToWorker, { readonly kind: "team"
     };
     const send = (message: ToWorker) => {
       if (closed) throw closed.reason;
-      try { worker.postMessage(message); }
+      try { port.postMessage(message); }
       catch (error) {
         end(error);
         const message = error instanceof Error ? error.message : String(error);
@@ -96,9 +143,9 @@ export function openWorld<Card>(start: Extract<ToWorker, { readonly kind: "team"
     };
     const abort = () => end(signal.reason);
     signal.addEventListener("abort", abort, { once: true });
-    worker.addEventListener("error", (event) => fail(event.message || "the world's worker failed to start"));
-    worker.addEventListener("messageerror", () => fail("the world's worker sent an unreadable message"));
-    worker.addEventListener("message", ({ data }: MessageEvent<FromWorker>) => {
+    worker.addEventListener("error", (event) => fail(event.message || "the world's worker failed to start"), { signal: events.signal });
+    port.addEventListener("messageerror", () => fail("the world's worker sent an unreadable message"), { signal: events.signal });
+    port.addEventListener("message", ({ data }: MessageEvent<FromWorker>) => {
       if (closed) return;
       switch (data.kind) {
         case "ready": {
@@ -159,7 +206,7 @@ export function openWorld<Card>(start: Extract<ToWorker, { readonly kind: "team"
           fail(`unknown message ${JSON.stringify(never)}`);
         }
       }
-    });
+    }, { signal: events.signal });
     send(start);
   });
 }

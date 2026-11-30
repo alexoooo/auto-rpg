@@ -15,7 +15,7 @@ const errorNote = need("loading-error"), retry = need<HTMLButtonElement>("loadin
 const state = { current: null as { lifetime: ReturnType<typeof screenLifetime>; context: ScreenContext } | null,
   drafts: new Map<Route, string>(), pending: new Set<symbol>(), reveal: null as symbol | null };
 const modules = {
-  arena: () => import("./arena/main.ts"), dungeon: () => import("./dungeon/setup.ts"), lab: () => import("./lab/setup.ts"),
+  arena: () => import("./arena/contenders.ts"), dungeon: () => import("./dungeon/setup.ts"), lab: () => import("./lab/setup.ts"),
   ratings: () => import("./ratings/main.ts"),
 };
 
@@ -54,9 +54,18 @@ async function open(route: Route, context: ScreenContext): Promise<void> {
     }
     case "arena": {
       document.title = "Arena · Auto-RPG";
-      const [{ bootArena }] = await Promise.all([modules.arena(), loadFitData(), mount(import("./arena/screen.html?raw"), context)]);
-      check();
-      return bootArena(context);
+      const { arenaContenders, opensArenaSetup } = await modules.arena();
+      await mount(import("./arena/screen.html?raw"), context);
+      const prepare = async (entry: ReturnType<typeof arenaContenders> | null) => {
+        const [{ bootArena }] = await Promise.all([import("./arena/main.ts"), loadFitData()]);
+        check();
+        await bootArena(context, entry);
+      };
+      if (!opensArenaSetup(context)) return context.loading("Preparing arena", () => prepare(null));
+      const contenders = arenaContenders(context);
+      // Paint the live pickers before constructing any WebGL scenes or Mind editors.
+      await paintLoading(context.signal);
+      return prepare(contenders);
     }
     case "crowd": {
       document.title = "Crowd fight · Auto-RPG";
@@ -152,14 +161,13 @@ function navigate(href: string, options: NavigationOptions = {}): void {
     },
   };
   state.current = { lifetime, context };
-  if (route === "menu" || route === "tools") {
-    overlay.hidden = true; root.inert = false;
-    void open(route, context).then(() => { if (!lifetime.signal.aborted) focusScreen(root); });
-    return;
-  }
-  void context.loading(`Preparing ${route === "dungeon" ? "the depths" : route}`, async () => open(route, context))
+  const immediate = route === "menu" || route === "tools" || route === "arena";
+  if (immediate) { overlay.hidden = true; root.inert = false; }
+  const opening = immediate ? open(route, context)
+    : context.loading(`Preparing ${route === "dungeon" ? "the depths" : route}`, () => open(route, context));
+  void opening
     .then(() => {
-      if (!lifetime.signal.aborted) focusScreen(root);
+      if (!lifetime.signal.aborted && !root.contains(document.activeElement)) focusScreen(root);
     }).catch((error: unknown) => {
       if (lifetime.signal.aborted) return;
       console.error(error); lifetime.dispose(); overlay.hidden = false; root.inert = true;

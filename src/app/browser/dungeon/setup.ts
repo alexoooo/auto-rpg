@@ -1,4 +1,4 @@
-import { modelLabel, type BodyModel } from "../../../core/bodies/models.ts";
+import { characterNamed, modelCharacter, modelLabel, type BodyModel } from "../../../core/bodies/models.ts";
 import { runAttributes } from "./run-attributes.ts";
 import { runLoadouts } from "./run-loadouts.ts";
 import { runMinds } from "./run-minds.ts";
@@ -57,10 +57,15 @@ function dungeonSetup(context: ScreenContext) {
     const label = document.createElement("label"), input = document.createElement("input"), name = document.createElement("span");
     input.type = "radio"; input.name = "hero"; input.value = hero.model; input.checked = hero.model === (setupQuery.get("hero") ?? "man");
     name.textContent = hero.label;
-    const portrait = document.createElement("img");
-    portrait.src = publicAssetUrl(`/assets/menu/${hero.model === "man" ? "warrior" : "rogue"}.webp`);
-    portrait.alt = ""; portrait.width = 512; portrait.height = 768; portrait.decoding = "async";
-    label.append(input, name, portrait); heroChoices.append(label);
+    label.append(input, name);
+    const art = characterNamed(modelCharacter(hero.model)).portrait;
+    if (art) {
+      const portrait = document.createElement("img");
+      portrait.src = publicAssetUrl(art);
+      portrait.alt = ""; portrait.width = 512; portrait.height = 768; portrait.decoding = "async";
+      label.append(portrait);
+    }
+    heroChoices.append(label);
   }
   const heroLabel = (model: BodyModel) => HEROES.find(h => h.model === model)?.label ?? model;
   if (!heroChoices.querySelector<HTMLInputElement>("input:checked")) heroChoices.querySelector<HTMLInputElement>("input")!.checked = true;

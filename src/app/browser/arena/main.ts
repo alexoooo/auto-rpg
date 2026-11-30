@@ -1,5 +1,4 @@
-import "./style.css";
-import "./forge-ui.css";
+import { arenaContenders } from "./contenders.ts";
 import type { SkeletonArt } from "../../../core/bodies/human/skeleton-art.ts";
 import { unhookConsole } from "../console-hook.ts";
 import { sceneProfile } from "../render/scene-profile.ts";
@@ -14,7 +13,7 @@ import { Engine } from "@babylonjs/core/Engines/engine.js";
 import "@babylonjs/core/Culling/ray.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { appearanceFor, appearancesFor, type Appearance } from "../../../game/appearance/appearance.ts";
-import { showHeroLineup } from "../render/character-preview.ts";
+import { contenderPortrait } from "../render/character-preview.ts";
 import { arenaSolids } from "../../../game/arena/solids.ts";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { buildArena } from "./scene.ts";
@@ -38,7 +37,7 @@ import { drawBody, drawHeld, type BodyShapes } from "../render/body-shapes.ts";
 import { dresserFor, type Dresser } from "../render/dress.ts";
 import { handsOf } from "../render/strike-hands.ts";
 import { puppetBody, type Puppet } from "../render/puppet.ts";
-import { bodyBetween, openWorld, posePuppet, type Between, type WorldLink } from "../worker/client.ts";
+import { bodyBetween, warmWorldWorker, posePuppet, type Between, type WorldLink } from "../worker/client.ts";
 import type { DuelCard, DuelNews, Ray } from "../../worker/duel-stage.ts";
 import { duelMinds, duelSpec, entryRules, SIDES, type DuelRecipe } from "../../../game/arena/duel.ts";
 import { trialOverlay } from "./trial-overlay.ts";
@@ -47,7 +46,7 @@ import { caseSearch, readReel, reelHash, unshown } from "./case-link.ts";
 import { reelTrials, type Trial } from "./reel.ts";
 import { MATCHUP_PARAM, arenaAttributes, arenaSkills, appearanceSearch, readAppearances, matchupSearch, readGap, readLevel, readLoadouts, readMatchup, readYou, youSearch, matchupModels, type Matchup } from "../../../game/arena/matchup.ts";
 import { CONTROLS, controllerLabel, controlCharacter, controlName, controlsFor, defaultControl, readControls, recipeOf, linkedMind, mindsSearch, unreadMinds } from "../setup.ts";
-import { allParts, partOf, skillsFor, treeObeys, MINDS, defaultMind, GAME_MINDS } from "../../catalog.ts";
+import { allParts, partOf, skillsFor, treeData, treeObeys, MINDS, defaultMind, GAME_MINDS } from "../../catalog.ts";
 import { mindEditor } from "../ui/mind-editor.ts";
 import { notesOf, type NoteLevel } from "../ui/mind-notes.ts";
 import { mindInspector } from "../ui/mind-inspector.ts";
@@ -63,7 +62,8 @@ import { cameraSubject } from "../render/orbit-camera.ts";
 import { playerControls } from "../ui/player-controls.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
-import { ARENA_SIDES, sideHighlights } from "./side-highlights.ts";
+import { ARENA_SIDES } from "./sides.ts";
+import { sideHighlights } from "./side-highlights.ts";
 import { fighterHud } from "./fighter-hud.ts";
 import { choicePanel } from "../ui/choices.ts";
 import type { ArenaSeat as Side } from "../../../game/arena/seat.ts";
@@ -139,7 +139,7 @@ interface Bout {
   news: DuelNews | null;
 }
 
-export async function bootArena(context: ScreenContext): Promise<void> {
+export async function bootArena(context: ScreenContext, entry: ReturnType<typeof arenaContenders> | null): Promise<void> {
   const location = context.address, lifetime = context;
   const need = <T extends HTMLElement>(id: string): T => find<T>(id, context.root);
   const bootNote = need("boot-note");
@@ -179,6 +179,8 @@ export async function bootArena(context: ScreenContext): Promise<void> {
   // Setup: each side has a card over its end of the ring, with its portrait, and a panel of its
   // choices. One panel shows at a time, under the ring: the one whose card was chosen.
   let matchup: Matchup = readMatchup(location.search), you: Side | null = readYou(location.search);
+  const contenders = entry ?? arenaContenders(context, matchup);
+  matchup = { left: contenders.left.select.value, right: contenders.right.select.value };
   let appearances = readAppearances(location.search, matchup);
   let view = readArenaView(location.search, you);
   const rig = arenaCameraRig(camera, view);
@@ -193,7 +195,7 @@ export async function bootArena(context: ScreenContext): Promise<void> {
   const controls = readControls(location.search), loadoutChoices = readLoadouts(location.search);
   const pickers = {} as Record<Side, HTMLSelectElement>;
   const refreshChoices = {} as Record<Side, () => void>, renameControl = {} as Record<Side, () => void>;
-  const previews: Partial<Record<Side, Awaited<ReturnType<typeof showHeroLineup>>>> = {};
+  const drawPreview: Partial<Record<Side, () => Promise<void>>> = {};
   const attributeEditors = {} as Record<Side, ReturnType<typeof attributeEditor>>;
   const attributes = { ...arenaAttributes(location.search) };
   // Each side's skills as its panel holds them: undefined, its character's own (`Character.skills`).
@@ -203,36 +205,11 @@ export async function bootArena(context: ScreenContext): Promise<void> {
   const characterOf = (side: Side, character: string, control: string) => ({ model: characterNamed(character).model, character,
     attributes: controlCharacter(control, attributes[side]), ...(skills[side] ? { skills: skills[side] } : {}) });
   const matchupLabel = (side: Side): string => characterNamed(matchup[side]).label;
-  const startPreviews: (() => Promise<void>)[] = [];
-  const cards = {} as Record<Side, HTMLButtonElement>, panels = {} as Record<Side, HTMLElement>;
-  /** Shows `chosen`'s panel and marks its card. */
-  const choose = (chosen: Side) => {
-    for (const side of SIDES) { cards[side].setAttribute("aria-pressed", String(side === chosen)); panels[side].hidden = side !== chosen; }
-  };
   for (const side of SIDES) {
-    const panel = panels[side] = document.createElement("section");
-    panel.className = "contender"; panel.dataset.side = side; panel.id = `contender-${side}`;
-    const head = document.createElement("header"), title = document.createElement("h2");
-    head.className = "contender-head"; title.textContent = ARENA_SIDES[side].label; head.append(title);
-    panel.style.setProperty("--side-colour", ARENA_SIDES[side].colour);
-    const card = cards[side] = document.createElement("button"), cardSide = document.createElement("span"), cardName = document.createElement("span");
-    card.type = "button"; card.className = "contender-card"; card.dataset.side = side;
-    card.setAttribute("aria-controls", panel.id);
-    card.style.setProperty("--side-colour", ARENA_SIDES[side].colour);
-    cardSide.className = "contender-side"; cardSide.textContent = ARENA_SIDES[side].label;
-    cardName.className = "contender-name";
-    card.addEventListener("click", () => choose(side), { signal: lifetime.signal });
-    const field = document.createElement("label"), name = document.createElement("span"), select = document.createElement("select");
-    field.className = "field"; name.className = "field-name"; name.textContent = "Character";
-    for (const character of CHARACTERS) {
-      const option = document.createElement("option"); option.value = character; option.textContent = characterNamed(character).label; select.append(option);
-    }
-    select.value = matchup[side];
-    /** The body of the character the picker shows. */
+    const { select, choices, picks, paint, changed, portrait } = contenders[side];
+    if (changed) { appearances = { ...appearances, [side]: "default" }; delete skills[side]; }
     const bodyOf = (): BodyModel => characterNamed(select.value).model;
-    select.setAttribute("aria-label", `${side === "left" ? "Left" : "Right"} character`);
-    const preview = document.createElement("canvas");
-    preview.className = "contender-preview"; preview.setAttribute("aria-hidden", "true");
+    const showPortrait = contenderPortrait(portrait, lifetime.signal, artMissed);
     const appearanceField = document.createElement("label"), appearanceName = document.createElement("span"), appearancePicker = document.createElement("select");
     appearanceField.className = "field"; appearanceName.className = "field-name"; appearanceName.textContent = "Appearance";
     appearancePicker.setAttribute("aria-label", `${side === "left" ? "Left" : "Right"} appearance`);
@@ -244,17 +221,13 @@ export async function bootArena(context: ScreenContext): Promise<void> {
     };
     refreshAppearance();
     appearanceField.append(appearanceName, appearancePicker);
-    const choices = document.createElement("div"); choices.className = "contender-choices";
-    // The pickers are one group, so they share a row where the screen has room for it.
-    const picks = document.createElement("div"); picks.className = "contender-picks";
-    field.append(name, select); picks.append(field, appearanceField); choices.append(picks); panel.append(head, choices);
-    card.append(cardSide, preview, cardName);
+    picks.append(appearanceField);
     const attributePanel = attributeEditors[side] = attributeEditor({ model: matchupModels(matchup)[side], attributes: attributes[side] }, {
       change: (draft, resolved) => {
         attributes[side] = draft;
         if (resolved) {
           refreshChoices[side]?.();
-          void previews[side]?.setCharacter(0, { model: bodyOf(), attributes: controlCharacter(control.value, draft) }, appearances[side]).catch(previewFailed);
+          void drawPreview[side]?.();
         }
       },
     });
@@ -313,7 +286,7 @@ export async function bootArena(context: ScreenContext): Promise<void> {
       if (key === shownBase) return;
       shownBase = key; attributePanel.setBase(base);
       const drafted = attributePanel.read() !== null;
-      if (drafted) void previews[side]?.setCharacter(0, { model: bodyOf(), attributes: controlCharacter(control.value, attributes[side]) }, appearances[side]).catch(previewFailed);
+      if (drafted) void drawPreview[side]?.();
     };
     const showSettings = (config: MindConfig) => {
       based();
@@ -332,7 +305,7 @@ export async function bootArena(context: ScreenContext): Promise<void> {
     let fromLink = true;
     const refresh = refreshChoices[side] = () => {
       refreshAppearance();
-      cardName.textContent = characterNamed(select.value).label;
+      paint();
       const model = bodyOf(), hands = modelHolds(model);
       equipment.hidden = !hands;
       for (const hand of SIDES) {
@@ -357,9 +330,7 @@ export async function bootArena(context: ScreenContext): Promise<void> {
     };
     for (const hand of SIDES) hands[hand].addEventListener("change", () => { hands[hand].blur(); refresh(); });
     refresh();
-    need("contenders").append(card); need("matchup").append(panel);
     pickers[side] = select;
-    const previewCharacter = () => ({ model: bodyOf(), attributes: controlCharacter(control.value, attributes[side]) });
     select.addEventListener("change", () => {
       appearances = { ...appearances, [side]: "default" };
       attributePanel.set({ model: bodyOf(), attributes: attributes[side] });
@@ -367,30 +338,23 @@ export async function bootArena(context: ScreenContext): Promise<void> {
       refresh();
       skillPanel.set(select.value, undefined);
       select.blur();
-      if (attributePanel.read() !== null) void previews[side]?.setCharacter(0, previewCharacter()).catch(previewFailed);
+      if (attributePanel.read() !== null) void drawPreview[side]?.();
     }, { signal: lifetime.signal });
     appearancePicker.addEventListener("change", () => {
       const appearance = appearanceFor(bodyOf(), appearancePicker.value);
       appearances = { ...appearances, [side]: appearance };
       appearancePicker.blur();
-      void previews[side]?.setAppearance(0, appearance).catch(previewFailed);
+      void drawPreview[side]?.();
     }, { signal: lifetime.signal });
-    startPreviews.push(() => {
-      const character = previewCharacter(), appearance = appearances[side];
-      return showHeroLineup(preview, [character], lifetime.signal, [appearance], artMissed).then(view => {
-        context.signal.throwIfAborted();
-        previews[side] = view;
-        const current = previewCharacter();
-        if (JSON.stringify(current) !== JSON.stringify(character) || appearances[side] !== appearance)
-          return view.setCharacter(0, current, appearances[side]);
-      }).catch(previewFailed);
-    });
+    drawPreview[side] = () => showPortrait(select.value,
+      { model: bodyOf(), attributes: controlCharacter(control.value, attributes[side]) }, appearances[side]).catch(previewFailed);
   }
-  choose("left");
+  const openArenaWorld = warmWorldWorker(SIDES.flatMap(side => mindFaultsOf[side]().length ? [] : treeData(mindOf[side]())), context.signal);
 
   const levelPicker = need<HTMLSelectElement>("arena-level"), levelField = levelPicker.closest("label")!;
   for (const [value, definition] of Object.entries(LEVELS)) levelPicker.append(Object.assign(document.createElement("option"), { value, textContent: definition.label }));
   levelPicker.value = level;
+  levelField.hidden = false;
   levelPicker.addEventListener("change", () => {
     const draft = new URL(setupAddress());
     level = readLevel(draft.search);
@@ -609,7 +573,7 @@ export async function bootArena(context: ScreenContext): Promise<void> {
       attributeEditors[side].set({ model: matchupModels(matchup)[side], attributes: attributes[side] });
       skillEditors[side].set(matchup[side], skills[side]);
       const drafted = attributeEditors[side].read() !== null;
-      if (drafted) void previews[side]?.setCharacter(0, { model: matchupModels(matchup)[side], attributes: controlCharacter(controlPickers[side].value, attributes[side]) }, appearances[side]).catch(previewFailed);
+      if (drafted) void drawPreview[side]?.();
     }
   };
   /** Begins a bout of `next`: the reel's trial `given`, or the one the pickers make, from a start drawn again where `restart`. */
@@ -660,10 +624,10 @@ export async function bootArena(context: ScreenContext): Promise<void> {
         controllers = { left: controllerLabel(location.search, "left"), right: controllerLabel(location.search, "right") };
         // A trial plays its own orders; a person leads their side of a new bout.
         const person = given ? null : you;
-        const link = await openWorld<DuelCard>({ kind: "duel", start: {
+        const link = await openArenaWorld<DuelCard>({ kind: "duel", start: {
           recipe, tape: given?.world.tape ?? [], played: given?.played ?? null, ...given ? { engine: given.world.engine, ...given.world.timing === undefined ? {} : { timing: given.world.timing } } : {},
           person, hold: pauseOnChoice, traced: given !== null,
-        } }, context.signal);
+        } });
         const specs = { left: duelSpec(recipe, "left"), right: duelSpec(recipe, "right") };
         const current: Bout = bout = { link, recipe, specs, person, news: null };
         link.listen({
@@ -764,8 +728,6 @@ export async function bootArena(context: ScreenContext): Promise<void> {
     if (auto && trialShown && at + 1 < trials!.length) nextTimer = setTimeout(() => playTrial(at + 1), TRIAL_BEAT_MS);
   });
   const help = (open: boolean) => show("help", open);
-  need("help-open").addEventListener("click", () => help(true));
-  need("help-close").addEventListener("click", () => help(false));
   /** Whether the person's pointer gives their side an order now. */
   const orders = () => !!bout?.person && !paused && screen === "fight" && !bout.news?.verdict;
   const player = playerControls<Ray>(canvas, {
@@ -904,10 +866,6 @@ export async function bootArena(context: ScreenContext): Promise<void> {
   engine.runRenderLoop(() => {
     sync();
     if (context.busy) { firstFrame = true; meter.reset(); return; }
-    // The characters first: the stage's room is asked for once both portraits have drawn or failed.
-    if (screen === "setup" && startPreviews.length) {
-      void Promise.all(startPreviews.splice(0).map(start => start())).then(() => { if (!context.signal.aborted) void prepareLevel(level); });
-    }
     if (firstFrame) meter.reset();
     const shownBefore = shownTime;
     const timing = meter.frame(() => {
@@ -954,5 +912,8 @@ export async function bootArena(context: ScreenContext): Promise<void> {
   // opens the bout directly, unless a mind it names could not be read.
   if (trials) playTrial(at);
   else if (context.autostart && new URLSearchParams(location.search).has(MATCHUP_PARAM) && unread.length === 0) await begin(matchup);
+  else void Promise.all(SIDES.map(side => drawPreview[side]!())).then(() => {
+    if (!context.signal.aborted && screen === "setup") void prepareLevel(level);
+  });
   context.own(() => unhookConsole("__arena", engine));
 }

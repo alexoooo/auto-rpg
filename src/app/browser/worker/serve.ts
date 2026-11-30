@@ -5,6 +5,10 @@ import { cryptStage } from "../../worker/crypt-stage.ts";
 import { pageMinds } from "./minds.ts";
 import { CONTEXT } from "../context.ts";
 import { isRefused, type Refused } from "../../../core/refusal.ts";
+import { loadEngine } from "../../../core/physics/engines.ts";
+import type { DataKey } from "../../../core/data/store.ts";
+
+export type WorldConnection = { kind: "connect"; port: MessagePort } | { kind: "warm"; keys: readonly DataKey[] };
 
 /** The most real time one pass steps the world through, s: a frame of a screen at 30 fps. Behind it the world plays in slow motion. */
 const CATCH_UP_SECONDS = 1 / 30;
@@ -15,7 +19,7 @@ const SPEED_WINDOW_MS = 500;
 /** Where a world's worker hears its page and answers: the worker's own scope, or one end of a channel. */
 export interface Port {
   postMessage(message: FromWorker, transfer: Transferable[]): void;
-  addEventListener(type: "message", listener: (event: MessageEvent<ToWorker>) => void): void;
+  addEventListener(type: "message", listener: (event: MessageEvent<ToWorker | WorldConnection>) => void): void;
   start?(): void;
 }
 
@@ -29,6 +33,7 @@ export interface Port {
 export function serve(port: Port, close: () => void): void {
   let stage: Stage<unknown, WorldInput> | null = null, running = false, burden = 0, owed = 0, last = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let stopped = false;
   const marks: { real: number; world: number }[] = [];
   const fault = (error: unknown) => {
     running = false;
@@ -74,6 +79,7 @@ export function serve(port: Port, close: () => void): void {
     timer = setTimeout(pass, 0);
   };
   const build = (building: Promise<Stage<unknown, WorldInput> | Refused>) => building.then((built) => {
+    if (stopped) { if (!isRefused(built)) built.dispose(); return; }
     if (isRefused(built)) { fault(built.refused); return; }
     stage = built;
     const frame = built.frame(), news = built.news();
@@ -88,6 +94,13 @@ export function serve(port: Port, close: () => void): void {
   });
   port.addEventListener("message", ({ data }) => {
     switch (data.kind) {
+      case "connect":
+        serve(data.port, () => data.port.close());
+        return;
+      case "warm":
+        // The actual start awaits these same loaders and reports any error there.
+        void Promise.all([loadEngine(), CONTEXT.catalog.loadData(data.keys)]).catch(() => {});
+        return;
       case "team":
         build(teamStage(CONTEXT, data.start, { minds: pageMinds }));
         return;
@@ -120,6 +133,7 @@ export function serve(port: Port, close: () => void): void {
         burden = data.ms;
         return;
       case "stop":
+        stopped = true;
         running = false;
         clearTimeout(timer);
         stage?.dispose();

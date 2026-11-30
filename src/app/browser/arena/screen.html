@@ -26,9 +26,9 @@
        below. Filled by src/app/browser/arena/main.ts. -->
   <div id="contenders"></div>
   <div class="bout-actions">
-    <label class="field bout-choice">Level <select id="arena-level" aria-label="Arena level"></select></label>
+    <label class="field bout-choice" hidden>Level <select id="arena-level" aria-label="Arena level"></select></label>
     <button id="begin" data-initial-focus class="action" type="button" disabled>Fight</button>
-    <p class="note" id="boot-note">Loading&hellip;</p>
+    <p class="note" id="boot-note" role="status">Preparing fight options&hellip;</p>
   </div>
   <!-- This part alone scrolls. -->
   <div class="setup-choices">

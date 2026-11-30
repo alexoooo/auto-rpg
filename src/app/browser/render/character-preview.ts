@@ -65,11 +65,10 @@ function relaxPortrait(body: Puppet): void {
  * keeps the characters centred. This scene draws on load, selection and resize, with no animation loop.
  * Its lighting (a warm ivory key, a crimson rim), framing and plinth sizes are set by eye.
  * `shapes` is told when a character's skin did not load and it is drawn as its shapes (`dresserFor`). */
-export async function showHeroLineup(canvas: HTMLCanvasElement,
+async function showHeroLineup(canvas: HTMLCanvasElement,
   characters: readonly CharacterConfig[], signal: AbortSignal, appearances: readonly Appearance[] = [],
   shapes?: (error: unknown) => void): Promise<{
     setCharacter(index: number, character: CharacterConfig, appearance?: Appearance): Promise<void>;
-    setAppearance(index: number, appearance: Appearance): Promise<void>;
   }> {
   signal.throwIfAborted();
   const engine = new Engine(canvas, true, { alpha: true, preserveDrawingBuffer: true });
@@ -167,9 +166,38 @@ export async function showHeroLineup(canvas: HTMLCanvasElement,
     ready = true;
     await warmScene(scene, signal);
     draw();
-    return { setCharacter, setAppearance };
+    return { setCharacter };
   } catch (error) {
     if (!signal.aborted) { signal.removeEventListener("abort", dispose); dispose(); }
     throw error;
   }
+}
+
+/** Painted art fills the card until its latest selection has a rendered portrait. */
+export function contenderPortrait(element: HTMLElement, signal: AbortSignal, shapes: (error: unknown) => void) {
+  const canvas = document.createElement("canvas");
+  canvas.className = "contender-preview"; element.append(canvas);
+  let lineup: ReturnType<typeof showHeroLineup> | undefined, request = 0, last = "";
+  return async (name: string, character: CharacterConfig, appearance: Appearance) => {
+    const key = JSON.stringify([name, character, appearance]);
+    if (last === key) return;
+    last = key;
+    const revision = ++request;
+    element.classList.remove("rendered");
+    try {
+      if (!lineup) {
+        lineup = showHeroLineup(canvas, [character], signal, [appearance], shapes)
+          .catch(error => { lineup = undefined; throw error; });
+        await lineup;
+      } else {
+        const view = await lineup;
+        if (revision !== request || signal.aborted) return;
+        await view.setCharacter(0, character, appearance);
+      }
+      if (revision === request) element.classList.add("rendered");
+    } catch (error) {
+      if (revision !== request) return;
+      last = ""; throw error;
+    }
+  };
 }
