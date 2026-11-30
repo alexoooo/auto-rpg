@@ -38,6 +38,15 @@ when a change affects them.
   from 13.7 to 12.1 ms (medians across runs). The saved duel state and physics snapshot matched
   after 720 steps in every run. Browser timing and the full fingerprint remain unmeasured for
   this experiment.
+- **Empty-handed Warriors at the same 3 m gap.** Across the first 720 steps, both fighters used
+  `option-lean`. All 131 searches used the fitted value. Its cache answered 1,783 of 3,218
+  requests for the same imagined state and time remaining. The other 1,435 requests read the
+  predictor, and none called the fallback. In a Node profile of those steps, listing and modelling
+  actions at imagined states accounted for about 35% of sampled time. Reading the fitted value
+  from those inputs took about 2%. Within the action modelling, predicting damage dealt and
+  taken accounted for about 18% of the total and pricing walks about 13%. In headless Edge,
+  consecutive runs of empty hands, swords, swords and empty hands delivered 27, 28, 82 and
+  81 steps/s respectively. Machine load varied during this comparison.
 - **The Arena meter's per-step time covers the simulation.** Packing the pose, reading HUD and
   sound updates, and posting the message happen after that timer. Together they averaged
   0.6–0.9 ms per step in those Edge runs. Both bouts averaged 33–44 steps/s over the first
