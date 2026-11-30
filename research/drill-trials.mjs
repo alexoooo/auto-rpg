@@ -26,6 +26,7 @@ import { DEFAULT_ENGINE } from "../src/core/physics/engines.ts";
 import { loadoutKey } from "../src/core/bodies/items/held.ts";
 import { EVALUATIONS, playCase, tableCells } from "../src/app/node/evaluation.ts";
 import { partLookup } from "../src/app/catalog.ts";
+import { stockGaits } from "../src/skills/locomotion/move/gaits.ts";
 import { optionsOf } from "../src/minds/option/assembly/config.ts";
 import { casesOf } from "../src/evaluation/run.ts";
 import { caseName } from "../src/evaluation/results.ts";
@@ -39,9 +40,13 @@ import { casesOn, FALL_PRICE, keep, trialValue, unitOf } from "../src/evaluation
  */
 const NOTHING = Object.freeze({ strike: -SHORT, "way-up": ATTEMPT_CAP });
 
-/** Where `skill` leaves its body (`AsSkill.ends`); a thrown error where it is no skill, as a skill that names none has no floor. */
+/**
+ * Where `skill` leaves its body (`AsSkill.ends`): a part's, or a gait's (a table row's "run") its
+ * part's (`stockGaits`); a thrown error where it is neither, as a skill that names none has no floor.
+ */
 export function endsOf(skill) {
-  const ends = partLookup.any({ kind: skill })?.asSkill?.ends;
+  const legs = stockGaits(partLookup).find((gait) => gait.name === skill)?.legs ?? { kind: skill };
+  const ends = partLookup.any(legs)?.asSkill?.ends;
   if (!ends) throw new Error(`${skill} names no ends (AsSkill, src/parts/parts.ts): a drill cannot tell where its trials must end`);
   return ends;
 }

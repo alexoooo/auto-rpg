@@ -24,7 +24,8 @@ import { parseArgs } from "node:util";
 import { cmaSearch } from "../../../cma.mjs";
 import { scoreOn, trialPool } from "../../../drill-trials.mjs";
 import { confirmMove, moveRow, valuesWith, walkRunRecord } from "../move-drill.mjs";
-import { defaultLanes } from "../../../../scripts/lanes.mjs";
+import { belowNormal, defaultLanes } from "../../../../scripts/lanes.mjs";
+belowNormal();
 
 /** Each setting searched and its range. */
 const DIMS = {
