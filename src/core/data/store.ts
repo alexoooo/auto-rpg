@@ -8,17 +8,15 @@ export type DataKey = keyof DataOf;
  * (`declare module` of this module, `interface DataOf`), so the store names no reader's types:
  * every body's straight punch record (`PunchRecords`, `skills/strikes/straight-punch/data/records.ts`), every
  * body's record of each other skill tuned per body (`SkillRecords`, `skills/framework/records.ts`,
- * declared by the skill's part or module), and what
- * the Strike and Rise drills measured every strike and ground edge to bring (`Profile`,
- * `skills/framework/profile/profile.ts`). A key is read (`dataOf`) only as declared.
+ * declared by the skill's part or module), and each skill's predictor of what it brings
+ * (`Predictor`, `skills/framework/predictor/predictor.ts`). A key is read (`dataOf`) only as declared.
  */
 export interface DataOf {}
 
 /**
- * Each key's loader: a dynamic import of the module that holds its data, so each is a chunk of its
- * own and loads only when asked. The module imports its JSON statically: a dynamic import of JSON
- * needs import attributes in Node, and the bundle keeps such an import's path unresolved. A loader
- * yields the data as its file holds it; its reader's declaration says what that is (`DataOf`).
+ * Each key's loader: its data asset read (`dataAsset`, `asset.ts`), so each is a file of its own,
+ * one in the built game, loaded only when asked. A loader yields the data as its file holds it, or
+ * a field of it; its reader's declaration says what that is (`DataOf`).
  */
 export type DataLoader = (() => Promise<unknown>) & { readonly identity?: (data: unknown, subject: string) => unknown };
 export type DataLoaders = Readonly<Partial<Record<DataKey, DataLoader>>>;

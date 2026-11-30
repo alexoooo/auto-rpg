@@ -1,6 +1,7 @@
 import { bodyRecord } from "../../../../framework/records.ts";
 import { stanceCalibration } from "../../../../locomotion/shared/stance/calibration.ts";
 import type { DataLoader, DataLoaders } from "../../../../../core/data/store.ts";
+import { dataAsset } from "../../../../../core/data/asset.ts";
 
 /**
  * A staged per-body record loader: a body's identity is its row (`bodyRecord`) with the stance
@@ -17,6 +18,6 @@ function stagedRecords(load: () => Promise<unknown>): DataLoader {
 
 /** The staged rise's per-body records. */
 export const STAGED_DATA = {
-  "step-up": stagedRecords(() => import("./step-up.ts").then((m) => m.STEP_UP_RECORDS)),
-  "sit-back": stagedRecords(() => import("./sit-back.ts").then((m) => m.SIT_BACK_RECORDS)),
+  "step-up": stagedRecords(() => dataAsset(new URL("../../../../../../assets/skills/recovery/staged/step-up.json", import.meta.url))),
+  "sit-back": stagedRecords(() => dataAsset(new URL("../../../../../../assets/skills/recovery/staged/sit-back.json", import.meta.url))),
 } satisfies DataLoaders;

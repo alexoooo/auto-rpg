@@ -168,7 +168,7 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   lies and the phase. An Option seldom on offer where it should be is its skill's or its Option's
   defect, not a price's.
 - **What a fight costs** (`node research/minds/fight-cost.mjs`): what the empty-handed man's
-  mirror loads, each key's size, and with `--dist` its copies in the built game; the first step's
+  mirror loads, each key's size, and with `--dist` its packed file in the built game; the first step's
   time and the steps' after it, and with `--profile` where the first step went.
 - **A profile measures an Option's outcomes, falls among them**, from blows thrown sparring
   (`sparring`, `sparring-laid`). What it read the foe do is the foe's Mind's: read that before

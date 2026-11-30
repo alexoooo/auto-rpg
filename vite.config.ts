@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from "vite";
 import { currentBuildIdentity } from "./scripts/build-identity.mjs";
+import { dataAssets } from "./scripts/data-assets.mjs";
 
 const sourcePath = (file: string): string => decodeURIComponent(new URL(file, import.meta.url).pathname).replace(/^\/([A-Za-z]:)/, "$1");
 const identityModules = ["./src/app/node/build-identity.ts", "./src/app/browser/build-identity.ts"].map(sourcePath);
@@ -34,7 +35,7 @@ const ISOLATED = { "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Em
 export default defineConfig({
   root: "src/app/browser",
   publicDir: "../../../public",
-  plugins: [identity()],
+  plugins: [identity(), dataAssets()],
   // strictPort: when 5180 is taken, usually by a forgotten dev server, fail rather than move to
   // 5181 and leave the old server's stale build on the address you are reading.
   server: {
@@ -51,7 +52,7 @@ export default defineConfig({
   preview: { headers: ISOLATED },
   // The world's worker (`src/app/browser/worker/world.worker.ts`) loads its engine and minds' data
   // as chunks, which the default `iife` worker format cannot bundle.
-  worker: { format: "es", plugins: () => [identity()] },
+  worker: { format: "es", plugins: () => [identity(), dataAssets()] },
   build: {
     outDir: "../../../dist",
     emptyOutDir: true,

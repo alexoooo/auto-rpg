@@ -562,7 +562,10 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   0.89 to 1.10 at every horizon, and the Warrior mirror went from 20 to 12 % silent, 24
   knockouts in 24 (`179fa76b9`). The table must be labelled by the reading that reads it: labelled
   by the foe's attempts (wind-up to recovery) where the Mind reads a blow coming, a hold was priced
-  77 to 225 times over. *Shown.*
+  77 to 225 times over. Read beside the rate of the foe's strikes by their predictors
+  (`research/minds/pressure-read.mjs`), the table reads truer where it holds: the rate's squared
+  error higher by 0.00008 ± 0.00002 over the next second and 0.00228 ± 0.00010 over three, 69,595 roots of 122 bouts, though over every
+  root the rate is unbiased, 0.0141 priced against 0.0142 taken in a second. *Shown.*
 - **An Option's profile holds the steps of the foe it was measured against**: the back step's
   sways, sparred against a Warrior without it, end the two nearer from 1.25 to 1.5 m apart (that
   foe walks in 0.25 m while the subject sways; one with the back step 0.09), so the Mind read the
@@ -634,6 +637,20 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   (`f1c8feeda`), and kept as the reading tool's baseline (`research/skills/written-forms.ts`).
   The same answers kept by a start rounded to a cell, a coarse table, ran 12% faster and lost,
   0.451 (`5a85cb5f1`): removed, no Mind taking it. *Shown.*
+- **An act read by its skill's predictor, one fitted over every body's trials, fights better than
+  its written form, the value, the prior and `brings` fitted again on its play**: the written form
+  widened (`src/skills/framework/predictor/`, `research/skills/predictors.mjs`), each number, and
+  each level of the phase, both postures, the limb and which limbs hold, moving the curve and
+  bending it in range; it reaches as far as its trials began. Held out on the man's drill trials,
+  every quantity within twice its standard error of the forms' but the ways up's seconds, 0.25 ±
+  0.12 worse over 66 trials; on the mirror's record, 44,889 strikes, dealt 0.0530 RMSE against the
+  forms' 0.0594, and it answers every strike, where the profiles left 1,766. 83 KB where the
+  profiles were 8.1 MB a copy, the first step 193 ms against 843. The foe's strikes read by it too
+  (`predictedFoe`), each with each limb that holds as on a body it was fitted on, as one by their
+  mean. Installed (`f1c8feeda`): against `option-tail` over the 288 bouts of `warrior-drawn` 0.813
+  (0.764 to 0.858), where the forms' Mind scored 0.747 (0.694 to 0.799), paired 0.066 ± 0.034.
+  Played under the `brings` fitted on the forms, its mirror held in 82% of decisions, `brings`
+  reading a standing hold as dealing 0.124 a run against 0.0005 dealt. *Installed.*
 - **Initiative, a blow now worth more than one later, fights as the game's Mind and does not
   unlock the back step**: life dealt counting less by a rate a second the later in a line it
   comes and more sooner, scaled to count as itself over the horizon on the mean; life taken as
@@ -767,6 +784,9 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   with that play (0.144 and 0.204 at 2 and 3 s), `option-lean` scored 0.726 (0.677 to 0.774)
   against `option-tail` over 144 units of `warrior-drawn`, where the going in place scored 0.778
   (0.726 to 0.826): no better, so not written.
+  Installed, it stood the empty-handed mirror under `option-lean` off: no blow in 30 s from the
+  Arena's 4 m start, nor from 5 m, where from 2.7 m it landed 34 and from 3.5 m 111, and with the
+  going off 79 from 4 m (read under the written forms, before `f1c8feeda`).
 - **What an Option takes is priced right on the mean and reads little root to root**: over 81,040
   held-out roots of the mirror's record at `3ba714a06` where a standing body ran an Option
   (`research/minds/pressure-read.mjs`), the life its line priced it as taking (the blow coming and
