@@ -34,7 +34,7 @@ function phased(striking: number | undefined, outcomes: (phase: FoePhase | null)
  * times a second, its world's unless given, and whose command is `delay` steps late, against the focus's body)
  * reads the focus at the range it stands at (`ProfileReading.reach`), the body
  * standing in the back step's carriage (`gaitStance` of `SWAYS_FROM`, as the Mind reads its stance), its legs ready;
- * none for a body with no such profile (its Option, too, none for legs that do not go by the gait: `goesBy`). Once begun it
+ * none for a body it answers nothing of (its Option, too, none for legs that do not go by the gait: `goesBy`). Once begun it
  * is held through its sway out and back (`committed`, `swayed`): an order let go mid-sway leaves the
  * stance to catch a body over its rear foot; then, to `held`, it yields to what the Mind would
  * rather (a counter from where the sway left the two). Its trials are its own as a Mind took it
@@ -46,9 +46,9 @@ function phased(striking: number | undefined, outcomes: (phase: FoePhase | null)
  * centre (`exitOutcomes`), still, in its carriage; and down in the share of its trials that fell.
  */
 export function backStepping({ spec, outcomes, walk, hz, rate, delay, falls }: Pick<OptionContext, "spec" | "outcomes" | "walk" | "hz" | "rate" | "delay" | "falls">): readonly Option[] {
-  const act = outcomes.act("steps", measuredOn(spec, { skill: BACK_STEP_GAIT.name, limb: null }, { hz, reaction: null, rate, delay })), read = act?.read ?? [];
+  const act = outcomes.act("steps", measuredOn(spec, { skill: BACK_STEP_GAIT.name, limb: null }, { hz, reaction: null, rate, delay }));
   const carriage = gaitStance(SWAYS_FROM, spec);
-  if (!read.length || !carriage) return [];
+  if (!act || !carriage) return [];
   const state = { since: null as number | null };
   /** Its profile's reading against the focus as the two stand at `at`; null with no focus, or where none reads so. */
   const readingAt = (at: Situation): ProfileReading | null => at.focus ? act?.reading(at.focus.spec, spec, { own: "standing", target: at.foePosture }) ?? null : null;
