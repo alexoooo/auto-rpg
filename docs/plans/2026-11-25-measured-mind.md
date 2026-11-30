@@ -427,8 +427,8 @@ is where they are listed. "Where" says so of each.
 | The end of a line is not priced | `objectives.ts` `fewTermsWorth` never reads `path.end`; `space.ts` `cutWorth` | A line cut at the horizon, and every hold or guard, is worth the same ending on its back as on its feet | 4 |
 | The fitted value reads only the man | `assets/minds/fitted-value.json` fitted on man against man; `fittedOn` | Every other body, and the man against any other, falls back to the tail's leaf | 1, 4 |
 | A second down is priced at the foe's peak | `profile.ts` `downCostOf` (`PressureFields.peak`) | Lying 5 m away costs as much as lying at his feet: 0.075 of the rat's life a second, where its time down in fights cost about 0.004 | 3 |
-| The foe stands still in imagined lines, or carries on as he was | `carry` 0 by default, 0.5 s in the settings every body shares; `imagined.ts` | Waiting near a foe who would close looks free, or is priced by where his velocity takes him | 3, 5 |
-| The foe's replies are searched only against the same body | `replies.ts` `repliedSearch` (`bodyOf(focus.spec) !== searched.body`) | Against any other body, replies are never searched | 3, 5: the foe's Options built from his own body, weighted by the prior |
+| The foe stands still in imagined lines, or carries on as he was | `carry` 0 by default, 0.5 s in the settings every body shares; `imagined.ts` | Waiting near a foe who would close looks free, or is priced by where his velocity takes him | 3: where foes went from such a state, measured (`goes`, `goes.ts`), installed; found by the bodies' numbers |
+| The foe's replies are searched only against the same body | `replies.ts` `repliedSearch` (the foe's numbers not the body's, `bodiesApart`) | Against any other body, replies are never searched | 3, 5: the foe's Options built from his own body, weighted by the prior |
 | A walk never falls outside a clinch | `places.ts` `walkTerms`, `by-hand.ts` `CLINCHED` | Walks look safer than strikes, whose falls are measured | 2: `falls` measured (`falls.ts`), pickable, even |
 | The clinch | `by-hand.ts` `CLINCH`: 0.65 m centre to centre, 0.2 falls a second, every body | Holds and walks near the foe fall at one rate, rat or Warrior | 2: `falls` measured, pickable, even; found by the bodies' names |
 | Ways up and recoveries not measured | `by-hand.ts` `WAYS` (a way up 5 s, 7 in 10; the regain 9 in 10, over the 2 s of `rise-memory.ts` `REGAIN_TRY`; a brace 0.25 s), `BRACED` (1 s) | Getting up is priced by hand only for a technique no body's drill measured, or begun where no trial of it begins; a body without its own drill reads the drill of the body nearest in stature (`profilesFor`), as a strike does. `REGAIN_TRY` is sorted as the Mind's own, a timer, and is also this guess's seconds | 2 |
@@ -515,20 +515,20 @@ The numbers plan's census, as the code stands. Rules 1 and 2 ask each of these m
 | What the Mind reads | Found by | Today | What the rules ask |
 | --- | --- | --- | --- |
 | The foe's pressure (`pressure-profiles.json`, `pressureTable`) | both bodies' numbers, near within a span in stature and mass, each holding exactly what the measured body held (today, nothing: `holdsAlike`), so a body or a foe holding anything reads no table; a table for each pairing measured, and a pairing near none by the strikes' rate | 3: a man on a man, a man on a rat, a rat on a man | mechanism 3, which needs no table of a pairing |
-| A strike's outcomes (`strike-profiles.json`, `profilesFor`, `profileAgainst`) | the striker's model (`Measured.body`); a body with none reads the body nearest in stature alone (`profilesFor`), its ranges scaled by stature (`acrossBodies`); the struck body by its numbers | 18, one a striker's body, skill and limb | the striker by its numbers as the struck body is, its own trials first |
+| A strike's outcomes (`strike-profiles.json`, `profilesFor`, `profileAgainst`) | the striker's stature, the one number of it a profile records (`Measured.stature`, `nearestStature`): its own where measured at it, else the nearest stature's, its ranges scaled (`acrossBodies`); the struck body by its numbers | 18, one a striker's body, skill and limb | done (step 12); the striker's mass is not recorded, so two bodies of one stature would read as one |
 | A strike's skill and limb (`lookup.ts` `profilesFor`: `Measured.skill`, `Measured.limb`) | their names, matched whole | each profile is of one skill, variation and limb by name | a skill by its kind and what its model says (rule 1) |
-| Whether a borrowed profile is scaled (`across.ts` `acrossBodies`) | the model's name (`measured.body === striker.model`) | only its ranges scale, by the two statures; what a blow deals and takes is read as measured | by the numbers: scaled wherever they differ, whatever the name |
-| A struck body that matches no profile (`across.ts` `profileAgainst`) | the first profile in the file (`profiles[0]`), not the nearest | not met yet: one profile a striker's body, skill and limb | the nearest in the numbers |
-| A profile's reach, its peak and its fastest blow (`reading.ts` `reach`, `extremes`) | the trials are cut to the postures read at; then the reach is the farthest start of any, and the peak and the fastest are the most over every run trial's start, whatever was held, how the two stood in their stances, and the body struck | pooled, where a profile's outcomes are read from the nearest trials or its written form (`predictions/part.ts` `OUTCOMES`, "written" by default) | from the rows nearest in the numbers, as its outcomes are (rule 2) |
-| The foe's strikes (`profilesOn`) | the foe's model, never across bodies; a foe with none is priced as the reader's own strikes, else by hand | the same asset | a foe with none reads the nearest body's, marked borrowed |
+| Whether a borrowed profile is scaled (`across.ts` `acrossBodies`) | the two statures: scaled wherever they differ | only its ranges scale, by the two statures; what a blow deals and takes is read as measured | done (step 12) |
+| A struck body that matches no profile (`across.ts` `profileAgainst`) | the profile whose trials struck a body nearest its numbers (`STRUCK_SPANS`) | not met yet: one profile a striker's body, skill and limb | done (step 12) |
+| A profile's reach, its peak and its fastest blow (`reading.ts` `reach`, `extremes`) | the trials are cut to the postures read at; then the reach is the farthest start of any, and the peak and the fastest are the most over every run trial's start, whatever was held, how the two stood in their stances, and the body struck | pooled, where a profile's outcomes are read from the nearest trials or its written form (`predictions/part.ts` `OUTCOMES`, "written" by default) | from the rows nearest in the numbers, as its outcomes are (rule 2). Waits on the foe's strikes read each as its own (the pooled row): a pooled profile mixes what each hand held by design, and taking the trials begun holding as the body holds left a club holder's bonk alone to set his reach and peak (the club cases moved; tried at `fc2df9923`, not kept) |
+| The foe's strikes (`profilesOn`, `throwable`) | the foe's stature: those measured at the stature nearest his of a limb he has and throws as he holds, borrowed where not his own; a foe none of whose limbs throws one is priced as the reader's own strikes, by a rule | the same asset | done (step 12) |
 | The foe's strikes as one (`exchange/model.ts` `pooled`) | every measured strike's trials pooled under the first profile's `measured` | a foe's every skill and limb is one reading, which his pressure's rate reads | mechanism 3: each strike read as its own, weighted by the chance he throws it |
-| A foe's measured reach (`exchange/model.ts` `measuredReach`) | the foe's model (`measured.body === foe.model`) | read by the back step's evaluation alone (`src/evaluation/back-step/read.ts`) | by numbers, as a strike's |
-| The back step's sways (`step-profiles.json`, `backStepping`) | the stepping body's model, else the body nearest in stature (`profilesFor`); offered only to a model with a `SWAYS_FROM` stance (`gaitStance`) | 1, the man's | by numbers, as a strike's |
+| A foe's measured reach (`exchange/model.ts` `measuredReach`) | the foe's stature, as his strikes (`throwable`) | read by the back step's evaluation and the scorecard (`src/evaluation/back-step/read.ts`, `scorecard/read.ts`) | done (step 12) |
+| The back step's sways (`step-profiles.json`, `backStepping`) | the stepping body's stature, as a strike's (`profilesFor`); offered only to a model with a `SWAYS_FROM` stance (`gaitStance`) | 1, the man's | done by numbers (step 12); the stance by the gait's row below |
 | How a body stands in a gait (`src/skills/locomotion/move/gaits.ts` `GAIT_STANCES`, `gaitStance`, `carriageOf`; the back step's `SWAYS_FROM`) | the gait and the model, typed in source | the man's | measured as any Option's (the table above) |
 | How fast a body walks and a foe turns (`stance/envelope.ts` `stanceEnvelopeOf`, `envelope-table.ts` `envelopeIn`) | the model, and the right hand's item by its name (`heldIn(spec, "right")`); the left hand is not read | the man's, the woman's and the skeleton's, each with four things held. The reptile and the rat have none, so as foes they turn at once | by numbers, as a strike's; a body with none reads the nearest, marked borrowed |
-| The edges a body gets up by (`edge-profiles.json`) | the model, else the body nearest in stature (`profilesFor`); the technique by its name (`techniqueSkill`) and the posture begun in | 17: the man's 5 techniques, the woman's and the skeleton's 6 | by numbers, as a strike's |
-| A profile's written form (`src/skills/framework/form.ts`) | least squares over all of a profile's trials in a phase, what was held among its terms | the edges' forms fit every loadout's falls at once | read from the rows nearest in the numbers, so rows of one loadout do not move another that has its own (rule 2) |
-| The fitted value (`fitted-value.json`) | the names of the body and of its foe (`bodyOf`, `fittedOn`) | 1, the empty-handed man against himself | mechanism 4 |
+| The edges a body gets up by (`edge-profiles.json`) | the body's stature, as a strike's (`profilesFor`); the technique by its name (`techniqueSkill`) and the posture begun in | 17: the man's 5 techniques, the woman's and the skeleton's 6 | done by numbers (step 12); the technique by its name, as a skill's row |
+| A profile's written form (`src/skills/framework/form.ts`) | least squares over the trials of a phase begun at the bodies' levels asked, where those determine a form (`ownForms`); else over all of them, the levels among its terms | the edges begin at no range and determine no form, so are read by their nearest trials | done (step 12): a body read along the others' levels only where it has none of its own; held out, each struck body reads as before |
+| The fitted value (`fitted-value.json`), and every asset fitted from the record or the forks (the walk times, the ground's tries, the falls, the bringing, the going, the action prior, the switch costs) | both bodies' numbers, each within a span of a body it was fitted on (`nearestBody`, `fittedOn`), as the pressure table's | 1, the empty-handed man against himself | by numbers, done; a body near none reads none of it, where rule 2 asks the pooled fit, the bodies' numbers among its features (mechanism 4) |
 | Whether a body is offered a skill's Option (`records.ts` `recordFault`, `tunedSettings`; `held-strike.ts`; `staged/records.ts` `STEP_UP_BODIES`) | the model's name among the bodies its record names | a body with no record under its name is offered no such Option; the nearest body's record is never borrowed | the nearest body's that has drilled it, marked borrowed (what a new thing costs) |
 | A weapon's strike (`held-face.ts` `heldFace`; the bonk, the club blow, the sword thrust) | the name of the item in the hand ("club", "sword") | an item of another name is offered no weapon strike | the item by what its spec has: its faces, its mass and its reach |
 | What an evaluation's saved results are kept by (`lookup.ts` `bodyProfiles`, `records.ts` `bodyRecords`) | the profiles and records under the body's own name | a body that borrows has none, so a change to what it borrowed leaves its saved results standing | a result kept by what the body read, borrowed or its own (rule 3) |
@@ -655,6 +655,12 @@ scope.** 5. **Install and confirm.** Then, once every mechanism is in, 6. **the 
   a fix of its own. (A punch priced right once stood off and was walked into: its overprice had
   been paying for a stay that nothing priced. The punch's price was put back, and the stay is
   still not priced.) Only a trace that shows the fix's own prices wrong sends it back to step 1.
+- **A fit made again on newer play is read in play before it is written**, not by its held-out
+  reading alone: refitted on the mirror's newer plays, the fitted value read truer and fought
+  worse, and the measured going read truer and fought no better, where the walk times and the
+  prior read truer and fought no worse (the approaches). Each is matched against a Mind that
+  reads none of it (`option-tail`), the fit in place against the fit made again, since a match
+  of two Minds plays both on the same assets.
 - **The inventory clean for every body on its default config**: with the kind set, no body reads
   what this mechanism prices by hand, by a name, or from a table of a pairing. It plays nothing.
 - **Shown once on a body with nothing of its own**: one body that has no measurement for this
@@ -679,7 +685,11 @@ scope.** 5. **Install and confirm.** Then, once every mechanism is in, 6. **the 
 ### 6. The quality phase, once every mechanism is in
 
 - **Against the old Mind**, kept pickable as the fixed baseline: the full match and the
-  scorecard (step 4's last item), and the thinking.
+  scorecard (step 4's last item), and the thinking. The old Mind is `option-before`, `option-lean` as
+  this plan began, on the game as it stands (reached by a link: `?control=option-before,option-lean`).
+  *First read* at `c3b4f64cf`: 0.847 (0.806 to 0.885) over 144 units of `warrior-drawn` and 0.750
+  (0.681 to 0.819) over 72 of `warrior`, the game's Mind knocking out within 60 s in 61.5 % of
+  bouts against 4.5 %; each mirror about as dear (the approaches).
 - **Each loss is a bug of a named mechanism**: traced to the decisions it moves, found by the
   tripwire readings kept at each commit, and mended there. No mechanism is taken out for it.
 - **The fighting work parked for it**: the steady window (the approaches), the walk's slow close
@@ -829,7 +839,7 @@ game or to unpark something, and the work goes on meanwhile.
    the run counts, the wide body, the refits on its own runs and the bound. Each variant
    screened on the regret bank where it exists, and pickable. Kept as a body's search if it plays as well for less thinking, or better. Scope: the
    empty-handed Warrior, and him offered every Option that fits him.
-8. *Read flat on the Warrior's mirror, not built* (the approaches: his Options weighted by the prior place a body 0.164 m off 0.5 s on, his velocity kept 0.083); as read on the rat, out of scope. **Where the foe goes** (mechanism 3): the foe's Options built from his own body and weighted by
+8. *The direct fit done on the Warrior's mirror* (`goes`, installed: it places him 0.061 m off 0.5 s on held out, against his velocity kept's 0.083, and plays even, 0.524 over 144 units; the approaches); the prior's *read flat, not built* (his Options weighted by the prior place a body 0.164 m off); as read on the rat, out of scope. **Where the foe goes** (mechanism 3): the foe's Options built from his own body and weighted by
    the prior, read along every line where `carry` and the same-body reply search are read now;
    the direct placement fit beside it; the foe's turning from the same where nothing else
    measured it. Scope: the rat against the Warrior. It may read flat on the Warrior's mirror
@@ -841,20 +851,30 @@ game or to unpark something, and the work goes on meanwhile.
    (`pressure: "measured"`). Scope: the rat against the Warrior, then the Warrior's mirror before
    it becomes his default.
 10. *In progress*: walks timed as measured (`736ecce00`, installed `dbbd2ffe5`), tries on the ground
-    (`efdc88cb9`, installed), strikes priced to their exit (`d69d34c9e`, pickable) and the falls holding or
-    walking measured and where a fall leaves the body (`falls`, each even: the approaches; installed) done; the ways up and the rest not started. **What each Option does** (mechanism 2), one kind at a time, each its own commit and its own
+    (`efdc88cb9`, installed), strikes priced to their exit (`d69d34c9e`, installed) and the falls holding or
+    walking measured and where a fall leaves the body (`falls`, each even: the approaches; installed) done, and what every Option deals and takes, standing or lying (`brings`, step 9); the ways up, the regain and the brace while tumbling as the record's tries (`ground`) done but a roll from the back, too few tries (the brace in place of the woman's profile, even against `option-tail`: the approaches); the settle, the cover and the stances not started. The unmeasured blows read first: on the mirror the foe's stomps at a standing target are guessed (`RATE`, `PRIOR`, `BLOW_SPEED`) because they were measured only at a lying one, and their foot's guess may set the pressure's reach and latency, which the grace and the reach every fitted asset reads are made of; read: the guessed foot reaches 0.97 m and blows once a second, where the measured strikes reach 1.21 m and the fastest blows in 0.21 s, so it sets neither; but it sets the rate the pressure prices what an Option takes by, near, which the bringing and the prior read as an input. Taking a strike measured only at other postures as not thrown at these moved 10 mirror cases and played the Mind before this stretch as today's does (0.566 over 144 units of `warrior-drawn` against 0.567); installed (the approaches), the step's allocation ceiling raised with it, to come back to. **What each Option does** (mechanism 2), one kind at a time, each its own commit and its own
     scope: the walks' falls and the clinch together (where `CLINCH` and the walk's no-fall are
     read now); then the ways up, the regain, the settle and the brace; then the cover; then where
     a fall leaves the body; then the unmeasured blows; then the stances. Where the forked record
     has read each Option's model against its forks, its largest errors go first.
-11. *Not started.* **The prior's other uses at scale**: a wide body's Options narrowed by the prior before the
+11. *Read before it is built*: the prior reads each Option by its modelled terms, so narrowing by it saves the
+    search's runs over an Option and never its pricing; saving runs alone, as the likeliest manner
+    does (step 14), is about 2 % of a mirror's wall time and plays even, so narrowing the empty-handed
+    Warrior is not built; deciding by the prior alone is for a body that cannot afford a search,
+    the Crypt room's (parked). **The prior's other uses at scale**: a wide body's Options narrowed by the prior before the
     search, and a body deciding by the prior alone, each read for strength and thinking. Scope:
     the empty-handed Warrior offered every Option that fits him. A Crypt room of many is armed
     bodies, read on the owner's word (parked, below). A body deciding with no search by what
     followed each Option is [the direct read](2026-11-29-direct-read.md)'s.
-12. *Not started.* **What a name or a pooled reading still finds** (its table above): the striker's side, the
-    foe's strikes across bodies, the sways and the edges found by numbers, and the written form
-    read from the rows nearest in the numbers. This is code, and it plays nothing new; the
+12. *Done* (`83126292f`, `fc2df9923`). **What a name or a pooled reading still finds** (its table above): the striker's side, the
+    foe's strikes across bodies, the sways and the edges found by numbers (done: each by its
+    stature, `nearestStature`, `throwable`; the empty-handed Warrior's mirror plays to the bit as
+    before, its sources now saying "by numbers"), and the written form
+    read from the rows nearest in the numbers (done: its own levels' trials where they determine a
+    form; no case moved, and each struck body held out reads as before, where fitting the nearest
+    body's trials alone read worse: 0.28 to 0.65 landed error with the man held out of the
+    drive punch's left); a profile's reach and extremes wait on the pooled strikes, their row
+    says why). This is code, and it plays nothing new; the
     struck body held out is read again over the assets' trials, one striker at a time
     (`research/skills/strikes/struck-held-out.mjs <striker's body>`), which plays nothing either. Scope: the
     empty-handed Warrior, read where the form's change moves him.
@@ -867,7 +887,9 @@ game or to unpark something, and the work goes on meanwhile.
     with the measured bringing, which beats the game's Mind only with each its own line; step 9);
     the switch priced as forks measured done (`7c7f2d385`, installed `c7a1fe364`); the gait chosen inside
     the walk's line at a glance pickable (`ed22d819f`) and read losing (0.437, the approaches), so
-    not installed; left, a gait chosen inside that sees past its first step. **What to do is branched on; how to do it is chosen inside the Option.** Today each gait and
+    not installed; a gait chosen inside as the prior has it likeliest (fitted on searches that saw
+    past the first step) pickable and read even and 2 % cheaper (`manners` likeliest, the
+    approaches), not installed; left, one that prices fewer manners, not only branches on fewer. **What to do is branched on; how to do it is chosen inside the Option.** Today each gait and
     each navigator is a walk Option of its own, every site its target (`WALK_OPTION`,
     `src/minds/option/options/kinds.ts`), so the search branches on navigators times gaits times
     sites: each new strike window adds about six walk branches, and a new gait multiplies every

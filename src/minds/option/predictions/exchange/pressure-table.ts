@@ -1,36 +1,18 @@
 import type { BodySpec } from "../../../../core/bodies/spec/body.ts";
 import { handSet } from "../../../../core/hand-set.ts";
-import { heldNumbers, holdsAlike, struckNumbers } from "../../../../skills/framework/profile/numbers.ts";
-import { STRUCK_SPANS } from "../../../../skills/framework/profile/nearest.ts";
-import { type BodyHeld, type Origin } from "../../../../skills/framework/profile/profile.ts";
-import { gapIn, measuredFrom, type Side, type Source } from "../../../../skills/framework/profile/source.ts";
+import { bodiesApart, bodySide, measuredBody, type MeasuredBody } from "../../../../skills/framework/profile/measured-body.ts";
+import { type Origin } from "../../../../skills/framework/profile/profile.ts";
+import { measuredFrom, type Source } from "../../../../skills/framework/profile/source.ts";
 import { remembered } from "../../../../core/remembered.ts";
 
 /**
- * **A body as a pressure table is found by** (`pressureBody`): its stature, m, and mass, kg, as a
- * struck body's are (`struckNumbers`), and what it holds as numbers (`heldNumbers`; absent, holding
- * nothing). No body or item is found by its name.
- */
-export interface PressureBody {
-  readonly stature: number;
-  readonly mass: number;
-  readonly held?: BodyHeld;
-}
-
-/** **`spec` as a pressure table is found by** (`PressureBody`). */
-export function pressureBody(spec: BodySpec): PressureBody {
-  const { stature, mass } = struckNumbers(spec), held = heldNumbers(spec);
-  return held ? { stature, mass, held } : { stature, mass };
-}
-
-/**
  * **What a table measured in bouts is of**: the body it watched, `measured`, facing the body it was
- * read for, `target`, each as numbers (`PressureBody`), read only by a pairing near them
+ * read for, `target`, each as numbers (`MeasuredBody`), read only by a pairing near them
  * (`pairingApart`); and the seconds after a moment it holds a reading by, rising (`horizons`).
  */
 interface MeasuredPairing {
-  readonly measured: PressureBody;
-  readonly target: PressureBody;
+  readonly measured: MeasuredBody;
+  readonly target: MeasuredBody;
   readonly horizons: readonly number[];
 }
 
@@ -112,7 +94,7 @@ function alongHorizons(horizons: readonly number[], ys: readonly number[], secon
 }
 
 /**
- * **The table of `tables` measured nearest `striker` on `struck`** (`PressureBody`): of those whose
+ * **The table of `tables` measured nearest `striker` on `struck`** (`MeasuredBody`): of those whose
  * bodies each hold as these do and stand within a span of their stature and mass (`STRUCK_SPANS`),
  * the nearest over both; of as near, the first. Null where none is, and the pairing is priced by
  * its strikes' rate: a table is read across bodies only where it was measured on bodies as near.
@@ -131,17 +113,8 @@ export function pressureTable(tables: readonly PressureTable[], striker: BodySpe
  * spans (`STRUCK_SPANS`): the farther of the two bodies' stature or mass, either; within one, near
  * enough to be read. Infinite where either holds otherwise than the body measured.
  */
-function pairingApart(pairing: { readonly measured: PressureBody; readonly target: PressureBody }, striker: BodySpec, struck: BodySpec): number {
-  const apart = (a: PressureBody, b: PressureBody): number =>
-    holdsAlike(a.held, b.held) ? Math.max(Math.abs(a.stature - b.stature) / STRUCK_SPANS.stature, Math.abs(a.mass - b.mass) / STRUCK_SPANS.mass) : Infinity;
-  return Math.max(apart(pairing.measured, pressureBody(striker)), apart(pairing.target, pressureBody(struck)));
-}
-
-/** One body of a table's pairing as a side of the table's source (`Side`): the body it was measured on, as its numbers, and each number in which a body of `spec` differs from it. A table is found by numbers alone. */
-function sideOf(measured: PressureBody, spec: BodySpec): Side {
-  const now = pressureBody(spec);
-  const gaps = [gapIn("stature, m", measured.stature, now.stature, STRUCK_SPANS.stature), gapIn("mass, kg", measured.mass, now.mass, STRUCK_SPANS.mass)].filter((gap) => gap !== null);
-  return { own: gaps.length === 0, of: `a body of ${measured.stature} m and ${measured.mass} kg`, by: "numbers", gaps };
+function pairingApart(pairing: { readonly measured: MeasuredBody; readonly target: MeasuredBody }, striker: BodySpec, struck: BodySpec): number {
+  return Math.max(bodiesApart(pairing.measured, measuredBody(striker)), bodiesApart(pairing.target, measuredBody(struck)));
 }
 
 /**
@@ -150,7 +123,7 @@ function sideOf(measured: PressureBody, spec: BodySpec): Side {
  * striker and its target the body struck. Made once a table and each of the two specs.
  */
 export const tableSource = remembered((table: PressureTable) => remembered((striker: BodySpec) => remembered((struck: BodySpec): Source =>
-  measuredFrom({ body: sideOf(table.measured, striker), target: sideOf(table.target, struck), pairing: true }))));
+  measuredFrom({ body: bodySide(table.measured, striker), target: bodySide(table.target, struck), pairing: true }))));
 
 /** Each table's curves read, by phase (`any` for every phase) and range. A cache: a table is data, which never changes. */
 const CURVES = new WeakMap<PressureTable, Map<string, PressureCurve | null>>();

@@ -684,6 +684,25 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   0.248. The body decides again every 0.1 s, so no one Option's path is the way it goes. A foe
   moved by his Options weighted by the prior (step 8) would be placed worse than `carry` places
   him. *Shown; not built.*
+- **Where the foe goes is read better from the state than from his velocity, and plays even**:
+  boosted trees over the state alone (the fitted value's features that read no Option on offer,
+  and both bodies' velocities along the line between them and across it) fitted to how far the
+  foe had moved 0.25, 0.5, 1, 2 and 3 s on (`assets/minds/goes.json`, `research/minds/goes-fit.mjs`),
+  over 110,465 held-out roots of the mirror's record, place him a median 0.061 m off 0.5 s on
+  against his velocity kept 0.5 s's 0.083, 0.125 against 0.159 1 s on, 0.342 against 0.414 3 s
+  on. A search moves him along that path, read once from the first state that places him, as a
+  line's seconds add up (`placing`, `predictions.goes`); a reply search still moves him as its
+  reply. Against `option-lean` as it was it scored 0.524 (0.465 to 0.587) over 144 units of
+  `warrior-drawn` and 0.500 (0.431 to 0.569) over 72 of `warrior`, margin 0.039 (-0.025 to
+  0.101), on trees 300 rounds deep 6 (6.7 MB); trees of 200 rounds, depth 5 and
+  400 roots a leaf read the same held out to a millimetre at every horizon in 2.4 MB, and those,
+  installed, scored 0.500 (0.434 to 0.559) over 144 units of `warrior-drawn`. *Installed.* On
+  the mirror played again by the game's Mind at `c7a180243`, the going in place reads 0.25 to
+  1 s on as well as it did (0.076 m off 1 s on, the velocity 0.091) and 2 and 3 s on worse than
+  the velocity (0.378 and 0.537 m against 0.174 and 0.243): that Mind's foe moves less. Refitted
+  with that play (0.144 and 0.204 at 2 and 3 s), `option-lean` scored 0.726 (0.677 to 0.774)
+  against `option-tail` over 144 units of `warrior-drawn`, where the going in place scored 0.778
+  (0.726 to 0.826): no better, so not written.
 - **What an Option takes is priced right on the mean and reads little root to root**: over 81,040
   held-out roots of the mirror's record at `3ba714a06` where a standing body ran an Option
   (`research/minds/pressure-read.mjs`), the life its line priced it as taking (the blow coming and
@@ -727,12 +746,50 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   (0.528 to 0.694) over 72 of `warrior`, margin 0.065, where reading a standing body alone read
   0.581 and 0.576. One set of trees for both instead read 0.508 and 0.542, though no less true
   held out on a standing body: its standing trees were another draw. *Installed.*
+- **A foe's strike measured only at other postures, taken as not thrown at these, plays even and
+  drops a guess**: the foe's stomps were measured only at a lying target, so at a standing one his
+  feet were guessed (`RATE`, `PRIOR`, `BLOW_SPEED`): a reach of 0.97 m and a blow a second, short
+  of the measured strikes' 1.21 m and 0.21 s, so they set neither his reach nor his latency, but
+  they set the rate near him that a price's take reads. Read as fights throw a strike, only where
+  it was measured (`modelOf`), with a guess only for one no fight measured, the game's Mind scored
+  0.566 (0.503 to 0.628) against `option-lean` as at `6914f12a7` over 144 units of
+  `warrior-drawn`, where it read 0.567 before. *Installed.*
+- **The game's Mind against itself as the measured-mind plan began** (`option-before`: the fitted
+  leaf, the foe carried on, ten looks a second, nothing the plan measured), both on the game and
+  the assets at `c3b4f64cf`, so its code and its assets are today's: `option-lean` scored 0.847
+  (0.806 to 0.885) over 144 units of `warrior-drawn`, margin 0.401 (0.359 to 0.443), knocking out
+  within 60 s in 61.5 % of bouts against 4.5 %; and 0.750 (0.681 to 0.819) over 72 of `warrior`,
+  margin 0.293 (0.225 to 0.362), knocking out in 56.3 %. Each against itself over a fifth of
+  `warrior-drawn`, 1,463 ms a simulated second against 1,481, the world's step and both minds.
+  Part of it is the rate: at 10 Hz the Mind before lost 0.344 to itself at 60. *Read.*
+- **The game's Mind against its settings before what Options bring was measured**, both on the
+  game and the assets at `e2519b3aa`: `option-lean` against the same with no `brings`, `falls`,
+  `ground`, `strikesTo` or `goes` (the switch, the walks, the prior and the sways as now) scored
+  0.510 (0.458 to 0.563) over 144 units of `warrior-drawn`, margin 0.039 (-0.007 to 0.084),
+  knocking out within 60 s in 44.4 % of bouts against 40.3 %; and 0.604 (0.528 to 0.681) over 72
+  of `warrior`, margin 0.114 (0.042 to 0.183), knocking out in 52.1 % against 26.4 %. *Read.*
+- **The measured Mind thinks by walking trees; a state read once for all its Options saves
+  nothing**: one mirror case of `option-lean` at `a2151597c` profiled (`node --cpu-prof`, the
+  fingerprint's 1.5 m), its decisions 5.7 s: walking boosted trees 29 % of that by itself and 35 %
+  once the bringing's own share is seen to be its walks, the profiles' nearest rows 10 %, the
+  fitted value's reading 4 %. Each Option at each state walks 300 trees for what it deals and 300
+  for what it takes, each leaf the value's, each root line the prior's. Reading the bringing's
+  state once a state, not once an Option, moved no pose and thought 5.66 s against 5.73: the
+  walks are the cost, so thinking shrinks with fewer or shallower trees, not with less reading.
+  Not kept. Nor are the bringing's trees larger than their truth needs: fitted with a third of the
+  rounds (100 at 0.15), or 100 at depth 7, they read every kind a little less true held out
+  (taken by a strike 0.297 and 0.317 against 0.331, a lying body's taken 0.239 and 0.192 against
+  0.249). *Shown.* Profiled again at `ae9dfe934`, the same case (27.7 s with its start): the
+  decisions 32 % of it, the tree search 26 %, the Options' models 19 % (what each brings 8.3 %, a
+  walk's 6.9 % of which its measured arrival 3.0 % and its falls 1.3 %, the ground's 3 %, a
+  strike's 0.7 %), the leaf 5.9 %, where the foe goes 0.3 %; the trees' walk alone 8.7 %, in
+  typed arrays already.
 - **A state worth the mean of its lines, its leaf fitted to what followed, a blow now worth more,
   beats a state worth its best line on the tail**: the tree chooser's fitted leaf, each state worth
   its leaf once and each line by its runs (`best` 0), at aggression 4 and initiative 0.3, at 50
   runs: 0.646 (0.606 to 0.686) over 576 bouts held out against the tail leaf's best line, its
   mirror knocking out within 60 s in 81.0% (91.2%). By the owner's word, the empty-handed man's
-  default since e5eacbb22 (`DEFAULT_BODIES` by `bodyOf`), the body it was measured on. Every
+  default since e5eacbb22 (`DEFAULT_BODIES`, by his model and what he holds), the body it was measured on. Every
   other body but the rat keeps the Mind before it (`option-tail`): off the empty-handed man its
   fitted models stand aside (`fittedOn`), and the mean backup with initiative 0.3 on the tail's
   leaf knocked out in 0.0% on the Warrior. The rat (steadiness 25 %) plays `option-presses`,
@@ -933,7 +990,15 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   states over 6 s it gained 0.032 (± 0.064), beginning 1.93 walks a second against 3.23 (to
   another window 0.44 against 0.90, another gait 1.29 against 2.14: the glance flips too) and
   0.61 strikes against 0.67. What a gait sets up past its first step, which the search sees and a
-  glance does not, is worth its branch. Not installed. *Shown.*
+  glance does not, is worth its branch. Not installed. *Shown.* Chosen as the prior has the
+  search likeliest to take it (`manners` likeliest: the manner the prior gives the greatest
+  chance, the chances shared among the lines kept; at a glance where the prior reads nothing),
+  which was fitted on what searches seeing past the first step took, at `dbdfb4fc5` it scored
+  0.498 (0.436 to 0.559) against `option-lean` over 144 units of `warrior-drawn`, margin 0.019
+  (-0.008 to 0.048), knocking out within 60 s in 12.2 % of bouts against 8.7 %; its mirror played
+  a fifth of them at 1,443 ms a simulated second against the game's mirror's 1,478 (two runs of
+  each, interleaved): even, and 2 % cheaper, every manner still priced at each state. Pickable,
+  not installed. *Shown even.*
 - **A walk by one navigator does not beat a walk by either**: in the open arena both navigators
   price a walk to a site the same (seconds, life taken and its spot within a centimetre at 73,978
   pairs), so each site was weighed six ways where three gaits differ (the best other gait a median
@@ -962,7 +1027,14 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   measured (`56a63959b`): 0.500 (0.458 to 0.538) over 106 units of `warrior-drawn`, and 0.542
   (0.500 to 0.590) over 72 of `warrior`, margin 0.041 (0.011 to 0.073); measured where guesses
   stood, so every body's, read where fitted (a roll from the back still a guess: too few tries).
-  *Installed.*
+  *Installed.* The brace read so too: the empty-handed man's brace while tumbling was the
+  woman's profile (no drill fall of his braced), where his mirror's record holds 41 to 496 tries
+  of it from each lying posture but a crouch and on all fours (from between his feet 0.51 s, 40 %
+  ending on the back; from the back 0.17 s). Its tries read as a regain's are (it yields, so taken
+  again it goes on; `ground-fit.mjs`), refitted with the ways up on the record at `b6899c153`,
+  `option-lean` scored 0.750 (0.701 to 0.799) against `option-tail` over 144 units of
+  `warrior-drawn`, margin 0.267 (0.220 to 0.312), where the asset before scored 0.750 (0.705 to
+  0.795), margin 0.287. *Installed.*
 - **A body's falls holding or walking, measured, read the record far better than the clinch**: the
   clinch (`CLINCH`) has a body within 0.65 m of its foe go down 0.2 times a second and never
   outside it; over the mirror's record at `3ba714a06` a body fell unstruck (no blow taken in the
@@ -1000,7 +1072,10 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   60 s in 79.6 % (73.8 to 84.5) of 216 against 72.7 %, downs 1.38 a bout against 1.69. Read while a
   walk is priced at about twice its run, so a strike priced true beside it is not yet the fix read
   alone. With walks timed as measured on both sides, even: 0.518 (0.456 to 0.580) over 113 units,
-  margin 0.003 (-0.050 to 0.056). *Shown.*
+  margin 0.003 (-0.050 to 0.056). Against the game's Mind once it read what Options bring, the
+  falls and the ground tries measured (`112545783`): 0.537 (0.472 to 0.603) over 107 units of
+  `warrior-drawn`, 0.535 (0.451 to 0.618) over 72 of `warrior`; a truer price, no weaker, so
+  every body's. *Installed.*
 - **The fitted leaf weighed by when the value says the life comes beats it weighed evenly**: the
   leaf counted what the fitted value says follows a state as traded evenly from that state to the
   horizon, so under initiative (0.3 a second) a state 0.1 s into a line had its 20 s of trading
@@ -1129,7 +1204,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   and the walker's bout at a sword allocated 789 KiB a step against the ceiling's 570, the
   nearest search's distances boxed as numbers; written to arrays, 382. *Shown.*
 - **The pressure is found by its two bodies' numbers, and is still a table a pairing**: a table
-  records the striker and the struck as stature, mass and what each holds (`PressureBody`), and
+  records the striker and the struck as stature, mass and what each holds (`MeasuredBody`), and
   is read by a pairing within a span of both (`pressureTable`, `pairingApart`; `19d6a6d39`), the
   empty-handed mirror 24 of 24 to the bit. A pairing near no table is priced by its strikes'
   rate. Three tables since the rat's work: a man on a man, a man on a rat, a rat on a man.
@@ -1252,6 +1327,22 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   0.828 of the other's life by 60 s against 0.787. Two matches against one opponent, not one
   paired: every figure moved the same way, each by less than its interval. It is the game's.
   *Counted.*
+- **Refitted on the record's newest play, the fitted value reads truer and fights worse.** At
+  `b6899c153` the mirror's record (plays at `df9f674d6` to `3ba714a06`, 416,977 states) refits it
+  to R² of dealt held out 0.160, 0.238, 0.372 at 3, 8 and 20 s, where the asset in place (369,074
+  states of the plays at `4d44b5579` to `292eb8155`) reads the same states 0.128, 0.187, 0.320.
+  In play, `option-lean` against `option-tail` (which reads no fitted value) over the 144 units
+  of `warrior-drawn`: 0.646 (0.594 to 0.698), margin 0.151, on the refit, against 0.750 (0.705 to
+  0.795), margin 0.287, on the asset in place; with the walk times and the prior refitted too,
+  each reading truer held out (walks' mean error 0.39 s a gait against 0.41 to 0.44, the prior's
+  takes 1.554 nats against 1.613), 0.632 (0.576 to 0.691). A reading truer held out is not by
+  that a better guide to choosing; why this one is worse is open. *Not written.* The walk times
+  and the prior so refitted without it, the brace read as measured (`f4ed97333`), scored 0.778
+  (0.726 to 0.826), margin 0.308 (0.255 to 0.357), where the assets in place scored 0.750 (0.701
+  to 0.799), margin 0.267: truer and no worse. *Those two written.* The refitted value knocks out
+  less (52.1 % within 60 s against 62.8 %), as if it priced attacks lower; at aggression 5, on the
+  two written, it scored 0.707 (0.653 to 0.757), margin 0.220, knocking out in 59.7 %, against
+  the value in place's 0.778 at 4: retuned, still worse.
 - **The fitted value read by blows, its postures apart, reads truer and fights no worse.** It
   read every lying posture as one (its code listed "lying", which no position is), so it could not
   tell the back from the front a way up leads to; and its targets were the lives the end rule

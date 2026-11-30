@@ -17,8 +17,9 @@ const OPTION_DEFAULTS: OptionMindConfig = deepFreeze({ kind: "option", chooser: 
  * **The settings every body shares** (`option-shared`). A fix, or a gain in scale or speed, is
  * every body's; only what was chosen for one situation is a body's own. The fixes make prices
  * truer: the leaf is the fitted value, weighed by when it says the life comes, which stands
- * aside on a body it was not fitted on (`fittedOn`); the foe is kept moving over a line's first
- * half second (`carry`); a walk starts at its speed along its way (`walkStart` signed) and a sway
+ * aside on a body it was not fitted on (`fittedOn`); the foe goes where the record's foes went
+ * from such a state (`goes` measured), where fitted on both bodies, else is kept moving over a
+ * line's first half second (`carry`); a walk starts at its speed along its way (`walkStart` signed) and a sway
  * leaves the body by its own steps (`sways` own); each Option, a walk by each navigator among
  * them, is searched as a line of its own. Its search keeps its work: each line at its root
  * starts from what its last search found past its first step, fading by half in 0.5 s, its first
@@ -31,13 +32,14 @@ const OPTION_DEFAULTS: OptionMindConfig = deepFreeze({ kind: "option", chooser: 
  * falls, and where the fall leaves it, as the record's fell (`falls` measured), where fitted on
  * both bodies, else as the clinch's numbers say; and a try on the ground (a way up, a regain) as
  * long, and ending as, as the record's tries did (`ground` measured), where fitted, else as its
- * drill's profile or a guess says. The gain is in its timing: it looks for a change it watches 20 times a second
+ * drill's profile or a guess says. A strike is priced until it hands its limb on, at its exit
+ * (`strikesTo` exit), not until the limb is back. The gain is in its timing: it looks for a change it watches 20 times a second
  * and searches every 0.1 s. On the empty-handed Warrior, searching every 0.1 s beats 0.2 s, and
  * 20 Hz plays 60 Hz even for a sixth less thinking; the rat plays the Warrior as it did at
  * 60 Hz every 0.2 s (`docs/approaches.md`).
  */
 const SHARED = deepFreeze({
-  kind: "option", chooser: { kind: "tree", leaf: "fitted-when", carry: .5, keeps: .5, warm: "lift", prior: "took" }, predictions: { kind: "measured", walkStart: "signed", sways: "own", switches: "measured", brings: "measured", falls: "measured", ground: "measured" }, rate: 20, rethink: .1,
+  kind: "option", chooser: { kind: "tree", leaf: "fitted-when", carry: .5, keeps: .5, warm: "lift", prior: "took" }, predictions: { kind: "measured", walkStart: "signed", sways: "own", switches: "measured", brings: "measured", falls: "measured", ground: "measured", strikesTo: "exit", goes: "measured" }, rate: 20, rethink: .1,
 }) satisfies OptionMindConfig;
 
 /**
@@ -75,7 +77,9 @@ const LEAN = deepFreeze({
  * its attack: each state worth its best line (`best` 1), at aggression 5 and initiative 0.3, so it
  * bites the Warrior more often than it waits. And `option-lean` given no guesses
  * (`option-measured`): a strike, a foe's limb, a blow coming or a way up with no measurement is not
- * priced by hand but left out.
+ * priced by hand but left out. And, the measured-mind plan's fixed baseline, `option-lean` as it
+ * was when that plan began (`option-before`): the fitted leaf, the foe carried on, looking ten
+ * times a second, and nothing that its rebuild measured.
  */
 export const OPTION_PRESETS: Readonly<Record<string, MindPreset>> = deepFreeze({
   option: { label: "Option Mind", config: OPTION_DEFAULTS },
@@ -95,4 +99,5 @@ export const OPTION_PRESETS: Readonly<Record<string, MindPreset>> = deepFreeze({
   },
   "option-lean": { label: "Thinks ahead", config: LEAN },
   "option-measured": { label: "Option Mind, measured only", config: { ...LEAN, predictions: { ...LEAN.predictions, kind: "measured-only" } } },
+  "option-before": { label: "Thinks ahead, as before the measured Mind", config: { kind: "option", chooser: { kind: "tree", leaf: "fitted", best: 0, objective: { kind: "few-terms", aggression: 4, initiative: .3 }, carry: .5 }, rate: 10, predictions: { kind: "measured", walkStart: "signed", sways: "own" } } },
 });

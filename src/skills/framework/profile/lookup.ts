@@ -1,7 +1,7 @@
 /**
  * **The profiles a body reads for a skill**, found by the question they answer (`Measured`,
- * `measuredOn`): fresh, else stale (`changes`), else of another body; and those a foe's body is
- * modelled by (`profilesOn`).
+ * `measuredOn`) and by the body's stature (`nearestStature`): its own, fresh, else stale
+ * (`changes`), else the nearest body's; and those a foe's body is modelled by (`profilesOn`).
  */
 import type { DataLoader } from "../../../core/data/store.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
@@ -90,10 +90,7 @@ export function changes(profile: Profile, now: Settings): readonly Change[] {
 /**
  * A skill's profiles looked up (`profilesFor`), one a body it was measured against: those it reads
  * (`read`), and what has changed since they were measured (`stale`, none where they are fresh).
- * It reads the ones measured on the body as it is read where there are any; else those measured
- * on the body at another setting; else those measured on the other body nearest it in stature,
- * read by stature (`acrossBodies`). Whose trials it reads is on the reading's source
- * (`ProfileReading.source`).
+ * Whose trials it reads is on the reading's source (`ProfileReading.source`).
  */
 interface Found {
   readonly read: readonly Profile[];
@@ -101,28 +98,28 @@ interface Found {
 }
 
 /**
- * **The profiles of the skill and limb `now` names** among `profiles` (`Found`): each measured as
- * it is read, else each measured on the body at another setting, stale (`changes`), else each
- * measured on the other body nearest this one in stature; one a body it was measured against
- * (`profileAgainst` reads the struck body's); null where the skill was never measured with that
- * limb.
+ * **The profiles among `profiles` measured on a body of the stature nearest `stature`, m**
+ * (`Measured.stature`, the one number of its body a profile records): a body's own where any
+ * was measured at its stature, else the nearest body's, which its reading scales by the two
+ * statures (`acrossBodies`). None of none.
+ */
+export function nearestStature(profiles: readonly Profile[], stature: number): readonly Profile[] {
+  let least = Infinity;
+  for (const profile of profiles) least = Math.min(least, Math.abs(profile.measured.stature - stature));
+  return profiles.filter((profile) => Math.abs(profile.measured.stature - stature) === least);
+}
+
+/**
+ * **The profiles of the skill and limb `now` names** among `profiles` (`Found`), of the body
+ * nearest `now`'s stature (`nearestStature`): those measured as it is read, else all of them,
+ * stale (`changes`); one a body it was measured against (`profileAgainst` reads the struck
+ * body's); null where the skill was never measured with that limb.
  */
 export function profilesFor(profiles: readonly Profile[], now: Measured): Found | null {
-  const fresh: Profile[] = [], stale: Profile[] = [], elsewhere: Profile[] = [];
-  for (const profile of profiles) {
-    if (profile.measured.skill !== now.skill || profile.measured.limb !== now.limb) continue;
-    if (profile.measured.body !== now.body) elsewhere.push(profile);
-    else (changes(profile, now).length === 0 ? fresh : stale).push(profile);
-  }
-  if (fresh.length) return { read: fresh, stale: NO_CHANGE };
-  if (stale.length) return { read: stale, stale: changes(stale[0]!, now) };
-  if (elsewhere.length) {
-    const apart = (profile: Profile): number => Math.abs(profile.measured.stature - now.stature);
-    const nearest = elsewhere.reduce((best, profile) => apart(profile) < apart(best) ? profile : best).measured.body;
-    const read = elsewhere.filter((profile) => profile.measured.body === nearest);
-    return { read, stale: changes(read[0]!, now) };
-  }
-  return null;
+  const near = nearestStature(profiles.filter((profile) => profile.measured.skill === now.skill && profile.measured.limb === now.limb), now.stature);
+  if (!near.length) return null;
+  const fresh = near.filter((profile) => changes(profile, now).length === 0);
+  return fresh.length ? { read: fresh, stale: NO_CHANGE } : { read: near, stale: changes(near[0]!, now) };
 }
 
 /**
@@ -137,19 +134,27 @@ const limbHolds = remembered((profile: Profile) => remembered((spec: Pick<BodySp
   profile.measured.limb === undefined || heldPast(profile.trials, "own", spec, [profile.measured.limb]) === null));
 
 /**
- * **The profiles among `profiles` measured on a body of `spec`**, of any skill its limbs throw
- * as they hold (`limbHoldsAsMeasured`), at `at` (`MeasuredAt`): what a foe of that body is
- * measured able to deal. Which skills a foe's character holds is not sensed (`sensedSpec`), so
- * every one measured on its body stands for them. Of each skill and limb they are the fresh,
- * else those measured at another setting (`changes`), as `profilesFor` reads one: a strike
- * measured as it is read leaves none of the others out. None where no fight measured a strike
- * its body throws as it holds.
+ * **The strikes a body of `spec` is measured able to throw**, at any setting: those among
+ * `profiles` of a limb it has (`BodySpec.segments`) and throws as it holds (`limbHoldsAsMeasured`),
+ * of the body nearest its stature that any was measured on (`nearestStature`), its own where it
+ * has any. Which skills a foe's character holds is not sensed (`sensedSpec`), so every one
+ * measured at that stature stands for them. None where no fight measured a strike it could throw.
+ */
+export function throwable(profiles: readonly Profile[], spec: BodySpec): readonly Profile[] {
+  const has = (limb: string | undefined): boolean => limb === undefined || spec.segments.some((segment) => segment.name === limb);
+  return nearestStature(profiles.filter((profile) => has(profile.measured.limb) && limbHoldsAsMeasured(profile, spec)), spec.stature.value);
+}
+
+/**
+ * **The profiles a foe of `spec` is read throwing** (`throwable`), at `at` (`MeasuredAt`): what
+ * a foe of that body is measured able to deal. Of each skill and limb they are the fresh, else
+ * those measured at another setting (`changes`), as `profilesFor` reads one: a strike measured as
+ * it is read leaves none of the others out.
  */
 export function profilesOn(profiles: readonly Profile[], spec: BodySpec, at: MeasuredAt): readonly Profile[] {
-  const body = spec.model, on: { readonly profile: Profile; readonly ask: string; readonly changed: boolean }[] = [], fresh = new Set<string>();
-  for (const profile of profiles) {
+  const on: { readonly profile: Profile; readonly ask: string; readonly changed: boolean }[] = [], fresh = new Set<string>();
+  for (const profile of throwable(profiles, spec)) {
     const was = profile.measured;
-    if (was.body !== body || !limbHoldsAsMeasured(profile, spec)) continue;
     const ask = `${was.skill} ${was.limb ?? ""}`, changed = changes(profile, at).length > 0;
     on.push({ profile, ask, changed });
     if (!changed) fresh.add(ask);

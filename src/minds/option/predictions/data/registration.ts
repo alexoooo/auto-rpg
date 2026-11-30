@@ -25,6 +25,11 @@ export const BRINGS_DATA = {
   "brings": () => import("./brings.ts").then((m) => m.BRINGS),
 } satisfies DataLoaders;
 
+/** Where foes went (`Goes`), read by a search whose foe goes as measured: every body's (no `identity`). */
+export const GOES_DATA = {
+  "goes": () => import("./goes.ts").then((m) => m.GOES),
+} satisfies DataLoaders;
+
 /** How long walks took to arrive (`WalkTimes`), read by a walk timed by what walks measured: every body's (no `identity`). */
 export const WALK_TIMES_DATA = {
   "walk-times": () => import("./walk-times.ts").then((m) => m.WALK_TIMES),

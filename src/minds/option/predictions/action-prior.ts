@@ -1,4 +1,6 @@
 import { deepFreeze } from "../../../core/state.ts";
+import type { BodySpec } from "../../../core/bodies/spec/body.ts";
+import { type MeasuredBody, validBodies } from "../../../skills/framework/profile/measured-body.ts";
 import { exp, hypot } from "../../../core/math/real.ts";
 import type { Origin } from "../../../skills/framework/profile/profile.ts";
 import { FEATURES, featuresOf, fittedOn, KIND_FEATURES, readingAt, type Reading } from "./value/fitted-value.ts";
@@ -62,12 +64,12 @@ export type PriorTarget = (typeof PRIOR_TARGETS)[number];
  * **What a body does here, learned** (`assets/minds/action-prior.json`, fitted by
  * `research/minds/measure.mjs` from the fight record): for each target, boosted trees over
  * `PRIOR_FEATURES` scoring each Option on offer, its chance their softmax over the state's; the
- * bodies its bouts played (`bodyOf`) and where it came from.
+ * bodies its bouts played (`MeasuredBody`) and where it came from.
  */
 export interface ActionPrior {
   readonly origin: string;
   readonly from?: Origin;
-  readonly bodies: readonly string[];
+  readonly bodies: readonly MeasuredBody[];
   readonly features: readonly string[];
   readonly targets: Readonly<Record<PriorTarget, Trees>>;
 }
@@ -75,7 +77,7 @@ export interface ActionPrior {
 /** Whether `value` is an action prior over today's `PRIOR_FEATURES`, each target fitted. */
 export const validActionPrior = (value: unknown): value is ActionPrior => {
   const v = value as ActionPrior | null;
-  return !!v && typeof v === "object" && Array.isArray(v.bodies) && v.bodies.every((body) => typeof body === "string")
+  return !!v && typeof v === "object" && validBodies(v.bodies)
     && Array.isArray(v.features) && v.features.length === PRIOR_FEATURES.length && v.features.every((name, i) => name === PRIOR_FEATURES[i])
     && !!v.targets && PRIOR_TARGETS.every((target) => validTrees(v.targets[target]));
 };
@@ -88,11 +90,11 @@ export const validActionPrior = (value: unknown): value is ActionPrior => {
 export type PriorAt = (at: Situation, grace: number, offered: readonly Offered[], lines: readonly PriorLine[]) => readonly number[] | null;
 
 /**
- * **An action prior as a search asks it**, fitted to `target`, for the body `body` (`bodyOf`): for a
+ * **An action prior as a search asks it**, fitted to `target`, for the body `body` (found by its numbers, `nearestBody`): for a
  * search at `root`, its reader (`PriorAt`) where the body and the root's focus are both bodies it
  * was fitted on (`fittedOn`), else none. An error where `value` is no prior over today's features.
  */
-export function actionPrior(value: unknown, target: PriorTarget, body: string): (root: Situation) => PriorAt | null {
+export function actionPrior(value: unknown, target: PriorTarget, body: BodySpec): (root: Situation) => PriorAt | null {
   if (!validActionPrior(value)) throw new Error("action-prior: not a prior over today's features");
   const model = value.targets[target], bodies = value.bodies;
   const read: PriorAt = (at, grace, offered, lines) => {

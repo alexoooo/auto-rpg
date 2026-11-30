@@ -14,16 +14,16 @@
  * reading takes the trials nearest the start asked at (`NEAREST`), its velocity and its place in
  * its window within the spans its trials began at (`readWithin`). A
  * skill with no foe, a ground edge, begins at no range, clear. A profile is found by the question
- * it answers (`Measured`): its skill and variation, the limb that throws it, its body's model, the
- * world's rates and the senses' reaction time. Neither the body struck nor what either body held is
+ * it answers (`Measured`): its skill and variation, the limb that throws it, its body's stature,
+ * the world's rates and the senses' reaction time; its body's model names it and finds nothing. Neither the body struck nor what either body held is
  * part of it: each trial records them as numbers (`Start.struck`, none for a skill with no foe;
  * `Start.held`), and a reading takes the
  * trials struck at the numbers nearest the struck body's (`profileAgainst`) and begun holding
  * nearest what each body holds (`bodyNumbers`), within what they held (`heldPast`). The code it
  * was measured on is no part of what finds it: a retrained network or a tuned setting leaves it
  * read until its own tool measures it again, and where it came from is kept on it (`Origin`), which labels it and finds nothing. One of another
- * skill or limb answers another question and is never read for it. One of another body is read
- * only where the body has none of its own, the nearest in stature (`profilesFor`), and its
+ * skill or limb answers another question and is never read for it. One of another stature is read
+ * only where none was measured at the body's own, the nearest (`profilesFor`), and its
  * reading says whose rows it reads (`ProfileReading.source`). One measured at another rate, delay
  * or reaction time is stale (`changes`) and still read, so a chooser prices a skill by hand only
  * where nothing measured it.
@@ -38,7 +38,8 @@
  */
 
 /**
- * **The question a profile answers**, which it is found by: its body's model, its skill as its character holds it (`skill/variation`,
+ * **The question a profile answers**, which it is found by: its body's stature (its model's name
+ * labels it and finds nothing), its skill as its character holds it (`skill/variation`,
  * `strikeSkill`, `techniqueSkill`), the limb a strike was thrown with (absent for a skill thrown
  * with none), the world's rate, Hz, how late its senses showed the other body, s (null for a skill
  * that reads none), the rate its mind's driver ran at, Hz, where that is not the world's (`rateOf`,
@@ -47,7 +48,7 @@
  */
 export interface Measured {
   readonly body: string;
-  /** The body's stature, m (`BodySpec.stature`): what another body reads its trials by (`acrossBodies`). */
+  /** The body's stature, m (`BodySpec.stature`): what a body's profiles are found by (`nearestStature`), and another body reads its trials by (`acrossBodies`). */
   readonly stature: number;
   readonly skill: string;
   readonly limb?: string;

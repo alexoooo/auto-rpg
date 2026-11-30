@@ -9,7 +9,7 @@
  *
  * `collect` plays the match evaluation's `<protocol>` bouts `<from>` to `<to>`, the Mind
  * `<mind.json>` on both sides, and appends to `<rows.jsonl>` each tree search's root
- * (`move-prior-hook.mjs`), one line a bout's root: its bout (`b`) and focus (`m`, `bodyOf`), the root as the fitted value
+ * (`move-prior-hook.mjs`), one line a bout's root: its bout (`b`) and focus (`m`, as numbers: `MeasuredBody`), the root as the fitted value
  * reads a state (`f`, `featuresOf`), and each Option on offer as [kind, open, seconds, dealt,
  * taken, price, runs] (`l`, `PriorLine`). `fit` reads them, holds out the bouts `HELD` names, and
  * says in nats a root held out (the cross-entropy to its run shares) what uniform shares read, a
@@ -39,7 +39,8 @@ async function collect(mindPath, protocol, from, to, out) {
   const { DEFAULT_ENGINE } = await import("../../src/core/physics/engines.ts");
   const { isRefused } = await import("../../src/core/refusal.ts");
   const { graceAt } = await import("../../src/minds/option/situation/reach-memory.ts");
-  const { bodyOf, featuresOf, offeredOf, readingAt } = await import("../../src/minds/option/predictions/value/fitted-value.ts");
+  const { featuresOf, offeredOf, readingAt } = await import("../../src/minds/option/predictions/value/fitted-value.ts");
+  const { measuredBody } = await import("../../src/skills/framework/profile/measured-body.ts");
   const mind = JSON.parse(readFileSync(mindPath, "utf8")), evaluation = EVALUATIONS.match, cases = evaluation.protocols[protocol];
   if (!cases) throw new Error(`no match protocol ${protocol}`);
   const [subject] = evaluation.subjects([{ id: "mind", label: "mind", value: mind }, { id: "mind2", label: "mind", value: mind }]);
@@ -54,7 +55,7 @@ async function collect(mindPath, protocol, from, to, out) {
       for (const pair of at.pairsAt(root)) { const terms = at.modelAt(pair, root); if (terms) offered.push(offeredOf(pair.option.kind, pair.option.open === true, terms)); }
       const reading = readingAt(root, graceAt(root), offered);
       if (!reading) return;
-      rows.push({ b: bout, m: [bodyOf(root.focus.spec)], f: featuresOf(reading).map(r4), l: edges.map(({ pair, step, runs }) =>
+      rows.push({ b: bout, m: [measuredBody(root.focus.spec)], f: featuresOf(reading).map(r4), l: edges.map(({ pair, step, runs }) =>
         [pair.option.kind, pair.option.open === true ? 1 : 0, r4(step.terms.duration), r4(step.terms.dealt), r4(step.terms.taken), r4(at.price(step, root)), runs]) });
     };
     const played = await playCase(world, cases.seconds, (built) => {

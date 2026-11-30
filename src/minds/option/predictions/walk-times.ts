@@ -1,4 +1,6 @@
 import { deepFreeze } from "../../../core/state.ts";
+import type { BodySpec } from "../../../core/bodies/spec/body.ts";
+import { nearestBody, type MeasuredBody, validBodies } from "../../../skills/framework/profile/measured-body.ts";
 import { hypot } from "../../../core/math/real.ts";
 import type { Arrivals } from "../contract/predictors.ts";
 import type { GroundPoint } from "../../../skills/framework/movement.ts";
@@ -26,7 +28,7 @@ export const WALK_FEATURES = deepFreeze(["way", "along", "across", "closing"]);
 export interface WalkTimes {
   readonly origin: string;
   readonly from: Origin;
-  readonly bodies: readonly string[];
+  readonly bodies: readonly MeasuredBody[];
   readonly features: readonly string[];
   readonly gaits: Readonly<Record<string, { readonly over: readonly (readonly [number, number])[]; readonly seconds: Trees; readonly speed: Trees }>>;
 }
@@ -34,7 +36,7 @@ export interface WalkTimes {
 /** Whether `value` is walk times over today's features (`WALK_FEATURES`). */
 export const validWalkTimes = (value: unknown): value is WalkTimes => {
   const v = value as WalkTimes | null;
-  return !!v && typeof v === "object" && Array.isArray(v.bodies) && v.bodies.every((body) => typeof body === "string")
+  return !!v && typeof v === "object" && validBodies(v.bodies)
     && Array.isArray(v.features) && v.features.length === WALK_FEATURES.length && v.features.every((name, i) => name === WALK_FEATURES[i])
     && !!v.gaits && typeof v.gaits === "object" && Object.values(v.gaits).every((gait) => validTrees(gait?.seconds) && validTrees(gait?.speed)
       && Array.isArray(gait.over) && gait.over.length === WALK_FEATURES.length && gait.over.every((span) => Array.isArray(span) && span.length === 2 && span[0]! <= span[1]!));
@@ -51,13 +53,13 @@ export function walkFeatures(where: GroundPoint, velocity: GroundPoint, foe: Gro
 }
 
 /**
- * **Walk times as a walk asks them** (`Arrivals`), for the body `body` (`bodyOf`), none for a body
+ * **Walk times as a walk asks them** (`Arrivals`), for the body `body` (found by its numbers, `nearestBody`), none for a body
  * they were not fitted on: read where its focus is a body they were fitted on too (`fittedOn`), its
  * gait was fitted and the state is within the span its states cover (`over`), the seconds and
  * speed no less than none.
  */
-export function walkArrivals(value: WalkTimes, body: string): Arrivals | null {
-  if (!value.bodies.includes(body)) return null;
+export function walkArrivals(value: WalkTimes, body: BodySpec): Arrivals | null {
+  if (!nearestBody(value.bodies, body)) return null;
   const sourceOf = fittedSource(value.bodies, body);
   return (at, gait, spot) => {
     const focus = at.focus, model = value.gaits[gait], source = model ? sourceOf(focus) : null;

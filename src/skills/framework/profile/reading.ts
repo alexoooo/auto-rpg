@@ -198,9 +198,9 @@ function profileReading(profile: Profile, striker: BodySpec, postures: Postures,
     peak: (phase, struck) => extremes(read(phase)).peak / struck.wounds.hp.value,
     fastest: (phase) => extremes(read(phase)).fastest,
     source: remembered((struck: BodySpec | null): Source => {
-      const on = profile.measured, named = on.body === striker.model;
+      const on = profile.measured;
       const own = [gapIn("stature, m", on.stature, striker.stature.value, STRUCK_SPANS.stature), heldPast(trials, "own", striker)].filter((gap) => gap !== null);
-      const body: Side = { own: named && own.length === 0, of: on.body, by: named ? "name" : "numbers", gaps: own };
+      const body: Side = { own: own.length === 0, of: on.body, by: "numbers", gaps: own };
       // A profile of a skill at a foe is one whose trials record the body they struck.
       const was = struck ? trials.find((trial) => trial.start.struck)?.start.struck : undefined;
       if (!struck || !was) return measuredFrom({ body, target: null });

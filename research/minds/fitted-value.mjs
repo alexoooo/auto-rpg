@@ -41,7 +41,8 @@ async function collect(protocol, from, to, dir, mindPath) {
   const { DEFAULT_ENGINE } = await import("../../src/core/physics/engines.ts");
   const { isRefused } = await import("../../src/core/refusal.ts");
   const { graceAt } = await import("../../src/minds/option/situation/reach-memory.ts");
-  const { bodyOf, offeredOf, readingAt } = await import("../../src/minds/option/predictions/value/fitted-value.ts");
+  const { offeredOf, readingAt } = await import("../../src/minds/option/predictions/value/fitted-value.ts");
+  const { bodyWords, measuredBody } = await import("../../src/skills/framework/profile/measured-body.ts");
   const { playedBy } = await import("../skills/profile-origin.mjs");
   const { SIDES } = await import("../../src/game/arena/duel.ts");
   const evaluation = EVALUATIONS.match, cases = evaluation.protocols[protocol], [subject] = evaluation.subjects(mindPath ? [mindPath, mindPath].map((path, k) => ({ id: `mind${k}`, label: "mind", value: JSON.parse(readFileSync(path, "utf8")) })) : ["option", "option"]);
@@ -51,10 +52,10 @@ async function collect(protocol, from, to, dir, mindPath) {
   for (const [i, condition] of cases.conditions.slice(Number(from), Number(to)).entries()) {
     const bout = `${protocol}/${Number(from) + i}`, world = cases.world([subject.value, subject.value], condition, cases.engine ?? DEFAULT_ENGINE, [{}, {}]);
     if (isRefused(world)) throw new Error(world.refused);
-    let duel = null; const states = [], lives = [], bodies = new Set();
+    let duel = null; const states = [], lives = [], bodies = new Map();
     globalThis.__searchRoot = (root, at) => {
       if (!duel || !root.focus) return;
-      bodies.add(bodyOf(root.focus.spec));
+      bodies.set(bodyWords(measuredBody(root.focus.spec)), measuredBody(root.focus.spec));
       const offered = [];
       for (const pair of at.pairsAt(root)) { const terms = at.modelAt(pair, root); if (terms) offered.push(offeredOf(pair.option.kind, pair.option.open === true, terms)); }
       states.push({ side: root.focus.side === "left" ? "right" : "left", t: duel.clock, reading: readingAt(root, graceAt(root), offered) });
@@ -68,7 +69,7 @@ async function collect(protocol, from, to, dir, mindPath) {
       }, get ended() { return reader.ended; }, reading: () => reader.reading() };
     }, {});
     if (isRefused(played)) throw new Error(played.refused);
-    appendFileSync(`${dir}/states-${protocol}-${from}.jsonl`, JSON.stringify({ bout, bodies: [...bodies], played: SIDES.map((side) => playedBy(duel.duelists[side].body.built.spec, duel.duelists[side].mind)), end: duel.clock, lives, states }) + "\n");
+    appendFileSync(`${dir}/states-${protocol}-${from}.jsonl`, JSON.stringify({ bout, bodies: [...bodies.values()], played: SIDES.map((side) => playedBy(duel.duelists[side].body.built.spec, duel.duelists[side].mind)), end: duel.clock, lives, states }) + "\n");
     console.log(`${bout}: ${states.length} states, ${duel.clock.toFixed(1)} s`);
   }
 }
@@ -80,14 +81,15 @@ async function fitAll(dirs, out) {
   // The tournament's bouts are played under the game's end rules.
   const drained = drainOf(GAME_ENDS);
   const { playedOnce } = await import("../skills/profile-origin.mjs");
-  const states = [], bouts = new Set(), bodies = new Set(), played = [];
+  const { bodyWords } = await import("../../src/skills/framework/profile/measured-body.ts");
+  const states = [], bouts = new Set(), bodies = new Map(), played = [];
   for (const dir of dirs) for (const name of readdirSync(dir).filter((file) => /^states-.*\.jsonl$/.test(file)).sort())
     for (const line of readFileSync(`${dir}/${name}`, "utf8").split("\n")) {
       if (!line) continue;
       const { bout, end, lives, states: roots, ...row } = JSON.parse(line);
-      if (!Array.isArray(row.bodies)) throw new Error(`${bout}: no bodies kept`);
+      if (!Array.isArray(row.bodies) || row.bodies.some((body) => typeof body !== "object")) throw new Error(`${bout}: no bodies kept as numbers; collect it again`);
       if (!Array.isArray(row.played)) throw new Error(`${bout}: the Minds that played it were not kept; collect it again`);
-      bouts.add(bout); for (const body of row.bodies) bodies.add(body);
+      bouts.add(bout); for (const body of row.bodies) bodies.set(bodyWords(body), body);
       played.push(...row.played);
       for (const { side, t, reading } of roots)
         states.push({ x: featuresOf(reading), held: HELD(bout), weight: 1, after: HORIZONS.map((h) => followed(lives, end, side, t, h, drained)) });
@@ -97,7 +99,7 @@ async function fitAll(dirs, out) {
   if (!out) return;
   const commit = execSync("git rev-parse --short HEAD", { encoding: "utf8" }).trim(), minds = [...new Set(dirs.map(mindOf))];
   const origin = `${SCRIPT} fit at ${commit}: ${fitted} states of ${minds.join(" and ")} on both sides, in ${[...bouts].filter((b) => !HELD(b)).length} bouts (${dirs.join(", ")}), ${held} held out`;
-  writeFileSync(out, JSON.stringify({ origin, from: { minds: playedOnce(played) }, bodies: [...bodies].sort(), features: FEATURES, horizons: HORIZONS, models }) + "\n");
+  writeFileSync(out, JSON.stringify({ origin, from: { minds: playedOnce(played) }, bodies: [...bodies.values()], features: FEATURES, horizons: HORIZONS, models }) + "\n");
   console.log(`wrote ${out}: ${origin}`);
 }
 

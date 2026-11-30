@@ -1,21 +1,21 @@
 /**
  * **The ground tries' fit** (`GroundTries`, `src/minds/option/predictions/ground-tries.ts`), for the
- * measuring command (`measure.mjs`): of a record's rows, each try of a way up or a regain a side
- * took (`triesOf`), and for each Option and the posture it was begun lying in, what its tries did
+ * measuring command (`measure.mjs`): of a record's rows, each try of a way up, a regain or a
+ * brace a side took (`triesOf`), and for each Option and the posture it was begun lying in, what its tries did
  * (`fitTries`): their seconds at the mean and the share of them that ended in each posture, as a
  * ground Option's model asks them (`groundWay`).
  *
  * A try begins at a root whose Option taken (`ran`) is a way up or a regain (its line's kind, where
  * the search weighed it), lying as the root reads the body (`reading.posture`), and ends at the next
  * root of its side that takes another Option, or a way up anew: a way up is committed, so taken
- * again it is a try of its own; a regain yields, so taken again it goes on. Its seconds are from
+ * again it is a try of its own; a regain or a brace yields, so taken again it goes on. Its seconds are from
  * its beginning to its end, and the seconds a regain's try had held as it was begun (`regained`,
  * none for a way up); where it ends is the posture that root reads. A try the bout's end cut is not
  * read.
  */
 
 /** The kinds of Option whose tries are read, and whether each goes on where it is taken again. */
-const KINDS = Object.freeze({ "way up": false, regain: true });
+const KINDS = Object.freeze({ "way up": false, regain: true, brace: true });
 
 /** The least tries an Option's posture is fitted from, fitted and held out alike: fewer read nothing, so its profile or guess prices it. */
 const LEAST = 20;

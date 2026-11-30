@@ -1,4 +1,6 @@
 import { deepFreeze } from "../../../core/state.ts";
+import type { BodySpec } from "../../../core/bodies/spec/body.ts";
+import { nearestBody, type MeasuredBody, validBodies } from "../../../skills/framework/profile/measured-body.ts";
 import { hypot } from "../../../core/math/real.ts";
 import { remembered } from "../../../core/remembered.ts";
 import type { Origin } from "../../../skills/framework/profile/profile.ts";
@@ -8,11 +10,10 @@ import type { MeasuredBrings } from "../contract/predictors.ts";
 import type { Terms, TermSources } from "../contract/terms.ts";
 import { graceAt } from "../situation/reach-memory.ts";
 import { treesAt, validTrees, type Trees } from "./value/boosted-trees.ts";
-import { FEATURES, featuresOf, fittedSource, OFFER_FEATURES, readingAt, type Reading } from "./value/fitted-value.ts";
+import { FEATURES, featuresOf, fittedSource, readingAt, STATE_FEATURES, type Reading } from "./value/fitted-value.ts";
 
-/** What a measured bringing reads of the state: the fitted value's features (`FEATURES`) that read the state alone, not the Options on offer. */
-export const BRINGS_STATE = deepFreeze(FEATURES.filter((name) => !OFFER_FEATURES.includes(name)));
-const STATE_AT = BRINGS_STATE.map((name) => FEATURES.indexOf(name));
+/** Where each of the state's features (`STATE_FEATURES`) is among the fitted value's. */
+const STATE_AT = STATE_FEATURES.map((name) => FEATURES.indexOf(name));
 
 /**
  * What it reads of the Option, as its model prices it: its seconds, the life it deals and takes
@@ -22,7 +23,7 @@ const STATE_AT = BRINGS_STATE.map((name) => FEATURES.indexOf(name));
 export const BRINGS_LINE = deepFreeze(["seconds", "dealt", "taken", "open", "moved", "endApart"]);
 
 /** **Everything a measured bringing reads**, by name, in `bringsFeatures`' order: what its asset is checked against. */
-export const BRINGS_FEATURES = deepFreeze([...BRINGS_STATE, ...BRINGS_LINE]);
+export const BRINGS_FEATURES = deepFreeze([...STATE_FEATURES, ...BRINGS_LINE]);
 
 /** An Option as a measured bringing reads it (`BRINGS_LINE`). */
 export interface BringsLine {
@@ -44,13 +45,13 @@ export function bringsFeatures(r: Reading, line: BringsLine): number[] {
  * **What a body's Options brought while they ran** (`assets/minds/brings.json`, fitted by
  * `research/minds/measure.mjs` from the fight record): boosted trees over `BRINGS_FEATURES` reading
  * the life a standing body dealt by blows, and took, each second the Option it ran ran, and the same
- * of a lying body (`lying`), fitted apart, where it has them; the bodies its bouts played (`bodyOf`)
+ * of a lying body (`lying`), fitted apart, where it has them; the bodies its bouts played (`MeasuredBody`)
  * and where it came from.
  */
 export interface Brings {
   readonly origin: string;
   readonly from?: Origin;
-  readonly bodies: readonly string[];
+  readonly bodies: readonly MeasuredBody[];
   readonly features: readonly string[];
   readonly dealt: Trees;
   readonly taken: Trees;
@@ -60,19 +61,19 @@ export interface Brings {
 /** Whether `value` is a measured bringing over today's `BRINGS_FEATURES`. */
 export const validBrings = (value: unknown): value is Brings => {
   const v = value as Brings | null;
-  return !!v && typeof v === "object" && Array.isArray(v.bodies) && v.bodies.every((body) => typeof body === "string")
+  return !!v && typeof v === "object" && validBodies(v.bodies)
     && Array.isArray(v.features) && v.features.length === BRINGS_FEATURES.length && v.features.every((name, i) => name === BRINGS_FEATURES[i]) && validTrees(v.dealt) && validTrees(v.taken)
     && (v.lying === undefined || !!v.lying && validTrees(v.lying.dealt) && validTrees(v.lying.taken));
 };
 
 /**
  * **What a body's Options bring, as `value` measured it** (`MeasuredBrings`), for the body `body`
- * (`bodyOf`): against a foe it was fitted on (`fittedSource`), standing, or lying where it was
+ * (found by its numbers, `nearestBody`): against a foe it was fitted on (`fittedSource`), standing, or lying where it was
  * fitted lying, what its trees read a second of the state and the Option's price, none less than
  * none, over the Option's seconds. Null for a body it was not fitted on.
  */
-export function measuredBrings(value: Brings, body: string): MeasuredBrings | null {
-  if (!value.bodies.includes(body)) return null;
+export function measuredBrings(value: Brings, body: BodySpec): MeasuredBrings | null {
+  if (!nearestBody(value.bodies, body)) return null;
   const sourceOf = fittedSource(value.bodies, body);
   return {
     of(at, open, terms) {

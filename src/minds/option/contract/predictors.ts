@@ -52,16 +52,18 @@ export interface Predictors {
   exchange(given: { readonly strikes: readonly ModelledStrike[] }): ExchangePredictor;
   /** The speed a walk is priced as starting at. */
   readonly walkStart: WalkStart;
-  /** When a body's walks arrive, for the body as a fitted model names it (`bodyOf`), where a walk is timed by what walks measured (`walkArrivals`); null where its gait's reckoning times it, or none of the body's walks were measured. */
-  readonly walkArrivals: ((body: string) => Arrivals | null) | null;
-  /** What a body's tries on the ground did, for the body as a fitted model names it (`bodyOf`), where they are priced by what the record's tries did (`groundTries`); null where profiles and guesses price them, or none of the body's tries were measured. */
-  readonly groundTries: ((body: string) => MeasuredTries | null) | null;
-  /** What letting a running Option go costs, for the body as a fitted model names it (`bodyOf`), where it is priced so (`switchCosts`); null where the selection keeps a target a while instead (`Deciding.keep`), or none of the body's were measured. */
-  readonly switchCosts: ((body: string) => LetGo | null) | null;
-  /** How a body falls, for the body as a fitted model names it (`bodyOf`), where that is measured (`falling`); null where the clinch's numbers and the guess say it (`CLINCHED`), or none of the body's falls were measured. */
-  readonly falling: ((body: string) => Falling | null) | null;
-  /** What a body's Options deal and take, for the body as a fitted model names it (`bodyOf`), where that is read as the record's brought (`measuredBrings`); null where each Option's model prices it alone, or none of the body's were measured. */
-  readonly measuredBrings: ((body: string) => MeasuredBrings | null) | null;
+  /** When a body's walks arrive, for the body, found by its numbers (`nearestBody`), where a walk is timed by what walks measured (`walkArrivals`); null where its gait's reckoning times it, or none of the body's walks were measured. */
+  readonly walkArrivals: ((body: BodySpec) => Arrivals | null) | null;
+  /** What a body's tries on the ground did, for the body, found by its numbers (`nearestBody`), where they are priced by what the record's tries did (`groundTries`); null where profiles and guesses price them, or none of the body's tries were measured. */
+  readonly groundTries: ((body: BodySpec) => MeasuredTries | null) | null;
+  /** What letting a running Option go costs, for the body, found by its numbers (`nearestBody`), where it is priced so (`switchCosts`); null where the selection keeps a target a while instead (`Deciding.keep`), or none of the body's were measured. */
+  readonly switchCosts: ((body: BodySpec) => LetGo | null) | null;
+  /** How a body falls, for the body, found by its numbers (`nearestBody`), where that is measured (`falling`); null where the clinch's numbers and the guess say it (`CLINCHED`), or none of the body's falls were measured. */
+  readonly falling: ((body: BodySpec) => Falling | null) | null;
+  /** What a body's Options deal and take, for the body, found by its numbers (`nearestBody`), where that is read as the record's brought (`measuredBrings`); null where each Option's model prices it alone, or none of the body's were measured. */
+  readonly measuredBrings: ((body: BodySpec) => MeasuredBrings | null) | null;
+  /** Where the foe goes meanwhile, for the body, found by its numbers (`nearestBody`), where that is read as the record's foes went (`measuredGoes`); null where a search carries him on as he moves (`Searched.carry`), or none of the body's foes were measured. */
+  readonly measuredGoes: ((body: BodySpec) => MeasuredGoes | null) | null;
   /** What it guesses where nothing is measured. Null where it guesses nothing: a strike, a limb, a blow coming or a way up with no measurement is then not priced. */
   readonly guesses: Guesses | null;
 }
@@ -91,6 +93,16 @@ export interface Falling {
  */
 export interface MeasuredBrings {
   of(at: Situation, open: boolean, terms: Terms): { readonly dealt: number; readonly taken: number } | null;
+  source(at: Situation): Source | null;
+}
+
+/**
+ * **Where the foe goes, as measured** (`placing`, as a search reads it): from the body at `at`,
+ * how far the foe has moved over the ground `seconds` s on, m, as a function of the seconds; and
+ * where that comes from. Each null where nothing measured reads it, where he is carried on as he moves.
+ */
+export interface MeasuredGoes {
+  from(at: Situation): ((seconds: number) => { readonly x: number; readonly z: number }) | null;
   source(at: Situation): Source | null;
 }
 

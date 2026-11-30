@@ -1,7 +1,7 @@
 import type { BodySpec } from "../../../../core/bodies/spec/body.ts";
 import { reactionSteps } from "../../../../core/bodies/senses.ts";
 import { deepFreeze } from "../../../../core/state.ts";
-import { changes, limbHoldsAsMeasured } from "../../../../skills/framework/profile/lookup.ts";
+import { changes, throwable } from "../../../../skills/framework/profile/lookup.ts";
 import { STANDING, measuredAt, type Postures, type Profile } from "../../../../skills/framework/profile/profile.ts";
 import { profileAgainst } from "../../../../skills/framework/profile/across.ts";
 import { readProfile, type ProfileReading } from "../../../../skills/framework/profile/reading.ts";
@@ -23,15 +23,13 @@ export interface Model {
   readonly reads: readonly Read[];
 }
 
-/** Why a strike of `profile` is not read by its profile at `postures`, a sentence: none measured it, or measured it with the bodies standing otherwise (`measuredAt`); null where its profile reads them, stale or not. */
-const unreadAt = (profile: Profile | null, postures: Postures): string | null =>
-  !profile ? "no fight measured it as it is" : measuredAt(profile, postures) ? null : `measured with no ${postures.own} striker at a ${postures.target} target`;
 
 /**
  * **The model** (`Model`) of `strikes` thrown by a body of `striker` at one of `struck`, read at
  * `postures`: each by its profile against that body (`profileAgainst`) where it was measured at
- * those postures, each other left to the guess of every limb it is thrown with: a strike measured
- * only on a body standing says nothing of one lying (`measuredAt`). A profile measured at other
+ * those postures; none where it was measured only at others, as fights throw it only there (a
+ * stomp measured only at a lying target is not thrown at a standing one, `measuredAt`); and one
+ * no fight measured left to the guess of every limb it is thrown with. A profile measured at other
  * settings than the Mind reads at now is still read, and its source says what has changed
  * (`changes`). A strike left to a guess says so, or that it is not priced where the Mind has no
  * `guesses` (`standIn`).
@@ -40,13 +38,14 @@ export function modelOf(seen: Seen, { strikes, striker, struck, postures, guesse
   const at = { hz: seen.hz, reaction: reactionSteps(striker, seen.hz) / seen.hz, rate: seen.rate, delay: seen.delay };
   const measured: Model["measured"][number][] = [], unmeasured = new Set<string>(), reads: Read[] = [];
   for (const strike of strikes) {
-    const profile = profileAgainst(strike.profiles, struck), why = unreadAt(profile, postures);
-    if (why === null) {
-      const reading = readProfile(profile!, striker, postures), source = staler(reading.source(struck), changes(profile!, at));
+    const profile = profileAgainst(strike.profiles, struck);
+    if (profile && !measuredAt(profile, postures)) continue;
+    if (profile) {
+      const reading = readProfile(profile, striker, postures), source = staler(reading.source(struck), changes(profile, at));
       measured.push({ limbs: strike.limbs, reading, source });
       reads.push({ what: strike.name, source });
     } else {
-      reads.push({ what: strike.name, source: standIn(guesses, "limb", why) });
+      reads.push({ what: strike.name, source: standIn(guesses, "limb", "no fight measured it as it is") });
       for (const limb of strike.limbs) unmeasured.add(limb);
     }
   }
@@ -65,13 +64,14 @@ export function strikesOf(profiles: readonly Profile[]): readonly ModelledStrike
 
 /**
  * **How far a foe of `foe` reaches a body of `struck` with the foe in `phase`**, m centre to centre:
- * the farthest any strike measured on its body reads (`ProfileReading.reach`), each read by its
- * profile against that body (`strikesOf`, `profileAgainst`), as a Mind reads a foe's reach
- * (`ProfileExchange.foeModel`, `ProfilePressure.edge`); -Infinity where none reads in that phase.
+ * the farthest any strike it is measured able to throw reads (`throwable`, `ProfileReading.reach`),
+ * each read by its profile against that body (`strikesOf`, `profileAgainst`), as a Mind reads a
+ * foe's reach (`ProfileExchange.foeModel`, `ProfilePressure.edge`); -Infinity where none reads in
+ * that phase.
  */
 export function measuredReach(profiles: readonly Profile[], foe: BodySpec, struck: BodySpec, phase: string): number {
   let reach = -Infinity;
-  for (const strike of strikesOf(profiles.filter((profile) => profile.measured.body === foe.model && limbHoldsAsMeasured(profile, foe)))) {
+  for (const strike of strikesOf(throwable(profiles, foe))) {
     const profile = profileAgainst(strike.profiles, struck);
     if (profile) reach = Math.max(reach, readProfile(profile, foe, STANDING).reach(phase));
   }

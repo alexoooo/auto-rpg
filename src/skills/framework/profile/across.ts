@@ -55,14 +55,14 @@ export function heldPast(trials: readonly { readonly start: Start }[], of: "own"
 }
 
 /**
- * **`reading` of `profile`, for a body of `striker`**: as it is where the profile was measured on
- * that body, else read at ranges and window heights scaled by the two bodies' statures (`Measured.stature`,
+ * **`reading` of `profile`, for a body of `striker`**: as it is where the profile was measured at
+ * that body's stature, else read at ranges and window heights scaled by the two bodies' statures (`Measured.stature`,
  * `BodySpec.stature`), what the measured body did at as far for its height. One number of a body,
  * so a body measured on none is fought with by another's trials, coarsely.
  */
 export function acrossBodies(profile: Profile, striker: BodySpec, reading: ProfileReading): ProfileReading {
   const from = profile.measured.stature, to = striker.stature.value;
-  if (profile.measured.body === striker.model || !(to > 0) || from === to) return reading;
+  if (!(to > 0) || from === to) return reading;
   const ratio = from / to, at = <A extends { readonly range: number; readonly height?: number }>(asked: A): A =>
     ({ ...asked, range: asked.range * ratio, ...(asked.height === undefined ? {} : { height: asked.height * ratio }) });
   return {
@@ -94,20 +94,25 @@ const struckView = remembered((profile: Profile) => remembered((body: StruckNumb
 function struckAt(profile: Profile, struck: BodySpec): Profile {
   const bodies = struckBodies(profile);
   if (bodies.length < 2) return profile;
-  const now = struckNumbers(struck);
-  const apart = (at: StruckNumbers): number => hypot((at.stature - now.stature) / STRUCK_SPANS.stature, (at.mass - now.mass) / STRUCK_SPANS.mass);
+  const apart = apartFrom(struck);
   return struckView(profile)(bodies.reduce((best, at) => apart(at) < apart(best) ? at : best));
 }
 
+/** **How far a body struck lies from `struck`'s numbers**, in spans of each (`STRUCK_SPANS`). */
+function apartFrom(struck: BodySpec): (at: StruckNumbers) => number {
+  const now = struckNumbers(struck);
+  return (at) => hypot((at.stature - now.stature) / STRUCK_SPANS.stature, (at.mass - now.mass) / STRUCK_SPANS.mass);
+}
+
 /**
- * **The profile among one skill's `profiles` that a body of `struck` is read by**: the first
- * whose trials struck a body of its numbers, else the first; read at the body it measured nearest
- * `struck` (`struckAt`), which its reading's source says where that is not `struck`'s own (`ProfileReading.source`). A
- * skill with no foe has one, read with none struck. Null with none.
+ * **The profile among one skill's `profiles` that a body of `struck` is read by**: the one whose
+ * trials struck a body nearest its numbers (`STRUCK_SPANS`; of those as near, the first), the
+ * first where none records one struck; read at the body it measured nearest `struck`
+ * (`struckAt`), which its reading's source says where that is not `struck`'s own
+ * (`ProfileReading.source`). A skill with no foe has one, read with none struck. Null with none.
  */
 export function profileAgainst(profiles: readonly Profile[], struck: BodySpec | null): Profile | null {
-  if (!struck) return profiles[0] ?? null;
-  const now = struckNumbers(struck);
-  const profile = profiles.find((one) => struckBodies(one).some((at) => at.stature === now.stature && at.mass === now.mass)) ?? profiles[0];
-  return profile ? struckAt(profile, struck) : null;
+  if (!struck || !profiles.length) return profiles[0] ?? null;
+  const apart = apartFrom(struck), nearest = (profile: Profile): number => Math.min(Infinity, ...struckBodies(profile).map(apart));
+  return struckAt(profiles.reduce((best, one) => nearest(one) < nearest(best) ? one : best), struck);
 }

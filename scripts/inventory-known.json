@@ -2,36 +2,6 @@
  "a body in front of a made-up thing does not read the foe's fighting, in bouts, which it in front of the body copied reads": [
   "man, empty-handed, in front of a made-up body, empty-handed"
  ],
- "a body in front of a made-up thing does not read the foe's kick/front foot.left, which it in front of the body copied reads": [
-  "man, empty-handed, in front of a made-up body, empty-handed"
- ],
- "a body in front of a made-up thing does not read the foe's kick/front foot.right, which it in front of the body copied reads": [
-  "man, empty-handed, in front of a made-up body, empty-handed"
- ],
- "a body in front of a made-up thing does not read the foe's kick/push foot.left, which it in front of the body copied reads": [
-  "man, empty-handed, in front of a made-up body, empty-handed"
- ],
- "a body in front of a made-up thing does not read the foe's kick/push foot.right, which it in front of the body copied reads": [
-  "man, empty-handed, in front of a made-up body, empty-handed"
- ],
- "a body in front of a made-up thing does not read the foe's stomp/stomp foot.left, which it in front of the body copied reads": [
-  "man, empty-handed, in front of a made-up body, empty-handed"
- ],
- "a body in front of a made-up thing does not read the foe's stomp/stomp foot.right, which it in front of the body copied reads": [
-  "man, empty-handed, in front of a made-up body, empty-handed"
- ],
- "a body in front of a made-up thing does not read the foe's straight-punch/drive hand.left, which it in front of the body copied reads": [
-  "man, empty-handed, in front of a made-up body, empty-handed"
- ],
- "a body in front of a made-up thing does not read the foe's straight-punch/drive hand.right, which it in front of the body copied reads": [
-  "man, empty-handed, in front of a made-up body, empty-handed"
- ],
- "a body in front of a made-up thing does not read the foe's straight-punch/moving hand.left, which it in front of the body copied reads": [
-  "man, empty-handed, in front of a made-up body, empty-handed"
- ],
- "a body in front of a made-up thing does not read the foe's straight-punch/moving hand.right, which it in front of the body copied reads": [
-  "man, empty-handed, in front of a made-up body, empty-handed"
- ],
  "a guess in the registry: BLOW_SPEED": [
   "wherever it is read"
  ],
@@ -228,122 +198,25 @@
   "man, empty-handed, in front of skeleton, holding sword",
   "man, empty-handed, in front of the man holding a made-up item"
  ],
- "by hand: reading the foe's head (RATE, PRIOR, BLOW_SPEED)": [
-  "man, empty-handed, in front of reptile, empty-handed"
- ],
- "by hand: reading the foe's stomp foot.left (RATE, PRIOR, BLOW_SPEED)": [
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of a made-up body, empty-handed"
- ],
- "by hand: reading the foe's stomp foot.right (RATE, PRIOR, BLOW_SPEED)": [
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of a made-up body, empty-handed"
- ],
- "by hand: reading the foe's stomp/stomp foot.left (RATE, PRIOR, BLOW_SPEED)": [
-  "man, empty-handed, in front of man, empty-handed",
-  "man, holding sword, in front of man, empty-handed",
-  "woman, empty-handed, in front of man, empty-handed",
-  "woman, holding sword, in front of man, empty-handed",
-  "skeleton, empty-handed, in front of man, empty-handed",
-  "skeleton, holding sword, in front of man, empty-handed",
-  "reptile, empty-handed, in front of man, empty-handed",
-  "rat, empty-handed, in front of man, empty-handed",
-  "a made-up body, empty-handed, in front of man, empty-handed",
-  "the man holding a made-up item, in front of man, empty-handed",
-  "man, empty-handed, in front of man, holding sword",
-  "man, empty-handed, in front of woman, empty-handed",
-  "man, empty-handed, in front of woman, holding sword",
-  "man, empty-handed, in front of the man holding a made-up item"
- ],
- "by hand: reading the foe's stomp/stomp foot.right (RATE, PRIOR, BLOW_SPEED)": [
-  "man, empty-handed, in front of man, empty-handed",
-  "man, holding sword, in front of man, empty-handed",
-  "woman, empty-handed, in front of man, empty-handed",
-  "woman, holding sword, in front of man, empty-handed",
-  "skeleton, empty-handed, in front of man, empty-handed",
-  "skeleton, holding sword, in front of man, empty-handed",
-  "reptile, empty-handed, in front of man, empty-handed",
-  "rat, empty-handed, in front of man, empty-handed",
-  "a made-up body, empty-handed, in front of man, empty-handed",
-  "the man holding a made-up item, in front of man, empty-handed",
-  "man, empty-handed, in front of man, holding sword",
-  "man, empty-handed, in front of woman, empty-handed",
-  "man, empty-handed, in front of woman, holding sword",
-  "man, empty-handed, in front of the man holding a made-up item"
- ],
- "a body in front of a made-up thing does not read the foe's stomp/front foot.left, which it in front of the body copied reads": [
-  "man, empty-handed, in front of a made-up body, empty-handed"
- ],
- "a body in front of a made-up thing does not read the foe's stomp/front foot.right, which it in front of the body copied reads": [
-  "man, empty-handed, in front of a made-up body, empty-handed"
- ],
- "by hand: reading the foe's stomp/front foot.right (RATE, PRIOR, BLOW_SPEED)": [
-  "man, empty-handed, in front of man, empty-handed",
-  "man, holding sword, in front of man, empty-handed",
-  "woman, empty-handed, in front of man, empty-handed",
-  "woman, holding sword, in front of man, empty-handed",
-  "skeleton, empty-handed, in front of man, empty-handed",
-  "skeleton, holding sword, in front of man, empty-handed",
-  "reptile, empty-handed, in front of man, empty-handed",
-  "rat, empty-handed, in front of man, empty-handed",
-  "a made-up body, empty-handed, in front of man, empty-handed",
-  "the man holding a made-up item, in front of man, empty-handed",
-  "man, empty-handed, in front of man, holding sword",
-  "man, empty-handed, in front of the man holding a made-up item"
- ],
  "by hand: what it takes, of a guard (RATE, PRIOR, BLOW_SPEED)": [
-  "man, holding sword, in front of man, empty-handed",
-  "woman, empty-handed, in front of man, empty-handed",
-  "woman, holding sword, in front of man, empty-handed",
-  "skeleton, empty-handed, in front of man, empty-handed",
-  "skeleton, holding sword, in front of man, empty-handed",
-  "reptile, empty-handed, in front of man, empty-handed",
-  "rat, empty-handed, in front of man, empty-handed",
-  "a made-up body, empty-handed, in front of man, empty-handed",
-  "the man holding a made-up item, in front of man, empty-handed",
   "man, empty-handed, in front of man, holding sword",
-  "man, empty-handed, in front of woman, empty-handed",
   "man, empty-handed, in front of woman, holding sword",
   "man, empty-handed, in front of skeleton, empty-handed",
   "man, empty-handed, in front of skeleton, holding sword",
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of a made-up body, empty-handed",
   "man, empty-handed, in front of the man holding a made-up item"
  ],
  "by hand: what it takes, of a hold (RATE, PRIOR, BLOW_SPEED)": [
-  "man, holding sword, in front of man, empty-handed",
-  "woman, empty-handed, in front of man, empty-handed",
-  "woman, holding sword, in front of man, empty-handed",
-  "skeleton, empty-handed, in front of man, empty-handed",
-  "skeleton, holding sword, in front of man, empty-handed",
-  "reptile, empty-handed, in front of man, empty-handed",
-  "rat, empty-handed, in front of man, empty-handed",
-  "a made-up body, empty-handed, in front of man, empty-handed",
-  "the man holding a made-up item, in front of man, empty-handed",
   "man, empty-handed, in front of man, holding sword",
-  "man, empty-handed, in front of woman, empty-handed",
   "man, empty-handed, in front of woman, holding sword",
   "man, empty-handed, in front of skeleton, empty-handed",
   "man, empty-handed, in front of skeleton, holding sword",
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of a made-up body, empty-handed",
   "man, empty-handed, in front of the man holding a made-up item"
  ],
  "by hand: what it takes, of a walk (RATE, PRIOR, BLOW_SPEED)": [
-  "man, holding sword, in front of man, empty-handed",
-  "woman, empty-handed, in front of man, empty-handed",
-  "woman, holding sword, in front of man, empty-handed",
-  "skeleton, empty-handed, in front of man, empty-handed",
-  "skeleton, holding sword, in front of man, empty-handed",
-  "reptile, empty-handed, in front of man, empty-handed",
-  "the man holding a made-up item, in front of man, empty-handed",
   "man, empty-handed, in front of man, holding sword",
-  "man, empty-handed, in front of woman, empty-handed",
   "man, empty-handed, in front of woman, holding sword",
   "man, empty-handed, in front of skeleton, empty-handed",
   "man, empty-handed, in front of skeleton, holding sword",
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of a made-up body, empty-handed",
   "man, empty-handed, in front of the man holding a made-up item"
  ],
  "by hand: where it leaves the body, of a guard (CLINCH)": [
@@ -405,7 +278,6 @@
   "man, empty-handed, in front of the man holding a made-up item"
  ],
  "by hand: where the foe goes meanwhile, of a guard": [
-  "man, empty-handed, in front of man, empty-handed",
   "a made-up body, empty-handed, in front of man, empty-handed",
   "man, empty-handed, in front of man, holding sword",
   "man, empty-handed, in front of woman, empty-handed",
@@ -426,7 +298,6 @@
   "the man holding a made-up item, in front of man, empty-handed"
  ],
  "by hand: where the foe goes meanwhile, of a hold": [
-  "man, empty-handed, in front of man, empty-handed",
   "a made-up body, empty-handed, in front of man, empty-handed",
   "man, empty-handed, in front of man, holding sword",
   "man, empty-handed, in front of woman, empty-handed",
@@ -447,7 +318,6 @@
   "the man holding a made-up item, in front of man, empty-handed"
  ],
  "by hand: where the foe goes meanwhile, of a walk": [
-  "man, empty-handed, in front of man, empty-handed",
   "man, empty-handed, in front of man, holding sword",
   "man, empty-handed, in front of woman, empty-handed",
   "man, empty-handed, in front of woman, holding sword",
@@ -465,407 +335,13 @@
   "reptile, empty-handed, in front of man, empty-handed",
   "the man holding a made-up item, in front of man, empty-handed"
  ],
- "found by a name: how long it takes, of a walk": [
-  "man, empty-handed, in front of man, empty-handed"
- ],
- "found by a name: reading back step": [
-  "man, empty-handed, in front of man, empty-handed",
-  "man, holding sword, in front of man, empty-handed",
-  "the man holding a made-up item, in front of man, empty-handed",
-  "man, empty-handed, in front of man, holding sword",
-  "man, empty-handed, in front of woman, empty-handed",
-  "man, empty-handed, in front of woman, holding sword",
-  "man, empty-handed, in front of skeleton, empty-handed",
-  "man, empty-handed, in front of skeleton, holding sword",
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of rat, empty-handed",
-  "man, empty-handed, in front of a made-up body, empty-handed",
-  "man, empty-handed, in front of the man holding a made-up item"
- ],
- "found by a name: reading bite head": [
-  "rat, empty-handed, in front of man, empty-handed"
- ],
- "found by a name: reading brace while tumbling": [
-  "woman, empty-handed, in front of man, empty-handed",
-  "woman, holding sword, in front of man, empty-handed",
-  "skeleton, empty-handed, in front of man, empty-handed",
-  "skeleton, holding sword, in front of man, empty-handed"
- ],
- "found by a name: reading flatten": [
-  "man, empty-handed, in front of man, empty-handed",
-  "man, holding sword, in front of man, empty-handed",
-  "woman, empty-handed, in front of man, empty-handed",
-  "woman, holding sword, in front of man, empty-handed",
-  "skeleton, empty-handed, in front of man, empty-handed",
-  "skeleton, holding sword, in front of man, empty-handed",
-  "the man holding a made-up item, in front of man, empty-handed",
-  "man, empty-handed, in front of man, holding sword",
-  "man, empty-handed, in front of woman, empty-handed",
-  "man, empty-handed, in front of woman, holding sword",
-  "man, empty-handed, in front of skeleton, empty-handed",
-  "man, empty-handed, in front of skeleton, holding sword",
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of rat, empty-handed",
-  "man, empty-handed, in front of a made-up body, empty-handed",
-  "man, empty-handed, in front of the man holding a made-up item"
- ],
- "found by a name: reading front-sit-back": [
-  "man, empty-handed, in front of man, empty-handed",
-  "man, holding sword, in front of man, empty-handed",
-  "woman, empty-handed, in front of man, empty-handed",
-  "woman, holding sword, in front of man, empty-handed",
-  "skeleton, empty-handed, in front of man, empty-handed",
-  "skeleton, holding sword, in front of man, empty-handed",
-  "the man holding a made-up item, in front of man, empty-handed",
-  "man, empty-handed, in front of man, holding sword",
-  "man, empty-handed, in front of woman, empty-handed",
-  "man, empty-handed, in front of woman, holding sword",
-  "man, empty-handed, in front of skeleton, empty-handed",
-  "man, empty-handed, in front of skeleton, holding sword",
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of rat, empty-handed",
-  "man, empty-handed, in front of a made-up body, empty-handed",
-  "man, empty-handed, in front of the man holding a made-up item"
- ],
- "found by a name: reading kick foot.left": [
-  "man, empty-handed, in front of man, empty-handed",
-  "man, holding sword, in front of man, empty-handed",
-  "the man holding a made-up item, in front of man, empty-handed",
-  "man, empty-handed, in front of man, holding sword",
-  "man, empty-handed, in front of woman, empty-handed",
-  "man, empty-handed, in front of woman, holding sword",
-  "man, empty-handed, in front of skeleton, empty-handed",
-  "man, empty-handed, in front of skeleton, holding sword",
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of rat, empty-handed",
-  "man, empty-handed, in front of a made-up body, empty-handed",
-  "man, empty-handed, in front of the man holding a made-up item"
- ],
- "found by a name: reading kick foot.right": [
-  "man, empty-handed, in front of man, empty-handed",
-  "man, holding sword, in front of man, empty-handed",
-  "the man holding a made-up item, in front of man, empty-handed",
-  "man, empty-handed, in front of man, holding sword",
-  "man, empty-handed, in front of woman, empty-handed",
-  "man, empty-handed, in front of woman, holding sword",
-  "man, empty-handed, in front of skeleton, empty-handed",
-  "man, empty-handed, in front of skeleton, holding sword",
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of rat, empty-handed",
-  "man, empty-handed, in front of a made-up body, empty-handed",
-  "man, empty-handed, in front of the man holding a made-up item"
- ],
- "found by a name: reading regain": [
-  "man, empty-handed, in front of man, empty-handed"
- ],
- "found by a name: reading roll": [
-  "man, empty-handed, in front of man, empty-handed"
- ],
- "found by a name: reading sit-back": [
-  "man, empty-handed, in front of man, empty-handed",
-  "man, holding sword, in front of man, empty-handed",
-  "woman, empty-handed, in front of man, empty-handed",
-  "woman, holding sword, in front of man, empty-handed",
-  "skeleton, empty-handed, in front of man, empty-handed",
-  "skeleton, holding sword, in front of man, empty-handed",
-  "the man holding a made-up item, in front of man, empty-handed",
-  "man, empty-handed, in front of man, holding sword",
-  "man, empty-handed, in front of woman, empty-handed",
-  "man, empty-handed, in front of woman, holding sword",
-  "man, empty-handed, in front of skeleton, empty-handed",
-  "man, empty-handed, in front of skeleton, holding sword",
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of rat, empty-handed",
-  "man, empty-handed, in front of a made-up body, empty-handed",
-  "man, empty-handed, in front of the man holding a made-up item"
- ],
- "found by a name: reading staged-down": [
-  "man, empty-handed, in front of man, empty-handed",
-  "man, holding sword, in front of man, empty-handed",
-  "woman, empty-handed, in front of man, empty-handed",
-  "woman, holding sword, in front of man, empty-handed",
-  "skeleton, empty-handed, in front of man, empty-handed",
-  "skeleton, holding sword, in front of man, empty-handed",
-  "the man holding a made-up item, in front of man, empty-handed",
-  "man, empty-handed, in front of man, holding sword",
-  "man, empty-handed, in front of woman, empty-handed",
-  "man, empty-handed, in front of woman, holding sword",
-  "man, empty-handed, in front of skeleton, empty-handed",
-  "man, empty-handed, in front of skeleton, holding sword",
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of rat, empty-handed",
-  "man, empty-handed, in front of a made-up body, empty-handed",
-  "man, empty-handed, in front of the man holding a made-up item"
- ],
- "found by a name: reading staged-roll": [
-  "man, empty-handed, in front of man, empty-handed",
-  "man, holding sword, in front of man, empty-handed",
-  "woman, empty-handed, in front of man, empty-handed",
-  "woman, holding sword, in front of man, empty-handed",
-  "skeleton, empty-handed, in front of man, empty-handed",
-  "skeleton, holding sword, in front of man, empty-handed",
-  "the man holding a made-up item, in front of man, empty-handed",
-  "man, empty-handed, in front of man, holding sword",
-  "man, empty-handed, in front of woman, empty-handed",
-  "man, empty-handed, in front of woman, holding sword",
-  "man, empty-handed, in front of skeleton, empty-handed",
-  "man, empty-handed, in front of skeleton, holding sword",
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of rat, empty-handed",
-  "man, empty-handed, in front of a made-up body, empty-handed",
-  "man, empty-handed, in front of the man holding a made-up item"
- ],
- "found by a name: reading stomp foot.left": [
-  "man, empty-handed, in front of man, empty-handed",
-  "man, holding sword, in front of man, empty-handed",
-  "woman, empty-handed, in front of man, empty-handed",
-  "woman, holding sword, in front of man, empty-handed",
-  "the man holding a made-up item, in front of man, empty-handed",
-  "man, empty-handed, in front of man, holding sword",
-  "man, empty-handed, in front of woman, empty-handed",
-  "man, empty-handed, in front of woman, holding sword",
-  "man, empty-handed, in front of skeleton, empty-handed",
-  "man, empty-handed, in front of skeleton, holding sword",
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of rat, empty-handed",
-  "man, empty-handed, in front of a made-up body, empty-handed",
-  "man, empty-handed, in front of the man holding a made-up item"
- ],
- "found by a name: reading stomp foot.right": [
-  "man, empty-handed, in front of man, empty-handed",
-  "man, holding sword, in front of man, empty-handed",
-  "woman, empty-handed, in front of man, empty-handed",
-  "woman, holding sword, in front of man, empty-handed",
-  "the man holding a made-up item, in front of man, empty-handed",
-  "man, empty-handed, in front of man, holding sword",
-  "man, empty-handed, in front of woman, empty-handed",
-  "man, empty-handed, in front of woman, holding sword",
-  "man, empty-handed, in front of skeleton, empty-handed",
-  "man, empty-handed, in front of skeleton, holding sword",
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of rat, empty-handed",
-  "man, empty-handed, in front of a made-up body, empty-handed",
-  "man, empty-handed, in front of the man holding a made-up item"
- ],
- "found by a name: reading straight-punch hand.left": [
-  "man, empty-handed, in front of man, empty-handed",
-  "man, holding sword, in front of man, empty-handed",
-  "woman, empty-handed, in front of man, empty-handed",
-  "woman, holding sword, in front of man, empty-handed",
-  "skeleton, empty-handed, in front of man, empty-handed",
-  "skeleton, holding sword, in front of man, empty-handed",
-  "the man holding a made-up item, in front of man, empty-handed",
-  "man, empty-handed, in front of man, holding sword",
-  "man, empty-handed, in front of woman, empty-handed",
-  "man, empty-handed, in front of woman, holding sword",
-  "man, empty-handed, in front of skeleton, empty-handed",
-  "man, empty-handed, in front of skeleton, holding sword",
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of rat, empty-handed",
-  "man, empty-handed, in front of a made-up body, empty-handed",
-  "man, empty-handed, in front of the man holding a made-up item"
- ],
- "found by a name: reading straight-punch hand.right": [
-  "man, empty-handed, in front of man, empty-handed",
-  "woman, empty-handed, in front of man, empty-handed",
-  "skeleton, empty-handed, in front of man, empty-handed",
-  "man, empty-handed, in front of man, holding sword",
-  "man, empty-handed, in front of woman, empty-handed",
-  "man, empty-handed, in front of woman, holding sword",
-  "man, empty-handed, in front of skeleton, empty-handed",
-  "man, empty-handed, in front of skeleton, holding sword",
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of rat, empty-handed",
-  "man, empty-handed, in front of a made-up body, empty-handed",
-  "man, empty-handed, in front of the man holding a made-up item"
- ],
- "found by a name: reading the foe's bite/bite head": [
-  "man, empty-handed, in front of rat, empty-handed"
- ],
- "found by a name: reading the foe's kick/front foot.left": [
-  "man, empty-handed, in front of man, empty-handed",
-  "man, holding sword, in front of man, empty-handed",
-  "woman, empty-handed, in front of man, empty-handed",
-  "woman, holding sword, in front of man, empty-handed",
-  "skeleton, empty-handed, in front of man, empty-handed",
-  "skeleton, holding sword, in front of man, empty-handed",
-  "reptile, empty-handed, in front of man, empty-handed",
-  "rat, empty-handed, in front of man, empty-handed",
-  "a made-up body, empty-handed, in front of man, empty-handed",
-  "the man holding a made-up item, in front of man, empty-handed",
-  "man, empty-handed, in front of man, holding sword",
-  "man, empty-handed, in front of the man holding a made-up item"
- ],
- "found by a name: reading the foe's kick/front foot.right": [
-  "man, empty-handed, in front of man, empty-handed",
-  "man, holding sword, in front of man, empty-handed",
-  "woman, empty-handed, in front of man, empty-handed",
-  "woman, holding sword, in front of man, empty-handed",
-  "skeleton, empty-handed, in front of man, empty-handed",
-  "skeleton, holding sword, in front of man, empty-handed",
-  "reptile, empty-handed, in front of man, empty-handed",
-  "rat, empty-handed, in front of man, empty-handed",
-  "a made-up body, empty-handed, in front of man, empty-handed",
-  "the man holding a made-up item, in front of man, empty-handed",
-  "man, empty-handed, in front of man, holding sword",
-  "man, empty-handed, in front of the man holding a made-up item"
- ],
- "found by a name: reading the foe's stomp/front foot.left": [
-  "man, empty-handed, in front of man, empty-handed",
-  "man, holding sword, in front of man, empty-handed",
-  "woman, empty-handed, in front of man, empty-handed",
-  "woman, holding sword, in front of man, empty-handed",
-  "skeleton, empty-handed, in front of man, empty-handed",
-  "skeleton, holding sword, in front of man, empty-handed",
-  "reptile, empty-handed, in front of man, empty-handed",
-  "rat, empty-handed, in front of man, empty-handed",
-  "a made-up body, empty-handed, in front of man, empty-handed",
-  "the man holding a made-up item, in front of man, empty-handed",
-  "man, empty-handed, in front of man, holding sword",
-  "man, empty-handed, in front of the man holding a made-up item"
- ],
- "found by a name: reading the foe's kick/push foot.left": [
-  "man, empty-handed, in front of man, empty-handed",
-  "man, holding sword, in front of man, empty-handed",
-  "woman, empty-handed, in front of man, empty-handed",
-  "woman, holding sword, in front of man, empty-handed",
-  "skeleton, empty-handed, in front of man, empty-handed",
-  "skeleton, holding sword, in front of man, empty-handed",
-  "reptile, empty-handed, in front of man, empty-handed",
-  "rat, empty-handed, in front of man, empty-handed",
-  "a made-up body, empty-handed, in front of man, empty-handed",
-  "the man holding a made-up item, in front of man, empty-handed",
-  "man, empty-handed, in front of man, holding sword",
-  "man, empty-handed, in front of the man holding a made-up item"
- ],
- "found by a name: reading the foe's kick/push foot.right": [
-  "man, empty-handed, in front of man, empty-handed",
-  "man, holding sword, in front of man, empty-handed",
-  "woman, empty-handed, in front of man, empty-handed",
-  "woman, holding sword, in front of man, empty-handed",
-  "skeleton, empty-handed, in front of man, empty-handed",
-  "skeleton, holding sword, in front of man, empty-handed",
-  "reptile, empty-handed, in front of man, empty-handed",
-  "rat, empty-handed, in front of man, empty-handed",
-  "a made-up body, empty-handed, in front of man, empty-handed",
-  "the man holding a made-up item, in front of man, empty-handed",
-  "man, empty-handed, in front of man, holding sword",
-  "man, empty-handed, in front of the man holding a made-up item"
- ],
- "found by a name: reading the foe's straight-punch/drive hand.left": [
-  "man, empty-handed, in front of man, empty-handed",
-  "man, holding sword, in front of man, empty-handed",
-  "woman, empty-handed, in front of man, empty-handed",
-  "woman, holding sword, in front of man, empty-handed",
-  "skeleton, empty-handed, in front of man, empty-handed",
-  "skeleton, holding sword, in front of man, empty-handed",
-  "reptile, empty-handed, in front of man, empty-handed",
-  "rat, empty-handed, in front of man, empty-handed",
-  "a made-up body, empty-handed, in front of man, empty-handed",
-  "the man holding a made-up item, in front of man, empty-handed",
-  "man, empty-handed, in front of man, holding sword",
-  "man, empty-handed, in front of woman, empty-handed",
-  "man, empty-handed, in front of woman, holding sword",
-  "man, empty-handed, in front of skeleton, empty-handed",
-  "man, empty-handed, in front of skeleton, holding sword",
-  "man, empty-handed, in front of the man holding a made-up item"
- ],
- "found by a name: reading the foe's straight-punch/drive hand.right": [
-  "man, empty-handed, in front of man, empty-handed",
-  "man, holding sword, in front of man, empty-handed",
-  "woman, empty-handed, in front of man, empty-handed",
-  "woman, holding sword, in front of man, empty-handed",
-  "skeleton, empty-handed, in front of man, empty-handed",
-  "skeleton, holding sword, in front of man, empty-handed",
-  "reptile, empty-handed, in front of man, empty-handed",
-  "rat, empty-handed, in front of man, empty-handed",
-  "a made-up body, empty-handed, in front of man, empty-handed",
-  "the man holding a made-up item, in front of man, empty-handed",
-  "man, empty-handed, in front of woman, empty-handed",
-  "man, empty-handed, in front of skeleton, empty-handed"
- ],
- "found by a name: reading the foe's straight-punch/moving hand.left": [
-  "man, empty-handed, in front of man, empty-handed",
-  "man, holding sword, in front of man, empty-handed",
-  "woman, empty-handed, in front of man, empty-handed",
-  "woman, holding sword, in front of man, empty-handed",
-  "skeleton, empty-handed, in front of man, empty-handed",
-  "skeleton, holding sword, in front of man, empty-handed",
-  "reptile, empty-handed, in front of man, empty-handed",
-  "rat, empty-handed, in front of man, empty-handed",
-  "a made-up body, empty-handed, in front of man, empty-handed",
-  "the man holding a made-up item, in front of man, empty-handed",
-  "man, empty-handed, in front of man, holding sword",
-  "man, empty-handed, in front of woman, empty-handed",
-  "man, empty-handed, in front of woman, holding sword",
-  "man, empty-handed, in front of skeleton, empty-handed",
-  "man, empty-handed, in front of skeleton, holding sword",
-  "man, empty-handed, in front of the man holding a made-up item"
- ],
- "found by a name: reading the foe's straight-punch/moving hand.right": [
-  "man, empty-handed, in front of man, empty-handed",
-  "man, holding sword, in front of man, empty-handed",
-  "woman, empty-handed, in front of man, empty-handed",
-  "woman, holding sword, in front of man, empty-handed",
-  "skeleton, empty-handed, in front of man, empty-handed",
-  "skeleton, holding sword, in front of man, empty-handed",
-  "reptile, empty-handed, in front of man, empty-handed",
-  "rat, empty-handed, in front of man, empty-handed",
-  "a made-up body, empty-handed, in front of man, empty-handed",
-  "the man holding a made-up item, in front of man, empty-handed",
-  "man, empty-handed, in front of woman, empty-handed",
-  "man, empty-handed, in front of skeleton, empty-handed"
- ],
- "found by a name: what it deals, of a guard": [
-  "man, empty-handed, in front of man, empty-handed"
- ],
- "found by a name: what it deals, of a hold": [
-  "man, empty-handed, in front of man, empty-handed"
- ],
- "found by a name: what it deals, of a walk": [
-  "man, empty-handed, in front of man, empty-handed"
- ],
- "found by a name: what it takes, of a guard": [
-  "man, empty-handed, in front of man, empty-handed"
- ],
- "found by a name: what it takes, of a hold": [
-  "man, empty-handed, in front of man, empty-handed"
- ],
- "found by a name: what it takes, of a walk": [
-  "man, empty-handed, in front of man, empty-handed"
- ],
- "found by a name: what its line's end is worth, of a walk": [
-  "man, empty-handed, in front of man, empty-handed"
- ],
- "found by a name: where it leaves the body, of a guard": [
-  "man, empty-handed, in front of man, empty-handed"
- ],
- "found by a name: where it leaves the body, of a hold": [
-  "man, empty-handed, in front of man, empty-handed"
- ],
- "found by a name: where it leaves the body, of a walk": [
-  "man, empty-handed, in front of man, empty-handed"
- ],
- "found by a rule: reading the foe's kick foot.left": [
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of a made-up body, empty-handed"
- ],
- "found by a rule: reading the foe's kick foot.right": [
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of a made-up body, empty-handed"
- ],
- "found by a rule: reading the foe's straight-punch hand.left": [
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of a made-up body, empty-handed"
- ],
- "found by a rule: reading the foe's straight-punch hand.right": [
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of a made-up body, empty-handed"
- ],
  "its Mind is not made: the stance's envelope was not measured on made-up": [
   "a made-up body, empty-handed, in front of man, empty-handed"
  ],
  "measured for the pairing: how long it takes, of a walk": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "measured for the pairing: reading brace while tumbling": [
   "man, empty-handed, in front of man, empty-handed"
  ],
  "measured for the pairing: reading flatten": [
@@ -907,15 +383,18 @@
  ],
  "measured for the pairing: what it takes, of a guard": [
   "man, empty-handed, in front of man, empty-handed",
-  "man, empty-handed, in front of rat, empty-handed"
+  "man, empty-handed, in front of rat, empty-handed",
+  "man, empty-handed, in front of reptile, empty-handed"
  ],
  "measured for the pairing: what it takes, of a hold": [
   "man, empty-handed, in front of man, empty-handed",
-  "man, empty-handed, in front of rat, empty-handed"
+  "man, empty-handed, in front of rat, empty-handed",
+  "man, empty-handed, in front of reptile, empty-handed"
  ],
  "measured for the pairing: what it takes, of a walk": [
   "man, empty-handed, in front of man, empty-handed",
-  "man, empty-handed, in front of rat, empty-handed"
+  "man, empty-handed, in front of rat, empty-handed",
+  "man, empty-handed, in front of reptile, empty-handed"
  ],
  "measured for the pairing: what its line's end is worth, of a walk": [
   "man, empty-handed, in front of man, empty-handed"
@@ -927,6 +406,15 @@
   "man, empty-handed, in front of man, empty-handed"
  ],
  "measured for the pairing: where it leaves the body, of a walk": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "measured for the pairing: where the foe goes meanwhile, of a guard": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "measured for the pairing: where the foe goes meanwhile, of a hold": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "measured for the pairing: where the foe goes meanwhile, of a walk": [
   "man, empty-handed, in front of man, empty-handed"
  ],
  "not priced: what its line's end is worth, of a guard": [
