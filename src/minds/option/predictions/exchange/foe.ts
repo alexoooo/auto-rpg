@@ -10,9 +10,8 @@ import { remembered } from "../../../../core/remembered.ts";
 import { defaultStrikeLimbs } from "../../../../skills/perception/default-strike-limbs.ts";
 import { profilesOn } from "../../../../skills/framework/profile/lookup.ts";
 import type { Settings } from "../../../../skills/framework/profile/lookup.ts";
-import { EXIT_KEYS, type Exit, type Postures, type Profile } from "../../../../skills/framework/profile/profile.ts";
+import { EXIT_KEYS, type BodyHeld, type Exit, type Postures, type Profile } from "../../../../skills/framework/profile/profile.ts";
 import { profileAgainst } from "../../../../skills/framework/profile/across.ts";
-import { holdsAlike } from "../../../../skills/framework/profile/numbers.ts";
 import type { Expected, ProfileReading } from "../../../../skills/framework/profile/reading.ts";
 import { foundBy, staler, weaker, type Read, type Source } from "../../../../skills/framework/profile/source.ts";
 import { bodyOf, type Predictor } from "../../../../skills/framework/predictor/predictor.ts";
@@ -59,18 +58,26 @@ export function profileFoe({ strikes: own, measured }: { readonly strikes: reado
 /** A strike a foe throws as the predictors read it: its skill's predictor, and the limb it is thrown with, none for a skill of none. */
 interface Thrown { readonly predictor: Predictor; readonly limb: string | null }
 
+/** Whether `a` and `b` hold alike at `limb`: neither anything, or each an item of the same mass and reach. */
+function limbHoldsAlike(a: BodyHeld | undefined, b: BodyHeld | undefined, limb: string): boolean {
+  const x = a?.[limb], y = b?.[limb];
+  return x === undefined ? y === undefined : y !== undefined && x.mass === y.mass && x.reach === y.reach;
+}
+
 /**
- * **The strikes `predictors` read a foe of `foe` throwing** (`Thrown`): of every body one was fitted
- * on that holds as the foe does, the nearest the foe's numbers (`nearestOf`), each predictor fitted
- * on it, thrown with each of its limbs the foe strikes with (`defaultStrikeLimbs`). Found by the
- * body's numbers, never its name.
+ * **The strikes `predictors` read a foe of `foe` throwing** (`Thrown`): each predictor thrown with
+ * each of its limbs the foe strikes with (`defaultStrikeLimbs`) where a body it was fitted on held
+ * at that limb what the foe holds there (a skill of no limb, wherever); of every such body, the
+ * nearest the foe's numbers (`nearestOf`), and the strikes fitted on it. Found by the body's
+ * numbers and what its limbs hold, never its name: a foe holding a sword kicks as a man who held
+ * none, and a club's blow is read of no empty hand.
  */
 function thrownBy(predictors: readonly Predictor[], foe: BodySpec): readonly Thrown[] {
-  const now = bodyOf(foe), near = nearestOf(predictors.flatMap((one) => one.bodies).filter((body) => holdsAlike(body.held, now.held)), now);
-  if (!near) return [];
-  const limbs = defaultStrikeLimbs(foe), same = (body: Predictor["bodies"][number]): boolean => body.stature === near.stature && body.mass === near.mass && holdsAlike(body.held, near.held);
-  return predictors.filter((predictor) => predictor.bodies.some(same)).flatMap((predictor): Thrown[] =>
-    predictor.limbs.length === 0 ? [{ predictor, limb: null }] : predictor.limbs.filter((limb) => limbs.includes(limb)).map((limb) => ({ predictor, limb })));
+  const now = bodyOf(foe), limbs = defaultStrikeLimbs(foe);
+  const throws = predictors.flatMap((predictor) => (predictor.limbs.length === 0 ? [null] : predictor.limbs.filter((limb) => limbs.includes(limb))).map((limb) =>
+    ({ predictor, limb, bodies: predictor.bodies.filter((body) => limb === null || limbHoldsAlike(body.held, now.held, limb)) })));
+  const near = nearestOf(throws.flatMap((one) => one.bodies), now);
+  return near ? throws.filter((one) => one.bodies.some((body) => body.stature === near.stature && body.mass === near.mass)).map(({ predictor, limb }) => ({ predictor, limb })) : [];
 }
 
 /**

@@ -17,7 +17,8 @@ const OPTION_DEFAULTS: OptionMindConfig = deepFreeze({ kind: "option", chooser: 
  * **The settings every body shares** (`option-shared`). A fix, or a gain in scale or speed, is
  * every body's; only what was chosen for one situation is a body's own. The fixes make prices
  * truer: the leaf is the fitted value, weighed by when it says the life comes, which stands
- * aside on a body it was not fitted on (`fittedOn`); the foe goes where the record's foes went
+ * aside on a body it was not fitted on (`fittedOn`); what an act brings, the foe's strikes and
+ * the ways up, is read by its skill's predictor (`outcomes` predicted), no profile; the foe goes where the record's foes went
  * from such a state (`goes` measured), where fitted on both bodies, else is kept moving over a
  * line's first half second (`carry`); a walk starts at its speed along its way (`walkStart` signed) and a sway
  * leaves the body by its own steps (`sways` own); each Option, a walk by each navigator among
@@ -39,7 +40,7 @@ const OPTION_DEFAULTS: OptionMindConfig = deepFreeze({ kind: "option", chooser: 
  * 60 Hz every 0.2 s (`docs/approaches.md`).
  */
 const SHARED = deepFreeze({
-  kind: "option", chooser: { kind: "tree", leaf: "fitted-when", carry: .5, keeps: .5, prior: "took" }, predictions: { kind: "measured", walkStart: "signed", sways: "own", switches: "measured", brings: "measured", falls: "measured", ground: "measured", strikesTo: "exit", goes: "measured" }, rate: 20, rethink: .1,
+  kind: "option", chooser: { kind: "tree", leaf: "fitted-when", carry: .5, keeps: .5, prior: "took" }, predictions: { kind: "measured", outcomes: "predicted", walkStart: "signed", sways: "own", switches: "measured", brings: "measured", falls: "measured", ground: "measured", strikesTo: "exit", goes: "measured" }, rate: 20, rethink: .1,
 }) satisfies OptionMindConfig;
 
 /**

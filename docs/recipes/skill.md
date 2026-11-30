@@ -104,9 +104,19 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 - **Confirm once on the cells' cases at 120 and 480 Hz.**
 - **Register it** (its Option kind in `OPTION_KINDS`; a way up's technique with its `purpose`): a
   Mind naming no Options fights by every registered one (`optionsOf`), so there is no list.
-- **Install its record and its profiles in one change.** A strike's profiles rest on
-  `sparring-drawn` and `sparring-judge` (`strike-profiles.mjs --write`, `54dc338cc`); a way up's
-  on `edge-profiles.mjs --write`. A profile is found by skill and body, not record.
+- **Install its record, its profiles and its predictor in one change.** A strike's profiles rest
+  on `sparring-drawn` and `sparring-judge` (`strike-profiles.mjs --write`, `54dc338cc`); a way
+  up's on `edge-profiles.mjs --write`. A profile is found by skill and body, not record. The
+  game reads a skill by its predictor, fitted from its profiles over every body, limb and setting
+  (`node research/skills/predictors.mjs --write`); `tests/skills/predictors.test.mjs` refuses one
+  not fitted again.
+- **Read its predictor where it was not fitted** (`node research/skills/predictor-read.mjs`):
+  against its drill's trials held out by fold and, `--record`, the strikes a fight record's Mind
+  ran, beside its profiles read by their nearest trials and their written forms; each quantity's
+  bias and error with how sure each is, and the share answered, `--by` a quantity by range,
+  postures, phase and body, `--bodies` the ones judged. Its form is widened only where this shows
+  error the trials can resolve (a level of which limbs hold, `holdsOf`: a line in held mass read
+  the empty-handed man's staged roll from his back at 0.70 s, his trials 3.20).
 - **Play its table cells** (`npm run evaluate -- table --body <model> --skill <name> --fresh`). A
   drill gain with no cell moved is a skill the game does not use, and a search's figure is never
   the skill's until it is installed and chosen.
@@ -151,7 +161,15 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   (the front kick's best, asking a path response of 13 ms under the explicit step that was there,
   read 0.33 at 120 Hz with 1 fall in 32 and fell in 21 at 480; exact, 0.10 with 17 falls and
   0.07 with 16). A situation only research plays is a gap, closed by adding it to the drill.
-- **Drills read no profile and search no tree**; profiles and the tree are a fight's.
+- **Drills read no profile and search no tree**; profiles, through their predictors, and the tree
+  are a fight's.
+- **What is on offer** (`node research/minds/offer-read.mjs <entrant>`): each Option's share of a
+  fight record's decisions its search weighed it at and the body took it, by how the foe stands or
+  lies and the phase. An Option seldom on offer where it should be is its skill's or its Option's
+  defect, not a price's.
+- **What a fight costs** (`node research/minds/fight-cost.mjs`): what the empty-handed man's
+  mirror loads, each key's size, and with `--dist` its copies in the built game; the first step's
+  time and the steps' after it, and with `--profile` where the first step went.
 - **A profile measures an Option's outcomes, falls among them**, from blows thrown sparring
   (`sparring`, `sparring-laid`). What it read the foe do is the foe's Mind's: read that before
   pricing a range by it ([the approaches](../approaches.md#minds)).

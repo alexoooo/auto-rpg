@@ -208,7 +208,7 @@ named; a headless look at the Arena with the new kind picked in the mind editor.
 
 ## Where it stands
 
-**Steps 2 to 4 built, not installed.** One predictor a skill (`src/skills/framework/predictor/`),
+**Steps 2 to 4 built, installed in the shared settings (step 5).** One predictor a skill (`src/skills/framework/predictor/`),
 fitted by `research/skills/predictors.mjs` and held to its profiles by
 `tests/skills/predictors.test.mjs`: every body's strikes, the back step and the ways up, 83 KB,
 where their tables are 8.1 MB a copy in the built game. Pickable as "Its skill's predictor" under
@@ -225,20 +225,38 @@ penalty counted in trials. It reaches as far as its trials began.
   Dealt: predictor 0.0530 RMSE, nearest 0.0560, written 0.0594, the predictor's squared error
   0.00061 ± 0.00003 below the forms'. It answers every strike; the profiles leave 1,766 unanswered,
   most at a foe who is down.
-- *The foe* (`src/minds/option/predictions/exchange/foe.ts`): each strike fitted on the body
-  nearest his numbers that holds as he does, thrown with his limbs; read as one by their mean.
+- *The foe* (`src/minds/option/predictions/exchange/foe.ts`): each strike thrown with each of his
+  limbs that holds as a body it was fitted on held there, of those bodies the nearest his numbers;
+  read as one by their mean. Matched by his whole hold at first, a man holding a sword was read
+  kicking with no kick, his feet left to the guess (`tests/minds/inventory.test.mjs`).
+- *The measured pressures stay* (`pressure-profiles.json`, 138 KB): read against what the man's
+  mirror took after each standing root held out (`research/minds/pressure-read.mjs`), where they
+  hold the foe's strikes' rate by the predictors reads worse, its squared error higher by
+  0.00008 ± 0.00002 over the next second and 0.00228 ± 0.00010 over three, 69,595 roots of 122
+  bouts. Over every root the rate is unbiased: 0.0141 priced against 0.0142 taken in a second.
 - *The first step* of the man's mirror in Node: 193 ms with it, 843 ms with the forms.
 - *The ways up as the record tried them* (`ground-tries.json`, 9.5 KB of means by way and posture,
   not trials) are read as before, ahead of the predictor wherever they hold 20 tries.
-- *In a fight it stands off more.* From 3.5 m the mirror with it lands no blow; with the forms it
-  lands 111. With `brings` off it lands 133, the forms 115. `brings` reads each Option's price and
-  was fitted on the forms'. The record now keeps each Option's own price (`LINE`'s `ownDealt`,
-  `ownTaken`, `Terms.own`) and `brings` is fitted on it.
-- *Tripwire* before the foe and the ways up were read by it, 47 units of warrior-drawn against
-  option-lean: 0.463 (0.351 to 0.574).
+- *Without its back step until `de6c76fe6`.* It was offered only where an act was answered from
+  profiles, so every reading with it before was of a Mind that could not sway back: from 3.5 m the
+  mirror landed no blow (the forms 111), and the tripwire read 0.463 (0.351 to 0.574) over 47
+  units. `brings` reads each Option's price and was fitted on the forms'; the record now keeps each
+  Option's own price (`LINE`'s `ownDealt`, `ownTaken`, `Terms.own`) and `brings` is fitted on it.
 
-Next: the measured pressures read against the predictors; then installed in the shared settings,
-the value, the prior and `brings` fitted again on play with it, and the bar read.
+- *Installed.* The value, the prior and `brings` fitted again on the mirror played with it (144
+  bouts on `measuring`). Played under the `brings` in place, that mirror held in 82 % of decisions
+  (0.7 % before) and weighed a strike in 6.8 % (34.9 %): `brings` read a standing hold as dealing
+  0.124 a run against 0.0005 dealt. Fitted again it reads 0.0008; the value's R² held out over
+  3 s, dealt 0.319 against 0.210 in place.
+- *The bar's 5*, against `option-tail`, which reads none of the three, over the 288 bouts of
+  `warrior-drawn`: 0.813 (0.764 to 0.858), where before it 0.747 (0.694 to 0.799); paired by
+  condition 0.066 ± 0.034 better. No bout without a blow, either. Its bouts run 46.4 s against
+  39.4, knockouts within 60 s 0.601 against 0.663.
+- *The bar's 2*: the first step 208 ms in Node, of it 90 in the physics engine, 45 building the
+  bodies' hulls, 37 laying the trees out, 9 reading the predictors (`research/minds/fight-cost.mjs
+  --profile`).
+
+Next: the profile readings out of the game; then step 6.
 
 Of the two plans it replaces, a fresh reader refuted each first draft; what they found
 that still stands is above: three readers of the trials, not one; the foe never read by a curve;
