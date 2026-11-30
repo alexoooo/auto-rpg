@@ -738,7 +738,13 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   `5959a6019` (the roll back forked, the stances by numbers, every added variation forked): 0.851
   (0.813 to 0.889) over 144 units of `warrior-drawn`, margin 0.402 (0.359 to 0.444), knocking out
   within 60 s in 63.9 % of bouts against 6.6 %; and 0.813 (0.750 to 0.868) over 72 of `warrior`,
-  margin 0.338 (0.276 to 0.398), knocking out in 58.3 % against 8.3 %. *Read.*
+  margin 0.338 (0.276 to 0.398), knocking out in 58.3 % against 8.3 %. Each against itself at
+  `716563541`, over two fifths of `warrior-drawn` one after the other on a quiet machine: 1,581
+  and 1,677 ms a simulated second against 1,374 and 1,418, so 15 to 18 % dearer, where the first
+  reading had them even. A simulated second's cost is the fight's as much as the Mind's: at 10 Hz,
+  as the Mind before senses, `option-lean`'s mirror cost 1,834 and 1,966 on the same fifths, and
+  it scored 0.436 (0.382 to 0.491) against itself at 20 Hz over 144 units, margin -0.046
+  (-0.090 to -0.002), knocking out within 60 s in 21.5 % against 28.1 %: dearer and weaker. *Read.*
 - **The game's Mind against its settings before what Options bring was measured**, both on the
   game and the assets at `e2519b3aa`: `option-lean` against the same with no `brings`, `falls`,
   `ground`, `strikesTo` or `goes` (the switch, the walks, the prior and the sways as now) scored

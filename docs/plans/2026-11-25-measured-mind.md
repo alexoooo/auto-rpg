@@ -691,7 +691,9 @@ scope.** 5. **Install and confirm.** Then, once every mechanism is in, 6. **the 
   (0.681 to 0.819) over 72 of `warrior`, the game's Mind knocking out within 60 s in 61.5 % of
   bouts against 4.5 %; each mirror about as dear (the approaches). *Read again* at `5959a6019`:
   0.851 (0.813 to 0.889) and 0.813 (0.750 to 0.868), knocking out within 60 s in 63.9 % of
-  `warrior-drawn`'s bouts against 6.6 %.
+  `warrior-drawn`'s bouts against 6.6 %; its mirror 15 to 18 % dearer a simulated second, not by
+  its sensing at 20 Hz (at 10, dearer still and weaker: the approaches). Where the cost goes is
+  the next reading: a simulated second's wall time is the fight's as much as the Mind's.
 - **Each loss is a bug of a named mechanism**: traced to the decisions it moves, found by the
   tripwire readings kept at each commit, and mended there. No mechanism is taken out for it.
 - **The fighting work parked for it**: the steady window (the approaches), the walk's slow close
@@ -884,13 +886,18 @@ game or to unpark something, and the work goes on meanwhile.
     reading. If it is as good, that becomes the rat's default, and retiring `option-presses`
     waits on the owner's word. If not, what the rat keeps is named as its situation's.
 
-14. *In progress*: the navigators as one line done (`6565b9d93`, `0460936ee`, installed `a426848b3`, unset
+14. *Done as far as it builds*: the navigators as one line done (`6565b9d93`, `0460936ee`, installed `a426848b3`, unset
     with the measured bringing, which beats the game's Mind only with each its own line; step 9);
     the switch priced as forks measured done (`7c7f2d385`, installed `c7a1fe364`); the gait chosen inside
     the walk's line at a glance pickable (`ed22d819f`) and read losing (0.437, the approaches), so
     not installed; a gait chosen inside as the prior has it likeliest (fitted on searches that saw
     past the first step) pickable and read even and 2 % cheaper (`manners` likeliest, the
-    approaches), not installed; left, one that prices fewer manners, not only branches on fewer. **What to do is branched on; how to do it is chosen inside the Option.** Today each gait and
+    approaches), not installed; one that prices fewer manners, not only branches on fewer, not built:
+    the prior that picks the likeliest manner reads every manner's modelled terms (its `offered`), so
+    a manner left unpriced changes what the choice is made by, and what it could save is bounded by
+    the likeliest's 2 %. The churn this step was for, read again on the record (the low attack's
+    plan): a walk dropped where it had one run of the search; every way a step ends priced from its
+    first run (`ends` every) lost a little (0.451, the approaches). **What to do is branched on; how to do it is chosen inside the Option.** Today each gait and
     each navigator is a walk Option of its own, every site its target (`WALK_OPTION`,
     `src/minds/option/options/kinds.ts`), so the search branches on navigators times gaits times
     sites: each new strike window adds about six walk branches, and a new gait multiplies every
