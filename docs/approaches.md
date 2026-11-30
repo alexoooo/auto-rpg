@@ -907,7 +907,18 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   89.7) of 216 against 72.7 %, downs 1.20 a bout against 1.69; `option-lean`'s since
   (`walks` measured). A fork that holds a walk ends it where its site
   flickers (the other hand's punch holding the trunk, the punch's height band), where the Mind
-  takes it again at once, so the forks do not time a walk. *Shown.*
+  takes it again at once, so the forks do not time a walk. *Shown.* The staggered walk was fitted
+  on ways to 1.52 m alone, the Mind taking it only near its window, so a longer one was timed by
+  its gait's reckoning. Its walks forked where the record has none (`walk-fit.mjs`
+  `forkedWalksOf`: 600 states of the bank at `fdc8705eb`, 8 nudges, `fork-bank.mjs --only
+  '^staggered to '`; 9,600 forks, the way read to the spot its model left it at, as the record's
+  line keeps it), 844 of them beyond the record's span, now time it to 4.89 m: from 2 m on about
+  3.7 s, the slow gait over a long way. Refitted with the record's newer plays (`c7a180243`),
+  `option-lean` scored 0.792 (0.747 to 0.837) against `option-tail` over 144 units of
+  `warrior-drawn`, margin 0.305 (0.260 to 0.348), knocking out within 60 s in 68.1 %, where the
+  walk times in place scored 0.748 (0.694 to 0.797), margin 0.296, 63.2 %: no worse. *Installed.*
+  A body standing exactly still, as at a bout's first decision, is still outside the staggered
+  span (a fork's nudge moves every fork), so there that walk is timed by its gait's reckoning.
 - **An open Option held until its Mind decides again loses to one held to the horizon**, read again
   once walks were timed as they arrive and the value read by blows: at the scorecard's first
   decisions the walks in stayed above a hold and a guard (1.10 against 0.86 at 2.65 m), yet

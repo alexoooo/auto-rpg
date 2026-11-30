@@ -54,15 +54,41 @@ export function walksOf(row, features) {
 }
 
 /**
- * **Fit each gait** to `states`, each `{ gait, x, seconds, speed, held, weight }`: says each
- * gait's held-out errors through `say`, seconds and speed, beside the mean's; gives the gaits'
- * models as the asset keeps them, each with the span of each feature its states fitted cover
- * (`over`), and the counts.
+ * **The walks of a bank state's forks** (`runsOf`'s state of `fork-bank.mjs`'s rows), each
+ * `{ gait, x, seconds, speed }` as `walksOf` gives a record's, by `features` (`walkFeatures`): each
+ * fork that took a walk to a strike's window standing and arrived (its Option over, no site left to
+ * walk to: the window reached with the limb ready), read from where it was forked: the way from
+ * there to the spot its model left it at (its likeliest end's place, as a record's line keeps it),
+ * the body's and the foe's velocities there; its seconds, and its speed along that way as it
+ * arrived. The foe's posture is not read at a fork's start.
  */
-export function fitWalks(states, featureCount, say = console.log) {
-  const gaits = {}, F = featureCount;
+export function forkedWalksOf(line, features) {
+  return line.forks.flatMap((fork) => {
+    const going = walkOf(fork.name), run = fork.run, spot = fork.predicted?.outcomes.reduce((a, b) => b.chance > a.chance ? b : a);
+    if (!going || !fork.chose?.taken || !run?.to || spot?.x == null || run.from?.posture !== "standing" || run.why?.entry !== "no site to walk to") return [];
+    const { x, z, vx, vz, foe } = run.from, read = features({ x, z }, { x: vx, z: vz }, { x: foe.vx, z: foe.vz }, { x: spot.x, z: spot.z });
+    return [{ gait: going.gait, x: read.x, seconds: run.seconds, speed: Math.max(0, run.to.vx * read.ux + run.to.vz * read.uz) }];
+  });
+}
+
+/** Whether `x` lies within `over`, the span of each feature (`fitWalks`). */
+const within = (x, over) => x.every((read, f) => read >= over[f][0] && read <= over[f][1]);
+
+/**
+ * **Fit each gait** to `states`, each `{ gait, x, seconds, speed, held, weight }`, and of `forked`
+ * (`forkedWalksOf`, as `states` are) those outside the span the gait's own states not held out
+ * cover, where the record has none: says each gait's held-out errors through `say`, seconds and
+ * speed, beside the mean's; gives the gaits' models as the asset keeps them, each with the span of
+ * each feature its states fitted cover (`over`), and the counts, the forks among them.
+ */
+export function fitWalks(recorded, featureCount, say = console.log, forked = []) {
+  const gaits = {}, F = featureCount, spanOf = (of) => Array.from({ length: F }, (_, f) => of.reduce(([lo, hi], s) => [Math.min(lo, s.x[f]), Math.max(hi, s.x[f])], [Infinity, -Infinity]));
+  const spans = new Map([...new Set(recorded.map((s) => s.gait))].map((gait) => [gait, spanOf(recorded.filter((s) => s.gait === gait && !s.held))]));
+  const beyond = forked.filter((s) => !spans.has(s.gait) || !within(s.x, spans.get(s.gait))), states = [...recorded, ...beyond];
   let fitted = 0, held = 0;
   for (const gait of [...new Set(states.map((s) => s.gait))].sort()) {
+    const forks = beyond.filter((s) => s.gait === gait).length;
+    if (forks) say(`${gait}: ${forks} forked walks beyond the record's span`);
     const of = states.filter((s) => s.gait === gait), n = of.length, X = new Float64Array(n * F), weight = Float64Array.from(of, (s) => s.weight);
     of.forEach((s, i) => X.set(s.x, i * F));
     const train = [], test = [];
@@ -80,7 +106,7 @@ export function fitWalks(states, featureCount, say = console.log) {
     gaits[gait] = { over, seconds: { base: seconds.base, trees: seconds.trees }, speed: { base: speed.base, trees: speed.trees } };
     fitted += train.length; held += test.length;
   }
-  return { gaits, fitted, held };
+  return { gaits, fitted, held, forks: beyond.length };
 }
 
 /**
