@@ -127,9 +127,6 @@ that fits him, because that is where the number of Options is large.
    with its spread, and the thinking. *Checked*: the Mind that played the bank, read both warm and
    cold, shows what a cold start costs a reading. Then one pair of configs is read both by
    regret and by a match, which shows whether regret ranks Minds as bouts do.
-   [The direct read](2026-11-29-direct-read.md)'s step 4 reads a bank in the one form the noise
-   allows: the search's own choice and two drawn Options a state, and the mean over states of
-   what followed the one a reader rated highest less what followed the search's own.
 7. *Not started.* **A skill added, shown once.** One Option that fits the Warrior but is not offered to him is
    forked on the bank alone and its rows are added. Nothing else is forked again. Its cost is
    stated as one Option's share of a state's forks.

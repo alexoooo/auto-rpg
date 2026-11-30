@@ -864,8 +864,7 @@ game or to unpark something, and the work goes on meanwhile.
     the Crypt room's (parked). **The prior's other uses at scale**: a wide body's Options narrowed by the prior before the
     search, and a body deciding by the prior alone, each read for strength and thinking. Scope:
     the empty-handed Warrior offered every Option that fits him. A Crypt room of many is armed
-    bodies, read on the owner's word (parked, below). A body deciding with no search by what
-    followed each Option is [the direct read](2026-11-29-direct-read.md)'s.
+    bodies, read on the owner's word (parked, below).
 12. *Done* (`83126292f`, `fc2df9923`). **What a name or a pooled reading still finds** (its table above): the striker's side, the
     foe's strikes across bodies, the sways and the edges found by numbers (done: each by its
     stature, `nearestStature`, `throwable`; the empty-handed Warrior's mirror plays to the bit as
