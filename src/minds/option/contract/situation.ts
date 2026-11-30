@@ -6,7 +6,7 @@ import type { BodySense } from "../../../core/bodies/senses.ts";
 import type { BearingEnd, BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { Cover } from "../../../skills/framework/intent.ts";
 import type { Footing } from "../../../skills/framework/menu.ts";
-import type { Profile, StanceNumbers, Stances } from "../../../skills/framework/profile/profile.ts";
+import type { StanceNumbers, Stances } from "../../../skills/framework/profile/profile.ts";
 import type { Read, Source } from "../../../skills/framework/profile/source.ts";
 import type { LegsUnmet } from "../../../skills/framework/skill.ts";
 import type { FoePhase, threatReader } from "../../../skills/perception/threat.ts";
@@ -202,20 +202,6 @@ export interface ReachMemory {
   readonly state: Record<string, { grace: number; at: number }>;
   /** The grace at `now`'s focus, counted to `now`. */
   grace(now: Situation): number;
-}
-
-/**
- * **A strike a body is modelled by**: its name, the limbs it is thrown with (effector segments,
- * `hand.right`), and its profiles measured on that body as it is read, its senses' reaction time
- * aside, one a body it was measured against (none where none is). It is read by the one against
- * the body it strikes (`profileAgainst`); one whose profile is not fresh at the senses' reaction
- * time is left to its limbs' guess (`Guesses.limb`), so a strike left unmeasured is priced by hand
- * while the others are measured.
- */
-export interface ModelledStrike {
-  readonly name: string;
-  readonly limbs: readonly string[];
-  readonly profiles: readonly Profile[];
 }
 
 /**

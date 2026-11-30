@@ -8,7 +8,7 @@ import type { World } from "../../core/world/world.ts";
 import type { Reader } from "../evaluation.ts";
 import { atan2, hypot } from "../../core/math/real.ts";
 import { dataOf } from "../../core/data/store.ts";
-import { measuredReach } from "../../minds/option/predictions/exchange/model.ts";
+import { foeReach } from "../../minds/option/predictions/exchange/foe.ts";
 import { wrap } from "../../core/math/turn.ts";
 import { centreReading } from "../../control/observation.ts";
 import type { Stances } from "../../skills/framework/profile/profile.ts";
@@ -16,23 +16,16 @@ import type { CommandedBody } from "../../minds/seat/hosted-body.ts";
 import { LANDED, sensedFoe } from "../strike/read.ts";
 import { stepBlows } from "../contest.ts";
 
-/** What `inReach` keeps of a bout: the attacker's reach of the subject by its phase, and the subject's head. */
-const REACHES = new WeakMap<Duel, { readonly by: Map<string, number>; readonly head: ReturnType<typeof centreReading> }>();
+/** What `inReach` keeps of a bout: the attacker's reach. */
+const REACHES = new WeakMap<Duel, number>();
 
 /**
  * **Whether the bout's left side, the subject, stands within its attacker's reach**: as near as
- * its attacker's strikes reach it in the phase it senses the attacker in (`measuredReach`, as a
- * Mind reads a foe's reach), centre to centre; a subject with no view reads it clear.
+ * its attacker's strikes reach (`foeReach`, as a Mind reads a foe's reach), centre to centre.
  */
 export function inReach(duel: Duel): boolean {
-  const subject = duel.duelists.left, attacker = duel.duelists.right;
-  let kept = REACHES.get(duel);
-  if (!kept) REACHES.set(duel, kept = { by: new Map(), head: centreReading(subject.built, "head") });
-  const view = "view" in subject.body ? (subject.body as CommandedBody).view : null;
-  if (view) kept.head.update();
-  const phase = view ? sensedFoe({ spec: subject.built.spec, senses: subject.senses(), head: kept.head.centre, view, at: view.stance.centre, going: view.stance.velocity }, attacker.id).phase : "clear";
-  let reach = kept.by.get(phase);
-  if (reach === undefined) kept.by.set(phase, reach = measuredReach(dataOf("strike-profiles"), attacker.built.spec, subject.built.spec, phase));
+  let reach = REACHES.get(duel);
+  if (reach === undefined) REACHES.set(duel, reach = foeReach(dataOf("strike-predictors"), duel.duelists.right.built.spec));
   return apartOf(duel) <= reach;
 }
 

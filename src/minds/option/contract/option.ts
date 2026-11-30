@@ -2,7 +2,7 @@ import type { Readiness, Resource } from "../../../skills/framework/action.ts";
 import type { SelectedAsk } from "../../../skills/framework/intent.ts";
 import type { Spot } from "../../../skills/framework/menu.ts";
 import type { Read } from "../../../skills/framework/profile/source.ts";
-import type { ModelledStrike, Situation } from "./situation.ts";
+import type { Situation } from "./situation.ts";
 import type { Ask, Terms } from "./terms.ts";
 
 /**
@@ -92,8 +92,6 @@ export interface Option {
    * what it would deal in reach. Absent where it deals nothing.
    */
   rate?(now: Situation): number;
-  /** The strike its body is modelled by (`ModelledStrike`), where it is one. */
-  readonly modelled?: ModelledStrike;
   /** What it asks this step, and what that holds. */
   step(now: Situation, dt: number): Step;
 }

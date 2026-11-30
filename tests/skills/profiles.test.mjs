@@ -4,8 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { HUMANOID_MODELS, resolveCharacter } from "../../src/core/bodies/models.ts";
-import { sensedSpec } from "../../src/core/bodies/senses.ts";
-import { changes, limbHoldsAsMeasured, profilesFor, profilesOn } from "../../src/skills/framework/profile/lookup.ts";
+import { profilesFor } from "../../src/skills/framework/profile/lookup.ts";
 import { struckNumbers } from "../../src/skills/framework/profile/numbers.ts";
 import { readProfile } from "../../src/skills/framework/profile/reading.ts";
 import { loadData } from "../../src/core/data/store.ts";
@@ -18,9 +17,9 @@ import { reportNow } from "../../src/minds/seat/apart.ts";
 
 /**
  * Every measured profile (`assets/skills/strikes/strike-profiles/strike-profiles.json`, and the edges' and steps') is of a skill the game has, on a body
- * it builds (`profileKeys`): a profile is read only where its body, its skill and its limb are the reader's
- * (`profilesFor`), so one keyed to a skill or body that has moved on is never read, and a strike or
- * edge that has none is priced by hand in silence.
+ * it builds (`profileKeys`): a profile is fitted into its skill's predictor, read only where its skill
+ * and its limb are the reader's (`predicted`), so one keyed to a skill or body that has moved on is never
+ * read, and a strike or edge that has none is priced by hand in silence.
  */
 test("every measured profile is of a current skill on a current body", () => {
   const keys = profileKeys();
@@ -61,50 +60,6 @@ test("a strike is read by its trials struck at the body it strikes", () => {
   }
   assert.ok(read > skills.size, `the stored profiles reached a skill measured against several bodies: ${read} readings of ${skills.size} skills`);
   assert.deepEqual(wrong, [], "strikes read by trials struck at another body than the one struck");
-});
-
-/**
- * **A foe is modelled by what is measured on its body, never by its character's skills**
- * (`profilesOn`): it read `BodySpec.skills`, which a mind's senses do not show, so a Warrior holding
- * `straight-punch/drive` was modelled as throwing `drive` alone and one holding `moving` as
- * throwing `moving`. The stored profiles hold the Warrior's punch in two variations; each model is
- * read holding its own skills, holding one other variation, and as sensed.
- */
-test("a foe is modelled alike whatever skills its character holds", () => {
-  const { profiles } = JSON.parse(readFileSync(new URL("../../assets/skills/strikes/strike-profiles/strike-profiles.json", import.meta.url), "utf8"));
-  let both = 0;
-  for (const model of HUMANOID_MODELS) {
-    const spec = resolveCharacter({ model }).spec, on = profiles.filter((profile) => profile.measured.body === model && limbHoldsAsMeasured(profile, spec));
-    assert.ok(on.length > 0, `the stored profiles hold a ${model}'s strikes`);
-    const skills = [...new Set(on.map(({ measured }) => measured.skill))];
-    if (skills.some((skill) => !spec.skills.includes(skill))) both++;
-    const { hz, reaction, rate, delay } = on[0].measured, at = { hz, reaction, rate: rate ?? hz, delay: delay ?? 0 }, read = (one) => profilesOn(profiles, one, at);
-    const own = read(spec);
-    assert.ok(own.length > 0 && own.every((profile) => changes(profile.measured, at).length === 0), `a ${model} is modelled by measured strikes, each read as it was measured`);
-    for (const one of [{ ...spec, skills: [skills.at(-1)] }, sensedSpec(spec)]) assert.deepEqual(read(one), own);
-    assert.deepEqual([...new Set(own.map(({ measured }) => measured.skill))].sort(), [...skills].sort());
-  }
-  assert.ok(both > 0, "the stored profiles reached no variation a model's own character does not hold, so a model by its skills would read the same");
-});
-
-/**
- * **A body's strikes are each read by their own freshness** (`profilesOn`): it read a body's fresh
- * profiles, else its stale, all together, so a foe with one strike measured at the reader's
- * settings and another at others was modelled without the other, and said nothing. The kicks
- * measured with the Mind at 10 Hz beside the punches at 60 dropped the punches from a 10 Hz
- * reader's model of a Warrior. A family of the man's stored punches is read as measured at another
- * rate beside the rest.
- */
-test("a body's strikes measured at different settings are each read, the fresh as fresh", () => {
-  const { profiles } = JSON.parse(readFileSync(new URL("../../assets/skills/strikes/strike-profiles/strike-profiles.json", import.meta.url), "utf8"));
-  const spec = resolveCharacter({ model: "man" }).spec, on = profiles.filter((profile) => profile.measured.body === "man" && limbHoldsAsMeasured(profile, spec));
-  const skills = [...new Set(on.map(({ measured }) => measured.skill))];
-  assert.ok(skills.length >= 2, `the stored profiles hold two of a man's strikes: ${skills.join(", ")}`);
-  const [moved] = skills, { hz, reaction, rate, delay } = on[0].measured, at = { hz, reaction, rate: rate ?? hz, delay: delay ?? 0 };
-  const mixed = profiles.map((profile) => profile.measured.body === "man" && profile.measured.skill === moved ? { ...profile, measured: { ...profile.measured, rate: at.rate / 6 } } : profile);
-  const read = profilesOn(mixed, spec, at);
-  assert.deepEqual([...new Set(read.map(({ measured }) => measured.skill))].sort(), [...skills].sort());
-  for (const profile of read) assert.deepEqual(changes(profile.measured, at), profile.measured.skill !== moved ? [] : [{ what: "its mind's rate, Hz", measured: at.rate / 6, asked: at.rate }]);
 });
 
 /**

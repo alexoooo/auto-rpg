@@ -256,7 +256,14 @@ penalty counted in trials. It reaches as far as its trials began.
   bodies' hulls, 37 laying the trees out, 9 reading the predictors (`research/minds/fight-cost.mjs
   --profile`).
 
-Next: the profile readings out of the game; then step 6.
+- *The profile readings out of the game*, by the owner's word: the two kinds, the foe read by the
+  profiles, the profile tables among the game's data (`strike-profiles`, `edge-profiles`,
+  `step-profiles`), and the experiments' own ground profiles (`edges`). The evaluations read a
+  foe's reach by the predictors (`foeReach`). The tables stay in `assets/` for the drills to write
+  and the predictors to be fitted from; the written forms are the reading tool's
+  (`research/skills/written-forms.ts`). The built game 90.9 MB, 114.8 before.
+
+Next: step 6.
 
 Of the two plans it replaces, a fresh reader refuted each first draft; what they found
 that still stands is above: three readers of the trials, not one; the foe never read by a curve;

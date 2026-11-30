@@ -5,7 +5,7 @@ import type { TargetRef } from "../../../skills/framework/action.ts";
 import type { Expected, ProfileReading } from "../../../skills/framework/profile/reading.ts";
 import type { OutcomeModel } from "../../../skills/framework/outcomes.ts";
 import type { WalkStart } from "./context.ts";
-import type { Coming, DownCost, ModelledStrike, Pressure, Seen, Situation } from "./situation.ts";
+import type { Coming, DownCost, Pressure, Seen, Situation } from "./situation.ts";
 import type { Terms } from "./terms.ts";
 import type { Source } from "../../../skills/framework/profile/source.ts";
 import type { GroundPoint } from "../../../skills/framework/movement.ts";
@@ -38,8 +38,8 @@ export interface ExchangePredictor {
 export interface Predictors {
   /** What each act of the body's own brings. */
   readonly outcomes: OutcomeModel;
-  /** Its exchange predictor, given the body's own strikes as its Options model them: made once its Options are. */
-  exchange(given: { readonly strikes: readonly ModelledStrike[] }): ExchangePredictor;
+  /** Its exchange predictor: how the foe's strikes and the blows between the two are read. */
+  readonly exchange: ExchangePredictor;
   /** The speed a walk is priced as starting at. */
   readonly walkStart: WalkStart;
   /** When a body's walks arrive, for the body, found by its numbers (`nearestBody`), where a walk is timed by what walks measured (`walkArrivals`); null where its gait's reckoning times it, or none of the body's walks were measured. */

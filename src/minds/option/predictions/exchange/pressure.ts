@@ -8,7 +8,7 @@ import type { Guesses, Placing } from "../../contract/predictors.ts";
 import type { Pressure, Seen, Situation, Span } from "../../contract/situation.ts";
 import { pressureCurve, type PressureTable } from "./pressure-table.ts";
 import { RETHINK } from "../../choosers/select-set.ts";
-import type { Model } from "./model.ts";
+import type { Model } from "./foe.ts";
 import { within } from "../../situation/reach-memory.ts";
 
 /**

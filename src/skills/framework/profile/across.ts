@@ -37,9 +37,8 @@ const heldExtent = remembered((trials: readonly { readonly start: Start }[]) => 
  * none are given) whose mass or reach lies beyond the trials' by over half its span
  * (`HELD_SPANS`), as a gap (`Gap`) from the nearer end of what the trials held; null where none
  * does, or there are no trials. A reading takes the trials begun nearest what each body holds
- * (`bodyNumbers`); past them it reads what nothing measured, so a foe's limb is read throwing a
- * strike only within them (`profilesOn`) and a body's own reading says it is read past them
- * (`ProfileReading.source`).
+ * (`bodyNumbers`); past them it reads what nothing measured, and a body's own reading says it is
+ * read past them (`ProfileReading.source`).
  */
 export function heldPast(trials: readonly { readonly start: Start }[], of: "own" | "target", spec: Pick<BodySpec, "held">, segments?: readonly string[]): Gap | null {
   if (!trials.length) return null;

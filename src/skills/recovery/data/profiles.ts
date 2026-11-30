@@ -3,10 +3,8 @@ import type { PartConfig } from "../../../parts/parts.ts";
 import { measuredOn, techniqueSkill } from "../../framework/profile/lookup.ts";
 import { type Expected } from "../../framework/profile/reading.ts";
 import { notPriced, staler, type Source } from "../../framework/profile/source.ts";
-import { type Postures, type Profile } from "../../framework/profile/profile.ts";
+import type { Postures } from "../../framework/profile/profile.ts";
 import type { OutcomeModel } from "../../framework/outcomes.ts";
-
-declare module "../../../core/data/store.ts" { interface DataOf { "edge-profiles": readonly Profile[] } }
 
 /** The postures a ground technique's trial began at (`Start.postures`): its body lying in position `from`, with no foe. */
 export const groundStart = (from: string): Postures => ({ own: from, target: "none" });

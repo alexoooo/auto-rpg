@@ -59,10 +59,9 @@ export const strikeMeasure = ({ spec, outcomes, hz, rate = hz, delay, falls }: P
  * **A strike option** (`strike`): what its model reads (`Option.reads`); its sites
  * (`Option.sites`), the spots in its window; what it deals a second (`Option.rate`), the most any
  * cell of its profile takes at the focus's phase from any start (`ProfileReading.peak`) where its
- * model reads its profile now, else its guess's (`Guesses.strike`), 0 with neither; and the strike its body is modelled by
- * (`Option.modelled`), the profiles its outcome model answers it from (`ActOutcomes.read`).
+ * model reads its profile now, else its guess's (`Guesses.strike`), 0 with neither.
  */
-type StrikeOption = Option & Required<Pick<Option, "reads" | "rate" | "sites" | "modelled">>;
+type StrikeOption = Option & Required<Pick<Option, "reads" | "rate" | "sites">>;
 
 /**
  * **A strike's site as last read with the body up**, for the focus `focus` standing at `foe` (x, z):
@@ -127,7 +126,7 @@ export function strike({ action, walk, throws, measure, guesses, name }: Strikin
     place: null as [number, number] | null,
     // Whether its blow leaves the legs to a walk (`onTheWay`), null until it is first read.
     leaves: null as boolean | null };
-  const { measured, act } = measure, read = act?.read ?? [];
+  const { measured, act } = measure;
   /** Where its reading comes from where its outcome model answers nothing of it: its Mind's guess, else nothing. */
   const NEVER_MEASURED = standIn(guesses, "strike", "no fight measured it");
   /** What its outcome model answers against the body of `now`'s focus, the body standing as `postures`; null where it answers nothing. */
@@ -332,7 +331,6 @@ export function strike({ action, walk, throws, measure, guesses, name }: Strikin
   };
   return {
     name, kind: "strike", get claims() { return claimed.claims; }, state,
-    modelled: { name, limbs: action.effectors, profiles: read },
     entry, bound,
     status: (now) => { if (state.over) return "over"; const phase = live(now)?.phase; return phase === "release" ? "exit" : phase === "commit" ? "committed" : "yields"; },
     sites,

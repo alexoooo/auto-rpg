@@ -1,25 +1,34 @@
 /**
- * **A foe's strikes as a body reads them** (`FoeReader`): which strikes a foe of a body is taken to
- * throw and how each is read against this body (`Model`), and the same read as one, a foe
- * throwing one blow at a time, which of them unsensed. By the profiles (`profileFoe`), or by the
- * skills' predictors (`predictedFoe`); a mind's predictions part picks it with its outcome model.
+ * **A foe's strikes as a body reads them** (`FoeReader`, `predictedFoe`): which strikes a foe of a
+ * body is taken to throw and how each is read against this body (`Model`), by the skills'
+ * predictors; and the same read as one, a foe throwing one blow at a time, which of them unsensed.
  */
 import type { BodySpec } from "../../../../core/bodies/spec/body.ts";
 import { reactionSteps } from "../../../../core/bodies/senses.ts";
 import { remembered } from "../../../../core/remembered.ts";
 import { defaultStrikeLimbs } from "../../../../skills/perception/default-strike-limbs.ts";
-import { profilesOn } from "../../../../skills/framework/profile/lookup.ts";
 import type { Settings } from "../../../../skills/framework/profile/lookup.ts";
-import { EXIT_KEYS, type BodyHeld, type Exit, type Postures, type Profile } from "../../../../skills/framework/profile/profile.ts";
-import { profileAgainst } from "../../../../skills/framework/profile/across.ts";
+import { EXIT_KEYS, type BodyHeld, type Exit, type Postures } from "../../../../skills/framework/profile/profile.ts";
 import type { Expected, ProfileReading } from "../../../../skills/framework/profile/reading.ts";
-import { foundBy, staler, weaker, type Read, type Source } from "../../../../skills/framework/profile/source.ts";
+import { staler, weaker, type Read, type Source } from "../../../../skills/framework/profile/source.ts";
 import { bodyOf, type Predictor } from "../../../../skills/framework/predictor/predictor.ts";
 import { nearestOf, predictedReading } from "../../../../skills/framework/predictor/reading.ts";
 import type { Guesses } from "../../contract/predictors.ts";
-import type { ModelledStrike, Seen } from "../../contract/situation.ts";
+import type { Seen } from "../../contract/situation.ts";
 import { standIn } from "../by-hand.ts";
-import { modelOf, pooled, strikesOf, type Model } from "./model.ts";
+
+/**
+ * **The strikes a body is modelled by**: each measured, read for its striker, with the limbs that
+ * throw it; the limbs the rest are thrown with, each read by its guess where the Mind has guesses
+ * and the two stand so that one is of it (`pressureBy`, `ProfileExchange.coming`); and each strike
+ * with where its reading comes from (`reads`).
+ */
+export interface Model {
+  /** Each measured strike's reading, with where it comes from against the struck body and what has changed since (its `Read`'s source). */
+  readonly measured: readonly { readonly limbs: readonly string[]; readonly reading: ProfileReading; readonly source: Source }[];
+  readonly unmeasured: readonly string[];
+  readonly reads: readonly Read[];
+}
 
 /** **How a body reads a foe's strikes**: each against it (`model`), and all read as one (`pooled`), the foe of `foe` standing toward it as `postures`. */
 export interface FoeReader {
@@ -29,31 +38,6 @@ export interface FoeReader {
 
 /** The settings a foe of `foe` is read at: its reaction time (`reactionSteps`), and this mind's rate and delay, a foe's mind being taken for one like it. */
 const foeSettings = (seen: Seen, foe: BodySpec) => ({ hz: seen.hz, reaction: reactionSteps(foe, seen.hz) / seen.hz, rate: seen.rate, delay: seen.delay });
-
-/** A measured strike's source with its rows said to be picked by a rule (`foundBy`); made once a source. */
-const BY_RULE = remembered((source: Source): Source => foundBy(source, "rule"));
-
-/**
- * **A foe read by the profiles**: every strike measured at the stature nearest its body's that
- * its limbs throw as they hold, whatever its character holds, which is not sensed (`profilesOn`,
- * `throwable`, each skill's profiles with a limb one strike, `strikesOf`), else this body's own
- * measured (`strikes`), each read by its profile against this body (`modelOf`) at the foe's
- * settings (`foeSettings`) and thrown with the limb it names; and each other limb the foe strikes
- * with (`defaultStrikeLimbs`), left to its guess. A foe none of whose limbs throws a measured
- * strike is read throwing this body's own strikes: a rule picked those rows, not the foe's
- * numbers, and each such reading's source says so (`foundBy`). Read as one, their trials pooled
- * (`pooled`).
- */
-export function profileFoe({ strikes: own, measured }: { readonly strikes: readonly ModelledStrike[]; readonly measured: readonly Profile[] }, guesses: Guesses): FoeReader {
-  const model = (seen: Seen, foe: BodySpec, postures: Postures) => {
-    const on = profilesOn(measured, foe, foeSettings(seen, foe));
-    const strikes: readonly ModelledStrike[] = on.length ? strikesOf(on) : own.filter((strike) => profileAgainst(strike.profiles, seen.spec) !== null);
-    const thrown = new Set(strikes.flatMap((strike) => strike.limbs)), limbs = defaultStrikeLimbs(foe).filter((limb) => !thrown.has(limb));
-    const read = modelOf(seen, { strikes: [...strikes, ...limbs.map((limb) => ({ name: limb, limbs: [limb], profiles: [] }))], striker: foe, struck: seen.spec, postures, guesses });
-    return on.length ? read : { ...read, measured: read.measured.map((one) => ({ ...one, source: BY_RULE(one.source) })), reads: read.reads.map((one) => ({ what: one.what, source: BY_RULE(one.source) })) };
-  };
-  return { model, pooled: (seen, foe, postures) => pooled(model(seen, foe, postures), foe, postures) };
-}
 
 /** A strike a foe throws as the predictors read it: its skill's predictor, and the limb it is thrown with, none for a skill of none. */
 interface Thrown { readonly predictor: Predictor; readonly limb: string | null }
@@ -111,6 +95,17 @@ export function predictedFoe(predictors: readonly Predictor[], guesses: Guesses)
   });
   const modelAt = (seen: Seen, foe: BodySpec, postures: Postures): Model => model(foe)(seen.spec)(postures.own)(postures.target)(JSON.stringify(foeSettings(seen, foe)));
   return { model: modelAt, pooled: (seen, foe, postures) => pooledOf(modelAt(seen, foe, postures)) };
+}
+
+/**
+ * **How far a foe of `foe` reaches**, m centre to centre: the farthest of the strikes `predictors`
+ * read it throwing (`thrownBy`), each as far as its trials began (`ProfileReading.reach`);
+ * -Infinity where they read it throwing none.
+ */
+export function foeReach(predictors: readonly Predictor[], foe: BodySpec): number {
+  let reach = -Infinity;
+  for (const { predictor } of thrownBy(predictors, foe)) reach = Math.max(reach, predictor.span.rho[1] * bodyOf(foe).stature);
+  return reach;
 }
 
 /** The mean of `values`. */

@@ -1,7 +1,8 @@
 /**
  * **What a skill's readers read, against what happened** (the predictors plan's reading tool):
- * every reader of an act's outcomes (`READERS`: the profiles' nearest trials and written forms,
- * and the skills' predictors) read where it was not fitted, by quantity.
+ * every reader of an act's outcomes (`READERS`: the skills' predictors the game reads, and the
+ * profiles read by their nearest trials and by written forms, the readers the predictors replaced,
+ * `written-forms.ts`) read where it was not fitted, by quantity.
  *
  *   node research/skills/predictor-read.mjs [--tables strikes,steps] [--skills kick/front,...] [--bodies man,...] [--by dealt] [--record] [--json <file>]
  *
@@ -35,7 +36,11 @@ const { values: flags } = parseArgs({ options: { tables: { type: "string", defau
 
 await import("../../tests/harness/preload-data.mjs");
 const { fitPredictor, PREDICTOR_TABLES } = await import("./predictors.mjs");
-const { nearestTrials, writtenForms, predicted } = await import("../../src/skills/framework/outcomes.ts");
+const { predicted } = await import("../../src/skills/framework/outcomes.ts");
+const { readProfile } = await import("../../src/skills/framework/profile/reading.ts");
+const { profilesFor } = await import("../../src/skills/framework/profile/lookup.ts");
+const { profileAgainst } = await import("../../src/skills/framework/profile/across.ts");
+const { formReading } = await import("./written-forms.ts");
 const { BODY_MODELS, modelSpec } = await import("../../src/core/bodies/models.ts");
 const { struckNumbers, startVelocity } = await import("../../src/skills/framework/profile/numbers.ts");
 const { EXIT_KEYS } = await import("../../src/skills/framework/profile/profile.ts");
@@ -47,10 +52,22 @@ const RUN = 3;
 /** The span of a range's bin, m. */
 const BIN = .2;
 
+/**
+ * **An outcome model of `profiles` read by `readAs`** (`OutcomeModel`): an act's profiles as
+ * measured where fresh, else stale (`profilesFor`), against the struck body's where one was
+ * (`profileAgainst`).
+ */
+const profilesReadBy = (profiles, readAs) => ({
+  act(table, asked) {
+    const found = profilesFor(profiles, asked);
+    return found && { stale: found.stale, reading: (struck, spec, postures) => { const profile = profileAgainst(found.read, struck); return profile ? readAs(profile, spec, postures) : null; } };
+  },
+});
+
 /** The readers compared: each made of a table's profiles of one skill (`profiles`) and, for a predictor, of the same trials fitted. */
 const READERS = Object.freeze({
-  nearest: (table, profiles) => nearestTrials({ [table]: profiles }),
-  written: (table, profiles) => writtenForms({ [table]: profiles }),
+  nearest: (table, profiles) => profilesReadBy(profiles, readProfile),
+  written: (table, profiles) => profilesReadBy(profiles, formReading),
   predicted: (table, profiles, skill) => predicted({ [table]: [fitPredictor(table, skill, profiles).predictor] }),
 });
 

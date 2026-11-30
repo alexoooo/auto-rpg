@@ -1,17 +1,14 @@
 /**
  * **The profiles a body reads for a skill**, found by the question they answer (`Measured`,
  * `measuredOn`) and by the body's stature (`nearestStature`): its own, fresh, else stale
- * (`changes`), else the nearest body's; and those a foe's body is modelled by (`profilesOn`).
+ * (`changes`), else the nearest body's.
  */
-import type { DataLoader } from "../../../core/data/store.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { ActionConfig, ExecutorEntry } from "../../config.ts";
 import type { PartConfig } from "../../../parts/parts.ts";
 import { chosenVariation } from "../variations.ts";
 import type { Measured, Profile } from "./profile.ts";
 import type { Change } from "./source.ts";
-import { heldPast } from "./across.ts";
-import { remembered } from "../../../core/remembered.ts";
 
 /** The settings a profile is measured at, as a profile records them (`Measured`): a mind's rate and a command's delay are absent where they are the world's rate and none. */
 export type Settings = Pick<Measured, "hz" | "reaction" | "rate" | "delay">;
@@ -21,11 +18,6 @@ const delayOf = (measured: Settings): number => measured.delay ?? 0;
 
 /** **The rate the mind's driver ran at** where `measured` was measured, Hz: its `rate`, else the world's. */
 const rateOf = (measured: Settings): number => measured.rate ?? measured.hz;
-
-/** A profiles' loader whose identity for a body is the profiles measured on it (`dataIdentity`): its own strikes', and what a foe of that body is modelled by. */
-export function bodyProfiles(load: () => Promise<unknown>): DataLoader {
-  return Object.assign(load, { identity: (data: unknown, body: string) => (data as readonly Profile[]).filter((profile) => profile.measured.body === body) });
-}
 
 /** The executor among `executors` that `action` names; undefined where it names none of them. */
 const executorOf = (executors: readonly ExecutorEntry[], action: ActionConfig): ExecutorEntry | undefined => executors.find((entry) => entry.name === action.executor);
@@ -120,44 +112,4 @@ export function profilesFor(profiles: readonly Profile[], now: Measured): Found 
   if (!near.length) return null;
   const fresh = near.filter((profile) => changes(profile.measured, now).length === 0);
   return fresh.length ? { read: fresh, stale: NO_CHANGE } : { read: near, stale: changes(near[0]!.measured, now) };
-}
-
-/**
- * **Whether a body of `spec` throws `profile`'s strike with its limb as its trials did**: what that
- * limb holds within what theirs held (`heldPast`), so a strike its trials threw with a weapon is not
- * read of an empty hand, nor a punch of a hand that grips one. A profile of no limb fits every body.
- */
-export const limbHoldsAsMeasured = (profile: Profile, spec: Pick<BodySpec, "held">): boolean => limbHolds(profile)(spec);
-
-/** `limbHoldsAsMeasured`, found once a profile and a spec. */
-const limbHolds = remembered((profile: Profile) => remembered((spec: Pick<BodySpec, "held">): boolean =>
-  profile.measured.limb === undefined || heldPast(profile.trials, "own", spec, [profile.measured.limb]) === null));
-
-/**
- * **The strikes a body of `spec` is measured able to throw**, at any setting: those among
- * `profiles` of a limb it has (`BodySpec.segments`) and throws as it holds (`limbHoldsAsMeasured`),
- * of the body nearest its stature that any was measured on (`nearestStature`), its own where it
- * has any. Which skills a foe's character holds is not sensed (`sensedSpec`), so every one
- * measured at that stature stands for them. None where no fight measured a strike it could throw.
- */
-export function throwable(profiles: readonly Profile[], spec: BodySpec): readonly Profile[] {
-  const has = (limb: string | undefined): boolean => limb === undefined || spec.segments.some((segment) => segment.name === limb);
-  return nearestStature(profiles.filter((profile) => has(profile.measured.limb) && limbHoldsAsMeasured(profile, spec)), spec.stature.value);
-}
-
-/**
- * **The profiles a foe of `spec` is read throwing** (`throwable`), at `at` (`MeasuredAt`): what
- * a foe of that body is measured able to deal. Of each skill and limb they are the fresh, else
- * those measured at another setting (`changes`), as `profilesFor` reads one: a strike measured as
- * it is read leaves none of the others out.
- */
-export function profilesOn(profiles: readonly Profile[], spec: BodySpec, at: MeasuredAt): readonly Profile[] {
-  const on: { readonly profile: Profile; readonly ask: string; readonly changed: boolean }[] = [], fresh = new Set<string>();
-  for (const profile of throwable(profiles, spec)) {
-    const was = profile.measured;
-    const ask = `${was.skill} ${was.limb ?? ""}`, changed = changes(profile.measured, at).length > 0;
-    on.push({ profile, ask, changed });
-    if (!changed) fresh.add(ask);
-  }
-  return on.filter(({ ask, changed }) => !changed || !fresh.has(ask)).map(({ profile }) => profile);
 }

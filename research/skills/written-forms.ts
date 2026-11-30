@@ -11,11 +11,14 @@
  * loadout or body struck do not move another's that has its own, and a body with none is read
  * along the levels from the others'. A share (landed, down) is held within 0 and 1 and an amount at none or more.
  * A phase whose trials do not determine a form is read by its nearest trials (`nearestRun`).
+ *
+ * How the game read a profile before its skill's predictor replaced it; the reading tool reads it
+ * still, beside the predictor (`predictor-read.mjs`).
  */
-import { nearestRun, profileReader, type Cycle, type Expected, type ReadsProfile, type RunReading } from "./profile/reading.ts";
-import { COORDINATE, readStartOf, readWithin, type Sample } from "./profile/nearest.ts";
-import { EXIT_KEYS, type Asked, type Exit } from "./profile/profile.ts";
-import { handSet } from "../../core/hand-set.ts";
+import { nearestRun, profileReader, type Cycle, type Expected, type ReadsProfile, type RunReading } from "../../src/skills/framework/profile/reading.ts";
+import { COORDINATE, readStartOf, readWithin, type Sample } from "../../src/skills/framework/profile/nearest.ts";
+import { EXIT_KEYS, type Asked, type Exit } from "../../src/skills/framework/profile/profile.ts";
+import { handSet } from "../../src/core/hand-set.ts";
 
 /** A start's numbers the form always weighs: none, the range, its square, closing and across. */
 const START_TERMS = handSet({

@@ -34,7 +34,7 @@ import { parseSource, visitSyntax } from "./syntax.mjs";
 const ROOT = path.resolve(import.meta.dirname, "..");
 
 /** The folders and the file the Mind prices a fight in: the code the scan reads. */
-export const PRICING = Object.freeze(["src/minds/option/", "src/skills/framework/profile/", "src/skills/framework/form.ts"]);
+export const PRICING = Object.freeze(["src/minds/option/", "src/skills/framework/profile/", "src/skills/framework/predictor/"]);
 
 /** The numbers code may write anywhere but as a constant of their own. */
 const PLAIN = new Set([0, 1, 2]);

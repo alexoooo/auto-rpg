@@ -9,7 +9,7 @@ import { hypot } from "../../core/math/real.ts";
 import { ARRIVED } from "../../skills/framework/movement.ts";
 import { dataOf } from "../../core/data/store.ts";
 import { lifeTaken } from "../../combat/blows.ts";
-import { measuredReach } from "../../minds/option/predictions/exchange/model.ts";
+import { foeReach } from "../../minds/option/predictions/exchange/foe.ts";
 import { readBout, type BoutReading } from "../contest.ts";
 import type { BuiltBout } from "../bout.ts";
 import type { Reader } from "../evaluation.ts";
@@ -58,12 +58,11 @@ export type ScorecardReading = BoutReading & {
 
 /**
  * **How far either of a bout's bodies reaches the other**, m centre to centre: the farther of the
- * two, each the farthest any strike measured on its body reads against the other's standing clear
- * (`measuredReach`, as a Mind reads a foe's reach).
+ * two, each the farthest of its strikes (`foeReach`, as a Mind reads a foe's reach).
  */
 function apartReach(duel: BuiltBout["duel"]): number {
   const [a, b] = SIDES.map((side) => duel.duelists[side].built.spec);
-  return Math.max(measuredReach(dataOf("strike-profiles"), a!, b!, "clear"), measuredReach(dataOf("strike-profiles"), b!, a!, "clear"));
+  return Math.max(foeReach(dataOf("strike-predictors"), a!), foeReach(dataOf("strike-predictors"), b!));
 }
 
 /**

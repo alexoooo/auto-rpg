@@ -24,7 +24,7 @@
  */
 import { readFileSync } from "node:fs";
 import { BODY_MODELS, resolveCharacter } from "../../../src/core/bodies/models.ts";
-import { formReading } from "../../../src/skills/framework/form.ts";
+import { formReading } from "../written-forms.ts";
 import { profileAgainst } from "../../../src/skills/framework/profile/across.ts";
 import { readProfile } from "../../../src/skills/framework/profile/reading.ts";
 import { struckNumbers } from "../../../src/skills/framework/profile/numbers.ts";
