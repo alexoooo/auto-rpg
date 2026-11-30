@@ -69,6 +69,7 @@ function familyOf(model: BodyModel): Family {
 export interface Character {
   readonly model: BodyModel;
   readonly label: string;
+  readonly portrait?: string;
   readonly skills: SkillChoices;
 }
 
@@ -80,7 +81,7 @@ interface CharacterRegistry {
 
 /** The characters' file as it is read, before `checkRegistry` admits it. */
 interface RegistryFile {
-  readonly characters: Readonly<Record<string, { readonly model: string; readonly label: string; readonly skills: unknown }>>;
+  readonly characters: Readonly<Record<string, { readonly model: string; readonly label: string; readonly portrait?: string; readonly skills: unknown }>>;
   readonly models: Readonly<Record<string, string>>;
 }
 
@@ -90,6 +91,7 @@ function registryError(registry: RegistryFile): string | null {
     if (!/^[a-z][a-z-]*$/.test(name)) return `character ${name}: a name of lower-case words`;
     if (!Object.hasOwn(FAMILIES, character.model)) return `character ${name}: unknown model ${String(character.model)}`;
     if (typeof character.label !== "string" || !character.label) return `character ${name}: no label`;
+    if (character.portrait !== undefined && (typeof character.portrait !== "string" || !character.portrait)) return `character ${name}: invalid portrait`;
     const skills = skillsError(character.skills);
     if (skills) return `character ${name}: ${skills}`;
   }

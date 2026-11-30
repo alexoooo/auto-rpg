@@ -59,8 +59,8 @@ its kind or running those tools.
   (`Emulation.setDeviceMetricsOverride`, a phone's with `mobile: true`): the tools' own tab can
   be zoomed, 307 px wide at a device pixel ratio of 2.5, and resizing its window does not change
   that.
-- **A link that names its matchup starts the bout itself**: clicking Fight again restarts it and
-  disposes the running world's worker.
+- **A link that names its matchup starts the bout itself**: clicking Fight again restarts it.
+  The Arena keeps its worker until the screen closes. Each bout owns a fresh world and message port.
 - **A hidden tab does not render**: check `document.visibilityState` and that `engine.frameId`
   moves.
 - **The Arena's, crowd's and Crypt's worlds are in workers**: `await __arena.step(n)` (or

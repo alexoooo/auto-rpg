@@ -12,7 +12,7 @@ import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
 import { HDRCubeTexture } from "@babylonjs/core/Materials/Textures/hdrCubeTexture.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
-import { resolveCharacter, type BodyModel, type CharacterConfig } from "../../../core/bodies/models.ts";
+import { characterNamed, resolveCharacter, type BodyModel, type CharacterConfig } from "../../../core/bodies/models.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { Quaternion as JointRotation, Vector3 as JointPoint } from "../../../core/math/vector.ts";
 import { pointAtToRef, poseAngles, rotationAtToRef, specChainTo } from "../../../control/kinematics.ts";
@@ -65,11 +65,10 @@ function relaxPortrait(body: Puppet): void {
  * keeps the characters centred. This scene draws on load, selection and resize, with no animation loop.
  * Its lighting (a warm ivory key, a crimson rim), framing and plinth sizes are set by eye.
  * `shapes` is told when a character's skin did not load and it is drawn as its shapes (`dresserFor`). */
-export async function showHeroLineup(canvas: HTMLCanvasElement,
+async function showHeroLineup(canvas: HTMLCanvasElement,
   characters: readonly CharacterConfig[], signal: AbortSignal, appearances: readonly Appearance[] = [],
   shapes?: (error: unknown) => void): Promise<{
     setCharacter(index: number, character: CharacterConfig, appearance?: Appearance): Promise<void>;
-    setAppearance(index: number, appearance: Appearance): Promise<void>;
   }> {
   signal.throwIfAborted();
   const engine = new Engine(canvas, true, { alpha: true, preserveDrawingBuffer: true });
@@ -167,9 +166,40 @@ export async function showHeroLineup(canvas: HTMLCanvasElement,
     ready = true;
     await warmScene(scene, signal);
     draw();
-    return { setCharacter, setAppearance };
+    return { setCharacter };
   } catch (error) {
     if (!signal.aborted) { signal.removeEventListener("abort", dispose); dispose(); }
     throw error;
   }
+}
+
+/** Painted art fills the card until its latest selection has a rendered portrait. */
+export function contenderPortrait(signal: AbortSignal, shapes: (error: unknown) => void) {
+  const element = document.createElement("div"), canvas = document.createElement("canvas");
+  element.className = "contender-portrait"; element.setAttribute("aria-hidden", "true");
+  canvas.className = "contender-preview"; element.append(canvas);
+  let lineup: ReturnType<typeof showHeroLineup> | undefined, request = 0, last = "";
+  return { element, async show(name: string, character: CharacterConfig, appearance: Appearance) {
+    const key = JSON.stringify([name, character, appearance]);
+    if (last === key) return;
+    last = key;
+    const revision = ++request, art = characterNamed(name).portrait;
+    element.style.backgroundImage = art ? `url("${publicAssetUrl(art)}")` : "";
+    canvas.style.opacity = "0";
+    try {
+      if (!lineup) {
+        lineup = showHeroLineup(canvas, [character], signal, [appearance], shapes)
+          .catch(error => { lineup = undefined; throw error; });
+        await lineup;
+      } else {
+        const view = await lineup;
+        if (revision !== request || signal.aborted) return;
+        await view.setCharacter(0, character, appearance);
+      }
+      if (revision === request) { canvas.style.opacity = ""; element.style.backgroundImage = ""; }
+    } catch (error) {
+      if (revision !== request) return;
+      last = ""; throw error;
+    }
+  } };
 }
