@@ -80,7 +80,7 @@ test("a foe is modelled alike whatever skills its character holds", () => {
     if (skills.some((skill) => !spec.skills.includes(skill))) both++;
     const { hz, reaction, rate, delay } = on[0].measured, at = { hz, reaction, rate: rate ?? hz, delay: delay ?? 0 }, read = (one) => profilesOn(profiles, one, at);
     const own = read(spec);
-    assert.ok(own.length > 0 && own.every((profile) => changes(profile, at).length === 0), `a ${model} is modelled by measured strikes, each read as it was measured`);
+    assert.ok(own.length > 0 && own.every((profile) => changes(profile.measured, at).length === 0), `a ${model} is modelled by measured strikes, each read as it was measured`);
     for (const one of [{ ...spec, skills: [skills.at(-1)] }, sensedSpec(spec)]) assert.deepEqual(read(one), own);
     assert.deepEqual([...new Set(own.map(({ measured }) => measured.skill))].sort(), [...skills].sort());
   }
@@ -104,7 +104,7 @@ test("a body's strikes measured at different settings are each read, the fresh a
   const mixed = profiles.map((profile) => profile.measured.body === "man" && profile.measured.skill === moved ? { ...profile, measured: { ...profile.measured, rate: at.rate / 6 } } : profile);
   const read = profilesOn(mixed, spec, at);
   assert.deepEqual([...new Set(read.map(({ measured }) => measured.skill))].sort(), [...skills].sort());
-  for (const profile of read) assert.deepEqual(changes(profile, at), profile.measured.skill !== moved ? [] : [{ what: "its mind's rate, Hz", measured: at.rate / 6, asked: at.rate }]);
+  for (const profile of read) assert.deepEqual(changes(profile.measured, at), profile.measured.skill !== moved ? [] : [{ what: "its mind's rate, Hz", measured: at.rate / 6, asked: at.rate }]);
 });
 
 /**

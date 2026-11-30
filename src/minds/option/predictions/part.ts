@@ -7,7 +7,8 @@ import { deepFreeze } from "../../../core/state.ts";
 import { validPressures } from "./exchange/pressure-table.ts";
 import { ProfileExchange } from "./exchange/profile.ts";
 import { BY_HAND } from "./by-hand.ts";
-import { atExit, nearestTrials, ownSteps, writtenForms, type OutcomeModel, type Tables } from "../../../skills/framework/outcomes.ts";
+import { atExit, byTable, nearestTrials, ownSteps, predicted, writtenForms, type OutcomeModel, type PredictorTables, type Tables } from "../../../skills/framework/outcomes.ts";
+import { validPredictors } from "../../../skills/framework/predictor/predictor.ts";
 import { optionalChoice } from "../../../parts/fields.ts";
 import type { WalkStart } from "../contract/context.ts";
 import { WALK_STARTS } from "../options/walk.ts";
@@ -23,7 +24,9 @@ import { measuredGoes, validGoes } from "./goes.ts";
  * pressure is what bouts measured a foe's fighting took (`measured`, the default, `PressureTable`),
  * its strikes' rate where they measured none near; or that rate alone (`rate`). Its Options ask
  * what an act brings of a form fitted to its trials (`written`, the default, `writtenForms`), of
- * its trials nearest the start (`nearest`, `nearestTrials`). Its walks are priced as starting at the body's speed, or as another walk start
+ * its trials nearest the start (`nearest`, `nearestTrials`), or of its skill's predictor
+ * (`predicted`, `predicted`), which answers the body's own strikes and steps, its ways up still
+ * read by their forms. Its walks are priced as starting at the body's speed, or as another walk start
  * says (`WALK_STARTS`). A sway leaves the body where its trials ended (`range`, the
  * default) or by its own steps (`own`, `SWAYS`). A strike is priced until its limb is back at
  * its guard (`back`, the default) or until its exit, where its Option ends (`exit`, `STRIKES_TO`).
@@ -39,7 +42,7 @@ import { measuredGoes, validGoes } from "./goes.ts";
  * measured its body and foe.
  */
 interface MeasuredConfig {
-  readonly kind: "measured"; readonly edges?: readonly Profile[]; readonly pressure?: "rate" | "measured"; readonly outcomes?: "nearest" | "written";
+  readonly kind: "measured"; readonly edges?: readonly Profile[]; readonly pressure?: "rate" | "measured"; readonly outcomes?: "nearest" | "written" | "predicted";
   readonly walkStart?: Exclude<WalkStart, "speed">; readonly sways?: "own"; readonly strikesTo?: "exit"; readonly walks?: "measured";
   readonly ground?: "measured"; readonly switches?: "measured"; readonly falls?: "measured"; readonly brings?: "measured"; readonly goes?: "measured";
 }
@@ -63,7 +66,8 @@ const STRIKES_TO: Readonly<Record<"back" | NonNullable<MeasuredConfig["strikesTo
  */
 export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>({
   role: "predictions", label: "Measured, by hand where nothing is", slots: [], defaults: { kind: "measured" }, keys: { kind: true, edges: true, pressure: true, outcomes: true, walkStart: true, sways: true, strikesTo: true, walks: true, ground: true, switches: true, falls: true, brings: true, goes: true }, tuning: ["edges"],
-  fields: [optionalChoice<MeasuredConfig, "walkStart">("walkStart", "A walk starts at", WALK_STARTS.speed.label, () => STARTED),
+  fields: [optionalChoice<MeasuredConfig, "outcomes">("outcomes", "What an act brings is read", "A form fitted to its trials", () => [["nearest", "Its trials nearest the start"], ["predicted", "Its skill's predictor"]]),
+    optionalChoice<MeasuredConfig, "walkStart">("walkStart", "A walk starts at", WALK_STARTS.speed.label, () => STARTED),
     optionalChoice<MeasuredConfig, "sways">("sways", "A sway leaves the body", "Where its trials ended", () => [["own", "By its own steps"]]),
     optionalChoice<MeasuredConfig, "strikesTo">("strikesTo", "A strike is priced until", "Its limb is back", () => [["exit", "Its exit"]]),
     optionalChoice<MeasuredConfig, "walks">("walks", "A walk is timed by", "Its gait's reckoning", () => [["measured", "What walks measured"]]),
@@ -74,7 +78,7 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
     optionalChoice<MeasuredConfig, "goes">("goes", "Where the foe goes meanwhile is read", "As he moves, for the chooser's seconds", () => [["measured", "As the record's foes went"]])],
   fits: anyBody, faults: config => [...config.edges === undefined || validProfiles(config.edges) ? [] : ["edges: invalid profiles"],
     ...config.pressure === undefined || config.pressure === "rate" || config.pressure === "measured" ? [] : ["pressure: rate or measured"],
-    ...config.outcomes === undefined || Object.hasOwn(OUTCOMES, config.outcomes) ? [] : ["outcomes: nearest or written"],
+    ...config.outcomes === undefined || Object.hasOwn(OUTCOMES, config.outcomes) ? [] : ["outcomes: nearest, written or predicted"],
     ...config.walkStart === undefined || STARTED.some(([start]) => start === config.walkStart) ? [] : [`walkStart: ${STARTED.map(([start]) => start).join(", ")} or none`],
     ...config.sways === undefined || config.sways === "own" ? [] : ["sways: own or none"],
     ...config.strikesTo === undefined || config.strikesTo === "exit" ? [] : ["strikesTo: exit or none"],
@@ -84,10 +88,10 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
     ...config.falls === undefined || config.falls === "measured" ? [] : ["falls: measured or none"],
     ...config.brings === undefined || config.brings === "measured" ? [] : ["brings: measured or none"],
     ...config.goes === undefined || config.goes === "measured" ? [] : ["goes: measured or none"]],
-  reads: config => [...config.edges === undefined ? ["strike-profiles", "edge-profiles", "step-profiles"] as const : ["strike-profiles", "step-profiles"] as const, ...config.pressure !== "rate" ? ["pressure-profiles"] as const : [], ...config.walks === "measured" ? ["walk-times"] as const : [], ...config.ground === "measured" ? ["ground-tries"] as const : [], ...config.switches === "measured" ? ["switch-costs"] as const : [], ...config.falls === "measured" ? ["falls"] as const : [], ...config.brings === "measured" ? ["brings"] as const : [], ...config.goes === "measured" ? ["goes"] as const : []],
+  reads: config => [...config.edges === undefined ? ["strike-profiles", "edge-profiles", "step-profiles"] as const : ["strike-profiles", "step-profiles"] as const, ...config.outcomes === "predicted" ? ["strike-predictors", "step-predictors"] as const : [], ...config.pressure !== "rate" ? ["pressure-profiles"] as const : [], ...config.walks === "measured" ? ["walk-times"] as const : [], ...config.ground === "measured" ? ["ground-tries"] as const : [], ...config.switches === "measured" ? ["switch-costs"] as const : [], ...config.falls === "measured" ? ["falls"] as const : [], ...config.brings === "measured" ? ["brings"] as const : [], ...config.goes === "measured" ? ["goes"] as const : []],
   make: config => {
     const tables = deepFreeze({ strikes: dataOf("strike-profiles"), edges: config.edges ?? dataOf("edge-profiles"), steps: dataOf("step-profiles") });
-    const outcomes = STRIKES_TO[config.strikesTo ?? "back"](SWAYS[config.sways ?? "range"](OUTCOMES[config.outcomes ?? "written"](tables))), pressures = config.pressure === "rate" ? null : measuredPressures();
+    const outcomes = STRIKES_TO[config.strikesTo ?? "back"](SWAYS[config.sways ?? "range"](OUTCOMES[config.outcomes ?? "written"](tables, () => ({ strikes: predictorsOf("strike-predictors"), steps: predictorsOf("step-predictors") })))), pressures = config.pressure === "rate" ? null : measuredPressures();
     return { outcomes, exchange: ({ strikes }) => new ProfileExchange({ strikes, measured: tables.strikes, pressures, guesses: BY_HAND }), walkStart: config.walkStart ?? "speed", walkArrivals: config.walks === "measured" ? measured("walk-times", validWalkTimes, walkArrivals) : null,
       groundTries: config.ground === "measured" ? measured("ground-tries", validGroundTries, groundTries) : null,
       switchCosts: config.switches === "measured" ? measured("switch-costs", validSwitchCosts, switchCosts) : null,
@@ -97,10 +101,18 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
   },
 });
 
-/** The outcome model a config names (`MeasuredConfig.outcomes`), of its tables. */
-const OUTCOMES: Readonly<Record<NonNullable<MeasuredConfig["outcomes"]>, (tables: Tables) => OutcomeModel>> = {
+/** The outcome model a config names (`MeasuredConfig.outcomes`), of its tables, or of the predictors `predictors` gives, the ways up read by their forms. */
+const OUTCOMES: Readonly<Record<NonNullable<MeasuredConfig["outcomes"]>, (tables: Tables, predictors: () => PredictorTables) => OutcomeModel>> = {
   nearest: nearestTrials, written: writtenForms,
+  predicted: (tables, predictors) => { const model = predicted(predictors()); return byTable({ strikes: model, steps: model, edges: writtenForms(tables) }); },
 };
+
+/** The predictors loaded as `key` (`dataOf`), an error where they are not predictors. */
+function predictorsOf(key: "strike-predictors" | "step-predictors") {
+  const value: unknown = dataOf(key);
+  if (!validPredictors(value)) throw new Error(`${key}: invalid predictors`);
+  return value;
+}
 
 /**
  * **A body's reader of the measured data `key`** (`dataOf`): `read` of it for the body asked;

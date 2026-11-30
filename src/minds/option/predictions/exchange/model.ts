@@ -4,7 +4,7 @@ import { deepFreeze } from "../../../../core/state.ts";
 import { changes, throwable } from "../../../../skills/framework/profile/lookup.ts";
 import { STANDING, measuredAt, type Postures, type Profile } from "../../../../skills/framework/profile/profile.ts";
 import { profileAgainst } from "../../../../skills/framework/profile/across.ts";
-import { readProfile, type ProfileReading } from "../../../../skills/framework/profile/reading.ts";
+import { readProfile, type TableReading } from "../../../../skills/framework/profile/reading.ts";
 import { staler, weaker, type Read, type Source } from "../../../../skills/framework/profile/source.ts";
 import type { Guesses } from "../../contract/predictors.ts";
 import type { ModelledStrike, Seen } from "../../contract/situation.ts";
@@ -18,7 +18,7 @@ import { standIn } from "../by-hand.ts";
  */
 export interface Model {
   /** Each measured strike's reading, with where it comes from against the struck body and what has changed since (its `Read`'s source). */
-  readonly measured: readonly { readonly limbs: readonly string[]; readonly reading: ProfileReading; readonly source: Source }[];
+  readonly measured: readonly { readonly limbs: readonly string[]; readonly reading: TableReading; readonly source: Source }[];
   readonly unmeasured: readonly string[];
   readonly reads: readonly Read[];
 }
@@ -40,7 +40,7 @@ export function modelOf(seen: Seen, { strikes, striker, struck, postures, guesse
     const profile = profileAgainst(strike.profiles, struck);
     if (profile && !measuredAt(profile, postures)) continue;
     if (profile) {
-      const reading = readProfile(profile, striker, postures), source = staler(reading.source(struck), changes(profile, at));
+      const reading = readProfile(profile, striker, postures), source = staler(reading.source(struck), changes(profile.measured, at));
       measured.push({ limbs: strike.limbs, reading, source });
       reads.push({ what: strike.name, source });
     } else {

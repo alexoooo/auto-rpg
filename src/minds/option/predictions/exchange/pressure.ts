@@ -20,7 +20,7 @@ import { within } from "../../situation/reach-memory.ts";
  * being seen, with this body's command delay (`Seen.delay`), and adds its fastest blow's run (`ProfileReading.fastest`).
  */
 export function pressureBy(seen: Seen, { model, phase, striker, struck, placing, guesses }: { readonly model: Model; readonly phase: string; readonly striker: BodySpec; readonly struck: BodySpec; readonly placing: Placing | null; readonly guesses: Guesses }): PressureFields {
-  const readings = model.measured.map((one) => one.reading);
+  const readings: ProfileReading[] = model.measured.map((one) => one.reading);
   if (placing !== null) for (const limb of model.unmeasured) readings.push(guesses.limb(seen, { striker, struck, limb, placing }));
   let peak = 0, fastest = Infinity;
   for (const reading of readings) { peak = Math.max(peak, reading.peak(phase, struck)); fastest = Math.min(fastest, reading.fastest(phase)); }

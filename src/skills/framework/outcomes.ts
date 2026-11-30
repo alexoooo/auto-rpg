@@ -2,8 +2,9 @@
  * **The outcome model**: from here, doing this, what an act brings: what it deals and takes, how
  * long it runs, where it leaves the body and whether it falls (`ProfileReading`). An Option asks
  * it and reads no table of its own; which kind answers is its mind's (its predictions part). The
- * kinds are its trials nearest the start (`nearestTrials`) and a form fitted to its trials
- * (`writtenForms`). One that has no act answers none, and the Option prices it by hand.
+ * kinds are its trials nearest the start (`nearestTrials`), a form fitted to its trials
+ * (`writtenForms`), and a predictor of each skill fitted offline (`predicted`). One that has no
+ * act answers none, and the Option prices it by hand.
  */
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
 import { formReading } from "./form.ts";
@@ -12,9 +13,10 @@ import { profilesFor } from "./profile/lookup.ts";
 import { readProfile, type ProfileReading } from "./profile/reading.ts";
 import { type Measured, type Postures, type Profile } from "./profile/profile.ts";
 import type { Change } from "./profile/source.ts";
-
-/** The acts an outcome model answers for: strikes, a body's ways up off the ground (`edges`) and its steps. */
-type ActTable ="strikes" | "edges" | "steps";
+import type { ActTable, Predictor } from "./predictor/predictor.ts";
+import { predictedReading, staleOf } from "./predictor/reading.ts";
+import { remembered } from "../../core/remembered.ts";
+import { STANDING } from "./profile/profile.ts";
 
 /** What an outcome model has of one act, as one body's mind asks it (`OutcomeModel.act`). */
 export interface ActOutcomes {
@@ -63,6 +65,31 @@ export const nearestTrials = (tables: Tables): OutcomeModel => profilesReadBy(ta
 
 /** **The written forms**: an act's profile (`profilesReadBy`) read by a form fitted to its trials (`formReading`). */
 export const writtenForms = (tables: Tables): OutcomeModel => profilesReadBy(tables, formReading);
+
+/** An outcome model's predictors, by the table of acts they are of. */
+export type PredictorTables = Readonly<Partial<Record<ActTable, readonly Predictor[]>>>;
+
+/**
+ * **The predictors**: of an act's table, the predictor of the skill asked (`Measured.skill`),
+ * thrown with the limb asked where it was thrown with any (`Predictor.limbs`), read for the body,
+ * the body struck and the postures asked at the settings asked (`predictedReading`), each reading
+ * made once for the four; what has changed since it was fitted (`staleOf`). It answers from no
+ * profile (`ActOutcomes.read`). None of a table it holds no predictors of, or a skill or limb none of them is of.
+ */
+export function predicted(tables: PredictorTables): OutcomeModel {
+  return {
+    act(table, asked) {
+      const limb = asked.limb ?? null, predictor = tables[table]?.find((one) => one.skill === asked.skill && (limb === null ? one.limbs.length === 0 : one.limbs.includes(limb)));
+      if (!predictor) return null;
+      const readings = remembered((spec: BodySpec) => remembered((struck: BodySpec | null) => remembered((own: string) => remembered((target: string) =>
+        predictedReading(predictor, spec, struck, { own, target }, asked, limb)))));
+      return { stale: staleOf(predictor, asked), read: [], reading: (struck, spec, postures = STANDING) => readings(spec)(struck)(postures.own)(postures.target) };
+    },
+  };
+}
+
+/** **`models` by the table of acts each answers** (`ActTable`): an act of a table none answers is answered by none. */
+export const byTable = (models: Readonly<Record<ActTable, OutcomeModel>>): OutcomeModel => ({ act: (table, asked) => models[table].act(table, asked) });
 
 /**
  * **`model` with an act over at its exit**: a reading expects no recovery after it

@@ -7,7 +7,8 @@ import { EXIT_KEYS, STANDING, startedAt, type Asked, type Exit, type Postures, t
 import { bodyNumbers, eachNearest, numbersAt, sampleOf, STRUCK_SPANS, type Sample } from "./nearest.ts";
 import { acrossBodies, heldPast } from "./across.ts";
 import { struckNumbers } from "./numbers.ts";
-import { gapIn, measuredFrom, type Side, type Source } from "./source.ts";
+import { gapIn, measuredFrom, type Change, type Side, type Source } from "./source.ts";
+import { changes, type Settings } from "./lookup.ts";
 import { remembered } from "../../../core/remembered.ts";
 
 /** A reading of a profile whose trials record no body numbers (`bodyNumbers`): asked at none. */
@@ -46,7 +47,6 @@ export interface Expected {
  * at its guard (`Trial.recovers`; none where none of them recorded it).
  */
 export interface ProfileReading {
-  readonly profile: Profile;
   /** The farthest range it reads at for a body in `phase`, m: its farthest trial's start; -Infinity with none. */
   reach(phase: string): number;
   /** What it expects from `at` against `struck` (none for a skill with no foe): its trials nearest `at` (`NEAREST`), within its reach; null beyond, or asked at a progress, what letting it go there cost. */
@@ -65,10 +65,17 @@ export interface ProfileReading {
    * since it was measured is not its to say: whoever found its profile adds that (`changes`).
    */
   source(struck: BodySpec | null): Source;
+  /** What has changed since what it reads was measured, for a mind reading at `now` (`changes`); none where it was measured so. */
+  stale(now: Settings): readonly Change[];
+}
+
+/** **A profile's reading** (`ProfileReading`), with the profile it reads. */
+export interface TableReading extends ProfileReading {
+  readonly profile: Profile;
 }
 
 /** **A reader of profiles** (`profileReading`) for a skill of a body, at the postures it stands in. */
-export type ReadsProfile = (profile: Profile, striker: BodySpec, postures?: Postures) => ProfileReading;
+export type ReadsProfile = (profile: Profile, striker: BodySpec, postures?: Postures) => TableReading;
 
 /**
  * **Profiles read with their run trials read by `runs`** (`profileReading`), at ranges by stature
@@ -150,7 +157,7 @@ function cycleAt(sample: Sample, at: Asked, asked: Float64Array): Cycle | null {
  * phase with none read at its clear trials; its reach, extremes and what letting go costs its
  * nearest trials'. Made anew; `profileReader` keeps them.
  */
-function profileReading(profile: Profile, striker: BodySpec, postures: Postures, runs: RunReader): ProfileReading {
+function profileReading(profile: Profile, striker: BodySpec, postures: Postures, runs: RunReader): TableReading {
   const own = striker.wounds.hp.value;
   const trials = profile.trials.filter((trial) => startedAt(trial.start, postures));
   const numbers = bodyNumbers(trials);
@@ -180,6 +187,7 @@ function profileReading(profile: Profile, striker: BodySpec, postures: Postures,
   });
   return {
     profile,
+    stale: (now) => changes(profile.measured, now),
     reach: (phase) => read(phase).reach,
     expect(at, struck) {
       const of = read(at.phase);

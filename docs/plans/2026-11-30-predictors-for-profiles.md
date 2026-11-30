@@ -208,7 +208,32 @@ named; a headless look at the Arena with the new kind picked in the mind editor.
 
 ## Where it stands
 
-Not started. Of the two plans it replaces, a fresh reader refuted each first draft; what they found
+**Step 2, its first landing.** One predictor a skill (`src/skills/framework/predictor/`), fitted
+by `research/skills/predictors.mjs` and checked against its profiles by
+`tests/skills/predictors.test.mjs`. It is pickable as "Its skill's predictor" under "What an act
+brings is read" (`outcomes: "predicted"`), and read against the profiles by
+`research/skills/predictor-read.mjs`. Every body's strikes and the back step are 28 KB of
+predictors, where their tables are 7.75 MB a copy in the built game.
+
+- *Read, drill trials held out.* Dealt: predictor 0.0957 RMSE, nearest trials 0.0934, written
+  forms 0.1197. Recovers: 0.312, 0.346 and 0.363. Landed: 0.364, 0.357 and 0.359, the
+  predictor's squared error 0.0033 ± 0.0006 above the forms'. The back step reads as the forms do.
+- *Read, the fight record.* The man's mirror, 576 bouts, 44,889 strikes as the Mind priced them.
+  Dealt: predictor 0.0541, nearest 0.0560, written 0.0594; the predictor's squared error
+  0.00051 ± 0.00003 below the forms'. It answers every strike; the profiles leave 1,766
+  unanswered, most of them at a foe who is down.
+- *Fitted wrong at first.* A level few trials began at (the kick at a foe lying on his side, 8 of
+  3,001) took its own curve through them, weights in the hundreds. A kick at 1.8 m read more than
+  a life. A level's columns are now shrunk by a penalty counted in trials (`LEVELS`).
+- *In a fight it stands off more.* From 3.5 m the mirror with it lands no blow; with the forms it
+  lands 111. With `brings` off it lands 133, the forms 115. `brings` reads each Option's price as
+  part of what it reads (`BRINGS_LINE`), fitted on the forms' prices, so it is fitted again in
+  step 3, on the record's own prices.
+
+Left of the tools: the record keeping each Option's own price, the reader of what is on offer,
+and what a fight costs.
+
+Of the two plans it replaces, a fresh reader refuted each first draft; what they found
 that still stands is above: three readers of the trials, not one; the foe never read by a curve;
 150 units, not 86; `brings` cannot carry a corrected seconds or place; bouts, not states, are what
 is held out; the settings a profile is found by.

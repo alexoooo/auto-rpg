@@ -3,11 +3,11 @@ import type { Readiness, Resource, TargetRef, Window } from "../../../skills/fra
 import { heldBeside, placeInWindow, SIDES, windowHeight, windowHolds, windowSpot, type Side } from "../../../skills/intent/action-window.ts";
 import { orderAllows, orderedTargets } from "../../orders.ts";
 import type { ActionConfig, ExecutorEntry } from "../../../skills/config.ts";
-import { changes, measuredOn, strikeSkill } from "../../../skills/framework/profile/lookup.ts";
+import { measuredOn, strikeSkill } from "../../../skills/framework/profile/lookup.ts";
 import { type Expected, type ProfileReading } from "../../../skills/framework/profile/reading.ts";
 import { staler, type Change, type Source } from "../../../skills/framework/profile/source.ts";
 import { remembered } from "../../../core/remembered.ts";
-import { type Asked as StartAsked, type Postures, type Measured, type Profile } from "../../../skills/framework/profile/profile.ts";
+import { type Asked as StartAsked, type Postures, type Measured } from "../../../skills/framework/profile/profile.ts";
 import type { ActOutcomes } from "../../../skills/framework/outcomes.ts";
 import { standIn } from "../predictions/by-hand.ts";
 import type { OptionContext, Walker } from "../contract/context.ts";
@@ -134,15 +134,15 @@ export function strike({ action, walk, throws, measure, guesses, name }: Strikin
   const readingOf = (now: Situation, postures?: Postures): ProfileReading | null => act?.reading(now.focus?.spec ?? null, measure.spec, postures) ?? null;
   /**
    * Where `reading` comes from at `now`: its source against the focus's body, with what has
-   * changed since its profile was measured (`changes`). Its profile was found without the senses'
+   * changed since what it reads was measured (`ProfileReading.stale`). It was found without the senses'
    * reaction time (`StrikeMeasure`), so that is compared here, at the time they have now. Two
-   * caches make each once: what has changed, keyed by the profile and the reaction time, and the
+   * caches make each once: what has changed, keyed by the reading and the reaction time, and the
    * source with it, keyed by the reading's source and what has changed. None of the four changes
    * through a search, so pricing makes no new source.
    */
-  const changed = remembered((profile: Profile) => remembered((reaction: number | null): readonly Change[] => changes(profile, { ...measured, reaction })));
+  const changed = remembered((reading: ProfileReading) => remembered((reaction: number | null): readonly Change[] => reading.stale({ ...measured, reaction })));
   const staled = remembered((source: Source) => remembered((stale: readonly Change[]): Source => staler(source, stale)));
-  const sourceAt = (now: Situation, reading: ProfileReading): Source => staled(reading.source(now.focus?.spec ?? null))(changed(reading.profile)(now.reaction));
+  const sourceAt = (now: Situation, reading: ProfileReading): Source => staled(reading.source(now.focus?.spec ?? null))(changed(reading)(now.reaction));
   /**
    * Where each answer of its price comes from (`Terms.from`), by the source of what it reads: its
    * seconds, what it deals and where it leaves the body are that reading's, and what it takes

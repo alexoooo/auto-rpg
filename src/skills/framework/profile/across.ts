@@ -9,7 +9,7 @@ import { remembered } from "../../../core/remembered.ts";
 import type { ItemNumbers, Profile, Start, StruckNumbers } from "./profile.ts";
 import { HELD_SPANS, STRUCK_SPANS } from "./nearest.ts";
 import { heldNumbers, struckNumbers } from "./numbers.ts";
-import type { ProfileReading } from "./reading.ts";
+import type { TableReading } from "./reading.ts";
 import type { Gap } from "./source.ts";
 
 /** The held numbers, and the extent of a segment no trial held at. */
@@ -60,13 +60,13 @@ export function heldPast(trials: readonly { readonly start: Start }[], of: "own"
  * `BodySpec.stature`), what the measured body did at as far for its height. One number of a body,
  * so a body measured on none is fought with by another's trials, coarsely.
  */
-export function acrossBodies(profile: Profile, striker: BodySpec, reading: ProfileReading): ProfileReading {
+export function acrossBodies(profile: Profile, striker: BodySpec, reading: TableReading): TableReading {
   const from = profile.measured.stature, to = striker.stature.value;
   if (!(to > 0) || from === to) return reading;
   const ratio = from / to, at = <A extends { readonly range: number; readonly height?: number }>(asked: A): A =>
     ({ ...asked, range: asked.range * ratio, ...(asked.height === undefined ? {} : { height: asked.height * ratio }) });
   return {
-    profile: reading.profile,
+    profile: reading.profile, stale: (now) => reading.stale(now),
     reach: (phase) => reading.reach(phase) / ratio,
     expect: (asked, struck) => reading.expect(at(asked), struck),
     rate: (asked, struck) => reading.rate(at(asked), struck),

@@ -1,0 +1,144 @@
+/**
+ * **A predictor as a mind reads it** (`predictedReading`): the reading an Option asks of a skill
+ * (`ProfileReading`), answered by the skill's predictor (`Predictor`) collapsed once for the two
+ * bodies, how they stand and the phase (`formOf`), so a question asked costs a few sums.
+ */
+import type { BodySpec } from "../../../core/bodies/spec/body.ts";
+import { remembered } from "../../../core/remembered.ts";
+import { handSet } from "../../../core/hand-set.ts";
+import { STRUCK_SPANS, HELD_SPANS } from "../profile/nearest.ts";
+import { bodySide, type MeasuredBody } from "../profile/measured-body.ts";
+import { holdsAlike } from "../profile/numbers.ts";
+import { changes, type Settings } from "../profile/lookup.ts";
+import { EXIT_KEYS, type Asked, type Exit, type Postures } from "../profile/profile.ts";
+import type { Expected, ProfileReading } from "../profile/reading.ts";
+import { measuredFrom, type Change, type Side, type Source } from "../profile/source.ts";
+import { bodyOf, END, formAt, formOf, heldOf, numbersOf, type Form, type Predictor } from "./predictor.ts";
+
+/** How many ranges a reading reads along its span to find its reach, its most a second and its fastest blow. */
+const SPAN_RANGES = handSet({
+  name: "SPAN_RANGES", sort: "own",
+  says: "How many ranges, evenly along a predictor's span of starts, a reading reads to find a strike's reach, the most it takes a second and its fastest blow.",
+  value: 64,
+});
+
+/**
+ * Where a strike's reach ends: the farthest range at which it is expected to take at least this
+ * share of the most it takes from any range of its span, at its trials' mean velocity. Landing
+ * falls away there; past it a reading says it does not land.
+ */
+const REACH_FALLS = handSet({
+  name: "REACH_FALLS", sort: "own",
+  says: "The share of the most a strike is expected to take, at any range of its span, below which it is taken not to land: where its reach ends.",
+  value: .5,
+});
+
+/** **What has changed since `predictor` was fitted, read at `now`** (`changes`): none where it was fitted at those settings, else what differs from the first it was. */
+export function staleOf(predictor: Predictor, now: Settings): readonly Change[] {
+  let first: readonly Change[] | null = null;
+  for (const was of predictor.settings) {
+    const changed = changes(was, now);
+    if (changed.length === 0) return changed;
+    first ??= changed;
+  }
+  return first ?? [];
+}
+
+/** **The settings `predictor` reads a mind at `now` at**: `now`'s, its reaction time the first it was fitted at where `now` gives none (`Measured.reaction`). */
+const settingsAt = (predictor: Predictor, now: Settings): Settings =>
+  now.reaction !== null ? now : { ...now, reaction: predictor.settings.find((one) => one.reaction !== null)?.reaction ?? null };
+
+/**
+ * **Of `bodies`, as a side of a reading of a body of `spec`** (`Side`): its own where one has its
+ * stature, mass and what it holds; else the nearest by stature and mass (`STRUCK_SPANS`), each
+ * number apart a gap, and what it holds where only that differs.
+ */
+function sideOf(bodies: readonly MeasuredBody[], spec: BodySpec): Side {
+  const now = bodyOf(spec), apart = (body: MeasuredBody): number => Math.max(Math.abs(body.stature - now.stature) / STRUCK_SPANS.stature, Math.abs(body.mass - now.mass) / STRUCK_SPANS.mass);
+  const near = bodies.reduce<MeasuredBody | null>((best, body) => !best || apart(body) < apart(best) || apart(body) === apart(best) && holdsAlike(body.held, now.held) ? body : best, null);
+  if (!near) return { own: false, of: "no body", by: "numbers", gaps: [] };
+  const side = bodySide(near, spec);
+  if (!side.own || holdsAlike(near.held, now.held)) return side;
+  const was = heldOf(near.held).mass, is = heldOf(now.held).mass;
+  return { ...side, own: false, gaps: [{ number: "mass held, kg", measured: was, asked: is, spans: Math.abs(was - is) / HELD_SPANS.mass }] };
+}
+
+/** `x` held within none and one, and at none or more. */
+const share = (x: number): number => Math.min(1, Math.max(0, x)), amount = (x: number): number => Math.max(0, x);
+
+/**
+ * **`predictor` read for a body of `striker` against one of `struck` (null with none), standing
+ * as `postures`, at the settings `at`** (`ProfileReading`). Each phase's outcomes are collapsed
+ * once (`formOf`), and a start is read within its span of starts (`Predictor.span`, its range at
+ * the striker's stature; a start of no velocity at its trials' mean). A strike's reach is where
+ * landing falls away (`REACH_FALLS`) along that span (`SPAN_RANGES`) at its trials' mean
+ * velocity; past it, it is expected to bring nothing (null). Another act reaches as far as its span. Its most a
+ * second and its fastest blow are read along the span to its reach at its trials' least, mean
+ * and most velocity, closing and across, as a profile's are read from any of its trials' starts.
+ */
+export function predictedReading(predictor: Predictor, striker: BodySpec, struck: BodySpec | null, postures: Postures, at: Settings, limb: string | null): ProfileReading {
+  const own = striker.wounds.hp.value, body = bodyOf(striker), target = struck ? bodyOf(struck) : null, stature = body.stature;
+  const inputs = { numbers: numbersOf(body, target, settingsAt(predictor, at)), own: postures.own, target: postures.target, limb };
+  const { rho: [low, high], closing: [closingLeast, closingMost], across: [acrossLeast, acrossMost], mean: [closing, across] } = predictor.span;
+  /** A start's range over the striker's stature and its velocity, each held within its span: a reading runs along no curve past where its trials began. */
+  const within = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
+  const rhoOf = (range: number): number => within(range / stature, low, high);
+  const velocityOf = (v: readonly [number, number] | undefined): readonly [number, number] => v ? [within(v[0], closingLeast, closingMost), within(v[1], acrossLeast, acrossMost)] : [closing, across];
+  const forms = remembered((phase: string): Form => formOf(predictor, inputs, phase));
+  /** What `form`'s outcome `name` reads at `rho` and the velocity, 0 where it has none. */
+  const read = (form: Form, name: string, rho: number, velocity: readonly [number, number]): number => { const w = form.get(name); return w ? formAt(w, rho, velocity[0], velocity[1]) : 0; };
+  /** The velocities the extremes are read at: its trials' least, mean and most, closing and across, the mean first. */
+  const velocities = [closing, closingLeast, closingMost].flatMap((c) => [across, acrossLeast, acrossMost].map((a) => [c, a] as const));
+  /** The life dealt and the cycle, s, at each of `SPAN_RANGES` ranges along the span, at each of `velocities` (the mean's first, `SPAN_RANGES` of them): what the reach and the extremes read. */
+  const along = remembered((phase: string) => {
+    const form = forms(phase);
+    return velocities.flatMap((velocity) => Array.from({ length: SPAN_RANGES }, (_, k) => {
+      const rho = low + (high - low) * k / (SPAN_RANGES - 1), seconds = amount(read(form, "seconds", rho, velocity));
+      return { range: rho * stature, dealt: amount(read(form, "dealt", rho, velocity)), seconds, cycle: seconds + amount(read(form, "recovers", rho, velocity)) };
+    }));
+  });
+  const reach = remembered((phase: string): number => {
+    if (predictor.table !== "strikes") return high * stature;
+    const points = along(phase).slice(0, SPAN_RANGES), most = Math.max(...points.map((point) => point.dealt));
+    if (!(most > 0)) return -Infinity;
+    let far = -Infinity;
+    for (const point of points) if (point.dealt >= REACH_FALLS * most) far = point.range;
+    return far;
+  });
+  const extremes = remembered((phase: string) => {
+    let peak = 0, fastest = Infinity;
+    for (const point of along(phase)) {
+      if (point.range > reach(phase) || !(point.dealt > 0)) continue;
+      if (point.cycle > 0) peak = Math.max(peak, point.dealt / point.cycle);
+      fastest = Math.min(fastest, point.seconds);
+    }
+    return { peak, fastest };
+  });
+  const source = remembered((asked: BodySpec | null): Source => measuredFrom({ body: sideOf(predictor.bodies, striker), target: asked && predictor.struck.length ? sideOf(predictor.struck, asked) : null }));
+  return {
+    reach,
+    expect(start: Asked, asked) {
+      if (start.range > reach(start.phase)) return null;
+      const form = forms(start.phase), rho = rhoOf(start.range), velocity = velocityOf(start.velocity);
+      const value = (name: string): number => read(form, name, rho, velocity);
+      const exit: { -readonly [K in keyof Exit]: number } = {};
+      for (const key of EXIT_KEYS) if (form.has(`exit.${key}`)) exit[key] = key === "stays" || key === "striking" ? share(value(`exit.${key}`)) : value(`exit.${key}`);
+      const ends: { at: string; share: number }[] = [];
+      for (const name of form.keys()) if (name.startsWith(END)) { const part = share(value(name)); if (part > 0) ends.push({ at: name.slice(END.length), share: part }); }
+      const expected: Expected = { done: share(value("done")), dealt: asked ? amount(value("dealt")) / asked.wounds.hp.value : 0, taken: amount(value("taken")) / own,
+        seconds: amount(value("seconds")), recovers: amount(value("recovers")), down: share(value("down")), ends,
+        ...(Object.keys(exit).length ? { exit } : {}) };
+      return expected;
+    },
+    rate(start, asked) {
+      if (start.range > reach(start.phase)) return null;
+      const form = forms(start.phase), rho = rhoOf(start.range), velocity = velocityOf(start.velocity);
+      const seconds = amount(read(form, "seconds", rho, velocity)), cycle = seconds + amount(read(form, "recovers", rho, velocity));
+      return cycle > 0 && asked ? amount(read(form, "dealt", rho, velocity)) / asked.wounds.hp.value / cycle : 0;
+    },
+    peak: (phase, asked) => extremes(phase).peak / asked.wounds.hp.value,
+    fastest: (phase) => extremes(phase).fastest,
+    source: (asked) => source(asked),
+    stale: (now) => staleOf(predictor, now),
+  };
+}

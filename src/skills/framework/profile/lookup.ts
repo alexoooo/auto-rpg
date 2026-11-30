@@ -14,7 +14,7 @@ import { heldPast } from "./across.ts";
 import { remembered } from "../../../core/remembered.ts";
 
 /** The settings a profile is measured at, as a profile records them (`Measured`): a mind's rate and a command's delay are absent where they are the world's rate and none. */
-type Settings = Pick<Measured, "hz" | "reaction" | "rate" | "delay">;
+export type Settings = Pick<Measured, "hz" | "reaction" | "rate" | "delay">;
 
 /** **The steps a body's command waited** where `measured` was measured: its `delay`, else none. */
 const delayOf = (measured: Settings): number => measured.delay ?? 0;
@@ -70,14 +70,14 @@ export const sameReaction = (was: number | null, now: number | null, hz: number)
 const NO_CHANGE: readonly Change[] = Object.freeze([]);
 
 /**
- * **What has changed since `profile` was measured, for `now`**: each setting it was measured at
+ * **What has changed since what was measured at `was` was measured, for `now`**: each setting it was measured at
  * that is another now. The settings are the world's rate, the mind's rate, the command's delay
  * and the senses' reaction time (the same by `sameReaction`). None where it was measured as it is
  * read. A profile measured at another setting is stale and still read, with these on its source
  * (`Source.stale`), so a stale measurement prices a skill before a guess does.
  */
-export function changes(profile: Profile, now: Settings): readonly Change[] {
-  const was = profile.measured, reacts = sameReaction(was.reaction, now.reaction, now.hz);
+export function changes(was: Settings, now: Settings): readonly Change[] {
+  const reacts = sameReaction(was.reaction, now.reaction, now.hz);
   if (was.hz === now.hz && rateOf(was) === rateOf(now) && delayOf(was) === delayOf(now) && reacts) return NO_CHANGE;
   return [
     ...was.hz === now.hz ? [] : [{ what: "the world's rate, Hz", measured: was.hz, asked: now.hz }],
@@ -118,8 +118,8 @@ export function nearestStature(profiles: readonly Profile[], stature: number): r
 export function profilesFor(profiles: readonly Profile[], now: Measured): Found | null {
   const near = nearestStature(profiles.filter((profile) => profile.measured.skill === now.skill && profile.measured.limb === now.limb), now.stature);
   if (!near.length) return null;
-  const fresh = near.filter((profile) => changes(profile, now).length === 0);
-  return fresh.length ? { read: fresh, stale: NO_CHANGE } : { read: near, stale: changes(near[0]!, now) };
+  const fresh = near.filter((profile) => changes(profile.measured, now).length === 0);
+  return fresh.length ? { read: fresh, stale: NO_CHANGE } : { read: near, stale: changes(near[0]!.measured, now) };
 }
 
 /**
@@ -155,7 +155,7 @@ export function profilesOn(profiles: readonly Profile[], spec: BodySpec, at: Mea
   const on: { readonly profile: Profile; readonly ask: string; readonly changed: boolean }[] = [], fresh = new Set<string>();
   for (const profile of throwable(profiles, spec)) {
     const was = profile.measured;
-    const ask = `${was.skill} ${was.limb ?? ""}`, changed = changes(profile, at).length > 0;
+    const ask = `${was.skill} ${was.limb ?? ""}`, changed = changes(profile.measured, at).length > 0;
     on.push({ profile, ask, changed });
     if (!changed) fresh.add(ask);
   }
