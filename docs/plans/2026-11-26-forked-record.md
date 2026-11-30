@@ -115,7 +115,8 @@ that fits him, because that is where the number of Options is large.
    mean). Also the share of runs cut at the cap. The nudge count and the cap are chosen from this:
    the least that reads those gaps through the spread. A quantity whose spread swamps them at a
    count that can be afforded is said, and is not fitted at that count.
-5. *In progress*: read on the Warrior's own Options; on every Option that fits him, not started.
+5. *In progress*: read on the Warrior's own Options, and on the low front kick added (step 7); on the
+   other variations that fit him, not started.
    **First readings, with nothing fitted.** Each Option's model against the forks: predicted
    against measured seconds, dealt, taken, landing and where it leaves the body, by kind of
    Option, with the largest errors named. This is the order for the measured-mind plan's step 10.
@@ -127,7 +128,7 @@ that fits him, because that is where the number of Options is large.
    with its spread, and the thinking. *Checked*: the Mind that played the bank, read both warm and
    cold, shows what a cold start costs a reading. Then one pair of configs is read both by
    regret and by a match, which shows whether regret ranks Minds as bouts do.
-7. *Not started.* **A skill added, shown once.** One Option that fits the Warrior but is not offered to him is
+7. *Done* (`bc2345ad5`; the low front kick, `stomp/front`, below). **A skill added, shown once.** One Option that fits the Warrior but is not offered to him is
    forked on the bank alone and its rows are added. Nothing else is forked again. Its cost is
    stated as one Option's share of a state's forks.
 
@@ -212,6 +213,20 @@ Options; nor did the life measured alone. So no label ranks a state's Options.
   - The back step runs 1.57 s against 1.24.
 
   These go first in the measured-mind plan's step 10.
+
+- **A skill added** (step 7, `fork-bank.mjs --skill`, at `bc2345ad5`): a save loads under other
+  skills, its Mind starting cold (`Duel.load`), since its Options and their memory are kept by
+  their places and a skill added moves them. So the skill's Options are forked by name, each fork
+  into a bout of its own. The low front kick added at 200 states of the bank at `fdc8705eb`, under 8
+  nudges: 3.3 of its Options on offer a state, against the state's own 7.8, so 0.42 of a state's
+  forks; 4.66 worker-seconds a fork, against 0.69 into a kept bout, the bout built each time. Nothing
+  else was forked again. Its Options are mostly walks to its windows (367 of 375 read): they arrive
+  0.30 s later than modelled at the mean (1.05 s against 0.74). Its strike was on offer at 5 states,
+  modelled to deal 0.078 and dealing 0.009. What the cold start moves, read on the state's own pick
+  forked cold under the skill against warm as the bank played it, under the same nudges: a strike
+  under way is lost (0 of 8 landed against 7), the body ends 0.11 m nearer the foe (-0.108, 2.6
+  standard errors), and the rest within the nudges' noise. So a skill added at a bank is read
+  knowing its Mind started cold; a bank meant for skills added is played with them held.
 
 What this leaves: step 5 on every Option that fits the Warrior; the fits of the Options' models on
 these labels are the measured-mind plan's (its step 10). Nothing ranks a state's Options, so the

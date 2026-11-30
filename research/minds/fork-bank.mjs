@@ -98,7 +98,7 @@ function recipeOf(save, state) {
 }
 
 /** A fork of `state` from `save` under `recipe` and its `trial`th nudge, taking `option` (`rollout`'s) and measuring its run. */
-const forkOf = (state, save, recipe, trial, option) => ({ recipe, save, from: state.from, steps: Math.round(cap * HZ), engine: EVALUATIONS.tournament.protocols[state.protocol].engine ?? DEFAULT_ENGINE,
+const forkOf = (state, save, recipe, trial, option) => ({ recipe, save, fresh: recipe !== save.recipe, from: state.from, steps: Math.round(cap * HZ), engine: EVALUATIONS.tournament.protocols[state.protocol].engine ?? DEFAULT_ENGINE,
   nudges: nudgesOf(state.from, trial, nudge), option: { side: state.side, ...option, measure: { until } } });
 
 /**
@@ -107,7 +107,7 @@ const forkOf = (state, save, recipe, trial, option) => ({ recipe, save, from: st
  * (`rollout`'s `option.offers`).
  */
 async function addedAt(batch) {
-  const rows = await pool.run(batch.map(({ state, save, recipe }) => ({ recipe, save, from: state.from, steps: Math.round(cap * HZ),
+  const rows = await pool.run(batch.map(({ state, save, recipe }) => ({ recipe, save, fresh: true, from: state.from, steps: Math.round(cap * HZ),
     engine: EVALUATIONS.tournament.protocols[state.protocol].engine ?? DEFAULT_ENGINE, option: { side: state.side, offers: true } })));
   return rows.map((row) => {
     const offered = row.chose?.offered ?? [];

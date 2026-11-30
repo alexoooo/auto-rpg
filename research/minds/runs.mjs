@@ -24,7 +24,8 @@ export function runsOf(ids, { bank, game, added }, { cap, until, nudge }) {
   states.bank = commit; states.game = on;
   for (const line of mine) {
     if (gameOf(line, commit) !== on || line.measure !== MEASURE || line.cap !== cap || line.until !== until || line.nudge !== nudge) continue;
-    const state = states.get(line.file) ?? states.set(line.file, { ...line, forks: [], seen: new Set() }).get(line.file);
+    const state = states.get(line.file) ?? states.set(line.file, { ...line, forks: [], warm: [], seen: new Set() }).get(line.file);
+    state.warm.push(...line.warm ?? []);
     // An Option under a nudge once: a state forked whole and some of its Options alone (`fork-bank.mjs`'s `--only`) may both have it.
     for (const fork of line.forks) if (!state.seen.has(`${fork.key} ${fork.trial}`)) { state.seen.add(`${fork.key} ${fork.trial}`); state.forks.push(fork); }
   }
@@ -85,7 +86,8 @@ export const apartIn = (quantity, a, b) => quantity.circular ? turn(a - b) : a -
  * A state's table for `quantity`: a row an Option taken under every nudge the state was forked
  * under whose runs the quantity reads, with its readings (`values`, in the nudges' order; an angle
  * unwrapped about the state's mean direction, so its means and spreads are an angle's) and its
- * first fork. Twins (runs alike under every nudge, as one run by two navigators) once. With the
+ * first fork; an Option by its key, or by its name where it has none (a skill added's not on offer
+ * under a nudge). Twins (runs alike under every nudge, as one run by two navigators) once. With the
  * nudges' count. With `some`, a row holds the runs the quantity reads however many of the nudges
  * they are (one or more): where only the Option's mean is read, as against its model, a run cut at
  * the cap or the verdict then leaves its row in and the long runs are not read the shorter.
@@ -93,13 +95,13 @@ export const apartIn = (quantity, a, b) => quantity.circular ? turn(a - b) : a -
 export function tableOf(state, quantity, { some = false } = {}) {
   const trials = [...new Set(state.forks.map((fork) => fork.trial))].sort((a, b) => a - b);
   const byKey = new Map();
-  for (const fork of state.forks) (byKey.get(fork.key) ?? byKey.set(fork.key, new Map()).get(fork.key)).set(fork.trial, fork);
+  for (const fork of state.forks) { const id = fork.key ?? fork.name; (byKey.get(id) ?? byKey.set(id, new Map()).get(id)).set(fork.trial, fork); }
   const rows = [], seen = new Set();
   for (const row of byKey.values()) {
     const read = trials.filter((t) => row.get(t)?.run && quantity.reads(row.get(t).run));
     if (some ? read.length === 0 : read.length < trials.length) continue;
     const values = read.map((t) => quantity.of(row.get(t).run, row.get(t).predicted));
-    const twin = JSON.stringify(trials.map((t) => row.get(t).run));
+    const twin = JSON.stringify(trials.map((t) => row.get(t)?.run ?? null));
     if (values.some((v) => v === null || !Number.isFinite(v)) || seen.has(twin)) continue;
     seen.add(twin);
     rows.push({ values, fork: row.get(read[0]) });
