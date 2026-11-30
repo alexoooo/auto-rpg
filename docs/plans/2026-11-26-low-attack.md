@@ -43,10 +43,31 @@ rung, off the mark along the body, and in fights dealt 0.009 against 0.078 model
 stands, below). A Mind pricing each act by its skill's predictor does not keep walking to a strike
 that lands that little, so the strike is made worth reaching before the walks are mended.
 
-1. **The low attack read where it is thrown, the walk left out**: on the laid rung
-   (`sparring-laid`, the striker begun within a step of a foe laid down), the empty-handed man,
+1. **The low attack read where it is thrown, the Mind's walk left out**: on the laid rung
+   (`sparring-laid`: the foe shoved down from 0.5 to 0.8 m ahead, 0.8 to 1.2 stepping in, and the
+   drill walking the striker to its window and ordering the strike there), the empty-handed man,
    by how the foe lies (his back, his front, a side): the share of its starts that land on the
    mark, the life dealt, the kicker down, and its frames looked at.
+   *Read* (2026-11-30, at `866e4f1b2`, the rung's 80 held-out starts at the man, 120 Hz, each
+   attack on the same starts; paired intervals bootstrapped over the starts):
+
+   | | life dealt a start | starts dealing any | on the mark | kicker down | of them before the strike began | the kicker's own life lost |
+   | --- | --- | --- | --- | --- | --- | --- |
+   | the stomp | 0.044 | 30 | 3 | 36 | 27 | 0.873 |
+   | the low front kick | 0.357 | 43 | 11 | 27 | 16 | 0.228 |
+   | the front kick | 0.299 | 26 | 0 (29 off the mark) | 2 | 0 | 0.113 |
+
+   The two front kicks deal the same within the spread (the low one 0.059 more, -0.158 to
+   0.267); the low one's kicker goes down 0.313 more a start (0.212 to 0.412) and loses 0.116 more
+   of his life (0.016 to 0.220). The front kick deals 0.255 more than the stomp (0.138 to 0.428).
+   Its 24 starts refused were a target out of its leg's reach. *Its frames* (whole trials, the
+   strike's own and the drill's walk): the stomping kickers' falls before their strike are the
+   walk round to a window at the foe's side tripping over the body lying across it; the front
+   kick's window is ahead of him. Every strike began within 0.01 s of its skill reading ready,
+   ready a median 5.9 to 8.0 s into the trial with the foe down from about 0.9 s: the drill's
+   walk in is slow, and the front kick often begins as the foe gets up, meeting him kneeling.
+   By how the foe lay as the strike began, the starts split unevenly between the attacks (the
+   foe read as he was by then), so no posture's row is read apart.
 2. **The three low attacks on it, the best the Warrior's**: the stomp (`stomp/stomp`), the low
    front kick (`stomp/front`) and the front kick (`kick/front`), which admits a lying foe its leg
    reaches (`08501dfff`). Where none lands most of its starts, the low front kick's aim along the
