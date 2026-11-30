@@ -94,10 +94,10 @@ const measuredFrom = remembered((sources: TermSources) => remembered((source: So
 
 /**
  * **What an Option, `open` or not, whose model prices it at `terms` from `at` brings, as `brings`
- * measured it** (`MeasuredBrings`): its model's price dealing and taking what was measured, where
- * that reads it; `terms` itself where nothing measured does.
+ * measured it** (`MeasuredBrings`): its model's price dealing and taking what was measured, its
+ * own kept (`Terms.own`), where that reads it; `terms` itself where nothing measured does.
  */
 export function brought(brings: MeasuredBrings, at: Situation, open: boolean, terms: Terms): Terms {
   const read = brings.of(at, open, terms), source = read && brings.source(at);
-  return read && source ? { ...terms, dealt: read.dealt, taken: read.taken, from: measuredFrom(terms.from)(source) } : terms;
+  return read && source ? { ...terms, dealt: read.dealt, taken: read.taken, from: measuredFrom(terms.from)(source), own: { dealt: terms.dealt, taken: terms.taken } } : terms;
 }

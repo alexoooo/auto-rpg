@@ -15,11 +15,14 @@
  */
 import { binned, binsOf, boost } from "./boosted-trees.mjs";
 import { followed } from "./value-fit.mjs";
+import { LINE } from "./record.mjs";
 
 /** The trees: as many, as deep, at least so many roots a leaf, so shrunk, each on a share of the roots and of the features. */
 const TREES = Object.freeze({ rounds: 300, rate: .05, depth: 5, minLeaf: 400, lambda: 10, subsample: .5, colsample: .8 });
 /** Where a recorded root's line holds each thing (`LINE`, `record.mjs`). */
-const AT = Object.freeze({ option: 0, target: 1, kind: 2, open: 3, seconds: 4, dealt: 5, taken: 6, x: 10, z: 11 });
+const AT = Object.freeze(Object.fromEntries(LINE.map((name, k) => [name, k])));
+/** The line's own price of `field` (`Terms.own`), not `brings`' output; a line played before it was kept holds only the search's price, already `brings`' since `6637a887c`. */
+const own = (line, field) => line[field === "dealt" ? AT.ownDealt : AT.ownTaken] ?? line[AT[field]];
 /** What is fitted: each a field of `followed` and the line's price of it. */
 const FIELDS = Object.freeze(["dealt", "taken"]);
 
@@ -48,8 +51,8 @@ export function bringsOf(row, features, readingOf, drained) {
       if (!(seconds > 0)) continue;
       const where = line[AT.x] == null || line[AT.z] == null ? null : { x: line[AT.x], z: line[AT.z] }, share = seconds / line[AT.seconds];
       const after = followed(row.lives, row.end, side, root.t, seconds, drained);
-      roots.push({ x: features(readingOf(root), { seconds: line[AT.seconds], dealt: line[AT.dealt], taken: line[AT.taken], open: line[AT.open] === 1, where }),
-        down: root.reading.down, seconds, dealt: after.dealt, taken: after.taken, priced: { dealt: line[AT.dealt] * share, taken: line[AT.taken] * share }, kind: line[AT.kind] });
+      roots.push({ x: features(readingOf(root), { seconds: line[AT.seconds], dealt: own(line, "dealt"), taken: own(line, "taken"), open: line[AT.open] === 1, where }),
+        down: root.reading.down, seconds, dealt: after.dealt, taken: after.taken, priced: { dealt: own(line, "dealt") * share, taken: own(line, "taken") * share }, kind: line[AT.kind] });
     }
   }
   return roots;
