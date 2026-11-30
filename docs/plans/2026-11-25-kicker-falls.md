@@ -80,7 +80,7 @@ stretch with no blow taking life.
   under the pose before the step fell more.
 - **Leaning 0.45 in the drive, on the new set-down**: down after 54.6 % of driven kicks in fights
   against 65.7 %; its match and scorecard were stopped unread, the movement itself to be rebuilt.
-- **The push kick's look: not the motion.** Its frames (`research/looks/man/kick-push/`) show no
+- **The push kick's look: not the motion.** Its frames (its look, removed with it) show no
   chamber, extension or retraction: as the hip drives the leg up, the trunk is thrown back like a
   seesaw, and the folded leg is jammed into the foe. On its drill it lands 7 of 14 and ends standing
   in 11. The flat-out pushes at the hip and knee toward a goal in the root's frame make the
@@ -230,8 +230,8 @@ stretch with no blow taking life.
   and leaves the longest stretch unlanded shorter (15.8 s against 23.0); the push kick knocks out
   a little more within 60 s, inside the intervals (48.6 %, 42.0 to 55.2, against 43.1 %, 36.6 to
   49.7). So the front kick is the Warrior's kick (`assets/characters/characters.json`), as the
-  order above said it would be if no worse than the push kick. The push kick stays pickable: the
-  Arena's Skills panel offers every kick its body can do, push among them, unchecked.
+  order above said it would be if no worse than the push kick. The push kick was removed on the
+  owner's word (2026-11-30).
 
   The front kick is refused at the man's middle (its height band, above), and the table's kick
   cell for the man reads null there; at its base the fingerprint's single trial moved from 0.51 to

@@ -207,7 +207,7 @@ export const SEARCHES = {
     task: "the Strike drill's sparring-bite rung (the head at the legs of a foe fighting back, from starts drawn at random), valued as the body's bite row values its trials" },
   // The front kick's timings and gains: its stages' times, its paths' response, the push through, the set-down's drive back and its window (shares of the leg's reach). Its poses are authored, never searched.
   "kick/front": { dims: [["chamberSeconds", .1, .35], ["extendSeconds", .06, .25], ["retractSeconds", .08, .3], ["pathSeconds", .01, .08],
-      ["transferSeconds", .1, .35], ["follow", 0, .2], ["decel", 100, 600], ["alongNear", .62, .83], ["alongFar", .78, 1.04]],
+      ["transferSeconds", .1, .35], ["follow", 0, .2], ["alongNear", .62, .83], ["alongFar", .78, 1.04]],
     // alongFar kept past alongNear.
     settle: (settings) => settings.alongFar <= settings.alongNear + .1 ? { ...settings, alongFar: Number((settings.alongNear + .1).toFixed(4)) } : settings,
     trials: strikeTrials("kick", { variation: "kick/front" }), search: "twin", confirm: "cell",
@@ -216,7 +216,7 @@ export const SEARCHES = {
     task: "the kick's row on the Strike drill, the trials the front kick is offered (its base rung)" },
   // The low front kick's: the front kick's timings and gains, its window nearer, at a body lying.
   "stomp/front": { dims: [["chamberSeconds", .1, .35], ["extendSeconds", .06, .25], ["retractSeconds", .08, .3], ["pathSeconds", .01, .08],
-      ["transferSeconds", .1, .35], ["follow", 0, .2], ["decel", 100, 600], ["alongNear", .25, .6], ["alongFar", .45, .9]],
+      ["transferSeconds", .1, .35], ["follow", 0, .2], ["alongNear", .25, .6], ["alongFar", .45, .9]],
     // alongFar kept past alongNear.
     settle: (settings) => settings.alongFar <= settings.alongNear + .1 ? { ...settings, alongFar: Number((settings.alongNear + .1).toFixed(4)) } : settings,
     trials: strikeTrials("stomp", { rung: "sparring-laid", variation: "stomp/front" }), search: "twin", confirm: "cell",

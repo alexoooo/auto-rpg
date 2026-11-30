@@ -6,18 +6,14 @@ import { deepFreeze } from "../../../core/state.ts";
 import { strikesWithOneOf, fitsWhen } from "../../../parts/parts.ts";
 import { aimedPoint, type ExecutorMaking, type ExecutorPart } from "../../framework/executor-part.ts";
 import type { ActionConfig } from "../../config.ts";
-import { DRIVE_THROW, STRAIGHT_DRIVE_KEYS, timedChannelFault, straightDriveExecutor, straightDriveFits, validStraightDrive, validStraightDrivePart,
+import { STRAIGHT_DRIVE_KEYS, timedChannelFault, straightDriveExecutor, straightDriveFits, validStraightDrive, validStraightDrivePart,
   type StraightDrive, type StraightDriveOptions } from "../shared/straight-drive.ts";
 import { checkedLayout, type SteerLayout } from "../shared/steer.ts";
-import layoutFile from "../../../../assets/skills/strikes/straight-punch/drive.layout.json" with { type: "json" };
 import movingLayoutFile from "../../../../assets/skills/strikes/straight-punch/moving.layout.json" with { type: "json" };
 import { handConfigurationRefusal } from "../../reach/hand.ts";
-import { DRIVE_BODIES, MOVING_BODIES, type PunchRecordKey } from "./data/records.ts";
+import { MOVING_BODIES, type PunchRecordKey } from "./data/records.ts";
 import { MOVING_THROW } from "./moving/stroke.ts";
 import { executorOf, makersOf, varied, variationReads, variationRecordFault, type ExecutorVariations, type RecordedVariation, type Varied, type Variations } from "../../framework/variations.ts";
-
-/** How the straight punch's steer reads and pushes: its networks' inputs and outputs (`assets/skills/strikes/straight-punch/drive.layout.json`). */
-export const PUNCH_LAYOUT: SteerLayout = deepFreeze(checkedLayout(layoutFile as SteerLayout));
 
 /** How `moving`'s steer reads and steers its stroke: the speeds it drives the trunk and the arm toward (`assets/skills/strikes/straight-punch/moving.layout.json`). */
 export const MOVING_LAYOUT: SteerLayout = deepFreeze(checkedLayout(movingLayoutFile as SteerLayout));
@@ -57,12 +53,10 @@ const variation = (key: PunchRecordKey, bodies: readonly string[], how: How): Re
   ({ reads: [key], bodies, make: (making, config, actions) => punch(key, making, config, actions, how) });
 
 /**
- * The straight punch's variations, each by its own record: the drive (`DRIVE_THROW`), begun once
- * the stance is quiet and settled; and on the move (`MOVING_THROW`), thrown by the arm and the
- * trunk with a stroke of its own on legs it leaves to a walk.
+ * The straight punch's variations, each by its own record: on the move (`MOVING_THROW`), thrown by
+ * the arm and the trunk with a stroke of its own on legs it leaves to a walk.
  */
 const VARIATIONS: Variations<RecordedVariation<ExecutorVariations<Config>[string]>> = {
-  drive: variation("straight-punch/drive", DRIVE_BODIES, { throws: DRIVE_THROW, layout: PUNCH_LAYOUT }),
   moving: variation("straight-punch/moving", MOVING_BODIES, { throws: MOVING_THROW, layout: MOVING_LAYOUT }),
 };
 

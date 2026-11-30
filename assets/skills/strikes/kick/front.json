@@ -13,7 +13,6 @@
       "hold": 0.03,
       "lower": 0.03,
       "follow": 0.0196,
-      "decel": 533.5883,
       "alongNear": 0.7632,
       "alongFar": 0.9348,
       "across": 0.25886821185469516,

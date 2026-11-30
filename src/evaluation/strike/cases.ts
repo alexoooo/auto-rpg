@@ -439,8 +439,7 @@ const SPARRING_DRAWN = deepFreeze({ ...SPARRING, seed: 3, trials: SPARRING.trial
 /**
  * **Sparring's larger held-out draw**, `sparring-judge`: ten times its starts on a stream of their
  * own, which no search and no trainer plays. A variation is judged on it beside the one it would
- * replace (`punch-sparring.mjs --bar --on judge`): an interval over ten times the starts is about
- * a third as wide.
+ * replace: an interval over ten times the starts is about a third as wide.
  */
 const SPARRING_JUDGE = deepFreeze({ ...SPARRING, seed: 4, trials: SPARRING.trials * 10 });
 

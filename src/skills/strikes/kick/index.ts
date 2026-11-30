@@ -1,5 +1,4 @@
 import { SUPPORT_REFERENCE } from "../../../control/support-reference.ts";
-import pushMeta from "../../../../assets/skills/strikes/kick/push.meta.json" with { type: "json" };
 import frontMeta from "../../../../assets/skills/strikes/kick/front.meta.json" with { type: "json" };
 import { dataOf } from "../../../core/data/store.ts";
 import { aimedPoint, type ExecutorMaking, type ExecutorPart } from "../../framework/executor-part.ts";
@@ -10,16 +9,13 @@ import { tunedSettings, type SkillRecords } from "../../framework/records.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import type { Executor, TargetResolver } from "../../framework/action.ts";
 import type { Body } from "../../../control/body.ts";
-import { FRONT_KICK_PATH, frontKickExecutor, kickExecutor, kickRefusal, KICK_PATH, validFrontKickPart, validFrontKickTuning, validKickPart, validKickTuning, wholeFrontKick, wholeKick,
-  type FrontKickTuning, type KickTuning } from "../shared/kick.ts";
+import { FRONT_KICK_PATH, frontKickExecutor, kickRefusal, validFrontKickPart, validFrontKickTuning, wholeFrontKick, type FrontKickTuning } from "../shared/kick.ts";
 
 /** **The kick's records**, each its variation's own (`kick/<variation>`). */
-type KickRecordKey = "kick/push" | "kick/front";
+type KickRecordKey = "kick/front";
 
 declare module "../../../core/data/store.ts" {
   interface DataOf {
-    /** Every body's record of the push kick (`assets/skills/strikes/kick/push.json`). */
-    "kick/push": SkillRecords<KickTuning>;
     /** Every body's record of the front kick (`assets/skills/strikes/kick/front.json`). */
     "kick/front": SkillRecords<FrontKickTuning>;
   }
@@ -27,11 +23,11 @@ declare module "../../../core/data/store.ts" {
 
 /**
  * A kick's config: its kind, and an experiment's research `tuning`, which a link does not carry:
- * the push kick's settings for the push kick, the front kick's for the front kick (`VARIATIONS`).
+ * the front kick's settings (`VARIATIONS`).
  */
 interface Config extends Varied {
   readonly kind: "kick";
-  readonly tuning?: Partial<KickTuning> | Partial<FrontKickTuning>;
+  readonly tuning?: Partial<FrontKickTuning>;
 }
 
 /**
@@ -54,13 +50,10 @@ function variation<S>(key: KickRecordKey, bodies: readonly string[], executor: (
 }
 
 /**
- * The kick's variations, each by its own record: the push kick (`kick/push`), its leg the aimed
- * drive's, folded up and driven out level at the foe's middle (`kickExecutor`); and the front
- * kick (`kick/front`), its leg carried along authored paths, chambered, extended at the target
- * and retracted (`frontKickExecutor`).
+ * The kick's variations, each by its own record: the front kick (`kick/front`), its leg carried
+ * along authored paths, chambered, extended at the target and retracted (`frontKickExecutor`).
  */
 const VARIATIONS: Variations<KickVariation> = {
-  push: variation("kick/push", deepFreeze(pushMeta.bodies), kickExecutor, validKickPart, wholeKick, validKickTuning),
   front: variation("kick/front", deepFreeze(frontMeta.bodies), frontKickExecutor, validFrontKickPart, wholeFrontKick, validFrontKickTuning),
 };
 
@@ -71,7 +64,7 @@ const variationOf = (spec: BodySpec, config: Config): KickVariation | null => {
 };
 
 /**
- * **The kick** (`kickExecutor`): a drive of either foot ahead at a standing body's middle, its
+ * **The kick** (`frontKickExecutor`): a drive of either foot ahead at a target its leg reaches, its
  * settings its body's record of its variation (`VARIATIONS`): a body with none does not throw it.
  * A research `tuning` sets settings over the record's, all of them where the body has none.
  */
@@ -79,12 +72,12 @@ export const KICK_PART: ExecutorPart<Config> = {
   role: "executor", requires: [SUPPORT_REFERENCE], label: "Kick", defaults: { kind: "kick" },
   // A leg driven forward from the hip, its foot ahead.
   icon: "M9 2.5h3.2l1.3 7.2 6.8 3.1a1.8 1.8 0 0 1-.7 3.4H12a3 3 0 0 1-3-3ZM6.5 20h9v1.8h-9Z",
-  keys: { kind: true, variation: true, tuning: true }, fields: [], slots: [], tuning: [...new Set([...Object.keys(KICK_PATH), ...Object.keys(FRONT_KICK_PATH)])],
+  keys: { kind: true, variation: true, tuning: true }, fields: [], slots: [], tuning: Object.keys(FRONT_KICK_PATH),
   ...varied({ skill: "kick", label: "kick", variations: makersOf(VARIATIONS), of: executorOf, fits: [kickRefusal, variationRecordFault("kick", "kick", VARIATIONS, (tuning: Config["tuning"], name) => VARIATIONS[name]!.whole(tuning)),
     (spec, config) => { const variation = variationOf(spec, config); return variation === null || variation.valid(spec, config) ? null : "invalid kick executor settings"; }] }),
   faults: (config) => config.tuning === undefined || (config.variation === undefined ? Object.values(VARIATIONS) : Object.hasOwn(VARIATIONS, config.variation) ? [VARIATIONS[config.variation]!] : [])
     .some((variation) => variation.part(config.tuning)) ? [] : ["invalid kick tuning"],
-  fitReads: ["kick/push", "kick/front"], reads: variationReads(VARIATIONS), effectors: ["foot.left", "foot.right"], aims: true,
+  fitReads: ["kick/front"], reads: variationReads(VARIATIONS), effectors: ["foot.left", "foot.right"], aims: true,
   asSkill: { group: "Strikes", ends: ["standing"] },
 };
 

@@ -193,7 +193,9 @@ fighters stand (`2c10a7fbe`); the walk asked into the blow through its Option's 
 code changed (`deeper`, `e29d81e7d`); a narrower window for the weight (`8f55482d5`). Against the
 installed punch in the same 48 bouts: 202 landed to 7, a median 1.05 hp. The landed count is as
 much the Mind's as the stroke's: the same networks landed half as often before the Mind valued
-the life it takes over the life it loses (`aee4b6342`). *Shown.*
+the life it takes over the life it loses (`aee4b6342`). The drive it was begun from
+(`straight-punch/drive`) was removed on the owner's word (2026-11-30), and the Rogue and the
+Skeleton, who threw it, throw this one since. *Shown.*
 
 - **A tracking controller cannot throw a blow at a person's speed**: a tracker following a
   declared course runs behind it by its response time, and at a blow's speed that lag is the
@@ -258,8 +260,8 @@ though it lands on the mark in few trials. What it found:
   fights the stance's catch is the better set-down (below). *Shown.*
 - **A man's kick profile changes every Mind that prices a man**, since a foe is modelled by every
   strike measured on its body (`foeModel`); measured, they made the Mind with the kick win less
-  (0.543), so they were kept out of the asset then (`020532cf9`). It holds the push kick's and
-  the front kick's now; the Warrior holds the front kick. *Shown.*
+  (0.543), so they were kept out of the asset then (`020532cf9`). It holds the front kick's
+  now, which the Warrior holds. *Shown.*
 - **The table's value pays a foot that meets the thighs**, so a search on it finds a leg that sweeps
   up. The owner, looking at it in the Arena: "the leg sweeps up mostly (not really straight
   toward the opponent)". In the Warrior's own bouts the foot rose above his own head in 42 % of
@@ -271,7 +273,8 @@ though it lands on the mark in few trials. What it found:
   against 4 and 6), and its foot goes over the kicker's head in 13 % of kicks. The Warrior held it
   (`kick/push`) until the front kick (`kick/front`, the kicker-falls plan); the old kick was
   kept as a variation of its own (`ecf5182ef`) until it was removed on the owner's word
-  (2026-11-30). The owner, looking at the push kick: "the kick looks better now".
+  (2026-11-30), and the push kick too, the same day. The owner, looking at the push kick: "the
+  kick looks better now".
   Its table cells read worse in every loadout, 0.19 to 0.30 hp a
   second against 0.40 to 0.78, landing on the mark in 7 to 13 of 32 where the old kick landed in
   2: the old kick's value was traded off the mark. In the game's Mind it costs nothing measured:

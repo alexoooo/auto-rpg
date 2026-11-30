@@ -17,7 +17,7 @@ write:
 |---|---|
 | `skills/locomotion/walk-run/run-cycle.mjs` | `assets/skills/locomotion/cycle-run/run-cycle.json`, or `--out` |
 | `skills/skill-records.mjs` | a body's row, `assets/skills/<capability>/<implementation>/<skill>.json` (a strike's `assets/skills/strikes/<skill>/<variation>.json`) and its `.meta.json` |
-| `skills/strikes/straight-punch/punch-export.mjs` | `assets/skills/strikes/straight-punch/drive.json` (or the sword thrust's) and its `.meta.json`, or `--out` |
+| `skills/strikes/straight-punch/punch-export.mjs` | `assets/skills/strikes/straight-punch/moving.json` (or the sword thrust's) and its `.meta.json`, or `--out` |
 
 `humanoid/posture/man-posture-starts.mjs` also writes every run, to
 `research/humanoid/posture/data/man-postures.json`. Other output goes to `.tmp/` or `--out`;

@@ -35,7 +35,7 @@
     "rogue": {
       "model": "woman", "label": "Rogue",
       "skills": [
-        "straight-punch/drive",
+        "straight-punch/moving",
         "stomp/stomp",
         "cover-guard/cover-guard",
         "lowered/lowered",
@@ -61,7 +61,7 @@
     "skeleton": {
       "model": "skeleton", "label": "Skeleton",
       "skills": [
-        "straight-punch/drive",
+        "straight-punch/moving",
         "cover-guard/cover-guard",
         "lowered/lowered",
         "move/move",

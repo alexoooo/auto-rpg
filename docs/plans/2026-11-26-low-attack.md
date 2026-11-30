@@ -131,9 +131,9 @@ the skills' work, not the Mind's.
   not kept (c88a37bb9). *Read again*: by design. A foe is read throwing every strike measured on
   its body because what its character holds is not sensed; reading only those its body's own
   character holds needs the characters' registry, which a Mind may not reach
-  (`tests/core-boundary.test.mjs`). The man's profiles hold three variations no Warrior holds by
-  default (`kick/push`, `stomp/front`, `straight-punch/drive`), pooled
-  in every Warrior's reading of a man; a variation's profile is written when the variation is kept.
+  (`tests/core-boundary.test.mjs`). The man's profiles hold one variation no Warrior holds by
+  default (`stomp/front`), pooled in every Warrior's reading of a man (the push kick and the drive
+  punch, the two others, removed on the owner's word, 2026-11-30); a variation's profile is written when the variation is kept.
 - [ ] **The low front kick's try**: 0.088 at 120 Hz (0.058 at 480 Hz), 15 falls, 34 of 80
   `beyond` (45248399d). Its search kept the authored record (below), and it is pickable, not the
   Warrior's; forked as a skill added (`fork-bank.mjs --skill`), its walks arrive 0.30 s later
