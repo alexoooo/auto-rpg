@@ -4,6 +4,5 @@ import { dataAsset } from "../../../../core/data/asset.ts";
 
 /** The straight punch's per-body settings and networks, each record registered as its variation's (`straight-punch/<variation>`). */
 export const STRAIGHT_PUNCH_DATA = {
-  "straight-punch/drive": bodyRecords(() => dataAsset(new URL("../../../../../assets/skills/strikes/straight-punch/drive.json", import.meta.url))),
   "straight-punch/moving": bodyRecords(() => dataAsset(new URL("../../../../../assets/skills/strikes/straight-punch/moving.json", import.meta.url))),
 } satisfies DataLoaders;

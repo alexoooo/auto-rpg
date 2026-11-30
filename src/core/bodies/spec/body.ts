@@ -165,7 +165,7 @@ export const pawsOf = (spec: BodySpec): readonly PawLimb[] => (spec.ends ?? []).
 
 /**
  * **A character's skills**: each variation of a skill it holds, as `skill/variation`
- * (`straight-punch/drive`: the skill a part's kind names, the variation one way of it). It may hold
+ * (`straight-punch/moving`: the skill a part's kind names, the variation one way of it). It may hold
  * several variations of one skill; each is a skill of its own to its mind.
  */
 export type SkillChoices = readonly string[];

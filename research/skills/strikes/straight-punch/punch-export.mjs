@@ -4,7 +4,7 @@
  * from the right (`settingsOf`), over the body's record it played over (its window, pace, return
  * and the rest), and, with `--policy`, the steer's trained network (`research/run-train.py`'s
  * `policy.json`), written as the core reads them (`PunchRecord`,
- * `src/skills/strikes/straight-punch/data/records.ts`) into `<out>.json` (`assets/skills/strikes/straight-punch/drive` where not
+ * `src/skills/strikes/straight-punch/data/records.ts`) into `<out>.json` (`assets/skills/strikes/straight-punch/moving` where not
  * given), each by its model (`man`) beside the records already
  * there, and the bodies with one into `<out>.meta.json`. With `--halts`, the punch stops a walk at
  * once as it commits (`StraightDrive.halts`), as it was trained. A held blow's schedule (one searched
@@ -16,7 +16,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { PUNCH_LAYOUT } from "../../../../src/skills/strikes/straight-punch/index.ts";
+import { MOVING_LAYOUT } from "../../../../src/skills/strikes/straight-punch/index.ts";
 import { SWORD_THRUST_LAYOUT } from "../../../../src/skills/strikes/sword-thrust/index.ts";
 import { SKILLS, settingsOf } from './punch-drill.mjs';
 
@@ -28,10 +28,10 @@ const { values, positionals } = parseArgs({ options: { policy: { type: 'string' 
 if (!values.made || !positionals.length) throw new Error('usage: [--policy <policy.json>] --made <text> <model>=<search.json> ...');
 const skills = new Set(positionals.map((pair) => SKILLS[JSON.parse(readFileSync(pair.split('=')[1], 'utf8')).cell.skill]));
 if (skills.size !== 1 || skills.has(undefined)) throw new Error(`one skill's records at a time, each a search of punch-drill.mjs, not ${[...skills].join(', ')}`);
-/** Each skill's drive variation's steer layout. */
-const LAYOUTS = { 'straight-punch': PUNCH_LAYOUT, 'sword-thrust': SWORD_THRUST_LAYOUT };
-const skill = [...skills][0], out = values.out ?? `assets/skills/strikes/${skill}/drive`;
-const actions = LAYOUTS[skill].outputs.length;
+/** Each skill's variation a record is written for, and the layout its network steers by. */
+const WRITTEN = { 'straight-punch': { variation: 'moving', layout: MOVING_LAYOUT }, 'sword-thrust': { variation: 'drive', layout: SWORD_THRUST_LAYOUT } };
+const skill = [...skills][0], out = values.out ?? `assets/skills/strikes/${skill}/${WRITTEN[skill].variation}`;
+const actions = WRITTEN[skill].layout.outputs.length;
 const policy = values.policy ? JSON.parse(readFileSync(values.policy, 'utf8')) : null;
 if (policy && policy.actions !== actions) throw new Error(`${values.policy}: ${policy.actions} outputs, not the layout's ${actions}`);
 const records = existsSync(`${out}.json`) ? JSON.parse(readFileSync(`${out}.json`, 'utf8')) : {};

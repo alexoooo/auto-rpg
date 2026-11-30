@@ -233,7 +233,7 @@ const TRUNK_OPENING = handSet<ConfigFor<"aim">>({
 const SUPPORT_FOLD: ConfigFor<"support"> = deepFreeze({ kind: "support-fold" });
 
 /**
- * **The straight punch** (`straight-punch`, `assets/skills/strikes/straight-punch/drive.json`, the
+ * **The straight punch** (`straight-punch`, `assets/skills/strikes/straight-punch/moving.json`, the
  * Warrior's trained): with either hand at the trunk's opening, aimed as the learned puncher aims,
  * from its low support.
  */

@@ -193,7 +193,9 @@ fighters stand (`2c10a7fbe`); the walk asked into the blow through its Option's 
 code changed (`deeper`, `e29d81e7d`); a narrower window for the weight (`8f55482d5`). Against the
 installed punch in the same 48 bouts: 202 landed to 7, a median 1.05 hp. The landed count is as
 much the Mind's as the stroke's: the same networks landed half as often before the Mind valued
-the life it takes over the life it loses (`aee4b6342`). *Shown.*
+the life it takes over the life it loses (`aee4b6342`). The drive it was begun from
+(`straight-punch/drive`) was removed on the owner's word (2026-11-30), and the Rogue and the
+Skeleton, who threw it, throw this one since. *Shown.*
 
 - **A tracking controller cannot throw a blow at a person's speed**: a tracker following a
   declared course runs behind it by its response time, and at a blow's speed that lag is the
@@ -258,8 +260,8 @@ though it lands on the mark in few trials. What it found:
   fights the stance's catch is the better set-down (below). *Shown.*
 - **A man's kick profile changes every Mind that prices a man**, since a foe is modelled by every
   strike measured on its body (`foeModel`); measured, they made the Mind with the kick win less
-  (0.543), so they were kept out of the asset then (`020532cf9`). It holds the push kick's and
-  the front kick's now; the Warrior holds the front kick. *Shown.*
+  (0.543), so they were kept out of the asset then (`020532cf9`). It holds the front kick's
+  now, which the Warrior holds. *Shown.*
 - **The table's value pays a foot that meets the thighs**, so a search on it finds a leg that sweeps
   up. The owner, looking at it in the Arena: "the leg sweeps up mostly (not really straight
   toward the opponent)". In the Warrior's own bouts the foot rose above his own head in 42 % of
@@ -271,7 +273,8 @@ though it lands on the mark in few trials. What it found:
   against 4 and 6), and its foot goes over the kicker's head in 13 % of kicks. The Warrior held it
   (`kick/push`) until the front kick (`kick/front`, the kicker-falls plan); the old kick was
   kept as a variation of its own (`ecf5182ef`) until it was removed on the owner's word
-  (2026-11-30). The owner, looking at the push kick: "the kick looks better now".
+  (2026-11-30), and the push kick too, the same day. The owner, looking at the push kick: "the
+  kick looks better now".
   Its table cells read worse in every loadout, 0.19 to 0.30 hp a
   second against 0.40 to 0.78, landing on the mark in 7 to 13 of 32 where the old kick landed in
   2: the old kick's value was traded off the mark. In the game's Mind it costs nothing measured:
@@ -784,9 +787,13 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   with that play (0.144 and 0.204 at 2 and 3 s), `option-lean` scored 0.726 (0.677 to 0.774)
   against `option-tail` over 144 units of `warrior-drawn`, where the going in place scored 0.778
   (0.726 to 0.826): no better, so not written.
-  Installed, it stood the empty-handed mirror under `option-lean` off: no blow in 30 s from the
-  Arena's 4 m start, nor from 5 m, where from 2.7 m it landed 34 and from 3.5 m 111, and with the
-  going off 79 from 4 m (read under the written forms, before `f1c8feeda`).
+  Installed, the empty-handed mirror under `option-lean` threw no blow in 30 s from the Arena's
+  4 m start, nor from 5 m (from 2.7 m 34, from 3.5 m 111; with the going off, 79 from 4 m). The
+  going was not what held it: the value and `brings` of then, fitted on play before it, valued a
+  hold at 0.43 to 0.58 and every walk in at 0.31 to 0.36 at each of its decisions in the first 3 s.
+  Fitted again on play with each skill's predictor (`f1c8feeda`), the mirror lands 162 blows in
+  30 s from 4 m, the first at 2.7 s; with either file of then put back alone, 72 or 99 (the
+  prior's makes no difference), and with both, none.
 - **What an Option takes is priced right on the mean and reads little root to root**: over 81,040
   held-out roots of the mirror's record at `3ba714a06` where a standing body ran an Option
   (`research/minds/pressure-read.mjs`), the life its line priced it as taking (the blow coming and

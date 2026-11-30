@@ -28,5 +28,5 @@ test("Arena setup loads compatibility data before offering Option Mind", async (
   const reptile = modelSpec("reptile"), config = catalog.minds.option.config;
   assert.equal(catalog.kindsFor("aim", reptile, config).find(part => part.kind === "first-exposed").reason, null);
   assert.equal(catalog.kindsFor("executor", reptile, config).find(part => part.kind === "bite").reason, null);
-  assert.throws(() => dataOf("straight-punch/drive"), /mind data "straight-punch\/drive" is not loaded/);
+  assert.throws(() => dataOf("straight-punch/moving"), /mind data "straight-punch\/moving" is not loaded/);
 });
