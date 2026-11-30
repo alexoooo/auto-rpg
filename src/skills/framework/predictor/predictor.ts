@@ -62,21 +62,25 @@ export const NUMBERS = Object.freeze(["stature", "mass", "held.mass", "held.reac
 /** The numbers of the start itself that vary through a reading, in the order a collapsed form holds them (`Form`): none, `rho`, `rho2`, closing, across. */
 export const VARYING = Object.freeze(["", "rho", "rho2", "closing", "across"] as const);
 
-/** The categories a start is read in, besides its numbers. */
-export const CATEGORIES = Object.freeze(["phase", "own", "target", "limb"] as const);
+/** The categories a start is read in, besides its numbers: the phase, how the two stand, the limb, and which of the striker's limbs hold anything (`holdsOf`). */
+export const CATEGORIES = Object.freeze(["phase", "own", "target", "limb", "holds"] as const);
 export type Category = typeof CATEGORIES[number];
 
 /**
  * **What a predictor is asked at, besides where the start is**: the body striking and the body
  * struck (null with none) and what each holds, the settings, and the categories but the phase
- * (`CATEGORIES`): how the two stand and the limb (none for a skill of none).
+ * (`CATEGORIES`): how the two stand, the limb (none for a skill of none) and which limbs hold.
  */
 export interface Inputs {
   readonly numbers: Readonly<Record<typeof NUMBERS[number], number>>;
   readonly own: string;
   readonly target: string;
   readonly limb: string | null;
+  readonly holds: string;
 }
+
+/** **Which limbs of a body holding `held` hold anything**, as a category's level: their names in order, joined by `+`; `none` with none. A straight line in what is held reads an empty hand as a light item, which a way up is not. */
+export const holdsOf = (held: MeasuredBody["held"] | undefined): string => Object.keys(held ?? {}).sort().join("+") || "none";
 
 /** What a body holds as a predictor reads it: the mass of all it holds, kg, and the farthest any item reaches, m. */
 export function heldOf(held: MeasuredBody["held"] | undefined): { readonly mass: number; readonly reach: number } {
@@ -132,7 +136,7 @@ export const formAt = (weights: Float64Array, rho: number, closing: number, acro
 
 /** **`predictor`'s outcomes collapsed at `inputs` and `phase`** (`Form`): every column but the varying numbers read once. */
 export function formOf(predictor: Predictor, inputs: Inputs, phase: string): Form {
-  const levels: Readonly<Record<Category, string | null>> = { phase, own: inputs.own, target: inputs.target, limb: inputs.limb };
+  const levels: Readonly<Record<Category, string | null>> = { phase, own: inputs.own, target: inputs.target, limb: inputs.limb, holds: inputs.holds };
   const columns = predictor.columns.map((column) => {
     let value = 1, at = 0;
     for (const factor of factorsOf(column)) {

@@ -208,30 +208,37 @@ named; a headless look at the Arena with the new kind picked in the mind editor.
 
 ## Where it stands
 
-**Step 2, its first landing.** One predictor a skill (`src/skills/framework/predictor/`), fitted
-by `research/skills/predictors.mjs` and checked against its profiles by
-`tests/skills/predictors.test.mjs`. It is pickable as "Its skill's predictor" under "What an act
-brings is read" (`outcomes: "predicted"`), and read against the profiles by
-`research/skills/predictor-read.mjs`. Every body's strikes and the back step are 28 KB of
-predictors, where their tables are 7.75 MB a copy in the built game.
+**Steps 2 to 4 built, not installed.** One predictor a skill (`src/skills/framework/predictor/`),
+fitted by `research/skills/predictors.mjs` and held to its profiles by
+`tests/skills/predictors.test.mjs`: every body's strikes, the back step and the ways up, 83 KB,
+where their tables are 8.1 MB a copy in the built game. Pickable as "Its skill's predictor" under
+"What an act brings is read" (`outcomes: "predicted"`); such a Mind reads no profile. Its form is
+the written form's widened: each number, and each level of the phase, both postures, the limb and
+which limbs hold (`holdsOf`), moves the curve and bends it in range; a level's columns shrunk by a
+penalty counted in trials. It reaches as far as its trials began.
 
-- *Read, drill trials held out.* Dealt: predictor 0.0957 RMSE, nearest trials 0.0934, written
-  forms 0.1197. Recovers: 0.312, 0.346 and 0.363. Landed: 0.364, 0.357 and 0.359, the
-  predictor's squared error 0.0033 ± 0.0006 above the forms'. The back step reads as the forms do.
-- *Read, the fight record.* The man's mirror, 576 bouts, 44,889 strikes as the Mind priced them.
-  Dealt: predictor 0.0541, nearest 0.0560, written 0.0594; the predictor's squared error
-  0.00051 ± 0.00003 below the forms'. It answers every strike; the profiles leave 1,766
-  unanswered, most of them at a foe who is down.
-- *Fitted wrong at first.* A level few trials began at (the kick at a foe lying on his side, 8 of
-  3,001) took its own curve through them, weights in the hundreds. A kick at 1.8 m read more than
-  a life. A level's columns are now shrunk by a penalty counted in trials (`LEVELS`).
+- *Read by `research/skills/predictor-read.mjs`, the man's drill trials held out.* Every quantity
+  of his strikes, back step and ways up within twice its standard error of the written forms but
+  one: the ways up's seconds, 0.25 ± 0.12 worse over 66 trials. Over every body, landed reads
+  0.0019 ± 0.0005 worse, from the skeleton's and the woman's strikes.
+- *Read on the fight record.* The man's mirror, 576 bouts, 44,889 strikes as the Mind priced them.
+  Dealt: predictor 0.0530 RMSE, nearest 0.0560, written 0.0594, the predictor's squared error
+  0.00061 ± 0.00003 below the forms'. It answers every strike; the profiles leave 1,766 unanswered,
+  most at a foe who is down.
+- *The foe* (`src/minds/option/predictions/exchange/foe.ts`): each strike fitted on the body
+  nearest his numbers that holds as he does, thrown with his limbs; read as one by their mean.
+- *The first step* of the man's mirror in Node: 193 ms with it, 843 ms with the forms.
+- *The ways up as the record tried them* (`ground-tries.json`, 9.5 KB of means by way and posture,
+  not trials) are read as before, ahead of the predictor wherever they hold 20 tries.
 - *In a fight it stands off more.* From 3.5 m the mirror with it lands no blow; with the forms it
-  lands 111. With `brings` off it lands 133, the forms 115. `brings` reads each Option's price as
-  part of what it reads (`BRINGS_LINE`), fitted on the forms' prices, so it is fitted again in
-  step 3, on the record's own prices.
+  lands 111. With `brings` off it lands 133, the forms 115. `brings` reads each Option's price and
+  was fitted on the forms'. The record now keeps each Option's own price (`LINE`'s `ownDealt`,
+  `ownTaken`, `Terms.own`) and `brings` is fitted on it.
+- *Tripwire* before the foe and the ways up were read by it, 47 units of warrior-drawn against
+  option-lean: 0.463 (0.351 to 0.574).
 
-Left of the tools: the record keeping each Option's own price, the reader of what is on offer,
-and what a fight costs.
+Next: the measured pressures read against the predictors; then installed in the shared settings,
+the value, the prior and `brings` fitted again on play with it, and the bar read.
 
 Of the two plans it replaces, a fresh reader refuted each first draft; what they found
 that still stands is above: three readers of the trials, not one; the foe never read by a curve;

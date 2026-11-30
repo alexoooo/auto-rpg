@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
 await import("../../tests/harness/preload-data.mjs");
-const { CATEGORIES, END, numbersOf, NUMBERS, QUANTITIES } = await import("../../src/skills/framework/predictor/predictor.ts");
+const { CATEGORIES, END, holdsOf, numbersOf, NUMBERS, QUANTITIES } = await import("../../src/skills/framework/predictor/predictor.ts");
 const { asWritten, struckNumbers } = await import("../../src/skills/framework/profile/numbers.ts");
 const { modelSpec } = await import("../../src/core/bodies/models.ts");
 
@@ -65,30 +65,35 @@ export function rowsOf(profile) {
       ...Object.fromEntries(Object.entries(trial.exit ?? {}).map(([key, value]) => [`exit.${key}`, value])) };
     return { striker, struck, settings, end: trial.end ?? null,
       values: { rho, rho2: rho * rho, closing, across, ...numbersOf(striker, struck, settings) },
-      levels: { phase: start.phase, own: start.postures?.own ?? "standing", target: start.postures?.target ?? "standing", limb: m.limb ?? null },
+      levels: { phase: start.phase, own: start.postures?.own ?? "standing", target: start.postures?.target ?? "standing", limb: m.limb ?? null, holds: holdsOf(striker.held) },
       outcomes };
   });
 }
 
 /**
  * **The columns `rows` are fitted on**, by name (`factorsOf`): the constant, where the start is,
- * each number, each level of a category the rows hold more than one of, and each such level's
- * slope and bend in `rho`; each with its value on each row. A column the same on every row says
- * nothing the constant does not, and is left out.
+ * each number and its slope and bend in `rho` where it varies, each level of a category the rows
+ * hold more than one of, and each such level's
+ * slope and bend in `rho` and its slope in each number that varies (`by`, the number it is a slope
+ * in; `level` and `is`, the level's own column's name and value); each with its value on each row. A column the
+ * same on every row says nothing the constant does not, and is left out.
  */
 function columnsOf(rows) {
-  const columns = [{ name: "", of: () => 1 }];
+  const varies = (of) => rows.some((row) => of(row) !== of(rows[0]));
+  const columns = [{ name: "", of: () => 1 }], numbers = NUMBERS.filter((name) => varies((row) => row.values[name]));
   for (const name of [...START, ...NUMBERS]) columns.push({ name, of: (row) => row.values[name] });
+  for (const name of numbers) for (const bent of BENT) columns.push({ name: `${bent} ${name}`, of: (row) => row.values[bent] * row.values[name] });
   for (const category of CATEGORIES) {
     const levels = [...new Set(rows.map((row) => row.levels[category]).filter((level) => level !== null))].sort();
     if (levels.length < 2) continue;
     for (const level of levels) {
-      const is = (row) => row.levels[category] === level ? 1 : 0;
-      columns.push({ name: `${category}=${level}`, of: is });
-      for (const bent of BENT) columns.push({ name: `${bent} ${category}=${level}`, of: (row) => row.values[bent] * is(row) });
+      const is = (row) => row.levels[category] === level ? 1 : 0, own = `${category}=${level}`;
+      columns.push({ name: own, of: is });
+      for (const bent of BENT) columns.push({ name: `${bent} ${own}`, of: (row) => row.values[bent] * is(row) });
+      for (const by of numbers) columns.push({ name: `${by} ${own}`, of: (row) => row.values[by] * is(row), by, level: own, is });
     }
   }
-  return columns.filter((column, k) => k === 0 || rows.some((row) => column.of(row) !== column.of(rows[0])));
+  return columns.filter((column, k) => k === 0 || varies(column.of));
 }
 
 /** `a` x = `b` for a symmetric positive definite `a` (p by p, row-major), by Cholesky. */
@@ -147,8 +152,14 @@ const distinct = (values) => [...new Map(values.map((value) => [JSON.stringify(v
  */
 export function fitPredictor(table, skill, profiles) {
   const rows = profiles.flatMap(rowsOf), columns = columnsOf(rows), p = columns.length;
-  const raw = rows.map((row) => Float64Array.from(columns, (column) => column.of(row)));
-  const level = columns.map((column) => column.name.includes("=")), mean = new Float64Array(p), sd = new Float64Array(p).fill(1);
+  // A level's slope in a number is fitted as the number's own standard score on its level's rows (`slopes`), so it is shrunk as a level is, and moves the level's own column back in its units.
+  const level = columns.map((column) => column.name.includes("=")), slopes = columns.map((column) => {
+    if (!column.by) return null;
+    const values = rows.map((row) => row.values[column.by]), centre = values.reduce((sum, x) => sum + x, 0) / values.length;
+    return { centre, spread: Math.sqrt(values.reduce((sum, x) => sum + (x - centre) ** 2, 0) / values.length) || 1, level: columns.findIndex((one) => one.name === column.level) };
+  });
+  const raw = rows.map((row) => Float64Array.from(columns, (column, k) => { const slope = slopes[k]; return slope ? (row.values[column.by] - slope.centre) / slope.spread * column.is(row) : column.of(row); }));
+  const mean = new Float64Array(p), sd = new Float64Array(p).fill(1);
   for (let k = 1; k < p; k++) {
     let sum = 0; for (const x of raw) sum += x[k]; mean[k] = sum / raw.length;
     if (level[k]) continue;
@@ -163,9 +174,10 @@ export function fitPredictor(table, skill, profiles) {
     if (having.length < 2) continue;
     const ys = having.map((i) => name.startsWith(END) ? +(rows[i].end === name.slice(END.length)) : rows[i].outcomes[name]);
     const { weights: w, penalty } = ridge(having.map((i) => standard[i]), ys, p, level);
-    // In the columns' own units: each weight over its column's spread, the constant less what the means bring.
+    // In the columns' own units: each weight over its column's spread, the constant less what the means bring; a level's slope over its number's spread, its level less what the number's centre brings.
     const own = Float64Array.from(w, (v, k) => k === 0 ? v : v / sd[k]);
     for (let k = 1; k < p; k++) own[0] -= own[k] * mean[k];
+    for (let k = 1; k < p; k++) { const slope = slopes[k]; if (slope) { own[slope.level] -= own[k] * slope.centre / slope.spread; own[k] /= slope.spread; } }
     weights[name] = Array.from(own, written); penalties[name] = penalty;
   }
   const extent = (key) => { const values = rows.map((row) => row.values[key]); return [written(Math.min(...values)), written(Math.max(...values))]; };

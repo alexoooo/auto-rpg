@@ -2,38 +2,29 @@ import { turnAt } from "../../../../control/stance/stance-envelope.ts";
 import { stanceEnvelopeOf } from "../../../../skills/locomotion/shared/stance/envelope.ts";
 import { hypot } from "../../../../core/math/real.ts";
 import type { BodySpec } from "../../../../core/bodies/spec/body.ts";
-import { defaultStrikeLimbs } from "../../../../skills/perception/default-strike-limbs.ts";
-import { profilesOn } from "../../../../skills/framework/profile/lookup.ts";
-import { STANDING, type Postures, type Profile } from "../../../../skills/framework/profile/profile.ts";
-import { profileAgainst } from "../../../../skills/framework/profile/across.ts";
+import { STANDING } from "../../../../skills/framework/profile/profile.ts";
 import { startVelocity } from "../../../../skills/framework/profile/numbers.ts";
-import { reactionSteps, type BodySense } from "../../../../core/bodies/senses.ts";
+import type { BodySense } from "../../../../core/bodies/senses.ts";
 import { foePhase, sensedPosture } from "../../../../skills/perception/threat.ts";
 import { turned } from "../../../../skills/perception/stance-numbers.ts";
 import type { Position } from "../../../../control/ground-reading.ts";
 import type { ExchangePredictor, Guesses, Placing } from "../../contract/predictors.ts";
-import type { Coming, DownCost, ModelledStrike, Seen } from "../../contract/situation.ts";
+import type { Coming, DownCost, Seen } from "../../contract/situation.ts";
 import { pressureTable, tableSource, type PressureTable } from "./pressure-table.ts";
 import { UNMEASURED_TURN } from "../by-hand.ts";
 import { blowLife } from "../damage.ts";
 import { carriedStances } from "../../situation/percepts.ts";
-import { type Model, modelOf, strikesOf, pooled } from "./model.ts";
+import type { FoeReader } from "./foe.ts";
 import { pressureBy, type PressureFields, ProfilePressure, NO_PRESSURE, weakestOf } from "./pressure.ts";
-import { foundBy, given, notPriced, type Source } from "../../../../skills/framework/profile/source.ts";
-import { remembered } from "../../../../core/remembered.ts";
-
-/** A measured strike's source with its rows said to be picked by a rule (`foundBy`); made once a source. */
-const BY_RULE = remembered((source: Source): Source => foundBy(source, "rule"));
+import { given, notPriced } from "../../../../skills/framework/profile/source.ts";
 
 /**
- * **What the profile predictor is built with** (`ProfileExchange`): the body's own strikes, each
- * with its profiles measured as the body reads it (`ModelledStrike`); every striker's measured
- * strikes, which model a foe's (`ProfileExchange.foeModel`); and what bouts measured a foe's fighting took from a
- * body (`PressureTable`), null to read the foe's strikes' rate alone.
+ * **What the profile predictor is built with** (`ProfileExchange`): how it reads a foe's strikes
+ * (`FoeReader`); and what bouts measured a foe's fighting took from a body (`PressureTable`), null
+ * to read the foe's strikes' rate alone.
  */
 interface ProfileTables {
-  readonly strikes: readonly ModelledStrike[];
-  readonly measured: readonly Profile[];
+  readonly foe: FoeReader;
   readonly pressures: readonly PressureTable[] | null;
 }
 
@@ -126,42 +117,19 @@ export class ProfileExchange implements ExchangePredictor {
   }
 
   /**
-   * **The strikes a foe of `foe` is modelled by**: every one measured at the stature nearest its
-   * body's that its limbs throw as they hold, whatever its character holds, which is not sensed
-   * (`profilesOn`, `throwable`, each skill's profiles with a limb one
-   * strike, `strikesOf`; its pressure reads them pooled, `pooled`), else this body's own measured
-   * (`ProfileTables.strikes`), each read by its profile against this body (`modelOf`), fresh at the
-   * foe's reaction time (`reactionSteps`) and this mind's rate (`Seen.rate`: a foe's mind is taken
-   * for one like it) and thrown with the limb it names (`Measured.limb`); and each other limb the foe strikes
-   * with (`defaultStrikeLimbs`), left to its guess. A foe's strikes are not sensed, so its limbs
-   * stand for them: a limb no measured strike throws is priced by hand while the others are
-   * measured (`standIn`). A foe none of whose limbs
-   * throws a measured strike is read throwing this body's own strikes: a rule picked those rows, not
-   * the foe's numbers, and each such reading's source says so (`foundBy`).
-   */
-  private foeModel(seen: Seen, foe: BodySpec, postures: Postures): Model {
-    const on = profilesOn(this.tables.measured, foe, { hz: seen.hz, reaction: reactionSteps(foe, seen.hz) / seen.hz, rate: seen.rate, delay: seen.delay });
-    const strikes: readonly ModelledStrike[] = on.length ? strikesOf(on)
-      : this.tables.strikes.filter((strike) => profileAgainst(strike.profiles, seen.spec) !== null);
-    const thrown = new Set(strikes.flatMap((strike) => strike.limbs)), limbs = defaultStrikeLimbs(foe).filter((limb) => !thrown.has(limb));
-    const model = modelOf(seen, { strikes: [...strikes, ...limbs.map((limb) => ({ name: limb, limbs: [limb], profiles: [] }))], striker: foe, struck: seen.spec, postures, guesses: this.guesses });
-    return on.length ? model : { ...model, measured: model.measured.map((one) => ({ ...one, source: BY_RULE(one.source) })), reads: model.reads.map((read) => ({ what: read.what, source: BY_RULE(read.source) })) };
-  }
-
-  /**
    * **What makes the pressure `focus` puts on the body by its strikes' rate** (`PressureFields`):
-   * its model read at the focus's posture (`sensedPosture`), pooled (`pooled`), the body struck
-   * as standing.
+   * its strikes read at the focus's posture (`sensedPosture`) as one (`FoeReader.pooled`), the body
+   * struck as standing.
    */
   private ratePressure(seen: Seen, focus: BodySense): PressureFields {
     const spec = seen.spec, posture = sensedPosture(focus), postures = { own: posture, target: "standing" };
-    return { ...pressureBy(seen, { model: pooled(this.foeModel(seen, focus.spec, postures), focus.spec, postures), phase: ownPhase(seen), striker: focus.spec, struck: spec, placing: placingAt(posture), guesses: this.guesses }),
+    return { ...pressureBy(seen, { model: this.tables.foe.pooled(seen, focus.spec, postures), phase: ownPhase(seen), striker: focus.spec, struck: spec, placing: placingAt(posture), guesses: this.guesses }),
       stance: turned(carriedStances(spec, seen.sight.view, focus)) };
   }
 
   /**
    * **The own life `blow` is expected to take** (`Coming`): the most its striker's measured strikes
-   * thrown with its limb (`foeModel`) are expected to take at the striker's range, the two bodies'
+   * thrown with its limb (`FoeReader.model`) are expected to take at the striker's range, the two bodies'
    * velocities (`startVelocity`) and this body's phase, to their reach (a blow predicted to reach
    * the head is in reach), from the source of the strike that takes the most, the first of them
    * where none takes any; with none, its guess where the Mind has guesses (`Guesses.blow`). No
@@ -171,7 +139,7 @@ export class ProfileExchange implements ExchangePredictor {
     const { spec, sight } = seen;
     const centre = sight.view.stance.centre, foe = blow.foe, range = hypot(foe.centre.x - centre.x, foe.centre.z - centre.z), phase = ownPhase(seen);
     const own = sight.view.stance.velocity, velocity = startVelocity({ x: foe.centre.x - centre.x, z: foe.centre.z - centre.z }, { x: own.x - foe.velocity.x, z: own.z - foe.velocity.z });
-    const measured = this.foeModel(seen, blow.foe.spec, STANDING).measured.filter((one) => one.limbs.includes(blow.limb));
+    const measured = this.tables.foe.model(seen, blow.foe.spec, STANDING).measured.filter((one) => one.limbs.includes(blow.limb));
     const guessed = measured.length ? null : this.guesses.blow(seen, blow, range) ?? null, model = guessed ? [{ reading: guessed, source: guessed.source(spec) }] : measured;
     if (!model.length) return BLOW_UNREAD;
     let life = 0, source = model[0]!.source;
@@ -193,7 +161,7 @@ export class ProfileExchange implements ExchangePredictor {
    */
   private downCostOf(seen: Seen, foe: BodySpec, posture: Position): DownCost {
     const foeAt = seen.focus ? sensedPosture(seen.focus) : "standing", postures = { own: foeAt, target: posture };
-    const over = pressureBy(seen, { model: pooled(this.foeModel(seen, foe, postures), foe, postures), phase: "down", striker: foe, struck: seen.spec, placing: placingAt(foeAt) && "over", guesses: this.guesses });
+    const over = pressureBy(seen, { model: this.tables.foe.pooled(seen, foe, postures), phase: "down", striker: foe, struck: seen.spec, placing: placingAt(foeAt) && "over", guesses: this.guesses });
     return { rate: over.peak, source: over.source };
   }
 }

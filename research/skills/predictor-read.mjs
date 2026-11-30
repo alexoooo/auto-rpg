@@ -3,22 +3,27 @@
  * every reader of an act's outcomes (`READERS`: the profiles' nearest trials and written forms,
  * and the skills' predictors) read where it was not fitted, by quantity.
  *
- *   node research/skills/predictor-read.mjs [--tables strikes,steps] [--skills kick/front,...] [--record] [--json <file>]
+ *   node research/skills/predictor-read.mjs [--tables strikes,steps] [--skills kick/front,...] [--bodies man,...] [--by dealt] [--record] [--json <file>]
  *
  * - **Drill trials held out**: each table's trials in `FOLDS` folds by their place in their
  *   profile; each fold read by readers made of the rest alone (a predictor fitted again on them,
- *   `fitPredictor`). A trial whose striker held anything is left out (none of the empty-handed
- *   man's), and so is one that struck a body no model has.
+ *   `fitPredictor`, on every body's). Those read are of the bodies `--bodies` names (every one
+ *   unless named); a trial whose striker held anything is left out, and so is one that struck a
+ *   body no model has.
  * - **The fight record** (`--record`, the empty-handed man's mirror under `option-lean`): each
  *   strike the Mind ran, read as the Mind reads it (its skill and limb as the body holds them,
  *   `strikesOf`, `strikeSkill`; at the range to its reach), against the foe's life that fell
  *   while it ran, until its side next took another Option (at most `RUN` s). No reader was
  *   fitted on the record, so every bout is held out.
  *
+ * A start past a reader's reach (`ProfileReading.reach`) is answered as it says: the blow does not
+ * land (`MISSES`: none landed, none dealt), and nothing else of it.
+ *
  * For each reader and quantity: how many it was asked, the share it answered, its mean error
  * (bias) and root mean square error, each with its standard error, and where a predictor and a
  * written form both answered, the predictor's mean squared error less the form's, with its
- * standard error (the bar's 3). The dealt is also said by range, by the two postures and by body.
+ * standard error (the bar's 3). One quantity (`--by`, the dealt unless named) is also said by range,
+ * by the two postures, by phase and by body.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -26,7 +31,7 @@ import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
-const { values: flags } = parseArgs({ options: { tables: { type: "string", default: "strikes,steps" }, skills: { type: "string" }, record: { type: "boolean", default: false }, json: { type: "string" } } });
+const { values: flags } = parseArgs({ options: { tables: { type: "string", default: "strikes,steps" }, skills: { type: "string" }, bodies: { type: "string" }, by: { type: "string", default: "dealt" }, record: { type: "boolean", default: false }, json: { type: "string" } } });
 
 await import("../../tests/harness/preload-data.mjs");
 const { fitPredictor, PREDICTOR_TABLES } = await import("./predictors.mjs");
@@ -56,6 +61,12 @@ const QUANTITIES = Object.freeze([
   ["recovers", (e) => e.recovers, (t) => t.recovers ?? undefined], ["down", (e) => e.down, (t) => +t.down],
   ...EXIT_KEYS.map((key) => [`exit.${key}`, (e) => e.exit?.[key], (t) => t.exit?.[key]]),
 ]);
+
+/** What a reading says of a start past its reach: the blow does not land. */
+const MISSES = Object.freeze({ done: 0, dealt: 0 });
+
+/** What `reading` (null with none) says of `start` against `struck`: its expectation, that it misses where the start is past its reach, else nothing. */
+const answerOf = (reading, start, struck) => reading ? reading.expect(start, struck) ?? (start.range > reading.reach(start.phase) ? MISSES : null) : null;
 
 /** Every model's spec, and the one a trial's struck numbers name; null where none does. */
 const SPECS = new Map(BODY_MODELS.map((model) => [model, modelSpec(model)]));
@@ -91,6 +102,7 @@ function drill(table, profiles, skills, out) {
       const rest = own.map((profile) => ({ ...profile, trials: profile.trials.filter((_, i) => i % FOLDS !== fold) }));
       const models = Object.fromEntries(Object.entries(READERS).map(([name, make]) => [name, make(table, rest, skill)]));
       for (const profile of own) {
+        if (flags.bodies && !flags.bodies.split(",").includes(profile.measured.body)) continue;
         const striker = SPECS.get(profile.measured.body), acts = Object.fromEntries(Object.entries(models).map(([name, model]) => [name, model.act(table, profile.measured)]));
         profile.trials.forEach((trial, i) => {
           if (i % FOLDS !== fold || trial.start.held?.own) return;
@@ -99,7 +111,7 @@ function drill(table, profiles, skills, out) {
           const postures = trial.start.postures ?? { own: "standing", target: "standing" }, { held: _, ...start } = trial.start;
           const groups = ["all", `${skill} ${profile.measured.limb ?? ""}`.trim(), `range ${(Math.floor(start.range / BIN) * BIN).toFixed(1)}`, `postures ${postures.own}/${postures.target}`, `body ${profile.measured.body}`, `phase ${start.phase}`];
           const read = {};
-          for (const [name, act] of Object.entries(acts)) read[name] = act?.reading(struck, striker, postures)?.expect(start, struck) ?? null;
+          for (const [name, act] of Object.entries(acts)) read[name] = answerOf(act?.reading(struck, striker, postures) ?? null, start, struck);
           for (const [quantity, ofExpected, ofTrial] of QUANTITIES) {
             const actual = ofTrial(trial, striker.wounds.hp.value, struck?.wounds.hp.value);
             if (actual === undefined) continue;
@@ -166,7 +178,7 @@ async function record(out) {
   return rows;
 }
 
-/** `out` in words: each quantity's whole tallies, its paired difference, and the dealt by group. */
+/** `out` in words: each quantity's whole tallies, its paired difference, and the quantity `--by` names by group. */
 function say(title, out) {
   console.log(`\n== ${title}`);
   const keys = [...out.tallies.keys()].map((key) => key.split("|"));
@@ -177,9 +189,9 @@ function say(title, out) {
     const p = out.paired.get(quantity);
     if (p?.n) { const mean = p.e / p.n, sd = Math.sqrt(Math.max(0, p.e2 / p.n - mean * mean)); console.log(`    predicted less written, mse: ${mean.toFixed(5)}±${(sd / Math.sqrt(p.n)).toFixed(5)} over ${p.n}`); }
   }
-  const groups = [...new Set(keys.filter(([, quantity, group]) => quantity === "dealt" && group !== "all").map(([, , group]) => group))].sort();
-  console.log("  dealt by group (rmse, answered/asked)");
-  for (const group of groups) console.log(`    ${group.padEnd(34)} ${Object.keys(READERS).map((reader) => { const t = out.tallies.get(`${reader}|dealt|${group}`); return t ? `${reader} ${t.n ? Math.sqrt(t.s2 / t.n).toFixed(4) : "-"} ${t.n}/${t.asked}` : ""; }).join("  ")}`);
+  const by = flags.by, groups = [...new Set(keys.filter(([, quantity, group]) => quantity === by && group !== "all").map(([, , group]) => group))].sort();
+  console.log(`  ${by} by group (rmse, answered/asked)`);
+  for (const group of groups) console.log(`    ${group.padEnd(34)} ${Object.keys(READERS).map((reader) => { const t = out.tallies.get(`${reader}|${by}|${group}`); return t ? `${reader} ${t.n ? Math.sqrt(t.s2 / t.n).toFixed(4) : "-"} ${t.n}/${t.asked}` : ""; }).join("  ")}`);
 }
 
 const results = {};

@@ -6,8 +6,10 @@ import { validProfiles, type Profile } from "../../../skills/framework/profile/p
 import { deepFreeze } from "../../../core/state.ts";
 import { validPressures } from "./exchange/pressure-table.ts";
 import { ProfileExchange } from "./exchange/profile.ts";
+import { predictedFoe, profileFoe, type FoeReader } from "./exchange/foe.ts";
+import type { ModelledStrike } from "../contract/situation.ts";
 import { BY_HAND } from "./by-hand.ts";
-import { atExit, byTable, nearestTrials, ownSteps, predicted, writtenForms, type OutcomeModel, type PredictorTables, type Tables } from "../../../skills/framework/outcomes.ts";
+import { atExit, nearestTrials, ownSteps, predicted, writtenForms, type OutcomeModel, type PredictorTables, type Tables } from "../../../skills/framework/outcomes.ts";
 import { validPredictors } from "../../../skills/framework/predictor/predictor.ts";
 import { optionalChoice } from "../../../parts/fields.ts";
 import type { WalkStart } from "../contract/context.ts";
@@ -79,6 +81,7 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
   fits: anyBody, faults: config => [...config.edges === undefined || validProfiles(config.edges) ? [] : ["edges: invalid profiles"],
     ...config.pressure === undefined || config.pressure === "rate" || config.pressure === "measured" ? [] : ["pressure: rate or measured"],
     ...config.outcomes === undefined || Object.hasOwn(OUTCOMES, config.outcomes) ? [] : ["outcomes: nearest, written or predicted"],
+    ...config.outcomes === "predicted" && config.edges !== undefined ? ["edges: profiles, read only by the nearest or written outcomes"] : [],
     ...config.walkStart === undefined || STARTED.some(([start]) => start === config.walkStart) ? [] : [`walkStart: ${STARTED.map(([start]) => start).join(", ")} or none`],
     ...config.sways === undefined || config.sways === "own" ? [] : ["sways: own or none"],
     ...config.strikesTo === undefined || config.strikesTo === "exit" ? [] : ["strikesTo: exit or none"],
@@ -88,11 +91,12 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
     ...config.falls === undefined || config.falls === "measured" ? [] : ["falls: measured or none"],
     ...config.brings === undefined || config.brings === "measured" ? [] : ["brings: measured or none"],
     ...config.goes === undefined || config.goes === "measured" ? [] : ["goes: measured or none"]],
-  reads: config => [...config.edges === undefined ? ["strike-profiles", "edge-profiles", "step-profiles"] as const : ["strike-profiles", "step-profiles"] as const, ...config.outcomes === "predicted" ? ["strike-predictors", "step-predictors"] as const : [], ...config.pressure !== "rate" ? ["pressure-profiles"] as const : [], ...config.walks === "measured" ? ["walk-times"] as const : [], ...config.ground === "measured" ? ["ground-tries"] as const : [], ...config.switches === "measured" ? ["switch-costs"] as const : [], ...config.falls === "measured" ? ["falls"] as const : [], ...config.brings === "measured" ? ["brings"] as const : [], ...config.goes === "measured" ? ["goes"] as const : []],
+  reads: config => [...config.outcomes === "predicted" ? ["strike-predictors", "step-predictors", "edge-predictors"] as const : config.edges === undefined ? ["strike-profiles", "edge-profiles", "step-profiles"] as const : ["strike-profiles", "step-profiles"] as const, ...config.pressure !== "rate" ? ["pressure-profiles"] as const : [], ...config.walks === "measured" ? ["walk-times"] as const : [], ...config.ground === "measured" ? ["ground-tries"] as const : [], ...config.switches === "measured" ? ["switch-costs"] as const : [], ...config.falls === "measured" ? ["falls"] as const : [], ...config.brings === "measured" ? ["brings"] as const : [], ...config.goes === "measured" ? ["goes"] as const : []],
   make: config => {
-    const tables = deepFreeze({ strikes: dataOf("strike-profiles"), edges: config.edges ?? dataOf("edge-profiles"), steps: dataOf("step-profiles") });
-    const outcomes = STRIKES_TO[config.strikesTo ?? "back"](SWAYS[config.sways ?? "range"](OUTCOMES[config.outcomes ?? "written"](tables, () => ({ strikes: predictorsOf("strike-predictors"), steps: predictorsOf("step-predictors") })))), pressures = config.pressure === "rate" ? null : measuredPressures();
-    return { outcomes, exchange: ({ strikes }) => new ProfileExchange({ strikes, measured: tables.strikes, pressures, guesses: BY_HAND }), walkStart: config.walkStart ?? "speed", walkArrivals: config.walks === "measured" ? measured("walk-times", validWalkTimes, walkArrivals) : null,
+    const read = OUTCOMES[config.outcomes ?? "written"](() => deepFreeze({ strikes: dataOf("strike-profiles"), edges: config.edges ?? dataOf("edge-profiles"), steps: dataOf("step-profiles") }),
+      () => ({ strikes: predictorsOf("strike-predictors"), steps: predictorsOf("step-predictors"), edges: predictorsOf("edge-predictors") }));
+    const outcomes = STRIKES_TO[config.strikesTo ?? "back"](SWAYS[config.sways ?? "range"](read.outcomes)), pressures = config.pressure === "rate" ? null : measuredPressures();
+    return { outcomes, exchange: ({ strikes }) => new ProfileExchange({ foe: read.foe(strikes), pressures, guesses: BY_HAND }), walkStart: config.walkStart ?? "speed", walkArrivals: config.walks === "measured" ? measured("walk-times", validWalkTimes, walkArrivals) : null,
       groundTries: config.ground === "measured" ? measured("ground-tries", validGroundTries, groundTries) : null,
       switchCosts: config.switches === "measured" ? measured("switch-costs", validSwitchCosts, switchCosts) : null,
       falling: config.falls === "measured" ? measured("falls", validFalls, falling) : null,
@@ -101,14 +105,20 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
   },
 });
 
-/** The outcome model a config names (`MeasuredConfig.outcomes`), of its tables, or of the predictors `predictors` gives, the ways up read by their forms. */
-const OUTCOMES: Readonly<Record<NonNullable<MeasuredConfig["outcomes"]>, (tables: Tables, predictors: () => PredictorTables) => OutcomeModel>> = {
-  nearest: nearestTrials, written: writtenForms,
-  predicted: (tables, predictors) => { const model = predicted(predictors()); return byTable({ strikes: model, steps: model, edges: writtenForms(tables) }); },
+/**
+ * **The outcome model a config names** (`MeasuredConfig.outcomes`), of the profiles `tables`
+ * gives or of the predictors `predictors` gives, each loaded only by the kind that reads it; and
+ * how it reads a foe's strikes (`FoeReader`), given the body's own (`ModelledStrike`): the
+ * profiles' by the profiles, the predictors' by the predictors.
+ */
+const OUTCOMES: Readonly<Record<NonNullable<MeasuredConfig["outcomes"]>, (tables: () => Tables, predictors: () => PredictorTables) => { readonly outcomes: OutcomeModel; readonly foe: (strikes: readonly ModelledStrike[]) => FoeReader }>> = {
+  nearest: (tables) => { const read = tables(); return { outcomes: nearestTrials(read), foe: (strikes) => profileFoe({ strikes, measured: read.strikes ?? [] }, BY_HAND) }; },
+  written: (tables) => { const read = tables(); return { outcomes: writtenForms(read), foe: (strikes) => profileFoe({ strikes, measured: read.strikes ?? [] }, BY_HAND) }; },
+  predicted: (_, predictors) => { const read = predictors(), foe = predictedFoe(read.strikes ?? [], BY_HAND); return { outcomes: predicted(read), foe: () => foe }; },
 };
 
 /** The predictors loaded as `key` (`dataOf`), an error where they are not predictors. */
-function predictorsOf(key: "strike-predictors" | "step-predictors") {
+function predictorsOf(key: "strike-predictors" | "step-predictors" | "edge-predictors") {
   const value: unknown = dataOf(key);
   if (!validPredictors(value)) throw new Error(`${key}: invalid predictors`);
   return value;
@@ -134,7 +144,7 @@ function measuredPressures() {
 /** **The prior alone**: no profile, each model its guess, set by hand (`BY_HAND`); its walks priced as starting at the body's speed. */
 export const PRIOR_PREDICTIONS = deepFreeze<PredictionsPart<{ readonly kind: "prior" }>>({
   role: "predictions", label: "The prior alone", fields: [], slots: [], defaults: { kind: "prior" }, keys: { kind: true },
-  fits: anyBody, faults: () => [], make: () => ({ outcomes: nearestTrials({ strikes: [], edges: [] }), exchange: ({ strikes }) => new ProfileExchange({ strikes, measured: [], pressures: null, guesses: BY_HAND }), walkStart: "speed", walkArrivals: null, groundTries: null, switchCosts: null, falling: null, measuredBrings: null, measuredGoes: null, guesses: BY_HAND }),
+  fits: anyBody, faults: () => [], make: () => ({ outcomes: nearestTrials({ strikes: [], edges: [] }), exchange: ({ strikes }) => new ProfileExchange({ foe: profileFoe({ strikes, measured: [] }, BY_HAND), pressures: null, guesses: BY_HAND }), walkStart: "speed", walkArrivals: null, groundTries: null, switchCosts: null, falling: null, measuredBrings: null, measuredGoes: null, guesses: BY_HAND }),
 });
 
 declare module "../contract/parts.ts" {

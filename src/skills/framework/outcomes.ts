@@ -88,9 +88,6 @@ export function predicted(tables: PredictorTables): OutcomeModel {
   };
 }
 
-/** **`models` by the table of acts each answers** (`ActTable`): an act of a table none answers is answered by none. */
-export const byTable = (models: Readonly<Record<ActTable, OutcomeModel>>): OutcomeModel => ({ act: (table, asked) => models[table].act(table, asked) });
-
 /**
  * **`model` with an act over at its exit**: a reading expects no recovery after it
  * (`Expected.recovers` 0), where its Option ends at its exit and hands the limb on, as a strike's

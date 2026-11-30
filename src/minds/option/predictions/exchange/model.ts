@@ -4,21 +4,21 @@ import { deepFreeze } from "../../../../core/state.ts";
 import { changes, throwable } from "../../../../skills/framework/profile/lookup.ts";
 import { STANDING, measuredAt, type Postures, type Profile } from "../../../../skills/framework/profile/profile.ts";
 import { profileAgainst } from "../../../../skills/framework/profile/across.ts";
-import { readProfile, type TableReading } from "../../../../skills/framework/profile/reading.ts";
+import { readProfile, type ProfileReading, type TableReading } from "../../../../skills/framework/profile/reading.ts";
 import { staler, weaker, type Read, type Source } from "../../../../skills/framework/profile/source.ts";
 import type { Guesses } from "../../contract/predictors.ts";
 import type { ModelledStrike, Seen } from "../../contract/situation.ts";
 import { standIn } from "../by-hand.ts";
 
 /**
- * **The strikes a body is modelled by**: each measured, read for its striker (`readProfile`), with
- * the limbs that throw it; the limbs the rest are thrown with, each read by its guess where the
+ * **The strikes a body is modelled by**: each measured, read for its striker (a `ProfileReading`,
+ * of its profile where it is a `TableReading`), with the limbs that throw it; the limbs the rest are thrown with, each read by its guess where the
  * Mind has guesses and the two stand so that one is of it (`pressureBy`, `ProfileExchange.coming`); and each
  * strike with where its reading comes from (`reads`).
  */
-export interface Model {
+export interface Model<R extends ProfileReading = ProfileReading> {
   /** Each measured strike's reading, with where it comes from against the struck body and what has changed since (its `Read`'s source). */
-  readonly measured: readonly { readonly limbs: readonly string[]; readonly reading: TableReading; readonly source: Source }[];
+  readonly measured: readonly { readonly limbs: readonly string[]; readonly reading: R; readonly source: Source }[];
   readonly unmeasured: readonly string[];
   readonly reads: readonly Read[];
 }
@@ -33,9 +33,9 @@ export interface Model {
  * settings than the Mind reads at now is still read, and its source says what has changed
  * (`changes`). A strike left to a guess says so (`standIn`).
  */
-export function modelOf(seen: Seen, { strikes, striker, struck, postures, guesses }: { readonly strikes: readonly ModelledStrike[]; readonly striker: BodySpec; readonly struck: BodySpec; readonly postures: Postures; readonly guesses: Guesses }): Model {
+export function modelOf(seen: Seen, { strikes, striker, struck, postures, guesses }: { readonly strikes: readonly ModelledStrike[]; readonly striker: BodySpec; readonly struck: BodySpec; readonly postures: Postures; readonly guesses: Guesses }): Model<TableReading> {
   const at = { hz: seen.hz, reaction: reactionSteps(striker, seen.hz) / seen.hz, rate: seen.rate, delay: seen.delay };
-  const measured: Model["measured"][number][] = [], unmeasured = new Set<string>(), reads: Read[] = [];
+  const measured: Model<TableReading>["measured"][number][] = [], unmeasured = new Set<string>(), reads: Read[] = [];
   for (const strike of strikes) {
     const profile = profileAgainst(strike.profiles, struck);
     if (profile && !measuredAt(profile, postures)) continue;
@@ -89,7 +89,7 @@ const POOLS: Pools = { next: new WeakMap() };
  * reading is the most of noisy readings. It comes from the weakest of their sources. A model of
  * one profile or none is as it is.
  */
-export function pooled(model: Model, striker: BodySpec, postures: Postures): Model {
+export function pooled(model: Model<TableReading>, striker: BodySpec, postures: Postures): Model<TableReading> {
   if (model.measured.length < 2) return model;
   const profiles = model.measured.map((one) => one.reading.profile), first = profiles[0]!;
   let at = POOLS;
