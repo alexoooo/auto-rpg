@@ -163,7 +163,6 @@
   "man, empty-handed, in front of the man holding a made-up item"
  ],
  "by hand: reading roll-back (WAYS)": [
-  "man, empty-handed, in front of man, empty-handed",
   "man, holding sword, in front of man, empty-handed",
   "woman, empty-handed, in front of man, empty-handed",
   "woman, holding sword, in front of man, empty-handed",
@@ -354,6 +353,9 @@
   "man, empty-handed, in front of man, empty-handed"
  ],
  "measured for the pairing: reading roll": [
+  "man, empty-handed, in front of man, empty-handed"
+ ],
+ "measured for the pairing: reading roll-back": [
   "man, empty-handed, in front of man, empty-handed"
  ],
  "measured for the pairing: reading sit-back": [

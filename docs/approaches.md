@@ -1007,7 +1007,15 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   again it goes on; `ground-fit.mjs`), refitted with the ways up on the record at `b6899c153`,
   `option-lean` scored 0.750 (0.701 to 0.799) against `option-tail` over 144 units of
   `warrior-drawn`, margin 0.267 (0.220 to 0.312), where the asset before scored 0.750 (0.705 to
-  0.795), margin 0.287. *Installed.*
+  0.795), margin 0.287. *Installed.* The roll back, begun on the front, was the one way up still
+  priced by the guess: the mirror's record holds 3 tries of it, since the Mind seldom takes it. So
+  its cell is read from the forked record where the record's has too few (`ground-fit.mjs`
+  `forkedTriesOf`): the roll back forked to its exit at the 938 states of the bank at `fdc8705eb`
+  where it was on offer, under 8 nudges (`fork-bank.mjs --only '^roll-back$'`; 7,501 taken in
+  21 min). 2.46 s at the mean, 78 % ending on the left side, where the guess said 5 s and done
+  0.7. Refitted with the record's newer plays (`c7a180243`), `option-lean` scored 0.748 (0.694 to
+  0.797) against `option-tail` over 144 units of `warrior-drawn`, margin 0.296, where the asset
+  before scored 0.778 (0.726 to 0.826), margin 0.308: even, a guess gone. *Installed.*
 - **A body's falls holding or walking, measured, read the record far better than the clinch**: the
   clinch (`CLINCH`) has a body within 0.65 m of its foe go down 0.2 times a second and never
   outside it; over the mirror's record at `3ba714a06` a body fell unstruck (no blow taken in the

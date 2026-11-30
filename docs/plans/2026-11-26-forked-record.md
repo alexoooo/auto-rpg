@@ -227,6 +227,10 @@ Options; nor did the life measured alone. So no label ranks a state's Options.
   under way is lost (0 of 8 landed against 7), the body ends 0.11 m nearer the foe (-0.108, 2.6
   standard errors), and the rest within the nudges' noise. So a skill added at a bank is read
   knowing its Mind started cold; a bank meant for skills added is played with them held.
+- **An Option the Mind seldom takes** (`fork-bank.mjs --only <regex>`): forked alone at every state
+  where it was on offer. The roll back, 3 tries in the mirror's record, forked to its exit at 938
+  states under 8 nudges (7,501 taken, 21 min), fits its cell of the ground's tries in place of
+  the guess (the measured-mind plan's step 10).
 
 What this leaves: step 5 on every Option that fits the Warrior; the fits of the Options' models on
 these labels are the measured-mind plan's (its step 10). Nothing ranks a state's Options, so the
