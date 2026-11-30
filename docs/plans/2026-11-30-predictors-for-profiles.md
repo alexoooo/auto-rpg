@@ -110,7 +110,9 @@ The agent's reading of the owner's words; the owner's to change.
 5. **It fights at least as well.** Against `option-lean` over the 288 bouts of `warrior-drawn`,
    both the empty-handed man, after the value, the prior and `brings` are fitted again on play
    with it. The interval is about 0.06 either side; a score wholly under 0.5 is traced to the
-   decisions it moves, not waved through.
+   decisions it moves, not waved through. Today's mirror stands off from a start 4 m or more apart
+   (below), and a bout neither side lands a blow in is a draw that says nothing of the prices, so
+   each reading also names its share of such bouts, each arm's, and its score over the rest.
 6. **The tools stay**, described in [the skill recipe](../recipes/skill.md).
 
 Scope: the empty-handed man is what is judged. What is built serves every body the tables hold.
@@ -186,6 +188,12 @@ named; a headless look at the Arena with the new kind picked in the mind editor.
 
 ## Not this plan's
 
+- **The mirror's stand-off**, the owner's next work (2026-11-30: "I don't care about the default
+  value of this setting ... I want to make sure this doesn't interfere with the predictors work").
+  Since `b6899c153` installed where the foe goes as measured (`goes`), the empty-handed man's
+  mirror under `option-lean` throws no blow in 30 s from the Arena's 4 m start, nor from 5 m;
+  from 2.7 m it lands 34, from 3.5 m 111; with that setting alone off, 79 from 4 m. The default
+  stays as it is; this plan keeps it out of its readings (the bar's 5).
 - **Fixing any skill's or Option's defects** the tools find: the kick seldom on offer at a foe who
   is down ([the low attack](2026-11-26-low-attack.md)), switching between ways up and indecisive
   walking, a walk to a new skill's window arriving 0.3 to 1.1 s late, the cover not told apart from
