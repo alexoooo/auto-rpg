@@ -54,7 +54,8 @@ the skills' work, not the Mind's.
   (7a8b6e60c), a low strike begun at a body down is priced at 4.46 s and its action runs 1.68 s; a
   kick at a body standing, 2.65 s against 1.83 (the forked record's finding, read here; a walk to
   a low attack carries it in its price). *Read again on the rebuilt Mind*: priced to its exit
-  (`strikesTo`, `d69d34c9e`, pickable) beside measured walks, even (0.518), so not the Warrior's.
+  (`strikesTo`, `d69d34c9e`) beside measured walks, even (0.518), so not the Warrior's then; it
+  is the bodies' Minds' since `a2151597c`.
 - [ ] **Walks to a lying foe are cut by the chooser's target keep.** Of 84 walks to a low attack
   over those downs, 72 end in hold after a median 0.31 s, priced 2.96 s; 4 reach their strike, in
   3.40 s against 2.84 priced (2695a4ae2; the reading above). *Read again* on the rebuilt Mind's
@@ -250,7 +251,7 @@ the skills' work, not the Mind's.
   first step from a stand was planned at the pace of the walk's first instant (its acceleration
   over one step, about 0.02 m/s) and its weight shift took the body onto the bearing sole and no
   further, so it landed where it stood and the walk went from the second step.
-- **The quick start (`stance-walk/quick-start`), pickable in the Arena, off in the default.** Steps
+- **The quick start (`stance-walk/quick-start`), the Warrior's walk since `4c05f9961`.** Steps
   that fall to start (`GaitTuning.fallsToStart`): a step from a stand planned at the pace the walk
   will have as it lands, and its shift falling about both soles toward the capture point it needs
   at the lift (`SwingGoal.handover`), lifting there or at the swing's time. By it, from standing,
@@ -294,7 +295,7 @@ the skills' work, not the Mind's.
 
   Each knockout gap is about 1.4 standard errors. The falls in 24 of the front kick's bouts, a fall
   after at least 0.5 s up: 48 on HEAD (35 in a step to catch a push, 11 standing, 2 in a walking
-  step), 40 with the quick start (29, 8, 3). It stays off in the default.
+  step), 40 with the quick start (29, 8, 3). It stayed off in the default on this reading.
 - **The falls in a catch step are the kicker's own, not blows.** On HEAD's default Warrior (front
   kick, 24 bouts), of 35 falls in a catch step, 30 lost no life in the 0.5 s before the catch
   began, and 22 were kicking as it began (most having just chosen a back step); its foot was
