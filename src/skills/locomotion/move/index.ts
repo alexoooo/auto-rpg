@@ -4,43 +4,40 @@ import type { Gait, Legs, Locomotion } from "../../framework/locomotion-part.ts"
 import type { GaitName } from "../../framework/skill.ts";
 import { choice } from "../../../parts/fields.ts";
 import type { LocomotionPart } from "../../framework/locomotion-part.ts";
-import { slotList, type PartConfig } from "../../../parts/parts.ts";
+import type { PartConfig } from "../../../parts/parts.ts";
 import type { PartLookup } from "../../../parts/lookup.ts";
 import { deepFreeze } from "../../../core/state.ts";
-import { gaitNamed, stockGaits } from "./gaits.ts";
+import { gaitChoices, gaitNamed, stockGaits } from "./gaits.ts";
 import { move, type MoveGait } from "../shared/move.ts";
-import { gaitChoices, type MoveRuleConfig } from "./move-rule-part.ts";
 
 /**
  * The legs a body gets about by (`move`): by the gait its legs goal names (`LegsGoal.gait`), the
- * braced fighting step where it names none; no rule chooses one.
+ * braced fighting step where it names none.
  */
-export const GOING: MoveConfig = deepFreeze({ kind: "move", rules: [], otherwise: "braced" });
+export const GOING: MoveConfig = deepFreeze({ kind: "move", otherwise: "braced" });
 
 /**
  * **Move** (`move`, `skills/locomotion/shared/move.ts`): of its gaits (`gaits`, the stock ones, `stockGaits`, where
- * it names none), the one of the first of `rules` that holds, or `otherwise`'s.
+ * it names none), the one its legs goal names, or `otherwise`'s.
  */
 export interface MoveConfig extends Varied {
   readonly kind: "move";
   readonly gaits?: readonly Gait[];
-  readonly rules: readonly MoveRuleConfig[];
   readonly otherwise: GaitName;
 }
 
 /** **The gaits Move walks by** (`MoveConfig.gaits`): its own, else the stock ones among `parts` (`stockGaits`). */
 const gaitsOfMove = (config: MoveConfig, parts: PartLookup): readonly Gait[] => config.gaits ?? stockGaits(parts);
 
-/** The gaits `config` walks by, each once, in the order its rules and then `otherwise` name them, then every other of its gaits, which a legs goal may name; a name none of them has left out. */
+/** The gaits `config` walks by, each once: `otherwise`'s first, then every other of its gaits, which a legs goal may name; a name none of them has left out. */
 const gaitsOf = (config: MoveConfig, parts: PartLookup): readonly Gait[] => {
   const gaits = gaitsOfMove(config, parts);
-  return [...new Set([...config.rules.map((r) => r.gait), config.otherwise, ...gaits.map((gait) => gait.name)])].flatMap((name) => gaitNamed(gaits, name) ?? []);
+  return [...new Set([config.otherwise, ...gaits.map((gait) => gait.name)])].flatMap((name) => gaitNamed(gaits, name) ?? []);
 };
 
-/** What is wrong with `config`'s gaits: a name empty or twice, legs that name no kind, or a rule or `otherwise` naming a gait it does not have. */
+/** What is wrong with `config`'s gaits: a name empty or twice, legs that name no kind, or `otherwise` naming a gait it does not have. */
 function gaitFaults(config: MoveConfig, parts: PartLookup): readonly string[] {
   const gaits = gaitsOfMove(config, parts), faults: string[] = [];
-  if (!Array.isArray(config.rules)) faults.push("rules: a list of move-rule parts");
   if (config.gaits !== undefined && !Array.isArray(config.gaits)) faults.push("gaits: a list of named gait parts");
   if (faults.length) return faults;
   if (!Array.isArray(gaits) || gaits.length === 0) return ["move: a gait to walk by"];
@@ -51,7 +48,7 @@ function gaitFaults(config: MoveConfig, parts: PartLookup): readonly string[] {
     names.add(gait.name);
     if (typeof gait.legs?.kind !== "string") faults.push(`move: gait ${JSON.stringify(gait.name)}'s legs, a gait part's config`);
   }
-  for (const name of [...config.rules.map((r) => r.gait), config.otherwise]) if (!names.has(name)) faults.push(`move: no gait called ${JSON.stringify(name)}`);
+  if (!names.has(config.otherwise)) faults.push(`move: no gait called ${JSON.stringify(config.otherwise)}`);
   return faults;
 }
 
@@ -66,19 +63,19 @@ const VARIATIONS = {
       if (!built.has(key)) built.set(key, legs.make(body, of));
       return { name: gait.name, legs: built.get(key)! };
     });
-    return move(gaits, config.rules.filter(rule => names.includes(rule.gait)).map(r => legs.parts.of("move-rule", r).make(r, names.indexOf(r.gait))), Math.max(0, names.indexOf(config.otherwise)));
+    return move(gaits, Math.max(0, names.indexOf(config.otherwise)));
   },
 };
 
 /**
  * **Move** (`move`): the legs of the gait it goes by, so it holds that gait's envelope and stops at
- * its stopping. Its gaits are made once for each complete configuration; its rules are made as the lookup finds them (`MoveRulePart`). Its
+ * its stopping. Its gaits are made once for each complete configuration. Its
  * gaits are config (`MoveConfig.gaits`): a new gait is an entry, its legs any gait part's config (`GaitPart`).
  */
 export const MOVE_PART = deepFreeze<LocomotionPart<MoveConfig>>({
-  role: "locomotion", label: "Move", defaults: GOING, keys: { kind: true, variation: true, gaits: true, rules: true, otherwise: true },
+  role: "locomotion", label: "Move", defaults: GOING, keys: { kind: true, variation: true, gaits: true, otherwise: true },
   fields: [choice<MoveConfig, "otherwise">("otherwise", "Otherwise", gaitChoices)],
-  slots: [slotList("rules", "When", "move-rule")],
+  slots: [],
   // A gait of its own list the body does not fit is passed over, as a stock one is: it walks by those that fit (`fits`).
   children: config => Array.isArray(config.gaits) ? config.gaits.map((gait, i) => ({ path: ["gaits", i, "legs"], role: "gait", config: gait?.legs, picked: true as const })) : [],
   // The stock gaits' legs, where it names no gaits of its own.

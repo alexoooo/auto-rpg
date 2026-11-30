@@ -352,7 +352,7 @@ test("external character settings return owner refusals for geometry and numeric
 test("nested configured parts return whole role and value faults before graph traversal", async () => {
   const { GAME, MINDS } = await import("../src/app/catalog.ts");
   const tuned = legs => ({ ...MINDS.option.config, tuning: { parts: { legs } } });
-  const move = legs => ({ kind: "move", gaits: [{ name: "braced", label: "Braced", legs }], rules: [], otherwise: "braced" });
+  const move = legs => ({ kind: "move", gaits: [{ name: "braced", label: "Braced", legs }], otherwise: "braced" });
   const cases = [
     ...[4, [], null].map(parts => [{ ...MINDS.option.config, tuning: { parts } }, ["tuning.parts: a record of service parts"]]),
     ...[4, [], null].map(tuning => [{ ...MINDS.option.config, tuning }, ["tuning: a record of research settings"]]),
@@ -362,7 +362,6 @@ test("nested configured parts return whole role and value faults before graph tr
       ["tuning.parts.legs.gaits.0.legs: a walk and run's walk gives only the walk's settings, each finite, its run, turns and leg positive, timed to its haste to the power 0, 1/2 or 1"]],
     [tuned(move({ kind: "move" })), ["tuning.parts.legs.gaits.0.legs: a locomotion part cannot go where a gait part goes"]],
     [tuned(move({ kind: "missing" })), ['tuning.parts.legs.gaits.0.legs: no part of kind "missing"']],
-    [tuned({ ...move({ kind: "stance-walk" }), rules: null }), ["tuning.parts.legs: rules: a list of move-rule parts"]],
     [tuned({ ...move({ kind: "stance-walk" }), gaits: null }), ["tuning.parts.legs: gaits: a list of named gait parts"]],
     [tuned({ ...move({ kind: "stance-walk" }), gaits: [null] }), ["tuning.parts.legs.gaits.0.legs: no part of kind undefined"]],
   ];

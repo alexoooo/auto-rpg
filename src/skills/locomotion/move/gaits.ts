@@ -14,6 +14,9 @@ import { type StanceNumbers } from "../../framework/profile/profile.ts";
  */
 export const stockGaits = (parts: PartLookup): readonly Gait[] => parts.candidates("gait").flatMap((legs) => parts.of("gait", legs).gaits);
 
+/** The stock gaits among `parts` (`stockGaits`) as a choice offers them; a gait a config adds is named in its config. */
+export const gaitChoices = (parts: PartLookup): readonly [GaitName, string][] => stockGaits(parts).map((gait) => [gait.name, gait.label]);
+
 /**
  * **How a body walking by a gait stands** (`StanceNumbers`), by the body as numbers (its stature and
  * mass, `MeasuredBody`) and the gait's legs (`kind/variation`): the mean over the Strike drill's

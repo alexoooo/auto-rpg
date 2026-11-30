@@ -58,7 +58,7 @@ The public APIs for entrant authors are:
 | `src/minds/index.ts` | Mind construction, controllers and entrant manifests |
 | `src/minds/option/index.ts` | Option/chooser contracts and reusable components |
 | `src/skills/config.ts` | component-owned configuration maps |
-| `src/skills/framework/navigation.ts`, `src/skills/locomotion/move/move-rule-part.ts` | navigation and movement-rule extension contracts |
+| `src/skills/framework/navigation.ts` | the navigation extension contract |
 
 ## Bodies
 
@@ -155,9 +155,10 @@ beneath, executors running discrete actions over them. What a mind holds is one 
   record does not use the skill. A strike variation's settings are
   `assets/skills/strikes/<skill>/<variation>.json`.
 - **Locomotion** (`Locomotion`): legs take one goal (`LegsGoal`) and say what they left undone
-  (`LegsUnmet`). `move` goes by the gait its goal names, else by its rules; `stance-walk` walks
-  within the stance's envelope; `walk-run` hands over to a run cycle fitted to motion capture,
-  steered by a learned actor where its record has one. A body on paws has `paw-move`.
+  (`LegsUnmet`). `move` goes by the gait its goal names, else by its config's `otherwise`;
+  `stance-walk` walks within the stance's envelope; `walk-run` hands over to a run cycle fitted
+  to motion capture, steered by a learned actor where its record has one. A body on paws has
+  `paw-move`.
 - **Learned decisions** (`Learner`, `src/core/math/learning/learner.ts`): a learned controller
   calls `act` before its step's commands and `ask` after them. An answer acts from the control
   step after its request until the next answer, so native play and training step alike; every

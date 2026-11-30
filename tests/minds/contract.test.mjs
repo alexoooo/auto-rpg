@@ -351,7 +351,7 @@ test("a fallback recovery Option does not count its own transition as an ordinar
   const technique = GAME.partLookup.of("technique", fallback.skill), from = technique.edges[0]?.from;
   assert.equal(technique.fits(spec, fallback.skill, GAME.partLookup), null, "the real fallback technique must fit the fixture body");
   assert.ok(from && technique.starts.length, "the fallback must expose a transition and a declared beginning");
-  const [option] = REPOSITION_OPTION.make(fallback, { spec, hz: 120, rate: 120, delay: 0, parts: GAME.partLookup, legs: { kind: "move", rules: [], otherwise: "braced" },
+  const [option] = REPOSITION_OPTION.make(fallback, { spec, hz: 120, rate: 120, delay: 0, parts: GAME.partLookup, legs: { kind: "move", otherwise: "braced" },
     options: [fallback], outcomes: nearestTrials({}), guesses: BY_HAND, tries: null, walk: walker(spec, "speed", null), record: optionRecord(), sites: { all: [], names: [] } });
   assert.ok(option, "the fallback constructor must produce its transition Option");
   const ground = { settled: true, position: from, raw: from, side: "left", velocity: new Vector3(), spin: 0 };

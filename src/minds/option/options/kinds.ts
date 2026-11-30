@@ -5,7 +5,7 @@ import type { OptionContext } from "../contract/context.ts";
 import type { OptionPart } from "../contract/parts.ts";
 import { optionalChoice } from "../../../parts/fields.ts";
 import { anyBody, slotOne, type KeysOf, type PartConfig } from "../../../parts/parts.ts";
-import { gaitChoices } from "../../../skills/locomotion/move/move-rule-part.ts";
+import { gaitChoices } from "../../../skills/locomotion/move/gaits.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import { covers } from "./cover.ts";
 import { backStepping } from "./back-step.ts";

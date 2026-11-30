@@ -17,7 +17,6 @@ import { catalogOf, type Catalog, type CatalogLists } from "../minds/catalog/cat
 import type { RoleConfigs } from "../parts/lookup.ts";
 import type { Part } from "../parts/parts.ts";
 import { REPTILE_PARTS } from "./registration/quadruped-parts.ts";
-import { MOVE_RULES } from "./registration/move-rules.ts";
 import { STRIKE_DATA } from "./data/registration.ts";
 import { WALK_RUN_DATA } from "../skills/locomotion/walk-run/data/registration.ts";
 import { STAGED_DATA } from "../skills/recovery/shared/staged/data/registration.ts";
@@ -52,7 +51,7 @@ function merged<L extends readonly Readonly<Record<string, Part>>[]>(...lists: L
  * list of parts below a mind, read when asked so a part's module may be read in any order.
  */
 export function toolkitLists(): CatalogLists {
-  const below: Covered = merged(TECHNIQUES, LEG_ADAPTERS, MOVE_RULES, LOCOMOTIONS, GAIT_PARTS, GUARDS, SUPPORTS, EXECUTORS, MOTORS, BALANCES, NAVIGATIONS, AIMS,
+  const below: Covered = merged(TECHNIQUES, LEG_ADAPTERS, LOCOMOTIONS, GAIT_PARTS, GUARDS, SUPPORTS, EXECUTORS, MOTORS, BALANCES, NAVIGATIONS, AIMS,
     REPTILE_PARTS, CHOOSERS, OPTION_KINDS, OBJECTIVES, PREDICTIONS);
   return { minds: MIND_KINDS, parts: [below], entrants: [], data: [STRIKE_DATA, WALK_RUN_DATA, STAGED_DATA,RECOVERY_DATA, RIGHTING_DATA, BITE_DATA, STEP_PROFILES_DATA, PRESSURE_PROFILES_DATA, FITTED_VALUE_DATA, WALK_TIMES_DATA, GROUND_TRIES_DATA, SWITCH_COSTS_DATA, ACTION_PRIOR_DATA, FALLS_DATA, BRINGS_DATA, GOES_DATA] };
 }

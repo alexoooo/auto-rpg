@@ -37,7 +37,7 @@ export const GAIT_CHOICE: LocomotionPart<GaitChoiceConfig> = {
       const part = legs.parts.of("paw-gait", gait.legs), native = part.make(pawGaitBody(body), gait.legs);
       return { name: gait.name, legs: pawLegs(body, { [part.gait]: native }) };
     });
-    return gaits.length ? move(gaits, [], 0) : idleLegs(body);
+    return gaits.length ? move(gaits, 0) : idleLegs(body);
   },
 };
 
