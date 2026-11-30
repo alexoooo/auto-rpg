@@ -784,9 +784,13 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   with that play (0.144 and 0.204 at 2 and 3 s), `option-lean` scored 0.726 (0.677 to 0.774)
   against `option-tail` over 144 units of `warrior-drawn`, where the going in place scored 0.778
   (0.726 to 0.826): no better, so not written.
-  Installed, it stood the empty-handed mirror under `option-lean` off: no blow in 30 s from the
-  Arena's 4 m start, nor from 5 m, where from 2.7 m it landed 34 and from 3.5 m 111, and with the
-  going off 79 from 4 m (read under the written forms, before `f1c8feeda`).
+  Installed, the empty-handed mirror under `option-lean` threw no blow in 30 s from the Arena's
+  4 m start, nor from 5 m (from 2.7 m 34, from 3.5 m 111; with the going off, 79 from 4 m). The
+  going was not what held it: the value and `brings` of then, fitted on play before it, valued a
+  hold at 0.43 to 0.58 and every walk in at 0.31 to 0.36 at each of its decisions in the first 3 s.
+  Fitted again on play with each skill's predictor (`f1c8feeda`), the mirror lands 162 blows in
+  30 s from 4 m, the first at 2.7 s; with either file of then put back alone, 72 or 99 (the
+  prior's makes no difference), and with both, none.
 - **What an Option takes is priced right on the mean and reads little root to root**: over 81,040
   held-out roots of the mirror's record at `3ba714a06` where a standing body ran an Option
   (`research/minds/pressure-read.mjs`), the life its line priced it as taking (the blow coming and
