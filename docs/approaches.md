@@ -500,8 +500,8 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   modelled at 3 times what it took and what it dealt at 1.9 times. Walks to a punch's window ran
   about the seconds modelled, to a kick's or a stomp's 0.3 to 0.6 of them, and ended moving
   where modelled still. The cover ends of itself in 0.05 to 0.1 s and is priced as the hold. The
-  back step ran 1.57 s against 1.24. *Shown*; the roll and the walks were mended after it, and a
-  strike priced to its exit did not beat one priced until its limb is back (all below).
+  back step ran 1.57 s against 1.24. *Shown*; the roll, the walks and a strike's seconds were
+  mended after it (all below).
 - **A skill added at a bank is forked by name, its Mind starting cold; its walks arrive late and
   its strike is seldom on offer** (`research/minds/fork-bank.mjs --skill`, 200 states of the bank
   at `fdc8705eb` each, 8 nudges; `run-models.mjs --added`). A fork into a bout built each time
@@ -1183,8 +1183,8 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   `warrior-drawn` and 0.486 (0.424 to 0.556) over 72 of `warrior`; even, and measured where the
   clinch was set by hand, so every body's (the settings every body shares), read where fitted on
   both bodies. *Installed.*
-- **A strike priced to its exit, its limb's recovery left off, does not beat it priced until the
-  limb is back**: a strike's Option ends at its release and hands the limb on, and its skill takes
+- **A strike priced to its exit, its limb's recovery left off, plays no weaker than priced until
+  the limb is back, once walks are timed truly**: a strike's Option ends at its release and hands the limb on, and its skill takes
   it again at once (a same-hand punch 0.62 s after a release at the median, the early ones landing
   as well), yet its price counted the recovery its profile measured (a punch 1.11 s against 0.36
   run, a kick 2.71 against 1.49). Priced to its exit (`strikesTo` exit), `option-lean` scored 0.454

@@ -95,11 +95,11 @@ where the record timed it, to price the roll from the back, and to price letting
   noise of its mean is 0.08 of the spread between Options) and where it leaves the body fairly
   sure (0.17 to 0.26). The life taken is not (0.59; only 17 % of one fork's life taken is which
   Option it was). That reading was of an older Mind.
-- **A truer seconds does not always win either.** The first fork reading found a punch modelled
-  at 1.1 s running 0.27 s, since its model counts the limb's recovery. Priced to its exit, the
-  Mind scored 0.454, and even (0.518) once walks were timed as measured. It stays priced until
-  the limb is back, and pickable the other way (`strikesTo`). So an error the reading names is
-  first asked whether the price means something else than the label.
+- **A truer seconds can read worse until what sits beside it is true too.** The first fork
+  reading found a punch modelled at 1.1 s running 0.27 s, since its model counted the limb's
+  recovery. Priced to its exit while walks were still priced at twice their run, the Mind scored
+  0.454; with walks timed as measured, even (0.518); and it is installed for every body
+  (`strikesTo` exit). So a mend that reads worse alone is traced before it is dropped.
 - **So this plan looks first at seconds and at where an Option leaves the body**, which chain
   into every line the search imagines, and which are what the owner's examples (switching between
   ways up, indecisive walking) turn on.
