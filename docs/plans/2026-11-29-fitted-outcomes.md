@@ -167,19 +167,27 @@ are stopped by their PID and go on when run again.
    `stored` becomes what every preset reads unless it says otherwise, and `written` an explicit
    pick. The fingerprint names each case moved, the inventory each row. If step 4's match reads
    worse, its prices are looked at again first: only a wrong price sends it back.
-6. **Make the curve truer.** One change at a time, each aimed at an error step 1 named.
-   - Known now: the edge of reach, and nearer than any trial. The first thing tried is whether a
-     blow lands as a chance that falls off along the range with an edge of its own, and what it
-     deals as its size when it lands. That shape can make the cliff a quadratic cannot.
-   - Each change is judged held out (the bar's 2) and in fights, as step 1 read them.
-   - A truer price moves the inputs of the assets fitted on the old one. So a change that reads
-     truer is followed by fitting those again on play with it
+6. **Make the predictor truer.** The candidates are judged side by side, on the same held-out
+   trials (the bar's 2) and the same fights, as step 1 read them. The truest that plays is kept.
+   - *The curve, reshaped.* Aimed at the two known faults: the edge of reach, and nearer than
+     any trial. A blow lands as a chance that falls off along the range with an edge of its own,
+     and deals its size when it lands. That shape can make the cliff a quadratic cannot.
+   - *A small neural network for each profile*, a few thousand weights. Two things it can do
+     that a curve cannot. It reads what the curve leaves out: how each body stands, where the
+     start fell in the strike's window, the struck body's numbers. And one network serves all of
+     a profile's units, so the 46 units with four trials or fewer borrow from the rest, where a
+     curve cannot be fitted at all. Like the curve it is held to the span its trials covered.
+     It is trained with a fixed seed, so step 2's test can fit it again and compare.
+   - *Boosted trees* are read on the same held-out trials for comparison and shipped only if
+     they win clearly: a set for each thing predicted comes to megabytes, and their answers go
+     in steps, as the coarse table's did.
+   - What bounds all three: a punch from the same start lands one time and misses the next.
+     No predictor reads past that noise, and step 1's held-out error says how much of today's
+     error is noise and how much is shape.
+   - A truer price moves the inputs of the assets fitted on the old one. So a candidate that
+     reads truer is followed by fitting those again on play with it
      (`npm run measure -- <entrant> --again`, 144 bouts), and the match is read after that, not
      before. A fix whose prices are right stays; a match that reads worse is traced.
-   - Two other kinds of predictor are known and held back. A small neural network over every
-     strike of a body is smooth and a few thousand numbers, but a third of the units give it
-     under five trials. Boosted trees are last: a set for each thing predicted comes to
-     megabytes, and their answers go in steps.
 7. **List what is still large.** Not fixed here; reported to the owner as what could come next.
    - The punch's trained networks (5.2 MB and 1.8 MB): a skill's controller, not a dataset. The
      larger is 253,000 weights written as text at 20 characters each.
