@@ -246,9 +246,10 @@ The owner's order: the low attack in the game's Mind (the low kick's own profile
 prices it by measurement, and whether, its falls fewer, it takes bar 2 back), then the game's
 Mind's knockouts within 60 s by the skills, the way up first (the owner, 2026-11-24: "it will take
 more than just hyperparameter tuning, it wmight require significant skill iteration (which is
-fine)"). The testbed's rest stays parked; the numbers plan was folded into
-the measured Mind's plan, since landed and deleted. The low attack and the knockouts each get a
-plan of their own when begun.
+fine)"). What was named for the testbed and not built stays parked, listed in
+[the approaches](../approaches.md#minds); the numbers plan was folded into the measured Mind's
+plan, since landed and deleted. The low attack and the knockouts each get a plan of their own
+when begun.
 
 A decision still lands in the one step it is made in (the approaches' Minds,
 `research/runs/lean-time/`): spreading it over the steps until the next one is the lever, not yet

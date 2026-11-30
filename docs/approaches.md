@@ -754,8 +754,8 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   over 110,465 held-out roots of the mirror's record, place him a median 0.061 m off 0.5 s on
   against his velocity kept 0.5 s's 0.083, 0.125 against 0.159 1 s on, 0.342 against 0.414 3 s
   on. A search moves him along that path, read once from the first state that places him, as a
-  line's seconds add up (`placing`, `predictions.goes`); a reply search still moves him as its
-  reply. Against `option-lean` as it was it scored 0.524 (0.465 to 0.587) over 144 units of
+  line's seconds add up (`placing`, `predictions.goes`). Against `option-lean` as it was it
+  scored 0.524 (0.465 to 0.587) over 144 units of
   `warrior-drawn` and 0.500 (0.431 to 0.569) over 72 of `warrior`, margin 0.039 (-0.025 to
   0.101), on trees 300 rounds deep 6 (6.7 MB); trees of 200 rounds, depth 5 and
   400 roots a leaf read the same held out to a millimetre at every horizon in 2.4 MB, and those,
@@ -1516,7 +1516,53 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   play bought nothing); its R² is spent on who is ahead (0.026 to 0.038 across one search's leaves
   against the tail's 0.461). What made it play was the mean backup and initiative. *Shown.*
 - **Not yet read**: the search spread over steps and the branch kept (each rests on a kept worth
-  standing for a situation since moved, as the warm start's does); a value read from bouts is the
-  Minds' that fought them, and how a table stays true as the Mind reading it changes is not
-  answered; what the chosen moments hold that a start does not (the foe's action and its
-  progress, the seconds since the body last decided).
+  standing for a situation since moved, as the warm start's does); what the chosen moments hold
+  that a start does not (the foe's action and its progress, the seconds since the body's own
+  last action ended and since it last decided). A value read from bouts is the Minds' that
+  fought them, and a table is not kept true as the Mind reading it changes: by the owner's word
+  (2026-11-25) a measurement is a best effort that goes stale as others are made, and is
+  refreshed from time to time.
+- **Named for the testbed and not built.** The owner (2026-11-17): "what i want is a general ai
+  testbed, that we can experiment on without being locked in to one way of doing things (unless
+  we have a good reason to believe that one way is optimal or dominant)". These were named for
+  it; none is built and none is ordered, and which of them is needed is the owner's to say.
+  - *A chooser that keeps its work.* The owner: "right now it does 100 per step, and discards
+    everything every step. what if we wanted it to be incrementally performing some number of
+    search iterations per step, and then not throwing away the work each time." Beside the two
+    not yet read above: a table of each rounded situation's worths, kept across decisions and
+    bouts (a rounding too coarse joins unlike situations), and the budget handed in as time as
+    well as runs. Each is read against the tree at the same budget, by a step's worst
+    milliseconds and not its mean.
+  - *An outcome model*: a forest; the world itself played forward off the game's clock, the
+    truth each other kind is read against.
+  - *A line's end*: a line played out by a cheap policy (the owner: "i'm not sure how the
+    policy play-out would scale"); an authored evaluation over the state (each side's life,
+    range by each one's reach, who is how far into what, who is down, the body's facing,
+    whether a strike is on offer), its weights fitted by bouts won and held out. The owner
+    (2026-11-18): "my suspition is that the pricing problems can be fixed with a proper
+    Stockfish-style authored features + weights design. it's on if we don't have one universal
+    best value function, we can have player agency (choosing the Mind config) if it turns otu
+    that the fighting performance hasa rock-paper-scissors dynamic (i.e. if there is no single
+    dominant strategy)." So a kind that does not beat the game's Mind is not for that alone
+    dropped: several with none dominant is an outcome, each a Mind config a player chooses.
+  - *The others' model*: the Mind's own choosing in the foe's place, for a foe of any body (it
+    was built for a foe of the same body as the reply search, since removed; a foe moved by
+    his Options weighted by the prior would be placed worse than `carry` places him, above);
+    a body deciding by the action prior alone.
+  - *One log*: a drill's trial writing the row a bout's decision writes (the fight record's),
+    one builder of the strikes' and the sways' tables from those rows, and drawn against
+    chosen as a weight on rows.
+  - *Readings*: the scorecard and the match by body and by what it holds, on a set of bodies
+    and the club crossed that does not exist; several units beyond two men on one (two on two,
+    three on one, each body), where the Skeletons priced at about 20 times what they deal are
+    likely priced by the rate; a model's table built from half the bouts and read on the rest.
+  - *Strikes*: the punch's table measured again counting dealt as its reader does
+    (`StrikeReading.dealt`), tried once on `sparring-stances` and not kept (priced right, the
+    punch stood off and was walked into, the over-priced punch paying for a stay's unpriced
+    cost); a strike's exit split into the body's own change and the foe's, as the back step's
+    is (`sways: "own"`).
+  - *Whether a long price is made of short ones*: the next 0.2 s by the foe's state, and the
+    chance the foe begins a strike.
+  - *The ground near as numbers* (room behind, slope, the nearest wall) was struck by the
+    owner (2026-11-18): "i don't care about the ground stuff, what I am asking is to remove
+    N^2 bottlenecks."
