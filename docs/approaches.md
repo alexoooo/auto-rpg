@@ -761,7 +761,39 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   within 60 s in 61.5 % of bouts against 4.5 %; and 0.750 (0.681 to 0.819) over 72 of `warrior`,
   margin 0.293 (0.225 to 0.362), knocking out in 56.3 %. Each against itself over a fifth of
   `warrior-drawn`, 1,463 ms a simulated second against 1,481, the world's step and both minds.
-  Part of it is the rate: at 10 Hz the Mind before lost 0.344 to itself at 60. *Read.*
+  Part of it is the rate: at 10 Hz the Mind before lost 0.344 to itself at 60. Read again at
+  `5959a6019` (the roll back forked, the stances by numbers, every added variation forked): 0.851
+  (0.813 to 0.889) over 144 units of `warrior-drawn`, margin 0.402 (0.359 to 0.444), knocking out
+  within 60 s in 63.9 % of bouts against 6.6 %; and 0.813 (0.750 to 0.868) over 72 of `warrior`,
+  margin 0.338 (0.276 to 0.398), knocking out in 58.3 % against 8.3 %. Each against itself at
+  `716563541`, over two fifths of `warrior-drawn` one after the other on a quiet machine: 1,581
+  and 1,677 ms a simulated second against 1,374 and 1,418, so 15 to 18 % dearer, where the first
+  reading had them even. A simulated second's cost is the fight's as much as the Mind's: at 10 Hz,
+  as the Mind before senses, `option-lean`'s mirror cost 1,834 and 1,966 on the same fifths, and
+  it scored 0.436 (0.382 to 0.491) against itself at 20 Hz over 144 units, margin -0.046
+  (-0.090 to -0.002), knocking out within 60 s in 21.5 % against 28.1 %: dearer and weaker. Profiled
+  over 40 s of one mirror bout, the measured models read at each state of the search take the
+  most: the boosted trees 11.4 % (the bringing's two of 300 trees at each Option and state 7.1,
+  the walk times 2.5), the profiles' nearest trials 7.8 %. The bringing fitted at a third of
+  the rounds, three times the rate, reads a little less true held out (the correlation of what an
+  Option deals 0.165 against 0.184) to save at most about 5 % of a bout: a cheaper copy, not
+  kept. The search's runs are not where the time goes either: `option-lean` at 20 runs a decision
+  against itself at 10, over 144 units of `warrior-drawn`, cost 1,827 ms a simulated second
+  against 1,833 and scored 0.491 (0.443 to 0.540), margin -0.031 (-0.065 to 0.003), knocking out
+  within 60 s in 12.2 % against 15.6 %: even, so a walk dropped on one run (the low attack's
+  plan) is not what a second sample would mend. *Read.*
+- **At the old Mind's timings the game's Mind is still the stronger, and still the dearer**:
+  `option-lean` at 10 Hz searching every 0.2 s, as `option-before` does, scored 0.684 (0.628 to
+  0.740) against it over 144 units of `warrior-drawn` at `5573cfeba`, margin 0.242 (0.189 to
+  0.295), knocking out within 60 s in 52.4 % of bouts against 16.0 %. Each against itself over
+  the same two fifths, interleaved, fresh: 1,803 and 1,608 ms a simulated second against 1,458
+  and 1,545. Profiled over one mirror bout each, the thinking with the world's step 547 ms a
+  simulated second against 375: the boosted trees 54 against 3 (the bringing's, read for every
+  Option at every state the search makes, about 40 with its own reading; the walk times 16), the
+  profiles' nearest trials 26 against 14, the rest the fight's own (the balance's recovery
+  network 27 against 4, the bodies down more). The state's reading and features made once a
+  state for the bringing saved nothing: the cost is the trees walked, one pair an Option.
+  *Read.*
 - **The game's Mind against its settings before what Options bring was measured**, both on the
   game and the assets at `e2519b3aa`: `option-lean` against the same with no `brings`, `falls`,
   `ground`, `strikesTo` or `goes` (the switch, the walks, the prior and the sways as now) scored
@@ -930,7 +962,23 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   89.7) of 216 against 72.7 %, downs 1.20 a bout against 1.69; `option-lean`'s since
   (`walks` measured). A fork that holds a walk ends it where its site
   flickers (the other hand's punch holding the trunk, the punch's height band), where the Mind
-  takes it again at once, so the forks do not time a walk. *Shown.*
+  takes it again at once, so the forks do not time a walk. *Shown.* The staggered walk was fitted
+  on ways to 1.52 m alone, the Mind taking it only near its window, so a longer one was timed by
+  its gait's reckoning. Its walks forked where the record has none (`walk-fit.mjs`
+  `forkedWalksOf`: 600 states of the bank at `fdc8705eb`, 8 nudges, `fork-bank.mjs --only
+  '^staggered to '`; 9,600 forks, the way read to the spot its model left it at, as the record's
+  line keeps it), 844 of them beyond the record's span, now time it to 4.89 m: from 2 m on about
+  3.7 s, the slow gait over a long way. Refitted with the record's newer plays (`c7a180243`),
+  `option-lean` scored 0.792 (0.747 to 0.837) against `option-tail` over 144 units of
+  `warrior-drawn`, margin 0.305 (0.260 to 0.348), knocking out within 60 s in 68.1 %, where the
+  walk times in place scored 0.748 (0.694 to 0.797), margin 0.296, 63.2 %: no worse. *Installed.*
+  A body standing exactly still, as at a bout's first decision, was still outside the staggered
+  span, a fork's nudge moving every fork; the bank's 144 first decisions forked as they stood
+  (`fork-bank.mjs --before 0 --nudge 0 --nudges 1`, 288 forks, 2.6 min), 134 more walks beyond
+  the span, bring it in, so the empty man reads no walk by hand: 0.753 (0.705 to 0.799) against
+  `option-tail`, margin 0.292, knocking out within 60 s in 64.6 %; even with the 0.748 before any
+  forked walk and within the spread of the 0.792 without these. *Installed*, a number by hand
+  replaced by a measured one.
 - **An open Option held until its Mind decides again loses to one held to the horizon**, read again
   once walks were timed as they arrive and the value read by blows: at the scorecard's first
   decisions the walks in stayed above a hold and a guard (1.10 against 0.86 at 2.65 m), yet
@@ -999,6 +1047,16 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   a fifth of them at 1,443 ms a simulated second against the game's mirror's 1,478 (two runs of
   each, interleaved): even, and 2 % cheaper, every manner still priced at each state. Pickable,
   not installed. *Shown even.*
+- **A step priced at its first run by every way it ends loses to one drawn**: a walk to a low
+  attack with the foe down was dropped a median 0.10 s after it began, 5 of 2,348 reaching their
+  strike (the record's plays at `c7a180243`), and where it was dropped with its window still on
+  offer it had had one run, its worth that of the one way of ending the run drew. Each step's
+  every end made at its first run (`ends` every, `treeSearch`'s `every`), so a step is worth its
+  ends by their chances from then on: `option-lean` so set scored 0.451 (0.408 to 0.497) against
+  it over 144 units of `warrior-drawn`, margin -0.009 (-0.030 to 0.010), knocking out within 60 s
+  in 10.8 % of bouts against 11.1 %, at 2,236 ms a simulated second against 2,241: as cheap, and
+  a little weaker. A draw's noise is part of what the search explores by. Pickable, not
+  installed. *Shown.*
 - **A walk by one navigator does not beat a walk by either**: in the open arena both navigators
   price a walk to a site the same (seconds, life taken and its spot within a centimetre at 73,978
   pairs), so each site was weighed six ways where three gaits differ (the best other gait a median
@@ -1034,7 +1092,15 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   again it goes on; `ground-fit.mjs`), refitted with the ways up on the record at `b6899c153`,
   `option-lean` scored 0.750 (0.701 to 0.799) against `option-tail` over 144 units of
   `warrior-drawn`, margin 0.267 (0.220 to 0.312), where the asset before scored 0.750 (0.705 to
-  0.795), margin 0.287. *Installed.*
+  0.795), margin 0.287. *Installed.* The roll back, begun on the front, was the one way up still
+  priced by the guess: the mirror's record holds 3 tries of it, since the Mind seldom takes it. So
+  its cell is read from the forked record where the record's has too few (`ground-fit.mjs`
+  `forkedTriesOf`): the roll back forked to its exit at the 938 states of the bank at `fdc8705eb`
+  where it was on offer, under 8 nudges (`fork-bank.mjs --only '^roll-back$'`; 7,501 taken in
+  21 min). 2.46 s at the mean, 78 % ending on the left side, where the guess said 5 s and done
+  0.7. Refitted with the record's newer plays (`c7a180243`), `option-lean` scored 0.748 (0.694 to
+  0.797) against `option-tail` over 144 units of `warrior-drawn`, margin 0.296, where the asset
+  before scored 0.778 (0.726 to 0.826), margin 0.308: even, a guess gone. *Installed.*
 - **A body's falls holding or walking, measured, read the record far better than the clinch**: the
   clinch (`CLINCH`) has a body within 0.65 m of its foe go down 0.2 times a second and never
   outside it; over the mirror's record at `3ba714a06` a body fell unstruck (no blow taken in the

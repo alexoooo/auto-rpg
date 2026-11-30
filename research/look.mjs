@@ -26,6 +26,7 @@ import { cellOf, drillTrials, endsOf, offered, playTrial, subjectOf, trialPool, 
 import { bodyShape, drawBodies, stripPng } from "./look-image.mjs";
 import { belowNormal, defaultLanes } from "../scripts/lanes.mjs";
 import { lookCode, lookDir } from "./look-gate.mjs";
+import { partLookup } from "../src/app/catalog.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 /** The most panels a strip has; a strip with more keeps each change of stage and spaces the rest. */
@@ -36,6 +37,8 @@ const EVERY = 0.1, AFTER = [0.3, 1];
 /** The subject's value of `trial` as `variation`, with `tuning` over its record where given. */
 function valueOf(trial, variation, tuning) {
   const value = subjectOf(trial).value, skill = variation.split("/")[0];
+  // A subject that is a Mind's config (a move drill's) holds its skills' own variations, `skill/skill`, already.
+  if (!("variations" in value) && !("mind" in value) && variation === `${skill}/${skill}` && !tuning) return value;
   const variations = (value.variations ?? []).filter((one) => !one.startsWith(`${skill}/`)).concat(variation);
   return tuning ? withTuning({ ...value, variations }, tuning) : { ...value, variations };
 }
@@ -50,27 +53,31 @@ function facing(duelist) {
 const reached = (one) => one.outcome === "landed" || one.outcome === "reached";
 
 /** The bodies a case draws, its actor first: a bout's left side and its foe, or a fall's riser. */
-const castOf = (built) => built.duel ? [built.duel.duelists.left, built.duel.duelists.right] : [built.combatant];
+const castOf = (built) => built.duel ? [built.duel.duelists.left, built.duel.duelists.right] : [built.combatant ?? built.body];
 
 /**
  * **A strip of `trial`**: played with `value`, a frame at each change of the stage of the actor's first
  * action of the skill (`names`, the skill's and its cell's) and every `EVERY` s while it is under way,
  * and `AFTER` s after it ends; drawn about where the actor stood, and across its facing, as that
- * action began.
+ * action began. A gait's (`whole`), which is no action, is the whole trial, each frame drawn about
+ * where the body is then.
  */
-async function strip(trial, value, names, hz) {
+async function strip(trial, value, names, hz, whole) {
   const frames = [];
   let seen = "", first = null, ended = null, nextAt = 0, shapes = null, view = null;
   await playTrial(trial, value, { hz,
     watch: (built) => {
       const cast = castOf(built), me = cast[0], time = built.world.time;
       shapes ??= cast.map((one) => ({ built: one.built, shape: bodyShape(one.built.spec) }));
-      const actions = me.minded.skills?.report.actions ?? [], own = actions.find((a) => names.includes(a.action));
+      // A gait is no action: it acts the whole trial, on its feet or down.
+      const actions = me.minded.skills?.report.actions ?? [], own = whole ? { id: "whole", action: names[1], stage: me.body.view.down ? "down" : "on its feet" } : actions.find((a) => names.includes(a.action));
       if (first === null && own) { first = own.id; const c = me.body.view.stance.centre; view = { origin: [c.x, c.z], heading: facing(me) }; }
-      const action = first === null || ended !== null ? undefined : actions.find((a) => a.id === first), acts = action ? `${action.action}:${action.stage ?? action.phase}` : "";
+      const action = first === null || ended !== null ? undefined : whole ? own : actions.find((a) => a.id === first), acts = action ? `${action.action}:${action.stage ?? action.phase}` : "";
       if (first !== null && !action && ended === null) ended = time;
       const changed = acts !== seen && acts !== "", timed = acts && time >= nextAt, after = ended !== null && AFTER.some((a) => time >= ended + a && time - 1 / (hz ?? 120) < ended + a);
       if (first !== null && (changed || timed || after)) {
+        // A gait carries its body off: its frames follow it, across the facing it set off on.
+        if (whole) { const c = me.body.view.stance.centre; view = { origin: [c.x, c.z], heading: view.heading }; }
         frames.push({ time: +time.toFixed(3), stage: acts || (me.body.view.down ? "down" : "standing"), key: changed || after,
           drawn: drawBodies(shapes.map((s, k) => ({ ...s, colour: k === 0 ? [60, 110, 210] : [205, 70, 60] })), view) });
         nextAt = time + EVERY;
@@ -100,10 +107,10 @@ async function main() {
   try { played = await Promise.all(trials.map((trial) => pool.play(trial, valueOf(trial, variation, tuning), { hz }))); }
   finally { await pool.terminate().catch(() => {}); }
   // Its counts and strips are of the trials its cell values (`trialValue`): a target outside what a strike strikes, a fall with no attempt at the way up, is no trial of it.
-  const names = [variation.split("/")[0], cell.skill], counted = played.map((one) => one.value !== null), shownOf = played.map((_, k) => k).filter((k) => counted[k] && (!args.includes("--down") || played[k].down));
+  const whole = partLookup.any({ kind: variation.split("/")[0] })?.role === "gait", names = [variation.split("/")[0], cell.skill], counted = played.map((one) => one.value !== null), shownOf = played.map((_, k) => k).filter((k) => counted[k] && (!args.includes("--down") || played[k].down));
   const strips = Math.min(shownOf.length, Number(flag("strips", 4))), shown = [];
   for (let k = 0; k < strips; k++) {
-    const at = shownOf[Math.floor(k * shownOf.length / strips)], frames = await strip(trials[at], valueOf(trials[at], variation, tuning), names, hz);
+    const at = shownOf[Math.floor(k * shownOf.length / strips)], frames = await strip(trials[at], valueOf(trials[at], variation, tuning), names, hz, whole);
     writeFileSync(join(dir, `strip-${k}.png`), stripPng(frames.map((f) => f.drawn)));
     shown.push({ strip: `strip-${k}.png`, trial: trials[at].name, rung: trials[at].protocol, outcome: played[at].outcome, down: played[at].down, frames: frames.map(({ time, stage }) => ({ time, stage })) });
   }

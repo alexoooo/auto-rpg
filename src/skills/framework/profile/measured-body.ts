@@ -44,10 +44,11 @@ export const bodiesApart = (a: MeasuredBody, b: MeasuredBody): number => holdsAl
 
 /**
  * **Of the bodies `measured`, the one a body of `spec` reads**: the nearest it within a span
- * (`bodiesApart`), the first of those as near; null where none is that near.
+ * (`bodiesApart`), the first of those as near; null where none is that near. Where `holding` is
+ * false, what the body holds is set aside, for a reading of what holding does not change.
  */
-export function nearestBody<B extends MeasuredBody>(measured: readonly B[], spec: BodySpec): B | null {
-  const asked = measuredBody(spec);
+export function nearestBody<B extends MeasuredBody>(measured: readonly B[], spec: BodySpec, holding = true): B | null {
+  const { held: _held, ...bare } = measuredBody(spec), asked = holding ? measuredBody(spec) : bare;
   let found: B | null = null, least = 1;
   for (const body of measured) {
     const far = bodiesApart(body, asked);

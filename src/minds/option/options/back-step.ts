@@ -47,7 +47,7 @@ function phased(striking: number | undefined, outcomes: (phase: FoePhase | null)
  */
 export function backStepping({ spec, outcomes, walk, hz, rate, delay, falls }: Pick<OptionContext, "spec" | "outcomes" | "walk" | "hz" | "rate" | "delay" | "falls">): readonly Option[] {
   const act = outcomes.act("steps", measuredOn(spec, { skill: BACK_STEP_GAIT.name, limb: null }, { hz, reaction: null, rate, delay })), read = act?.read ?? [];
-  const carriage = gaitStance(SWAYS_FROM, spec.model);
+  const carriage = gaitStance(SWAYS_FROM, spec);
   if (!read.length || !carriage) return [];
   const state = { since: null as number | null };
   /** Its profile's reading against the focus as the two stand at `at`; null with no focus, or where none reads so. */

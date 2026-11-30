@@ -29,6 +29,7 @@ import { folderOf, keyOf, keysIn, playOf, playRecord, readingOf, rowsIn, weights
 import { fitValue, followed, HORIZONS, readValue } from "./value-fit.mjs";
 import { fitWalks, readWalks, walksOf } from "./walk-fit.mjs";
 import { fitTries, forkedTriesOf, readTries, triesOf } from "./ground-fit.mjs";
+import { forkedWalksOf } from "./walk-fit.mjs";
 import { runsOf } from "./runs.mjs";
 import { fitPrior, priorRootsOf, readPrior } from "./prior-fit.mjs";
 import { fallTriesOf, fitFalls, fitLandings, landingsOf, readFalls } from "./fall-fit.mjs";
@@ -99,8 +100,9 @@ const FITS = [{
   name: "the walk times (assets/minds/walk-times.json)",
   asset: "assets/minds/walk-times.json",
   fit(record) {
-    const { gaits, fitted, held } = fitWalks(record.walks, WALK_FEATURES.length, (line) => console.log(`  ${line}`));
-    const origin = `research/minds/measure.mjs: ${fitted} states of ${matchup}'s walks to a window that arrived, on ${record.protocols.join(" and ")}, played at ${record.commits.join(" and ")} (.cache/record/${folder.split(/[\\/]/).pop()}), ${held} held out`;
+    const forked = forkedOf((line) => forkedWalksOf(line, walkFeatures)), { gaits, fitted, held, forks } = fitWalks(record.walks, WALK_FEATURES.length, (line) => console.log(`  ${line}`), forked.rows);
+    const origin = `research/minds/measure.mjs: ${fitted} states of ${matchup}'s walks to a window that arrived, on ${record.protocols.join(" and ")}, played at ${record.commits.join(" and ")} (.cache/record/${folder.split(/[\\/]/).pop()}), ${held} held out`
+      + (forks ? `; ${forks} of them forked at the states of its bank made at ${forked.bank}, on the game at ${forked.game}, beyond the record's span` : "");
     return { origin, from: { minds: record.played }, bodies: [...record.bodies.values()], features: WALK_FEATURES, gaits };
   },
   inPlace(value, record) {
@@ -114,7 +116,7 @@ const FITS = [{
   name: "the ground tries (assets/minds/ground-tries.json)",
   asset: "assets/minds/ground-tries.json",
   fit(record) {
-    const forked = forkedTries(), { ways, fitted, held, forks } = fitTries(record.tries, (line) => console.log(`  ${line}`), forked.tries);
+    const forked = forkedOf(forkedTriesOf), { ways, fitted, held, forks } = fitTries(record.tries, (line) => console.log(`  ${line}`), forked.rows);
     const origin = `research/minds/measure.mjs: ${fitted} tries on the ground of ${matchup}, on ${record.protocols.join(" and ")}, played at ${record.commits.join(" and ")} (.cache/record/${folder.split(/[\\/]/).pop()}), ${held} held out`
       + (forks ? `; ${forks} of them forked at the states of its bank made at ${forked.bank}, on the game at ${forked.game}, where the record has too few` : "");
     return { origin, from: { minds: record.played }, bodies: [...record.bodies.values()], ways };
@@ -260,15 +262,16 @@ async function statesOf(folder) {
 }
 
 /**
- * **The ground tries of the matchup's newest bank's forks** (`forkedTriesOf`), on the game it was
- * last forked on (`runsOf`, `fork-bank.mjs`'s settings), each held out as its bout is (`HELD`);
- * none where the matchup has no bank or no forks.
+ * **What `read` finds in the matchup's newest bank's forks** (`forkedTriesOf`, `forkedWalksOf`), of
+ * the bank's own Options on every game it was forked on (`runsOf`, `fork-bank.mjs`'s settings),
+ * under its nudges and under none (a bout's first decision as it stood, `--before`), each held out
+ * as its bout is (`HELD`); none where the matchup has no bank or no forks.
  */
-function forkedTries() {
-  let states;
-  try { states = runsOf([a.id, b.id], {}, { cap: 6, until: 1, nudge: .5 }); } catch { return { tries: [] }; }
-  const tries = [...states.values()].flatMap((line) => forkedTriesOf(line).map((one) => ({ ...one, held: HELD(line.key.split("/").slice(0, 2).join("/")), weight: 1 })));
-  return { tries, bank: states.bank, game: states.game };
+function forkedOf(read) {
+  let byNudge;
+  try { byNudge = [.5, 0].map((nudge) => runsOf([a.id, b.id], { game: "every" }, { cap: 6, until: 1, nudge })); } catch { return { rows: [] }; }
+  const rows = byNudge.flatMap((states) => [...states.values()].flatMap((line) => read(line).map((one) => ({ ...one, held: HELD(line.key.split("/").slice(0, 2).join("/")), weight: 1 }))));
+  return { rows, bank: byNudge[0].bank, game: byNudge[0].game };
 }
 
 /** The bouts held out of a fit: one condition in five, by a hash of its protocol and place, both side orders together. */

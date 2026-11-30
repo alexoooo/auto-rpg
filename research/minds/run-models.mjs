@@ -14,6 +14,12 @@
  * mean error, and that over its standard error, how sure the bias is: the Options of one state
  * share its nudges and its situation, so the error is taken as varying by state, not by Option), the median distance, and
  * the median noise of a measured mean (what of the distance the nudges alone account for).
+ *
+ * With `--added`, the forks of that skill added (`fork-bank.mjs`'s `--skill`), its Mind cold at
+ * each state; and then what the cold start moves: for each quantity, the state's own pick forked
+ * cold under the skill less the same pick forked warm as the bank played it, under the same nudge
+ * (the bias, how sure it is, clustered by state, and the median distance), beside the noise of
+ * one run of it (the median spread of the warm pick's runs over the nudges).
  */
 import { parseArgs } from "node:util";
 import { QUANTITIES, apartIn, mean, median, runsOf, saidOf, tableOf, variance } from "./runs.mjs";
@@ -68,3 +74,24 @@ const largest = [...grouped((g) => `${g.quantity}\t${g.family}`)].map(([key, gro
   .sort((a, b) => Math.abs(b.s.sure) - Math.abs(a.s.sure)).slice(0, Number(flags.largest));
 console.log(`\nthe surest biases, by Option (five or more at states)\n${HEADER}`);
 for (const { key, s } of largest) { const [quantity, family] = key.split("\t"); console.log(`${quantity}: ${family}`); console.log(line("", s)); }
+
+if (flags.added) {
+  console.log(`\nwhat the cold start moves: the state's own pick under ${flags.added}, cold, less as the bank played it, warm, nudge by nudge\n${"".padEnd(30)} ${"n".padStart(5)} ${"cold".padStart(8)} ${"warm".padStart(8)} ${"bias".padStart(8)} ${"bias/se".padStart(8)} ${"distance".padStart(8)} ${"noise".padStart(8)}`);
+  for (const [name, quantity] of Object.entries(QUANTITIES)) {
+    const pairs = [], spreads = [];
+    for (const [file, state] of states) {
+      const cold = new Map(state.forks.filter((fork) => fork.name === state.pick?.[2]).map((fork) => [fork.trial, fork]));
+      const warm = state.warm.filter((fork) => fork.run && quantity.reads(fork.run)).map((fork) => ({ fork, value: quantity.of(fork.run, fork.predicted) })).filter(({ value }) => value !== null && Number.isFinite(value));
+      if (warm.length > 1) spreads.push(Math.sqrt(variance(warm.map(({ value }) => value))));
+      for (const { fork, value } of warm) {
+        const twin = cold.get(fork.trial), was = twin?.run && quantity.reads(twin.run) ? quantity.of(twin.run, twin.predicted) : null;
+        if (was !== null && Number.isFinite(was)) pairs.push({ state: file, cold: was, warm: value, error: apartIn(quantity, was, value) });
+      }
+    }
+    if (pairs.length < 2) continue;
+    const bias = mean(pairs.map((p) => p.error)), byState = new Map();
+    for (const p of pairs) byState.set(p.state, (byState.get(p.state) ?? 0) + p.error - bias);
+    const se = Math.sqrt([...byState.values()].reduce((a, s) => a + s * s, 0)) / pairs.length;
+    console.log(`${name.padEnd(30).slice(0, 30)} ${String(pairs.length).padStart(5)} ${fixed(mean(pairs.map((p) => p.cold)))} ${fixed(mean(pairs.map((p) => p.warm)))} ${fixed(bias)} ${fixed(se > 1e-9 ? bias / se : 0)} ${fixed(median(pairs.map((p) => Math.abs(p.error))))} ${fixed(median(spreads))}`);
+  }
+}

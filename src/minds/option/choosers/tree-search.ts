@@ -32,7 +32,7 @@ interface TreeNode extends Tally { readonly at: Situation; readonly floor: numbe
 
 /**
  * **An Option in the tree** (`treeSearch`), at its target from its state: its step (`Step`), the
- * state each way it ends leads to (made when first drawn), the runs through it, and what it is
+ * state each way it ends leads to (made when first drawn, or all at once where `every`), the runs through it, and what it is
  * worth: cut, its ways of ending priced where they leave the body; else the worths of the states
  * drawn by their chances among those drawn; and its chance among its state's (`TreeSearched.prior`),
  * each alike where no prior reads the state.
@@ -149,7 +149,9 @@ function backedUp(node: TreeNode, best: number, byPrior: boolean): number {
  * from `root`, at each state taking the first Option on offer there that no run has taken, else the
  * one of best bound (its worth and `exploration` times the spread of its siblings' worths, by how
  * few of the state's runs it has had), the fewer runs on a tie. At each Option one way it ends,
- * drawn by its chance. It ends at the first state it makes, worth its leaf (`leaf`, whole), or where
+ * drawn by its chance; where `every`, the first run to take an Option makes every way it ends, so
+ * it is worth all of them by their chances from its first run, not the one drawn. It ends at the
+ * first state it makes, worth its leaf (`leaf`, whole), or where
  * its Option is cut (`cutWorth`); then each Option and state it went through is worth again what
  * lies below it (`TreeEdge`; a state its best line by `best`, `backedUp`). Every Option on offer
  * at `root` is run at least once. Its root's Options start from what `start` gives them, as
@@ -167,7 +169,7 @@ function backedUp(node: TreeNode, best: number, byPrior: boolean): number {
  * more than its own, the likelier on a tie; and where `byPrior`, a state's mean of its lines weighs
  * them by their chances (`backedUp`).
  */
-export function treeSearch(root: Situation, searched: Searched & { readonly runs: number; readonly exploration: number; readonly best: number; readonly held: number; readonly stream: { next(): number }; readonly leaf: Leaf; readonly start: RootStart; readonly alike?: boolean; readonly manners?: "best" | "likeliest"; readonly prior?: ((root: Situation) => PriorAt | null) | null; readonly byPrior?: boolean; readonly untried?: boolean }): PricedLine[] {
+export function treeSearch(root: Situation, searched: Searched & { readonly runs: number; readonly exploration: number; readonly best: number; readonly held: number; readonly stream: { next(): number }; readonly leaf: Leaf; readonly start: RootStart; readonly alike?: boolean; readonly manners?: "best" | "likeliest"; readonly prior?: ((root: Situation) => PriorAt | null) | null; readonly byPrior?: boolean; readonly untried?: boolean; readonly every?: boolean }): PricedLine[] {
   const { runs, exploration, best, held, stream, start } = searched;
   const predictions = root.predictions;
   let pressure: Pressure | undefined;
@@ -292,7 +294,9 @@ export function treeSearch(root: Situation, searched: Searched & { readonly runs
       if (step.cut) { if (edge.runs === 0) edge.worth = at.cutWorth(node.at, step); break; }
       const k = draw(step.terms), next = edge.ends[k];
       if (next) { node = next; continue; }
-      edge.ends[k] = nodeAt(at.child(node.at, step.terms.outcomes[k]!.leaves, step.terms.duration), step);
+      // A new end is the run's last state; where every end is priced at once (`every`), the step's other ends with it.
+      const outcomes = step.terms.outcomes, from = node.at;
+      for (let j = 0; j < outcomes.length; j++) if (j === k || searched.every && !edge.ends[j]) edge.ends[j] = nodeAt(at.child(from, outcomes[j]!.leaves, step.terms.duration), step);
       break;
     }
     for (let i = taken.length - 1; i >= 0; i--) { const edge = taken[i]!; edge.runs++; reprice(edge); const node = nodes[i]!; node.worth = backedUp(node, best, byPrior); }

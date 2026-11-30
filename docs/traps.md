@@ -84,8 +84,14 @@ its kind or running those tools.
   call `npm.cmd` there, with the same arguments; the policy is left as it is.
 
 - **`git worktree remove` on a worktree with a `node_modules` junction empties the main
-  checkout's.** Delete the folder with `npm run clean` (or Node's `rmSync`), then
-  `git worktree prune`.
+  checkout's**, and so does `npm ci` in it (it deletes through the junction, then installs a
+  folder of the tree's own). Delete the folder with `npm run clean` (or Node's `rmSync`), then
+  `git worktree prune`; before an `npm ci` in a worktree (an old commit's lockfile), remove the
+  junction itself (`cmd /c rmdir <tree>
+ode_modules`). `npm ci` in the main checkout restores it.
+- **A worktree at a commit that does not ignore `.cache/` lists a `.cache/bank` junction's every
+  save as untracked**, and that commit's `evaluate` fails on `git status`'s output (over a MiB).
+  Remove the junction itself (`cmd /c rmdir`) before moving the tree to such a commit.
 - **`npm ci` cannot run while a dev server holds the native bindings** (`EPERM` unlinking
   `rolldown-binding.win32-x64-msvc.node`), and port 5180's is the owner's: restore a gutted
   `node_modules` with `npm install --no-save`, which installs the lockfile's versions around the

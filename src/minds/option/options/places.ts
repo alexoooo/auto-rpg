@@ -139,10 +139,10 @@ const awayAt = (sites: Sites["all"]) => (at: Situation, k: number): Spot | null 
 /**
  * **What a walk by `gait` to each of `sites` brings** (`Option.model`): where the body stands and
  * is not still at the site, the walk there from where it stands (`walkTerms`), standing as the gait
- * stands it where that was measured on a body of its model (`gaitStance`); else nothing.
+ * stands it where that was measured on a body near it in its numbers (`gaitStance`); else nothing.
  */
 export function walkModel(gait: GaitOf, { all: sites }: Sites, walk: Walker, spec: BodySpec, falls: Falling): Option["model"] {
-  const stance = gaitStance(gait.legs as { readonly kind: string; readonly variation?: string }, spec.model), away = awayAt(sites);
+  const stance = gaitStance(gait.legs as { readonly kind: string; readonly variation?: string }, spec), away = awayAt(sites);
   return (at, ask) => {
     const spot = standing(at) ? away(at, ask.target ?? 0) : null;
     return spot ? walkTerms(at, spot, gait, walk, falls, stance) : null;

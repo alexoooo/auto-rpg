@@ -78,7 +78,10 @@ const termsOf = (terms) => terms && {
  *
  * With `save` (the bout's `Duel.save` at its step `from`) the fork is a load: a bout of the recipe
  * that this thread keeps is put there, at the cost of the steps played out and no more, and `tape`
- * is not read. Without, it is the bout played again from its start, in a world of its own.
+ * is not read. Without, it is the bout played again from its start, in a world of its own. With
+ * `fresh` as well, the load is into a bout built for the fork alone: a save whose Mind this
+ * recipe builds otherwise loads only into a bout that has not stepped (`Duel.load`), as under a
+ * skill added.
  *
  * With `option` (`{ side, key }`) the branch is also an Option: at the first decision `side`'s
  * Mind makes afresh from the fork on, it takes the Option `key` names ("3:0": its place in the
@@ -140,10 +143,10 @@ const termsOf = (terms) => terms && {
  * `chose` is null where the side made no decision afresh in the fork. Nothing in the row says how
  * the fork was reached.
  */
-export async function rollout({ recipe, tape = [], from, branch = [], steps, nudges = [], save = null, option = null, switchCosts = null, tally = null, engine = BOUT_ENGINE }) {
+export async function rollout({ recipe, tape = [], from, branch = [], steps, nudges = [], save = null, fresh = false, option = null, switchCosts = null, tally = null, engine = BOUT_ENGINE }) {
   if (branch.some((entry) => entry.step < from)) throw new Error("a branch cannot order the past");
   if (option && !globalThis.__optionForkHook) throw new Error("a fork that takes an Option needs research/option-fork-hook.mjs registered before the Mind's code loads");
-  const { world, duel, dispose } = await (save ? boutOf(recipe, engine, switchCosts) : builtWith(switchCosts, () => buildBout(recipe, { engine })));
+  const kept = save && !fresh, { world, duel, dispose } = await (kept ? boutOf(recipe, engine, switchCosts) : builtWith(switchCosts, () => buildBout(recipe, { engine })));
   // A fork reports its decisions to no one outside it: an outer watcher is set aside until it is over.
   const before = HOOKED.map((name) => globalThis[name]);
   for (const name of HOOKED) globalThis[name] = undefined;
@@ -262,7 +265,7 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
     };
   } finally {
     HOOKED.forEach((name, k) => { globalThis[name] = before[k]; });
-    if (!save) dispose();
+    if (!kept) dispose();
   }
 }
 

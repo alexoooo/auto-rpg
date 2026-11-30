@@ -3,7 +3,7 @@
  * forked once for each Option on offer there, under each of the same nudges, and what each Option
  * did measured to its exit.
  *
- *   node research/minds/fork-bank.mjs <entrant> [<entrant>] [--bank <sha>] [--skill <skill/variation>] [--only <regex>] [--cap 6] [--until 1] [--nudges 4] [--nudge 0.5] [--states N] [--workers N]
+ *   node research/minds/fork-bank.mjs <entrant> [<entrant>] [--bank <sha>] [--skill <skill/variation>] [--only <regex>] [--before <s>] [--cap 6] [--until 1] [--nudges 4] [--nudge 0.5] [--states N] [--workers N]
  *
  * It forks the matchup's newest bank, or the one made at `--bank` (`bankFor`), on the game in
  * hand: each line names the game it was forked on (`gameCommit`), so it refuses with what the game
@@ -42,6 +42,10 @@
  * offer: an Option the Mind's own play seldom takes is measured without forking the rest again (the
  * roll from the back, whose tries the record has too few of). Its lines say it (`only`), and a
  * state forked whole is forked whole again beside them.
+ *
+ * With `--before`, only the states at most that many seconds into their bout are forked: with
+ * `--nudge 0 --nudges 1`, a bout's first decision as it stood, both bodies still, where every
+ * nudge moves them (the staggered walk from a stand).
  */
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -54,10 +58,10 @@ import { rolloutPool } from "../rollout-pool.mjs";
 import { MEASURE, nudgesOf } from "../rollouts.mjs";
 import { bankFor, gameChanged, gameCommit, gameOf } from "./record.mjs";
 
-const USAGE = "usage: node research/minds/fork-bank.mjs <entrant> [<entrant>] [--bank <sha>] [--skill <skill/variation>] [--only <regex>] [--cap 6] [--until 1] [--nudges 4] [--nudge 0.5] [--states N] [--workers N]";
+const USAGE = "usage: node research/minds/fork-bank.mjs <entrant> [<entrant>] [--bank <sha>] [--skill <skill/variation>] [--only <regex>] [--before <s>] [--cap 6] [--until 1] [--nudges 4] [--nudge 0.5] [--states N] [--workers N]";
 const { values: flags, positionals } = parseArgs({ allowPositionals: true, options: {
   cap: { type: "string", default: "6" }, until: { type: "string", default: "1" }, nudges: { type: "string", default: "4" }, nudge: { type: "string", default: "0.5" },
-  bank: { type: "string" }, skill: { type: "string" }, only: { type: "string" }, states: { type: "string" }, workers: { type: "string" },
+  bank: { type: "string" }, skill: { type: "string" }, only: { type: "string" }, before: { type: "string" }, states: { type: "string" }, workers: { type: "string" },
 } });
 if (positionals.length < 1 || positionals.length > 2) { console.error(USAGE); process.exit(1); }
 const cap = Number(flags.cap), until = Number(flags.until), nudges = Number(flags.nudges), nudge = Number(flags.nudge);
@@ -85,7 +89,8 @@ if (existsSync(out)) for (const line of readFileSync(out, "utf8").split("\n").fi
   done.set(line.file, Math.max(done.get(line.file) ?? 0, line.trials[1]));
 // In an order drawn from the saves' names, so the first states forked are spread over the bank's bouts and times.
 const drawn = (name) => { let h = 2166136261; for (const c of name) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
-const todo = states.filter((state) => (done.get(state.file) ?? 0) < nudges && (added !== null || state.offered.some(([, , name]) => matches(name)))).sort((a, b) => drawn(a.file) - drawn(b.file))
+const before = flags.before === undefined ? Infinity : Number(flags.before);
+const todo = states.filter((state) => state.time <= before && (done.get(state.file) ?? 0) < nudges && (added !== null || state.offered.some(([, , name]) => matches(name)))).sort((a, b) => drawn(a.file) - drawn(b.file))
   .slice(0, flags.states === undefined ? Infinity : Number(flags.states));
 console.log(`forks of the bank made at ${commit}, on the game at ${game}${added ? `, ${added} added` : ""}: ${states.length} states, ${todo.length} to fork under nudges to ${nudges}; each Option to its exit or ${cap} s, an open one held ${until} s, ${nudge} N s, on ${lanes} workers`);
 
@@ -98,7 +103,7 @@ function recipeOf(save, state) {
 }
 
 /** A fork of `state` from `save` under `recipe` and its `trial`th nudge, taking `option` (`rollout`'s) and measuring its run. */
-const forkOf = (state, save, recipe, trial, option) => ({ recipe, save, from: state.from, steps: Math.round(cap * HZ), engine: EVALUATIONS.tournament.protocols[state.protocol].engine ?? DEFAULT_ENGINE,
+const forkOf = (state, save, recipe, trial, option) => ({ recipe, save, fresh: recipe !== save.recipe, from: state.from, steps: Math.round(cap * HZ), engine: EVALUATIONS.tournament.protocols[state.protocol].engine ?? DEFAULT_ENGINE,
   nudges: nudgesOf(state.from, trial, nudge), option: { side: state.side, ...option, measure: { until } } });
 
 /**
@@ -107,7 +112,7 @@ const forkOf = (state, save, recipe, trial, option) => ({ recipe, save, from: st
  * (`rollout`'s `option.offers`).
  */
 async function addedAt(batch) {
-  const rows = await pool.run(batch.map(({ state, save, recipe }) => ({ recipe, save, from: state.from, steps: Math.round(cap * HZ),
+  const rows = await pool.run(batch.map(({ state, save, recipe }) => ({ recipe, save, fresh: true, from: state.from, steps: Math.round(cap * HZ),
     engine: EVALUATIONS.tournament.protocols[state.protocol].engine ?? DEFAULT_ENGINE, option: { side: state.side, offers: true } })));
   return rows.map((row) => {
     const offered = row.chose?.offered ?? [];
