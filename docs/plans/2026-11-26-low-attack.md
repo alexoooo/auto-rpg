@@ -32,12 +32,38 @@ Once it is tuned, it is read on warrior-drawn, the empty-handed man alone:
   If the front and low kick are working properly, then I don't see why they wouldn't win." So a
   lost match is not a trade recorded: it is more work on whichever kick the readings point to.
 
-## Paused: the known issues
+## Next, in order: the strike, then the walk to it
+
+Set 2026-11-30 (the owner: "yes, update the plan"). On the rebuilt Mind a foe down loses about
+0.004 of a life a second (the known issues' reading, below). With the foe on his back the Warrior
+begins a walk to the stomp's window at about 13 % of his decisions and throws the stomp at 0.1 %
+(`offer-read.mjs`, the mirror's 186 bouts played at `b89f9a727`); of 2,348 walks to a low attack
+begun with the foe down, 5 reached their strike. The low front kick lands 5 of 18 on its look's
+rung, off the mark along the body, and in fights dealt 0.009 against 0.078 modelled (where it
+stands, below). A Mind pricing each act by its skill's predictor does not keep walking to a strike
+that lands that little, so the strike is made worth reaching before the walks are mended.
+
+1. **The low attack read where it is thrown, the walk left out**: on the laid rung
+   (`sparring-laid`, the striker begun within a step of a foe laid down), the empty-handed man,
+   by how the foe lies (his back, his front, a side): the share of its starts that land on the
+   mark, the life dealt, the kicker down, and its frames looked at.
+2. **The three low attacks on it, the best the Warrior's**: the stomp (`stomp/stomp`), the low
+   front kick (`stomp/front`) and the front kick (`kick/front`), which admits a lying foe its leg
+   reaches (`08501dfff`). Where none lands most of its starts, the low front kick's aim along the
+   body is mended first (where it stands, below), seen in frames before any search (the skill
+   recipe). The known issue "the low front kick's try" is this step's.
+3. **The walks kept to a strike worth reaching**: the known issues "walks to a lying foe are cut"
+   and "the gait and navigation churn", read again once step 2 has its strike. What cut the walks
+   at the last reading is the Mind taking another line on one run of the search, and twice the
+   runs did not keep them (0.491).
+4. **The bar**: the goal's readings, its pace and its winning (above).
+
+## The known issues
 
 Paused by the owner's word until the Mind's rebuild (the measured-mind and forked-record plans,
-the Warrior's mirror) landed (2026-11-30, the plans deleted). Then each item is read again on the rebuilt Mind, one at a time, its
-reading named, before any work on it; an item the rebuild answers is struck from the list.
-An item checked is answered by its reading, mended, or so by design; each says which.
+the Warrior's mirror) landed (2026-11-30, the plans deleted). Then each item was read again on the rebuilt Mind, its
+reading named; an item the rebuild answers is struck from the list. The open ones are the steps'
+above. An item checked is answered by its reading, mended, or so by design; each says which.
 
 *Read on the rebuilt Mind's mirror* (the record's 144 measuring bouts played at `c7a180243`,
 against its plays at `3ba714a06` and `8ce642f6b`; standing over a foe down, a stretch 0.3 s or
@@ -510,7 +536,7 @@ the skills' work, not the Mind's.
   1.49 s against 1.9, landing a little less and falling more; on the scorecard 0.583 within 60 s
   against 0.741 (c88a37bb9). Removed on the owner's word (2026-11-30); kick/front stays the
   Warrior's.
-- **Next**: paused (above).
+- **Next**: the order above.
 
 ## Then: a strike's price, every start a number
 
