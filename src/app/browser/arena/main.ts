@@ -1,5 +1,4 @@
-import "./style.css";
-import "./forge-ui.css";
+import { arenaContenders } from "./contenders.ts";
 import type { SkeletonArt } from "../../../core/bodies/human/skeleton-art.ts";
 import { unhookConsole } from "../console-hook.ts";
 import { sceneProfile } from "../render/scene-profile.ts";
@@ -63,7 +62,8 @@ import { cameraSubject } from "../render/orbit-camera.ts";
 import { playerControls } from "../ui/player-controls.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
-import { ARENA_SIDES, sideHighlights } from "./side-highlights.ts";
+import { ARENA_SIDES } from "./sides.ts";
+import { sideHighlights } from "./side-highlights.ts";
 import { fighterHud } from "./fighter-hud.ts";
 import { choicePanel } from "../ui/choices.ts";
 import type { ArenaSeat as Side } from "../../../game/arena/seat.ts";
@@ -139,7 +139,7 @@ interface Bout {
   news: DuelNews | null;
 }
 
-export async function bootArena(context: ScreenContext): Promise<void> {
+export async function bootArena(context: ScreenContext, entry: ReturnType<typeof arenaContenders> | null): Promise<void> {
   const location = context.address, lifetime = context;
   const need = <T extends HTMLElement>(id: string): T => find<T>(id, context.root);
   const bootNote = need("boot-note");
@@ -179,6 +179,8 @@ export async function bootArena(context: ScreenContext): Promise<void> {
   // Setup: each side has a card over its end of the ring, with its portrait, and a panel of its
   // choices. One panel shows at a time, under the ring: the one whose card was chosen.
   let matchup: Matchup = readMatchup(location.search), you: Side | null = readYou(location.search);
+  const contenders = entry ?? arenaContenders(context, matchup);
+  matchup = { left: contenders.left.select.value, right: contenders.right.select.value };
   let appearances = readAppearances(location.search, matchup);
   let view = readArenaView(location.search, you);
   const rig = arenaCameraRig(camera, view);
@@ -203,34 +205,11 @@ export async function bootArena(context: ScreenContext): Promise<void> {
   const characterOf = (side: Side, character: string, control: string) => ({ model: characterNamed(character).model, character,
     attributes: controlCharacter(control, attributes[side]), ...(skills[side] ? { skills: skills[side] } : {}) });
   const matchupLabel = (side: Side): string => characterNamed(matchup[side]).label;
-  const cards = {} as Record<Side, HTMLButtonElement>, panels = {} as Record<Side, HTMLElement>;
-  /** Shows `chosen`'s panel and marks its card. */
-  const choose = (chosen: Side) => {
-    for (const side of SIDES) { cards[side].setAttribute("aria-pressed", String(side === chosen)); panels[side].hidden = side !== chosen; }
-  };
   for (const side of SIDES) {
-    const panel = panels[side] = document.createElement("section");
-    panel.className = "contender"; panel.dataset.side = side; panel.id = `contender-${side}`;
-    const head = document.createElement("header"), title = document.createElement("h2");
-    head.className = "contender-head"; title.textContent = ARENA_SIDES[side].label; head.append(title);
-    panel.style.setProperty("--side-colour", ARENA_SIDES[side].colour);
-    const card = cards[side] = document.createElement("button"), cardSide = document.createElement("span"), cardName = document.createElement("span");
-    card.type = "button"; card.className = "contender-card"; card.dataset.side = side;
-    card.setAttribute("aria-controls", panel.id);
-    card.style.setProperty("--side-colour", ARENA_SIDES[side].colour);
-    cardSide.className = "contender-side"; cardSide.textContent = ARENA_SIDES[side].label;
-    cardName.className = "contender-name";
-    card.addEventListener("click", () => choose(side), { signal: lifetime.signal });
-    const field = document.createElement("label"), name = document.createElement("span"), select = document.createElement("select");
-    field.className = "field"; name.className = "field-name"; name.textContent = "Character";
-    for (const character of CHARACTERS) {
-      const option = document.createElement("option"); option.value = character; option.textContent = characterNamed(character).label; select.append(option);
-    }
-    select.value = matchup[side];
-    /** The body of the character the picker shows. */
+    const { select, choices, picks, paint, changed, portrait } = contenders[side];
+    if (changed) { appearances = { ...appearances, [side]: "default" }; delete skills[side]; }
     const bodyOf = (): BodyModel => characterNamed(select.value).model;
-    select.setAttribute("aria-label", `${side === "left" ? "Left" : "Right"} character`);
-    const portrait = contenderPortrait(lifetime.signal, artMissed);
+    const showPortrait = contenderPortrait(portrait, lifetime.signal, artMissed);
     const appearanceField = document.createElement("label"), appearanceName = document.createElement("span"), appearancePicker = document.createElement("select");
     appearanceField.className = "field"; appearanceName.className = "field-name"; appearanceName.textContent = "Appearance";
     appearancePicker.setAttribute("aria-label", `${side === "left" ? "Left" : "Right"} appearance`);
@@ -242,11 +221,7 @@ export async function bootArena(context: ScreenContext): Promise<void> {
     };
     refreshAppearance();
     appearanceField.append(appearanceName, appearancePicker);
-    const choices = document.createElement("div"); choices.className = "contender-choices";
-    // The pickers are one group, so they share a row where the screen has room for it.
-    const picks = document.createElement("div"); picks.className = "contender-picks";
-    field.append(name, select); picks.append(field, appearanceField); choices.append(picks); panel.append(head, choices);
-    card.append(cardSide, portrait.element, cardName);
+    picks.append(appearanceField);
     const attributePanel = attributeEditors[side] = attributeEditor({ model: matchupModels(matchup)[side], attributes: attributes[side] }, {
       change: (draft, resolved) => {
         attributes[side] = draft;
@@ -330,7 +305,7 @@ export async function bootArena(context: ScreenContext): Promise<void> {
     let fromLink = true;
     const refresh = refreshChoices[side] = () => {
       refreshAppearance();
-      cardName.textContent = characterNamed(select.value).label;
+      paint();
       const model = bodyOf(), hands = modelHolds(model);
       equipment.hidden = !hands;
       for (const hand of SIDES) {
@@ -355,7 +330,6 @@ export async function bootArena(context: ScreenContext): Promise<void> {
     };
     for (const hand of SIDES) hands[hand].addEventListener("change", () => { hands[hand].blur(); refresh(); });
     refresh();
-    need("contenders").append(card); need("matchup").append(panel);
     pickers[side] = select;
     select.addEventListener("change", () => {
       appearances = { ...appearances, [side]: "default" };
@@ -372,15 +346,15 @@ export async function bootArena(context: ScreenContext): Promise<void> {
       appearancePicker.blur();
       void drawPreview[side]?.();
     }, { signal: lifetime.signal });
-    drawPreview[side] = () => portrait.show(select.value,
+    drawPreview[side] = () => showPortrait(select.value,
       { model: bodyOf(), attributes: controlCharacter(control.value, attributes[side]) }, appearances[side]).catch(previewFailed);
   }
-  choose("left");
   const openArenaWorld = warmWorldWorker(SIDES.flatMap(side => mindFaultsOf[side]().length ? [] : treeData(mindOf[side]())), context.signal);
 
   const levelPicker = need<HTMLSelectElement>("arena-level"), levelField = levelPicker.closest("label")!;
   for (const [value, definition] of Object.entries(LEVELS)) levelPicker.append(Object.assign(document.createElement("option"), { value, textContent: definition.label }));
   levelPicker.value = level;
+  levelField.hidden = false;
   levelPicker.addEventListener("change", () => {
     const draft = new URL(setupAddress());
     level = readLevel(draft.search);
@@ -754,8 +728,6 @@ export async function bootArena(context: ScreenContext): Promise<void> {
     if (auto && trialShown && at + 1 < trials!.length) nextTimer = setTimeout(() => playTrial(at + 1), TRIAL_BEAT_MS);
   });
   const help = (open: boolean) => show("help", open);
-  need("help-open").addEventListener("click", () => help(true));
-  need("help-close").addEventListener("click", () => help(false));
   /** Whether the person's pointer gives their side an order now. */
   const orders = () => !!bout?.person && !paused && screen === "fight" && !bout.news?.verdict;
   const player = playerControls<Ray>(canvas, {

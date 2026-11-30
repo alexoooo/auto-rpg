@@ -12,7 +12,7 @@ import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
 import { HDRCubeTexture } from "@babylonjs/core/Materials/Textures/hdrCubeTexture.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
-import { characterNamed, resolveCharacter, type BodyModel, type CharacterConfig } from "../../../core/bodies/models.ts";
+import { resolveCharacter, type BodyModel, type CharacterConfig } from "../../../core/bodies/models.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { Quaternion as JointRotation, Vector3 as JointPoint } from "../../../core/math/vector.ts";
 import { pointAtToRef, poseAngles, rotationAtToRef, specChainTo } from "../../../control/kinematics.ts";
@@ -174,18 +174,16 @@ async function showHeroLineup(canvas: HTMLCanvasElement,
 }
 
 /** Painted art fills the card until its latest selection has a rendered portrait. */
-export function contenderPortrait(signal: AbortSignal, shapes: (error: unknown) => void) {
-  const element = document.createElement("div"), canvas = document.createElement("canvas");
-  element.className = "contender-portrait"; element.setAttribute("aria-hidden", "true");
+export function contenderPortrait(element: HTMLElement, signal: AbortSignal, shapes: (error: unknown) => void) {
+  const canvas = document.createElement("canvas");
   canvas.className = "contender-preview"; element.append(canvas);
   let lineup: ReturnType<typeof showHeroLineup> | undefined, request = 0, last = "";
-  return { element, async show(name: string, character: CharacterConfig, appearance: Appearance) {
+  return async (name: string, character: CharacterConfig, appearance: Appearance) => {
     const key = JSON.stringify([name, character, appearance]);
     if (last === key) return;
     last = key;
-    const revision = ++request, art = characterNamed(name).portrait;
-    element.style.backgroundImage = art ? `url("${publicAssetUrl(art)}")` : "";
-    canvas.style.opacity = "0";
+    const revision = ++request;
+    element.classList.remove("rendered");
     try {
       if (!lineup) {
         lineup = showHeroLineup(canvas, [character], signal, [appearance], shapes)
@@ -196,10 +194,10 @@ export function contenderPortrait(signal: AbortSignal, shapes: (error: unknown) 
         if (revision !== request || signal.aborted) return;
         await view.setCharacter(0, character, appearance);
       }
-      if (revision === request) { canvas.style.opacity = ""; element.style.backgroundImage = ""; }
+      if (revision === request) element.classList.add("rendered");
     } catch (error) {
       if (revision !== request) return;
       last = ""; throw error;
     }
-  } };
+  };
 }
