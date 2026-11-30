@@ -26,7 +26,7 @@
  * forks a state, worker-seconds a fork and a state, and states a night (8 h) on this machine's
  * workers. It fails where a state's forks did not all start on the bank's poses.
  *
- * With `--skill` (the forked record's step 7, a skill added), the side's character also holds that
+ * With `--skill` (a skill added), the side's character also holds that
  * skill, one it does not hold (`DuelRecipe.skills`), and only its Options are forked: each Option
  * on offer at the state's first decision whose name is the skill's (`skill/variation`), found by
  * name (`rollout`'s `option.name`), since a skill added moves every Option's place; nothing else

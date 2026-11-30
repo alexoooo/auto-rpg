@@ -1,5 +1,5 @@
 /**
- * **How sure a measured run is** (the forked record's step 4), read before any fit uses one: for
+ * **How sure a measured run is**, read before any fit uses one: for
  * the runs of a matchup's bank (`fork-bank.mjs`'s `runs.jsonl`), each quantity a run measures
  * (`QUANTITIES`, `runs.mjs`), how much of it is which Option was taken and how much the nudge,
  * and how far the Options' models are from it.

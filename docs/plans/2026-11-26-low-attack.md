@@ -35,7 +35,7 @@ Once it is tuned, it is read on warrior-drawn, the empty-handed man alone:
 ## Paused: the known issues
 
 Paused by the owner's word until the Mind's rebuild (the measured-mind and forked-record plans,
-the Warrior's mirror) lands. Then each item is read again on the rebuilt Mind, one at a time, its
+the Warrior's mirror) landed (2026-11-30, the plans deleted). Then each item is read again on the rebuilt Mind, one at a time, its
 reading named, before any work on it; an item the rebuild answers is struck from the list.
 An item checked is answered by its reading, mended, or so by design; each says which.
 
@@ -73,7 +73,7 @@ the skills' work, not the Mind's.
   0.156 more by the search. There the walk had had one run of the search (the median, at a root of
   27), its worth fallen a median 0.060 from the root before: a walk is dropped on one sample. So
   what cuts these walks now is the search's runs spread over every site, gait and navigator, the
-  churn's item below and the measured-mind plan's step 14, not the window. A step priced by every
+  churn's item below, not the window. A step priced by every
   way it ends from its first run, not the one drawn (`ends` every), lost a little (0.451, the
   approaches); twice the runs a decision (20) even, 0.491 (0.443 to 0.540) over 144 units of
   `warrior-drawn` (the approaches): more samples of the same search do not keep these walks
@@ -85,7 +85,7 @@ the skills' work, not the Mind's.
   over 4 measuring bouts the navigator flips went from 0.86 a side-second to none, and with the
   foe down every walk change from 2.64 a second to 0.71; it won 0.576 against the Mind before.
   Left: the gait flips at one site, the run against the quick start, 3.9 a second over whole
-  bouts (step 14 of the measured-mind plan).
+  bouts.
 - [x] **A body on hands and knees is between the bands**, its trunk 0.43 to 0.62 m: 39 s of the
   76 the stander holds or does other than a low attack (dfa9bb3f0); no band moved strikes it
   (0fa6f77c5). *Read again*: the foe at fours 140 s over 117 downs, the stander 91 s of it doing
@@ -134,7 +134,7 @@ the skills' work, not the Mind's.
   in every Warrior's reading of a man; a variation's profile is written when the variation is kept.
 - [ ] **The low front kick's try**: 0.088 at 120 Hz (0.058 at 480 Hz), 15 falls, 34 of 80
   `beyond` (45248399d). Its search kept the authored record (below), and it is pickable, not the
-  Warrior's; forked as a skill added (the forked record's step 7), its walks arrive 0.30 s later
+  Warrior's; forked as a skill added (`fork-bank.mjs --skill`), its walks arrive 0.30 s later
   than modelled and its strike, on offer at 5 of 200 states, dealt 0.009 against 0.078 modelled.
 
 ## Where it stands

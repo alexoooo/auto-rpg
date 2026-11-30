@@ -12,7 +12,7 @@ import { treesAt, validTrees, type Trees } from "./value/boosted-trees.ts";
  * **An Option on offer as the action prior reads it**: what its model says of its first step, as
  * the search prices it (whether it is open, its seconds, the life it deals and takes, its price)
  * and where its likeliest end leaves the body (null where it says none). Never its kind or its
- * name, so a skill added today has a prior today (the measured-mind plan's mechanism 5).
+ * name, so a skill added today has a prior today.
  */
 export interface PriorLine {
   readonly open: boolean;

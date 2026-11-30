@@ -231,7 +231,7 @@ test("a bout's save made on another build loads its bodies, and starts fresh a m
 
 /**
  * Reproduce a save refused by a bout whose character holds another skill, which kept a skill not
- * offered from being forked at a banked state (the forked record's step 7). Load one bout's save
+ * offered from being forked at a banked state (`fork-bank.mjs --skill`). Load one bout's save
  * into a bout of its recipe whose left character also holds the low front kick: it loads, the left
  * mind starting fresh as its memory is built otherwise, the bodies and the right mind's report
  * the save's. A fork under its own skills never meets a save of others.

@@ -1,6 +1,5 @@
 /**
- * **Each Option's model against what it did** (the forked record's step 5, its first reading, with
- * nothing fitted): for the runs of a matchup's bank (`fork-bank.mjs`'s `runs.jsonl`), what each
+ * **Each Option's model against what it did** (nothing fitted): for the runs of a matchup's bank (`fork-bank.mjs`'s `runs.jsonl`), what each
  * Option's model said at the fork, as its search asked it, against the mean of what the Option did
  * under the state's nudges, for each quantity the model says (`QUANTITIES`, `runs.mjs`).
  *

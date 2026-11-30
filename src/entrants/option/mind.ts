@@ -77,8 +77,8 @@ const LEAN = deepFreeze({
  * its attack: each state worth its best line (`best` 1), at aggression 5 and initiative 0.3, so it
  * bites the Warrior more often than it waits. And `option-lean` given no guesses
  * (`option-measured`): a strike, a foe's limb, a blow coming or a way up with no measurement is not
- * priced by hand but left out. And, the measured-mind plan's fixed baseline, `option-lean` as it
- * was when that plan began (`option-before`): the fitted leaf, the foe carried on, looking ten
+ * priced by hand but left out. And, the fixed baseline, `option-lean` as it
+ * was before its rebuild by measurement (`option-before`): the fitted leaf, the foe carried on, looking ten
  * times a second, and nothing that its rebuild measured.
  */
 export const OPTION_PRESETS: Readonly<Record<string, MindPreset>> = deepFreeze({

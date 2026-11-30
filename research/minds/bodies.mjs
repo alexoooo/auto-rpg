@@ -1,6 +1,6 @@
 /**
- * **The bodies the fight record and the fits name, as numbers** (`MeasuredBody`; the
- * measured-mind plan's rule 1: no name is a key). Imported once the game's data is loaded
+ * **The bodies the fight record and the fits name, as numbers** (`MeasuredBody`: no
+ * name is a key). Imported once the game's data is loaded
  * (`tests/harness/preload-data.mjs`).
  */
 const { bodyWords, measuredBody } = await import("../../src/skills/framework/profile/measured-body.ts");

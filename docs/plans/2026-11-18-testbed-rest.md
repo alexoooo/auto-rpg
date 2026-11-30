@@ -3,7 +3,7 @@
 The testbed plan was deleted at `76b8da80e` on six bars the reviewing session wrote, none of which
 named these. This plan holds everything that plan named and nothing built, but for bodies and
 what they hold as numbers: that was the numbers plan's, folded on 2026-11-25 into
-[the measured Mind plan](2026-11-25-measured-mind.md). The ground, struck from the numbers plan
+the measured Mind's plan (landed and deleted, 2026-11-30). The ground, struck from the numbers plan
 by the owner, is item 14 here. **The numbers plan's items are the owner's must-haves; these are a
 list kept so none is lost, and which of them is needed is the owner's to say.** It sits, none of
 it pending or next (the owner, 2026-11-18, through the reviewing session: "re the testbed-rest,
@@ -103,8 +103,8 @@ moved: it is used again by how like the new situation is and how old it is.
 2. **The branch kept**, a chooser kind beside the tree, and likewise taken and not read.
 3. **A table by situation**, a chooser kind beside the tree.
 4. **A prior fitted from past searches**, a chooser kind beside the tree. Built once, read and
-   removed (the approaches). Worked in [the measured Mind plan](2026-11-25-measured-mind.md), as
-   its action prior.
+   removed (the approaches). Worked in the measured Mind's plan, as
+   its action prior (`assets/minds/action-prior.json`, the approaches).
 5. **The budget handed in as time** as well as runs.
 
 Each of 1 to 4 is read against the tree chooser at the same budget, and by a step's worst
@@ -198,7 +198,7 @@ Carried so they are not lost; none is a bar here.
   seconds since the body's own last action ended and since it last decided.
 - **A value read from bouts is the Minds' that fought them.** How a table is kept true as the Mind
   that reads it changes what it does: it is not, by the owner's word (2026-11-25, in
-  [the measured Mind plan](2026-11-25-measured-mind.md)'s goal). A measurement is a best effort
+  the measured Mind plan's goal). A measurement is a best effort
   that goes stale as others are made, and is refreshed from time to time.
 - **Whether a long price is made of short ones**: the next 0.2 s by the foe's state, and the
   chance the foe begins a strike.
