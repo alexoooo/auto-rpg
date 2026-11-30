@@ -693,7 +693,10 @@ scope.** 5. **Install and confirm.** Then, once every mechanism is in, 6. **the 
   0.851 (0.813 to 0.889) and 0.813 (0.750 to 0.868), knocking out within 60 s in 63.9 % of
   `warrior-drawn`'s bouts against 6.6 %; its mirror 15 to 18 % dearer a simulated second, not by
   its sensing at 20 Hz (at 10, dearer still and weaker: the approaches). Where the cost goes is
-  the next reading: a simulated second's wall time is the fight's as much as the Mind's.
+  the next reading: a simulated second's wall time is the fight's as much as the Mind's. *Read*:
+  at the old Mind's timings (10 Hz, every 0.2 s) it still wins 0.684 (0.628 to 0.740) and its
+  mirror is still 4 to 24 % dearer; the cost is the measured models' trees, the bringing's most
+  (the approaches). Stronger and more accurate, not yet cheaper.
 - **Each loss is a bug of a named mechanism**: traced to the decisions it moves, found by the
   tripwire readings kept at each commit, and mended there. No mechanism is taken out for it.
 - **The fighting work parked for it**: the steady window (the approaches), the walk's slow close

@@ -755,6 +755,18 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   against 1,833 and scored 0.491 (0.443 to 0.540), margin -0.031 (-0.065 to 0.003), knocking out
   within 60 s in 12.2 % against 15.6 %: even, so a walk dropped on one run (the low attack's
   plan) is not what a second sample would mend. *Read.*
+- **At the old Mind's timings the game's Mind is still the stronger, and still the dearer**:
+  `option-lean` at 10 Hz searching every 0.2 s, as `option-before` does, scored 0.684 (0.628 to
+  0.740) against it over 144 units of `warrior-drawn` at `5573cfeba`, margin 0.242 (0.189 to
+  0.295), knocking out within 60 s in 52.4 % of bouts against 16.0 %. Each against itself over
+  the same two fifths, interleaved, fresh: 1,803 and 1,608 ms a simulated second against 1,458
+  and 1,545. Profiled over one mirror bout each, the thinking with the world's step 547 ms a
+  simulated second against 375: the boosted trees 54 against 3 (the bringing's, read for every
+  Option at every state the search makes, about 40 with its own reading; the walk times 16), the
+  profiles' nearest trials 26 against 14, the rest the fight's own (the balance's recovery
+  network 27 against 4, the bodies down more). The state's reading and features made once a
+  state for the bringing saved nothing: the cost is the trees walked, one pair an Option.
+  *Read.*
 - **The game's Mind against its settings before what Options bring was measured**, both on the
   game and the assets at `e2519b3aa`: `option-lean` against the same with no `brings`, `falls`,
   `ground`, `strikesTo` or `goes` (the switch, the walks, the prior and the sways as now) scored
