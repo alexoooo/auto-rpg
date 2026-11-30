@@ -257,7 +257,8 @@ though it lands on the mark in few trials. What it found:
   fights the stance's catch is the better set-down (below). *Shown.*
 - **A man's kick profile changes every Mind that prices a man**, since a foe is modelled by every
   strike measured on its body (`foeModel`); measured, they made the Mind with the kick win less
-  (0.543), so they are kept out of the asset (`020532cf9`). *Shown.*
+  (0.543), so they were kept out of the asset then (`020532cf9`). It holds the push kick's and
+  the front kick's now; the Warrior holds the front kick. *Shown.*
 - **The table's value pays a foot that meets the thighs**, so a search on it finds a leg that sweeps
   up. The owner, looking at it in the Arena: "the leg sweeps up mostly (not really straight
   toward the opponent)". In the Warrior's own bouts the foot rose above his own head in 42 % of
@@ -655,7 +656,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
 - **The search's runs buy no strength between 50 and 300, and 25 begins to cost it**: the game's
   Mind at 300 runs against itself at 100, about 0.473 (0.435 to 0.511) over 576 bouts held out; at
   50 against 100, about 0.507 (0.472 to 0.542), its deciding step's 99th percentile 1.8 times
-  less: the game plays 50 (`RUNS`). At 25 against 100, about 0.464 (0.425 to 0.502), its 99th a
+  less: the game plays 50 (`RUNS`; the empty-handed man 10 since, below). At 25 against 100, about 0.464 (0.425 to 0.502), its 99th a
   third less again, its mirror standing silent 18.8% (16.0% at 50): about three and a half points
   for the speed, left to the owner. *Shown.*
 - **A prior from each Option's one step does not make the search stronger**: PUCT below the root
@@ -876,7 +877,8 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   runs: 0.646 (0.606 to 0.686) over 576 bouts held out against the tail leaf's best line, its
   mirror knocking out within 60 s in 81.0% (91.2%). By the owner's word, the empty-handed man's
   default since e5eacbb22 (`DEFAULT_BODIES`, by his model and what he holds), the body it was measured on. Every
-  other body but the rat keeps the Mind before it (`option-tail`): off the empty-handed man its
+  other body but the rat kept the Mind before it then (`option-tail`; `option-shared` now,
+  below): off the empty-handed man its
   fitted models stand aside (`fittedOn`), and the mean backup with initiative 0.3 on the tail's
   leaf knocked out in 0.0% on the Warrior. The rat (steadiness 25 %) plays `option-presses`,
   each state worth its best line at aggression 5 and initiative 0.3: against the empty-handed
@@ -891,8 +893,9 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   0.513 over 1,152 bouts against the Mind above, 88.4% of mirrors knocked out within 60 s (81.0%),
   its step's 99th percentile 17.89 ms (17.38). Two: 0.498 over 576, 90.7%, 20.63 ms. Four: 0.513
   over 576, 93.5%, 20.68 ms. (Before the trees were walked from typed arrays, 7dace5cec: 23.01,
-  32.56 and 44.26 against 17.45.) By the owner's word, one reply is the empty-handed man's default
-  since f53f66070 (`option-reply`); the Mind above stays pickable (`option`). Each reply's search
+  32.56 and 44.26 against 17.45.) By the owner's word, one reply was the empty-handed man's default
+  from f53f66070 (`option-reply`) until `option-lean` (below); the Mind above stays pickable
+  (`option`). Each reply's search
   cut to a share of the own search's runs, so more replies cost what one does, waits: four at a
   quarter, about 0.444 (0.403 to 0.485) against one reply over 576, 47.2% within 60 s; two at a
   third, about 0.460 (0.419 to 0.501), 62.5% (removed, 3717fb776). Each Mind's own bouts give its
@@ -1230,7 +1233,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   Where the back step pays (the exchange's rate, once: won 0.550 and 0.558), the mirror with it in
   both is 10 to 12 points quieter than without; where it pays nothing (by distance, 0.521), 1.8.
   Both exchange ends leave the mirror without it quieter than the tail (8.6% and 9.8% against
-  6.4%). These three line's ends, none the game's, are removed; the tail is the search's one leaf.
+  6.4%). These three line's ends, none the game's, are removed; the tail was the search's one leaf then.
   *Shown.*
 - **A leaf of each Option's own tries, none leaving, decides three times faster and fights less**:
   each run Option at a leaf priced by its own model's terms alone, its tries to the horizon each
