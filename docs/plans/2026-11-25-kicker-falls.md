@@ -262,8 +262,13 @@ man's run on its confirmation, read again at `2c2f136f3` 7.03 s against the base
 639 and 685 to 730), the exact step itself takes it from 6.591 to 6.845, and the code since to
 7.03 (+0.184, -0.13 to 0.505, within noise). So the exact step did cause this row, though its
 fingerprint's one case read it better; its stance and servo responses, tuned under the explicit
-step, act softer under the exact one, and the run is not among the searched skills
-(`research/skills/skill-search.mjs`' `SEARCHES`); the woman's run holding a buckler and club,
+step, act softer under the exact one. Its mend, in hand: the run's timings and gains searched on
+the exact step (`run-cycle-search.mjs`, its row's twin at 120 Hz, the record 6.828 s lost a trial;
+settle, stance, swing, ankle, hold, contact, wait, early, swingGain, cadenceGain, gainsFrom,
+accel and brake; 12 a generation), then `--confirm` on the row's own cases at 120 and 480 Hz,
+after its look (`research/looks/man/walk-run-walk-run/10ddde9391ab`); its learned actor,
+retrained 2 to 5 M decisions as the skill recipe asks of a changed controller, if that falls
+short (its training environment is gone with `ba006dfdb`'s, to be rebuilt); the woman's run holding a buckler and club,
 +1.37 s (82e2c881); the man's bonk with a club, -0.056 hp a second (6d797e47); the woman's
 sit-back on the standard falls, +2.13 s an attempt (b71b3fd0); the Skeleton's front-sit-back
 holding a buckler and club, +2.16 s (b71b3fd0); the man's staged-down so held, +1.21 s
