@@ -71,8 +71,8 @@ type StrikeOption = Option & Required<Pick<Option, "reads" | "rate" | "sites" | 
  */
 interface Stood { readonly focus: string; readonly spot: Spot; readonly place: [number, number] | null; readonly foe: readonly [number, number]; readonly through: number }
 
-/** What a strike is made of (`strike`): its action, the walker, how many blows it throws, its outcome model, what its Mind guesses where nothing is measured (null where it guesses nothing) and its name. */
-interface Striking { readonly action: ActionConfig; readonly walk: Walker; readonly throws: number; readonly measure: StrikeMeasure; readonly guesses: Guesses | null; readonly name: string }
+/** What a strike is made of (`strike`): its action, the walker, how many blows it throws, its outcome model, what its Mind guesses where nothing is measured and its name. */
+interface Striking { readonly action: ActionConfig; readonly walk: Walker; readonly throws: number; readonly measure: StrikeMeasure; readonly guesses: Guesses; readonly name: string }
 
 /**
  * **Strike**: `action` at the focus with the first of its limbs that is ready, named `name`, on
@@ -258,7 +258,7 @@ export function strike({ action, walk, throws, measure, guesses, name }: Strikin
     const running = live(at), under = running !== undefined && running.phase !== "release";
     const progress = under && state.began !== null ? at.time - state.began : 0, met = under && running.contacts.lastTarget !== null;
     const preparing = running?.phase === "prepare", reading = readingAt(at), read = expected(at, reading, running ? state.place : place, preparing ? progress : undefined);
-    const e = read ?? guesses?.strike(at, guessed, progress) ?? null;
+    const e = read ?? guesses.strike(at, guessed, progress) ?? null;
     if (!e) return null;
     const duration = Math.max(0, e.seconds + e.recovers - progress);
     const terms: { -readonly [K in keyof Terms]: Terms[K] } = { duration, dealt: met ? 0 : e.dealt, taken: at.predictions.danger.life + threatened(at, duration), orders: 0,
@@ -356,7 +356,7 @@ export function strike({ action, walk, throws, measure, guesses, name }: Strikin
       if (!focus) return 0;
       const reading = readingAt(now);
       if (reading && expected(now, reading)) return reading.peak(now.phase, focus.spec);
-      const guess = guesses?.strike(now, guessed, 0) ?? null;
+      const guess = guesses.strike(now, guessed, 0) ?? null;
       return guess && guess.seconds > 0 ? guess.dealt / guess.seconds : 0;
     },
     step(now) { const asked = walk.kept(now, ask(now), now.focus?.id ?? null); return { asked, holds: asking(now, asked) }; },

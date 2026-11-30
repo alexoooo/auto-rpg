@@ -16,12 +16,12 @@ import { within } from "../../situation/reach-memory.ts";
  * `phase`: each measured, and, where the Mind has `guesses`, the guess of each limb its model
  * has no profile of (`Model.unmeasured`, `Guesses.limb`), placed by `placing`: null where the two
  * stand so that no guess is of it (a body lying, or struck lying, deals none by a guess), and
- * such a limb's reading says it is not priced (`NO_GUESS`). With no guesses such a limb adds nothing. Its latency takes the striker's mind for one rethinking every `RETHINK` s, its config not
+ * such a limb's reading says it is not priced (`NO_GUESS`). Its latency takes the striker's mind for one rethinking every `RETHINK` s, its config not
  * being seen, with this body's command delay (`Seen.delay`), and adds its fastest blow's run (`ProfileReading.fastest`).
  */
-export function pressureBy(seen: Seen, { model, phase, striker, struck, placing, guesses }: { readonly model: Model; readonly phase: string; readonly striker: BodySpec; readonly struck: BodySpec; readonly placing: Placing | null; readonly guesses: Guesses | null }): PressureFields {
+export function pressureBy(seen: Seen, { model, phase, striker, struck, placing, guesses }: { readonly model: Model; readonly phase: string; readonly striker: BodySpec; readonly struck: BodySpec; readonly placing: Placing | null; readonly guesses: Guesses }): PressureFields {
   const readings = model.measured.map((one) => one.reading);
-  if (guesses && placing !== null) for (const limb of model.unmeasured) readings.push(guesses.limb(seen, { striker, struck, limb, placing }));
+  if (placing !== null) for (const limb of model.unmeasured) readings.push(guesses.limb(seen, { striker, struck, limb, placing }));
   let peak = 0, fastest = Infinity;
   for (const reading of readings) { peak = Math.max(peak, reading.peak(phase, struck)); fastest = Math.min(fastest, reading.fastest(phase)); }
   const reads = placing !== null ? model.reads : model.reads.map((read) => read.source.kind === "hand" ? { what: read.what, source: NO_GUESS } : read);

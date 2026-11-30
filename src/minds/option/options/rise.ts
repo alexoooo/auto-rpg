@@ -184,7 +184,7 @@ function attempt(given: OptionContext, part: TechniquePart, skill: PartConfig, e
  * tries or its profile, begun where they were measured, and its Mind's guess begun anywhere else.
  */
 function groundWay(given: OptionContext, skill: PartConfig, name: string, kind: GuessedWay): { readonly way: (at: Situation, from: Position, to: Position) => Way | null; readonly reads: NonNullable<Option["reads"]> } {
-  const { expected, source } = edgeExpected(skill, given), guess = given.guesses?.way(kind) ?? null;
+  const { expected, source } = edgeExpected(skill, given), guess = given.guesses.way(kind) ?? null;
   const read = Object.freeze([{ what: name, source: source.kind === "none" ? standIn(given.guesses, kind, source.why) : source }]);
   const measured = downSources(source);
   const guessed: Way | null = guess ? Object.freeze({ ...guess, ends: Object.freeze([]),

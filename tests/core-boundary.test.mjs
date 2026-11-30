@@ -497,8 +497,8 @@ import RAPIER from "@dimforge/rapier3d-simd-compat";
 
 /**
  * The Option Mind priced fights with numbers written in by hand all over its code, and two audits
- * listed them from searches of the source that each missed some (`HELD_FOE`, `REPLY_LEAST`,
- * `LONGEST` and `AHEAD` were in neither list). So every such number is now an entry of one
+ * listed them from searches of the source that each missed some (`HELD_FOE`, `LONGEST` and
+ * `AHEAD` were in neither list). So every such number is now an entry of one
  * registry (`handSet`), and this scan fails one written anywhere else in the code that prices a
  * fight. No drill or bout shows a number's place: the game plays the same wherever it is written.
  */

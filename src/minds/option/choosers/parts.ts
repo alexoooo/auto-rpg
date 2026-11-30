@@ -13,9 +13,8 @@ import { OBEDIENCE, STEADY } from "./obedience.ts";
 import type { Holding } from "./select-set.ts";
 import { chooser, searching } from "./chooser.ts";
 import { LEAVES, type LeafName } from "./leaves.ts";
-import { pricedLines, COLD, warmStart } from "./tree-search.ts";
+import { pricedLines, COLD, treeSearch, warmStart } from "./tree-search.ts";
 import { search } from "./search.ts";
-import { repliedSearch, DIRECTIONS, AGAINST, type AgainstName } from "./replies.ts";
 import { actionPrior, PRIOR_TARGETS, type PriorTarget } from "../predictions/action-prior.ts";
 import { dataOf } from "../../../core/data/store.ts";
 
@@ -160,17 +159,16 @@ const EXPLORATION = handSet({
 /**
  * **The tree chooser's config**: its runs a search (`RUNS` unless given), how far it explores
  * (`EXPLORATION` unless given), what its leaves are worth (`LEAVES`, the tail unless
- * given), whether it keeps its work (`keeps`, s: each Option's worth at its last search's root,
- * as evidence of as many runs as it stood on, fading by half each so long; none kept unless given;
- * with `warm` "lift", what its search found past its first step instead, `liftOf`),
+ * given), whether it keeps its work (`keeps`, s: what its last search found past each Option's
+ * first step at its root, `liftOf`, as evidence of as many runs as it stood on, fading by half
+ * each so long; none kept unless given),
  * how much a state is worth its best line against the mean of its lines (`best`, its best alone
- * unless given), how many of the foe's replies it prices each line against (`replies`, `repliedSearch`;
- * none unless given) and how (`against`, `AGAINST`; its worst unless given), whether a prior guides
+ * unless given), whether a prior guides
  * its runs (`prior`, PUCT; none unless given) and its means (`mean`), whether a step's every way
  * of ending is priced at its first run (`ends`; as its runs draw them unless given), and what
  * every search is given (`SearchConfig`).
  */
-interface TreeConfig extends SearchConfig { readonly kind: "tree"; readonly runs?: number; readonly exploration?: number; readonly leaf?: LeafName; readonly holds?: HoldsName; readonly keeps?: number; readonly best?: number; readonly replies?: number; readonly against?: AgainstName; readonly alike?: "one"; readonly manners?: "best" | "likeliest"; readonly warm?: "lift"; readonly prior?: PriorTarget; readonly mean?: "prior"; readonly untried?: "mean"; readonly ends?: "every" }
+interface TreeConfig extends SearchConfig { readonly kind: "tree"; readonly runs?: number; readonly exploration?: number; readonly leaf?: LeafName; readonly holds?: HoldsName; readonly keeps?: number; readonly best?: number; readonly alike?: "one"; readonly manners?: "best" | "likeliest"; readonly prior?: PriorTarget; readonly mean?: "prior"; readonly untried?: "mean"; readonly ends?: "every" }
 
 /**
  * **How long the tree holds an open Option** (`Option.open`: a hold, a guard) on a line
@@ -193,14 +191,11 @@ const EXPLORATION_FIELD = number<TreeConfig, "exploration">("exploration", "Expl
 /** How much a state in the tree is worth its best line against the mean of its lines (`TreeConfig.best`, `backedUp`), its best alone written as none. */
 const BEST_FIELD = number<TreeConfig, "best">("best", "Best line's weight", 0, 1, .1, "", 1);
 
-/** The tree's warm start (`TreeConfig.keeps`), the seconds its kept worths fade by half in: none kept written as none (0). */
-const KEEPS_FIELD = number<TreeConfig, "keeps">("keeps", "Warm start (half-life)", 0, 5, .1, "s", 0);
-
 /**
- * What the tree's warm start keeps of each line at its root (`TreeConfig.warm`, `warmStart`): its
- * worth, or what its search found past its first step (`lift`), its first step priced afresh.
+ * The tree's warm start (`TreeConfig.keeps`, `warmStart`), the seconds what it kept fades by half in:
+ * none kept written as none (0).
  */
-const WARM_FIELD = optionalChoice<TreeConfig, "warm">("warm", "A warm start keeps", "Each line's worth", () => [["lift", "What its search found past its first step"]]);
+const KEEPS_FIELD = number<TreeConfig, "keeps">("keeps", "Warm start (half-life)", 0, 5, .1, "s", 0);
 
 /** Whether `name` names a kind of leaf (`LEAVES`). */
 const isLeaf = (name: unknown): name is LeafName => typeof name === "string" && Object.hasOwn(LEAVES, name);
@@ -208,11 +203,8 @@ const isLeaf = (name: unknown): name is LeafName => typeof name === "string" && 
 /** Whether `name` names how long the tree holds an open Option (`HOLDS`). */
 const isHolds = (name: unknown): name is HoldsName => typeof name === "string" && Object.hasOwn(HOLDS, name);
 
-/** Whether `name` names how a line is worth against the foe's replies (`AGAINST`). */
-const isAgainst = (name: unknown): name is AgainstName => typeof name === "string" && Object.hasOwn(AGAINST, name);
-
-/** A choice of the tree's among `kinds` (`LEAVES`, `AGAINST`) at `key`: `none` written as none, so a config on it equals the preset. */
-function kindField(key: "leaf" | "holds" | "against", label: string, kinds: Readonly<Record<string, { readonly label: string }>>, none: string): PartField<TreeConfig> {
+/** A choice of the tree's among `kinds` (`LEAVES`, `HOLDS`) at `key`: `none` written as none, so a config on it equals the preset. */
+function kindField(key: "leaf" | "holds", label: string, kinds: Readonly<Record<string, { readonly label: string }>>, none: string): PartField<TreeConfig> {
   return {
     kind: "choice", key, label, options: () => Object.entries(kinds).map(([name, kind]) => [name, kind.label] as const),
     read: (config) => config[key] ?? none,
@@ -263,12 +255,6 @@ const ENDS_FIELD = optionalChoice<TreeConfig, "ends">("ends", "A step's ways of 
 /** How long the tree holds an open Option (`HOLDS`), to the horizon written as none. */
 const HOLDS_FIELD = kindField("holds", "Holds an open Option", HOLDS, "horizon");
 
-/** How many of the foe's replies the tree prices each line against (`TreeConfig.replies`), none written as none. */
-const REPLIES_FIELD = number<TreeConfig, "replies">("replies", "Foe's replies", 0, DIRECTIONS.length, 1, "", 0);
-
-/** How a line is worth against the foe's replies (`AGAINST`), its worst written as none. */
-const AGAINST_FIELD = kindField("against", "Against its replies", AGAINST, "worst");
-
 /**
  * **By tree**: each option worth the mean of its runs in a Monte Carlo tree search over its
  * horizon (`treeSearch`), each path priced by its objective (`Objective.worth`), its orders at its
@@ -276,17 +262,14 @@ const AGAINST_FIELD = kindField("against", "Against its replies", AGAINST, "wors
  * targets keeps the one it runs at as long as its config says (`keep`), `KEEP` s unless given.
  */
 export const TREE_CHOOSER = deepFreeze<ChooserPart<TreeConfig>>({
-  role: "chooser", label: "By tree", fields: [obedienceField<TreeConfig>(), horizonField<TreeConfig>(), carryField<TreeConfig>(), keepField<TreeConfig>(), ...Object.keys(LEAVES).length > 1 ? [LEAF_FIELD] : [], HOLDS_FIELD, REPLIES_FIELD, AGAINST_FIELD, RUNS_FIELD, EXPLORATION_FIELD, BEST_FIELD, KEEPS_FIELD, WARM_FIELD, ALIKE_FIELD, MANNERS_FIELD, PRIOR_FIELD, MEAN_FIELD, UNTRIED_FIELD, ENDS_FIELD], slots: OBJECTIVE_SLOTS, supplies: objectiveSupplied,
-  defaults: { kind: "tree" }, reads: (config) => [...LEAVES[config.leaf ?? "tail"].reads, ...config.prior ? ["action-prior"] as const : []], keys: { kind: true, runs: true, exploration: true, leaf: true, holds: true, replies: true, against: true, keeps: true, warm: true, best: true, alike: true, manners: true, prior: true, mean: true, untried: true, ends: true, horizon: true, carry: true, keep: true, obedience: true, margin: true, objective: true }, fits: anyBody,
+  role: "chooser", label: "By tree", fields: [obedienceField<TreeConfig>(), horizonField<TreeConfig>(), carryField<TreeConfig>(), keepField<TreeConfig>(), ...Object.keys(LEAVES).length > 1 ? [LEAF_FIELD] : [], HOLDS_FIELD, RUNS_FIELD, EXPLORATION_FIELD, BEST_FIELD, KEEPS_FIELD, ALIKE_FIELD, MANNERS_FIELD, PRIOR_FIELD, MEAN_FIELD, UNTRIED_FIELD, ENDS_FIELD], slots: OBJECTIVE_SLOTS, supplies: objectiveSupplied,
+  defaults: { kind: "tree" }, reads: (config) => [...LEAVES[config.leaf ?? "tail"].reads, ...config.prior ? ["action-prior"] as const : []], keys: { kind: true, runs: true, exploration: true, leaf: true, holds: true, keeps: true, best: true, alike: true, manners: true, prior: true, mean: true, untried: true, ends: true, horizon: true, carry: true, keep: true, obedience: true, margin: true, objective: true }, fits: anyBody,
   faults: (config: TreeConfig) => [...searchFaults(config),
     ...config.runs === undefined || Number.isSafeInteger(config.runs) && config.runs > 0 ? [] : ["runs: a whole number, more than none"],
     ...config.exploration === undefined || Number.isFinite(config.exploration) && config.exploration >= 0 ? [] : ["exploration: a finite number, not negative"],
     ...config.leaf === undefined || isLeaf(config.leaf) ? [] : [`leaf: one of ${Object.keys(LEAVES).join(", ")}`],
     ...config.holds === undefined || isHolds(config.holds) ? [] : [`holds: one of ${Object.keys(HOLDS).join(", ")}`],
-    ...config.replies === undefined || Number.isSafeInteger(config.replies) && config.replies >= 0 && config.replies <= DIRECTIONS.length ? [] : [`replies: a whole number from 0 to ${DIRECTIONS.length}`],
-    ...config.against === undefined || isAgainst(config.against) ? [] : [`against: one of ${Object.keys(AGAINST).join(", ")}`],
     ...config.keeps === undefined || Number.isFinite(config.keeps) && config.keeps > 0 ? [] : ["keeps: a finite time, more than none"],
-    ...config.warm === undefined || config.warm === "lift" && config.keeps !== undefined ? [] : ["warm: lift, with keeps"],
     ...config.best === undefined || Number.isFinite(config.best) && config.best >= 0 && config.best <= 1 ? [] : ["best: a number from 0 to 1"],
     ...config.alike === undefined || config.alike === "one" ? [] : ["alike: one or none"],
     ...config.manners === undefined || config.manners === "best" || config.manners === "likeliest" ? [] : ["manners: best, likeliest or none"],
@@ -296,10 +279,10 @@ export const TREE_CHOOSER = deepFreeze<ChooserPart<TreeConfig>>({
     ...config.ends === undefined || config.ends === "every" ? [] : ["ends: every or none"]],
   make: ({ config, options, seed, parts, body, exchange, rethink, letGo, brings, goes }) => {
     const { obedience, objective } = pricing(config, parts), horizon = config.horizon ?? HORIZON, runs = config.runs ?? RUNS, exploration = config.exploration ?? EXPLORATION;
-    const stream = randomStream(seed), warm = config.keeps === undefined ? null : warmStart(options, config.keeps, config.warm === "lift");
-    const searched = { options, objective, obedience, horizon, exchange, carry: config.carry ?? 0, brings, goes, body, runs, exploration, best: config.best ?? 1, held: HOLDS[config.holds ?? "horizon"].held({ horizon, rethink }), stream, leaf: LEAVES[config.leaf ?? "tail"].make(body), replies: config.replies ?? 0, against: config.against ?? "worst", start: warm?.start ?? COLD, alike: config.alike === "one", manners: config.manners,
+    const stream = randomStream(seed), warm = config.keeps === undefined ? null : warmStart(options, config.keeps);
+    const searched = { options, objective, obedience, horizon, exchange, carry: config.carry ?? 0, brings, goes, runs, exploration, best: config.best ?? 1, held: HOLDS[config.holds ?? "horizon"].held({ horizon, rethink }), stream, leaf: LEAVES[config.leaf ?? "tail"].make(body), start: warm?.start ?? COLD, alike: config.alike === "one", manners: config.manners,
       prior: config.prior ? actionPrior(dataOf("action-prior"), config.prior, body) : null, byPrior: config.mean === "prior", untried: config.untried === "mean", every: config.ends === "every" };
-    return chooser({ options, appraise: searching((now) => pricedLines(repliedSearch(now, searched))), deciding: { rethink, keep: config.keep ?? KEEP, letGo },
+    return chooser({ options, appraise: searching((now) => pricedLines(treeSearch(now, searched))), deciding: { rethink, keep: config.keep ?? KEEP, letGo },
       chance: { margin: config.margin ?? 0, seed }, objective, holding: FOE_HOLDING, own: { tree: stream.state, ...(warm ? { warm: warm.state } : {}) } });
   },
 });

@@ -888,14 +888,15 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   initiative it read 19 of 44; at initiative 0.6, 32 of 46; at aggression 4, 36 of 46. *Shown.*
 - **A line priced against the foe's replies as well as the foe standing is as strong and quicker
   to a knockout**: each root line worth the mean of a tree search's price with the foe standing and
-  with the foe running each reply over the line's first step (`repliedSearch`), a foe of the
-  body's build replying as the body's own lines move it, reversed. One reply, the foe closing:
+  with the foe running each reply over the line's first step, a foe of the body's build
+  replying as the body's own lines move it, reversed. One reply, the foe closing:
   0.513 over 1,152 bouts against the Mind above, 88.4% of mirrors knocked out within 60 s (81.0%),
   its step's 99th percentile 17.89 ms (17.38). Two: 0.498 over 576, 90.7%, 20.63 ms. Four: 0.513
   over 576, 93.5%, 20.68 ms. (Before the trees were walked from typed arrays, 7dace5cec: 23.01,
   32.56 and 44.26 against 17.45.) By the owner's word, one reply was the empty-handed man's default
-  from f53f66070 (`option-reply`) until `option-lean` (below); the Mind above stays pickable
-  (`option`). Each reply's search
+  from f53f66070 until `option-lean` (below). The reply search and the presets that ran it were
+  removed on the owner's word (2026-11-30); the Mind above stays pickable (`option`). Each
+  reply's search
   cut to a share of the own search's runs, so more replies cost what one does, waits: four at a
   quarter, about 0.444 (0.403 to 0.485) against one reply over 576, 47.2% within 60 s; two at a
   third, about 0.460 (0.419 to 0.501), 62.5% (removed, 3717fb776). Each Mind's own bouts give its
@@ -935,16 +936,17 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   together read 0.451 on draws 9 to 14 and 0.497 on 3 to 8: level with the Mind above, not
   better. With walks braking for the place (`30fc95f23`) they read 0.542 (0.483 to 0.601) on 3 to
   8 and 0.462 (0.406 to 0.517) on 9 to 14, about 0.50 pooled. Level, correct models win the tie:
-  they were the empty-handed man's Mind (`option-truer`), and are in the one that is (`option-lean`,
-  below). Its bar 2 is 80.1 % of bouts knocked out
+  they were the empty-handed man's Mind (a preset removed with the reply search), and are in
+  the one that is (`option-lean`, below). Its bar 2 is 80.1 % of bouts knocked out
   within 60 s against the Mind above's 88.4 %, 1.20 downs a bout against 0.75, and standing
   silence 12.5 % against 14.2 %. At the same roots its step times the same (5.8 against 5.7 ms
   median) and allocates the same; in its own bouts it allocates about twice as much a step, from
   the states it plays into. Untried: a second round fitted from a Mind level with the game's.
-  The Mind above stays pickable (`option-reply`); the leaf was removed in the settings' tidy-up
-  (2026-11-22). Its extra downs, read over 40 mirrors each (`research/runs/movement-fault/falls/`):
-  it falls 1.22 a bout against 0.97 (16 against 15 with a blow in the 1.5 s before, 23 against
-  16 with none; those are not read to a cause). Over all blows taken standing the two fall
+  The leaf was removed in the settings' tidy-up (2026-11-22), the Mind above with the reply
+  search (2026-11-30). Its extra downs, read over 40 mirrors each
+  (`research/runs/movement-fault/falls/`): it falls 1.22 a bout against 0.97 (16 against 15 with
+  a blow in the 1.5 s before, 23 against 16 with none; those are not read to a cause). Over all
+  blows taken standing the two fall
   alike, 36 of 512 against 34 of 523, but a blow mid back step fells it more: 10 of 84 down
   within 2 s against 2 of 51, the stance's catch stepping a second or more as the body runs back
   to 2.3 m/s. The blow's size does not tell (7 % of the smallest, 10 % of the largest); the speed
@@ -971,13 +973,14 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   worth at the last root kept as as many runs, fading by half each 0.5 s (a warm start), won
   0.635 (0.580 to 0.691) held out at the same runs, but silent 16.2% of a bout against 9.4%: an
   Option worth more at the last root stays chosen. Unset (`c1cdbe73d`), then removed, no Mind
-  taking it, then restored on the owner's word (2026-11-20), pickable and unset. *Shown.*
+  taking it, restored on the owner's word (2026-11-20), and removed again on the owner's word
+  (2026-11-30): what a warm start keeps is the lift below. *Shown.*
 - **A warm start that keeps only what its search found past each first step wins**: the whole
   worth kept (`keeps` 0.5 on `option-lean`, 2026-11-28) cut the gait flips 4.5 times (3.85 to
   0.86 a side-second) and lost, 0.446 (0.373 to 0.510, 102 units): a line's first step, priced
   afresh by the models at every root, was kept as it stood at the last, and before a fall the
   kept side ran a line a cold search would leave about twice as often. Kept as its lift instead
-  (`warm` "lift", `liftOf`: the worth of the states its ways of ending lead to less their
+  (`keeps`, `liftOf`: the worth of the states its ways of ending lead to less their
   leaves'), each first step run afresh before its lift counts, it won 0.565 (0.496 to 0.630, 115
   units), knockouts within 60 s 50.0 % against 35.7 %, at the same 50 runs. Every body's,
   installed in the shared settings (`option-shared`): on 58 bouts of `warrior-drawn` against
@@ -1480,10 +1483,10 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   0.565) on the old, over 83 and 77 units; two matches against one opponent. On the tail leaf
   `option-lean` plays its fitted leaf even either way. It is the game's. *Shown.*
 - **`option-lean`'s decisions in a page**: its decision lands in the one step it is made in: with the
-  minds on worker threads as a page runs them, a step's 99th percentile is 36 ms (`option-truer`
-  202 ms), its dearest steps a multiple of its 12 steps a decision apart, and deciding is 38 % of
-  a bout's CPU against the physics' 22 %, the profiles' nearest lookup the largest part
-  (`research/runs/lean-time/`). *Shown.*
+  minds on worker threads as a page runs them, a step's 99th percentile is 36 ms (the
+  reply-searching Mind before it, 202 ms), its dearest steps a multiple of its 12 steps a
+  decision apart, and deciding is 38 % of a bout's CPU against the physics' 22 %, the profiles'
+  nearest lookup the largest part (`research/runs/lean-time/`). *Shown.*
 - **A bar's two halves are one command's protocols.** The back step's bar 1 was written met for two
   days against a standing defender read by a research script on another set-up (33.6 %); the
   evaluation's own standing defender read 20.4 % there, so the bar had never been met. Its baseline

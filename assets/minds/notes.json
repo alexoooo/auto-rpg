@@ -1,30 +1,9 @@
 {
-  "option-fitted": {
-    "note": "scored 0.665 against Rushes in over 576 bouts; 50.0% knockouts within 60 s (that Mind 91.2%)"
-  },
-  "option-fitted-horizon": {
-    "note": "scored 0.653 against Rushes in over 576 bouts; 62.0% knockouts within 60 s (that Mind 91.2%)"
-  },
-  "option-mean": {
-    "note": "scored 0.596 against Rushes in over 576 bouts; 69.4% knockouts within 60 s (that Mind 91.2%)"
-  },
-  "option-warm": {
-    "note": "scored 0.582 against Rushes in over 576 bouts; 74.1% knockouts within 60 s (that Mind 91.2%)"
-  },
   "option": {
     "note": "scored 0.646 against Rushes in over 576 bouts; 81.0% knockouts within 60 s (that Mind 91.2%)"
   },
   "option-tail": {
     "note": "the game's Mind before the fitted mean; 91.2% knockouts within 60 s"
-  },
-  "option-reply": {
-    "note": "scored 0.513 against Option Mind over 1152 bouts; 88.4% knockouts within 60 s (that Mind 81.0%); about two searches a decision, its step's 99th percentile 17.89 ms (that Mind 17.38)"
-  },
-  "option-replies": {
-    "note": "scored 0.498 against Option Mind over 576 bouts; 90.7% knockouts within 60 s (that Mind 81.0%); about three searches a decision, its step's 99th percentile 20.63 ms (that Mind 17.38)"
-  },
-  "option-truer": {
-    "note": "scored 0.502 against Option Mind, foe's closing reply over 576 bouts (0.542 and 0.462 on the two halves); 80.1% knockouts within 60 s (that Mind 88.4%), 1.20 downs a bout (0.75); its step as that Mind's at the same roots"
   },
   "option-presses": {
     "bodies": {
@@ -37,8 +16,5 @@
   },
   "option-lean": {
     "note": "scored 0.486 (0.431 to 0.542) against Thinks ahead, foe's reply over 288 warrior-drawn bouts, as that Mind at 10 decisions a second and no reply searched; 45.1% knockouts within 60 s (that Mind 38.6%), 3.59 downs a bout (4.01); its thinking 135 ms a simulated second against that Mind's 251"
-  },
-  "option-measured": {
-    "note": "scored 0.358 (0.292 to 0.421) against Thinks ahead over 120 bouts of the standard match, as that Mind with no guess set by hand; 8.3% knockouts within 60 s (that Mind 25.0%); the regain, which no drill measured, is never on offer"
   }
 }

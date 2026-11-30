@@ -259,8 +259,7 @@ memory and what checks them.
   and variation, its limb and the body's model; what each body held is on each trial as numbers
   (`Start.held`: an item's mass and reach), read by the trials nearest it. Where nothing measured
   reads, the kind `measured` answers by a number set by hand (`Guesses`, `BY_HAND`), all of them
-  in `predictions/by-hand.ts`; the kind `measured-only` guesses nothing, so what no drill
-  measured is not priced; the kind `prior` reads no profile. Every reading says where it comes
+  in `predictions/by-hand.ts`; the kind `prior` reads no profile. Every reading says where it comes
   from (`Source`, `src/skills/framework/profile/source.ts`), and so does each answer of a price
   (`Terms.from`, a line's `foe` and `end`; an offer's six in the Mind's report,
   `OfferTerms.from`). A measured row can name what it was measured from (`Origin`: its body's and

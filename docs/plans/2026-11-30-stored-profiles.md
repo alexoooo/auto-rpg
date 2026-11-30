@@ -231,8 +231,7 @@ are stopped by their PID and go on when run again.
   front kick and his two stomps twice, measured at a Mind's rate of 60 and of 20, and
   `option-lean` runs at 20. A stored profile is found the same way. Two bodies of one stature
   and different mass read as one; that is left as it is here.
-- **`option-fitted` is taken** (a preset of the fitted leaf), so this plan's preset is
-  `option-stored`.
+- **This plan's preset is `option-stored`.**
 
 ## Where it stands
 

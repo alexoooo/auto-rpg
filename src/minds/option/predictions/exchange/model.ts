@@ -31,10 +31,9 @@ export interface Model {
  * stomp measured only at a lying target is not thrown at a standing one, `measuredAt`); and one
  * no fight measured left to the guess of every limb it is thrown with. A profile measured at other
  * settings than the Mind reads at now is still read, and its source says what has changed
- * (`changes`). A strike left to a guess says so, or that it is not priced where the Mind has no
- * `guesses` (`standIn`).
+ * (`changes`). A strike left to a guess says so (`standIn`).
  */
-export function modelOf(seen: Seen, { strikes, striker, struck, postures, guesses }: { readonly strikes: readonly ModelledStrike[]; readonly striker: BodySpec; readonly struck: BodySpec; readonly postures: Postures; readonly guesses: Guesses | null }): Model {
+export function modelOf(seen: Seen, { strikes, striker, struck, postures, guesses }: { readonly strikes: readonly ModelledStrike[]; readonly striker: BodySpec; readonly struck: BodySpec; readonly postures: Postures; readonly guesses: Guesses }): Model {
   const at = { hz: seen.hz, reaction: reactionSteps(striker, seen.hz) / seen.hz, rate: seen.rate, delay: seen.delay };
   const measured: Model["measured"][number][] = [], unmeasured = new Set<string>(), reads: Read[] = [];
   for (const strike of strikes) {

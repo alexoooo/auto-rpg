@@ -56,9 +56,9 @@ export interface Searched {
   readonly objective: Objective;
   readonly obedience: Obedience;
   readonly horizon: number;
-  /** What it asks where the foe is later (`placing`) and how the foe replies to a line (`repliedSearch`). */
+  /** What it asks where the foe is later (`placing`). */
   readonly exchange: ExchangePredictor;
-  /** The seconds of the focus's motion the states the search reads take in (`placing`): the config's `carry`, or a reply's seconds in its search (`repliedSearch`). */
+  /** The seconds of the focus's motion the states the search reads take in (`placing`): the config's `carry`. */
   readonly carry: number;
   /** What its Options deal and take, measured, where it reads that in place of their models' prices (`brought`); none unless given. */
   readonly brings?: MeasuredBrings | null;

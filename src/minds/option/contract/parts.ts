@@ -20,7 +20,7 @@ export interface ChooserPart<C extends PartConfig = PartConfig> extends Part<C> 
    * The chooser over `options`, its chances drawn from `seed`, the parts its slots name found by
    * `parts`, for `body`, deciding afresh unasked every
    * `rethink` s (`Deciding.rethink`). A chooser that searches asks `exchange` where the foe is
-   * later and how it replies, and charges letting a running choice go what `letGo` says it costs,
+   * later, and charges letting a running choice go what `letGo` says it costs,
    * where it says (`Deciding.letGo`).
    */
   make(making: { readonly config: C; readonly options: readonly Option[]; readonly seed: number; readonly parts: PartLookup; readonly body: BodySpec; readonly exchange: ExchangePredictor; readonly rethink: number; readonly letGo: LetGo | null; readonly brings: MeasuredBrings | null; readonly goes: MeasuredGoes | null }): Chooser;

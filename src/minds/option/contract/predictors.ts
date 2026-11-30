@@ -10,13 +10,6 @@ import type { Terms } from "./terms.ts";
 import type { Source } from "../../../skills/framework/profile/source.ts";
 import type { GroundPoint } from "../../../skills/framework/movement.ts";
 
-/** A move the foe is expected to make: a velocity over the ground, m/s, and the seconds it keeps it. */
-export interface FoeMove {
-  readonly x: number;
-  readonly z: number;
-  readonly seconds: number;
-}
-
 /**
  * **What the body and its foe are expected to do to each other**, as far as the body can tell
  * without knowing the foe's Options. Its first five members are a situation's predictions
@@ -36,12 +29,9 @@ export interface ExchangePredictor {
   blows(seen: Seen): (limb: string, segment: string, closing: number) => number;
   /**
    * The foe `seconds` s from now, moving as `foe` is sensed to move. The same object where that
-   * does not move it. A search imagines a reply (`reply`) by giving the foe the reply's velocity
-   * and asking this.
+   * does not move it.
    */
   later(foe: BodySense, seconds: number): BodySense;
-  /** The move the foe is expected to answer a line of the body's with, the line's model `line` at `root`. Null where it is expected to stand. */
-  reply(root: Situation, line: Terms): FoeMove | null;
 }
 
 /** **What a Mind predicts by**, made by its predictions part (`PredictionsPart.make`). */
@@ -64,8 +54,8 @@ export interface Predictors {
   readonly measuredBrings: ((body: BodySpec) => MeasuredBrings | null) | null;
   /** Where the foe goes meanwhile, for the body, found by its numbers (`nearestBody`), where that is read as the record's foes went (`measuredGoes`); null where a search carries him on as he moves (`Searched.carry`), or none of the body's foes were measured. */
   readonly measuredGoes: ((body: BodySpec) => MeasuredGoes | null) | null;
-  /** What it guesses where nothing is measured. Null where it guesses nothing: a strike, a limb, a blow coming or a way up with no measurement is then not priced. */
-  readonly guesses: Guesses | null;
+  /** What it guesses where nothing is measured. */
+  readonly guesses: Guesses;
 }
 
 /** **Where a fall leaves a body** (`Falling.lands`): lying in `posture` in the share `share` of its falls. */

@@ -7,7 +7,6 @@ import { deepFreeze } from "../../../core/state.ts";
 import { validPressures } from "./exchange/pressure-table.ts";
 import { ProfileExchange } from "./exchange/profile.ts";
 import { BY_HAND } from "./by-hand.ts";
-import type { Guesses } from "../contract/predictors.ts";
 import { atExit, nearestTrials, ownSteps, writtenForms, type OutcomeModel, type Tables } from "../../../skills/framework/outcomes.ts";
 import { optionalChoice } from "../../../parts/fields.ts";
 import type { WalkStart } from "../contract/context.ts";
@@ -39,8 +38,8 @@ import { measuredGoes, validGoes } from "./goes.ts";
  * or where the record's foes went from such a state (`measured`, `measuredGoes`), where they
  * measured its body and foe.
  */
-interface MeasuredConfig<K extends string> {
-  readonly kind: K; readonly edges?: readonly Profile[]; readonly pressure?: "rate" | "measured"; readonly outcomes?: "nearest" | "written";
+interface MeasuredConfig {
+  readonly kind: "measured"; readonly edges?: readonly Profile[]; readonly pressure?: "rate" | "measured"; readonly outcomes?: "nearest" | "written";
   readonly walkStart?: Exclude<WalkStart, "speed">; readonly sways?: "own"; readonly strikesTo?: "exit"; readonly walks?: "measured";
   readonly ground?: "measured"; readonly switches?: "measured"; readonly falls?: "measured"; readonly brings?: "measured"; readonly goes?: "measured";
 }
@@ -49,32 +48,30 @@ interface MeasuredConfig<K extends string> {
 const STARTED = Object.entries(WALK_STARTS).filter(([start]) => start !== "speed").map(([start, rule]) => [start as Exclude<WalkStart, "speed">, rule.label] as const);
 
 /** **Where a sway leaves the body** (`MeasuredConfig.sways`): what each makes of an outcome model. */
-const SWAYS: Readonly<Record<"range" | NonNullable<MeasuredConfig<string>["sways"]>, (model: OutcomeModel) => OutcomeModel>> = {
+const SWAYS: Readonly<Record<"range" | NonNullable<MeasuredConfig["sways"]>, (model: OutcomeModel) => OutcomeModel>> = {
   range: (model) => model, own: ownSteps,
 };
 
 /** **How long a strike is priced as running** (`MeasuredConfig.strikesTo`): what each makes of an outcome model. */
-const STRIKES_TO: Readonly<Record<"back" | NonNullable<MeasuredConfig<string>["strikesTo"]>, (model: OutcomeModel) => OutcomeModel>> = {
+const STRIKES_TO: Readonly<Record<"back" | NonNullable<MeasuredConfig["strikesTo"]>, (model: OutcomeModel) => OutcomeModel>> = {
   back: (model) => model, exit: atExit,
 };
 
 /**
- * **A kind of predictions read from what was measured**, named `kind` and labelled `label`:
- * supplied ground profiles where given, otherwise the drills' (`dataOf`); each model its own
- * where fresh. Where nothing measured reads, it answers by `guesses`; given none, it predicts
- * nothing there.
+ * **Measured, by hand where nothing is**: supplied ground profiles where given, otherwise the
+ * drills' (`dataOf`); each model its own where fresh, else its guess, set by hand (`BY_HAND`).
  */
-const measuredPredictions = <K extends string>({ kind, label, guesses }: { readonly kind: K; readonly label: string; readonly guesses: Guesses | null }) => deepFreeze<PredictionsPart<MeasuredConfig<K>>>({
-  role: "predictions", label, slots: [], defaults: { kind }, keys: { kind: true, edges: true, pressure: true, outcomes: true, walkStart: true, sways: true, strikesTo: true, walks: true, ground: true, switches: true, falls: true, brings: true, goes: true }, tuning: ["edges"],
-  fields: [optionalChoice<MeasuredConfig<K>, "walkStart">("walkStart", "A walk starts at", WALK_STARTS.speed.label, () => STARTED),
-    optionalChoice<MeasuredConfig<K>, "sways">("sways", "A sway leaves the body", "Where its trials ended", () => [["own", "By its own steps"]]),
-    optionalChoice<MeasuredConfig<K>, "strikesTo">("strikesTo", "A strike is priced until", "Its limb is back", () => [["exit", "Its exit"]]),
-    optionalChoice<MeasuredConfig<K>, "walks">("walks", "A walk is timed by", "Its gait's reckoning", () => [["measured", "What walks measured"]]),
-    optionalChoice<MeasuredConfig<K>, "ground">("ground", "A try on the ground is priced by", "Its drill, else a guess", () => [["measured", "What the record's tries did"]]),
-    optionalChoice<MeasuredConfig<K>, "switches">("switches", "Letting a running Option go costs", "Nothing: its target is kept a while", () => [["measured", "What forks measured"]]),
-    optionalChoice<MeasuredConfig<K>, "falls">("falls", "A body holding or walking falls", "As a clinch makes it", () => [["measured", "As the record's holds and walks fell"]]),
-    optionalChoice<MeasuredConfig<K>, "brings">("brings", "What an Option deals and takes is read", "As its model prices it", () => [["measured", "As the record's dealt and took while one ran"]]),
-    optionalChoice<MeasuredConfig<K>, "goes">("goes", "Where the foe goes meanwhile is read", "As he moves, for the chooser's seconds", () => [["measured", "As the record's foes went"]])],
+export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>({
+  role: "predictions", label: "Measured, by hand where nothing is", slots: [], defaults: { kind: "measured" }, keys: { kind: true, edges: true, pressure: true, outcomes: true, walkStart: true, sways: true, strikesTo: true, walks: true, ground: true, switches: true, falls: true, brings: true, goes: true }, tuning: ["edges"],
+  fields: [optionalChoice<MeasuredConfig, "walkStart">("walkStart", "A walk starts at", WALK_STARTS.speed.label, () => STARTED),
+    optionalChoice<MeasuredConfig, "sways">("sways", "A sway leaves the body", "Where its trials ended", () => [["own", "By its own steps"]]),
+    optionalChoice<MeasuredConfig, "strikesTo">("strikesTo", "A strike is priced until", "Its limb is back", () => [["exit", "Its exit"]]),
+    optionalChoice<MeasuredConfig, "walks">("walks", "A walk is timed by", "Its gait's reckoning", () => [["measured", "What walks measured"]]),
+    optionalChoice<MeasuredConfig, "ground">("ground", "A try on the ground is priced by", "Its drill, else a guess", () => [["measured", "What the record's tries did"]]),
+    optionalChoice<MeasuredConfig, "switches">("switches", "Letting a running Option go costs", "Nothing: its target is kept a while", () => [["measured", "What forks measured"]]),
+    optionalChoice<MeasuredConfig, "falls">("falls", "A body holding or walking falls", "As a clinch makes it", () => [["measured", "As the record's holds and walks fell"]]),
+    optionalChoice<MeasuredConfig, "brings">("brings", "What an Option deals and takes is read", "As its model prices it", () => [["measured", "As the record's dealt and took while one ran"]]),
+    optionalChoice<MeasuredConfig, "goes">("goes", "Where the foe goes meanwhile is read", "As he moves, for the chooser's seconds", () => [["measured", "As the record's foes went"]])],
   fits: anyBody, faults: config => [...config.edges === undefined || validProfiles(config.edges) ? [] : ["edges: invalid profiles"],
     ...config.pressure === undefined || config.pressure === "rate" || config.pressure === "measured" ? [] : ["pressure: rate or measured"],
     ...config.outcomes === undefined || Object.hasOwn(OUTCOMES, config.outcomes) ? [] : ["outcomes: nearest or written"],
@@ -91,23 +88,17 @@ const measuredPredictions = <K extends string>({ kind, label, guesses }: { reado
   make: config => {
     const tables = deepFreeze({ strikes: dataOf("strike-profiles"), edges: config.edges ?? dataOf("edge-profiles"), steps: dataOf("step-profiles") });
     const outcomes = STRIKES_TO[config.strikesTo ?? "back"](SWAYS[config.sways ?? "range"](OUTCOMES[config.outcomes ?? "written"](tables))), pressures = config.pressure === "rate" ? null : measuredPressures();
-    return { outcomes, exchange: ({ strikes }) => new ProfileExchange({ strikes, measured: tables.strikes, pressures, guesses }), walkStart: config.walkStart ?? "speed", walkArrivals: config.walks === "measured" ? measured("walk-times", validWalkTimes, walkArrivals) : null,
+    return { outcomes, exchange: ({ strikes }) => new ProfileExchange({ strikes, measured: tables.strikes, pressures, guesses: BY_HAND }), walkStart: config.walkStart ?? "speed", walkArrivals: config.walks === "measured" ? measured("walk-times", validWalkTimes, walkArrivals) : null,
       groundTries: config.ground === "measured" ? measured("ground-tries", validGroundTries, groundTries) : null,
       switchCosts: config.switches === "measured" ? measured("switch-costs", validSwitchCosts, switchCosts) : null,
       falling: config.falls === "measured" ? measured("falls", validFalls, falling) : null,
       measuredBrings: config.brings === "measured" ? measured("brings", validBrings, measuredBrings) : null,
-      measuredGoes: config.goes === "measured" ? measured("goes", validGoes, measuredGoes) : null, guesses };
+      measuredGoes: config.goes === "measured" ? measured("goes", validGoes, measuredGoes) : null, guesses: BY_HAND };
   },
 });
 
-/** **Measured, by hand where nothing is**: each model its own where fresh, else its guess, set by hand (`BY_HAND`). */
-export const MEASURED_PREDICTIONS = measuredPredictions({ kind: "measured", label: "Measured, by hand where nothing is", guesses: BY_HAND });
-
-/** **Measured, no fallback**: each model its own where fresh; what is not measured is not predicted. */
-export const MEASURED_ONLY_PREDICTIONS = measuredPredictions({ kind: "measured-only", label: "Measured, no fallback", guesses: null });
-
 /** The outcome model a config names (`MeasuredConfig.outcomes`), of its tables. */
-const OUTCOMES: Readonly<Record<NonNullable<MeasuredConfig<string>["outcomes"]>, (tables: Tables) => OutcomeModel>> = {
+const OUTCOMES: Readonly<Record<NonNullable<MeasuredConfig["outcomes"]>, (tables: Tables) => OutcomeModel>> = {
   nearest: nearestTrials, written: writtenForms,
 };
 
@@ -136,8 +127,7 @@ export const PRIOR_PREDICTIONS = deepFreeze<PredictionsPart<{ readonly kind: "pr
 
 declare module "../contract/parts.ts" {
   interface PredictionsConfigs {
-    readonly measured: MeasuredConfig<"measured">;
-    readonly "measured-only": MeasuredConfig<"measured-only">;
+    readonly measured: MeasuredConfig;
     readonly prior: { readonly kind: "prior" };
   }
 }

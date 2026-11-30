@@ -172,7 +172,7 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
     const measure = option?.measure ?? null, hold = option?.hold === true || measure !== null, foe = option && other(option.side);
     let choseAt = null, offered = null, open = false, lives = null, start = null, predicted = null, run = null, status = null, first = true, ended = false, exit = null, why = null;
     const bar = (side) => duel.duelists[side].pool.bar();
-    // The searches of the side's latest decision, in order: the first at the situation it decides at, any after at another (a foe's reply imagined, `repliedSearch`).
+    // The searches of the side's latest decision, in order: the first at the situation it decides at, any after at another.
     const searches = [];
     /** The run ended at the situation `now` (null where it was cut), as `how` says. */
     const finish = (how, now) => {

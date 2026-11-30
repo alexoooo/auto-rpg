@@ -2,7 +2,6 @@ import { turnAt } from "../../../../control/stance/stance-envelope.ts";
 import { stanceEnvelopeOf } from "../../../../skills/locomotion/shared/stance/envelope.ts";
 import { hypot } from "../../../../core/math/real.ts";
 import type { BodySpec } from "../../../../core/bodies/spec/body.ts";
-import { handSet } from "../../../../core/hand-set.ts";
 import { defaultStrikeLimbs } from "../../../../skills/perception/default-strike-limbs.ts";
 import { profilesOn } from "../../../../skills/framework/profile/lookup.ts";
 import { STANDING, type Postures, type Profile } from "../../../../skills/framework/profile/profile.ts";
@@ -12,9 +11,8 @@ import { reactionSteps, type BodySense } from "../../../../core/bodies/senses.ts
 import { foePhase, sensedPosture } from "../../../../skills/perception/threat.ts";
 import { turned } from "../../../../skills/perception/stance-numbers.ts";
 import type { Position } from "../../../../control/ground-reading.ts";
-import type { ExchangePredictor, FoeMove, Guesses, Placing } from "../../contract/predictors.ts";
-import type { Coming, DownCost, ModelledStrike, Seen, Situation } from "../../contract/situation.ts";
-import type { Terms } from "../../contract/terms.ts";
+import type { ExchangePredictor, Guesses, Placing } from "../../contract/predictors.ts";
+import type { Coming, DownCost, ModelledStrike, Seen } from "../../contract/situation.ts";
 import { pressureTable, tableSource, type PressureTable } from "./pressure-table.ts";
 import { UNMEASURED_TURN } from "../by-hand.ts";
 import { blowLife } from "../damage.ts";
@@ -57,13 +55,6 @@ const ownPhase = ({ sight }: Seen): string => sight.report.actions.length > 0 ? 
 /** Where a guess puts the limbs of a body striking one whose posture is `posture` (`Placing`): within their reach of a body standing; null of one lying, which no guess is of. */
 const placingAt = (posture: string): Placing | null => posture === "standing" ? "reach" : null;
 
-/** The least a reply moves the foe, m (`ProfileExchange.reply`): a line moving the body less is the foe standing. */
-const REPLY_LEAST = handSet({
-  name: "REPLY_LEAST", sort: "own",
-  says: "The least a line must move the body, m, for the foe's reply to it to move the foe: below it the foe is taken to stand.",
-  value: .01,
-});
-
 /** The blow coming where there is none; where the focus's fighting measured in bouts counts it already, for a body on its feet; where those bouts are read and the body lies, which they do not price; and where nothing is read of the limb it comes from (`Coming`). */
 const NONE_COMING: Coming = Object.freeze({ life: 0, source: given("no blow is coming") });
 const COUNTED: Coming = Object.freeze({ life: 0, source: given("the focus's fighting measured in bouts counts the blow coming") });
@@ -83,10 +74,10 @@ const BLOW_UNREAD: Coming = Object.freeze({ life: 0, source: notPriced("nothing 
  */
 export class ProfileExchange implements ExchangePredictor {
   private readonly tables: ProfileTables;
-  /** What it guesses where nothing is measured; null where it guesses nothing. */
-  private readonly guesses: Guesses | null;
+  /** What it guesses where nothing is measured. */
+  private readonly guesses: Guesses;
 
-  constructor({ guesses, ...tables }: ProfileTables & { readonly guesses: Guesses | null }) { this.tables = tables; this.guesses = guesses; }
+  constructor({ guesses, ...tables }: ProfileTables & { readonly guesses: Guesses }) { this.tables = tables; this.guesses = guesses; }
 
   danger(seen: Seen): Coming {
     if (this.measuredAgainst(seen)) return !seen.blow ? NONE_COMING : seen.sight.view.down ? UNCOUNTED : COUNTED;
@@ -128,19 +119,6 @@ export class ProfileExchange implements ExchangePredictor {
     return Object.create(foe, { centre: { value: { x: c.x + v.x * seconds, y: c.y, z: c.z + v.z * seconds } }, velocity: { value: { x: 0, y: 0, z: 0 } } }) as BodySense;
   }
 
-  /**
-   * A foe that can do what the body's own lines do, roles swapped: the velocity that moves the
-   * foe by the line's first step reversed (each way it ends by its chance, `Leaves.where`), over
-   * that step's seconds; none where the line does not move the body (`REPLY_LEAST`).
-   */
-  reply(root: Situation, line: Terms): FoeMove | null {
-    const from = root.where!;
-    let x = 0, z = 0;
-    for (const outcome of line.outcomes) { const where = outcome.leaves.where ?? from; x += outcome.chance * (where.x - from.x); z += outcome.chance * (where.z - from.z); }
-    if (!(line.duration > 0) || hypot(x, z) < REPLY_LEAST) return null;
-    return { x: -x / line.duration, z: -z / line.duration, seconds: line.duration };
-  }
-
   /** What bouts measured of a standing focus's body fighting this one (`pressureTable`); null where its tables hold none. */
   private measuredAgainst(seen: Seen): PressureTable | null {
     const focus = seen.focus, pressures = this.tables.pressures;
@@ -157,7 +135,7 @@ export class ProfileExchange implements ExchangePredictor {
    * for one like it) and thrown with the limb it names (`Measured.limb`); and each other limb the foe strikes
    * with (`defaultStrikeLimbs`), left to its guess. A foe's strikes are not sensed, so its limbs
    * stand for them: a limb no measured strike throws is priced by hand while the others are
-   * measured, or not priced where the Mind has no guesses (`standIn`). A foe none of whose limbs
+   * measured (`standIn`). A foe none of whose limbs
    * throws a measured strike is read throwing this body's own strikes: a rule picked those rows, not
    * the foe's numbers, and each such reading's source says so (`foundBy`).
    */
@@ -194,7 +172,7 @@ export class ProfileExchange implements ExchangePredictor {
     const centre = sight.view.stance.centre, foe = blow.foe, range = hypot(foe.centre.x - centre.x, foe.centre.z - centre.z), phase = ownPhase(seen);
     const own = sight.view.stance.velocity, velocity = startVelocity({ x: foe.centre.x - centre.x, z: foe.centre.z - centre.z }, { x: own.x - foe.velocity.x, z: own.z - foe.velocity.z });
     const measured = this.foeModel(seen, blow.foe.spec, STANDING).measured.filter((one) => one.limbs.includes(blow.limb));
-    const guessed = measured.length ? null : this.guesses?.blow(seen, blow, range) ?? null, model = guessed ? [{ reading: guessed, source: guessed.source(spec) }] : measured;
+    const guessed = measured.length ? null : this.guesses.blow(seen, blow, range) ?? null, model = guessed ? [{ reading: guessed, source: guessed.source(spec) }] : measured;
     if (!model.length) return BLOW_UNREAD;
     let life = 0, source = model[0]!.source;
     const stance = turned(carriedStances(spec, sight.view, foe));

@@ -5,7 +5,7 @@ import { landed } from "../../../skills/framework/action-instances.ts";
 import type { Ended } from "../../../skills/framework/action.ts";
 import { regionSegments } from "../../../skills/framework/action-aim.ts";
 import { readProfile, type ProfileReading } from "../../../skills/framework/profile/reading.ts";
-import { byHand, notPriced, type Source } from "../../../skills/framework/profile/source.ts";
+import { byHand, type Source } from "../../../skills/framework/profile/source.ts";
 import type { GuessedWay, Guesses, Prior, Falling, Landing } from "../contract/predictors.ts";
 import type { Situation } from "../contract/situation.ts";
 import { blowLife, limbReach } from "./damage.ts";
@@ -172,11 +172,9 @@ export const BY_HAND: Guesses = Object.freeze<Guesses>({
 
 /**
  * **Where a reading comes from where nothing measured reads** (`Source`): the Mind's guess `of`
- * it, by hand, where the Mind has `guesses`; else nothing, and it is not priced. `why` says why
- * nothing measured reads.
+ * it, by hand. `why` says why nothing measured reads.
  */
-export const standIn = (guesses: Guesses | null, of: keyof Guesses["entries"], why: string): Source =>
-  guesses ? byHand(guesses.entries[of], why) : notPriced(why);
+export const standIn = (guesses: Guesses, of: keyof Guesses["entries"], why: string): Source => byHand(guesses.entries[of], why);
 
 // The numbers read always.
 

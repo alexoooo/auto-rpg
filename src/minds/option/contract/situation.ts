@@ -210,7 +210,7 @@ export interface ReachMemory {
  * aside, one a body it was measured against (none where none is). It is read by the one against
  * the body it strikes (`profileAgainst`); one whose profile is not fresh at the senses' reaction
  * time is left to its limbs' guess (`Guesses.limb`), so a strike left unmeasured is priced by hand
- * while the others are measured, or not priced where its Mind guesses nothing.
+ * while the others are measured.
  */
 export interface ModelledStrike {
   readonly name: string;

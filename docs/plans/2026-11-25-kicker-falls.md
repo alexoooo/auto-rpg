@@ -74,8 +74,9 @@ stretch with no blow taking life.
 - **Step 2, the set-down: landed.** The set-down's step back to where the foot stood is gone; the
   stance's own standing catches the body, as in the recentre: down after 65.7 % of kicks, the
   scorecard's knockouts within 60 s 38.9 % against 34.7 %, level in the match; at `b207cee32`
-  the game's Mind reads 45.1 % (35.8 to 54.8) and 3.59 downs a bout, `option-truer` 38.6 % and 4.01. A step aimed at the
-  capture point read flat; a re-chamber under the pose before the step fell more.
+  the game's Mind reads 45.1 % (35.8 to 54.8) and 3.59 downs a bout, `option-truer` (a preset
+  since removed) 38.6 % and 4.01. A step aimed at the capture point read flat; a re-chamber
+  under the pose before the step fell more.
 - **Leaning 0.45 in the drive, on the new set-down**: down after 54.6 % of driven kicks in fights
   against 65.7 %; its match and scorecard were stopped unread, the movement itself to be rebuilt.
 - **The push kick's look: not the motion.** Its frames (`research/looks/man/kick-push/`) show no

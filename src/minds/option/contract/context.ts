@@ -30,8 +30,8 @@ export interface OptionContext {
   /** Its Mind's Options, as its config names them, in rank order. */
   readonly options: readonly PartConfig[];
   readonly outcomes: OutcomeModel;
-  /** What its Options guess where nothing is measured (`Predictors.guesses`); null where they guess nothing. */
-  readonly guesses: Guesses | null;
+  /** What its Options guess where nothing is measured (`Predictors.guesses`). */
+  readonly guesses: Guesses;
   /** What its tries on the ground were measured to do, where they are priced so (`Predictors.groundTries`); null where profiles and guesses price them. */
   readonly tries: MeasuredTries | null;
   /** How it falls (`Predictors.falling`, the clinch's numbers and the guess where nothing measured says). */
