@@ -22,23 +22,21 @@ const AT = Object.freeze({ option: 0, target: 1, open: 3, seconds: 4, dealt: 5, 
  * **A row's roots as the prior is fitted to them**: each root that weighed two Options or more, its
  * lines' features one run (`x`, `features` the game's `priorFeatures`, `readingOf` the record's), how
  * many it weighed (`sizes`), and each line's share of each target (`targets`, by `PRIOR_TARGETS`'
- * name): of the runs beyond each line's first, and the line the selection took; a root whose target
- * says nothing (no run went further, the selection took none of its lines) has it NaN throughout.
+ * name): the line the selection took; a root whose target says nothing (the selection took none
+ * of its lines) has it NaN throughout.
  */
 export function priorRootsOf(row, features, readingOf) {
-  const x = [], sizes = [], runs = [], took = [];
+  const x = [], sizes = [], took = [];
   for (const root of row.roots) {
     if (root.lines.length < 2) continue;
     const lines = root.lines.map((line) => ({ open: line[AT.open] === 1, seconds: line[AT.seconds], dealt: line[AT.dealt], taken: line[AT.taken], price: line[AT.price],
       where: line[AT.x] == null || line[AT.z] == null ? null : { x: line[AT.x], z: line[AT.z] } }));
     for (const one of features(readingOf(root), lines)) x.push(...one);
     sizes.push(lines.length);
-    const extra = root.lines.map((line) => Math.max(0, line[AT.runs] - 1)), sum = extra.reduce((s, v) => s + v, 0);
-    for (const v of extra) runs.push(sum > 0 ? v / sum : NaN);
     const picked = root.ran ? root.lines.findIndex((line) => line[AT.option] === root.ran[0] && line[AT.target] === root.ran[1]) : -1;
     for (let k = 0; k < lines.length; k++) took.push(picked < 0 ? NaN : k === picked ? 1 : 0);
   }
-  return { x: Float64Array.from(x), sizes: Int32Array.from(sizes), targets: { runs: Float32Array.from(runs), took: Float32Array.from(took) } };
+  return { x: Float64Array.from(x), sizes: Int32Array.from(sizes), targets: { took: Float32Array.from(took) } };
 }
 
 /** `rows`' roots (`priorRootsOf`, each with `held` and `weight`) laid out as one: features, roots' starts, weights, held, and each target's shares. */

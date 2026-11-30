@@ -73,9 +73,9 @@ the skills' work, not the Mind's.
   0.156 more by the search. There the walk had had one run of the search (the median, at a root of
   27), its worth fallen a median 0.060 from the root before: a walk is dropped on one sample. So
   what cuts these walks now is the search's runs spread over every site, gait and navigator, the
-  churn's item below, not the window. A step priced by every
-  way it ends from its first run, not the one drawn (`ends` every), lost a little (0.451, the
-  approaches); twice the runs a decision (20) even, 0.491 (0.443 to 0.540) over 144 units of
+  churn's item below, not the window. A step priced by every way it ends from its first run, not
+  the one drawn (a setting since removed), lost a little (0.451, the approaches); twice the runs
+  a decision (20) even, 0.491 (0.443 to 0.540) over 144 units of
   `warrior-drawn` (the approaches): more samples of the same search do not keep these walks
   to a better fight.
 - [ ] **The gait and navigation churn**: 3.05 changes a second over the downs, 0.57 of them a gait

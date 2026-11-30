@@ -32,7 +32,7 @@ interface TreeNode extends Tally { readonly at: Situation; readonly floor: numbe
 
 /**
  * **An Option in the tree** (`treeSearch`), at its target from its state: its step (`Step`), the
- * state each way it ends leads to (made when first drawn, or all at once where `every`), the runs through it, and what it is
+ * state each way it ends leads to (made when first drawn), the runs through it, and what it is
  * worth: cut, its ways of ending priced where they leave the body; else the worths of the states
  * drawn by their chances among those drawn; and its chance among its state's (`TreeSearched.prior`),
  * each alike where no prior reads the state.
@@ -120,21 +120,11 @@ export function warmStart(options: readonly Option[], keeps: number): { readonly
  * its lines by the rest. Its best line, the more of its floor and its best Option run or kept: the
  * models are the mind's own, so its best line found, never less than its leaf. The mean of its
  * lines: its floor as one run and each Option by the runs it stood on, a kept one's evidence among
- * them; `byPrior`, its floor as one run and the rest of its runs spread over the Options run by
- * their chances (`TreeEdge.chance`), so where the runs went does not move it.
+ * them.
  */
-function backedUp(node: TreeNode, best: number, byPrior: boolean): number {
+function backedUp(node: TreeNode, best: number): number {
   let top = node.floor, sum = node.floor, weight = 1;
   const edges = node.edges;
-  if (byPrior) {
-    let runs = 0, mass = 0, mean = 0;
-    if (edges) for (let i = 0; i < edges.length; i++) {
-      const edge = edges[i]!, ran = edge.runs + (edge.kept?.weight ?? 0);
-      if (ran <= 0) continue;
-      top = Math.max(top, edge.worth); runs += ran; mass += edge.chance; mean += edge.chance * edge.worth;
-    }
-    return top + (1 - best) * ((mass > 0 ? (node.floor + runs * mean / mass) / (1 + runs) : node.floor) - top);
-  }
   if (edges) for (let i = 0; i < edges.length; i++) {
     const edge = edges[i]!, runs = edge.runs + (edge.kept?.weight ?? 0);
     if (edge.runs > 0 || edge.kept) top = Math.max(top, edge.worth);
@@ -149,28 +139,18 @@ function backedUp(node: TreeNode, best: number, byPrior: boolean): number {
  * from `root`, at each state taking the first Option on offer there that no run has taken, else the
  * one of best bound (its worth and `exploration` times the spread of its siblings' worths, by how
  * few of the state's runs it has had), the fewer runs on a tie. At each Option one way it ends,
- * drawn by its chance; where `every`, the first run to take an Option makes every way it ends, so
- * it is worth all of them by their chances from its first run, not the one drawn. It ends at the
- * first state it makes, worth its leaf (`leaf`, whole), or where
- * its Option is cut (`cutWorth`); then each Option and state it went through is worth again what
- * lies below it (`TreeEdge`; a state its best line by `best`, `backedUp`). Every Option on offer
- * at `root` is run at least once. Its root's Options start from what `start` gives them, as
- * evidence of as many runs as it says. Where `alike`, Options made on one model at one target (a
- * search's slot, `Pair.slot`) are one line at each state, the first's, and each priced as it.
- * Where `manners`, Options doing one thing at one target (`Option.does`) are one line at each
- * state: the one whose first step is worth most at a glance (`glance`), or, `likeliest`, the one the
- * prior gives the greatest chance where it reads the state (the chances then shared among the lines
- * kept), at a glance where it does not; at the root each other is priced as that line, less what
- * it is worth less at a glance. Where a `prior` guides it (PUCT,
- * at a root whose two bodies it was fitted on), each Option's chance there (`PriorAt`) guides the runs: past the root's first runs, a run takes
- * the Option of best bound by its worth (an untried one its state's leaf, or its state's worth so
- * far where `untried`) and `exploration` times
- * the spread of its state's worths, its chance and the square root of the state's runs over one
- * more than its own, the likelier on a tie; and where `byPrior`, a state's mean of its lines weighs
- * them by their chances (`backedUp`).
+ * drawn by its chance. It ends at the first state it makes, worth its leaf (`leaf`, whole), or
+ * where its Option is cut (`cutWorth`); then each Option and state it went through is worth again
+ * what lies below it (`TreeEdge`; a state its best line by `best`, `backedUp`). Every Option on
+ * offer at `root` is run at least once. Its root's Options start from what `start` gives them, as
+ * evidence of as many runs as it says. Where a `prior` guides it (PUCT, at a root whose two bodies
+ * it was fitted on), each Option's chance there (`PriorAt`) guides the runs: past the root's first
+ * runs, a run takes the Option of best bound by its worth (an untried one its state's leaf) and
+ * `exploration` times the spread of its state's worths, its chance and the square root of the
+ * state's runs over one more than its own, the likelier on a tie.
  */
-export function treeSearch(root: Situation, searched: Searched & { readonly runs: number; readonly exploration: number; readonly best: number; readonly held: number; readonly stream: { next(): number }; readonly leaf: Leaf; readonly start: RootStart; readonly alike?: boolean; readonly manners?: "best" | "likeliest"; readonly prior?: ((root: Situation) => PriorAt | null) | null; readonly byPrior?: boolean; readonly untried?: boolean; readonly every?: boolean }): PricedLine[] {
-  const { runs, exploration, best, held, stream, start } = searched;
+export function treeSearch(root: Situation, searched: Searched & { readonly runs: number; readonly exploration: number; readonly best: number; readonly stream: { next(): number }; readonly leaf: Leaf; readonly start: RootStart; readonly prior?: ((root: Situation) => PriorAt | null) | null }): PricedLine[] {
+  const { runs, exploration, best, stream, start } = searched;
   const predictions = root.predictions;
   let pressure: Pressure | undefined;
   root = Object.create(root, { predictions: { value: Object.create(predictions, {
@@ -181,57 +161,28 @@ export function treeSearch(root: Situation, searched: Searched & { readonly runs
     const floor = leafAt.worth(state, from);
     return { at: state, dealt: from.dealt, taken: from.taken, orders: from.orders, seconds: from.seconds, floor, runs: 0, worth: floor, edges: null };
   };
-  const top = nodeAt(root, UNBEGUN), started = start(root), prior = searched.prior?.(root) ?? null, byPrior = prior !== null && searched.byPrior === true;
+  const top = nodeAt(root, UNBEGUN), started = start(root), prior = searched.prior?.(root) ?? null;
   // The root's grace, for a state the prior reads whose Option did not reckon its own (as the fitted leaf reads one).
   const grace = prior ? graceAt(root) : 0;
-  /** Each of `edges`' chance at `node` (`TreeEdge.chance`): the prior's where it reads the state, else each alike; whether the prior read it. */
-  const chancesOf = (node: TreeNode, edges: TreeEdge[]): boolean => {
+  /** Each of `edges`' chance at `node` (`TreeEdge.chance`): the prior's where it reads the state, else each alike. */
+  const chancesOf = (node: TreeNode, edges: TreeEdge[]): void => {
     const offered: Offered[] = [];
     if (prior && edges.length > 1) for (const pair of at.pairsAt(node.at)) { const terms = at.modelAt(pair, node.at); if (terms) offered.push(offeredOf(pair.option.kind, pair.option.open === true, terms)); }
     const chances = prior && edges.length > 1 ? prior(node.at, node.at.grace ?? grace, offered, edges.map(({ pair, step }) => ({ open: pair.option.open === true,
       seconds: step.terms.duration, dealt: step.terms.dealt, taken: step.terms.taken, price: at.price(step, node.at),
       where: step.terms.outcomes.reduce((a, b) => b.chance > a.chance ? b : a).leaves.where ?? null }))) : null;
     for (let i = 0; i < edges.length; i++) edges[i]!.chance = chances ? chances[i]! : 1 / edges.length;
-    return chances !== null;
   };
-  /** The thing `pair` does at its target, where its manners are one line (`Option.does`); null where it is its own. */
-  const doing = (pair: Pair): string | null => searched.manners && pair.option.does !== undefined ? `${pair.option.does} ${pair.target}` : null;
-  /** What `step` from `node` is worth at a glance: where its likeliest way of ending leaves the body, worth its leaf; a cut step its own (`cutWorth`). */
-  const glance = (node: TreeNode, step: TreeEdge["step"]): number => {
-    if (step.cut) return at.cutWorth(node.at, step);
-    const likeliest = step.terms.outcomes.reduce((a, b) => b.chance > a.chance ? b : a);
-    return leafAt.worth(at.child(node.at, likeliest.leaves, step.terms.duration), step);
-  };
-  // A cut edge draws no way of ending (`run`): it shares one empty store.
   const edgesOf = (node: TreeNode): TreeEdge[] => {
     if (node.edges) return node.edges;
-    const pairs = at.pairsAt(node.at), all: TreeEdge[] = [], slots = new Set<number>();
-    for (const pair of pairs) {
-      if (searched.alike) { if (slots.has(pair.slot)) continue; slots.add(pair.slot); }
-      const step = at.heldStepOf(pair, node.at, node, held), was = node === top ? started.kept(pair) : undefined;
-      all.push({ pair, runs: 0, worth: was?.worth ?? 0, chance: 0, ends: [], step, ...(was && was.weight > 0 ? { kept: was } : {}) });
+    const edges: TreeEdge[] = [];
+    for (const pair of at.pairsAt(node.at)) {
+      const step = at.stepOf(pair, node.at, node), was = node === top ? started.kept(pair) : undefined;
+      edges.push({ pair, runs: 0, worth: was?.worth ?? 0, chance: 0, ends: [], step, ...(was && was.weight > 0 ? { kept: was } : {}) });
     }
-    // The likeliest manner is read from the chances of every manner, the kept sharing theirs; the best at a glance, or where the prior reads nothing, from none.
-    const likeliest = searched.manners === "likeliest" && chancesOf(node, all);
-    const edges = searched.manners ? oneManner(node, all, likeliest) : all;
     if (node === top) for (const edge of edges) node.runs += edge.kept?.weight ?? 0;
-    if (!likeliest) chancesOf(node, edges);
-    else { let whole = 0; for (const edge of edges) whole += edge.chance; for (const edge of edges) edge.chance /= whole; }
+    chancesOf(node, edges);
     return node.edges = edges;
-  };
-  /** Of `all` the edges at `node`, each manner of a thing done kept only where it is its thing's likeliest (`likeliest`, by its chance) or worth most at a glance. */
-  const oneManner = (node: TreeNode, all: readonly TreeEdge[], likeliest: boolean): TreeEdge[] => {
-    const edges: TreeEdge[] = [], things = new Map<string, { at: number; by: number }>();
-    for (const edge of all) {
-      const thing = doing(edge.pair);
-      if (thing !== null) {
-        const seen = things.get(thing), by = likeliest ? edge.chance : glance(node, edge.step);
-        if (seen) { if (by > seen.by) { edges[seen.at] = edge; seen.by = by; } continue; }
-        things.set(thing, { at: edges.length, by });
-      }
-      edges.push(edge);
-    }
-    return edges;
   };
   /** The edge a guided run takes from `node` (`prior`): the root's untried first, then the best bound by its chance. */
   const guided = (node: TreeNode, edges: readonly TreeEdge[]): TreeEdge => {
@@ -240,10 +191,10 @@ export function treeSearch(root: Situation, searched: Searched & { readonly runs
       if (node === top && edge.runs === 0) return edge;
       if (edge.runs > 0 || edge.kept) { low = Math.min(low, edge.worth); high = Math.max(high, edge.worth); }
     }
-    const scale = exploration * (high - low), spread = Math.sqrt(node.runs), fresh = searched.untried ? node.worth : node.floor;
+    const scale = exploration * (high - low), spread = Math.sqrt(node.runs);
     let chosen = edges[0]!, bound = -Infinity;
     for (const edge of edges) {
-      const ran = edge.runs + (edge.kept?.weight ?? 0), value = (ran > 0 ? edge.worth : fresh) + scale * edge.chance * spread / (1 + ran);
+      const ran = edge.runs + (edge.kept?.weight ?? 0), value = (ran > 0 ? edge.worth : node.floor) + scale * edge.chance * spread / (1 + ran);
       if (value > bound || value === bound && edge.chance > chosen.chance) { chosen = edge; bound = value; }
     }
     return chosen;
@@ -294,12 +245,11 @@ export function treeSearch(root: Situation, searched: Searched & { readonly runs
       if (step.cut) { if (edge.runs === 0) edge.worth = at.cutWorth(node.at, step); break; }
       const k = draw(step.terms), next = edge.ends[k];
       if (next) { node = next; continue; }
-      // A new end is the run's last state; where every end is priced at once (`every`), the step's other ends with it.
-      const outcomes = step.terms.outcomes, from = node.at;
-      for (let j = 0; j < outcomes.length; j++) if (j === k || searched.every && !edge.ends[j]) edge.ends[j] = nodeAt(at.child(from, outcomes[j]!.leaves, step.terms.duration), step);
+      // A new end is the run's last state.
+      edge.ends[k] = nodeAt(at.child(node.at, step.terms.outcomes[k]!.leaves, step.terms.duration), step);
       break;
     }
-    for (let i = taken.length - 1; i >= 0; i--) { const edge = taken[i]!; edge.runs++; reprice(edge); const node = nodes[i]!; node.worth = backedUp(node, best, byPrior); }
+    for (let i = taken.length - 1; i >= 0; i--) { const edge = taken[i]!; edge.runs++; reprice(edge); const node = nodes[i]!; node.worth = backedUp(node, best); }
     for (const visited of nodes) visited.runs++;
   };
   for (let k = 0; k < Math.max(runs, edgesOf(top).length); k++) run();
@@ -308,16 +258,7 @@ export function treeSearch(root: Situation, searched: Searched & { readonly runs
   // A line cut at its first step is priced by where that step leaves the body (`cutWorth`) and reaches no leaf, so its end is not priced.
   const foe = foeSource(root, searched);
   const line = (pair: Pair, edge: TreeEdge): PricedLine => ({ pair, worth: edge.worth, terms: edge.step.terms, foe, end: edge.step.cut ? END_UNPRICED : leafAt.source });
-  if (!searched.alike && !searched.manners) return edges.map((edge) => line(edge.pair, edge));
-  // Each pair on offer at the root is priced as its own line, or its slot's; a manner not taken as its thing's line, less what it is worth less at a glance.
-  const byPair = new Map(edges.map((edge) => [edge.pair, edge])), bySlot = new Map(edges.map((edge) => [edge.pair.slot, edge]));
-  const byThing = new Map(edges.flatMap((edge) => { const thing = doing(edge.pair); return thing === null ? [] : [[thing, edge] as const]; }));
-  return at.pairsAt(root).map((pair) => {
-    const edge = byPair.get(pair) ?? (searched.alike ? bySlot.get(pair.slot) : undefined);
-    if (edge) return line(pair, edge);
-    const taken = byThing.get(doing(pair)!)!, step = at.heldStepOf(pair, root, top, held);
-    return { pair, worth: taken.worth - (glance(top, taken.step) - glance(top, step)), terms: step.terms, foe, end: step.cut ? END_UNPRICED : leafAt.source };
-  });
+  return edges.map((edge) => line(edge.pair, edge));
 }
 
 /** What a tree search is given (`treeSearch`). */

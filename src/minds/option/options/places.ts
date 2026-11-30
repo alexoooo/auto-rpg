@@ -171,7 +171,7 @@ export function walkBy(gait: GaitOf, { all: sites, names }: Sites, walk: Walker,
   const state = { at: 0 }, label = keyOf(gait.label), away = awayAt(sites);
   return {
     get name() { return `${label} to ${names[state.at] ?? "nowhere"}`; },
-    kind: "walk", does: "walk", claims: LEGS, state, targets: names,
+    kind: "walk", claims: LEGS, state, targets: names,
     aim(index) { state.at = index; },
     entry: (now) => {
       const legs = legsReadiness(now.sight.view);

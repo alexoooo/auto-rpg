@@ -103,7 +103,7 @@ export interface Walker {
 }
 
 /** **How a walk is priced as starting** (`Walker.seconds`), by name (`WALK_STARTS`, which says what each is). */
-export type WalkStart = "speed" | "along" | "signed";
+export type WalkStart = "speed" | "signed";
 
 /** One Option's tries from one situation in the bout: how many were begun, and how many did what it does. */
 export interface Tried {

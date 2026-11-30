@@ -36,13 +36,12 @@ interface WalkStartRule {
 
 /**
  * **How a walk is priced as starting** (`Walker.seconds`): at the body's speed, whichever way it goes
- * (`speed`); at its speed along the walk's first leg, none where it goes across or away (`along`);
- * or at that speed, a body going away first going on away for its gait's lag, back along the first
- * leg, as a gait's step under way lands where it was planned (`signed`).
+ * (`speed`); or at its speed along the walk's first leg, none where it goes across, and a body
+ * going away first going on away for its gait's lag, back along the first leg, as a gait's step
+ * under way lands where it was planned (`signed`).
  */
 export const WALK_STARTS = {
   speed: { label: "Its speed", start: (where, _way, velocity) => ({ from: where, on: hypot(velocity.x, velocity.z), before: 0 }) },
-  along: { label: "Its speed along its way", start: (where, way, velocity) => ({ from: where, on: Math.max(0, alongFirst(where, way, velocity)), before: 0 }) },
   signed: {
     label: "Its speed along its way, going on away",
     start: (where, way, velocity, lag) => {

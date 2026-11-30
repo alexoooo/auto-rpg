@@ -53,11 +53,8 @@ export function priorChances(model: Trees, rows: readonly (readonly number[])[])
   return raised.map((v) => v / sum);
 }
 
-/**
- * **The targets an action prior is fitted to**: where a search's runs went beyond each Option's
- * first (`runs`), and the Option the selection took (`took`).
- */
-export const PRIOR_TARGETS = deepFreeze(["runs", "took"] as const);
+/** **The targets an action prior is fitted to**: the Option the selection took (`took`). */
+export const PRIOR_TARGETS = deepFreeze(["took"] as const);
 export type PriorTarget = (typeof PRIOR_TARGETS)[number];
 
 /**

@@ -691,7 +691,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   it is, over 29 units of `warrior-drawn` at `4a006629c`: the prior of what the selection took
   0.621 (0.500 to 0.724), margin 0.159 (0.060 to 0.259), knocking out within 60 s in 58.6 %;
   of where the runs went 0.603 (0.466 to 0.741), margin 0.128; that with a state's mean weighing
-  its lines by the prior's chances (`mean` prior) 0.569 (0.431 to 0.707), margin 0.044. In full,
+  its lines by the prior's chances 0.569 (0.431 to 0.707), margin 0.044. In full,
   the prior of what was taken scored 0.619 (0.555 to 0.678) over 118 units, margin 0.115 (0.060 to
   0.167), knocking out within 60 s in 54.7 % of bouts, at the same thinking (2.03 s a simulated
   second, both sides); and against the Mind that kept its target (before `c7a1fe364`) 0.483 (0.416
@@ -713,12 +713,15 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   once each and no deeper, it scored 0.391 (0.335 to 0.447) against 10 over 117 units, margin
   -0.113 (-0.165 to -0.063), knocking out within 60 s in 28.2 % against 34.2 %, at the same
   wall time a simulated second (1.58 s, both sides). At 10, the state's mean weighed by the
-  prior's chances (`mean` prior) scored 0.507 (0.457 to 0.553) over 141 units, margin 0.016
+  prior's chances scored 0.507 (0.457 to 0.553) over 141 units, margin 0.016
   (-0.016 to 0.046). The empty-handed man is offered every Option kind that fits him (all but
   holding at a place, which no Mind offers), one skill of each: 27 Options in his mirror's
   record, up to 35 lines at a root; so he is the wide body the plan named. A guided run taking an
-  Option no run has taken as worth its state's worth so far (`untried` mean), not its leaf, scored
-  0.486 (0.444 to 0.528) over 144 units, margin -0.023 (-0.056 to 0.008): pickable. *Installed.*
+  Option no run has taken as worth its state's worth so far, not its leaf, scored 0.486 (0.444
+  to 0.528) over 144 units, margin -0.023 (-0.056 to 0.008). The prior of where the runs went,
+  the mean weighed by the prior's chances and the untried Option's worth so far were removed on
+  the owner's word (2026-11-30): the prior of what the selection took is the one that guides a
+  search. *Installed.*
 - **At 10 runs the search is a one-step read wherever 10 Options or more are on offer**: 2,802
   searches of three 40 s bouts of `option-lean`'s empty-handed mirror, each root read by a probe
   put in `treeSearch` for the run and taken out. With 10 Options or more at the root (78 % of
@@ -780,7 +783,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   life lands after its strike has handed on, so a walk is read to deal (0.0043 against 0.0041)
   where its model says none. Against `option-lean` as it was (at `6914f12a7`) over `warrior-drawn`:
   `brings` measured alone 0.511 (0.449 to 0.573) over 137 units, margin 0.016; Options made on one
-  model searched apart alone (`alike` none) 0.489 (0.431 to 0.544) over 137, margin -0.010; both
+  model searched apart alone 0.489 (0.431 to 0.544) over 137, margin -0.010; both
   0.581 (0.515 to 0.642) over 132, margin 0.069 (0.015 to 0.120), knocking out within 60 s in
   48.5 % against 34.5 %, at 1.74 s a simulated second against 1.64 for the two Minds apart. The
   both were found by mistake: the measurement first wrapped each Option's model in one of its own
@@ -789,7 +792,8 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   the asset reads nothing. Read over each Option's whole seconds instead, which counts what the
   body did after it, the taken alone (`3ba714a06`'s record) played even, 0.511 (0.453 to 0.569)
   over 137. Both are every body's (the settings every body shares: `brings` measured, read where
-  it was fitted on both bodies, and `alike` unset, still pickable). *Installed.*
+  it was fitted on both bodies, and each Option searched as its own line, the one way since the
+  one-line search was removed on the owner's word, 2026-11-30). *Installed.*
 - **A lying body's Options dealing and taking what the record's did, on trees of their own, play
   no worse and price far truer**: the measured bringing read where the body lies too, its span
   ending where the Option changes or the body gets up, on trees fitted apart from a standing
@@ -927,8 +931,9 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   0.6) reached 0.488 at best. Why: each old error stood in for the foe walking in, which a line's
   states leave out (the foe stands where it is). The old back step expected the range to close
   0.24 to 0.33 m where it held, and the walk's whole-speed start charged a stance gait's lag going
-  away. Made true, nothing carries the foe's approach, and `along`, forgetting a body going away,
-  priced a braced walk 0.50 s ahead of the run there, where walked it was not ahead
+  away. Made true, nothing carries the foe's approach, and a start at the speed along the way
+  (`along`, removed on the owner's word, 2026-11-30), forgetting a body going away, priced a
+  braced walk 0.50 s ahead of the run there, where walked it was not ahead
   (`research/runs/movement-fault/`). On draws 9 to 14 against the Mind above, the truer models
   read 0.396 and with the foe carried 0.5 s (`carry`) 0.479 (0.417 to 0.538); carry gave the Mind
   above itself none (0.524), and 1 s read 0.444. A start going on away for the gait's lag
@@ -1042,14 +1047,16 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
 - **An open Option held until its Mind decides again loses to one held to the horizon**, read again
   once walks were timed as they arrive and the value read by blows: at the scorecard's first
   decisions the walks in stayed above a hold and a guard (1.10 against 0.86 at 2.65 m), yet
-  `option-lean` so changed (`holds` decision) scored 0.353 (0.276 to 0.431) against it over 58
-  units of `warrior-drawn`, margin -0.119 (-0.185 to -0.051). *Shown.*
+  `option-lean` so changed scored 0.353 (0.276 to 0.431) against it over 58 units of
+  `warrior-drawn`, margin -0.119 (-0.185 to -0.051). The setting was removed on the owner's word
+  (2026-11-30). *Shown.*
 - **Options made on one model searched as one line win**: a walk by each navigator to a site is
   the same model (`walkModel`, `6565b9d93`), so the tree's twins tied in price yet split its runs
-  and changed places by its draws. Searched as one line (`alike` "one"), each priced as it,
+  and changed places by its draws. Searched as one line, each priced as it,
   `option-lean` scored 0.576 (0.509 to 0.638) against itself over 112 units of `warrior-drawn`,
   margin 0.041 (-0.019 to 0.099), knocking out within 60 s in 47.8 % of bouts against 35.3 %.
-  *Shown.*
+  Searched apart they won once what an Option brings was measured (above), and the one-line
+  search was removed on the owner's word (2026-11-30). *Shown.*
 - **A chooser that keeps no target loses to one that keeps it its second**: the keep (`keep`, `KEEP`
   1 s) prices a running Option and those claiming what it claims at its target alone; of the walks
   to a lying foe hold cut (306 on the mirror at `df9f674d6`), it bound 2 %, the window gone at 94 %
@@ -1089,7 +1096,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   Forked so over 30 s from 1988 of the first engagement's walk states (the game at `c7a1fe364`),
   keeping none gained -0.025 (± 0.058): the fork does not resolve what the bouts do. *Installed.*
 - **A walk's gait chosen inside its line at a glance loses to the gait searched as a branch**: the
-  tree searching the ways of doing one thing as one line (`manners` best, `Option.does`), the way
+  tree searching the ways of doing one thing as one line, the way
   whose first step's likeliest end its leaf values most taken at each state, picked the root's
   own best gait at 81.8 % of sites (the worker's 13 bouts at `c7a1fe364`, a mean 0.008 of root
   worth lost; the shortest step 76.7 %, the least taken 72.7 %). `option-lean` so set scored 0.437
@@ -1099,24 +1106,24 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   another window 0.44 against 0.90, another gait 1.29 against 2.14: the glance flips too) and
   0.61 strikes against 0.67. What a gait sets up past its first step, which the search sees and a
   glance does not, is worth its branch. Not installed. *Shown.* Chosen as the prior has the
-  search likeliest to take it (`manners` likeliest: the manner the prior gives the greatest
+  search likeliest to take it (the manner the prior gives the greatest
   chance, the chances shared among the lines kept; at a glance where the prior reads nothing),
   which was fitted on what searches seeing past the first step took, at `dbdfb4fc5` it scored
   0.498 (0.436 to 0.559) against `option-lean` over 144 units of `warrior-drawn`, margin 0.019
   (-0.008 to 0.048), knocking out within 60 s in 12.2 % of bouts against 8.7 %; its mirror played
   a fifth of them at 1,443 ms a simulated second against the game's mirror's 1,478 (two runs of
-  each, interleaved): even, and 2 % cheaper, every manner still priced at each state. Pickable,
-  not installed. *Shown even.*
+  each, interleaved): even, and 2 % cheaper, every manner still priced at each state. Both ways
+  were removed on the owner's word (2026-11-30). *Shown even.*
 - **A step priced at its first run by every way it ends loses to one drawn**: a walk to a low
   attack with the foe down was dropped a median 0.10 s after it began, 5 of 2,348 reaching their
   strike (the record's plays at `c7a180243`), and where it was dropped with its window still on
   offer it had had one run, its worth that of the one way of ending the run drew. Each step's
-  every end made at its first run (`ends` every, `treeSearch`'s `every`), so a step is worth its
+  every end made at its first run, so a step is worth its
   ends by their chances from then on: `option-lean` so set scored 0.451 (0.408 to 0.497) against
   it over 144 units of `warrior-drawn`, margin -0.009 (-0.030 to 0.010), knocking out within 60 s
   in 10.8 % of bouts against 11.1 %, at 2,236 ms a simulated second against 2,241: as cheap, and
-  a little weaker. A draw's noise is part of what the search explores by. Pickable, not
-  installed. *Shown.*
+  a little weaker. A draw's noise is part of what the search explores by. Removed on the owner's
+  word (2026-11-30). *Shown.*
 - **A walk by one navigator does not beat a walk by either**: in the open arena both navigators
   price a walk to a site the same (seconds, life taken and its spot within a centimetre at 73,978
   pairs), so each site was weighed six ways where three gaits differ (the best other gait a median
