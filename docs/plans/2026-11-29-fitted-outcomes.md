@@ -48,6 +48,21 @@ Three readers, and each needs its own answer. This is why "store the fit" is not
    Mind reads the fight record's tries first (`ground-tries.json`, 9 KB) and the profile only
    where the record has none. The woman and the skeleton always read the profile.
 
+## A strike nobody measured somewhere is never weighed there
+
+The owner, 2026-11-29: "it never chooses to do a front kick unless the opponent is standing,
+even if it would fit (e.g. when they're on the ground or getting up)".
+
+Whether a strike can begin is its skill's own rule. But whether the Mind weighs it is a second,
+hidden gate: a reading is made only from trials begun with the two bodies in exactly the
+postures they are in now (`startedAt`, `src/skills/framework/profile/profile.ts`). With no such
+trial the profile answers nothing, and the Option is not priced. A foe can be in eleven
+postures. The man's front kick has 1,436 trials at a foe standing, 16 at one lying on his
+front, 11 on his right side, 4 on his left, and none at one on his back, sitting, on all
+fours, kneeling, half kneeling or crouching. So against a foe getting up it is never weighed.
+
+Storing the fits as they are would keep that gap. Steps 1 and 6 take it up.
+
 ## What does not change
 
 **The tree search stays, and so does chaining.** The search chains Options by asking each one
@@ -118,6 +133,9 @@ are stopped by their PID and go on when run again.
      `option-lean`, against what those punches gave, by range
      (`research/skills/strikes/strike-bouts.mjs --save`, then `bout-readings.mjs --prices`).
      This reads the profile's own price, before what an Option brings is corrected.
+   - *The blind spots.* For each of the man's strikes, the foe's postures it has trials at and
+     how many, beside the postures its skill's own rule lets it begin at. Where the second list
+     is longer, the Mind never weighs a strike it could throw.
    - *The first step.* A kept tool that times a mirror bout's first step in Node and says where
      it went, and that lists what a Fight fetches from the built game.
    - The report names the largest errors. Step 6 works on those and nothing else.
@@ -181,6 +199,12 @@ are stopped by their PID and go on when run again.
    - *Boosted trees* are read on the same held-out trials for comparison and shipped only if
      they win clearly: a set for each thing predicted comes to megabytes, and their answers go
      in steps, as the coarse table's did.
+   - *The blind spots* are closed in one of two ways, whichever step 1 shows cheaper. Trials
+     are thrown at the postures missing, which is the drill's choice of starts. Or the foe's
+     posture is read as numbers (how high his trunk is, how he lies), so one predictor carries
+     from the postures measured to those between them; a network or a curve can do that, the
+     nearest trials by posture name cannot. Either way a strike with nothing measured at a
+     posture says so in its source, as today.
    - What bounds all three: a punch from the same start lands one time and misses the next.
      No predictor reads past that noise, and step 1's held-out error says how much of today's
      error is noise and how much is shape.
