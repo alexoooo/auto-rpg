@@ -473,6 +473,16 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   the path's price moves how much the mirror fights (half the weight 91.7 % within 60 s, a tenth 75.9
   %) and not how well (half the weight 0.492 against the whole). *Shown* (the plan of 2026-11-19,
   step 8).
+- **Playing each Option forward does not pick a better one at a cost that can be afforded**
+  (2026-11-28, on the game at `fdc8705eb`; one-off scripts, not kept). At 18 decisions of the
+  Warrior's mirror with both up, each of about 7 Options was forced and held to its exit, then the
+  Mind played on, under 12 draws of 8 s: a nudge, and the foe's next Option drawn among its
+  near-best. The Option picked on half the draws, scored on the other half, less the Mind left to
+  itself on those draws: +0.014 ± 0.019 of a bar at 2 s, 0.000 ± 0.016 at 4 s, +0.005 ± 0.029 at
+  8 s. Scored on the draws it was picked on it reads +0.058, the pick's own luck. A playout's
+  worth spreads 0.09 to 0.18 where the Options' means spread 0.02 to 0.04: 130 to 330 playouts
+  each to tell two apart. A forced Option ran 0.59 s at the median, and by 4 s no life had changed
+  in 81 % of playouts. So forks measure what an Option does, and do not say which was best.
 - **A strike's reading, unselected, gives about 0.4 of itself; pricing it so changes how often
   the mirror strikes, not how well**: 12,239 strikes drawn at random among those offered and run
   gave, read as the scorecard reads a choice, 0.0044 of a life and 0.39 of their written form's
