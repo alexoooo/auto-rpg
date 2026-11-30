@@ -230,6 +230,28 @@ test("a bout's save made on another build loads its bodies, and starts fresh a m
 });
 
 /**
+ * Reproduce a save refused by a bout whose character holds another skill, which kept a skill not
+ * offered from being forked at a banked state (the forked record's step 7). Load one bout's save
+ * into a bout of its recipe whose left character also holds the low front kick: it loads, the left
+ * mind starting fresh as its memory is built otherwise, the bodies and the right mind's report
+ * the save's. A fork under its own skills never meets a save of others.
+ */
+test("a bout's save loads under other skills, the mind that runs them starting fresh", async () => {
+  const recipe = recipeOf("?matchup=man,man&control=option,option&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open");
+  const own = modelSpec("man").skills, added = { ...recipe, skills: { left: [...own, "stomp/front"] } };
+  assert.ok(!own.includes("stomp/front"), "the fixture's skill must be one the Warrior does not hold");
+  const original = await buildBout(recipe), other = await buildBout(added);
+  const report = (bout, side) => structuredClone(reportNow(bout.duel.duelists[side].minded.report));
+  try {
+    original.world.step(120);
+    const saved = original.duel.save();
+    assert.deepEqual(other.duel.load(saved), ["left"]);
+    assert.deepEqual(other.duel.save().physics, saved.physics);
+    assert.deepEqual(report(other, "right"), report(original, "right"));
+  } finally { original.dispose(); other.dispose(); }
+});
+
+/**
  * Reproduce a save refused as another bout's recipe by a bout whose striker runs a tuning, which
  * kept a search's candidate from a start a fight was saved at. Load the opening save of a Strike
  * drill's still trial into a bout of that trial built under a tuned punch, unsteered as no trainer

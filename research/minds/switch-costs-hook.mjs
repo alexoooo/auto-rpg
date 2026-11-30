@@ -6,7 +6,7 @@
  * `globalThis.__switchCostsHook`, so `rollout` knows it is in place.
  */
 const READER = "/src/minds/option/predictions/switch-costs.ts";
-const HEAD = /export function switchCosts\(value: SwitchCosts, body: string\): LetGo \| null \{\r?\n/;
+const HEAD = /export function switchCosts\(value: SwitchCosts, body: BodySpec\): LetGo \| null \{\r?\n/;
 const MARK = "\nglobalThis.__switchCostsHook = true;\n";
 const textOf = (source) => typeof source === "string" ? source : new TextDecoder().decode(source);
 

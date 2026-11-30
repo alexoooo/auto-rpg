@@ -28,7 +28,8 @@ import { defaultLanes } from "../../scripts/lanes.mjs";
 import { folderOf, keyOf, keysIn, playOf, playRecord, readingOf, rowsIn, weightsOf } from "./record.mjs";
 import { fitValue, followed, HORIZONS, readValue } from "./value-fit.mjs";
 import { fitWalks, readWalks, walksOf } from "./walk-fit.mjs";
-import { fitTries, readTries, triesOf } from "./ground-fit.mjs";
+import { fitTries, forkedTriesOf, readTries, triesOf } from "./ground-fit.mjs";
+import { runsOf } from "./runs.mjs";
 import { fitPrior, priorRootsOf, readPrior } from "./prior-fit.mjs";
 import { fallTriesOf, fitFalls, fitLandings, landingsOf, readFalls } from "./fall-fit.mjs";
 import { bringsOf, fitBringsBoth, readBrings } from "./brings-fit.mjs";
@@ -113,8 +114,9 @@ const FITS = [{
   name: "the ground tries (assets/minds/ground-tries.json)",
   asset: "assets/minds/ground-tries.json",
   fit(record) {
-    const { ways, fitted, held } = fitTries(record.tries, (line) => console.log(`  ${line}`));
-    const origin = `research/minds/measure.mjs: ${fitted} tries on the ground of ${matchup}, on ${record.protocols.join(" and ")}, played at ${record.commits.join(" and ")} (.cache/record/${folder.split(/[\\/]/).pop()}), ${held} held out`;
+    const forked = forkedTries(), { ways, fitted, held, forks } = fitTries(record.tries, (line) => console.log(`  ${line}`), forked.tries);
+    const origin = `research/minds/measure.mjs: ${fitted} tries on the ground of ${matchup}, on ${record.protocols.join(" and ")}, played at ${record.commits.join(" and ")} (.cache/record/${folder.split(/[\\/]/).pop()}), ${held} held out`
+      + (forks ? `; ${forks} of them forked at the states of its bank made at ${forked.bank}, on the game at ${forked.game}, where the record has too few` : "");
     return { origin, from: { minds: record.played }, bodies: [...record.bodies.values()], ways };
   },
   inPlace(value, record) {
@@ -255,6 +257,18 @@ async function statesOf(folder) {
     for (const one of row.goes) goes.push({ ...one, held: out, weight });
   }
   return { states, walks, tries, priors, falls, landings, brings, goes, bodies, pairings, bouts, held, protocols: [...protocols].sort(), played: playedOnce(played), commits: [...commits] };
+}
+
+/**
+ * **The ground tries of the matchup's newest bank's forks** (`forkedTriesOf`), on the game it was
+ * last forked on (`runsOf`, `fork-bank.mjs`'s settings), each held out as its bout is (`HELD`);
+ * none where the matchup has no bank or no forks.
+ */
+function forkedTries() {
+  let states;
+  try { states = runsOf([a.id, b.id], {}, { cap: 6, until: 1, nudge: .5 }); } catch { return { tries: [] }; }
+  const tries = [...states.values()].flatMap((line) => forkedTriesOf(line).map((one) => ({ ...one, held: HELD(line.key.split("/").slice(0, 2).join("/")), weight: 1 })));
+  return { tries, bank: states.bank, game: states.game };
 }
 
 /** The bouts held out of a fit: one condition in five, by a hash of its protocol and place, both side orders together. */

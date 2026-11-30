@@ -234,8 +234,8 @@ const SAVE_PROTOCOL = "arena-save/3";
 
 /**
  * A bout at a step, whole: whose bodies and conditions it is of (`identity`: its recipe less its
- * minds), the recipe that played it, the physics' bytes, every module's memory and the shape each
- * part of that memory was built in (`shapesOf`). Plain data.
+ * minds and their skills), the recipe that played it, the physics' bytes, every module's memory
+ * and the shape each part of that memory was built in (`shapesOf`). Plain data.
  */
 interface DuelSave {
   readonly identity: RecordingIdentity;
@@ -336,7 +336,7 @@ export class Duel {
   private readonly watch: BlowWatch;
   private readonly judging: Hook;
   private readonly identity: RecordingIdentity;
-  /** What a save of it loads into (`load`): its recipe less its minds, and its physical conditions. */
+  /** What a save of it loads into (`load`): its recipe less its minds and the skills they run, and its physical conditions. */
   private readonly saved: RecordingIdentity;
   /** The shape each part of its memory was built in (`shapesOf`). */
   private readonly shapes: Readonly<Record<string, string>>;
@@ -381,7 +381,9 @@ export class Duel {
     })) as Record<string, unknown>;
     const conditions = { solids, engine: world.physics.engine, revision: world.physics.revision, hz: world.hz, gravity: world.physics.gravity, actuation: world.actuation, delay: world.delay };
     this.identity = recordingIdentity(BUILD_IDENTITY, ORDERS_PROTOCOL, { recipe: effective, ...conditions });
-    this.saved = recordingIdentity(BUILD_IDENTITY, SAVE_PROTOCOL, { recipe: { ...effective, minds: null }, ...conditions });
+    // A character's skills are what its mind runs, not its body: a save loads under others as under another mind.
+    const { skills: _skills, ...bodily } = effective;
+    this.saved = recordingIdentity(BUILD_IDENTITY, SAVE_PROTOCOL, { recipe: { ...bodily, minds: null }, ...conditions });
     this.rules = rulebook("arena", recipe.rules);
     const enlistments = SIDES.map(side => {
       const model = recipe[side], config = minds[side];
@@ -515,15 +517,15 @@ export class Duel {
   save(): DuelSave { return { identity: this.saved, recipe: this.recipe, physics: this.world.physics.save(), state: saveState(this.state), shapes: this.shapes }; }
 
   /**
-   * Put the bout where `saved` left one of its recipe less its minds: the same bodies, rules,
-   * Commanders and physical conditions. With the minds it was saved under, the next step is the
-   * step that followed the save. A mind is this bout's own, whatever mind played the save: its
-   * settings are this bout's, and its memory is the save's where it is built as the save's was, so
-   * a strike under another tuning carries on from where the save left its bodies and its mind. The
-   * page's hooks hear nothing of it. A save loads on whatever build made it, part by part
-   * (`shapesOf`): a part whose memory this code builds otherwise refuses the save, named, but for a
-   * mind's, which stays as built and starts fresh from the saved bodies; that takes a bout that has
-   * not stepped. The sides whose minds started fresh are returned.
+   * Put the bout where `saved` left one of its recipe less its minds and the skills they run (its
+   * characters' `skills`): the same bodies, rules, Commanders and physical conditions. With the
+   * minds and skills it was saved under, the next step is the step that followed the save. A mind
+   * is this bout's own, whatever mind played the save: its settings and skills are this bout's,
+   * and its memory is the save's where it is built as the save's was, so a strike under another
+   * tuning carries on from where the save left its bodies and its mind. The page's hooks hear
+   * nothing of it. A save loads on whatever build made it, part by part (`shapesOf`): a part whose
+   * memory this code builds otherwise refuses the save, named, but for a mind's, which stays as
+   * built and starts fresh from the saved bodies; that takes a bout that has not stepped. The sides whose minds started fresh are returned.
    */
   load(saved: DuelSave): readonly Side[] {
     // Two bouts of different bodies can have worlds of the same counts, which the physics would take.

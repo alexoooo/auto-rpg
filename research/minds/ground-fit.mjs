@@ -12,6 +12,10 @@
  * its beginning to its end, and the seconds a regain's try had held as it was begun (`regained`,
  * none for a way up); where it ends is the posture that root reads. A try the bout's end cut is not
  * read.
+ *
+ * Where the record has too few tries of an Option from a posture (`LEAST`), as of a way up the
+ * Mind's own play seldom takes, the forks of it at the bank's states are its tries
+ * (`forkedTriesOf`), measured to its end as the record's are.
  */
 
 /** The kinds of Option whose tries are read, and whether each goes on where it is taken again. */
@@ -43,6 +47,17 @@ export function triesOf(row) {
   return tries;
 }
 
+/**
+ * **The ground tries of a bank's forks** (`fork-bank.mjs`'s `runs.jsonl`, a state's `line`), each
+ * `{ name, from, seconds, end }` as `triesOf`'s: each fork of a way up taken and run to its end
+ * (`rollout`'s `run`), begun lying as its run's start reads the body, ending as its end does. A way
+ * up is committed, so its run is a try as the record counts one; a regain's or a brace's is not
+ * read, its run not counting what it had held. One cut at the fork's cap or the bout's end is not
+ * read.
+ */
+export const forkedTriesOf = (line) => line.forks.filter((fork) => fork.chose?.taken && fork.predicted?.kind === "way up" && fork.run?.to && fork.run.ended !== "cap" && fork.run.ended !== "verdict")
+  .map((fork) => ({ name: fork.name, from: fork.run.from.posture, seconds: fork.run.seconds, end: fork.run.to.posture }));
+
 /** What `tries` did, by weight (`weight`): their seconds at the mean and the share ending in each posture, the likeliest first. */
 function summed(tries) {
   let whole = 0, seconds = 0;
@@ -51,34 +66,41 @@ function summed(tries) {
   return { seconds: seconds / whole, ends: [...ends].sort((a, b) => b[1] - a[1]).map(([at, share]) => [at, share / whole]) };
 }
 
-/** `tries` by Option and the posture it was begun in. */
-function cells(tries) {
+/** `tries` by Option and the posture it was begun in, by that key. */
+function cellsBy(tries) {
   const by = new Map();
   for (const one of tries) {
     const key = `${one.name}\u0000${one.from}`;
     if (!by.has(key)) by.set(key, []);
     by.get(key).push(one);
   }
-  return [...by.values()].sort((a, b) => b.length - a.length);
+  return by;
 }
+
+/** `tries` by Option and the posture it was begun in, the most tried first. */
+const cells = (tries) => [...cellsBy(tries).values()].sort((a, b) => b.length - a.length);
 
 /**
  * **The ground tries fitted** to `tries` (`{ name, from, seconds, end, held, weight }`), those held
  * out read against them (`say`): for each Option and posture with at least `LEAST` tries, their
- * `tries`, `seconds` and `ends` (`[posture, share]`). Its `fitted` and `held` count the tries.
+ * `tries`, `seconds` and `ends` (`[posture, share]`); where the record has fewer, `forked`'s of it
+ * (`forkedTriesOf`) where they are as many. Its `fitted` and `held` count the tries, and `forks` those
+ * of them forked.
  */
-export function fitTries(tries, say) {
-  const ways = {};
-  let fitted = 0, held = 0;
-  for (const cell of cells(tries)) {
-    const { name, from } = cell[0], fit = cell.filter((one) => !one.held), out = cell.filter((one) => one.held);
-    if (cell.length < LEAST || !fit.length) { say(`${name} from ${from}: ${cell.length} tries, too few`); continue; }
+export function fitTries(tries, say, forked = []) {
+  const ways = {}, own = cellsBy(tries), forks = cellsBy(forked);
+  let fitted = 0, held = 0, fromForks = 0;
+  for (const key of [...new Set([...own.keys(), ...forks.keys()])].sort((a, b) => (own.get(b)?.length ?? 0) - (own.get(a)?.length ?? 0))) {
+    const mine = own.get(key) ?? [], theirs = forks.get(key) ?? [], byForks = mine.length < LEAST && theirs.length >= LEAST;
+    const cell = byForks ? theirs : mine, { name, from } = (cell[0] ?? theirs[0]), fit = cell.filter((one) => !one.held), out = cell.filter((one) => one.held);
+    if (cell.length < LEAST || !fit.length) { say(`${name} from ${from}: ${mine.length} tries${theirs.length ? ` and ${theirs.length} forked` : ""}, too few`); continue; }
     const made = summed(fit);
     (ways[name] ??= {})[from] = { tries: fit.length, ...made };
     fitted += fit.length; held += out.length;
-    say(`${name} from ${from}: ${fit.length} tries fitted, ${out.length} held out; ${readOf(made, out)}`);
+    if (byForks) fromForks += fit.length + out.length;
+    say(`${name} from ${from}: ${fit.length} tries fitted, ${out.length} held out${byForks ? `, forked (the record's ${mine.length} too few)` : ""}; ${readOf(made, out)}`);
   }
-  return { ways, fitted, held };
+  return { ways, fitted, held, forks: fromForks };
 }
 
 /** How `made` reads the held-out tries `out`: their seconds at the mean against its, and the share ending where it says they most end. */
