@@ -744,7 +744,13 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   reading had them even. A simulated second's cost is the fight's as much as the Mind's: at 10 Hz,
   as the Mind before senses, `option-lean`'s mirror cost 1,834 and 1,966 on the same fifths, and
   it scored 0.436 (0.382 to 0.491) against itself at 20 Hz over 144 units, margin -0.046
-  (-0.090 to -0.002), knocking out within 60 s in 21.5 % against 28.1 %: dearer and weaker. *Read.*
+  (-0.090 to -0.002), knocking out within 60 s in 21.5 % against 28.1 %: dearer and weaker. Profiled
+  over 40 s of one mirror bout, the measured models read at each state of the search take the
+  most: the boosted trees 11.4 % (the bringing's two of 300 trees at each Option and state 7.1,
+  the walk times 2.5), the profiles' nearest trials 7.8 %. The bringing fitted at a third of
+  the rounds, three times the rate, reads a little less true held out (the correlation of what an
+  Option deals 0.165 against 0.184) to save at most about 5 % of a bout: a cheaper copy, not
+  kept. *Read.*
 - **The game's Mind against its settings before what Options bring was measured**, both on the
   game and the assets at `e2519b3aa`: `option-lean` against the same with no `brings`, `falls`,
   `ground`, `strikesTo` or `goes` (the switch, the walks, the prior and the sways as now) scored
