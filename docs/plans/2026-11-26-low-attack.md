@@ -37,6 +37,7 @@ Once it is tuned, it is read on warrior-drawn, the empty-handed man alone:
 Paused by the owner's word until the Mind's rebuild (the measured-mind and forked-record plans,
 the Warrior's mirror) lands. Then each item is read again on the rebuilt Mind, one at a time, its
 reading named, before any work on it; an item the rebuild answers is struck from the list.
+An item checked is answered by its reading, mended, or so by design; each says which.
 
 *Read on the rebuilt Mind's mirror* (the record's 144 measuring bouts played at `c7a180243`,
 against its plays at `3ba714a06` and `8ce642f6b`; standing over a foe down, a stretch 0.3 s or
@@ -49,7 +50,7 @@ a second and the body standing over him 0.0040, the end's drain the most of both
 pricing it as the record's strikes brought, mostly does not try it: what the low attack lands is
 the skills' work, not the Mind's.
 
-- [ ] **A strike's price counts its recovery.** Over the 24 downs of the refit scorecard
+- [x] **A strike's price counts its recovery.** Over the 24 downs of the refit scorecard
   (7a8b6e60c), a low strike begun at a body down is priced at 4.46 s and its action runs 1.68 s; a
   kick at a body standing, 2.65 s against 1.83 (the forked record's finding, read here; a walk to
   a low attack carries it in its price). *Read again on the rebuilt Mind*: priced to its exit
@@ -65,6 +66,16 @@ the skills' work, not the Mind's.
   trunk 0.1 to 0.3 m) and flips, foot by foot, as the trunk rises through the band's top (0.35 to
   0.45 m, getting up through all fours, a crouch or between the feet), then is gone; the kick's
   band is above it all along. So this item is the next one's: a body getting up.
+  *Read again* on the record's 144 measuring bouts played at `c7a180243`: 2,348 walks to a low
+  attack begun with the foe down, 5 reaching their strike; 55 % ended by a walk elsewhere, 34 % by
+  another gait to the same window, 10 % by hold, after a median 0.10 s. At 80 % of those ends the
+  walk's window was still on offer, the foe still down: the Mind took another line, worth a median
+  0.156 more by the search. There the walk had had one run of the search (the median, at a root of
+  27), its worth fallen a median 0.060 from the root before: a walk is dropped on one sample. So
+  what cuts these walks now is the search's runs spread over every site, gait and navigator, the
+  churn's item below and the measured-mind plan's step 14, not the window. A step priced by every
+  way it ends from its first run, not the one drawn (`ends` every), lost a little (0.451, the
+  approaches).
 - [ ] **The gait and navigation churn**: 3.05 changes a second over the downs, 0.57 of them a gait
   or navigation of the same strike and limb; no price for a switch (effff4e0a). *Read again*: 3.76
   a second, 2.18 of them such a twin, the two navigators pricing a walk the same. *Mended in
@@ -73,7 +84,7 @@ the skills' work, not the Mind's.
   foe down every walk change from 2.64 a second to 0.71; it won 0.576 against the Mind before.
   Left: the gait flips at one site, the run against the quick start, 3.9 a second over whole
   bouts (step 14 of the measured-mind plan).
-- [ ] **A body on hands and knees is between the bands**, its trunk 0.43 to 0.62 m: 39 s of the
+- [x] **A body on hands and knees is between the bands**, its trunk 0.43 to 0.62 m: 39 s of the
   76 the stander holds or does other than a low attack (dfa9bb3f0); no band moved strikes it
   (0fa6f77c5). *Read again*: the foe at fours 140 s over 117 downs, the stander 91 s of it doing
   other than a low attack, in 88 of which none is weighed: the bands, unchanged. Since a band that
@@ -82,7 +93,7 @@ the skills' work, not the Mind's.
   *Mended*: no band; a kick admits what its leg reaches and the stomp what lies under its chamber,
   each profile read at the target's height (approaches, Unarmed strikes). Over 24 of
   `option-lean`'s mirror bouts a low strike was begun in 14 of 20 downs against 3 of 19.
-- [ ] **The start-ups**: the front kick's transfer, its weight shift, 0.63 to 0.68 s from a stand
+- [x] **The start-ups**: the front kick's transfer, its weight shift, 0.63 to 0.68 s from a stand
   (6d40c9664); the stomp's setup and transfer about 1.5 s (0fa6f77c5). *Read again* on each
   skill's own twin trials at 120 Hz with the man's records: the front kick's contact at about
   1.0 s from begun (its transfer 0.65, ending once the centre is over the standing sole, both feet
@@ -98,11 +109,11 @@ the skills' work, not the Mind's.
   the record does, none down against its 3; against `option-lean` over 116 units of
   `warrior-drawn`, 0.504 (0.470 to 0.539), knockouts within 60 s 0.431 against 0.448: even, so
   reaching a body getting up does not move the Warrior's fight.
-- [ ] **The Mind kicks with the loaded foot**, the profiles parting the feet by the start's sway;
+- [x] **The Mind kicks with the loaded foot**, the profiles parting the feet by the start's sway;
   the free foot would save about 0.07 s (86217be86, ddb24113d). *Read again*: no fault. The loaded foot's
   kick is priced higher because its profile deals more (0.030 against 0.023) and goes down less
   (0.044 against 0.059); the rebuild changed neither profile.
-- [ ] **The stepping kick's set-down lurch**: it lifts 0.17 s after it begins, but set down the
+- [x] **The stepping kick's set-down lurch**: it lifts 0.17 s after it begins, but set down the
   kicker comes on into the foe; within 60 s 0.583 against 0.741, downs 2.19 against 1.64; pickable,
   not the Warrior's (c88a37bb9). *Mended*: the kick's trunk held upright over its standing foot
   (`ahead` 0, `lean` 0, the stepping kick's record; its look at `4c9c478d3918`): set down, the
@@ -111,7 +122,7 @@ the skills' work, not the Mind's.
   Warrior holding it against `option-lean`, over 100 units of `warrior-drawn` with that profile
   written: 0.537 (0.465 to 0.608), margin 0.045 (-0.011 to 0.099), knockouts within 60 s 0.405
   against 0.365. Even, so pickable and not the Warrior's; the profile not kept (the next item).
-- [ ] **A variation's profile moves the default Minds**: every Mind reads its foe's body's profiles
+- [x] **A variation's profile moves the default Minds**: every Mind reads its foe's body's profiles
   by the skill's name, held or not, so the stepping kick's rows moved 19 default fights and are
   not kept (c88a37bb9). *Read again*: by design. A foe is read throwing every strike measured on
   its body because what its character holds is not sensed; reading only those its body's own
@@ -120,7 +131,9 @@ the skills' work, not the Mind's.
   default (`kick/push`, `stomp/front`, `straight-punch/drive`), pooled
   in every Warrior's reading of a man; a variation's profile is written when the variation is kept.
 - [ ] **The low front kick's try**: 0.088 at 120 Hz (0.058 at 480 Hz), 15 falls, 34 of 80
-  `beyond` (45248399d).
+  `beyond` (45248399d). Its search kept the authored record (below), and it is pickable, not the
+  Warrior's; forked as a skill added (the forked record's step 7), its walks arrive 0.30 s later
+  than modelled and its strike, on offer at 5 of 200 states, dealt 0.009 against 0.078 modelled.
 
 ## Where it stands
 

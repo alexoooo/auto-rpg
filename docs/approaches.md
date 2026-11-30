@@ -972,6 +972,16 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   a fifth of them at 1,443 ms a simulated second against the game's mirror's 1,478 (two runs of
   each, interleaved): even, and 2 % cheaper, every manner still priced at each state. Pickable,
   not installed. *Shown even.*
+- **A step priced at its first run by every way it ends loses to one drawn**: a walk to a low
+  attack with the foe down was dropped a median 0.10 s after it began, 5 of 2,348 reaching their
+  strike (the record's plays at `c7a180243`), and where it was dropped with its window still on
+  offer it had had one run, its worth that of the one way of ending the run drew. Each step's
+  every end made at its first run (`ends` every, `treeSearch`'s `every`), so a step is worth its
+  ends by their chances from then on: `option-lean` so set scored 0.451 (0.408 to 0.497) against
+  it over 144 units of `warrior-drawn`, margin -0.009 (-0.030 to 0.010), knocking out within 60 s
+  in 10.8 % of bouts against 11.1 %, at 2,236 ms a simulated second against 2,241: as cheap, and
+  a little weaker. A draw's noise is part of what the search explores by. Pickable, not
+  installed. *Shown.*
 - **A walk by one navigator does not beat a walk by either**: in the open arena both navigators
   price a walk to a site the same (seconds, life taken and its spot within a centimetre at 73,978
   pairs), so each site was weighed six ways where three gaits differ (the best other gait a median
