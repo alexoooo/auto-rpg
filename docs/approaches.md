@@ -483,6 +483,50 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   worth spreads 0.09 to 0.18 where the Options' means spread 0.02 to 0.04: 130 to 330 playouts
   each to tell two apart. A forced Option ran 0.59 s at the median, and by 4 s no life had changed
   in 81 % of playouts. So forks measure what an Option does, and do not say which was best.
+- **A fork's label is sure for an Option's seconds and where it leaves the body, and not for the
+  life it takes** (2026-11-27, `research/minds/run-sureness.mjs`: 100 states of the mirror's bank
+  at `fdc8705eb`, every Option on offer forced under 8 nudges of 0.5 N s). At a state, the noise
+  of an Option's mean over the nudges against the spread of the Options' means, the median over
+  states (about 1 where Options do not differ): seconds 0.08, place 0.17 to 0.26, range 0.24,
+  heading 0.28, bearing 0.35, velocity 0.35 to 0.37, life taken 0.59 (17 % of one fork's life
+  taken is which Option it was). Strikes are few: six states had two or more on offer. The model
+  was wrong by more than twice its mean's noise for 90 % of Options in seconds, 76 % of strikes
+  in life dealt, 65 to 70 % in place and 56 % in life taken. That Mind was the one before the
+  walks, the ways up and what an Option brings were read from the record. *Shown.*
+- **Each Option's model against what it did, forked, on that Mind**
+  (`research/minds/run-models.mjs`, the same forks). A roll was priced at 5.0 s by hand and ran
+  2.6 s. A punch was modelled at 1.1 s and ran 0.27 s, a kick 2.8 to 2.9 s against 1.1 to 1.4 s:
+  the model counted the recovery, which the Option does not run. A punch's life taken was
+  modelled at 3 times what it took and what it dealt at 1.9 times. Walks to a punch's window ran
+  about the seconds modelled, to a kick's or a stomp's 0.3 to 0.6 of them, and ended moving
+  where modelled still. The cover ends of itself in 0.05 to 0.1 s and is priced as the hold. The
+  back step ran 1.57 s against 1.24. *Shown*; the roll and the walks were mended after it, and a
+  strike priced to its exit did not beat one priced until its limb is back (all below).
+- **A skill added at a bank is forked by name, its Mind starting cold; its walks arrive late and
+  its strike is seldom on offer** (`research/minds/fork-bank.mjs --skill`, 200 states of the bank
+  at `fdc8705eb` each, 8 nudges; `run-models.mjs --added`). A fork into a bout built each time
+  cost 4.66 worker-seconds against 0.69 into a kept one. The cold start loses a strike under way
+  (0 of 8 landed against 7) and leaves the body 0.11 m nearer the foe; the rest is within the
+  nudges' noise.
+
+  | Added | Its Options a state | Walks, modelled → run, s | Strikes read | Strike, modelled → run, s | Dealt, modelled → done |
+  | --- | --- | --- | --- | --- | --- |
+  | the low front kick (`stomp/front`) | 3.3 | 0.74 → 1.05 | 5 | | 0.078 → 0.009 |
+  | the push kick (`kick/push`) | 1.3 | 0.83 → 1.38 | 13 | 1.69 → 1.46 | 0.085 → 0.114 |
+  | the old kick (`kick/kick`) | 3.2 | 0.82 → 1.17 | 11 | 0.60 → 1.71 | 0.043 → 0.107 |
+  | the stepping kick (`kick/stepping`) | 0.3 | 0.72 → 1.80 | 10 | 0.60 → 1.28 | 0.043 → 0.018 |
+  | the low kick (`stomp/kick`) | 3.0 | 0.68 → 1.00 | 5 | 0.92 → 1.69 | 0.049 → 0.003 |
+
+  Every added skill's walks arrive 0.3 to 1.1 s later than modelled, each by more than 4
+  standard errors: the walk times are fitted on walks to the held skills' windows, and none of
+  their features says which window a walk goes to. A strike added is read at 5 to 13 states, its
+  price off either way. *Shown.*
+- **Forked against the hold, the cover cannot be told from it where the blows coming are small**:
+  at 200 states of the bank at `fdc8705eb` where both were on offer, each held 1 s under 4
+  nudges, the cover lost 0.0003 less of the body's life than the hold (± 0.0053 at 95 %), where
+  their models said 0.0001 less. So neither the measure nor the model sets what share a cover
+  keeps off (`STOPS`), and it stays by hand until states with a blow worth covering are forked.
+  *Shown.*
 - **A strike's reading, unselected, gives about 0.4 of itself; pricing it so changes how often
   the mirror strikes, not how well**: 12,239 strikes drawn at random among those offered and run
   gave, read as the scorecard reads a choice, 0.0044 of a life and 0.39 of their written form's
