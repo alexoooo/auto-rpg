@@ -727,8 +727,8 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   it was measured (`modelOf`), with a guess only for one no fight measured, the game's Mind scored
   0.566 (0.503 to 0.628) against `option-lean` as at `6914f12a7` over 144 units of
   `warrior-drawn`, where it read 0.567 before. *Installed.*
-- **The game's Mind against itself as the measured-mind plan began** (`option-before`: the fitted
-  leaf, the foe carried on, ten looks a second, nothing the plan measured), both on the game and
+- **The game's Mind against itself before its rebuild by measurement** (`option-before`: the fitted
+  leaf, the foe carried on, ten looks a second, nothing the rebuild measured), both on the game and
   the assets at `c3b4f64cf`, so its code and its assets are today's: `option-lean` scored 0.847
   (0.806 to 0.885) over 144 units of `warrior-drawn`, margin 0.401 (0.359 to 0.443), knocking out
   within 60 s in 61.5 % of bouts against 4.5 %; and 0.750 (0.681 to 0.819) over 72 of `warrior`,

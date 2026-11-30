@@ -1,6 +1,5 @@
 /**
- * **Where a body goes, as the action prior says, against where it went** (the measured-mind plan's
- * step 8, read first on what exists): over a matchup's fight record (`record.mjs`), for each root of
+ * **Where a body goes, as the action prior says, against where it went**: over a matchup's fight record (`record.mjs`), for each root of
  * a bout held out of the prior's fit (`HELD`, the measuring command's), where the body is `h` s on
  * (its own next root then, within `NEAR` s) against where each model puts it: standing; its velocity
  * kept for at most `carry` s (the tree's `carry`, as the foe is moved now); each Option it weighed

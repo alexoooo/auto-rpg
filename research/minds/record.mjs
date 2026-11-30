@@ -1,6 +1,5 @@
 /**
- * **The fight record**: one row a bout, in one format that each fit reads (the measured-mind plan's
- * mechanism 1). The measuring command writes it (`research/minds/measure.mjs`), each bout played on
+ * **The fight record**: one row a bout, in one format that each fit reads. The measuring command writes it (`research/minds/measure.mjs`), each bout played on
  * a worker that reads the Mind's decisions as it makes them (`record-worker.mjs`). A row holds:
  *
  * - `key`: the bout, as its protocol, its condition's place and the two entrants by side; the same

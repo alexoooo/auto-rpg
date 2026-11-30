@@ -1,6 +1,5 @@
 /**
- * **What the foe deals, as the Mind prices it, against what he dealt** (the measured-mind plan's
- * step 9, read first on what exists): over a matchup's fight record (`record.mjs`), for each root
+ * **What the foe deals, as the Mind prices it, against what he dealt**: over a matchup's fight record (`record.mjs`), for each root
  * of a bout held out of the fits (`HELD`, the measuring command's) where the body stands, the life
  * the Option it ran priced it as taking (`taken`, its model's: the blow coming and the foe's
  * pressure over its seconds) spread evenly over those seconds, against the life it took by blows

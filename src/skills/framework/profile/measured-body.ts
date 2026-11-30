@@ -1,5 +1,5 @@
 /**
- * **A body as what was measured of it is found** (the measured-mind plan's rule 1): by its numbers
+ * **A body as what was measured of it is found**: by its numbers
  * alone, never a name, so a body made tomorrow reads what the bodies nearest it measured.
  */
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";

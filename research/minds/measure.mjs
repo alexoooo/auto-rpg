@@ -1,5 +1,5 @@
 /**
- * **The measuring command** (the measured-mind plan's rules 2 and 4): given what is in hand, one
+ * **The measuring command**: given what is in hand, one
  * matchup, it plays its bouts, adds their rows to the fight record (`record.mjs`) and fits that
  * matchup's bodies' entries from the record's rows of it alone.
  *
