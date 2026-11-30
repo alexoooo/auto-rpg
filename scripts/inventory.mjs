@@ -212,9 +212,12 @@ function assets(minds) {
   }
   /** A recorded digest beside today's: `gone` says what it means that today has none. */
   const same = (what, was, is, gone) => was === undefined ? `${what} not recorded` : is === undefined ? `${what} ${gone}` : was === is ? `${what} as it was` : `${what} changed since`;
+  /** Today's records, by key. */
+  const records = new Set(GAME.dataKeys);
   /** One Mind that played, beside today: its body, whether its config is a preset's today, and which of the records it read have changed. */
   const playedWords = (played) => {
-    const changed = Object.entries(played.read).filter(([key, digest]) => recordDigest(key) !== digest).map(([key]) => key);
+    // A record it read that is no longer one has changed too: it is named as removed.
+    const changed = Object.entries(played.read).filter(([key, digest]) => !records.has(key) || recordDigest(key) !== digest).map(([key]) => records.has(key) ? key : `${key} (removed)`);
     return `${presets.get(played.mind) ?? "a Mind that is no preset today"} on ${played.body} (${same("its body", played.spec, bodies.get(played.body), NO_BODY)}; `
       + `${changed.length ? `of the ${Object.keys(played.read).length} records it read, changed since: ${changed.join(", ")}` : `the ${Object.keys(played.read).length} records it read as they were`})`;
   };

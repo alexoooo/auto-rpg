@@ -116,14 +116,15 @@ the skills' work, not the Mind's.
   kick is priced higher because its profile deals more (0.030 against 0.023) and goes down less
   (0.044 against 0.059); the rebuild changed neither profile.
 - [x] **The stepping kick's set-down lurch**: it lifts 0.17 s after it begins, but set down the
-  kicker comes on into the foe; within 60 s 0.583 against 0.741, downs 2.19 against 1.64; pickable,
-  not the Warrior's (c88a37bb9). *Mended*: the kick's trunk held upright over its standing foot
-  (`ahead` 0, `lean` 0, the stepping kick's record; its look at `4c9c478d3918`): set down, the
+  kicker comes on into the foe; within 60 s 0.583 against 0.741, downs 2.19 against 1.64; not the
+  Warrior's (c88a37bb9). *Mended*: the kick's trunk held upright over its standing foot
+  (`ahead` 0, `lean` 0, the stepping kick's record): set down, the
   kicker stands apart again, none of 8 down against the record's 1. Its profile (`sparring-feet`,
   665 trials) landed 10.4 % with the right foot and 6.4 % with the left, down 7.1 and 9.1 %; the
   Warrior holding it against `option-lean`, over 100 units of `warrior-drawn` with that profile
   written: 0.537 (0.465 to 0.608), margin 0.045 (-0.011 to 0.099), knockouts within 60 s 0.405
-  against 0.365. Even, so pickable and not the Warrior's; the profile not kept (the next item).
+  against 0.365. Even, so not the Warrior's; the profile not kept (the next item). The stepping
+  kick was removed on the owner's word (2026-11-30).
 - [x] **A variation's profile moves the default Minds**: every Mind reads its foe's body's profiles
   by the skill's name, held or not, so the stepping kick's rows moved 19 default fights and are
   not kept (c88a37bb9). *Read again*: by design. A foe is read throwing every strike measured on
@@ -144,8 +145,9 @@ the skills' work, not the Mind's.
   where the low kick's (`stomp/kick`) is, at a lying trunk. Its look,
   `research/looks/man/stomp-front/f1766baa92a3`: on the stomping twin it lands 5 of 18 and none
   fall, 10 meeting the body off the mark (below); the low kick on the push kick's record,
-  searched on that rung, lands 14 of 18 there with 1 fall, a short jab with no chamber
-  (`research/looks/man/stomp-kick/6f2961845d25`). Pickable under Stomp in the Arena's Skills panel.
+  searched on that rung, landed 14 of 18 there with 1 fall, a short jab with no chamber, and was
+  removed on the owner's word (2026-11-30). The low front kick is pickable under Stomp in the
+  Arena's Skills panel.
 - **Where its foot lands off the mark is its aim along the body, not the place it stands.** On
   the look's 18 trials, the first blows of its misses: the pelvis (`lowerTrunk`) 3, the head 3, a
   thigh 1; the kicker stands beside the body, 0.6 to 0.7 m off its length near its hips (the
@@ -505,7 +507,8 @@ the skills' work, not the Mind's.
   point over the standing sole (`capture` 1): it lifts 0.17 s after it begins; its look meets the
   shin and knee as the front kick's does, its set-down lurching on into the foe; its profile runs
   1.49 s against 1.9, landing a little less and falling more; on the scorecard 0.583 within 60 s
-  against 0.741 (c88a37bb9). Pickable in the Skills panel; kick/front stays the Warrior's.
+  against 0.741 (c88a37bb9). Removed on the owner's word (2026-11-30); kick/front stays the
+  Warrior's.
 - **Next**: paused (above).
 
 ## Then: a strike's price, every start a number

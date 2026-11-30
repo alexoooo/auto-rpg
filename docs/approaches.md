@@ -224,9 +224,10 @@ the life it takes over the life it loses (`aee4b6342`). *Shown.*
 kick likeliest to fell (2026-11-23: "dynamic and strong, not like today's slow and awkward
 stomp"); on sparring-feet it fells the foe after 26 % of its starts. The weight shifted onto
 the standing foot, the leg folded up to the mark's height and driven out level at it (the push
-kick, `kick/push`) or on a searched schedule (`kick/kick`), the foot set down by the stance's own
-step and the body recentred by its own standing (`src/skills/strikes/kick/`). The figures that
-follow, to the findings, are the schedule's kick. The game's Mind with it beat
+kick, `kick/push`) or, as the old kick did, on a searched schedule, the foot set down by the
+stance's own step and the body recentred by its own standing (`src/skills/strikes/kick/`). The
+figures that follow, to the findings, are the old kick's, which was removed on the owner's word
+(2026-11-30). The game's Mind with it beat
 the same Mind without it in 0.590 of 288 warrior-drawn bouts (`7b2e9dc9f`). Its table cell, on
 the Strike drill's `middle` rung: 0.776 hp a second empty-handed against the punch's 1.563, 2 of
 32 on the mark at 15 m/s, 4 fallen (`776e9c06e`). Dynamic, the owner's first bar: on that rung
@@ -268,8 +269,9 @@ though it lands on the mark in few trials. What it found:
   trials. Searched with only blows on the mark counting (`--on-mark`, `effcac59c`), it lands
   in 11 of 32 at 120 and at 480 Hz against the old kick's 2 and 0; it falls more (10 and 15
   against 4 and 6), and its foot goes over the kicker's head in 13 % of kicks. The Warrior held it
-  (`kick/push`) until the front kick (`kick/front`, the kicker-falls plan); the old kick is the
-  variation `kick/kick` (`ecf5182ef`). The owner, looking at it: "the kick looks better now".
+  (`kick/push`) until the front kick (`kick/front`, the kicker-falls plan); the old kick was
+  kept as a variation of its own (`ecf5182ef`) until it was removed on the owner's word
+  (2026-11-30). The owner, looking at the push kick: "the kick looks better now".
   Its table cells read worse in every loadout, 0.19 to 0.30 hp a
   second against 0.40 to 0.78, landing on the mark in 7 to 13 of 32 where the old kick landed in
   2: the old kick's value was traded off the mark. In the game's Mind it costs nothing measured:
@@ -300,13 +302,15 @@ though it lands on the mark in few trials. What it found:
   anything". The stomp lands 2.7 s from the order and a foe laid down who fights back is mostly
   up by then (`sparring-laid`: landed 0.148, 0.004 hp a second of its cycle). The kick's
   executor with the push kick's record, its height band lowered to a lying trunk and the rest
-  searched on `stomping-twin`, is the stomp's variation `stomp/kick` (`4f8a6dbf1`): on the same
+  searched on `stomping-twin`, was the stomp's variation `stomp/kick` (`4f8a6dbf1`): on the same
   trials 0.082 hp a second, 1.00 s to contact at 38 J, landed 0.158, fell 0.315 against 0.277.
   In the game's Mind's bouts a downed foe lost 1.11 hp a minute against 0.67, but the kicker went
   down more, and the Mind holding it scored 0.517 (0.472 to 0.563) against the Mind with the
   stomp and knocked out within 60 s in 22.6 % (15.7 to 31.5) of its mirror bouts against 34.8 %;
-  the Warrior does not hold it. Searched again at a foe that fights back (48 of `sparring-laid`'s
-  trials), the schedule read flat for twenty generations (`research/runs/low/`). *Shown.*
+  the Warrior did not hold it. Searched again at a foe that fights back (48 of `sparring-laid`'s
+  trials), the schedule read flat for twenty generations (`research/runs/low/`). It was removed
+  on the owner's word (2026-11-30); the low front kick (`stomp/front`) is the low attack in
+  hand. *Shown.*
 - **A kick strikes what its leg reaches, and its profile reads the target's height**: the owner,
   "there were many opportunities where it could clearly have landed but there was no attempt".
   A kick refused a target outside a height band set by hand (the front kick's 0.9 to 1.15 of the
@@ -521,7 +525,8 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   Every added skill's walks arrive 0.3 to 1.1 s later than modelled, each by more than 4
   standard errors: the walk times are fitted on walks to the held skills' windows, and none of
   their features says which window a walk goes to. A strike added is read at 5 to 13 states, its
-  price off either way. *Shown.*
+  price off either way. The old kick, the stepping kick and the low kick were removed on the
+  owner's word (2026-11-30). *Shown.*
 - **Forked against the hold, the cover cannot be told from it where the blows coming are small**:
   at 200 states of the bank at `fdc8705eb` where both were on offer, each held 1 s under 4
   nudges, the cover lost 0.0003 less of the body's life than the hold (± 0.0053 at 95 %), where

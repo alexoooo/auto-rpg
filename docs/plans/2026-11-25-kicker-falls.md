@@ -21,8 +21,9 @@ requires being on the ground, liek grappling?".
 So the kick is rebuilt by [the procedure](../recipes/skill.md#the-procedure): authored, looked at,
 made to work some of the time by hand, and only then tuned over its timings and gains.
 
-So the kicker stays up after a kick, the push kick's and the low kick's alike (both are the kick's
-executor, `src/skills/strikes/shared/kick.ts`), without losing what the kick lands, and the game's
+So the kicker stays up after a kick, the push kick's and the low kick's alike (both were the
+kick's executor, `src/skills/strikes/shared/kick.ts`; the low kick on it was removed on the
+owner's word, 2026-11-30), without losing what the kick lands, and the game's
 Mind's knockouts within 60 s come back toward what they were before the kick.
 
 On 2026-11-26, on judging the front kick against the push kick: "comparing the old kick, which

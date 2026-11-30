@@ -266,7 +266,7 @@ export const STOMP_OPTION = strikeKind("stomp", "Stomp", { limbs: "either-foot",
 export const KICK_REGIONS = deepFreeze([{ kind: "mark", mark: "middle" }, { kind: "mark", mark: "base" }] as const satisfies readonly Region[]);
 
 /**
- * **The kick** (`kick`, `assets/skills/strikes/kick/kick.json`): with either foot at the trunk's
+ * **The kick** (`kick`, its records in `assets/skills/strikes/kick/`): with either foot at the trunk's
  * middle, or its base, the belly and hips, where orders name it, aimed at its centre: a drive ahead
  * at a body standing.
  */
