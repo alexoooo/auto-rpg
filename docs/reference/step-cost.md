@@ -30,6 +30,14 @@ when a change affects them.
   sampled time, most of it evaluating the actions available at imagined positions. Rapier's
   physics step used 12%. A change to what the search computes is judged on the Mind's play
   (`npm run match`).
+- **Repeated follow-up scores.** In the first 720 steps of that sword matchup, all 142 searches
+  used the fallback leaf. Of its 196,702 calls, 178,287 repeated the same imagined state, kind of
+  follow-up, elapsed time, damage dealt and taken, and order progress within one search.
+  An in-memory Node experiment reused those scores. Across three warmed runs per version, the
+  median of the mean decision-step times fell from 52.3 to 37.5 ms, and the mean across all steps
+  from 13.7 to 12.1 ms (medians across runs). The saved duel state and physics snapshot matched
+  after 720 steps in every run. Browser timing and the full fingerprint remain unmeasured for
+  this experiment.
 - **The Arena meter's per-step time covers the simulation.** Packing the pose, reading HUD and
   sound updates, and posting the message happen after that timer. Together they averaged
   0.6–0.9 ms per step in those Edge runs. Both bouts averaged 33–44 steps/s over the first
