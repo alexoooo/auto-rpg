@@ -933,8 +933,13 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   `option-lean` scored 0.792 (0.747 to 0.837) against `option-tail` over 144 units of
   `warrior-drawn`, margin 0.305 (0.260 to 0.348), knocking out within 60 s in 68.1 %, where the
   walk times in place scored 0.748 (0.694 to 0.797), margin 0.296, 63.2 %: no worse. *Installed.*
-  A body standing exactly still, as at a bout's first decision, is still outside the staggered
-  span (a fork's nudge moves every fork), so there that walk is timed by its gait's reckoning.
+  A body standing exactly still, as at a bout's first decision, was still outside the staggered
+  span, a fork's nudge moving every fork; the bank's 144 first decisions forked as they stood
+  (`fork-bank.mjs --before 0 --nudge 0 --nudges 1`, 288 forks, 2.6 min), 134 more walks beyond
+  the span, bring it in, so the empty man reads no walk by hand: 0.753 (0.705 to 0.799) against
+  `option-tail`, margin 0.292, knocking out within 60 s in 64.6 %; even with the 0.748 before any
+  forked walk and within the spread of the 0.792 without these. *Installed*, a number by hand
+  replaced by a measured one.
 - **An open Option held until its Mind decides again loses to one held to the horizon**, read again
   once walks were timed as they arrive and the value read by blows: at the scorecard's first
   decisions the walks in stayed above a hold and a guard (1.10 against 0.86 at 2.65 m), yet

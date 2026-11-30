@@ -264,13 +264,14 @@ async function statesOf(folder) {
 /**
  * **What `read` finds in the matchup's newest bank's forks** (`forkedTriesOf`, `forkedWalksOf`), of
  * the bank's own Options on every game it was forked on (`runsOf`, `fork-bank.mjs`'s settings),
- * each held out as its bout is (`HELD`); none where the matchup has no bank or no forks.
+ * under its nudges and under none (a bout's first decision as it stood, `--before`), each held out
+ * as its bout is (`HELD`); none where the matchup has no bank or no forks.
  */
 function forkedOf(read) {
-  let states;
-  try { states = runsOf([a.id, b.id], { game: "every" }, { cap: 6, until: 1, nudge: .5 }); } catch { return { rows: [] }; }
-  const rows = [...states.values()].flatMap((line) => read(line).map((one) => ({ ...one, held: HELD(line.key.split("/").slice(0, 2).join("/")), weight: 1 })));
-  return { rows, bank: states.bank, game: states.game };
+  let byNudge;
+  try { byNudge = [.5, 0].map((nudge) => runsOf([a.id, b.id], { game: "every" }, { cap: 6, until: 1, nudge })); } catch { return { rows: [] }; }
+  const rows = byNudge.flatMap((states) => [...states.values()].flatMap((line) => read(line).map((one) => ({ ...one, held: HELD(line.key.split("/").slice(0, 2).join("/")), weight: 1 }))));
+  return { rows, bank: byNudge[0].bank, game: byNudge[0].game };
 }
 
 /** The bouts held out of a fit: one condition in five, by a hash of its protocol and place, both side orders together. */
