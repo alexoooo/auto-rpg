@@ -3,7 +3,7 @@
  * forked once for each Option on offer there, under each of the same nudges, and what each Option
  * did measured to its exit.
  *
- *   node research/minds/fork-bank.mjs <entrant> [<entrant>] [--bank <sha>] [--cap 6] [--until 1] [--nudges 4] [--nudge 0.5] [--states N] [--workers N]
+ *   node research/minds/fork-bank.mjs <entrant> [<entrant>] [--bank <sha>] [--skill <skill/variation>] [--only <regex>] [--cap 6] [--until 1] [--nudges 4] [--nudge 0.5] [--states N] [--workers N]
  *
  * It forks the matchup's newest bank, or the one made at `--bank` (`bankFor`), on the game in
  * hand: each line names the game it was forked on (`gameCommit`), so it refuses with what the game
@@ -25,6 +25,23 @@
  * drawn once, so any first few are spread over the bank. Its price is said from its first batch:
  * forks a state, worker-seconds a fork and a state, and states a night (8 h) on this machine's
  * workers. It fails where a state's forks did not all start on the bank's poses.
+ *
+ * With `--skill` (the forked record's step 7, a skill added), the side's character also holds that
+ * skill, one it does not hold (`DuelRecipe.skills`), and only its Options are forked: each Option
+ * on offer at the state's first decision whose name is the skill's (`skill/variation`), found by
+ * name (`rollout`'s `option.name`), since a skill added moves every Option's place; nothing else
+ * is forked again. A save carries its Mind's memory, kept by its Options' places, so the Mind that
+ * holds the skill starts cold at the state (`Duel.load`). What that costs a run is forked beside
+ * them: the state's own pick under the skill added, cold, and as the bank played it, warm (its
+ * line's `warm`), under the same nudges; a pick of another variation of the skill, whose name the
+ * skill moves, is not. Its lines say the skill (`added`) and how many Options the cold Mind had on
+ * offer (`offered`), and are read apart from the bank's own (`runsOf`); the price says the skill's
+ * Options a state against the state's own.
+ *
+ * With `--only`, only the Options whose names match it are forked, at the states where one is on
+ * offer: an Option the Mind's own play seldom takes is measured without forking the rest again (the
+ * roll from the back, whose tries the record has too few of). Its lines say it (`only`), and a
+ * state forked whole is forked whole again beside them.
  */
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -37,10 +54,10 @@ import { rolloutPool } from "../rollout-pool.mjs";
 import { MEASURE, nudgesOf } from "../rollouts.mjs";
 import { bankFor, gameChanged, gameCommit, gameOf } from "./record.mjs";
 
-const USAGE = "usage: node research/minds/fork-bank.mjs <entrant> [<entrant>] [--bank <sha>] [--cap 6] [--until 1] [--nudges 4] [--nudge 0.5] [--states N] [--workers N]";
+const USAGE = "usage: node research/minds/fork-bank.mjs <entrant> [<entrant>] [--bank <sha>] [--skill <skill/variation>] [--only <regex>] [--cap 6] [--until 1] [--nudges 4] [--nudge 0.5] [--states N] [--workers N]";
 const { values: flags, positionals } = parseArgs({ allowPositionals: true, options: {
   cap: { type: "string", default: "6" }, until: { type: "string", default: "1" }, nudges: { type: "string", default: "4" }, nudge: { type: "string", default: "0.5" },
-  bank: { type: "string" }, states: { type: "string" }, workers: { type: "string" },
+  bank: { type: "string" }, skill: { type: "string" }, only: { type: "string" }, states: { type: "string" }, workers: { type: "string" },
 } });
 if (positionals.length < 1 || positionals.length > 2) { console.error(USAGE); process.exit(1); }
 const cap = Number(flags.cap), until = Number(flags.until), nudges = Number(flags.nudges), nudge = Number(flags.nudge);
@@ -49,6 +66,7 @@ const lanes = flags.workers ? Number(flags.workers) : defaultLanes(), HZ = 120;
 await import("../../tests/harness/preload-data.mjs");
 const { EVALUATIONS } = await import("../../src/app/node/evaluation.ts");
 const { DEFAULT_ENGINE } = await import("../../src/core/physics/engines.ts");
+const { modelSpec } = await import("../../src/core/bodies/models.ts");
 
 const game = gameCommit(), changed = gameChanged(), at = commitOf();
 if (changed.length) throw new Error(`each fork names the game it was forked on: commit ${changed.join(", ")} first`);
@@ -58,46 +76,83 @@ if (!existsSync(index)) throw new Error(`no bank of this matchup at ${commit}: n
 const states = readFileSync(index, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)).filter((state) => !state.none);
 const lost = states.filter((state) => !existsSync(join(folder, state.file))).length;
 if (lost) throw new Error(`${lost} of the bank's ${states.length} saves are gone (npm run clean deletes the oldest banks' saves past their budget): bank the matchup again`);
-const settings = { measure: MEASURE, cap, until, nudge };
-const same = (line) => gameOf(line, commit) === game && line.measure === MEASURE && line.cap === cap && line.until === until && line.nudge === nudge;
+const added = flags.skill ?? null, only = flags.only ?? null, matches = only === null ? () => true : ((pattern) => (name) => pattern.test(name))(new RegExp(only));
+const settings = { measure: MEASURE, cap, until, nudge, ...added ? { added } : {}, ...only === null ? {} : { only } };
+if (added !== null && !/^[a-z][a-z-]*\/[a-z][a-z-]*$/.test(added)) throw new Error(`--skill ${added}: a skill/variation`);
+const same = (line) => gameOf(line, commit) === game && line.measure === MEASURE && line.cap === cap && line.until === until && line.nudge === nudge && (line.added ?? null) === added && (line.only ?? null) === only;
 const done = new Map();
 if (existsSync(out)) for (const line of readFileSync(out, "utf8").split("\n").filter(Boolean).map((text) => JSON.parse(text))) if (same(line))
   done.set(line.file, Math.max(done.get(line.file) ?? 0, line.trials[1]));
 // In an order drawn from the saves' names, so the first states forked are spread over the bank's bouts and times.
 const drawn = (name) => { let h = 2166136261; for (const c of name) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
-const todo = states.filter((state) => (done.get(state.file) ?? 0) < nudges).sort((a, b) => drawn(a.file) - drawn(b.file))
+const todo = states.filter((state) => (done.get(state.file) ?? 0) < nudges && (added !== null || state.offered.some(([, , name]) => matches(name)))).sort((a, b) => drawn(a.file) - drawn(b.file))
   .slice(0, flags.states === undefined ? Infinity : Number(flags.states));
-console.log(`forks of the bank made at ${commit}, on the game at ${game}: ${states.length} states, ${todo.length} to fork under nudges to ${nudges}; each Option to its exit or ${cap} s, an open one held ${until} s, ${nudge} N s, on ${lanes} workers`);
+console.log(`forks of the bank made at ${commit}, on the game at ${game}${added ? `, ${added} added` : ""}: ${states.length} states, ${todo.length} to fork under nudges to ${nudges}; each Option to its exit or ${cap} s, an open one held ${until} s, ${nudge} N s, on ${lanes} workers`);
+
+/** The recipe `state`'s side plays under in its forks: the save's, its character also holding the skill added where one is. */
+function recipeOf(save, state) {
+  if (!added) return save.recipe;
+  const own = save.recipe.skills?.[state.side] ?? modelSpec(save.recipe[state.side]).skills;
+  if (own.includes(added)) throw new Error(`the ${state.side} side already holds ${added}`);
+  return { ...save.recipe, skills: { ...save.recipe.skills, [state.side]: [...own, added] } };
+}
+
+/** A fork of `state` from `save` under `recipe` and its `trial`th nudge, taking `option` (`rollout`'s) and measuring its run. */
+const forkOf = (state, save, recipe, trial, option) => ({ recipe, save, from: state.from, steps: Math.round(cap * HZ), engine: EVALUATIONS.tournament.protocols[state.protocol].engine ?? DEFAULT_ENGINE,
+  nudges: nudgesOf(state.from, trial, nudge), option: { side: state.side, ...option, measure: { until } } });
+
+/**
+ * **The skill added's Options at each of `batch`'s states**: how many Options are on offer at the
+ * state's first decision, the Mind holding the skill, and the names of the skill's among them
+ * (`rollout`'s `option.offers`).
+ */
+async function addedAt(batch) {
+  const rows = await pool.run(batch.map(({ state, save, recipe }) => ({ recipe, save, from: state.from, steps: Math.round(cap * HZ),
+    engine: EVALUATIONS.tournament.protocols[state.protocol].engine ?? DEFAULT_ENGINE, option: { side: state.side, offers: true } })));
+  return rows.map((row) => {
+    const offered = row.chose?.offered ?? [];
+    return { offered: offered.length, names: offered.filter(([, , name]) => name.includes(added) && matches(name)).map(([, , name]) => name) };
+  });
+}
+
+/** A fork's row as a line keeps it: its key (as its Mind's Options placed it), name and nudge, and what became of it. */
+const forkRow = ({ key, name, trial }, row) => ({ key: key ?? row.chose?.key ?? null, name, trial, chose: row.chose, steps: row.steps - row.from,
+  verdict: row.verdict, predicted: row.predicted, run: row.run });
 
 const pool = rolloutPool(lanes), began = performance.now();
 let forked = 0, statesForked = 0, failed = 0, taken = 0, refused = 0, cut = 0;
 try {
   // Batches of states, so a state's line is written whole and the price is said early.
   for (let b = 0; b < todo.length; b += lanes) {
-    const batch = todo.slice(b, b + lanes), from = performance.now();
-    const jobs = batch.flatMap((state) => {
-      const save = deserialize(gunzipSync(readFileSync(join(folder, state.file)))), engine = EVALUATIONS.tournament.protocols[state.protocol].engine ?? DEFAULT_ENGINE;
-      const trials = [done.get(state.file) ?? 0, nudges];
-      state.trials = trials;
-      return Array.from({ length: trials[1] - trials[0] }, (_, k) => trials[0] + k).flatMap((trial) => state.offered.map(([i, target, name]) => ({
-        state, trial, key: `${i}:${target}`, name,
-        job: { recipe: save.recipe, save, from: state.from, steps: Math.round(cap * HZ), engine, nudges: nudgesOf(state.from, trial, nudge),
-          option: { side: state.side, key: `${i}:${target}`, measure: { until } } },
-      })));
-    });
+    const batch = todo.slice(b, b + lanes).map((state) => {
+      const save = deserialize(gunzipSync(readFileSync(join(folder, state.file)))), first = done.get(state.file) ?? 0;
+      return { state, save, recipe: recipeOf(save, state), trials: Array.from({ length: nudges - first }, (_, k) => first + k) };
+    }), from = performance.now();
+    const skill = added ? await addedAt(batch) : null, kin = added?.slice(0, added.indexOf("/") + 1);
+    // Each fork: its state's place in the batch, its nudge, its name, its key where known, whether it is the warm pick, and its job.
+    const jobs = batch.flatMap(({ state, save, recipe, trials }, s) => trials.flatMap((trial) => {
+      if (!skill) return state.offered.filter(([, , name]) => matches(name)).map(([i, target, name]) => ({ s, trial, name, key: `${i}:${target}`, job: forkOf(state, save, recipe, trial, { key: `${i}:${target}` }) }));
+      const pick = state.pick && !state.pick[2].includes(kin) ? state.pick : null, key = pick && `${pick[0]}:${pick[1]}`;
+      return [...skill[s].names.map((name) => ({ s, trial, name, job: forkOf(state, save, recipe, trial, { name }) })),
+        ...pick ? [{ s, trial, name: pick[2], job: forkOf(state, save, recipe, trial, { name: pick[2] }) },
+          { s, trial, name: pick[2], key, warm: true, job: forkOf(state, save, save.recipe, trial, { key }) }] : []];
+    }));
     const rows = await pool.run(jobs.map(({ job }) => job));
-    for (const state of batch) {
-      const forks = jobs.flatMap((fork, k) => fork.state === state ? [{ key: fork.key, name: fork.name, trial: fork.trial, row: rows[k] }] : []);
+    batch.forEach(({ state, trials }, s) => {
+      const forks = jobs.flatMap((fork, k) => fork.s === s ? [{ fork, row: rows[k] }] : []);
       const astray = forks.filter(({ row }) => row.at !== state.at).length;
       if (astray) { failed++; console.log(`${state.key} ${state.side} at ${state.t.toFixed(3)} s: ${astray} of ${forks.length} forks did not start on the bank's poses`); }
       for (const { row } of forks) { row.chose?.taken ? taken++ : refused++; if (row.run && !row.run.to) cut++; }
-      appendFileSync(out, JSON.stringify({ commit: at, game, key: state.key, side: state.side, t: state.t, time: state.time, from: state.from, file: state.file, pick: state.pick, ...settings, trials: state.trials,
-        forks: forks.map(({ key, name, trial, row }) => ({ key, name, trial, chose: row.chose, steps: row.steps - state.from, verdict: row.verdict, predicted: row.predicted, run: row.run })) }, round) + "\n");
+      appendFileSync(out, JSON.stringify({ commit: at, game, key: state.key, side: state.side, t: state.t, time: state.time, from: state.from, file: state.file, pick: state.pick, ...settings,
+        trials: [trials[0] ?? nudges, nudges], ...skill ? { offered: skill[s].offered } : {},
+        forks: forks.filter(({ fork }) => !fork.warm).map(({ fork, row }) => forkRow(fork, row)),
+        ...skill ? { warm: forks.filter(({ fork }) => fork.warm).map(({ fork, row }) => forkRow(fork, row)) } : {} }, round) + "\n");
       forked += forks.length; statesForked++;
-    }
+    });
     if (b === 0) {
-      const seconds = (performance.now() - from) / 1000, perFork = seconds * lanes / jobs.length, perState = seconds * lanes / batch.length;
-      console.log(`the price, from the first ${batch.length} states: ${(jobs.length / batch.length).toFixed(1)} forks a state, ${perFork.toFixed(2)} worker-seconds a fork, ${perState.toFixed(0)} a state; `
+      const seconds = (performance.now() - from) / 1000, perFork = seconds * lanes / Math.max(1, jobs.length), perState = seconds * lanes / batch.length;
+      const share = skill ? ` (the skill's ${(skill.reduce((a, one) => a + one.names.length, 0) / batch.length).toFixed(1)} Options a state, the state's own ${(batch.reduce((a, { state }) => a + state.offered.length, 0) / batch.length).toFixed(1)})` : "";
+      console.log(`the price, from the first ${batch.length} states: ${(jobs.length / batch.length).toFixed(1)} forks a state${share}, ${perFork.toFixed(2)} worker-seconds a fork, ${perState.toFixed(0)} a state; `
         + `${Math.floor(8 * 3600 * lanes / perState)} states a night on ${lanes} workers; about ${((todo.length - batch.length) * perState / lanes / 3600).toFixed(1)} h more for the other ${todo.length - batch.length}`);
     } else console.log(`${statesForked} of ${todo.length} states, ${forked} forks, ${((performance.now() - began) / 60000).toFixed(1)} min`);
   }

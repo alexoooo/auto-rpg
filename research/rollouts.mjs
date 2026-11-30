@@ -91,7 +91,13 @@ const termsOf = (terms) => terms && {
  * that claims what it claims (it at another target among them), held as above; `chose` then also says how long the running one had
  * run at its target (`since`, s) and its Option's kind, and, where there was such another, its
  * key and the two as the selection valued them (`worths`, the running one's at its target first);
- * none is taken where the running one did not yield or was not on offer at its target. That needs the option fork's hook
+ * none is taken where the running one did not yield or was not on offer at its target. With
+ * `name` in place of `key` (`{ side, name }`), the Option is the one of that name on offer at that
+ * decision, whatever its place, as where the Mind's skills are not those a key was read under
+ * (a skill added); `chose` then says its key, and none is taken where none of that name is on
+ * offer. With `offers` (`{ side, offers: true }`) none is taken: the fork stops at that decision,
+ * and `chose` says what was on offer there (`offered`, each choice whose claims are free as
+ * [its place, its target, its name], the best first). That needs the option fork's hook
  * (`option-fork-hook.mjs`) registered before the Mind's code loads.
  *
  * With `measure` (`{ side, key, measure: { until } }`) the Option is held, an open one for `until` s,
@@ -159,7 +165,7 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
       root.body.applyImpulse(new Vector3(...impulse), centreOfToRef(root, new Vector3()));
     }
     // Armed only from the fork on: a replay's decisions before it are the trunk's.
-    let [index, target] = option ? option.key.split(":").map(Number) : [];
+    let [index, target] = option?.key ? option.key.split(":").map(Number) : [];
     const measure = option?.measure ?? null, hold = option?.hold === true || measure !== null, foe = option && other(option.side);
     let choseAt = null, offered = null, open = false, lives = null, start = null, predicted = null, run = null, status = null, first = true, ended = false, exit = null, why = null;
     const bar = (side) => duel.duelists[side].pool.bar();
@@ -194,6 +200,12 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
         }
         choseAt = duel.clock;
         const picked = decision.pick && `${decision.pick[0]}:${decision.pick[1]}`;
+        if (option.offers) { chose = { time: decision.time, own: picked, taken: false, offered: decision.offered }; return; }
+        if (option.name !== undefined) {
+          const named = decision.offered.find((one) => one[2] === option.name);
+          if (!named) { chose = { time: decision.time, own: picked, key: null, taken: false }; return; }
+          [index, target] = named;
+        }
         if (option.instead) {
           // In place of the running choice named, the best other on offer that claims what it claims, both as the selection valued them.
           const key = ([i, k]) => `${i}:${k}`, running = decision.running.find(([i, k]) => i === index && k === target);
@@ -206,7 +218,7 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
           Object.assign(chose, { key: key(decision.offered[rival]), worths, taken: decision.force(index, target) });
           return;
         }
-        chose = { time: decision.time, own: picked, taken: decision.force(index, target) };
+        chose = { time: decision.time, own: picked, ...option.name === undefined ? {} : { key: `${index}:${target}` }, taken: decision.force(index, target) };
         if (!measure || !chose.taken) return;
         const choice = decision.choice(index);
         open = choice.open === true;
@@ -239,7 +251,7 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
       };
     }
     const trace = traceOf(builts);
-    while (!duel.verdict && duel.steps < from + steps && !(measure && (ended || chose?.taken === false))) { world.step(); trace.take(); }
+    while (!duel.verdict && duel.steps < from + steps && !(measure && (ended || chose?.taken === false)) && !(option?.offers && chose)) { world.step(); trace.take(); }
     if (measure && chose?.taken && !ended) finish(duel.verdict ? "verdict" : "cap", null);
     return {
       from, steps: duel.steps, at, digest: trace.digest(), end: poseDigest(builts), verdict: duel.verdict,

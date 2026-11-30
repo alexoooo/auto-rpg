@@ -12,18 +12,21 @@ import { MEASURE } from "../rollouts.mjs";
  * Each state's forks under these settings and the measure in hand (`MEASURE`), every line of it
  * together, by its save, of the matchup's newest bank or the one made at `bank` (`bankFor`), and of
  * one game: `game` where named, else the last the bank was forked on, so one Mind's runs are read
- * together. It fails where there are none.
+ * together; the bank's own Options, or with `added` the forks of that skill added (`fork-bank.mjs`'s
+ * `--skill`), whose places are another Mind's. It fails where there are none.
  */
-export function runsOf(ids, { bank, game }, { cap, until, nudge }) {
+export function runsOf(ids, { bank, game, added }, { cap, until, nudge }) {
   const folder = bankFor([ids[0], ids[1] ?? ids[0]], bank), commit = basename(folder), file = join(folder, "runs.jsonl");
   if (!existsSync(file)) throw new Error(`no runs of this matchup's bank made at ${commit}`);
   const lines = readFileSync(file, "utf8").split("\n").filter(Boolean).map((text) => JSON.parse(text));
-  const on = game ?? (lines.length ? gameOf(lines.at(-1), commit) : null), states = new Map();
+  const mine = lines.filter((line) => (line.added ?? null) === (added ?? null));
+  const on = game ?? (mine.length ? gameOf(mine.at(-1), commit) : null), states = new Map();
   states.bank = commit; states.game = on;
-  for (const line of lines) {
+  for (const line of mine) {
     if (gameOf(line, commit) !== on || line.measure !== MEASURE || line.cap !== cap || line.until !== until || line.nudge !== nudge) continue;
-    const state = states.get(line.file) ?? states.set(line.file, { ...line, forks: [] }).get(line.file);
-    state.forks.push(...line.forks);
+    const state = states.get(line.file) ?? states.set(line.file, { ...line, forks: [], seen: new Set() }).get(line.file);
+    // An Option under a nudge once: a state forked whole and some of its Options alone (`fork-bank.mjs`'s `--only`) may both have it.
+    for (const fork of line.forks) if (!state.seen.has(`${fork.key} ${fork.trial}`)) { state.seen.add(`${fork.key} ${fork.trial}`); state.forks.push(fork); }
   }
   return states;
 }
