@@ -170,9 +170,10 @@ stopped by their PID and go on when run again.
    (`ground-tries.json`, read today wherever it holds 20 tries). Checked for the merged-loadout
    warning above: the empty-handed mirror's ways up read against today's.
 5. **Install it.** It becomes what every preset reads. Then the bar is read: the full match, the
-   first step, what a Fight fetches, the size. The profile readings (`outcomes: "nearest"` and
-   `"written"`) leave the game at the owner's word; the tables stay in the repository as what the
-   predictors are fitted from, and the drills keep writing them.
+   first step, what a Fight fetches, the size. Then the profile readings (`outcomes: "nearest"` and
+   `"written"`) leave the game, by the owner's word (2026-11-30: "yes, they can go once it's
+   installed"); the tables stay in the repository as what the predictors are fitted from, and the
+   drills keep writing them.
 6. **What else is shipped large.** Every fitted asset in one compact binary form, not text: the
    trees a fight loads (where the foe goes 2.4 MB, the value 1.3 MB, what an Option brings 1.1 MB,
    walk times 0.8 MB) and the punch's networks (5.2 MB and 1.8 MB, the larger 253,000 weights at
