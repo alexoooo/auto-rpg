@@ -897,7 +897,8 @@ game or to unpark something, and the work goes on meanwhile.
     a manner left unpriced changes what the choice is made by, and what it could save is bounded by
     the likeliest's 2 %. The churn this step was for, read again on the record (the low attack's
     plan): a walk dropped where it had one run of the search; every way a step ends priced from its
-    first run (`ends` every) lost a little (0.451, the approaches). **What to do is branched on; how to do it is chosen inside the Option.** Today each gait and
+    first run (`ends` every) lost a little (0.451, the approaches); twice the runs a decision even
+    (0.491) and no dearer, so the search's runs are neither the churn's mend nor the Mind's cost. **What to do is branched on; how to do it is chosen inside the Option.** Today each gait and
     each navigator is a walk Option of its own, every site its target (`WALK_OPTION`,
     `src/minds/option/options/kinds.ts`), so the search branches on navigators times gaits times
     sites: each new strike window adds about six walk branches, and a new gait multiplies every

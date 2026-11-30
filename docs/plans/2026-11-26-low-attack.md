@@ -75,7 +75,9 @@ the skills' work, not the Mind's.
   what cuts these walks now is the search's runs spread over every site, gait and navigator, the
   churn's item below and the measured-mind plan's step 14, not the window. A step priced by every
   way it ends from its first run, not the one drawn (`ends` every), lost a little (0.451, the
-  approaches).
+  approaches); twice the runs a decision (20) even, 0.491 (0.443 to 0.540) over 144 units of
+  `warrior-drawn` (the approaches): more samples of the same search do not keep these walks
+  to a better fight.
 - [ ] **The gait and navigation churn**: 3.05 changes a second over the downs, 0.57 of them a gait
   or navigation of the same strike and limb; no price for a switch (effff4e0a). *Read again*: 3.76
   a second, 2.18 of them such a twin, the two navigators pricing a walk the same. *Mended in

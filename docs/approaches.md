@@ -750,7 +750,11 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   the walk times 2.5), the profiles' nearest trials 7.8 %. The bringing fitted at a third of
   the rounds, three times the rate, reads a little less true held out (the correlation of what an
   Option deals 0.165 against 0.184) to save at most about 5 % of a bout: a cheaper copy, not
-  kept. *Read.*
+  kept. The search's runs are not where the time goes either: `option-lean` at 20 runs a decision
+  against itself at 10, over 144 units of `warrior-drawn`, cost 1,827 ms a simulated second
+  against 1,833 and scored 0.491 (0.443 to 0.540), margin -0.031 (-0.065 to 0.003), knocking out
+  within 60 s in 12.2 % against 15.6 %: even, so a walk dropped on one run (the low attack's
+  plan) is not what a second sample would mend. *Read.*
 - **The game's Mind against its settings before what Options bring was measured**, both on the
   game and the assets at `e2519b3aa`: `option-lean` against the same with no `brings`, `falls`,
   `ground`, `strikesTo` or `goes` (the switch, the walks, the prior and the sways as now) scored
