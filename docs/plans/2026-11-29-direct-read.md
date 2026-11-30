@@ -92,7 +92,8 @@ The agent's reading of "beating the PUCT while standing or down"; the owner's to
 
 **Short of the win**, a Mind that meets 1 and 3 and scores within 0.05 of even is the plan's
 second outcome: kept pickable and reported with its thinking beside the search's. A decision at
-one read an Option is a gain in scale on its own (the measured-mind plan's rule 7).
+one read an Option is a gain in scale (the measured-mind plan's rule 7), smaller than it sounds
+until step 7: what is known, below, says how much.
 
 ## Steps
 
@@ -103,8 +104,8 @@ stopped by their PID and go on when run again, and say their price from their fi
 
 1. **The copy, from a record played now.**
    - This machine's record is of 2026-11-27 (231 rows, lines of 10 fields, before the line's end
-     was kept and before `brings`, `falls` and `ground` measured were installed), so its lines
-     price Options as an older Mind did. `option-lean`'s mirror is played again on the game in
+     was kept and before the measured bringing, falls, ground's tries and going were installed),
+     so its lines price Options as an older Mind did. `option-lean`'s mirror is played again on the game in
      hand (`npm run measure -- option-lean/man/empty,empty --again --fits value`: 144 bouts).
    - A line gains its likeliest end's chance and whether that end leaves the body standing
      (`LINE`, `research/minds/record.mjs`, written by `research/minds/record-worker.mjs`); a row
@@ -212,6 +213,15 @@ stopped by their PID and go on when run again, and say their price from their fi
 - **The search is a one-step read where 10 Options or more are on offer**, and a tree below
   that, where a search with no deeper run scored 0.391 against 10 runs (the approaches). The
   copy takes the tree's result as its label, so it has what the tree found without running it.
+- **The search's runs are little of its thinking.** A mirror case profiled at `ae9dfe934` (the
+  approaches): the decisions 32 % of its time and the tree search 26 %, the Options' models 19 %
+  (what each brings 8.3 %, a walk's 6.9 %, the ground's 3 %) and the leaf 5.9 %. Those two sum to
+  nearly the search's whole share, so the runs themselves are a point or two, as the likeliest
+  manner's saving read (2 %, the measured-mind plan's step 11). The direct read drops the runs,
+  the leaf and the bringing and adds one walk of its own trees an Option: under half the
+  search's time saved, by these figures. The rest is the Options' models, which go at step 7.
+  So the thinking is read at step 2 and again at step 7, and the second outcome's worth is
+  what those read.
 - **A playout's worth spreads 0.09 to 0.18 of a bar** where a state's Options' means spread 0.02
   to 0.04 (the forked record). So a pair's difference spreads about 0.13 to 0.25, and over 2,000
   states the gate's standard error is about 0.003 to 0.006. A read that found half of a 0.02 gap
