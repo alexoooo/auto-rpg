@@ -22,14 +22,14 @@ import { measuredGoes, validGoes } from "./goes.ts";
 /**
  * What an act brings, the body's own and the foe's strikes, its steps and its ways up, is read by
  * its skill's predictor (`predicted`, `predictedFoe`). Its foe's pressure is what bouts measured a
- * foe's fighting took (`measured`, the default, `PressureTable`), his strikes' rate where they
- * measured none near; or that rate alone (`rate`). Its walks are priced as starting at the body's speed, or as another walk start
+ * foe's fighting took (the default, `PressureTable`), his strikes' rate where they measured none
+ * near; or that rate alone (`rate`). Its walks are priced as starting at the body's speed, or as another walk start
  * says (`WALK_STARTS`). A sway leaves the body where its trials ended (`range`, the
  * default) or by its own steps (`own`, `SWAYS`). A strike is priced until its limb is back at
  * its guard (`back`, the default) or until its exit, where its Option ends (`exit`, `STRIKES_TO`).
  * A walk is timed by its gait's reckoning alone (the default) or arrives as the record's walks did
  * (`measured`, `walkArrivals`), where they measured its gait for its body and foe. A try on the
- * ground is priced by its drill's profile, else its guess (the default), or by what the record's
+ * ground is priced by its drill's predictor, else its guess (the default), or by what the record's
  * tries did (`measured`, `groundTries`), where they measured its Option begun where the body
  * lies, for its body and foe. Letting a running Option go costs nothing, its target kept a while
  * instead (`Deciding.keep`, the default), or what forks measured it cost (`measured`,
@@ -39,7 +39,7 @@ import { measuredGoes, validGoes } from "./goes.ts";
  * measured its body and foe.
  */
 interface MeasuredConfig {
-  readonly kind: "measured"; readonly pressure?: "rate" | "measured";
+  readonly kind: "measured"; readonly pressure?: "rate";
   readonly walkStart?: Exclude<WalkStart, "speed">; readonly sways?: "own"; readonly strikesTo?: "exit"; readonly walks?: "measured";
   readonly ground?: "measured"; readonly switches?: "measured"; readonly falls?: "measured"; readonly brings?: "measured"; readonly goes?: "measured";
 }
@@ -63,16 +63,17 @@ const STRIKES_TO: Readonly<Record<"back" | NonNullable<MeasuredConfig["strikesTo
  */
 export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>({
   role: "predictions", label: "Measured, by hand where nothing is", slots: [], defaults: { kind: "measured" }, keys: { kind: true, pressure: true, walkStart: true, sways: true, strikesTo: true, walks: true, ground: true, switches: true, falls: true, brings: true, goes: true },
-  fields: [optionalChoice<MeasuredConfig, "walkStart">("walkStart", "A walk starts at", WALK_STARTS.speed.label, () => STARTED),
+  fields: [optionalChoice<MeasuredConfig, "pressure">("pressure", "The foe's pressure is read", "As bouts measured it, his strikes' rate where none near", () => [["rate", "His strikes' rate alone"]]),
+    optionalChoice<MeasuredConfig, "walkStart">("walkStart", "A walk starts at", WALK_STARTS.speed.label, () => STARTED),
     optionalChoice<MeasuredConfig, "sways">("sways", "A sway leaves the body", "Where its trials ended", () => [["own", "By its own steps"]]),
     optionalChoice<MeasuredConfig, "strikesTo">("strikesTo", "A strike is priced until", "Its limb is back", () => [["exit", "Its exit"]]),
     optionalChoice<MeasuredConfig, "walks">("walks", "A walk is timed by", "Its gait's reckoning", () => [["measured", "What walks measured"]]),
-    optionalChoice<MeasuredConfig, "ground">("ground", "A try on the ground is priced by", "Its drill, else a guess", () => [["measured", "What the record's tries did"]]),
+    optionalChoice<MeasuredConfig, "ground">("ground", "A try on the ground is priced by", "Its drill's predictor, else a guess", () => [["measured", "What the record's tries did"]]),
     optionalChoice<MeasuredConfig, "switches">("switches", "Letting a running Option go costs", "Nothing: its target is kept a while", () => [["measured", "What forks measured"]]),
     optionalChoice<MeasuredConfig, "falls">("falls", "A body holding or walking falls", "As a clinch makes it", () => [["measured", "As the record's holds and walks fell"]]),
     optionalChoice<MeasuredConfig, "brings">("brings", "What an Option deals and takes is read", "As its model prices it", () => [["measured", "As the record's dealt and took while one ran"]]),
     optionalChoice<MeasuredConfig, "goes">("goes", "Where the foe goes meanwhile is read", "As he moves, for the chooser's seconds", () => [["measured", "As the record's foes went"]])],
-  fits: anyBody, faults: config => [...config.pressure === undefined || config.pressure === "rate" || config.pressure === "measured" ? [] : ["pressure: rate or measured"],
+  fits: anyBody, faults: config => [...config.pressure === undefined || config.pressure === "rate" ? [] : ["pressure: rate or none"],
     ...config.walkStart === undefined || STARTED.some(([start]) => start === config.walkStart) ? [] : [`walkStart: ${STARTED.map(([start]) => start).join(", ")} or none`],
     ...config.sways === undefined || config.sways === "own" ? [] : ["sways: own or none"],
     ...config.strikesTo === undefined || config.strikesTo === "exit" ? [] : ["strikesTo: exit or none"],
