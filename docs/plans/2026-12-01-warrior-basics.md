@@ -21,7 +21,10 @@ pricing a strike, "Yes, queue the pricing approach" (2026-11-26). The order of t
 owner's (2026-12-01): the low attack, then getting up, then the rest. On punch and kick, high and
 low (2026-12-01): no punch at a downed foe, "we can just have the existing punch"; and "i want the
 low kick to be good enough to be useful, if no low attack is better than having a low attack, then
-the low attack needs more work".
+the low attack needs more work". On the opening, part of moving about (2026-12-01): "i want the
+fighters to reliably be able to close a distance and engage with urgency -- i don't want them to
+stand there and stare at each other" (today one takes a step, then the two stand facing a few
+seconds before either engages).
 
 Everything here is the empty-handed man (the Warrior, `option-tuned`), read on his mirror.
 
@@ -59,8 +62,10 @@ The scorecard gains the figures the gates below read, each by side over the bout
 bout already records: the share of a bout with either body down and with both; a fall's seconds
 down, and whether it stood again, by how it lay (back, front, side); the life a body down loses a
 second while the other stands, and in how many downs of 2 s or more a low strike was begun over
-it; the kicks begun followed by the kicker's own fall within 2 s; and the gait and navigation
-changes a second. Then the Warrior is read on the facing start, on the scorecard and against
+it; the kicks begun followed by the kicker's own fall within 2 s; the gait and navigation
+changes a second; and the opening, which no figure reads today ("silent" begins at the first
+strike): the seconds from the start until the two first stand within either's reach, and until
+the first strike is begun. Then the Warrior is read on the facing start, on the scorecard and against
 `option-original`. Each gate's "today" is then written again from this reading, its bars set
 against "today" set again from it, and the floor against `option-original` taken from it.
 
@@ -149,11 +154,21 @@ against the quick start; the navigators' flips are gone since `a426848b3`); the 
 takes about a second from a stand before the body travels; the man's run reads 7.03 s against
 its baseline's 6.457 on its confirmation (the exact step, `5c313dc6`).
 
-**Bars**: gait and navigation changes at most 1 a second on the scorecard; the man's run back to
-its baseline on its confirmation (the skill search's, `research/skills/skill-search.mjs`).
+**Bars**: the opening closed with urgency: in at least 9 bouts of 10 the two first stand within
+reach no later than 1 s after the man's run would cover the starting gap, and the first strike is
+begun within 1 s of that; gait and navigation changes at most 1 a second on the scorecard; the
+man's run back to its baseline on its confirmation (the skill search's,
+`research/skills/skill-search.mjs`).
 
-Work: a gait's switch priced as the forked record measured it, where a body flips between two
-walks of one place; then the run's stance and servo response under the exact step.
+Work, in order:
+1. The opening: read in frames and in the Mind's decisions what each side does in the seconds
+   before the two are in reach, which says where the wait comes from: the Mind pricing a hold or a
+   short walk over closing (its prices, then what its record says closing brought), or the walk
+   failing to travel (the stance's second from a stand). Mended where it comes from, in the price
+   or in the walk, never a rule that forces an approach.
+2. A gait's switch priced as the forked record measured it, where a body flips between two walks
+   of one place.
+3. The run's stance and servo response under the exact step.
 
 ### 5. A reasonably effective Mind, and shorter fights
 
