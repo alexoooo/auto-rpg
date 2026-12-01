@@ -3,7 +3,7 @@
  * (`measure.mjs`): each job is a bout of the tournament's protocol, its two entrants by side, and
  * its answer the bout's row. Two load hooks read the Mind's decisions and change none: the tree
  * search's root and the Options it weighed (`move-prior-hook.mjs`), and the Option the selection
- * took (`option-fork-hook.mjs`, given no Option to force).
+ * took and the set that ran on (`option-fork-hook.mjs`, given no Option to force).
  *
  * A job with `bank` (`{ every, folder, name }`, its saves named by `name`) also keeps states for the forked record's bank
  * (`bank.mjs`): of each side's decisions made afresh with an Option to take, every `every`th
@@ -68,6 +68,19 @@ async function playBout({ protocol, index, entrants, bank = null, explore = 0 })
     }), ran: null };
     roots.push(row); deciding[side].push(row);
   };
+  // Until when each root's Option ran: the roots taking one at this decision (`begun`), then those whose Option runs (`runs`, by
+  // its place and target), each ended at the first set it is not in or was begun again in, and at the bout's end.
+  const begun = { left: [], right: [] }, runs = { left: new Map(), right: new Map() };
+  globalThis.__optionSet = ({ side, running }) => {
+    if (!duel) return;
+    const on = new Map(running.map(([, target, name, ranOn]) => [`${optionOf(name)}/${target}`, ranOn])), open = runs[side];
+    for (const [key, rows] of open) if (on.get(key) !== true) { for (const row of rows) row.until = duel.clock; open.delete(key); }
+    for (const row of begun[side]) {
+      const key = `${row.ran[0]}/${row.ran[1]}`;
+      if (on.has(key)) (open.get(key) ?? open.set(key, []).get(key)).push(row); else row.until = duel.clock;
+    }
+    begun[side].length = 0;
+  };
   // The bank's: the save before this step, its step and poses, each side's decisions with an Option to take, and those kept.
   let save = null, from = 0, at = null;
   const made = { left: 0, right: 0 }, banked = [];
@@ -86,6 +99,7 @@ async function playBout({ protocol, index, entrants, bank = null, explore = 0 })
     for (const row of deciding[side]) if (row.t === duel.clock && pick) {
       row.ran = [optionOf(pick[2]), pick[1]];
       if (drawn) row.chose = [optionOf(chose[2]), chose[1]];
+      begun[side].push(row);
     }
     deciding[side].length = 0;
     if (!bank || !pick || offered.length === 0 || (made[side]++ + index) % bank.every !== 0) return;
@@ -106,6 +120,7 @@ async function playBout({ protocol, index, entrants, bank = null, explore = 0 })
     }, get ended() { return reader.ended; }, reading: () => reader.reading() };
   }, {});
   if (isRefused(played)) throw new Error(played.refused);
+  for (const side of SIDES) for (const row of [...begun[side], ...[...runs[side].values()].flat()]) row.until = duel.clock;
   const sides = Object.fromEntries(SIDES.map((side, k) => {
     const { body, mind } = duel.duelists[side], spec = body.built.spec;
     return [side, { entrant: entrants[k].id, body: measuredBody(spec), numbers: struckNumbers(spec), played: playedBy(spec, mind) }];

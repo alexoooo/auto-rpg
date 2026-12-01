@@ -6,10 +6,10 @@
  * (`fitBrings`).
  *
  * A root reads its Option as its line does (`LINE`, `record.mjs`): its seconds, dealt, taken, open,
- * and where its likeliest end leaves the body. It ran on from the root until the first root of its
- * side after it that takes another Option or reads the body down where it stood, or up where it
- * lay, or the bout's end, and no longer
- * than its seconds; what was dealt and taken meanwhile is `followed`'s, the drain aside. Each
+ * and where its likeliest end leaves the body. It ran on from the root until it left the
+ * selection's running set (`until`; others the selection took meanwhile running beside it), or
+ * the first root of its side after it that reads the body down where it stood, or up where it lay,
+ * and no longer than its seconds; a row played before the record kept `until` gives none; what was dealt and taken meanwhile is `followed`'s, the drain aside. Each
  * second's trees are fitted by least squares on the rate, a root counting by its seconds; those of
  * a standing body and of a lying one apart (`fitBringsBoth`).
  */
@@ -39,14 +39,11 @@ export function bringsOf(row, features, readingOf, drained) {
     const mine = row.roots.filter((root) => root.side === side);
     for (let i = 0; i < mine.length; i++) {
       const root = mine[i];
-      if (!root.ran) continue;
+      if (!root.ran || root.until === undefined) continue;
       const line = root.lines.find((l) => l[AT.option] === root.ran[0] && l[AT.target] === root.ran[1]);
       if (!line || !(line[AT.seconds] > 0)) continue;
-      let until = row.end;
-      for (let j = i + 1; j < mine.length; j++) {
-        const next = mine[j];
-        if (next.reading.down !== root.reading.down || next.ran && !(next.ran[0] === root.ran[0] && next.ran[1] === root.ran[1])) { until = next.t; break; }
-      }
+      let until = Math.min(root.until, row.end);
+      for (let j = i + 1; j < mine.length && mine[j].t < until; j++) if (mine[j].reading.down !== root.reading.down) { until = mine[j].t; break; }
       const seconds = Math.min(line[AT.seconds], until - root.t);
       if (!(seconds > 0)) continue;
       const where = line[AT.x] == null || line[AT.z] == null ? null : { x: line[AT.x], z: line[AT.z] }, share = seconds / line[AT.seconds];
