@@ -3,14 +3,16 @@
  * matchup, it plays its bouts, adds their rows to the fight record (`record.mjs`) and fits that
  * matchup's bodies' entries from the record's rows of it alone.
  *
- *   npm run measure -- <entrant> [<entrant>] [--protocol measuring] [--again] [--workers N] [--fits value,walks,ground,prior,falls,brings,goes] [--write]
+ *   npm run measure -- <entrant> [<entrant>] [--protocol measuring] [--again] [--explore <share>] [--workers N] [--fits value,walks,ground,prior,falls,brings,goes] [--write]
  *
  * An entrant is the tournament's (`mind/body/left,right`: `option-lean/man/empty,empty`); one
  * entrant is its mirror. It plays the tournament's `--protocol` (`measuring` unless named: draws no
  * reading is played on) with the first entrant on the left, and with two entrants each on each
  * side, on as many workers as the machine spares (`defaultLanes`). It plays only the bouts the
  * record has no row of, so a run stopped partway (by its PID) goes on where it stopped when run
- * again; `--again` plays them all again, the old rows counting for less (`weightsOf`). Its price is
+ * again; `--again` plays them all again, the old rows counting for less (`weightsOf`). `--explore`
+ * plays them as a play of their own that explores at that share of decisions (`record-worker.mjs`):
+ * the record then holds what Options the Mind seldom takes bring. Its price is
  * said from its first chunk, before the rest.
  *
  * Then each fit (`FITS`), or each `--fits` names, is fitted to the matchup's rows and its held-out readings said. It refuses
@@ -37,12 +39,14 @@ import { bringsOf, fitBringsBoth, readBrings } from "./brings-fit.mjs";
 import { fitGoes, goesOf, readGoes } from "./goes-fit.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
-const USAGE = "usage: npm run measure -- <entrant> [<entrant>] [--protocol measuring] [--again] [--workers N] [--fits value,walks] [--write]\n  an entrant is mind/body/left,right, as option-lean/man/empty,empty";
+const USAGE = "usage: npm run measure -- <entrant> [<entrant>] [--protocol measuring] [--again] [--explore <share>] [--workers N] [--fits value,walks] [--write]\n  an entrant is mind/body/left,right, as option-lean/man/empty,empty";
 
 const { values: flags, positionals } = parseArgs({ allowPositionals: true, options: {
-  protocol: { type: "string", default: "measuring" }, again: { type: "boolean", default: false }, workers: { type: "string" }, fits: { type: "string" }, write: { type: "boolean", default: false },
+  protocol: { type: "string", default: "measuring" }, again: { type: "boolean", default: false }, explore: { type: "string" }, workers: { type: "string" }, fits: { type: "string" }, write: { type: "boolean", default: false },
 } });
 if (positionals.length < 1 || positionals.length > 2) { console.error(USAGE); process.exit(1); }
+const explore = flags.explore === undefined ? 0 : Number(flags.explore);
+if (!(explore >= 0 && explore < 1)) { console.error(`--explore is a share of decisions, at least 0 and less than 1, not ${flags.explore}`); process.exit(1); }
 
 await import("../../tests/harness/preload-data.mjs");
 const { EVALUATIONS } = await import("../../src/app/node/evaluation.ts");
@@ -199,7 +203,7 @@ if (unknown.length) throw new Error(`no fit ${unknown.join(", ")}: ${FITS.map((f
 
 // Play: each condition with the first on the left, and the second there too where they differ.
 const jobs = (a.id === b.id ? [[a, b]] : [[a, b], [b, a]]).flatMap(([left, right]) =>
-  cases.conditions.map((_, index) => ({ key: keyOf(flags.protocol, index, left.id, right.id), protocol: flags.protocol, index, entrants: [left, right] })));
+  cases.conditions.map((_, index) => ({ key: keyOf(flags.protocol, index, left.id, right.id, explore), protocol: flags.protocol, index, entrants: [left, right], ...(explore > 0 ? { explore } : {}) })));
 const kept = await keysIn(folder), toPlay = flags.again ? jobs : jobs.filter((job) => !kept.has(job.key));
 console.log(`${matchup} on ${flags.protocol}: ${jobs.length} bouts, ${jobs.filter((job) => kept.has(job.key)).length} in the record, ${toPlay.length} to play`);
 if (toPlay.length > 0) await playRecord(toPlay, { folder, lanes: flags.workers ? Number(flags.workers) : defaultLanes() });

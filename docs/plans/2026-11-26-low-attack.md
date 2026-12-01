@@ -32,12 +32,86 @@ Once it is tuned, it is read on warrior-drawn, the empty-handed man alone:
   If the front and low kick are working properly, then I don't see why they wouldn't win." So a
   lost match is not a trade recorded: it is more work on whichever kick the readings point to.
 
-## Paused: the known issues
+## Next, in order: the strike, then the walk to it
+
+Set 2026-11-30 (the owner: "yes, update the plan"). On the rebuilt Mind a foe down loses about
+0.004 of a life a second (the known issues' reading, below). With the foe on his back the Warrior
+begins a walk to the stomp's window at about 13 % of his decisions and throws the stomp at 0.1 %
+(`offer-read.mjs`, the mirror's 186 bouts played at `b89f9a727`); of 2,348 walks to a low attack
+begun with the foe down, 5 reached their strike. The low front kick lands 5 of 18 on its look's
+rung, off the mark along the body, and in fights dealt 0.009 against 0.078 modelled (where it
+stands, below). A Mind pricing each act by its skill's predictor does not keep walking to a strike
+that lands that little, so the strike is made worth reaching before the walks are mended.
+
+1. **The low attack read where it is thrown, the Mind's walk left out**: on the laid rung
+   (`sparring-laid`: the foe shoved down from 0.5 to 0.8 m ahead, 0.8 to 1.2 stepping in, and the
+   drill walking the striker to its window and ordering the strike there), the empty-handed man,
+   by how the foe lies (his back, his front, a side): the share of its starts that land on the
+   mark, the life dealt, the kicker down, and its frames looked at.
+   *Read* (2026-11-30, at `866e4f1b2`, the rung's 80 held-out starts at the man, 120 Hz, each
+   attack on the same starts; paired intervals bootstrapped over the starts):
+
+   | | life dealt a start | starts dealing any | on the mark | kicker down | of them before the strike began | the kicker's own life lost |
+   | --- | --- | --- | --- | --- | --- | --- |
+   | the stomp | 0.044 | 30 | 3 | 36 | 27 | 0.873 |
+   | the low front kick | 0.357 | 43 | 11 | 27 | 16 | 0.228 |
+   | the front kick | 0.299 | 26 | 0 (29 off the mark) | 2 | 0 | 0.113 |
+
+   The two front kicks deal the same within the spread (the low one 0.059 more, -0.158 to
+   0.267); the low one's kicker goes down 0.313 more a start (0.212 to 0.412) and loses 0.116 more
+   of his life (0.016 to 0.220). The front kick deals 0.255 more than the stomp (0.138 to 0.428).
+   Its 24 starts refused were a target out of its leg's reach. *Its frames* (whole trials, the
+   strike's own and the drill's walk): the stomping kickers' falls before their strike are the
+   walk round to a window at the foe's side tripping over the body lying across it; the front
+   kick's window is ahead of him. Every strike began within 0.01 s of its skill reading ready,
+   ready a median 5.9 to 8.0 s into the trial with the foe down from about 0.9 s: the drill's
+   walk in is slow, and the front kick often begins as the foe gets up, meeting him kneeling.
+   By how the foe lay as the strike began, the starts split unevenly between the attacks (the
+   foe read as he was by then), so no posture's row is read apart.
+2. **The three low attacks on it, the best the Warrior's**: the stomp (`stomp/stomp`), the low
+   front kick (`stomp/front`) and the front kick (`kick/front`), which admits a lying foe its leg
+   reaches (`08501dfff`). Where none lands most of its starts, the low front kick's aim along the
+   body is mended first (where it stands, below), seen in frames before any search (the skill
+   recipe). The known issue "the low front kick's try" is this step's.
+   *Read* (2026-11-30): on step 1's rung the front kick is the best of the three, the low front
+   kick dealing as much and falling far more, the stomp far less (step 1). The Warrior holds the
+   front kick and the stomp; without the stomp (`npm run match -- option-lean --previous
+   option-lean --ablate options.strike-stomp=null --protocol warrior-drawn`), over 144 units, he
+   scores 0.472 (0.431 to 0.510) against himself with it, margin -0.000 (-0.023 to 0.022),
+   knockouts within 60 s 0.229 against 0.236: even, so the Warrior keeps the stomp. Which low
+   attack he holds moves no fight while the Mind seldom throws one at a foe down (0.1 % of his
+   decisions with the foe on his back): that is step 3's.
+3. **The walks kept to a strike worth reaching**: the known issues "walks to a lying foe are cut"
+   and "the gait and navigation churn", read again once step 2 has its strike. What cut the walks
+   at the last reading is the Mind taking another line on one run of the search, and twice the
+   runs did not keep them (0.491).
+   *Read* (2026-11-30, the mirror's 186 bouts at `b89f9a727`, the predictors' Mind): of 3,598
+   walks to a low attack begun standing over a foe down, none ended in its strike; each ran a
+   median 0.10 s before the next choice, 41 % for a walk to another window, 34 % the same walk
+   taken again, 16 % another gait to the same window, 5 % hold. At the switch the walk had one run
+   of the search (median) and the line taken was worth a median 0.000 more: a tie. *Its cause is
+   the strike's price, not the walk*: where a low strike itself was weighed over a foe down (597
+   decisions, one taken), the kick's model prices it at 0.048 of a life over 2.0 s (its predictor,
+   0.278 hp at 0.89 m, the foe down, against 0.30 a start on step 1's rung) and `brings` at 0.000
+   to 0.003; the stomp's model at 0.004 to 0.009 over 6.5 to 7.9 s, `brings` 0.000. `brings` is
+   fitted on what the record's Options dealt while they ran, by the state and the price, not the
+   kind; the record has almost no strike at a foe down, so it reads one as dealing what the walks
+   and holds beside him did, and the Mind that plays by it throws none: a loop. A walk to a strike
+   worth nothing is worth what every other walk is, so the choice among them is a tie each
+   decision. *And the walks fall*: on the forked bank at `fdc8705eb` (forked at `bc2345ad5`, each
+   Option on offer forced), of the walks to a low attack begun standing over a foe down, 68 of
+   544 to a stomp's window and 16 of 80 to a kick's ended with the walker down, as step 1's
+   stompers fell walking round the body; 442 of the stomp's ran to their end standing, the foe
+   still down. No banked state over a foe down had a low strike itself on offer, so no fork says
+   what one brings there.
+4. **The bar**: the goal's readings, its pace and its winning (above).
+
+## The known issues
 
 Paused by the owner's word until the Mind's rebuild (the measured-mind and forked-record plans,
-the Warrior's mirror) landed (2026-11-30, the plans deleted). Then each item is read again on the rebuilt Mind, one at a time, its
-reading named, before any work on it; an item the rebuild answers is struck from the list.
-An item checked is answered by its reading, mended, or so by design; each says which.
+the Warrior's mirror) landed (2026-11-30, the plans deleted). Then each item was read again on the rebuilt Mind, its
+reading named; an item the rebuild answers is struck from the list. The open ones are the steps'
+above. An item checked is answered by its reading, mended, or so by design; each says which.
 
 *Read on the rebuilt Mind's mirror* (the record's 144 measuring bouts played at `c7a180243`,
 against its plays at `3ba714a06` and `8ce642f6b`; standing over a foe down, a stretch 0.3 s or
@@ -510,7 +584,7 @@ the skills' work, not the Mind's.
   1.49 s against 1.9, landing a little less and falling more; on the scorecard 0.583 within 60 s
   against 0.741 (c88a37bb9). Removed on the owner's word (2026-11-30); kick/front stays the
   Warrior's.
-- **Next**: paused (above).
+- **Next**: the order above.
 
 ## Then: a strike's price, every start a number
 

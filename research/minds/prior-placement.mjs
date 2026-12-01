@@ -6,7 +6,7 @@
  * moved along linearly over its first step's seconds to where its likeliest end leaves it, then
  * standing, weighted by the prior's chances (`actionPrior`'s, of `--target`), by the prior's
  * likeliest alone, and by the Option the selection took (where it took one it weighed: what no
- * model of the foe can know). It plays nothing.
+ * model of the foe can know; the Mind's own pick where an exploring play drew another). It plays nothing.
  *
  *   node research/minds/prior-placement.mjs <entrant> [<entrant>] [--target took] [--carry 0.5]
  *
@@ -59,7 +59,7 @@ for await (const row of rowsIn(folderOf([a, b]))) {
       const lines = root.lines.map((line) => ({ open: line[AT.open] === 1, seconds: line[AT.seconds], dealt: line[AT.dealt], taken: line[AT.taken], price: line[AT.price],
         where: line[AT.x] == null || line[AT.z] == null ? null : { x: line[AT.x], z: line[AT.z] } }));
       const chances = priorChances(model, priorFeatures(reading, lines)), likeliest = chances.indexOf(Math.max(...chances));
-      const took = root.ran ? root.lines.findIndex((line) => line[AT.option] === root.ran[0] && line[AT.target] === root.ran[1]) : -1;
+      const took = (root.chose ?? root.ran) ? root.lines.findIndex((line) => line[AT.option] === (root.chose ?? root.ran)[0] && line[AT.target] === (root.chose ?? root.ran)[1]) : -1;
       roots++;
       HORIZONS.forEach((h, k) => {
         const then = rootAt(mine, root.t + h);
