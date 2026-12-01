@@ -8,7 +8,7 @@ import { remembered } from "../../../../core/remembered.ts";
 import type { Situation } from "../../contract/situation.ts";
 import { POSITIONS } from "../../../../control/ground-reading.ts";
 import type { Terms } from "../../contract/terms.ts";
-import { treesAt, validTrees, type Trees } from "./boosted-trees.ts";
+import { sharedTrees, validTrees, type Trees } from "./boosted-trees.ts";
 import type { BodySpec } from "../../../../core/bodies/spec/body.ts";
 import type { Origin } from "../../../../skills/framework/profile/profile.ts";
 
@@ -185,10 +185,13 @@ const validFitted = (value: unknown): value is FittedValue => {
     && Array.isArray(v.models) && v.models.length === v.horizons.length && v.models.every((m) => validTrees(m?.dealt) && validTrees(m?.taken));
 };
 
+/** The split tests shared by a fitted value's frozen horizon models. */
+const horizonTrees = remembered((value: FittedValue) => sharedTrees(value.models.flatMap(m => [m.dealt, m.taken])));
+
 /** **Each horizon's dealt and taken at features `x`**, by its place in `value`'s horizons, each read once. */
-function horizonsAt(value: FittedValue, x: readonly number[]): (k: number) => Followed {
-  const read: (Followed | undefined)[] = new Array(value.models.length);
-  return (k) => read[k] ??= { dealt: treesAt(value.models[k]!.dealt, x), taken: treesAt(value.models[k]!.taken, x) };
+function horizonsAt(value: FittedValue, x: readonly number[], from: number, end: number): (k: number) => Followed {
+  const values = horizonTrees(value)(x, 2 * from, 2 * end);
+  return k => ({ dealt: values[2 * (k - from)]!, taken: values[2 * (k - from) + 1]! });
 }
 
 /** The horizon at `k`'s dealt and taken (`horizonsAt`), by `share`. */
@@ -203,9 +206,10 @@ const fittedAt = (at: (k: number) => Followed, k: number, share: number): Follow
  * past the last, the last's. Each horizon is read at `x` once by `at` (`horizonsAt`), shared by the
  * reads of one `x`.
  */
-export function fittedOver(value: FittedValue, x: readonly number[], seconds: number, at = horizonsAt(value, x)): Followed {
+export function fittedOver(value: FittedValue, x: readonly number[], seconds: number, at?: (k: number) => Followed): Followed {
   if (!(seconds > 0)) return { dealt: 0, taken: 0 };
   const { horizons } = value, k = horizons.findIndex((h) => h >= seconds);
+  at ??= k < 0 ? horizonsAt(value, x, horizons.length - 1, horizons.length) : horizonsAt(value, x, Math.max(0, k - 1), k + 1);
   if (k === 0) return fittedAt(at, 0, seconds / horizons[0]!);
   if (k < 0) return fittedAt(at, horizons.length - 1, 1);
   const a = horizons[k - 1]!, b = horizons[k]!, t = (seconds - a) / (b - a), low = fittedAt(at, k - 1, 1 - t), high = fittedAt(at, k, t);
@@ -217,9 +221,11 @@ export function fittedOver(value: FittedValue, x: readonly number[], seconds: nu
  * `seconds`** (`fittedOver`), rising: what it tells apart of when the life comes. None over none.
  */
 export function fittedBy(value: FittedValue, x: readonly number[], seconds: number): FollowedBy[] {
-  const read: FollowedBy[] = [], at = horizonsAt(value, x);
+  if (!(seconds > 0)) return [];
+  const k = value.horizons.findIndex(h => h >= seconds);
+  const read: FollowedBy[] = [], at = horizonsAt(value, x, 0, k < 0 ? value.horizons.length : k + 1);
   for (const by of value.horizons) if (by < seconds) read.push({ by, ...fittedOver(value, x, by, at) });
-  if (seconds > 0) read.push({ by: seconds, ...fittedOver(value, x, seconds, at) });
+  read.push({ by: seconds, ...fittedOver(value, x, seconds, at) });
   return read;
 }
 

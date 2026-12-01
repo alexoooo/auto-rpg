@@ -241,6 +241,27 @@ when a change affects them.
   state-and-time cache 4,057 times. None revisited a cached
   state with a different time remaining. These counts measure work available to remove. The
   net time saved depends on what it costs to find the same inputs or skip the zero entries.
+- **Sparse motor rows and shared horizon tests.** With the refitted Warrior models from
+  `8e33aa7b6`, the 4 m empty-handed mirror at seed 0 ends at step 4030. The motor solver
+  collects a row's nonzero unknown coefficients while subtracting its known terms, then
+  accumulates their products in the original column order. The fitted value evaluates each
+  distinct feature/threshold comparison once for an input vector and shares its result across
+  the damage-dealt and damage-taken forests for the requested time horizons. Alternating the
+  old and new functions on the same inputs checked every acceleration in 20,580 solves and
+  every prediction in 9,330 fitted-value reads. After the first 600 steps, three paired Node
+  runs reduced time in the motor row solves by 30–32% and in the fitted horizon reads by
+  36–37% (rounded). Two copies of the baseline timed the same way differed by at most 1%.
+  Median allocation over five empty-handed `option-tuned` fixture runs was 641.7 KiB per
+  fighter per step before and 640.0 after. Both fighters' action and target reports, the pose
+  trace and the final physics snapshot also matched across complete bouts.
+  With a separate worker per fighter in Node, alternating the same 120-step blocks between
+  builds reduced elapsed time per step from 3.44 to 3.28 ms, and from 4.52 to 4.31 ms with
+  the starting order reversed. In production Chrome with drawing stopped, each timed tab in
+  the foreground, the same block comparisons went from 2.36 to 2.32 ms and 2.30 to 2.26 ms.
+  In three full-resolution Chrome pairs at 1898 × 982, from step
+  600 to the verdict, the before/after rates were 119.3/122.4, 114.8/114.1 and 120.0/111.1
+  steps/s. The slowest 600-step windows after the change ran at 108.1, 87.9 and 76.6 steps/s.
+  Full-fight timing did not show a consistent gain under rendering load.
 
 ```powershell
 node research/step-garbage.mjs --bodies 1,2,4,8,16,32,48   # time and allocation as bodies are added
