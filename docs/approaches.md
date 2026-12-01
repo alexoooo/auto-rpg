@@ -347,6 +347,18 @@ though it lands on the mark in few trials. What it found:
   73 kicks at a body down. But the stander went down beside the body lying 129 times against 18
   (on his front 69 against 6), both down 46.0 % of the time down against 5.6 %, and a fall stood
   over cost 0.069 of a life against 0.183, the one down exposed alone for less of it. *Shown.*
+- **A way round a body lying swept along the feet's lines trips the walker half as often**: a
+  place beside a body lying keeps each foot `LYING.footRadius` clear of it, but its way there was
+  swept along the centre's line alone, the feet standing about 0.1 m either side; in 9 of 13 walks
+  ending in the walker's fall beside the body (72 of the mirror's `warrior-drawn` bouts at
+  `32aa236da`) his soles were 0 to 0.10 m from it for most of the second before, and in the other
+  4 the body was rolling or rising into him (its limbs at 2 to 3.7 m/s). Swept along two lines as
+  far either side of each leg as the soles stand from the centre (`feetClearance`), 7 such falls
+  against 13. Over the scorecard's 216: the stander down beside the body 94 times against 129,
+  both down 35.3 % of the time down against 46.0 %, a low strike begun in 49.3 % of the falls stood
+  over 2 s or more against 41.5 %, a fall stood over costing 0.097 against 0.069, knockouts within
+  60 s 0.764 (0.703 to 0.816) against 0.727. Of the falls beside a body still lying, about half
+  were the stander's own re-falls rising beside it, tangled with it. *Shown.*
 - **The drill's falls are not the fights', and the set-down is the stance's own catch**: the owner,
   "reducing falls of the kicker should be the main priority now they basically work". On the
   drill's middle rung every push kick throws the pelvis back as the hip drives (its forward

@@ -4,7 +4,7 @@ import { atan2, cos, hypot, sin } from "../../core/math/real.ts";
 import { wrap } from "../../core/math/turn.ts";
 import type { Window } from "../framework/action.ts";
 import type { Vec3 } from "../../core/quantity.ts";
-import { groundRoute } from "../perception/downed/route.ts";
+import { feetClearance, groundRoute } from "../perception/downed/route.ts";
 import { placeMovement, stands, SWAY, type GroundPoint, type MovementRequest } from "../framework/movement.ts";
 import type { BodySense } from "../../core/bodies/senses.ts";
 import { lyingAxis } from "../perception/targets.ts";
@@ -192,13 +192,15 @@ export const SIDES: readonly Side[] = Object.freeze([1, -1]);
  * and where none in the window clears, the nearest clear one stands outside it), on `side` of that
  * body's length (`Side`; on either with none, where one there clears on the side `going`, a walk
  * under way to a place beside that body, goes to), the one whose way
- * round that body over the column, from where the body's motion carries it `LYING.lead` s on, and turn from
+ * round that body over the column, along the lines its feet walk (`feetClearance`), from where the body's motion carries it `LYING.lead` s on, and turn from
  * `heading` to its facing cost least (a walk along its way, turning to it, keeps it the cheapest);
  * null where none is. With `kept`, the place it holds while it holds (`HeldBeside`).
  */
 function besideLying(view: BodyView, window: Window, lying: BodySense, heading: number, side: Side | null, kept?: HeldBeside, going?: MovementRequest | null): Beside | null {
   const obstacle = stepObstacle(view, lying), clear = obstacle.clear, axis = lyingAxis(lying), { ends, centre } = view.stance, y = view.stance.support.y;
   const supports = Object.values(ends), velocity = view.stance.velocity, facing = view.stance.facing;
+  // How far either side of the way its feet stand: as far from the centre as the soles stand now.
+  const spread = supports.reduce((most, end) => Math.max(most, hypot(end.middle.x - centre.x, end.middle.z - centre.z)), 0), walked = feetClearance(clear, spread);
   const from: Vec3 = [centre.x + velocity.x * LYING.lead, y, centre.z + velocity.z * LYING.lead];
   const stands = (x: number, z: number): boolean => {
     for (let h = 0; h <= 2; h++) {
@@ -225,7 +227,7 @@ function besideLying(view: BodyView, window: Window, lying: BodySense, heading: 
       for (const point of kept.route) {
         for (let h = 0; h <= 2; h++) {
           const lift = h * LYING.column / 2;
-          if (!clear([past[0], y + lift, past[2]], [point[0]!, y + lift, point[2]!], LYING.footRadius)) return false;
+          if (!walked([past[0], y + lift, past[2]], [point[0]!, y + lift, point[2]!], LYING.footRadius)) return false;
         }
         past = point as unknown as Vec3;
       }
@@ -247,7 +249,7 @@ function besideLying(view: BodyView, window: Window, lying: BodySense, heading: 
       const at: Offset = { x: middle.x - back * sin(face), z: middle.z - back * cos(face), face };
       const x = centre.x + at.x, z = centre.z + at.z;
       if (sided && across(x, z) * wanted < 0 || !feetClear(x, z, face)) continue;
-      const route = groundRoute(obstacle, from, [x, y, z], LYING.footRadius, LYING.column);
+      const route = groundRoute(obstacle, from, [x, y, z], LYING.footRadius, LYING.column, spread);
       if (!route) continue;
       let walked = 0, past = from;
       for (const point of route) { walked += hypot(point[0] - past[0], point[2] - past[2]); past = point; }
