@@ -322,7 +322,7 @@ though it lands on the mark in few trials. What it found:
   A kick refused a target outside a height band set by hand (the front kick's 0.9 to 1.15 of the
   leg's reach, the stomp's top 0.4), so a foe sitting up or on all fours was nobody's, and the
   profiles, keyed on no height, read a kick at a lying trunk as one at a standing middle. Now a
-  kick admits a target its leg reaches from its window's near edge, not below its sole, and the
+  kick admits a target its leg reaches, not below its sole (its window drawn in, below), and the
   stomp one under its own chamber (`lift`); a trial records the height of its window's target
   over the striker's lower sole (`Start.height`), and the Mind asks its profile at that height,
   an optional coordinate of the nearest reading. Measured again on `sparring-feet` and
@@ -331,6 +331,44 @@ though it lands on the mark in few trials. What it found:
   5.7; the stomp began 35 against 19. Over 24 of `option-tuned`'s mirror bouts, a low strike was
   begun in 14 of 20 downs against 3 of 19, the stander ending 0.84 m from the foe against 1.60.
   *Shown.*
+- **A kick's window drawn in to what its leg reaches at the target's height keeps a lying foe on
+  offer**: with its window tuned at a standing foe (the man's front kick from 0.763 of the leg's
+  reach), the near-edge rule left no trunk under about 0.28 m to a 0.90 m hip, so a foe flat on
+  the ground (0.10 to 0.20 m) was out of reach at 1,652 of 2,215 decisions with him down, the kick
+  on offer only while he sat up; of 41 runs of walks to it, 23 ended on its readiness going
+  `beyond` and 4 reached it (24 of the mirror's `warrior-drawn` bouts at `d667c9199`). The
+  window's shares are now of the leg's reach or, where at the target's height it reaches less far
+  along the ground than the far edge, of what puts that edge there: a standing target's window as
+  it was (the kick's own cells did not move), a flat trunk's about 0.44 to 0.54 m, near the low
+  front kick's authored 0.40 to 0.68. On those bouts the kick was on offer at 2,312 of 2,865 such
+  decisions, 19 of 91 runs reached it and 17 kicks were begun at a body down against 3; over the
+  scorecard's 216, a low strike was begun in 41.5 % of the falls stood over 2 s or more against
+  13.0 %, knockouts within 60 s 0.727 (0.664 to 0.782) against 0.662, the kicker down after 6 of
+  73 kicks at a body down. But the stander went down beside the body lying 129 times against 18
+  (on his front 69 against 6), both down 46.0 % of the time down against 5.6 %, and a fall stood
+  over cost 0.069 of a life against 0.183, the one down exposed alone for less of it. *Shown.*
+- **A way round a body lying swept along the feet's lines trips the walker half as often**: a
+  place beside a body lying keeps each foot `LYING.footRadius` clear of it, but its way there was
+  swept along the centre's line alone, the feet standing about 0.1 m either side; in 9 of 13 walks
+  ending in the walker's fall beside the body (72 of the mirror's `warrior-drawn` bouts at
+  `32aa236da`) his soles were 0 to 0.10 m from it for most of the second before, and in the other
+  4 the body was rolling or rising into him (its limbs at 2 to 3.7 m/s). Swept along two lines as
+  far either side of each leg as the soles stand from the centre (`feetClearance`), 7 such falls
+  against 13. Over the scorecard's 216: the stander down beside the body 94 times against 129,
+  both down 35.3 % of the time down against 46.0 %, a low strike begun in 49.3 % of the falls stood
+  over 2 s or more against 41.5 %, a fall stood over costing 0.097 against 0.069, knockouts within
+  60 s 0.764 (0.703 to 0.816) against 0.727. Of the falls beside a body still lying, about half
+  were the stander's own re-falls rising beside it, tangled with it. *Shown.*
+- **A low kick fails at its aim, not its energy, and an aim round what covers the trunk kicks
+  less**: of 75 front kicks begun at a foe down (72 of the mirror's `warrior-drawn` bouts at
+  `54c738a07`), 29 were let go in their transfer and 9 ended with the kicker down; of the 37 that
+  drove, 7 met the trunk and took 0.06 to 0.28 of a life (61 to 150 J at 8 to 9 m/s, past the 36.8 J
+  a bare foot spares), 11 met nothing and the rest first met an arm over the chest, a raised thigh
+  or the head (34 to 117 J spent there): 0.035 of a life a kick against the drill's 0.299 a start.
+  Aimed at the nearest of its region's segments whose line from the hip crosses none of the foe's
+  limbs or head (an "open centre" aim, not kept), more of those that drove met the trunk first and a
+  kick took 0.051, but it began 32 against 75 and took 1.64 lives in all against 2.63: the segment
+  it takes flips as the arms move, and the window's target with it. *Shown.*
 - **The drill's falls are not the fights', and the set-down is the stance's own catch**: the owner,
   "reducing falls of the kicker should be the main priority now they basically work". On the
   drill's middle rung every push kick throws the pelvis back as the hip drives (its forward

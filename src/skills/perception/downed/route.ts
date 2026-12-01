@@ -1,4 +1,4 @@
-import type { SensedObstacle } from "../obstacle.ts";
+import type { FootClearance, SensedObstacle } from "../obstacle.ts";
 import { hypot } from "../../../core/math/real.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
 
@@ -6,11 +6,28 @@ import type { Vec3 } from "../../../core/quantity.ts";
 const ROUTE_MARGIN = .02;
 
 /**
- * Bounded visibility search around an observed body's envelope (`sensedObstacle`); every edge
- * checks its actual colliders, at `from`'s height and, with a `column`, at its middle and top over it too.
+ * **`clear` as a walk's feet meet it**: a leg swept along two lines `spread` m either side of its
+ * own, where the feet of a body walking it stand either side of its centre; a leg of no length, at
+ * its point alone.
  */
-export function groundRoute(foe: SensedObstacle, from: Vec3, to: Vec3, radius: number, column = 0): readonly Vec3[] | null {
-  const sweep = foe.clear, lift = (at: Vec3, by: number): Vec3 => [at[0], at[1] + by, at[2]];
+export function feetClearance(clear: FootClearance, spread: number): FootClearance {
+  if (spread === 0) return clear;
+  return (from, to, radius) => {
+    const dx = to[0] - from[0], dz = to[2] - from[2], length = hypot(dx, dz);
+    if (!(length > 0)) return clear(from, to, radius);
+    const x = -dz / length * spread, z = dx / length * spread;
+    return clear([from[0] + x, from[1], from[2] + z], [to[0] + x, to[1], to[2] + z], radius)
+      && clear([from[0] - x, from[1], from[2] - z], [to[0] - x, to[1], to[2] - z], radius);
+  };
+}
+
+/**
+ * Bounded visibility search around an observed body's envelope (`sensedObstacle`); every edge
+ * checks its actual colliders along the feet's lines `spread` m either side of it (`feetClearance`),
+ * at `from`'s height and, with a `column`, at its middle and top over it too.
+ */
+export function groundRoute(foe: SensedObstacle, from: Vec3, to: Vec3, radius: number, column = 0, spread = 0): readonly Vec3[] | null {
+  const sweep = feetClearance(foe.clear, spread), lift = (at: Vec3, by: number): Vec3 => [at[0], at[1] + by, at[2]];
   const clear = column > 0 ? (a: Vec3, b: Vec3, r: number): boolean => sweep(a, b, r) && sweep(lift(a, column / 2), lift(b, column / 2), r) && sweep(lift(a, column), lift(b, column), r)
     : sweep;
   if (!clear(to, to, radius)) return null;

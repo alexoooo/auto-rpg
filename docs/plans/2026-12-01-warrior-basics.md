@@ -44,6 +44,15 @@ Everything here is the empty-handed man (the Warrior, `option-tuned`), read on h
 - **Nothing is worse than before**: at each gate the Warrior scores at least 0.5 against himself at
   the gate before (its interval reaching 0.5), and against `option-original` no less than the
   interval of gate 0's reading on the facing start.
+- **Across builds**: a match plays its subjects on one build, so the Warrior "at the gate before"
+  is read in these ways:
+  - the scorecard, figure by figure, against the one the gate before kept;
+  - `option-original` against the floor above;
+  - the gate's own bar by its ablation match;
+  - where a gate changes assets, the Warrior on them against him before, as subjects of JSON
+    configs, where a config can name its assets. None can today: the Mind reads its measured
+    assets from fixed paths (`src/minds/option/predictions/data/registration.ts`), so that match
+    is noted as not playable.
 - **Every "today" below is gate 0's reading on the facing start**, except where it says "side by
   side": read before the bodies started facing each other (`3d1bb1873`), it says what the work is
   after, and no bar is set against it.
@@ -53,6 +62,9 @@ Everything here is the empty-handed man (the Warrior, `option-tuned`), read on h
   work moves to the next gate. After gate 5 the unmet gates are taken up again, each only with
   work its readings named and not yet tried. When no unmet gate has such work, the run ends and
   reports where each gate stands.
+- **A long run keeps the cores busy** (the owner, 2026-12-01: "i want the CPU to be used
+  effectively, i don't want it to sit almost idle for long stretches of time"): where a stage of a
+  run is serial, it is made parallel, or independent work runs beside it.
 
 ## Gates
 
@@ -127,6 +139,65 @@ waits until the walks reach their strike, and is done once.
    played again, plain and exploring at 0.2 (`npm run measure -- option-tuned/man/empty,empty
    --again`, then `--explore 0.2`, then `--write`). Then the gate is read.
 
+**Not passed**: its work tried and read; three bars of five fail. What was tried:
+0. The posture setting (`bf9635472`), by the ablation path, pickable.
+1. The walks: what cut them most was the kick's height reach, not the search. Its window is now
+   drawn in to what the leg reaches at the target's height (`0082a82be`). The walks still flipped
+   to a hold mostly at a part-raised foe (median 0.28 m up), where the hold's worth jumps (+0.08).
+2. The trips round a lying body: the way is swept along the lines the feet walk (`54c738a07`),
+   cutting the walks that tripped from 13 to 7. About half the falls left beside a lying body are
+   the stander's own re-falls while rising, tangled with the foe (gate 2).
+3. The aim: of 75 low kicks, 29 were cancelled in the transfer and 9 ended with the kicker down.
+   Of the 37 that drove, 7 met the trunk (61 to 150 J, 0.06 to 0.28 of a life), 11 met nothing and
+   the rest arms, thighs or the head; a low kick fails at its aim, not its energy. An open-centre
+   aim (the nearest segment of the region whose line from the hip crosses no other) dealt more a
+   kick, 0.051 against 0.035 of a life, but began 32 kicks against 75 and took 1.64 lives in all
+   against 2.63. Not kept (`24212dcfd`); its code waits in `.tmp/gate1/` (`open.ts`, `open-aim.patch`) for the read named below.
+4. The refit (`ca86aabf8`): six of the seven assets. The walk times were not written; see gate
+   4's opening.
+
+*Reading* at `ca86aabf8` (216 of 216 bouts; `assets/evaluations/scorecard.json`), against gate 0:
+- knockouts within 60 s 0.838 (0.783 to 0.881), from 0.662: **met**;
+- fall cost 0.031 (0.018 to 0.047) a fall on the mean, from 0.183 (pooled 3.2 % over 161 falls):
+  **not met** (a third);
+- a body down loses 0.002 (0.001 to 0.002) of a life a second the other stands, from 0.003
+  (pooled 0.003 over 2,055 s): **not met** (0.009);
+- a low strike begun in 0.180 (0.115 to 0.253) of the falls stood over 2 s or more, from 0.110
+  (pooled 23 of 161): **not met** (half);
+- in the match, the Warrior without his low attack (`options.strike-kick.foe="standing"`)
+  against himself with it: 0.510 (0.479 to 0.542), margin -0.010 (-0.030 to 0.011): even,
+  **not met**.
+
+The rest against gate 0:
+- the falls: downs a bout 0.898 (0.68); either down 0.175 of a bout (0.234), both 0.015
+  (0.013), 8.2 % of the time down (5.6 %).
+- falls on the back: 63, 57 stood again (90.5 %, from 57 %), 18.3 s down on the mean (44.3).
+- falls on the front: 120, 117 stood again (97.5 %), 9.7 s (10.7).
+- kicks: 1 of 43 followed by the kicker's fall within 2 s (at a foe down 0 of 21, standing 1 of 22).
+- the opening: first within reach 2.7 s (5.9), first strike begun 3.6 s (6.7); out of reach
+  0.173 (0.235).
+- the pace: silent 0.301 (0.349), standing silent 0.115 (0.093); the longest stretch unlanded
+  9.8 s (22.2).
+- gait and navigation changes 1.361 (1.319 to 1.402) a side-second, from 1.169 (pooled 1.25).
+- priced dealt over given 9.29 over all choices (8.68).
+
+Against `option-original`: 0.691 (0.635 to 0.743), margin 0.187, knocking him out within 60 s in
+0.590; the floor of 0.642 is held. Against himself at gate 0: not playable (below, "How it is
+read").
+
+Time down does not limit the low attack. A fall still lasts 18.3 s on the back and 9.7 s on the
+front, yet a low strike is begun in under a fifth of them, and the one standing takes less a
+second than at gate 0. What fails is the kick's contact on a lying body: of step 3's 37 low kicks
+that drove, 7 met the trunk, and the Mind, its assets fitted on that record, declines a low kick
+worth so little.
+
+Work its readings name, for after gate 5, in this order:
+1. The low front kick read again as the Warrior's low attack, as the known issue below says
+   where the front kick cannot meet gate 1.
+2. The open-centre aim read once more on the refitted assets.
+3. The walks to a low attack read again on the refitted assets, where they flip to a hold at a
+   part-raised foe.
+
 ### 2. A body down gets up
 
 Today a fall on the back lasts 44.3 s on the mean and stands again in 43 of 76 (57 %); one on the
@@ -137,6 +208,48 @@ body on its back as no worse than one standing.
 **Bars**, on the scorecard: a fall on the back stands again in at least 8 of 10, and a fall's
 seconds down average 15 or fewer, back and front; both bodies down at most a quarter of the time
 down (met at gate 0: 5.6 %).
+
+Gate 1's reading (`ca86aabf8`) after its refit:
+- a fall on the back stands again in 90.5 % (57 of 63), 18.3 s down on the mean;
+- one on the front 97.5 %, 9.7 s;
+- both down 8.2 % of the time down.
+
+Before that refit, both down reached 35.3 % of the time down. About half the falls beside a
+lying body were the stander's own re-falls while rising, tangled with the foe (gate 1, step 2).
+That is read here in frames if it comes back.
+
+**Not passed**: its work tried and read; one bar fails, a fall on the back down 18.3 s on the
+mean against 15 (gate 1's reading). The others are met: the back stands again in 90.5 %, the
+front is down 9.7 s, and both lie 8.2 % of the time down. What was tried:
+1. The value's price of lying (`ca86aabf8`), on the record's held-out states, as 2 dealt less taken:
+   - over 8 s: a body on its back 0.006, against 0.132 standing. It no longer prices lying as no
+     worse than standing, so no mend in the fit is called for.
+   - over 20 s: the back 0.052, though it brought 0.018; the front 0.043 against 0.037. The back
+     still looks better than it fares.
+2. The way up from the back, on the mirror's measuring bouts played at `195ccd0fe`:
+   - Of the 368 s spent on the back, 50 % was rising (a staged roll 3.6 s, ending on the front
+     every time; a roll 2.6 s), and 39 % braced, the Mind's choice while the foe stood over it.
+   - Sitting back from the front stood in 84 of 144 tries; 36 ended on the right side, 8 on the
+     left, 111 of the tries struck by nothing.
+   - In frames (51 tries in 48 bouts), the failures draw the knees in and tip on over the side
+     the body had just rolled from, onto the back. 13 of 17 began within 0.4 s of the body
+     coming off its right side; no try that stood did.
+   - A part begun on a still body refused while tumbling (`tumbling`, 1 rad/s): 8 of 19 tries in
+     the same bouts still tipped over, begun turning at 0.43 to 0.92 rad/s; on the scorecard, the
+     back 21.8 s down, both down 13.8 % of the time down. Not kept. The cause is where the body
+     lies just after its roll, not how fast it turns.
+   - Not tuned: a rise of timed poses is not made faster by its times (the approaches, standing
+     up, repeated), and the drill's sit-back from the front reaches 79 of 80 falls, 5.5 s an
+     attempt.
+
+Work its readings name, for after gate 5:
+1. The sit-back from the front begun on a body just rolled onto its front: its fold authored to
+   stop the turn the roll leaves (a hand planted on the side it rolled from), read in frames, and
+   the case added to the way-up drill, where the sit-back from the front stands from 79 of 80
+   falls.
+2. The brace on the back, 39 % of the time there, read against what bracing there brought.
+3. The value's price of the back over 20 s, three times what it brought, read in how lying is
+   fitted.
 
 Work, in order:
 1. Read whether the value fitted at gate 1's end prices lying on the back as the record's lying
@@ -181,7 +294,11 @@ Work, in order:
    before the two are in reach, which says where the wait comes from: the Mind pricing a hold or a
    short walk over closing (its prices, then what its record says closing brought), or the walk
    failing to travel (the stance's second from a stand). Mended where it comes from, in the price
-   or in the walk, never a rule that forces an approach.
+   or in the walk, never a rule that forces an approach. The record shows it too: on the mirror's
+   measuring record at gate 1's refit (`ca86aabf8`), no quick start or run walk longer than 1.5 m
+   arrived, so the long approach is never chosen or never kept to its end; the walk times were not
+   refitted for it (the opening's walks would have been timed by hand), and an opening mended is
+   what gives their fit those rows.
 2. A gait's switch priced as the forked record measured it, where a body flips between two walks
    of one place.
 3. The run's stance and servo response under the exact step.
