@@ -81,7 +81,8 @@ interface SideNews {
   readonly downFor: number | null;
   /** Whether an assist helps it now. */
   readonly assisted: boolean;
-  readonly hud: FighterReading;
+  /** The first update and each damage change carry the parts. Consecutive updates share that reading. */
+  readonly hud: Omit<FighterReading, "parts"> & { readonly parts?: FighterReading["parts"] };
   readonly feet: GroundPoint;
   readonly route: readonly GroundPoint[] | null;
   readonly target: string | null;
@@ -201,14 +202,18 @@ export async function duelStage(context: GameContext, start: DuelStart, { minds:
     const own = duel.duelists[state.person], report = own.minded.report, menu = report?.menu;
     return !!menu && watch.changed(menu, report!.ended ?? [], own.body.down, duel.clock);
   };
+  const sentParts = bySeat((): FighterReading["parts"] | null => null);
   const sideNews = (side: Side): SideNews => {
     const fighter = duel.duelists[side], mind = fighter.minded, look = looks[side];
     const report = mind.report ?? null;
     const actions = mind.skills?.report.actions ?? report?.actions;
     const phase = actions ? actions[0]?.stage ?? report?.phase ?? "guard / move" : mind.body.has;
     const centre = fighter.body.physical.centre;
+    const { parts, ...actionsHud } = readings[side].read(time());
+    const hud = sentParts[side] === parts ? actionsHud : { ...actionsHud, parts };
+    sentParts[side] = parts;
     return { phase, has: fighter.body.has, down: fighter.body.down, downFor: duel.state.recovery?.[side] ?? null,
-      assisted: fighter.body.assist.on, hud: readings[side].read(time()),
+      assisted: fighter.body.assist.on, hud,
       feet: { x: centre.x, z: centre.z }, route: report?.navigation?.route.map(point => ({ x: point.x, z: point.z })) ?? null,
       target: duel.state.given[side]?.foe ?? null,
       ...look.menu ? { menu: report?.menu ?? null } : {},

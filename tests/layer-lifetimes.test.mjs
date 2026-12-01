@@ -164,6 +164,28 @@ test("the worker delivers a step that came due while sending the preceding frame
   });
 });
 
+/** A delayed Arena callback discarded active fight time, even when the next pass could afford every step. */
+test("the worker catches up active time across a hitch and starts fresh after a pause", async t => {
+  let now = 0, steps = 0, wake;
+  const stage = { hz: 120, roster: [], over: () => false, dispose() {}, step() { steps++; },
+    frame: () => new Float64Array([steps / 120, steps, 1, 0]), news: () => null };
+  await withWorkerStage(stage, send => {
+    t.mock.method(performance, "now", () => now);
+    t.mock.method(globalThis, "setTimeout", fn => { wake = fn; });
+    send({ kind: "run", running: true });
+    now += 100;
+    wake();
+    assert.equal(steps, 12);
+    send({ kind: "run", running: false });
+    now += 2000;
+    send({ kind: "run", running: true });
+    now += 1000 / stage.hz;
+    wake();
+    assert.equal(steps, 13);
+    send({ kind: "stop" });
+  });
+});
+
 /**
  * Transport suppressed changed gait values. A report's owners now replace a value that changes
  * (`gaitLimits`), so the thread sends a field by identity: a replaced gait value crosses, and one
@@ -220,6 +242,7 @@ test("frame measurement retains worker cost and excludes interpolation-only batc
     for (let i = 0; i < 600; i++) measurement.record(complete);
     const result = JSON.parse(output.dataset.measurement);
     assert.equal(result.frames, 600); assert.equal(result.steps, 1200);
+    assert.equal(result.stepsPerSecond, 1200 * 1000 / (601 * 16));
     assert.equal(result.meanStepMs, 4); assert.equal(result.batchStepP95Ms, 4);
     assert.ok(Object.values(result).every(Number.isFinite));
     measurement.dispose();

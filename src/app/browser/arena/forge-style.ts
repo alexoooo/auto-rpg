@@ -16,23 +16,10 @@ import "@babylonjs/core/Shaders/default.fragment.js";
 
 /** The forge's look: its kit of models (`forge-kit.glb`) and its materials. */
 export async function loadForgeStyle(scene: Scene) {
-  // Hold the render budget at a 1920x1080 viewport. High-DPI displays otherwise silently quadruple the
-  // shaded pixels (3840×2160 for a 1920×1080 CSS viewport), including every post-process.
   const engine = scene.getEngine();
   // Decode image maps to bitmaps before upload: an HTMLImageElement upload converts its
   // pixels synchronously, which costs seconds at startup on an integrated GPU.
   if (typeof createImageBitmap === "function") engine._features.forceBitmapOverHTMLImageElement = true;
-  // The canvas's own size is watched, not the window's: the Arena's stage changes size while the window stays as it is.
-  const canvas = engine.getRenderingCanvas();
-  const resize = () => {
-    if (!canvas) return;
-    engine.setHardwareScalingLevel(Math.max(1, canvas.clientWidth / 1920, canvas.clientHeight / 1080));
-    engine.resize();
-  };
-  resize();
-  const sized = new ResizeObserver(resize);
-  if (canvas) sized.observe(canvas);
-  scene.onDisposeObservable.addOnce(() => sized.disconnect());
   const art = await loadArtAssets();
   const [kit, materials] = await Promise.all([loadTemplates(scene, "forge-kit.glb", art), forgeMaterials(scene, art)]);
   return { materials, kit };

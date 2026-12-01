@@ -9,12 +9,15 @@ export interface Trees { readonly base: number; readonly trees: readonly (readon
 /** Whether `t` is boosted trees. */
 export const validTrees = (t: Trees | undefined): boolean => !!t && Number.isFinite(t.base) && Array.isArray(t.trees);
 
-/**
- * **Trees laid out to walk**: every tree's nodes in one run, each node's feature (-1 at an end), its
- * threshold or, at an end, its worth, and where below and above lead; and where each tree starts.
- * The same numbers as the trees, kept in typed arrays so a walk reads no nested arrays.
- */
-interface Laid { readonly roots: Int32Array; readonly feature: Int32Array; readonly value: Float64Array; readonly children: Int32Array }
+/** Nonnegative references name split nodes; the bitwise complement of a leaf's index names
+ * that leaf. Both children and roots use the same reference, so a walk can stop on arrival. */
+interface Laid {
+  readonly roots: Int32Array;
+  readonly feature: Int32Array;
+  readonly threshold: Float64Array;
+  readonly children: Int32Array;
+  readonly leaves: Float64Array;
+}
 
 /** Each kept model's layout, made the first time it is walked: its trees are frozen data, so it never changes. */
 const LAID = new WeakMap<Trees, Laid>();
@@ -29,19 +32,21 @@ function laid(model: Trees): Laid {
 }
 
 function layout(trees: Trees["trees"]): Laid {
-  const count = trees.reduce((sum, nodes) => sum + nodes.length, 0);
-  const roots = new Int32Array(trees.length), feature = new Int32Array(count), value = new Float64Array(count), children = new Int32Array(count * 2);
-  let at = 0;
+  let splits = 0, ends = 0;
+  const refs = trees.map(nodes => Int32Array.from(nodes, node => node.length > 1 ? splits++ : ~ends++));
+  const roots = new Int32Array(trees.length), feature = new Int32Array(splits), threshold = new Float64Array(splits);
+  const children = new Int32Array(2 * splits), leaves = new Float64Array(ends);
   trees.forEach((nodes, t) => {
-    roots[t] = at;
+    const ref = refs[t]!;
+    roots[t] = ref[0]!;
     nodes.forEach((node, i) => {
-      const k = at + i;
-      if (node.length > 1) { feature[k] = node[0]!; value[k] = node[1]!; children[k * 2] = at + node[2]!; children[k * 2 + 1] = at + node[3]!; }
-      else { feature[k] = -1; value[k] = node[0]!; }
+      const k = ref[i]!;
+      if (k < 0) { leaves[~k] = node[0]!; return; }
+      feature[k] = node[0]!; threshold[k] = node[1]!;
+      children[2 * k] = ref[node[2]!]!; children[2 * k + 1] = ref[node[3]!]!;
     });
-    at += nodes.length;
   });
-  return { roots, feature, value, children };
+  return { roots, feature, threshold, children, leaves };
 }
 
 /** Trees' worth at features `x`: what they read at none, and each tree's end in turn. */
@@ -49,12 +54,12 @@ export function treesAt(model: Trees, x: readonly number[]): number {
   return sumTrees(model, laid(model), x);
 }
 
-function sumTrees(model: Trees, { roots, feature, value, children }: Laid, x: readonly number[]): number {
+function sumTrees(model: Trees, { roots, feature, threshold, children, leaves }: Laid, x: readonly number[]): number {
   let worth = model.base;
   for (let t = 0; t < roots.length; t++) {
     let k = roots[t]!;
-    for (let f = feature[k]!; f >= 0; f = feature[k]!) k = children[k * 2 + (x[f]! <= value[k]! ? 0 : 1)]!;
-    worth += value[k]!;
+    while (k >= 0) k = children[k * 2 + (x[feature[k]!]! <= threshold[k]! ? 0 : 1)]!;
+    worth += leaves[~k]!;
   }
   return worth;
 }
@@ -70,10 +75,18 @@ export function interval(thresholds: readonly number[], x: number): number {
   return low;
 }
 
-/** Read two forests on the same move. Each distinct feature/threshold test has one byte shared
+/** Read forests on the same move. Each distinct feature/threshold test has one byte shared
  * by all its occurrences. The first `shared` features stay fixed while the situation owns x. */
-export function pairedMoveTrees(first: Trees, second: Trees, shared: number): (x: readonly number[]) => readonly [number, number] {
-  const { roots, feature: test, value, children } = layout([...first.trees, ...second.trees]);
+export function moveTrees(models: readonly [Trees, Trees], shared: number): (x: readonly number[]) => readonly [number, number];
+export function moveTrees(models: readonly [Trees], shared: number): (x: readonly number[]) => readonly [number];
+export function moveTrees(models: readonly Trees[], shared: number): (x: readonly number[]) => readonly number[] {
+  const { roots, feature: test, threshold: value, children, leaves } = layout(models.flatMap(model => model.trees));
+  let end = 0;
+  const runs = models.map(model => {
+    const from = end;
+    end += model.trees.length;
+    return { base: model.base, from, end };
+  });
   const cuts: Set<number>[] = [];
   for (let k = 0; k < test.length; k++) {
     const feature = test[k]!, threshold = value[k]!;
@@ -85,7 +98,7 @@ export function pairedMoveTrees(first: Trees, second: Trees, shared: number): (x
   const fields = cuts.flatMap((cuts, feature) => {
     const thresholds = [...cuts].sort((a, b) => a - b), offset = size;
     size += thresholds.length;
-    return [{ feature, thresholds, offset }];
+    return [{ feature, thresholds, offset, bin: -1 }];
   });
   const byFeature = new Map(fields.map(field => [field.feature, field]));
   const moving = fields.filter(field => field.feature >= shared), fixed = fields.filter(field => field.feature < shared);
@@ -93,40 +106,53 @@ export function pairedMoveTrees(first: Trees, second: Trees, shared: number): (x
   const upper = new Uint8Array(size);
   upper[0] = 1;
   for (let k = 0; k < test.length; k++) {
-    if (test[k]! < 0) continue;
     const field = byFeature.get(test[k]!), threshold = value[k]!;
     test[k] = Number.isNaN(threshold) ? 0 : field!.offset + interval(field!.thresholds, threshold);
   }
 
-  function classify(which: typeof fields, x: readonly number[]) {
-    for (const { feature, thresholds, offset } of which) {
-      const at = offset + interval(thresholds, x[feature]!);
-      upper.fill(1, offset, at);
-      upper.fill(0, at, offset + thresholds.length);
-    }
+  /** Change only the branch tests between the old bin and the new one. */
+  function classify(field: typeof fields[number], x: readonly number[]): boolean {
+    const { thresholds, offset } = field, bin = interval(thresholds, x[field.feature]!);
+    if (bin === field.bin) return false;
+    const last = Math.max(0, field.bin);
+    upper.fill(bin > last ? 1 : 0, offset + Math.min(last, bin), offset + Math.max(last, bin));
+    field.bin = bin;
+    return true;
   }
+  // Moves with identical bins take identical branches. Use a numeric key only where it is exact.
+  const repeats = Number.isSafeInteger(moving.reduce((n, field) => n * (field.thresholds.length + 1), 1))
+    ? new Map<number, readonly number[]>() : undefined;
   const starts = new Int32Array(roots.length);
   function sum(base: number, from: number, end: number) {
     let worth = base;
     for (let t = from; t < end; t++) {
       let k = starts[t]!;
-      while (test[k]! >= 0) k = children[k * 2 + upper[test[k]!]!]!;
-      worth += value[k]!;
+      while (k >= 0) k = children[k * 2 + upper[test[k]!]!]!;
+      worth += leaves[~k]!;
     }
     return worth;
   }
   let previous: readonly number[] | null = null;
   return (x) => {
     if (x !== previous) {
-      classify(fixed, x);
-      for (let t = 0; t < roots.length; t++) {
-        let k = roots[t]!;
-        while (test[k]! >= 0 && test[k]! < firstMove) k = children[k * 2 + upper[test[k]!]!]!;
-        starts[t] = k;
+      repeats?.clear();
+      let changed = previous === null;
+      for (const field of fixed) if (classify(field, x)) changed = true;
+      if (changed) {
+        for (let t = 0; t < roots.length; t++) {
+          let k = roots[t]!;
+          while (k >= 0 && test[k]! < firstMove) k = children[k * 2 + upper[test[k]!]!]!;
+          starts[t] = k;
+        }
       }
       previous = x;
     }
-    classify(moving, x);
-    return [sum(first.base, 0, first.trees.length), sum(second.base, first.trees.length, roots.length)];
+    let key = 0;
+    for (const field of moving) { classify(field, x); key = key * (field.thresholds.length + 1) + field.bin; }
+    const known = repeats?.get(key);
+    if (known) return known;
+    const worth = runs.map(run => sum(run.base, run.from, run.end));
+    repeats?.set(key, worth);
+    return worth;
   };
 }

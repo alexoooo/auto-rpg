@@ -58,9 +58,10 @@ export interface Carried {
 
 /**
  * **A batch** of asks to one minds' thread, its count, and the specs it is sent, by their numbers,
- * before its asks; the word that the step's asks are all in, so its minds decide (`decide`); or the word to stop.
+ * before its asks. A thread with one seat can decide as soon as it publishes its reply
+ * (`decideAfterReply`). With several seats, `decide` comes after their motor asks. `stop` ends the thread.
  */
-export interface Batch { readonly seq: number; readonly asks: readonly Carried[]; readonly specs?: readonly (readonly [SpecNumber, BodySpec])[]; readonly decide?: true; readonly stop?: true }
+export interface Batch { readonly seq: number; readonly asks: readonly Carried[]; readonly specs?: readonly (readonly [SpecNumber, BodySpec])[]; readonly decide?: true; readonly decideAfterReply?: true; readonly stop?: true }
 
 /**
  * What a seat's mind says as it crosses: as it is made or answers, who has its body and the fields

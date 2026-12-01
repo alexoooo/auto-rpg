@@ -172,6 +172,9 @@ export function bodyDynamics(built: ReadBody, gravity: Vec3): BodyDynamics {
   const composite = joints.map(() => ({ mass: 0, centre: [0, 0, 0] as Point, inertia: new Float64Array(6) }));
   const pivots = joints.map((): Point => [0, 0, 0]);
   const axes = joints.map((joint) => joint.dofs.map((): Point => [0, 0, 0]));
+  // At a freedom's own carried centre, linear velocity and angular momentum per unit speed.
+  // These columns enter its gravity, its root coupling, and every ancestor's mass row.
+  const columns = freedoms.map(() => ({ swept: [0, 0, 0] as Point, angular: [0, 0, 0] as Point }));
   const bodyAxes: [number, number, number][] = [];
   const scratch = { v: new Vector3(), q: new Quaternion(), carry: new Quaternion() };
   /**
@@ -301,6 +304,11 @@ export function bodyDynamics(built: ReadBody, gravity: Vec3): BodyDynamics {
         motionAxesToRef(joint, angles[j]!, bodyAxes);
         for (let k = 0; k < bodyAxes.length; k++) toWorld(scratch.carry, bodyAxes[k]!, axes[j]![k]!);
       }
+      for (let f = 0; f < n; f++) {
+        const { joint, k } = freedoms[f]!, axis = axes[joint]![k]!, body = composite[joint]!, column = columns[f]!;
+        crossTo(axis, subTo(body.centre, pivots[joint]!, work.a), column.swept);
+        inertiaTimesTo(body.inertia, axis, column.angular);
+      }
       // The whole body about its centre of mass, and the root's rows about the root's centre.
       {
         gather(whole, onSegments);
@@ -327,11 +335,11 @@ export function bodyDynamics(built: ReadBody, gravity: Vec3): BodyDynamics {
         for (let f = 0; f < n; f++) {
           // What freedom f moves, as one body: its momentum per unit speed, and that momentum's moment
           // about the root's centre with the body's own spin.
-          const { joint: j, k } = freedoms[f]!, mf = axes[j]![k]!, body = composite[j]!;
+          const j = freedoms[f]!.joint, body = composite[j]!;
           if (cut[j]) { for (let r = 0; r < 6; r++) root.coupling[r]![f] = 0; continue; }
-          const swept = crossTo(mf, subTo(body.centre, pivots[j]!, work.c), work.d), lin = work.c;
+          const { swept, angular } = columns[f]!, lin = work.c;
           lin[0] = body.mass * swept[0]; lin[1] = body.mass * swept[1]; lin[2] = body.mass * swept[2];
-          const ang = addTo(inertiaTimesTo(body.inertia, mf, work.a), crossTo(subTo(body.centre, p0, work.d), lin, work.e), work.d);
+          const ang = addTo(angular, crossTo(subTo(body.centre, p0, work.d), lin, work.e), work.d);
           for (let r = 0; r < 3; r++) { root.coupling[r]![f] = ang[r]!; root.coupling[3 + r]![f] = lin[r]!; }
         }
       }
@@ -347,14 +355,16 @@ export function bodyDynamics(built: ReadBody, gravity: Vec3): BodyDynamics {
       for (let f = 0; f < n; f++) {
         const { joint: a, k } = freedoms[f]!, mf = axes[a]![k]!, pf = pivots[a]!;
         const own = composite[a]!;
-        weight[f] = own.mass * dot3(gravity, crossTo(mf, subTo(own.centre, pf, work.a), work.b));
+        weight[f] = own.mass * dot3(gravity, columns[f]!.swept);
         for (let g = f; g < n; g++) {
           const { joint: b, k: l } = freedoms[g]!, D = shared[a]![b]!;
           let value = 0;
           if (D >= 0) {
             const body = composite[D]!, mg = axes[b]![l]!, pg = pivots[b]!;
-            const Img = inertiaTimesTo(body.inertia, mg, work.a);
-            value = dot3(mf, Img) + body.mass * dot3(crossTo(mf, subTo(body.centre, pf, work.b), work.c), crossTo(mg, subTo(body.centre, pg, work.b), work.d));
+            const Img = D === b ? columns[g]!.angular : inertiaTimesTo(body.inertia, mg, work.a);
+            const vf = D === a ? columns[f]!.swept : crossTo(mf, subTo(body.centre, pf, work.b), work.c);
+            const vg = D === b ? columns[g]!.swept : crossTo(mg, subTo(body.centre, pg, work.b), work.d);
+            value = dot3(mf, Img) + body.mass * dot3(vf, vg);
           }
           mass[f]![g] = value; mass[g]![f] = value;
         }

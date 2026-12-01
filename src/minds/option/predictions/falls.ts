@@ -1,10 +1,11 @@
+import { remembered } from "../../../core/remembered.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { nearestBody, type MeasuredBody, validBodies } from "../../../skills/framework/profile/measured-body.ts";
 import { exp, hypot } from "../../../core/math/real.ts";
 import { POSITIONS, type Position } from "../../../control/ground-reading.ts";
 import type { Origin } from "../../../skills/framework/profile/profile.ts";
-import { treesAt, validTrees, type Trees } from "./value/boosted-trees.ts";
+import { moveTrees, validTrees, type Trees } from "./value/boosted-trees.ts";
 import { fittedSource, type Reading } from "./value/fitted-value.ts";
 import { CLINCHED } from "./by-hand.ts";
 import type { Falling, Landing } from "../contract/predictors.ts";
@@ -24,10 +25,22 @@ export const FALL_FEATURES = deepFreeze(["range", "apart", "closing", "across", 
 
 /** **The state `r` and an Option of `seconds` ending at `end` as numbers** (`FALL_FEATURES`). */
 export function fallFeatures(r: FallReading, seconds: number, end: { readonly x: number; readonly z: number } | null): number[] {
+  return withMove(fallState(r), r, seconds, end);
+}
+
+function fallState(r: FallReading): number[] {
   const dx = r.foeAt[0] - r.at[0], dz = r.foeAt[1] - r.at[1], d = hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
   const rvx = r.velocity[0] - r.foeVelocity[0], rvz = r.velocity[1] - r.foeVelocity[1], posture = POSITIONS.indexOf(r.posture as (typeof POSITIONS)[number]);
-  return [r.range, r.apart, rvx * ux + rvz * uz, Math.abs(-rvx * uz + rvz * ux), hypot(...r.velocity), hypot(...r.foeVelocity), posture < 0 ? POSITIONS.length : posture, ...r.stance,
-    seconds, end ? hypot(end.x - r.at[0], end.z - r.at[1]) : -1, end ? hypot(end.x - r.foeAt[0], end.z - r.foeAt[1]) : -1];
+  return [r.range, r.apart, rvx * ux + rvz * uz, Math.abs(-rvx * uz + rvz * ux), hypot(...r.velocity), hypot(...r.foeVelocity), posture < 0 ? POSITIONS.length : posture, ...r.stance];
+}
+
+const FALL_STATE_SIZE = FALL_FEATURES.indexOf("seconds");
+
+/** Reuse the fixed state while comparing moves that start there. */
+function withMove(x: number[], r: FallReading, seconds: number, end: { readonly x: number; readonly z: number } | null): number[] {
+  x.length = FALL_STATE_SIZE;
+  x.push(seconds, end ? hypot(end.x - r.at[0], end.z - r.at[1]) : -1, end ? hypot(end.x - r.foeAt[0], end.z - r.foeAt[1]) : -1);
+  return x;
 }
 
 /**
@@ -60,6 +73,8 @@ function fallReading(at: Situation): FallReading | null {
     velocity: [at.velocity.x, at.velocity.z], foeVelocity: [focus.velocity.x, focus.velocity.z], at: [at.where.x, at.where.z], foeAt: [focus.centre.x, focus.centre.z] };
 }
 
+const fallReader = remembered((rate: Trees) => moveTrees([rate], FALL_STATE_SIZE));
+
 /**
  * **A body's falls holding or walking, as `value` measured them** (`Falling`), for the body
  * `body` (found by its numbers, `nearestBody`): against a foe it was fitted on (`fittedSource`), one less the chance of none
@@ -69,14 +84,18 @@ function fallReading(at: Situation): FallReading | null {
  */
 export function falling(value: Falls, body: BodySpec): Falling | null {
   if (!nearestBody(value.bodies, body)) return null;
-  const sourceOf = fittedSource(value.bodies, body);
+  const sourceOf = fittedSource(value.bodies, body), predict = fallReader(value.rate);
+  let previous: Situation | null = null, features: number[] = [];
   const whole = value.lands.reduce((sum, land) => sum + land[1], 0);
   const lands: readonly Landing[] = Object.freeze(value.lands.map(([posture, share]) => Object.freeze({ posture: posture as Position, share: share / whole })));
   return {
     chance(at, seconds, end) {
       const reading = sourceOf(at.focus) ? fallReading(at) : null;
       if (!reading) return CLINCHED.chance(at, seconds, end);
-      return seconds > 0 ? 1 - exp(-exp(treesAt(value.rate, fallFeatures(reading, seconds, end))) * seconds) : 0;
+      if (!(seconds > 0)) return 0;
+      if (at !== previous) { features = fallState(reading); previous = at; }
+      const [logRate] = predict(withMove(features, reading, seconds, end));
+      return 1 - exp(-exp(logRate) * seconds);
     },
     source: (at) => sourceOf(at.focus) ?? CLINCHED.source(at),
     lands: (at) => sourceOf(at.focus) ? lands : CLINCHED.lands(at),

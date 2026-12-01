@@ -37,6 +37,14 @@ export function mindBatches({ control, send }: { readonly control: Int32Array; s
     if (failed !== null) Atomics.store(control, FAILED, 1);
     count(ANSWERED, answered);
     count(DONE, batch.seq);
+    if (batch.decideAfterReply && failed === null) {
+      try { thread.decide(); }
+      catch (error) {
+        failed = thrownText(error);
+        Atomics.store(control, FAILED, 1);
+        send({ seq: batch.seq, said: [], error: failed });
+      }
+    }
   };
 }
 
@@ -44,11 +52,11 @@ export function mindBatches({ control, send }: { readonly control: Int32Array; s
  * **A minds' thread's batches carried out** (`mindThreads`, `src/app/apart/host.ts`): a host of
  * seats (`seatHost`) that carries out each batch's asks in order on the channels' shared numbers.
  * After writing the command into shared memory, it signals `answered`, then gathers the changed
- * report fields. Decisions run when the world's asks are in (`Batch.decide`) or before the
+ * report fields. Decisions run after a sole seat replies, when the world dispatches, or before the
  * seat's next ask. Inspection reads the retained snapshot without advancing a decision.
  * Sensed shapes are derived once as each spec arrives (`deriveSensed`).
  */
-export function mindThread(answered: (steps: number) => void): { handle(batch: Batch): Reply } {
+export function mindThread(answered: (steps: number) => void): { handle(batch: Batch): Reply; decide(): void } {
   const host = seatHost(MIND_CATALOGS), channels = new Map<number, MirrorChannel>();
   // The specs the world has sent, by their numbers.
   const specs = new Map<SpecNumber, BodySpec>();
@@ -81,7 +89,9 @@ export function mindThread(answered: (steps: number) => void): { handle(batch: B
     last.said = said; last.has = has; last.phase = phase;
     if (changed) last.engagement = engagement;
   };
+  const finishDecisions = () => { while (deciding.length > 0) decide(deciding[0]!); };
   return {
+    decide: finishDecisions,
     handle(batch) {
       let end = steps;
       for (const { ask } of batch.asks) if (ask.kind === "step") end += 1;
@@ -121,7 +131,7 @@ export function mindThread(answered: (steps: number) => void): { handle(batch: B
             default: { const never: never = ask; throw new Error(`no ask ${JSON.stringify(never)}`); }
           }
         }
-        if (batch.decide) while (deciding.length > 0) decide(deciding[0]!);
+        if (batch.decide) finishDecisions();
         return { seq: batch.seq, said };
       } catch (error) {
         return { seq: batch.seq, said: [], error: thrownText(error) };

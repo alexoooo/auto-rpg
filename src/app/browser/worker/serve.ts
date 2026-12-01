@@ -18,8 +18,8 @@ function arenaWorkers() {
   return arenaPool ??= startMindWorkers(ARENA_SEATS.length).catch(error => { arenaPool = undefined; throw error; });
 }
 
-/** A pass can catch up by one 30 Hz frame and yields after that much work, in milliseconds. */
-const CATCH_UP_MS = 1000 / 30;
+/** Yield to input after a 30 Hz frame's work. Keep up to a second of active play due after a hitch. */
+const PASS_MS = 1000 / 30, MAX_BACKLOG_MS = 1000;
 
 /** How long the speed a frame reports is read over, ms. */
 const SPEED_WINDOW_MS = 500;
@@ -33,7 +33,7 @@ export interface Port {
 
 /**
  * **A world's worker**: builds the stage its page asks for (`ToWorker`), and while it runs takes the
- * steps real time owes, a pass at a time, with catch-up bounded by `CATCH_UP_MS`, sending
+ * steps real time owes, a pass at a time, with catch-up bounded by `MAX_BACKLOG_MS`, sending
  * each step's frame as it is taken. A world that cannot keep real time falls behind it and plays in
  * slow motion; the page draws at its own rate from the frames it holds. A stage that holds itself
  * (`StageNews.held`) stops the world until the page runs it again. `close` releases this connection.
@@ -41,6 +41,7 @@ export interface Port {
 export function serve(port: Port, close: () => void): void {
   let stage: Stage<unknown, WorldInput> | null = null, running = false, burden = 0, lastStepDue = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let immediate: MessageChannel | undefined, generation = 0;
   let stopped = false;
   const marks: { real: number; world: number }[] = [];
   const fault = (error: unknown) => {
@@ -69,20 +70,31 @@ export function serve(port: Port, close: () => void): void {
     timer = undefined;
     if (!stage || !running || stage.over()) return;
     const interval = 1000 / stage.hz, started = performance.now();
-    lastStepDue = Math.max(lastStepDue, started - Math.max(CATCH_UP_MS, interval));
+    lastStepDue = Math.max(lastStepDue, started - Math.max(MAX_BACKLOG_MS, interval));
     let now = started;
     try {
       while (now - lastStepDue >= interval - 1e-6 && !stage.over()) {
         if (step(stage)) return;
         lastStepDue += interval;
         now = performance.now();
-        if (now - started >= CATCH_UP_MS) break;
+        if (now - started >= PASS_MS) break;
       }
     } catch (error) { fault(error); return; }
     // Work and frame delivery count toward the next deadline, including in a pass that yields.
-    timer = setTimeout(pass, Math.ceil(Math.max(0, lastStepDue + interval - now)));
+    if (stage.over()) return;
+    const delay = lastStepDue + interval - now;
+    if (delay > 0) timer = setTimeout(pass, Math.ceil(delay));
+    else {
+      // An overdue pass needs another task, without the minimum delay on nested browser timers.
+      if (!immediate) {
+        immediate = new MessageChannel();
+        immediate.port1.onmessage = ({ data }) => { if (data === generation) pass(); };
+      }
+      immediate.port2.postMessage(generation);
+    }
   };
   const resume = () => {
+    generation++;
     clearTimeout(timer);
     lastStepDue = performance.now(); marks.length = 0;
     timer = setTimeout(pass, 0);
@@ -147,6 +159,7 @@ export function serve(port: Port, close: () => void): void {
         return;
       case "stop":
         stopped = true;
+        immediate?.port1.close(); immediate?.port2.close();
         running = false;
         clearTimeout(timer);
         stage?.dispose();

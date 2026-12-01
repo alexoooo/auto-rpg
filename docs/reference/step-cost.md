@@ -168,6 +168,41 @@ when a change affects them.
   103.9 steps/s. Three pairs improved and one fell from 82.8 to 63.1. The pose-stream
   checksums matched in every pair. Running both schedulers on six recorded step-cost traces with a 4 ms
   minimum timer delay, gained 2.8–7.8 steps/s on those traces.
+- **Fixed-step Arena throughput.** The worker keeps up to one second of active play due after a
+  hitch. An overdue pass posts its continuation so input gets a turn without waiting for a nested
+  timer. Pausing discards outstanding time. A fighter alone on its thread starts deciding as soon
+  as it publishes its motor command and report, saving a separate dispatch message per fighter per step.
+  On screen, the damage diagram crosses the worker boundary only when it changes. The same 4 m
+  Warrior fight sent 74 diagrams across both sides, down from 4,880, with the same damage readings.
+- **Cost of the fighter calculations.** In three alternating Node comparisons, 2,500 inferences
+  with the Warrior's moving punch network took a median 4.54 s with the frozen JavaScript rows
+  and 0.64 s with dense double-precision rows. Replaying the inputs from the opening of the 4 m
+  empty-handed fight, 30,668 damage predictions took 389 ms before and 291 ms after reusing moves
+  in the same threshold intervals. For 20,373 fall predictions, reusing the fixed state and move
+  intervals reduced 129 ms to 80 ms. A separate five-run comparison on the same damage inputs
+  reduced the median from 473 to 382 ms by encoding leaves directly in child references and
+  updating only the threshold tests crossed since the last prediction. Each comparison checked
+  every output for exact equality.
+- **Rendering while the duel runs.** The Arena checks completed steps and time spent in the world
+  worker every half second. If delivery falls below 97% of target or steps consume more than 90%
+  of their time budget, the next drawing level reduces both the 3D resolution and render rate.
+  The torch depth texture follows the canvas dimensions. The 3D canvas scales down to half its
+  width and height. If 18 FPS still leaves the simulation behind, the last level draws at 15 FPS,
+  reduces the shadow map from 1024 to 512 px and disables bloom and multisampling. The colour
+  grade and FXAA stay active. Six seconds at real time with spare
+  worker capacity restore a level. Pausing or ending the bout restores full detail. Add
+  `measure=1` to an Arena URL to see completed steps/s over the first 600 active frame samples.
+- **Hidden tactical geometry.** In a 4 m empty-handed Warrior fight, rebuilding the changing
+  hand and foot collision meshes consumed 858 ms of 6080 ms of sampled active main-thread time
+  while World view was showing the character art. The page now skips hidden shapes and rebuilds
+  them from the current pose before drawing them again in Tactical view.
+- **Browser throughput with two empty-handed Warriors.** On an i7-13700H with Intel Iris Xe, a
+  1920 × 1080 headless Chrome window and seed 0, count completed world steps from step 600 to
+  the verdict. The 3 m fight (65.84 s simulated) ran at 120.8 steps/s, with a low of 118.9 over
+  600 consecutive steps. In a consecutive before/after run the default 4 m fight (20.23 s)
+  went from 61.9 to 112.8 steps/s. The slowest 600 steps went from 55.5 to 107.1. Replaying
+  the same opening gave 107.6. Another run of the new build at 4 m gave 120.0. Firefox first
+  fights at 4 and 5 m gave 110.6 and 100.3. Short contact-heavy bouts can still miss real time.
 
 ```powershell
 node research/step-garbage.mjs --bodies 1,2,4,8,16,32,48   # time and allocation as bodies are added

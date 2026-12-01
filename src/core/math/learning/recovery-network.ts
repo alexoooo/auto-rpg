@@ -1,4 +1,5 @@
 import { exp } from "../real.ts";
+import { remembered } from "../../remembered.ts";
 
 /** A ReLU actor's weights: each layer's rows of weights, one a unit, and biases; its first `actions` outputs are its actions. */
 export interface Network {
@@ -43,29 +44,34 @@ function readFaults(value: unknown): { readonly faults: readonly string[]; reado
   return { faults: width < network!.actions! ? ["the network has fewer outputs than actions"] : [], inputs };
 }
 
+/** Actors using the same network share its dense rows. Each actor owns its activation buffers. */
+const denseLayers = remembered((network: Network) => network.layers.map(layer => ({
+  weights: layer.weights.map(row => Float64Array.from(row)), bias: Float64Array.from(layer.bias),
+})));
+
 /** Deterministic double-precision inference for a ReLU actor with tanh action means. */
 export function recoveryNetwork(network: Network): (observation: readonly number[]) => number[] {
   const { faults, inputs: input } = networkFaults(network);
   if (faults.length) throw new Error(`invalid network: ${faults.join("; ")}`);
-  const work = network.layers.map(layer => new Array<number>(layer.bias.length).fill(0));
-  const normalized = network.normalization, observationWork = normalized ? new Array<number>(input).fill(0) : null;
+  const layers = denseLayers(network), work = layers.map(layer => new Float64Array(layer.bias.length));
+  const normalized = network.normalization, observationWork = new Float64Array(input);
   return observation => {
     if (observation.length !== input || !observation.every(Number.isFinite)) throw new Error("invalid recovery network observation");
-    let previous = observation;
-    if (normalized && observationWork) {
+    let previous = observationWork;
+    if (normalized) {
       for (let i = 0; i < input; i++) observationWork[i] = Math.max(-normalized.clip, Math.min(normalized.clip, (observation[i]! - normalized.mean[i]!) * normalized.scale[i]!));
-      previous = observationWork;
-    }
-    network.layers.forEach((layer, k) => {
-      const values = work[k]!;
+    } else observationWork.set(observation);
+    for (let k = 0; k < layers.length; k++) {
+      const layer = layers[k]!, values = work[k]!;
       for (let i = 0; i < values.length; i++) {
         let value = layer.bias[i]!;
-        for (let j = 0; j < previous.length; j++) value += layer.weights[i]![j]! * previous[j]!;
-        values[i] = k + 1 === network.layers.length ? value : Math.max(0, value);
+        const row = layer.weights[i]!;
+        for (let j = 0; j < row.length; j++) value += row[j]! * previous[j]!;
+        values[i] = k + 1 === layers.length ? value : Math.max(0, value);
       }
       previous = values;
-    });
-    return previous.slice(0, network.actions).map(value => {
+    }
+    return Array.from(previous.subarray(0, network.actions), value => {
       if (network.actionLimit !== undefined) value = Math.max(-network.actionLimit, Math.min(network.actionLimit, value));
       const t = exp(-2 * Math.abs(value));
       return (value < 0 ? -1 : 1) * (1 - t) / (1 + t);

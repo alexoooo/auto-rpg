@@ -8,7 +8,7 @@ import type { Source } from "../../../skills/framework/profile/source.ts";
 import type { MeasuredBrings } from "../contract/predictors.ts";
 import type { TermSources } from "../contract/terms.ts";
 import { graceAt } from "../situation/reach-memory.ts";
-import { pairedMoveTrees, validTrees, type Trees } from "./value/boosted-trees.ts";
+import { moveTrees, validTrees, type Trees } from "./value/boosted-trees.ts";
 import { FEATURES, featuresOf, fittedSource, readingAt, STATE_FEATURES, type Reading } from "./value/fitted-value.ts";
 
 /** Where each of the state's features (`STATE_FEATURES`) is among the fitted value's. */
@@ -106,7 +106,7 @@ export function measuredBrings(value: Brings, body: BodySpec): MeasuredBrings | 
 }
 
 /** A worker can reuse the reader while the frozen damage models live, including on Replay. */
-const damageReader = remembered((model: Pick<Brings, "dealt" | "taken">) => pairedMoveTrees(model.dealt, model.taken, STATE_AT.length));
+const damageReader = remembered((model: Pick<Brings, "dealt" | "taken">) => moveTrees([model.dealt, model.taken], STATE_AT.length));
 
 /** `sources` with what is dealt and taken from `source` (`TermSources`); made once a pair. */
 const measuredFrom = remembered((sources: TermSources) => remembered((source: Source): TermSources => Object.freeze({ ...sources, dealt: source, taken: () => source })));

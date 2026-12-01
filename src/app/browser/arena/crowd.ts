@@ -136,7 +136,6 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
       scene.render();
     });
   });
-  window.addEventListener("resize", () => engine.resize(), { signal: context.signal });
   /** From a console, `__crowd.step(n)` takes `n` steps in the worker, then draws the newest, as a hidden tab needs. */
   const step = async (steps = 1) => {
     await link.step(steps);
