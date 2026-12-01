@@ -25,7 +25,7 @@ when a change affects them.
   sites, and the time once over a group of them.
 - **Arena decision spikes.** In two headless Edge runs of `?play=arena&matchup=warrior,warrior&gap=3`,
   steps 121–3557 averaged 11–14 ms when neither fighter searched, 50–70 ms when one searched and
-  98–133 ms when both searched. The duel runs both Minds on the world worker. In the Node profile
+  98–133 ms when both searched. Those duels ran both Minds on the world worker. In the Node profile
   (`step-time.mjs --link "?matchup=warrior,warrior&gap=3" --profile`), tree search used 35% of
   sampled time, most of it evaluating the actions available at imagined positions. Rapier's
   physics step used 12%. A change to what the search computes is judged on the Mind's play
@@ -100,9 +100,13 @@ when a change affects them.
   percentiles were 91, 81 and 45 ms. The two-worker trial beat the updated single-worker
   duel in five of six rounds. Median navigation to the first step was 4.78 s on the updated
   Arena and 5.46 s in the trial, which started two workers for each bout. All builds sent
-  identical pose bytes at each 120-step checkpoint. The regular Arena runs both minds in
-  the world worker. The trial used the existing mind-worker pool to run them separately
-  while the world worker advanced their shared physics.
+  identical pose bytes at each 120-step checkpoint.
+- **Keeping the Arena mind workers for Replay.** In headless Edge, two empty-handed Warriors
+  at a 3 m gap delivered a median 112.7 steps/s over their first 720 steps with a worker per
+  fighter, compared with 106.4 on the previous build. Every pose frame matched byte for byte.
+  Each build ran in three fresh browser sessions with 1.8 s at fighter selection before Fight
+  and two Replays per session. From click to first physics frame, Fight took 1.735 s with the
+  warmed workers and 1.722 s previously. Replay took 0.896 s and 0.872 s respectively.
 - **The Arena meter's per-step time covers the simulation.** Packing the pose, reading HUD and
   sound updates, and posting the message happen after that timer. Together they averaged
   0.6–0.9 ms per step in those Edge runs. Both bouts averaged 33–44 steps/s over the first

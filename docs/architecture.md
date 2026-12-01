@@ -319,6 +319,10 @@ by real time (`World.advance`).
 - **The world in a worker.** The Arena's, the crowd fight's and the Crypt's worlds step in a Web
   Worker each (`src/app/worker/`), built headless as Node builds them. The worker sends each
   step's frame; the page poses a puppet of each body between the two frames it shows.
+  On a cross-origin isolated page, Arena fighter selection starts one nested worker per side
+  and preloads the selected mind's data there. Fight and Replay use the same two workers.
+  Each bout owns fresh minds, message ports and shared buffers. Leaving the Arena releases all
+  three workers. Where shared memory is unavailable, the world worker runs both minds.
 
 ## Bouts, tapes and replay
 

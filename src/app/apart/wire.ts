@@ -2,6 +2,7 @@ import type { At, ReportNow, SeatAsk } from "../../minds/seat/apart.ts";
 import type { MirrorChannel, MirrorStatics } from "../../minds/seat/mirror-channel.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
 import type { MenuEntry } from "../../skills/framework/menu.ts";
+import type { SkillOwners } from "../../skills/framework/skills.ts";
 
 /**
  * **What crosses between the world's thread and a minds' thread**: each side's numbers in memory
@@ -59,14 +60,14 @@ export interface Batch { readonly seq: number; readonly asks: readonly Carried[]
  * What a seat's mind says as it crosses: as it is made or answers, who has its body and the fields
  * of its report it has replaced since it last said them (`saidNow`), all of them as it is made; its
  * engagement as it is made and where its step was asked with `shown`; its outbound numbers where
- * made anew; or the menu it was asked for.
+ * made anew; or the menu or skill owners it was asked for.
  */
 export type Said = {
   readonly seat: number;
   readonly has: string;
   readonly report: Partial<ReportNow> | null;
   readonly outbound?: Float64Array;
-} | { readonly seat: number; readonly menu: readonly MenuEntry[] | null };
+} | { readonly seat: number; readonly menu: readonly MenuEntry[] | null } | { readonly seat: number; readonly owners: SkillOwners | null };
 
 /** **A minds' thread's answer**: what a seat says with a step's answer, or a batch's, each seat it made and each menu it was asked for; or the error that stopped it. */
 export interface Reply { readonly seq: number; readonly said: readonly Said[]; readonly error?: string }
