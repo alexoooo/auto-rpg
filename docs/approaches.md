@@ -359,6 +359,16 @@ though it lands on the mark in few trials. What it found:
   over 2 s or more against 41.5 %, a fall stood over costing 0.097 against 0.069, knockouts within
   60 s 0.764 (0.703 to 0.816) against 0.727. Of the falls beside a body still lying, about half
   were the stander's own re-falls rising beside it, tangled with it. *Shown.*
+- **A low kick fails at its aim, not its energy, and an aim round what covers the trunk kicks
+  less**: of 75 front kicks begun at a foe down (72 of the mirror's `warrior-drawn` bouts at
+  `54c738a07`), 29 were let go in their transfer and 9 ended with the kicker down; of the 37 that
+  drove, 7 met the trunk and took 0.06 to 0.28 of a life (61 to 150 J at 8 to 9 m/s, past the 36.8 J
+  a bare foot spares), 11 met nothing and the rest first met an arm over the chest, a raised thigh
+  or the head (34 to 117 J spent there): 0.035 of a life a kick against the drill's 0.299 a start.
+  Aimed at the nearest of its region's segments whose line from the hip crosses none of the foe's
+  limbs or head (an "open centre" aim, not kept), more of those that drove met the trunk first and a
+  kick took 0.051, but it began 32 against 75 and took 1.64 lives in all against 2.63: the segment
+  it takes flips as the arms move, and the window's target with it. *Shown.*
 - **The drill's falls are not the fights', and the set-down is the stance's own catch**: the owner,
   "reducing falls of the kicker should be the main priority now they basically work". On the
   drill's middle rung every push kick throws the pelvis back as the hip drives (its forward
