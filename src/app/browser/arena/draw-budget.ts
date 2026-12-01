@@ -1,0 +1,58 @@
+import type { Engine } from "@babylonjs/core/Engines/engine.js";
+
+/** Native drawing first. Under sustained load each level shades fewer pixels and draws fewer
+ * frames, leaving the fixed-step world and both fighter workers more of the machine. */
+const LEVELS = [
+  { fps: undefined, scale: 1, shadowScale: 1 },
+  { fps: 40, scale: 1.25, shadowScale: 1 },
+  { fps: 30, scale: 1.5, shadowScale: .5 },
+  { fps: 24, scale: 1.75, shadowScale: .5 },
+  { fps: 18, scale: 2, shadowScale: .5 },
+  { fps: 15, scale: 2, shadowScale: .25 },
+] as const;
+const SAMPLE_MS = 500, RECOVER_MS = 6000;
+
+export type ArenaDrawing = "full" | "adaptive";
+
+export function arenaDrawBudget({ engine, signal, mode, effects }: {
+  engine: Engine; signal: AbortSignal; mode: ArenaDrawing; effects: (shadowScale: number, fullPost: boolean) => void;
+}) {
+  const canvas = engine.getRenderingCanvas()!;
+  let level = 0, since = 0, firstStep = -1, healthy = 0, workMs = 0;
+  const resize = () => {
+    if (mode === "full") { engine.resize(); return; }
+    const native = Math.max(1, canvas.clientWidth / 1920, canvas.clientHeight / 1080);
+    engine.setHardwareScalingLevel(native * LEVELS[level]!.scale);
+  };
+  resize();
+  const observer = new ResizeObserver(resize);
+  observer.observe(canvas);
+  signal.addEventListener("abort", () => observer.disconnect(), { once: true });
+  if (mode === "full") return null;
+  const apply = (next: number) => {
+    if (next === level) return;
+    level = next;
+    engine.maxFPS = LEVELS[level]!.fps;
+    resize();
+    effects(LEVELS[level]!.shadowScale, level < LEVELS.length - 1);
+  };
+  return {
+    /** Begin a new measurement on resume. Pauses, menus and verdicts draw at full quality. */
+    reset() { firstStep = -1; healthy = 0; workMs = 0; apply(0); },
+    sample(step: number, hz: number, workerMs: number, now: number) {
+      if (firstStep < 0 || step < firstStep) { firstStep = step; since = now; healthy = 0; workMs = 0; return; }
+      workMs += workerMs;
+      const elapsed = now - since;
+      if (elapsed < SAMPLE_MS) return;
+      const simulatedMs = (step - firstStep) * 1000 / hz, speed = simulatedMs / elapsed;
+      // Near the step deadline, leave room for the next decision before the clock falls behind.
+      const cost = simulatedMs > 0 ? workMs / simulatedMs : 0;
+      firstStep = step; since = now; workMs = 0;
+      if (speed < .97 || cost > .90) { healthy = 0; apply(Math.min(level + 1, LEVELS.length - 1)); }
+      else if (speed >= .99 && cost < .75) {
+        healthy += elapsed;
+        if (healthy >= RECOVER_MS) { healthy = 0; apply(Math.max(0, level - 1)); }
+      } else healthy = 0;
+    },
+  };
+}

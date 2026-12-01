@@ -139,13 +139,108 @@ when a change affects them.
   steps/s empty-handed and from 115.4 to 116.1 with swords, across four paired runs per
   loadout with balanced run order. The empty-handed simulation averaged 6.75 ms per step
   on both builds. Every pose frame matched for both loadouts.
+- **Arena fighter replies.** Two empty-handed Warriors at a 4 m gap and seed 0 played to the
+  same verdict at 20.233 s in production Chrome. With both inspectors closed, the two mind workers
+  sent 201.7 MB of reply text per bout before separating command readiness and display updates,
+  and 2.6 MB afterward. Across two runs per build in reversed order, steps after the first second
+  averaged 5.53 ms before and 3.66 ms after. Throughput rose from 117.0 to 119.3 steps/s.
+  Spinning 0.25 ms before sleeping gave 119.5 steps/s. The browser world sleeps immediately.
+  With one inspector open from 2 s, reply traffic fell from 234.6 MB to 19.4 MB. For the first
+  64 detailed engagements read by that inspector, writing repeated objects once reduced the
+  median from 48,901 to 17,518 characters for the same data. All 1,069 decisions through the
+  verdict and all 2,427 pre-verdict pose frames matched.
 - **The Arena meter's per-step time covers the simulation.** Packing the pose, reading HUD and
   sound updates, and posting the message happen after that timer. Together they averaged
   0.6–0.9 ms per step in those Edge runs. Both bouts averaged 33–44 steps/s over the first
-  3557 steps. A third run with the render loop stopped early reached 42 steps/s. The worker
-  keeps up to 33 ms of elapsed time for
-  catch-up and clears remaining debt after a pass takes 33 ms (`serve`). A decision spike can
-  therefore slow the bout even when subsequent steps are cheap.
+  3557 steps. A third run with the render loop stopped early reached 42 steps/s.
+- **Arena dips inside a fight.** In a 1920×1080 headless Chrome window with both inspectors
+  closed, two empty-handed Warriors at seed 0 and a 4 m gap opened at 47 steps/s on the HUD.
+  A mid-fight reading of 68 covered 518 ms. The world spent 397 ms stepping, including 272 ms
+  asleep waiting for fighter replies. In a separate trace the first move selection took
+  171–184 ms per fighter. During steps 730–789 of a second trace, body control took
+  239 ms on the left and 210 ms on the right, including 162 and 141 ms turning the current
+  intent into skill commands. Selecting moves took 137 ms on each side. The two fighters run
+  concurrently. These are elapsed times in their workers.
+- **Pacing the world worker.** The worker times its next wake from the step's deadline and counts
+  time spent simulating and sending the frame toward the next step. It yields after 33 ms of
+  work and bounds catch-up when it resumes. Across four alternating pairs of the 4 m bout above,
+  after the first simulated second the median of the whole-bout rates went from 96.8 to
+  103.9 steps/s. Three pairs improved and one fell from 82.8 to 63.1. The pose-stream
+  checksums matched in every pair. Running both schedulers on six recorded step-cost traces with a 4 ms
+  minimum timer delay, gained 2.8–7.8 steps/s on those traces.
+- **Fixed-step Arena throughput.** The worker keeps up to one second of active play due after a
+  hitch. An overdue pass posts its continuation so input gets a turn without waiting for a nested
+  timer. Pausing discards outstanding time. A fighter alone on its thread starts deciding as soon
+  as it publishes its motor command and report, saving a separate dispatch message per fighter per step.
+  On screen, the damage diagram crosses the worker boundary only when it changes. The same 4 m
+  Warrior fight sent 74 diagrams across both sides, down from 4,880, with the same damage readings.
+- **Cost of the fighter calculations.** In three alternating Node comparisons, 2,500 inferences
+  with the Warrior's moving punch network took a median 4.54 s with the frozen JavaScript rows
+  and 0.64 s with dense double-precision rows. Replaying the inputs from the opening of the 4 m
+  empty-handed fight, 30,668 damage predictions took 389 ms before and 291 ms after reusing moves
+  in the same threshold intervals. For 20,373 fall predictions, reusing the fixed state and move
+  intervals reduced 129 ms to 80 ms. A separate five-run comparison on the same damage inputs
+  reduced the median from 473 to 382 ms by encoding leaves directly in child references and
+  updating only the threshold tests crossed since the last prediction. Each comparison checked
+  every output for exact equality.
+- **Rendering while the duel runs.** The Arena draws at its full CSS canvas dimensions with no
+  frame-rate cap by default. With `drawing=adaptive` in the Arena URL, it starts at up to
+  1920 × 1080 and checks completed steps and time spent in the world worker every half second.
+  If delivery falls below 97% of target or steps consume more than 90%
+  of their time budget, the next drawing level reduces both the 3D resolution and render rate.
+  The torch depth texture follows the canvas dimensions. The 3D canvas scales down to half its
+  width and height. If 18 FPS still leaves the simulation behind, the last level draws at 15 FPS,
+  reduces the shadow map from 1024 to 512 px and disables bloom and multisampling. The colour
+  grade and FXAA stay active. Six seconds at real time with spare
+  worker capacity restore a level. Pausing or ending the bout restores full detail. Add
+  `measure=1` to an Arena URL to see completed steps/s over the first 600 active frame samples.
+- **Hidden tactical geometry.** In a 4 m empty-handed Warrior fight, rebuilding the changing
+  hand and foot collision meshes consumed 858 ms of 6080 ms of sampled active main-thread time
+  while World view was showing the character art. The page now skips hidden shapes and rebuilds
+  them from the current pose before drawing them again in Tactical view.
+- **Browser throughput with two empty-handed Warriors.** On an i7-13700H with Intel Iris Xe, a
+  1920 × 1080 headless Chrome window and seed 0, count completed world steps from step 600 to
+  the verdict. The 3 m fight (65.84 s simulated) ran at 120.8 steps/s, with a low of 118.9 over
+  600 consecutive steps. In a consecutive before/after run the default 4 m fight (20.23 s)
+  went from 61.9 to 112.8 steps/s. The slowest 600 steps went from 55.5 to 107.1. Replaying
+  the same opening gave 107.6. In a later Chrome run, the 4 m and 5 m fights averaged 120.1 and
+  120.0, with a low of 119.6 over 600 steps in both. Repeating Fight and Replay in Chrome gave
+  120.1 and 120.0 at 4 m, and 120.0 and 119.9 at 5 m. Fresh Firefox fights at those distances
+  averaged 119.7 and 119.9, with 600-step lows of 111.4 and 116.0. Earlier Firefox measurements
+  at the same distances were 110.6 and 100.3. In one Firefox session, Fight and two Replays of the
+  same 4 m opening gave 118.0, 118.8 and 120.0 steps/s. Machine load and the opening affect the
+  result. Rates above 120 include real steps taken to catch up after a hitch.
+- **Holding full drawing quality.** On the same Iris Xe in headless Chrome, two empty-handed
+  Warriors at seed 0 played with adaptive drawing and with the starting graphics settings held
+  throughout the fight (1898 × 982 canvas, full shadows and post-processing, uncapped FPS).
+  From step 629 to the 4 m verdict, two runs per setting in opposite order gave 109.5 and 112.9
+  steps/s at 15.0 and 15.2 rendered FPS with adaptive drawing, and 111.8 and 109.0 steps/s at
+  16.8 and 16.5 FPS at full quality. At 3 m, over the final 7272 steps, adaptive drawing gave
+  119.8 steps/s at 18.6 FPS and full quality gave 119.0 at 17.5 FPS. Their slowest 600-step
+  windows ran at 102.5 and 100.6 steps/s respectively. Each opening ended on the same step with
+  the same winner at either setting.
+- **Where the full-resolution 4 m fight waits.** In Chrome on the same machine, with both
+  inspectors closed, seed 0 and empty hands, a timed run around steps 610–2336 took 10.91 ms
+  of wall time per step. The world spent 6.27 ms per step waiting for motor commands and
+  0.013 ms waiting for completed reports. In a separate worker profile around steps 623–2329,
+  waiting took 60% of the world's non-idle samples, the Rapier step 19.5% and pose packing
+  1.8%. On the two fighter workers, producing a motor command took 43–44% of non-idle samples.
+  The whole-body solve took 8–12% and updating body dynamics 7–8%. Tree search took 34–39%,
+  including 20–24% modelling candidate moves at imagined states. These are inclusive shares
+  within each worker. The two fighters run concurrently, and a decision after one motor reply
+  can delay the next. Two fresh runs with worker profiling and wait timing off averaged 119.99
+  and 119.97 steps/s over about steps 600–2330, drawing at 28.6 and 23.9 FPS at 1898 × 982.
+  Their slowest 600-step windows delivered 119.6 and 116.2 steps/s. Every run ended at step 2428.
+- **Work repeated in that opening.** Counting steps 601–2330 of the same fight in Node gave
+  8,919 motor row solves. Of 30.49 million inner coefficient checks while assembling the
+  normal matrix, 9.73 million read zero. A sparse row traversal could avoid those checks while
+  keeping accumulation order. Across both fighters, only 3,046 of the 66,518 damage and fall
+  evaluations that reached the tree sums revisited the same feature intervals when counted
+  between successive tree searches. Of 37,126 ordinary boosted-model evaluations, 7,142
+  repeated a model and its intervals over those same spans. The fitted leaf missed its
+  state-and-time cache 4,057 times. None revisited a cached
+  state with a different time remaining. These counts measure work available to remove. The
+  net time saved depends on what it costs to find the same inputs or skip the zero entries.
 
 ```powershell
 node research/step-garbage.mjs --bodies 1,2,4,8,16,32,48   # time and allocation as bodies are added

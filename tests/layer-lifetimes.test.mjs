@@ -113,13 +113,11 @@ test("late Arena callbacks and local Dungeon warming release every hosted mind",
 });
 
 
-/**
- * Startup failures after stage creation left its resources live and its request unanswered.
- */
-test("a worker startup frame failure reports its error and disposes the completed stage", async () => {
-  let disposed = 0, listener;
-  const posts = [], failure = new Error("initial frame failed");
-  globalThis.__lifetimeStage = { frame() { throw failure; }, dispose() { disposed++; } };
+/** Deliver worker messages to a test stage through the browser's normal serve loop. */
+async function withWorkerStage(stage, run) {
+  let listener;
+  const posts = [];
+  globalThis.__lifetimeStage = stage;
   const hook = registerHooks({ resolve(specifier, context, next) {
     if (context.parentURL?.endsWith("/src/app/browser/worker/serve.ts?lifetime-regression") &&
       ["../../worker/stage.ts", "../../worker/duel-stage.ts", "../../worker/crypt-stage.ts", "./minds.ts", "../context.ts"].includes(specifier)) {
@@ -133,9 +131,59 @@ test("a worker startup frame failure reports its error and disposes the complete
     serve({ addEventListener(_kind, receive) { listener = receive; }, postMessage(message) { posts.push(message); } }, () => {});
     listener({ data: { kind: "duel", start: {} } });
     await new Promise(resolve => setImmediate(resolve));
+    await run(data => listener({ data }), posts);
+  } finally { hook.deregister(); delete globalThis.__lifetimeStage; }
+}
+
+/**
+ * Startup failures after stage creation left its resources live and its request unanswered.
+ */
+test("a worker startup frame failure reports its error and disposes the completed stage", async () => {
+  let disposed = 0;
+  const failure = new Error("initial frame failed");
+  await withWorkerStage({ frame() { throw failure; }, dispose() { disposed++; } }, (_send, posts) => {
     assert.deepEqual(posts, [{ kind: "fault", message: failure.message }]);
     assert.equal(disposed, 1);
-  } finally { hook.deregister(); delete globalThis.__lifetimeStage; }
+  });
+});
+
+/** After work consumed its step interval the world still slept a full interval, losing catch-up time in Arena fights. */
+test("the worker delivers a step that came due while sending the preceding frame", async t => {
+  let now = 0, steps = 0, wake;
+  const stage = { hz: 120, roster: [], over: () => false, dispose() {},
+    step() { steps++; now += 7; },
+    frame() { return new Float64Array([steps / 120, steps, 1, 0]); },
+    news() { if (steps) now += 2; return steps === 2 ? { held: true } : null; } };
+  await withWorkerStage(stage, (send, posts) => {
+    t.mock.method(performance, "now", () => now);
+    t.mock.method(globalThis, "setTimeout", fn => { wake = fn; });
+    send({ kind: "run", running: true });
+    now = 1000 / stage.hz;
+    wake();
+    assert.deepEqual(posts.filter(m => m.kind === "frame").map(m => [m.frame[1], !!m.news?.held]), [[1, false], [2, true]]);
+  });
+});
+
+/** A delayed Arena callback discarded active fight time, even when the next pass could afford every step. */
+test("the worker catches up active time across a hitch and starts fresh after a pause", async t => {
+  let now = 0, steps = 0, wake;
+  const stage = { hz: 120, roster: [], over: () => false, dispose() {}, step() { steps++; },
+    frame: () => new Float64Array([steps / 120, steps, 1, 0]), news: () => null };
+  await withWorkerStage(stage, send => {
+    t.mock.method(performance, "now", () => now);
+    t.mock.method(globalThis, "setTimeout", fn => { wake = fn; });
+    send({ kind: "run", running: true });
+    now += 100;
+    wake();
+    assert.equal(steps, 12);
+    send({ kind: "run", running: false });
+    now += 2000;
+    send({ kind: "run", running: true });
+    now += 1000 / stage.hz;
+    wake();
+    assert.equal(steps, 13);
+    send({ kind: "stop" });
+  });
 });
 
 /**
@@ -157,13 +205,13 @@ test("mind threads send a gait value replaced since it was last said", async () 
   } });
   try {
     const { mindThread } = await import("../src/app/apart/thread.ts?lifetime-regression");
-    const sent = [], thread = mindThread(length => new Float64Array(length), { say(reply) { sent.push(reply); }, answered() {} });
-    const step = (seq) => { thread.handle({ seq, asks: [{ seat: 0, ask: { kind: "step" } }] }); return sent.at(-1).said[0].report; };
+    const thread = mindThread(() => {});
+    const step = seq => thread.handle({ seq, asks: [{ seat: 0, ask: { kind: "step" } }] }).said;
     const made = thread.handle({ seq: 1, specs: [[0, modelSpec("man")]], asks: [{ seat: 0, ask: { kind: "make", recipe: { statics: { spec: 0 } } }, inbound: new Float64Array(), outbound: new Float64Array() }] });
     assert.deepEqual(made.said[0].report.gaits, [{ envelope: null, stops: [{ below: Infinity, lag: 0, rates: [{ stopping: 1, past: 0 }] }] }]);
-    assert.equal("gaits" in step(2), false, "a gait value said already does not cross again");
+    assert.equal(step(2).some(reply => "gaits" in reply.report), false, "a gait value said already does not cross again");
     gaits = [{ envelope: null, stops: [{ below: Infinity, lag: 0, rates: [{ stopping: 9, past: 0 }] }] }];
-    assert.deepEqual(step(3).gaits, [{ envelope: null, stops: [{ below: Infinity, lag: 0, rates: [{ stopping: 9, past: 0 }] }] }]);
+    assert.deepEqual(step(3)[0].report.gaits, [{ envelope: null, stops: [{ below: Infinity, lag: 0, rates: [{ stopping: 9, past: 0 }] }] }]);
     assert.deepEqual(made.said[0].report.gaits, [{ envelope: null, stops: [{ below: Infinity, lag: 0, rates: [{ stopping: 1, past: 0 }] }] }]);
   } finally { hook.deregister(); delete globalThis.__lifetimeSeatHost; }
 });
@@ -194,6 +242,7 @@ test("frame measurement retains worker cost and excludes interpolation-only batc
     for (let i = 0; i < 600; i++) measurement.record(complete);
     const result = JSON.parse(output.dataset.measurement);
     assert.equal(result.frames, 600); assert.equal(result.steps, 1200);
+    assert.equal(result.stepsPerSecond, 1200 * 1000 / (601 * 16));
     assert.equal(result.meanStepMs, 4); assert.equal(result.batchStepP95Ms, 4);
     assert.ok(Object.values(result).every(Number.isFinite));
     measurement.dispose();

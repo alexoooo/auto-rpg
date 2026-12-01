@@ -3,13 +3,13 @@ import type { DataKey } from "../../../core/data/store.ts";
 import { replyBox } from "../../apart/box.ts";
 import { decodeExact } from "../../apart/codec.ts";
 import { mindThreads, type ThreadLink } from "../../apart/host.ts";
-import { ANSWERED, COUNTERS, DONE, WORLD_WAITING, waitPast, type Reply } from "../../apart/wire.ts";
+import { ANSWERED, COUNTERS, DONE, FAILED, WORLD_WAITING, waitPast, type Reply } from "../../apart/wire.ts";
 
-/** The room a thread's answers have, bytes, and the numbers it may make anew, bytes: far beyond a fight's. */
-const BOX_BYTES = 4 << 20, ARENA_BYTES = 4 << 20;
+/** The room for report updates from one thread, bytes. */
+const BOX_BYTES = 4 << 20;
 
 /** A fresh bout's channel and shared buffers on an initialized mind worker. */
-export interface MindWorkerStart { readonly kind: "start"; readonly port: MessagePort; readonly control: Int32Array; readonly box: SharedArrayBuffer; readonly arena: SharedArrayBuffer }
+export interface MindWorkerStart { readonly kind: "start"; readonly port: MessagePort; readonly control: Int32Array; readonly box: SharedArrayBuffer }
 export type MindWorkerRequest = MindWorkerStart | { readonly kind: "warm"; readonly keys: readonly DataKey[] };
 export interface MindWorkerReady { readonly kind: "ready" }
 
@@ -55,14 +55,14 @@ export async function startMindWorkers(threads: number) {
 
 /** A bout owns its channels, counters, seats and shared numbers. A replay can reuse the same workers immediately. */
 function connectMind(worker: Worker): ThreadLink {
-  const control = new Int32Array(new SharedArrayBuffer(4 * COUNTERS)), box = replyBox(BOX_BYTES), arena = new SharedArrayBuffer(ARENA_BYTES);
+  const control = new Int32Array(new SharedArrayBuffer(4 * COUNTERS)), box = replyBox(BOX_BYTES);
   const { port1, port2 } = new MessageChannel();
-  try { worker.postMessage({ kind: "start", port: port2, control, box: box.buffer, arena } satisfies MindWorkerStart, [port2]); }
+  try { worker.postMessage({ kind: "start", port: port2, control, box: box.buffer } satisfies MindWorkerStart, [port2]); }
   catch (error) { port1.close(); port2.close(); throw error; }
-  const unshelve = ({ offset, length }: { readonly offset: number; readonly length: number }) => new Float64Array(arena, 8 * offset, length);
-  const received: Reply[] = [];
-  const drain = () => { for (let text = box.take(); text !== null; text = box.take()) received.push(decodeExact(text, unshelve) as Reply); };
-  const waiting = { ...WORLD_WAITING, drain };
+  // Make room for a blocked writer without decoding its reports on the motor's critical path.
+  const received: string[] = [];
+  const drain = () => { for (let text = box.take(); text !== null; text = box.take()) received.push(text); };
+  const waiting = { ...WORLD_WAITING, spin: 0, drain };
   return {
     post(batch) {
       // Drain the last replies before retiring the port so a full box cannot hold its worker across Replay.
@@ -70,8 +70,11 @@ function connectMind(worker: Worker): ThreadLink {
       port1.postMessage(batch);
     },
     wait: (seq) => waitPast(control, DONE, seq - 1, waiting),
-    answered: (steps) => waitPast(control, ANSWERED, steps - 1, waiting),
-    *replies() { drain(); yield* received.splice(0); },
+    answered(steps) {
+      waitPast(control, ANSWERED, steps - 1, waiting);
+      return Atomics.load(control, FAILED) === 0;
+    },
+    *replies() { drain(); for (const text of received.splice(0)) yield decodeExact(text) as Reply; },
     stop: () => port1.close(),
   };
 }

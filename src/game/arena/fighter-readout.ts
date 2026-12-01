@@ -73,19 +73,28 @@ function damageReadout(fighter: Fighter, blows: () => readonly LandedBlow[]) {
   const { pool } = fighter;
   const parts = damageDiagram(fighter.built.spec).map(({ name }) => ({ name, limb: pool.limbOf(name), remaining: 1, attached: true, crippled: false, flashUntil: -Infinity }));
   const byName = new Map(parts.map((part) => [part.name, part]));
-  let read = 0;
-  return { parts, sample(time: number): void {
+  let read = 0, changed = true;
+  let snapshot: FighterReading["parts"] = [];
+  return { read(): FighterReading["parts"] {
+    if (changed) { snapshot = parts.map(part => ({ ...part })); changed = false; }
+    return snapshot;
+  }, sample(time: number): void {
     const landed = blows();
     read = Math.min(read, landed.length);
     for (; read < landed.length; read++) for (const side of woundedIn(landed[read]!)) {
-      if (side.fighter === fighter.id && side.wound.life > 0) for (const name of [side.segment, ...side.wound.cut]) byName.get(name)!.flashUntil = time + .6;
+      if (side.fighter === fighter.id && side.wound.life > 0) {
+        for (const name of [side.segment, ...side.wound.cut]) byName.get(name)!.flashUntil = time + .6;
+        changed = true;
+      }
     }
     const life = pool.bar();
     for (const part of parts) {
       const limb = part.limb === null ? null : pool.limb(part.limb);
-      part.remaining = limb ? limb.bar / limb.full : life;
-      part.attached = pool.attached(part.name);
-      part.crippled = limb?.crippled ?? false;
+      const remaining = limb ? limb.bar / limb.full : life, attached = pool.attached(part.name), crippled = limb?.crippled ?? false;
+      if (part.remaining !== remaining || part.attached !== attached || part.crippled !== crippled) {
+        part.remaining = remaining; part.attached = attached; part.crippled = crippled;
+        changed = true;
+      }
     }
   } };
 }
@@ -211,7 +220,7 @@ export function fighterReading(fighter: Combatant, blows: () => readonly LandedB
       if (actions) history.sample(fighter.minded.report, time);
     },
     read(time: number): FighterReading {
-      return { parts: damage.parts.map((part) => ({ ...part })),
+      return { parts: damage.read(),
         feed: history.read(time), now: commandsBody(fighter.body) ? fighter.minded.report?.running ?? [] : [], reports: !!fighter.minded.report };
     },
   };

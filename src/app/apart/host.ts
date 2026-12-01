@@ -1,10 +1,10 @@
-import { catalogName, type MindPlace, type ReportNow, type Seat, type SeatAsk, type SeatSays } from "../../minds/seat/apart.ts";
+import { catalogName, type MindPlace, type ReportNow, type Seat, type SeatSays } from "../../minds/seat/apart.ts";
 import type { MenuEntry } from "../../skills/framework/menu.ts";
 import type { SkillOwners } from "../../skills/framework/skills.ts";
 import type { MirrorChannel, MirrorStatics } from "../../minds/seat/mirror-channel.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
 import { MIND_CATALOGS } from "./catalogs.ts";
-import { SHARED_NUMBERS, type AskCrossing, type Batch, type Carried, type Reply, type SpecNumber, type ToldCrossing } from "./wire.ts";
+import { SHARED_NUMBERS, type AskCrossing, type Batch, type Carried, type Reply, type SpecNumber, type ThreadAsk, type ToldCrossing } from "./wire.ts";
 
 /**
  * **One minds' thread as the world reaches it**, whatever carries the batches (Node's worker
@@ -15,8 +15,8 @@ export interface ThreadLink {
   post(batch: Batch): void;
   /** Wait until the thread has answered the batch counted `seq` and every one before it. */
   wait(seq: number): void;
-  /** Wait until the thread has answered `steps` step asks as far as their commands (`ANSWERED`). */
-  answered(steps: number): void;
+  /** Wait until the thread has answered `steps` step asks as far as their commands (`ANSWERED`); false on a posted fault. */
+  answered(steps: number): boolean;
   /** The answers the thread has made since last asked, in order. */
   replies(): Iterable<Reply>;
   /** Let the thread go, once the batch that tells it to stop is posted. */
@@ -29,11 +29,12 @@ interface Thread {
   readonly queue: Carried[];
   readonly asking: Held[];
   posted: number;
+  occupants: number;
   steps: number;
   stepping: boolean;
 }
 
-/** One seat as the world holds it: its thread, its channel, what of the channel its thread has, the batch its last ask went in or that it waits to be sent, its last step ask's count on its thread, what its mind last said, each field as it last said it, and whether it has said anything yet, and the menu it last gave. */
+/** One seat as the world holds it: its thread, its channel, what of the channel its thread has, the batch its last ask went in or that it waits to be sent, its last step ask's count on its thread, what its mind last said, each field as it last said it, and the engagement, menu and owners last fetched for it. */
 interface Held {
   readonly thread: Thread;
   readonly channel: MirrorChannel;
@@ -43,7 +44,7 @@ interface Held {
   queued: boolean;
   inbound: Float64Array;
   says: SeatSays;
-  heard: boolean;
+  engagement?: ReportNow["engagement"];
   menu: readonly MenuEntry[] | null;
   owners?: SkillOwners | null;
 }
@@ -53,8 +54,8 @@ interface Held {
  * (`mindThread`, `src/app/apart/thread.ts`), the seats dealt to them in turn as they are made; which
  * bodies share a thread changes nothing of a bout. The channels' numbers are memory the threads
  * share. Every ask goes at once, so a thread moves each body as the world writes it; as the world
- * dispatches, each thread asked a step is told the step's asks are all in (`Batch.decide`), and
- * its minds decide. A body's command
+ * dispatches, a thread with several seats is told their asks are in (`Batch.decide`). A thread
+ * with one seat starts its decision as soon as its motor reply is available. A body's command
  * and what its mind says with it wait for its step's answer alone (`Seat.answer`, `Seat.said`), so
  * the world carries the commands out and reads the minds while they decide; otherwise the world
  * waits on a seat only for the batch that carries its last ask. A spec goes to every thread the first time any ask names it, in a batch of its own
@@ -63,16 +64,16 @@ interface Held {
  */
 export function mindThreads(links: readonly ThreadLink[]): MindPlace {
   if (links.length === 0) throw new Error("minds run apart on one thread or more");
-  const pool: Thread[] = links.map((link) => ({ link, queue: [], asking: [], posted: 0, steps: 0, stepping: false }));
+  const pool: Thread[] = links.map((link) => ({ link, queue: [], asking: [], posted: 0, occupants: 0, steps: 0, stepping: false }));
   const seats = new Map<number, Held>(), specs = new Map<BodySpec, SpecNumber>();
   let next = 0, warming = -1, disposed = false;
   const send = (thread: Thread, batch: Omit<Batch, "seq">) => {
     thread.posted += 1;
     thread.link.post({ ...batch, seq: thread.posted });
   };
-  const flush = (thread: Thread) => {
+  const flush = (thread: Thread, decideAfterReply = false) => {
     if (thread.queue.length === 0) return;
-    send(thread, { asks: thread.queue.splice(0) });
+    send(thread, { asks: thread.queue.splice(0), ...(decideAfterReply ? { decideAfterReply: true } : {}) });
     for (const held of thread.asking.splice(0)) { held.sent = thread.posted; held.queued = false; }
   };
   // `held`'s last ask answered, and what the minds of its thread have said since heard.
@@ -91,10 +92,10 @@ export function mindThreads(links: readonly ThreadLink[]): MindPlace {
         if (!one) continue;
         if ("menu" in said) { one.menu = said.menu; continue; }
         if ("owners" in said) { one.owners = said.owners; continue; }
-        if (said.outbound) one.channel.outbound = said.outbound;
+        if ("engagement" in said) { one.engagement = said.engagement; continue; }
+        if (said.engagementChanged) delete one.engagement;
         // What crossed is what changed since it last said: the rest stands as it was.
-        one.says = { has: said.has, report: said.report ? { ...one.says.report, ...said.report } as ReportNow : null };
-        one.heard = true;
+        one.says = { has: said.has, report: said.report ? { ...one.says.report, ...said.report } as NonNullable<SeatSays["report"]> : null };
       }
     }
   };
@@ -108,7 +109,7 @@ export function mindThreads(links: readonly ThreadLink[]): MindPlace {
     return number;
   };
   // Asks queued for `thread`, each spec they name by its number.
-  const queue = (thread: Thread, asks: readonly { readonly seat: number; readonly ask: SeatAsk; readonly told?: readonly MirrorChannel["told"][number][]; readonly inbound?: Float64Array; readonly outbound?: Float64Array }[]) => {
+  const queue = (thread: Thread, asks: readonly { readonly seat: number; readonly ask: ThreadAsk; readonly told?: readonly MirrorChannel["told"][number][]; readonly inbound?: Float64Array; readonly outbound?: Float64Array }[]) => {
     const statics = (of: MirrorStatics) => ({ ...of, spec: numbered(of.spec) });
     for (const { seat, ask, told, inbound, outbound } of asks) {
       if (ask.kind === "step") thread.steps += 1;
@@ -118,40 +119,61 @@ export function mindThreads(links: readonly ThreadLink[]): MindPlace {
         ...(inbound ? { inbound } : {}), ...(outbound ? { outbound } : {}) });
     }
   };
-  const carry = (seat: number, held: Held, ask: SeatAsk) => {
+  const carry = (seat: number, held: Held, ask: ThreadAsk) => {
     const { channel } = held, told = channel.told.length > held.told ? channel.told.slice(held.told) : undefined;
     held.told = channel.told.length;
     const inbound = channel.inbound !== held.inbound ? (held.inbound = channel.inbound) : undefined;
     queue(held.thread, [{ seat, ask, ...(told ? { told } : {}), ...(inbound ? { inbound } : {}) }]);
-    if (ask.kind === "step") { held.stepped = held.thread.steps; held.thread.stepping = true; }
+    // A sole occupant has no other motor to answer before it can start thinking.
+    const alone = ask.kind === "step" && held.thread.occupants === 1 && !held.thread.stepping;
+    if (ask.kind === "step") { held.stepped = held.thread.steps; held.thread.stepping = !alone; }
     if (!held.queued) { held.queued = true; held.thread.asking.push(held); }
-    flush(held.thread);
+    flush(held.thread, alone);
   };
   return {
     allocate: SHARED_NUMBERS,
     seat(catalog, recipe, channel, at) {
       if (disposed) throw new Error("the minds' threads were stopped");
       const seat = next++, thread = pool[seat % pool.length]!;
-      const held: Held = { thread, channel, told: channel.told.length, sent: 0, stepped: 0, queued: true, inbound: channel.inbound, says: { has: recipe.name, report: null }, heard: false, menu: null };
+      const held: Held = { thread, channel, told: channel.told.length, sent: 0, stepped: 0, queued: true, inbound: channel.inbound, says: { has: recipe.name, report: null }, engagement: null, menu: null };
       seats.set(seat, held);
+      thread.occupants++;
       queue(thread, [{ seat, ask: { kind: "make", recipe: { ...recipe, catalog: catalogName(MIND_CATALOGS, catalog) }, at }, told: channel.told.slice(), inbound: channel.inbound, outbound: channel.outbound }]);
       thread.asking.push(held);
       // Sent at once: its thread makes it while the world goes on, and the world waits for it only where it needs it.
       flush(thread);
+      // Applying a command only waits for the motor. Its report is consumed on first read,
+      // or before the next step replaces it. Each ordinary step has its own batch.
+      let pendingReport = held.sent, stepBatch = 0, applied = 0;
+      const readReport = () => {
+        if (!pendingReport) return;
+        thread.link.wait(pendingReport);
+        hear(thread);
+        pendingReport = 0;
+      };
       const handle: Seat = {
         ask(ask) {
+          if (ask.kind === "step") readReport();
           carry(seat, held, ask);
-          if (ask.kind === "dispose") seats.delete(seat);
+          if (ask.kind === "step") stepBatch = held.sent;
+          if (ask.kind === "dispose" && seats.delete(seat)) thread.occupants--;
         },
         answer() {
-          if (held.queued) flush(thread);
-          thread.link.answered(held.stepped);
-          hear(thread);
+          if (applied === stepBatch) return;
+          if (!thread.link.answered(held.stepped)) hear(thread);
+          pendingReport = applied = stepBatch;
         },
         said() {
-          // Until it is heard as made, nothing it said is known: wait for that, which every later reading has.
-          if (!held.heard) join(held);
+          readReport();
           return held.says;
+        },
+        engagement() {
+          readReport();
+          if (held.engagement === undefined) {
+            carry(seat, held, { kind: "engagement" });
+            join(held);
+          }
+          return held.engagement ?? null;
         },
         menu(now) {
           carry(seat, held, { kind: "menu", at: now });
@@ -172,7 +194,7 @@ export function mindThreads(links: readonly ThreadLink[]): MindPlace {
       for (const thread of pool) {
         // A seat of its own, below every fight's, made, stepped once and let go in one batch that nothing waits on.
         const seat = warming--;
-        queue(thread, [{ seat, ask: { kind: "make", recipe: made, at }, told: channel.told.slice(), inbound: channel.inbound, outbound: channel.outbound },
+        queue(thread, [{ seat, ask: { kind: "make", recipe: made, at }, told: channel.told.slice(), inbound: channel.inbound, outbound: new Float64Array(channel.outbound.length) },
           { seat, ask: { kind: "step", at } }, { seat, ask: { kind: "dispose" } }]);
         flush(thread);
       }

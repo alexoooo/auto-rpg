@@ -322,6 +322,9 @@ by real time (`World.advance`).
   step's frame; the page poses a puppet of each body between the two frames it shows.
   On a cross-origin isolated page, Arena fighter selection starts one nested worker per side
   and preloads the selected mind's data there. Fight and Replay use the same two workers.
+  Each fighter writes its motor command into a fixed shared buffer and signals readiness before
+  preparing its report. The world worker can sleep until that signal. The HUD receives changed
+  fields, including the phase. An open inspector fetches the detailed engagement when it changes.
   Each bout owns fresh minds, message ports and shared buffers. Leaving the Arena releases all
   three workers. Where shared memory is unavailable, the world worker runs both minds.
 

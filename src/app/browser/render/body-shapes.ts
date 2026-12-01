@@ -119,8 +119,12 @@ export function drawBody(built: DrawnBody, scene: Scene, tint: Color3): BodyShap
   }
   const observer = scene.onBeforeRenderObservable.add(() => {
     for (const item of changing) {
-      if (item.segment.rigid === item.rigid) continue;
-      item.rigid = item.segment.rigid;
+      // Hands and toes can move while their tactical geometry is hidden. Read their current
+      // shape when shown again, before that frame draws.
+      if (!item.mesh.isEnabled() && !item.regions.some(region => region.isEnabled())) continue;
+      const rigid = item.segment.rigid;
+      if (rigid === item.rigid) continue;
+      item.rigid = rigid;
       const replacement = shapeMesh(`${item.mesh.name}.geometry`, item.segment.frame, item.rigid.shapes[0]!, scene);
       replacement.geometry!.applyToMesh(item.mesh);
       item.mesh.position.copyFrom(replacement.position);

@@ -21,8 +21,11 @@ export const DONE = 1;
 /** Where the step asks are counted whose motor part and answer the minds' thread has carried out (`Seat.answer`). */
 export const ANSWERED = 2;
 
+/** A failed command wakes its reader to take the error posted before this flag. */
+export const FAILED = 3;
+
 /** The counters a minds' thread and the world share. */
-export const COUNTERS = 3;
+export const COUNTERS = 4;
 
 /** Numbers both threads share. */
 export const SHARED_NUMBERS = (length: number): Float64Array => new Float64Array(new SharedArrayBuffer(8 * length));
@@ -37,8 +40,11 @@ export type SpecNumber = number;
 /** What the world tells a mirror, as it crosses: a spec by its number. */
 export type ToldCrossing = MirrorChannel["told"][number] extends infer T ? T extends { readonly spec: BodySpec } ? Omit<T, "spec"> & { readonly spec: SpecNumber } : T : never;
 
+/** A request to a mind or for the engagement retained by its worker. */
+export type ThreadAsk = SeatAsk | { readonly kind: "engagement" };
+
 /** An ask as it crosses: a recipe's spec by its number. */
-export type AskCrossing = Exclude<SeatAsk, { readonly kind: "make" }>
+export type AskCrossing = Exclude<ThreadAsk, { readonly kind: "make" }>
   | { readonly kind: "make"; readonly recipe: Omit<Extract<SeatAsk, { readonly kind: "make" }>["recipe"], "statics"> & { readonly statics: Omit<MirrorStatics, "spec"> & { readonly spec: SpecNumber } }; readonly at: At };
 
 /** What of its channel goes with an ask: the specs the thread has not had, the told entries since the last ask, and its numbers where they were made anew. */
@@ -52,22 +58,22 @@ export interface Carried {
 
 /**
  * **A batch** of asks to one minds' thread, its count, and the specs it is sent, by their numbers,
- * before its asks; the word that the step's asks are all in, so its minds decide (`decide`); or the word to stop.
+ * before its asks. A thread with one seat can decide as soon as it publishes its reply
+ * (`decideAfterReply`). With several seats, `decide` comes after their motor asks. `stop` ends the thread.
  */
-export interface Batch { readonly seq: number; readonly asks: readonly Carried[]; readonly specs?: readonly (readonly [SpecNumber, BodySpec])[]; readonly decide?: true; readonly stop?: true }
+export interface Batch { readonly seq: number; readonly asks: readonly Carried[]; readonly specs?: readonly (readonly [SpecNumber, BodySpec])[]; readonly decide?: true; readonly decideAfterReply?: true; readonly stop?: true }
 
 /**
  * What a seat's mind says as it crosses: as it is made or answers, who has its body and the fields
- * of its report it has replaced since it last said them (`saidNow`), all of them as it is made; its
- * engagement as it is made and where its step was asked with `shown`; its outbound numbers where
- * made anew; or the menu or skill owners it was asked for.
+ * of its report it has replaced since it last said them (`saidNow`), all of them as it is made.
+ * The detailed engagement, menu and skill owners cross when a reader requests them.
  */
 export type Said = {
   readonly seat: number;
   readonly has: string;
-  readonly report: Partial<ReportNow> | null;
-  readonly outbound?: Float64Array;
-} | { readonly seat: number; readonly menu: readonly MenuEntry[] | null } | { readonly seat: number; readonly owners: SkillOwners | null };
+  readonly report: Partial<Omit<ReportNow, "engagement">> | null;
+  readonly engagementChanged?: true;
+} | { readonly seat: number; readonly engagement: ReportNow["engagement"] } | { readonly seat: number; readonly menu: readonly MenuEntry[] | null } | { readonly seat: number; readonly owners: SkillOwners | null };
 
 /** **A minds' thread's answer**: what a seat says with a step's answer, or a batch's, each seat it made and each menu it was asked for; or the error that stopped it. */
 export interface Reply { readonly seq: number; readonly said: readonly Said[]; readonly error?: string }

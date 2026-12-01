@@ -21,7 +21,7 @@ import { debrisCues, type SoundCue } from "../../game/audio/cues.ts";
 import { createBout } from "../../evaluation/bout.ts";
 import type { BoutTiming } from "../../evaluation/evaluation.ts";
 import { choiceWatch } from "../../game/arena/choice-watch.ts";
-import { inspectedOf, type Inspected } from "./inspection.ts";
+import { inspectedOf, inspectionUpdates, type InspectionUpdate } from "./inspection.ts";
 import { frameLayout, packFrame, type FramedBody } from "./frame.ts";
 import type { Stage, StageRuntime } from "./stage.ts";
 import type { MindPlace } from "../../minds/seat/apart.ts";
@@ -81,14 +81,15 @@ interface SideNews {
   readonly downFor: number | null;
   /** Whether an assist helps it now. */
   readonly assisted: boolean;
-  readonly hud: FighterReading;
+  /** The first update and each damage change carry the parts. Consecutive updates share that reading. */
+  readonly hud: Omit<FighterReading, "parts"> & { readonly parts?: FighterReading["parts"] };
   readonly feet: GroundPoint;
   readonly route: readonly GroundPoint[] | null;
   readonly target: string | null;
   /** Its mind's choices, where the page looks at them. */
   readonly menu?: readonly MenuEntry[] | null;
   /** Its mind's ownership and actions, where the page inspects it. */
-  readonly inspected?: Inspected;
+  readonly inspected?: InspectionUpdate;
 }
 
 /** **A duel's news after a step**: what the Arena's HUD, sound and overlays show of it. */
@@ -171,6 +172,7 @@ export async function duelStage(context: GameContext, start: DuelStart, { minds:
   const roster = SIDES.map((side) => ({ id: side, segments: [...duel.duelists[side].built.segments.keys()], card: { side } }));
   const bodies = framed(duel);
   const { length } = frameLayout(roster);
+  const inspection = bySeat(inspectionUpdates);
   const looks = bySeat((): { menu: boolean; mind: boolean } => ({ menu: false, mind: false }));
   const watch = choiceWatch();
   const state = { person: start.person, lead: null as PlayerLead | null, hold: start.hold, choosing: false, taken: 0 };
@@ -200,18 +202,22 @@ export async function duelStage(context: GameContext, start: DuelStart, { minds:
     const own = duel.duelists[state.person], report = own.minded.report, menu = report?.menu;
     return !!menu && watch.changed(menu, report!.ended ?? [], own.body.down, duel.clock);
   };
+  const sentParts = bySeat((): FighterReading["parts"] | null => null);
   const sideNews = (side: Side): SideNews => {
     const fighter = duel.duelists[side], mind = fighter.minded, look = looks[side];
     const report = mind.report ?? null;
     const actions = mind.skills?.report.actions ?? report?.actions;
-    const phase = actions ? actions[0]?.stage ?? report?.engagement?.phase ?? "guard / move" : mind.body.has;
+    const phase = actions ? actions[0]?.stage ?? report?.phase ?? "guard / move" : mind.body.has;
     const centre = fighter.body.physical.centre;
+    const { parts, ...actionsHud } = readings[side].read(time());
+    const hud = sentParts[side] === parts ? actionsHud : { ...actionsHud, parts };
+    sentParts[side] = parts;
     return { phase, has: fighter.body.has, down: fighter.body.down, downFor: duel.state.recovery?.[side] ?? null,
-      assisted: fighter.body.assist.on, hud: readings[side].read(time()),
+      assisted: fighter.body.assist.on, hud,
       feet: { x: centre.x, z: centre.z }, route: report?.navigation?.route.map(point => ({ x: point.x, z: point.z })) ?? null,
       target: duel.state.given[side]?.foe ?? null,
       ...look.menu ? { menu: report?.menu ?? null } : {},
-      ...look.mind ? { inspected: inspectedOf(fighter) } : {} };
+      ...look.mind ? { inspected: inspection[side](inspectedOf(fighter)) } : {} };
   };
   complete = true;
   return {

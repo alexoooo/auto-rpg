@@ -50,16 +50,19 @@ void main(){
   float rayDepth=(worldViewProjection*vec4(ray,0.0)).z*depthValues.z/depthValues.y;
   float solidDistance=(solidDepth-entryDepth)/rayDepth;
   float stepLength=max(0.0,min(solidDistance,min(farPlane.x,min(farPlane.y,farPlane.z))))/32.0;
+  if(stepLength<=0.0)discard;
   vec3 radiance=vec3(0);float opacity=0.0;
   float clock=time+phase;
   for(int i=0;i<32;i++){
     vec3 p=flamePosition+ray*(float(i)+.5)*stepLength;
     float height=(p.y+bounds.y)/${FLAME_VOLUME.height};
     vec2 bend=vec2(sin(height*7.0-clock*2.1),sin(height*5.0+clock*1.7))*.045*height;
+    float radius=.18*pow(max(0.0,1.0-height),.75),distanceFromAxis=length(p.xz-bend);
+    // Noise is at most one. Even its maximum field must reach the start of the density ramp.
+    if(radius*1.45+.06-distanceFromAxis<-.016)continue;
     vec3 flow=vec3((p.xz-bend)*11.0,height*5.5-clock*2.2);
     float turbulence=fireNoise(flow)*.7+fireNoise(flow*2.1+11.7)*.3;
-    float radius=.18*pow(max(0.0,1.0-height),.75);
-    float field=radius*(.45+turbulence)-length(p.xz-bend)+(turbulence-.5)*.12;
+    float field=radius*(.45+turbulence)-distanceFromAxis+(turbulence-.5)*.12;
     float density=smoothstep(-.015,.055,field)*smoothstep(0.0,.06,height)*(1.0-smoothstep(.78,1.0,height));
     float hot=smoothstep(.055,.15,field)*(1.0-smoothstep(.12,.55,height));
     vec3 emission=mix(vec3(2.0,.45,.02)*tint,vec3(4.0,3.0,1.5),hot);
@@ -83,11 +86,17 @@ const VOLUME_FIRE = Object.freeze({ vertex: "volumeFire", fragment: "volumeFire"
 export function flames(scene: Scene) {
   // Full-precision depth keeps a volume's intersection with nearby stone stable.
   const depth = scene.enableDepthRenderer(undefined, false, true, Texture.NEAREST_SAMPLINGMODE);
+  // The depth renderer creates a fixed-size texture. Match it to the canvas as the arena resizes.
+  const depthMap = depth.getDepthMap(), engine = scene.getEngine();
+  const resize = engine.onResizeObservable.add(() => {
+    const width = engine.getRenderWidth(true), height = engine.getRenderHeight(true), size = depthMap.getSize();
+    if (width > 0 && height > 0 && (width !== size.width || height !== size.height)) depthMap.resize({ width, height });
+  });
   const material = new ShaderMaterial("volume.fire", scene, VOLUME_FIRE, {
     attributes: ["position"], uniforms: ["worldViewProjection", "rayDirection", "eyePosition", "orthographic", "time", "phase", "fade", "tint", "screenSize", "depthValues"],
     samplers: ["sceneDepth"], defines: depth.isPacked ? ["#define PACKED_DEPTH"] : [], needAlphaBlending: true,
   });
-  material.setTexture("sceneDepth", depth.getDepthMap());
+  material.setTexture("sceneDepth", depthMap);
   material.disableDepthWrite = true;
   material.setFloat("time",0);
   const fades = new Map<AbstractMesh, number>();
@@ -129,6 +138,6 @@ export function flames(scene: Scene) {
     },
     setTint(flame: AbstractMesh, color: Color3): void { tints.set(flame,color); },
     setFade(flame: AbstractMesh, fade: number): void { fades.set(flame, fade); },
-    dispose(): void { material.onBindObservable.remove(binding); },
+    dispose(): void { material.onBindObservable.remove(binding); engine.onResizeObservable.remove(resize); },
   };
 }

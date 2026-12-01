@@ -1,3 +1,4 @@
+import { arenaDrawBudget, type ArenaDrawing } from "./draw-budget.ts";
 import { publicAssetUrl } from "../asset-url.ts";
 import { Scene } from "@babylonjs/core/scene.js";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
@@ -29,6 +30,7 @@ interface Arena {
   scene: Scene;
   camera: FreeCamera;
   shadows: ShadowGenerator;
+  drawing: ReturnType<typeof arenaDrawBudget>;
   setLevel(level: ArenaLevel): Promise<void>;
   setEnabled(on: boolean): void;
   /** Hide a parapet section only while it crosses the protected combat sight lines. */
@@ -61,7 +63,7 @@ const ARENA_LIGHT = Object.freeze({
  * The arena's scene: its light, its room and its solids, drawn. The world that steps the bout, in a
  * worker (`src/app/worker/`), holds the solids as fixed colliders (`addArenaSolids`).
  */
-export function buildArena(engine: Engine, signal: AbortSignal): Arena {
+export function buildArena(engine: Engine, signal: AbortSignal, mode: ArenaDrawing): Arena {
   const scene = new Scene(engine);
   scene.clearColor = new Color4(...ARENA_LIGHT.clear);
   scene.ambientColor = new Color3(...ARENA_LIGHT.ambient);
@@ -86,6 +88,18 @@ export function buildArena(engine: Engine, signal: AbortSignal): Arena {
   shadows.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
   shadows.bias = ARENA_LIGHT.shadow.bias;
   shadows.normalBias = ARENA_LIGHT.shadow.normalBias;
+  let post: ReturnType<typeof postPipeline> | undefined, fullSamples = 1;
+  const drawing = arenaDrawBudget({ engine, signal, mode, effects(shadowScale, fullPost) {
+    const size = ARENA_LIGHT.shadow.size * shadowScale;
+    if (shadows.mapSize !== size) shadows.mapSize = size;
+    if (post && post.bloomEnabled !== fullPost) {
+      post.automaticBuild = false;
+      post.samples = fullPost ? fullSamples : 1;
+      post.bloomEnabled = fullPost;
+      post.automaticBuild = true;
+      post.prepare();
+    }
+  } });
 
   let world: ReturnType<typeof buildArenaWorld> | undefined, fire: ReturnType<typeof dressForgeRoom> | undefined;
   let roomVisuals: ReturnType<typeof visualGroup> | undefined, props: ReturnType<typeof visualGroup> | undefined;
@@ -105,7 +119,8 @@ export function buildArena(engine: Engine, signal: AbortSignal): Arena {
     paveForge(scene, forge.materials.pavement, forge.materials.brazierBronze, forge.materials.lava);
     paintArenaBanners(scene, forge);
     fire = dressForgeRoom(scene, forge);
-    postPipeline(scene, camera, GRADE);
+    post = postPipeline(scene, camera, GRADE);
+    fullSamples = post.samples;
     roomVisuals = visualGroup(scene.meshes.filter(mesh => !before.has(mesh)));
     roomVisuals.setEnabled(shown);
     return world;
@@ -114,7 +129,7 @@ export function buildArena(engine: Engine, signal: AbortSignal): Arena {
   let level: ArenaLevel = "open", request = 0;
 
   return {
-    scene, camera, shadows,
+    scene, camera, shadows, drawing,
     async setLevel(next) {
       const revision = ++request;
       const templates = levelDefinition(next).furniture.length

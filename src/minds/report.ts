@@ -26,6 +26,8 @@ export interface Prospect {
  * writes into one it has given: what a mind said is compared by identity and frozen (`saidNow`).
  */
 export interface MindReport {
+  /** The phase shown on the HUD, available independently of the detailed engagement. */
+  readonly phase: string | null;
   readonly engagement: Engagement | null;
   readonly prospects: readonly Prospect[] | null;
   readonly heading: number | null;
@@ -44,7 +46,7 @@ export interface MindReport {
  * are asked keeping nothing (`SkillsActions.menu`).
  */
 export function skillsReport(skills: Skills, mind: { readonly engagement: Engagement; readonly prospects: readonly Prospect[] }): MindReport {
-  return { get engagement() { return mind.engagement; }, get prospects() { return mind.prospects; }, get heading() { return skills.report.legs.heading; }, get gaits() { return skills.legs.gaits; },
+  return { get phase() { return mind.engagement.phase; }, get engagement() { return mind.engagement; }, get prospects() { return mind.prospects; }, get heading() { return skills.report.legs.heading; }, get gaits() { return skills.legs.gaits; },
     get navigation() { return skills.report.navigation ?? null; }, get running() { return skills.report.running; }, kit: skills.actions.kit, get actions() { return skills.report.actions; },
     get ended() { return skills.report.ledger; }, get menu() { return skills.actions.menu(); } };
 }

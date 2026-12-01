@@ -94,7 +94,7 @@ function mindApart(catalog: Catalog, built: BuiltBody, world: World, place: NonN
 /** A mind's report read from what it last said (`said`, `saidNow`), and what it shows a person and its menu from `live`, which only a page reads. */
 function saidReport(said: () => SaidReport, live: MindReport): MindReport {
   return {
-    get engagement() { return live.engagement; }, get prospects() { return said().prospects; }, get heading() { return said().heading; },
+    get phase() { return live.phase; }, get engagement() { return live.engagement; }, get prospects() { return said().prospects; }, get heading() { return said().heading; },
     get gaits() { return said().gaits; }, get navigation() { return said().navigation; }, get running() { return said().running; }, get kit() { return said().kit; },
     get actions() { return said().actions; }, get ended() { return said().ended; }, get menu() { return live.menu; },
   };
@@ -130,8 +130,7 @@ interface EmbodiedApart {
 function embodyApart(built: BuiltBody, world: World, place: MindPlace, catalog: Catalog, recipe: Omit<MindRecipe, "catalog" | "statics" | "dt">,
   orders: (senses: Senses) => Orders | null, given: Embodying = {}): EmbodiedApart {
   const at = (): At => ({ steps: world.steps, time: world.time });
-  // `shown`: what it shows a person was read since its last step was asked, so the next answer says it.
-  let seat: Seat | null = null, sent: string | undefined, shown = false;
+  let seat: Seat | null = null, sent: string | undefined;
   const { muscles, help, posed, writer, statics, senses: sense } = mirrorDriven(built, world, place.allocate, { answered: () => seat!.answer(), idle: () => seat!.ask({ kind: "idle", at: at() }) }, given);
   const scope = constructionScope(); scope.own(muscles); let complete = false;
   let thinking: ReturnType<World["prepare"]> | null = null;
@@ -144,12 +143,12 @@ function embodyApart(built: BuiltBody, world: World, place: MindPlace, catalog: 
     seat!.answer();
     writer.write();
     const now = orders(sense()), key = JSON.stringify(now);
-    seat!.ask({ kind: "step", at: at(), ...(key === sent ? {} : { orders: now }), ...(shown ? { shown } : {}) });
-    sent = key; shown = false;
+    seat!.ask({ kind: "step", at: at(), ...(key === sent ? {} : { orders: now }) });
+    sent = key;
   });
   const said = () => seat!.said().report;
   const report: MindReport = {
-    get engagement() { shown = true; return said()?.engagement ?? null; }, get prospects() { return said()?.prospects ?? null; }, get heading() { return said()?.heading ?? null; },
+    get phase() { return said()?.phase ?? null; }, get engagement() { return seat!.engagement(); }, get prospects() { return said()?.prospects ?? null; }, get heading() { return said()?.heading ?? null; },
     get gaits() { return said()?.gaits ?? null; }, get navigation() { return said()?.navigation ?? null; }, get running() { return said()?.running ?? null; }, get kit() { return said()?.kit ?? null; },
     get actions() { return said()?.actions ?? null; }, get ended() { return said()?.ended ?? null; },
     get menu() { return seat!.menu(at()); },

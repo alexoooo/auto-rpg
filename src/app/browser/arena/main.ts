@@ -38,6 +38,8 @@ import { dresserFor, type Dresser } from "../render/dress.ts";
 import { handsOf } from "../render/strike-hands.ts";
 import { puppetBody, type Puppet } from "../render/puppet.ts";
 import { bodyBetween, posePuppet, type arenaWorldWorker, type Between, type WorldLink } from "../worker/client.ts";
+import { inspectionReader, type Inspected } from "../../worker/inspection.ts";
+import type { FighterReading } from "../../../game/arena/fighter-readout.ts";
 import type { DuelCard, DuelNews, Ray } from "../../worker/duel-stage.ts";
 import { duelMinds, duelSpec, entryRules, SIDES, type DuelRecipe } from "../../../game/arena/duel.ts";
 import { trialOverlay } from "./trial-overlay.ts";
@@ -137,6 +139,7 @@ interface Bout {
   readonly specs: Readonly<Record<Side, BodySpec>>;
   person: Side | null;
   news: DuelNews | null;
+  readonly damage: Record<Side, FighterReading["parts"]>;
 }
 
 export async function bootArena(context: ScreenContext, entry: ReturnType<typeof arenaContenders> | null, arenaWorld: ReturnType<typeof arenaWorldWorker>): Promise<void> {
@@ -167,7 +170,7 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
   let level = readLevel(location.search);
   /** The gap on entering the level, m: the address's, or the level's own. Replay draws starts around it. */
   let openingGap = readGap(location.search, level) ?? LEVELS[level].gap.default;
-  const arena = buildArena(engine, context.signal);
+  const arena = buildArena(engine, context.signal, location.searchParams.get("drawing") === "adaptive" ? "adaptive" : "full");
   const { scene, camera, shadows } = arena;
   context.own(() => scene.dispose());
   const routes = movementRoutes(scene);
@@ -478,10 +481,11 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
   /** Run the bout's world while it is shown: warm, not paused, not loading, and its tab visible. */
   const sync = () => {
     const run = bout !== null && warm && !paused && !context.busy && document.visibilityState === "visible";
-    if (run !== running) { running = run; bout?.link.run(run); }
+    if (run !== running) { running = run; arena.drawing?.reset(); bout?.link.run(run); }
   };
   document.addEventListener("visibilitychange", sync, { signal: context.signal });
   const end = () => {
+    arena.drawing?.reset();
     routes.update([]);
     flashes.clear();
     context.root.classList.remove("is-draining");
@@ -629,11 +633,18 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
           person, hold: pauseOnChoice, traced: given !== null,
         } });
         const specs = { left: duelSpec(recipe, "left"), right: duelSpec(recipe, "right") };
-        const current: Bout = bout = { link, recipe, specs, person, news: null };
+        const current: Bout = bout = { link, recipe, specs, person, news: null, damage: { left: [], right: [] } };
+        const readInspection = { left: inspectionReader(), right: inspectionReader() };
+        const inspected: Record<Side, Inspected | null> = { left: null, right: null };
         link.listen({
           news: (news) => {
             if (bout !== current || !news.duel) return;
             current.news = news.duel;
+            for (const side of SIDES) {
+              const { hud, inspected: update } = news.duel.sides[side];
+              if (hud.parts) current.damage[side] = hud.parts;
+              if (update) inspected[side] = readInspection[side](update);
+            }
             flashes.add(news.hits ?? []);
             for (const cue of news.duel.cues) audio.cue(cue);
             if (news.duel.trace) overlay?.add(news.duel.trace);
@@ -668,7 +679,7 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
         for (const row of rows) {
           const config = minds[row.side];
           row.condition.bind(specs[row.side]);
-          row.inspector = mindInspector(config, specs[row.side], () => bout === current ? current.news?.sides[row.side].inspected ?? null : null);
+          row.inspector = mindInspector(config, specs[row.side], () => bout === current ? inspected[row.side] : null);
           row.mind.replaceChildren(row.mind.firstElementChild!, row.inspector.element);
         }
         if (given) trialText.textContent = `Trial ${at + 1} of ${trials!.length}: ${given.condition}${given.outcome === null ? "" : `; read as ${given.outcome}`}`;
@@ -814,7 +825,7 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
     for (const row of rows) {
       const side = news.sides[row.side], controller = controllers[row.side];
       row.bar.value = bodies.get(row.side)?.body.life ?? 1;
-      row.condition.render(side.hud, time);
+      row.condition.render({ ...side.hud, parts: bout.damage[row.side] }, time);
       // What its line says: the verdict, its time down, or what it is doing, which the style sheet hides where its chips show it.
       const saying = news.verdict ? "verdict" : side.down ? "down" : side.hud.now.length ? "doing" : "plain";
       if (row.status.dataset.kind !== saying) row.status.dataset.kind = saying;
@@ -841,6 +852,7 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
     // A trial ends where it was scored: its verdict, if any, and its outcome as it was read.
     if (trial && news.done && !trialShown) {
       trialShown = true;
+      arena.drawing?.reset();
       const last = at + 1 >= trials!.length, { verdict } = news;
       need("bout-end").style.setProperty("--side-colour", verdict?.winner ? ARENA_SIDES[verdict.winner].colour : "var(--hot)");
       need("bout-verdict").textContent = `Trial ${at + 1} of ${trials!.length}${trial.outcome === null ? "" : `: ${trial.outcome}`}${last ? " · the reel is played" : ""}`;
@@ -852,6 +864,7 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
     if (!trial && news.verdict && !verdictShown) {
       pauseButton.hidden = true;
       verdictShown = true;
+      arena.drawing?.reset();
       const { winner, ending, time } = news.verdict;
       const how = endingText(ending);
       need("bout-end").style.setProperty("--side-colour", winner ? ARENA_SIDES[winner].colour : "var(--hot)");
@@ -871,8 +884,10 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
     const timing = meter.frame(() => {
       const seconds = firstFrame ? 0 : engine.getDeltaTime() / 1000; firstFrame = false;
       if (bout) {
-        meter.world(bout.link.received(), running ? bout.link.newest[2]! : 0);
-        pose(bout.link.between(performance.now()));
+        const received = bout.link.received(), now = performance.now();
+        meter.world(received, running ? bout.link.newest[2]! : 0);
+        if (running && !bout.news?.verdict && !bout.news?.done) arena.drawing?.sample(bout.link.newest[1]!, bout.link.hz, received.ms, now);
+        pose(bout.link.between(now));
         if (!paused && bout.news) for (const { side, speed, at } of bout.news.air) audio.swish(side, speed, airAt.set(at[0], at[1], at[2]));
       }
       if (!paused && !context.busy && profile.view === "world") arena.burn(seconds);
@@ -882,12 +897,8 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
       scene.render();
     });
     measurement?.record({ ...timing, simulated: shownTime - shownBefore, time: shownTime, hz: bout?.link.hz ?? 0,
-      active: !!bout && !paused && !bout.news?.verdict });
+      active: running && !!bout && !bout.news?.verdict && !bout.news?.done });
   });
-  // The stage is a band while the setup shows and the whole screen in a fight, so its own size is watched, not the window's.
-  const stageSize = new ResizeObserver(() => engine.resize());
-  stageSize.observe(canvas);
-  context.own(() => stageSize.disconnect());
   context.own(() => measurement?.dispose());
   /**
    * From a console: the bout's world (`WorldLink`, its tape by `world.tape()`), its verdict, its
