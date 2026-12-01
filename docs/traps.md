@@ -87,8 +87,7 @@ its kind or running those tools.
   checkout's**, and so does `npm ci` in it (it deletes through the junction, then installs a
   folder of the tree's own). Delete the folder with `npm run clean` (or Node's `rmSync`), then
   `git worktree prune`; before an `npm ci` in a worktree (an old commit's lockfile), remove the
-  junction itself (`cmd /c rmdir <tree>
-ode_modules`). `npm ci` in the main checkout restores it.
+  junction itself (`cmd /c rmdir <tree>\node_modules`). `npm ci` in the main checkout restores it.
 - **A worktree at a commit that does not ignore `.cache/` lists a `.cache/bank` junction's every
   save as untracked**, and that commit's `evaluate` fails on `git status`'s output (over a MiB).
   Remove the junction itself (`cmd /c rmdir`) before moving the tree to such a commit.
