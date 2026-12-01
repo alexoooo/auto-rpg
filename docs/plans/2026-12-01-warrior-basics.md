@@ -47,9 +47,15 @@ second while the other stands, and where a low strike was begun over it; and the
 navigation changes a second. Then today's Warrior is read on the scorecard and against
 `option-original`, and every bar below gets its "today".
 
-*Reading so far* (the stomp then held): `brings` corrected (`be109760f`) against
-`option-original`, 0.688 (0.635 to 0.740); its mirror knocking out within 60 s in 0.652 (0.579 to
-0.718). Read again without the stomp: pending.
+*Reading so far*, without the stomp: `brings` corrected (`be109760f`) against `option-original`,
+0.628 (0.580 to 0.677), margin 0.123, knocking him out within 60 s in 0.514; on the scorecard
+(204 of 216 bouts, the budget out) knockouts within 60 s 0.613 (0.544 to 0.677), downs a bout
+0.97, out of reach 0.237, silent 0.338, the longest stretch unlanded 24.7 s. The `brings` it
+replaced, on the same game (`6cd74f871`'s asset): 0.747 (0.698 to 0.792), margin 0.275; on the
+scorecard (190 bouts) 0.516 (0.445 to 0.586), downs 1.11, out of reach 0.152, silent 0.502,
+27.5 s. So the correction trades a quarter of the margin over the yardstick for a mirror that
+strikes more and ends sooner; the "no worse" bar against `option-original` is read from the
+correction's 0.628.
 
 ### 1. The low attack takes a downed foe's life (high and low)
 
