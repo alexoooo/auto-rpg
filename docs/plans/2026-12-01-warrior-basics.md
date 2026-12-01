@@ -41,9 +41,9 @@ Everything here is the empty-handed man (the Warrior, `option-tuned`), read on h
 - **Nothing is worse than before**: at each gate the Warrior scores at least 0.5 against himself at
   the gate before (its interval reaching 0.5), and against `option-original` no less than the
   interval of gate 0's reading on the facing start.
-- **Every "today" below was read side by side**, before the bodies started facing each other
-  (`3d1bb1873`). It says where the Warrior stood and what the work is after; a bar set against
-  "today" is set against gate 0's reading on the facing start instead.
+- **Every "today" below is gate 0's reading on the facing start**, except where it says "side by
+  side": read before the bodies started facing each other (`3d1bb1873`), it says what the work is
+  after, and no bar is set against it.
 - **In order, never looping on one gate** (the owner, 2026-12-01: "i don't want to loop on one
   gate"): the gates are taken in order, each gate's work in its order. When a gate's listed work
   is all tried and read and a bar still fails, its reading and what was tried go under it, and the
@@ -55,43 +55,47 @@ Everything here is the empty-handed man (the Warrior, `option-tuned`), read on h
 
 ### 0. The readings exist (the Warrior on the facing start)
 
-Not yet built: the scorecard (`src/evaluation/scorecard/`) reads downs a bout and the time either
-body is down, none of the figures below. Gates 1 to 5 cannot be read until it has them.
+**Passed** (`75c6e5266`). The scorecard reads, each by side over the bout, from what the bout
+records: the share of a bout with either body down and with both; each fall's seconds down, and
+whether it stood again, by how it lay the most of its time down (back, front, side; `lieOf` on the
+root); the life a body down loses a second while the other stands, and of the falls the other
+stood over 2 s or more, those in which it began a strike (a low strike); the kicks (strikes by an
+end the body stands on) followed by the kicker's own fall within 2 s; the gait and navigation
+changes a second (the skill report's `running`, which now names the navigation too); and the
+opening: the seconds until the two first stand within either's reach, and until the first strike
+is begun. Falls, kicks and low strikes pooled over the bouts are in its summary.
 
-The scorecard gains the figures the gates below read, each by side over the bout, from what the
-bout already records: the share of a bout with either body down and with both; a fall's seconds
-down, and whether it stood again, by how it lay (back, front, side); the life a body down loses a
-second while the other stands, and in how many downs of 2 s or more a low strike was begun over
-it; the kicks begun followed by the kicker's own fall within 2 s; the gait and navigation
-changes a second; and the opening, which no figure reads today ("silent" begins at the first
-strike): the seconds from the start until the two first stand within either's reach, and until
-the first strike is begun. Then the Warrior is read on the facing start, on the scorecard and against
-`option-original`. Each gate's "today" is then written again from this reading, its bars set
-against "today" set again from it, and the floor against `option-original` taken from it.
+*Reading* on the facing start, `option-tuned`'s mirror (`75c6e5266`, 213 of 216 bouts, the budget
+out; `assets/evaluations/scorecard.json`): knockouts within 60 s 0.662 (0.596 to 0.722); downs a
+bout 0.68; either body down 0.234 of a bout (pooled 39.9 %), both 0.013 (pooled 2.2 %, 5.6 % of
+the time down); falls on the back 76, 43 stood again (57 %), 44.3 s down on the mean; on the front
+57, 51 (90 %), 10.7 s; on a side 12, 6, 25.1 s; a body down loses 0.003 (0.002 to 0.004) of a
+life a second the other stands (pooled 0.005 over 3,827 s); a low strike in 0.110 (0.060 to
+0.167) of the falls stood over 2 s or more (pooled 16 of 123); 24 kicks begun, none followed by
+the kicker's fall; gait and navigation changes 1.169 (1.101 to 1.234) a side-second (pooled
+0.92); out of reach 0.235; first within reach 5.9 s (5.6 to 6.3), first strike begun 6.7 s (6.3
+to 7.0), in every bout; silent 0.349, standing silent 0.093; the longest stretch unlanded 22.2 s;
+priced dealt over given 8.68 over all choices, 9.14 with the foe clear, 5.91 striking, 6.51 down,
+27.5 rising. Against `option-original` (`2541c1744`, the same code, 144 units): 0.698 (0.642 to
+0.750), margin 0.215 (0.166 to 0.261), knocking him out within 60 s in 0.573. The floor against
+`option-original` is this interval: a later reading's reaches 0.642.
 
-*Reading so far*, without the stomp: `brings` corrected (`be109760f`) against `option-original`,
-0.628 (0.580 to 0.677), margin 0.123, knocking him out within 60 s in 0.514; on the scorecard
-(204 of 216 bouts, the budget out) knockouts within 60 s 0.613 (0.544 to 0.677), downs a bout
-0.97, out of reach 0.237, silent 0.338, the longest stretch unlanded 24.7 s. The `brings` it
-replaced, on the same game (`6cd74f871`'s asset): 0.747 (0.698 to 0.792), margin 0.275; on the
-scorecard (190 bouts) 0.516 (0.445 to 0.586), downs 1.11, out of reach 0.152, silent 0.502,
-27.5 s. So the correction trades a quarter of the margin over the yardstick for a mirror that
-strikes more and ends sooner; the "no worse" bar against `option-original` is read from the
-correction's 0.628. All of these from the old start, both bodies facing +z side by side; since
-the bodies start facing each other (the owner, 2026-12-01: "it shouldn't just be sideways all the
-time") every bout plays otherwise, so gate 0 reads them again.
+The readings side by side before it (`be109760f`'s corrected `brings`: 0.628 against
+`option-original`, silent 0.338; the `brings` it replaced, 0.747, silent 0.502) are not comparable
+with these: besides the start, the scorecard then timed strikes on the world's clock, now on the
+bout's. No gate measures against them.
 
 ### 1. The low attack takes a downed foe's life (high and low)
 
 Today the front kick is the Warrior's low attack, admitting a lying foe its leg reaches; the low
-front kick (the Low kick skill, `low-kick/front`) is pickable, not his. Before `be109760f` a foe down lost about 0.004 of a
-life a second with the other standing over him, and 5 of 2,348 walks to a low attack reached their
-strike.
+front kick (the Low kick skill, `low-kick/front`) is pickable, not his. A body down loses 0.003
+of a life a second the other stands, and a low strike is begun in 0.110 of the falls stood over
+2 s or more (16 of 123). Side by side, 5 of 2,348 walks to a low attack reached their strike.
 
-**Bars**, on the scorecard: a body down with the other standing loses at least three times the
-life a second gate 0 reads; a low strike is begun in at least half the downs of 2 s or more with
-the other standing; knockouts within 60 s, their interval reaching gate 0's. In the match, the
-Warrior with his low attack beats himself without it: score above 0.5, margin above 0.
+**Bars**, on the scorecard: a body down with the other standing loses at least 0.009 of a life a
+second (three times gate 0's 0.003); a low strike is begun in at least half the falls the other
+stood over 2 s or more; knockouts within 60 s, their interval reaching gate 0's 0.662. In the
+match, the Warrior with his low attack beats himself without it: score above 0.5, margin above 0.
 
 Work, in order. The walks come before the refit: the refit measures the moves as they are, so it
 waits until the walks reach their strike, and is done once.
@@ -118,14 +122,14 @@ waits until the walks reach their strike, and is done once.
 
 ### 2. A body down gets up
 
-Today a fall on the back lasts 36.6 s on the mean and stands again in 4 of 10; one on the front
-11.9 s and 19 of 21; 72 % of the time down both lie (24 bouts at `c7a180243`). Lying, the Mind
-takes `flatten` over every way up: the fitted value prices a body on its back as no worse than one
-standing.
+Today a fall on the back lasts 44.3 s on the mean and stands again in 43 of 76 (57 %); one on the
+front 10.7 s and 51 of 57 (90 %); both bodies lie 5.6 % of the time down. Side by side, 72 % of the
+time down both lay, and lying the Mind took `flatten` over every way up: the fitted value priced a
+body on its back as no worse than one standing.
 
 **Bars**, on the scorecard: a fall on the back stands again in at least 8 of 10, and a fall's
 seconds down average 15 or fewer, back and front; both bodies down at most a quarter of the time
-down.
+down (met at gate 0: 5.6 %).
 
 Work, in order:
 1. Read whether the value fitted at gate 1's end prices lying on the back as the record's lying
@@ -138,10 +142,10 @@ Work, in order:
 
 ### 3. The kick earns its place
 
-Today the front kick, on the Warrior, measures worse than no kick: against the punching Warrior
-0.465 (0.406 to 0.524), margin -0.090; downs a bout 2.01 against 0.97; knockouts within 60 s
-43.1 % against 73.6 % (at `49f4ce1c9`, the push kick then beside it). Its kicker went down after
-about 14 % of the kicks begun.
+Today the Warrior began 24 kicks in 213 bouts, none followed by his fall within 2 s. Side by side
+the front kick measured worse than no kick: against the punching Warrior 0.465 (0.406 to 0.524),
+margin -0.090; downs a bout 2.01 against 0.97; knockouts within 60 s 43.1 % against 73.6 % (at
+`49f4ce1c9`, the push kick then beside it), its kicker down after about 14 % of the kicks begun.
 
 **Bars**: the Warrior with the kick at a standing foe wins the match against himself without it,
 both keeping the low attack (gate 1's setting, the kick set to lying only; so gate 1's worth is
@@ -153,10 +157,11 @@ each mended in the kick or the stance's catch; then the kick's timings searched 
 
 ### 4. Moving about without waste
 
-Today the Mind changes gait at one site about 3.9 times a second over whole bouts (the run
-against the quick start; the navigators' flips are gone since `a426848b3`); the stance's walk
-takes about a second from a stand before the body travels; the man's run reads 7.03 s against
-its baseline's 6.457 on its confirmation (the exact step, `5c313dc6`).
+Today the two first stand within reach 5.9 s after the start on the mean, and the first strike is
+begun at 6.7 s; gait and navigation change 1.169 (1.101 to 1.234) times a side-second (pooled
+0.92). Side by side, the stance's walk took about a second from a stand before the body
+travelled; the man's run reads 7.03 s against its baseline's 6.457 on its confirmation (the
+exact step, `5c313dc6`).
 
 **Bars**: the opening closed with urgency: in at least 9 bouts of 10 the two first stand within
 reach no later than 1 s after the man's run would cover the starting gap, and the first strike is
@@ -176,9 +181,12 @@ Work, in order:
 
 ### 5. A reasonably effective Mind, and shorter fights
 
-**Bars**: the mirror knocks out within 60 s in at least 0.75 (the punching Warrior read 0.736,
-the Mind before the shared defaults 0.745); and the scorecard's priced dealt over given between
-0.8 and 1.25 in every slice (the front kick's with the foe striking 3.04 at the last reading).
+Today the mirror knocks out within 60 s in 0.662 (0.596 to 0.722), and the priced dealt over given
+reads 8.68 over all choices (5.91 to 27.5 by what the foe does).
+
+**Bars**: the mirror knocks out within 60 s in at least 0.75 (side by side, the punching Warrior
+read 0.736, the Mind before the shared defaults 0.745); and the scorecard's priced dealt over
+given between 0.8 and 1.25 in every slice.
 
 Work: the strike's price, every start a number (queued by the owner): every feature of a start a
 number in the nearest trials' distance, its span fitted by the error of predicting the profile's

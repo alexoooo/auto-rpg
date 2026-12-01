@@ -1,0 +1,14 @@
+{
+"cases": {
+
+},
+"results": [
+{"protocol":"warrior-drawn","subject":"option-tuned","label":"Tuned (on the Warrior)","commit":"75c6e526","date":"2026-12-01","harness":"Node, core world (src/core/world/world.ts), rapier-coordinate, 120 Hz, each command 1 step late","count":213,"figures":{"silent":{"value":0.3493,"low":0.3051,"high":0.3956},"standing silent":{"value":0.0931,"low":0.0773,"high":0.1099},"knockout":{"value":1,"low":0.9823,"high":1},"knockout within 60 s":{"value":0.662,"low":0.5961,"high":0.7221},"downs":{"value":0.6808,"low":0.5587,"high":0.8122},"either down":{"value":0.2345,"low":0.1933,"high":0.2784},"both down":{"value":0.0132,"low":0.0054,"high":0.0234},"lost lying":{"value":0.0029,"low":0.0023,"high":0.0036},"low struck":{"value":0.1102,"low":0.06,"high":0.1667},"kicker falls":{"value":0,"low":0,"high":0},"switches":{"value":1.1692,"low":1.1014,"high":1.2336},"out of reach":{"value":0.2351,"low":0.2189,"high":0.2512},"reached":{"value":5.9158,"low":5.5933,"high":6.2795},"first strike":{"value":6.6615,"low":6.3353,"high":7.0302},"longest unlanded":{"value":22.1897,"low":19.0533,"high":25.6496}}}
+],
+"baselines": [
+
+],
+"standings": [
+
+]
+}

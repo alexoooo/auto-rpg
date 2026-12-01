@@ -1,0 +1,14 @@
+{
+"cases": {
+
+},
+"results": [
+
+],
+"baselines": [
+
+],
+"standings": [
+{"protocol":"warrior-drawn","commit":"2541c174","date":"2026-12-01","harness":"Node, core world (src/core/world/world.ts), rapier-coordinate, 120 Hz, each command 1 step late","bouts":288,"rows":[{"id":"option-tuned","rating":1572.5941,"low":1572.5941,"high":1572.5941,"bouts":288,"wins":201,"draws":0,"losses":87,"score":0.6979,"margin":0.2151,"stalemates":0},{"id":"option-original","rating":1427.4059,"low":1427.4059,"high":1427.4059,"bouts":288,"wins":87,"draws":0,"losses":201,"score":0.3021,"margin":-0.2151,"stalemates":0}]}
+]
+}
