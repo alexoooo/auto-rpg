@@ -1,0 +1,296 @@
+{
+ "body": "man",
+ "variation": "kick/front",
+ "code": "cb0d78551982",
+ "tuning": null,
+ "cell": "man kick strike/middle-twin",
+ "trials": 32,
+ "landed": 0,
+ "down": 0,
+ "ends": [
+  "standing"
+ ],
+ "endedAsItMust": 32,
+ "outcomes": {
+  "elsewhere": 28,
+  "outside": 4
+ },
+ "rungs": {
+  "middle-twin": {
+   "trials": 16,
+   "landed": 0,
+   "down": 0,
+   "endedAsItMust": 16,
+   "value": 0.102
+  },
+  "base-twin": {
+   "trials": 16,
+   "landed": 0,
+   "down": 0,
+   "endedAsItMust": 16,
+   "value": 0.2
+  }
+ },
+ "strips": [
+  {
+   "strip": "strip-0.png",
+   "trial": "ef760e88",
+   "rung": "middle-twin",
+   "outcome": "elsewhere",
+   "down": false,
+   "frames": [
+    {
+     "time": 3.742,
+     "stage": "kick:admitting"
+    },
+    {
+     "time": 3.75,
+     "stage": "kick:transfer"
+    },
+    {
+     "time": 3.85,
+     "stage": "kick:transfer"
+    },
+    {
+     "time": 4.25,
+     "stage": "kick:transfer"
+    },
+    {
+     "time": 4.392,
+     "stage": "kick:chamber"
+    },
+    {
+     "time": 4.692,
+     "stage": "kick:extend"
+    },
+    {
+     "time": 4.783,
+     "stage": "kick:retract"
+    },
+    {
+     "time": 4.883,
+     "stage": "kick:set"
+    },
+    {
+     "time": 4.983,
+     "stage": "kick:set"
+    },
+    {
+     "time": 5.383,
+     "stage": "kick:set"
+    },
+    {
+     "time": 5.458,
+     "stage": "kick:recenter"
+    },
+    {
+     "time": 6.017,
+     "stage": "standing"
+    },
+    {
+     "time": 6.717,
+     "stage": "standing"
+    },
+    {
+     "time": 6.725,
+     "stage": "standing"
+    }
+   ]
+  },
+  {
+   "strip": "strip-1.png",
+   "trial": "2b4e249b",
+   "rung": "middle-twin",
+   "outcome": "elsewhere",
+   "down": false,
+   "frames": [
+    {
+     "time": 3.742,
+     "stage": "kick:admitting"
+    },
+    {
+     "time": 3.75,
+     "stage": "kick:transfer"
+    },
+    {
+     "time": 3.85,
+     "stage": "kick:transfer"
+    },
+    {
+     "time": 4.4,
+     "stage": "kick:chamber"
+    },
+    {
+     "time": 4.5,
+     "stage": "kick:chamber"
+    },
+    {
+     "time": 4.7,
+     "stage": "kick:extend"
+    },
+    {
+     "time": 4.808,
+     "stage": "kick:retract"
+    },
+    {
+     "time": 4.908,
+     "stage": "kick:set"
+    },
+    {
+     "time": 5.308,
+     "stage": "kick:set"
+    },
+    {
+     "time": 5.6,
+     "stage": "kick:recenter"
+    },
+    {
+     "time": 6.075,
+     "stage": "standing"
+    },
+    {
+     "time": 6.083,
+     "stage": "standing"
+    },
+    {
+     "time": 6.775,
+     "stage": "standing"
+    },
+    {
+     "time": 6.783,
+     "stage": "standing"
+    }
+   ]
+  },
+  {
+   "strip": "strip-2.png",
+   "trial": "d529beb4",
+   "rung": "base-twin",
+   "outcome": "elsewhere",
+   "down": false,
+   "frames": [
+    {
+     "time": 4.333,
+     "stage": "kick:admitting"
+    },
+    {
+     "time": 4.342,
+     "stage": "kick:transfer"
+    },
+    {
+     "time": 4.442,
+     "stage": "kick:transfer"
+    },
+    {
+     "time": 4.842,
+     "stage": "kick:transfer"
+    },
+    {
+     "time": 4.983,
+     "stage": "kick:chamber"
+    },
+    {
+     "time": 5.283,
+     "stage": "kick:extend"
+    },
+    {
+     "time": 5.383,
+     "stage": "kick:extend"
+    },
+    {
+     "time": 5.4,
+     "stage": "kick:retract"
+    },
+    {
+     "time": 5.5,
+     "stage": "kick:set"
+    },
+    {
+     "time": 5.9,
+     "stage": "kick:set"
+    },
+    {
+     "time": 6.083,
+     "stage": "kick:recenter"
+    },
+    {
+     "time": 6.533,
+     "stage": "standing"
+    },
+    {
+     "time": 7.233,
+     "stage": "standing"
+    },
+    {
+     "time": 7.242,
+     "stage": "standing"
+    }
+   ]
+  },
+  {
+   "strip": "strip-3.png",
+   "trial": "234cca6b",
+   "rung": "base-twin",
+   "outcome": "elsewhere",
+   "down": false,
+   "frames": [
+    {
+     "time": 4.333,
+     "stage": "kick:admitting"
+    },
+    {
+     "time": 4.342,
+     "stage": "kick:transfer"
+    },
+    {
+     "time": 4.442,
+     "stage": "kick:transfer"
+    },
+    {
+     "time": 4.842,
+     "stage": "kick:transfer"
+    },
+    {
+     "time": 4.992,
+     "stage": "kick:chamber"
+    },
+    {
+     "time": 5.292,
+     "stage": "kick:extend"
+    },
+    {
+     "time": 5.392,
+     "stage": "kick:extend"
+    },
+    {
+     "time": 5.4,
+     "stage": "kick:retract"
+    },
+    {
+     "time": 5.5,
+     "stage": "kick:set"
+    },
+    {
+     "time": 5.9,
+     "stage": "kick:set"
+    },
+    {
+     "time": 6.125,
+     "stage": "kick:recenter"
+    },
+    {
+     "time": 6.517,
+     "stage": "standing"
+    },
+    {
+     "time": 7.217,
+     "stage": "standing"
+    },
+    {
+     "time": 7.225,
+     "stage": "standing"
+    }
+   ]
+  }
+ ]
+}
