@@ -107,6 +107,22 @@ when a change affects them.
   Each build ran in three fresh browser sessions with 1.8 s at fighter selection before Fight
   and two Replays per session. From click to first physics frame, Fight took 1.735 s with the
   warmed workers and 1.722 s previously. Replay took 0.896 s and 0.872 s respectively.
+- **Reusing boosted-tree predictions.** In the first 720 steps of two empty-handed Warriors
+  starting 3 m apart, each fighter ran on its own Node worker. A count kept the last 512 distinct
+  insertions per model per worker. For the damage dealt and taken models, 25.2% of 44,488 calls
+  repeated their input vector and 44.6% repeated the interval of every feature the trees split on.
+  Two inputs in the same intervals reach the same leaves. By that interval measure, fall risk
+  repeated 39.5% of 14,638 calls, the action prior 67.0% of 3,498, fitted follow-up value 4.1%
+  of 8,532 and foe movement none of 1,310. The sword mirror made no boosted-tree calls in its
+  first 720 steps.
+  A temporary 512-slot cache per reader compared the full interval key on lookup. Across 3,600
+  empty-handed steps, timing both readers on every call in alternating order gave 1,837 to
+  1,414 ms for damage, 422 to 385 ms for fall risk and 126 to 94 ms for the action prior.
+  These are totals inside the readers summed across the two workers. Every cached result
+  matched ordinary evaluation exactly. With all three caches enabled, four paired Node runs
+  timed simulation steps 241–1,440, reversing run order each pair after a warm-up pair.
+  Median elapsed time was 6.19 s ordinarily and 6.07 s with caching. The cache took 2–7%
+  less time in three pairs and 22% more in the fourth. Every final physics snapshot matched.
 - **The Arena meter's per-step time covers the simulation.** Packing the pose, reading HUD and
   sound updates, and posting the message happen after that timer. Together they averaged
   0.6–0.9 ms per step in those Edge runs. Both bouts averaged 33–44 steps/s over the first
