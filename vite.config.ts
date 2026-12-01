@@ -35,6 +35,7 @@ const ISOLATED = { "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Em
 export default defineConfig({
   root: "src/app/browser",
   publicDir: "../../../public",
+  define: { __BUILD_TIME__: JSON.stringify(new Date().toISOString()) },
   plugins: [identity(), dataAssets()],
   // strictPort: when 5180 is taken, usually by a forgotten dev server, fail rather than move to
   // 5181 and leave the old server's stale build on the address you are reading.

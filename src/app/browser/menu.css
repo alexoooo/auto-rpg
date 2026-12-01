@@ -23,6 +23,7 @@
   color: #dec7a2; text-shadow: 0 2px 3px #000, 0 0 32px #000;
 }
 .directory-screen nav { display: grid; gap: 14px; width: min(100%, 300px); }
+.directory-screen .menu-build { color: #d3c4ae; text-shadow: 0 1px 4px #000; }
 .directory-screen :is(button, .menu-entry) {
   position: relative; font: 22px Georgia, serif; letter-spacing: .08em; padding: 16px 24px; cursor: pointer;
   color: #e8dcc0; background: linear-gradient(100deg, #261b19e8, #181313df);

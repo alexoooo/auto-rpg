@@ -9,6 +9,8 @@ import { need } from "./dom.ts";
 import { isolatePage } from "./isolate.ts";
 import { paintLoading, screenLifetime, screenTask, type NavigationOptions, type ScreenContext } from "./ui/screen.ts";
 
+declare const __BUILD_TIME__: string;
+
 const outlet = need("app-root"), overlay = need("app-loading"), label = need("loading-label");
 overlay.removeAttribute("style");
 const errorNote = need("loading-error"), retry = need<HTMLButtonElement>("loading-retry");
@@ -38,6 +40,11 @@ async function open(route: Route, context: ScreenContext): Promise<void> {
   switch (route) {
     case "menu": {
       document.title = "Auto-RPG"; await mount(import("./menu.html?raw"), context);
+      const built = need<HTMLTimeElement>("menu-build-time", root);
+      built.dateTime = __BUILD_TIME__;
+      built.textContent = new Date(built.dateTime).toLocaleString(undefined, {
+        year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short",
+      });
       for (const to of ["dungeon", "arena", "ratings", "lab"] as const) {
         const button = need(`menu-${to}`, root);
         button.addEventListener("click", () => context.navigate(state.drafts.get(to) ?? playHref(to, context.address.search), { setup: true }));
