@@ -106,6 +106,8 @@
   "man, empty-handed, in front of woman, holding sword",
   "man, empty-handed, in front of skeleton, empty-handed",
   "man, empty-handed, in front of skeleton, holding sword",
+  "man, empty-handed, in front of reptile, empty-handed",
+  "man, empty-handed, in front of rat, empty-handed",
   "man, empty-handed, in front of a made-up body, empty-handed",
   "man, empty-handed, in front of the man holding a made-up item"
  ],
@@ -268,6 +270,8 @@
   "man, empty-handed, in front of woman, holding sword",
   "man, empty-handed, in front of skeleton, empty-handed",
   "man, empty-handed, in front of skeleton, holding sword",
+  "man, empty-handed, in front of reptile, empty-handed",
+  "man, empty-handed, in front of rat, empty-handed",
   "man, empty-handed, in front of a made-up body, empty-handed",
   "man, empty-handed, in front of the man holding a made-up item"
  ],
@@ -317,6 +321,8 @@
   "man, empty-handed, in front of woman, holding sword",
   "man, empty-handed, in front of skeleton, empty-handed",
   "man, empty-handed, in front of skeleton, holding sword",
+  "man, empty-handed, in front of reptile, empty-handed",
+  "man, empty-handed, in front of rat, empty-handed",
   "man, empty-handed, in front of a made-up body, empty-handed",
   "man, empty-handed, in front of the man holding a made-up item",
   "man, holding sword, in front of man, empty-handed",
@@ -388,7 +394,9 @@
   "man, empty-handed, in front of reptile, empty-handed"
  ],
  "measured for the pairing: what it takes, of a walk": [
-  "man, empty-handed, in front of man, empty-handed"
+  "man, empty-handed, in front of man, empty-handed",
+  "man, empty-handed, in front of reptile, empty-handed",
+  "man, empty-handed, in front of rat, empty-handed"
  ],
  "measured for the pairing: what its line's end is worth, of a walk": [
   "man, empty-handed, in front of man, empty-handed"
@@ -467,6 +475,8 @@
   "man, empty-handed, in front of woman, holding sword",
   "man, empty-handed, in front of skeleton, empty-handed",
   "man, empty-handed, in front of skeleton, holding sword",
+  "man, empty-handed, in front of reptile, empty-handed",
+  "man, empty-handed, in front of rat, empty-handed",
   "man, empty-handed, in front of a made-up body, empty-handed",
   "man, empty-handed, in front of the man holding a made-up item"
  ]

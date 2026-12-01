@@ -59,8 +59,11 @@ const KICK_STAGES = Object.freeze({
   /**
    * The window, each a share of the kicking leg's reach (hip to sole), so a body of any size kicks
    * alike: the target from `alongNear` to `alongFar` ahead of the body's centre and within `across`
-   * either side of its line; its facing, rad, and the most ground speed it admits, m/s. A target
-   * the leg cannot reach from that window's near edge it does not strike (`Readiness`' `beyond`).
+   * either side of its line; its facing, rad, and the most ground speed it admits, m/s. Where at
+   * the target's height the leg reaches less far along the ground than the window's far edge (a
+   * target low, a body lying, or high), the window is drawn in, its shares kept, until its far edge
+   * is where the leg reaches. A target the leg reaches nowhere, or under its sole, it does not
+   * strike (`Readiness`' `beyond`).
    */
   alongNear: .5178, alongFar: 1.1391, across: .2589, facing: .5, admitSpeed: .6,
 });
@@ -279,12 +282,12 @@ export function frontKickExecutor(body: Body, actions: readonly string[], path: 
       const at = resolve(view, target, action, effector);
       if (!at) return { kind: "blocked", reason: "target has no aim" };
       const side = sideOf(effector), sole = view.stance.ends[nameOf(side)]!.middle.y;
-      const reach = reaches[side];
-      // The leg reaches the target from the window's near edge: at most its reach from the hip there, and not under the sole.
+      // The leg's reach, or, where at the target's height it reaches less far along the ground (from the hip) than the window's far edge, what puts that edge there: the window's shares are of it.
       hipAt.set(...legs[side].hip).applyRotationQuaternionToRef(view.root.rotation, hipAt).addInPlace(view.root.position);
-      const near = tuning.alongNear * reach, rise = at[1] - hipAt.y;
-      if (at[1] < sole || near * near + rise * rise > reach * reach) return { kind: "beyond", reason: "target is out of the leg's reach" };
-      const window = { at, along: [tuning.alongNear * reach, tuning.alongFar * reach] as const, across: [-tuning.across * reach, tuning.across * reach] as const,
+      const reach = reaches[side], rise = at[1] - hipAt.y, level = reach * reach - rise * rise;
+      if (at[1] < sole || !(level > 0)) return { kind: "beyond", reason: "target is out of the leg's reach" };
+      const of = Math.min(reach, Math.sqrt(level) / tuning.alongFar);
+      const window = { at, along: [tuning.alongNear * of, tuning.alongFar * of] as const, across: [-tuning.across * of, tuning.across * of] as const,
         facing: tuning.facing, speed: tuning.admitSpeed, ...(target.kind === "body" ? { on: target.body } : {}) };
       return withinActionWindow(view, window, around.heading) ? { kind: "ready", window } : { kind: "position", window };
     },
