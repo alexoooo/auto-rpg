@@ -120,6 +120,35 @@ that lands that little, so the strike is made worth reaching before the walks ar
    (−0.040 to 0.054); against `option-tail` 0.663 (0.604 to 0.719), against the installed one's 0.774 (0.726 to
    0.819): faster, and beating the other Mind less. The preset keeps `brings`; the Mind without
    it is picked in the editor by leaving the field unset.
+   *Its cause, read again* (2026-11-30): the selection runs a set of Options at once, a strike
+   running on while the decisions after it take a guard, a hold or a walk beside it, but `brings`
+   counted each Option only until its side's next root took another, so every strike's run was
+   0.04 to 0.15 s of its 1 to 2 s, before its blow lands, and walks at a standing foe were read
+   to deal 0.021 a second. The record now keeps until when each Option ran (`until`,
+   `e718698fc`), and `brings` reads each over that. Read so, the low strikes over a foe down
+   still ran a median 2 % of their seconds (292 of them): the Mind, pricing the running kick at
+   nothing, let it go for a hold at the next decision, the drawn ones too. So the exploring play
+   now runs a drawn Option with an end of its own through, taken again while it runs
+   (`924cb3630`): the strikes drawn at a foe down ran a median 0.62 of their seconds. On the
+   mirror's measuring bouts played again so (plain and exploring at 0.2, 288 bouts), the strikes
+   over a foe down ran 1 to 2 s and dealt 0.012 to 0.077 a second, a kick priced 0.028 dealing
+   0.015. `brings` refitted on them prices the kick there at 0.020 (the stomp 0.040; before,
+   nothing), and the Mind on it, on step 2's 48 measuring bouts, took 43 kicks and 256 stomps over
+   a foe down against 6 and 56, the bouts 46.0 s against 59.5. Fitted instead as the error of
+   each Option's own price from none (so where the record says nothing the price stands), its
+   held-out dealt correlates 0.658 with what followed against the rate's 0.407 (the installed
+   one's 0.25), and it prices the kick at 0.038. Against `option-tail` over warrior-drawn (144
+   units):
+
+   | `brings` | score | margin | mirror knockout within 60 s |
+   | --- | --- | --- | --- |
+   | installed (the old spans) | 0.774 (0.726 to 0.819) | 0.259 | 0.488 (0.386 to 0.592) |
+   | the true spans, the rate | 0.653 (0.604 to 0.701) | 0.153 | 0.682 (0.609 to 0.747) |
+   | the true spans, the error | 0.688 (0.635 to 0.740) | 0.161 | 0.652 (0.579 to 0.718) |
+   | none | 0.663 (0.604 to 0.719) | 0.177 | 0.730 (0.630 to 0.812) |
+
+   Every `brings` that reads the strikes over a foe down as dealing plays faster and beats
+   `option-tail` less; the installed one stays. The error form is not landed.
 4. **The bar**: the goal's readings, its pace and its winning (above).
 
 ## The known issues
