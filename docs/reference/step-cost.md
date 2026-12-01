@@ -123,6 +123,22 @@ when a change affects them.
   timed simulation steps 241–1,440, reversing run order each pair after a warm-up pair.
   Median elapsed time was 6.19 s ordinarily and 6.07 s with caching. The cache took 2–7%
   less time in three pairs and 22% more in the fourth. Every final physics snapshot matched.
+- **Sharing thresholds across the damage trees.** The standing Warrior's damage-dealt and
+  damage-taken models split on six move features. Across their 600 trees, 2,740 nodes use
+  just 94 distinct move-feature thresholds. Each candidate move locates its interval once
+  per feature. Both models then read the resulting branch choices. The lying models share
+  43 thresholds across three move features. State features are classified once per situation.
+  In 3,600 steps of an empty-handed Warrior mirror at 3 m, all 98,058 pairs of raw damage
+  predictions matched the previous reader exactly, including 4,041 pairs from the lying models.
+  Replaying those inputs took a median 1.007 s with shared intervals and 1.340 s with the
+  previous reader across four warmed runs each. Both fighters chose the same Options at the
+  same times in all 1,677 decisions in that bout and all 697 decisions in the sword mirror.
+  With one Node worker per fighter and real-time pacing off, empty-handed steps 241–3,600
+  took 13.16 s before and 12.73 s after (medians of two pairs run in opposite orders).
+  In headless Edge, median throughput over the first 720 steps went from 110.0 to 109.4
+  steps/s empty-handed and from 115.4 to 116.1 with swords, across four paired runs per
+  loadout with balanced run order. The empty-handed simulation averaged 6.75 ms per step
+  on both builds. Every pose frame matched for both loadouts.
 - **The Arena meter's per-step time covers the simulation.** Packing the pose, reading HUD and
   sound updates, and posting the message happen after that timer. Together they averaged
   0.6–0.9 ms per step in those Edge runs. Both bouts averaged 33–44 steps/s over the first

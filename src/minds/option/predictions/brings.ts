@@ -8,7 +8,7 @@ import type { Source } from "../../../skills/framework/profile/source.ts";
 import type { MeasuredBrings } from "../contract/predictors.ts";
 import type { TermSources } from "../contract/terms.ts";
 import { graceAt } from "../situation/reach-memory.ts";
-import { treesSharingPrefix, validTrees, type Trees } from "./value/boosted-trees.ts";
+import { pairedMoveTrees, validTrees, type Trees } from "./value/boosted-trees.ts";
 import { FEATURES, featuresOf, fittedSource, readingAt, STATE_FEATURES, type Reading } from "./value/fitted-value.ts";
 
 /** Where each of the state's features (`STATE_FEATURES`) is among the fitted value's. */
@@ -86,24 +86,24 @@ export const validBrings = (value: unknown): value is Brings => {
 export function measuredBrings(value: Brings, body: BodySpec): MeasuredBrings | null {
   if (!nearestBody(value.bodies, body)) return null;
   const sourceOf = fittedSource(value.bodies, body);
-  // One reusable workspace for each frozen damage model this body actually reads.
-  const readers = remembered((trees: { readonly dealt: Trees; readonly taken: Trees }) => ({
-    dealt: treesSharingPrefix(trees.dealt, STATE_AT.length), taken: treesSharingPrefix(trees.taken, STATE_AT.length),
-  }));
   return (at) => {
     const model = at.down ? value.lying : value, source = sourceOf(at.focus);
     if (!model || !source) return null;
     const reading = readingAt(at, graceAt(at), []);
     if (!reading) return null;
-    const features = stateFeatures(reading), trees = readers(model);
+    const features = stateFeatures(reading), predict = damageReader(model);
     return (terms, open) => {
       const where = terms.outcomes.reduce((a, b) => b.chance > a.chance ? b : a).leaves.where ?? null;
       const x = withLine(features, reading, { seconds: terms.duration, dealt: terms.dealt, taken: terms.taken, open, where });
-      return { ...terms, dealt: Math.max(0, trees.dealt(x)) * terms.duration, taken: Math.max(0, trees.taken(x)) * terms.duration,
+      const [dealt, taken] = predict(x);
+      return { ...terms, dealt: Math.max(0, dealt) * terms.duration, taken: Math.max(0, taken) * terms.duration,
         from: measuredFrom(terms.from)(source), own: { dealt: terms.dealt, taken: terms.taken } };
     };
   };
 }
+
+/** A worker can reuse the reader while the frozen damage models live, including on Replay. */
+const damageReader = remembered((model: Pick<Brings, "dealt" | "taken">) => pairedMoveTrees(model.dealt, model.taken, STATE_AT.length));
 
 /** `sources` with what is dealt and taken from `source` (`TermSources`); made once a pair. */
 const measuredFrom = remembered((sources: TermSources) => remembered((source: Source): TermSources => Object.freeze({ ...sources, dealt: source, taken: () => source })));

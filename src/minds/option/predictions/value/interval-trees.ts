@@ -1,18 +1,7 @@
-import { treesAt, type Trees } from "./boosted-trees.ts";
+import { interval, treesAt, type Trees } from "./boosted-trees.ts";
 
 // A Uint16 mask has half as many bits as the word clz32 reads. One bit names one leaf.
 const WORD_BITS = Math.clz32(0), LEAF_BITS = WORD_BITS / 2;
-
-/** The bin ending at the first threshold at least x. Equality takes the lower branch, as in treesAt. */
-function interval(thresholds: readonly number[], x: number): number {
-  let low = 0, high = thresholds.length;
-  while (low < high) {
-    const mid = (low + high) >>> 1;
-    if (x <= thresholds[mid]!) high = mid;
-    else low = mid + 1;
-  }
-  return low;
-}
 
 /**
  * Two forests over the same four features. For each input interval, keep the leaves each tree
