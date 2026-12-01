@@ -183,8 +183,10 @@ when a change affects them.
   reduced the median from 473 to 382 ms by encoding leaves directly in child references and
   updating only the threshold tests crossed since the last prediction. Each comparison checked
   every output for exact equality.
-- **Rendering while the duel runs.** The Arena checks completed steps and time spent in the world
-  worker every half second. If delivery falls below 97% of target or steps consume more than 90%
+- **Rendering while the duel runs.** The Arena draws at its full CSS canvas dimensions with no
+  frame-rate cap by default. With `drawing=adaptive` in the Arena URL, it starts at up to
+  1920 × 1080 and checks completed steps and time spent in the world worker every half second.
+  If delivery falls below 97% of target or steps consume more than 90%
   of their time budget, the next drawing level reduces both the 3D resolution and render rate.
   The torch depth texture follows the canvas dimensions. The 3D canvas scales down to half its
   width and height. If 18 FPS still leaves the simulation behind, the last level draws at 15 FPS,
@@ -217,6 +219,28 @@ when a change affects them.
   119.8 steps/s at 18.6 FPS and full quality gave 119.0 at 17.5 FPS. Their slowest 600-step
   windows ran at 102.5 and 100.6 steps/s respectively. Each opening ended on the same step with
   the same winner at either setting.
+- **Where the full-resolution 4 m fight waits.** In Chrome on the same machine, with both
+  inspectors closed, seed 0 and empty hands, a timed run around steps 610–2336 took 10.91 ms
+  of wall time per step. The world spent 6.27 ms per step waiting for motor commands and
+  0.013 ms waiting for completed reports. In a separate worker profile around steps 623–2329,
+  waiting took 60% of the world's non-idle samples, the Rapier step 19.5% and pose packing
+  1.8%. On the two fighter workers, producing a motor command took 43–44% of non-idle samples.
+  The whole-body solve took 8–12% and updating body dynamics 7–8%. Tree search took 34–39%,
+  including 20–24% modelling candidate moves at imagined states. These are inclusive shares
+  within each worker. The two fighters run concurrently, and a decision after one motor reply
+  can delay the next. Two fresh runs with worker profiling and wait timing off averaged 119.99
+  and 119.97 steps/s over about steps 600–2330, drawing at 28.6 and 23.9 FPS at 1898 × 982.
+  Their slowest 600-step windows delivered 119.6 and 116.2 steps/s. Every run ended at step 2428.
+- **Work repeated in that opening.** Counting steps 601–2330 of the same fight in Node gave
+  8,919 motor row solves. Of 30.49 million inner coefficient checks while assembling the
+  normal matrix, 9.73 million read zero. A sparse row traversal could avoid those checks while
+  keeping accumulation order. Across both fighters, only 3,046 of the 66,518 damage and fall
+  evaluations that reached the tree sums revisited the same feature intervals when counted
+  between successive tree searches. Of 37,126 ordinary boosted-model evaluations, 7,142
+  repeated a model and its intervals over those same spans. The fitted leaf missed its
+  state-and-time cache 4,057 times. None revisited a cached
+  state with a different time remaining. These counts measure work available to remove. The
+  net time saved depends on what it costs to find the same inputs or skip the zero entries.
 
 ```powershell
 node research/step-garbage.mjs --bodies 1,2,4,8,16,32,48   # time and allocation as bodies are added

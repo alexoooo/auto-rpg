@@ -170,7 +170,7 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
   let level = readLevel(location.search);
   /** The gap on entering the level, m: the address's, or the level's own. Replay draws starts around it. */
   let openingGap = readGap(location.search, level) ?? LEVELS[level].gap.default;
-  const arena = buildArena(engine, context.signal);
+  const arena = buildArena(engine, context.signal, location.searchParams.get("drawing") === "adaptive" ? "adaptive" : "full");
   const { scene, camera, shadows } = arena;
   context.own(() => scene.dispose());
   const routes = movementRoutes(scene);
@@ -481,11 +481,11 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
   /** Run the bout's world while it is shown: warm, not paused, not loading, and its tab visible. */
   const sync = () => {
     const run = bout !== null && warm && !paused && !context.busy && document.visibilityState === "visible";
-    if (run !== running) { running = run; arena.drawing.reset(); bout?.link.run(run); }
+    if (run !== running) { running = run; arena.drawing?.reset(); bout?.link.run(run); }
   };
   document.addEventListener("visibilitychange", sync, { signal: context.signal });
   const end = () => {
-    arena.drawing.reset();
+    arena.drawing?.reset();
     routes.update([]);
     flashes.clear();
     context.root.classList.remove("is-draining");
@@ -852,7 +852,7 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
     // A trial ends where it was scored: its verdict, if any, and its outcome as it was read.
     if (trial && news.done && !trialShown) {
       trialShown = true;
-      arena.drawing.reset();
+      arena.drawing?.reset();
       const last = at + 1 >= trials!.length, { verdict } = news;
       need("bout-end").style.setProperty("--side-colour", verdict?.winner ? ARENA_SIDES[verdict.winner].colour : "var(--hot)");
       need("bout-verdict").textContent = `Trial ${at + 1} of ${trials!.length}${trial.outcome === null ? "" : `: ${trial.outcome}`}${last ? " · the reel is played" : ""}`;
@@ -864,7 +864,7 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
     if (!trial && news.verdict && !verdictShown) {
       pauseButton.hidden = true;
       verdictShown = true;
-      arena.drawing.reset();
+      arena.drawing?.reset();
       const { winner, ending, time } = news.verdict;
       const how = endingText(ending);
       need("bout-end").style.setProperty("--side-colour", winner ? ARENA_SIDES[winner].colour : "var(--hot)");
@@ -886,7 +886,7 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
       if (bout) {
         const received = bout.link.received(), now = performance.now();
         meter.world(received, running ? bout.link.newest[2]! : 0);
-        if (running && !bout.news?.verdict && !bout.news?.done) arena.drawing.sample(bout.link.newest[1]!, bout.link.hz, received.ms, now);
+        if (running && !bout.news?.verdict && !bout.news?.done) arena.drawing?.sample(bout.link.newest[1]!, bout.link.hz, received.ms, now);
         pose(bout.link.between(now));
         if (!paused && bout.news) for (const { side, speed, at } of bout.news.air) audio.swish(side, speed, airAt.set(at[0], at[1], at[2]));
       }

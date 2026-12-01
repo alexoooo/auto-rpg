@@ -1,4 +1,4 @@
-import { arenaDrawBudget } from "./draw-budget.ts";
+import { arenaDrawBudget, type ArenaDrawing } from "./draw-budget.ts";
 import { publicAssetUrl } from "../asset-url.ts";
 import { Scene } from "@babylonjs/core/scene.js";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
@@ -63,7 +63,7 @@ const ARENA_LIGHT = Object.freeze({
  * The arena's scene: its light, its room and its solids, drawn. The world that steps the bout, in a
  * worker (`src/app/worker/`), holds the solids as fixed colliders (`addArenaSolids`).
  */
-export function buildArena(engine: Engine, signal: AbortSignal): Arena {
+export function buildArena(engine: Engine, signal: AbortSignal, mode: ArenaDrawing): Arena {
   const scene = new Scene(engine);
   scene.clearColor = new Color4(...ARENA_LIGHT.clear);
   scene.ambientColor = new Color3(...ARENA_LIGHT.ambient);
@@ -89,7 +89,7 @@ export function buildArena(engine: Engine, signal: AbortSignal): Arena {
   shadows.bias = ARENA_LIGHT.shadow.bias;
   shadows.normalBias = ARENA_LIGHT.shadow.normalBias;
   let post: ReturnType<typeof postPipeline> | undefined, fullSamples = 1;
-  const drawing = arenaDrawBudget(engine, signal, (shadowScale, fullPost) => {
+  const drawing = arenaDrawBudget({ engine, signal, mode, effects(shadowScale, fullPost) {
     const size = ARENA_LIGHT.shadow.size * shadowScale;
     if (shadows.mapSize !== size) shadows.mapSize = size;
     if (post && post.bloomEnabled !== fullPost) {
@@ -99,7 +99,7 @@ export function buildArena(engine: Engine, signal: AbortSignal): Arena {
       post.automaticBuild = true;
       post.prepare();
     }
-  });
+  } });
 
   let world: ReturnType<typeof buildArenaWorld> | undefined, fire: ReturnType<typeof dressForgeRoom> | undefined;
   let roomVisuals: ReturnType<typeof visualGroup> | undefined, props: ReturnType<typeof visualGroup> | undefined;

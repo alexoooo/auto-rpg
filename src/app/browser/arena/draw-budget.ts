@@ -12,10 +12,15 @@ const LEVELS = [
 ] as const;
 const SAMPLE_MS = 500, RECOVER_MS = 6000;
 
-export function arenaDrawBudget(engine: Engine, signal: AbortSignal, effects: (shadowScale: number, fullPost: boolean) => void) {
+export type ArenaDrawing = "full" | "adaptive";
+
+export function arenaDrawBudget({ engine, signal, mode, effects }: {
+  engine: Engine; signal: AbortSignal; mode: ArenaDrawing; effects: (shadowScale: number, fullPost: boolean) => void;
+}) {
   const canvas = engine.getRenderingCanvas()!;
   let level = 0, since = 0, firstStep = -1, healthy = 0, workMs = 0;
   const resize = () => {
+    if (mode === "full") { engine.resize(); return; }
     const native = Math.max(1, canvas.clientWidth / 1920, canvas.clientHeight / 1080);
     engine.setHardwareScalingLevel(native * LEVELS[level]!.scale);
   };
@@ -23,6 +28,7 @@ export function arenaDrawBudget(engine: Engine, signal: AbortSignal, effects: (s
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   signal.addEventListener("abort", () => observer.disconnect(), { once: true });
+  if (mode === "full") return null;
   const apply = (next: number) => {
     if (next === level) return;
     level = next;
