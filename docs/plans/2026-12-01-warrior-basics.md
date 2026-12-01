@@ -18,7 +18,10 @@ or anything" (2026-11-24, 2026-11-26); on the kicks' bar, "If the front and low 
 properly, then I don't see why they wouldn't win" (2026-11-26); on the pace, "after we land the two
 kicks and other changes, we can come back and see how to make fights shorter" (2026-11-27); on
 pricing a strike, "Yes, queue the pricing approach" (2026-11-26). The order of the work, the
-owner's (2026-12-01): the low attack, then getting up, then the rest.
+owner's (2026-12-01): the low attack, then getting up, then the rest. On punch and kick, high and
+low (2026-12-01): no punch at a downed foe, "we can just have the existing punch"; and "i want the
+low kick to be good enough to be useful, if no low attack is better than having a low attack, then
+the low attack needs more work".
 
 Everything here is the empty-handed man (the Warrior, `option-tuned`), read on his mirror.
 
@@ -35,6 +38,12 @@ Everything here is the empty-handed man (the Warrior, `option-tuned`), read on h
 - **Nothing is worse than before**: at each gate the Warrior scores at least 0.5 against himself at
   the gate before (its interval reaching 0.5), and against `option-original` no less than the
   interval of step 0's reading.
+- **In order, never looping on one gate** (the owner, 2026-12-01: "i don't want to loop on one
+  gate"): the gates are taken in order, each gate's work in its order. When a gate's listed work
+  is all tried and read and a bar still fails, its reading and what was tried go under it, and the
+  work moves to the next gate. After gate 5 the unmet gates are taken up again, each only with
+  work its readings named and not yet tried. When no unmet gate has such work, the run ends and
+  reports where each gate stands.
 
 ## Gates
 
@@ -68,9 +77,13 @@ strike.
 
 **Bars**, on the scorecard: a body down with the other standing loses at least 0.012 of a life a
 second (three times today's); a low strike is begun in at least half the downs of 2 s or more
-with the other standing; knockouts within 60 s no fewer than step 0's.
+with the other standing; knockouts within 60 s, their interval reaching step 0's. In the match,
+the Warrior with his low attack beats himself without it: score above 0.5, margin above 0.
 
 Work, in order:
+0. The low attack removable by config, by the path every other ablation takes, so the Warrior
+   without it can be played (today the front kick is offered at a lying foe its leg reaches, and
+   no setting withholds it there while keeping it at a standing one).
 1. The measured assets fitted again on the stomp-free game: the mirror's measuring bouts played
    again, plain and exploring at 0.2 (`npm run measure -- option-tuned/man/empty,empty --again`,
    then `--explore 0.2`, then `--write`).
@@ -107,8 +120,9 @@ Today the front kick, on the Warrior, measures worse than no kick: against the p
 43.1 % against 73.6 % (at `49f4ce1c9`, the push kick then beside it). Its kicker went down after
 about 14 % of the kicks begun.
 
-**Bars**: the Warrior with the kick wins the match against himself without it (`--previous
-option-tuned --ablate options.strike-kick=null`): score above 0.5, margin above 0; his kicks
+**Bars**: the Warrior with the kick at a standing foe wins the match against himself without it,
+both keeping the low attack (so gate 1's worth is not counted again here): score above 0.5,
+margin above 0; his kicks
 followed by his own fall within 2 s at most 1 in 10.
 
 Work: the kicker's falls, read in frames by when they come (the drive, the set-down, a blow taken),
@@ -122,7 +136,7 @@ takes about a second from a stand before the body travels; the man's run reads 7
 its baseline's 6.457 on its confirmation (the exact step, `5c313dc6`).
 
 **Bars**: gait and navigation changes at most 1 a second on the scorecard; the man's run back to
-its baseline on its confirmation.
+its baseline on its confirmation (the skill search's, `research/skills/skill-search.mjs`).
 
 Work: a gait's switch priced as the forked record measured it, where a body flips between two
 walks of one place; then the run's stance and servo response under the exact step.
@@ -130,9 +144,8 @@ walks of one place; then the run's stance and servo response under the exact ste
 ### 5. A reasonably effective Mind, and shorter fights
 
 **Bars**: the mirror knocks out within 60 s in at least 0.75 (the punching Warrior read 0.736,
-the Mind before the shared defaults 0.745); the Warrior beats `option-original` by no less than
-step 0's reading; and the scorecard's priced dealt over given near 1 in every slice (the front
-kick's with the foe striking 3.04 at the last reading).
+the Mind before the shared defaults 0.745); and the scorecard's priced dealt over given between
+0.8 and 1.25 in every slice (the front kick's with the foe striking 3.04 at the last reading).
 
 Work: the strike's price, every start a number (queued by the owner): every feature of a start a
 number in the nearest trials' distance, its span fitted by the error of predicting the profile's
@@ -141,7 +154,8 @@ reading whose nearest trials are far leaning toward a broader mean. Then the pac
 not met: aggression and initiative read again on the mirror.
 
 The plan is done when gates 1 to 5 pass; it is then deleted, what worked moved into the skill
-recipe and the approaches.
+recipe and the approaches. A run that ends with gates unmet (above, "In order") leaves the plan
+with each gate's reading under it.
 
 ## The known issues carried over
 
