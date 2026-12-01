@@ -94,9 +94,18 @@ export const KICK_FALL = 2;
 /** A fall the other body stood over this long, s, or longer, is one a low strike is read over (`lowStruck`). */
 export const LOW_DOWN = 2;
 
+/** Whether `kick` was followed within `KICK_FALL` s by a fall of `side`'s own. */
+const fellAfter = (side: Pick<SideReading, "falls">, kick: number): boolean => side.falls.some((fall) => fall.at > kick && fall.at <= kick + KICK_FALL);
+
 /** Of a side's kicks, how many were followed within `KICK_FALL` s by a fall of its own. */
-export const kickFalls = (side: Pick<SideReading, "kicks" | "falls">): number =>
-  side.kicks.filter((kick) => side.falls.some((fall) => fall.at > kick && fall.at <= kick + KICK_FALL)).length;
+export const kickFalls = (side: Pick<SideReading, "kicks" | "falls">): number => side.kicks.filter((kick) => fellAfter(side, kick)).length;
+
+/** A side's kicks begun at its foe down (within one of `foe`'s falls) and at its foe standing, each how many and how many were followed by its own fall (`kickFalls`). */
+export function kicksAt(side: Pick<SideReading, "kicks" | "falls">, foe: Pick<SideReading, "falls">) {
+  const down = side.kicks.filter((kick) => foe.falls.some((fall) => kick >= fall.at && kick <= fall.at + fall.seconds));
+  const standing = side.kicks.filter((kick) => !down.includes(kick)), of = (kicks: readonly number[]) => ({ kicks: kicks.length, falls: kicks.filter((kick) => fellAfter(side, kick)).length });
+  return { down: of(down), standing: of(standing) };
+}
 
 /** Of a side's falls the other stood over for `LOW_DOWN` s or longer, how many (`of`), and in how many it began a low strike (`struck`). */
 export function lowStruck(side: Pick<SideReading, "falls">): { readonly of: number; readonly struck: number } {

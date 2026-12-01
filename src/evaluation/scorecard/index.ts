@@ -11,7 +11,7 @@ import type { Evaluation, Json } from "../evaluation.ts";
 import { sha256Text } from "../sha256.ts";
 import { createLocomotionIndex } from "../locomotion/index.ts";
 import { createScorecardCases, type ScorecardCondition } from "./cases.ts";
-import { firstStrike, KICK_FALL, kickFalls, LOW_DOWN, longestUnlanded, lowStruck, readingSilence, type Fall, type Lay, type Prices, type ScorecardReading } from "./read.ts";
+import { firstStrike, KICK_FALL, kickFalls, kicksAt, LOW_DOWN, longestUnlanded, lowStruck, readingSilence, type Fall, type Lay, type Prices, type ScorecardReading } from "./read.ts";
 import { KNOCKOUT_WITHIN } from "../contest.ts";
 import { type GameContext, perContext } from "../../game/arena/context.ts";
 
@@ -33,9 +33,10 @@ type FallsPooled = { readonly falls: number; readonly stood: number; readonly se
  * **A set of bouts' readings pooled over their falls, kicks and seconds**, as the gates read
  * them: each fall by how it lay (`Lay`) and all; the life lost a second down with the other
  * standing; the falls stood over `LOW_DOWN` s or more, those struck low, and the life they cost
- * while the other stood; the kicks and the kicker's falls after them; the gait and navigation
- * changes and the seconds of each side; the seconds either and both bodies were down, and of the
- * bouts; and, of the bouts that came within reach and that began a strike, the seconds until each.
+ * while the other stood; the kicks and the kicker's falls after them, all, at a foe down and at
+ * one standing; the gait and navigation changes and the seconds of each side; the seconds either
+ * and both bodies were down, and of the bouts; and, of the bouts that came within reach and that
+ * began a strike, the seconds until each.
  */
 function poolOf(readings: readonly ScorecardReading[]) {
   const falls = readings.flatMap((r) => r.sides.flatMap((side) => side.falls));
@@ -48,6 +49,7 @@ function poolOf(readings: readonly ScorecardReading[]) {
     exposed: sum(falls.map((fall) => fall.exposed)), lost: sum(falls.map((fall) => fall.lost)),
     lowDowns: sum(low.map((one) => one.of)), lowStruck: sum(low.map((one) => one.struck)), lowLost: sum(falls.filter((fall) => fall.exposed >= LOW_DOWN).map((fall) => fall.lost)),
     kicks: sum(readings.flatMap((r) => r.sides.map((side) => side.kicks.length))), kickFalls: sum(readings.flatMap((r) => r.sides.map(kickFalls))),
+    kicksAt: (["down", "standing"] as const).map((at) => { const each = readings.flatMap((r) => [kicksAt(r.sides[0], r.sides[1]), kicksAt(r.sides[1], r.sides[0])].map((k) => k[at])); return { kicks: sum(each.map((k) => k.kicks)), falls: sum(each.map((k) => k.falls)) }; }),
     switches: sum(readings.flatMap((r) => r.sides.map((side) => side.switches))),
     eitherDown: sum(readings.map(downSeconds)), bothDown: sum(readings.map((r) => r.bothDown)),
     reached: { bouts: reached.length, seconds: sum(reached) }, firstStrike: { bouts: first.length, seconds: sum(first) },
@@ -63,7 +65,7 @@ function pooledLines(p: ReturnType<typeof poolOf>): string[] {
     row("back", p.byLay.back), row("front", p.byLay.front), row("side", p.byLay.side), row("all", p.all), "",
     `- Life a body down loses a second the other stands: ${p.exposed > 0 ? pct(p.lost / p.exposed) : "-"} % of a life over ${p.exposed.toFixed(0)} s`,
     `- Falls the other stood over ${LOW_DOWN} s or more with a low strike begun: ${per(p.lowStruck, p.lowDowns)}; the life each cost the one down while the other stood, on the mean: ${p.lowDowns ? pct(p.lowLost / p.lowDowns) : "-"} %`,
-    `- Kicks begun followed within ${KICK_FALL} s by the kicker's fall: ${per(p.kickFalls, p.kicks)}`,
+    `- Kicks begun followed within ${KICK_FALL} s by the kicker's fall: ${per(p.kickFalls, p.kicks)}; at a foe down ${per(p.kicksAt[0]!.falls, p.kicksAt[0]!.kicks)}, at one standing ${per(p.kicksAt[1]!.falls, p.kicksAt[1]!.kicks)}`,
     `- Gait and navigation changes a second, each side: ${p.seconds > 0 ? (p.switches / (2 * p.seconds)).toFixed(2) : "-"}`,
     `- Either body down ${p.seconds > 0 ? pct(p.eitherDown / p.seconds) : "-"} % of the bouts, both ${p.seconds > 0 ? pct(p.bothDown / p.seconds) : "-"} %; both of the time down ${p.eitherDown > 0 ? pct(p.bothDown / p.eitherDown) : "-"} %`,
     `- First within reach: ${p.reached.bouts ? (p.reached.seconds / p.reached.bouts).toFixed(1) : "-"} s on the mean, ${p.reached.bouts} of ${p.bouts} bouts; first strike begun ${p.firstStrike.bouts ? (p.firstStrike.seconds / p.firstStrike.bouts).toFixed(1) : "-"} s, ${p.firstStrike.bouts} of ${p.bouts}`];
