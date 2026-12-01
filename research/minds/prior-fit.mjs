@@ -22,8 +22,9 @@ const AT = Object.freeze({ option: 0, target: 1, open: 3, seconds: 4, dealt: 5, 
  * **A row's roots as the prior is fitted to them**: each root that weighed two Options or more, its
  * lines' features one run (`x`, `features` the game's `priorFeatures`, `readingOf` the record's), how
  * many it weighed (`sizes`), and each line's share of each target (`targets`, by `PRIOR_TARGETS`'
- * name): the line the selection took; a root whose target says nothing (the selection took none
- * of its lines) has it NaN throughout.
+ * name): the line the selection took, the Mind's own pick where an exploring play drew another
+ * (`chose`); a root whose target says nothing (the selection took none of its lines) has it NaN
+ * throughout.
  */
 export function priorRootsOf(row, features, readingOf) {
   const x = [], sizes = [], took = [];
@@ -33,7 +34,7 @@ export function priorRootsOf(row, features, readingOf) {
       where: line[AT.x] == null || line[AT.z] == null ? null : { x: line[AT.x], z: line[AT.z] } }));
     for (const one of features(readingOf(root), lines)) x.push(...one);
     sizes.push(lines.length);
-    const picked = root.ran ? root.lines.findIndex((line) => line[AT.option] === root.ran[0] && line[AT.target] === root.ran[1]) : -1;
+    const picked = (root.chose ?? root.ran) ? root.lines.findIndex((line) => line[AT.option] === (root.chose ?? root.ran)[0] && line[AT.target] === (root.chose ?? root.ran)[1]) : -1;
     for (let k = 0; k < lines.length; k++) took.push(picked < 0 ? NaN : k === picked ? 1 : 0);
   }
   return { x: Float64Array.from(x), sizes: Int32Array.from(sizes), targets: { took: Float32Array.from(took) } };

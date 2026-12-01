@@ -12,6 +12,13 @@
  * the save is at, the poses' digest there, what was on offer and what the Mind took. The bout
  * saves itself before every step to have it, which changes nothing it does but costs: a bout of
  * the Warrior's mirror took 660 worker-seconds so, against 145 without.
+ *
+ * A job with `explore` (a share, more than 0) also explores: at that share of each side's decisions
+ * made afresh with more than one Option to take, drawn from a stream begun at the bout's place,
+ * one kind of those on offer is drawn alike among them and its best is taken in place of the
+ * Mind's pick (the fork hook's `force`), so the record holds Options the Mind would seldom take,
+ * where they would be taken. A root so decided keeps what ran (`ran`) and what the Mind chose
+ * (`chose`); its row says the share.
  */
 import { register } from "node:module";
 import { parentPort } from "node:worker_threads";
@@ -33,6 +40,7 @@ const { struckNumbers } = await import("../../src/skills/framework/profile/numbe
 const { SIDES } = await import("../../src/game/arena/duel.ts");
 const { playedBy } = await import("../skills/profile-origin.mjs");
 const { poseDigest } = await import("../rollouts.mjs");
+const { randomStream } = await import("../../src/core/math/random.ts");
 
 /** The likeliest of an Option's ends (`Outcome`), the first of the likeliest; none with none. */
 const likeliest = (outcomes) => outcomes.reduce((best, one) => !best || one.chance > best.chance ? one : best, null);
@@ -40,8 +48,8 @@ const likeliest = (outcomes) => outcomes.reduce((best, one) => !best || one.chan
 // A worker's row is its message: Babylon's banner for each bout's scene is not.
 Logger.LogLevels = Logger.NoneLogLevel;
 
-/** Play bout `index` of the tournament's `protocol`, `entrants` (subjects) left and right, and give its row (`record.mjs`) without its key's play; with `bank`, and its states kept (`banked`). */
-async function playBout({ protocol, index, entrants, bank = null }) {
+/** Play bout `index` of the tournament's `protocol`, `entrants` (subjects) left and right, and give its row (`record.mjs`) without its key's play; with `bank`, and its states kept (`banked`); exploring at `explore`'s share of decisions where it is more than 0. */
+async function playBout({ protocol, index, entrants, bank = null, explore = 0 }) {
   const cases = EVALUATIONS.tournament.protocols[protocol], condition = cases?.conditions[index];
   if (!condition) throw new Error(`the tournament has no bout ${index} on ${protocol}`);
   const world = cases.world(entrants.map((one) => one.value), condition, cases.engine ?? DEFAULT_ENGINE, entrants.map((one) => ({ character: one.character ?? {} })));
@@ -63,10 +71,22 @@ async function playBout({ protocol, index, entrants, bank = null }) {
   // The bank's: the save before this step, its step and poses, each side's decisions with an Option to take, and those kept.
   let save = null, from = 0, at = null;
   const made = { left: 0, right: 0 }, banked = [];
+  // Exploring, a kind drawn alike among those on offer, its best taken in place of the Mind's pick.
+  const draws = explore > 0 ? randomStream(index + 1) : null;
+  const explored = (offered, pick, choice, force) => {
+    if (!draws || !pick || offered.length < 2 || !(draws.next() < explore)) return null;
+    const kinds = [...new Set(offered.map(([i]) => choice(i).kind))], kind = kinds[Math.floor(draws.next() * kinds.length)];
+    const drawn = offered.find(([i]) => choice(i).kind === kind);
+    return drawn && drawn[0] !== pick[0] && force(drawn[0], drawn[1]) ? drawn : null;
+  };
   // The selection's pick, for the roots its side searched at this decision; a root searched at an earlier one took none.
-  globalThis.__optionDecision = ({ side, time, offered, worths, pick, running }) => {
+  globalThis.__optionDecision = ({ side, time, offered, worths, pick: chose, running, choice, force }) => {
     if (!duel) return;
-    for (const row of deciding[side]) if (row.t === duel.clock && pick) row.ran = [optionOf(pick[2]), pick[1]];
+    const drawn = explored(offered, chose, choice, force), pick = drawn ?? chose;
+    for (const row of deciding[side]) if (row.t === duel.clock && pick) {
+      row.ran = [optionOf(pick[2]), pick[1]];
+      if (drawn) row.chose = [optionOf(chose[2]), chose[1]];
+    }
     deciding[side].length = 0;
     if (!bank || !pick || offered.length === 0 || (made[side]++ + index) % bank.every !== 0) return;
     const file = `${bank.name}-${side}-${from}.v8.gz`;
@@ -90,7 +110,7 @@ async function playBout({ protocol, index, entrants, bank = null }) {
     const { body, mind } = duel.duelists[side], spec = body.built.spec;
     return [side, { entrant: entrants[k].id, body: measuredBody(spec), numbers: struckNumbers(spec), played: playedBy(spec, mind) }];
   }));
-  return { protocol, index, condition, sides, end: duel.clock, lives, options: [...options.keys()], roots, ...(bank ? { banked } : {}) };
+  return { protocol, index, condition, ...(explore > 0 ? { explore } : {}), sides, end: duel.clock, lives, options: [...options.keys()], roots, ...(bank ? { banked } : {}) };
 }
 
 parentPort.on("message", async (job) => {

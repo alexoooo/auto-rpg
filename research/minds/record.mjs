@@ -21,7 +21,9 @@
  *   `OFFERED`; `readingOf` gives it back); each Option the search weighed (`lines`, `LINE`) as
  *   the search's first step prices it, an open one run to the search's horizon, with the runs it
  *   took and its worth; and the Option the selection then took (`ran`, its option and target),
- *   null where it took none new at that decision. The selection may take one the search did not
+ *   null where it took none new at that decision; where the play explored and drew another in
+ *   place of the Mind's pick, `ran` is the one drawn and `chose` the Mind's.
+ * - `explore`: the share of decisions its play explored at (`record-worker.mjs`), absent where none. The selection may take one the search did not
  *   weigh. Where the foe went and how each body ended are read from the later roots of
  *   either side. What each Option did where the forked record forked a root's state is in its
  *   bank's `runs.jsonl` (`fork-bank.mjs`), found by the row's key, the side and `t`.
@@ -66,7 +68,7 @@ export const OFFERED = Object.freeze(["kind", "open", "duration", "dealt", "take
 export const readingOf = (root) => ({ ...root.reading, offered: root.reading.offered.map(([kind, open, duration, dealt, taken]) => ({ kind, open: open === 1, duration, dealt, taken })) });
 
 /** A bout's key: its protocol, its condition's place and its entrants by side. */
-export const keyOf = (protocol, index, left, right) => `${protocol}/${index}/${left} v ${right}`;
+export const keyOf = (protocol, index, left, right, explore = 0) => `${protocol}/${index}/${left} v ${right}${explore > 0 ? ` exploring ${explore}` : ""}`;
 
 /** A matchup's name as a folder's: its two entrants in order, as a file name may hold them. */
 const matchupOf = (entrants) => [...entrants].sort().join(" v ").replace(/[^\w.-]+/g, "_");
@@ -135,7 +137,8 @@ const gameCommitAt = (commit) => {
  * computes starts no new play. Where any build input differed from the commit (`changed`, which
  * counts the research code too), the game is not known: every such row at a commit is one play.
  */
-export const playOf = (row) => JSON.stringify([row.changed ? `${row.commit} changed` : gameCommitAt(row.commit), ...[row.sides.left.played, row.sides.right.played].map((played) => JSON.stringify(played)).sort()]);
+export const playOf = (row) => JSON.stringify([row.changed ? `${row.commit} changed` : gameCommitAt(row.commit), ...[row.sides.left.played, row.sides.right.played].map((played) => JSON.stringify(played)).sort(),
+  ...(row.explore ? [`exploring ${row.explore}`] : [])]);
 
 /** The least a row may count for and be kept (`keep`). */
 export const LEAST = 1 / 8;
