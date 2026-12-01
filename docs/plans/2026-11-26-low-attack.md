@@ -85,6 +85,25 @@ that lands that little, so the strike is made worth reaching before the walks ar
    and "the gait and navigation churn", read again once step 2 has its strike. What cut the walks
    at the last reading is the Mind taking another line on one run of the search, and twice the
    runs did not keep them (0.491).
+   *Read* (2026-11-30, the mirror's 186 bouts at `b89f9a727`, the predictors' Mind): of 3,598
+   walks to a low attack begun standing over a foe down, none ended in its strike; each ran a
+   median 0.10 s before the next choice, 41 % for a walk to another window, 34 % the same walk
+   taken again, 16 % another gait to the same window, 5 % hold. At the switch the walk had one run
+   of the search (median) and the line taken was worth a median 0.000 more: a tie. *Its cause is
+   the strike's price, not the walk*: where a low strike itself was weighed over a foe down (597
+   decisions, one taken), the kick's model prices it at 0.048 of a life over 2.0 s (its predictor,
+   0.278 hp at 0.89 m, the foe down, against 0.30 a start on step 1's rung) and `brings` at 0.000
+   to 0.003; the stomp's model at 0.004 to 0.009 over 6.5 to 7.9 s, `brings` 0.000. `brings` is
+   fitted on what the record's Options dealt while they ran, by the state and the price, not the
+   kind; the record has almost no strike at a foe down, so it reads one as dealing what the walks
+   and holds beside him did, and the Mind that plays by it throws none: a loop. A walk to a strike
+   worth nothing is worth what every other walk is, so the choice among them is a tie each
+   decision. *And the walks fall*: on the forked bank at `fdc8705eb` (forked at `bc2345ad5`, each
+   Option on offer forced), of the walks to a low attack begun standing over a foe down, 68 of
+   544 to a stomp's window and 16 of 80 to a kick's ended with the walker down, as step 1's
+   stompers fell walking round the body; 442 of the stomp's ran to their end standing, the foe
+   still down. No banked state over a foe down had a low strike itself on offer, so no fork says
+   what one brings there.
 4. **The bar**: the goal's readings, its pace and its winning (above).
 
 ## The known issues
