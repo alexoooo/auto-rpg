@@ -12,12 +12,15 @@ const court = [
   cryptFurnishing("tomb", "court.tomb", 0, 5), cryptFurnishing("bench", "court.bench", 0, -5),
 ];
 
+/** Where each side stands, along x across the centre, and which way it faces (rad, zero facing +z): each toward the other. */
+const FACING = { left: { direction: [-1, 0, 0], heading: Math.PI / 2 }, right: { direction: [1, 0, 0], heading: -Math.PI / 2 } } as const;
+
 /** A stage's content and spawn policy, independent of either renderer or physics engine. */
 export const LEVELS = deepFreeze({
   open: { label: "Open stage", gap: { default: 4, min: 0, max: 24 }, furniture: [] as typeof court,
-    spawns: { left: { direction: [-1, 0, 0], heading: 0 }, right: { direction: [1, 0, 0], heading: 0 } } },
+    spawns: FACING },
   "obstacle-court": { label: "Obstacle court", gap: { default: 6, min: 4, max: 8 }, furniture: court,
-    spawns: { left: { direction: [-1, 0, 0], heading: 0 }, right: { direction: [1, 0, 0], heading: 0 } } },
+    spawns: FACING },
 });
 
 export type ArenaLevel = keyof typeof LEVELS;

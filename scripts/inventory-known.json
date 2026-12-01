@@ -99,6 +99,7 @@
   "skeleton, empty-handed, in front of man, empty-handed",
   "skeleton, holding sword, in front of man, empty-handed",
   "reptile, empty-handed, in front of man, empty-handed",
+  "rat, empty-handed, in front of man, empty-handed",
   "the man holding a made-up item, in front of man, empty-handed",
   "man, empty-handed, in front of man, holding sword",
   "man, empty-handed, in front of woman, empty-handed",
@@ -260,6 +261,7 @@
   "skeleton, empty-handed, in front of man, empty-handed",
   "skeleton, holding sword, in front of man, empty-handed",
   "reptile, empty-handed, in front of man, empty-handed",
+  "rat, empty-handed, in front of man, empty-handed",
   "the man holding a made-up item, in front of man, empty-handed",
   "man, empty-handed, in front of man, holding sword",
   "man, empty-handed, in front of woman, empty-handed",
@@ -323,6 +325,7 @@
   "skeleton, empty-handed, in front of man, empty-handed",
   "skeleton, holding sword, in front of man, empty-handed",
   "reptile, empty-handed, in front of man, empty-handed",
+  "rat, empty-handed, in front of man, empty-handed",
   "the man holding a made-up item, in front of man, empty-handed"
  ],
  "its Mind is not made: the stance's envelope was not measured on made-up": [
@@ -457,6 +460,7 @@
   "skeleton, empty-handed, in front of man, empty-handed",
   "skeleton, holding sword, in front of man, empty-handed",
   "reptile, empty-handed, in front of man, empty-handed",
+  "rat, empty-handed, in front of man, empty-handed",
   "the man holding a made-up item, in front of man, empty-handed",
   "man, empty-handed, in front of man, holding sword",
   "man, empty-handed, in front of woman, empty-handed",

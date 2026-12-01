@@ -55,7 +55,9 @@ replaced, on the same game (`6cd74f871`'s asset): 0.747 (0.698 to 0.792), margin
 scorecard (190 bouts) 0.516 (0.445 to 0.586), downs 1.11, out of reach 0.152, silent 0.502,
 27.5 s. So the correction trades a quarter of the margin over the yardstick for a mirror that
 strikes more and ends sooner; the "no worse" bar against `option-original` is read from the
-correction's 0.628.
+correction's 0.628. All of these from the old start, both bodies facing +z side by side; since
+the bodies start facing each other (the owner, 2026-12-01: "it shouldn't just be sideways all the
+time") every bout plays otherwise, so gate 0 reads them again.
 
 ### 1. The low attack takes a downed foe's life (high and low)
 

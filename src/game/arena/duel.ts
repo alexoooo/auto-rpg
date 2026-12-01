@@ -44,8 +44,7 @@ import { type ArenaSeat as Side, otherSeat as otherSide, ARENA_SEATS as SIDES, b
  * another), wounded by the core's blows under the arena's rulebook, and judged.
  *
  * - **They stand** the recipe's gap apart (the level's default unless it says) across the arena's
- *   centre, both facing +z as every body is built; each turns a quarter to the other, so neither
- *   starts ahead.
+ *   centre, each facing the other (`levelSpawn`).
  * - **Each side, left to itself**, does as its mind decides: a planner picks its foe from the
  *   bodies it senses (`targets.ts`) and closes on it, strikes or holds off as its parts choose.
  *   What each sees of the other is the bout's senses'
