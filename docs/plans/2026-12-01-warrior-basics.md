@@ -37,7 +37,10 @@ Everything here is the empty-handed man (the Warrior, `option-tuned`), read on h
   reading meets it; a gate's reading is written under it, with its commit, when read.
 - **Nothing is worse than before**: at each gate the Warrior scores at least 0.5 against himself at
   the gate before (its interval reaching 0.5), and against `option-original` no less than the
-  interval of step 0's reading.
+  interval of gate 0's reading on the facing start.
+- **Every "today" below was read side by side**, before the bodies started facing each other
+  (`3d1bb1873`). It says where the Warrior stood and what the work is after; a bar set against
+  "today" is set against gate 0's reading on the facing start instead.
 - **In order, never looping on one gate** (the owner, 2026-12-01: "i don't want to loop on one
   gate"): the gates are taken in order, each gate's work in its order. When a gate's listed work
   is all tried and read and a bar still fails, its reading and what was tried go under it, and the
@@ -47,14 +50,19 @@ Everything here is the empty-handed man (the Warrior, `option-tuned`), read on h
 
 ## Gates
 
-### 0. The readings exist (today's Warrior, `be109760f`)
+### 0. The readings exist (the Warrior on the facing start)
+
+Not yet built: the scorecard (`src/evaluation/scorecard/`) reads downs a bout and the time either
+body is down, none of the figures below. Gates 1 to 5 cannot be read until it has them.
 
 The scorecard gains the figures the gates below read, each by side over the bout, from what the
 bout already records: the share of a bout with either body down and with both; a fall's seconds
 down, and whether it stood again, by how it lay (back, front, side); the life a body down loses a
-second while the other stands, and where a low strike was begun over it; and the gait and
-navigation changes a second. Then today's Warrior is read on the scorecard and against
-`option-original`, and every bar below gets its "today".
+second while the other stands, and in how many downs of 2 s or more a low strike was begun over
+it; the kicks begun followed by the kicker's own fall within 2 s; and the gait and navigation
+changes a second. Then the Warrior is read on the facing start, on the scorecard and against
+`option-original`. Each gate's "today" is then written again from this reading, its bars set
+against "today" set again from it, and the floor against `option-original` taken from it.
 
 *Reading so far*, without the stomp: `brings` corrected (`be109760f`) against `option-original`,
 0.628 (0.580 to 0.677), margin 0.123, knocking him out within 60 s in 0.514; on the scorecard
@@ -75,25 +83,29 @@ front kick (the Low kick skill, `low-kick/front`) is pickable, not his. Before `
 life a second with the other standing over him, and 5 of 2,348 walks to a low attack reached their
 strike.
 
-**Bars**, on the scorecard: a body down with the other standing loses at least 0.012 of a life a
-second (three times today's); a low strike is begun in at least half the downs of 2 s or more
-with the other standing; knockouts within 60 s, their interval reaching step 0's. In the match,
-the Warrior with his low attack beats himself without it: score above 0.5, margin above 0.
+**Bars**, on the scorecard: a body down with the other standing loses at least three times the
+life a second gate 0 reads; a low strike is begun in at least half the downs of 2 s or more with
+the other standing; knockouts within 60 s, their interval reaching gate 0's. In the match, the
+Warrior with his low attack beats himself without it: score above 0.5, margin above 0.
 
-Work, in order:
-0. The low attack removable by config, by the path every other ablation takes, so the Warrior
-   without it can be played (today the front kick is offered at a lying foe its leg reaches, and
-   no setting withholds it there while keeping it at a standing one).
-1. The measured assets fitted again on the stomp-free game: the mirror's measuring bouts played
-   again, plain and exploring at 0.2 (`npm run measure -- option-tuned/man/empty,empty --again`,
-   then `--explore 0.2`, then `--write`).
+Work, in order. The walks come before the refit: the refit measures the moves as they are, so it
+waits until the walks reach their strike, and is done once.
+0. **Which postures of the foe a strike is on offer at, a setting of every strike Option**, in its
+   config, by the path every other ablation takes (none of the front kick's own). The Warrior's
+   front kick set to both, standing and lying; the Warrior without his low attack is the same kick
+   set to standing only, and gate 3's Warrior without his kick at a standing foe the same kick set
+   to lying only. Pickable in the mind editor.
+1. The walks to a low attack kept to their strike: 5 of 2,348 reached it, so this is the gate's
+   main lever. What cuts them is the search taking another line on one sample (the known issue
+   below).
 2. The walks round a lying body that trip the walker (on the forked bank, 16 of 80 walks to a
    kick's window ended with the walker down): read in frames, then mended in the gait or the
    navigation, where the feet go.
-3. The walks to a low attack kept to their strike: what cuts them now is the search taking
-   another line on one sample (the known issue below).
-4. Where the front kick lands short of a lying trunk, its aim along the body (the low front kick's
+3. Where the front kick lands short of a lying trunk, its aim along the body (the low front kick's
    off-mark misses were the pelvis and the head).
+4. The measured assets fitted again on the game steps 1 to 3 leave: the mirror's measuring bouts
+   played again, plain and exploring at 0.2 (`npm run measure -- option-tuned/man/empty,empty
+   --again`, then `--explore 0.2`, then `--write`). Then the gate is read.
 
 ### 2. A body down gets up
 
@@ -107,8 +119,10 @@ seconds down average 15 or fewer, back and front; both bodies down at most a qua
 down.
 
 Work, in order:
-1. The value fitted again once lying costs (gate 1), so the Mind prices lying as the record's
-   lying bodies fared.
+1. Read whether the value fitted at gate 1's end prices lying on the back as the record's lying
+   bodies fared, now that lying costs. Where it still prices it no worse than standing, the mend
+   is in how the value is fitted (what it reads of a body lying, and what the record shows lying
+   cost), never a rule withholding `flatten`.
 2. The way up from the back, by the skill recipe: read in frames where it fails (the roll, then
    `front-sit-back`, 7.8 s), mended until it stands most of the time, then tuned. The table's
    way-up cells for the man are its drill.
@@ -121,9 +135,9 @@ Today the front kick, on the Warrior, measures worse than no kick: against the p
 about 14 % of the kicks begun.
 
 **Bars**: the Warrior with the kick at a standing foe wins the match against himself without it,
-both keeping the low attack (so gate 1's worth is not counted again here): score above 0.5,
-margin above 0; his kicks
-followed by his own fall within 2 s at most 1 in 10.
+both keeping the low attack (gate 1's setting, the kick set to lying only; so gate 1's worth is
+not counted again here): score above 0.5, margin above 0; his kicks followed by his own fall
+within 2 s at most 1 in 10.
 
 Work: the kicker's falls, read in frames by when they come (the drive, the set-down, a blow taken),
 each mended in the kick or the stance's catch; then the kick's timings searched again on its drill.
