@@ -13,6 +13,7 @@
   "characters": {
     "man": {
       "source": "assets/character-lab/man.blend",
+      "alphaCutoffs": { "Human.short02": 0.5 },
       "consumers": [
         "arena",
         "dungeon",

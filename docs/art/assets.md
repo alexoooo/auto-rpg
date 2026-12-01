@@ -67,9 +67,10 @@ offsets and strides.
 
 The profile limits texture dimensions to 1024 pixels without upscaling. Colour maps use ETC1S
 at quality 200; normal and material data use UASTC quality 2 and Zstandard level 18. Mipmaps are
-built offline, colour is sRGB, and normal/material channels are linear. Alpha and material modes
-are retained. Identical encoded textures share a URL. Geometry and animation use lossless
-Meshopt compression; names, authored rig frames, skin weights and topology are retained.
+built offline, colour is sRGB, and normal/material channels are linear. Textures keep their alpha
+channels. Materials keep their source transparency mode unless the catalog sets a cutout threshold
+for the character material. Identical encoded textures share a URL. Geometry and animation use
+lossless Meshopt compression; names, authored rig frames, skin weights and topology are retained.
 Standalone textures use their original encoding when the KTX2 candidate would be larger; either
 selected variant has one hashed delivery URL. A source image is never upscaled. Texture sampling,
 normal conventions and physical repeat scales belong to the runtime material descriptors.

@@ -198,10 +198,15 @@ async function writeModel(document, folder, name, structure) {
   return { uri, resources: [...new Set([uri, ...(output.json.buffers ?? []).flatMap(b => b.uri ? [b.uri] : []), ...output.json.images.map(i => i.uri)])] };
 }
 
-async function character(id, source, work, folder, tools, profile) {
+async function character(id, { source, alphaCutoffs = {} }, work, folder, tools, profile) {
   const raw = join(work, "lossless", `${id}.glb`);
   await run(tools.blender, ["--background", "--disable-autoexec", "--python-exit-code", "1", "--python", "scripts/art/blender.py", "--", "export", source, raw]);
   const document = await io().read(raw), root = document.getRoot();
+  for (const [name, cutoff] of Object.entries(alphaCutoffs)) {
+    const material = root.listMaterials().find(material => material.getName() === name);
+    assert.ok(material, `${id}: unknown cutout material ${name}`);
+    material.setAlphaMode("MASK").setAlphaCutoff(cutoff);
+  }
   const structure = { nodes: root.listNodes().map(node => [node.getName(), node.getTranslation(), node.getRotation(), node.getScale()]), meshes: root.listMeshes().map(mesh => mesh.getName()) };
   await compressTextures(document, folder, tools.ktx, profile);
   const geometry = document.createBuffer().setURI("geometry.bin"), animations = document.createBuffer().setURI("animations.bin");
@@ -324,7 +329,7 @@ async function buildAssets({ force = false } = {}) {
     await mkdir(folder, { recursive: true });
     for (const [id, asset] of Object.entries(spec.characters)) {
       console.log(`Exporting ${id}`);
-      assets[id] = await character(id, asset.source, work, folder, tools, spec.profile);
+      assets[id] = await character(id, asset, work, folder, tools, spec.profile);
     }
     const models = {}, textures = {};
     for (const [id, asset] of Object.entries(spec.models)) {
