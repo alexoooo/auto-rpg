@@ -81,6 +81,9 @@ that lands that little, so the strike is made worth reaching before the walks ar
    knockouts within 60 s 0.229 against 0.236: even, so the Warrior keeps the stomp. Which low
    attack he holds moves no fight while the Mind seldom throws one at a foe down (0.1 % of his
    decisions with the foe on his back): that is step 3's.
+   *Then* the stomp was removed on the owner's word (2026-12-01: "the point of the low attack
+   work is to replace the stomp which is not a real attack"): the Warrior's low attack is the
+   front kick.
 3. **The walks kept to a strike worth reaching**: the known issues "walks to a lying foe are cut"
    and "the gait and navigation churn", read again once step 2 has its strike. What cut the walks
    at the last reading is the Mind taking another line on one run of the search, and twice the

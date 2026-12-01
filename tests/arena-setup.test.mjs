@@ -7,7 +7,7 @@ import { modelSpec } from "../src/core/bodies/models.ts";
 import { dataOf } from "../src/core/data/store.ts";
 
 /**
- * Reproduce screen menus and mind editors reading unloaded stomp, recovery and bite data during
+ * Reproduce screen menus and mind editors reading unloaded strike, recovery and bite data during
  * compatibility checks. Load the declared compatibility data, check human and jawed bodies, and
  * leave unrelated construction data unloaded in a fresh process without the Node preload;
  * capability drills preload the data and cannot expose this startup failure.
@@ -15,7 +15,7 @@ import { dataOf } from "../src/core/data/store.ts";
 test("Arena setup loads compatibility data before offering Option Mind", async () => {
   const context = applicationContext("setup-test"), { catalog } = context;
   const { readControls, linkedMind } = createMatchup(context), { mindFaults } = mindLinks(catalog);
-  assert.throws(() => dataOf("stomp/stomp"), /mind data "stomp\/stomp" is not loaded/);
+  assert.throws(() => dataOf("straight-punch/moving"), /mind data "straight-punch\/moving" is not loaded/);
   await catalog.loadFitData();
   const search = "?control=option&matchup=man,woman";
   assert.deepEqual(readControls(search), { left: "option", right: "option" });
@@ -23,7 +23,7 @@ test("Arena setup loads compatibility data before offering Option Mind", async (
     const mind = linkedMind(search, side), spec = modelSpec(model);
     assert.deepEqual(mind, { config: catalog.minds.option.config, faults: [] });
     assert.deepEqual(mindFaults(mind.config, spec), []);
-    assert.equal(catalog.kindsFor("executor", spec, mind.config).find(part => part.kind === "stomp").reason, null);
+    assert.equal(catalog.kindsFor("executor", spec, mind.config).find(part => part.kind === "straight-punch").reason, null);
   }
   const reptile = modelSpec("reptile"), config = catalog.minds.option.config;
   assert.equal(catalog.kindsFor("aim", reptile, config).find(part => part.kind === "first-exposed").reason, null);

@@ -253,9 +253,8 @@ export const BONK_OPTION = strikeKind("bonk", "Bonk", { limbs: "holding-hand", r
 export const SWORD_THRUST_OPTION = strikeKind("sword-thrust", "Sword thrust", { limbs: "holding-hand", regions: MIDDLE, aim: TRUNK_OPENING, support: SUPPORT_FOLD });
 
 /**
- * **The stomp** (`stomp`, `assets/skills/strikes/stomp/stomp.json`): with either foot at the
- * trunk's middle, aimed at its centre; its chamber high, and admitting what lies under its
- * chamber, so it strikes down on a body lying ahead and nothing standing.
+ * **The stomp** (`stomp`, `assets/skills/strikes/stomp/front.json`, the low front kick): with
+ * either foot at the trunk's middle, aimed at its centre, at a body lying ahead.
  */
 export const STOMP_OPTION = strikeKind("stomp", "Stomp", { limbs: "either-foot", regions: MIDDLE, aim: CENTRE });
 

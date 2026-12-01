@@ -69,16 +69,13 @@ test("mind batteries admit only a named calibration's bodies and preserve that s
         reasons: [`swap-stub: named calibration allows man; ${modelOf(one)} is unavailable`],
       })),
     }, "admission filters cases without changing an eligible recipe or key");
-    if (evaluation === EVALUATIONS.court) assert.ok(raw.units.some(unit => modelOf(unit[0]) === "woman"),
-      "the equipped fixture exposes calibration leakage independently of physical fit");
     const resolved = resolveSubjects(evaluation, { names: [], previous: "swap-stub", ablations: ["rate=30"] });
     assert.deepEqual(resolved.subjects[0].models, named[0].models);
     const independent = cases(evaluation.subjects(resolved.choice));
     assert.deepEqual(cases(resolved.subjects).units, independent.units.filter(unit => modelOf(unit[0]) === "man"),
       "the changed configuration keeps its source's scope before scheduling");
     assert.equal(JSON.stringify(named), original, "admission never changes the subject or its configuration");
-    const unavailable = (evaluation === EVALUATIONS.court ? ["man", "woman"] : ["man"])
-      .map(model => `named calibration allows no bodies; ${model} is unavailable`).join("; ");
+    const unavailable = "named calibration allows no bodies; man is unavailable";
     assert.deepEqual(cases([{ ...named[0], models: [] }]), { refused: `Warrior calibration fits no condition of ${evaluation.id} standard: ${unavailable}` });
   }
   const evaluation = EVALUATIONS.crowd;

@@ -7,7 +7,6 @@
         "sword-thrust/drive",
         "bonk/swing",
         "club-blow/swing",
-        "stomp/stomp",
         "kick/front",
         "cover-guard/cover-guard",
         "lowered/lowered",
@@ -36,7 +35,6 @@
       "model": "woman", "label": "Rogue", "portrait": "/assets/menu/rogue.webp",
       "skills": [
         "straight-punch/moving",
-        "stomp/stomp",
         "cover-guard/cover-guard",
         "lowered/lowered",
         "move/move",

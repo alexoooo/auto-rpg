@@ -34,7 +34,7 @@ export const createTournamentIndex = perContext((context: GameContext) => {
        * the field at least once; chosen for variety, not strength.
        */
       panel: [
-        "option/man/buckler,club", "option/skeleton/empty,club", "option/woman/buckler,sword",
+        "option/man/buckler,club", "option/skeleton/empty,club", "option/man/buckler,sword",
         "option/reptile/empty,empty", "option/man/empty,sword", "option/man/empty,empty",
         "option/woman/empty,club", "option/skeleton/empty,sword",
       ],

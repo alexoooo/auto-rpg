@@ -313,7 +313,10 @@ though it lands on the mark in few trials. What it found:
   the Warrior did not hold it. Searched again at a foe that fights back (48 of `sparring-laid`'s
   trials), the schedule read flat for twenty generations (`research/runs/low/`). It was removed
   on the owner's word (2026-11-30); the low front kick (`stomp/front`) is the low attack in
-  hand. *Shown.*
+  hand. The stomp itself (`stomp/stomp`), about 2.5 s of weight shift and chamber before a 0.3 s
+  stroke, was removed on the owner's word (2026-12-01: "the point of the low attack work is to
+  replace the stomp which is not a real attack"); the Warrior's low attack is the front kick,
+  which admits a lying foe its leg reaches, and the Rogue holds none. *Shown.*
 - **A kick strikes what its leg reaches, and its profile reads the target's height**: the owner,
   "there were many opportunities where it could clearly have landed but there was no attempt".
   A kick refused a target outside a height band set by hand (the front kick's 0.9 to 1.15 of the

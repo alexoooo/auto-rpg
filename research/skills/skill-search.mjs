@@ -11,18 +11,15 @@
  * saying how it was made, and a record that is kept is left as it is. A best is written only once a
  * look at its settings says it still looks like the motion (`requireLook`).
  *
- * - The stomp: the table's cells of the body's stomp row (`rowOf`, `research/drill-trials.mjs`;
- *   `--loadout` one cell), each the Strike drill's `stomping` rung (each foot at the middle of each
- *   of the game's foes lying limp), searched on the rung's training twin at 120 Hz and confirmed on
- *   the cells' own cases at 120 and 480 Hz, the worse counting ([the skill
- *   recipe](../../docs/recipes/skill.md#research-scores-on-its-drill): research scores on its drill). A candidate
- *   is the cell's subject, the drills' Option Mind, its stomp so tuned (`withTuning`); a trial scores
- *   its value as the cell values it, a blow short of the bar graded below it (`searchScore`), and the
- *   confirmation keeps a record on the value.
- * - The bite: the same way, its row's cells valuing the trials, but played on the Strike drill's
- *   `sparring-bite` rung, its twin searched and its own cases confirmed: the head at the legs of a
- *   foe fighting back, where a bite that holds on is struck over (a profile's rung, which the Mind
- *   prices the bite by).
+ * - The bite: the table's cells of the body's bite row (`rowOf`, `research/drill-trials.mjs`;
+ *   `--loadout` one cell), played on the Strike drill's `sparring-bite` rung, searched on its
+ *   training twin at 120 Hz and confirmed on the cells' own cases at 120 and 480 Hz, the worse
+ *   counting ([the skill recipe](../../docs/recipes/skill.md#research-scores-on-its-drill): research
+ *   scores on its drill). A candidate is the cell's subject, the drills' Option Mind, its bite so
+ *   tuned (`withTuning`); a trial scores its value as the cell values it, a blow short of the bar
+ *   graded below it (`searchScore`), and the confirmation keeps a record on the value. The rung is
+ *   the head at the legs of a foe fighting back, where a bite that holds on is struck over (a
+ *   profile's rung, which the Mind prices the bite by).
  * - The front kick (`kick/front`): the same way, on the cells of the body's kick row, the trials
  *   its variation is offered (`offered`: its base rung), played with the body running it. Its
  *   timings and gains alone are searched; its poses are authored.
@@ -69,7 +66,7 @@
  *   ... --target <model>: of a strike's trials, those at that body alone (its condition's `target`), for a search, a --try or a --confirm
  *   node research/skills/skill-search.mjs <skill> <model> --confirm <file.json> [--write [--from "<what the search started from>"]]
  *
- * Harness: Node on Rapier (`DEFAULT_ENGINE`), each command one step late. The stomp: the bout
+ * Harness: Node on Rapier (`DEFAULT_ENGINE`), each command one step late. A strike: the bout
  * world (`playCase`); the sit-back and the roll: the fall bed (`buildFall`); each searched at
  * 120 Hz, its best checked at 480 Hz as it rises (`cmaSearch`'s `check`), its confirmation 120 and
  * 480 Hz.
@@ -190,14 +187,6 @@ const wayUpSaid = (held) => held === "twin" ? "on their cells' training twins (t
  * whose record its settings are (`record`), where they are not a record of their own.
  */
 export const SEARCHES = {
-  stomp: { dims: [["contactSpeed", 3, 14], ["swingSeconds", .1, .4], ["lift", .4, .9], ["over", .6, 1], ["alongNear", .35, .7], ["alongFar", .6, 1], ["chamberSeconds", .4, .8], ["brace", 0, .25]],
-    // alongFar kept past alongNear.
-    settle: (settings) => "alongFar" in settings && settings.alongFar <= settings.alongNear + .1 ? { ...settings, alongFar: Number((settings.alongNear + .1).toFixed(4)) } : settings,
-    trials: strikeTrials("stomp"), search: "twin", confirm: "cell",
-    said: (held) => held === "twin" ? "on its cells' training twins at 120 Hz" : "on its cells' own cases at 120 and 480 Hz, the worse counting",
-    trial: strikeTrial, error: -3, lost: "falls", rates: CONFIRM_RATES,
-    lengths: ["windup", "alongNear", "alongFar", "across", "returnNear"], heights: ["lift"],
-    task: "the Strike drill's stomping rung (each foot at the middle mark of each of the game's foes lying limp), the body's stomp row" },
   bite: { dims: [["open", .4, .7], ["contactAt", .3, .9], ["biteAlign", .005, .04], ["biteShift", .02, .09], ["biteEntry", .002, .02],
       ["prepare", .12, .4], ["snap", .06, .2], ["closeRate", 2, 8], ["contactSeconds", .1, 1]],
     trials: strikeTrials("bite", { rung: "sparring-bite" }), search: "twin", confirm: "cell",

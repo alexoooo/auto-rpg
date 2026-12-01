@@ -147,7 +147,7 @@ beneath, executors running discrete actions over them. What a mind holds is one 
   closes distance; the mind does.
 - **Skills live in an area** of `src/skills/` (`guard/`, `locomotion/`, `strikes/`, `recovery/`),
   a folder a skill: the skill's part (`straight-punch/index.ts`) names its variations, and a
-  variation with code of its own keeps it in its own folder (`stomp/stomp/`). Code that skills
+  variation with code of its own keeps it in its own folder (`bite/bite/`). Code that skills
   share is in the area's `shared/`. A skill's part fits only a body whose character has the skill
   and runs the variation it chose.
 - **Tuned per body**: a skill that reads a record has its settings as its body's record
@@ -166,7 +166,8 @@ beneath, executors running discrete actions over them. What a mind holds is one 
 - **Strikes** (`src/skills/strikes/`): the straight punch drives the arm at a contact pose on a
   timed schedule (`TimedPush`), steered by its body's network where its record has one; the sword
   thrust is the same drive with the blade's point; the club blow and the bonk are one swing
-  (`shared/swing.ts`); the stomp and the bite are strike cycles of their own.
+  (`shared/swing.ts`); the kick and the stomp's low front kick are one (`shared/kick.ts`); the bite
+  is a strike cycle of its own.
 - **Stand up** (`src/skills/recovery/`): a body down rises by techniques (`TECHNIQUES`): the ways
   up, each with the postures it begins from and reaches (its `edges`), and the modes of the ground
   (brace, land, regain, flatten). A posture (`Position`) names what bears the body, read each step

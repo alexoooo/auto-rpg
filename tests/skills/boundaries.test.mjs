@@ -341,7 +341,7 @@ test("a low quadruped clears its supporting arena floor while retaining real par
 });
 
 import { COVER_GUARD } from "../../src/skills/guard/cover-guard/index.ts";
-import { STOMP_PART } from "../../src/skills/strikes/stomp/index.ts";
+import { KICK_PART } from "../../src/skills/strikes/kick/index.ts";
 import { STAGED_DOWN } from "../../src/skills/recovery/staged-down/index.ts";
 import { stepUpTuning } from "../../src/skills/recovery/shared/staged/records.ts";
 import { TROT_PART } from "../../src/skills/locomotion/paw-trot/index.ts";
@@ -406,7 +406,7 @@ test("admission resolves guard, staged channels and timed strike and gait settin
   tuning.stages.fold = { ...tuning.stages.fold, scale: 1, posture: { "unknown channel": 0 } };
   assert.deepEqual(STAGED_DOWN.faults({ kind: "staged-down", tuning }), []);
   assert.match(STAGED_DOWN.fits(stock, { kind: "staged-down", tuning }, partLookup), /unknown channel/);
-  assert.match(STOMP_PART.fits(stock, { kind: "stomp", tuning: { swingSeconds: 0 } }, partLookup), /invalid stomp/);
+  assert.match(KICK_PART.fits(stock, { kind: "kick", tuning: { chamberSeconds: 0 } }, partLookup), /invalid kick/);
   const reptile = modelSpec("reptile");
   for (const [part, tuning] of [[TROT_PART, { speed: 0 }], [CRAWL_PART, { settle: 0, shift: 0, swing: 0, plant: 0 }], [BITE_PART, { prepare: 0 }], [BITE_PART, { snap: 0 }]]) {
     const config = { ...part.defaults, tuning };
