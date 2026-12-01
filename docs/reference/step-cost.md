@@ -208,6 +208,15 @@ when a change affects them.
   at the same distances were 110.6 and 100.3. In one Firefox session, Fight and two Replays of the
   same 4 m opening gave 118.0, 118.8 and 120.0 steps/s. Machine load and the opening affect the
   result. Rates above 120 include real steps taken to catch up after a hitch.
+- **Holding full drawing quality.** On the same Iris Xe in headless Chrome, two empty-handed
+  Warriors at seed 0 played with adaptive drawing and with the starting graphics settings held
+  throughout the fight (1898 × 982 canvas, full shadows and post-processing, uncapped FPS).
+  From step 629 to the 4 m verdict, two runs per setting in opposite order gave 109.5 and 112.9
+  steps/s at 15.0 and 15.2 rendered FPS with adaptive drawing, and 111.8 and 109.0 steps/s at
+  16.8 and 16.5 FPS at full quality. At 3 m, over the final 7272 steps, adaptive drawing gave
+  119.8 steps/s at 18.6 FPS and full quality gave 119.0 at 17.5 FPS. Their slowest 600-step
+  windows ran at 102.5 and 100.6 steps/s respectively. Each opening ended on the same step with
+  the same winner at either setting.
 
 ```powershell
 node research/step-garbage.mjs --bodies 1,2,4,8,16,32,48   # time and allocation as bodies are added
