@@ -24,7 +24,10 @@ low kick to be good enough to be useful, if no low attack is better than having 
 the low attack needs more work". On the opening, part of moving about (2026-12-01): "i want the
 fighters to reliably be able to close a distance and engage with urgency -- i don't want them to
 stand there and stare at each other" (today one takes a step, then the two stand facing a few
-seconds before either engages).
+seconds before either engages). On a fall (2026-12-01): "a downed opponent is unable to attack,
+they are effectively defenseless. the expectation is if a fighter goes down, it should be very bad
+for them, perhaps not quite to the point of being singularly decisive, but there should be a clear
+advantage to the one still standing."
 
 Everything here is the empty-handed man (the Warrior, `option-tuned`), read on his mirror.
 
@@ -92,9 +95,13 @@ front kick (the Low kick skill, `low-kick/front`) is pickable, not his. A body d
 of a life a second the other stands, and a low strike is begun in 0.110 of the falls stood over
 2 s or more (16 of 123). Side by side, 5 of 2,348 walks to a low attack reached their strike.
 
-**Bars**, on the scorecard: a body down with the other standing loses at least 0.009 of a life a
-second (three times gate 0's 0.003); a low strike is begun in at least half the falls the other
-stood over 2 s or more; knockouts within 60 s, their interval reaching gate 0's 0.662. In the
+**Bars**, on the scorecard: a fall clearly costly to the one down, not decisive (the owner, above):
+a fall the other stood over 2 s or more costs the one down at least a third of a life on the mean
+(one low strike landing: the front kick dealt 0.299 a start at a lying foe on its drill; today
+about 0.13, rough, from gate 0's pooled 0.005 a second over 3,827 s and 145 falls), read as a
+new scorecard figure from each fall's `lost`; a body down with the other standing loses at least
+0.009 of a life a second (three times gate 0's 0.003); a low strike is begun in at least half the
+falls the other stood over 2 s or more; knockouts within 60 s, their interval reaching gate 0's 0.662. In the
 match, the Warrior with his low attack beats himself without it: score above 0.5, margin above 0.
 
 Work, in order. The walks come before the refit: the refit measures the moves as they are, so it
