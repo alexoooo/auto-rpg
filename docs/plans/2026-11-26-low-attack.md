@@ -104,6 +104,22 @@ that lands that little, so the strike is made worth reaching before the walks ar
    stompers fell walking round the body; 442 of the stomp's ran to their end standing, the foe
    still down. No banked state over a foe down had a low strike itself on offer, so no fork says
    what one brings there.
+   *Read again* (2026-11-30, at `626d61346`): the record's play now explores (`measure.mjs
+   --explore`, a kind drawn alike in place of the Mind's pick). The mirror's 144 measuring bouts
+   explored at 0.2 drew 11 kicks and 44 stomps at a foe down (drawing the strike kind takes its
+   best, most often the stomp); the foe lost 0.027 of a life over a drawn kick's 2.0 s and 0.056
+   over a drawn stomp's 7.2 s. `brings` refitted with them still prices the kick over a foe down
+   at a median 0.000 (mean 0.006, against 0.007 before), and the Mind on it scored 0.729 (0.677 to
+   0.781) against `option-tail`, against the installed one's 0.774: not kept. *The Mind without
+   `brings`* (the field unset, as the Mind editor offers it), on the same 48 measuring bouts of
+   the mirror, took a low kick standing over a foe down 721 times against 6, the bouts 46.6 s
+   against 59.5. Its scorecard mirror (warrior-drawn), against the installed Mind's: knockout
+   within 60 s 0.730 (0.630 to 0.812) against 0.488 (0.386 to 0.592); silent 0.371 against
+   0.527; the longest stretch with no blow landing 9.3 s against 15.6; downs a bout 1.51 against
+   2.15. Matched against the installed Mind it scored 0.483 (0.427 to 0.542), margin 0.008
+   (−0.040 to 0.054); against `option-tail` 0.663 (0.604 to 0.719), against the installed one's 0.774 (0.726 to
+   0.819): faster, and beating the other Mind less. The preset keeps `brings`; the Mind without
+   it is picked in the editor by leaving the field unset.
 4. **The bar**: the goal's readings, its pace and its winning (above).
 
 ## The known issues
