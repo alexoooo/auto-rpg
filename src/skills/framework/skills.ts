@@ -76,10 +76,10 @@ export interface SkillsActions {
  * what of the body it runs (`service`), its part's kind and the variation of it it runs (as
  * `KitEntry` names an action's), the name it goes by where its skill gives it one of its own (a
  * gait's label), and whether it is at work: legs that walk, or that go by a gait that carries the
- * body nowhere (the back step's sway), and a guard that covers.
+ * body nowhere (the back step's sway), a navigation that moves the body, and a guard that covers.
  */
 export interface Running {
-  readonly service: "legs" | "guard";
+  readonly service: "legs" | "navigation" | "guard";
   readonly kind: string;
   readonly variation?: string;
   readonly label?: string;
@@ -96,8 +96,8 @@ export interface SkillReport {
   readonly guard: GuardReport;
   /**
    * The skills that are always on and run now (`Running`): the gait the legs go by, where they go
-   * by gaits by name, and the guard selected. A new array where one has changed since it was last
-   * read, never written in place.
+   * by gaits by name, and the navigation and the guard selected. A new array where one has changed
+   * since it was last read, never written in place.
    */
   readonly running: readonly Running[];
   /** How its navigation is going; absent with none. */

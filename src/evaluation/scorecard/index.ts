@@ -11,15 +11,63 @@ import type { Evaluation, Json } from "../evaluation.ts";
 import { sha256Text } from "../sha256.ts";
 import { createLocomotionIndex } from "../locomotion/index.ts";
 import { createScorecardCases, type ScorecardCondition } from "./cases.ts";
-import { longestUnlanded, readingSilence, type Prices, type ScorecardReading } from "./read.ts";
+import { firstStrike, KICK_FALL, kickFalls, LOW_DOWN, longestUnlanded, lowStruck, readingSilence, type Fall, type Lay, type Prices, type ScorecardReading } from "./read.ts";
 import { KNOCKOUT_WITHIN } from "../contest.ts";
 import { type GameContext, perContext } from "../../game/arena/context.ts";
 
 /** Whether a bout ended by a body's life, not by the clock or another rule. */
 const knockedOut = (r: ScorecardReading): boolean => r.bars.some((bar) => bar <= 0);
 
+const sum = (xs: readonly number[]): number => xs.reduce((t, x) => t + x, 0);
+
+/** The seconds of a bout with either body down (`ScorecardReading.grounded`). */
+const downSeconds = (r: ScorecardReading): number => sum(r.grounded.map(([a, b]) => b - a));
+
 const ratio = (a: number, b: number): string => b > 0 ? (a / b).toFixed(2) : "-";
 const pct = (x: number): string => (100 * x).toFixed(1);
+
+/** A set of falls pooled: how many, how many stood again, and their seconds down. */
+type FallsPooled = { readonly falls: number; readonly stood: number; readonly seconds: number };
+
+/**
+ * **A set of bouts' readings pooled over their falls, kicks and seconds**, as the gates read
+ * them: each fall by how it lay (`Lay`) and all; the life lost a second down with the other
+ * standing; the falls stood over `LOW_DOWN` s or more and those struck low; the kicks and the
+ * kicker's falls after them; the gait and navigation changes and the seconds of each side; the
+ * seconds either and both bodies were down, and of the bouts; and, of the bouts that came within
+ * reach and that began a strike, the seconds until each.
+ */
+function poolOf(readings: readonly ScorecardReading[]) {
+  const falls = readings.flatMap((r) => r.sides.flatMap((side) => side.falls));
+  const pool = (some: readonly Fall[]): FallsPooled => ({ falls: some.length, stood: some.filter((fall) => fall.stood).length, seconds: sum(some.map((fall) => fall.seconds)) });
+  const lays: readonly Lay[] = ["back", "front", "side"], low = readings.flatMap((r) => r.sides.map(lowStruck));
+  const reached = readings.flatMap((r) => r.reached === null ? [] : [r.reached]), first = readings.flatMap((r) => { const t = firstStrike(r); return t === null ? [] : [t]; });
+  return {
+    bouts: readings.length, seconds: sum(readings.map((r) => r.seconds)),
+    byLay: Object.fromEntries(lays.map((lay) => [lay, pool(falls.filter((fall) => fall.lay === lay))])) as Record<Lay, FallsPooled>, all: pool(falls),
+    exposed: sum(falls.map((fall) => fall.exposed)), lost: sum(falls.map((fall) => fall.lost)),
+    lowDowns: sum(low.map((one) => one.of)), lowStruck: sum(low.map((one) => one.struck)),
+    kicks: sum(readings.flatMap((r) => r.sides.map((side) => side.kicks.length))), kickFalls: sum(readings.flatMap((r) => r.sides.map(kickFalls))),
+    switches: sum(readings.flatMap((r) => r.sides.map((side) => side.switches))),
+    eitherDown: sum(readings.map(downSeconds)), bothDown: sum(readings.map((r) => r.bothDown)),
+    reached: { bouts: reached.length, seconds: sum(reached) }, firstStrike: { bouts: first.length, seconds: sum(first) },
+  };
+}
+
+/** The lines `poolOf`'s pool is shown in. */
+function pooledLines(p: ReturnType<typeof poolOf>): string[] {
+  const row = (label: string, f: FallsPooled) => `| ${label} | ${f.falls} | ${f.stood} | ${f.falls ? pct(f.stood / f.falls) : "-"} | ${f.falls ? (f.seconds / f.falls).toFixed(1) : "-"} |`;
+  const per = (n: number, of: number) => `${n} of ${of}${of ? ` (${pct(n / of)} %)` : ""}`;
+  return ["Falls by how the body lay the most of its time down; one not stood from is down to the bout's end:", "",
+    "| Lay | Falls | Stood again | Stood, % | Seconds down a fall |", "|---|---|---|---|---|",
+    row("back", p.byLay.back), row("front", p.byLay.front), row("side", p.byLay.side), row("all", p.all), "",
+    `- Life a body down loses a second the other stands: ${p.exposed > 0 ? pct(p.lost / p.exposed) : "-"} % of a life over ${p.exposed.toFixed(0)} s`,
+    `- Falls the other stood over ${LOW_DOWN} s or more with a low strike begun: ${per(p.lowStruck, p.lowDowns)}`,
+    `- Kicks begun followed within ${KICK_FALL} s by the kicker's fall: ${per(p.kickFalls, p.kicks)}`,
+    `- Gait and navigation changes a second, each side: ${p.seconds > 0 ? (p.switches / (2 * p.seconds)).toFixed(2) : "-"}`,
+    `- Either body down ${p.seconds > 0 ? pct(p.eitherDown / p.seconds) : "-"} % of the bouts, both ${p.seconds > 0 ? pct(p.bothDown / p.seconds) : "-"} %; both of the time down ${p.eitherDown > 0 ? pct(p.bothDown / p.eitherDown) : "-"} %`,
+    `- First within reach: ${p.reached.bouts ? (p.reached.seconds / p.reached.bouts).toFixed(1) : "-"} s on the mean, ${p.reached.bouts} of ${p.bouts} bouts; first strike begun ${p.firstStrike.bouts ? (p.firstStrike.seconds / p.firstStrike.bouts).toFixed(1) : "-"} s, ${p.firstStrike.bouts} of ${p.bouts}`];
+}
 
 export const createScorecardIndex = perContext((context: GameContext) => {
   const { mindSubjects } = createLocomotionIndex(context);
@@ -40,8 +88,16 @@ export const createScorecardIndex = perContext((context: GameContext) => {
       { name: "standing silent", unit: "share of a bout after its first strike in gaps with none begun and both bodies standing", kind: "mean", better: "lower", of: (r) => { const s = readingSilence(r); return s && s.fought > 0 ? s.standing / s.fought : null; } },
       { name: "knockout", unit: "share of bouts ended by a body's life", kind: "rate", better: "higher", of: (r) => knockedOut(r) },
       { name: `knockout within ${KNOCKOUT_WITHIN} s`, unit: `share of bouts ended by a body's life within ${KNOCKOUT_WITHIN} s`, kind: "rate", better: "higher", of: (r) => knockedOut(r) && r.seconds <= KNOCKOUT_WITHIN },
-      { name: "downs", unit: "falls a bout, both sides", kind: "mean", better: "lower", of: (r) => r.sides[0].downs + r.sides[1].downs },
+      { name: "downs", unit: "falls a bout, both sides", kind: "mean", better: "lower", of: (r) => r.sides[0].falls.length + r.sides[1].falls.length },
+      { name: "either down", unit: "share of a bout with either body down", kind: "mean", better: "lower", of: (r) => downSeconds(r) / r.seconds },
+      { name: "both down", unit: "share of a bout with both bodies down", kind: "mean", better: "lower", of: (r) => r.bothDown / r.seconds },
+      { name: "lost lying", unit: "share of a life a body down loses a second the other stands, both sides", kind: "mean", better: "higher", of: (r) => { const s = sum(r.sides.flatMap((side) => side.falls.map((fall) => fall.exposed))); return s > 0 ? sum(r.sides.flatMap((side) => side.falls.map((fall) => fall.lost))) / s : null; } },
+      { name: "low struck", unit: `share of falls the other stood over ${LOW_DOWN} s or more in which it began a strike`, kind: "mean", better: "higher", of: (r) => { const [a, b] = r.sides.map(lowStruck); return a!.of + b!.of > 0 ? (a!.struck + b!.struck) / (a!.of + b!.of) : null; } },
+      { name: "kicker falls", unit: `share of kicks begun followed within ${KICK_FALL} s by the kicker's fall`, kind: "mean", better: "lower", of: (r) => { const kicks = r.sides[0].kicks.length + r.sides[1].kicks.length; return kicks > 0 ? (kickFalls(r.sides[0]) + kickFalls(r.sides[1])) / kicks : null; } },
+      { name: "switches", unit: "changes of gait or navigation a second, each side", kind: "mean", better: "lower", of: (r) => (r.sides[0].switches + r.sides[1].switches) / (2 * r.seconds) },
       { name: "out of reach", unit: "share of a bout with both bodies standing farther apart than either's strikes reach the other", kind: "mean", better: "lower", of: (r) => r.outOfReach / r.seconds },
+      { name: "reached", unit: "seconds from the start until both bodies first stand within either's strikes' reach of the other; none where they never did", kind: "mean", better: "lower", of: (r) => r.reached },
+      { name: "first strike", unit: "seconds from the start until either side first begins a strike; none where neither did", kind: "mean", better: "lower", of: (r) => firstStrike(r) },
       { name: "longest unlanded", unit: "the longest stretch of a bout with no blow taking life, s", kind: "mean", better: "lower", of: (r) => longestUnlanded(r) },
     ],
     /** For each subject: its bouts by draw and pooled, and its prices by slice. */
@@ -54,7 +110,7 @@ export const createScorecardIndex = perContext((context: GameContext) => {
           for (const { reading } of rows) {
             const s = readingSilence(reading);
             if (s) { silent += s.silent; fought += s.fought; standing += s.standing; }
-            downs += reading.sides[0].downs + reading.sides[1].downs;
+            downs += reading.sides[0].falls.length + reading.sides[1].falls.length;
           }
           return { bouts: rows.length, knockouts: rows.filter((one) => knockedOut(one.reading)).length, silent: fought > 0 ? silent / fought : null, standing: fought > 0 ? standing / fought : null, downs: rows.length ? downs / rows.length : null,
             seconds: rows.length ? rows.reduce((t, one) => t + one.reading.seconds, 0) / rows.length : null };
@@ -74,7 +130,9 @@ export const createScorecardIndex = perContext((context: GameContext) => {
           "| Slice | Choices | Priced taken | Lost | Ratio | Dealing | Priced dealt | Given | Ratio |", "|---|---|---|---|---|---|---|---|---|",
           ...slices.map((slice) => { const p = prices[slice]!, d = p.dealing;
             return `| ${slice} | ${p.n} | ${pct(p.taken / p.n)} | ${pct(p.lost / p.n)} | ${ratio(p.taken, p.lost)} | ${d} | ${d ? pct(p.dealt / d) : "-"} | ${d ? pct(p.given / d) : "-"} | ${ratio(p.dealt, p.given)} |`; }), "");
-        json[subject.id] = { draws: byDraw, all, prices } as unknown as Json;
+        const pooled = poolOf(own.map((one) => one.reading));
+        lines.push(...pooledLines(pooled), "");
+        json[subject.id] = { draws: byDraw, all, prices, pooled } as unknown as Json;
       }
       return { lines, json };
     },

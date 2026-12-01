@@ -1,11 +1,17 @@
 /**
  * **How the scorecard reads a bout**: at each decision of each side's mind that reports its offers
  * (`Engagement.offers`), what the chosen offer was priced to deal and take against what the bout gave
- * (`pricesOf`); the strikes each side began, and its falls; how long the two stood out of each other's
- * reach, and when each blow that took life landed.
+ * (`pricesOf`); the strikes each side began, its kicks among them, and its falls; the gaits and
+ * navigations it changed between; how long the two stood out of each other's reach, and when they
+ * first stood within it; and when each blow that took life landed.
  */
 import { SIDES } from "../../game/arena/duel.ts";
 import { hypot } from "../../core/math/real.ts";
+import { lieOf } from "../../control/ground-reading.ts";
+import { Quaternion, Vector3 } from "../../core/math/vector.ts";
+import { rootSegment } from "../../core/bodies/read-body.ts";
+import { bellyOf, standsOn } from "../../core/bodies/spec/body.ts";
+import type { Running } from "../../skills/framework/skills.ts";
 import { ARRIVED } from "../../skills/framework/movement.ts";
 import { dataOf } from "../../core/data/store.ts";
 import { lifeTaken } from "../../combat/blows.ts";
@@ -39,22 +45,73 @@ export type SideReading = {
   readonly prices: Readonly<Record<string, Prices>>;
   /** When each strike it began and committed began, s: an action aimed at a body, not a way up or a rest, which act where the body is. */
   readonly strikes: readonly number[];
-  readonly downs: number;
+  /** When each of those strikes that was a kick began, s: a strike by an end the body stands on (`standsOn`). */
+  readonly kicks: readonly number[];
+  readonly falls: readonly Fall[];
+  /** How many times the gait its legs go by or the navigation selected changed to another (`Running`), not counting the first of each. */
+  readonly switches: number;
+};
+
+/** How a body lay through a fall: on its back, its front, or a side (`lieOf`'s left and right). */
+export type Lay = "back" | "front" | "side";
+
+/**
+ * **One fall of a side**: when it went down, s, and how long it was down, s; whether it stood again
+ * before the bout ended; how it lay for the most of its time down (`lay`); the seconds of it the
+ * other body stood (`exposed`), the share of a full life the body lost in them (`lost`), and
+ * whether the other began a strike in them (`struck`): a low strike, at a body down.
+ */
+export type Fall = {
+  readonly at: number;
+  readonly seconds: number;
+  readonly stood: boolean;
+  readonly lay: Lay;
+  readonly exposed: number;
+  readonly lost: number;
+  readonly struck: boolean;
 };
 
 /**
  * A bout as the scorecard reads it: the contest's reading (`BoutReading`), each side's own
  * (`SideReading`), and when either body was down, each stretch from the step one went down to the
- * step both stood again, s (`grounded`); the seconds with both bodies standing farther apart than
- * either's strikes reach the other (`outOfReach`, `apartReach`); and when each blow that took
- * life landed, s on the bout's clock (`landed`).
+ * step both stood again, s (`grounded`), and the seconds both were (`bothDown`); the seconds with
+ * both bodies standing farther apart than either's strikes reach the other (`outOfReach`,
+ * `apartReach`), and when they first stood within it, s, null where they never did (`reached`);
+ * and when each blow that took life landed, s on the bout's clock (`landed`).
  */
 export type ScorecardReading = BoutReading & {
   readonly sides: readonly [SideReading, SideReading];
   readonly grounded: readonly (readonly [number, number])[];
+  readonly bothDown: number;
   readonly outOfReach: number;
+  readonly reached: number | null;
   readonly landed: readonly number[];
 };
+
+/** A fall begun this long after a kick, s, or sooner, is the kicker's fall from it (`kickFalls`). */
+export const KICK_FALL = 2;
+
+/** A fall the other body stood over this long, s, or longer, is one a low strike is read over (`lowStruck`). */
+export const LOW_DOWN = 2;
+
+/** Of a side's kicks, how many were followed within `KICK_FALL` s by a fall of its own. */
+export const kickFalls = (side: Pick<SideReading, "kicks" | "falls">): number =>
+  side.kicks.filter((kick) => side.falls.some((fall) => fall.at > kick && fall.at <= kick + KICK_FALL)).length;
+
+/** Of a side's falls the other stood over for `LOW_DOWN` s or longer, how many (`of`), and in how many it began a low strike (`struck`). */
+export function lowStruck(side: Pick<SideReading, "falls">): { readonly of: number; readonly struck: number } {
+  const long = side.falls.filter((fall) => fall.exposed >= LOW_DOWN);
+  return { of: long.length, struck: long.filter((fall) => fall.struck).length };
+}
+
+/** The first strike a bout's sides began, s on its clock; null where neither began one. */
+export const firstStrike = (reading: Pick<ScorecardReading, "sides">): number | null => {
+  const all = [...reading.sides[0].strikes, ...reading.sides[1].strikes];
+  return all.length ? Math.min(...all) : null;
+};
+
+/** What changes a skill always on (`Running`) is told apart by: its kind, variation and name. */
+const runningKey = (one: Running): string => `${one.kind}/${one.variation ?? ""}/${one.label ?? ""}`;
 
 /**
  * **How far either of a bout's bodies reaches the other**, m centre to centre: the farther of the
@@ -116,33 +173,66 @@ export function pricesOf(decisions: readonly Decision[], lifeAt: (side: 0 | 1, t
 export function readScorecard(built: BuiltBout): Reader<ScorecardReading> {
   const { duel } = built, contest = readBout(built);
   const times: number[] = [], lives: [number[], number[]] = [[], []];
-  const decisions: [Decision[], Decision[]] = [[], []], strikes: [number[], number[]] = [[], []], downs = [0, 0], wasDown = [false, false];
+  const decisions: [Decision[], Decision[]] = [[], []], strikes: [number[], number[]] = [[], []], kicks: [number[], number[]] = [[], []];
   const offered: unknown[] = [null, null], sequence = [0, 0], grounded: [number, number][] = [], landed: number[] = [];
-  let groundedSince: number | null = null, reach: number | null = null, outOfReach = 0, blowsRead = 0, last = 0;
+  // Each side's ends it stands on, by segment (`standsOn`), and its root and belly, which say how it lies (`lieOf`).
+  const feet = SIDES.map((side) => new Set((duel.duelists[side].built.spec.ends ?? []).filter(standsOn).map((end) => end.segment)));
+  const lying = SIDES.map((side) => ({ root: rootSegment(duel.duelists[side].built), belly: bellyOf(duel.duelists[side].built.spec), work: { turn: new Quaternion(), way: new Vector3() } }));
+  // Each side's fall under way: when it began, the seconds the other stood over it and the life lost in them, and the seconds it lay each way.
+  const down: ({ at: number; exposed: number; lost: number; lays: Record<Lay, number> } | null)[] = [null, null];
+  const falls: [Omit<Fall, "struck">[], Omit<Fall, "struck">[]] = [[], []];
+  // Each side's skills always on as last read, the last gait and navigation each ran by (`runningKey`), and how often they changed.
+  const ran: (readonly Running[] | null)[] = [null, null], keys = SIDES.map((): Record<"legs" | "navigation", string | null> => ({ legs: null, navigation: null })), switches = [0, 0];
+  let groundedSince: number | null = null, reach: number | null = null, outOfReach = 0, bothDown = 0, reached: number | null = null, blowsRead = 0, last = 0;
+  // A fall under way, ended at `end`: how it lay the most of its time.
+  const closed = (fall: NonNullable<typeof down[number]>, end: number, stood: boolean): Omit<Fall, "struck"> => {
+    const lays = fall.lays, lay: Lay = lays.back >= lays.front && lays.back >= lays.side ? "back" : lays.front >= lays.side ? "front" : "side";
+    return { at: fall.at, seconds: end - fall.at, stood, lay, exposed: fall.exposed, lost: fall.lost };
+  };
   return {
     afterStep() {
       contest.afterStep();
       const step = duel.clock - last;
       last = duel.clock;
       times.push(duel.clock);
+      // The world's clock less the bout's: the bout's runs from its start, a blow and an action are timed on the world's.
+      const start = built.world.time - duel.clock;
       for (; blowsRead < duel.blows.length; blowsRead++) {
         const blow = duel.blows[blowsRead]!;
-        // A blow lands on the world's clock; the bout's runs from its start.
-        if (blow.sides.some((side) => lifeTaken(side) > 0)) landed.push(blow.time - built.world.time + duel.clock);
+        if (blow.sides.some((side) => lifeTaken(side) > 0)) landed.push(blow.time - start);
       }
       if (SIDES.every((side) => !duel.duelists[side].body.down)) {
         const a = duel.duelists.left.body.physical.centre, b = duel.duelists.right.body.physical.centre;
         if (hypot(a.x - b.x, a.z - b.z) > (reach ??= apartReach(duel))) outOfReach += step;
+        else reached ??= duel.clock;
       }
+      if (SIDES.every((side) => duel.duelists[side].body.down)) bothDown += step;
       SIDES.forEach((side, s) => {
         const me = duel.duelists[side], foe = duel.duelists[SIDES[1 - s]!];
-        lives[s]!.push(duel.life(side));
-        const down = me.body.down;
-        if (down && !wasDown[s]) downs[s]!++;
-        wasDown[s] = down;
+        const life = duel.life(side), before = lives[s]!.at(-1) ?? life;
+        lives[s]!.push(life);
+        if (me.body.down) {
+          const fall = down[s] ??= { at: duel.clock, exposed: 0, lost: 0, lays: { back: 0, front: 0, side: 0 } };
+          const lie = lieOf(lying[s]!.root, lying[s]!.belly, lying[s]!.work);
+          fall.lays[lie === "back" || lie === "front" ? lie : "side"] += step;
+          if (!foe.body.down) { fall.exposed += step; fall.lost += before - life; }
+        } else if (down[s]) { falls[s]!.push(closed(down[s]!, duel.clock, true)); down[s] = null; }
         for (const record of me.minded.skills?.report.ledger ?? []) if (record.sequence > sequence[s]!) {
           sequence[s] = record.sequence;
-          if (record.committed && record.target.kind === "body") strikes[s]!.push(record.began);
+          if (record.committed && record.target.kind === "body") {
+            strikes[s]!.push(record.began - start);
+            if (feet[s]!.has(record.effector)) kicks[s]!.push(record.began - start);
+          }
+        }
+        const running = me.minded.skills?.report.running ?? null;
+        if (running && running !== ran[s]) {
+          ran[s] = running;
+          for (const one of running) {
+            if (one.service === "guard") continue;
+            const key = runningKey(one), was = keys[s]![one.service];
+            if (was !== null && was !== key) switches[s]!++;
+            keys[s]![one.service] = key;
+          }
         }
         const engagement = me.minded.report?.engagement, offers = engagement?.offers;
         if (!engagement || !offers || offers === offered[s]) return;
@@ -168,11 +258,15 @@ export function readScorecard(built: BuiltBout): Reader<ScorecardReading> {
         while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (times[mid]! <= t + 1e-9) lo = mid; else hi = mid - 1; }
         return lives[s]![lo]!;
       };
+      // Each side's falls, one under way at the end not stood from; a strike begun by a side down is no low strike.
+      const all = SIDES.map((_, s) => down[s] ? [...falls[s]!, closed(down[s]!, end, false)] : falls[s]!);
+      const standing = (s: number, t: number) => !all[s]!.some((fall) => t >= fall.at && t < fall.at + fall.seconds);
       const sides = SIDES.map((_, s): SideReading => {
-        const prices = pricesOf(decisions[s]!, (side, t) => lifeAt(side === 0 ? s : 1 - s, t), end, carried);
-        return { decisions: decisions[s]!.length, prices, strikes: strikes[s]!, downs: downs[s]! };
+        const prices = pricesOf(decisions[s]!, (side, t) => lifeAt(side === 0 ? s : 1 - s, t), end, carried), other = 1 - s;
+        const struck = (fall: Omit<Fall, "struck">) => strikes[other]!.some((t) => t >= fall.at && t <= fall.at + fall.seconds && standing(other, t));
+        return { decisions: decisions[s]!.length, prices, strikes: strikes[s]!, kicks: kicks[s]!, falls: all[s]!.map((fall) => ({ ...fall, struck: struck(fall) })), switches: switches[s]! };
       }) as unknown as readonly [SideReading, SideReading];
-      return { ...read, sides, grounded: groundedSince === null ? grounded : [...grounded, [groundedSince, end] as [number, number]], outOfReach, landed };
+      return { ...read, sides, grounded: groundedSince === null ? grounded : [...grounded, [groundedSince, end] as [number, number]], bothDown, outOfReach, reached, landed };
     },
   };
 }

@@ -2,7 +2,7 @@ import { varied, type Varied } from "../../framework/variations.ts";
 import { soleRefusal } from "../../../control/support.ts";
 import type { AsSkill, Part } from "../../../parts/parts.ts";
 import type { TechniquePart, TechniqueRun } from "./technique.ts";
-import { segmentOf, type BodySpec } from "../../../core/bodies/spec/body.ts";
+import { segmentOf, standsOn, type BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { Side } from "../../../core/bodies/bilateral.ts";
 
 /** Each body's side effectors (`sideEffectors`), by its spec. */
@@ -17,7 +17,7 @@ const SIDE_EFFECTORS = new WeakMap<BodySpec, Readonly<Record<Side, string>>>();
 function sideEffectors(spec: BodySpec): Readonly<Record<Side, string>> {
   let sides = SIDE_EFFECTORS.get(spec);
   if (sides) return sides;
-  const on = (side: Side) => (spec.ends ?? []).find((end) => (end.kind === "foot" || end.kind === "paw")
+  const on = (side: Side) => (spec.ends ?? []).find((end) => standsOn(end)
     && (segmentOf(spec, end.segment)!.centreOfMass.value[0] < 0 ? "left" : "right") === side)?.segment;
   const left = on("left"), right = on("right");
   if (!left || !right) throw new Error(`${spec.model} stands on no end on each side`);

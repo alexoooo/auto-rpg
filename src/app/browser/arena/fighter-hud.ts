@@ -48,7 +48,7 @@ export function fighterHud(side: string, skill: (kind: string) => { readonly lab
   details.className = "damage-details"; summary.textContent = "Damage details"; details.append(summary, list);
   feed.className = "fighter-feed"; feed.setAttribute("aria-label", `${side} fighter recent actions`); feed.setAttribute("aria-live", "off");
   unavailable.className = "feed-unavailable"; unavailable.textContent = "Action reporting unavailable"; unavailable.hidden = true;
-  now.className = "fighter-now"; now.setAttribute("aria-label", `${side} fighter gait and guard`);
+  now.className = "fighter-now"; now.setAttribute("aria-label", `${side} fighter gait, navigation and guard`);
   damage.append(diagram, caption, details); element.append(damage, now, feed, unavailable);
   for (const type of ["pointerdown", "pointermove", "wheel"]) element.addEventListener(type, event => event.stopPropagation());
   element.addEventListener("keydown", event => { if (event.key !== "Escape") event.stopPropagation(); });

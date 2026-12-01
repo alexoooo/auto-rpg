@@ -1,5 +1,5 @@
 import type { Body } from "../../../control/body.ts";
-import type { BodySpec } from "../../../core/bodies/spec/body.ts";
+import { standsOn, type BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { PartLookup } from "../../../parts/lookup.ts";
 import type { Locomotion, LocomotionPart } from "../../framework/locomotion-part.ts";
 import { ALL_MET, LEGS_FIELDS, fieldsOf, maskOf, setIn } from "../../framework/skill.ts";
@@ -17,7 +17,7 @@ const gaitsOf = (spec: BodySpec, parts: PartLookup) => (["gait", "paw-gait"] as 
 /** No gait selected: no locomotion command is supplied on behalf of the player. */
 function idleLegs(body: Body): Locomotion {
   const state = { unmet: { ...ALL_MET } }, all = maskOf(LEGS_FIELDS);
-  return { state, supports: (body.built.spec.ends ?? []).filter(end => end.kind === "foot" || end.kind === "paw").map(end => end.name),
+  return { state, supports: (body.built.spec.ends ?? []).filter(standsOn).map(end => end.name),
     lower: 0, stops: [], envelope: null, gaits: [], limitsOf: () => null,
     get heading() { return body.view.stance.facing; }, get unmet() { return state.unmet; }, resume() {},
     goal(_view, goal) { state.unmet.fields = fieldsOf(setIn(goal, all)); return { kind: "drive", posture: {}, pushes: [] }; },

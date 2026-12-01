@@ -2,7 +2,7 @@ import { Quaternion, Vector3 } from "../core/math/vector.ts";
 import { uprightness } from "./ground.ts";
 import { footStatesOf, soleMiddleToRef, withinSupport, type FootState } from "./support.ts";
 import { centreOfToRef, massCentreToRef, partsOn, turnOfToRef } from "../core/bodies/read-motion.ts";
-import { bellyOf, type BearingEndSpec } from "../core/bodies/spec/body.ts";
+import { bellyOf, standsOn, type BearingEndSpec } from "../core/bodies/spec/body.ts";
 import type { Vec3 } from "../core/quantity.ts";
 import { attachment, rootSegment, type ReadBody, type ReadSegment } from "../core/bodies/read-body.ts";
 import type { Side } from "../core/bodies/bilateral.ts";
@@ -116,7 +116,7 @@ function bearersOf(built: ReadBody, parts: readonly ReadSegment[], feet: readonl
   const on = (end: BearingEndSpec): number[] => end.kind === "end" || end.kind === "paw" ? [at(end.segment), above(end.segment)] : [at(end.segment)];
   const root = rootSegment(built), trunk = [parts.indexOf(root), ...spec.marks.middle.filter((name) => name !== root.spec.name).map(at)];
   return {
-    stance: ends.flatMap((end) => end.kind === "foot" || end.kind === "paw" ? [on(end)] : []),
+    stance: ends.flatMap((end) => standsOn(end) ? [on(end)] : []),
     hands: ends.flatMap((end) => end.kind === "end" ? [on(end)] : []),
     shins: ends.flatMap((end) => end.kind === "propped"
       ? [{ shin: at(end.segment), thigh: above(end.segment), other: feet.findIndex((foot) => foot.segment.spec.name !== end.prop) }] : []),

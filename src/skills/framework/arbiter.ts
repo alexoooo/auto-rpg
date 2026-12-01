@@ -132,16 +132,17 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
     }
     instances.observe(step, time, contacts);
   });
-  // The skills always on as last read (`Running`): a new array where the gait, the guard or which is at work has changed since, so a report holds what it read.
+  // The skills always on as last read (`Running`): a new array where the gait, the navigation, the guard or which is at work has changed since, so a report holds what it read.
   let running: readonly Running[] | null = null;
-  const ran = { gait: null as NonNullable<SkillParts["gaits"]>[number] | null, guard: null as VariedConfig | null, walking: false, covering: false };
+  const ran = { gait: null as NonNullable<SkillParts["gaits"]>[number] | null, navigation: null as VariedConfig | null, guard: null as VariedConfig | null, walking: false, moving: false, covering: false };
   const runningNow = (): readonly Running[] => {
-    const gait = (legs.gait !== undefined && services.gaits?.find((one) => one.name === legs.gait)) || null, selected = guard.selected ?? null;
-    const walking = (legs.pace ?? 0) > 0, covering = state.covering.length > 0;
-    if (running && gait === ran.gait && selected === ran.guard && walking === ran.walking && covering === ran.covering) return running;
-    ran.gait = gait; ran.guard = selected; ran.walking = walking; ran.covering = covering;
+    const gait = (legs.gait !== undefined && services.gaits?.find((one) => one.name === legs.gait)) || null, planner = navigation?.selected ?? null, selected = guard.selected ?? null;
+    const walking = (legs.pace ?? 0) > 0, moving = navigation?.report.status === "moving", covering = state.covering.length > 0;
+    if (running && gait === ran.gait && planner === ran.navigation && selected === ran.guard && walking === ran.walking && moving === ran.moving && covering === ran.covering) return running;
+    ran.gait = gait; ran.navigation = planner; ran.guard = selected; ran.walking = walking; ran.moving = moving; ran.covering = covering;
     const of = (config: VariedConfig) => ({ kind: config.kind, ...(config.variation === undefined ? {} : { variation: config.variation }) });
     return running = [...(gait ? [{ service: "legs" as const, ...of(gait.legs), label: gait.label, working: walking || !gait.travels }] : []),
+      ...(planner ? [{ service: "navigation" as const, ...of(planner), working: moving }] : []),
       ...(selected ? [{ service: "guard" as const, ...of(selected), working: covering }] : [])];
   };
   const report = {

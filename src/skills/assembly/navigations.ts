@@ -13,6 +13,7 @@ export function navigationRepertoire(parts: PartLookup, spec: BodySpec, configs:
   const unavailable: NavigationReport = { request: null, status: "unavailable", remaining: null, goal: null, route: [] };
   return {
     state, get report() { return current()?.report ?? unavailable; },
+    get selected() { return configs[state.selected] ?? null; },
     select,
     step: (ask) => current()?.step(ask) ?? { move: null, face: null },
     steer: (view, heading, move) => current()?.steer(view, heading, move) ?? null,

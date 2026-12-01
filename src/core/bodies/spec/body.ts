@@ -63,6 +63,9 @@ interface PawLimb {
 /** **An end a body can bear its weight on**, by kind: a capsule's end, a capsule propped on a foot, a foot, a paw. */
 export type BearingEndSpec = EndLimb | ProppedLimb | FootLimb | PawLimb;
 
+/** Whether `end` is one the body stands on, which its stance and its gaits bear it on: a foot or a paw. */
+export const standsOn = (end: BearingEndSpec): end is FootLimb | PawLimb => end.kind === "foot" || end.kind === "paw";
+
 /**
  * **What a body is built from**, and nothing else: `buildBody` reads a
  * `BodySpec` and makes the bodies and joints it states. Every number in it is a `Quantity`, so it
