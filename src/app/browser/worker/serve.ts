@@ -2,13 +2,21 @@ import type { FromWorker, ToWorker, WorldInput } from "../../worker/protocol.ts"
 import { teamStage, type Stage } from "../../worker/stage.ts";
 import { duelStage } from "../../worker/duel-stage.ts";
 import { cryptStage } from "../../worker/crypt-stage.ts";
-import { pageMinds } from "./minds.ts";
+import { pageMinds, startMindWorkers } from "./minds.ts";
+import { ARENA_SEATS, type ArenaSeat } from "../../../game/arena/seat.ts";
 import { CONTEXT } from "../context.ts";
 import { isRefused, type Refused } from "../../../core/refusal.ts";
 import { loadEngine } from "../../../core/physics/engines.ts";
 import type { DataKey } from "../../../core/data/store.ts";
 
-export type WorldConnection = { kind: "connect"; port: MessagePort } | { kind: "warm"; keys: readonly DataKey[] };
+export type WorldConnection = { kind: "connect"; port: MessagePort } | { kind: "arena" } | { kind: "warm"; side: ArenaSeat; keys: readonly DataKey[] };
+
+// The Arena's world worker owns its nested workers until the screen closes. Every duel opens fresh seats on them.
+let arenaPool: ReturnType<typeof startMindWorkers> | undefined;
+function arenaWorkers() {
+  if (!globalThis.crossOriginIsolated) return undefined;
+  return arenaPool ??= startMindWorkers(ARENA_SEATS.length).catch(error => { arenaPool = undefined; throw error; });
+}
 
 /** The most real time one pass steps the world through, s: a frame of a screen at 30 fps. Behind it the world plays in slow motion. */
 const CATCH_UP_SECONDS = 1 / 30;
@@ -28,7 +36,7 @@ export interface Port {
  * steps real time owes, a pass at a time, each pass at most `CATCH_UP_SECONDS` of them, sending
  * each step's frame as it is taken. A world that cannot keep real time falls behind it and plays in
  * slow motion; the page draws at its own rate from the frames it holds. A stage that holds itself
- * (`StageNews.held`) stops the world until the page runs it again. `close` ends the worker.
+ * (`StageNews.held`) stops the world until the page runs it again. `close` releases this connection.
  */
 export function serve(port: Port, close: () => void): void {
   let stage: Stage<unknown, WorldInput> | null = null, running = false, burden = 0, owed = 0, last = 0;
@@ -97,15 +105,19 @@ export function serve(port: Port, close: () => void): void {
       case "connect":
         serve(data.port, () => data.port.close());
         return;
+      case "arena":
+        void Promise.all([loadEngine(), arenaWorkers()]).catch(() => {});
+        return;
       case "warm":
         // The actual start awaits these same loaders and reports any error there.
-        void Promise.all([loadEngine(), CONTEXT.catalog.loadData(data.keys)]).catch(() => {});
+        void Promise.all([CONTEXT.catalog.loadData(data.keys),
+          arenaWorkers()?.then(pool => pool.warm(ARENA_SEATS.indexOf(data.side), data.keys))]).catch(() => {});
         return;
       case "team":
         build(teamStage(CONTEXT, data.start, { minds: pageMinds }));
         return;
       case "duel":
-        build(duelStage(CONTEXT, data.start));
+        build(duelStage(CONTEXT, data.start, { minds: () => arenaWorkers()?.then(pool => pool.open()) }));
         return;
       case "crypt":
         build(cryptStage(CONTEXT, data.start, { minds: pageMinds }));

@@ -57,9 +57,12 @@ async function open(route: Route, context: ScreenContext): Promise<void> {
       const { arenaContenders, opensArenaSetup } = await modules.arena();
       await mount(import("./arena/screen.html?raw"), context);
       const prepare = async (entry: ReturnType<typeof arenaContenders> | null) => {
-        const [{ bootArena }] = await Promise.all([import("./arena/main.ts"), loadFitData()]);
+        const [world, { bootArena }] = await Promise.all([
+          import("./worker/client.ts").then(({ arenaWorldWorker }) => arenaWorldWorker(context.signal)),
+          import("./arena/main.ts"), loadFitData(),
+        ]);
         check();
-        await bootArena(context, entry);
+        await bootArena(context, entry, world);
       };
       if (!opensArenaSetup(context)) return context.loading("Preparing arena", () => prepare(null));
       const contenders = arenaContenders(context);

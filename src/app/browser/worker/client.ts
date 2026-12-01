@@ -5,6 +5,7 @@ import { configurationAt } from "../../../core/bodies/build/configurations.ts";
 import type { FromWorker, TapeEntry, ToWorker, WorldInput } from "../../worker/protocol.ts";
 import type { StageNews } from "../../worker/stage.ts";
 import type { DataKey } from "../../../core/data/store.ts";
+import type { ArenaSeat } from "../../../game/arena/seat.ts";
 import type { WorldConnection } from "./serve.ts";
 
 /** How fast the shown moment is drawn back toward one step behind the newest frame, a share a second. */
@@ -56,17 +57,27 @@ type WorldStart = Extract<ToWorker, { readonly kind: "team" | "duel" | "crypt" }
 const makeWorker = () => new Worker(new URL("./world.worker.ts", import.meta.url), { type: "module" });
 
 /** A screen owns the engine and data. Each world has its own port, so late frames belong only to that bout. */
-export function warmWorldWorker(keys: readonly DataKey[], signal: AbortSignal) {
+export function arenaWorldWorker(signal: AbortSignal) {
   signal.throwIfAborted();
+  const prepared = new Map<ArenaSeat, Set<DataKey>>();
   const create = () => {
     const worker = makeWorker();
-    worker.addEventListener("error", () => { worker.terminate(); current = null; }, { once: true });
-    worker.postMessage({ kind: "warm", keys } satisfies WorldConnection);
+    worker.addEventListener("error", () => { worker.terminate(); if (current === worker) current = null; }, { once: true });
+    worker.postMessage({ kind: "arena" } satisfies WorldConnection);
+    prepared.clear();
     return worker;
   };
   let current: Worker | null = create();
   signal.addEventListener("abort", () => current?.terminate(), { once: true });
-  return async <Card>(start: WorldStart): Promise<WorldLink<Card>> => {
+  const warm = (side: ArenaSeat, keys: readonly DataKey[]) => {
+    signal.throwIfAborted();
+    const worker = current ??= create();
+    const known = prepared.get(side), missing = keys.filter(key => !known?.has(key));
+    if (!missing.length) return;
+    prepared.set(side, new Set([...(known ?? []), ...missing]));
+    worker.postMessage({ kind: "warm", side, keys: missing } satisfies WorldConnection);
+  };
+  const open = async <Card>(start: WorldStart): Promise<WorldLink<Card>> => {
     signal.throwIfAborted();
     const worker = current ??= create();
     const { port1, port2 } = new MessageChannel();
@@ -83,6 +94,7 @@ export function warmWorldWorker(keys: readonly DataKey[], signal: AbortSignal) {
       throw error;
     });
   };
+  return { open, warm };
 }
 
 /** Build, in a worker of its own, the world `start` names; resolved once it is built. */

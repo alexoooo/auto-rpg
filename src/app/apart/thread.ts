@@ -109,6 +109,7 @@ export function mindThread(allocate: (length: number) => Float64Array, { say, an
               deciding.push(seat);
               break;
             case "menu": said.push({ seat, menu: host.menu(seat) }); break;
+            case "owners": said.push({ seat, owners: host.owners(seat) }); break;
             case "dispose": channels.delete(seat); sent.delete(seat); break;
             case "idle": break;
             default: { const never: never = ask; throw new Error(`no ask ${JSON.stringify(never)}`); }

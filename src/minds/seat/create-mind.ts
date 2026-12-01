@@ -14,6 +14,7 @@ import { physicalBody, type BodyMemory, type HeldReading, type PhysicalBody } fr
 import type { Orders } from "../orders.ts";
 import type { Senses } from "../../core/bodies/senses.ts";
 import type { SheetLog } from "./sheets.ts";
+import { skillOwners, type SkillOwners } from "../../skills/framework/skills.ts";
 
 
 /**
@@ -24,6 +25,8 @@ import type { SheetLog } from "./sheets.ts";
 export interface Minded extends MindMade {
   readonly kind: string;
   readonly body: PhysicalBody;
+  /** Read the live skill owners for an inspector. */
+  readonly owners?: () => SkillOwners | null;
 }
 
 /** The posture a body of `spec` is built in under the mind `config` names in `catalog` (`Controller.builtIn`), as a placement's angles (`poseAngles`). */
@@ -69,7 +72,7 @@ function mindHere(catalog: Catalog, built: BuiltBody, world: World, config: Mind
     kept.mind = made.state;
     kept.said = report ? saidNow(report, null) : null;
     const said = report ? { state: kept, report: saidReport(() => kept.said!, report) } : {};
-    return { ...made, ...said, kind: config.kind, body: taken() };
+    return { ...made, ...said, owners: () => skillOwners(made.skills), kind: config.kind, body: taken() };
   } catch (error) {
     dispose();
     throw error;
@@ -84,7 +87,8 @@ function mindApart(catalog: Catalog, built: BuiltBody, world: World, place: NonN
   if (!isMindPlace(place)) throw new Error("the world's minds run in a place no mind can be seated in");
   const recipe = { config, name: wiring.name, seed: wiring.seed ?? 0, phase: wiring.phase ?? 0, rules: wiring.rules, ...(wiring.experiment ? { experiment: wiring.experiment } : {}) };
   const apart = embodyApart(built, world, place, catalog, recipe, wiring.orders, { senses: wiring.senses, assist: wiring.assist, contactIdentity: wiring.contactIdentity, log });
-  return { state: MIND_APART, report: apart.report, kind: config.kind, body: physicalBody(built, apart.held, world, apart.has, apart.state, apart.dispose) };
+  return { state: MIND_APART, get report() { return apart.report; }, owners: apart.owners, kind: config.kind,
+    body: physicalBody(built, apart.held, world, apart.has, apart.state, apart.dispose) };
 }
 
 /** A mind's report read from what it last said (`said`, `saidNow`), and what it shows a person and its menu from `live`, which only a page reads. */
@@ -102,11 +106,12 @@ const MIND_APART: object = Object.freeze(new MemoryApart());
 
 /** **A body under a mind apart** (`embodyApart`): the body as its fight holds it, and what its mind last said of itself. */
 interface EmbodiedApart {
+  owners(): SkillOwners | null;
   readonly held: HeldReading;
   /** Who has the body, as its mind last said (`MindConstruction.has`). */
   has(): string;
   /** What its mind publishes, as it said it with its last answer, its menu asked for when read (`MindReport`). */
-  readonly report: MindReport;
+  readonly report?: MindReport;
   /** The body's memory: what is kept here, the mind's kept where it runs. */
   readonly state: BodyMemory;
   dispose(): void;
@@ -151,7 +156,8 @@ function embodyApart(built: BuiltBody, world: World, place: MindPlace, catalog: 
   };
   complete = true;
   return {
-    held: { muscles, assist: help.assist, senses: sense }, report, has: () => seat!.said().has,
+    held: { muscles, assist: help.assist, senses: sense }, get report() { return said() ? report : undefined; },
+    has: () => seat!.said().has, owners: () => seat!.owners(),
     state: { muscles: muscles.state, assist: help.state, configurations: built.configurations.state, posed, toes: built.toes, strength: built.strength, mind: MIND_APART },
     dispose: scope.dispose,
   };

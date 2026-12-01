@@ -112,6 +112,14 @@ export interface SkillReport {
   readonly defaultOwners: Readonly<DefaultOwners>;
 }
 
+/** The live control owners and the actions their ids name, as plain data for an inspector. */
+export type SkillOwners = Pick<SkillReport, "holders" | "defaultOwners" | "actions">;
+export function skillOwners(skills: Skills | undefined): SkillOwners | null {
+  if (!skills) return null;
+  const { holders, defaultOwners, actions } = skills.report;
+  return { holders, defaultOwners, actions };
+}
+
 /** **How the legs are going** (`SkillReport.legs`). */
 export interface LegsReport {
   /** The way the legs face, rad from +z toward +x (`Locomotion.heading`). */

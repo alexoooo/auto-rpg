@@ -423,7 +423,7 @@
   border-radius: 0; box-shadow: inset 0 0 0 3px #1e0f0dcc, 0 5px 30px #0008;
 }
 :where(#screen-root[data-screen="arena"]) #begin:hover { background: linear-gradient(#8b382b, #512017); color: #fff0d4; }
-:where(#screen-root[data-screen="arena"]) #begin:disabled { color: #a09587; background: #221a19; cursor: progress; }
+:where(#screen-root[data-screen="arena"]) #begin:disabled { display: none; }
 :where(#screen-root[data-screen="arena"]) #curtain .duel-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 20px; padding-top: 16px; font-size: 12px; }
 :where(#screen-root[data-screen="arena"]) #curtain .duel-footer a, :where(#screen-root[data-screen="arena"]) #curtain .link { padding: 0; color: #c9b596; background: none; border: 0; font: inherit; text-decoration: none; cursor: pointer; }
 :where(#screen-root[data-screen="arena"]) #curtain .duel-footer a:hover, :where(#screen-root[data-screen="arena"]) #curtain .link:hover { color: #ffebc9; text-decoration: underline; }

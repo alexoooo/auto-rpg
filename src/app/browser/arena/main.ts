@@ -37,7 +37,7 @@ import { drawBody, drawHeld, type BodyShapes } from "../render/body-shapes.ts";
 import { dresserFor, type Dresser } from "../render/dress.ts";
 import { handsOf } from "../render/strike-hands.ts";
 import { puppetBody, type Puppet } from "../render/puppet.ts";
-import { bodyBetween, warmWorldWorker, posePuppet, type Between, type WorldLink } from "../worker/client.ts";
+import { bodyBetween, posePuppet, type arenaWorldWorker, type Between, type WorldLink } from "../worker/client.ts";
 import type { DuelCard, DuelNews, Ray } from "../../worker/duel-stage.ts";
 import { duelMinds, duelSpec, entryRules, SIDES, type DuelRecipe } from "../../../game/arena/duel.ts";
 import { trialOverlay } from "./trial-overlay.ts";
@@ -139,7 +139,7 @@ interface Bout {
   news: DuelNews | null;
 }
 
-export async function bootArena(context: ScreenContext, entry: ReturnType<typeof arenaContenders> | null): Promise<void> {
+export async function bootArena(context: ScreenContext, entry: ReturnType<typeof arenaContenders> | null, arenaWorld: ReturnType<typeof arenaWorldWorker>): Promise<void> {
   const location = context.address, lifetime = context;
   const need = <T extends HTMLElement>(id: string): T => find<T>(id, context.root);
   const bootNote = need("boot-note");
@@ -260,6 +260,7 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
     // The chosen preset is named as the mind now stands (`controlName`): custom once it is changed.
     const nameControl = renameControl[side] = () => {
       const model = bodyOf(), holds = loadout();
+      arenaWorld.warm(side, editor.faults.length ? [] : treeData(editor.config));
       for (const option of control.options) option.textContent = option.value === control.value ? controlName(option.value, editor.config) : CONTROLS[option.value]!;
       warning.textContent = youPicker.value === side && !treeObeys(editor.config) ? "Takes no orders: it fights on its own while you lead its side" : "";
       warning.hidden = warning.textContent === "";
@@ -349,7 +350,6 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
     drawPreview[side] = () => showPortrait(select.value,
       { model: bodyOf(), attributes: controlCharacter(control.value, attributes[side]) }, appearances[side]).catch(previewFailed);
   }
-  const openArenaWorld = warmWorldWorker(SIDES.flatMap(side => mindFaultsOf[side]().length ? [] : treeData(mindOf[side]())), context.signal);
 
   const levelPicker = need<HTMLSelectElement>("arena-level"), levelField = levelPicker.closest("label")!;
   for (const [value, definition] of Object.entries(LEVELS)) levelPicker.append(Object.assign(document.createElement("option"), { value, textContent: definition.label }));
@@ -624,7 +624,7 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
         controllers = { left: controllerLabel(location.search, "left"), right: controllerLabel(location.search, "right") };
         // A trial plays its own orders; a person leads their side of a new bout.
         const person = given ? null : you;
-        const link = await openArenaWorld<DuelCard>({ kind: "duel", start: {
+        const link = await arenaWorld.open<DuelCard>({ kind: "duel", start: {
           recipe, tape: given?.world.tape ?? [], played: given?.played ?? null, ...given ? { engine: given.world.engine, ...given.world.timing === undefined ? {} : { timing: given.world.timing } } : {},
           person, hold: pauseOnChoice, traced: given !== null,
         } });

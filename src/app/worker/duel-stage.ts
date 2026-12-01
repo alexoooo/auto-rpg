@@ -23,7 +23,8 @@ import type { BoutTiming } from "../../evaluation/evaluation.ts";
 import { choiceWatch } from "../../game/arena/choice-watch.ts";
 import { inspectedOf, type Inspected } from "./inspection.ts";
 import { frameLayout, packFrame, type FramedBody } from "./frame.ts";
-import type { Stage } from "./stage.ts";
+import type { Stage, StageRuntime } from "./stage.ts";
+import type { MindPlace } from "../../minds/seat/apart.ts";
 import { bySeat, type ArenaSeat as Side } from "../../game/arena/seat.ts";
 import { damageCues } from "./damage-cues.ts";
 
@@ -115,10 +116,10 @@ export interface DuelCard {
 }
 
 /** A bout built and played as the Arena plays it: its verdict's aftermath shown with the defeated loose (`arenaPlayback`), stopped at `played`. */
-async function played(context: GameContext, start: DuelStart, hooks: ConstructorParameters<typeof Duel>[3]) {
+async function played(context: GameContext, start: DuelStart, hooks: ConstructorParameters<typeof Duel>[3], minds?: MindPlace) {
   const { duelKeys, buildBout } = createBout(context);
   await context.catalog.loadData(duelKeys(start.recipe));
-  const built = await buildBout(start.recipe, { ...start.engine === undefined ? {} : { engine: start.engine }, ...start.timing, hooks });
+  const built = await buildBout(start.recipe, { ...start.engine === undefined ? {} : { engine: start.engine }, ...start.timing, hooks, minds });
   let complete = false;
   try {
   const playback = arenaPlayback(built.duel, start.played ?? Infinity);
@@ -140,12 +141,13 @@ const framed = (duel: Duel): FramedBody[] => SIDES.map((side) => {
  * led as a team of one, whose orders go on its tape. Each step's news is what the Arena shows of
  * it (`DuelNews`); a new choice for the person's side holds it, where they asked.
  */
-export async function duelStage(context: GameContext, start: DuelStart): Promise<Stage<DuelCard, DuelInput>> {
+export async function duelStage(context: GameContext, start: DuelStart, { minds: makeMinds }: StageRuntime = {}): Promise<Stage<DuelCard, DuelInput>> {
   const scope = constructionScope();
   let complete = false;
   try {
   const cues: SoundCue[] = [];
-  const main = scope.own(await played(context, start, { onBlow: (blow) => { cues.push(...debrisCues(blow)); } }));
+  const minds = scope.own(await makeMinds?.());
+  const main = scope.own(await played(context, start, { onBlow: (blow) => { cues.push(...debrisCues(blow)); } }, minds));
   scope.own(main.playback);
   const { world, duel, playback } = main;
   const hits = damageCues(() => duel.blows, world.time);
@@ -200,8 +202,9 @@ export async function duelStage(context: GameContext, start: DuelStart): Promise
   };
   const sideNews = (side: Side): SideNews => {
     const fighter = duel.duelists[side], mind = fighter.minded, look = looks[side];
-    const phase = mind.skills ? mind.skills.report.actions[0]?.stage ?? mind.report?.engagement?.phase ?? "guard / move" : mind.body.has;
     const report = mind.report ?? null;
+    const actions = mind.skills?.report.actions ?? report?.actions;
+    const phase = actions ? actions[0]?.stage ?? report?.engagement?.phase ?? "guard / move" : mind.body.has;
     const centre = fighter.body.physical.centre;
     return { phase, has: fighter.body.has, down: fighter.body.down, downFor: duel.state.recovery?.[side] ?? null,
       assisted: fighter.body.assist.on, hud: readings[side].read(time()),

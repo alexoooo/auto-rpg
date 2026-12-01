@@ -6,6 +6,7 @@ import type { Catalog } from "../catalog/catalog.ts";
 import type { Rulebook } from "../../combat/rulebook.ts";
 import type { MenuEntry } from "../../skills/framework/menu.ts";
 import type { MindConfig } from "../catalog/config.ts";
+import { skillOwners, type SkillOwners } from "../../skills/framework/skills.ts";
 import type { Mind, MindConstruction } from "../mind.ts";
 import type { Experiment } from "../../control/body.ts";
 import type { OwnBody } from "../../core/bodies/own-body.ts";
@@ -47,13 +48,14 @@ export interface At { readonly steps: number; readonly time: number }
  * **What the world asks a seat**, in order: to make its mind from its recipe; to step on the numbers
  * the world has just written, with its orders where they have changed since the last step's, its
  * observers of the physics (`CommandLayers.observe`) first shown the completed interval those
- * numbers hold; to go idle (`Mind.interrupt`); for its menu; and to go (`MindConstruction.dispose`).
+ * numbers hold; to go idle (`Mind.interrupt`); for its menu or skill owners; and to go (`MindConstruction.dispose`).
  */
 export type SeatAsk =
   | { readonly kind: "make"; readonly recipe: MindRecipe; readonly at: At }
   | { readonly kind: "step"; readonly at: At; readonly orders?: Orders | null; readonly shown?: boolean }
   | { readonly kind: "idle"; readonly at: At }
   | { readonly kind: "menu"; readonly at: At }
+  | { readonly kind: "owners" }
   | { readonly kind: "dispose" };
 
 /** What a mind publishes of itself but its menu, which is asked for (`MindReport`). */
@@ -89,7 +91,7 @@ export interface MindPlace {
   warm(catalog: Catalog, recipe: Omit<MindRecipe, "catalog">, channel: MirrorChannel, at: At): void;
   /** Send what has been asked and not yet sent: the world calls it after its preparing hooks (`MindsApart`, `src/core/world/world.ts`). */
   dispatch(): void;
-  /** Stop the minds' threads, where it has any. */
+  /** Release this fight's seats and their transport. */
   dispose(): void;
 }
 
@@ -105,6 +107,7 @@ export interface Seat {
   said(): SeatSays;
   /** Ask it for its menu at `at`, and wait for it. */
   menu(at: At): readonly MenuEntry[] | null;
+  owners(): SkillOwners | null;
 }
 
 /** One mind seated where it runs: its mirror, its clock, its orders, its observers, the mind and what it made. */
@@ -135,6 +138,7 @@ interface SeatHost {
   says(seat: number): SeatSays;
   /** Seat `seat`'s menu as its last ask for it found it, its last step's decision carried out first. */
   menu(seat: number): readonly MenuEntry[] | null;
+  owners(seat: number): SkillOwners | null;
 }
 
 /** Set `seated`'s clock to `at`. */
@@ -219,6 +223,7 @@ export function seatHost(catalogs: Readonly<Record<string, Catalog>>): SeatHost 
           seated.menu = seated.made.report?.menu ?? null;
           return;
         }
+        case "owners": return;
         case "dispose":
           seatOf(seat).construction.dispose();
           seats.delete(seat);
@@ -230,6 +235,7 @@ export function seatHost(catalogs: Readonly<Record<string, Catalog>>): SeatHost 
       const { construction, made } = seatOf(seat), report = made.report;
       return { has: construction.has(), report: report ? reportNow(report) : null };
     },
+    owners: (seat) => skillOwners(seatOf(seat).made.skills),
     menu(seat) {
       const seated = seatOf(seat);
       decide(seated);

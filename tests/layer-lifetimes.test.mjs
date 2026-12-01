@@ -124,7 +124,7 @@ test("a worker startup frame failure reports its error and disposes the complete
     if (context.parentURL?.endsWith("/src/app/browser/worker/serve.ts?lifetime-regression") &&
       ["../../worker/stage.ts", "../../worker/duel-stage.ts", "../../worker/crypt-stage.ts", "./minds.ts", "../context.ts"].includes(specifier)) {
       return { shortCircuit: true, url: "data:text/javascript," + encodeURIComponent(
-        "export const teamStage=async()=>globalThis.__lifetimeStage,duelStage=teamStage,cryptStage=teamStage,pageMinds=()=>{},CONTEXT={};") };
+        "export const teamStage=async()=>globalThis.__lifetimeStage,duelStage=teamStage,cryptStage=teamStage,pageMinds=()=>{},startMindWorkers=()=>{},CONTEXT={};") };
     }
     return next(specifier, context);
   } });

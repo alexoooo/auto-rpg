@@ -1,5 +1,6 @@
 import { catalogName, type MindPlace, type ReportNow, type Seat, type SeatAsk, type SeatSays } from "../../minds/seat/apart.ts";
 import type { MenuEntry } from "../../skills/framework/menu.ts";
+import type { SkillOwners } from "../../skills/framework/skills.ts";
 import type { MirrorChannel, MirrorStatics } from "../../minds/seat/mirror-channel.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
 import { MIND_CATALOGS } from "./catalogs.ts";
@@ -44,6 +45,7 @@ interface Held {
   says: SeatSays;
   heard: boolean;
   menu: readonly MenuEntry[] | null;
+  owners?: SkillOwners | null;
 }
 
 /**
@@ -88,6 +90,7 @@ export function mindThreads(links: readonly ThreadLink[]): MindPlace {
         const one = seats.get(said.seat);
         if (!one) continue;
         if ("menu" in said) { one.menu = said.menu; continue; }
+        if ("owners" in said) { one.owners = said.owners; continue; }
         if (said.outbound) one.channel.outbound = said.outbound;
         // What crossed is what changed since it last said: the rest stands as it was.
         one.says = { has: said.has, report: said.report ? { ...one.says.report, ...said.report } as ReportNow : null };
@@ -154,6 +157,11 @@ export function mindThreads(links: readonly ThreadLink[]): MindPlace {
           carry(seat, held, { kind: "menu", at: now });
           join(held);
           return held.menu;
+        },
+        owners() {
+          carry(seat, held, { kind: "owners" });
+          join(held);
+          return held.owners ?? null;
         },
       };
       return handle;

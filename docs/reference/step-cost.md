@@ -25,7 +25,7 @@ when a change affects them.
   sites, and the time once over a group of them.
 - **Arena decision spikes.** In two headless Edge runs of `?play=arena&matchup=warrior,warrior&gap=3`,
   steps 121–3557 averaged 11–14 ms when neither fighter searched, 50–70 ms when one searched and
-  98–133 ms when both searched. The duel runs both Minds on the world worker. In the Node profile
+  98–133 ms when both searched. Those duels ran both Minds on the world worker. In the Node profile
   (`step-time.mjs --link "?matchup=warrior,warrior&gap=3" --profile`), tree search used 35% of
   sampled time, most of it evaluating the actions available at imagined positions. Rapier's
   physics step used 12%. A change to what the search computes is judged on the Mind's play
@@ -62,6 +62,83 @@ when a change affects them.
   the same opening. Swords ran faster in three of four pairs and empty hands in all four.
   The median 99th-percentile worker step fell from 122 to 96 ms with swords and from 216 to
   131 ms empty-handed. All 284 fingerprint case records matched.
+- **Pricing moves in the empty-handed Warrior mirror after both optimizations.** A production
+  Edge world-worker profile around steps 24–756 of the 3 m matchup put 50% of sampled world-step
+  time in tree search and 42% in finding and pricing the available moves. Pricing candidate walks
+  took 21%, predicting moves' damage took 15%, and reading the fitted value once its inputs were
+  ready took 3%. The physics step took 12%. These shares include callees and overlap. Across the
+  full 3,509-step fight in Node, the corresponding shares of the bout profile were 39%, 31%,
+  13%, 11%, 3%, and 12%. A separate count found that 14,754 of 89,556 walk prices repeated the
+  same gait, destination, facing, tolerance and route in the same situation. Of 119,993 damage
+  predictions, 29,708 repeated all six move features in the same situation.
+- **Caching a walk price or calculating it faster.** A Node experiment compared four ways to
+  price each of those 89,556 walks, rotating their order after a 720-step warm-up. Total time
+  inside walk pricing was 2.69 s for the existing calculation, 2.60 s with an exact cache by
+  situation, gait and spot, 1.50 s with a faster walk-arrival predictor, and 1.39 s with both.
+  Each gait's arrival predictor reads four inputs across 200 trees for duration and 200 for speed.
+  The experiment precomputed which leaves each input interval admits. A prediction located
+  the four inputs among the thresholds once and intersected their masks to select each tree's
+  leaf, summing the original values in order. Across three gaits the tables took 750 KiB of
+  typed-array storage and 34 ms to prepare. All four methods returned identical terms on every
+  call. The fight's choices and final physics matched the recorded bout.
+  Timing each version alone for 720 steps gave rankings that varied by run. Interleaving the
+  same 24-step stretches of four fights gave median whole-step times of 6.51, 6.49, 6.34 and
+  6.42 ms respectively over three warmed 720-step trials. The faster calculation beat the
+  existing one in all three. Adding the cache to it won two trials and lost one. These are
+  simulation timings in Node.
+  The Arena now uses the interval calculation for walk arrivals. Each gait's two frozen models
+  share their tables across fighters in the same worker. Ordinary traversal handles trees
+  too large for a leaf mask, shared subtrees and models with too many distinct thresholds.
+  On the full empty-handed mirror, all 75,496 pairs of arrival times and speeds matched
+  ordinary traversal exactly. Evaluating both on the same inputs in alternating order took
+  4.65 s with intervals and 9.25 s with traversal, including initial preparation.
+- **Two mind workers in an Arena duel.** In a headless Edge comparison of the same 3 m
+  empty-handed matchup, the original build delivered 60.7 steps/s, the interval predictor
+  67.4, and the interval predictor with a trial worker per fighter 83.2. These are medians
+  over six fresh page loads per build, the first 720 steps of each, once in every build order.
+  Mean world-step times were 13.9, 12.2 and 9.4 ms respectively. The corresponding 99th
+  percentiles were 91, 81 and 45 ms. The two-worker trial beat the updated single-worker
+  duel in five of six rounds. Median navigation to the first step was 4.78 s on the updated
+  Arena and 5.46 s in the trial, which started two workers for each bout. All builds sent
+  identical pose bytes at each 120-step checkpoint.
+- **Keeping the Arena mind workers for Replay.** In headless Edge, two empty-handed Warriors
+  at a 3 m gap delivered a median 112.7 steps/s over their first 720 steps with a worker per
+  fighter, compared with 106.4 on the previous build. Every pose frame matched byte for byte.
+  Each build ran in three fresh browser sessions with 1.8 s at fighter selection before Fight
+  and two Replays per session. From click to first physics frame, Fight took 1.735 s with the
+  warmed workers and 1.722 s previously. Replay took 0.896 s and 0.872 s respectively.
+- **Reusing boosted-tree predictions.** In the first 720 steps of two empty-handed Warriors
+  starting 3 m apart, each fighter ran on its own Node worker. A count kept the last 512 distinct
+  insertions per model per worker. For the damage dealt and taken models, 25.2% of 44,488 calls
+  repeated their input vector and 44.6% repeated the interval of every feature the trees split on.
+  Two inputs in the same intervals reach the same leaves. By that interval measure, fall risk
+  repeated 39.5% of 14,638 calls, the action prior 67.0% of 3,498, fitted follow-up value 4.1%
+  of 8,532 and foe movement none of 1,310. The sword mirror made no boosted-tree calls in its
+  first 720 steps.
+  A temporary 512-slot cache per reader compared the full interval key on lookup. Across 3,600
+  empty-handed steps, timing both readers on every call in alternating order gave 1,837 to
+  1,414 ms for damage, 422 to 385 ms for fall risk and 126 to 94 ms for the action prior.
+  These are totals inside the readers summed across the two workers. Every cached result
+  matched ordinary evaluation exactly. With all three caches enabled, four paired Node runs
+  timed simulation steps 241–1,440, reversing run order each pair after a warm-up pair.
+  Median elapsed time was 6.19 s ordinarily and 6.07 s with caching. The cache took 2–7%
+  less time in three pairs and 22% more in the fourth. Every final physics snapshot matched.
+- **Sharing thresholds across the damage trees.** The standing Warrior's damage-dealt and
+  damage-taken models split on six move features. Across their 600 trees, 2,740 nodes use
+  just 94 distinct move-feature thresholds. Each candidate move locates its interval once
+  per feature. Both models then read the resulting branch choices. The lying models share
+  43 thresholds across three move features. State features are classified once per situation.
+  In 3,600 steps of an empty-handed Warrior mirror at 3 m, all 98,058 pairs of raw damage
+  predictions matched the previous reader exactly, including 4,041 pairs from the lying models.
+  Replaying those inputs took a median 1.007 s with shared intervals and 1.340 s with the
+  previous reader across four warmed runs each. Both fighters chose the same Options at the
+  same times in all 1,677 decisions in that bout and all 697 decisions in the sword mirror.
+  With one Node worker per fighter and real-time pacing off, empty-handed steps 241–3,600
+  took 13.16 s before and 12.73 s after (medians of two pairs run in opposite orders).
+  In headless Edge, median throughput over the first 720 steps went from 110.0 to 109.4
+  steps/s empty-handed and from 115.4 to 116.1 with swords, across four paired runs per
+  loadout with balanced run order. The empty-handed simulation averaged 6.75 ms per step
+  on both builds. Every pose frame matched for both loadouts.
 - **The Arena meter's per-step time covers the simulation.** Packing the pose, reading HUD and
   sound updates, and posting the message happen after that timer. Together they averaged
   0.6–0.9 ms per step in those Edge runs. Both bouts averaged 33–44 steps/s over the first
