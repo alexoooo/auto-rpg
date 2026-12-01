@@ -62,6 +62,15 @@ when a change affects them.
   the same opening. Swords ran faster in three of four pairs and empty hands in all four.
   The median 99th-percentile worker step fell from 122 to 96 ms with swords and from 216 to
   131 ms empty-handed. All 284 fingerprint case records matched.
+- **Pricing moves in the empty-handed Warrior mirror after both optimizations.** A production
+  Edge world-worker profile around steps 24–756 of the 3 m matchup put 50% of sampled world-step
+  time in tree search and 42% in finding and pricing the available moves. Pricing candidate walks
+  took 21%, predicting moves' damage took 15%, and reading the fitted value once its inputs were
+  ready took 3%. The physics step took 12%. These shares include callees and overlap. Across the
+  full 3,509-step fight in Node, the corresponding shares of the bout profile were 39%, 31%,
+  13%, 11%, 3%, and 12%. A separate count found that 14,754 of 89,556 walk prices repeated the
+  same gait, destination, facing, tolerance and route in the same situation. Of 119,993 damage
+  predictions, 29,708 repeated all six move features in the same situation.
 - **The Arena meter's per-step time covers the simulation.** Packing the pose, reading HUD and
   sound updates, and posting the message happen after that timer. Together they averaged
   0.6–0.9 ms per step in those Edge runs. Both bouts averaged 33–44 steps/s over the first
