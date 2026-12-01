@@ -172,10 +172,10 @@ const FITS = [{
   fit(record) {
     const { dealt, taken, lying, fitted, held } = fitBringsBoth(record.brings, BRINGS_FEATURES.length, (line) => console.log(`  ${line}`));
     const origin = `research/minds/measure.mjs: ${fitted} roots where a body, standing or lying, ran an Option of ${matchup}, on ${record.protocols.join(" and ")}, played at ${record.commits.join(" and ")} (.cache/record/${folder.split(/[\\/]/).pop()}), ${held} held out`;
-    return { origin, from: { minds: record.played }, bodies: [...record.bodies.values()], features: BRINGS_FEATURES, dealt, taken, lying };
+    return { origin, from: { minds: record.played }, bodies: [...record.bodies.values()], features: BRINGS_FEATURES, reads: "the price's error", dealt, taken, lying };
   },
   inPlace(value, record) {
-    if (!validBrings(value)) return console.log("  the asset in place reads other features");
+    if (!validBrings(value)) return console.log("  the asset in place reads other features, or the bringing itself");
     console.log(`  the asset in place (${value.origin}), on the same roots:`);
     readBrings(value, record.brings, treesAt, (line) => console.log(`  ${line}`));
   },

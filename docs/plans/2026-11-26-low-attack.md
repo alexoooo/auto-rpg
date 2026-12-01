@@ -151,7 +151,8 @@ that lands that little, so the strike is made worth reaching before the walks ar
    | none | 0.663 (0.604 to 0.719) | 0.177 | 0.730 (0.630 to 0.812) |
 
    Every `brings` that reads the strikes over a foe down as dealing plays faster and beats
-   `option-original` less; the installed one stays. The error form is not landed.
+   `option-original` less. *Landed* on the owner's word (2026-12-01: a Mind that never closes on a
+   foe down is not the goal, and the stomp it threw most was removed): `brings` is the error form.
 4. **The bar**: the goal's readings, its pace and its winning (above).
 
 ## The known issues

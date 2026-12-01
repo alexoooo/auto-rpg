@@ -26,9 +26,9 @@ const OPTION_DEFAULTS: OptionMindConfig = deepFreeze({ kind: "option", chooser: 
  * step priced afresh (`keeps`). Letting a running Option go costs what forks measured
  * it cost (`switches`), where they measured its kind for the body, in place of keeping its target a
  * while. Its runs are guided by what the record's bodies took (`prior` took, PUCT), where the prior
- * was fitted on both bodies, else by their worths alone. What each Option deals and takes is what
- * the record's bodies dealt and took a second while one ran (`brings` measured), where that was
- * fitted on both bodies, else as its model prices it; and how often a body holding or walking
+ * was fitted on both bodies, else by their worths alone. What each Option deals and takes is its
+ * model's price corrected by what the record's bodies dealt and took a second while one ran beyond
+ * it (`brings` measured), where that was fitted on both bodies, else its model's price alone; and how often a body holding or walking
  * falls, and where the fall leaves it, as the record's fell (`falls` measured), where fitted on
  * both bodies, else as the clinch's numbers say; and a try on the ground (a way up, a regain) as
  * long, and ending as, as the record's tries did (`ground` measured), where fitted, else as its
