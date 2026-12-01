@@ -271,7 +271,7 @@ though it lands on the mark in few trials. What it found:
   trials. Searched with only blows on the mark counting (`--on-mark`, `effcac59c`), it lands
   in 11 of 32 at 120 and at 480 Hz against the old kick's 2 and 0; it falls more (10 and 15
   against 4 and 6), and its foot goes over the kicker's head in 13 % of kicks. The Warrior held it
-  (`kick/push`) until the front kick (`kick/front`, the kicker-falls plan); the old kick was
+  (`kick/push`) until the front kick (`kick/front`, the kicker's falls, now the Warrior's basics plan); the old kick was
   kept as a variation of its own (`ecf5182ef`) until it was removed on the owner's word
   (2026-11-30), and the push kick too, the same day. The owner, looking at the push kick: "the
   kick looks better now".
