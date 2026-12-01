@@ -36,8 +36,8 @@ when a change affects them.
   An in-memory Node experiment reused those scores. Across three warmed runs per version, the
   median of the mean decision-step times fell from 52.3 to 37.5 ms, and the mean across all steps
   from 13.7 to 12.1 ms (medians across runs). The saved duel state and physics snapshot matched
-  after 720 steps in every run. Browser timing and the full fingerprint remain unmeasured for
-  this experiment.
+  after 720 steps in every run. The Arena now keeps each fallback score for the search that
+  computed it, keyed by the situation, the kind of follow-up and all four numbers in the tally.
 - **Empty-handed Warriors at the same 3 m gap.** Across the first 720 steps, both fighters used
   `option-lean`. All 131 searches used the fitted value. Its cache answered 1,783 of 3,218
   requests for the same imagined state and time remaining. The other 1,435 requests read the
@@ -46,7 +46,22 @@ when a change affects them.
   from those inputs took about 2%. Within the action modelling, predicting damage dealt and
   taken accounted for about 18% of the total and pricing walks about 13%. In headless Edge,
   consecutive runs of empty hands, swords, swords and empty hands delivered 27, 28, 82 and
-  81 steps/s respectively. Machine load varied during this comparison.
+  81 steps/s respectively. Machine load varied during this comparison. The damage predictor
+  now reads the situation's features once per search for each imagined state. For consecutive
+  moves there, each tree resumes at its first move-dependent branch or its final value. Values
+  are still added in the original tree order.
+- **Both optimizations together.** Two default Warriors started 3 m apart. Over the first 720
+  steps, Node worker CPU time per step fell from 34.7 to 27.2 ms with swords and from 34.7 to
+  32.1 ms empty-handed. Decision steps averaged 74.3 to 44.9 ms with swords and 73.6 to 60.9 ms
+  empty-handed (wall time, median of four alternating runs per build after warm-up, with the
+  fingerprint running). Both fighters chose the same actions and targets and issued the same
+  requests at every step of both complete fights. The verdicts and final physics snapshots
+  matched at step 7,200 with swords and step 3,509 empty-handed.
+  With the fingerprints finished, four alternating pairs of production builds in headless Edge
+  delivered a median 44.4 to 45.6 Arena steps/s with swords and 34.6 to 47.0 empty-handed over
+  the same opening. Swords ran faster in three of four pairs and empty hands in all four.
+  The median 99th-percentile worker step fell from 122 to 96 ms with swords and from 216 to
+  131 ms empty-handed. All 284 fingerprint case records matched.
 - **The Arena meter's per-step time covers the simulation.** Packing the pose, reading HUD and
   sound updates, and posting the message happen after that timer. Together they averaged
   0.6–0.9 ms per step in those Edge runs. Both bouts averaged 33–44 steps/s over the first

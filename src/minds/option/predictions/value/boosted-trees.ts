@@ -42,7 +42,10 @@ function laid(model: Trees): Laid {
 
 /** Trees' worth at features `x`: what they read at none, and each tree's end in turn. */
 export function treesAt(model: Trees, x: readonly number[]): number {
-  const { roots, feature, value, below, above } = laid(model);
+  return sumTrees(model, laid(model), x);
+}
+
+function sumTrees(model: Trees, { roots, feature, value, below, above }: Laid, x: readonly number[]): number {
   let worth = model.base;
   for (let t = 0; t < roots.length; t++) {
     let k = roots[t]!;
@@ -50,4 +53,25 @@ export function treesAt(model: Trees, x: readonly number[]): number {
     worth += value[k]!;
   }
   return worth;
+}
+
+/** A reader for moves whose first `shared` features describe their situation. Each situation
+ * owns its vector, with just the move's suffix rewritten. Walk its common branches once and
+ * sum from those nodes in the original tree order. Switching vectors replaces the workspace. */
+export function treesSharingPrefix(model: Trees, shared: number): (x: readonly number[]) => number {
+  const layout = laid(model), { roots, feature, below, above, value } = layout;
+  const starts = new Int32Array(roots.length);
+  const prepared = { ...layout, roots: starts };
+  let previous: readonly number[] | null = null;
+  return (x) => {
+    if (x !== previous) {
+      for (let t = 0; t < roots.length; t++) {
+        let k = roots[t]!;
+        for (let f = feature[k]!; f >= 0 && f < shared; f = feature[k]!) k = x[f]! <= value[k]! ? below[k]! : above[k]!;
+        starts[t] = k;
+      }
+      previous = x;
+    }
+    return sumTrees(model, prepared, x);
+  };
 }

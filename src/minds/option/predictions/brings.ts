@@ -5,11 +5,10 @@ import { hypot } from "../../../core/math/real.ts";
 import { remembered } from "../../../core/remembered.ts";
 import type { Origin } from "../../../skills/framework/profile/profile.ts";
 import type { Source } from "../../../skills/framework/profile/source.ts";
-import type { Situation } from "../contract/situation.ts";
 import type { MeasuredBrings } from "../contract/predictors.ts";
-import type { Terms, TermSources } from "../contract/terms.ts";
+import type { TermSources } from "../contract/terms.ts";
 import { graceAt } from "../situation/reach-memory.ts";
-import { treesAt, validTrees, type Trees } from "./value/boosted-trees.ts";
+import { treesSharingPrefix, validTrees, type Trees } from "./value/boosted-trees.ts";
 import { FEATURES, featuresOf, fittedSource, readingAt, STATE_FEATURES, type Reading } from "./value/fitted-value.ts";
 
 /** Where each of the state's features (`STATE_FEATURES`) is among the fitted value's. */
@@ -36,9 +35,21 @@ export interface BringsLine {
 
 /** **The state `r` and the Option `line` as numbers** (`BRINGS_FEATURES`). */
 export function bringsFeatures(r: Reading, line: BringsLine): number[] {
-  const state = featuresOf(r), end = line.where;
-  return [...STATE_AT.map((i) => state[i]!), line.seconds, line.dealt, line.taken, line.open ? 1 : 0,
-    end ? hypot(end.x - r.at[0], end.z - r.at[1]) : -1, end ? hypot(end.x - r.foeAt[0], end.z - r.foeAt[1]) : -1];
+  return withLine(stateFeatures(r), r, line);
+}
+
+function stateFeatures(r: Reading): number[] {
+  const state = featuresOf(r);
+  return STATE_AT.map((i) => state[i]!);
+}
+
+/** Replace the move-specific suffix of one situation's feature vector. */
+function withLine(x: number[], r: Reading, line: BringsLine): number[] {
+  const end = line.where;
+  x.length = STATE_AT.length;
+  x.push(line.seconds, line.dealt, line.taken, line.open ? 1 : 0,
+    end ? hypot(end.x - r.at[0], end.z - r.at[1]) : -1, end ? hypot(end.x - r.foeAt[0], end.z - r.foeAt[1]) : -1);
+  return x;
 }
 
 /**
@@ -75,29 +86,24 @@ export const validBrings = (value: unknown): value is Brings => {
 export function measuredBrings(value: Brings, body: BodySpec): MeasuredBrings | null {
   if (!nearestBody(value.bodies, body)) return null;
   const sourceOf = fittedSource(value.bodies, body);
-  return {
-    of(at, open, terms) {
-      const trees = at.down ? value.lying : value;
-      if (!trees || !sourceOf(at.focus)) return null;
-      const reading = readingAt(at, graceAt(at), []);
-      if (!reading) return null;
+  // One reusable workspace for each frozen damage model this body actually reads.
+  const readers = remembered((trees: { readonly dealt: Trees; readonly taken: Trees }) => ({
+    dealt: treesSharingPrefix(trees.dealt, STATE_AT.length), taken: treesSharingPrefix(trees.taken, STATE_AT.length),
+  }));
+  return (at) => {
+    const model = at.down ? value.lying : value, source = sourceOf(at.focus);
+    if (!model || !source) return null;
+    const reading = readingAt(at, graceAt(at), []);
+    if (!reading) return null;
+    const features = stateFeatures(reading), trees = readers(model);
+    return (terms, open) => {
       const where = terms.outcomes.reduce((a, b) => b.chance > a.chance ? b : a).leaves.where ?? null;
-      const x = bringsFeatures(reading, { seconds: terms.duration, dealt: terms.dealt, taken: terms.taken, open, where });
-      return { dealt: Math.max(0, treesAt(trees.dealt, x)) * terms.duration, taken: Math.max(0, treesAt(trees.taken, x)) * terms.duration };
-    },
-    source: (at) => (at.down ? value.lying : value) ? sourceOf(at.focus) : null,
+      const x = withLine(features, reading, { seconds: terms.duration, dealt: terms.dealt, taken: terms.taken, open, where });
+      return { ...terms, dealt: Math.max(0, trees.dealt(x)) * terms.duration, taken: Math.max(0, trees.taken(x)) * terms.duration,
+        from: measuredFrom(terms.from)(source), own: { dealt: terms.dealt, taken: terms.taken } };
+    };
   };
 }
 
 /** `sources` with what is dealt and taken from `source` (`TermSources`); made once a pair. */
 const measuredFrom = remembered((sources: TermSources) => remembered((source: Source): TermSources => Object.freeze({ ...sources, dealt: source, taken: () => source })));
-
-/**
- * **What an Option, `open` or not, whose model prices it at `terms` from `at` brings, as `brings`
- * measured it** (`MeasuredBrings`): its model's price dealing and taking what was measured, its
- * own kept (`Terms.own`), where that reads it; `terms` itself where nothing measured does.
- */
-export function brought(brings: MeasuredBrings, at: Situation, open: boolean, terms: Terms): Terms {
-  const read = brings.of(at, open, terms), source = read && brings.source(at);
-  return read && source ? { ...terms, dealt: read.dealt, taken: read.taken, from: measuredFrom(terms.from)(source), own: { dealt: terms.dealt, taken: terms.taken } } : terms;
-}

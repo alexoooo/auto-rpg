@@ -5,7 +5,7 @@ import type { Option } from "../contract/option.ts";
 import type { Situation } from "../contract/situation.ts";
 import type { Objective, Tally, Obedience } from "../contract/objective.ts";
 import type { Ask, Leaves, Terms } from "../contract/terms.ts";
-import { brought } from "../predictions/brings.ts";
+import { remembered } from "../../../core/remembered.ts";
 import { unchanged } from "../options/outcomes.ts";
 import { notPriced } from "../../../skills/framework/profile/source.ts";
 import { type Rerun, again } from "./again.ts";
@@ -60,7 +60,7 @@ export interface Searched {
   readonly exchange: ExchangePredictor;
   /** The seconds of the focus's motion the states the search reads take in (`placing`): the config's `carry`. */
   readonly carry: number;
-  /** What its Options deal and take, measured, where it reads that in place of their models' prices (`brought`); none unless given. */
+  /** How to price the damage an Option deals and takes from fight records, where measured. */
   readonly brings?: MeasuredBrings | null;
   /** Where the foe goes meanwhile, measured, where the states it reads place him so in place of carrying him on (`placing`); none unless given. */
   readonly goes?: MeasuredGoes | null;
@@ -83,8 +83,12 @@ export interface Searched {
  */
 export function space(root: Situation, { options, objective, obedience, horizon, exchange, carry, brings = null, goes = null }: Searched) {
   const place = placing(exchange, carry, goes);
-  /** What `option` asked `ask` at `at` brings: its model's terms, dealing and taking as `brings` measured where given (`brought`). */
-  const modelled = (option: Option, at: Situation, ask: Ask): Terms | null => { const terms = option.model(at, ask); return terms && brings ? brought(brings, at, option.open === true, terms) : terms; };
+  // Each situation's features are fixed within this search and shared by all its Options.
+  const damageAt = brings && remembered(brings);
+  const modelled = (option: Option, at: Situation, ask: Ask): Terms | null => {
+    const terms = option.model(at, ask);
+    return terms && (damageAt?.(at)?.(terms, option.open === true) ?? terms);
+  };
   /** What life dealt, and taken, traded evenly over `span` s from `from` s on counts for, a share (`Objective.weigh`); 1 where the objective weighs none. */
   const dealtWeight = (from: number, span: number): number => objective.weigh ? objective.weigh("dealt", from, span, horizon) : 1;
   const takenWeight = (from: number, span: number): number => objective.weigh ? objective.weigh("taken", from, span, horizon) : 1;
@@ -230,7 +234,7 @@ export function space(root: Situation, { options, objective, obedience, horizon,
    * reached at its sites (`Option.sites`: a walk to one, then the best there, `arrived`); the path
    * as it is where none is.
    */
-  const leaf = (at: Situation, reach: Reach, from: Tally): number => {
+  const score = (at: Situation, reach: Reach, from: Tally): number => {
     let top = -Infinity;
     // A leaf where a walk has arrived never walks on to a site, and a held leaf reads only open Options.
     // Such a leaf models only the pairs it reads. Most leaves are where a walk arrives, so modelling every
@@ -244,6 +248,21 @@ export function space(root: Situation, { options, objective, obedience, horizon,
       else top = Math.max(top, again(rerun, pair, at, from));
     }
     return top > -Infinity ? top : price(from, at);
+  };
+  // Different paths through one search can reach the same situation with exactly the same tally.
+  // Copy its four numbers on a miss: the caller can reuse the step that holds them.
+  const scores = new Map<Situation, (Tally & { reach: Reach; worth: number })[]>();
+  const leaf = (at: Situation, reach: Reach, from: Tally): number => {
+    let row = scores.get(at);
+    if (!row) scores.set(at, row = []);
+    const { dealt, taken, orders, seconds } = from;
+    for (const entry of row) {
+      if (entry.reach === reach && Object.is(entry.seconds, seconds) && Object.is(entry.dealt, dealt)
+        && Object.is(entry.taken, taken) && Object.is(entry.orders, orders)) return entry.worth;
+    }
+    const worth = score(at, reach, from);
+    row.push({ reach, dealt, taken, orders, seconds, worth });
+    return worth;
   };
   /** What an Option run again from a leaf reads of the search (`Rerun`). */
   const rerun: Rerun = { horizon, dealtWeight, takenWeight, modelAt, child, price, leaf };

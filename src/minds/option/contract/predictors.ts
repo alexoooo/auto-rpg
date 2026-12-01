@@ -77,14 +77,10 @@ export interface Falling {
 }
 
 /**
- * **What a body's Options bring, as measured** (`brought`, as a search reads them): what an Option, `open` or not, whose
- * model prices it at `terms` deals and takes from the body at `at`; null where nothing measured
- * reads it, where its own price stands. And where that comes from; null where nothing measured is read.
+ * **What a body's Options bring, as measured**: prepare the damage prediction at one situation.
+ * The reader gives each Option its measured damage and source. Null leaves its own terms in use.
  */
-export interface MeasuredBrings {
-  of(at: Situation, open: boolean, terms: Terms): { readonly dealt: number; readonly taken: number } | null;
-  source(at: Situation): Source | null;
-}
+export type MeasuredBrings = (at: Situation) => ((terms: Terms, open: boolean) => Terms) | null;
 
 /**
  * **Where the foe goes, as measured** (`placing`, as a search reads it): from the body at `at`,
