@@ -31,8 +31,10 @@ function engagementLines(engagement: Engagement): string[] {
 export function actionReadout() {
   const element = document.createElement("div");
   element.className = "action-readout";
-  let previous = "";
-  const text = (value: string) => { const row = document.createElement("p"); row.textContent = value; element.append(row); };
+  const decision = document.createElement("div"), activity = document.createElement("div");
+  element.append(decision, activity);
+  let shown: Engagement | null = null, previous = "";
+  const text = (value: string) => { const row = document.createElement("p"); row.textContent = value; activity.append(row); };
   const contacts = (record: ActionStatus | Ended) => {
     const counts = record.contacts.counts;
     const phases = (["prepare", "commit", "release"] as const).map(phase => `${phase}: ${Object.entries(counts[phase]).map(([kind, count]) => `${kind} ${count}`).join(", ")}`);
@@ -42,12 +44,19 @@ export function actionReadout() {
     if (total > record.observations.length) text(`${total - record.observations.length} observation entries omitted; totals include every onset.`);
   };
   return { element, refresh(report: Partial<Pick<MindReport, "engagement" | "actions" | "ended">> | null) {
-    const state = JSON.stringify([report?.engagement, report?.actions, report?.ended]);
+    // The Arena keeps the same decision between updates. Its provenance can dwarf the visible lines.
+    const engagement = report?.engagement ?? null;
+    if (shown !== engagement) {
+      decision.replaceChildren(...(engagement ? engagementLines(engagement) : []).map(line => {
+        const row = document.createElement("p"); row.textContent = line; return row;
+      }));
+      shown = engagement;
+    }
+    const state = JSON.stringify([report?.actions, report?.ended]);
     if (state === previous) return;
-    const open = element.querySelector("details")?.open ?? false;
-    previous = state; element.replaceChildren();
+    const open = activity.querySelector("details")?.open ?? false;
+    previous = state; activity.replaceChildren();
     if (!report) return;
-    if (report.engagement) for (const line of engagementLines(report.engagement)) text(line);
     for (const action of report.actions ?? []) {
       text(`#${action.id} ${action.action} · ${action.effector} · ${action.phase}/${action.stage} · holds ${action.holds.join(", ") || "none"}`);
       contacts(action);
@@ -56,7 +65,7 @@ export function actionReadout() {
     if (ledger.length) {
       const details = document.createElement("details"), summary = document.createElement("summary"), history = document.createElement("div");
       details.open = open;
-      summary.textContent = `Recent endings (${ledger.length})`; details.append(summary, history); element.append(details);
+      summary.textContent = `Recent endings (${ledger.length})`; details.append(summary, history); activity.append(details);
       for (const record of ledger) {
         const row = document.createElement("p");
         row.textContent = `#${record.id} ${record.action} · ${record.ending.kind}${record.ending.reason ? `: ${record.ending.reason}` : ""} · committed ${record.committed ? "yes" : "no"} · target ${record.contacts.counts.commit.target}, blocked ${record.contacts.counts.commit.block}, incidental ${record.contacts.counts.commit.incidental}, world ${record.contacts.counts.commit.world} · ${record.observed} onsets, ${record.observed - record.observations.length} omitted`;

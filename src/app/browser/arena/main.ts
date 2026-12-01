@@ -38,6 +38,7 @@ import { dresserFor, type Dresser } from "../render/dress.ts";
 import { handsOf } from "../render/strike-hands.ts";
 import { puppetBody, type Puppet } from "../render/puppet.ts";
 import { bodyBetween, posePuppet, type arenaWorldWorker, type Between, type WorldLink } from "../worker/client.ts";
+import { inspectionReader, type Inspected } from "../../worker/inspection.ts";
 import type { DuelCard, DuelNews, Ray } from "../../worker/duel-stage.ts";
 import { duelMinds, duelSpec, entryRules, SIDES, type DuelRecipe } from "../../../game/arena/duel.ts";
 import { trialOverlay } from "./trial-overlay.ts";
@@ -630,10 +631,16 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
         } });
         const specs = { left: duelSpec(recipe, "left"), right: duelSpec(recipe, "right") };
         const current: Bout = bout = { link, recipe, specs, person, news: null };
+        const readInspection = { left: inspectionReader(), right: inspectionReader() };
+        const inspected: Record<Side, Inspected | null> = { left: null, right: null };
         link.listen({
           news: (news) => {
             if (bout !== current || !news.duel) return;
             current.news = news.duel;
+            for (const side of SIDES) {
+              const update = news.duel.sides[side].inspected;
+              if (update) inspected[side] = readInspection[side](update);
+            }
             flashes.add(news.hits ?? []);
             for (const cue of news.duel.cues) audio.cue(cue);
             if (news.duel.trace) overlay?.add(news.duel.trace);
@@ -668,7 +675,7 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
         for (const row of rows) {
           const config = minds[row.side];
           row.condition.bind(specs[row.side]);
-          row.inspector = mindInspector(config, specs[row.side], () => bout === current ? current.news?.sides[row.side].inspected ?? null : null);
+          row.inspector = mindInspector(config, specs[row.side], () => bout === current ? inspected[row.side] : null);
           row.mind.replaceChildren(row.mind.firstElementChild!, row.inspector.element);
         }
         if (given) trialText.textContent = `Trial ${at + 1} of ${trials!.length}: ${given.condition}${given.outcome === null ? "" : `; read as ${given.outcome}`}`;

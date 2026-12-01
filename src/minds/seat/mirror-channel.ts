@@ -60,25 +60,18 @@ type Told =
 
 /**
  * **What carries one body's numbers between the world and its mirror**: what the world writes
- * (`inbound`) and the mind answers (`outbound`), each grown as it needs from where its numbers are
- * kept (`allocate`), and what the world has told the mirror once, in order (`told`), of which the
+ * (`inbound`) and the fixed space for the mind's command (`outbound`), and what the world has told the mirror once, in order (`told`), of which the
  * mirror has heard the first `heard`.
  */
 export interface MirrorChannel {
   inbound: Float64Array;
-  outbound: Float64Array;
+  readonly outbound: Float64Array;
   readonly told: Told[];
   heard: number;
-  /** Numbers to hold `length`: where the channel's numbers are kept, memory both sides of it share where they are apart. */
-  readonly allocate: (length: number) => Float64Array;
 }
 
 /** Numbers of this thread's own. */
 const OWN_NUMBERS = (length: number): Float64Array => new Float64Array(length);
-
-/** A channel for a body with `layout`'s fixed numbers, with room for some contacts and senses beyond, its numbers kept by `allocate`. */
-const channelFor = (layout: Layout, allocate: (length: number) => Float64Array): MirrorChannel =>
-  ({ inbound: allocate(2 * layout.fixed + 256), outbound: allocate(layout.command + 16), told: [], heard: 0, allocate });
 
 /** The clock and level: the steps, the time, the level (`LEVELS`). */
 const HEAD = 3;
@@ -169,7 +162,10 @@ export function mirrorWriter(built: BuiltBody, statics: MirrorStatics, clock: { 
   assist: { readonly assist: Assist; readonly asked: { readonly force: Vector3; readonly moment: Vector3 } }, sense: () => Senses,
   { allocate = OWN_NUMBERS, labels }: { readonly allocate?: (length: number) => Float64Array; readonly labels?: ContactIdentity } = {}): MirrorWriter {
   if (statics.labelled !== (labels !== undefined)) throw new Error("a mirror is labelled where its fight labels what its body touches");
-  const layout = layoutOf(statics), channel = channelFor(layout, allocate), segments = [...built.segments.values()], joints = [...built.joints.values()];
+  const layout = layoutOf(statics), segments = [...built.segments.values()], joints = [...built.joints.values()];
+  // Each configurable segment can request one change per command: a segment code and a configuration code.
+  const channel: MirrorChannel = { inbound: allocate(2 * layout.fixed + 256),
+    outbound: allocate(layout.command + 1 + 2 * built.configurations.model.length), told: [], heard: 0 };
   const own = new Set(statics.segments.map((segment) => segment.id)), named = new Set<number>(own);
   const others = new Map<string, number>(), objects = new Map<string, number>();
   // What the senses last told of what seldom changes: the side, the fight's start and end, the solids granted.
@@ -179,7 +175,7 @@ export function mirrorWriter(built: BuiltBody, statics: MirrorStatics, clock: { 
   // The array the writing before last filled, the next writing's.
   let spare: Float64Array | null = null;
   const put = (x: number) => { channel.inbound[k++] = x; };
-  const room = (more: number) => { channel.inbound = grown(channel.inbound, k + more, channel.allocate); };
+  const room = (more: number) => { channel.inbound = grown(channel.inbound, k + more, allocate); };
   const vec = (a: { readonly x: number; readonly y: number; readonly z: number }) => { put(a.x); put(a.y); put(a.z); };
   // Stored straight from array to array: a number read from an array of numbers and passed on is boxed.
   const triple = (a: Vec3) => { const into = channel.inbound; into[k] = a[0]; into[k + 1] = a[1]; into[k + 2] = a[2]; k += 3; };
@@ -270,7 +266,7 @@ export function mirrorWriter(built: BuiltBody, statics: MirrorStatics, clock: { 
     channel,
     write({ sensing = true }: { readonly sensing?: boolean } = {}) {
       const senses = sensing ? sense() : NOTHING_SENSED;
-      const next = spare ?? channel.allocate(channel.inbound.length);
+      const next = spare ?? allocate(channel.inbound.length);
       spare = channel.inbound;
       channel.inbound = next;
       k = 0;
@@ -629,7 +625,6 @@ export function mirrorBody(statics: MirrorStatics, channel: MirrorChannel): Mirr
       }
     },
     answer() {
-      channel.outbound = grown(channel.outbound, layout.command + 1 + configurations.length, channel.allocate);
       const out = channel.outbound;
       out.set(state.activation, 0); out.set(state.velocity, n);
       out[2 * n] = asked.force.x; out[2 * n + 1] = asked.force.y; out[2 * n + 2] = asked.force.z;

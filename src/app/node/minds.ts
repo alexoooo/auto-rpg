@@ -1,7 +1,7 @@
 import { MessageChannel, receiveMessageOnPort, Worker, type MessagePort } from "node:worker_threads";
 import type { MindPlace } from "../../minds/seat/apart.ts";
 import { mindThreads, type ThreadLink } from "../apart/host.ts";
-import { ANSWERED, COUNTERS, DONE, POSTED, WORLD_WAITING, waitPast, type Reply } from "../apart/wire.ts";
+import { ANSWERED, COUNTERS, DONE, FAILED, POSTED, WORLD_WAITING, waitPast, type Reply } from "../apart/wire.ts";
 
 /**
  * **Minds apart in Node's worker threads** (`mindThreads`, `src/app/apart/host.ts`): `threads` threads
@@ -27,7 +27,10 @@ export function mindWorkers(threads: number): MindPlace {
         Atomics.notify(control, POSTED);
       },
       wait: (seq) => waitPast(control, DONE, seq - 1, WORLD_WAITING),
-      answered: (steps) => waitPast(control, ANSWERED, steps - 1, WORLD_WAITING),
+      answered(steps) {
+        waitPast(control, ANSWERED, steps - 1, WORLD_WAITING);
+        return Atomics.load(control, FAILED) === 0;
+      },
       *replies() { for (let got = receiveMessageOnPort(port); got; got = receiveMessageOnPort(port)) yield got.message as Reply; },
       stop() {
         port.close();

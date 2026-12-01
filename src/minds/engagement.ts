@@ -100,3 +100,12 @@ export interface Engagement {
   readonly candidates?: readonly EngagementCandidate[];
   readonly pending?: EngagementPending | null;
 }
+
+/** Snapshot a live engagement's getters. Keep the previous snapshot while every published field is the same. */
+export function engagementSnapshot(live: Engagement | null, previous: Engagement | null): Engagement | null {
+  if (!live || live === previous) return live;
+  const next = { ...live }, keys = Object.keys(next) as (keyof Engagement)[];
+  if (previous && keys.length === Object.keys(previous).length &&
+    keys.every(key => Object.hasOwn(previous, key) && Object.is(next[key], previous[key]))) return previous;
+  return next;
+}

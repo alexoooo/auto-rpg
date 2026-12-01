@@ -1,9 +1,10 @@
+import { engagementSnapshot } from "../../minds/engagement.ts";
 import { SAID_FIELDS, saidNow, seatHost, type ReportNow, type SaidReport, type SeatAsk } from "../../minds/seat/apart.ts";
 import type { MirrorChannel } from "../../minds/seat/mirror-channel.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
 import { MIND_CATALOGS } from "./catalogs.ts";
 import { loadBatchData } from "./load-data.ts";
-import { ANSWERED, DONE, type AskCrossing, type Batch, type Reply, type Said, type SpecNumber, type ToldCrossing } from "./wire.ts";
+import { ANSWERED, DONE, FAILED, type AskCrossing, type Batch, type Reply, type Said, type SpecNumber, type ToldCrossing } from "./wire.ts";
 import { deriveSensed } from "../../skills/perception/openings.ts";
 import { sensedSpec } from "../../core/bodies/senses.ts";
 
@@ -17,11 +18,11 @@ const thrownText = (error: unknown): string => error instanceof Error && error.s
  * step ask counted answered on `control` (`ANSWERED`) as it is, then the batch answered by `send`
  * and counted done (`DONE`). Once a batch fails, each later one is answered with its error, its
  * step asks counted. What each seat says crosses by copy: an answer `send` cannot carry is
- * answered again with that error. Numbers the thread makes anew are made by `allocate`.
+ * answered again with that error.
  */
-export function mindBatches({ allocate, control, send }: { allocate(length: number): Float64Array; readonly control: Int32Array; send(reply: Reply): void }): (batch: Batch) => Promise<void> {
+export function mindBatches({ control, send }: { readonly control: Int32Array; send(reply: Reply): void }): (batch: Batch) => Promise<void> {
   const count = (index: number, value: number) => { Atomics.store(control, index, value); Atomics.notify(control, index); };
-  const thread = mindThread(allocate, { say: send, answered: (steps) => count(ANSWERED, steps) });
+  const thread = mindThread(steps => count(ANSWERED, steps));
   let failed: string | null = null, answered = 0;
   return async (batch) => {
     answered += batch.asks.filter(({ ask }) => ask.kind === "step").length;
@@ -31,7 +32,9 @@ export function mindBatches({ allocate, control, send }: { allocate(length: numb
       else reply = { seq: batch.seq, said: [], error: failed };
     } catch (error) { reply = { seq: batch.seq, said: [], error: thrownText(error) }; }
     if (reply.error !== undefined) failed = reply.error;
-    try { send(reply); } catch (error) { send({ seq: batch.seq, said: [], error: thrownText(error) }); }
+    try { if (reply.said.length || reply.error !== undefined) send(reply); }
+    catch (error) { failed = thrownText(error); send({ seq: batch.seq, said: [], error: failed }); }
+    if (failed !== null) Atomics.store(control, FAILED, 1);
     count(ANSWERED, answered);
     count(DONE, batch.seq);
   };
@@ -40,16 +43,12 @@ export function mindBatches({ allocate, control, send }: { allocate(length: numb
 /**
  * **A minds' thread's batches carried out** (`mindThreads`, `src/app/apart/host.ts`): a host of
  * seats (`seatHost`) that carries out each batch's asks in order on the channels' shared numbers.
- * Each step ask it carries out as far as its answer (`SeatHost.handle`), says what its seat says
- * then, its numbers made anew with it (`say`), and counts it to `answered`; each step's decision
- * waits until the world says the step's asks are all in (`Batch.decide`) or the seat is asked
- * again, so the thread moves every body asked before any mind decides, and the world carries out
- * the commands and reads what the minds said while they decide. It answers the batch with what each seat
- * it was asked to make says, and each menu it was asked for. A spec sent is derived as it arrives:
- * its shapes as sensing reads them (`deriveSensed`), so no step of a mind that first senses a body
- * of it pays for it. Numbers it makes anew are made by `allocate`, in memory the world shares.
+ * After writing the command into shared memory, it signals `answered`, then gathers the changed
+ * report fields. Decisions run when the world's asks are in (`Batch.decide`) or before the
+ * seat's next ask. Inspection reads the retained snapshot without advancing a decision.
+ * Sensed shapes are derived once as each spec arrives (`deriveSensed`).
  */
-export function mindThread(allocate: (length: number) => Float64Array, { say, answered }: { say(reply: Reply): void; answered(steps: number): void }): { handle(batch: Batch): Reply } {
+export function mindThread(answered: (steps: number) => void): { handle(batch: Batch): Reply } {
   const host = seatHost(MIND_CATALOGS), channels = new Map<number, MirrorChannel>();
   // The specs the world has sent, by their numbers.
   const specs = new Map<SpecNumber, BodySpec>();
@@ -58,26 +57,29 @@ export function mindThread(allocate: (length: number) => Float64Array, { say, an
     if (!spec) throw new Error(`no spec ${number} was sent`);
     return spec;
   };
-  const asked = (ask: AskCrossing): SeatAsk => ask.kind === "make" ? { ...ask, recipe: { ...ask.recipe, statics: { ...ask.recipe.statics, spec: specOf(ask.recipe.statics.spec) } } } : ask;
+  const asked = (ask: Exclude<AskCrossing, { kind: "engagement" }>): SeatAsk => ask.kind === "make" ? { ...ask, recipe: { ...ask.recipe, statics: { ...ask.recipe.statics, spec: specOf(ask.recipe.statics.spec) } } } : ask;
   const told = (entry: ToldCrossing): MirrorChannel["told"][number] => entry.kind === "other" ? { ...entry, spec: sensedSpec(specOf(entry.spec)) } : entry;
-  // What each seat last said and its outbound numbers as last sent: a field crosses only where it has been replaced since.
-  const sent = new Map<number, { said: SaidReport | null; outbound: Float64Array }>();
+  // The detailed engagement stays here until read. Its top-level getters can change on the same object.
+  const sent = new Map<number, { said: SaidReport | null; has: string | null; phase: string | null; engagement: ReportNow["engagement"] }>();
   // The step asks carried out, ever: every one of a batch once it is answered, failed or not.
   let steps = 0;
   // The seats whose step is answered and whose decision waits, in the order asked.
   const deciding: number[] = [];
   const decide = (seat: number) => { deciding.splice(deciding.indexOf(seat), 1); host.decide(seat); };
-  // What `seat` says as it stands: the fields of its report replaced since it last said them (`saidNow`), its engagement where `shown`, and its numbers where made anew.
-  const saying = (seat: number, { shown }: { readonly shown: boolean }): Said => {
-    const says = host.says(seat), last = sent.get(seat)!, channel = channels.get(seat)!, report = says.report;
-    let crossing: Partial<ReportNow> | null = null;
-    if (report) {
-      const was = last.said, said = last.said = saidNow(report, was), fields: Record<string, unknown> = shown ? { engagement: report.engagement } : {};
-      for (const key of SAID_FIELDS) if (!was || said[key] !== was[key]) fields[key] = said[key];
-      crossing = fields;
+  const saying = (seat: number, replies: Said[]) => {
+    const { has, report } = host.says(seat), last = sent.get(seat)!;
+    const said = report ? saidNow(report, last.said) : null, phase = report?.phase ?? null;
+    const engagement = engagementSnapshot(report?.engagement ?? null, last.engagement);
+    const changed = engagement !== last.engagement;
+    if (said === last.said && has === last.has && phase === last.phase && !changed) return;
+    const fields: Record<string, unknown> = {};
+    if (said) {
+      if (!last.said || last.phase !== phase) fields.phase = phase;
+      for (const key of SAID_FIELDS) if (!last.said || said[key] !== last.said[key]) fields[key] = said[key];
     }
-    const outbound = channel.outbound !== last.outbound ? (last.outbound = channel.outbound) : undefined;
-    return { seat, has: says.has, report: crossing, ...(outbound ? { outbound } : {}) };
+    replies.push({ seat, has, report: said ? fields : null, ...(changed ? { engagementChanged: true } : {}) });
+    last.said = said; last.has = has; last.phase = phase;
+    if (changed) last.engagement = engagement;
   };
   return {
     handle(batch) {
@@ -88,24 +90,28 @@ export function mindThread(allocate: (length: number) => Float64Array, { say, an
         const said: Said[] = [];
         for (const [number, spec] of batch.specs ?? []) { specs.set(number, spec); deriveSensed(spec); }
         for (const { seat, ask: crossing, told: tells, inbound, outbound } of batch.asks) {
+          if (crossing.kind === "engagement") {
+            said.push({ seat, engagement: sent.get(seat)!.engagement });
+            continue;
+          }
           const ask = asked(crossing);
           let channel = channels.get(seat);
           if (!channel) {
             if (ask.kind !== "make" || !inbound || !outbound) throw new Error(`seat ${seat} is asked before it is made`);
-            channel = { inbound, outbound, told: [], heard: 0, allocate };
+            channel = { inbound, outbound, told: [], heard: 0 };
             channels.set(seat, channel);
-            sent.set(seat, { said: null, outbound });
+            sent.set(seat, { said: null, phase: null, engagement: null, has: null });
           }
           if (deciding.includes(seat)) decide(seat);
           if (tells) for (const entry of tells) channel.told.push(told(entry));
           if (inbound) channel.inbound = inbound;
           host.handle(seat, ask, channel);
           switch (ask.kind) {
-            case "make": said.push(saying(seat, { shown: true })); break;
+            case "make": saying(seat, said); break;
             case "step":
               steps += 1;
-              say({ seq: batch.seq, said: [saying(seat, { shown: ask.shown === true })] });
               answered(steps);
+              saying(seat, said);
               deciding.push(seat);
               break;
             case "menu": said.push({ seat, menu: host.menu(seat) }); break;

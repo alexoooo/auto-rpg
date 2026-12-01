@@ -99,8 +99,11 @@ test("worker text preserves user tags and own prototype keys alongside exact num
   value.numbers = [NaN, Infinity, -Infinity, -0, undefined];
   value.sparse = [1, , undefined, , 3];
   value.tags.push({ $a: { length: 0, entries: [] } });
-  const text = encodeExact(value, () => { throw new Error("this record contains no shared numbers"); });
-  assert.deepEqual(decodeExact(text, () => { throw new Error("a user tag is not shared numbers"); }), value);
+  value.tags.push({ $r: 1 });
+  value.again = value.tags;
+  const read = decodeExact(encodeExact(value));
+  assert.deepEqual(read, value);
+  assert.equal(read.tags, read.again);
 });
 
 /**

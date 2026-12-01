@@ -139,6 +139,16 @@ when a change affects them.
   steps/s empty-handed and from 115.4 to 116.1 with swords, across four paired runs per
   loadout with balanced run order. The empty-handed simulation averaged 6.75 ms per step
   on both builds. Every pose frame matched for both loadouts.
+- **Arena fighter replies.** Two empty-handed Warriors at a 4 m gap and seed 0 played to the
+  same verdict at 20.233 s in production Chrome. With both inspectors closed, the two mind workers
+  sent 201.7 MB of reply text per bout before separating command readiness and display updates,
+  and 2.6 MB afterward. Across two runs per build in reversed order, steps after the first second
+  averaged 5.53 ms before and 3.66 ms after. Throughput rose from 117.0 to 119.3 steps/s.
+  Spinning 0.25 ms before sleeping gave 119.5 steps/s. The browser world sleeps immediately.
+  With one inspector open from 2 s, reply traffic fell from 234.6 MB to 19.4 MB. For the first
+  64 detailed engagements read by that inspector, writing repeated objects once reduced the
+  median from 48,901 to 17,518 characters for the same data. All 1,069 decisions through the
+  verdict and all 2,427 pre-verdict pose frames matched.
 - **The Arena meter's per-step time covers the simulation.** Packing the pose, reading HUD and
   sound updates, and posting the message happen after that timer. Together they averaged
   0.6–0.9 ms per step in those Edge runs. Both bouts averaged 33–44 steps/s over the first

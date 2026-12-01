@@ -157,13 +157,13 @@ test("mind threads send a gait value replaced since it was last said", async () 
   } });
   try {
     const { mindThread } = await import("../src/app/apart/thread.ts?lifetime-regression");
-    const sent = [], thread = mindThread(length => new Float64Array(length), { say(reply) { sent.push(reply); }, answered() {} });
-    const step = (seq) => { thread.handle({ seq, asks: [{ seat: 0, ask: { kind: "step" } }] }); return sent.at(-1).said[0].report; };
+    const thread = mindThread(() => {});
+    const step = seq => thread.handle({ seq, asks: [{ seat: 0, ask: { kind: "step" } }] }).said;
     const made = thread.handle({ seq: 1, specs: [[0, modelSpec("man")]], asks: [{ seat: 0, ask: { kind: "make", recipe: { statics: { spec: 0 } } }, inbound: new Float64Array(), outbound: new Float64Array() }] });
     assert.deepEqual(made.said[0].report.gaits, [{ envelope: null, stops: [{ below: Infinity, lag: 0, rates: [{ stopping: 1, past: 0 }] }] }]);
-    assert.equal("gaits" in step(2), false, "a gait value said already does not cross again");
+    assert.equal(step(2).some(reply => "gaits" in reply.report), false, "a gait value said already does not cross again");
     gaits = [{ envelope: null, stops: [{ below: Infinity, lag: 0, rates: [{ stopping: 9, past: 0 }] }] }];
-    assert.deepEqual(step(3).gaits, [{ envelope: null, stops: [{ below: Infinity, lag: 0, rates: [{ stopping: 9, past: 0 }] }] }]);
+    assert.deepEqual(step(3)[0].report.gaits, [{ envelope: null, stops: [{ below: Infinity, lag: 0, rates: [{ stopping: 9, past: 0 }] }] }]);
     assert.deepEqual(made.said[0].report.gaits, [{ envelope: null, stops: [{ below: Infinity, lag: 0, rates: [{ stopping: 1, past: 0 }] }] }]);
   } finally { hook.deregister(); delete globalThis.__lifetimeSeatHost; }
 });

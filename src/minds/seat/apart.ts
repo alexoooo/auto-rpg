@@ -52,7 +52,7 @@ export interface At { readonly steps: number; readonly time: number }
  */
 export type SeatAsk =
   | { readonly kind: "make"; readonly recipe: MindRecipe; readonly at: At }
-  | { readonly kind: "step"; readonly at: At; readonly orders?: Orders | null; readonly shown?: boolean }
+  | { readonly kind: "step"; readonly at: At; readonly orders?: Orders | null }
   | { readonly kind: "idle"; readonly at: At }
   | { readonly kind: "menu"; readonly at: At }
   | { readonly kind: "owners" }
@@ -64,13 +64,11 @@ export type ReportNow = Omit<MindReport, "menu">;
 /**
  * **What a seat's mind says of itself**: who has its body (`MindConstruction.has`) and its report, as it was
  * made and then with each answer (`answer`), before the step's decision, so that what the world
- * reads of it never waits on a decision. What it shows a person (`MindReport.engagement`) is said
- * as it is made and with the answer to a step asked with `shown`, and is otherwise as it last said
- * it: no rule or Commander reads it.
+ * reads of it never waits on a decision. The HUD phase travels with changed fields. The full engagement is fetched on demand.
  */
-export interface SeatSays {
+export interface SeatSays<Report = Omit<ReportNow, "engagement">> {
   readonly has: string;
-  readonly report: ReportNow | null;
+  readonly report: Report | null;
 }
 
 
@@ -103,10 +101,11 @@ export interface Seat {
    * Wait until its last step ask is answered (`answer`), while its mind may still decide.
    */
   answer(): void;
-  /** What it said with its last answer, or as it was made, waiting for nothing more once it has been heard as made. */
+  /** The report for its last applied command, or its initial report before the first command. */
   said(): SeatSays;
   /** Ask it for its menu at `at`, and wait for it. */
   menu(at: At): readonly MenuEntry[] | null;
+  engagement(): MindReport["engagement"];
   owners(): SkillOwners | null;
 }
 
@@ -135,7 +134,7 @@ interface SeatHost {
   /** Carry out seat `seat`'s last step's decision, where it is still to come. */
   decide(seat: number): void;
   /** What seat `seat`'s mind says as it stands, its menu aside: as it is made, and as each answer leaves it (`SeatSays`). */
-  says(seat: number): SeatSays;
+  says(seat: number): SeatSays<ReportNow>;
   /** Seat `seat`'s menu as its last ask for it found it, its last step's decision carried out first. */
   menu(seat: number): readonly MenuEntry[] | null;
   owners(seat: number): SkillOwners | null;
@@ -247,7 +246,7 @@ export function seatHost(catalogs: Readonly<Record<string, Catalog>>): SeatHost 
 }
 
 /** What a mind says of itself with each answer: its report but its menu and what it shows a person (`MindReport.engagement`). */
-export type SaidReport = Omit<ReportNow, "engagement">;
+export type SaidReport = Omit<ReportNow, "engagement" | "phase">;
 
 /** The fields of what a mind says (`SaidReport`), in `reportNow`'s order. */
 export const SAID_FIELDS: readonly (keyof SaidReport)[] = Object.freeze(["prospects", "heading", "gaits", "navigation", "running", "kit", "actions", "ended"]);
@@ -272,7 +271,7 @@ export function saidNow(report: SaidReport, previous: SaidReport | null): SaidRe
 }
 
 /** What `report` says now, its menu aside (`ReportNow`), each field read once. */
-export const reportNow = (report: MindReport): ReportNow => ({ engagement: report.engagement, prospects: report.prospects, heading: report.heading, gaits: report.gaits,
+export const reportNow = (report: MindReport): ReportNow => ({ phase: report.phase, engagement: report.engagement, prospects: report.prospects, heading: report.heading, gaits: report.gaits,
   navigation: report.navigation, running: report.running, kit: report.kit, actions: report.actions, ended: report.ended });
 
 /** The name `catalogs` knows `catalog` by. */
