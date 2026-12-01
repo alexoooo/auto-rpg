@@ -73,6 +73,14 @@ that lands that little, so the strike is made worth reaching before the walks ar
    reaches (`08501dfff`). Where none lands most of its starts, the low front kick's aim along the
    body is mended first (where it stands, below), seen in frames before any search (the skill
    recipe). The known issue "the low front kick's try" is this step's.
+   *Read* (2026-11-30): on step 1's rung the front kick is the best of the three, the low front
+   kick dealing as much and falling far more, the stomp far less (step 1). The Warrior holds the
+   front kick and the stomp; without the stomp (`npm run match -- option-lean --previous
+   option-lean --ablate options.strike-stomp=null --protocol warrior-drawn`), over 144 units, he
+   scores 0.472 (0.431 to 0.510) against himself with it, margin -0.000 (-0.023 to 0.022),
+   knockouts within 60 s 0.229 against 0.236: even, so the Warrior keeps the stomp. Which low
+   attack he holds moves no fight while the Mind seldom throws one at a foe down (0.1 % of his
+   decisions with the foe on his back): that is step 3's.
 3. **The walks kept to a strike worth reaching**: the known issues "walks to a lying foe are cut"
    and "the gait and navigation churn", read again once step 2 has its strike. What cut the walks
    at the last reading is the Mind taking another line on one run of the search, and twice the
