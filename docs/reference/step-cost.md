@@ -71,6 +71,21 @@ when a change affects them.
   13%, 11%, 3%, and 12%. A separate count found that 14,754 of 89,556 walk prices repeated the
   same gait, destination, facing, tolerance and route in the same situation. Of 119,993 damage
   predictions, 29,708 repeated all six move features in the same situation.
+- **Caching a walk price or calculating it faster.** A Node experiment compared four ways to
+  price each of those 89,556 walks, rotating their order after a 720-step warm-up. Total time
+  inside walk pricing was 2.69 s for the existing calculation, 2.60 s with an exact cache by
+  situation, gait and spot, 1.50 s with a faster walk-arrival predictor, and 1.39 s with both.
+  Each gait's arrival predictor reads four inputs across 200 trees for duration and 200 for speed.
+  The experiment precomputed which leaves each input interval admits. A prediction located
+  the four inputs among the thresholds once and intersected their masks to select each tree's
+  leaf, summing the original values in order. Across three gaits the tables took 750 KiB of
+  typed-array storage and 34 ms to prepare. All four methods returned identical terms on every
+  call. The fight's choices and final physics matched the recorded bout.
+  Timing each version alone for 720 steps gave rankings that varied by run. Interleaving the
+  same 24-step stretches of four fights gave median whole-step times of 6.51, 6.49, 6.34 and
+  6.42 ms respectively over three warmed 720-step trials. The faster calculation beat the
+  existing one in all three. Adding the cache to it won two trials and lost one. These are
+  simulation timings in Node.
 - **The Arena meter's per-step time covers the simulation.** Packing the pose, reading HUD and
   sound updates, and posting the message happen after that timer. Together they averaged
   0.6–0.9 ms per step in those Edge runs. Both bouts averaged 33–44 steps/s over the first
