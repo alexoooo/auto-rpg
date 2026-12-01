@@ -185,15 +185,18 @@ Against `option-original`: 0.691 (0.635 to 0.743), margin 0.187, knocking him ou
 0.590; the floor of 0.642 is held. Against himself at gate 0: not playable (below, "How it is
 read").
 
-A fall costs less than at gate 0 because the one down now gets up: the refitted value prices
-lying as it cost. So the low attack has less time to deal in, and dealing in it is what fails.
+Time down does not limit the low attack. A fall still lasts 18.3 s on the back and 9.7 s on the
+front, yet a low strike is begun in under a fifth of them, and the one standing takes less a
+second than at gate 0. What fails is the kick's contact on a lying body: of step 3's 37 low kicks
+that drove, 7 met the trunk, and the Mind, its assets fitted on that record, declines a low kick
+worth so little.
 
-Work its readings name, for after gate 5:
-- the open-centre aim read once more on the refitted assets;
-- the low front kick read again as the Warrior's low attack, as the known issue below says
-  where the front kick cannot meet gate 1;
-- the walks to a low attack read again on the refitted assets, where they flip to a hold at a
-  part-raised foe.
+Work its readings name, for after gate 5, in this order:
+1. The low front kick read again as the Warrior's low attack, as the known issue below says
+   where the front kick cannot meet gate 1.
+2. The open-centre aim read once more on the refitted assets.
+3. The walks to a low attack read again on the refitted assets, where they flip to a hold at a
+   part-raised foe.
 
 ### 2. A body down gets up
 
@@ -214,6 +217,39 @@ Gate 1's reading (`ca86aabf8`) after its refit:
 Before that refit, both down reached 35.3 % of the time down. About half the falls beside a
 lying body were the stander's own re-falls while rising, tangled with the foe (gate 1, step 2).
 That is read here in frames if it comes back.
+
+**Not passed**: its work tried and read; one bar fails, a fall on the back down 18.3 s on the
+mean against 15 (gate 1's reading). The others are met: the back stands again in 90.5 %, the
+front is down 9.7 s, and both lie 8.2 % of the time down. What was tried:
+1. The value's price of lying (`ca86aabf8`), on the record's held-out states, as 2 dealt less taken:
+   - over 8 s: a body on its back 0.006, against 0.132 standing. It no longer prices lying as no
+     worse than standing, so no mend in the fit is called for.
+   - over 20 s: the back 0.052, though it brought 0.018; the front 0.043 against 0.037. The back
+     still looks better than it fares.
+2. The way up from the back, on the mirror's measuring bouts played at `195ccd0fe`:
+   - Of the 368 s spent on the back, 50 % was rising (a staged roll 3.6 s, ending on the front
+     every time; a roll 2.6 s), and 39 % braced, the Mind's choice while the foe stood over it.
+   - Sitting back from the front stood in 84 of 144 tries; 36 ended on the right side, 8 on the
+     left, 111 of the tries struck by nothing.
+   - In frames (51 tries in 48 bouts), the failures draw the knees in and tip on over the side
+     the body had just rolled from, onto the back. 13 of 17 began within 0.4 s of the body
+     coming off its right side; no try that stood did.
+   - A part begun on a still body refused while tumbling (`tumbling`, 1 rad/s): 8 of 19 tries in
+     the same bouts still tipped over, begun turning at 0.43 to 0.92 rad/s; on the scorecard, the
+     back 21.8 s down, both down 13.8 % of the time down. Not kept. The cause is where the body
+     lies just after its roll, not how fast it turns.
+   - Not tuned: a rise of timed poses is not made faster by its times (the approaches, standing
+     up, repeated), and the drill's sit-back from the front reaches 79 of 80 falls, 5.5 s an
+     attempt.
+
+Work its readings name, for after gate 5:
+1. The sit-back from the front begun on a body just rolled onto its front: its fold authored to
+   stop the turn the roll leaves (a hand planted on the side it rolled from), read in frames, and
+   the case added to the way-up drill, where the sit-back from the front stands from 79 of 80
+   falls.
+2. The brace on the back, 39 % of the time there, read against what bracing there brought.
+3. The value's price of the back over 20 s, three times what it brought, read in how lying is
+   fitted.
 
 Work, in order:
 1. Read whether the value fitted at gate 1's end prices lying on the back as the record's lying
