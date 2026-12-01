@@ -144,4 +144,4 @@ test("a character without cover can start with its enabled lowered arms", () => 
   }
 });
 
-const config = MINDS.option.config, parts = treeLookup(config);
+const config = MINDS["option-base"].config, parts = treeLookup(config);

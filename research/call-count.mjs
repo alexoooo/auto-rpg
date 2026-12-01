@@ -4,7 +4,7 @@
  * into Rapier's WebAssembly, over one bout to its verdict or `--cap` s. Counts are the same on every
  * machine: a change that holds work shows here before and after.
  *
- *   node research/call-count.mjs --link "?matchup=...&control=option,option&left.loadout=empty,sword" [--cap 60]
+ *   node research/call-count.mjs --link "?matchup=...&control=option-base,option-base&left.loadout=empty,sword" [--cap 60]
  *   node research/call-count.mjs --crowd [--seed 0] [--cap 60]
  */
 import { register } from "node:module";

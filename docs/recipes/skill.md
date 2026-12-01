@@ -151,7 +151,7 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 ### Research scores on its drill
 
 - **A search, a training run or a screen plays its drill's training twin** on the drills' Mind
-  (`option-drill`) at 120 Hz, the game's rate; as its best rises (at most every ten generations)
+  (`option-ranked`) at 120 Hz, the game's rate; as its best rises (at most every ten generations)
   that best is read at 480 Hz in the background, and one losing more trials there is told at once.
   The cells' own cases are held out and played once at 120 and 480 Hz before a record is kept, the
   worse counting. Every damped aim is exact over the world's step (`damping`,

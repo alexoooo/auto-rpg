@@ -30,7 +30,7 @@ export const createCoverIndex = perContext((context: GameContext) => {
     defaultProtocol: "punched",
     schedule: "all",
     analysis: {},
-    subjects: (choice) => mindSubjects(choice, ["option"]),
+    subjects: (choice) => mindSubjects(choice, ["option-base"]),
     outcome: coverOutcome,
     figures: [
       { name: "attempted", unit: "share of trials reaching an attack", kind: "rate", better: "higher", of: r => r.attempted ?? null },

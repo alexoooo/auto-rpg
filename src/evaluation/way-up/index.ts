@@ -3,7 +3,7 @@
  * falls a body comes to it from? Each fall is risen by the drills' Option Mind with that way up
  * ranked first (`wayUpMind`), so it runs wherever it is on offer and its other ways up carry the
  * body to where it begins, and is read by that way up's own attempts (`wayUpAttempts`). A subject is
- * `option-drill/<way up>`; with none named, every way up the drills' Mind has that fits a body.
+ * `option-ranked/<way up>`; with none named, every way up the drills' Mind has that fits a body.
  */
 import { loadoutKey } from "../../core/bodies/items/held.ts";
 import { HUMANOID_MODELS, modelHolding } from "../../core/bodies/models.ts";
@@ -20,7 +20,7 @@ import { createWayUpCases, type WayUpCase, type WayUpReading, type WayUpValue } 
 import { ATTEMPT_CAP, attemptsValue, wayUpAttempts, wayUpOutcome } from "./read.ts";
 
 /** The mind every way-up subject ranks its way up in: the drills' Option Mind. */
-const DRILL_MIND = "option-drill";
+const DRILL_MIND = "option-ranked";
 
 /** What a fall gives its way up beside the falls' own figures: whether it was exercised, its seconds an attempt, and its attempts let go stuck against an object. */
 const WAY_UP_FIGURES: readonly Figure<WayUpReading>[] = [
@@ -41,7 +41,7 @@ export const createWayUpIndex = perContext((context: GameContext) => {
   const drilled = (): readonly TechniqueName[] => drillWaysUp().filter((way) => HUMANOID_MODELS.some((model) => REPRESENTATIVE.some((loadout) =>
     parts.of("technique", { kind: way }).fits(modelHolding(model, loadout), parts.of("technique", { kind: way }).defaults, parts) === null)));
 
-  /** A way up named (`option-drill/<way up>`) as a subject, its value the drills' Mind with it first (`WayUpValue`); or a subject given whole. */
+  /** A way up named (`option-ranked/<way up>`) as a subject, its value the drills' Mind with it first (`WayUpValue`); or a subject given whole. */
   function waySubject(one: SubjectChoice[number]): Subject {
     if (typeof one !== "string") return { id: one.id, label: one.label, value: one.value,
       ...(one.models ? { models: one.models } : {}), ...(one.character ? { character: one.character } : {}) };

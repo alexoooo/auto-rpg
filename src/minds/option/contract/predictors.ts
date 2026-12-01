@@ -50,7 +50,7 @@ export interface Predictors {
   readonly switchCosts: ((body: BodySpec) => LetGo | null) | null;
   /** How a body falls, for the body, found by its numbers (`nearestBody`), where that is measured (`falling`); null where the clinch's numbers and the guess say it (`CLINCHED`), or none of the body's falls were measured. */
   readonly falling: ((body: BodySpec) => Falling | null) | null;
-  /** What a body's Options deal and take, for the body, found by its numbers (`nearestBody`), where that is read as the record's brought (`measuredBrings`); null where each Option's model prices it alone, or none of the body's were measured. */
+  /** What a body's Options deal and take, for the body, found by its numbers (`nearestBody`), where its model's price is corrected by what the record's brought (`measuredBrings`); null where each Option's model prices it alone, or none of the body's were measured. */
   readonly measuredBrings: ((body: BodySpec) => MeasuredBrings | null) | null;
   /** Where the foe goes meanwhile, for the body, found by its numbers (`nearestBody`), where that is read as the record's foes went (`measuredGoes`); null where a search carries him on as he moves (`Searched.carry`), or none of the body's foes were measured. */
   readonly measuredGoes: ((body: BodySpec) => MeasuredGoes | null) | null;

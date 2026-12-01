@@ -44,7 +44,7 @@ test("a mind's report is what it said at its answer, through a sword bout, a fal
     last.set(minded, said);
   };
   const { buildBout, buildFall, risingMind } = evaluationApplication(context), { createDungeonRun } = gameApplication(context);
-  const recipe = { ...recipeOf("?matchup=man,man&control=option,option&left.loadout=empty,sword&right.loadout=empty,sword", { left: {}, right: {} }, "open"), capSeconds: 4 };
+  const recipe = { ...recipeOf("?matchup=man,man&control=option-base,option-base&left.loadout=empty,sword&right.loadout=empty,sword", { left: {}, right: {} }, "open"), capSeconds: 4 };
   const bout = await buildBout(recipe);
   try {
     while (bout.duel.verdict === null) {

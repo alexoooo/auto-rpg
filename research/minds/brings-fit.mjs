@@ -1,17 +1,19 @@
 /**
  * **The measured bringing's fit** (`Brings`, `src/minds/option/predictions/brings.ts`), for the
  * measuring command (`measure.mjs`): of a record's rows, each root where a body, standing or
- * lying, ran an Option it weighed (`bringsOf`), and boosted trees fitted to the life it dealt by
- * blows, and took, each second that Option ran on from there, read from the state and the Option's price
- * (`fitBrings`).
+ * lying, ran an Option it weighed (`bringsOf`), and boosted trees fitted to how much more life it
+ * dealt by blows, and took, each second that Option ran on from there, than its model priced, read
+ * from the state and the Option's price (`fitBrings`): from none, so where the record says nothing
+ * the price stands.
  *
  * A root reads its Option as its line does (`LINE`, `record.mjs`): its seconds, dealt, taken, open,
- * and where its likeliest end leaves the body. It ran on from the root until the first root of its
- * side after it that takes another Option or reads the body down where it stood, or up where it
- * lay, or the bout's end, and no longer
- * than its seconds; what was dealt and taken meanwhile is `followed`'s, the drain aside. Each
- * second's trees are fitted by least squares on the rate, a root counting by its seconds; those of
- * a standing body and of a lying one apart (`fitBringsBoth`).
+ * and where its likeliest end leaves the body. It ran on from the root until it left the
+ * selection's running set (`until`; others the selection took meanwhile running beside it), or
+ * the first root of its side after it that reads the body down where it stood, or up where it lay,
+ * and no longer than its seconds; a row played before the record kept `until` gives none; what
+ * was dealt and taken meanwhile is `followed`'s, the drain aside. Each field's trees are fitted by
+ * least squares on the rate less the price's, a root counting by its seconds; those of a standing
+ * body and of a lying one apart (`fitBringsBoth`).
  */
 import { binned, binsOf, boost } from "./boosted-trees.mjs";
 import { followed } from "./value-fit.mjs";
@@ -25,6 +27,8 @@ const AT = Object.freeze(Object.fromEntries(LINE.map((name, k) => [name, k])));
 const own = (line, field) => line[field === "dealt" ? AT.ownDealt : AT.ownTaken] ?? line[AT[field]];
 /** What is fitted: each a field of `followed` and the line's price of it. */
 const FIELDS = Object.freeze(["dealt", "taken"]);
+/** What root `one` (`bringsOf`) was priced to bring of `field` a second. */
+const pricedRate = (one, field) => one.priced[field] / one.seconds;
 
 /**
  * **The roots of a record's `row`** where a body, standing or lying, ran an Option it weighed, each
@@ -39,14 +43,11 @@ export function bringsOf(row, features, readingOf, drained) {
     const mine = row.roots.filter((root) => root.side === side);
     for (let i = 0; i < mine.length; i++) {
       const root = mine[i];
-      if (!root.ran) continue;
+      if (!root.ran || root.until === undefined) continue;
       const line = root.lines.find((l) => l[AT.option] === root.ran[0] && l[AT.target] === root.ran[1]);
       if (!line || !(line[AT.seconds] > 0)) continue;
-      let until = row.end;
-      for (let j = i + 1; j < mine.length; j++) {
-        const next = mine[j];
-        if (next.reading.down !== root.reading.down || next.ran && !(next.ran[0] === root.ran[0] && next.ran[1] === root.ran[1])) { until = next.t; break; }
-      }
+      let until = Math.min(root.until, row.end);
+      for (let j = i + 1; j < mine.length && mine[j].t < until; j++) if (mine[j].reading.down !== root.reading.down) { until = mine[j].t; break; }
       const seconds = Math.min(line[AT.seconds], until - root.t);
       if (!(seconds > 0)) continue;
       const where = line[AT.x] == null || line[AT.z] == null ? null : { x: line[AT.x], z: line[AT.z] }, share = seconds / line[AT.seconds];
@@ -71,12 +72,12 @@ function readOf(roots, ks, field, p) {
 /** The kinds the readings are said by: every root's, then the commonest. */
 const kindsOf = (roots, ks) => { const n = new Map(); for (const k of ks) n.set(roots[k].kind, (n.get(roots[k].kind) ?? 0) + 1); return [null, ...[...n].filter(([, c]) => c >= 200).sort((x, y) => y[1] - x[1]).map(([kind]) => kind)]; };
 
-/** Say, of the roots held out of `roots`, each field's price and `rate(field, k)` over the Option's seconds there, by kind. */
+/** Say, of the roots held out of `roots`, each field's price and the price corrected by `rate(field, k)` over the Option's seconds there, by kind. */
 function sayReadings(roots, test, rate, say) {
   for (const field of FIELDS) for (const kind of kindsOf(roots, test)) {
     const ks = kind === null ? test : test.filter((k) => roots[k].kind === kind), name = `${field}, ${kind ?? "every kind"}`;
     say(`  ${name}, as priced: ${readOf(roots, ks, field, (k) => roots[k].priced[field])}`);
-    say(`  ${"".padEnd(name.length)}  the trees: ${readOf(roots, ks, field, (k) => Math.max(0, rate(field, k)) * roots[k].seconds)}`);
+    say(`  ${"".padEnd(name.length)}  the trees: ${readOf(roots, ks, field, (k) => Math.max(0, pricedRate(roots[k], field) + rate(field, k)) * roots[k].seconds)}`);
   }
 }
 
@@ -93,10 +94,9 @@ export function fitBrings(roots, F, say = console.log) {
   if (!train.length || !test.length) throw new Error(`the bringing's fit needs roots both fitted and held out: ${train.length} and ${test.length}`);
   const edges = binsOf(X, n, F), B = binned(X, n, F, edges), made = {}, read = {};
   for (const field of FIELDS) {
-    let sum = 0, mass = 0; for (const i of train) { sum += roots[i].weight * roots[i][field]; mass += roots[i].weight * roots[i].seconds; }
-    const gradients = (z, g, h) => { for (const i of train) { const one = roots[i], w = one.weight * one.seconds; g[i] = w * (z[i] - one[field] / one.seconds); h[i] = w; } };
-    const model = boost(B, F, edges, n, train, gradients, { ...TREES, base: sum / mass }, (round, z) => { if (round + 1 === TREES.rounds) read[field] = Float64Array.from(z); });
-    made[field] = { base: sum / mass, trees: model.trees };
+    const gradients = (z, g, h) => { for (const i of train) { const one = roots[i], w = one.weight * one.seconds; g[i] = w * (z[i] - (one[field] - one.priced[field]) / one.seconds); h[i] = w; } };
+    const model = boost(B, F, edges, n, train, gradients, { ...TREES, base: 0 }, (round, z) => { if (round + 1 === TREES.rounds) read[field] = Float64Array.from(z); });
+    made[field] = { base: 0, trees: model.trees };
   }
   say(`${train.length} roots fitted, ${test.length} held out; held out, over the seconds each Option ran on:`);
   sayReadings(roots, test, (field, k) => read[field][k], say);

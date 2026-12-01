@@ -15,7 +15,7 @@ export const createTravelIndex = perContext((context: GameContext) => {
     id: "travel", title: "Warrior travel", group: "skills",
     question: "How much time does the Warrior lose against forward, directional, turning, stopping and place orders without assistance?",
     protocols: TRAVEL_CASES, defaultProtocol: "minimum", schedule: "all", analysis: {},
-    subjects: choice => mindSubjects(choice, ["option"]),
+    subjects: choice => mindSubjects(choice, ["option-base"]),
     figures: [
       { name: "time lost", unit: "s against the orders (`orderTime`), the mean", kind: "mean", better: "lower", of: r => r.lost ?? null },
       { name: "met", unit: "share meeting every case gate", kind: "rate", better: "higher", of: r => r.met },

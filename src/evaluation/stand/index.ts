@@ -3,7 +3,7 @@
  * mid-strike, how many steps does it take, how soon does it settle, and does a strike shoved
  * mid-flight still finish? Each rung is a protocol (rung 0, `guard`; rung 1, `walking`; rung 2,
  * `striking`), its trials laid out by body, hand, height, way and size (`cases.ts`). The subject is
- * a mind and one of its strike actions, as the Strike drill's is (`option/straight-punch`).
+ * a mind and one of its strike actions, as the Strike drill's is (`option-base/straight-punch`).
  */
 import { recordingKey } from "../../core/world/recording.ts";
 import type { Evaluation, Json } from "../evaluation.ts";
@@ -14,7 +14,7 @@ import { createStandCases, type StandCondition } from "./cases.ts";
 import { type GameContext, perContext } from "../../game/arena/context.ts";
 
 /** The subject drilled when none is named: the reference mind's straight punch. */
-const DRILLED = ["option/straight-punch"];
+const DRILLED = ["option-base/straight-punch"];
 
 /** What a trial was, in a few words. */
 const trialText = (c: StandCondition): string => `${c.impulse} N s at ${c.way}°, ${c.height}${c.hand ? `, ${c.hand} hand striking` : ""}`;

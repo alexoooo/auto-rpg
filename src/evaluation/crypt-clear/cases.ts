@@ -32,7 +32,7 @@ const ALONE = deepFreeze({
   trials: 2,
   enemies: [{ kind: "mob" }, { kind: "independent" }] as CommanderConfig[],
   hero: "man" as BodyModel,
-  mind: "option",
+  mind: "option-base",
   walk: 0.5,
 });
 

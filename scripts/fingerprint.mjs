@@ -243,7 +243,7 @@ async function arena(asked, { watch } = {}) {
  */
 async function stand(model) {
   const stand = await coreStand(modelSpec(model));
-  const minded = model === "reptile" ? createMind(GAME, stand.built, stand.world, MINDS.option.config, { rules: rulebook("arena"), name: "stand", orders: () => null }) : null;
+  const minded = model === "reptile" ? createMind(GAME, stand.built, stand.world, MINDS["option-base"].config, { rules: rulebook("arena"), name: "stand", orders: () => null }) : null;
   const body = minded?.body ?? stockBody(stand.built, stand.world, { servoSeconds: SERVO_SECONDS });
   try {
     if (!minded) { const skills = standingSkills(body); body.drive(standingDriver(skills), skills.release); }
@@ -495,7 +495,7 @@ const TABLE_CASES = tableCells().flatMap((cell) => cell.readings.map((reading) =
 })));
 const DATA_CASES = [
   { name: "data: straight-punch", run: () => {
-    const option = MINDS.option.config, mind = { ...option,
+    const option = MINDS["option-base"].config, mind = { ...option,
       options: optionsOf(option, GAME.partLookup).filter((one) => !one.kind.startsWith("strike-") || one.kind === "strike-straight-punch") };
     return arena({ left: "man", right: "man", loadouts: both("empty"), minds: { left: mind, right: mind } });
   } },
@@ -506,9 +506,9 @@ const CASES = [
     .map(([left, right]) => ({ name: `arena ${left} v ${right}`, run: () => arena({ left, right }) })),
   ...warriorMinds().flatMap(([control, helds]) =>
     helds.map((held) => controlled("man", "woman", `${control},${rogueControl(control, held)}`, both(held)))),
-  controlled("skeleton", "woman", "option,option", both("sword")),
-  controlled("reptile", "reptile", "option,option", both("empty")),
-  controlled("reptile", "man", "option,option", { left: rightHand("empty"), right: rightHand("sword") }),
+  controlled("skeleton", "woman", "option-base,option-base", both("sword")),
+  controlled("reptile", "reptile", "option-base,option-base", both("empty")),
+  controlled("reptile", "man", "option-base,option-base", { left: rightHand("empty"), right: rightHand("sword") }),
   ...elsewhere(),
   ...MIRROR_CASES,
   ...DATA_CASES,

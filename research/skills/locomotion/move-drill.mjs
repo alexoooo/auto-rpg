@@ -3,7 +3,7 @@
  * research scores on its drill): the walk's or the run's row of a body (`rowOf`; the walk's cells
  * read Locomotion `every`, the run's Travel `confirmation` on the Warrior and Locomotion `run` on the
  * Rogue), its trials those cells' training twins, each played with the cell's own subject (the
- * drills' Option Mind, `option-drill`) given a candidate's settings (`moveValue`) and valued as the
+ * drills' Option Mind, `option-ranked`) given a candidate's settings (`moveValue`) and valued as the
  * cell values it: seconds lost against the orders, a fall at `FALL_PRICE`, lower better. A search
  * maximises `-lost`; a record is kept on the row's own cases at 120 and 480 Hz, the worse counting
  * (`confirmMove`).

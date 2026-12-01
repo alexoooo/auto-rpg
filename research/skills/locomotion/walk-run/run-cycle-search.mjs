@@ -5,7 +5,7 @@
  * (`move-drill.mjs`: `run`, and the walk's `at`, the pace past which it runs, `WalkRunSettings.run`,
  * and `swerve`, how fast it swings its velocity round), played on the training twin of the body's
  * run row (`--loadout`, one cell) at the game's rate, 120 Hz, the cell's own subject
- * (`option-drill`), and scored by the seconds its trials lose against their orders (`-lost`, a fall
+ * (`option-ranked`), and scored by the seconds its trials lose against their orders (`-lost`, a fall
  * at `FALL_PRICE`). It writes each generation to `<out>.jsonl` and the best to `<out>-best.json`.
  *
  *   node research/skills/locomotion/walk-run/run-cycle-search.mjs --out .tmp/<task>/run [--body man] [--loadout empty,empty]

@@ -6,7 +6,7 @@ import { OPTION_KINDS } from "../../../../src/app/registration/option-kinds.ts";
 import { partOffered } from "../../../../src/parts/fields.ts";
 const OPTION_MIND = optionController({ chooser: { kind: "tree" }, predictions: { kind: "measured" } });
 
-const defaults = Object.freeze({ ...OPTION.presets.option.config, kind: "swap:option" });
+const defaults = Object.freeze({ ...OPTION.presets["option-base"].config, kind: "swap:option" });
 const unarmed = Object.freeze({ ...defaults,
   options: Object.values(OPTION_KINDS).filter(part => partOffered(part)).map(part => part.defaults)
     .filter(option => !option.kind.startsWith("strike-") || option.kind === "strike-straight-punch") });

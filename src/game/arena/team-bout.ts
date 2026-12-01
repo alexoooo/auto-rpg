@@ -277,7 +277,7 @@ export class TeamBout {
  * bodies is read on (`research/step-time.mjs --crowd`).
  */
 export function crowdFight(context: GameContext, seed = 0): TeamRecipe {
-  const mind = context.catalog.minds["option"]!.config;
+  const mind = context.catalog.minds["option-base"]!.config;
   return {
     left: { model: "man", count: 5, loadout: { left: "empty", right: "sword" }, mind },
     right: { model: "man", count: 5, loadout: { left: "empty", right: "club" }, mind },

@@ -271,7 +271,7 @@ though it lands on the mark in few trials. What it found:
   trials. Searched with only blows on the mark counting (`--on-mark`, `effcac59c`), it lands
   in 11 of 32 at 120 and at 480 Hz against the old kick's 2 and 0; it falls more (10 and 15
   against 4 and 6), and its foot goes over the kicker's head in 13 % of kicks. The Warrior held it
-  (`kick/push`) until the front kick (`kick/front`, the kicker-falls plan); the old kick was
+  (`kick/push`) until the front kick (`kick/front`, the kicker's falls, now the Warrior's basics plan); the old kick was
   kept as a variation of its own (`ecf5182ef`) until it was removed on the owner's word
   (2026-11-30), and the push kick too, the same day. The owner, looking at the push kick: "the
   kick looks better now".
@@ -313,7 +313,10 @@ though it lands on the mark in few trials. What it found:
   the Warrior did not hold it. Searched again at a foe that fights back (48 of `sparring-laid`'s
   trials), the schedule read flat for twenty generations (`research/runs/low/`). It was removed
   on the owner's word (2026-11-30); the low front kick (`stomp/front`) is the low attack in
-  hand. *Shown.*
+  hand. The stomp itself (`stomp/stomp`), about 2.5 s of weight shift and chamber before a 0.3 s
+  stroke, was removed on the owner's word (2026-12-01: "the point of the low attack work is to
+  replace the stomp which is not a real attack"); the Warrior's low attack is the front kick,
+  which admits a lying foe its leg reaches, and the Rogue holds none. *Shown.*
 - **A kick strikes what its leg reaches, and its profile reads the target's height**: the owner,
   "there were many opportunities where it could clearly have landed but there was no attempt".
   A kick refused a target outside a height band set by hand (the front kick's 0.9 to 1.15 of the
@@ -325,7 +328,7 @@ though it lands on the mark in few trials. What it found:
   an optional coordinate of the nearest reading. Measured again on `sparring-feet` and
   `sparring-laid`, the man at the man alone (a strike subject's `bodies`): the front kick at a
   laid foe began 49 of 80 and dealt in two thirds, 1.75 s from its start against the stomp's
-  5.7; the stomp began 35 against 19. Over 24 of `option-lean`'s mirror bouts, a low strike was
+  5.7; the stomp began 35 against 19. Over 24 of `option-tuned`'s mirror bouts, a low strike was
   begun in 14 of 20 downs against 3 of 19, the stander ending 0.84 m from the foe against 1.60.
   *Shown.*
 - **The drill's falls are not the fights', and the set-down is the stance's own catch**: the owner,
@@ -362,7 +365,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   body given 0.5 m/s away at once takes 16 % of the Mind's punches where one standing takes
   38 % (`fd8ec9d56`). The step that does it, the back step (`back-step`), is in the game's Mind,
   its bars the owner's, read on gaps no setting was chosen on:
-  - **In its drill, ordered** (`npm run evaluate -- back-step option-drill --protocol mind-held`,
+  - **In its drill, ordered** (`npm run evaluate -- back-step option-ranked --protocol mind-held`,
     beside `mind-held-standing`, the same 48 fights standing in the carriage): of the Mind's
     punches it takes 16.8 % (14.6 to 19.6) against standing's 18.0 % (16.7 to 19.5), where the
     bar asked half; 4.05 HP lost a fight against 6.02; down in 2 of 48; back in reach after 64 %
@@ -650,7 +653,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   forms' 0.0594, and it answers every strike, where the profiles left 1,766. 83 KB where the
   profiles were 8.1 MB a copy, the first step 193 ms against 843. The foe's strikes read by it too
   (`predictedFoe`), each with each limb that holds as on a body it was fitted on, as one by their
-  mean. Installed (`f1c8feeda`): against `option-tail` over the 288 bouts of `warrior-drawn` 0.813
+  mean. Installed (`f1c8feeda`): against `option-original` over the 288 bouts of `warrior-drawn` 0.813
   (0.764 to 0.858), where the forms' Mind scored 0.747 (0.694 to 0.799), paired 0.066 ± 0.034.
   Played under the `brings` fitted on the forms, its mirror held in 82% of decisions, `brings`
   reading a standing hold as dealing 0.124 a run against 0.0005 dealt. *Installed.*
@@ -713,7 +716,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
 - **PUCT guided by the action prior beats the game's Mind, and plays the keep's Mind even**: the tree's runs
   guided by the prior (`prior`, `treeSearch`: past the root's first runs, each Option's bound its
   worth, an untried one its state's leaf, and exploration times its state's spread of worths, its
-  chance and the root of the state's runs over one more than its own), `option-lean` otherwise as
+  chance and the root of the state's runs over one more than its own), `option-tuned` otherwise as
   it is, over 29 units of `warrior-drawn` at `4a006629c`: the prior of what the selection took
   0.621 (0.500 to 0.724), margin 0.159 (0.060 to 0.259), knocking out within 60 s in 58.6 %;
   of where the runs went 0.603 (0.466 to 0.741), margin 0.128; that with a state's mean weighing
@@ -727,7 +730,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   plays as well on fewer runs: at 25 against itself at 50, 0.481 (0.419 to 0.547) over 129 units,
   margin -0.024; at 10, 0.496 (0.444 to 0.548) over 135, margin 0.013 (-0.037 to 0.060), a bout of
   one side at 10 and one at 50 taking 1.84 s a simulated second against 2.03 at 50 each. The
-  empty-handed man searches 10 runs (`option-lean` `runs`), his mirror's searches guided.
+  empty-handed man searches 10 runs (`option-tuned` `runs`), his mirror's searches guided.
   Refitted on its own play (the measuring bouts played again at `3ba714a06`, the newest play
   counting double), the prior read its held-out takes at 1.554 nats against the asset's 1.613
   (1.803 on the old Minds' play): too little to move a match, so not written. Its exploration
@@ -749,7 +752,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   the owner's word (2026-11-30): the prior of what the selection took is the one that guides a
   search. *Installed.*
 - **At 10 runs the search is a one-step read wherever 10 Options or more are on offer**: 2,802
-  searches of three 40 s bouts of `option-lean`'s empty-handed mirror, each root read by a probe
+  searches of three 40 s bouts of `option-tuned`'s empty-handed mirror, each root read by a probe
   put in `treeSearch` for the run and taken out. With 10 Options or more at the root (78 % of
   searches, a median 27, 82 % of them walks) no run went past its first Option, and the pick was
   the best of each Option's ends weighed by their chances, each worth its leaf, in 99.5 %. The
@@ -775,7 +778,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   over 110,465 held-out roots of the mirror's record, place him a median 0.061 m off 0.5 s on
   against his velocity kept 0.5 s's 0.083, 0.125 against 0.159 1 s on, 0.342 against 0.414 3 s
   on. A search moves him along that path, read once from the first state that places him, as a
-  line's seconds add up (`placing`, `predictions.goes`). Against `option-lean` as it was it
+  line's seconds add up (`placing`, `predictions.goes`). Against `option-tuned` as it was it
   scored 0.524 (0.465 to 0.587) over 144 units of
   `warrior-drawn` and 0.500 (0.431 to 0.569) over 72 of `warrior`, margin 0.039 (-0.025 to
   0.101), on trees 300 rounds deep 6 (6.7 MB); trees of 200 rounds, depth 5 and
@@ -784,10 +787,10 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   the mirror played again by the game's Mind at `c7a180243`, the going in place reads 0.25 to
   1 s on as well as it did (0.076 m off 1 s on, the velocity 0.091) and 2 and 3 s on worse than
   the velocity (0.378 and 0.537 m against 0.174 and 0.243): that Mind's foe moves less. Refitted
-  with that play (0.144 and 0.204 at 2 and 3 s), `option-lean` scored 0.726 (0.677 to 0.774)
-  against `option-tail` over 144 units of `warrior-drawn`, where the going in place scored 0.778
+  with that play (0.144 and 0.204 at 2 and 3 s), `option-tuned` scored 0.726 (0.677 to 0.774)
+  against `option-original` over 144 units of `warrior-drawn`, where the going in place scored 0.778
   (0.726 to 0.826): no better, so not written.
-  Installed, the empty-handed mirror under `option-lean` threw no blow in 30 s from the Arena's
+  Installed, the empty-handed mirror under `option-tuned` threw no blow in 30 s from the Arena's
   4 m start, nor from 5 m (from 2.7 m 34, from 3.5 m 111; with the going off, 79 from 4 m). The
   going was not what held it: the value and `brings` of then, fitted on play before it, valued a
   hold at 0.43 to 0.58 and every walk in at 0.31 to 0.36 at each of its decisions in the first 3 s.
@@ -814,7 +817,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   0.0034, correlation 0.284 (as priced 0.0039, 0.130; a guard 0.0083 against 0.0056, priced
   0.0130); dealt 0.0041 against 0.0039, 0.380, where the price read 0.0007 and -0.002: a blow's
   life lands after its strike has handed on, so a walk is read to deal (0.0043 against 0.0041)
-  where its model says none. Against `option-lean` as it was (at `6914f12a7`) over `warrior-drawn`:
+  where its model says none. Against `option-tuned` as it was (at `6914f12a7`) over `warrior-drawn`:
   `brings` measured alone 0.511 (0.449 to 0.573) over 137 units, margin 0.016; Options made on one
   model searched apart alone 0.489 (0.431 to 0.544) over 137, margin -0.010; both
   0.581 (0.515 to 0.642) over 132, margin 0.069 (0.015 to 0.120), knocking out within 60 s in
@@ -833,7 +836,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   body's (`lying` of `assets/minds/brings.json`; the standing trees as they were, byte for byte).
   Held out, a way up was priced to take 0.0206 a second against 0.0013 taken, correlation 0.235,
   and its trees read 0.0013, 0.326; a brace 0.0092 against 0.0007, its trees 0.0013; what a way
-  up deals, priced none, its trees read at correlation 0.495. Against `option-lean` as it was at
+  up deals, priced none, its trees read at correlation 0.495. Against `option-tuned` as it was at
   `6914f12a7`: 0.577 (0.518 to 0.636) over 136 units of `warrior-drawn`, margin 0.088, and 0.611
   (0.528 to 0.694) over 72 of `warrior`, margin 0.065, where reading a standing body alone read
   0.581 and 0.576. One set of trees for both instead read 0.508 and 0.542, though no less true
@@ -844,11 +847,11 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   of the measured strikes' 1.21 m and 0.21 s, so they set neither his reach nor his latency, but
   they set the rate near him that a price's take reads. Read as fights throw a strike, only where
   it was measured (`modelOf`), with a guess only for one no fight measured, the game's Mind scored
-  0.566 (0.503 to 0.628) against `option-lean` as at `6914f12a7` over 144 units of
+  0.566 (0.503 to 0.628) against `option-tuned` as at `6914f12a7` over 144 units of
   `warrior-drawn`, where it read 0.567 before. *Installed.*
-- **The game's Mind against itself before its rebuild by measurement** (`option-before`: the fitted
+- **The game's Mind against itself before its rebuild by measurement** (`option-premeasured`: the fitted
   leaf, the foe carried on, ten looks a second, nothing the rebuild measured), both on the game and
-  the assets at `c3b4f64cf`, so its code and its assets are today's: `option-lean` scored 0.847
+  the assets at `c3b4f64cf`, so its code and its assets are today's: `option-tuned` scored 0.847
   (0.806 to 0.885) over 144 units of `warrior-drawn`, margin 0.401 (0.359 to 0.443), knocking out
   within 60 s in 61.5 % of bouts against 4.5 %; and 0.750 (0.681 to 0.819) over 72 of `warrior`,
   margin 0.293 (0.225 to 0.362), knocking out in 56.3 %. Each against itself over a fifth of
@@ -861,7 +864,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   `716563541`, over two fifths of `warrior-drawn` one after the other on a quiet machine: 1,581
   and 1,677 ms a simulated second against 1,374 and 1,418, so 15 to 18 % dearer, where the first
   reading had them even. A simulated second's cost is the fight's as much as the Mind's: at 10 Hz,
-  as the Mind before senses, `option-lean`'s mirror cost 1,834 and 1,966 on the same fifths, and
+  as the Mind before senses, `option-tuned`'s mirror cost 1,834 and 1,966 on the same fifths, and
   it scored 0.436 (0.382 to 0.491) against itself at 20 Hz over 144 units, margin -0.046
   (-0.090 to -0.002), knocking out within 60 s in 21.5 % against 28.1 %: dearer and weaker. Profiled
   over 40 s of one mirror bout, the measured models read at each state of the search take the
@@ -869,13 +872,13 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   the walk times 2.5), the profiles' nearest trials 7.8 %. The bringing fitted at a third of
   the rounds, three times the rate, reads a little less true held out (the correlation of what an
   Option deals 0.165 against 0.184) to save at most about 5 % of a bout: a cheaper copy, not
-  kept. The search's runs are not where the time goes either: `option-lean` at 20 runs a decision
+  kept. The search's runs are not where the time goes either: `option-tuned` at 20 runs a decision
   against itself at 10, over 144 units of `warrior-drawn`, cost 1,827 ms a simulated second
   against 1,833 and scored 0.491 (0.443 to 0.540), margin -0.031 (-0.065 to 0.003), knocking out
   within 60 s in 12.2 % against 15.6 %: even, so a walk dropped on one run (the low attack's
   plan) is not what a second sample would mend. *Read.*
 - **At the old Mind's timings the game's Mind is still the stronger, and still the dearer**:
-  `option-lean` at 10 Hz searching every 0.2 s, as `option-before` does, scored 0.684 (0.628 to
+  `option-tuned` at 10 Hz searching every 0.2 s, as `option-premeasured` does, scored 0.684 (0.628 to
   0.740) against it over 144 units of `warrior-drawn` at `5573cfeba`, margin 0.242 (0.189 to
   0.295), knocking out within 60 s in 52.4 % of bouts against 16.0 %. Each against itself over
   the same two fifths, interleaved, fresh: 1,803 and 1,608 ms a simulated second against 1,458
@@ -887,13 +890,13 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   state for the bringing saved nothing: the cost is the trees walked, one pair an Option.
   *Read.*
 - **The game's Mind against its settings before what Options bring was measured**, both on the
-  game and the assets at `e2519b3aa`: `option-lean` against the same with no `brings`, `falls`,
+  game and the assets at `e2519b3aa`: `option-tuned` against the same with no `brings`, `falls`,
   `ground`, `strikesTo` or `goes` (the switch, the walks, the prior and the sways as now) scored
   0.510 (0.458 to 0.563) over 144 units of `warrior-drawn`, margin 0.039 (-0.007 to 0.084),
   knocking out within 60 s in 44.4 % of bouts against 40.3 %; and 0.604 (0.528 to 0.681) over 72
   of `warrior`, margin 0.114 (0.042 to 0.183), knocking out in 52.1 % against 26.4 %. *Read.*
 - **The measured Mind thinks by walking trees; a state read once for all its Options saves
-  nothing**: one mirror case of `option-lean` at `a2151597c` profiled (`node --cpu-prof`, the
+  nothing**: one mirror case of `option-tuned` at `a2151597c` profiled (`node --cpu-prof`, the
   fingerprint's 1.5 m), its decisions 5.7 s: walking boosted trees 29 % of that by itself and 35 %
   once the bringing's own share is seen to be its walks, the profiles' nearest rows 10 %, the
   fitted value's reading 4 %. Each Option at each state walks 300 trees for what it deals and 300
@@ -914,14 +917,14 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   runs: 0.646 (0.606 to 0.686) over 576 bouts held out against the tail leaf's best line, its
   mirror knocking out within 60 s in 81.0% (91.2%). By the owner's word, the empty-handed man's
   default since e5eacbb22 (`DEFAULT_BODIES`, by his model and what he holds), the body it was measured on. Every
-  other body but the rat kept the Mind before it then (`option-tail`; `option-shared` now,
+  other body but the rat kept the Mind before it then (`option-original`; `option-standard` now,
   below): off the empty-handed man its
   fitted models stand aside (`fittedOn`), and the mean backup with initiative 0.3 on the tail's
-  leaf knocked out in 0.0% on the Warrior. The rat (steadiness 25 %) plays `option-presses`,
+  leaf knocked out in 0.0% on the Warrior. The rat (steadiness 25 %) plays `option-aggressive`,
   each state worth its best line at aggression 5 and initiative 0.3: against the empty-handed
   Warrior in the tournament's `gaps` it took 0.395 (0.323 to 0.470) of his life by 60 s, at least
   1 HP in 40 of 48 bouts, its pressure tables measured on its own bouts (38 of 48 on
-  `option`'s), against `option`'s 0.238 and 29 of 48 and `option-tail`'s 0.119 and 8. Without
+  `option-base`'s), against `option-base`'s 0.238 and 29 of 48 and `option-original`'s 0.119 and 8. Without
   initiative it read 19 of 44; at initiative 0.6, 32 of 46; at aggression 4, 36 of 46. *Shown.*
 - **A line priced against the foe's replies as well as the foe standing is as strong and quicker
   to a knockout**: each root line worth the mean of a tree search's price with the foe standing and
@@ -931,8 +934,8 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   its step's 99th percentile 17.89 ms (17.38). Two: 0.498 over 576, 90.7%, 20.63 ms. Four: 0.513
   over 576, 93.5%, 20.68 ms. (Before the trees were walked from typed arrays, 7dace5cec: 23.01,
   32.56 and 44.26 against 17.45.) By the owner's word, one reply was the empty-handed man's default
-  from f53f66070 until `option-lean` (below). The reply search and the presets that ran it were
-  removed on the owner's word (2026-11-30); the Mind above stays pickable (`option`). Each
+  from f53f66070 until `option-tuned` (below). The reply search and the presets that ran it were
+  removed on the owner's word (2026-11-30); the Mind above stays pickable (`option-base`). Each
   reply's search
   cut to a share of the own search's runs, so more replies cost what one does, waits: four at a
   quarter, about 0.444 (0.403 to 0.485) against one reply over 576, 47.2% within 60 s; two at a
@@ -975,7 +978,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   better. With walks braking for the place (`30fc95f23`) they read 0.542 (0.483 to 0.601) on 3 to
   8 and 0.462 (0.406 to 0.517) on 9 to 14, about 0.50 pooled. Level, correct models win the tie:
   they were the empty-handed man's Mind (a preset removed with the reply search), and are in
-  the one that is (`option-lean`, below). Its bar 2 is 80.1 % of bouts knocked out
+  the one that is (`option-tuned`, below). Its bar 2 is 80.1 % of bouts knocked out
   within 60 s against the Mind above's 88.4 %, 1.20 downs a bout against 0.75, and standing
   silence 12.5 % against 14.2 %. At the same roots its step times the same (5.8 against 5.7 ms
   median) and allocates the same; in its own bouts it allocates about twice as much a step, from
@@ -1014,19 +1017,19 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   taking it, restored on the owner's word (2026-11-20), and removed again on the owner's word
   (2026-11-30): what a warm start keeps is the lift below. *Shown.*
 - **A warm start that keeps only what its search found past each first step wins**: the whole
-  worth kept (`keeps` 0.5 on `option-lean`, 2026-11-28) cut the gait flips 4.5 times (3.85 to
+  worth kept (`keeps` 0.5 on `option-tuned`, 2026-11-28) cut the gait flips 4.5 times (3.85 to
   0.86 a side-second) and lost, 0.446 (0.373 to 0.510, 102 units): a line's first step, priced
   afresh by the models at every root, was kept as it stood at the last, and before a fall the
   kept side ran a line a cold search would leave about twice as often. Kept as its lift instead
   (`keeps`, `liftOf`: the worth of the states its ways of ending lead to less their
   leaves'), each first step run afresh before its lift counts, it won 0.565 (0.496 to 0.630, 115
   units), knockouts within 60 s 50.0 % against 35.7 %, at the same 50 runs. Every body's,
-  installed in the shared settings (`option-shared`): on 58 bouts of `warrior-drawn` against
-  `option-lean` before it, 0.552 (0.431 to 0.672), knockouts within 60 s 43.1 % against 37.9 %.
+  installed in the shared settings (`option-standard`): on 58 bouts of `warrior-drawn` against
+  `option-tuned` before it, 0.552 (0.431 to 0.672), knockouts within 60 s 43.1 % against 37.9 %.
   *Shown.*
-  At 25 runs it played even with `option-lean` at 50: 0.524 (0.460 to 0.588, 125 units). *Shown.*
+  At 25 runs it played even with `option-tuned` at 50: 0.524 (0.460 to 0.588, 125 units). *Shown.*
 - **Between punches the body stands outside the punch's window, and braking is not why**: half
-  of the time `option-lean`'s mirror stands within 1.5 m of its reach (49.6 %, 8 bouts) it begins
+  of the time `option-tuned`'s mirror stands within 1.5 m of its reach (49.6 %, 8 bouts) it begins
   no strike for a second or more, a walk to the punch's window running between punches. The
   punch's limb reads "position" at every such decision: the window's along band is 0.20 m deep,
   the body a median 0.08 m too far, the window's target point moving about 1 m/s, and the walk,
@@ -1040,7 +1043,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
 - **A punch's window judged at a steady point lost, the point not the one struck**: the surface aim
   re-picks its opening about 4.2 times a side-second, the window's point jumping 0.13 m on one
   segment. Judged instead at the surface nearest the striking hand, which moves only as the foe
-  does (`Aimed.steady`, the strikes' readiness), `option-lean` lost 0.307 (0.250 to 0.373, 114
+  does (`Aimed.steady`, the strikes' readiness), `option-tuned` lost 0.307 (0.250 to 0.373, 114
   units of `warrior-drawn`): it stood for the upper trunk (342 of 406 starts) and struck the
   middle trunk's opening (275), 0.045 m nearer and 0.11 m lower. On the chosen opening's own
   segment, 0.326 (0.271 to 0.382, 144). The walk's speed, not the two nearnesses, holds it: at 92 %
@@ -1051,13 +1054,13 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   over a way the closing foe shortens, about 1.1 s long on a punch's window, the walk arriving
   moving at about 0.2 m/s. Boosted trees for each gait, over the way to the spot, the body's speed
   along and across it and the foe's closing (`walks` measured, `assets/minds/walk-times.json`,
-  `npm run measure -- … --fits walks`), fitted on the walks of `option-lean`'s mirror that arrived
+  `npm run measure -- … --fits walks`), fitted on the walks of `option-tuned`'s mirror that arrived
   (the same limb's strike taken next), read held-out walks within 0.28 s (run) and 0.29 s (quick
   start) at the mean, against the mean's 0.52 and 0.74. A walk so timed leaves the body moving
-  along its last leg at the arrival speed. `option-lean` so changed won 0.614 (0.555 to 0.673)
+  along its last leg at the arrival speed. `option-tuned` so changed won 0.614 (0.555 to 0.673)
   against it over 110 units of `warrior-drawn`, margin 0.127 (0.080 to 0.177); with strikes priced
   to their exit too, 0.583 (0.526 to 0.640). Its mirror knocked out within 60 s in 85.6 % (80.3 to
-  89.7) of 216 against 72.7 %, downs 1.20 a bout against 1.69; `option-lean`'s since
+  89.7) of 216 against 72.7 %, downs 1.20 a bout against 1.69; `option-tuned`'s since
   (`walks` measured). A fork that holds a walk ends it where its site
   flickers (the other hand's punch holding the trunk, the punch's height band), where the Mind
   takes it again at once, so the forks do not time a walk. *Shown.* The staggered walk was fitted
@@ -1067,26 +1070,26 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   '^staggered to '`; 9,600 forks, the way read to the spot its model left it at, as the record's
   line keeps it), 844 of them beyond the record's span, now time it to 4.89 m: from 2 m on about
   3.7 s, the slow gait over a long way. Refitted with the record's newer plays (`c7a180243`),
-  `option-lean` scored 0.792 (0.747 to 0.837) against `option-tail` over 144 units of
+  `option-tuned` scored 0.792 (0.747 to 0.837) against `option-original` over 144 units of
   `warrior-drawn`, margin 0.305 (0.260 to 0.348), knocking out within 60 s in 68.1 %, where the
   walk times in place scored 0.748 (0.694 to 0.797), margin 0.296, 63.2 %: no worse. *Installed.*
   A body standing exactly still, as at a bout's first decision, was still outside the staggered
   span, a fork's nudge moving every fork; the bank's 144 first decisions forked as they stood
   (`fork-bank.mjs --before 0 --nudge 0 --nudges 1`, 288 forks, 2.6 min), 134 more walks beyond
   the span, bring it in, so the empty man reads no walk by hand: 0.753 (0.705 to 0.799) against
-  `option-tail`, margin 0.292, knocking out within 60 s in 64.6 %; even with the 0.748 before any
+  `option-original`, margin 0.292, knocking out within 60 s in 64.6 %; even with the 0.748 before any
   forked walk and within the spread of the 0.792 without these. *Installed*, a number by hand
   replaced by a measured one.
 - **An open Option held until its Mind decides again loses to one held to the horizon**, read again
   once walks were timed as they arrive and the value read by blows: at the scorecard's first
   decisions the walks in stayed above a hold and a guard (1.10 against 0.86 at 2.65 m), yet
-  `option-lean` so changed scored 0.353 (0.276 to 0.431) against it over 58 units of
+  `option-tuned` so changed scored 0.353 (0.276 to 0.431) against it over 58 units of
   `warrior-drawn`, margin -0.119 (-0.185 to -0.051). The setting was removed on the owner's word
   (2026-11-30). *Shown.*
 - **Options made on one model searched as one line win**: a walk by each navigator to a site is
   the same model (`walkModel`, `6565b9d93`), so the tree's twins tied in price yet split its runs
   and changed places by its draws. Searched as one line, each priced as it,
-  `option-lean` scored 0.576 (0.509 to 0.638) against itself over 112 units of `warrior-drawn`,
+  `option-tuned` scored 0.576 (0.509 to 0.638) against itself over 112 units of `warrior-drawn`,
   margin 0.041 (-0.019 to 0.099), knocking out within 60 s in 47.8 % of bouts against 35.3 %.
   Searched apart they won once what an Option brings was measured (above), and the one-line
   search was removed on the owner's word (2026-11-30). *Shown.*
@@ -1094,7 +1097,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   1 s) prices a running Option and those claiming what it claims at its target alone; of the walks
   to a lying foe hold cut (306 on the mirror at `df9f674d6`), it bound 2 %, the window gone at 94 %
   (the stomp's readiness at a lying trunk flipping on its height band, step to step). Keeping none
-  (`keep` 0), `option-lean` scored 0.397 (0.335 to 0.459) against it over 121 units of
+  (`keep` 0), `option-tuned` scored 0.397 (0.335 to 0.459) against it over 121 units of
   `warrior-drawn`, margin -0.077 (-0.130 to -0.029). *Shown.*
 - **A running walk charged what the values miss over its best rival loses to the keep**: forked
   from 1000 states of the mirror's bank at `fdc8705eb` where a choice ran on, kept against its best
@@ -1103,7 +1106,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   edge is the best of several valued with error, 0.127 (0.091 to 0.163) of it missed, at 3 s held,
   3 s once and 6 s alike; the values rank the forks' outcomes little (kept on valued, slope 0.1).
   Charging a running walk that, its target no longer kept (`switches` measured,
-  `assets/minds/switch-costs.json`, `research/minds/switch-costs.mjs`), `option-lean` scored 0.259
+  `assets/minds/switch-costs.json`, `research/minds/switch-costs.mjs`), `option-tuned` scored 0.259
   (0.155 to 0.379) against it over 29 units of `warrior-drawn`; keeping none, 0.414 (0.293 to
   0.552). A fork of one choice against another measures no commitment: past it, both arms are the
   same Mind. Forked by policy instead from 1000 states with a walk running, the Mind its own for
@@ -1122,7 +1125,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   10 s swings of 0.4 or more (46 against, 21 for). Every kind measured is charged none
   (`assets/minds/switch-costs.json`), every body's in the keep's place (`switches` measured), on
   the owner's word that the general mechanism replaces the hand-set one whatever its first
-  reading; the keep stays pickable. So installed, `option-lean` scored 0.421 (0.356 to 0.486)
+  reading; the keep stays pickable. So installed, `option-tuned` scored 0.421 (0.356 to 0.486)
   against the Mind it replaced over 108 units of `warrior-drawn` at `26c410434`, margin -0.058
   (-0.118 to 0.003), knocking out within 60 s in 35.6 % of bouts against 48.1 %: what the keep
   buys lies past the forks' 6 s and 10 s, where a cost that measures it is still to be found.
@@ -1132,7 +1135,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   tree searching the ways of doing one thing as one line, the way
   whose first step's likeliest end its leaf values most taken at each state, picked the root's
   own best gait at 81.8 % of sites (the worker's 13 bouts at `c7a1fe364`, a mean 0.008 of root
-  worth lost; the shortest step 76.7 %, the least taken 72.7 %). `option-lean` so set scored 0.437
+  worth lost; the shortest step 76.7 %, the least taken 72.7 %). `option-tuned` so set scored 0.437
   (0.378 to 0.504) against it over 119 units of `warrior-drawn`, margin -0.030 (-0.087 to 0.028),
   knocking out within 60 s in 32.8 % of bouts against 43.7 %. Forked by policy from 400 walk
   states over 6 s it gained 0.032 (± 0.064), beginning 1.93 walks a second against 3.23 (to
@@ -1142,7 +1145,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   search likeliest to take it (the manner the prior gives the greatest
   chance, the chances shared among the lines kept; at a glance where the prior reads nothing),
   which was fitted on what searches seeing past the first step took, at `dbdfb4fc5` it scored
-  0.498 (0.436 to 0.559) against `option-lean` over 144 units of `warrior-drawn`, margin 0.019
+  0.498 (0.436 to 0.559) against `option-tuned` over 144 units of `warrior-drawn`, margin 0.019
   (-0.008 to 0.048), knocking out within 60 s in 12.2 % of bouts against 8.7 %; its mirror played
   a fifth of them at 1,443 ms a simulated second against the game's mirror's 1,478 (two runs of
   each, interleaved): even, and 2 % cheaper, every manner still priced at each state. Both ways
@@ -1152,7 +1155,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   strike (the record's plays at `c7a180243`), and where it was dropped with its window still on
   offer it had had one run, its worth that of the one way of ending the run drew. Each step's
   every end made at its first run, so a step is worth its
-  ends by their chances from then on: `option-lean` so set scored 0.451 (0.408 to 0.497) against
+  ends by their chances from then on: `option-tuned` so set scored 0.451 (0.408 to 0.497) against
   it over 144 units of `warrior-drawn`, margin -0.009 (-0.030 to 0.010), knocking out within 60 s
   in 10.8 % of bouts against 11.1 %, at 2,236 ms a simulated second against 2,241: as cheap, and
   a little weaker. A draw's noise is part of what the search explores by. Removed on the owner's
@@ -1161,14 +1164,14 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   price a walk to a site the same (seconds, life taken and its spot within a centimetre at 73,978
   pairs), so each site was weighed six ways where three gaits differ (the best other gait a median
   0.061 below the walk taken), two thirds of every root's lines. By visibility alone (the walk's
-  `navigation`, taken in 87 % of walks), `option-lean` scored 0.405 (0.319 to 0.483) against it over
+  `navigation`, taken in 87 % of walks), `option-tuned` scored 0.405 (0.319 to 0.483) against it over
   58 units of `warrior-drawn`, margin -0.003 (-0.076 to 0.067), on a loaded machine: fewer twins
   give walks fewer of the search's runs. *Shown.*
 - **A flatten kept off offer where the body lies on its lie already does not beat it on offer**: a
   flatten from the back goes to the back (0.08 s, every try ending there in the mirror's record),
   and was taken again every 0.1 s while the foe lay too. Once the fitted value was read by blows
   (`df9f674d6`) those loops fell from 2.38 s a side-bout to 0.57, the time lying with the foe down
-  not moving to the brace. Off offer there (the Flatten Option's `already`, not), `option-lean`
+  not moving to the brace. Off offer there (the Flatten Option's `already`, not), `option-tuned`
   scored 0.483 (0.455 to 0.512) against it over 121 units of `warrior-drawn`, margin -0.010
   (-0.026 to 0.007). *Shown even.*
 - **A try on the ground priced as the record's tries did neither beats nor loses to its drill's
@@ -1178,7 +1181,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   up and regain by its Option and the posture begun lying in, from 20 tries up, its seconds at
   the mean and the share ending in each posture (`ground` measured, `assets/minds/ground-tries.json`,
   `npm run measure -- … --fits ground`), the profiles' cells read within a few tenths of a second.
-  `option-lean` so changed scored 0.500 (0.459 to 0.541) against it over 97 units of
+  `option-tuned` so changed scored 0.500 (0.459 to 0.541) against it over 97 units of
   `warrior-drawn`, margin 0.018 (-0.009 to 0.045): the guesses' errors cost no fights. Not
   installed then: its readings are of one pairing, found by the bodies' names, where the profiles
   are read by numbers. Against the game's Mind once it read what Options bring and the falls
@@ -1190,7 +1193,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   of it from each lying posture but a crouch and on all fours (from between his feet 0.51 s, 40 %
   ending on the back; from the back 0.17 s). Its tries read as a regain's are (it yields, so taken
   again it goes on; `ground-fit.mjs`), refitted with the ways up on the record at `b6899c153`,
-  `option-lean` scored 0.750 (0.701 to 0.799) against `option-tail` over 144 units of
+  `option-tuned` scored 0.750 (0.701 to 0.799) against `option-original` over 144 units of
   `warrior-drawn`, margin 0.267 (0.220 to 0.312), where the asset before scored 0.750 (0.705 to
   0.795), margin 0.287. *Installed.* The roll back, begun on the front, was the one way up still
   priced by the guess: the mirror's record holds 3 tries of it, since the Mind seldom takes it. So
@@ -1198,8 +1201,8 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   `forkedTriesOf`): the roll back forked to its exit at the 938 states of the bank at `fdc8705eb`
   where it was on offer, under 8 nudges (`fork-bank.mjs --only '^roll-back$'`; 7,501 taken in
   21 min). 2.46 s at the mean, 78 % ending on the left side, where the guess said 5 s and done
-  0.7. Refitted with the record's newer plays (`c7a180243`), `option-lean` scored 0.748 (0.694 to
-  0.797) against `option-tail` over 144 units of `warrior-drawn`, margin 0.296, where the asset
+  0.7. Refitted with the record's newer plays (`c7a180243`), `option-tuned` scored 0.748 (0.694 to
+  0.797) against `option-original` over 144 units of `warrior-drawn`, margin 0.296, where the asset
   before scored 0.778 (0.726 to 0.826), margin 0.308: even, a guess gone. *Installed.*
 - **A body's falls holding or walking, measured, read the record far better than the clinch**: the
   clinch (`CLINCH`) has a body within 0.65 m of its foe go down 0.2 times a second and never
@@ -1211,7 +1214,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   `npm run measure -- … --fits falls`; never its kind or name), fitted on a Poisson loss over
   122,103 tries, read the 31,715 held out at -0.0056 a try against -0.0091 for one rate and
   -0.0348 for the clinch, which expected 25.4 falls of 15.6.
-  `option-lean` so changed scored 0.481 (0.427 to 0.534) against it over 103 units of
+  `option-tuned` so changed scored 0.481 (0.427 to 0.534) against it over 103 units of
   `warrior-drawn`, margin -0.000 (-0.042 to 0.042), knocking out within 60 s in 40.8 % against
   43.7 %: the clinch's errors cost no fights, as the walk's falls are rare either way. Not
   installed then, as the ground tries are not: one pairing, found by the bodies' names; installed
@@ -1233,7 +1236,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   the limb is back, once walks are timed truly**: a strike's Option ends at its release and hands the limb on, and its skill takes
   it again at once (a same-hand punch 0.62 s after a release at the median, the early ones landing
   as well), yet its price counted the recovery its profile measured (a punch 1.11 s against 0.36
-  run, a kick 2.71 against 1.49). Priced to its exit (`strikesTo` exit), `option-lean` scored 0.454
+  run, a kick 2.71 against 1.49). Priced to its exit (`strikesTo` exit), `option-tuned` scored 0.454
   (0.388 to 0.522) against it over 103 units of `warrior-drawn`; its mirror knocked out within
   60 s in 79.6 % (73.8 to 84.5) of 216 against 72.7 %, downs 1.38 a bout against 1.69. Read while a
   walk is priced at about twice its run, so a strike priced true beside it is not yet the fix read
@@ -1246,7 +1249,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   leaf counted what the fitted value says follows a state as traded evenly from that state to the
   horizon, so under initiative (0.3 a second) a state 0.1 s into a line had its 20 s of trading
   counted nearly whole and one reached by a 3.5 s walk had it counted at 0.41. Weighed span by span
-  between the value's own horizons (3, 8 and 20 s; `fitted-when`), `option-lean` so changed won
+  between the value's own horizons (3, 8 and 20 s; `fitted-when`), `option-tuned` so changed won
   0.575 (0.505 to 0.645) against it over 93 units of `warrior-drawn`, its mirror knocking out within
   60 s in 72.7 % (66.4 to 78.2) of 216 against 74.1 %, downs 1.69 a bout against 1.64. Without
   initiative the two read the same to the bit. *Shown.*
@@ -1399,10 +1402,10 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   each within noise; at 10 runs, not 50, it lost 0.299. A foe's strike onset is predictable from
   what a body sees of it (within 0.5 s: AUC 0.94 held out by bout, 0.87 from distance alone), and
   the fitted leaf already reads the same quantities. Deciding 10 times a second with no reply
-  searched (`option-lean`) thinks 135 ms a simulated second against 251 and plays as well. On
+  searched (`option-tuned`) thinks 135 ms a simulated second against 251 and plays as well. On
   the scorecard it knocks out within 60 s in 45.1 % of its mirror bouts against 38.6 %
   (`b207cee32`); it is the empty-handed man's Mind.
-- **The rate alone saves a sixth of the thinking, and 10 Hz loses**: `option-lean` with no kick,
+- **The rate alone saves a sixth of the thinking, and 10 Hz loses**: `option-tuned` with no kick,
   at `9d1de3287`, its rate the only change. The search comes every 0.2 s (`RETHINK`) and at once
   on a change it watches at any rate; the rate is how soon a change is noticed, on top of the
   senses' 0.15 s, so the 60 Hz checks between searches are cheap. Thinking, both bodies, in eight
@@ -1457,8 +1460,8 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   within 0.05 s is as good as within 0.017 s and a sixth cheaper, and within 0.1 s is not.
   *Counted.*
 - **The rat neither gains nor loses by the timings: 20 Hz and every 0.1 s hold on it**: the rat's
-  default Mind (`option-presses`) at four timings against the empty-handed Warrior's
-  (`option-lean`, 10 Hz, every 0.2 s), over the 288 bouts of the tournament's `gaps-drawn` each,
+  default Mind (`option-aggressive`) at four timings against the empty-handed Warrior's
+  (`option-tuned`, 10 Hz, every 0.2 s), over the 288 bouts of the tournament's `gaps-drawn` each,
   at `a364f4c7c`. Score, then the man's life taken by 60 s and knockouts within 60 s: 60 Hz every
   0.2 s, today's, 0.149 (0.108 to 0.191), 0.355, 4.9 %; 20 Hz every 0.1 s 0.149 (0.111 to
   0.188), 0.315, 2.8 %; 60 Hz every 0.1 s 0.167 (0.125 to 0.212), 0.354, 6.9 %; 20 Hz every 0.2 s
@@ -1469,8 +1472,8 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   0.2 s. The tournament's `gaps`, 48 bouts each, had read these timings from 0.125 to 0.292.
   *Counted.*
 - **The settings every body shares beat the Warrior's old default, 0.653, for a third more
-  thinking**: the empty-handed Warrior's default (`option-lean`) on the shared settings
-  (`option-shared`, `f3743dea2`: 20 Hz, every 0.1 s, his own backup, aggression and initiative)
+  thinking**: the empty-handed Warrior's default (`option-tuned`) on the shared settings
+  (`option-standard`, `f3743dea2`: 20 Hz, every 0.1 s, his own backup, aggression and initiative)
   against it as it was (10 Hz, every 0.2 s), over the 288 bouts of `warrior-drawn`: 0.653 (0.597
   to 0.705), margin 0.134 (0.086 to 0.183), knocking out within 60 s in 25.7 % of bouts against
   13.9 %, taking 64.9 % of the other's life by 60 s against 52.8 %. Thinking, both bodies, eight
@@ -1479,15 +1482,15 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   (the rest read 109 to 150, the machine busy). The rat's default, on the same shared settings,
   against him over the 288 bouts of the tournament's `gaps-drawn`: 0.208 (0.163 to 0.253), the
   man's life taken by 60 s 0.355, against 0.149 and 0.355 before both changed. *Counted.*
-- **The fitted value refitted to `option-lean`'s own play reads it truer and fights better.** The
-  measuring command (`npm run measure -- option-lean/man/empty,empty`, `91054ef50`) played his
+- **The fitted value refitted to `option-tuned`'s own play reads it truer and fights better.** The
+  measuring command (`npm run measure -- option-tuned/man/empty,empty`, `91054ef50`) played his
   mirror's 144 bouts of the tournament's `measuring` draws in 18.6 min on 18 workers (145
   worker-seconds a bout), 164,537 decision states, 305 MB of record. Fitted on 130,731, read on
   the 29 bouts held out, R² of dealt, taken and 2 dealt less taken: 0.144, 0.139, 0.047 at 3 s;
   0.193, 0.195, 0.049 at 8 s; 0.234, 0.219, 0.060 at 20 s. The fit it replaced (1044 bouts of the
-  old `option`, 623,767 states) read the same states 0.125, 0.108, 0.040; 0.132, 0.119, 0.032; and
+  old `option-base`, 623,767 states) read the same states 0.125, 0.108, 0.040; 0.132, 0.119, 0.032; and
   -0.011, 0.010, -0.022 at 20 s, where it read nothing of how this Mind's bouts go on. In play,
-  `option-lean` against `option-tail` (which reads no fitted value) over the 288 bouts of
+  `option-tuned` against `option-original` (which reads no fitted value) over the 288 bouts of
   `warrior-drawn`: 0.606 (0.552 to 0.660) on the new fit against 0.566 (0.514 to 0.622) on the old,
   margin 0.142 against 0.108, knocking out within 60 s in 51.7 % of bouts against 45.1 %, taking
   0.828 of the other's life by 60 s against 0.787. Two matches against one opponent, not one
@@ -1497,7 +1500,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   `b6899c153` the mirror's record (plays at `df9f674d6` to `3ba714a06`, 416,977 states) refits it
   to R² of dealt held out 0.160, 0.238, 0.372 at 3, 8 and 20 s, where the asset in place (369,074
   states of the plays at `4d44b5579` to `292eb8155`) reads the same states 0.128, 0.187, 0.320.
-  In play, `option-lean` against `option-tail` (which reads no fitted value) over the 144 units
+  In play, `option-tuned` against `option-original` (which reads no fitted value) over the 144 units
   of `warrior-drawn`: 0.646 (0.594 to 0.698), margin 0.151, on the refit, against 0.750 (0.705 to
   0.795), margin 0.287, on the asset in place; with the walk times and the prior refitted too,
   each reading truer held out (walks' mean error 0.39 s a gait against 0.41 to 0.44, the prior's
@@ -1518,11 +1521,11 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   took, the drain taken out (`followed`, `drainOf`), on the mirror's 432 bouts: R² held out of
   dealt, taken and 2 dealt less taken 0.174, 0.170, 0.055 at 3 s; 0.238, 0.237, 0.065 at 8 s;
   0.322, 0.317, 0.086 at 20 s, where the fit in place read them 0.140, 0.136, 0.044; 0.168, 0.165,
-  0.036; 0.207, 0.213, 0.029. In play, `option-lean` against itself on the tail leaf (which reads
+  0.036; 0.207, 0.213, 0.029. In play, `option-tuned` against itself on the tail leaf (which reads
   no fitted value) over `warrior-drawn`: 0.500 (0.422 to 0.572) on the new against 0.484 (0.406 to
   0.565) on the old, over 83 and 77 units; two matches against one opponent. On the tail leaf
-  `option-lean` plays its fitted leaf even either way. It is the game's. *Shown.*
-- **`option-lean`'s decisions in a page**: its decision lands in the one step it is made in: with the
+  `option-tuned` plays its fitted leaf even either way. It is the game's. *Shown.*
+- **`option-tuned`'s decisions in a page**: its decision lands in the one step it is made in: with the
   minds on worker threads as a page runs them, a step's 99th percentile is 36 ms (the
   reply-searching Mind before it, 202 ms), its dearest steps a multiple of its 12 steps a
   decision apart, and deciding is 38 % of a bout's CPU against the physics' 22 %, the profiles'

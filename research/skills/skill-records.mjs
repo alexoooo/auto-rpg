@@ -16,7 +16,6 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { validSitBack, validStepUp } from "../../src/skills/recovery/shared/staged/records.ts";
-import { STOMP_PATH, validStompTuning } from "../../src/skills/strikes/stomp/stomp/stomp.ts";
 import { validSwordThrust } from "../../src/skills/strikes/sword-thrust/index.ts";
 import { validSwing } from "../../src/skills/strikes/shared/swing.ts";
 import { WALK_RUN_PART } from "../../src/skills/locomotion/walk-run/index.ts";
@@ -24,12 +23,8 @@ import { wholeRecipe } from "../../src/skills/recovery/righting-recipe/righting-
 import { wholeBite } from "../../src/skills/strikes/bite/bite/bite.ts";
 import { wholeFrontKick } from "../../src/skills/strikes/shared/kick.ts";
 
-/** Whether `settings` holds exactly `keys`. */
-const whole = (settings, keys) => settings !== null && typeof settings === "object" && Object.keys(settings).sort().join() === [...keys].sort().join();
-
 /** Each skill tuned per body: whether settings are its whole and valid. */
 export const SKILLS = Object.freeze({
-  stomp: (s) => whole(s, Object.keys(STOMP_PATH)) && validStompTuning(s),
   "step-up": validStepUp,
   "sit-back": validSitBack,
   righting: (s) => s !== null && typeof s === "object" && wholeRecipe(s),
@@ -44,7 +39,7 @@ export const SKILLS = Object.freeze({
 });
 
 /** Each strike's variation whose records these are: its file of settings. */
-const VARIATIONS = Object.freeze({ stomp: "stomp", bite: "bite", "sword-thrust": "drive", "club-blow": "swing", bonk: "swing" });
+const VARIATIONS = Object.freeze({ bite: "bite", "sword-thrust": "drive", "club-blow": "swing", bonk: "swing" });
 
 /** Where `skill`'s records are, without their extension; a name with a variation (`kick/front`) is that variation's of the strike. */
 const pathOf = (skill) => {

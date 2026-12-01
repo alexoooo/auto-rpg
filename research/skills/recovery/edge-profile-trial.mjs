@@ -21,7 +21,7 @@ export async function edgeTrial(job, given) {
   const { playedBy, specDigest, techniqueDigest } = await import("../profile-origin.mjs");
   const { groundStart } = await import("../../../src/skills/recovery/data/profiles.ts");
   // Its priors alone (`PRIOR_PREDICTIONS`), so what it measures does not depend on what it measured before.
-  const template = given ?? MINDS.option.config;
+  const template = given ?? MINDS["option-base"].config;
   const mind = { ...template, predictions: { kind: "prior" }, chooser: { ...template.chooser, margin: MARGIN } };
   /** Each ground Option measured and the technique it runs: a way up's and flatten's named as their technique, a brace while tumbling as itself. */
   const skills = new Map();

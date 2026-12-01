@@ -5,7 +5,7 @@
   "layout": "assets/skills/strikes/bonk/swing.layout.json",
   "subject": {
     "mind": {
-      "preset": "option-drill",
+      "preset": "option-ranked",
       "skill": "bonk",
       "steered": true
     },

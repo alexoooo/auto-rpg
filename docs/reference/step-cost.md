@@ -39,7 +39,7 @@ when a change affects them.
   after 720 steps in every run. The Arena now keeps each fallback score for the search that
   computed it, keyed by the situation, the kind of follow-up and all four numbers in the tally.
 - **Empty-handed Warriors at the same 3 m gap.** Across the first 720 steps, both fighters used
-  `option-lean`. All 131 searches used the fitted value. Its cache answered 1,783 of 3,218
+  `option-tuned`. All 131 searches used the fitted value. Its cache answered 1,783 of 3,218
   requests for the same imagined state and time remaining. The other 1,435 requests read the
   predictor, and none called the fallback. In a Node profile of those steps, listing and modelling
   actions at imagined states accounted for about 35% of sampled time. Reading the fitted value

@@ -1,0 +1,173 @@
+# The empty-handed Warrior's basics
+
+**Begun 2026-12-01.** It folds in the two plans it continues, the kicker's falls (begun
+2026-11-25) and the low attack (begun 2026-11-26): their open items are its steps, their findings
+are kept below in brief, and their whole text is in Git at `be109760f`
+(`docs/plans/2026-11-25-kicker-falls.md`, `docs/plans/2026-11-26-low-attack.md`).
+
+## The goal, in the owner's words
+
+On 2026-12-01: "My goal is to get to a good state with basic skills and reasonably effective
+Option Mind on the empty-handed warrior. [...] I want high/low (towards standing/downed) and
+punch/kick, as well as effectively moving around and getting up."
+
+From the plans folded in: on the kick, "reducing falls of the kicker should be the main priority
+now they basically work" (2026-11-25); on the low attack, "we don't have any good way to
+capitalize on opponent falls" and "it doesn't have to be a stomp, it can be like kicking a football
+or anything" (2026-11-24, 2026-11-26); on the kicks' bar, "If the front and low kick are working
+properly, then I don't see why they wouldn't win" (2026-11-26); on the pace, "after we land the two
+kicks and other changes, we can come back and see how to make fights shorter" (2026-11-27); on
+pricing a strike, "Yes, queue the pricing approach" (2026-11-26). The order of the work, the
+owner's (2026-12-01): the low attack, then getting up, then the rest.
+
+Everything here is the empty-handed man (the Warrior, `option-tuned`), read on his mirror.
+
+## How it is read
+
+- **The scorecard**: `npm run evaluate -- scorecard option-tuned --protocol warrior-drawn`, the
+  Warrior's mirror over its 216 bouts: knockouts within 60 s, downs a bout, out of reach, the
+  longest stretch with no blow landing, and the figures step 0 adds.
+- **The matches**, over `warrior-drawn` (144 units, 288 bouts): `npm run match -- <a> <b>
+  --protocol warrior-drawn`, against the yardstick (`option-original`) and against the Warrior as
+  each gate found him; with `--previous option-tuned --ablate <slot>=null` for a skill's worth.
+- **A gate passes** where its reading's interval clears its bar, or, for a bar on a mean, where the
+  reading meets it; a gate's reading is written under it, with its commit, when read.
+- **Nothing is worse than before**: at each gate the Warrior scores at least 0.5 against himself at
+  the gate before (its interval reaching 0.5), and against `option-original` no less than the
+  interval of step 0's reading.
+
+## Gates
+
+### 0. The readings exist (today's Warrior, `be109760f`)
+
+The scorecard gains the figures the gates below read, each by side over the bout, from what the
+bout already records: the share of a bout with either body down and with both; a fall's seconds
+down, and whether it stood again, by how it lay (back, front, side); the life a body down loses a
+second while the other stands, and where a low strike was begun over it; and the gait and
+navigation changes a second. Then today's Warrior is read on the scorecard and against
+`option-original`, and every bar below gets its "today".
+
+*Reading so far*, without the stomp: `brings` corrected (`be109760f`) against `option-original`,
+0.628 (0.580 to 0.677), margin 0.123, knocking him out within 60 s in 0.514; on the scorecard
+(204 of 216 bouts, the budget out) knockouts within 60 s 0.613 (0.544 to 0.677), downs a bout
+0.97, out of reach 0.237, silent 0.338, the longest stretch unlanded 24.7 s. The `brings` it
+replaced, on the same game (`6cd74f871`'s asset): 0.747 (0.698 to 0.792), margin 0.275; on the
+scorecard (190 bouts) 0.516 (0.445 to 0.586), downs 1.11, out of reach 0.152, silent 0.502,
+27.5 s. So the correction trades a quarter of the margin over the yardstick for a mirror that
+strikes more and ends sooner; the "no worse" bar against `option-original` is read from the
+correction's 0.628.
+
+### 1. The low attack takes a downed foe's life (high and low)
+
+Today the front kick is the Warrior's low attack, admitting a lying foe its leg reaches; the low
+front kick (`stomp/front`) is pickable, not his. Before `be109760f` a foe down lost about 0.004 of a
+life a second with the other standing over him, and 5 of 2,348 walks to a low attack reached their
+strike.
+
+**Bars**, on the scorecard: a body down with the other standing loses at least 0.012 of a life a
+second (three times today's); a low strike is begun in at least half the downs of 2 s or more
+with the other standing; knockouts within 60 s no fewer than step 0's.
+
+Work, in order:
+1. The measured assets fitted again on the stomp-free game: the mirror's measuring bouts played
+   again, plain and exploring at 0.2 (`npm run measure -- option-tuned/man/empty,empty --again`,
+   then `--explore 0.2`, then `--write`).
+2. The walks round a lying body that trip the walker (on the forked bank, 16 of 80 walks to a
+   kick's window ended with the walker down): read in frames, then mended in the gait or the
+   navigation, where the feet go.
+3. The walks to a low attack kept to their strike: what cuts them now is the search taking
+   another line on one sample (the known issue below).
+4. Where the front kick lands short of a lying trunk, its aim along the body (the low front kick's
+   off-mark misses were the pelvis and the head).
+
+### 2. A body down gets up
+
+Today a fall on the back lasts 36.6 s on the mean and stands again in 4 of 10; one on the front
+11.9 s and 19 of 21; 72 % of the time down both lie (24 bouts at `c7a180243`). Lying, the Mind
+takes `flatten` over every way up: the fitted value prices a body on its back as no worse than one
+standing.
+
+**Bars**, on the scorecard: a fall on the back stands again in at least 8 of 10, and a fall's
+seconds down average 15 or fewer, back and front; both bodies down at most a quarter of the time
+down.
+
+Work, in order:
+1. The value fitted again once lying costs (gate 1), so the Mind prices lying as the record's
+   lying bodies fared.
+2. The way up from the back, by the skill recipe: read in frames where it fails (the roll, then
+   `front-sit-back`, 7.8 s), mended until it stands most of the time, then tuned. The table's
+   way-up cells for the man are its drill.
+
+### 3. The kick earns its place
+
+Today the front kick, on the Warrior, measures worse than no kick: against the punching Warrior
+0.465 (0.406 to 0.524), margin -0.090; downs a bout 2.01 against 0.97; knockouts within 60 s
+43.1 % against 73.6 % (at `49f4ce1c9`, the push kick then beside it). Its kicker went down after
+about 14 % of the kicks begun.
+
+**Bars**: the Warrior with the kick wins the match against himself without it (`--previous
+option-tuned --ablate options.strike-kick=null`): score above 0.5, margin above 0; his kicks
+followed by his own fall within 2 s at most 1 in 10.
+
+Work: the kicker's falls, read in frames by when they come (the drive, the set-down, a blow taken),
+each mended in the kick or the stance's catch; then the kick's timings searched again on its drill.
+
+### 4. Moving about without waste
+
+Today the Mind changes gait at one site about 3.9 times a second over whole bouts (the run
+against the quick start; the navigators' flips are gone since `a426848b3`); the stance's walk
+takes about a second from a stand before the body travels; the man's run reads 7.03 s against
+its baseline's 6.457 on its confirmation (the exact step, `5c313dc6`).
+
+**Bars**: gait and navigation changes at most 1 a second on the scorecard; the man's run back to
+its baseline on its confirmation.
+
+Work: a gait's switch priced as the forked record measured it, where a body flips between two
+walks of one place; then the run's stance and servo response under the exact step.
+
+### 5. A reasonably effective Mind, and shorter fights
+
+**Bars**: the mirror knocks out within 60 s in at least 0.75 (the punching Warrior read 0.736,
+the Mind before the shared defaults 0.745); the Warrior beats `option-original` by no less than
+step 0's reading; and the scorecard's priced dealt over given near 1 in every slice (the front
+kick's with the foe striking 3.04 at the last reading).
+
+Work: the strike's price, every start a number (queued by the owner): every feature of a start a
+number in the nearest trials' distance, its span fitted by the error of predicting the profile's
+own trials held out (replacing `NEAREST`, `STANCE_SPANS`, `STRUCK_SPANS`, `HELD_SPANS`), and a
+reading whose nearest trials are far leaning toward a broader mean. Then the pace, if the bar is
+not met: aggression and initiative read again on the mirror.
+
+The plan is done when gates 1 to 5 pass; it is then deleted, what worked moved into the skill
+recipe and the approaches.
+
+## The known issues carried over
+
+- [ ] **Walks to a lying foe are cut**: of 2,348 walks to a low attack begun with the foe down
+  (`c7a180243`), 5 reached their strike; at 80 % of their ends the window was still on offer and
+  the Mind took another line worth a median 0.156 more, the walk having had one run of the search.
+  Twice the runs a decision read even (0.491). Gate 1.
+- [ ] **The gait churn**: above. Gate 4.
+- [ ] **The low front kick's try**: 0.088 at 120 Hz (0.058 at 480 Hz), 15 falls, 34 of 80
+  `beyond` (`45248399d`); forked as a skill added, its walks arrive 0.30 s later than modelled and
+  its strike dealt 0.009 against 0.078 modelled. Pickable, not the Warrior's; read again if the
+  front kick cannot meet gate 1.
+
+## What the folded plans found
+
+- **The kick's motion**: the push kick threw the trunk back like a seesaw and is removed; the
+  authored front kick (chamber, extension along the line, retraction, `frontKickExecutor`) looks
+  like the motion, its leg firm and straight at contact (`eb2aa9f79`), its trunk upright (lean
+  0), its line aimed 0.17 m over the mark (`aimAbove`); a bare foot spares the first 36.8 J of its
+  share, so a light kick takes nothing. The set-down is the stance's own catch, not a step back.
+- **The low attack on the drill** (`sparring-laid`, 80 starts at `866e4f1b2`): life dealt a start,
+  the front kick 0.299, the low front kick 0.357, the stomp 0.044; the kicker down 2, 27 and 36
+  times; the stompers fell walking round the body to a window at its side. The stomp, 2.5 s of
+  weight shift and chamber before a 0.3 s stroke, is removed (2026-12-01).
+- **Why the Mind would not throw a low strike**: `brings` credited each Option only until the
+  next pick (0.04 to 0.15 s, before its blow lands), so strikes were read to deal nothing and the
+  walks beside them to deal; the record now keeps until when each ran (`e718698fc`), the exploring
+  play runs a drawn Option through (`924cb3630`), and `brings` corrects each Option's own price
+  rather than replacing it (`be109760f`), so an Option the record never saw keeps its price.
+- **Time down**: most of it is both lying by choice, the fitted value pricing a body on its back
+  as dealing more than one standing (gate 2).

@@ -23,12 +23,13 @@ import { type GameContext, mindFaultsOf, perContext } from "../../game/arena/con
 import { type ArenaSeat as Side, otherSeat as otherSide } from "../../game/arena/seat.ts";
 
 /**
- * The protocol: the strikers' bodies, the gaps, m, the sides they start on and the targets; how
+ * The protocol: the strikers' bodies (those with a strike to throw holding the buckler and the
+ * sword: the man), the gaps, m, the sides they start on and the targets; how
  * long a case runs at most, s; how fast the moving target walks across the line, m/s, and how
  * long each way, s. A change here is a new protocol.
  */
 const COURT = deepFreeze({
-  models: ["man", "woman"] as BodyModel[],
+  models: ["man"] as BodyModel[],
   gaps: [4, 6],
   sides: ["left", "right"] as Side[],
   targets: ["still", "moving"] as ("still" | "moving")[],

@@ -6,7 +6,7 @@
  * tuning, which holds both the step-up's and the sit-back's stages, so every way up's cell reads
  * it. A candidate's score is the cells' value, negated: the mean over the falls exercised of the
  * seconds an attempt at the cell's way up, one not reaching where it goes at `ATTEMPT_CAP`.
- * Node core world, Rapier, 120 Hz, the drills' Option Mind (`option-drill`), no assists; trials
+ * Node core world, Rapier, 120 Hz, the drills' Option Mind (`option-ranked`), no assists; trials
  * played on the drill's trial pool (`trialPool`, `scoreOn`, `research/drill-trials.mjs`).
  *
  * node research/skills/recovery/implementations/staged/rise-search.mjs --model man --loadout empty,club --generations 8 --lambda 8 --workers 8 --out .tmp/rise-search/best.json

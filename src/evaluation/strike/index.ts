@@ -5,8 +5,8 @@ import { isRefused } from "../../core/refusal.ts";
  * the mark it was asked, and come back without felling the striker? Each rung is a protocol (rung
  * 0, `still`: a still target, and `sampled`, its starts drawn at random, moving or still; rung 1, `moving`: a pad carried on a rail; rungs 2 to 4, `stepping`, `guarding`, `punching`: a drill opponent;
  * rung 5, `walk`: one walked to, asked settled or still walking; a fight's moments, `fight`, and over many fights, `fights`; and starts drawn at random at a foe fighting back, which a strike's profile is measured on, `sparring`, `sparring-laid` and `sparring-feet`), its trials laid out by body, mark, hand, offset and range. The
- * subject is a mind and one of its skills (`option/straight-punch`), and what its striker holds where
- * it names a loadout (`option/bonk@buckler,club`, its left hand first); a drill Commander
+ * subject is a mind and one of its skills (`option-base/straight-punch`), and what its striker holds where
+ * it names a loadout (`option-base/bonk@buckler,club`, its left hand first); a drill Commander
  * (`DrillCommanderConfig`) orders the skill, so the skill, its executor's settings and the body's
  * other parts are the mind's.
  */
@@ -29,7 +29,7 @@ const whereOf = (condition: StrikeCondition) => "foe" in condition ? `${conditio
   : `${condition.target ? `${condition.target}, ` : ""}${condition.direction ? `moving ${condition.direction} at ${condition.speed} m/s, ` : ""}${condition.approach ? `moving ${condition.approach.way} degrees off the line at ${condition.approach.speed} m/s for ${condition.approach.seconds} s, ` : ""}across ${condition.across} m, gap ${condition.gap} m${condition.start ? `, ${condition.start}` : ""}`;
 
 /** The strike drilled when none is named: Option Mind's straight punch. */
-const DRILLED = ["option/straight-punch"];
+const DRILLED = ["option-base/straight-punch"];
 
 /**
  * A subject given whole (a file or JSON): its mind and skill, and the character its bodies take

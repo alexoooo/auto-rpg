@@ -11,7 +11,7 @@
  *   `fitPredictor`, on every body's). Those read are of the bodies `--bodies` names (every one
  *   unless named); a trial whose striker held anything is left out, and so is one that struck a
  *   body no model has.
- * - **The fight record** (`--record`, the empty-handed man's mirror under `option-lean`): each
+ * - **The fight record** (`--record`, the empty-handed man's mirror under `option-tuned`): each
  *   strike the Mind ran, read as the Mind reads it (its skill and limb as the body holds them,
  *   `strikesOf`, `strikeSkill`; at the range to its reach), against the foe's life that fell
  *   while it ran, until its side next took another Option (at most `RUN` s). No reader was
@@ -156,7 +156,7 @@ async function record(out) {
   const { strikesOf } = await import("./strikes/strike-keys.mjs");
   const { strikeSkill } = await import("../../src/skills/framework/profile/lookup.ts");
   const { OPTION_PRESETS } = await import("../../src/entrants/option/mind.ts");
-  const drained = drainOf(GAME_ENDS), man = modelSpec("man"), mind = OPTION_PRESETS["option-lean"].config, { executors, actions } = strikesOf(man, mind);
+  const drained = drainOf(GAME_ENDS), man = modelSpec("man"), mind = OPTION_PRESETS["option-tuned"].config, { executors, actions } = strikesOf(man, mind);
   const skillOf = new Map(actions.map((action) => [action.name, strikeSkill(man, executors, action)]));
   const profiles = JSON.parse(readFileSync(join(ROOT, PREDICTOR_TABLES[0].from), "utf8")).profiles;
   const models = Object.fromEntries(Object.entries(READERS).map(([name, make]) => [name, (skill) => make("strikes", profiles.filter((profile) => profile.measured.skill === skill), skill)]));

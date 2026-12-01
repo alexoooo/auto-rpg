@@ -1,20 +1,20 @@
 {
-  "option": {
-    "note": "scored 0.646 against Rushes in over 576 bouts; 81.0% knockouts within 60 s (that Mind 91.2%)"
+  "option-base": {
+    "note": "scored 0.646 against Original (yardstick) over 576 bouts; 81.0% knockouts within 60 s (that Mind 91.2%)"
   },
-  "option-tail": {
+  "option-original": {
     "note": "the game's Mind before the fitted mean; 91.2% knockouts within 60 s"
   },
-  "option-presses": {
+  "option-aggressive": {
     "bodies": {
       "rat": {
         "loadouts": {
-          "empty,empty": "at least 1 HP from the empty-handed Warrior within 60 s in 40 of 48 bouts of the tournament's gaps (Option Mind 29, Rushes in 8)"
+          "empty,empty": "at least 1 HP from the empty-handed Warrior within 60 s in 40 of 48 bouts of the tournament's gaps (Base 29, Original (yardstick) 8)"
         }
       }
     }
   },
-  "option-lean": {
+  "option-tuned": {
     "note": "scored 0.486 (0.431 to 0.542) against Thinks ahead, foe's reply over 288 warrior-drawn bouts, as that Mind at 10 decisions a second and no reply searched; 45.1% knockouts within 60 s (that Mind 38.6%), 3.59 downs a bout (4.01); its thinking 135 ms a simulated second against that Mind's 251"
   }
 }

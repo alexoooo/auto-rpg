@@ -3,8 +3,8 @@
 
 },
 "results": [
-{"protocol":"fight","subject":"option","label":"Option Mind","commit":"d6200840","date":"2026-10-30","harness":"Node, core world (src/core/world.ts), rapier-coordinate, 120 Hz","count":60,"figures":{"fight: score":{"value":0.6167,"low":0.4833,"high":0.75},"fight: won":{"value":0.6167,"low":0.4902,"high":0.7291},"fight: margin":{"value":0.0674,"low":-0.0013,"high":0.1365}}},
-{"protocol":"punch","subject":"option","label":"Option Mind","commit":"2b33ae18","date":"2026-11-03","harness":"Node, core world (src/core/world.ts), rapier-coordinate, 120 Hz, each command 1 step late","count":179,"figures":{"punch: landed":{"value":0.3631,"low":0.2962,"high":0.4358},"punch: landed on the body":{"value":0.7647,"low":0.6643,"high":0.8422},"punch: admitted":{"value":0.4749,"low":0.403,"high":0.5478},"punch: fell":{"value":0,"low":0,"high":0.021}}}
+{"protocol":"fight","subject":"option-base","label":"Base","commit":"d6200840","date":"2026-10-30","harness":"Node, core world (src/core/world.ts), rapier-coordinate, 120 Hz","count":60,"figures":{"fight: score":{"value":0.6167,"low":0.4833,"high":0.75},"fight: won":{"value":0.6167,"low":0.4902,"high":0.7291},"fight: margin":{"value":0.0674,"low":-0.0013,"high":0.1365}}},
+{"protocol":"punch","subject":"option-base","label":"Base","commit":"2b33ae18","date":"2026-11-03","harness":"Node, core world (src/core/world.ts), rapier-coordinate, 120 Hz, each command 1 step late","count":179,"figures":{"punch: landed":{"value":0.3631,"low":0.2962,"high":0.4358},"punch: landed on the body":{"value":0.7647,"low":0.6643,"high":0.8422},"punch: admitted":{"value":0.4749,"low":0.403,"high":0.5478},"punch: fell":{"value":0,"low":0,"high":0.021}}}
 ],
 "baselines": [
 

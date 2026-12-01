@@ -30,7 +30,7 @@ export const createBackStepIndex = perContext((context: GameContext) => {
     defaultProtocol: "mind",
     schedule: "all",
     analysis: {},
-    subjects: (choice) => mindSubjects(choice, ["option"]),
+    subjects: (choice) => mindSubjects(choice, ["option-base"]),
     outcome: backStepOutcome,
     /**
      * A learning environment's percepts, each a second: `struck`, the life the subject lost to the

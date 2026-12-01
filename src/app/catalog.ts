@@ -21,21 +21,21 @@ export { FIGHT_ENTRY, type EntryRule, type Offered } from "../minds/catalog/cata
 
 /**
  * **The mind each model plays unless its fight or run says otherwise**, by preset id (`MINDS`): the
- * settings every body shares (`option-shared`), with nothing chosen for one situation. The rat
- * adds to them what was read for it (`option-presses`): it values the Warrior's life five times
+ * settings every body shares (`option-standard`), with nothing chosen for one situation. The rat
+ * adds to them what was read for it (`option-aggressive`): it values the Warrior's life five times
  * its own and a blow sooner more than one later, so it goes back in to bite him where the tail's
  * Mind waits at the edge of his reach.
  */
 const DEFAULT_MINDS: Readonly<Record<BodyModel, string>> = Object.freeze({
-  man: "option-shared", woman: "option-shared", skeleton: "option-shared", reptile: "option-shared", rat: "option-presses",
+  man: "option-standard", woman: "option-standard", skeleton: "option-standard", reptile: "option-standard", rat: "option-aggressive",
 });
 
 /**
  * **The mind a body plays where it is not its model's**, by the body's name (`bodyName`): the
  * empty-handed man adds to the shared settings the mean backup, aggression and initiative read on
- * him (`option-lean`).
+ * him (`option-tuned`).
  */
-const DEFAULT_BODIES: Readonly<Record<string, string>> = Object.freeze({ man: "option-lean" });
+const DEFAULT_BODIES: Readonly<Record<string, string>> = Object.freeze({ man: "option-tuned" });
 
 /** **The game's own minds**, by preset id: those some body plays unless its fight or run says otherwise, the few the Arena's menu lists. */
 export const GAME_MINDS: ReadonlySet<string> = new Set([...Object.values(DEFAULT_MINDS), ...Object.values(DEFAULT_BODIES)]);

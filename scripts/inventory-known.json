@@ -56,12 +56,6 @@
  "a made-up thing does not read staged-roll, which the body it copies reads": [
   "a made-up body, empty-handed, in front of man, empty-handed"
  ],
- "a made-up thing does not read stomp foot.left, which the body it copies reads": [
-  "a made-up body, empty-handed, in front of man, empty-handed"
- ],
- "a made-up thing does not read stomp foot.right, which the body it copies reads": [
-  "a made-up body, empty-handed, in front of man, empty-handed"
- ],
  "a made-up thing does not read straight-punch hand.left, which the body it copies reads": [
   "a made-up body, empty-handed, in front of man, empty-handed"
  ],
@@ -89,9 +83,6 @@
  "a made-up thing is not given staged-roll: the step up is not tuned for made-up": [
   "a made-up body, empty-handed, in front of man, empty-handed"
  ],
- "a made-up thing is not given stomp: the stomp stomp is not tuned for made-up": [
-  "a made-up body, empty-handed, in front of man, empty-handed"
- ],
  "a made-up thing is not given straight-punch: the straight punch is not tuned for made-up": [
   "a made-up body, empty-handed, in front of man, empty-handed"
  ],
@@ -114,8 +105,6 @@
   "man, empty-handed, in front of woman, holding sword",
   "man, empty-handed, in front of skeleton, empty-handed",
   "man, empty-handed, in front of skeleton, holding sword",
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of rat, empty-handed",
   "man, empty-handed, in front of a made-up body, empty-handed",
   "man, empty-handed, in front of the man holding a made-up item"
  ],
@@ -184,11 +173,15 @@
  ],
  "by hand: reading the foe's foot.left (RATE, PRIOR, BLOW_SPEED)": [
   "man, empty-handed, in front of skeleton, empty-handed",
-  "man, empty-handed, in front of skeleton, holding sword"
+  "man, empty-handed, in front of skeleton, holding sword",
+  "man, empty-handed, in front of woman, empty-handed",
+  "man, empty-handed, in front of woman, holding sword"
  ],
  "by hand: reading the foe's foot.right (RATE, PRIOR, BLOW_SPEED)": [
   "man, empty-handed, in front of skeleton, empty-handed",
-  "man, empty-handed, in front of skeleton, holding sword"
+  "man, empty-handed, in front of skeleton, holding sword",
+  "man, empty-handed, in front of woman, empty-handed",
+  "man, empty-handed, in front of woman, holding sword"
  ],
  "by hand: reading the foe's hand.right (RATE, PRIOR, BLOW_SPEED)": [
   "man, empty-handed, in front of man, holding sword",
@@ -201,21 +194,24 @@
   "man, empty-handed, in front of woman, holding sword",
   "man, empty-handed, in front of skeleton, empty-handed",
   "man, empty-handed, in front of skeleton, holding sword",
-  "man, empty-handed, in front of the man holding a made-up item"
+  "man, empty-handed, in front of the man holding a made-up item",
+  "man, empty-handed, in front of woman, empty-handed"
  ],
  "by hand: what it takes, of a hold (RATE, PRIOR, BLOW_SPEED)": [
   "man, empty-handed, in front of man, holding sword",
   "man, empty-handed, in front of woman, holding sword",
   "man, empty-handed, in front of skeleton, empty-handed",
   "man, empty-handed, in front of skeleton, holding sword",
-  "man, empty-handed, in front of the man holding a made-up item"
+  "man, empty-handed, in front of the man holding a made-up item",
+  "man, empty-handed, in front of woman, empty-handed"
  ],
  "by hand: what it takes, of a walk (RATE, PRIOR, BLOW_SPEED)": [
   "man, empty-handed, in front of man, holding sword",
   "man, empty-handed, in front of woman, holding sword",
   "man, empty-handed, in front of skeleton, empty-handed",
   "man, empty-handed, in front of skeleton, holding sword",
-  "man, empty-handed, in front of the man holding a made-up item"
+  "man, empty-handed, in front of the man holding a made-up item",
+  "man, empty-handed, in front of woman, empty-handed"
  ],
  "by hand: where it leaves the body, of a guard (CLINCH)": [
   "man, holding sword, in front of man, empty-handed",
@@ -270,8 +266,6 @@
   "man, empty-handed, in front of woman, holding sword",
   "man, empty-handed, in front of skeleton, empty-handed",
   "man, empty-handed, in front of skeleton, holding sword",
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of rat, empty-handed",
   "man, empty-handed, in front of a made-up body, empty-handed",
   "man, empty-handed, in front of the man holding a made-up item"
  ],
@@ -321,8 +315,6 @@
   "man, empty-handed, in front of woman, holding sword",
   "man, empty-handed, in front of skeleton, empty-handed",
   "man, empty-handed, in front of skeleton, holding sword",
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of rat, empty-handed",
   "man, empty-handed, in front of a made-up body, empty-handed",
   "man, empty-handed, in front of the man holding a made-up item",
   "man, holding sword, in front of man, empty-handed",
@@ -393,9 +385,7 @@
   "man, empty-handed, in front of reptile, empty-handed"
  ],
  "measured for the pairing: what it takes, of a walk": [
-  "man, empty-handed, in front of man, empty-handed",
-  "man, empty-handed, in front of rat, empty-handed",
-  "man, empty-handed, in front of reptile, empty-handed"
+  "man, empty-handed, in front of man, empty-handed"
  ],
  "measured for the pairing: what its line's end is worth, of a walk": [
   "man, empty-handed, in front of man, empty-handed"
@@ -473,8 +463,6 @@
   "man, empty-handed, in front of woman, holding sword",
   "man, empty-handed, in front of skeleton, empty-handed",
   "man, empty-handed, in front of skeleton, holding sword",
-  "man, empty-handed, in front of reptile, empty-handed",
-  "man, empty-handed, in front of rat, empty-handed",
   "man, empty-handed, in front of a made-up body, empty-handed",
   "man, empty-handed, in front of the man holding a made-up item"
  ]

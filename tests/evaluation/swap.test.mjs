@@ -10,14 +10,14 @@ const { casesOf } = await import("../../src/evaluation/run.ts");
 const { slotsOf } = await import("../../src/evaluation/compare.ts");
 
 /** Sword strikes expose loadout widening when added to a calibrated bare-hand source. */
-const SWORD_STRIKES = optionsOf(MINDS.option.config, partLookup).filter(option => option.kind === "strike-sword-thrust");
+const SWORD_STRIKES = optionsOf(MINDS["option-base"].config, partLookup).filter(option => option.kind === "strike-sword-thrust");
 
 /**
  * Prevent an ablated configuration from expanding to bodies/loadouts outside its source
  * calibration or leaving unpaired work in a comparison.
  */
 test("CLI ablations inherit calibrated bodies and loadouts before scheduling paired cases", () => {
-  const evaluation = EVALUATIONS.tournament, panel = "option/man/empty,empty";
+  const evaluation = EVALUATIONS.tournament, panel = "option-base/man/empty,empty";
   assert.ok(SWORD_STRIKES.length > 0, "Option Mind has a sword blow to widen with");
   for (const [id, changes] of [["swap-stub", ["rate=30"]],
     ["swap-unarmed", [`options=${JSON.stringify([...MINDS["swap-unarmed"].config.options, ...SWORD_STRIKES])}`]]]) {
@@ -69,16 +69,13 @@ test("mind batteries admit only a named calibration's bodies and preserve that s
         reasons: [`swap-stub: named calibration allows man; ${modelOf(one)} is unavailable`],
       })),
     }, "admission filters cases without changing an eligible recipe or key");
-    if (evaluation === EVALUATIONS.court) assert.ok(raw.units.some(unit => modelOf(unit[0]) === "woman"),
-      "the equipped fixture exposes calibration leakage independently of physical fit");
     const resolved = resolveSubjects(evaluation, { names: [], previous: "swap-stub", ablations: ["rate=30"] });
     assert.deepEqual(resolved.subjects[0].models, named[0].models);
     const independent = cases(evaluation.subjects(resolved.choice));
     assert.deepEqual(cases(resolved.subjects).units, independent.units.filter(unit => modelOf(unit[0]) === "man"),
       "the changed configuration keeps its source's scope before scheduling");
     assert.equal(JSON.stringify(named), original, "admission never changes the subject or its configuration");
-    const unavailable = (evaluation === EVALUATIONS.court ? ["man", "woman"] : ["man"])
-      .map(model => `named calibration allows no bodies; ${model} is unavailable`).join("; ");
+    const unavailable = "named calibration allows no bodies; man is unavailable";
     assert.deepEqual(cases([{ ...named[0], models: [] }]), { refused: `Warrior calibration fits no condition of ${evaluation.id} standard: ${unavailable}` });
   }
   const evaluation = EVALUATIONS.crowd;
@@ -102,20 +99,20 @@ test("a match admits complete pairs within named calibrations and preserves the 
   const cases = subjects => casesOf(evaluation, "standard", subjects,
     { engine: BOUT_ENGINE, schedule: { kind: "all" } });
   for (const [id, model] of [["swap-stub", "man"], ["swap-unarmed", "man"]]) {
-    const named = evaluation.subjects([id, "option"]), before = JSON.stringify(named);
-    const scoped = cases(named), raw = cases(evaluation.subjects([{ id, label: id, value: MINDS[id].config }, "option"]));
+    const named = evaluation.subjects([id, "option-base"]), before = JSON.stringify(named);
+    const scoped = cases(named), raw = cases(evaluation.subjects([{ id, label: id, value: MINDS[id].config }, "option-base"]));
     assert.ok(scoped.units.length > 0, "the calibration has complete cases");
     assert.deepEqual(scoped.units, raw.units.filter(unit => unit.every(one => one.world.recipe.left === model && one.world.recipe.right === model)),
       "scope filters complete units without changing their recipes or keys");
     assert.ok(raw.units.some(unit => unit.some(one => one.world.recipe.left !== model)), "the independent configuration exercises wider physical fit");
     assert.equal(JSON.stringify(named), before, "admission preserves its subjects");
   }
-  const original = cases(evaluation.subjects(["swap-stub", "option"]));
-  const changed = cases(resolveSubjects(evaluation, { names: ["option"], previous: "swap-stub", ablations: ["rate=30"] }).subjects);
+  const original = cases(evaluation.subjects(["swap-stub", "option-base"]));
+  const changed = cases(resolveSubjects(evaluation, { names: ["option-base"], previous: "swap-stub", ablations: ["rate=30"] }).subjects);
   assert.deepEqual(changed.units.map(unit => unit.map(one => one.condition)), original.units.map(unit => unit.map(one => one.condition)));
   const unavailable = "named calibration allows skeleton; man is unavailable; named calibration allows skeleton; woman is unavailable";
   assert.deepEqual(cases(evaluation.subjects(["swap-skeleton", "option"])), { refused: `Skeleton calibration fits no condition of match standard: ${unavailable}` });
-  assert.deepEqual(cases(resolveSubjects(evaluation, { names: ["option"], previous: "swap-skeleton", ablations: ["rate=30"] }).subjects), { refused: `Skeleton calibration with rate=30 fits no condition of match standard: ${unavailable}` });
+  assert.deepEqual(cases(resolveSubjects(evaluation, { names: ["option-base"], previous: "swap-skeleton", ablations: ["rate=30"] }).subjects), { refused: `Skeleton calibration with rate=30 fits no condition of match standard: ${unavailable}` });
 });
 
 /**
@@ -149,7 +146,7 @@ test("every evaluation protocol and the Node stand play on the game's engine", a
  */
 test("custom subjects retain execution scope through normalization", async () => {
   const scope = { models: ["man"], character: { strength: 1.1 } };
-  const choice = { id: "independent", label: "Independent", value: MINDS.option.config, ...scope };
+  const choice = { id: "independent", label: "Independent", value: MINDS["option-base"].config, ...scope };
   for (const name of ["locomotion", "match", "court", "rising-target"]) {
     const [subject] = EVALUATIONS[name].subjects(name === "match" ? [choice, "option"] : [choice]);
     assert.deepEqual({ models: subject.models, character: subject.character }, scope, `${name} retains execution facts`);

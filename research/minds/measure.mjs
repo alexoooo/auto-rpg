@@ -5,7 +5,7 @@
  *
  *   npm run measure -- <entrant> [<entrant>] [--protocol measuring] [--again] [--explore <share>] [--workers N] [--fits value,walks,ground,prior,falls,brings,goes] [--write]
  *
- * An entrant is the tournament's (`mind/body/left,right`: `option-lean/man/empty,empty`); one
+ * An entrant is the tournament's (`mind/body/left,right`: `option-tuned/man/empty,empty`); one
  * entrant is its mirror. It plays the tournament's `--protocol` (`measuring` unless named: draws no
  * reading is played on) with the first entrant on the left, and with two entrants each on each
  * side, on as many workers as the machine spares (`defaultLanes`). It plays only the bouts the
@@ -39,7 +39,7 @@ import { bringsOf, fitBringsBoth, readBrings } from "./brings-fit.mjs";
 import { fitGoes, goesOf, readGoes } from "./goes-fit.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
-const USAGE = "usage: npm run measure -- <entrant> [<entrant>] [--protocol measuring] [--again] [--explore <share>] [--workers N] [--fits value,walks] [--write]\n  an entrant is mind/body/left,right, as option-lean/man/empty,empty";
+const USAGE = "usage: npm run measure -- <entrant> [<entrant>] [--protocol measuring] [--again] [--explore <share>] [--workers N] [--fits value,walks] [--write]\n  an entrant is mind/body/left,right, as option-tuned/man/empty,empty";
 
 const { values: flags, positionals } = parseArgs({ allowPositionals: true, options: {
   protocol: { type: "string", default: "measuring" }, again: { type: "boolean", default: false }, explore: { type: "string" }, workers: { type: "string" }, fits: { type: "string" }, write: { type: "boolean", default: false },
@@ -172,10 +172,10 @@ const FITS = [{
   fit(record) {
     const { dealt, taken, lying, fitted, held } = fitBringsBoth(record.brings, BRINGS_FEATURES.length, (line) => console.log(`  ${line}`));
     const origin = `research/minds/measure.mjs: ${fitted} roots where a body, standing or lying, ran an Option of ${matchup}, on ${record.protocols.join(" and ")}, played at ${record.commits.join(" and ")} (.cache/record/${folder.split(/[\\/]/).pop()}), ${held} held out`;
-    return { origin, from: { minds: record.played }, bodies: [...record.bodies.values()], features: BRINGS_FEATURES, dealt, taken, lying };
+    return { origin, from: { minds: record.played }, bodies: [...record.bodies.values()], features: BRINGS_FEATURES, reads: "the price's error", dealt, taken, lying };
   },
   inPlace(value, record) {
-    if (!validBrings(value)) return console.log("  the asset in place reads other features");
+    if (!validBrings(value)) return console.log("  the asset in place reads other features, or the bringing itself");
     console.log(`  the asset in place (${value.origin}), on the same roots:`);
     readBrings(value, record.brings, treesAt, (line) => console.log(`  ${line}`));
   },
