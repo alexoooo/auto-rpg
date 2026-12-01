@@ -16,6 +16,7 @@ import { asking, blocked, READY, standing } from "./readiness.ts";
 import { exitOutcomes, PRESSED } from "./outcomes.ts";
 import type { Asked, Option, Site } from "../contract/option.ts";
 import type { Situation } from "../contract/situation.ts";
+import type { BodySense } from "../../../core/bodies/senses.ts";
 import { startOf } from "../situation/start.ts";
 import { threatened } from "../situation/reach-memory.ts";
 import type { Terms, TermSources } from "../contract/terms.ts";
@@ -70,8 +71,22 @@ type StrikeOption = Option & Required<Pick<Option, "reads" | "rate" | "sites">>;
  */
 interface Stood { readonly focus: string; readonly spot: Spot; readonly place: [number, number] | null; readonly foe: readonly [number, number]; readonly through: number }
 
-/** What a strike is made of (`strike`): its action, the walker, how many blows it throws, its outcome model, what its Mind guesses where nothing is measured and its name. */
-interface Striking { readonly action: ActionConfig; readonly walk: Walker; readonly throws: number; readonly measure: StrikeMeasure; readonly guesses: Guesses; readonly name: string }
+/**
+ * **A posture of a foe a strike may be withheld to**: standing, or lying, by the foe's own body's
+ * rule as sensed (`BodySense.down`). A strike is on offer at a foe in any posture its readiness
+ * admits; one withheld to a posture (`Striking.foe`) only has no target at a foe in the other.
+ */
+export type FoePosture = "standing" | "lying";
+
+/** Whether `focus` is in `posture`, null any (`FoePosture`). */
+const inPosture = (focus: BodySense, posture: FoePosture | null): boolean => posture === null || focus.down === (posture === "lying");
+
+/**
+ * What a strike is made of (`strike`): its action, the walker, how many blows it throws, its
+ * outcome model, what its Mind guesses where nothing is measured, its name, and the one posture of
+ * the foe it is withheld to, null none (`FoePosture`).
+ */
+interface Striking { readonly action: ActionConfig; readonly walk: Walker; readonly throws: number; readonly measure: StrikeMeasure; readonly guesses: Guesses; readonly name: string; readonly foe: FoePosture | null }
 
 /**
  * **Strike**: `action` at the focus with the first of its limbs that is ready, named `name`, on
@@ -117,7 +132,7 @@ interface Striking { readonly action: ActionConfig; readonly walk: Walker; reado
  * on offer; elsewhere, at one of its sites (`atSite`), or where the spot it stands at is within its
  * window now, ready or not (`windowAny`, `windowHolds`), its model there as it would be here.
  */
-export function strike({ action, walk, throws, measure, guesses, name }: Striking): StrikeOption {
+export function strike({ action, walk, throws, measure, guesses, name, foe }: Striking): StrikeOption {
   const state = { target: null as TargetRef | null, id: null as number | null, since: 0, over: false, began: null as number | null,
     // Each side's place beside a body lying (`HeldBeside`), and its spot as last read: at what time, for what focus, and where in its window (`placeInWindow`);
     // and the spot last read with the body up (`Stood`).
@@ -171,10 +186,10 @@ export function strike({ action, walk, throws, measure, guesses, name }: Strikin
     const offered = offer(now), window = (offered.ready ?? offered.placed)?.readiness;
     return window && (window.kind === "ready" || window.kind === "position") && window.window ? windowHeight(window.window, now.sight.view) : null;
   };
-  /** Where it may strike the situation's focus: each of its regions the focus has, as orders put them (`orderedTargets`). */
+  /** Where it may strike the situation's focus: each of its regions the focus has, as orders put them (`orderedTargets`); none at a focus in a posture it is withheld from (`inPosture`). */
   const targetsOf = (now: Situation): readonly TargetRef[] => {
     const focus = now.focus;
-    return focus && action.regions ? orderedTargets(now.orders ?? null, focus, action.regions) : [];
+    return focus && action.regions && inPosture(focus, foe) ? orderedTargets(now.orders ?? null, focus, action.regions) : [];
   };
   const readiness = (now: Situation, limb: string, target: TargetRef): Readiness =>
     now.sight.actions.readiness(now.sight.view, action.name, limb, target, now.sight.actions.around);

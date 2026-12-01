@@ -3,7 +3,7 @@ import { isRegionMark, type Region } from "../../../skills/framework/action.ts";
 import type { ConfigFor, PartLookup } from "../../../parts/lookup.ts";
 import type { OptionContext } from "../contract/context.ts";
 import type { OptionPart, NamedSkills } from "../contract/parts.ts";
-import { choice, json } from "../../../parts/fields.ts";
+import { choice, json, optionalChoice } from "../../../parts/fields.ts";
 import { anyBody, slotOne, slotSkill, type KeysOf, type PartConfig } from "../../../parts/parts.ts";
 import { heldVariations, type BodySpec } from "../../../core/bodies/spec/body.ts";
 import { deepFreeze } from "../../../core/state.ts";
@@ -11,14 +11,15 @@ import { recordingKey } from "../../../core/world/recording.ts";
 import { LIMB_ROLES, limbsOf, type LimbRole } from "./limbs.ts";
 import type { Option } from "../contract/option.ts";
 import { chosenVariation, type Varied } from "../../../skills/framework/variations.ts";
-import { strike, strikeMeasure } from "./strike.ts";
+import { strike, strikeMeasure, type FoePosture } from "./strike.ts";
 import { choosingSkill } from "./selection.ts";
 import { handSet } from "../../../core/hand-set.ts";
 
 /**
  * **A strike's config**: the executor it strikes by (`skill`, of its kind's skill), the limbs it
  * strikes with by role (`LimbRole`), where its executor aims the regions it strikes, in order, and
- * its aim (`AimPart`), and the low support it strikes from where it names one (`LowSupportPart`).
+ * its aim (`AimPart`), the low support it strikes from where it names one (`LowSupportPart`), and
+ * the one posture of the foe it is withheld to where it names one (`foe`, `FoePosture`).
  */
 export interface StrikeConfig<K extends string = keyof ExecutorConfigs> {
   readonly kind: `strike-${K}`;
@@ -27,7 +28,12 @@ export interface StrikeConfig<K extends string = keyof ExecutorConfigs> {
   readonly regions?: readonly Region[];
   readonly aim?: ConfigFor<"aim">;
   readonly support?: ConfigFor<"support"> | null;
+  readonly foe?: FoePosture;
 }
+
+/** Each posture of a foe a strike may be withheld to (`FoePosture`), as the mind editor names it. */
+const FOE_POSTURES: readonly (readonly [FoePosture, string])[] = deepFreeze([["standing", "Standing"], ["lying", "Lying"]]);
+
 
 /** **A kind of strike**: a kind of option (`OptionPart`) that strikes by one skill, the executor kind it names (`skill`). */
 export type StrikeKindPart<K extends string = keyof ExecutorConfigs> = OptionPart<StrikeConfig<K>> & { readonly skill: K };
@@ -188,20 +194,22 @@ function strikeKind<K extends keyof ExecutorConfigs>(skill: K, label: string, se
       const executors = [executor], blows = given.parts.of("executor", executor).blows?.(executor) ?? 1;
       return action.effectors.map((limb) => {
         const one = limbAction(action, limb);
-        const option = strike({ action: one, walk: given.walk, throws: blows, measure: strikeMeasure(given, executors, one), guesses: given.guesses, name: `${action.name} ${limb}` });
+        const option = strike({ action: one, walk: given.walk, throws: blows, measure: strikeMeasure(given, executors, one), guesses: given.guesses, name: `${action.name} ${limb}`, foe: config.foe ?? null });
         const support = config.support && given.parts.of("support", config.support).fits(given.spec, config.support, given.parts) === null ? config.support : null;
         return support ? choosingSkill(option, { ...support, variation: chosenVariation(given.spec, support.kind, support) }, "support") : option;
       });
     });
   return deepFreeze<StrikeKindPart<K>>({
     role: "option", label, stands: false, skill,
-    fields: [choice<StrikeConfig<K>, "limbs">("limbs", "Limbs", () => LIMB_ROLES), json<StrikeConfig<K>, "regions">("regions", "Target regions", "target-regions")],
+    fields: [choice<StrikeConfig<K>, "limbs">("limbs", "Limbs", () => LIMB_ROLES), json<StrikeConfig<K>, "regions">("regions", "Target regions", "target-regions"),
+      optionalChoice<StrikeConfig<K>, "foe">("foe", "Foe's posture", "Any its readiness admits", () => FOE_POSTURES)],
     slots: [slotSkill("skill", "Skill", "executor"), { ...slotSkill("support", "Low support", "support"), optional: true }, slotOne("aim", "Aim", "aim", true)],
     defaults: { kind: `strike-${skill}`, skill: { kind: skill }, ...settings } as StrikeConfig<K>,
-    keys: { kind: true, skill: true, limbs: true, regions: true, aim: true, support: true } as KeysOf<StrikeConfig<K>>,
+    keys: { kind: true, skill: true, limbs: true, regions: true, aim: true, support: true, foe: true } as KeysOf<StrikeConfig<K>>,
     fits: anyBody,
     faults: (config: StrikeConfig<K>, parts: PartLookup) => config.skill.kind !== skill ? [`skill: a ${skill}`]
-      : [...LIMB_ROLES.some(([role]) => role === config.limbs) ? [] : ["limbs: a limb role"], ...aimingFaults(config, parts)],
+      : [...LIMB_ROLES.some(([role]) => role === config.limbs) ? [] : ["limbs: a limb role"],
+        ...config.foe === undefined || FOE_POSTURES.some(([posture]) => posture === config.foe) ? [] : ["foe: standing, lying or none"], ...aimingFaults(config, parts)],
     strikes: (spec: BodySpec, config: StrikeConfig<K>, parts: PartLookup) => strikeLimbs(parts, spec, config),
     skills(config: StrikeConfig<K>, spec: BodySpec, parts: PartLookup, options: readonly PartConfig[]): NamedSkills | null {
       const made = strikeSkills(parts, spec, config, options);
