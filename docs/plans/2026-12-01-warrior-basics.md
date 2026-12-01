@@ -62,7 +62,7 @@ time") every bout plays otherwise, so gate 0 reads them again.
 ### 1. The low attack takes a downed foe's life (high and low)
 
 Today the front kick is the Warrior's low attack, admitting a lying foe its leg reaches; the low
-front kick (`stomp/front`) is pickable, not his. Before `be109760f` a foe down lost about 0.004 of a
+front kick (the Low kick skill, `low-kick/front`) is pickable, not his. Before `be109760f` a foe down lost about 0.004 of a
 life a second with the other standing over him, and 5 of 2,348 walks to a low attack reached their
 strike.
 

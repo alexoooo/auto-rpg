@@ -32,7 +32,7 @@ import "../tests/harness/preload-data.mjs";
  * the baseline of the panel report, and in a battery the subject's figures are read against it,
  * condition by condition. `--ablate` makes the first subject the `--previous` mind with one slot or
  * setting of its parts replaced by the JSON given: an Option's, by its kind
- * (`options.strike-straight-punch.support=null`, `options.strike-stomp=null` to remove it), or a
+ * (`options.strike-straight-punch.support=null`, `options.strike-low-kick=null` to remove it), or a
  * part passed in under its skills (`tuning.parts.guard={...}`).
  * An evaluation that plays every protocol (`Evaluation.every`: the baseline) plays each in turn, a
  * report and its results each, unless `--protocol` names one.

@@ -238,8 +238,8 @@ test("a bout's save made on another build loads its bodies, and starts fresh a m
  */
 test("a bout's save loads under other skills, the mind that runs them starting fresh", async () => {
   const recipe = recipeOf("?matchup=man,man&control=option-base,option-base&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open");
-  const own = modelSpec("man").skills, added = { ...recipe, skills: { left: [...own, "stomp/front"] } };
-  assert.ok(!own.includes("stomp/front"), "the fixture's skill must be one the Warrior does not hold");
+  const own = modelSpec("man").skills, added = { ...recipe, skills: { left: [...own, "low-kick/front"] } };
+  assert.ok(!own.includes("low-kick/front"), "the fixture's skill must be one the Warrior does not hold");
   const original = await buildBout(recipe), other = await buildBout(added);
   const report = (bout, side) => structuredClone(reportNow(bout.duel.duelists[side].minded.report));
   try {

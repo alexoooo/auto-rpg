@@ -96,7 +96,7 @@ function swayedTo(view: BodyView, rear: readonly [number, number], g: number): r
  * (`follow`), or is the walk. It ends with the centre where it began, since a walk taken up stands
  * its carriage's feet about the centre (`footingOf`) and, taken up with the body back, steps them
  * there. From a square stand there is no foot behind to sway over. A goal that sets the footing
- * itself is another skill's (a stomp's), and goes to the walk as asked.
+ * itself is another skill's (a low kick's), and goes to the walk as asked.
  */
 function backStep(body: Body, config: BackStepConfig): Locomotion {
   const walk = stanceWalk(body, { carriage: config.carriage }), g = -body.built.physics.gravity[1];

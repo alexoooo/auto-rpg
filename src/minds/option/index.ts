@@ -2,7 +2,7 @@
 export { optionController } from "./assembly/controller.ts";
 export type { OptionMindConfig, OptionAssembly } from "./assembly/config.ts";
 export { ORDERS_OPTION, COVER_OPTION, HOLD_OPTION, GUARD_OPTION, WALK_OPTION, HOLD_AT_OPTION, type WalkConfig } from "./options/kinds.ts";
-export { BITE_OPTION, BONK_OPTION, CLUB_BLOW_OPTION, STOMP_OPTION, STRAIGHT_PUNCH_OPTION, SWORD_THRUST_OPTION, type StrikeConfig } from "./options/strike-kinds.ts";
+export { BITE_OPTION, BONK_OPTION, CLUB_BLOW_OPTION, LOW_KICK_OPTION, STRAIGHT_PUNCH_OPTION, SWORD_THRUST_OPTION, type StrikeConfig } from "./options/strike-kinds.ts";
 export { BRACE_OPTION, BRACE_TUMBLING_OPTION, REGAIN_OPTION, FLATTEN_OPTION, LAND_OPTION, REPOSITION_OPTION, WAY_UP_OPTION } from "./options/rise.ts";
 export type { Chooser } from "./contract/chooser.ts";
 export type { Option } from "./contract/option.ts";

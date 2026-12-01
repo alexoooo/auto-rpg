@@ -83,17 +83,17 @@ test("a bout's first decision prices a measured strike by its profile", async ()
 });
 
 /**
- * **A strike priced by hand reads its tries of its own limb** (`record`): a stomp its executor gave
+ * **A strike priced by hand reads its tries of its own limb** (`record`): a low kick its executor gave
  * up on before committing (`stalled`) is a try that landed nothing, so a foot that keeps failing
  * from where it stands is priced down, not retried from there forever; the other foot's record is
  * its own, and a try the mind let go (`cancelled`) is no try.
  */
 test("a strike's record counts its own limb's tries its executor gave up on", () => {
   const none = { target: 0, block: 0, incidental: 0, world: 0 };
-  const ended = (id, effector, kind, committed) => ({ id, action: "stomp", effector, target: { kind: "body", id: "foe", region: { kind: "mark", mark: "middle" } },
+  const ended = (id, effector, kind, committed) => ({ id, action: "low-kick", effector, target: { kind: "body", id: "foe", region: { kind: "mark", mark: "middle" } },
     sequence: id, began: id, ended: id + .5, ending: { kind }, committed, observations: [], observed: 0,
     contacts: { counts: { prepare: none, commit: none, release: none }, loadedInCommit: false, blockedSegments: [], lastTarget: null } });
-  const right = { name: "stomp", effectors: ["foot.right"] }, left = { name: "stomp", effectors: ["foot.left"] };
+  const right = { name: "low-kick", effectors: ["foot.right"] }, left = { name: "low-kick", effectors: ["foot.left"] };
   const stalled = [1, 2, 3].map((id) => ended(id, "foot.right", "stalled", false));
   const fresh = record([], right);
   assert.ok(record(stalled, right).lands < fresh.lands, `three stalled tries lower the foot's record: ${record(stalled, right).lands} against ${fresh.lands}`);
