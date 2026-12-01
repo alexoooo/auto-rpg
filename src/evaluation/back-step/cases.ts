@@ -116,7 +116,7 @@ export const createBackStepCases = perContext((context: GameContext) => {
   const CHOOSER: Side = { mind: OWN, commander: NONE };
 
   /** The attackers: the drill's, walked in and ordered; the Warrior's own Mind; and the subject's own, its mirror. */
-  const DRILL: Side = { mind: () => MINDS["option-drill"]!.config, commander: () => DRILLING };
+  const DRILL: Side = { mind: () => MINDS["option-ranked"]!.config, commander: () => DRILLING };
   const WARRIOR: Side = { mind: () => context.defaultMind("man", EMPTY_LOADOUT), commander: NONE };
   const MIRROR: Side = { mind: OWN, commander: NONE };
 

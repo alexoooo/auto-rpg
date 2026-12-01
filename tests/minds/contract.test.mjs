@@ -184,7 +184,7 @@ test("recorded orders accept configured gait names across JSON transport", () =>
  * replay diagnostics miss this observable failure.
  */
 test("a fresh bout load restores the whole published Mind report before another decision", async () => {
-  const recipe = { ...recipeOf("?matchup=man,man&control=option,option&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open"),
+  const recipe = { ...recipeOf("?matchup=man,man&control=option-base,option-base&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open"),
     commanders: { left: { kind: "drill", after: 0 } } };
   const original = await buildBout(recipe), fork = await buildBout(recipe);
   const report = bout => structuredClone(reportNow(bout.duel.duelists.left.minded.report));
@@ -207,7 +207,7 @@ test("a fresh bout load restores the whole published Mind report before another 
  * fork on its own build never meets another build's save.
  */
 test("a bout's save made on another build loads its bodies, and starts fresh a mind whose memory is built otherwise", async () => {
-  const recipe = { ...recipeOf("?matchup=man,man&control=option,option&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open"),
+  const recipe = { ...recipeOf("?matchup=man,man&control=option-base,option-base&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open"),
     commanders: { left: { kind: "drill", after: 0 } } };
   const original = await buildBout(recipe), fork = await buildBout(recipe), woken = await buildBout(recipe);
   const report = (bout, side) => structuredClone(reportNow(bout.duel.duelists[side].minded.report));
@@ -237,7 +237,7 @@ test("a bout's save made on another build loads its bodies, and starts fresh a m
  * the save's. A fork under its own skills never meets a save of others.
  */
 test("a bout's save loads under other skills, the mind that runs them starting fresh", async () => {
-  const recipe = recipeOf("?matchup=man,man&control=option,option&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open");
+  const recipe = recipeOf("?matchup=man,man&control=option-base,option-base&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open");
   const own = modelSpec("man").skills, added = { ...recipe, skills: { left: [...own, "stomp/front"] } };
   assert.ok(!own.includes("stomp/front"), "the fixture's skill must be one the Warrior does not hold");
   const original = await buildBout(recipe), other = await buildBout(added);
@@ -261,7 +261,7 @@ test("a bout's save loads under other skills, the mind that runs them starting f
  * never meets a mind under other settings.
  */
 test("a bout's save loads under another tuning of its striker's punch, and plays on as a bout built under it", async () => {
-  const cases = EVALUATIONS.strike.protocols.still, [subject] = EVALUATIONS.strike.subjects(["option/straight-punch"]);
+  const cases = EVALUATIONS.strike.protocols.still, [subject] = EVALUATIONS.strike.subjects(["option-base/straight-punch"]);
   const [condition, further] = cases.conditions.filter((one) => one.model === "man" && one.mark === "middle" && one.across === 0 && one.gap >= .9);
   const tuned = { ...subject.value, mind: { ...subject.value.mind, options: optionsOf(subject.value.mind, partLookup).map((option) =>
     option.skill?.kind !== "straight-punch" ? option : { ...option, skill: { ...option.skill, tuning: { hips: .2, steered: false } } }) } };
@@ -289,7 +289,7 @@ test("a bout's save loads under another tuning of its striker's punch, and plays
  * steps on the first time. A load into a fresh bout never meets a time twice.
  */
 test("a bout put back to its own save plays on as it did from there before", async () => {
-  const cases = EVALUATIONS.strike.protocols.fights, [subject] = EVALUATIONS.strike.subjects(["option/straight-punch"]);
+  const cases = EVALUATIONS.strike.protocols.fights, [subject] = EVALUATIONS.strike.subjects(["option-base/straight-punch"]);
   const condition = cases.conditions.find((one) => one.model === "man" && one.mark === "middle" && one.hand === "left" && one.moment === 1 && one.gap === 3);
   const world = cases.world([subject.value], condition, cases.engine ?? DEFAULT_ENGINE, [subject]), bout = await BOUT_WORLD.build(world, {});
   try {
@@ -314,7 +314,7 @@ test("a bout put back to its own save plays on as it did from there before", asy
  * unread; a drill always has its reader, so it cannot compare.
  */
 test("a bout whose minds' menus are read every step plays as it does unread", async () => {
-  const recipe = { ...recipeOf("?matchup=man,man&control=option,option&left.loadout=empty,sword&right.loadout=empty,sword", { left: {}, right: {} }, "open"), capSeconds: 4 };
+  const recipe = { ...recipeOf("?matchup=man,man&control=option-base,option-base&left.loadout=empty,sword&right.loadout=empty,sword", { left: {}, right: {} }, "open"), capSeconds: 4 };
   // Every pose of the bout, with each side's menu read between steps where `reading`, as a Commander or a screen reads it.
   const play = async (reading) => {
     const bout = await buildBout(recipe), sides = ["left", "right"], trace = traceOf(sides.map((side) => bout.duel.duelists[side].built));

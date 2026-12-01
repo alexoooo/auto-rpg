@@ -1,6 +1,6 @@
 # The table
 
-Every skill of the drills' Option Mind (`option-drill`: hand-set priors, its options in their
+Every skill of the drills' Option Mind (`option-ranked`: hand-set priors, its options in their
 order, no profile, no tree search) on every body and loadout that has it, each cell valued in the
 game's own terms. The cells and their readings are `src/evaluation/table/cells.ts`, their judging
 `src/evaluation/table/judge.ts`; each symbol's comment says what it computes.

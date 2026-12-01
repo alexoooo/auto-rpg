@@ -16,7 +16,7 @@ import { type GameContext, perContext } from "../../game/arena/context.ts";
 import { type ArenaSeat as Side, otherSeat as otherSide } from "../../game/arena/seat.ts";
 
 /** The opponent: Option Mind with sword and buckler, the sword-and-buckler reference. */
-const OPPONENT = Object.freeze({ mind: "option", loadout: TOURNAMENT.loadouts.find((loadout) => loadoutKey(loadout) === "buckler,sword")! });
+const OPPONENT = Object.freeze({ mind: "option-base", loadout: TOURNAMENT.loadouts.find((loadout) => loadoutKey(loadout) === "buckler,sword")! });
 
 /** The tournament's rules on every loadout of the catalogue the tournament does not rate, against `OPPONENT`. */
 const UNSEEN = Object.freeze({

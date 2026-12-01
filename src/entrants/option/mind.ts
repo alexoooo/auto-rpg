@@ -14,7 +14,7 @@ import { deepFreeze } from "../../core/state.ts";
 const OPTION_DEFAULTS: OptionMindConfig = deepFreeze({ kind: "option", chooser: { kind: "tree", leaf: "fitted-when", best: 0, objective: { kind: "few-terms", aggression: 4, initiative: .3 } }, rate: 60 });
 
 /**
- * **The settings every body shares** (`option-shared`). A fix, or a gain in scale or speed, is
+ * **The settings every body shares** (`option-standard`). A fix, or a gain in scale or speed, is
  * every body's; only what was chosen for one situation is a body's own. The fixes make prices
  * truer: the leaf is the fitted value, weighed by when it says the life comes, which stands
  * aside on a body it was not fitted on (`fittedOn`); the foe goes where the record's foes went
@@ -43,7 +43,7 @@ const SHARED = deepFreeze({
 }) satisfies OptionMindConfig;
 
 /**
- * `option-lean`: the shared settings, each state worth its lines' mean (`best` 0) at aggression 4
+ * `option-tuned`: the shared settings, each state worth its lines' mean (`best` 0) at aggression 4
  * and initiative 0.3, and a walk timed as the record's walks arrived (`walks` measured), as read on
  * the empty-handed man; and, its mirror's search guided by the prior fitted on it, 10 runs a search,
  * which plays as 50 do.
@@ -53,30 +53,30 @@ const LEAN = deepFreeze({
 }) satisfies OptionMindConfig;
 
 /**
- * Its config, on any body it fits, for fights and for measuring its profiles (`option`); and the
- * drills' mind (`option-drill`), on no menu: on its priors (`PRIOR_PREDICTIONS`), its options run
+ * Its config, on any body it fits, for fights and for measuring its profiles (`option-base`); and the
+ * drills' mind (`option-ranked`), on no menu: on its priors (`PRIOR_PREDICTIONS`), its options run
  * by their rank (`RANKED_CHOOSER`), nothing priced, searched or drawn. A drill (the table's cells,
  * their opponents, a skill's search) drives a skill fast and the same each time, and no profile
  * decides what its mind does there.
  *
- * The bodies' defaults are built on the settings every body shares (`option-shared`), each adding
- * only what was chosen for its situation. The empty-handed man's (`option-lean`) adds the mean
+ * The bodies' defaults are built on the settings every body shares (`option-standard`), each adding
+ * only what was chosen for its situation. The empty-handed man's (`option-tuned`) adds the mean
  * backup at aggression 4 and initiative 0.3, its walks timed as the mirror's walks were measured
- * to arrive, which beat its gait's braking rule. The rat's (`option-presses`) presses its attack:
+ * to arrive, which beat its gait's braking rule. The rat's (`option-aggressive`) presses its attack:
  * each state worth its best line (`best` 1), at aggression 5 and initiative 0.3, so it bites the
  * Warrior more often than it waits.
  *
  * Two fixed opponents stay beside them, to play a new Mind against: the Mind as it first searched
- * (`option-tail`: the tail's leaf, each state worth its best line, the few terms as they stand),
- * and `option-lean` as it was before its rebuild by measurement (`option-before`): the fitted
+ * (`option-original`: the tail's leaf, each state worth its best line, the few terms as they stand),
+ * and `option-tuned` as it was before its rebuild by measurement (`option-premeasured`): the fitted
  * leaf, the foe carried on, looking ten times a second, and nothing that its rebuild measured.
  */
 export const OPTION_PRESETS: Readonly<Record<string, MindPreset>> = deepFreeze({
-  option: { label: "Option Mind", config: OPTION_DEFAULTS },
-  "option-drill": { label: "Option Mind for drills", config: { ...OPTION_DEFAULTS, chooser: { kind: "ranked" }, predictions: { kind: "prior" } }, offered: false },
-  "option-shared": { label: "Shared settings", config: SHARED },
-  "option-presses": { label: "Presses in", config: { ...SHARED, chooser: { ...SHARED.chooser, best: 1, objective: { kind: "few-terms", aggression: 5, initiative: .3 } } } },
-  "option-tail": { label: "Rushes in", config: { ...OPTION_DEFAULTS, chooser: { kind: "tree" } } },
-  "option-lean": { label: "Thinks ahead", config: LEAN },
-  "option-before": { label: "Thinks ahead, as before the measured Mind", config: { kind: "option", chooser: { kind: "tree", leaf: "fitted", best: 0, objective: { kind: "few-terms", aggression: 4, initiative: .3 }, carry: .5 }, rate: 10, predictions: { kind: "measured", walkStart: "signed", sways: "own" } } },
+  "option-base": { label: "Base", config: OPTION_DEFAULTS },
+  "option-ranked": { label: "Ranked (drills)", config: { ...OPTION_DEFAULTS, chooser: { kind: "ranked" }, predictions: { kind: "prior" } }, offered: false },
+  "option-standard": { label: "Standard", config: SHARED },
+  "option-aggressive": { label: "Aggressive (tuned on the rat)", config: { ...SHARED, chooser: { ...SHARED.chooser, best: 1, objective: { kind: "few-terms", aggression: 5, initiative: .3 } } } },
+  "option-original": { label: "Original (yardstick)", config: { ...OPTION_DEFAULTS, chooser: { kind: "tree" } } },
+  "option-tuned": { label: "Tuned (on the Warrior)", config: LEAN },
+  "option-premeasured": { label: "Tuned, before measurement", config: { kind: "option", chooser: { kind: "tree", leaf: "fitted", best: 0, objective: { kind: "few-terms", aggression: 4, initiative: .3 }, carry: .5 }, rate: 10, predictions: { kind: "measured", walkStart: "signed", sways: "own" } } },
 });

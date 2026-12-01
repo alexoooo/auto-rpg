@@ -7,7 +7,7 @@
  * stance stands quiet (`settle`), and with `--footing` where each foot steps before it winds
  * (`Swing.footing`); searched for `--hand`, the other hand's its mirror image (`settingsOf`). A
  * candidate is those settings as the skill's research tuning over the body's record (`withTuning`,
- * unsteered), everything else the table's cell's: the drills' Option Mind (`option-drill`), its
+ * unsteered), everything else the table's cell's: the drills' Option Mind (`option-ranked`), its
  * window, what it holds. It is played on the training twin of every cell of the body's row of the
  * skill (`rowOf`; `--loadout` one cell), the drill's own admission giving each its places, marks
  * and hands, at the game's rate, 120 Hz, and scored by the mean of its trials' search scores

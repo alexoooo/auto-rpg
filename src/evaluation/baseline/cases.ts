@@ -41,7 +41,7 @@ import { type ArenaSeat as Side, otherSeat as otherSide } from "../../game/arena
 const BODY: BodyModel = "man";
 
 /** The minds a subject fights, by preset: Option Mind's, so a configuration is read against the game's. */
-export const OPPONENTS = deepFreeze(["option"]);
+export const OPPONENTS = deepFreeze(["option-base"]);
 
 /** The Strike drill's rungs the punch is read on. */
 const RUNGS = deepFreeze(["still", "walk"] as const);

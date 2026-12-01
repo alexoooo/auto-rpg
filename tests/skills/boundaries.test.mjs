@@ -261,7 +261,7 @@ test("explicit filled parts obey the same body applicability as automatic select
   const rat = { ...modelSpec("rat"), skills: [...modelSpec("rat").skills, "cover-guard/cover-guard"] };
   assert.match(filledRefusal(partLookup, modelSpec("rat"), { guard: { kind: "cover-guard" } }), /guard: the character has no guard and cover/);
   {
-    const config = { ...MINDS.option.config, tuning: { parts: { guard: { kind: "cover-guard" } } } };
+    const config = { ...MINDS["option-base"].config, tuning: { parts: { guard: { kind: "cover-guard" } } } };
     assert.deepEqual(GAME.treeFaults(config), []);
     assert.match(filledRefusal(partLookup, rat, config.tuning.parts), /guard: .*hand/);
     assert.match(GAME.stageRefusal(rat, config, []), /guard: .*hand/);
@@ -287,7 +287,7 @@ import { saveStand, loadStand } from "../harness/core-stand.mjs";
  */
 test("Lab script memory, its order cache and a pending shove restore with their state roots", async () => {
   const stand = await coreStand(stock);
-  const actor = labActor(stand.built, stand.world, { mind: MINDS.option.config, rules: rulebook("arena") });
+  const actor = labActor(stand.built, stand.world, { mind: MINDS["option-base"].config, rules: rulebook("arena") });
   assert.ok(!actor.refused, actor.refused);
   const memory = { decisions: 0, elapsed: 0 };
   const driven = actor.drive({ name: "remember", state: memory, decide(_sight, dt) { memory.decisions++; memory.elapsed += dt; return standIntent(0); } });

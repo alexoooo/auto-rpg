@@ -11,7 +11,7 @@
  * (`ReachMeter`, `src/control/motor.ts`): how many, their passes, and how many ran to the cap.
  *
  *   node research/step-time.mjs [--left man] [--right woman] [--runs 4] [--over 3]
- *   node research/step-time.mjs --link "?matchup=...&control=option,option&left.loadout=empty,sword" [--cap 60]
+ *   node research/step-time.mjs --link "?matchup=...&control=option-base,option-base&left.loadout=empty,sword" [--cap 60]
  *   node research/step-time.mjs --crowd [--seed 0] [--cap 120]
  *   ... --minds 3                      every mind apart, on that many worker threads (`mindWorkers`, `src/app/node/minds.ts`)
  *

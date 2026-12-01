@@ -47,7 +47,7 @@ stretch with no blow taking life.
 - **The kick costs the game's Mind bar 2 by its falls**: on the scorecard (warrior-drawn) the
   game's Mind knocks out within 60 s in 34.8 % (26.7 to 43.9) of its mirror bouts with 4.17 downs
   a bout, against 80.8 % and 0.96 for the same Mind without the kick (`research/runs/low/`);
-  `option-lean`, the game's Mind since `fcb0b9401`, reads 34.7 % and 3.88.
+  `option-tuned`, the game's Mind since `fcb0b9401`, reads 34.7 % and 3.88.
 - **The push kick's kicker is down after about two kicks in three**, a kick that misses as often
   as one that lands; the standing foot leaves the ground late in the drive as the leg is braked
   onto its goal. A softer brake (100 rad/s² against 365) fell after 57 % of kicks against 68 % but

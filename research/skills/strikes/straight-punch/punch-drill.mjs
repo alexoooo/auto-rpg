@@ -6,7 +6,7 @@
  * searched for `--hand` and mirrored to the other hand (`mirrored`), the arm's aim and the posture
  * beneath. A candidate is those settings as the skill's research tuning over the body's record
  * (`withTuning`, unsteered), everything else the table's cell's: the drills' Option Mind
- * (`option-drill`), its window, what it holds. It is played on the training twin of every cell of
+ * (`option-ranked`), its window, what it holds. It is played on the training twin of every cell of
  * the body's row of the skill (`rowOf`; `--loadout` one cell), the drill's own admission giving
  * each its places, marks and hands, at the game's rate, 120 Hz, and scored by the mean of its
  * trials' search scores (`searchScore`: the cell's value, a blow short of the bar graded below it)

@@ -2,7 +2,7 @@
  * **What a fight costs**: the Arena's mirror of the empty-handed man
  * under a preset, in Node, as the game builds it (`buildBout`).
  *
- *   node research/minds/fight-cost.mjs [--mind option-lean] [--dist] [--profile]
+ *   node research/minds/fight-cost.mjs [--mind option-tuned] [--dist] [--profile]
  *
  * - **What it loads**: each data key its Minds read (`treeData`), with its size as text, one copy;
  *   with `--dist`, the file of the built game (`dist/`, `npm run build`) that holds it packed
@@ -20,7 +20,7 @@ import { Session } from "node:inspector/promises";
 import { gunzipSync } from "node:zlib";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
-const { values: flags } = parseArgs({ options: { mind: { type: "string", default: "option-lean" }, dist: { type: "boolean", default: false }, profile: { type: "boolean", default: false } } });
+const { values: flags } = parseArgs({ options: { mind: { type: "string", default: "option-tuned" }, dist: { type: "boolean", default: false }, profile: { type: "boolean", default: false } } });
 
 /** How many steps after the first are timed. */
 const STEPS = 120;

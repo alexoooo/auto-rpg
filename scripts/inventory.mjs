@@ -12,7 +12,7 @@
  * Then each record those Minds read (`treeData`), with what it recorded of where it came from
  * beside the same today.
  *
- *   node scripts/inventory.mjs [--bodies man,rat] [--foe woman,rat] [--mind option-tail] [--json <file>] [--compare <file>]
+ *   node scripts/inventory.mjs [--bodies man,rat] [--foe woman,rat] [--mind option-original] [--json <file>] [--compare <file>]
  *
  * Each body is listed empty-handed and as the game arms it (`modelLoadout`), under its default
  * Mind (`defaultMind`) unless `--mind` names a preset for all of them. Each stands in front of

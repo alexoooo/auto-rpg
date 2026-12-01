@@ -61,7 +61,7 @@ async function play(k, side, a, b, after, time) {
 }
 
 if (isMainThread) {
-  const { values } = parseArgs({ options: { a: { type: "string", default: "option" }, b: { type: "string", default: "bare" }, cases: { type: "string" },
+  const { values } = parseArgs({ options: { a: { type: "string", default: "option-base" }, b: { type: "string", default: "bare" }, cases: { type: "string" },
     workers: { type: "string" }, after: { type: "string", default: "20" }, time: { type: "boolean" } } });
   const [a, b] = MATCH.subjects([mindOf(values.a), mindOf(values.b)]);
   const all = MATCH_CASES.standard.conditions.map((_, k) => k), cases = values.cases ? values.cases.split(",").map(Number) : all;

@@ -34,7 +34,7 @@ export const createScorecardIndex = perContext((context: GameContext) => {
     defaultProtocol: "warrior",
     schedule: "all",
     analysis: {},
-    subjects: (choice) => mindSubjects(choice, ["option"]),
+    subjects: (choice) => mindSubjects(choice, ["option-base"]),
     figures: [
       { name: "silent", unit: "share of a bout after its first strike in gaps with none begun", kind: "mean", better: "lower", of: (r) => { const s = readingSilence(r); return s && s.fought > 0 ? s.silent / s.fought : null; } },
       { name: "standing silent", unit: "share of a bout after its first strike in gaps with none begun and both bodies standing", kind: "mean", better: "lower", of: (r) => { const s = readingSilence(r); return s && s.fought > 0 ? s.standing / s.fought : null; } },

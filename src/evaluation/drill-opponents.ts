@@ -29,8 +29,8 @@ export function opposed(left: { readonly mind: MindConfig; readonly commander?: 
 export const createDrillOpponents = perContext((context: GameContext) => {
   const { minds: MINDS } = context.catalog;
 
-  /** The drills' Option Mind (`option-drill`): its body layer, its rate and its rise, on its priors with no tree searched. */
-  const OPTION = MINDS["option-drill"]!.config as OptionMindConfig;
+  /** The drills' Option Mind (`option-ranked`): its body layer, its rate and its rise, on its priors with no tree searched. */
+  const OPTION = MINDS["option-ranked"]!.config as OptionMindConfig;
 
   /** The drill's stationary and travelling choices from the registered fighter's configuration. */
   const STANDING_OPTIONS = standingOptions(OPTION, context.catalog.partLookup);

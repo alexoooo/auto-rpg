@@ -75,8 +75,8 @@ that lands that little, so the strike is made worth reaching before the walks ar
    recipe). The known issue "the low front kick's try" is this step's.
    *Read* (2026-11-30): on step 1's rung the front kick is the best of the three, the low front
    kick dealing as much and falling far more, the stomp far less (step 1). The Warrior holds the
-   front kick and the stomp; without the stomp (`npm run match -- option-lean --previous
-   option-lean --ablate options.strike-stomp=null --protocol warrior-drawn`), over 144 units, he
+   front kick and the stomp; without the stomp (`npm run match -- option-tuned --previous
+   option-tuned --ablate options.strike-stomp=null --protocol warrior-drawn`), over 144 units, he
    scores 0.472 (0.431 to 0.510) against himself with it, margin -0.000 (-0.023 to 0.022),
    knockouts within 60 s 0.229 against 0.236: even, so the Warrior keeps the stomp. Which low
    attack he holds moves no fight while the Mind seldom throws one at a foe down (0.1 % of his
@@ -113,14 +113,14 @@ that lands that little, so the strike is made worth reaching before the walks ar
    best, most often the stomp); the foe lost 0.027 of a life over a drawn kick's 2.0 s and 0.056
    over a drawn stomp's 7.2 s. `brings` refitted with them still prices the kick over a foe down
    at a median 0.000 (mean 0.006, against 0.007 before), and the Mind on it scored 0.729 (0.677 to
-   0.781) against `option-tail`, against the installed one's 0.774: not kept. *The Mind without
+   0.781) against `option-original`, against the installed one's 0.774: not kept. *The Mind without
    `brings`* (the field unset, as the Mind editor offers it), on the same 48 measuring bouts of
    the mirror, took a low kick standing over a foe down 721 times against 6, the bouts 46.6 s
    against 59.5. Its scorecard mirror (warrior-drawn), against the installed Mind's: knockout
    within 60 s 0.730 (0.630 to 0.812) against 0.488 (0.386 to 0.592); silent 0.371 against
    0.527; the longest stretch with no blow landing 9.3 s against 15.6; downs a bout 1.51 against
    2.15. Matched against the installed Mind it scored 0.483 (0.427 to 0.542), margin 0.008
-   (−0.040 to 0.054); against `option-tail` 0.663 (0.604 to 0.719), against the installed one's 0.774 (0.726 to
+   (−0.040 to 0.054); against `option-original` 0.663 (0.604 to 0.719), against the installed one's 0.774 (0.726 to
    0.819): faster, and beating the other Mind less. The preset keeps `brings`; the Mind without
    it is picked in the editor by leaving the field unset.
    *Its cause, read again* (2026-11-30): the selection runs a set of Options at once, a strike
@@ -140,7 +140,7 @@ that lands that little, so the strike is made worth reaching before the walks ar
    a foe down against 6 and 56, the bouts 46.0 s against 59.5. Fitted instead as the error of
    each Option's own price from none (so where the record says nothing the price stands), its
    held-out dealt correlates 0.658 with what followed against the rate's 0.407 (the installed
-   one's 0.25), and it prices the kick at 0.038. Against `option-tail` over warrior-drawn (144
+   one's 0.25), and it prices the kick at 0.038. Against `option-original` over warrior-drawn (144
    units):
 
    | `brings` | score | margin | mirror knockout within 60 s |
@@ -151,7 +151,7 @@ that lands that little, so the strike is made worth reaching before the walks ar
    | none | 0.663 (0.604 to 0.719) | 0.177 | 0.730 (0.630 to 0.812) |
 
    Every `brings` that reads the strikes over a foe down as dealing plays faster and beats
-   `option-tail` less; the installed one stays. The error form is not landed.
+   `option-original` less; the installed one stays. The error form is not landed.
 4. **The bar**: the goal's readings, its pace and its winning (above).
 
 ## The known issues
@@ -217,7 +217,7 @@ the skills' work, not the Mind's.
   it waits on is the next item's.
   *Mended*: no band; a kick admits what its leg reaches and the stomp what lies under its chamber,
   each profile read at the target's height (approaches, Unarmed strikes). Over 24 of
-  `option-lean`'s mirror bouts a low strike was begun in 14 of 20 downs against 3 of 19.
+  `option-tuned`'s mirror bouts a low strike was begun in 14 of 20 downs against 3 of 19.
 - [x] **The start-ups**: the front kick's transfer, its weight shift, 0.63 to 0.68 s from a stand
   (6d40c9664); the stomp's setup and transfer about 1.5 s (0fa6f77c5). *Read again* on each
   skill's own twin trials at 120 Hz with the man's records: the front kick's contact at about
@@ -230,8 +230,8 @@ the skills' work, not the Mind's.
   length, so its band brought down to a trunk at 0.4 to 0.6 m and 0.2 s from what its transfer
   waits for (not the pose's speed, which fell 5 of 20 at 0.08 s) would put it there. *Tried*: the
   low front kick with the stepping kick's transfer (`capture` 1, `transferSlow` 1) and its band to
-  0.7 of the leg's reach, in place of the stomp on `option-lean`: on its twin, landed 5 of 18 as
-  the record does, none down against its 3; against `option-lean` over 116 units of
+  0.7 of the leg's reach, in place of the stomp on `option-tuned`: on its twin, landed 5 of 18 as
+  the record does, none down against its 3; against `option-tuned` over 116 units of
   `warrior-drawn`, 0.504 (0.470 to 0.539), knockouts within 60 s 0.431 against 0.448: even, so
   reaching a body getting up does not move the Warrior's fight.
 - [x] **The Mind kicks with the loaded foot**, the profiles parting the feet by the start's sway;
@@ -244,7 +244,7 @@ the skills' work, not the Mind's.
   (`ahead` 0, `lean` 0, the stepping kick's record): set down, the
   kicker stands apart again, none of 8 down against the record's 1. Its profile (`sparring-feet`,
   665 trials) landed 10.4 % with the right foot and 6.4 % with the left, down 7.1 and 9.1 %; the
-  Warrior holding it against `option-lean`, over 100 units of `warrior-drawn` with that profile
+  Warrior holding it against `option-tuned`, over 100 units of `warrior-drawn` with that profile
   written: 0.537 (0.465 to 0.608), margin 0.045 (-0.011 to 0.099), knockouts within 60 s 0.405
   against 0.365. Even, so not the Warrior's; the profile not kept (the next item). The stepping
   kick was removed on the owner's word (2026-11-30).

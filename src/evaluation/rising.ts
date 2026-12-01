@@ -129,25 +129,25 @@ export const createRising = perContext((context: GameContext) => {
   const TECHNIQUES = context.techniques;
   const { buildStandFall, fallStart } = createFall(context);
 
-  /** The bed's riser: the drills' Option Mind (`option-drill`) getting up by the ways up `techniques` in rank order (`withWaysUp`), by its own (the game's Stand up's) where none are given. Gameplay presets are untouched. */
+  /** The bed's riser: the drills' Option Mind (`option-ranked`) getting up by the ways up `techniques` in rank order (`withWaysUp`), by its own (the game's Stand up's) where none are given. Gameplay presets are untouched. */
   function risingMind(techniques?: readonly TechniqueName[] | null): OptionMindConfig {
-    const option = MINDS["option-drill"]!.config as OptionMindConfig;
+    const option = MINDS["option-ranked"]!.config as OptionMindConfig;
     return techniques ? { ...option, options: withWaysUp(partLookup, optionsOf(option, partLookup), techniques.map((kind) => ({ kind }))) } : option;
   }
 
   /**
-   * **The way-up drill's riser**: the drills' Option Mind (`option-drill`) with the way up `way`
+   * **The way-up drill's riser**: the drills' Option Mind (`option-ranked`) with the way up `way`
    * ranked before its other ways up (`withWayUpFirst`), so it runs wherever it is on offer and the
    * others carry the body to where it begins.
    */
   function wayUpMind(way: TechniqueName): OptionMindConfig {
-    const option = MINDS["option-drill"]!.config as OptionMindConfig;
+    const option = MINDS["option-ranked"]!.config as OptionMindConfig;
     return { ...option, options: withWayUpFirst(partLookup, optionsOf(option, partLookup), { kind: way }) };
   }
 
   /** The ways up the drills' Option Mind declares, in its order, whether or not they fit a body: those a way-up drill reads. */
   const drillWaysUp = (): readonly TechniqueName[] =>
-    declaredWaysUp(partLookup, optionsOf(MINDS["option-drill"]!.config as OptionMindConfig, partLookup)).map((technique) => technique.kind as TechniqueName);
+    declaredWaysUp(partLookup, optionsOf(MINDS["option-ranked"]!.config as OptionMindConfig, partLookup)).map((technique) => technique.kind as TechniqueName);
 
   /**
    * One fall of the bed, built afresh: a technique alone, or the fall through `fall.ts` on Rapier.

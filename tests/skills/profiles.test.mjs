@@ -71,7 +71,7 @@ test("a strike is read by its trials struck at the body it strikes", () => {
  * nothing changed since.
  */
 test("a bout's first decision prices a measured strike by its profile", async () => {
-  const recipe = recipeOf("?matchup=man,man&control=option,option&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open");
+  const recipe = recipeOf("?matchup=man,man&control=option-base,option-base&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open");
   const bout = await buildBout(recipe);
   try {
     bout.world.step(1);

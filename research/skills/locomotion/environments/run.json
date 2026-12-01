@@ -2,7 +2,7 @@
   "kind": "cases",
   "evaluation": "travel",
   "layout": "research/skills/locomotion/environments/run.layout.json",
-  "subject": {"preset": "option-drill", "gait": "run", "steered": true},
+  "subject": {"preset": "option-ranked", "gait": "run", "steered": true},
   "places": [
     {"protocol": "confirmation-twin", "where": {}}
   ],

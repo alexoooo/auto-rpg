@@ -3,7 +3,7 @@
   "evaluation": "strike",
   "part": "mind.options.1.skill",
   "layout": "assets/skills/strikes/straight-punch/moving.layout.json",
-  "subject": {"mind": {"preset": "option-drill", "skill": "straight-punch", "steered": true}, "skill": "straight-punch"},
+  "subject": {"mind": {"preset": "option-ranked", "skill": "straight-punch", "steered": true}, "skill": "straight-punch"},
   "character": {"variations": ["straight-punch/moving"]},
   "places": [
     {"protocol": "walk-twin", "where": {"model": "man"}},
