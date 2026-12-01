@@ -95,7 +95,7 @@ async function fitAll(dirs, out) {
         states.push({ x: featuresOf(reading), held: HELD(bout), weight: 1, after: HORIZONS.map((h) => followed(lives, end, side, t, h, drained)) });
     }
   console.log(`${states.length} states of ${bouts.size} bouts: ${states.filter((s) => !s.held).length} fitted, ${states.filter((s) => s.held).length} held out`);
-  const { models, fitted, held } = fitValue(states, FEATURES.length);
+  const { models, fitted, held } = await fitValue(states, FEATURES.length);
   if (!out) return;
   const commit = execSync("git rev-parse --short HEAD", { encoding: "utf8" }).trim(), minds = [...new Set(dirs.map(mindOf))];
   const origin = `${SCRIPT} fit at ${commit}: ${fitted} states of ${minds.join(" and ")} on both sides, in ${[...bouts].filter((b) => !HELD(b)).length} bouts (${dirs.join(", ")}), ${held} held out`;

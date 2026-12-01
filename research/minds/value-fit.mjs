@@ -4,7 +4,7 @@
  * for each of `HORIZONS` s, boosted regression trees for the life a body dealt and the life it took
  * over that many seconds after a state, read as the fitted leaf reads one (`featuresOf`).
  */
-import { binned, binsOf, boost } from "./boosted-trees.mjs";
+import { binned, binsOf, weightedSquaredEach } from "./boosted-trees.mjs";
 
 /** The seconds after a state what followed is read over. */
 export const HORIZONS = Object.freeze([3, 8, 20]);
@@ -30,24 +30,25 @@ export function followed(lives, end, side, t, h, drained) {
  * whether it is held out of the fit, how much it counts (1 for a row of the newest play), and what
  * followed it over each horizon (`followed`). Says each horizon's held-out R² through `say`, and
  * that of 2 dealt less taken read from the two beside trees fitted to it alone (not kept): what
- * fitting them apart loses. Gives the models as the asset keeps them, and the counts.
+ * fitting them apart loses. Every horizon's trees are fitted at once (`weightedSquaredEach`). Gives
+ * the models as the asset keeps them, and the counts.
  */
-export function fitValue(states, featureCount, say = console.log) {
+export async function fitValue(states, featureCount, say = console.log) {
   const F = featureCount, n = states.length, X = new Float64Array(n * F), weight = Float64Array.from(states, (s) => s.weight);
   states.forEach((s, i) => X.set(s.x, i * F));
   const train = [], test = [];
   states.forEach((s, i) => (s.held ? test : train).push(i));
   if (train.length === 0 || test.length === 0) throw new Error(`a fit needs states both fitted and held out: ${train.length} and ${test.length}`);
   const edges = binsOf(X, n, F), B = binned(X, n, F, edges), models = [];
-  const trees = (y) => {
-    let sum = 0, mass = 0; for (const i of train) { sum += weight[i] * y[i]; mass += weight[i]; }
-    const base = sum / mass, gradients = (pred, g, h) => { for (const i of train) { g[i] = weight[i] * (pred[i] - y[i]); h[i] = weight[i]; } };
-    const model = boost(B, F, edges, n, train, gradients, { ...TREES, base });
-    return { base, trees: model.trees, pred: model.pred };
-  };
+  // Each horizon's dealt, taken, and 2 dealt less taken fitted alone: every one's trees at once.
+  const ys = HORIZONS.flatMap((_, k) => {
+    const dealtY = Float64Array.from(states, (s) => s.after[k].dealt), takenY = Float64Array.from(states, (s) => s.after[k].taken);
+    return [dealtY, takenY, Float64Array.from(dealtY, (d, i) => 2 * d - takenY[i])];
+  });
+  const fits = await weightedSquaredEach(B, F, edges, n, train, weight, ys, TREES);
   for (const [k, h] of HORIZONS.entries()) {
-    const dealtY = Float64Array.from(states, (s) => s.after[k].dealt), takenY = Float64Array.from(states, (s) => s.after[k].taken), dealt = trees(dealtY), taken = trees(takenY);
-    const tradedY = Float64Array.from(dealtY, (d, i) => 2 * d - takenY[i]), traded = Float64Array.from(dealt.pred, (d, i) => 2 * d - taken.pred[i]), alone = trees(tradedY);
+    const [dealtY, takenY, tradedY] = ys.slice(k * 3, k * 3 + 3), [dealt, taken, alone] = fits.slice(k * 3, k * 3 + 3);
+    const traded = Float64Array.from(dealt.pred, (d, i) => 2 * d - taken.pred[i]);
     say(`over ${h} s, R² held out (fitted): dealt ${r2(test, dealt.pred, dealtY).toFixed(3)} (${r2(train, dealt.pred, dealtY).toFixed(3)}), taken ${r2(test, taken.pred, takenY).toFixed(3)} (${r2(train, taken.pred, takenY).toFixed(3)}); 2 dealt less taken from the two ${r2(test, traded, tradedY).toFixed(3)}, fitted alone ${r2(test, alone.pred, tradedY).toFixed(3)}`);
     models.push({ dealt: { base: dealt.base, trees: dealt.trees }, taken: { base: taken.base, trees: taken.trees } });
   }

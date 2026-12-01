@@ -5,6 +5,7 @@
  */
 import { Worker } from "node:worker_threads";
 import { availableParallelism } from "node:os";
+import { workerJobs } from "../worker-jobs.mjs";
 
 /** Each feature's bin edges: up to `bins - 1` thresholds at its quantiles over a sample of the rows. */
 export function binsOf(X, n, F, bins = 64, sample = 200000) {
@@ -155,6 +156,30 @@ function passes(s, threads) {
   };
   run.close = () => { Atomics.store(control, 1, -1); Atomics.add(control, 0, 1); Atomics.notify(control, 0); for (const worker of workers) worker.unref(); };
   return run;
+}
+
+/**
+ * **Trees on weighted squared error toward `y`** (`boost`) over the rows `train` (binned `B`, each
+ * weighing `weight`), from its weighted mean over them, its passes on `threads` threads: the
+ * `base`, the `trees` and what they read of every row (`pred`).
+ */
+export function weightedSquared(B, F, edges, n, train, weight, y, options, threads) {
+  let sum = 0, mass = 0; for (const i of train) { sum += weight[i] * y[i]; mass += weight[i]; }
+  const base = sum / mass, gradients = (pred, g, h) => { for (const i of train) { g[i] = weight[i] * (pred[i] - y[i]); h[i] = weight[i]; } };
+  const { trees, pred } = boost(B, F, edges, n, train, gradients, { ...options, base }, undefined, { threads });
+  return { base, trees, pred };
+}
+
+/**
+ * **`weightedSquared` toward each of `ys` at once**, on the same rows: each in a worker of its own
+ * (`boost-worker.mjs`), as many at once as the machine spares, its threads shared among them, the
+ * rows shared, not copied. Each fit is as one alone makes it (`boost`: its draws seeded, its sums
+ * the same on any number of threads). Gives each one's `{ base, trees, pred }`, in the order of `ys`.
+ */
+export function weightedSquaredEach(B, F, edges, n, train, weight, ys, options) {
+  const lanes = Math.min(ys.length, defaultThreads()), threads = Math.max(1, Math.floor(defaultThreads() / lanes));
+  const rows = { B: sharedArray(Uint8Array, n * F, B), train: sharedArray(Int32Array, train.length, train), weight: sharedArray(Float64Array, n, weight) };
+  return workerJobs(ys.map((y) => ({ ...rows, F, edges, n, y, options, threads })), { lanes, create: () => new Worker(new URL("./boost-worker.mjs", import.meta.url)) });
 }
 
 /** Squared error's gradients toward `y` over the rows `train` (`boost`). */
