@@ -201,8 +201,13 @@ when a change affects them.
   the verdict. The 3 m fight (65.84 s simulated) ran at 120.8 steps/s, with a low of 118.9 over
   600 consecutive steps. In a consecutive before/after run the default 4 m fight (20.23 s)
   went from 61.9 to 112.8 steps/s. The slowest 600 steps went from 55.5 to 107.1. Replaying
-  the same opening gave 107.6. Another run of the new build at 4 m gave 120.0. Firefox first
-  fights at 4 and 5 m gave 110.6 and 100.3. Short contact-heavy bouts can still miss real time.
+  the same opening gave 107.6. In a later Chrome run, the 4 m and 5 m fights averaged 120.1 and
+  120.0, with a low of 119.6 over 600 steps in both. Repeating Fight and Replay in Chrome gave
+  120.1 and 120.0 at 4 m, and 120.0 and 119.9 at 5 m. Fresh Firefox fights at those distances
+  averaged 119.7 and 119.9, with 600-step lows of 111.4 and 116.0. Earlier Firefox measurements
+  at the same distances were 110.6 and 100.3. In one Firefox session, Fight and two Replays of the
+  same 4 m opening gave 118.0, 118.8 and 120.0 steps/s. Machine load and the opening affect the
+  result. Rates above 120 include real steps taken to catch up after a hitch.
 
 ```powershell
 node research/step-garbage.mjs --bodies 1,2,4,8,16,32,48   # time and allocation as bodies are added
