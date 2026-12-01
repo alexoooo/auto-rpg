@@ -32,10 +32,10 @@ type FallsPooled = { readonly falls: number; readonly stood: number; readonly se
 /**
  * **A set of bouts' readings pooled over their falls, kicks and seconds**, as the gates read
  * them: each fall by how it lay (`Lay`) and all; the life lost a second down with the other
- * standing; the falls stood over `LOW_DOWN` s or more and those struck low; the kicks and the
- * kicker's falls after them; the gait and navigation changes and the seconds of each side; the
- * seconds either and both bodies were down, and of the bouts; and, of the bouts that came within
- * reach and that began a strike, the seconds until each.
+ * standing; the falls stood over `LOW_DOWN` s or more, those struck low, and the life they cost
+ * while the other stood; the kicks and the kicker's falls after them; the gait and navigation
+ * changes and the seconds of each side; the seconds either and both bodies were down, and of the
+ * bouts; and, of the bouts that came within reach and that began a strike, the seconds until each.
  */
 function poolOf(readings: readonly ScorecardReading[]) {
   const falls = readings.flatMap((r) => r.sides.flatMap((side) => side.falls));
@@ -46,7 +46,7 @@ function poolOf(readings: readonly ScorecardReading[]) {
     bouts: readings.length, seconds: sum(readings.map((r) => r.seconds)),
     byLay: Object.fromEntries(lays.map((lay) => [lay, pool(falls.filter((fall) => fall.lay === lay))])) as Record<Lay, FallsPooled>, all: pool(falls),
     exposed: sum(falls.map((fall) => fall.exposed)), lost: sum(falls.map((fall) => fall.lost)),
-    lowDowns: sum(low.map((one) => one.of)), lowStruck: sum(low.map((one) => one.struck)),
+    lowDowns: sum(low.map((one) => one.of)), lowStruck: sum(low.map((one) => one.struck)), lowLost: sum(falls.filter((fall) => fall.exposed >= LOW_DOWN).map((fall) => fall.lost)),
     kicks: sum(readings.flatMap((r) => r.sides.map((side) => side.kicks.length))), kickFalls: sum(readings.flatMap((r) => r.sides.map(kickFalls))),
     switches: sum(readings.flatMap((r) => r.sides.map((side) => side.switches))),
     eitherDown: sum(readings.map(downSeconds)), bothDown: sum(readings.map((r) => r.bothDown)),
@@ -62,7 +62,7 @@ function pooledLines(p: ReturnType<typeof poolOf>): string[] {
     "| Lay | Falls | Stood again | Stood, % | Seconds down a fall |", "|---|---|---|---|---|",
     row("back", p.byLay.back), row("front", p.byLay.front), row("side", p.byLay.side), row("all", p.all), "",
     `- Life a body down loses a second the other stands: ${p.exposed > 0 ? pct(p.lost / p.exposed) : "-"} % of a life over ${p.exposed.toFixed(0)} s`,
-    `- Falls the other stood over ${LOW_DOWN} s or more with a low strike begun: ${per(p.lowStruck, p.lowDowns)}`,
+    `- Falls the other stood over ${LOW_DOWN} s or more with a low strike begun: ${per(p.lowStruck, p.lowDowns)}; the life each cost the one down while the other stood, on the mean: ${p.lowDowns ? pct(p.lowLost / p.lowDowns) : "-"} %`,
     `- Kicks begun followed within ${KICK_FALL} s by the kicker's fall: ${per(p.kickFalls, p.kicks)}`,
     `- Gait and navigation changes a second, each side: ${p.seconds > 0 ? (p.switches / (2 * p.seconds)).toFixed(2) : "-"}`,
     `- Either body down ${p.seconds > 0 ? pct(p.eitherDown / p.seconds) : "-"} % of the bouts, both ${p.seconds > 0 ? pct(p.bothDown / p.seconds) : "-"} %; both of the time down ${p.eitherDown > 0 ? pct(p.bothDown / p.eitherDown) : "-"} %`,
@@ -92,6 +92,7 @@ export const createScorecardIndex = perContext((context: GameContext) => {
       { name: "either down", unit: "share of a bout with either body down", kind: "mean", better: "lower", of: (r) => downSeconds(r) / r.seconds },
       { name: "both down", unit: "share of a bout with both bodies down", kind: "mean", better: "lower", of: (r) => r.bothDown / r.seconds },
       { name: "lost lying", unit: "share of a life a body down loses a second the other stands, both sides", kind: "mean", better: "higher", of: (r) => { const s = sum(r.sides.flatMap((side) => side.falls.map((fall) => fall.exposed))); return s > 0 ? sum(r.sides.flatMap((side) => side.falls.map((fall) => fall.lost))) / s : null; } },
+      { name: "fall cost", unit: `share of a life lost, on the mean, in each fall the other stood over ${LOW_DOWN} s or more, while it stood`, kind: "mean", better: "higher", of: (r) => { const long = r.sides.flatMap((side) => side.falls.filter((fall) => fall.exposed >= LOW_DOWN)); return long.length ? sum(long.map((fall) => fall.lost)) / long.length : null; } },
       { name: "low struck", unit: `share of falls the other stood over ${LOW_DOWN} s or more in which it began a strike`, kind: "mean", better: "higher", of: (r) => { const [a, b] = r.sides.map(lowStruck); return a!.of + b!.of > 0 ? (a!.struck + b!.struck) / (a!.of + b!.of) : null; } },
       { name: "kicker falls", unit: `share of kicks begun followed within ${KICK_FALL} s by the kicker's fall`, kind: "mean", better: "lower", of: (r) => { const kicks = r.sides[0].kicks.length + r.sides[1].kicks.length; return kicks > 0 ? (kickFalls(r.sides[0]) + kickFalls(r.sides[1])) / kicks : null; } },
       { name: "switches", unit: "changes of gait or navigation a second, each side", kind: "mean", better: "lower", of: (r) => (r.sides[0].switches + r.sides[1].switches) / (2 * r.seconds) },

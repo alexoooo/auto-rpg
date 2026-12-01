@@ -97,9 +97,9 @@ of a life a second the other stands, and a low strike is begun in 0.110 of the f
 
 **Bars**, on the scorecard: a fall clearly costly to the one down, not decisive (the owner, above):
 a fall the other stood over 2 s or more costs the one down at least a third of a life on the mean
-(one low strike landing: the front kick dealt 0.299 a start at a lying foe on its drill; today
-about 0.13, rough, from gate 0's pooled 0.005 a second over 3,827 s and 145 falls), read as a
-new scorecard figure from each fall's `lost`; a body down with the other standing loses at least
+(one low strike landing: the front kick dealt 0.299 a start at a lying foe on its drill), the
+scorecard's `fall cost`: today 0.183 (0.131 to 0.241) a bout's falls on the mean, 0.160 pooled
+over 124 falls (gate 0's rows, 214 bouts); a body down with the other standing loses at least
 0.009 of a life a second (three times gate 0's 0.003); a low strike is begun in at least half the
 falls the other stood over 2 s or more; knockouts within 60 s, their interval reaching gate 0's 0.662. In the
 match, the Warrior with his low attack beats himself without it: score above 0.5, margin above 0.
