@@ -152,10 +152,22 @@ when a change affects them.
 - **The Arena meter's per-step time covers the simulation.** Packing the pose, reading HUD and
   sound updates, and posting the message happen after that timer. Together they averaged
   0.6–0.9 ms per step in those Edge runs. Both bouts averaged 33–44 steps/s over the first
-  3557 steps. A third run with the render loop stopped early reached 42 steps/s. The worker
-  keeps up to 33 ms of elapsed time for
-  catch-up and clears remaining debt after a pass takes 33 ms (`serve`). A decision spike can
-  therefore slow the bout even when subsequent steps are cheap.
+  3557 steps. A third run with the render loop stopped early reached 42 steps/s.
+- **Arena dips inside a fight.** In a 1920×1080 headless Chrome window with both inspectors
+  closed, two empty-handed Warriors at seed 0 and a 4 m gap opened at 47 steps/s on the HUD.
+  A mid-fight reading of 68 covered 518 ms. The world spent 397 ms stepping, including 272 ms
+  asleep waiting for fighter replies. In a separate trace the first move selection took
+  171–184 ms per fighter. During steps 730–789 of a second trace, body control took
+  239 ms on the left and 210 ms on the right, including 162 and 141 ms turning the current
+  intent into skill commands. Selecting moves took 137 ms on each side. The two fighters run
+  concurrently. These are elapsed times in their workers.
+- **Pacing the world worker.** The worker times its next wake from the step's deadline and counts
+  time spent simulating and sending the frame toward the next step. It yields after 33 ms of
+  work and bounds catch-up when it resumes. Across four alternating pairs of the 4 m bout above,
+  after the first simulated second the median of the whole-bout rates went from 96.8 to
+  103.9 steps/s. Three pairs improved and one fell from 82.8 to 63.1. The pose-stream
+  checksums matched in every pair. Running both schedulers on six recorded step-cost traces with a 4 ms
+  minimum timer delay, gained 2.8–7.8 steps/s on those traces.
 
 ```powershell
 node research/step-garbage.mjs --bodies 1,2,4,8,16,32,48   # time and allocation as bodies are added

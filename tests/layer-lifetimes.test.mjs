@@ -113,13 +113,11 @@ test("late Arena callbacks and local Dungeon warming release every hosted mind",
 });
 
 
-/**
- * Startup failures after stage creation left its resources live and its request unanswered.
- */
-test("a worker startup frame failure reports its error and disposes the completed stage", async () => {
-  let disposed = 0, listener;
-  const posts = [], failure = new Error("initial frame failed");
-  globalThis.__lifetimeStage = { frame() { throw failure; }, dispose() { disposed++; } };
+/** Deliver worker messages to a test stage through the browser's normal serve loop. */
+async function withWorkerStage(stage, run) {
+  let listener;
+  const posts = [];
+  globalThis.__lifetimeStage = stage;
   const hook = registerHooks({ resolve(specifier, context, next) {
     if (context.parentURL?.endsWith("/src/app/browser/worker/serve.ts?lifetime-regression") &&
       ["../../worker/stage.ts", "../../worker/duel-stage.ts", "../../worker/crypt-stage.ts", "./minds.ts", "../context.ts"].includes(specifier)) {
@@ -133,9 +131,37 @@ test("a worker startup frame failure reports its error and disposes the complete
     serve({ addEventListener(_kind, receive) { listener = receive; }, postMessage(message) { posts.push(message); } }, () => {});
     listener({ data: { kind: "duel", start: {} } });
     await new Promise(resolve => setImmediate(resolve));
+    await run(data => listener({ data }), posts);
+  } finally { hook.deregister(); delete globalThis.__lifetimeStage; }
+}
+
+/**
+ * Startup failures after stage creation left its resources live and its request unanswered.
+ */
+test("a worker startup frame failure reports its error and disposes the completed stage", async () => {
+  let disposed = 0;
+  const failure = new Error("initial frame failed");
+  await withWorkerStage({ frame() { throw failure; }, dispose() { disposed++; } }, (_send, posts) => {
     assert.deepEqual(posts, [{ kind: "fault", message: failure.message }]);
     assert.equal(disposed, 1);
-  } finally { hook.deregister(); delete globalThis.__lifetimeStage; }
+  });
+});
+
+/** After work consumed its step interval the world still slept a full interval, losing catch-up time in Arena fights. */
+test("the worker delivers a step that came due while sending the preceding frame", async t => {
+  let now = 0, steps = 0, wake;
+  const stage = { hz: 120, roster: [], over: () => false, dispose() {},
+    step() { steps++; now += 7; },
+    frame() { return new Float64Array([steps / 120, steps, 1, 0]); },
+    news() { if (steps) now += 2; return steps === 2 ? { held: true } : null; } };
+  await withWorkerStage(stage, (send, posts) => {
+    t.mock.method(performance, "now", () => now);
+    t.mock.method(globalThis, "setTimeout", fn => { wake = fn; });
+    send({ kind: "run", running: true });
+    now = 1000 / stage.hz;
+    wake();
+    assert.deepEqual(posts.filter(m => m.kind === "frame").map(m => [m.frame[1], !!m.news?.held]), [[1, false], [2, true]]);
+  });
 });
 
 /**
