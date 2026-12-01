@@ -5,7 +5,9 @@ import { hypot } from "../../../core/math/real.ts";
 import type { Arrivals } from "../contract/predictors.ts";
 import type { GroundPoint } from "../../../skills/framework/movement.ts";
 import type { Origin } from "../../../skills/framework/profile/profile.ts";
-import { treesAt, validTrees, type Trees } from "./value/boosted-trees.ts";
+import { validTrees, type Trees } from "./value/boosted-trees.ts";
+import { pairedTrees4 } from "./value/interval-trees.ts";
+import { remembered } from "../../../core/remembered.ts";
 import { fittedSource } from "./value/fitted-value.ts";
 
 /**
@@ -32,6 +34,9 @@ export interface WalkTimes {
   readonly features: readonly string[];
   readonly gaits: Readonly<Record<string, { readonly over: readonly (readonly [number, number])[]; readonly seconds: Trees; readonly speed: Trees }>>;
 }
+
+/** A gait's immutable arrival model, prepared once across bodies that read the same asset. */
+const arrivalOf = remembered((gait: WalkTimes["gaits"][string]) => pairedTrees4(gait.seconds, gait.speed));
 
 /** Whether `value` is walk times over today's features (`WALK_FEATURES`). */
 export const validWalkTimes = (value: unknown): value is WalkTimes => {
@@ -66,6 +71,7 @@ export function walkArrivals(value: WalkTimes, body: BodySpec): Arrivals | null 
     if (!focus || !model || !source) return null;
     const { x } = walkFeatures(at.where, at.velocity, focus.velocity, spot);
     if (!x.every((read, f) => read >= model.over[f]![0] && read <= model.over[f]![1])) return null;
-    return { seconds: Math.max(0, treesAt(model.seconds, x)), speed: Math.max(0, treesAt(model.speed, x)), source };
+    const [seconds, speed] = arrivalOf(model)(x);
+    return { seconds: Math.max(0, seconds), speed: Math.max(0, speed), source };
   };
 }

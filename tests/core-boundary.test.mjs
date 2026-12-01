@@ -106,7 +106,7 @@ test("the boundary check finds a crossing where there is one", () => {
  * fix. Everything else of it (a sine, an exponential, a power, `hypot`) is right to about the last
  * bit and each engine's own.
  */
-const EXACT_MATH = new Set(["PI", "SQRT2", "SQRT1_2", "abs", "max", "min", "sqrt", "ceil", "floor", "trunc", "round", "sign", "fround", "imul"]);
+const EXACT_MATH = new Set(["PI", "SQRT2", "SQRT1_2", "abs", "max", "min", "sqrt", "ceil", "floor", "trunc", "round", "sign", "fround", "imul", "clz32"]);
 
 /**
  * What `file` imports for its values, a relative module by its path and a package by its name: a

@@ -86,6 +86,23 @@ when a change affects them.
   6.42 ms respectively over three warmed 720-step trials. The faster calculation beat the
   existing one in all three. Adding the cache to it won two trials and lost one. These are
   simulation timings in Node.
+  The Arena now uses the interval calculation for walk arrivals. Each gait's two frozen models
+  share their tables across fighters in the same worker. Ordinary traversal handles trees
+  too large for a leaf mask, shared subtrees and models with too many distinct thresholds.
+  On the full empty-handed mirror, all 75,496 pairs of arrival times and speeds matched
+  ordinary traversal exactly. Evaluating both on the same inputs in alternating order took
+  4.65 s with intervals and 9.25 s with traversal, including initial preparation.
+- **Two mind workers in an Arena duel.** In a headless Edge comparison of the same 3 m
+  empty-handed matchup, the original build delivered 60.7 steps/s, the interval predictor
+  67.4, and the interval predictor with a trial worker per fighter 83.2. These are medians
+  over six fresh page loads per build, the first 720 steps of each, once in every build order.
+  Mean world-step times were 13.9, 12.2 and 9.4 ms respectively. The corresponding 99th
+  percentiles were 91, 81 and 45 ms. The two-worker trial beat the updated single-worker
+  duel in five of six rounds. Median navigation to the first step was 4.78 s on the updated
+  Arena and 5.46 s in the trial, which started two workers for each bout. All builds sent
+  identical pose bytes at each 120-step checkpoint. The regular Arena runs both minds in
+  the world worker. The trial used the existing mind-worker pool to run them separately
+  while the world worker advanced their shared physics.
 - **The Arena meter's per-step time covers the simulation.** Packing the pose, reading HUD and
   sound updates, and posting the message happen after that timer. Together they averaged
   0.6–0.9 ms per step in those Edge runs. Both bouts averaged 33–44 steps/s over the first
