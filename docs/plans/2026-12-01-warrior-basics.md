@@ -99,7 +99,11 @@ waits until the walks reach their strike, and is done once.
    config, by the path every other ablation takes (none of the front kick's own). The Warrior's
    front kick set to both, standing and lying; the Warrior without his low attack is the same kick
    set to standing only, and gate 3's Warrior without his kick at a standing foe the same kick set
-   to lying only. Pickable in the mind editor.
+   to lying only. Pickable in the mind editor. No strike is low or high by itself: each is on offer
+   wherever its readiness admits the target (its window and height band), and priced by what it
+   measured against the foe as he stood or lay, so a strike built for one use is taken where it
+   does best (the front kick, built for a standing foe, is the best low attack). This setting only
+   withholds, for a match's ablation or the owner's pick, and is unset (any posture) by default.
 1. The walks to a low attack kept to their strike: 5 of 2,348 reached it, so this is the gate's
    main lever. What cuts them is the search taking another line on one sample (the known issue
    below).
