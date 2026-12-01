@@ -42,7 +42,7 @@ const STANCES = Object.freeze(((["own", "target"] as const).flatMap((of) => (["s
 /**
  * The span over which two window targets' heights are taken as alike (`Start.height`), m: a quarter
  * of the depth of the height band a kick's window was once set to admit (0.24 m), as the place's
- * span is a quarter of a stomp window's depth.
+ * span is a quarter of a low kick window's depth.
  */
 const NEAREST_HEIGHT = handSet({
   name: "NEAREST_HEIGHT", sort: "own",
@@ -120,7 +120,7 @@ const STILL: readonly [number, number] = Object.freeze([0, 0]) as readonly [numb
  * neighbours; nearness the distance in range over `range` m, in velocity over `speed` m/s and in
  * the place in its window over `place` m together, each the span over which trials are taken as
  * alike. Tuned: about a stride's worth of neighbours on the range a strike's window spans, a step's
- * change of pace, and a quarter of the depth of a stomp's window.
+ * change of pace, and a quarter of the depth of a low kick's window.
  */
 const NEAREST = handSet({
   name: "NEAREST", sort: "own",

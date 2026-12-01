@@ -23,7 +23,7 @@
  * - The front kick (`kick/front`): the same way, on the cells of the body's kick row, the trials
  *   its variation is offered (`offered`: its base rung), played with the body running it. Its
  *   timings and gains alone are searched; its poses are authored.
- * - The low front kick (`stomp/front`): the same way, on the cells of the body's stomp row, the
+ * - The low front kick (`low-kick/front`): the same way, on the cells of the body's low kick row, the
  *   trials it is offered, played as the bite is on a profile's rung, `sparring-laid` (a foe laid
  *   down fighting back, which sits up as it would), its twin searched and its own cases confirmed;
  *   its window nearer; its timings and gains alone.
@@ -204,14 +204,14 @@ export const SEARCHES = {
     trial: strikeTrialOf("kick/front"), error: -3, lost: "falls", rates: CONFIRM_RATES, lengths: [], heights: [],
     task: "the kick's row on the Strike drill, the trials the front kick is offered (its base rung)" },
   // The low front kick's: the front kick's timings and gains, its window nearer, at a body lying.
-  "stomp/front": { dims: [["chamberSeconds", .1, .35], ["extendSeconds", .06, .25], ["retractSeconds", .08, .3], ["pathSeconds", .01, .08],
+  "low-kick/front": { dims: [["chamberSeconds", .1, .35], ["extendSeconds", .06, .25], ["retractSeconds", .08, .3], ["pathSeconds", .01, .08],
       ["transferSeconds", .1, .35], ["follow", 0, .2], ["alongNear", .25, .6], ["alongFar", .45, .9]],
     // alongFar kept past alongNear.
     settle: (settings) => settings.alongFar <= settings.alongNear + .1 ? { ...settings, alongFar: Number((settings.alongNear + .1).toFixed(4)) } : settings,
-    trials: strikeTrials("stomp", { rung: "sparring-laid", variation: "stomp/front" }), search: "twin", confirm: "cell",
+    trials: strikeTrials("low-kick", { rung: "sparring-laid", variation: "low-kick/front" }), search: "twin", confirm: "cell",
     said: (held) => held === "twin" ? "on sparring-laid's training twin at 120 Hz" : "on sparring-laid's own cases at 120 and 480 Hz, the worse counting",
-    trial: strikeTrialOf("stomp/front"), error: -3, lost: "falls", rates: CONFIRM_RATES, lengths: [], heights: [],
-    task: "the Strike drill's sparring-laid rung (each foot at a foe laid down fighting back, from starts drawn at random), valued as the body's stomp row values its trials, the trials the low front kick is offered" },
+    trial: strikeTrialOf("low-kick/front"), error: -3, lost: "falls", rates: CONFIRM_RATES, lengths: [], heights: [],
+    task: "the Strike drill's sparring-laid rung (each foot at a foe laid down fighting back, from starts drawn at random), valued as the body's low kick row values its trials, the trials the low front kick is offered" },
   // Its three stages' times; their postures are authored (the recipe's step 4: timings and gains, never shape).
   "sit-back": { dims: [["plant: scale", .5, 1.5], ["sit back: scale", .5, 1.5], ["up: scale", .5, 1.5]],
     get: sitBackTime, set: sitBackTimed, channels: postureChannels,

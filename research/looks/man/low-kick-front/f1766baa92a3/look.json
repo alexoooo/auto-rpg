@@ -1,9 +1,9 @@
 {
  "body": "man",
- "variation": "stomp/front",
+ "variation": "low-kick/front",
  "code": "f1766baa92a3",
  "tuning": null,
- "cell": "man stomp strike/stomping-twin",
+ "cell": "man stomp strike/lying-twin",
  "trials": 18,
  "landed": 5,
  "down": 3,
@@ -19,7 +19,7 @@
   "elsewhere": 3
  },
  "rungs": {
-  "stomping-twin": {
+  "lying-twin": {
    "trials": 18,
    "landed": 5,
    "down": 3,
@@ -31,7 +31,7 @@
   {
    "strip": "strip-0.png",
    "trial": "afcc76c6",
-   "rung": "stomping-twin",
+   "rung": "lying-twin",
    "outcome": "abandoned",
    "down": false,
    "frames": [
@@ -96,7 +96,7 @@
   {
    "strip": "strip-1.png",
    "trial": "f141947a",
-   "rung": "stomping-twin",
+   "rung": "lying-twin",
    "outcome": "abandoned",
    "down": false,
    "frames": [
@@ -149,7 +149,7 @@
   {
    "strip": "strip-2.png",
    "trial": "5acf87c1",
-   "rung": "stomping-twin",
+   "rung": "lying-twin",
    "outcome": "landed",
    "down": false,
    "frames": [
@@ -206,7 +206,7 @@
   {
    "strip": "strip-3.png",
    "trial": "80d8a869",
-   "rung": "stomping-twin",
+   "rung": "lying-twin",
    "outcome": "landed",
    "down": false,
    "frames": [

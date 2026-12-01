@@ -305,14 +305,14 @@ though it lands on the mark in few trials. What it found:
   anything". The stomp lands 2.7 s from the order and a foe laid down who fights back is mostly
   up by then (`sparring-laid`: landed 0.148, 0.004 hp a second of its cycle). The kick's
   executor with the push kick's record, its height band lowered to a lying trunk and the rest
-  searched on `stomping-twin`, was the stomp's variation `stomp/kick` (`4f8a6dbf1`): on the same
+  searched on `lying-twin`, was the stomp's variation `stomp/kick` (`4f8a6dbf1`): on the same
   trials 0.082 hp a second, 1.00 s to contact at 38 J, landed 0.158, fell 0.315 against 0.277.
   In the game's Mind's bouts a downed foe lost 1.11 hp a minute against 0.67, but the kicker went
   down more, and the Mind holding it scored 0.517 (0.472 to 0.563) against the Mind with the
   stomp and knocked out within 60 s in 22.6 % (15.7 to 31.5) of its mirror bouts against 34.8 %;
   the Warrior did not hold it. Searched again at a foe that fights back (48 of `sparring-laid`'s
   trials), the schedule read flat for twenty generations (`research/runs/low/`). It was removed
-  on the owner's word (2026-11-30); the low front kick (`stomp/front`) is the low attack in
+  on the owner's word (2026-11-30); the low front kick (`low-kick/front`) is the low attack in
   hand. The stomp itself (`stomp/stomp`), about 2.5 s of weight shift and chamber before a 0.3 s
   stroke, was removed on the owner's word (2026-12-01: "the point of the low attack work is to
   replace the stomp which is not a real attack"); the Warrior's low attack is the front kick,
@@ -522,7 +522,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
 
   | Added | Its Options a state | Walks, modelled → run, s | Strikes read | Strike, modelled → run, s | Dealt, modelled → done |
   | --- | --- | --- | --- | --- | --- |
-  | the low front kick (`stomp/front`) | 3.3 | 0.74 → 1.05 | 5 | | 0.078 → 0.009 |
+  | the low front kick (`low-kick/front`) | 3.3 | 0.74 → 1.05 | 5 | | 0.078 → 0.009 |
   | the push kick (`kick/push`) | 1.3 | 0.83 → 1.38 | 13 | 1.69 → 1.46 | 0.085 → 0.114 |
   | the old kick (`kick/kick`) | 3.2 | 0.82 → 1.17 | 11 | 0.60 → 1.71 | 0.043 → 0.107 |
   | the stepping kick (`kick/stepping`) | 0.3 | 0.72 → 1.80 | 10 | 0.60 → 1.28 | 0.043 → 0.018 |

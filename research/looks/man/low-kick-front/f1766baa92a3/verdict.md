@@ -1,4 +1,4 @@
-# man's stomp/front at f1766baa92a3: the front kick, its window at a lying trunk, authored
+# man's low-kick/front at f1766baa92a3: the front kick, its window at a lying trunk, authored
 
 Looks like the motion: yes
 Works some of the time: yes (the stomping twin at 120 Hz, looked again at 4ba6a59e4 under the quick start's walk and the shared Mind defaults: landed 5 of 18, 3 down, 15 ending standing, value 0.154; 5 abandoned, 3 met the body elsewhere, 2 refused. At f1766baa92a3's first look: landed 5, none down, 10 elsewhere, 3 abandoned, value 0.187)

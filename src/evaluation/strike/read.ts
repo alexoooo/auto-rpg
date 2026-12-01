@@ -85,7 +85,7 @@ export type Hand = Side;
 
 /**
  * The limb a trial strikes with: a hand, read against the bar's fist or held blow; a foot, read
- * against its stomp (`Bar.foot`); or another of the body's effectors by its segment (a rat's
+ * against a person's stomp (`Bar.foot`); or another of the body's effectors by its segment (a rat's
  * `head`, whose jaw bites), which no bar of a person's reads.
  */
 export type Limb = { readonly hand: Hand } | { readonly foot: Hand } | { readonly effector: string };
@@ -104,7 +104,7 @@ type Bar = {
   readonly run: number; readonly cone: number; readonly within: number; readonly along: number; readonly bend: number; readonly lean: number;
   /** A held item's blow: its energy, J; a point's, its closing speed at the contact, m/s. */
   readonly held: { readonly energy: number; readonly point: number };
-  /** A foot's blow, a stomp's: the foot's speed into the contact over its last `run` m, m/s. */
+  /** A foot's blow: the foot's speed into the contact over its last `run` m, m/s. */
   readonly foot: number;
   /**
    * A bonk's, a club's blow at the head (`Overhead`): its `energy`, J; how high the club hand
@@ -151,7 +151,7 @@ type Bar = {
  * degrees below horizontal; the elbow within `bend` of straight. The form's numbers are set so the
  * blow is an overhead one rather than a swing.
  *
- * A foot's blow, a stomp, is judged by `foot` alone: its foot's speed into the contact, the stamps
+ * A foot's blow is judged by `foot` alone: its foot's speed into the contact, the stamps
  * on a dummy in a simulated ruck less one SD (Oudshoorn et al. 2018, 4.3 m/s, 2.1 to 6.3 over 12
  * people, the SD derived from the range; [human strike reference](../../../docs/reference/human-strike-reference.md#3b-stomp)).
  */
@@ -250,7 +250,7 @@ export type Overhead = {
 /**
  * How the asked limb's touch on the mark measured against the bar: a bare hand's against each of
  * its fist's tests; a hand's holding an item against `hard` alone; a foot's against `fast` alone,
- * by its stomp's speed (`Bar.foot`), its arm's form null; another effector's (a rat's head) by none, only
+ * by its foot's speed (`Bar.foot`), its arm's form null; another effector's (a rat's head) by none, only
  * whether it met the mark with what its action strikes with (`faced`).
  */
 type StrikeHit = StrikeContact & {

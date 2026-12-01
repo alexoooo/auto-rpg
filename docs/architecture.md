@@ -166,7 +166,7 @@ beneath, executors running discrete actions over them. What a mind holds is one 
 - **Strikes** (`src/skills/strikes/`): the straight punch drives the arm at a contact pose on a
   timed schedule (`TimedPush`), steered by its body's network where its record has one; the sword
   thrust is the same drive with the blade's point; the club blow and the bonk are one swing
-  (`shared/swing.ts`); the kick and the stomp's low front kick are one (`shared/kick.ts`); the bite
+  (`shared/swing.ts`); the kick and the low kick are one (`shared/kick.ts`); the bite
   is a strike cycle of its own.
 - **Stand up** (`src/skills/recovery/`): a body down rises by techniques (`TECHNIQUES`): the ways
   up, each with the postures it begins from and reaches (its `edges`), and the modes of the ground

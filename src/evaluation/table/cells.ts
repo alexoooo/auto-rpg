@@ -138,7 +138,7 @@ export const createTableCells = perContext((context: GameContext) => {
       value: `${MOVE}: Warrior, the Travel drill's forward, directional, steering, corner, reversal and stop orders, a run from a walk, and places by a route with a corner and moved as it runs; Rogue, the Locomotion runs, the same three among them; calm and gusts, seeds 1 to 4` },
     { name: "punch", has: struck("straight-punch"), readings: (body, loadout) => blowRungs("straight-punch", "fist", body, loadout),
       value: `${BLOW}; the fist's speed over its last 0.1 m beside it` },
-    { name: "stomp", has: struck("stomp"), readings: (body, loadout) => [strikeRung("stomping", "foot", "stomp", body, loadout)],
+    { name: "low-kick", has: struck("low-kick"), readings: (body, loadout) => [strikeRung("lying", "foot", "low-kick", body, loadout)],
       value: `${BLOW}; the foot's speed into the contact beside it` },
     { name: "kick", has: struck("kick"), readings: (body, loadout) => [strikeRung("middle", "foot", "kick", body, loadout), strikeRung("base", "foot", "kick", body, loadout)],
       value: `${BLOW}; the foot's speed over its last 0.1 m beside it` },

@@ -253,10 +253,10 @@ export const BONK_OPTION = strikeKind("bonk", "Bonk", { limbs: "holding-hand", r
 export const SWORD_THRUST_OPTION = strikeKind("sword-thrust", "Sword thrust", { limbs: "holding-hand", regions: MIDDLE, aim: TRUNK_OPENING, support: SUPPORT_FOLD });
 
 /**
- * **The stomp** (`stomp`, `assets/skills/strikes/stomp/front.json`, the low front kick): with
+ * **The low kick** (`low-kick`, `assets/skills/strikes/low-kick/front.json`, the low front kick): with
  * either foot at the trunk's middle, aimed at its centre, at a body lying ahead.
  */
-export const STOMP_OPTION = strikeKind("stomp", "Stomp", { limbs: "either-foot", regions: MIDDLE, aim: CENTRE });
+export const LOW_KICK_OPTION = strikeKind("low-kick", "Low kick", { limbs: "either-foot", regions: MIDDLE, aim: CENTRE });
 
 /**
  * The trunk's middle, then its base: a kick's regions, the first a body has taken unless orders
@@ -280,7 +280,7 @@ declare module "../contract/parts.ts" {
     readonly "strike-club-blow": StrikeConfig<"club-blow">;
     readonly "strike-bonk": StrikeConfig<"bonk">;
     readonly "strike-sword-thrust": StrikeConfig<"sword-thrust">;
-    readonly "strike-stomp": StrikeConfig<"stomp">;
+    readonly "strike-low-kick": StrikeConfig<"low-kick">;
     readonly "strike-kick": StrikeConfig<"kick">;
     readonly "strike-bite": StrikeConfig<"bite">;
   }
