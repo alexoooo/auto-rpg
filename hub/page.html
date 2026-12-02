@@ -27,6 +27,7 @@
 <header><h1>Hub</h1></header>
 <section><h2>In flight</h2><div id="flight"></div></section>
 <section><h2>Ratings over time</h2><div id="ratings"></div></section>
+<section><h2>Fighters</h2><div id="fighters"></div></section>
 <section><h2>Tasks</h2><div id="tasks"></div></section>
 <script type="module">
 
@@ -41,26 +42,40 @@ const table = (head, rows) => el("div", { className: "scroll" }, el("table", {},
 const note = (text) => el("p", { className: "note", textContent: text });
 const timeText = (at) => new Date(at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
-/** A configuration in one line: body, the physique and attributes set, loadout, skills, mind. */
+/** A configuration in one line, its skills counted: body, the physique and attributes set, loadout, mind. */
 const configurationText = (c) => {
-  if (!c) return "";
   const set = (values) => Object.entries(values).map(([key, value]) => `${key} ${value}`);
-  return [c.body, ...set(c.physique), ...set(c.attributes), c.loadout.join(","), c.skills.join(" "), c.mind].filter((part) => part !== "").join(" · ");
+  return [c.body, ...set(c.physique), ...set(c.attributes), c.loadout.join(", "), `${c.skills.length} skills`, c.mind].join(" · ");
 };
-const dataText = (data) => Object.entries(data).map(([key, value]) => `${key} ${key === "configuration" ? configurationText(value) : typeof value === "string" ? value : JSON.stringify(value)}`).join(", ");
 
 const inFlight = (tasks) => {
   const held = tasks.filter((task) => task.holder !== null);
   if (held.length === 0) return note("Nothing is in flight.");
-  return table(["Task", "Workflow", "Step", "Held by", "Since", "Configuration"],
-    held.map((task) => [el("code", { textContent: task.id }), task.workflow, task.step, task.holder.by, timeText(task.holder.since), configurationText(task.configuration)]));
+  return table(["Task", "Step", "Held by", "Since", "On"], held.map((task) => {
+    const c = task.step === "play" ? task.results.at(-1)?.data.configuration : null;
+    return [el("code", { textContent: task.id }), task.step, task.holder.by, timeText(task.holder.since), c ? configurationText(c) : ""];
+  }));
 };
 
 const allTasks = (tasks) => {
   if (tasks.length === 0) return note("No tasks yet.");
-  return table(["Task", "Workflow", "Step", "Held by", "Configuration", "Results"],
-    tasks.map((task) => [el("code", { textContent: task.id }), task.workflow, task.step, task.holder?.by ?? "", configurationText(task.configuration),
-      el("div", {}, ...task.results.map((r) => el("div", { textContent: `${timeText(r.at)} ${r.by} @ ${r.commit.slice(0, 9)}: ${dataText(r.data)}` })))]));
+  return table(["Task", "Workflow", "Step", "Held by"], tasks.map((task) => [el("code", { textContent: task.id }), task.workflow, task.step, task.holder?.by ?? ""]));
+};
+
+/** Each fighter the hub played or refused, newest first: one row, its skills folded away. */
+const fighters = (tasks, ratings) => {
+  const elo = new Map(ratings.map((r) => [r.fighter, r.elo]));
+  const played = tasks.flatMap((task) => task.results.filter((r) => r.data.fighter)).reverse();
+  if (played.length === 0) return note("No fighters yet.");
+  // Every bout counts for both sides: a fighter's games as it was played, and as an opponent after.
+  const totals = new Map(), add = (name, g) => totals.set(name, (totals.get(name) ?? [0, 0, 0]).map((x, k) => x + g[k]));
+  for (const r of played) for (const [opponent, [won, drawn, lost]] of Object.entries(r.data.games ?? {})) { add(r.data.fighter, [won, drawn, lost]); add(opponent, [lost, drawn, won]); }
+  return table(["When", "Fighter", "Body", "Loadout", "Skills", "Rating", "Won · drawn · lost"], played.map((r) => {
+    const c = r.data.configuration;
+    return [timeText(r.at), el("code", { textContent: r.data.fighter }), c.body, c.loadout.join(", "),
+      el("details", {}, el("summary", { textContent: `${c.skills.length} skills` }), c.skills.join(", ")),
+      r.data.refused ? `refused: ${r.data.refused}` : String(elo.get(r.data.fighter) ?? ""), r.data.refused ? "" : (totals.get(r.data.fighter) ?? [0, 0, 0]).join(" · ")];
+  }));
 };
 
 /** Each fighter's Elo over time, one line each. */
@@ -102,6 +117,7 @@ const ask = async (path) => (await fetch(path)).json();
 const [tasks, ratings] = await Promise.all([ask("/tasks"), ask("/ratings")]);
 document.getElementById("flight").replaceChildren(inFlight(tasks));
 document.getElementById("ratings").replaceChildren(ratingsChart(ratings));
+document.getElementById("fighters").replaceChildren(fighters(tasks, ratings));
 document.getElementById("tasks").replaceChildren(allTasks(tasks));
 </script>
 </body>
