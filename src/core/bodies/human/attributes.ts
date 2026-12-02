@@ -45,10 +45,10 @@ export function humanSteadiness(model: HumanModel): Quantity<number> {
 
 /**
  * **Each human model's factors on named exertions** (`HumanFigure.exertions`), set for a
- * result in play (`owner-rogue-arms`): the Rogue's elbow extension doubled, so her elbows
+ * result in play (`rogue-arms`): the Rogue's elbow extension doubled, so her elbows
  * straighten under her on hands and knees.
  */
 export const HUMAN_EXERTIONS: Readonly<Record<HumanModel, Readonly<Partial<Record<Exertion, Quantity<number>>>> | undefined>> = Object.freeze({
   man: undefined,
-  woman: Object.freeze({ elbowExtension: sourced(2, "1", "owner-rogue-arms", "the Rogue's elbow extension over its measured peak") }),
+  woman: Object.freeze({ elbowExtension: sourced(2, "1", "rogue-arms", "the Rogue's elbow extension over its measured peak") }),
 });

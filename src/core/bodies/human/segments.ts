@@ -16,7 +16,7 @@ import { SEGMENT_DENSITY, type DensitySegment } from "./tables/densities.ts";
 import { type Side, SIDES } from "../bilateral.ts";
 
 /** A foot's grip on what it stands on, the coefficient of friction: set so the run reaches 3 to 4 m/s, the value it is fastest and surest at. */
-const FOOT_FRICTION = sourced(0.8, "1", "owner-run-body", "the foot's coefficient of friction");
+const FOOT_FRICTION = sourced(0.8, "1", "run-body", "the foot's coefficient of friction");
 
 /**
  * The room a thigh's capsule leaves between it and the other, the legs hanging straight, m: a

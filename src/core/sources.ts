@@ -215,7 +215,7 @@ const SOURCES = Object.freeze({
     for: "Haste, a character's attribute: the legs' muscles' unloaded speed, a per cent over the human "
       + "baseline; every character's is 0.",
   },
-  "owner-toes": {
+  "toes": {
     kind: "tuned",
     for: "A human figure's toes: the last 0.06 m of the foot at x1, a slab 0.025 m thick, and a toed ankle "
       + "dorsiflexing to 0.8 rad, set so the Warrior stands up from hands and knees.",
@@ -225,22 +225,22 @@ const SOURCES = Object.freeze({
     for: "A body's physique: size, weight, strength and speed, each a factor that changes one thing, 1 "
       + "where left out.",
   },
-  "owner-run-body": {
+  "run-body": {
     kind: "tuned",
     for: "A body's numbers set for a run like a person's, 3-4 m/s: each the value the run is fastest and "
       + "surest at.",
   },
-  "owner-skeleton-arms": {
+  "skeleton-arms": {
     kind: "tuned",
     for: "The skeleton's arm motors' speed: the least factor over the peak-power line at which its "
       + "straight punch reaches its bar's fist speed.",
   },
-  "owner-rogue-arms": {
+  "rogue-arms": {
     kind: "tuned",
     for: "The Rogue's arm factors: the least at which she stands up best from the target falls in every "
       + "loadout.",
   },
-  "owner-punch-body": {
+  "punch-body": {
     kind: "tuned",
     for: "A body's numbers set for a punch like a person's: each the value at which the Strike drill's "
       + "punch lands at its bar.",

@@ -211,9 +211,9 @@ const MOTOR_ECCENTRIC_CEILING = sourced(1, "1", "owner-skeleton-motor", "no more
 /**
  * The arms' motors (the shoulders' and the elbows') run this many times the unloaded speed of the
  * peak-power line, so its straight punch reaches its bar's fist speed; the blow meets too little
- * mass to land at the bar (`owner-skeleton-arms`).
+ * mass to land at the bar (`skeleton-arms`).
  */
-const ARM_MOTOR_SPEED = sourced(2, "1", "owner-skeleton-arms", "the arms' motors' unloaded speed over the peak-power line's");
+const ARM_MOTOR_SPEED = sourced(2, "1", "skeleton-arms", "the arms' motors' unloaded speed over the peak-power line's");
 /** The arms' joints the human body plan names (`joints.ts`), each motor run at `ARM_MOTOR_SPEED`. */
 const ARM_JOINTS: ReadonlySet<string> = new Set(SIDES.flatMap((side) => [`shoulder.${side}`, `elbow.${side}`]));
 

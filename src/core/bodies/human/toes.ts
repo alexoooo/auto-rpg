@@ -7,8 +7,8 @@ import type { HumanFigure } from "./figure.ts";
  * dorsiflexion stop, they let a body stand up from hands and knees on its toes.
  */
 const TOES = Object.freeze({
-  length: sourced(0.06, "m", "owner-toes", "the toes' length back from the boot's toe"),
-  thickness: sourced(0.025, "m", "owner-toes", "the toes' slab thickness"),
+  length: sourced(0.06, "m", "toes", "the toes' length back from the boot's toe"),
+  thickness: sourced(0.025, "m", "toes", "the toes' slab thickness"),
 });
 
 /** **`figure` with toes** (`HumanFigure.toes`): every human foot's, since a body rises from the ground on them. */
