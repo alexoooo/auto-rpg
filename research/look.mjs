@@ -43,21 +43,24 @@ const PANELS = 14;
 const EVERY = 0.1, AFTER = [0.3, 1];
 
 /**
- * The subject's value of `trial` as `variation`, with `tuning` over its record where given (a move
- * drill's, the move's settings, `moveValue`, or the skill's own on each of its gaits where it names
- * no legs, gaits or stance), and `alone`, its learned actor off: a move drill's gaits of the skill
+ * The subject's value of `trial` as `variation` (a move drill's, walked by the gaits of the
+ * skill's plain variation), with `tuning` over its record where given (a move drill's, the move's
+ * settings, `moveValue`, or the skill's own on each of its gaits where it names no legs, gaits or
+ * stance), and `alone`, its learned actor off: a move drill's gaits of the skill
  * each `alone`, a strike given a research tuning with no network, under which none steers it, and
  * not `steered`, so no learner waits on a trainer: its authored drive alone.
  */
 function valueOf(trial, variation, tuning, alone) {
   const value = subjectOf(trial).value, skill = variation.split("/")[0];
-  // A subject that is a Mind's config (a move drill's) holds its skills' own variations, `skill/skill`, already.
-  if (!("variations" in value) && !("mind" in value) && variation === `${skill}/${skill}`) {
+  // A subject that is a Mind's config (a move drill's) walks the skill's gaits, each its own variation: another of the skill's is walked by the gaits of its plain one.
+  const own = stockGaits(partLookup).filter((gait) => gait.legs.kind === skill);
+  if (!("variations" in value) && !("mind" in value) && own.length > 0) {
+    const name = variation.split("/")[1], plain = own.filter((gait) => (gait.legs.variation ?? skill) === skill).map((gait) => gait.name);
+    const variations = name === skill ? {} : Object.fromEntries(plain.map((gait) => [gait, name]));
     const asMove = !tuning || ["legs", "gaits", "stance"].some((key) => key in tuning);
-    if (asMove && !alone) return tuning ? moveValue(value, tuning) : value;
-    const own = stockGaits(partLookup).filter((gait) => gait.legs.kind === skill).map((gait) => gait.name);
-    const gaits = { ...(asMove ? tuning?.gaits : {}), ...Object.fromEntries(own.map((name) => [name, { ...(asMove ? tuning?.gaits?.[name] : tuning), ...(alone ? { alone: true } : {}) }])) };
-    return moveValue(value, { ...(asMove ? tuning : {}), gaits });
+    if (asMove && !alone && name === skill) return tuning ? moveValue(value, tuning) : value;
+    const gaits = { ...(asMove ? tuning?.gaits : {}), ...(!asMove || alone ? Object.fromEntries(own.map(({ name: gait }) => [gait, { ...(asMove ? tuning?.gaits?.[gait] : tuning), ...(alone ? { alone: true } : {}) }])) : {}) };
+    return moveValue(value, { ...(asMove ? tuning : {}), gaits, variations });
   }
   const variations = (value.variations ?? []).filter((one) => !one.startsWith(`${skill}/`)).concat(variation), { network: _network, ...settings } = tuning ?? {}, tuned = alone ? { ...settings, steered: false } : tuning;
   return tuned ? withTuning({ ...value, variations }, tuned) : { ...value, variations };

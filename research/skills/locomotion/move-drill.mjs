@@ -32,12 +32,12 @@ export function moveRow({ body, skill, loadout }) {
   return { cells, trials: cells.flatMap((cell) => drillTrials(cell, "twin")) };
 }
 
-/** A drill subject's mind `value` with `settings` (`legs`, `gaits`, `stance`) in it; the value itself where they name none. */
-export function moveValue(value, { legs, gaits = {}, stance } = {}) {
+/** A drill subject's mind `value` with `settings` (`legs`, `gaits`, `variations`: a stock gait walked as another variation of its part, `stance`) in it; the value itself where they name none. */
+export function moveValue(value, { legs, gaits = {}, variations = {}, stance } = {}) {
   let mind = legs === undefined ? value : withLegs(value, legs);
-  if (Object.keys(gaits).length > 0) {
+  if (Object.keys(gaits).length > 0 || Object.keys(variations).length > 0) {
     if (legs !== undefined) throw new Error("a gait's tuning goes onto the stock gaits, not onto legs given whole");
-    const tuned = withGaitTunings(partLookup, mind, gaits);
+    const tuned = withGaitTunings(partLookup, mind, gaits, variations);
     if (isRefused(tuned)) throw new Error(tuned.refused);
     mind = tuned;
   }

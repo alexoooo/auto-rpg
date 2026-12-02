@@ -33,6 +33,8 @@ declare module "../../../core/data/store.ts" {
   interface DataOf {
     /** Every body's walk and run record, set for its own leg. */
     "walk-run": SkillRecords<WalkRunRecord>;
+    /** Every body's authored walk and run, set for its own leg with no learned corrections (the variation `authored`). */
+    "walk-run/authored": SkillRecords<WalkRunRecord>;
   }
 }
 
@@ -77,12 +79,16 @@ function walkRunRefusal(spec: BodySpec): string | null {
   return null;
 }
 
+/** The record each variation reads: the authored run its own, the others the walk and run's. */
+const RECORDS = { "walk-run": "walk-run", "quick-start": "walk-run", authored: "walk-run/authored" } as const;
+
 /**
- * The walk and run of the variation `variation` as `config` and its body's record set it, `steps`
- * laid over the stride its walk steps by, stopping as that variation was measured to (`measuredStops`).
+ * The walk and run of the variation `variation` as `config` and its body's record of it set it
+ * (`RECORDS`), `steps` laid over the stride its walk steps by, stopping as that variation was
+ * measured to (`measuredStops`).
  */
-function made(body: Body, config: WalkRunConfig, variation: string, steps: Partial<GaitTuning>) {
-  const { walk, run, braking, stride, learned, envelope, steered, alone } = tunedOver(dataOf("walk-run")[body.built.spec.model]?.settings ?? DEFAULTS, config);
+function made(body: Body, config: WalkRunConfig, variation: keyof typeof RECORDS, steps: Partial<GaitTuning>) {
+  const { walk, run, braking, stride, learned, envelope, steered, alone } = tunedOver(dataOf(RECORDS[variation])[body.built.spec.model]?.settings ?? DEFAULTS, config);
   // Alone, none of the learned settings: the entry and trim set with the actor are its, the authored run's its own.
   const actor = alone ? undefined : learned;
   const motion = walkRun(body, walk, run, { braking, stride, steps, envelope, entry: actor?.entry, trim: actor?.trim,
@@ -92,13 +98,14 @@ function made(body: Body, config: WalkRunConfig, variation: string, steps: Parti
 }
 
 /**
- * The walk and run's variations: the walk and run; and its quick start, the walk beneath it
- * setting off by steps that fall to start (`GaitTuning.fallsToStart`), as the stance walk's
- * quick start does.
+ * The walk and run's variations: the walk and run; its quick start, the walk beneath it setting
+ * off by steps that fall to start (`GaitTuning.fallsToStart`), as the stance walk's quick start
+ * does; and the authored run, by its own record with no learned corrections: what code alone runs.
  */
 const VARIATIONS = {
   "walk-run": (body: Body, config: WalkRunConfig) => made(body, config, "walk-run", {}),
   "quick-start": (body: Body, config: WalkRunConfig) => made(body, config, "quick-start", { fallsToStart: true }),
+  authored: (body: Body, config: WalkRunConfig) => made(body, config, "authored", {}),
 };
 
 /**
@@ -113,8 +120,9 @@ export const WALK_RUN_PART = deepFreeze<GaitPart<WalkRunConfig>>({
   // Two footprints, with the marks of their speed behind them.
   icon: "M12 3.3a2.8 4.2 0 0 1 0 8.4a2.8 4.2 0 0 1 0-8.4ZM12 12.6a1.9 1.9 0 0 1 0 3.8a1.9 1.9 0 0 1 0-3.8ZM19 7.8a2.8 4.2 0 0 1 0 8.4a2.8 4.2 0 0 1 0-8.4ZM19 17.1a1.9 1.9 0 0 1 0 3.8a1.9 1.9 0 0 1 0-3.8ZM2 6h5v1.5H2ZM1 11.3h5v1.5H1ZM2 16.6h5v1.5H2Z",
   role: "gait", requires: [SUPPORT_REFERENCE], label: "Walk and run", travels: true, fields: [], slots: [], defaults: { kind: "walk-run" },
-  // The quick start first: of two gaits priced alike, the first listed is walked.
-  gaits: [{ name: "quick-run", label: "Quick-start run", legs: { kind: "walk-run", variation: "quick-start" } }, { name: "run", label: "Run", legs: { kind: "walk-run" } }],
+  // The quick start first: of two gaits priced alike, the first listed is walked; the authored run after the run.
+  gaits: [{ name: "quick-run", label: "Quick-start run", legs: { kind: "walk-run", variation: "quick-start" } }, { name: "run", label: "Run", legs: { kind: "walk-run" } },
+    { name: "authored-run", label: "Authored run", legs: { kind: "walk-run", variation: "authored" } }],
   keys: { kind: true, variation: true, tuning: true },
   tuning: ["walk", "run", "braking", "stride", "learned", "envelope", "steered", "alone"],
   ...varied({ skill: "walk-run", label: "walk and run", variations: VARIATIONS, of: (body, config) => [body.built.spec, config], fits: [walkRunRefusal] }),
@@ -131,7 +139,7 @@ export const WALK_RUN_PART = deepFreeze<GaitPart<WalkRunConfig>>({
       ...validRunCycle(run) ? [] : ["a walk and run's run gives only the run's settings, each finite, its times and the cycle's positive and its shares of strength within (0, 1]"],
     ];
   },
-  reads: () => ["walk-run"],
+  reads: (config) => [RECORDS[(config.variation ?? "walk-run") as keyof typeof RECORDS] ?? "walk-run"],
   asSkill: { group: "Travel", ends: ["standing"] },
 });
 

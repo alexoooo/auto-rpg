@@ -448,8 +448,12 @@ is, or as the Mind's price where it is no skill's:
      2.7 m/s for 10 s, and brakes from 2.3 to 0.9 m/s in half a second at its stop, then falls in
      the walk's handover. With the lean's gain from the pace asked doubled (`leanGain` 0.3,
      `leanMost` 0.25): 1 of 8 down, 9.24 s lost; none yet reaches 4 m/s within its entry.
-     These are the run record's settings, which its actor runs on too: they stay research's until
-     the run alone passes.
+     They are the authored variation's own record (`walk-run/authored`, ticked under Walk and run
+     in the Arena's editor: its own gait, Authored run, beside the run, or the run itself where
+     the walk and run is unticked), not the record's, which its actor runs on: its look
+     (`8ec1fb9cdfcc`), 0 of 32 passed, 2 down, 8.239 s lost; short of the entry 24, the held speed
+     27, the stop's entry 25, the stop settled 18, the facing 11, the corridor 5. Its frames are a
+     run, upright, pushed off with flight, lower than a person's and its arms in the guard.
    Left: the pace, 4 m/s, within the entry; the walk taking the body from the braked run; the
    swing foot placed by balance forward as the cycle already places it sideways.
    The drill's gates are within a person's: 4 m/s reached in 4 s from a stand (a person, about
@@ -580,7 +584,8 @@ Skills whose record holds a learned actor installed before its authored part was
 (the skill recipe's training gate): each owes a look alone, and authored work until it passes half
 its drill and toward two-thirds of the actor's pass share.
 
-- [ ] `walk-run/walk-run`, the man's run (`learned`): gate 4's second item; alone, 0 of 32 pass.
+- [ ] `walk-run/walk-run`, the man's run (`learned`): gate 4's second item; alone, 0 of 32 pass;
+  its authored work goes on in `walk-run/authored`.
 - [x] `straight-punch/moving`, the man's punch (`network`): alone 19 of 32 pass (0.59), with its
   network 26 of 32 (0.81), 73 % of its actor's share, past the aim (`572f3ad55132`).
 

@@ -10,14 +10,16 @@ import type { StanceTuning } from "../../../control/stance/stance-tuning.ts";
 /**
  * **Gaits given research settings**: `preset` on Move's stock gaits among `parts` (`GOING`), each
  * one `tunings` names given its tuning over its own research tuning (`WalkRunConfig.tuning` for the
- * run), all at once, as a search over gaits' settings scores them in a drill. A gait Move has not is
- * refused; a setting the gait's part does not list is a fault where the tree is checked (`Part.tuning`).
+ * run), and each one `variations` names walked as that variation of its part, all at once, as a
+ * search over gaits' settings scores them in a drill. A gait Move has not is refused; a setting the
+ * gait's part does not list is a fault where the tree is checked (`Part.tuning`).
  */
-export function withGaitTunings(parts: PartLookup, preset: OptionMindConfig, tunings: Readonly<Record<string, object>>): OptionMindConfig | Refused {
-  const stock = stockGaits(parts), unknown = Object.keys(tunings).filter((gait) => !stock.some((one) => one.name === gait));
+export function withGaitTunings(parts: PartLookup, preset: OptionMindConfig, tunings: Readonly<Record<string, object>>, variations: Readonly<Record<string, string>> = {}): OptionMindConfig | Refused {
+  const stock = stockGaits(parts), unknown = [...Object.keys(tunings), ...Object.keys(variations)].filter((gait) => !stock.some((one) => one.name === gait));
   if (unknown.length > 0) return { refused: `Move has no gait ${unknown.join(", ")}: ${stock.map((one) => one.name).join(", ")}` };
-  const gaits = stock.map((one): Gait => tunings[one.name] === undefined ? one
-    : { ...one, legs: { ...one.legs, tuning: { ...(one.legs as { readonly tuning?: object }).tuning, ...tunings[one.name] } } as ConfigFor<"gait"> });
+  const gaits = stock.map((one): Gait => tunings[one.name] === undefined && variations[one.name] === undefined ? one
+    : { ...one, legs: { ...one.legs, ...(variations[one.name] === undefined ? {} : { variation: variations[one.name] }),
+      ...(tunings[one.name] === undefined ? {} : { tuning: { ...(one.legs as { readonly tuning?: object }).tuning, ...tunings[one.name] } }) } as ConfigFor<"gait"> });
   return withLegs(preset, { ...GOING, gaits });
 }
 
