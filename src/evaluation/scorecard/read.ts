@@ -28,17 +28,19 @@ export const QUIET = 3;
 
 /**
  * Priced against given, summed over choices (`pricesOf`): how many, and the life (a share of a full
- * life) each was priced to take against what the body lost; and of those priced to deal
- * (`dealing`), what they were priced to deal against what the foe lost. A choice priced to deal
- * nothing is not read for it: the life dealt while it held is the earlier choices'.
+ * life) each was priced to take against what the body lost; and of those priced to deal held
+ * through their priced duration (`dealing`), what they were priced to deal against what the foe
+ * lost. A choice priced to deal nothing is not read for it: the life dealt while it held is the
+ * earlier choices'; nor one let go before its duration: its price is what it brings carried out.
  */
 export type Prices = { n: number; taken: number; lost: number; dealing: number; dealt: number; given: number };
 
 /**
  * What one side's choices came to, by slice, each read as `pricesOf` reads it: `all`; by what the chosen offer was priced to do
  * (`strike` where it deals, else `move` where it leaves the range further than `ARRIVED` from where
- * it was, as the chooser tells a staying run, else `stay`); by what its mind read the foe doing (`foe <label>`, `Engagement.foe`); and by
- * the range head to head it decided at, in bands `BAND` wide (`range <from>`).
+ * it was, as the chooser tells a staying run, else `stay`); by what its mind read the foe doing (`foe <label>`, `Engagement.foe`); by
+ * the range head to head it decided at, in bands `BAND` wide (`range <from>`); and by whether it held its
+ * priced duration (`held through`) or another was chosen before (`let go`).
  */
 export type SideReading = {
   readonly decisions: number;
@@ -155,7 +157,11 @@ export type Decision = { readonly t: number; readonly name: string; readonly ope
  *   strike's, a walk's, whose danger may come at its end); a held Option's (`open`), priced as
  *   held to the horizon, over the span it was held, its price for that share of its duration.
  * - What it was priced to deal, its own blows, whole, against the life the foe lost over the span
- *   it held: a later choice's blows are that choice's.
+ *   it held, where it held its whole duration: an Option is priced as run to its end (its line's
+ *   step, `brings` correcting it by what the record brought each second it ran), so one let go
+ *   sooner says nothing of its price; a later choice's blows are that choice's. Those held through
+ *   lean to the ones going well, as the Mind lets go one its next look prefers another to: what
+ *   its choices bring held without that selection is forked (`research/minds/fork-bank.mjs --pick`).
  * A choice whose window runs past a bout cut by the clock is not read.
  */
 export function pricesOf(decisions: readonly Decision[], lifeAt: (side: 0 | 1, t: number) => number, end: number, carried: boolean): Record<string, Prices> {
@@ -169,10 +175,10 @@ export function pricesOf(decisions: readonly Decision[], lifeAt: (side: 0 | 1, t
     const window = d.open ? held : d.duration, taken = d.open && d.duration > 0 ? d.taken * held / d.duration : d.taken;
     if (d.t + window >= end && !carried) continue;
     const lost = lifeAt(0, d.t) - lifeAt(0, d.t + window), given = lifeAt(1, d.t) - lifeAt(1, d.t + held);
-    for (const slice of d.slices) {
+    for (const slice of [...d.slices, held < d.duration ? "let go" : "held through"]) {
       const p = prices[slice] ??= { n: 0, taken: 0, lost: 0, dealing: 0, dealt: 0, given: 0 };
       p.n++; p.taken += taken; p.lost += lost;
-      if (d.dealt > 0) { p.dealing++; p.dealt += d.dealt; p.given += given; }
+      if (d.dealt > 0 && held >= d.duration) { p.dealing++; p.dealt += d.dealt; p.given += given; }
     }
   }
   return prices;

@@ -3,7 +3,7 @@
  * forked once for each Option on offer there, under each of the same nudges, and what each Option
  * did measured to its exit.
  *
- *   node research/minds/fork-bank.mjs <entrant> [<entrant>] [--bank <sha>] [--skill <skill/variation>] [--only <regex>] [--before <s>] [--cap 6] [--until 1] [--nudges 4] [--nudge 0.5] [--states N] [--workers N]
+ *   node research/minds/fork-bank.mjs <entrant> [<entrant>] [--bank <sha>] [--skill <skill/variation>] [--only <regex>] [--pick] [--before <s>] [--cap 6] [--until 1] [--nudges 4] [--nudge 0.5] [--states N] [--workers N]
  *
  * It forks the matchup's newest bank, or the one made at `--bank` (`bankFor`), on the game in
  * hand: each line names the game it was forked on (`gameCommit`), so it refuses with what the game
@@ -43,6 +43,11 @@
  * roll from the back, whose tries the record has too few of). Its lines say it (`only`), and a
  * state forked whole is forked whole again beside them.
  *
+ * With `--pick`, only the Option the state's own Mind took there (its line's `pick`) is forked, at
+ * the states where it took one: what the Mind's choices bring held to their exit, against what it
+ * priced them at, without the selection that lets a choice go when its next look prefers another.
+ * Its lines say it (`picked`), and are read beside the rest as `--only`'s are.
+ *
  * With `--before`, only the states at most that many seconds into their bout are forked: with
  * `--nudge 0 --nudges 1`, a bout's first decision as it stood, both bodies still, where every
  * nudge moves them (the staggered walk from a stand).
@@ -58,10 +63,10 @@ import { rolloutPool } from "../rollout-pool.mjs";
 import { MEASURE, nudgesOf } from "../rollouts.mjs";
 import { bankFor, gameChanged, gameCommit, gameOf } from "./record.mjs";
 
-const USAGE = "usage: node research/minds/fork-bank.mjs <entrant> [<entrant>] [--bank <sha>] [--skill <skill/variation>] [--only <regex>] [--before <s>] [--cap 6] [--until 1] [--nudges 4] [--nudge 0.5] [--states N] [--workers N]";
+const USAGE = "usage: node research/minds/fork-bank.mjs <entrant> [<entrant>] [--bank <sha>] [--skill <skill/variation>] [--only <regex>] [--pick] [--before <s>] [--cap 6] [--until 1] [--nudges 4] [--nudge 0.5] [--states N] [--workers N]";
 const { values: flags, positionals } = parseArgs({ allowPositionals: true, options: {
   cap: { type: "string", default: "6" }, until: { type: "string", default: "1" }, nudges: { type: "string", default: "4" }, nudge: { type: "string", default: "0.5" },
-  bank: { type: "string" }, skill: { type: "string" }, only: { type: "string" }, before: { type: "string" }, states: { type: "string" }, workers: { type: "string" },
+  bank: { type: "string" }, skill: { type: "string" }, only: { type: "string" }, pick: { type: "boolean", default: false }, before: { type: "string" }, states: { type: "string" }, workers: { type: "string" },
 } });
 if (positionals.length < 1 || positionals.length > 2) { console.error(USAGE); process.exit(1); }
 const cap = Number(flags.cap), until = Number(flags.until), nudges = Number(flags.nudges), nudge = Number(flags.nudge);
@@ -80,17 +85,20 @@ if (!existsSync(index)) throw new Error(`no bank of this matchup at ${commit}: n
 const states = readFileSync(index, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)).filter((state) => !state.none);
 const lost = states.filter((state) => !existsSync(join(folder, state.file))).length;
 if (lost) throw new Error(`${lost} of the bank's ${states.length} saves are gone (npm run clean deletes the oldest banks' saves past their budget): bank the matchup again`);
-const added = flags.skill ?? null, only = flags.only ?? null, matches = only === null ? () => true : ((pattern) => (name) => pattern.test(name))(new RegExp(only));
-const settings = { measure: MEASURE, cap, until, nudge, ...added ? { added } : {}, ...only === null ? {} : { only } };
+const added = flags.skill ?? null, only = flags.only ?? null, picked = flags.pick, named = only === null ? () => true : ((pattern) => (name) => pattern.test(name))(new RegExp(only));
+if (picked && added !== null) throw new Error("--pick forks the bank's own Options, not a skill added's");
+/** Whether `state`'s Option at place `i` and `target`, named `name`, is forked: one `--only` names, and with `--pick` the one its Mind took. */
+const matches = (name, state, i, target) => named(name) && (!picked || state.pick !== undefined && state.pick !== null && state.pick[0] === i && state.pick[1] === target);
+const settings = { measure: MEASURE, cap, until, nudge, ...added ? { added } : {}, ...only === null ? {} : { only }, ...picked ? { picked } : {} };
 if (added !== null && !/^[a-z][a-z-]*\/[a-z][a-z-]*$/.test(added)) throw new Error(`--skill ${added}: a skill/variation`);
-const same = (line) => gameOf(line, commit) === game && line.measure === MEASURE && line.cap === cap && line.until === until && line.nudge === nudge && (line.added ?? null) === added && (line.only ?? null) === only;
+const same = (line) => gameOf(line, commit) === game && line.measure === MEASURE && line.cap === cap && line.until === until && line.nudge === nudge && (line.added ?? null) === added && (line.only ?? null) === only && (line.picked ?? false) === picked;
 const done = new Map();
 if (existsSync(out)) for (const line of readFileSync(out, "utf8").split("\n").filter(Boolean).map((text) => JSON.parse(text))) if (same(line))
   done.set(line.file, Math.max(done.get(line.file) ?? 0, line.trials[1]));
 // In an order drawn from the saves' names, so the first states forked are spread over the bank's bouts and times.
 const drawn = (name) => { let h = 2166136261; for (const c of name) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
 const before = flags.before === undefined ? Infinity : Number(flags.before);
-const todo = states.filter((state) => state.time <= before && (done.get(state.file) ?? 0) < nudges && (added !== null || state.offered.some(([, , name]) => matches(name)))).sort((a, b) => drawn(a.file) - drawn(b.file))
+const todo = states.filter((state) => state.time <= before && (done.get(state.file) ?? 0) < nudges && (added !== null || state.offered.some(([i, target, name]) => matches(name, state, i, target)))).sort((a, b) => drawn(a.file) - drawn(b.file))
   .slice(0, flags.states === undefined ? Infinity : Number(flags.states));
 console.log(`forks of the bank made at ${commit}, on the game at ${game}${added ? `, ${added} added` : ""}: ${states.length} states, ${todo.length} to fork under nudges to ${nudges}; each Option to its exit or ${cap} s, an open one held ${until} s, ${nudge} N s, on ${lanes} workers`);
 
@@ -116,7 +124,7 @@ async function addedAt(batch) {
     engine: EVALUATIONS.tournament.protocols[state.protocol].engine ?? DEFAULT_ENGINE, option: { side: state.side, offers: true } })));
   return rows.map((row) => {
     const offered = row.chose?.offered ?? [];
-    return { offered: offered.length, names: offered.filter(([, , name]) => name.includes(added) && matches(name)).map(([, , name]) => name) };
+    return { offered: offered.length, names: offered.filter(([, , name]) => name.includes(added) && named(name)).map(([, , name]) => name) };
   });
 }
 
@@ -136,7 +144,7 @@ try {
     const skill = added ? await addedAt(batch) : null, kin = added?.slice(0, added.indexOf("/") + 1);
     // Each fork: its state's place in the batch, its nudge, its name, its key where known, whether it is the warm pick, and its job.
     const jobs = batch.flatMap(({ state, save, recipe, trials }, s) => trials.flatMap((trial) => {
-      if (!skill) return state.offered.filter(([, , name]) => matches(name)).map(([i, target, name]) => ({ s, trial, name, key: `${i}:${target}`, job: forkOf(state, save, recipe, trial, { key: `${i}:${target}` }) }));
+      if (!skill) return state.offered.filter(([i, target, name]) => matches(name, state, i, target)).map(([i, target, name]) => ({ s, trial, name, key: `${i}:${target}`, job: forkOf(state, save, recipe, trial, { key: `${i}:${target}` }) }));
       const pick = state.pick && !state.pick[2].includes(kin) ? state.pick : null, key = pick && `${pick[0]}:${pick[1]}`;
       return [...skill[s].names.map((name) => ({ s, trial, name, job: forkOf(state, save, recipe, trial, { name }) })),
         ...pick ? [{ s, trial, name: pick[2], job: forkOf(state, save, recipe, trial, { name: pick[2] }) },
