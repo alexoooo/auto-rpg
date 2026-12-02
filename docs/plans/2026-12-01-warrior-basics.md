@@ -490,7 +490,20 @@ is, or as the Mind's price where it is no skill's:
      to 3 down of 16 alike. The capture point's landing is the cycle's rule with 0.31 s of the
      sideways speed for its 0.25 (`gainSide` 0.21): on all 32, 9 down, 7 with the narrower
      landing, 17 with the leading pace, against 5: the sway's growth is no gain of that rule.
-   Left: the swing foot placed by balance forward as well as sideways; the walk
+   - forward placement by balance, the cycle's own feedback (`cv` on the pace's error, `cd` per m
+     the centre is ahead of the stance ankle, from `late` 0.92 of the swing): from 0.75 or 0.6
+     of it, 10 of 16 down; `cd` 0 or 0.3 (SIMBICON's sense, the record's -0.26 the other), 7 to
+     10 down of 16, with or without the leading pace: the record's tuned gains hold.
+   - the arms' swing against the legs (`arms`, 0.53): 1, 5 of 16 down; 0, 1 of 16 but on all 32
+     8 down and 10.28 s lost against 5 and 9.00; with the leading pace 11 to 16 down. Sixteen
+     trials mislead: a change is read on the 32.
+   - the 5 of 32 trials at 1 m/s are walked, not run (the run never takes the legs): their stop
+     is the stance walk's, which walks on about 2 s past the order and moves again as it turns
+     to face, so they fail for the run with its actor too. Half the cell needs 16 passes: the
+     run at 4 m/s.
+   Left: the actor's mean corrections over the whole cycle, read finely by phase, as the
+   cycle's own clip (its joints' angles moved as the actor's velocities move them), not three
+   settings; then the leading pace on it; the walk
    taking the body from the braked run; the stop at 1 m/s, which no trial settles.
    The drill's gates are within a person's: 4 m/s reached in 4 s from a stand (a person, about
    1.5 s), held 10 s, stopped and settled within 2 s (a person, 1 to 1.5 s from 4 m/s).
