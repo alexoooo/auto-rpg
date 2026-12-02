@@ -507,9 +507,15 @@ is, or as the Mind's price where it is no skill's:
      with the actor itself, and 20 fall against 3 (10.85 s lost against 6.17); with the wider
      landing alike. The actor's mean carries the pace; what holds it up is how it answers the
      body's state, which no pattern by phase does.
-   Left: read what of the body's state the actor's corrections answer (the trunk's pitch and
-   roll and their rates, the sideways and forward speed against the pace, by phase), and
-   author that answer as the cycle's own feedback with the mean's push; the walk
+   - what the actor answers: its outputs less their mean by phase, fitted on its own readings of
+     the forward speed against the pace, the sideways speed, the trunk's pitch and roll and their
+     rates (5,264 samples on 4 trials): at most 0.21 of any output explained, the stance hip's
+     abduction by the sideways speed, the rest under 0.10. Authored as the pelvis rolled against
+     the sideways speed (0.15 rad per m/s, a probe reverted): on all 32, 15 down one way, 7 the
+     other, against 5. The actor answers mostly what those readings do not hold: its joints'
+     angles and speeds and where its feet are.
+   Left: the actor's answer read on its joints and feet (where the swinging foot is against
+   where the cycle sends it, the stance leg's angles against the clip's), to author; the walk
    taking the body from the braked run; the stop at 1 m/s, which no trial settles.
    The drill's gates are within a person's: 4 m/s reached in 4 s from a stand (a person, about
    1.5 s), held 10 s, stopped and settled within 2 s (a person, 1 to 1.5 s from 4 m/s).
