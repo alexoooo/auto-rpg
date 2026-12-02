@@ -140,3 +140,5 @@
 {"type":"cost","fighter":"option-tuned-8b7a7d","at":"2026-12-02T23:29:30.632Z","cost":281.0674450119879}
 {"type":"cost","fighter":"option-tuned-d261e2","at":"2026-12-02T23:29:32.760Z","cost":322.43394715772615}
 {"type":"take","id":"ratings","by":"claude","at":"2026-12-02T23:36:06.647Z"}
+{"type":"result","id":"ratings","step":"play","result":{"by":"claude","at":"2026-12-02T23:36:07.308Z","commit":"ffe5c40b4fef589e347029430b252ddcd9618e95","data":{"configuration":{"body":"man","physique":{},"attributes":{},"loadout":["empty","empty"],"skills":["back-step/back-step","brace/brace","cover-guard/cover-guard","flatten/flatten","front-sit-back/front-sit-back","kick/front","land/land","local-navigation/local-navigation","lowered/lowered","move/move","regain/regain","roll-back/roll-back","roll/roll","sit-back/sit-back","staged-down/staged-down","staged-roll/staged-roll","stance-walk/quick-start","stance-walk/staggered","stance/stance","straight-punch/moving","support-fold/support-fold","visibility-navigation/visibility-navigation","walk-run/authored"],"mind":"option-tuned"}}}}
+{"type":"take","id":"ratings","by":"hub","at":"2026-12-02T23:36:07.308Z"}
