@@ -20,7 +20,6 @@
     "evaluate": "node scripts/evaluate.mjs",
     "look": "node research/look.mjs",
     "hub": "node hub/server.mjs",
-    "hub:propose": "node hub/propose.mjs",
     "measure": "node research/minds/measure.mjs",
     "clean": "node scripts/clean.mjs"
   },

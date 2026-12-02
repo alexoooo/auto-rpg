@@ -11,9 +11,9 @@
  * - `{ "type": "rating", "rating": Rating }`: a point on the ratings chart.
  *
  * **The ratings workflow**, one task, `ratings`:
- * - `propose`: whoever takes it reports a fighter, `{ configuration }` (a body, physique,
- *   attributes, loadout, skills and a mind preset; see `hub/play.mjs`). How it is chosen is the
- *   proposer's.
+ * - `propose`: an agent takes it, reads its instruction (`INSTRUCTION`, in the task's `input`)
+ *   and reports a fighter, `{ configuration }` (a body, physique, attributes, loadout, skills and a
+ *   mind preset; see `hub/play.mjs`).
  * - `play`: the hub plays it against `OPPONENTS` fighters already rated, spread over the pool from
  *   strongest to weakest (`hub/play.mjs`), unless the game refuses it or it was rated before; then
  *   fits every rating to every bout (`bradleyTerry`) and records the new ratings of the fighter and
@@ -108,7 +108,11 @@ async function play() {
 const playing = () => play().catch((error) => console.error(`the bouts stopped: ${error.stack ?? error}`));
 
 for (const line of existsSync(LOG) ? readFileSync(LOG, "utf8").split("\n") : []) if (line.trim()) apply(JSON.parse(line));
-if (!tasks.has("ratings")) { record({ type: "task", task: { id: "ratings", workflow: "ratings", step: "propose", configuration: null, input: {} } }); commit("the ratings task"); }
+/** What whoever takes the ratings task is asked to do. */
+const INSTRUCTION = "Propose a fighter the game accepts, as { configuration: { body, physique, attributes, loadout: [left, right], skills, mind } }, "
+  + "mind a preset's name. The aim is a fighter rated above the best so far (GET /ratings; this task's results hold every fighter tried and how it did). "
+  + "A new skill variation or Mind preset enters the way the ones there do, pickable in the game, committed on main before it is proposed.";
+if (!tasks.has("ratings")) { record({ type: "task", task: { id: "ratings", workflow: "ratings", step: "propose", configuration: null, input: { instruction: INSTRUCTION } } }); commit("the ratings task"); }
 if (tasks.get("ratings").step === "play") void playing();
 
 const send = (response, status, body, type = "application/json") => {
