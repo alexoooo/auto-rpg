@@ -78,14 +78,20 @@ const fighters = (tasks, ratings, nameOf) => {
   // Every bout counts for both sides: a fighter's games as it was played, and as an opponent after.
   const totals = new Map(), add = (name, g) => totals.set(name, (totals.get(name) ?? [0, 0, 0]).map((x, k) => x + g[k]));
   for (const r of played) for (const [opponent, [won, drawn, lost]] of Object.entries(r.data.games ?? {})) { add(r.data.fighter, [won, drawn, lost]); add(opponent, [lost, drawn, won]); }
-  const shown = table(["When", "Fighter", "Skills", "Rating", "Won · drawn · lost"], played.map((r) => {
-    const c = r.data.configuration;
-    return [timeText(r.at), nameOf(r.data.fighter),
-      el("details", {}, el("summary", { textContent: `${c.skills.length} skills` }), c.skills.join(", ")),
-      r.data.refused ? `refused: ${r.data.refused}` : String(elo.get(r.data.fighter) ?? ""), r.data.refused ? "" : (totals.get(r.data.fighter) ?? [0, 0, 0]).join(" · ")];
+  // One row a fighter, at its latest round; a rematch adds a round, not a row.
+  const latest = new Map(), rounds = new Map();
+  for (const r of played) {
+    if (!latest.has(r.data.fighter)) latest.set(r.data.fighter, r);
+    if (r.data.games) rounds.set(r.data.fighter, (rounds.get(r.data.fighter) ?? 0) + 1);
+  }
+  const rows = [...latest.values()];
+  const shown = table(["Latest", "Fighter", "Skills", "Rating", "Rounds", "Won · drawn · lost"], rows.map((r) => {
+    const c = r.data.configuration, f = r.data.fighter;
+    return [timeText(r.at), nameOf(f), el("details", {}, el("summary", { textContent: `${c.skills.length} skills` }), c.skills.join(", ")),
+      elo.has(f) ? String(elo.get(f)) : r.data.refused ? `refused: ${r.data.refused}` : "", String(rounds.get(f) ?? 0), totals.has(f) ? totals.get(f).join(" · ") : ""];
   }));
   shown.querySelectorAll("tbody tr").forEach((row, k) => {
-    row.dataset.fighter = played[k].data.fighter;
+    row.dataset.fighter = rows[k].data.fighter;
     row.addEventListener("click", (event) => { if (!event.target.closest("details")) pick(row.dataset.fighter); });
   });
   return shown;

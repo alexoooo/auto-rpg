@@ -16,10 +16,12 @@
  * - `propose`: an agent takes it, reads its instruction (`INSTRUCTION`, in the task's `input`)
  *   and reports a fighter, `{ configuration }` (a body, physique, attributes, loadout, skills and a
  *   mind preset; see `hub/play.mjs`).
- * - `play`: the hub plays it against `OPPONENTS` fighters already rated, spread over the pool from
- *   strongest to weakest (`hub/play.mjs`), unless the game refuses it or it was rated before; then
- *   fits every rating to every bout (`bradleyTerry`) and records the new ratings of the fighter and
- *   its opponents, and its compute. Back to `propose`.
+ * - `play`: the hub plays it against `OPPONENTS` other fighters already rated, spread over the
+ *   pool from strongest to weakest, those it has not met where enough are left (`hub/play.mjs`),
+ *   unless the game refuses it; then fits every rating to every bout (`bradleyTerry`) and records
+ *   the new ratings of the fighter and its opponents, and its compute. Back to `propose`. A fighter
+ *   proposed again is a rematch: its bouts add to those it played before, its compute readings to
+ *   its others, and its compute is their mean.
  *
  * On start the hub also reads the compute of every fighter played before it was measured.
  */
@@ -48,7 +50,7 @@ function apply(event) {
     case "take": tasks.get(event.id).holder = { by: event.by, since: event.at }; break;
     case "result": { const task = tasks.get(event.id); task.results.push(event.result); task.step = event.step; task.holder = null; break; }
     case "rating": ratings.push(event.rating); break;
-    case "cost": costs.set(event.fighter, event.cost); break;
+    case "cost": costs.set(event.fighter, [...costs.get(event.fighter) ?? [], event.cost]); break;
     default: throw new Error(`hub/log.jsonl: an event of no known type: ${JSON.stringify(event)}`);
   }
 }
@@ -119,10 +121,11 @@ async function bouts(configuration, opponents) {
 /** Play the fighter proposed last, rate it and its opponents, and go back to `propose`. */
 async function play() {
   const task = tasks.get("ratings"), configuration = task.results.at(-1).data.configuration, id = fighterId(configuration);
-  const { fighters } = pool();
+  const { fighters, games: played } = pool();
   const report = (data, message) => { record({ type: "result", id: "ratings", step: "propose", result: { by: "hub", at: now(), commit: head(), data: { fighter: id, configuration, ...data } } }); commit(message); };
-  if (fighters.has(id)) return report({ refused: "rated before" }, `${id} was rated before`);
-  const elo = latest(), ranked = [...fighters.keys()].sort((p, q) => (elo.get(q) ?? 0) - (elo.get(p) ?? 0));
+  const met = new Set(played.flatMap((g) => g.a === id ? [g.b] : g.b === id ? [g.a] : []));
+  const others = [...fighters.keys()].filter((f) => f !== id), unmet = others.filter((f) => !met.has(f));
+  const elo = latest(), ranked = (unmet.length >= OPPONENTS ? unmet : others).sort((p, q) => (elo.get(q) ?? 0) - (elo.get(p) ?? 0));
   const picked = ranked.length <= OPPONENTS ? ranked : Array.from({ length: OPPONENTS }, (_, k) => ranked[Math.round(k * (ranked.length - 1) / (OPPONENTS - 1))]);
   const answer = await bouts(configuration, picked.map((o) => ({ id: o, configuration: fighters.get(o) })));
   if (answer.failed) return report({ refused: `its bouts failed (${answer.failed})` }, `${id}'s bouts failed`);
@@ -176,7 +179,7 @@ createServer(async (request, response) => {
     if (request.method === "GET" && path === "/") return send(response, 200, readFileSync(PAGE), "text/html; charset=utf-8");
     if (request.method === "GET" && path === "/tasks") return send(response, 200, [...tasks.values()]);
     if (request.method === "GET" && path === "/ratings") return send(response, 200, ratings);
-    if (request.method === "GET" && path === "/costs") return send(response, 200, Object.fromEntries(costs));
+    if (request.method === "GET" && path === "/costs") return send(response, 200, Object.fromEntries([...costs].map(([f, readings]) => [f, readings.reduce((a, b) => a + b) / readings.length])));
     if (request.method === "GET" && path === "/fighters") {
       const tried = tasks.get("ratings").results.filter((r) => r.data.fighter);
       return send(response, 200, Object.fromEntries(tried.map((r) => [r.data.fighter, describe(r.data.configuration)])));
