@@ -11,4 +11,4 @@ export type { OptionPart, ChooserPart, ObjectivePart, PredictionsPart, NamedSkil
 export type { OptionSkills } from "./assembly/skills.ts";
 export type { Objective, Path } from "./contract/objective.ts";
 export { profileLearningMind } from "./assembly/profile-learning.ts";
-export { gaitLearningMind, withGaitTuning, withStanceTuning } from "./assembly/gait-learning.ts";
+export { gaitLearningMind, withGaitTunings, withStanceTuning } from "./assembly/gait-learning.ts";
