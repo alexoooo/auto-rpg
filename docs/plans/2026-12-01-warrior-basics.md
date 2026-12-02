@@ -484,9 +484,13 @@ is, or as the Mind's price where it is no skill's:
      turns the sway back a little faster than it came: 0.25, 0.57, 0.67, 0.86, 1.12 m/s over
      the last five steps, two steps 0.7 s, until it falls. The placement is right in sense and
      too strong in effect at this pace, which its gains lowered did not cure.
-   Left: a sideways landing that takes out the sway each step rather than turning it back (the
-   capture point's, its time from the centre's height), then the leading pace on it; the swing
-   foot placed by balance forward as well as sideways; the walk
+   - the swinging leg lands where the cycle asks (a probe, reverted: asked 0.20, 0.22, 0.28,
+     0.35 m out from its hip, reached 0.15, 0.22, 0.33, 0.45), so the rule, not the leg, sets
+     the sway; the pelvis's roll in the swinging hip's goal at a quarter to the whole of it, 2
+     to 3 down of 16 alike. The capture point's landing is the cycle's rule with 0.31 s of the
+     sideways speed for its 0.25 (`gainSide` 0.21): on all 32, 9 down, 7 with the narrower
+     landing, 17 with the leading pace, against 5: the sway's growth is no gain of that rule.
+   Left: the swing foot placed by balance forward as well as sideways; the walk
    taking the body from the braked run; the stop at 1 m/s, which no trial settles.
    The drill's gates are within a person's: 4 m/s reached in 4 s from a stand (a person, about
    1.5 s), held 10 s, stopped and settled within 2 s (a person, 1 to 1.5 s from 4 m/s).
