@@ -165,10 +165,11 @@ export function bodyDynamics(built: ReadBody, gravity: Vec3): BodyDynamics {
 
   const centreOfMass = segments.map((segment) => localPoint(segment.frame, segment.rigid.centre));
   const pivot = joints.map((joint) => localPoint(joint.child.frame, joint.spec.centre.value));
-  // Each segment's centre and inertia (xx, yy, zz, xy, xz, yz) in the world; each joint's carried
-  // mass, centre and inertia about that centre, its centre, and its freedoms' motion axes in the world.
+  // Each segment's current mass, world centre and world inertia (xx, yy, zz, xy, xz, yz).
+  const segmentMass = new Float64Array(segments.length);
   const centres = segments.map((): Point => [0, 0, 0]);
   const inertias = segments.map(() => new Float64Array(6));
+  // Each joint's carried mass, centre and inertia about that centre, its pivot and its motion axes.
   const composite = joints.map(() => ({ mass: 0, centre: [0, 0, 0] as Point, inertia: new Float64Array(6) }));
   const pivots = joints.map((): Point => [0, 0, 0]);
   const axes = joints.map((joint) => joint.dofs.map((): Point => [0, 0, 0]));
@@ -184,18 +185,22 @@ export function bodyDynamics(built: ReadBody, gravity: Vec3): BodyDynamics {
    */
   const gather = (body: { mass: number; readonly centre: Point; readonly inertia: Float64Array }, members: readonly number[]): void => {
     const C = body.centre, I = body.inertia;
-    body.mass = 0; C.fill(0); I.fill(0);
+    let totalMass = 0, weightedX = 0, weightedY = 0, weightedZ = 0;
     for (const i of members) {
-      const m = segments[i]!.rigid.mass, c = centres[i]!;
-      body.mass += m; C[0] += m * c[0]; C[1] += m * c[1]; C[2] += m * c[2];
+      const m = segmentMass[i]!, c = centres[i]!;
+      totalMass += m;
+      weightedX += m * c[0]; weightedY += m * c[1]; weightedZ += m * c[2];
     }
-    C[0] /= body.mass; C[1] /= body.mass; C[2] /= body.mass;
+    body.mass = totalMass;
+    C[0] = weightedX / totalMass; C[1] = weightedY / totalMass; C[2] = weightedZ / totalMass;
+    let xx = 0, yy = 0, zz = 0, xy = 0, xz = 0, yz = 0;
     for (const i of members) {
-      const m = segments[i]!.rigid.mass, c = centres[i]!, own = inertias[i]!;
+      const m = segmentMass[i]!, c = centres[i]!, own = inertias[i]!;
       const d0 = c[0] - C[0], d1 = c[1] - C[1], d2 = c[2] - C[2], dd = d0 * d0 + d1 * d1 + d2 * d2;
-      I[0] += own[0] + m * (dd - d0 * d0); I[1] += own[1] + m * (dd - d1 * d1); I[2] += own[2] + m * (dd - d2 * d2);
-      I[3] += own[3] - m * d0 * d1; I[4] += own[4] - m * d0 * d2; I[5] += own[5] - m * d1 * d2;
+      xx += own[0] + m * (dd - d0 * d0); yy += own[1] + m * (dd - d1 * d1); zz += own[2] + m * (dd - d2 * d2);
+      xy += own[3] - m * d0 * d1; xz += own[4] - m * d0 * d2; yz += own[5] - m * d1 * d2;
     }
+    I[0] = xx; I[1] = yy; I[2] = zz; I[3] = xy; I[4] = xz; I[5] = yz;
   };
   const toWorld = (rotation: Quaternion, a: Vec3, out: Point): Point => {
     scratch.v.set(a[0], a[1], a[2]).applyRotationQuaternionToRef(rotation, scratch.v);
@@ -230,7 +235,7 @@ export function bodyDynamics(built: ReadBody, gravity: Vec3): BodyDynamics {
       addTo(at, addTo(crossTo(a, toChild, v), crossTo(wc, crossTo(wc, toChild, x), y), x), accel[c]!);
     }
     for (let i = 0; i < segments.length; i++) {
-      const m = segments[i]!.rigid.mass, a = accel[i]!, F = force[i]!, N = moment[i]!;
+      const m = segmentMass[i]!, a = accel[i]!, F = force[i]!, N = moment[i]!;
       F[0] = m * a[0]; F[1] = m * a[1]; F[2] = m * a[2];
       // I a + w x I w: the engine's bodies keep their angular momentum.
       const Ia = inertiaTimesTo(inertias[i]!, alpha[i]!, u), s = spins[i]!, gyro = crossTo(s, inertiaTimesTo(inertias[i]!, s, v), w);
@@ -272,11 +277,12 @@ export function bodyDynamics(built: ReadBody, gravity: Vec3): BodyDynamics {
     update(angles, motion) {
       mask();
       for (let i = 0; i < segments.length; i++) {
-        const segment = segments[i]!, rotation = segment.pose.rotation, p = segment.pose.position;
+        const segment = segments[i]!, rigid = segment.rigid, rotation = segment.pose.rotation, p = segment.pose.position;
+        segmentMass[i] = rigid.mass;
         const c = toWorld(rotation, centreOfMass[i]!, centres[i]!);
         c[0] += p.x; c[1] += p.y; c[2] += p.z;
         // R T R' from the segment frame's axes as they are now: each entry's two axes' outer product.
-        const T = segment.rigid.tensor, I = inertias[i]!;
+        const T = rigid.tensor, I = inertias[i]!;
         I.fill(0);
         for (let k = 0; k < 3; k++) toWorld(rotation, k === 0 ? X : k === 1 ? Y : Z, turned[k]!);
         for (let k = 0; k < 3; k++) {

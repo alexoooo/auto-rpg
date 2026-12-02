@@ -335,6 +335,41 @@ when a change affects them.
   step 600 to the verdict averaged 120.0 to 120.0 and 121.2 to 121.4 steps/s with the
   build order reversed. The slowest 600 steps went from 117.2 to 118.7 and from 110.7
   to 107.5 steps/s.
+- **Inside a motor reply after factor reuse.** In Chrome, both fighter workers were sampled
+  at a requested 250 µs interval during steps 605–3903 of the seed-0, 4 m empty-handed Warrior
+  mirror. Scene drawing was suspended after startup. Of 10,167 samples inside `answer`
+  (`src/minds/execution.ts`), 25.9% ran the selected skills, 25.0% updated body dynamics,
+  19.3% solved the whole body, 12.3% read the body and its feedback, and 10.1% computed the
+  stance command. Other motor application took 4.6%, reading or writing the mirror outside
+  dynamics took 1.8%, and the remaining 1.1% fell elsewhere. These groups count each sample
+  once. Within those totals, combining the carried segments' mass, centre and inertia took
+  6.7% of reply samples, the punch reach solve 4.4%, and neural inference 2.1%. The fight
+  ended at step 4030. The profiling build kept function names. Its process tree had a 10%
+  CPU cap and the highest six-second mean for the laptop during capture was 26%.
+  The dynamics update reads each segment's mass once, then accumulates each joint's carried
+  mass, weighted centre and inertia in local numbers before writing its output. It preserves
+  the order of additions. On identical inputs in Node, alternating which version
+  ran first every 64 updates, total dynamics time after step 600 went from 315 to 242 ms
+  and from 322 to 247 ms with reversed starting order. All 8,060 updates in each bout
+  matched bit for bit on joint and root mass matrices, gravity and bias vectors, root centre
+  and root coupling. These timings cover the dynamics update alone.
+  In full-resolution Chrome (1898 × 982, uncapped drawing), timing the two fighter workers
+  over steps 601–4030 gave 2,124 to 1,503 ms in dynamics across both workers and 10,050 to
+  10,170 ms for their complete motor replies. With the run order reversed, dynamics took
+  1,340 to 885 ms and the replies took 6,719 to 6,087 ms. Over the same interval the Arena
+  averaged 120.0 to 121.8 and 120.0 to 120.2 steps/s. The slowest 600-step windows ran at
+  113.4 to 110.7 and 118.4 to 118.4 steps/s. Each pair used the same CPU cap for both
+  versions (28% in the first pair, 14% in the second). All four bouts ended on step 4030.
+- **The same matchup at a 60 Hz world rate.** With the Arena recipe and its one-step command
+  delay, Node ran physics and both fighters in one thread, with drawing absent. After a short
+  warm-up at each rate, seeds 0, 1 and 2 were played at both rates, reversing order for seed 1.
+  Between simulated seconds 2 and 20, mean process CPU time per simulated second was 454 ms
+  at 120 Hz and 339 ms at 60 Hz (25% lower). At 120 Hz the victors were left, right and
+  right at 33.58, 21.66 and 25.31 s, all by combat damage. At 60 Hz the victors were
+  left by life drain at 89.85 s, right by combat damage at 36.03 s and left by life drain
+  at 88.78 s. Both bodies stayed up throughout all three 120 Hz bouts. At 60 Hz the total
+  transitions into the down state across both fighters were one, zero and five by seed.
+  The world's one-step command delay spans 8.33 ms at 120 Hz and 16.67 ms at 60 Hz.
 - **Scene drawing and simulation headroom.** In two Chrome bouts with the scene draw switched
   on and off every 360 steps in opposite orders, both kept the regular page loop. Over the same
   nine 320-step intervals away from the switches, mean world-step time was 6.12 ms with drawing
