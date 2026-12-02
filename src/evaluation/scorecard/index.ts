@@ -34,7 +34,8 @@ type FallsPooled = { readonly falls: number; readonly stood: number; readonly se
  * them: each fall by how it lay (`Lay`) and all; the life lost a second down with the other
  * standing; the falls stood over `LOW_DOWN` s or more, those struck low, and the life they cost
  * while the other stood; the kicks and the kicker's falls after them, all, at a foe down and at
- * one standing; the gait and navigation changes and the seconds of each side; the seconds either
+ * one standing; the falls by what the body ran at its last step standing (`Fall.ran`, its course's
+ * kind and its gait), the most first; the gait and navigation changes and the seconds of each side; the seconds either
  * and both bodies were down, and of the bouts; and, of the bouts that came within reach and that
  * began a strike, the seconds until each.
  */
@@ -48,6 +49,7 @@ function poolOf(readings: readonly ScorecardReading[]) {
     byLay: Object.fromEntries(lays.map((lay) => [lay, pool(falls.filter((fall) => fall.lay === lay))])) as Record<Lay, FallsPooled>, all: pool(falls),
     exposed: sum(falls.map((fall) => fall.exposed)), lost: sum(falls.map((fall) => fall.lost)),
     lowDowns: sum(low.map((one) => one.of)), lowStruck: sum(low.map((one) => one.struck)), lowLost: sum(falls.filter((fall) => fall.exposed >= LOW_DOWN).map((fall) => fall.lost)),
+    ran: [...falls.reduce((counts, fall) => { const key = fall.ran ? `${fall.ran.kind ?? "-"} | ${fall.ran.legs ?? "-"}` : "not read | -"; return counts.set(key, (counts.get(key) ?? 0) + 1); }, new Map<string, number>())].sort((a, b) => b[1] - a[1]),
     kicks: sum(readings.flatMap((r) => r.sides.map((side) => side.kicks.length))), kickFalls: sum(readings.flatMap((r) => r.sides.map(kickFalls))),
     kicksAt: (["down", "standing"] as const).map((at) => { const each = readings.flatMap((r) => [kicksAt(r.sides[0], r.sides[1]), kicksAt(r.sides[1], r.sides[0])].map((k) => k[at])); return { kicks: sum(each.map((k) => k.kicks)), falls: sum(each.map((k) => k.falls)) }; }),
     switches: sum(readings.flatMap((r) => r.sides.map((side) => side.switches))),
@@ -63,6 +65,8 @@ function pooledLines(p: ReturnType<typeof poolOf>): string[] {
   return ["Falls by how the body lay the most of its time down; one not stood from is down to the bout's end:", "",
     "| Lay | Falls | Stood again | Stood, % | Seconds down a fall |", "|---|---|---|---|---|",
     row("back", p.byLay.back), row("front", p.byLay.front), row("side", p.byLay.side), row("all", p.all), "",
+    "Falls by what the body ran at its last step standing, its course's kind and its gait:", "",
+    "| Course | Gait | Falls |", "|---|---|---|", ...p.ran.map(([key, n]) => `| ${key} | ${n} |`), "",
     `- Life a body down loses a second the other stands: ${p.exposed > 0 ? pct(p.lost / p.exposed) : "-"} % of a life over ${p.exposed.toFixed(0)} s`,
     `- Falls the other stood over ${LOW_DOWN} s or more with a low strike begun: ${per(p.lowStruck, p.lowDowns)}; the life each cost the one down while the other stood, on the mean: ${p.lowDowns ? pct(p.lowLost / p.lowDowns) : "-"} %`,
     `- Kicks begun followed within ${KICK_FALL} s by the kicker's fall: ${per(p.kickFalls, p.kicks)}; at a foe down ${per(p.kicksAt[0]!.falls, p.kicksAt[0]!.kicks)}, at one standing ${per(p.kicksAt[1]!.falls, p.kicksAt[1]!.kicks)}`,
