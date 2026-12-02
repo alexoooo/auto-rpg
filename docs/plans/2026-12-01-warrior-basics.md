@@ -62,6 +62,16 @@ Everything here is the empty-handed man (the Warrior, `option-tuned`), read on h
   work moves to the next gate. After gate 5 the unmet gates are taken up again, each only with
   work its readings named and not yet tried. When no unmet gate has such work, the run ends and
   reports where each gate stands.
+- **No search, training or retrain starts until the plan records three things** (the owner,
+  2026-12-02, on the run's retrain: "I've repeatedly asked for this to be the standard procedure"):
+  the authored part's score alone on its cell, on the current build (for an actor, the actor
+  off); a look on the current build that it works some of the time; and, for training, the skill
+  recipe's steps before a first run, each with its evidence. Where the authored part alone passes
+  under half its drill's trials, the work is authored code and looks, not training; past half,
+  authored work goes on toward two-thirds of the trained skill's pass share while any authored
+  idea is left (the owner, 2026-12-02: "I want at least 1, but to try for 2 if there are any
+  paths remaining in that direction"), each idea tried and left listed under its gate. A rule in the
+  approaches never overrides the recipe's steps.
 - **A long run keeps the cores busy** (the owner, 2026-12-01: "i want the CPU to be used
   effectively, i don't want it to sit almost idle for long stretches of time"): where a stage of a
   run is serial, it is made parallel, or independent work runs beside it.
@@ -215,12 +225,14 @@ second than at gate 0. What fails is the kick's contact on a lying body: of step
 that drove, 7 met the trunk, and the Mind, its assets fitted on that record, declines a low kick
 worth so little.
 
-Work its readings name, for after gate 5, in this order:
-1. The low front kick read again as the Warrior's low attack, as the known issue below says
-   where the front kick cannot meet gate 1.
-2. The open-centre aim read once more on the refitted assets.
-3. The walks to a low attack read again on the refitted assets, where they flip to a hold at a
-   part-raised foe.
+Work its readings name, for after gate 5, in this order, each by the step of the skill recipe it
+is, or as the Mind's price where it is no skill's:
+1. Step 5, install and confirm: the low front kick read again as the Warrior's low attack, as the
+   known issue below says where the front kick cannot meet gate 1.
+2. Step 3, make it work some of the time: the low kick's contact on a lying trunk, the open-centre
+   aim read once more on the refitted assets.
+3. The Mind's price: the walks to a low attack read again on the refitted assets, where they flip
+   to a hold at a part-raised foe.
 
 ### 2. A body down gets up
 
@@ -266,14 +278,16 @@ front is down 9.7 s, and both lie 8.2 % of the time down. What was tried:
      up, repeated), and the drill's sit-back from the front reaches 79 of 80 falls, 5.5 s an
      attempt.
 
-Work its readings name, for after gate 5:
-1. The sit-back from the front begun on a body just rolled onto its front: its fold authored to
-   stop the turn the roll leaves (a hand planted on the side it rolled from), read in frames, and
-   the case added to the way-up drill, where the sit-back from the front stands from 79 of 80
-   falls.
-2. The brace on the back, 39 % of the time there, read against what bracing there brought.
-3. The value's price of the back over 20 s, three times what it brought, read in how lying is
-   fitted.
+Work its readings name, for after gate 5, each by the step of the skill recipe it is, or as the
+Mind's price where it is no skill's:
+1. Step 1, author the movement, then step 2, look at it: the sit-back from the front begun on a
+   body just rolled onto its front, its fold authored to stop the turn the roll leaves (a hand
+   planted on the side it rolled from), and the case added to the way-up drill, where the
+   sit-back from the front stands from 79 of 80 falls.
+2. The Mind's price: the brace on the back, 39 % of the time there, read against what bracing
+   there brought.
+3. The Mind's price: the value's price of the back over 20 s, three times what it brought, read
+   in how lying is fitted.
 
 Work, in order:
 1. Read whether the value fitted at gate 1's end prices lying on the back as the record's lying
@@ -320,9 +334,9 @@ Work its readings name, for after gate 5:
 1. ~~Brings' correction of a strike it rarely sees carried out~~: read at gate 5, the kick held to
    its exit is priced about right (priced over dealt 1.42 the left, 0.91 the right, 24 forks
    each); its 0.047 against 0.007 was what followed kicks let go, not its price.
-2. The kick let go before its blow commits, read against what a kick carried out brought (0.013
-   dealt, 0.070 taken), once the walks' price (gate 5) is mended: a walk priced as far shorter
-   than it runs looks cheap beside a strike under way.
+2. The Mind's price: the kick let go before its blow commits, read against what a kick carried out
+   brought (0.013 dealt, 0.070 taken), once the walks' price (gate 5) is mended: a walk priced as
+   far shorter than it runs looks cheap beside a strike under way.
 
 Read again at `21601a7fe`, the walks priced as they run: the Warrior with the kick at a standing
 foe against himself with it set to lying only scored 0.392 (0.340 to 0.444), margin -0.094
@@ -392,13 +406,33 @@ yardstick is the man's run as mended (`0348dc7ed`: 2.65 m from a stand in 2.685 
 The rest: knockouts within 60 s 0.810 (0.753 to 0.857); downs 0.963 a bout; first within reach
 2.40 s (5.9), first strike 3.22 s (6.7); out of reach 0.156 (0.235); standing silent 0.108.
 
-Work its readings name, for after gate 5, in this order:
-1. Why the run's training return falls, before any retrain: whether its reward is the cell's
-   seconds lost, the critic's warm-up, the starting spread.
-2. What letting a walk go for any rival costs, forked again on today's bank: most of the churn left
-   is walks to another window.
-3. The wait after reaching, with gate 5's price: in the longest, both sides held and stepped back
-   within reach for 3.8 s.
+Work its readings name, for after gate 5, in this order, each by the step of the skill recipe it
+is, or as the Mind's price where it is no skill's:
+1. ~~Step 2, look at it: the run from a stand with its actor off~~: read at `9b780db09`, it does
+   not run. On the travel drill (option-base's mind, both the run and the quick run with every
+   correction scaled to 0) its slowest rolling second holds -0.174 m/s (589 cases) against 1.095
+   with its actor (592), it loses 13.433 s against the orders against 6.755, and reaches the entry
+   in 14.3 % of cases against 21.4 %; none meets every gate either way (0 of 685, 0 of 692). Its
+   cell, the run's confirmation at 120 and 480 Hz, the worse counting: 12.595 s lost alone
+   (10.408 at 480 Hz) against the record's 7.905 (7.051 at 120 Hz). On
+   its cell's look (`research/looks/man/walk-run-walk-run/8029dd558a71`) 0 of 32 trials pass, 17
+   go down, 26 never reach the ordered pace; the strips show it crouched and shuffling in place,
+   or pitching forward past its feet onto its hands and knees: no step catches the lean. Its
+   verdict: it does not look like the motion.
+2. Step 1, author the movement, then step 3, make it work: a start from a stand that places feet
+   by balance, its first steps catching the lean longer each time up to the cycle's pace (the
+   capture-point stepper the approaches name), made in code and looked at, until the run alone
+   passes half its drill (`ALONE_FLOOR`), then on toward two-thirds of the actor's pass share
+   while an authored idea is left. Ideas tried and left are listed here as each is read.
+3. Training, the recipe's steps before a first run, only once item 2 passes half alone: why the
+   run's training return falls, by parity once in its environment
+   (`research/learner-adapter.mjs`; `run.json` had never trained before `979a07ec7`), and whether
+   its reward is the value its checkpoints are ranked by, the cell's seconds lost (the return fell
+   while they rose); then the critic's warm-up and the starting spread.
+4. The Mind's price: what letting a walk go for any rival costs, forked again on today's bank:
+   most of the churn left is walks to another window.
+5. The Mind's price: the wait after reaching, with gate 5's price: in the longest, both sides held
+   and stepped back within reach for 3.8 s.
 
 Read again at `21601a7fe`, the walks priced as they run (gate 5), on the scorecard:
 - within reach no later than 1 s after the run over the gap: 148 of 216 (68.5 %), from 216,
@@ -509,6 +543,15 @@ second (gate 4), so a cost on delay counts against the walk.
 The plan is done when gates 1 to 5 pass; it is then deleted, what worked moved into the skill
 recipe and the approaches. A run that ends with gates unmet (above, "In order") leaves the plan
 with each gate's reading under it.
+
+## Authored work open
+
+Skills whose record holds a learned actor installed before its authored part was looked at alone
+(the skill recipe's training gate): each owes a look alone, and authored work until it passes half
+its drill and toward two-thirds of the actor's pass share.
+
+- [ ] `walk-run/walk-run`, the man's run (`learned`): gate 4's second item; alone, 0 of 32 pass.
+- [ ] `straight-punch/moving`, the man's punch (`network`).
 
 ## The known issues carried over
 
