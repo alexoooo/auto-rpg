@@ -131,6 +131,15 @@ Skeleton the man prices his kick and back step on rows measured against a body o
 their line's end not priced: the fight's measured assets are the mirror's
 (`node scripts/inventory.mjs --bodies man --foe skeleton`).
 
+The Skeleton is where the low attack is worked and measured, not what it is fitted to (the owner,
+2026-12-02: "I meant for that to be a way of improving the low attack -- because the skeleton
+falling frequently makes it a bigger factor in that fight. But I don't want it to only work
+against the skeleton, it should also work against another warrior"). Its bar is the bout ending
+within 60 s; each change also holds or raises the mirror's dealt to a downed Warrior and its kick
+contact on a lying body. Nothing tuned to the Skeleton pairing alone stands for the general fix,
+so its assets are not refitted for it now: that comes with the low attack after gate 5, judged on
+both matchups.
+
 Work, in order. The walks come before the refit: the refit measures the moves as they are, so it
 waits until the walks reach their strike, and is done once.
 0. **Which postures of the foe a strike is on offer at, a setting of every strike Option**, in its
