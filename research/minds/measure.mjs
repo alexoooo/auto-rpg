@@ -5,7 +5,8 @@
  *
  *   npm run measure -- <entrant> [<entrant>] [--protocol measuring] [--again] [--explore <share>] [--workers N] [--fits value,walks,ground,prior,falls,brings,goes] [--write]
  *
- * An entrant is the tournament's (`mind/body/left,right`: `option-tuned/man/empty,empty`); one
+ * An entrant is the tournament's (`mind/body/left,right`: `option-tuned/man/empty,empty`), its
+ * character holding any variations it names after (`+low-kick/front`, `variedSubjects`); one
  * entrant is its mirror. It plays the tournament's `--protocol` (`measuring` unless named: draws no
  * reading is played on) with the first entrant on the left, and with two entrants each on each
  * side, on as many workers as the machine spares (`defaultLanes`). It plays only the bouts the
@@ -45,7 +46,8 @@ const { fitsOf, statesOf } = await import("./fits.mjs");
 const tournament = EVALUATIONS.tournament, cases = tournament.protocols[flags.protocol];
 if (!cases) throw new Error(`the tournament has no protocol ${flags.protocol}: ${Object.keys(tournament.protocols).join(", ")}`);
 const entrants = positionals.map((id) => {
-  if (id.split("/").length !== 3) throw new Error(`${id} is no entrant\n${USAGE}`);
+  // Its base, before any variations its character holds (`+skill/variation`, `variedSubjects`), is the tournament's.
+  if (id.split("+")[0].split("/").length !== 3) throw new Error(`${id} is no entrant\n${USAGE}`);
   const [one] = tournament.subjects([id]);
   return one;
 });
