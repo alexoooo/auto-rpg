@@ -10,11 +10,13 @@
  * go costs, none below nothing (so charged to a walk, it loses to the keep: `docs/approaches.md`). Each kind by how long its choice had run at its target, in `--bins`
  * (s), where each bin has `--states` such states; else the kind whole, where it has that many.
  *
- *   node research/minds/switch-costs.mjs <entrant> [--bank <sha>] [--window 3] [--once] [--aggression 4] [--bins 0.5,1.5] [--states 40] [--write]
+ *   node research/minds/switch-costs.mjs <entrant> [--bank <sha>] [--window 3] [--once] [--same-place] [--aggression 4] [--bins 0.5,1.5] [--states 40] [--write]
  *
- * It reads the forks of one game under one setting: the window, and whether each arm was held
- * (`--once`, taken at the fork's decision alone). `--write` puts them in
- * `assets/minds/switch-costs.json` (`SwitchCosts`, `src/minds/option/predictions/switch-costs.ts`),
+ * It reads the forks of one game under one setting: the window, whether each arm was held
+ * (`--once`, taken at the fork's decision alone), and whether the rival went to the same place
+ * (`--same-place`, `fork-switch.mjs`). `--write` puts them in
+ * `assets/minds/switch-costs.json` (`SwitchCosts`, `src/minds/option/predictions/switch-costs.ts`):
+ * a same place's as its `samePlace`, the rest kept; the others' in place of the rest, any `samePlace` kept;
  * naming the bank, the game, the forks' settings, the body the mirror's forks played (the
  * entrant's, `<mind>/<body>/<held>`) and the states each read.
  */
@@ -23,9 +25,9 @@ import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
 import { bankFor } from "./record.mjs";
 
-const USAGE = "usage: node research/minds/switch-costs.mjs <entrant> [--bank <sha>] [--window 3] [--once] [--aggression 4] [--bins 0.5,1.5] [--states 40] [--write]";
+const USAGE = "usage: node research/minds/switch-costs.mjs <entrant> [--bank <sha>] [--window 3] [--once] [--same-place] [--aggression 4] [--bins 0.5,1.5] [--states 40] [--write]";
 const { values: flags, positionals } = parseArgs({ allowPositionals: true, options: {
-  bank: { type: "string" }, window: { type: "string", default: "3" }, once: { type: "boolean", default: false }, aggression: { type: "string", default: "4" },
+  bank: { type: "string" }, window: { type: "string", default: "3" }, once: { type: "boolean", default: false }, "same-place": { type: "boolean", default: false }, aggression: { type: "string", default: "4" },
   bins: { type: "string", default: "0.5,1.5" }, states: { type: "string", default: "40" }, write: { type: "boolean", default: false },
 } });
 if (positionals.length !== 1) { console.error(USAGE); process.exit(1); }
@@ -40,7 +42,7 @@ const SIDES = ["left", "right"];
 /** Each state's nudges averaged: what keeping measured and was valued over the rival, the kind, and how long it had run. */
 const states = [], games = new Set(), nudges = new Set();
 for (const line of readFileSync(file, "utf8").split("\n").filter(Boolean).map((text) => JSON.parse(text))) {
-  if (line.window !== window || (line.held ?? true) !== held) continue;
+  if (line.window !== window || (line.held ?? true) !== held || (line.samePlace ?? false) !== flags["same-place"]) continue;
   const own = SIDES.indexOf(line.side), foe = 1 - own;
   const pairs = line.forks.filter(({ keep, switch: other }) => keep.chose?.taken && other.chose?.taken);
   if (!pairs.length) continue;
@@ -51,7 +53,7 @@ for (const line of readFileSync(file, "utf8").split("\n").filter(Boolean).map((t
 }
 if (!states.length) throw new Error(`no forks at ${window} s, ${held ? "held" : "once"}`);
 if (games.size !== 1 || nudges.size !== 1) throw new Error(`fit one game's forks under one nudge: ${[...games].join(", ")}; ${[...nudges].join(", ")} N s`);
-const forks = `${window} s, ${[...nudges][0]} N s, ${held ? "held" : "once"}`;
+const forks = `${window} s, ${[...nudges][0]} N s, ${held ? "held" : "once"}${flags["same-place"] ? ", the rival to the same place" : ""}`;
 
 /** Over `rows`, where the rival was valued above the running choice: what keeping measured, was valued, and their difference on the mean, with its standard error; and the cost, none below nothing. */
 function fit(rows) {
@@ -74,7 +76,10 @@ for (const kind of kinds) {
 }
 if (flags.write) {
   const out = "assets/minds/switch-costs.json";
-  writeFileSync(out, `${JSON.stringify({ made: { script: "research/minds/switch-costs.mjs", bank: basename(folder), game: [...games][0], forks, aggression }, bodies: [subjectBody(subject)], kinds: costs }, null, 2)}\n`);
+  const made = { made: { script: "research/minds/switch-costs.mjs", bank: basename(folder), game: [...games][0], forks, aggression }, kinds: costs };
+  const was = existsSync(out) ? JSON.parse(readFileSync(out, "utf8")) : null, bodies = [subjectBody(subject)];
+  if (flags["same-place"] && !was) throw new Error(`${out} holds no costs of any rival to set the same place's beside`);
+  writeFileSync(out, `${JSON.stringify(flags["same-place"] ? { ...was, bodies, samePlace: made } : { ...made, bodies, ...was?.samePlace ? { samePlace: was.samePlace } : {} }, null, 2)}\n`);
   console.log(`wrote ${out}`);
 }
 

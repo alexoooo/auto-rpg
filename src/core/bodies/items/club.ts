@@ -5,7 +5,7 @@ import { derive, si, sourced, type Quantity } from "../../quantity.ts";
 import { midpoint } from "../spec/vec.ts";
 
 /**
- * **The wooden club** (`owner-club`): a haft and a swell, each a solid cylinder of ash, end to end.
+ * **The wooden club** (`club`): a haft and a swell, each a solid cylinder of ash, end to end.
  *
  * Its frame: the origin at the butt, y up the haft to the swell's end, x and z across. Its mass is
  * the two cylinders' volumes at ash's density; its inertia is each cylinder's principal moments
@@ -15,10 +15,10 @@ import { midpoint } from "../spec/vec.ts";
  * and between which one is stopped (`ItemSpec.cover`), and `swell`, the middle of that axis, which
  * a blow is aimed by (`ItemSpec.aim`).
  */
-const HAFT_LENGTH = sourced(0.45, "m", "owner-club", "a 0.45 m haft");
-const HAFT_RADIUS = sourced(18, "mm", "owner-club", "of 18 mm radius");
-const SWELL_LENGTH = sourced(0.25, "m", "owner-club", "a 0.25 m swell");
-const SWELL_RADIUS = sourced(40, "mm", "owner-club", "of 40 mm radius");
+const HAFT_LENGTH = sourced(0.45, "m", "club", "a 0.45 m haft");
+const HAFT_RADIUS = sourced(18, "mm", "club", "of 18 mm radius");
+const SWELL_LENGTH = sourced(0.25, "m", "club", "a 0.25 m swell");
+const SWELL_RADIUS = sourced(40, "mm", "club", "of 40 mm radius");
 const ASH = sourced(678, "kg/m3", "wood-handbook-2010", "white ash at 12 % moisture content, 678 kg m-3");
 
 export function woodenClub(): ItemSpec {

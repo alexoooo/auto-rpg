@@ -15,6 +15,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { holdsNetwork, installShares, lookedOf, requireLook, sharesMade } from "../look-gate.mjs";
 import { validSitBack, validStepUp } from "../../src/skills/recovery/shared/staged/records.ts";
 import { validSwordThrust } from "../../src/skills/strikes/sword-thrust/index.ts";
 import { validSwing } from "../../src/skills/strikes/shared/swing.ts";
@@ -59,13 +60,20 @@ function writeRecords(skill, records) {
   writeFileSync(`${pathOf(skill)}.meta.json`, `${JSON.stringify({ bodies: Object.keys(sorted) })}\n`);
 }
 
-/** Write `body`'s record of `skill`: its `settings`, whole, and how they were `made`. */
+/**
+ * Write `body`'s record of `skill`: its `settings`, whole, and how they were `made`; only on a look
+ * at those settings (`requireLook`, the look a search of the skill names: `lookedOf`), and where
+ * they hold a learned actor, on its install's check, its pass shares said in `made` (`installShares`).
+ */
 export function writeRecord(skill, body, made, settings) {
   const valid = SKILLS[skill];
   if (!valid) throw new Error(`${skill} is no skill tuned per body: one of ${Object.keys(SKILLS).join(", ")}`);
   if (!made) throw new Error("a record says how it was made");
   if (!valid(settings)) throw new Error(`${body}'s ${skill}: its settings are not the skill's whole and valid`);
-  writeRecords(skill, { ...recordsOf(skill), [body]: { made, settings } });
+  // A learned actor installed says what its authored part alone passes beside it (`installShares`).
+  const looked = { body, variation: lookedOf(skill), tuning: settings };
+  const said = holdsNetwork(settings) ? made + sharesMade(installShares(looked)) : (requireLook(looked), made);
+  writeRecords(skill, { ...recordsOf(skill), [body]: { made: said, settings } });
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

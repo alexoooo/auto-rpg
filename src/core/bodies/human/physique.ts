@@ -33,12 +33,12 @@ export interface Physique {
 /** A physique's attributes, in the order a physique is written. */
 export const PHYSIQUE_ATTRIBUTES: readonly (keyof Physique)[] = Object.freeze(["size", "weight", "strength", "speed"]);
 
-/** One attribute's factor as a quantity (`owner-physique`), or null where it is absent. */
+/** One attribute's factor as a quantity (`physique`), or null where it is absent. */
 function factor(physique: Physique, attribute: keyof Physique): Quantity<number> | null {
   const value = physique[attribute];
   if (value === undefined) return null;
   if (!(Number.isFinite(value) && value > 0)) throw new Error(`a physique's ${attribute} must be a positive factor: ${value}`);
-  return sourced(value, "1", "owner-physique", attribute);
+  return sourced(value, "1", "physique", attribute);
 }
 
 /**
@@ -97,7 +97,7 @@ export function physiqueFigure(figure: HumanFigure, physique?: Physique): HumanF
 }
 
 /** The factor that changes nothing, for an attribute a physique leaves out. */
-const one = sourced(1, "1", "owner-physique", "an attribute left out");
+const one = sourced(1, "1", "physique", "an attribute left out");
 
 /**
  * `points` broadened by `breadth` about the line along `axis` (proximal to distal) through their

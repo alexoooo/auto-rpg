@@ -87,13 +87,14 @@ export function selectsVariation(config: VariedConfig, held: VariedConfig): bool
 
 /**
  * **The variation of `skill` a config runs on a body of `spec`**: the one it names; where it names
- * none, the one variation of the skill the body holds; undefined where it holds none, or several.
+ * none, the one variation of the skill the body holds, or of several the skill's plain one (`skill/skill`);
+ * undefined where it holds none, or several without the plain one.
  */
 export function chosenVariation(spec: Pick<BodySpec, "skills">, skill: string, config: VariedConfig): string | undefined {
   const named = config.variation;
   if (named !== undefined) return named;
   const held = heldVariations(spec, skill);
-  return held.length === 1 ? held[0] : undefined;
+  return held.length === 1 ? held[0] : held.includes(skill) ? skill : undefined;
 }
 
 /**

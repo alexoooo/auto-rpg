@@ -8,12 +8,13 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { playOf, readingOf, rowsIn, weightsOf } from "./record.mjs";
 import { fitValue, followed, HORIZONS, readValue } from "./value-fit.mjs";
-import { fitWalks, forkedWalksOf, readWalks, walksOf } from "./walk-fit.mjs";
+import { fitWalks, forkedWalksOf, gaitOf, readWalks, walksOf } from "./walk-fit.mjs";
+import { forkedFirst } from "./spans.mjs";
 import { fitTries, forkedTriesOf, readTries, triesOf } from "./ground-fit.mjs";
 import { runsOf } from "./runs.mjs";
 import { fitPrior, priorRootsOf, readPrior } from "./prior-fit.mjs";
 import { fallTriesOf, fitFalls, fitLandings, landingsOf, readFalls } from "./fall-fit.mjs";
-import { bringsOf, fitBringsBoth, readBrings } from "./brings-fit.mjs";
+import { bringsOf, downOf, fitBringsBoth, forkedBringsOf, readBrings } from "./brings-fit.mjs";
 import { fitGoes, goesOf, readGoes } from "./goes-fit.mjs";
 import { FEATURES, featuresOf } from "../../src/minds/option/predictions/value/fitted-value.ts";
 import { digestOf, playedOnce } from "../skills/profile-origin.mjs";
@@ -63,14 +64,15 @@ export function fitsOf(entrants, { folder, matchup, carry }) {
     name: "the walk times (assets/minds/walk-times.json)",
     asset: "assets/minds/walk-times.json",
     fit(record, say) {
-      const forked = forkedOf(entrants, (line) => forkedWalksOf(line, walkFeatures)), { gaits, fitted, held, forks } = fitWalks(record.walks, WALK_FEATURES.length, (line) => say(`  ${line}`), forked.rows);
-      const origin = `research/minds/measure.mjs: ${fitted} states of ${matchup}'s walks to a window that arrived, on ${record.protocols.join(" and ")}, played at ${record.commits.join(" and ")} (.cache/record/${folder.split(/[\\/]/).pop()}), ${held} held out`
-        + (forks ? `; ${forks} of them forked at the states of its bank made at ${forked.bank}, on the game at ${forked.game}, beyond the record's span` : "");
+      const forked = forkedOf(entrants, (line) => forkedWalksOf(line, walkFeatures)), { gaits, fitted, held, forks, recorded } = fitWalks(record.walks, WALK_FEATURES.length, (line) => say(`  ${line}`), forked.rows);
+      const origin = `research/minds/measure.mjs: ${fitted} states of ${matchup}'s walks to a window that arrived, ${held} held out: `
+        + (forks ? `${forks} forked at the states of its bank made at ${forked.bank}, on the game at ${forked.game}, held to their end; ${recorded} beyond their span ` : `${recorded} `)
+        + `from the record, on ${record.protocols.join(" and ")}, played at ${record.commits.join(" and ")} (.cache/record/${folder.split(/[\\/]/).pop()})`;
       return { origin, from: { minds: record.played }, bodies: [...record.bodies.values()], features: WALK_FEATURES, gaits };
     },
     inPlace(value, record, say) {
       say(`  the asset in place (${value.origin}), on the same states:`);
-      readWalks(value.gaits, record.walks, treesAt, (line) => say(`  ${line}`));
+      readWalks(value.gaits, forkedFirst(record.walks, forkedOf(entrants, (line) => forkedWalksOf(line, walkFeatures)).rows, WALK_FEATURES.length, gaitOf).states, treesAt, (line) => say(`  ${line}`));
     },
     // A body reads it against a foe where both are among its bodies (`fittedOn`).
     readings: (value) => new Map(value.bodies.flatMap((own) => value.bodies.map((foe) => [`${bodyWords(own)} against ${bodyWords(foe)}`, digestOf(value.gaits)]))),
@@ -129,14 +131,17 @@ export function fitsOf(entrants, { folder, matchup, carry }) {
     name: "what Options brought (assets/minds/brings.json)",
     asset: "assets/minds/brings.json",
     fit(record, say) {
-      const { dealt, taken, lying, fitted, held } = fitBringsBoth(record.brings, BRINGS_FEATURES.length, (line) => say(`  ${line}`));
-      const origin = `research/minds/measure.mjs: ${fitted} roots where a body, standing or lying, ran an Option of ${matchup}, on ${record.protocols.join(" and ")}, played at ${record.commits.join(" and ")} (.cache/record/${folder.split(/[\\/]/).pop()}), ${held} held out`;
+      const forked = forkedOf(entrants, (line) => forkedBringsOf(line, bringsFeatures, readingOf));
+      const { dealt, taken, lying, fitted, held, forks, recorded } = fitBringsBoth(record.brings, BRINGS_FEATURES.length, (line) => say(`  ${line}`), forked.rows);
+      const origin = `research/minds/measure.mjs: ${fitted} roots where a body, standing or lying, ran an Option of ${matchup}, ${held} held out: `
+        + (forks ? `${forks} forked at the states of its bank made at ${forked.bank}, on the game at ${forked.game}, held to their end; ${recorded} beyond their span ` : `${recorded} `)
+        + `from the record, on ${record.protocols.join(" and ")}, played at ${record.commits.join(" and ")} (.cache/record/${folder.split(/[\\/]/).pop()})`;
       return { origin, from: { minds: record.played }, bodies: [...record.bodies.values()], features: BRINGS_FEATURES, reads: "the price's error", dealt, taken, lying };
     },
     inPlace(value, record, say) {
       if (!validBrings(value)) return say("  the asset in place reads other features, or the bringing itself");
       say(`  the asset in place (${value.origin}), on the same roots:`);
-      readBrings(value, record.brings, treesAt, (line) => say(`  ${line}`));
+      readBrings(value, forkedFirst(record.brings, forkedOf(entrants, (line) => forkedBringsOf(line, bringsFeatures, readingOf)).rows, BRINGS_FEATURES.length, downOf).states, treesAt, (line) => say(`  ${line}`));
     },
     // A body reads it against a foe where both are among its bodies (`fittedOn`); an asset in place that is no measured bringing, by none.
     readings: (value) => validBrings(value) ? new Map(value.bodies.flatMap((own) => value.bodies.map((foe) => [`${bodyWords(own)} against ${bodyWords(foe)}`, digestOf({ dealt: value.dealt, taken: value.taken, lying: value.lying ?? null })]))) : new Map(),
@@ -231,7 +236,7 @@ export async function statesOf(folder, asked) {
  */
 function forkedOf([a, b], read) {
   let byNudge;
-  try { byNudge = [.5, 0].map((nudge) => runsOf([a.id, b.id], { game: "every" }, { cap: 6, until: 1, nudge })); } catch { return { rows: [] }; }
+  try { byNudge = [.5, 0].map((nudge) => runsOf([a.id, b.id], { game: "every" }, { cap: 6, until: 3, nudge })); } catch { return { rows: [] }; }
   const rows = byNudge.flatMap((states) => [...states.values()].flatMap((line) => read(line).map((one) => ({ ...one, held: HELD(line.key.split("/").slice(0, 2).join("/")), weight: 1 }))));
   return { rows, bank: byNudge[0].bank, game: byNudge[0].game };
 }

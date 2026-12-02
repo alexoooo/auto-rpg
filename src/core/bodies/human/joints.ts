@@ -41,8 +41,8 @@ import { type Side, SIDES } from "../bilateral.ts";
  * **Muscle.** `strength` gives each exertion's peak torque (`muscle.ts`), and `speed` how that
  * torque falls with speed (`speed.ts`).
  */
-/** How far a toed foot's ankle dorsiflexes past the reference pose, rad (`owner-toes`). */
-const TOED_DORSIFLEXION = sourced(0.8, "rad", "owner-toes", "a toed foot's dorsiflexion stop past the reference pose");
+/** How far a toed foot's ankle dorsiflexes past the reference pose, rad (`toes`). */
+const TOED_DORSIFLEXION = sourced(0.8, "rad", "toes", "a toed foot's dorsiflexion stop past the reference pose");
 
 type Strength = (exertion: Exertion) => Quantity<number>;
 type Speed = (exertion: Exertion) => ForceVelocitySpec;

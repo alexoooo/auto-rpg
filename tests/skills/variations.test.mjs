@@ -145,3 +145,22 @@ test("a character without cover can start with its enabled lowered arms", () => 
 });
 
 const config = MINDS["option-base"].config, parts = treeLookup(config);
+
+/**
+ * A Warrior holding the walk and run beside another of its variations (the quick start's, or the
+ * authored run's) stopped its bout at startup: the run gait names no variation, and of several
+ * held the body ran none (`chosenVariation`). The default character holds one, so no drill or
+ * match held two. Build the legs of each such character and check the run and the other
+ * variation's own gait are both offered.
+ */
+test("a character holding several variations of the walk and run builds each one's gait", async () => {
+  const base = withLoadout(resolveCharacter({ model: "man" }).spec, { left: "empty", right: "empty" });
+  for (const [extra, gait] of [["walk-run/quick-start", "quick-run"], ["walk-run/authored", "authored-run"]]) {
+    const spec = { ...base, skills: [...base.skills, extra] };
+    const stand = await coreStand(spec), actor = stockBody(stand.built, stand.world, { servoSeconds: .1, motor: motorOf(parts, parts.fitting("motor", spec)) });
+    try {
+      const legs = legsOf(parts, actor.commanded, parts.fitting("locomotion", spec));
+      assert.ok(legs.gaits.includes("run") && legs.gaits.includes(gait), `${extra}: ${legs.gaits.join(", ")}`);
+    } finally { actor.dispose(); stand.dispose(); }
+  }
+});

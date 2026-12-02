@@ -3,7 +3,7 @@
  * Option's model said at the fork, as its search asked it, against the mean of what the Option did
  * under the state's nudges, for each quantity the model says (`QUANTITIES`, `runs.mjs`).
  *
- *   node research/minds/run-models.mjs <entrant> [<entrant>] [--bank <sha>] [--game <sha>] [--added <skill/variation>] [--cap 6] [--until 1] [--nudge 0.5] [--largest 15]
+ *   node research/minds/run-models.mjs <entrant> [<entrant>] [--bank <sha>] [--game <sha>] [--added <skill/variation>] [--cap 6] [--until 3] [--nudge 0.5] [--largest 15]
  *
  * It reads the runs as `run-sureness.mjs` does. An Option at a state is read where it was taken
  * and the quantity reads its runs under one nudge or more (`tableOf`'s `some`), so a long Option is
@@ -23,9 +23,9 @@
 import { parseArgs } from "node:util";
 import { QUANTITIES, apartIn, mean, median, runsOf, saidOf, tableOf, variance } from "./runs.mjs";
 
-const USAGE = "usage: node research/minds/run-models.mjs <entrant> [<entrant>] [--bank <sha>] [--game <sha>] [--added <skill/variation>] [--cap 6] [--until 1] [--nudge 0.5] [--largest 15]";
+const USAGE = "usage: node research/minds/run-models.mjs <entrant> [<entrant>] [--bank <sha>] [--game <sha>] [--added <skill/variation>] [--cap 6] [--until 3] [--nudge 0.5] [--largest 15]";
 const { values: flags, positionals } = parseArgs({ allowPositionals: true, options: {
-  bank: { type: "string" }, game: { type: "string" }, added: { type: "string" }, cap: { type: "string", default: "6" }, until: { type: "string", default: "1" }, nudge: { type: "string", default: "0.5" }, largest: { type: "string", default: "15" },
+  bank: { type: "string" }, game: { type: "string" }, added: { type: "string" }, cap: { type: "string", default: "6" }, until: { type: "string", default: "3" }, nudge: { type: "string", default: "0.5" }, largest: { type: "string", default: "15" },
 } });
 if (positionals.length < 1 || positionals.length > 2) { console.error(USAGE); process.exit(1); }
 const settings = { cap: Number(flags.cap), until: Number(flags.until), nudge: Number(flags.nudge) };

@@ -4,9 +4,9 @@ import type { HumanFigure } from "./figure.ts";
 import type { HumanModel } from "./rig.ts";
 import { SIDES } from "../bilateral.ts";
 
-/** A limb (`owner-life`): its segments, its bar's share of full life, and what its loss does. */
+/** A limb (`life`): its segments, its bar's share of full life, and what its loss does. */
 export const limbSpec = ({ name, segments, share, lost }: Omit<LimbSpec, "share"> & { readonly share: number }): LimbSpec =>
-  ({ name, segments, share: sourced(share, "1", "owner-life", `${name}: ${share} of full life`), lost });
+  ({ name, segments, share: sourced(share, "1", "life", `${name}: ${share} of full life`), lost });
 
 /** A human figure's arms and legs, each `side`'s: upper arm, forearm and hand; thigh, shank and foot. */
 export const armsAndLegs = (arm: number, leg: number): LimbSpec[] => SIDES.flatMap((side) => [
@@ -15,7 +15,7 @@ export const armsAndLegs = (arm: number, leg: number): LimbSpec[] => SIDES.flatM
 ]);
 
 /**
- * **A human model's wounds** (`owner-life`, `HumanFigure.wounds`): its head vital, its arms (0.25
+ * **A human model's wounds** (`life`, `HumanFigure.wounds`): its head vital, its arms (0.25
  * of full life each) fighting on without them and its legs (0.35) not.
  */
 export const HUMAN_WOUNDS: HumanFigure["wounds"] = Object.freeze({ vital: ["head"], whole: [], limbs: armsAndLegs(0.25, 0.35) });
@@ -29,8 +29,8 @@ export function humanWounds(figure: HumanFigure): WoundSpec {
 /** A human model's hit points: Warrior 6, Rogue 4. */
 export function humanHitPoints(model: HumanModel): Quantity<number> {
   switch (model) {
-    case "man": return sourced(6, "HP", "owner-hp-pool", "Warrior 6");
-    case "woman": return sourced(4, "HP", "owner-hp-pool", "Rogue 4");
+    case "man": return sourced(6, "HP", "hp-pool", "Warrior 6");
+    case "woman": return sourced(4, "HP", "hp-pool", "Rogue 4");
     default: { const never: never = model; throw new Error(`no hit points for ${String(never)}`); }
   }
 }

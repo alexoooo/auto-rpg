@@ -40,8 +40,8 @@ if (!HELD.includes(values.held)) throw new Error(`--held is one of ${HELD.join("
 const experiment = {
   ...(values.held !== "club" ? { loadouts: { left: { left: "empty", right: values.held }, right: { left: "empty", right: values.held } } } : {}),
   ...(values["never-off"] || values.unit ? { rules: {
-    ...(values["never-off"] ? { severBlow: sourced(1e9, "1", "owner-life", "an experiment's: no cut is worth this many bars") } : {}),
-    ...(values.unit ? { unit: sourced(Number(values.unit), "J/HP", "owner-damage-unit", "an experiment's") } : {}),
+    ...(values["never-off"] ? { severBlow: sourced(1e9, "1", "life", "an experiment's: no cut is worth this many bars") } : {}),
+    ...(values.unit ? { unit: sourced(Number(values.unit), "J/HP", "damage-unit", "an experiment's") } : {}),
   } } : {}),
   ...(values.hand ? { surfaces: { "hand.left": Number(values.hand), "hand.right": Number(values.hand) } } : {}),
 };

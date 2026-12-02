@@ -17,9 +17,9 @@ function legJoints(spec: BodySpec): ReadonlySet<string> {
 export function quadrupedPhysique(spec: BodySpec, physique: Physique, haste: number): BodySpec {
   const s = physique.size ?? 1, w = physique.weight ?? 1, strength = physique.strength ?? 1, speed = physique.speed ?? 1;
   if (s === 1 && w === 1 && strength === 1 && speed === 1 && haste === 0) return spec;
-  const size = sourced(s, "1", "owner-physique", "size"), weight = sourced(w, "1", "owner-physique", "weight");
-  const torque = sourced(strength, "1", "owner-physique", "strength"), velocity = sourced(speed, "1", "owner-physique", "speed");
-  const quick = sourced(haste, "%", "owner-haste", BOUT_HASTE), legs = legJoints(spec);
+  const size = sourced(s, "1", "physique", "size"), weight = sourced(w, "1", "physique", "weight");
+  const torque = sourced(strength, "1", "physique", "strength"), velocity = sourced(speed, "1", "physique", "speed");
+  const quick = sourced(haste, "%", "haste", BOUT_HASTE), legs = legJoints(spec);
   const breadth = derive("1", "the square root of the weight", [weight], Math.sqrt);
   const scaled = (p: Quantity<Vec3>) => s === 1 ? p : derive("m", "the point times size", [p, size], (p, k) => scale(p, k));
   const mass = (m: Quantity<number>) => derive("kg", "mass times size cubed and weight", [m, size, weight], (m, s, w) => m * s * s * s * w);
@@ -70,8 +70,8 @@ export function quadrupedPhysique(spec: BodySpec, physique: Physique, haste: num
       peakNegative: derive("N m", "torque times size cubed and strength", [d.muscle.peakNegative, size, torque], (t, s, k) => t * s * s * s * k),
       ...Object.fromEntries((["speedPositive", "speedNegative"] as const).map(key => [key, { ...d.muscle[key],
         unloadedSpeed: derive("rad/s", "muscle speed times speed and, on a leg, one plus haste", [d.muscle[key].unloadedSpeed, velocity,
-          legs.has(j.name) ? quick : sourced(0, "%", "owner-haste", "a joint outside the legs"),
-          sourced(100, "1", "owner-haste", "per cent denominator")], (v, speed, h, percent) => v * speed * (1 + h / percent)),
+          legs.has(j.name) ? quick : sourced(0, "%", "haste", "a joint outside the legs"),
+          sourced(100, "1", "haste", "per cent denominator")], (v, speed, h, percent) => v * speed * (1 + h / percent)),
       }])),
     } })) })),
     attributes: { ...spec.attributes, haste: quick },

@@ -2,7 +2,7 @@
 
 The question: for this game in a browser, is MuJoCo or Rapier better than Havok on fidelity
 **and** on speed? The answer: **Rapier, the SIMD build**, which the core runs on
-(`owner-physics-engine` in `SOURCES`). Under one controller it passes the clean fidelity bar at
+(`physics-engine` in `SOURCES`). Under one controller it passes the clean fidelity bar at
 one sub-step, which Havok never reaches; at that setting it holds 23 standing humans within a 3 ms
 step against Havok's 9 at its passing setting, and loads in 1.1 MiB brotli.
 

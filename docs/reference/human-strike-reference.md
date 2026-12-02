@@ -125,7 +125,7 @@ Warrior's file, `/accessors/220/max/1` in the Rogue's).
 | Warrior (`man`) | 1.8805 m | 1.770 m |
 | Rogue (`woman`) | 1.7305 m | 1.629 m |
 
-x1 is a typical adult (`owner-typical-adult` in `SOURCES`): 1.77 m and 79 kg for a man. The
+x1 is a typical adult (`typical-adult` in `SOURCES`): 1.77 m and 79 kg for a man. The
 Rogue takes the Warrior's factor, so she keeps her size against him.
 
 **Volume.** Each model's skin, feet, jacket, trousers, collar and belt were closed by voxel flood

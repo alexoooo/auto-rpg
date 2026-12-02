@@ -756,10 +756,11 @@ export function ownStep(s: Stance, { heading, hip, halted, walk }: { readonly he
     if (going || (state.stride && recovery && outside(s, carried, hold) > recovery.margin + held)) {
       // Walking, or stopping a walk still under way: its steps keep their alternation, each at the
       // pace the leg can take it (`reachablePace`), which the walk's pace goes on from.
-      // From a stand, falling to start (`GaitTuning.fallsToStart`), the step is planned at the pace the walk will have as it lands, the gait's
-      // acceleration over its swing: planned at its first instant's, it lands where it stood. The
+      // A walk's first step, no stride before it, is planned at the pace the walk will have as it
+      // lands, the gait's acceleration over its swing, whether or not it falls to start
+      // (`GaitTuning.fallsToStart`): planned at its first instant's, it lands where it stood. The
       // walk's pace still goes toward the one asked at that acceleration, the step planned ahead of it.
-      const fromStand = walk !== null && walk !== undefined && fallsToStart({ ...asked, walk, held: hipHeld, last: state.stride, under: null });
+      const fromStand = walk !== null && walk !== undefined && !state.stride;
       const reach = reachablePace({ ...asked, last: state.stride }, fromStand ? leadPace(pace, walk, gait.accel * gait.seconds) : pace);
       if (reach && !fromStand) {
         pace[0] = reach[0];

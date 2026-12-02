@@ -90,5 +90,23 @@
         "states": 400
       }
     ]
+  },
+  "samePlace": {
+    "made": {
+      "script": "research/minds/switch-costs.mjs",
+      "bank": "1900414eae60a440aabffea866d80b13f3246353",
+      "game": "1900414eae60a440aabffea866d80b13f3246353",
+      "forks": "3 s, 0.5 N s, held, the rival to the same place",
+      "aggression": 4
+    },
+    "kinds": {
+      "walk": [
+        {
+          "upTo": null,
+          "cost": 0.0611,
+          "states": 971
+        }
+      ]
+    }
   }
 }

@@ -19,7 +19,7 @@ import { strikesWithOneOf } from "../../../parts/parts.ts";
 import type { PartLookup } from "../../../parts/lookup.ts";
 import type { Executor, TargetResolver } from "../../framework/action.ts";
 import { aimedPoint, type ExecutorPart } from "../../framework/executor-part.ts";
-import { recordFault, tunedSettings, type SkillRecord } from "../../framework/records.ts";
+import { recordFault, tunedNetwork, tunedSettings, type SkillRecord } from "../../framework/records.ts";
 import { executorOf, varied, type ExecutorVariations, type Varied } from "../../framework/variations.ts";
 import { handConfigurationRefusal } from "../../reach/hand.ts";
 import { heldFace, heldFaces, type StrikingFace } from "./held-face.ts";
@@ -91,22 +91,22 @@ export interface HeldStrike<K extends string, S> {
  * **`strike` as a part**: thrown by a hand holding its item, with the face of it that meets the
  * target (`heldFace`), its settings its body's record (`tunedSettings`). A body with no record does
  * not throw it; a hand holding another item, or nothing, does not. A research `tuning` sets
- * settings over the record's, and then no network steers it: its trainer does, where it is
- * `steered`.
+ * settings over the record's, and then no network steers it but the one it names (`network`, an
+ * actor not yet written): its trainer does, where it is `steered`.
  */
 export function heldStrikePart<K extends string, S>(strike: HeldStrike<K, S>): ExecutorPart<HeldStrikeConfig<K, S>> {
   const { kind, label, item, mechanism, settings } = strike, named = label.toLowerCase();
   const variations = {
     [strike.variation]({ body, guard, aim }, config, actions) {
       const spec = body.built.spec, records = recordsOf<S>(strike.data);
-      const network = strike.layout && config.tuning === undefined ? records[spec.model]?.network : null;
+      const network = strike.layout ? tunedNetwork(records[spec.model], config) : null;
       return strike.executor({ body, guard, actions: actions.map((action) => action.name), settings: tunedSettings(records, spec, config), resolve: aimedPoint(aim),
         faces: heldFaces(spec, item, mechanism), ...(strike.layout ? { layout: strike.layout } : {}), ...(network ? { policy: recoveryNetwork(network) } : {}) });
     },
   } satisfies ExecutorVariations<HeldStrikeConfig<K, S>>;
   return {
     role: "executor", requires: [SUPPORT_REFERENCE], label, icon: strike.icon, defaults: { kind } as HeldStrikeConfig<K, S>,
-    keys: { kind: true, variation: true, tuning: true }, tuning: settings.keys,
+    keys: { kind: true, variation: true, tuning: true }, tuning: strike.layout ? [...settings.keys, "network"] : settings.keys,
     fields: [], slots: [],
     ...varied({ skill: kind, label: named, variations, of: executorOf, fits: [(spec) => handConfigurationRefusal(spec, (spec.held ?? []).map((held) => held.segment), "grip"),
       strikesWithOneOf("hand.left", "hand.right"), ...strike.fits, recordFault(named, deepFreeze(strike.bodies), settings.valid),

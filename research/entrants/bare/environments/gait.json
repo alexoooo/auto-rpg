@@ -1,5 +1,6 @@
 {
   "kind": "cases",
+  "look": null,
   "evaluation": "locomotion",
   "subject": { "preset": "bare" },
   "layout": "research/entrants/bare/environments/bare-warrior.layout.json",

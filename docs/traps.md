@@ -95,7 +95,10 @@ its kind or running those tools.
 - **`npm ci` cannot run while a dev server holds the native bindings** (`EPERM` unlinking
   `rolldown-binding.win32-x64-msvc.node`), and port 5180's is the owner's: restore a gutted
   `node_modules` with `npm install --no-save`, which installs the lockfile's versions around the
-  held files, then check each package's version against `package-lock.json`.
+  held files, then check each package's version against `package-lock.json`. Or move the gutted
+  `node_modules` into `.tmp/` (Windows renames a loaded binding) and run `npm ci`, which then
+  installs the exact lockfile; the server runs on from the moved folder until it is restarted.
+  After a merge, `npm ci` is needed only where `package-lock.json` changed.
 - **A worktree keeps what it played in its own `.cache/evaluations/`**, not the main checkout's,
   so deleting the tree deletes every row it played. Copy that folder (and the tree's `.tmp/`) under
   `research/runs/<task>/` first.

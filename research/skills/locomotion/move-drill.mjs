@@ -9,7 +9,7 @@
  * (`confirmMove`).
  *
  * A candidate's settings: `legs`, Move's legs in place of those the body fits
- * (`withLegs`); `gaits`, by a stock gait's name, research tuning over its own (`withGaitTuning`: the
+ * (`withLegs`); `gaits`, by a stock gait's name, research tuning over its own (`withGaitTunings`: the
  * run's `walk`, `run`, `braking`, `stride`, `learned`); `stance`, the stance's tuning over its
  * body's calibration (`withStanceTuning`).
  */
@@ -19,7 +19,7 @@ import { dataOf } from "../../../src/core/data/store.ts";
 import { modelSpec } from "../../../src/core/bodies/models.ts";
 import { withLegs } from "../../../src/minds/option/assembly/config.ts";
 import { partLookup } from "../../../src/app/catalog.ts";
-import { withGaitTuning, withStanceTuning } from "../../../src/minds/option/index.ts";
+import { withGaitTunings, withStanceTuning } from "../../../src/minds/option/index.ts";
 import { confirmRow, drillTrials, rowOf, subjectOf } from "../../drill-trials.mjs";
 
 /** The skills a move's research works: the walk's row and the run's. */
@@ -35,9 +35,9 @@ export function moveRow({ body, skill, loadout }) {
 /** A drill subject's mind `value` with `settings` (`legs`, `gaits`, `stance`) in it; the value itself where they name none. */
 export function moveValue(value, { legs, gaits = {}, stance } = {}) {
   let mind = legs === undefined ? value : withLegs(value, legs);
-  for (const [gait, tuning] of Object.entries(gaits)) {
+  if (Object.keys(gaits).length > 0) {
     if (legs !== undefined) throw new Error("a gait's tuning goes onto the stock gaits, not onto legs given whole");
-    const tuned = withGaitTuning(partLookup, mind, gait, tuning);
+    const tuned = withGaitTunings(partLookup, mind, gaits);
     if (isRefused(tuned)) throw new Error(tuned.refused);
     mind = tuned;
   }

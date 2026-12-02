@@ -9,14 +9,20 @@
  * a fall. A trial counts where its cell values it (`trialValue`: a strike offered, a fall with an
  * attempt at its way up). It is kept in `research/looks/<body>/<variation>/<code>/`,
  * `<code>` the hash of the skill's code and records (`lookCode`, `look-gate.mjs`): `look.json` (the counts and each
- * strip's frames, their time and stage) and `strip-<k>.png`, which Git does not keep: this redraws it. Beside them, `verdict.md`, written by
- * whoever reads the strips, says whether the movement looks like the motion and works some of the
- * time; a search reads it before it starts (`requireLook`), and a change to the skill's code is a new
- * `<code>` with no verdict. `--hz` plays it at another rate than the game's, a look of its own
+ * strip's frames, their time and stage, and where its drill names its gates, how many trials fell short of each: `short`) and `strip-<k>.png`, which Git does not keep: this redraws it. Beside them, `verdict.md`, written by
+ * whoever reads the strips, says whether the movement looks like the motion; whether it works some
+ * of the time is the count, the trials that reached what the drill asks. A skill that runs a
+ * learned actor (`hasActor`, or a tuning that names one) is played alone, its actor off (`alone` in
+ * `look.json`), so both say what its authored part does; `--actor` plays the same trials with its
+ * actor and writes their counts beside them (`actor.json`), which an install reads
+ * (`installShares`). A search or a training run reads them before it starts
+ * (`requireLook`), and a change to the skill's code is a new `<code>` with no verdict. `--tuning` gives a strike's settings over its record (its `network`, an actor not yet written), or a move drill's
+ * the move's (`moveValue`: its legs, its gaits' tuning, its stance), or, naming none of those, the
+ * skill's own settings on each of its gaits (a record being written). `--hz` plays it at another rate than the game's, a look of its own
  * (its code names the rate) that no search reads; `--down` draws the strips of trials that went
  * down, to read a fall.
  *
- *   npm run look -- <body> <skill/variation> [--cell <the table's skill>] [--loadout left,right] [--tuning settings.json] [--trials 32] [--strips 4] [--hz 480] [--down]
+ *   npm run look -- <body> <skill/variation> [--cell <the table's skill>] [--loadout left,right] [--tuning settings.json] [--actor] [--trials 32] [--strips 4] [--hz 480] [--down]
  */
 import "../tests/harness/preload-data.mjs";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -25,7 +31,9 @@ import { fileURLToPath } from "node:url";
 import { cellOf, drillTrials, endsOf, offered, playTrial, subjectOf, trialPool, withTuning } from "./drill-trials.mjs";
 import { bodyShape, drawBodies, stripPng } from "./look-image.mjs";
 import { belowNormal, defaultLanes } from "../scripts/lanes.mjs";
-import { lookCode, lookDir } from "./look-gate.mjs";
+import { hasActor, holdsNetwork, lookCode, lookDir } from "./look-gate.mjs";
+import { stockGaits } from "../src/skills/locomotion/move/gaits.ts";
+import { moveValue } from "./skills/locomotion/move-drill.mjs";
 import { partLookup } from "../src/app/catalog.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -34,13 +42,31 @@ const PANELS = 14;
 /** How often a frame is drawn while the skill acts, s, and after it ends. */
 const EVERY = 0.1, AFTER = [0.3, 1];
 
-/** The subject's value of `trial` as `variation`, with `tuning` over its record where given. */
-function valueOf(trial, variation, tuning) {
+/**
+ * The subject's value of `trial` as `variation` (a move drill's, its bodies holding it: `heldBy`),
+ * with `tuning` over its record where given (a move drill's, the move's settings, `moveValue`, or
+ * the skill's own on each of its gaits where it names no legs, gaits or stance), and `alone`, its
+ * learned actor off: a move drill's gaits of the skill each `alone`, a strike given a research tuning with no network, under which none steers it, and
+ * not `steered`, so no learner waits on a trainer: its authored drive alone.
+ */
+/** Whether a subject's value is a Mind's config (a move drill's), not a value wrapping one with its variations. */
+const isMind = (value) => !("variations" in value) && !("mind" in value);
+
+/** `trial` with its bodies holding `variation` in place of their own of its skill, where its subject's value is a Mind's config, which names none. */
+const heldBy = (trial, variation) => isMind(subjectOf(trial).value) ? { ...trial, variations: [variation] } : trial;
+
+function valueOf(trial, variation, tuning, alone) {
   const value = subjectOf(trial).value, skill = variation.split("/")[0];
-  // A subject that is a Mind's config (a move drill's) holds its skills' own variations, `skill/skill`, already.
-  if (!("variations" in value) && !("mind" in value) && variation === `${skill}/${skill}` && !tuning) return value;
-  const variations = (value.variations ?? []).filter((one) => !one.startsWith(`${skill}/`)).concat(variation);
-  return tuning ? withTuning({ ...value, variations }, tuning) : { ...value, variations };
+  // A subject that is a Mind's config (a move drill's) walks the skill's gaits; its bodies hold the variation (`heldBy`).
+  const own = stockGaits(partLookup).filter((gait) => gait.legs.kind === skill).map((gait) => gait.name);
+  if (isMind(value) && own.length > 0) {
+    const asMove = !tuning || ["legs", "gaits", "stance"].some((key) => key in tuning);
+    if (asMove && !alone) return tuning ? moveValue(value, tuning) : value;
+    const gaits = { ...(asMove ? tuning?.gaits : {}), ...Object.fromEntries(own.map((name) => [name, { ...(asMove ? tuning?.gaits?.[name] : tuning), ...(alone ? { alone: true } : {}) }])) };
+    return moveValue(value, { ...(asMove ? tuning : {}), gaits });
+  }
+  const variations = (value.variations ?? []).filter((one) => !one.startsWith(`${skill}/`)).concat(variation), { network: _network, ...settings } = tuning ?? {}, tuned = alone ? { ...settings, steered: false } : tuning;
+  return tuned ? withTuning({ ...value, variations }, tuned) : { ...value, variations };
 }
 
 /** The facing of `built`'s root about the vertical, as a unit (x, z). */
@@ -98,19 +124,22 @@ async function main() {
   belowNormal();
   const tuningPath = flag("tuning", null), tuning = tuningPath ? JSON.parse(readFileSync(tuningPath, "utf8")) : null;
   const cell = cellOf({ body, skill: flag("cell", variation.split("/")[0]), loadout: flag("loadout", "empty,empty") });
-  const all = drillTrials(cell, "twin").filter((trial) => offered(trial, valueOf(trial, variation, tuning))), count = Math.min(all.length, Number(flag("trials", 32)));
+  // A skill that runs a learned actor is looked at alone, its actor off: what its authored part does (the skill recipe's "authored first"); with `--actor`, the same trials with it.
+  const learned = hasActor(body, variation) || holdsNetwork(tuning), withActor = args.includes("--actor"), alone = learned && !withActor;
+  if (withActor && !learned) throw new Error(`${body}'s ${variation} runs no learned actor${tuning ? " at these settings" : ""}: --actor plays one`);
+  const all = drillTrials(cell, "twin").map((trial) => heldBy(trial, variation)).filter((trial) => offered(trial, valueOf(trial, variation, tuning, learned))), count = Math.min(all.length, Number(flag("trials", 32)));
   const trials = Array.from({ length: count }, (_, k) => all[Math.floor(k * all.length / count)]);
   const hz = flag("hz", null) === null ? undefined : Number(flag("hz")), code = lookCode(variation, tuning, hz), dir = lookDir(body, variation, code);
   mkdirSync(dir, { recursive: true });
   const pool = trialPool(Math.min(defaultLanes(), trials.length));
   let played;
-  try { played = await Promise.all(trials.map((trial) => pool.play(trial, valueOf(trial, variation, tuning), { hz }))); }
+  try { played = await Promise.all(trials.map((trial) => pool.play(trial, valueOf(trial, variation, tuning, alone), { hz }))); }
   finally { await pool.terminate().catch(() => {}); }
   // Its counts and strips are of the trials its cell values (`trialValue`): a target outside what a strike strikes, a fall with no attempt at the way up, is no trial of it.
   const whole = partLookup.any({ kind: variation.split("/")[0] })?.role === "gait", names = [variation.split("/")[0], cell.skill], counted = played.map((one) => one.value !== null), shownOf = played.map((_, k) => k).filter((k) => counted[k] && (!args.includes("--down") || played[k].down));
-  const strips = Math.min(shownOf.length, Number(flag("strips", 4))), shown = [];
+  const strips = withActor ? 0 : Math.min(shownOf.length, Number(flag("strips", 4))), shown = [];
   for (let k = 0; k < strips; k++) {
-    const at = shownOf[Math.floor(k * shownOf.length / strips)], frames = await strip(trials[at], valueOf(trials[at], variation, tuning), names, hz, whole);
+    const at = shownOf[Math.floor(k * shownOf.length / strips)], frames = await strip(trials[at], valueOf(trials[at], variation, tuning, alone), names, hz, whole);
     writeFileSync(join(dir, `strip-${k}.png`), stripPng(frames.map((f) => f.drawn)));
     shown.push({ strip: `strip-${k}.png`, trial: trials[at].name, rung: trials[at].protocol, outcome: played[at].outcome, down: played[at].down, frames: frames.map(({ time, stage }) => ({ time, stage })) });
   }
@@ -120,20 +149,23 @@ async function main() {
   // Each rung's own counts, a cell reading more than one (the kick's middle and base).
   played.forEach((one, k) => {
     if (!counted[k]) return;
-    const rung = rungs[trials[k].protocol] ??= { trials: 0, landed: 0, down: 0, endedAsItMust: 0, value: 0, counted: 0 };
-    rung.trials++; if (one.value !== null) { rung.value += one.value; rung.counted++; } rung.landed += reached(one) ? 1 : 0; rung.down += one.down ? 1 : 0; rung.endedAsItMust += ends.includes(one.ended) ? 1 : 0;
+    const rung = rungs[trials[k].protocol] ??= { trials: 0, passed: 0, landed: 0, down: 0, endedAsItMust: 0, value: 0, counted: 0 };
+    rung.trials++; if (one.value !== null) { rung.value += one.value; rung.counted++; } rung.passed += one.passed ? 1 : 0; rung.landed += reached(one) ? 1 : 0; rung.down += one.down ? 1 : 0; rung.endedAsItMust += ends.includes(one.ended) ? 1 : 0;
   });
   // Each rung's mean value as its cell values a trial (`trialValue`), over the trials that count.
   for (const rung of Object.values(rungs)) { rung.value = rung.counted ? +(rung.value / rung.counted).toFixed(3) : null; delete rung.counted; }
   const struck = played.filter((_, k) => counted[k]);
-  const look = { body, variation, code, tuning, cell: `${cell.body} ${cell.skill} ${trials[0].drill}/${trials[0].protocol}`, trials: struck.length,
-    landed: struck.filter(reached).length, down: struck.filter((one) => one.down).length,
-    ends, endedAsItMust: struck.filter((one) => ends.includes(one.ended)).length, outcomes, rungs, strips: shown };
-  writeFileSync(join(dir, "look.json"), JSON.stringify(look, null, 1) + "\n");
+  // What gates its drill names (a travel case's `short`), each with how many trials fell short of it: which phase to work next.
+  const shortOf = {};
+  for (const one of struck) for (const gate of one.short ?? []) shortOf[gate] = (shortOf[gate] ?? 0) + 1;
+  const look = { body, variation, code, tuning, alone, cell: `${cell.body} ${cell.skill} ${trials[0].drill}/${trials[0].protocol}`, trials: struck.length,
+    passed: struck.filter((one) => one.passed).length, landed: struck.filter(reached).length, down: struck.filter((one) => one.down).length,
+    ends, endedAsItMust: struck.filter((one) => ends.includes(one.ended)).length, outcomes, ...(Object.keys(shortOf).length ? { short: shortOf } : {}), rungs, strips: shown };
+  writeFileSync(join(dir, withActor ? "actor.json" : "look.json"), JSON.stringify(look, null, 1) + "\n");
   const verdict = join(dir, "verdict.md");
-  if (!existsSync(verdict)) writeFileSync(verdict, [`# ${body}'s ${variation} at ${code}`, "", "Looks like the motion: no", "Works some of the time: no", "",
+  if (!withActor && !existsSync(verdict)) writeFileSync(verdict, [`# ${body}'s ${variation} at ${code}${alone ? ", its actor off" : ""}`, "", "Looks like the motion: no", "",
     "What the strips show, against how a person does it:", ""].join("\n") + "\n");
-  console.log(`${relative(ROOT, dir)}: landed ${look.landed}/${look.trials}, down ${look.down}/${look.trials}, ended ${ends.join(" or ")} ${look.endedAsItMust}/${look.trials}, ${JSON.stringify(outcomes)}, by rung ${JSON.stringify(rungs)}; strips ${shown.map((s) => s.strip).join(", ")}; its verdict ${relative(ROOT, verdict)}`);
+  console.log(`${relative(ROOT, dir)}: passed ${look.passed}/${look.trials} (its drill's own success), landed ${look.landed}/${look.trials}, down ${look.down}/${look.trials}, ended ${ends.join(" or ")} ${look.endedAsItMust}/${look.trials}, ${JSON.stringify(outcomes)}${look.short ? `, short of ${JSON.stringify(look.short)}` : ""}, by rung ${JSON.stringify(rungs)}; strips ${shown.map((s) => s.strip).join(", ")}; its verdict ${relative(ROOT, verdict)}`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await main();

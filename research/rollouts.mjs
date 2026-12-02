@@ -9,7 +9,7 @@ import { traceOf } from "../src/evaluation/trace.ts";
 import { buildBout } from "../src/app/node/evaluation.ts";
 import { BOUT_ENGINE } from "./bout.mjs";
 import { rootSegment } from "../src/core/bodies/read-body.ts";
-import { sideOf } from "./minds/root-reading.mjs";
+import { rootReading, sideOf } from "./minds/root-reading.mjs";
 
 const other = (side) => side === "left" ? "right" : "left";
 
@@ -61,9 +61,9 @@ const placeOf = (now) => ({ x: now.where.x, z: now.where.z, face: now.where.face
   vx: now.velocity.x, vz: now.velocity.z, range: now.range, apart: now.apart, phase: now.phase,
   ...(now.focus ? { foe: { x: now.focus.centre.x, z: now.focus.centre.z, vx: now.focus.velocity.x, vz: now.focus.velocity.z } } : {}) });
 
-/** An Option's model (`Terms`) as a row keeps it: its seconds, the life it deals and takes, and each way it ends with its chance, its leaves flat. Null for none. */
+/** An Option's model (`Terms`) as a row keeps it: its seconds, the life it deals and takes (and its own model's, `own`, where `brings` corrected them), and each way it ends with its chance, its leaves flat. Null for none. */
 const termsOf = (terms) => terms && {
-  duration: terms.duration, dealt: terms.dealt, taken: terms.taken,
+  duration: terms.duration, dealt: terms.dealt, taken: terms.taken, ...(terms.own ? { own: { dealt: terms.own.dealt, taken: terms.own.taken } } : {}),
   outcomes: terms.outcomes.map(({ chance, leaves: { where, around, posture, velocity, grace, phase } }) => ({
     chance, ...(where ? { x: where.x, z: where.z, face: where.face } : {}), ...(around === undefined ? {} : { around }),
     ...(posture === undefined ? {} : { posture }), ...(velocity ? { vx: velocity.x, vz: velocity.z } : {}),
@@ -109,7 +109,10 @@ const termsOf = (terms) => terms && {
  * - `predicted`: what the Option's model said at the decision it was taken at, as that decision's
  *   search asked it (`modelAt`; an open one asked over `until` s): its kind, whether it is open,
  *   its seconds, the life it deals and takes, and each way it ends with its chance (`Terms`);
- *   null where that decision's search did not run;
+ *   as the search's first step priced it (`searched`, an open one held to the horizon), with its
+ *   own model's dealt and taken where `brings` corrected them (`own`); and the decision's state as
+ *   the record keeps a root's (`reading`, `rootReading`); null where that decision's search did
+ *   not run;
  * - `run`: what it did, measured, with nothing estimated: the seconds from that decision to the
  *   one its run ended at; how it ended (`ended`: "over" over or out of its
  *   entry or off offer, "held" an open one held its `until`, "dropped" its claims or its offer
@@ -210,10 +213,13 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
           [index, target] = named;
         }
         if (option.instead) {
-          // In place of the running choice named, the best other on offer that claims what it claims, both as the selection valued them.
+          // In place of the running choice named, the best other on offer that claims what it claims, both as the selection valued them;
+          // `samePlace`, one at a target of the same name (another way to the same place).
           const key = ([i, k]) => `${i}:${k}`, running = decision.running.find(([i, k]) => i === index && k === target);
           const kept = running?.[2] === "yields" ? decision.valueAt(index, target) : null;
-          const rival = kept === null ? -1 : decision.offered.findIndex((one) => key(one) !== option.key && decision.overlaps(one[0], index));
+          const place = decision.choice(index)?.targets?.[target];
+          const there = ([i, k]) => !option.samePlace || (place !== undefined && decision.choice(i)?.targets?.[k] === place);
+          const rival = kept === null ? -1 : decision.offered.findIndex((one) => key(one) !== option.key && decision.overlaps(one[0], index) && there(one));
           chose = { time: decision.time, own: picked, taken: false, ...running ? { since: decision.time - running[4], kind: running[5] } : {} };
           if (rival < 0) return;
           const worths = [kept, decision.worths[rival]];
@@ -230,7 +236,11 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
         // As this decision's search asked the model, of the same situation: an open one over the time it is held.
         // One focus, as a duel has: with others to price (`others`, select-set), they are searched before the decision's own, and this would read another's.
         const own = searches[0]?.root.time === decision.time ? searches[0] : null;
-        if (own) predicted = { kind: choice.kind, open, ...termsOf(open ? choice.model(own.root, { target, until: measure.until }) : own.space.modelAt(own.space.pairAt(choice, target), own.root)) };
+        if (own) {
+          const pair = own.space.pairAt(choice, target);
+          predicted = { kind: choice.kind, open, ...termsOf(open ? choice.model(own.root, { target, until: measure.until }) : own.space.modelAt(pair, own.root)),
+            searched: termsOf(own.space.termsOf(pair, own.root, 0)), reading: rootReading(own.root, own.space) };
+        }
       };
       // What the Option said of itself as the selection ended it, over or out of its entry.
       if (measure) globalThis.__optionEnded = (end) => {

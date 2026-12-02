@@ -96,8 +96,12 @@ export function drillTrials(cell, held) {
 /** The subject `trial` reads as its evaluation resolves it: its value, the one a candidate's settings are written into. */
 export const subjectOf = (trial) => EVALUATIONS[trial.drill].subjects([trial.subject])[0];
 
-/** `trial`'s subject with the value `value`: the variations it names are its bodies' (`variations`, as a subject given whole has them), over its subject's own. */
-const seatedOf = (trial, value) => { const own = subjectOf(trial); return value?.variations ? { ...own, variations: value.variations } : own; };
+/**
+ * `trial`'s subject with the value `value`: the variations it names are its bodies' (`variations`,
+ * as a subject given whole has them), else those the trial names (a Mind's config holding none),
+ * over its subject's own.
+ */
+const seatedOf = (trial, value) => { const own = subjectOf(trial), held = value?.variations ?? trial.variations; return held ? { ...own, variations: held } : own; };
 
 /**
  * **Whether `trial` is a case of the subject's value `value`** (its protocol's `faults`, none): a
@@ -108,8 +112,9 @@ export const offered = (trial, value) => (EVALUATIONS[trial.drill].protocols[tri
 
 /**
  * **`trial` played with the subject's value `value`**, at `hz` steps a second (the game's where not
- * given): its reading, what its judge keeps, its outcome and its value as the cell values it, and
- * where its actor ended (`ended`, a `Position`). `watch(built)` where given sees the case after each step (`look.mjs`).
+ * given): its reading, what its judge keeps, its outcome, whether its drill passes it (`passed`, the
+ * evaluation's own success: a strike landed, a travel case met, a rise done), its value as the cell
+ * values it, and where its actor ended (`ended`, a `Position`). `watch(built)` where given sees the case after each step (`look.mjs`).
  */
 export async function playTrial(trial, value, { hz, watch } = {}) {
   let ended = null;
@@ -119,8 +124,8 @@ export async function playTrial(trial, value, { hz, watch } = {}) {
   if (isRefused(world)) throw new Error(`${trial.drill}/${trial.protocol} ${trial.name}: ${world.refused}`);
   const played = await playCase(world, cases.seconds, (built) => cases.read(built, trial.condition), { ...(hz === undefined ? {} : { hz }), watch: seen });
   if (isRefused(played)) throw new Error(`${trial.drill}/${trial.protocol} ${trial.name}: ${played.refused}`);
-  const kept = keep(trial.judge, played.reading), outcome = evaluation.outcome?.(played.reading).label ?? null;
-  return { name: trial.name, reading: played.reading, kept, outcome, ended, value: trialValue(trial.judge.judge, { kept, outcome }, FALL_PRICE) };
+  const kept = keep(trial.judge, played.reading), judged = evaluation.outcome?.(played.reading), outcome = judged?.label ?? null, passed = judged?.passed ?? false;
+  return { name: trial.name, reading: played.reading, kept, outcome, passed, ended, value: trialValue(trial.judge.judge, { kept, outcome }, FALL_PRICE) };
 }
 
 /** The mean value of `played` trials that count (a fall not made, a blow whose fixture did not reach its case, does not), null where none does. */
@@ -195,9 +200,12 @@ export function searchScore(trial, { value, reading, outcome, ended }) {
   return unitOf(judge).better === "higher" ? Math.min(score, floor) : Math.max(score, floor);
 }
 
-/** A played trial as a worker sends it back: its name, outcome, value and search score, where its actor ended (`Position`), and whether it went down (a blow's or a cover's `down`, a move's `fell`). */
-const brief = (trial, played) => ({ name: played.name, outcome: played.outcome, value: played.value, score: searchScore(trial, played), ended: played.ended,
-  down: !!(played.reading?.down || played.reading?.fell) });
+/** Whether a trial's `reading` went down: a blow's or a cover's `down`, a move's `fell`, a travel's or a stand's `fellAt`. */
+const wentDown = (reading) => !!(reading?.down || reading?.fell) || (reading?.fellAt ?? null) !== null;
+
+/** A played trial as a worker sends it back: its name, outcome, whether its drill passes it and the gates it fell short of where its drill names them (`short`), value and search score, where its actor ended (`Position`), and whether it went down (`wentDown`). */
+const brief = (trial, played) => ({ name: played.name, outcome: played.outcome, passed: played.passed, short: Array.isArray(played.reading?.short) ? played.reading.short : null, value: played.value, score: searchScore(trial, played), ended: played.ended,
+  down: wentDown(played.reading) });
 
 /**
  * **Trials played on worker threads**, `count` of them: `play(trial, value, { hz })` as `playTrial`

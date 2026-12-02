@@ -15,6 +15,7 @@
  * root and the body's speed along the state's way there.
  */
 import { binned, binsOf, boost } from "./boosted-trees.mjs";
+import { forkedFirst } from "./spans.mjs";
 
 /** The trees: as many, as deep, at least so many states a leaf, so shrunk, each on a share of the states. */
 const TREES = Object.freeze({ rounds: 200, rate: .05, depth: 4, minLeaf: 40, lambda: 10, subsample: .7, colsample: 1 });
@@ -71,24 +72,24 @@ export function forkedWalksOf(line, features) {
   });
 }
 
-/** Whether `x` lies within `over`, the span of each feature (`fitWalks`). */
-const within = (x, over) => x.every((read, f) => read >= over[f][0] && read <= over[f][1]);
 
 /**
- * **Fit each gait** to `states`, each `{ gait, x, seconds, speed, held, weight }`, and of `forked`
- * (`forkedWalksOf`, as `states` are) those outside the span the gait's own states not held out
- * cover, where the record has none: says each gait's held-out errors through `say`, seconds and
- * speed, beside the mean's; gives the gaits' models as the asset keeps them, each with the span of
- * each feature its states fitted cover (`over`), and the counts, the forks among them.
+ * **Fit each gait** to `forked` (`forkedWalksOf`), each `{ gait, x, seconds, speed, held, weight }`,
+ * and of `recorded` (`walksOf`, as `forked` are) those outside the span the gait's own forks not
+ * held out cover, where the forks have none. A fork holds its walk to its end, so it times every
+ * walk it took; the record times only the walks the Mind held until they arrived, the slower let
+ * go for another at a look before: read alone, the walks it prices are timed short (at a bank of
+ * the man's mirror, walks held to their window ran 1.70 s where they were priced 0.65 s). Says
+ * each gait's held-out errors through `say`, seconds and speed, beside the mean's; gives the gaits'
+ * models as the asset keeps them, each with the span of each feature its states fitted cover
+ * (`over`), and the counts, the forks among them.
  */
 export function fitWalks(recorded, featureCount, say = console.log, forked = []) {
-  const gaits = {}, F = featureCount, spanOf = (of) => Array.from({ length: F }, (_, f) => of.reduce(([lo, hi], s) => [Math.min(lo, s.x[f]), Math.max(hi, s.x[f])], [Infinity, -Infinity]));
-  const spans = new Map([...new Set(recorded.map((s) => s.gait))].map((gait) => [gait, spanOf(recorded.filter((s) => s.gait === gait && !s.held))]));
-  const beyond = forked.filter((s) => !spans.has(s.gait) || !within(s.x, spans.get(s.gait))), states = [...recorded, ...beyond];
+  const gaits = {}, F = featureCount, { states, beyond } = forkedFirst(recorded, forked, F, gaitOf);
   let fitted = 0, held = 0;
   for (const gait of [...new Set(states.map((s) => s.gait))].sort()) {
-    const forks = beyond.filter((s) => s.gait === gait).length;
-    if (forks) say(`${gait}: ${forks} forked walks beyond the record's span`);
+    const forks = forked.filter((s) => s.gait === gait).length, recordedBeyond = beyond.filter((s) => s.gait === gait).length;
+    say(`${gait}: ${forks} forked walks, ${recordedBeyond} of the record's beyond their span`);
     const of = states.filter((s) => s.gait === gait), n = of.length, X = new Float64Array(n * F), weight = Float64Array.from(of, (s) => s.weight);
     of.forEach((s, i) => X.set(s.x, i * F));
     const train = [], test = [];
@@ -106,8 +107,11 @@ export function fitWalks(recorded, featureCount, say = console.log, forked = [])
     gaits[gait] = { over, seconds: { base: seconds.base, trees: seconds.trees }, speed: { base: speed.base, trees: speed.trees } };
     fitted += train.length; held += test.length;
   }
-  return { gaits, fitted, held, forks: beyond.length };
+  return { gaits, fitted, held, forks: forked.length, recorded: beyond.length };
 }
+
+/** A walk's gait, the group `forkedFirst` reads it by. */
+export const gaitOf = (walk) => walk.gait;
 
 /**
  * **What walk times already made read of `states` held out** (`gaits`, as an asset keeps them;
@@ -123,8 +127,13 @@ export function readWalks(gaits, states, at, say = console.log) {
   }
 }
 
-/** The mean and the median of `pred`'s distance from `y` over the states `idx`, as words; `aligned` where `pred` is by place in `idx`. */
+/**
+ * The mean and the median of `pred`'s distance from `y` over the states `idx`, and how far its mean
+ * is off theirs, as words; `aligned` where `pred` is by place in `idx`. A walk is priced by its
+ * mean time, which a skewed spread puts above most walks: a reading of the median would beat it by
+ * its distances, the mean's offset tells which prices it right.
+ */
 function errors(idx, pred, y, aligned = false) {
-  const e = idx.map((i, k) => Math.abs((aligned ? pred[k] : pred[i]) - y[i])).sort((a, b) => a - b);
-  return `mean ${(e.reduce((s, x) => s + x, 0) / e.length).toFixed(3)}, median ${e[e.length >> 1].toFixed(3)}`;
+  const d = idx.map((i, k) => (aligned ? pred[k] : pred[i]) - y[i]), e = d.map(Math.abs).sort((a, b) => a - b);
+  return `mean ${(e.reduce((s, x) => s + x, 0) / e.length).toFixed(3)}, median ${e[e.length >> 1].toFixed(3)}, off ${(d.reduce((s, x) => s + x, 0) / d.length).toFixed(3)}`;
 }

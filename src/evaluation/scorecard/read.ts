@@ -28,17 +28,19 @@ export const QUIET = 3;
 
 /**
  * Priced against given, summed over choices (`pricesOf`): how many, and the life (a share of a full
- * life) each was priced to take against what the body lost; and of those priced to deal
- * (`dealing`), what they were priced to deal against what the foe lost. A choice priced to deal
- * nothing is not read for it: the life dealt while it held is the earlier choices'.
+ * life) each was priced to take against what the body lost; and of those priced to deal held
+ * through their priced duration (`dealing`), what they were priced to deal against what the foe
+ * lost. A choice priced to deal nothing is not read for it: the life dealt while it held is the
+ * earlier choices'; nor one let go before its duration: its price is what it brings carried out.
  */
 export type Prices = { n: number; taken: number; lost: number; dealing: number; dealt: number; given: number };
 
 /**
  * What one side's choices came to, by slice, each read as `pricesOf` reads it: `all`; by what the chosen offer was priced to do
  * (`strike` where it deals, else `move` where it leaves the range further than `ARRIVED` from where
- * it was, as the chooser tells a staying run, else `stay`); by what its mind read the foe doing (`foe <label>`, `Engagement.foe`); and by
- * the range head to head it decided at, in bands `BAND` wide (`range <from>`).
+ * it was, as the chooser tells a staying run, else `stay`); by what its mind read the foe doing (`foe <label>`, `Engagement.foe`); by
+ * the range head to head it decided at, in bands `BAND` wide (`range <from>`); and by whether it held its
+ * priced duration (`held through`) or another was chosen before (`let go`).
  */
 export type SideReading = {
   readonly decisions: number;
@@ -58,8 +60,9 @@ export type Lay = "back" | "front" | "side";
 /**
  * **One fall of a side**: when it went down, s, and how long it was down, s; whether it stood again
  * before the bout ended; how it lay for the most of its time down (`lay`); the seconds of it the
- * other body stood (`exposed`), the share of a full life the body lost in them (`lost`), and
- * whether the other began a strike in them (`struck`): a low strike, at a body down.
+ * other body stood (`exposed`), the share of a full life the body lost in them (`lost`), whether
+ * the other began a strike in them (`struck`): a low strike, at a body down; and what the body ran
+ * at its last step standing (`ran`).
  */
 export type Fall = {
   readonly at: number;
@@ -69,7 +72,11 @@ export type Fall = {
   readonly exposed: number;
   readonly lost: number;
   readonly struck: boolean;
+  readonly ran: Ran;
 };
+
+/** What a body ran at a step: its mind's course, its kind and name where the mind says them (`Engagement.kind`, `phase`), and its gait (`runningKey`), null where none. */
+export type Ran = { readonly kind: string | null; readonly phase: string | null; readonly legs: string | null };
 
 /**
  * A bout as the scorecard reads it: the contest's reading (`BoutReading`), each side's own
@@ -120,6 +127,9 @@ export const firstStrike = (reading: Pick<ScorecardReading, "sides">): number | 
 };
 
 /** What changes a skill always on (`Running`) is told apart by: its kind, variation and name. */
+/** What a body ran before any step read it. */
+const NOTHING_RAN: Ran = Object.freeze({ kind: null, phase: null, legs: null });
+
 const runningKey = (one: Running): string => `${one.kind}/${one.variation ?? ""}/${one.label ?? ""}`;
 
 /**
@@ -155,7 +165,11 @@ export type Decision = { readonly t: number; readonly name: string; readonly ope
  *   strike's, a walk's, whose danger may come at its end); a held Option's (`open`), priced as
  *   held to the horizon, over the span it was held, its price for that share of its duration.
  * - What it was priced to deal, its own blows, whole, against the life the foe lost over the span
- *   it held: a later choice's blows are that choice's.
+ *   it held, where it held its whole duration: an Option is priced as run to its end (its line's
+ *   step, `brings` correcting it by what the record brought each second it ran), so one let go
+ *   sooner says nothing of its price; a later choice's blows are that choice's. Those held through
+ *   lean to the ones going well, as the Mind lets go one its next look prefers another to: what
+ *   its choices bring held without that selection is forked (`research/minds/fork-bank.mjs --pick`).
  * A choice whose window runs past a bout cut by the clock is not read.
  */
 export function pricesOf(decisions: readonly Decision[], lifeAt: (side: 0 | 1, t: number) => number, end: number, carried: boolean): Record<string, Prices> {
@@ -169,10 +183,10 @@ export function pricesOf(decisions: readonly Decision[], lifeAt: (side: 0 | 1, t
     const window = d.open ? held : d.duration, taken = d.open && d.duration > 0 ? d.taken * held / d.duration : d.taken;
     if (d.t + window >= end && !carried) continue;
     const lost = lifeAt(0, d.t) - lifeAt(0, d.t + window), given = lifeAt(1, d.t) - lifeAt(1, d.t + held);
-    for (const slice of d.slices) {
+    for (const slice of [...d.slices, held < d.duration ? "let go" : "held through"]) {
       const p = prices[slice] ??= { n: 0, taken: 0, lost: 0, dealing: 0, dealt: 0, given: 0 };
       p.n++; p.taken += taken; p.lost += lost;
-      if (d.dealt > 0) { p.dealing++; p.dealt += d.dealt; p.given += given; }
+      if (d.dealt > 0 && held >= d.duration) { p.dealing++; p.dealt += d.dealt; p.given += given; }
     }
   }
   return prices;
@@ -187,16 +201,16 @@ export function readScorecard(built: BuiltBout): Reader<ScorecardReading> {
   // Each side's ends it stands on, by segment (`standsOn`), and its root and belly, which say how it lies (`lieOf`).
   const feet = SIDES.map((side) => new Set((duel.duelists[side].built.spec.ends ?? []).filter(standsOn).map((end) => end.segment)));
   const lying = SIDES.map((side) => ({ root: rootSegment(duel.duelists[side].built), belly: bellyOf(duel.duelists[side].built.spec), work: { turn: new Quaternion(), way: new Vector3() } }));
-  // Each side's fall under way: when it began, the seconds the other stood over it and the life lost in them, and the seconds it lay each way.
-  const down: ({ at: number; exposed: number; lost: number; lays: Record<Lay, number> } | null)[] = [null, null];
+  // Each side's fall under way: when it began, the seconds the other stood over it and the life lost in them, the seconds it lay each way, and what it ran at its last step standing (`ranStanding`).
+  const down: ({ at: number; exposed: number; lost: number; lays: Record<Lay, number>; ran: Ran } | null)[] = [null, null];
   const falls: [Omit<Fall, "struck">[], Omit<Fall, "struck">[]] = [[], []];
-  // Each side's skills always on as last read, the last gait and navigation each ran by (`runningKey`), and how often they changed.
-  const ran: (readonly Running[] | null)[] = [null, null], keys = SIDES.map((): Record<"legs" | "navigation", string | null> => ({ legs: null, navigation: null })), switches = [0, 0];
+  // Each side's skills always on as last read, what it ran at its last step standing, the last gait and navigation each ran by (`runningKey`), and how often they changed.
+  const ran: (readonly Running[] | null)[] = [null, null], ranStanding: Ran[] = [NOTHING_RAN, NOTHING_RAN], keys = SIDES.map((): Record<"legs" | "navigation", string | null> => ({ legs: null, navigation: null })), switches = [0, 0];
   let groundedSince: number | null = null, reach: number | null = null, outOfReach = 0, bothDown = 0, reached: number | null = null, blowsRead = 0, last = 0;
   // A fall under way, ended at `end`: how it lay the most of its time.
   const closed = (fall: NonNullable<typeof down[number]>, end: number, stood: boolean): Omit<Fall, "struck"> => {
     const lays = fall.lays, lay: Lay = lays.back >= lays.front && lays.back >= lays.side ? "back" : lays.front >= lays.side ? "front" : "side";
-    return { at: fall.at, seconds: end - fall.at, stood, lay, exposed: fall.exposed, lost: fall.lost };
+    return { at: fall.at, seconds: end - fall.at, stood, lay, exposed: fall.exposed, lost: fall.lost, ran: fall.ran };
   };
   return {
     afterStep() {
@@ -221,7 +235,7 @@ export function readScorecard(built: BuiltBout): Reader<ScorecardReading> {
         const life = duel.life(side), before = lives[s]!.at(-1) ?? life;
         lives[s]!.push(life);
         if (me.body.down) {
-          const fall = down[s] ??= { at: duel.clock, exposed: 0, lost: 0, lays: { back: 0, front: 0, side: 0 } };
+          const fall = down[s] ??= { at: duel.clock, exposed: 0, lost: 0, lays: { back: 0, front: 0, side: 0 }, ran: ranStanding[s]! };
           const lie = lieOf(lying[s]!.root, lying[s]!.belly, lying[s]!.work);
           fall.lays[lie === "back" || lie === "front" ? lie : "side"] += step;
           if (!foe.body.down) { fall.exposed += step; fall.lost += before - life; }
@@ -244,6 +258,7 @@ export function readScorecard(built: BuiltBout): Reader<ScorecardReading> {
           }
         }
         const engagement = me.minded.report?.engagement, offers = engagement?.offers;
+        if (!me.body.down) ranStanding[s] = { kind: engagement?.kind ?? null, phase: engagement?.phase ?? null, legs: keys[s]!.legs };
         if (!engagement || !offers || offers === offered[s]) return;
         offered[s] = offers;
         const terms = offers.find((offer) => offer.name === engagement.phase)?.terms;

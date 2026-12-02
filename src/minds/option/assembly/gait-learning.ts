@@ -8,16 +8,16 @@ import type { ConfigFor, PartLookup } from "../../../parts/lookup.ts";
 import type { StanceTuning } from "../../../control/stance/stance-tuning.ts";
 
 /**
- * **A gait given research settings**: `preset` on Move's stock gaits among `parts` (`GOING`), the one called
- * `gait` given `tuning` over its own research tuning (`WalkRunConfig.tuning` for the run), as a
- * search over a gait's settings scores it in a drill. A gait Move has not is refused; a setting the
- * gait's part does not list is a fault where the tree is checked (`Part.tuning`).
+ * **Gaits given research settings**: `preset` on Move's stock gaits among `parts` (`GOING`), each
+ * one `tunings` names given its tuning over its own research tuning (`WalkRunConfig.tuning` for the
+ * run), all at once, as a search over gaits' settings scores them in a drill. A gait Move has not is
+ * refused; a setting the gait's part does not list is a fault where the tree is checked (`Part.tuning`).
  */
-export function withGaitTuning(parts: PartLookup, preset: OptionMindConfig, gait: string, tuning: object): OptionMindConfig | Refused {
-  const stock = stockGaits(parts);
-  if (!stock.some((one) => one.name === gait)) return { refused: `Move has no gait ${gait}: ${stock.map((one) => one.name).join(", ")}` };
-  const gaits = stock.map((one): Gait => one.name !== gait ? one
-    : { ...one, legs: { ...one.legs, tuning: { ...(one.legs as { readonly tuning?: object }).tuning, ...tuning } } as ConfigFor<"gait"> });
+export function withGaitTunings(parts: PartLookup, preset: OptionMindConfig, tunings: Readonly<Record<string, object>>): OptionMindConfig | Refused {
+  const stock = stockGaits(parts), unknown = Object.keys(tunings).filter((gait) => !stock.some((one) => one.name === gait));
+  if (unknown.length > 0) return { refused: `Move has no gait ${unknown.join(", ")}: ${stock.map((one) => one.name).join(", ")}` };
+  const gaits = stock.map((one): Gait => tunings[one.name] === undefined ? one
+    : { ...one, legs: { ...one.legs, tuning: { ...(one.legs as { readonly tuning?: object }).tuning, ...tunings[one.name] } } as ConfigFor<"gait"> });
   return withLegs(preset, { ...GOING, gaits });
 }
 
@@ -37,5 +37,5 @@ export const withStanceTuning = (preset: OptionMindConfig, tuning: StanceTuning)
  */
 export function gaitLearningMind(parts: PartLookup, preset: MindConfig, request: { readonly gait: string; readonly steered?: true }): MindConfig | Refused {
   if (preset.kind !== "option") return { refused: `${preset.kind} is not an Option Mind` };
-  return withGaitTuning(parts, preset as OptionMindConfig, request.gait, request.steered ? { steered: true } : {});
+  return withGaitTunings(parts, preset as OptionMindConfig, { [request.gait]: request.steered ? { steered: true } : {} });
 }

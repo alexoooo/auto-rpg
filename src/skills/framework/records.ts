@@ -1,5 +1,6 @@
 import type { DataLoader } from "../../core/data/store.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
+import type { Network } from "../../core/math/learning/recovery-network.ts";
 
 /**
  * **A skill's record for one body**: the settings it was tuned to on that body, whole, and how
@@ -18,9 +19,13 @@ export interface SkillRecord<S> {
 /** Every body's record of one skill, by model. */
 export type SkillRecords<S> = Readonly<Record<string, SkillRecord<S>>>;
 
-/** A config of a skill tuned per body: an experiment's research `tuning` over its body's settings. */
+/**
+ * A config of a skill tuned per body: an experiment's research `tuning` over its body's settings,
+ * and, for a skill a network steers, the `network` played in place of its record's (an actor
+ * trained and not yet written), never a setting.
+ */
 interface Tuned<S> {
-  readonly tuning?: Partial<S>;
+  readonly tuning?: Partial<S> & { readonly network?: Network };
 }
 
 /**
@@ -33,8 +38,14 @@ export function recordFault<T>(skill: string, bodies: readonly string[], whole: 
 }
 
 /** The settings a skill throws on a body of `spec`: its record's among `records`, with `config`'s research tuning over them. */
-export const tunedSettings = <S>(records: SkillRecords<S>, spec: BodySpec, config: Tuned<S>): S =>
-  ({ ...records[spec.model]?.settings, ...config.tuning }) as S;
+export function tunedSettings<S>(records: SkillRecords<S>, spec: BodySpec, config: Tuned<S>): S {
+  const { network: _network, ...tuning } = config.tuning ?? {};
+  return { ...records[spec.model]?.settings, ...tuning } as S;
+}
+
+/** The network that steers a skill: its record's, or under a research tuning only the one the tuning names (`network`). */
+export const tunedNetwork = (record: { readonly network?: Network | null } | undefined, config: Tuned<unknown>): Network | null =>
+  config.tuning === undefined ? record?.network ?? null : config.tuning.network ?? null;
 
 /** `body`'s row of per-body records `data`, or null where it has none. */
 export const bodyRecord = (data: unknown, body: string): unknown => (data as Readonly<Record<string, unknown>>)[body] ?? null;

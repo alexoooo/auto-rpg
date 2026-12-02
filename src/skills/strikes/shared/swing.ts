@@ -154,8 +154,8 @@ export function swingExecutor(body: Body, guard: Pose, actions: readonly string[
       sensed: [number, number, number]; aimed: [number, number, number];
       /** Whether a steered swing has read itself before its swing (its one decision over the windup). */
       opened: boolean },
-    /** With a layout, its learner (`Learner`), running through a steered swing alone; null without. */
-    learner: layout ? learnerOf(layout.inputs.length, layout.interval, { running: false, trained: policy !== undefined }) : null,
+    /** With a layout, its learner (`Learner`), running through a steered swing alone, waiting on a trainer only so steered with no network; null without. */
+    learner: layout ? learnerOf(layout.inputs.length, layout.interval, { running: false, trained: settings.steered !== true || policy !== undefined }) : null,
   };
   const halt = () => { if (state.learner) stop(state.learner); };
   const release = (ending: ActionEnding) => {

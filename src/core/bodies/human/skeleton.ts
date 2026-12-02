@@ -33,7 +33,7 @@ import { type Side, SIDES } from "../bilateral.ts";
  *   shank, a capsule as wide as its bones (`HULLED`); a foot the box on its bones, running from
  *   their back to their front at their middle; a hand, open or closed, the hull of the closed hand
  *   the art always shows, and for a grip a capsule as wide as its bones.
- * - **It weighs 15 kg** (`owner-skeleton-body`), and its muscle is that mass's at men's shares.
+ * - **It weighs 15 kg** (`skeleton-body`), and its muscle is that mass's at men's shares.
  * - **What the bones do not give** is a placeholder (`skeleton-placeholders`): men's tables for its
  *   muscle and joints, the Warrior's hit points and steadiness, and the fists thumb up, which the
  *   bind's guard shows but no number states.
@@ -185,7 +185,7 @@ export function skeletonFigure(): HumanFigure {
   const trunkHull = (name: string) => corners(SEGMENTS[name]!.hull, `/segments/${name}/hull`);
   return {
     model: SKELETON_MODEL, substance: "bone", sex: "male",
-    mass: sourced(15, "kg", "owner-skeleton-body", "the skeleton's mass"),
+    mass: sourced(15, "kg", "skeleton-body", "the skeleton's mass"),
     stature: derive("m", "the vertex's height over the soles", [VERT], (v) => v[1]),
     trunk, limbs,
     hulls: { upper: trunkHull("upperTrunk"), middle: trunkHull("middleTrunk"), lower: trunkHull("lowerTrunk") },
@@ -198,27 +198,27 @@ export function skeletonFigure(): HumanFigure {
 }
 
 /**
- * **The skeleton's wounds** (`owner-life`, `HumanFigure.wounds`): its ribcage vital and never
+ * **The skeleton's wounds** (`life`, `HumanFigure.wounds`): its ribcage vital and never
  * coming off, its head a limb (0.2 of full life) it fights on without, its arms 0.15 and its legs 0.25.
  */
 const SKELETON_WOUNDS: HumanFigure["wounds"] = Object.freeze({ vital: ["upperTrunk"], whole: ["upperTrunk"],
   limbs: [limbSpec({ name: "head", segments: ["head"], share: 0.2, lost: "fights on" }), ...armsAndLegs(0.15, 0.25)] });
 
 /** How a motor's torque falls with speed: Hill's a / T0 so large the curve is the straight line 1 - w / w0 within a thousandth. */
-const MOTOR_CURVATURE = sourced(1000, "1", "owner-skeleton-motor", "the motor's torque falling in a straight line with speed");
+const MOTOR_CURVATURE = sourced(1000, "1", "skeleton-motor", "the motor's torque falling in a straight line with speed");
 /** A motor holds no more torque while it is turned back than at rest. */
-const MOTOR_ECCENTRIC_CEILING = sourced(1, "1", "owner-skeleton-motor", "no more torque turned back than at rest");
+const MOTOR_ECCENTRIC_CEILING = sourced(1, "1", "skeleton-motor", "no more torque turned back than at rest");
 /**
  * The arms' motors (the shoulders' and the elbows') run this many times the unloaded speed of the
  * peak-power line, so its straight punch reaches its bar's fist speed; the blow meets too little
- * mass to land at the bar (`owner-skeleton-arms`).
+ * mass to land at the bar (`skeleton-arms`).
  */
-const ARM_MOTOR_SPEED = sourced(2, "1", "owner-skeleton-arms", "the arms' motors' unloaded speed over the peak-power line's");
+const ARM_MOTOR_SPEED = sourced(2, "1", "skeleton-arms", "the arms' motors' unloaded speed over the peak-power line's");
 /** The arms' joints the human body plan names (`joints.ts`), each motor run at `ARM_MOTOR_SPEED`. */
 const ARM_JOINTS: ReadonlySet<string> = new Set(SIDES.flatMap((side) => [`shoulder.${side}`, `elbow.${side}`]));
 
 /**
- * **The skeleton's joints as motors** (`owner-skeleton-motor`): each freedom of `spec` pushes as
+ * **The skeleton's joints as motors** (`skeleton-motor`): each freedom of `spec` pushes as
  * hard and as fast either way, at its stronger side's peak and its more powerful side's speed; its
  * torque falls in a straight line with speed, as an electric motor's does, where a muscle's falls
  * along Hill's hyperbola; it holds no more turned back than at rest; and it has no tendon.

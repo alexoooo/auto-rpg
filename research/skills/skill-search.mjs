@@ -85,7 +85,7 @@ import { cmaSearch, workerPool } from "../cma.mjs";
 import { CONFIRM_RATES, drillTrials, offered, playTrial, rowOf, searchScore, subjectOf, withTuning } from "../drill-trials.mjs";
 import { RECORD_WAYS, stagedValue, tuningOn, wayCells } from "./recovery/way-up-trials.mjs";
 import { recordsOf, writeRecord } from "./skill-records.mjs";
-import { requireLook } from "../look-gate.mjs";
+import { lookedOf, requireLook } from "../look-gate.mjs";
 import { defaultLanes } from "../../scripts/lanes.mjs";
 
 /** The cell's subject of `trial`, its body running `variation` of its skill where given (`skill/variation`) over its own. */
@@ -332,7 +332,7 @@ if (!isMainThread && workerData?.search) {
   const pool = workerPool(fileURLToPath(import.meta.url), { search: true, skill }, workers);
   const body = modelSpec(model).model, started = Date.now();
   // The movement the search tunes, as its look names it (`requireLook`).
-  const looked = recordName.includes("/") ? recordName : `${recordName}/${recordName}`;
+  const looked = lookedOf(recordName);
   if (values.confirm) {
     const found = JSON.parse(readFileSync(values.confirm, "utf8")), trials = atTarget(search.trials(model, search.confirm, values.loadout ?? found.loadout), values.target ?? found.target);
     // What the best must beat: the record the body plays now, which a search resumed after an install no longer starts from; its start where the body has none.

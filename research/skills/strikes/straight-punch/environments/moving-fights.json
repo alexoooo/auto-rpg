@@ -1,5 +1,6 @@
 {
   "kind": "cases",
+  "look": {"body": "man", "variation": "straight-punch/moving"},
   "evaluation": "strike",
   "part": "mind.options.1.skill",
   "layout": "assets/skills/strikes/straight-punch/moving.layout.json",
