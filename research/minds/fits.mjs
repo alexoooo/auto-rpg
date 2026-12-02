@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { playOf, readingOf, rowsIn, weightsOf } from "./record.mjs";
 import { fitValue, followed, HORIZONS, readValue } from "./value-fit.mjs";
-import { fitWalks, forkedWalksOf, readWalks, walksOf } from "./walk-fit.mjs";
+import { fitWalks, forkedWalksOf, readWalks, walksOf, walkStatesOf } from "./walk-fit.mjs";
 import { fitTries, forkedTriesOf, readTries, triesOf } from "./ground-fit.mjs";
 import { runsOf } from "./runs.mjs";
 import { fitPrior, priorRootsOf, readPrior } from "./prior-fit.mjs";
@@ -63,14 +63,15 @@ export function fitsOf(entrants, { folder, matchup, carry }) {
     name: "the walk times (assets/minds/walk-times.json)",
     asset: "assets/minds/walk-times.json",
     fit(record, say) {
-      const forked = forkedOf(entrants, (line) => forkedWalksOf(line, walkFeatures)), { gaits, fitted, held, forks } = fitWalks(record.walks, WALK_FEATURES.length, (line) => say(`  ${line}`), forked.rows);
-      const origin = `research/minds/measure.mjs: ${fitted} states of ${matchup}'s walks to a window that arrived, on ${record.protocols.join(" and ")}, played at ${record.commits.join(" and ")} (.cache/record/${folder.split(/[\\/]/).pop()}), ${held} held out`
-        + (forks ? `; ${forks} of them forked at the states of its bank made at ${forked.bank}, on the game at ${forked.game}, beyond the record's span` : "");
+      const forked = forkedOf(entrants, (line) => forkedWalksOf(line, walkFeatures)), { gaits, fitted, held, forks, recorded } = fitWalks(record.walks, WALK_FEATURES.length, (line) => say(`  ${line}`), forked.rows);
+      const origin = `research/minds/measure.mjs: ${fitted} states of ${matchup}'s walks to a window that arrived, ${held} held out: `
+        + (forks ? `${forks} forked at the states of its bank made at ${forked.bank}, on the game at ${forked.game}, held to their end; ${recorded} beyond their span ` : `${recorded} `)
+        + `from the record, on ${record.protocols.join(" and ")}, played at ${record.commits.join(" and ")} (.cache/record/${folder.split(/[\\/]/).pop()})`;
       return { origin, from: { minds: record.played }, bodies: [...record.bodies.values()], features: WALK_FEATURES, gaits };
     },
     inPlace(value, record, say) {
       say(`  the asset in place (${value.origin}), on the same states:`);
-      readWalks(value.gaits, record.walks, treesAt, (line) => say(`  ${line}`));
+      readWalks(value.gaits, walkStatesOf(record.walks, forkedOf(entrants, (line) => forkedWalksOf(line, walkFeatures)).rows, WALK_FEATURES.length).states, treesAt, (line) => say(`  ${line}`));
     },
     // A body reads it against a foe where both are among its bodies (`fittedOn`).
     readings: (value) => new Map(value.bodies.flatMap((own) => value.bodies.map((foe) => [`${bodyWords(own)} against ${bodyWords(foe)}`, digestOf(value.gaits)]))),
