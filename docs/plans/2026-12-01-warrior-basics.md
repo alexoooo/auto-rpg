@@ -433,8 +433,25 @@ is, or as the Mind's price where it is no skill's:
      (`1441c0fc3241`) 0 of 32 passed, 17 down, 8.449 s lost against 11.159, its actor on the same
      trials 0 of 32, 1 down, 5.656 s. The trial traced falls at the stop: the order to stand
      gives a footing, which turns a run to the walk at once, at 3.75 m/s.
-   Left: a run that brakes to the walk's pace before a footing hands it over; the strides held
-   at pace, the lean not running away once under way; each gate's shortfalls counted to pick.
+   - by its own entry, every trial at 4 m/s of the first 8 falls during the hold, none of the
+     two at 1 m/s: the trial traced pitches over at 8.9 s, at 3.75 m/s, before its stop (at 15 s),
+     its trunk from 27 to 87 degrees forward, where with its actor it holds 5 to 10 degrees;
+   - the cycle's lean lower (0.1, 0.2 rad), its velocity feedback stronger (`cv` 0.4, 0.6), its
+     position feedback stronger (`cd` 0.15, 0.3, 0.5, from 0.018): each 6 of 8 down, 8.75 to 12.91
+     s lost: the clip's replay holds no run at pace by its gains.
+   - what the actor adds at pace, read from its corrections by quarter step on the forward trial
+     at 4 m/s (5 to 14 s): through the stance -1.3 to -1.8 rad/s of hip flexion (the stance hip
+     extended, the trunk held up), early in the swing +1.3 to +2.0 (the thigh through sooner),
+     the stance knee extended; through the cycle's servos about a pelvis lean of 0.05 rad, the
+     swing hip 0.2 rad on (`hipAdd`), the bearing knee -0.28 (`kneeAdd`). Alone with those three:
+     2 of 8 down, from 6; the forward trial runs upright (0 to 6 degrees), with flight, 2.4 to
+     2.7 m/s for 10 s, and brakes from 2.3 to 0.9 m/s in half a second at its stop, then falls in
+     the walk's handover. With the lean's gain from the pace asked doubled (`leanGain` 0.3,
+     `leanMost` 0.25): 1 of 8 down, 9.24 s lost; none yet reaches 4 m/s within its entry.
+     These are the run record's settings, which its actor runs on too: they stay research's until
+     the run alone passes.
+   Left: the pace, 4 m/s, within the entry; the walk taking the body from the braked run; the
+   swing foot placed by balance forward as the cycle already places it sideways.
    The drill's gates are within a person's: 4 m/s reached in 4 s from a stand (a person, about
    1.5 s), held 10 s, stopped and settled within 2 s (a person, 1 to 1.5 s from 4 m/s).
 3. Training, the recipe's steps before a first run, only once item 2 passes half alone: why the
