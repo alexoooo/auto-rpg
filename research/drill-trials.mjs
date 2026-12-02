@@ -96,8 +96,12 @@ export function drillTrials(cell, held) {
 /** The subject `trial` reads as its evaluation resolves it: its value, the one a candidate's settings are written into. */
 export const subjectOf = (trial) => EVALUATIONS[trial.drill].subjects([trial.subject])[0];
 
-/** `trial`'s subject with the value `value`: the variations it names are its bodies' (`variations`, as a subject given whole has them), over its subject's own. */
-const seatedOf = (trial, value) => { const own = subjectOf(trial); return value?.variations ? { ...own, variations: value.variations } : own; };
+/**
+ * `trial`'s subject with the value `value`: the variations it names are its bodies' (`variations`,
+ * as a subject given whole has them), else those the trial names (a Mind's config holding none),
+ * over its subject's own.
+ */
+const seatedOf = (trial, value) => { const own = subjectOf(trial), held = value?.variations ?? trial.variations; return held ? { ...own, variations: held } : own; };
 
 /**
  * **Whether `trial` is a case of the subject's value `value`** (its protocol's `faults`, none): a

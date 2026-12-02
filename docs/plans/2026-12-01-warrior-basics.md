@@ -451,10 +451,16 @@ is, or as the Mind's price where it is no skill's:
      They are the authored variation's own record (`walk-run/authored`, ticked under Walk and run
      in the Arena's editor: its own gait, Authored run, beside the run, or the run itself where
      the walk and run is unticked), not the record's, which its actor runs on: its look
-     (`8ec1fb9cdfcc`), 0 of 32 passed, 2 down, 8.239 s lost; short of the entry 24, the held speed
-     27, the stop's entry 25, the stop settled 18, the facing 11, the corridor 5. Its frames are a
-     run, upright, pushed off with flight, lower than a person's and its arms in the guard.
-   Left: the pace, 4 m/s, within the entry; the walk taking the body from the braked run; the
+     (`b06b4b8e117b`, its bodies holding it in place of the walk and run), 0 of 32 passed, 8 down,
+     9.192 s lost; short of the entry 24, the held speed 30, the stop's entry 26, the stop settled
+     23, the facing 16, the corridor 10; the falls looked at come after the order to stop. Its
+     gait on the forward trial, 4 to 14 s: airborne 0.36 of the time, 149 steps a minute, 1.05 m a
+     step, 2.61 m/s; its actor's 0.29, 183, 1.24 m, 3.79 m/s; a person's at 2.5 to 4 m/s about a
+     quarter to a third, 160 to 180, 1.0 to 1.4 m. It runs, its steps slower and shorter than the
+     pace needs: the cycle's cadence and stride grow with the pace only past `gainsFrom`, 4.32
+     m/s, and its pace rides `ahead`, 0.39 m/s, over the body's speed, so they never grow.
+   Left: the pace, 4 m/s, within the entry, by quicker and longer steps; the walk taking the
+   body from the braked run; the
    swing foot placed by balance forward as the cycle already places it sideways.
    The drill's gates are within a person's: 4 m/s reached in 4 s from a stand (a person, about
    1.5 s), held 10 s, stopped and settled within 2 s (a person, 1 to 1.5 s from 4 m/s).

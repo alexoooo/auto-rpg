@@ -1,39 +1,39 @@
 {
  "body": "man",
  "variation": "walk-run/authored",
- "code": "8ec1fb9cdfcc",
+ "code": "b06b4b8e117b",
  "tuning": null,
  "alone": false,
  "cell": "man run travel/confirmation-twin",
  "trials": 32,
  "passed": 0,
  "landed": 0,
- "down": 2,
+ "down": 8,
  "ends": [
   "standing"
  ],
- "endedAsItMust": 32,
+ "endedAsItMust": 26,
  "outcomes": {
-  "unentered": 25,
-  "short": 7
+  "unentered": 26,
+  "short": 6
  },
  "short": {
   "entry not reached": 24,
-  "held speed": 27,
-  "stop entry not reached": 25,
-  "stop and settle": 18,
-  "fall": 2,
-  "facing": 11,
-  "corridor": 5
+  "held speed": 30,
+  "stop entry not reached": 26,
+  "stop and settle": 23,
+  "facing": 16,
+  "fall": 8,
+  "corridor": 10
  },
  "rungs": {
   "confirmation-twin": {
    "trials": 32,
    "passed": 0,
    "landed": 0,
-   "down": 2,
-   "endedAsItMust": 32,
-   "value": 8.239
+   "down": 8,
+   "endedAsItMust": 26,
+   "value": 9.192
   }
  },
  "strips": [
@@ -172,71 +172,6 @@
    "trial": "be4fe570",
    "rung": "confirmation-twin",
    "outcome": "unentered",
-   "down": false,
-   "frames": [
-    {
-     "time": 0.008,
-     "stage": "run:on its feet"
-    },
-    {
-     "time": 0.108,
-     "stage": "run:on its feet"
-    },
-    {
-     "time": 1.725,
-     "stage": "run:on its feet"
-    },
-    {
-     "time": 3.358,
-     "stage": "run:on its feet"
-    },
-    {
-     "time": 4.975,
-     "stage": "run:on its feet"
-    },
-    {
-     "time": 6.575,
-     "stage": "run:on its feet"
-    },
-    {
-     "time": 8.175,
-     "stage": "run:on its feet"
-    },
-    {
-     "time": 9.775,
-     "stage": "run:on its feet"
-    },
-    {
-     "time": 11.375,
-     "stage": "run:on its feet"
-    },
-    {
-     "time": 12.975,
-     "stage": "run:on its feet"
-    },
-    {
-     "time": 14.575,
-     "stage": "run:on its feet"
-    },
-    {
-     "time": 16.175,
-     "stage": "run:on its feet"
-    },
-    {
-     "time": 17.85,
-     "stage": "run:on its feet"
-    },
-    {
-     "time": 19.517,
-     "stage": "run:on its feet"
-    }
-   ]
-  },
-  {
-   "strip": "strip-3.png",
-   "trial": "baf14fd2",
-   "rung": "confirmation-twin",
-   "outcome": "unentered",
    "down": true,
    "frames": [
     {
@@ -248,51 +183,116 @@
      "stage": "run:on its feet"
     },
     {
-     "time": 1.833,
+     "time": 1.933,
      "stage": "run:on its feet"
     },
     {
-     "time": 3.567,
+     "time": 3.775,
      "stage": "run:on its feet"
     },
     {
-     "time": 5.275,
+     "time": 5.575,
      "stage": "run:on its feet"
     },
     {
-     "time": 6.975,
+     "time": 7.375,
      "stage": "run:on its feet"
     },
     {
-     "time": 8.675,
+     "time": 9.175,
      "stage": "run:on its feet"
     },
     {
-     "time": 9.033,
+     "time": 10.975,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 12.775,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 14.575,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 16.392,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 18.267,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 19.3,
      "stage": "run:down"
     },
     {
-     "time": 10.433,
+     "time": 20.242,
      "stage": "run:down"
-    },
+    }
+   ]
+  },
+  {
+   "strip": "strip-3.png",
+   "trial": "baf14fd2",
+   "rung": "confirmation-twin",
+   "outcome": "unentered",
+   "down": false,
+   "frames": [
     {
-     "time": 12.133,
-     "stage": "run:down"
-    },
-    {
-     "time": 13.742,
+     "time": 0.008,
      "stage": "run:on its feet"
     },
     {
-     "time": 13.842,
+     "time": 0.108,
      "stage": "run:on its feet"
     },
     {
-     "time": 15.542,
+     "time": 1.625,
      "stage": "run:on its feet"
     },
     {
-     "time": 17.283,
+     "time": 3.158,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 4.675,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 6.175,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 7.675,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 9.175,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 10.675,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 12.175,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 13.675,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 15.175,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 16.708,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 18.267,
      "stage": "run:on its feet"
     }
    ]
@@ -367,7 +367,7 @@
    "trial": "5b78a35c",
    "rung": "confirmation-twin",
    "outcome": "unentered",
-   "down": false,
+   "down": true,
    "frames": [
     {
      "time": 0.008,
@@ -378,52 +378,52 @@
      "stage": "run:on its feet"
     },
     {
-     "time": 1.725,
+     "time": 2.233,
      "stage": "run:on its feet"
     },
     {
-     "time": 3.358,
+     "time": 4.375,
      "stage": "run:on its feet"
     },
     {
-     "time": 4.975,
+     "time": 6.475,
      "stage": "run:on its feet"
     },
     {
-     "time": 6.575,
+     "time": 8.575,
      "stage": "run:on its feet"
     },
     {
-     "time": 8.175,
+     "time": 10.675,
      "stage": "run:on its feet"
     },
     {
-     "time": 9.775,
+     "time": 12.775,
      "stage": "run:on its feet"
     },
     {
-     "time": 11.375,
+     "time": 14.875,
      "stage": "run:on its feet"
     },
     {
-     "time": 12.975,
+     "time": 17.017,
      "stage": "run:on its feet"
     },
     {
-     "time": 14.575,
+     "time": 18.375,
+     "stage": "run:down"
+    },
+    {
+     "time": 18.383,
      "stage": "run:on its feet"
     },
     {
-     "time": 16.175,
-     "stage": "run:on its feet"
+     "time": 18.65,
+     "stage": "run:down"
     },
     {
-     "time": 17.85,
-     "stage": "run:on its feet"
-    },
-    {
-     "time": 19.517,
-     "stage": "run:on its feet"
+     "time": 19.267,
+     "stage": "run:down"
     }
    ]
   }
