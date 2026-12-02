@@ -346,13 +346,20 @@ when a change affects them.
   6.7% of reply samples, the punch reach solve 4.4%, and neural inference 2.1%. The fight
   ended at step 4030. The profiling build kept function names. Its process tree had a 10%
   CPU cap and the highest six-second mean for the laptop during capture was 26%.
-  A Node prototype read each segment's mass once per dynamics update, then accumulated each
-  joint's carried mass, weighted centre and inertia in local numbers before writing its
-  output. It preserved the order of additions. On identical inputs, alternating which version
+  The dynamics update reads each segment's mass once, then accumulates each joint's carried
+  mass, weighted centre and inertia in local numbers before writing its output. It preserves
+  the order of additions. On identical inputs in Node, alternating which version
   ran first every 64 updates, total dynamics time after step 600 went from 315 to 242 ms
   and from 322 to 247 ms with reversed starting order. All 8,060 updates in each bout
   matched bit for bit on joint and root mass matrices, gravity and bias vectors, root centre
   and root coupling. These timings cover the dynamics update alone.
+  In full-resolution Chrome (1898 × 982, uncapped drawing), timing the two fighter workers
+  over steps 601–4030 gave 2,124 to 1,503 ms in dynamics across both workers and 10,050 to
+  10,170 ms for their complete motor replies. With the run order reversed, dynamics took
+  1,340 to 885 ms and the replies took 6,719 to 6,087 ms. Over the same interval the Arena
+  averaged 120.0 to 121.8 and 120.0 to 120.2 steps/s. The slowest 600-step windows ran at
+  113.4 to 110.7 and 118.4 to 118.4 steps/s. Each pair used the same CPU cap for both
+  versions (28% in the first pair, 14% in the second). All four bouts ended on step 4030.
 - **The same matchup at a 60 Hz world rate.** With the Arena recipe and its one-step command
   delay, Node ran physics and both fighters in one thread, with drawing absent. After a short
   warm-up at each rate, seeds 0, 1 and 2 were played at both rates, reversing order for seed 1.
