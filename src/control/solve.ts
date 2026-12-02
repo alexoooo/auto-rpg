@@ -79,6 +79,9 @@ interface WholeBody {
   /** By column: the acceleration known of it, or NaN for an unknown's; the unknowns' columns; and the accelerations found, every column's. */
   readonly known: Float64Array;
   readonly unknown: Int32Array;
+  /** One row's nonzero unknown coefficients, in reduced column order. */
+  readonly rowColumns: Int32Array;
+  readonly rowValues: Float64Array;
   readonly x: Float64Array;
   /** The problem's Hessian over the unknowns, its Cholesky factor, its gradient, a triangular solve's answer and the unknowns found. */
   readonly H: Float64Array;
@@ -137,7 +140,8 @@ export function makeWholeBody(count: number, limbs: number, free = 0): WholeBody
   const capacity = 6 + 8 * (limbs + free) * count + count + 6 + count;
   return {
     count, size, capacity, A: f(capacity * size), y: f(capacity), w: f(capacity),
-    known: f(size), unknown: new Int32Array(size), x: f(size), H: f(size * size), L: f(size * size), g: f(size), z: f(size), xs: f(size),
+    known: f(size), unknown: new Int32Array(size), rowColumns: new Int32Array(size), rowValues: f(size),
+    x: f(size), H: f(size * size), L: f(size * size), g: f(size), z: f(size), xs: f(size),
     inLimb: new Uint8Array(count), free: new Uint8Array(count), carries: new Uint8Array(count), stopped: new Uint8Array(count), pinned: f(count), contact: f(count), torque: f(count), W: f(6), given: f(6), rigid: f(36), lost: f(6), turn: f(6), linear: linearWork(6),
     J: f(6 * count), S: f(6 * count), B: f(36), k0: f(6), rowsJ: f(6 * count), rowsS: f(6 * count), rowsB: f(36), rowsK: f(6),
     wrench: groundWrenchWork(limbs, 0), bearing: [], patches: [], parts: [],
@@ -462,26 +466,27 @@ function rootRows(b: WholeBody, rows: number, R: MuscleReading["dynamics"]["root
  * columns give.
  */
 function solveRows(b: WholeBody, rows: number): void {
-  const N = b.size, { A, y, w, H, L, g, z, x, xs, known, unknown } = b;
+  const N = b.size, { A, y, w, H, L, g, z, x, xs, known, unknown, rowColumns, rowValues } = b;
   let m = 0;
   for (let c = 0; c < N; c++) if (Number.isNaN(known[c]!)) unknown[m++] = c;
   H.fill(0, 0, m * m);
   g.fill(0, 0, m);
   for (let r = 0; r < rows; r++) {
     const at = r * N, weight = w[r]!;
-    let target = y[r]!;
+    let target = y[r]!, count = 0, column = 0;
     for (let c = 0; c < N; c++) {
       const ac = A[at + c]!;
-      if (ac !== 0 && !Number.isNaN(known[c]!)) target -= ac * known[c]!;
+      if (Number.isNaN(known[c]!)) {
+        if (ac !== 0) { rowColumns[count] = column; rowValues[count++] = ac; }
+        column++;
+      } else if (ac !== 0) target -= ac * known[c]!;
     }
-    for (let i = 0; i < m; i++) {
-      const ai = A[at + unknown[i]!]!;
-      if (ai === 0) continue;
-      const wi = weight * ai;
+    for (let a = 0; a < count; a++) {
+      const i = rowColumns[a]!, wi = weight * rowValues[a]!, offset = i * m;
       g[i] = g[i]! + wi * target;
-      for (let j = 0; j <= i; j++) {
-        const aj = A[at + unknown[j]!]!;
-        if (aj !== 0) H[i * m + j] = H[i * m + j]! + wi * aj;
+      for (let b = 0; b <= a; b++) {
+        const index = offset + rowColumns[b]!;
+        H[index] = H[index]! + wi * rowValues[b]!;
       }
     }
   }

@@ -64,6 +64,41 @@ function sumTrees(model: Trees, { roots, feature, threshold, children, leaves }:
   return worth;
 }
 
+/** Forests that read the same feature vector. Give each distinct split test one result, then
+ * walk only the requested forests, accumulating their leaves in the original order. */
+export function sharedTrees(models: readonly Trees[]) {
+  const byFeature = new Map<number, Map<number, number>>(), features: number[] = [], thresholds: number[] = [];
+  const forests = models.map(model => {
+    const { roots, children, leaves, feature, threshold } = laid(model);
+    const tests = feature.map((f, k) => {
+      let cuts = byFeature.get(f);
+      if (!cuts) byFeature.set(f, cuts = new Map());
+      const value = threshold[k]!, known = cuts.get(value);
+      if (known !== undefined) return known;
+      const index = features.length;
+      features.push(f); thresholds.push(value); cuts.set(value, index);
+      return index;
+    });
+    return { base: model.base, roots, children, leaves, tests };
+  });
+  const upper = new Uint8Array(features.length);
+  return (x: readonly number[], first: number, end: number) => {
+    for (let i = 0; i < upper.length; i++) upper[i] = x[features[i]!]! <= thresholds[i]! ? 0 : 1;
+    const values: number[] = [];
+    for (let index = first; index < end; index++) {
+      const { base, roots, children, leaves, tests } = forests[index]!;
+      let worth = base;
+      for (let t = 0; t < roots.length; t++) {
+        let k = roots[t]!;
+        while (k >= 0) k = children[2 * k + upper[tests[k]!]!]!;
+        worth += leaves[~k]!;
+      }
+      values.push(worth);
+    }
+    return values;
+  };
+}
+
 /** The bin ending at the first threshold at least x. Equality takes the lower branch. */
 export function interval(thresholds: readonly number[], x: number): number {
   let low = 0, high = thresholds.length;
