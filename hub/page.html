@@ -34,6 +34,7 @@
 <header><h1>Hub</h1><button id="refresh" type="button">Refresh</button><small id="times"></small></header>
 <section><h2>In flight</h2><div id="flight"></div></section>
 <section><h2>Ratings over time</h2><div id="ratings"></div></section>
+<section><h2>Rating against compute</h2><div id="scatter"></div></section>
 <section><h2>Fighters</h2><div id="fighters"></div></section>
 <section><h2>Tasks</h2><div id="tasks"></div></section>
 <script type="module">
@@ -90,57 +91,34 @@ const fighters = (tasks, ratings, nameOf) => {
   return shown;
 };
 
-/** The fighter picked in the table or the legend, its line on the chart drawn over the others faded; picking it again clears it. */
+/** The fighter picked in the table, the legend or a chart; everything of another fighter faded. Picking it again clears it. */
 let picked = null;
 const pick = (fighter) => {
   picked = picked === fighter ? null : fighter;
   for (const node of document.querySelectorAll("[data-fighter]")) {
-    const mine = node.dataset.fighter === picked;
+    const mine = node.dataset.fighter === picked, base = Number(node.dataset.opacity ?? 1);
     if (node.tagName === "TR") node.classList.toggle("picked", mine);
-    else node.style.opacity = picked === null || mine ? "1" : "0.12";
+    else node.style.opacity = String(picked === null || mine ? base : base * 0.12);
   }
 };
 
-/** Each fighter's Elo over time, one line each. */
-const ratingsChart = (ratings, nameOf) => {
-  if (ratings.length === 0) return note("No ratings yet.");
-  const SVG = "http://www.w3.org/2000/svg", width = 1000, height = 320, pad = { left: 48, right: 12, top: 12, bottom: 24 };
-  const times = ratings.map((r) => Date.parse(r.at)), elos = ratings.map((r) => r.elo);
-  const [t0, t1] = [Math.min(...times), Math.max(...times)], [e0, e1] = [Math.min(...elos) - 20, Math.max(...elos) + 20];
-  const x = (t) => pad.left + (t1 === t0 ? 0.5 : (t - t0) / (t1 - t0)) * (width - pad.left - pad.right);
-  const y = (e) => height - pad.bottom - (e - e0) / (e1 - e0) * (height - pad.top - pad.bottom);
-  const svg = document.createElementNS(SVG, "svg");
+/**
+ * A chart `width` by `height`: its svg, `add` to draw on it, and `done` to wrap it with what follows it.
+ * A mark drawn with a `tip` names itself in a label beside the pointer; one drawn with a `fighter`
+ * is picked by a click, and fades with the others when another is picked; `opacity` is its own.
+ */
+const chart = (width, height) => {
+  const SVG = "http://www.w3.org/2000/svg", svg = document.createElementNS(SVG, "svg");
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-  /** Draw `tag`; `tip`, where given, is what hovering over it says. */
-  const add = (tag, attrs, text, tip, fighter) => {
+  const add = (tag, attrs, { text, tip, fighter, opacity } = {}) => {
     const node = document.createElementNS(SVG, tag);
     for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
     if (text !== undefined) node.textContent = text;
     if (tip !== undefined) { node.dataset.tip = tip; node.style.cursor = "pointer"; }
     if (fighter !== undefined) node.dataset.fighter = fighter;
+    if (opacity !== undefined) { node.dataset.opacity = String(opacity); node.style.opacity = String(opacity); }
     svg.append(node);
   };
-  for (const e of [e0, (e0 + e1) / 2, e1]) {
-    add("line", { x1: pad.left, x2: width - pad.right, y1: y(e), y2: y(e), stroke: "#c9b59626" });
-    add("text", { x: 4, y: y(e) + 4 }, e.toFixed(0));
-  }
-  add("text", { x: pad.left, y: height - 6 }, timeText(t0));
-  add("text", { x: width - pad.right, y: height - 6, "text-anchor": "end" }, timeText(t1));
-  const legend = el("div", { className: "legend" });
-  [...new Set(ratings.map((r) => r.fighter))].forEach((fighter, k) => {
-    // Each fighter its own hue, the golden angle apart, so neighbours in the list differ most.
-    const color = `hsl(${(k * 137.508) % 360} 65% 65%)`, points = ratings.filter((r) => r.fighter === fighter).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-    add("polyline", { points: points.map((r) => `${x(Date.parse(r.at))},${y(r.elo)}`).join(" "), fill: "none", stroke: color, "stroke-width": 3 }, undefined, nameOf(fighter), fighter);
-    for (const r of points) add("circle", { cx: x(Date.parse(r.at)), cy: y(r.elo), r: 5, fill: color }, undefined, `${nameOf(fighter)}
-${r.elo} at ${timeText(r.at)}`, fighter);
-    const last = points.at(-1), swatch = el("span", { className: "swatch" });
-    swatch.style.background = color;
-    const entry = el("span", { className: "entry" }, swatch, `${nameOf(fighter)} ${last.elo.toFixed(0)}`);
-    entry.dataset.fighter = fighter;
-    entry.addEventListener("click", () => pick(fighter));
-    legend.append(entry);
-  });
-  // What the line or point under the pointer is, shown beside it at once.
   const label = el("div", { className: "tip" });
   label.hidden = true;
   svg.addEventListener("mousemove", (event) => {
@@ -149,17 +127,78 @@ ${r.elo} at ${timeText(r.at)}`, fighter);
     if (tip) { label.textContent = tip; label.style.left = `${event.clientX + 14}px`; label.style.top = `${event.clientY + 14}px`; }
   });
   svg.addEventListener("mouseleave", () => { label.hidden = true; });
-  return el("div", {}, svg, legend, label);
+  svg.addEventListener("click", (event) => { const fighter = event.target.dataset?.fighter; if (fighter) pick(fighter); });
+  return { add, done: (...after) => el("div", {}, svg, ...after, label) };
+};
+const PAD = { left: 48, right: 12, top: 12, bottom: 24 };
+
+/** Each fighter's Elo over time, one line each, and a legend that picks one. */
+const ratingsChart = (ratings, nameOf, colorOf) => {
+  if (ratings.length === 0) return note("No ratings yet.");
+  const width = 1000, height = 320, { add, done } = chart(width, height);
+  const times = ratings.map((r) => Date.parse(r.at)), elos = ratings.map((r) => r.elo);
+  const [t0, t1] = [Math.min(...times), Math.max(...times)], [e0, e1] = [Math.min(...elos) - 20, Math.max(...elos) + 20];
+  const x = (t) => PAD.left + (t1 === t0 ? 0.5 : (t - t0) / (t1 - t0)) * (width - PAD.left - PAD.right);
+  const y = (e) => height - PAD.bottom - (e - e0) / (e1 - e0) * (height - PAD.top - PAD.bottom);
+  for (const e of [e0, (e0 + e1) / 2, e1]) {
+    add("line", { x1: PAD.left, x2: width - PAD.right, y1: y(e), y2: y(e), stroke: "#c9b59626" });
+    add("text", { x: 4, y: y(e) + 4 }, { text: e.toFixed(0) });
+  }
+  add("text", { x: PAD.left, y: height - 6 }, { text: timeText(t0) });
+  add("text", { x: width - PAD.right, y: height - 6, "text-anchor": "end" }, { text: timeText(t1) });
+  const legend = el("div", { className: "legend" });
+  for (const fighter of new Set(ratings.map((r) => r.fighter))) {
+    const color = colorOf(fighter), points = ratings.filter((r) => r.fighter === fighter).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+    add("polyline", { points: points.map((r) => `${x(Date.parse(r.at))},${y(r.elo)}`).join(" "), fill: "none", stroke: color, "stroke-width": 3 }, { tip: nameOf(fighter), fighter });
+    for (const r of points) add("circle", { cx: x(Date.parse(r.at)), cy: y(r.elo), r: 5, fill: color }, { tip: `${nameOf(fighter)}\n${r.elo} at ${timeText(r.at)}`, fighter });
+    const swatch = el("span", { className: "swatch" });
+    swatch.style.background = color;
+    const entry = el("span", { className: "entry" }, swatch, `${nameOf(fighter)} ${points.at(-1).elo.toFixed(0)}`);
+    entry.dataset.fighter = fighter;
+    entry.addEventListener("click", () => pick(fighter));
+    legend.append(entry);
+  }
+  return done(legend);
+};
+
+/**
+ * Each fighter's rating against its compute (CPU ms a second of fight, a log scale), every rating it
+ * was given a point: its latest at full strength, the older ones fainter the older they are.
+ */
+const scatterChart = (ratings, costs, nameOf, colorOf) => {
+  const rated = ratings.filter((r) => costs[r.fighter] !== undefined);
+  if (rated.length === 0) return note("No fighter's compute is read yet.");
+  const width = 1000, height = 320, { add, done } = chart(width, height);
+  const cs = rated.map((r) => costs[r.fighter]), elos = rated.map((r) => r.elo), times = rated.map((r) => Date.parse(r.at));
+  const [c0, c1] = [Math.min(...cs) / 1.15, Math.max(...cs) * 1.15], [e0, e1] = [Math.min(...elos) - 20, Math.max(...elos) + 20];
+  const [t0, t1] = [Math.min(...times), Math.max(...times)];
+  const x = (c) => PAD.left + Math.log(c / c0) / Math.log(c1 / c0) * (width - PAD.left - PAD.right);
+  const y = (e) => height - PAD.bottom - (e - e0) / (e1 - e0) * (height - PAD.top - PAD.bottom);
+  for (const e of [e0, (e0 + e1) / 2, e1]) {
+    add("line", { x1: PAD.left, x2: width - PAD.right, y1: y(e), y2: y(e), stroke: "#c9b59626" });
+    add("text", { x: 4, y: y(e) + 4 }, { text: e.toFixed(0) });
+  }
+  for (const c of [c0, Math.sqrt(c0 * c1), c1]) add("text", { x: x(c), y: height - 6, "text-anchor": c === c0 ? "start" : c === c1 ? "end" : "middle" }, { text: `${c.toFixed(0)} ms/s` });
+  const latest = new Map(rated.map((r) => [r.fighter, r]));
+  for (const r of [...rated].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))) {
+    const age = t1 === t0 ? 0 : (t1 - Date.parse(r.at)) / (t1 - t0), opacity = latest.get(r.fighter) === r ? 1 : 0.6 - 0.45 * age;
+    add("circle", { cx: x(costs[r.fighter]), cy: y(r.elo), r: 6, fill: colorOf(r.fighter) },
+      { tip: `${nameOf(r.fighter)}\n${r.elo} at ${timeText(r.at)}, ${costs[r.fighter].toFixed(0)} ms a second of fight`, fighter: r.fighter, opacity });
+  }
+  return done(note("Rating up, compute right (CPU ms a second of fight, log scale); each fighter's colour as above, its latest rating brightest."));
 };
 
 const ask = async (path) => (await fetch(path)).json();
 const clock = (at) => new Date(at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" });
 /** Read the hub and draw everything again, keeping the fighter picked. */
 const refresh = async () => {
-  const [tasks, ratings, names] = await Promise.all([ask("/tasks"), ask("/ratings"), ask("/fighters")]);
+  const [tasks, ratings, names, costs] = await Promise.all([ask("/tasks"), ask("/ratings"), ask("/fighters"), ask("/costs")]);
   const nameOf = (fighter) => names[fighter] ?? fighter;
+  // Each fighter its own hue, in the order first rated, the golden angle apart so neighbours differ most.
+  const order = [...new Set(ratings.map((r) => r.fighter))], colorOf = (fighter) => `hsl(${(order.indexOf(fighter) * 137.508) % 360} 65% 65%)`;
   document.getElementById("flight").replaceChildren(inFlight(tasks));
-  document.getElementById("ratings").replaceChildren(ratingsChart(ratings, nameOf));
+  document.getElementById("ratings").replaceChildren(ratingsChart(ratings, nameOf, colorOf));
+  document.getElementById("scatter").replaceChildren(scatterChart(ratings, costs, nameOf, colorOf));
   document.getElementById("fighters").replaceChildren(fighters(tasks, ratings, nameOf));
   document.getElementById("tasks").replaceChildren(allTasks(tasks));
   // The hub's last change: the latest time any task was reported on or taken, or a rating made.
