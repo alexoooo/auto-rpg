@@ -341,6 +341,49 @@ Work, in order:
    of one place.
 3. The run's stance and servo response under the exact step.
 
+**Not passed**: its work tried and read; the opening's strike, the churn and the run fail. The
+yardstick is the man's run as mended (`0348dc7ed`: 2.65 m from a stand in 2.685 s, 4 m in 3.21,
+5.45 m in 3.70), not the run before it. What was tried:
+1. The opening. Read in frames and in the travel from a stand, the start lost time three ways:
+   the run's cycle entered on a near-still body; a step that does not fall to start shifts the
+   weight sideways for 0.48 s; and the quick start, lifting at its time with its capture point
+   still between the feet, pivoted on its bearing sole's toe and braked. Every gait's first step
+   from a stand is now planned at the pace it lands with (`0348dc7ed`: the run 0.1 s sooner to
+   each distance), and a pivot whose line misses the soles is the point nearest the one asked
+   (`9f9586f31`: the opening walks 0.34 m in its first second against 0.22; within reach at
+   2.41 s against 2.66, the first strike at 3.19 against 3.63). The unstruck falls at 3 to 6 s rose
+   with it, 15 against 6 of 216 bouts, none before the two stood within reach and 1 s.
+2. The churn. In a mirror bout the legs flipped among staggered, run and quick start every 0.2 to
+   0.5 s. A walk let go for another way to the same place is priced as its forks measured
+   (`dbb8c05f7`: 971 states of 2,000 forked from the mirror's bank at `1900414ea`, the values
+   missing 0.061 ± 0.017): switches 1.364 to 1.314. Of 351 walk-to-walk changes over six bouts so
+   priced, 59 kept the place, 158 went to another window and 134 came with a strike chosen.
+3. The run under the exact step (the bisection's: `5c313dc61` took it from 6.591 to 6.845 s lost).
+   Its actor retrained in the run's case environment, first trained here (`979a07ec7`: it found a
+   strike's learner as its own), from the record's network: at 3e-4 for 3.2 M decisions and at
+   1e-4 for 2.6 M. The return fell every chunk (-5.99 to -7.43, -5.52 to -7.75), and on the cell's
+   even trials every checkpoint past the critic's first chunk (0.5 M, the actor as it started) lost
+   0.66 to 1.76 s against the record's actor; none kept.
+
+*Reading* at `dbb8c05f7` (the scorecard, 216 of 216 bouts), against gate 0:
+- within reach no later than 1 s after the run over the gap: 216 of 216, **met**;
+- the first strike begun within 1 s of first standing within reach: 140 of 216 (64.8 %), **not
+  met** (9 in 10); the wait a median 0.43 s, a quarter over 1.31 s;
+- gait and navigation changes 1.314 (1.273 to 1.352) a side-second, from 1.169: **not met** (1);
+- the man's run on its confirmation 7.025 s lost at `0348dc7ed` against its baseline's 6.457,
+  +0.568 (0.249 to 0.895): **not met**.
+
+The rest: knockouts within 60 s 0.810 (0.753 to 0.857); downs 0.963 a bout; first within reach
+2.40 s (5.9), first strike 3.22 s (6.7); out of reach 0.156 (0.235); standing silent 0.108.
+
+Work its readings name, for after gate 5, in this order:
+1. Why the run's training return falls, before any retrain: whether its reward is the cell's
+   seconds lost, the critic's warm-up, the starting spread.
+2. What letting a walk go for any rival costs, forked again on today's bank: most of the churn left
+   is walks to another window.
+3. The wait after reaching, with gate 5's price: in the longest, both sides held and stepped back
+   within reach for 3.8 s.
+
 ### 5. A reasonably effective Mind, and shorter fights
 
 Today the mirror knocks out within 60 s in 0.662 (0.596 to 0.722), and the priced dealt over given
