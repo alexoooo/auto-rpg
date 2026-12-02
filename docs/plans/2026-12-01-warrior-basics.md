@@ -423,7 +423,20 @@ is, or as the Mind's price where it is no skill's:
    by balance, its first steps catching the lean longer each time up to the cycle's pace (the
    capture-point stepper the approaches name), made in code and looked at, until the run alone
    passes half its drill (`ALONE_FLOOR`), then on toward two-thirds of the actor's pass share
-   while an authored idea is left. Ideas tried and left are listed here as each is read.
+   while an authored idea is left. Tried, on the cell's first 8 trials alone, then its look:
+   - the cycle's lean held lower (0, 0.1, 0.2 rad, the record's 0.34): 0 passed, 5 or 6 down of 8;
+   - the walk handing over later (`run` 1.2, 1.6 m/s) or the cycle ramping gentler (`accel` 0.6):
+     0 passed, 6 down of 8: the record's `first-lift` entry, set with the actor, handed the cycle
+     a body at 0.2 m/s once it had faced the way 0.6 s, whatever its speed;
+   - the run alone by its own entry (`landing`), none of the learned settings: from a stand to
+     4 m/s by 8.6 s on the first trial, the first authored start that runs; on its look
+     (`1441c0fc3241`) 0 of 32 passed, 17 down, 8.449 s lost against 11.159, its actor on the same
+     trials 0 of 32, 1 down, 5.656 s. The trial traced falls at the stop: the order to stand
+     gives a footing, which turns a run to the walk at once, at 3.75 m/s.
+   Left: a run that brakes to the walk's pace before a footing hands it over; the strides held
+   at pace, the lean not running away once under way; each gate's shortfalls counted to pick.
+   The drill's gates are within a person's: 4 m/s reached in 4 s from a stand (a person, about
+   1.5 s), held 10 s, stopped and settled within 2 s (a person, 1 to 1.5 s from 4 m/s).
 3. Training, the recipe's steps before a first run, only once item 2 passes half alone: why the
    run's training return falls, by parity once in its environment
    (`research/learner-adapter.mjs`; `run.json` had never trained before `979a07ec7`), and whether

@@ -40,7 +40,7 @@ declare module "../../../core/data/store.ts" {
  * **The walk and run's config**: an experiment's research `tuning` of the stride, walk, run,
  * braking, envelope and learned settings, which a link does not carry; with `steered`, its
  * learned corrections' actor in learning mode, its trainer answering it (`learnedRun`); and with
- * `alone`, no corrections: its authored walk and run alone, their entry and trim the record's.
+ * `alone`, none of its learned settings: its authored walk and run alone, by their own entry and trim.
  */
 interface WalkRunConfig extends Varied {
   readonly kind: "walk-run";
@@ -83,10 +83,12 @@ function walkRunRefusal(spec: BodySpec): string | null {
  */
 function made(body: Body, config: WalkRunConfig, variation: string, steps: Partial<GaitTuning>) {
   const { walk, run, braking, stride, learned, envelope, steered, alone } = tunedOver(dataOf("walk-run")[body.built.spec.model]?.settings ?? DEFAULTS, config);
-  const motion = walkRun(body, walk, run, { braking, stride, steps, envelope, entry: learned?.entry, trim: learned?.trim,
+  // Alone, none of the learned settings: the entry and trim set with the actor are its, the authored run's its own.
+  const actor = alone ? undefined : learned;
+  const motion = walkRun(body, walk, run, { braking, stride, steps, envelope, entry: actor?.entry, trim: actor?.trim,
     stops: measuredStops(body.built.spec, `walk-run/${variation}`) });
   // Steered with no learned corrections, or alone, there is no actor: the gait runs as it is, and a trainer finds no learner in it.
-  return learned && !alone ? learnedRun(body, motion, learned, run.settle, { steered }) : motion;
+  return actor ? learnedRun(body, motion, actor, run.settle, { steered }) : motion;
 }
 
 /**
