@@ -26,6 +26,7 @@
   #fighters tbody tr { cursor: pointer; }
   #fighters tbody tr:hover { background: #1b181c; }
   #fighters tbody tr.picked { background: #2a2228; }
+  .legend .entry { cursor: pointer; }
   .swatch { display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: -1px; border-radius: 2px; }
 </style>
 </head>
@@ -89,7 +90,7 @@ const fighters = (tasks, ratings, nameOf) => {
   return shown;
 };
 
-/** The fighter picked in the table, its line on the chart drawn over the others faded; picking it again clears it. */
+/** The fighter picked in the table or the legend, its line on the chart drawn over the others faded; picking it again clears it. */
 let picked = null;
 const pick = (fighter) => {
   picked = picked === fighter ? null : fighter;
@@ -134,7 +135,10 @@ const ratingsChart = (ratings, nameOf) => {
 ${r.elo} at ${timeText(r.at)}`, fighter);
     const last = points.at(-1), swatch = el("span", { className: "swatch" });
     swatch.style.background = color;
-    legend.append(el("span", {}, swatch, `${nameOf(fighter)} ${last.elo.toFixed(0)}`));
+    const entry = el("span", { className: "entry" }, swatch, `${nameOf(fighter)} ${last.elo.toFixed(0)}`);
+    entry.dataset.fighter = fighter;
+    entry.addEventListener("click", () => pick(fighter));
+    legend.append(entry);
   });
   // What the line or point under the pointer is, shown beside it at once.
   const label = el("div", { className: "tip" });
