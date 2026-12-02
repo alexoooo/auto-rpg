@@ -6,29 +6,29 @@ Start with the 4 m empty-handed Warrior fight. Train a small model offline to pr
 
 ## 1. Freeze the comparison and record what the tree knows
 
-- [ ] Pin the game revision, Warrior configs, skills, and `option-tuned` teacher. Time the current 4 m fight and Replay on the same laptop at full resolution and uncapped FPS. Record chooser time per decision, decisions per simulated second, and sustained steps/s. Keep the original ten-unit swords-versus-clubs case as a separate scaling benchmark with its own stock baseline.
-- [ ] At each actual decision, record the fighter's observations, running Options and commitments, all legal Option/target/foe offers, the tree's root value for each, and the compatible set ultimately selected. Audit the [fight recorder](../../research/minds/record.mjs) for fields already available. Preserve margins as well as winners so a near tie carries less weight than missing an obvious recovery.
+- [x] Pin the game revision, Warrior configs, skills, and `option-tuned` teacher. Time the current 4 m fight and Replay on the same laptop at full resolution and uncapped FPS. Record chooser time per decision, decisions per simulated second, and sustained steps/s. Keep the original ten-unit swords-versus-clubs case as a separate scaling benchmark with its own stock baseline.
+- [x] At each actual decision, record the fighter's observations, running Options and commitments, all legal Option/target/foe offers, the tree's root value for each, and the compatible set ultimately selected. Audit the [fight recorder](../../research/minds/record.mjs) for fields already available. Preserve margins as well as winners so a near tie carries less weight than missing an obvious recovery.
 - [ ] Assign whole starts, including their mirrored bouts and any forks, to training, tuning, or final evaluation before fitting. Reserve unseen starts and opponents. Include positions reached after contact, during recovery, and near the life-drain timer. Keep 4 m as a named result so the wider sample cannot hide a regression there.
 
 ## 2. Put a cheap imitator in the Arena
 
 - [ ] Fit a shared scorer with a small fixed number of arithmetic operations per offer. Encode observations shared by candidates once per decision or foe. Score each candidate from that encoding and inexpensive Option and target descriptors, such as claims, target location, and whether the Option is running. Use only information available to the fighter at that moment. Measure the cost of obtaining each input. The existing [action prior](../approaches.md) still needs first-step forecasts, which would carry part of the tree's cost into every decision.
-- [ ] Fit root values and their relative ordering. Keep values comparable across foes and on the scale used for commitment costs. Route scores through the existing [selection policy](../../src/minds/option/choosers/select-set.ts) so orders, claims, concurrent skills, and seeded tie handling use the game's rules. Check cue subscriptions and decision cadence explicitly because changing which observations the scorer reads can change when the Mind wakes up.
-- [ ] Land the first fitted model on main as a selectable chooser through the normal Mind config. Show its actual scores in the inspector. Exercise fight start, Replay, firm orders, and save/restore. Report held-out choice agreement, the teacher's value gap on disagreements, and results of whole fights. Freeze this preset for comparison with the outcome-trained version.
+- [x] Fit root values and their relative ordering. Keep values comparable across foes and on the scale used for commitment costs. Route scores through the existing [selection policy](../../src/minds/option/choosers/select-set.ts) so orders, claims, concurrent skills, and seeded tie handling use the game's rules. Check cue subscriptions and decision cadence explicitly because changing which observations the scorer reads can change when the Mind wakes up.
+- [x] Land the first fitted model on main as a selectable chooser through the normal Mind config. Show its actual scores in the inspector. Exercise fight start, Replay, firm orders, and save/restore. Report held-out choice agreement, the teacher's value gap on disagreements, and results of whole fights. Freeze this preset for comparison with the outcome-trained version.
 
 The cost target is fixed work **per legal offer**. Doubling the number of targets can still increase decision time. Include offer construction and selection in timings so a cheap model cannot conceal expensive preparation.
 
 ## 3. Learn where the tree is wrong
 
-- [ ] Start with a small batch of saved decisions. Extend the [fork runner](../../research/minds/fork-bank.mjs) to try alternative legal choices from the same saved state. Compare the tree's choice, the imitator's choice when different, and a sampled alternative, including some states where both agree. Change one decision, respecting compatible skills, then resume the same frozen continuation policy at its normal decision times. Pair the seed and opponent across alternatives.
+- [x] Start with a small batch of saved decisions. Extend the [fork runner](../../research/minds/fork-bank.mjs) to try alternative legal choices from the same saved state. Compare the tree's choice, the imitator's choice when different, and a sampled alternative, including some states where both agree. Change one decision, respecting compatible skills, then resume the same frozen continuation policy at its normal decision times. Pair the seed and opponent across alternatives.
 - [ ] Use completed-fight win/draw/loss as the objective. Record short-horizon damage and falls to explain differences. A previous walk experiment found a predicted advantage of 0.155 translated to only 0.028 over six seconds. A local improvement needs a whole-fight test. [Previous experiments](../approaches.md)
 - [ ] Fine-tune the same small scorer to prefer alternatives with better paired outcomes. Measure rollout cost and uncertainty in the pilot before expanding it. Collect fresh decisions from the improved chooser's own fights and mix them with earlier examples and frozen opponents. Keep each candidate's data, weights and evaluation reproducible. Make the first outcome-trained candidate separately selectable before judging it.
 
 ## 4. Judge fighting strength and speed independently
 
-- [ ] Run side-swapped bouts against the frozen tree and imitator across reserved seeds and starting ranges. Also play a fixed panel of other Minds to detect a narrow exploit of one opponent. Publish wins, draws and losses, score counting a draw as half, and an interval grouped by mirrored start. Claim the learner beats the tree when its held-out head-to-head interval clears 50%. Show the 4 m result, the opponent breakdown, and how often life drain decides the fight.
+- [x] Run side-swapped bouts against the frozen tree and imitator across reserved seeds and starting ranges. Also play a fixed panel of other Minds to detect a narrow exploit of one opponent. Publish wins, draws and losses, score counting a draw as half, and an interval grouped by mirrored start. Claim the learner beats the tree when its held-out head-to-head interval clears 50%. Show the 4 m result, the opponent breakdown, and how often life drain decides the fight.
 - [ ] Repeat the baseline timing procedure for both learned presets. Report median and 99th-percentile whole-decision latency, worker reply time, and the slowest rolling 600-step window after the opening 600 steps. Report the opening separately. Check full fights and Replay in the browser. The target is sustained 120 steps/s, a budget of 8.33 ms per simulation step shared with motors and physics. After weapon coverage is established, repeat the ten-unit benchmark with matched equipment, worker count and settings.
-- [ ] Run one timing experiment at a time, with training stopped. Size training and rollout batches to keep sustained total laptop CPU under 50%. Report both strength and speed even if only one improves.
+- [x] Run one timing experiment at a time, with training stopped. Size training and rollout batches to keep sustained total laptop CPU under 50%. Report both strength and speed even if only one improves.
 
 ## When skills change
 
@@ -76,3 +76,33 @@ At exactly 4 m, each candidate faced the tree on both sides at seeds 0, 31 and 3
 | Outcome fit | Original tree | 3–0–5 | 0.125–0.500 | 2 | `6658a70c2d04400f` |
 
 Each line is `npm run match -- <first> <opponent> --protocol warrior-drawn --shard 1/36 --workers 1`, four held-out starts with both Minds on both sides. The match tool shuffles starts per matchup, so the exact gaps vary between lines. The intervals are the match's paired bootstrap. Neither fit cleared 50% at its lower bound against the tuned tree.
+
+### Speed and fight length at 4 m
+
+Each row is a seed-0 mirror. The median fresh decision was 14.6 times faster for imitation and 13.0 times faster for the outcome fit than the original tree measurement. These are whole decisions in the fights each Mind actually played. The fights diverged after the first choices.
+
+| Chooser | Decisions per fighter per simulated second | Median decision (ms) | 99th percentile (ms) | World waiting for motors + batch completion (ms/step) | Fight ending |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Tuned tree, baseline | 12.10 | 5.04 | 14.35 | — | 24.7 s, wounds |
+| Tuned tree, repeat | 12.10 | 8.27 | 32.88 | 3.71 + 0.59 | 24.7 s, wounds |
+| Learned from tree | 10.22 | 0.345 | 4.85 | 1.14 + 0.11 | 107.0 s, drain |
+| Learned from outcomes | 10.00 | 0.387 | 1.72 | 1.19 + 0.12 | 120.0 s, draw by drain |
+
+Decision times come from a separate Node run. Worker waits are elapsed time observed by the world thread per simulation step, summed over both fighters and averaged over two complete bouts with two Mind workers. They include scheduling and motor work.
+
+| Chooser | Start | Opening 600 steps/s | Steps/s afterward | Slowest subsequent 600 steps/s |
+| --- | --- | ---: | ---: | ---: |
+| Tuned tree, repeat | Fight | 31.4 | 103.9 | 79.9 |
+| Tuned tree, repeat | Replay | 109.8 | 120.0 | 119.2 |
+| Learned from tree | Fight | 44.4 | 120.2 | 108.0 |
+| Learned from tree | Replay | 88.7 | 120.6 | 112.3 |
+| Learned from outcomes | Fight | 88.3 | 120.0 | 111.6 |
+| Learned from outcomes | Replay | 90.9 | 120.5 | 109.1 |
+
+The repeat used the same full-resolution Edge procedure as the original tree measurement above. The tree's first Fight varied considerably between runs despite identical choices. Both learned fights kept up on average after the opening and fell behind over some five-second windows. Total laptop CPU averaged 20.5–27.7% across the completed browser pairs. Brief system-wide spikes reached 80.1% over one sample. The timing watchdog stopped work after five successive one-second readings at or above 50%. Training and timing ran separately.
+
+For the stock ten-unit swords-versus-clubs reference, the first 12 simulated seconds at seed 0 used four Mind workers. In the second run, mean step time including startup was 46.93 ms (21.3 steps/s), with a median of 25.10 ms. All 840 steps after the opening five seconds exceeded 8.33 ms. This is a CPU-limited Node measurement of the stock crowd. Learned weapon and crowd play still need training coverage and a matched benchmark.
+
+### Next training batch
+
+Both seed-0 learned mirrors reached life drain. A fresh outcome-fit mirror at 4 m and seed 17 also drew at 120 s. Its 2,400 decisions are saved separately from the shipped fits. Sample paired alternatives from those late exchanges and from earlier opportunities to close the fight. Include completed damage and fall observations alongside the final result so the next fit can distinguish actions that break a stalemate. Judge it against the frozen presets on more unseen mirrored starts. The tuned tree remains the default.
