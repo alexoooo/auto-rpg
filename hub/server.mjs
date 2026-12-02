@@ -24,7 +24,10 @@ import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import "../tests/harness/preload-data.mjs";
 import { bradleyTerry } from "../src/evaluation/rating.ts";
+import { MINDS, skillsFor } from "../src/app/catalog.ts";
+import { characterNamed, modelCharacter, modelHolding } from "../src/core/bodies/models.ts";
 
 const PORT = 5190;
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -75,6 +78,24 @@ function pool() {
     for (const [opponent, [won, drawn, lost]] of Object.entries(data.games)) games.push({ a: data.fighter, b: opponent, won, drawn, lost });
   }
   return { fighters, games };
+}
+
+/**
+ * **A fighter in words**, from the game's own names: its body's character, its mind preset's label,
+ * what it holds where its hands are not empty, the physique and attributes set, and the skills it
+ * holds beyond or lacks against its character's, among those the game offers that body.
+ */
+function describe(c) {
+  const character = characterNamed(modelCharacter(c.body)), loadout = { left: c.loadout[0], right: c.loadout[1] };
+  const offers = skillsFor(modelHolding(c.body, loadout)), named = (held) => {
+    const [skill, variation] = held.split("/"), offer = offers.find((o) => o.skill === skill);
+    return `${offer?.label ?? skill}${variation === skill || offer?.variations.length === 1 ? "" : ` (${variation})`}`;
+  };
+  const offered = new Set(offers.flatMap((o) => o.variations.map((v) => `${o.skill}/${v}`))), usual = character.skills.filter((s) => offered.has(s));
+  const set = (values) => Object.entries(values).map(([key, value]) => `${key} ${value}`);
+  return [character.label, MINDS[c.mind]?.label ?? c.mind, ...c.loadout.every((hand) => hand === "empty") ? [] : [`holding ${c.loadout.join(" and ")}`],
+    ...set(c.physique), ...set(c.attributes), ...c.skills.filter((s) => !usual.includes(s)).map((s) => `+ ${named(s)}`),
+    ...usual.filter((s) => !c.skills.includes(s)).map((s) => `− ${named(s)}`)].join(" · ");
 }
 
 /** The latest rating of each fighter, by id. */
@@ -130,6 +151,10 @@ createServer(async (request, response) => {
     if (request.method === "GET" && path === "/") return send(response, 200, readFileSync(PAGE), "text/html; charset=utf-8");
     if (request.method === "GET" && path === "/tasks") return send(response, 200, [...tasks.values()]);
     if (request.method === "GET" && path === "/ratings") return send(response, 200, ratings);
+    if (request.method === "GET" && path === "/fighters") {
+      const tried = tasks.get("ratings").results.filter((r) => r.data.fighter);
+      return send(response, 200, Object.fromEntries(tried.map((r) => [r.data.fighter, describe(r.data.configuration)])));
+    }
     if (first !== "tasks" || !tasks.has(id)) return send(response, 404, { error: "not found" });
     const task = tasks.get(id);
     if (request.method === "GET" && action === undefined) return send(response, 200, task);

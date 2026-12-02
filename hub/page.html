@@ -21,11 +21,16 @@
   svg text { fill: var(--dim); font-size: 11px; }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; font-size: 12px; color: var(--dim); }
   .tip { position: fixed; z-index: 1; max-width: 420px; padding: 6px 9px; white-space: pre-line; pointer-events: none; font-size: 12px; color: var(--ink); background: #1e1b1f; border: 1px solid #8e7050; border-radius: 4px; }
+  #refresh { font: inherit; padding: 2px 12px; color: var(--ink); background: #1e1b1f; border: 1px solid #8e7050; border-radius: 3px; cursor: pointer; }
+  #times { color: var(--dim); }
+  #fighters tbody tr { cursor: pointer; }
+  #fighters tbody tr:hover { background: #1b181c; }
+  #fighters tbody tr.picked { background: #2a2228; }
   .swatch { display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: -1px; border-radius: 2px; }
 </style>
 </head>
 <body>
-<header><h1>Hub</h1></header>
+<header><h1>Hub</h1><button id="refresh" type="button">Refresh</button><small id="times"></small></header>
 <section><h2>In flight</h2><div id="flight"></div></section>
 <section><h2>Ratings over time</h2><div id="ratings"></div></section>
 <section><h2>Fighters</h2><div id="fighters"></div></section>
@@ -64,23 +69,39 @@ const allTasks = (tasks) => {
 };
 
 /** Each fighter the hub played or refused, newest first: one row, its skills folded away. */
-const fighters = (tasks, ratings) => {
+const fighters = (tasks, ratings, nameOf) => {
   const elo = new Map(ratings.map((r) => [r.fighter, r.elo]));
   const played = tasks.flatMap((task) => task.results.filter((r) => r.data.fighter)).reverse();
   if (played.length === 0) return note("No fighters yet.");
   // Every bout counts for both sides: a fighter's games as it was played, and as an opponent after.
   const totals = new Map(), add = (name, g) => totals.set(name, (totals.get(name) ?? [0, 0, 0]).map((x, k) => x + g[k]));
   for (const r of played) for (const [opponent, [won, drawn, lost]] of Object.entries(r.data.games ?? {})) { add(r.data.fighter, [won, drawn, lost]); add(opponent, [lost, drawn, won]); }
-  return table(["When", "Fighter", "Body", "Loadout", "Skills", "Rating", "Won · drawn · lost"], played.map((r) => {
+  const shown = table(["When", "Fighter", "Skills", "Rating", "Won · drawn · lost"], played.map((r) => {
     const c = r.data.configuration;
-    return [timeText(r.at), el("code", { textContent: r.data.fighter }), c.body, c.loadout.join(", "),
+    return [timeText(r.at), nameOf(r.data.fighter),
       el("details", {}, el("summary", { textContent: `${c.skills.length} skills` }), c.skills.join(", ")),
       r.data.refused ? `refused: ${r.data.refused}` : String(elo.get(r.data.fighter) ?? ""), r.data.refused ? "" : (totals.get(r.data.fighter) ?? [0, 0, 0]).join(" · ")];
   }));
+  shown.querySelectorAll("tbody tr").forEach((row, k) => {
+    row.dataset.fighter = played[k].data.fighter;
+    row.addEventListener("click", (event) => { if (!event.target.closest("details")) pick(row.dataset.fighter); });
+  });
+  return shown;
+};
+
+/** The fighter picked in the table, its line on the chart drawn over the others faded; picking it again clears it. */
+let picked = null;
+const pick = (fighter) => {
+  picked = picked === fighter ? null : fighter;
+  for (const node of document.querySelectorAll("[data-fighter]")) {
+    const mine = node.dataset.fighter === picked;
+    if (node.tagName === "TR") node.classList.toggle("picked", mine);
+    else node.style.opacity = picked === null || mine ? "1" : "0.12";
+  }
 };
 
 /** Each fighter's Elo over time, one line each. */
-const ratingsChart = (ratings) => {
+const ratingsChart = (ratings, nameOf) => {
   if (ratings.length === 0) return note("No ratings yet.");
   const SVG = "http://www.w3.org/2000/svg", width = 1000, height = 320, pad = { left: 48, right: 12, top: 12, bottom: 24 };
   const times = ratings.map((r) => Date.parse(r.at)), elos = ratings.map((r) => r.elo);
@@ -90,11 +111,12 @@ const ratingsChart = (ratings) => {
   const svg = document.createElementNS(SVG, "svg");
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
   /** Draw `tag`; `tip`, where given, is what hovering over it says. */
-  const add = (tag, attrs, text, tip) => {
+  const add = (tag, attrs, text, tip, fighter) => {
     const node = document.createElementNS(SVG, tag);
     for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
     if (text !== undefined) node.textContent = text;
     if (tip !== undefined) { node.dataset.tip = tip; node.style.cursor = "pointer"; }
+    if (fighter !== undefined) node.dataset.fighter = fighter;
     svg.append(node);
   };
   for (const e of [e0, (e0 + e1) / 2, e1]) {
@@ -107,12 +129,12 @@ const ratingsChart = (ratings) => {
   [...new Set(ratings.map((r) => r.fighter))].forEach((fighter, k) => {
     // Each fighter its own hue, the golden angle apart, so neighbours in the list differ most.
     const color = `hsl(${(k * 137.508) % 360} 65% 65%)`, points = ratings.filter((r) => r.fighter === fighter).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-    add("polyline", { points: points.map((r) => `${x(Date.parse(r.at))},${y(r.elo)}`).join(" "), fill: "none", stroke: color, "stroke-width": 3 }, undefined, `${fighter}: ${configurationText(points.at(-1).configuration)}`);
-    for (const r of points) add("circle", { cx: x(Date.parse(r.at)), cy: y(r.elo), r: 5, fill: color }, undefined, `${fighter}: ${r.elo} at ${timeText(r.at)}
-${configurationText(r.configuration)}`);
+    add("polyline", { points: points.map((r) => `${x(Date.parse(r.at))},${y(r.elo)}`).join(" "), fill: "none", stroke: color, "stroke-width": 3 }, undefined, nameOf(fighter), fighter);
+    for (const r of points) add("circle", { cx: x(Date.parse(r.at)), cy: y(r.elo), r: 5, fill: color }, undefined, `${nameOf(fighter)}
+${r.elo} at ${timeText(r.at)}`, fighter);
     const last = points.at(-1), swatch = el("span", { className: "swatch" });
     swatch.style.background = color;
-    legend.append(el("span", {}, swatch, `${fighter} ${last.elo.toFixed(0)}`));
+    legend.append(el("span", {}, swatch, `${nameOf(fighter)} ${last.elo.toFixed(0)}`));
   });
   // What the line or point under the pointer is, shown beside it at once.
   const label = el("div", { className: "tip" });
@@ -127,11 +149,22 @@ ${configurationText(r.configuration)}`);
 };
 
 const ask = async (path) => (await fetch(path)).json();
-const [tasks, ratings] = await Promise.all([ask("/tasks"), ask("/ratings")]);
-document.getElementById("flight").replaceChildren(inFlight(tasks));
-document.getElementById("ratings").replaceChildren(ratingsChart(ratings));
-document.getElementById("fighters").replaceChildren(fighters(tasks, ratings));
-document.getElementById("tasks").replaceChildren(allTasks(tasks));
+const clock = (at) => new Date(at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" });
+/** Read the hub and draw everything again, keeping the fighter picked. */
+const refresh = async () => {
+  const [tasks, ratings, names] = await Promise.all([ask("/tasks"), ask("/ratings"), ask("/fighters")]);
+  const nameOf = (fighter) => names[fighter] ?? fighter;
+  document.getElementById("flight").replaceChildren(inFlight(tasks));
+  document.getElementById("ratings").replaceChildren(ratingsChart(ratings, nameOf));
+  document.getElementById("fighters").replaceChildren(fighters(tasks, ratings, nameOf));
+  document.getElementById("tasks").replaceChildren(allTasks(tasks));
+  // The hub's last change: the latest time any task was reported on or taken, or a rating made.
+  const changes = [...tasks.flatMap((t) => [...t.results.map((r) => r.at), t.holder?.since]), ...ratings.map((r) => r.at)].filter(Boolean).map(Date.parse);
+  document.getElementById("times").textContent = `refreshed ${clock(Date.now())} · last update ${changes.length ? clock(Math.max(...changes)) : "none"}`;
+  if (picked !== null) { const again = picked; picked = null; pick(again); }
+};
+document.getElementById("refresh").addEventListener("click", () => void refresh());
+await refresh();
 </script>
 </body>
 </html>
