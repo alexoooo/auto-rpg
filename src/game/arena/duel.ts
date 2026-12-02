@@ -554,7 +554,7 @@ export class Duel {
   /** The life of a side of `pool`: what `life` reads, from the bout's first step, when its sides are not yet built. */
   private lifeOf(pool: Pool): number {
     // The state is made after the sides, whose senses read their life as they are carried: then nothing is drained.
-    const seconds = this.state ? this.clock : 0;
+    const seconds = this.state ? (this.verdict?.time ?? this.clock) : 0;
     let drained = 0;
     for (const [rule, config] of this.ends) drained += rule.drained?.(seconds, config) ?? 0;
     return Math.max(0, pool.bar() - drained);

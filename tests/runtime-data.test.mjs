@@ -182,6 +182,30 @@ test("a released joint gives its detached component an independent floating cont
   } finally { stand.dispose(); }
 });
 
+// The Arena winner's bar kept draining after the verdict. Match results stop at the verdict and miss the aftermath.
+test("the life drain stops at the verdict while the Arena world keeps stepping", async () => {
+  await import("./harness/preload-data.mjs");
+  const { buildBout, buildTeamBout } = await import("../src/app/node/evaluation.ts");
+  const ends = [{ kind: "drain", from: 0, over: 1 }];
+  const side = { model: "man", count: 1, loadout: { left: "empty", right: "empty" } };
+  for (const build of [() => buildBout({ left: "man", right: "man", ends }), () => buildTeamBout({ left: side, right: side, ends })]) {
+    const built = await build();
+    try {
+      const bout = built.duel ?? built.bout, [left, right] = built.duel ? Object.values(bout.duelists) : bout.members;
+      built.world.step();
+      assert.equal(bout.life(left.id), 1 - bout.clock, "the configured drain must already be taking life");
+      right.pool.slay();
+      built.world.step();
+      assert.deepEqual(bout.verdict, { winner: "left", ending: "drained", time: bout.clock });
+      const life = bout.life(left.id);
+      assert.equal(life, 1 - bout.verdict.time, "include the verdict step's drain");
+      built.world.step(3);
+      assert.ok(bout.clock > bout.verdict.time);
+      assert.equal(bout.life(left.id), life);
+    } finally { built.dispose(); }
+  }
+});
+
 /**
  * Reproduce partial stage builds leaking their minds. A lifecycle failure a completed bout does
  * not exercise.
