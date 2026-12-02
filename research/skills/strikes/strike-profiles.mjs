@@ -42,7 +42,8 @@
  *
  *   node --import ./tests/harness/preload-data.mjs research/skills/strikes/strike-profiles.mjs <run.json> ... [--write]
  *
- * `--write` puts the runs' profiles in the asset, each in place of the one measured on the same
+ * `--write` puts the runs' profiles in the asset, each skill's only past the gate on its look
+ * (`requireLooks`), each in place of the one measured on the same
  * body, skill and limb; the asset's others stay while a preset still throws their skill on a body
  * the game builds (`profileKeys`), so one skill is measured again without the rest. The asset names
  * the rungs its profiles were measured on (`source.protocols`): those of an asset that names a rung
@@ -53,6 +54,7 @@ import { duelMinds, duelSpec, SIDES } from "../../../src/game/arena/duel.ts";
 import { defaultMind } from "../../../src/app/catalog.ts";
 import { playedBy, playedOnce } from "../profile-origin.mjs";
 import { marksOf, strikeKey, strikesOf } from "./strike-keys.mjs";
+import { requireLooks } from "../../look-gate.mjs";
 import { letGoTrial, strikeTrial } from "../../../src/evaluation/strike/trial.ts";
 import { harnessRule } from "../../../src/evaluation/results.ts";
 import { profileKey, profileKeys } from "../../../tests/harness/profile-keys.mjs";
@@ -147,6 +149,7 @@ for (const profile of profiles.values()) {
     + ` run median ${round(medianOf(seconds))} s; recovers ${recovered.length ? `median ${round(medianOf(recovered))} s, ${round(Math.min(...recovered))} to ${round(Math.max(...recovered))} s, in ${recovered.length} of ${run.length}` : "recorded by none"}; cycle ${round(cycle)} s`);
 }
 if (write) {
+  requireLooks(made);
   // Each of the asset's profiles keeps its place; one a run made again is replaced there, and the new follow.
   const keyOf = ({ measured }) => JSON.stringify(measured), current = profileKeys().strike;
   const named = (m) => `${m.body}, ${m.skill}${m.limb ? ` with ${m.limb}` : ""}`;

@@ -21,7 +21,8 @@ import { workerJobs } from "../../worker-jobs.mjs";
  *   node research/skills/recovery/edge-profiles.mjs [--model <model>] [--offsets 5.625,16.875] [--workers N] [--write]
  *     [--rows <trials.jsonl>]
  * Raw falls and their trials are kept in .tmp/edge-profiles, or --rows, each with the build and
- * the time it was played, and found by the fall whatever build that was.
+ * the time it was played, and found by the fall whatever build that was. `--write` writes each
+ * body's profiles only past the gate on each skill's look (`requireLooks`).
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -33,6 +34,7 @@ import { BUILD_IDENTITY } from "../../../scripts/build-identity.mjs";
 const OUT = new URL("../../../assets/skills/recovery/edge-profiles.json", import.meta.url);
 import { edgeTrial, edgeProfiles } from "./edge-profile-trial.mjs";
 import { defaultLanes, simulationWorker } from "../../../scripts/lanes.mjs";
+import { requireLooks } from "../../look-gate.mjs";
 
 if (isMainThread) {
   const { values } = parseArgs({ options: { model: { type: "string" }, offsets: { type: "string", default: "5.625,16.875" }, workers: { type: "string" }, rows: { type: "string" }, write: { type: "boolean", default: false } } });
@@ -86,7 +88,7 @@ if (isMainThread) {
   // A trial a line: the file stays readable at a few thousand trials.
   const text = `{\n  "source": ${JSON.stringify(out.source)},\n  "profiles": [\n${out.profiles.map((p) =>
     `    { "measured": ${JSON.stringify(p.measured)}, "from": ${JSON.stringify(p.from ?? {})}, "trials": [\n${p.trials.map((t) => `      ${JSON.stringify(t)}`).join(",\n")}\n    ] }`).join(",\n")}\n  ]\n}\n`;
-  if (values.write) writeFileSync(OUT, text);
+  if (values.write) { requireLooks(refreshed); writeFileSync(OUT, text); }
 } else {
   parentPort.on("message", async ([i, job]) => parentPort.postMessage([i, await edgeTrial(job)]));
 }

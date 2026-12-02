@@ -5,7 +5,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cmaSearch } from "../research/cma.mjs";
-import { shareFault } from "../research/look-gate.mjs";
+import { requireLooks, shareFault } from "../research/look-gate.mjs";
 
 /** A look no one has made: the run at settings never looked at, so its look's code has no verdict. */
 const UNLOOKED = Object.freeze({ body: "man", variation: "walk-run/walk-run", tuning: { "never looked at": true } });
@@ -52,4 +52,14 @@ test("an actor is installed only beside what its authored part passes alone", ()
   assert.match(shareFault({ alone: 0.5, actor: 0.9 }, "walk-run/walk-run", false), /walk-run\/walk-run alone passes 0.50 of its drill, under two-thirds of its actor's 0.90/);
   assert.equal(shareFault({ alone: 0.5, actor: 0.9 }, "walk-run/walk-run", true), null);
   assert.equal(shareFault({ alone: 0.6, actor: 0.9 }, "walk-run/walk-run", false), null);
+});
+
+/**
+ * The low front kick's strike profile and predictor were written (strike-profiles.mjs --write)
+ * with no look at it on its code, so a skill never shown working was priced into every Mind. A
+ * measured table's profiles naming a variation with no look are refused before they are written;
+ * no drill shows a profile that should not have been written.
+ */
+test("a skill's profiles are written only on a look at it", () => {
+  assert.throws(() => requireLooks([{ measured: { body: "man", skill: "low-kick/never-looked-at" } }]), /no look at man's low-kick\/never-looked-at as its code is now/);
 });

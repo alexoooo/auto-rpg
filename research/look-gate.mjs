@@ -77,7 +77,8 @@ export const lookDir = (body, variation, code) => join(LOOKS, body, variation.re
  * (`training`), the look is of it alone, its actor off (`alone`): what its authored part does; and
  * it passes at least `ALONE_FLOOR` of its trials so, authored work first.
  * Every search calls it before it plays a candidate, every training run before it serves a
- * decision, and every write of a skill's record or policy before it writes.
+ * decision, every write of a skill's record or policy before it writes, and every write of a
+ * measured table's profiles (`requireLooks`).
  */
 export function requireLook({ body, variation, tuning = null, training = false }) {
   const dir = lookDir(body, variation, lookCode(variation, tuning)), verdict = join(dir, "verdict.md"), counts = join(dir, "look.json");
@@ -95,6 +96,19 @@ export function requireLook({ body, variation, tuning = null, training = false }
     throw new Error(`the look at ${body}'s ${variation} (${relative(ROOT, counts)}): ${look.passed} of ${look.trials} trials passed its drill${look.alone ? ", its actor off" : ""}, so it does not work some of the time: author its code until it does (the skill recipe's step 3), then look again; no search or training tunes what does not work`);
   if ((training || learned) && look.passed < ALONE_FLOOR.value * look.trials)
     throw new Error(`authored work first: ${look.passed} of ${look.trials} alone, ${training ? "training" : "a search over its actor"} needs half (the skill recipe's training gate, ${relative(ROOT, counts)}): author its code until its authored part alone passes half its drill, then look again`);
+}
+
+/**
+ * **The gate on a measured table** (strikes', steps', edges' profiles, whose predictors a Mind
+ * prices by): throws unless each body and skill `profiles` measured (`measured.body`,
+ * `measured.skill`) passes the gate (`requireLook`) at its code now. A skill not shown working is
+ * not priced into the Mind.
+ */
+export function requireLooks(profiles) {
+  for (const key of new Set(profiles.map(({ measured }) => JSON.stringify([measured.body, lookedOf(measured.skill)])))) {
+    const [body, variation] = JSON.parse(key);
+    requireLook({ body, variation });
+  }
 }
 
 /** Whether a plan lists `variation` (`` `skill/name` ``) under its "Authored work open" heading. */

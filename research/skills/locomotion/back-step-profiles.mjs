@@ -23,7 +23,7 @@
  *   node --import ./tests/harness/preload-data.mjs research/skills/locomotion/back-step-profiles.mjs <run.json> ... [--write]
  *
  * `--write` puts the runs' profiles in the asset, each in place of the one measured on the same
- * body, skill and target.
+ * body, skill and target, past the gate on its look (`requireLooks`).
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { duelMinds, duelSpec, SIDES } from "../../../src/game/arena/duel.ts";
@@ -35,6 +35,7 @@ import { everyOf } from "../../../src/minds/option/assembly/pace.ts";
 import { reactionSteps } from "../../../src/core/bodies/senses.ts";
 import { harnessRule } from "../../../src/evaluation/results.ts";
 import { medianOf } from "../../../src/evaluation/stats.ts";
+import { requireLooks } from "../../look-gate.mjs";
 
 const OUT = "assets/skills/locomotion/step-profiles.json", SCRIPT = "research/skills/locomotion/back-step-profiles.mjs", PROTOCOLS = Object.freeze(["spar", "spar-fight", "spar-chosen", "spar-mirror"]);
 const SKILL = "back-step";
@@ -99,6 +100,7 @@ for (const profile of profiles.values()) {
     + ` lost a mean ${round(taken.reduce((s, x) => s + x, 0) / t.length)} HP, any in ${t.filter((one) => one.taken > 0).length}; down in ${t.filter((one) => one.down).length}; median ${round(medianOf(t.map((one) => one.seconds)))} s`);
 }
 if (write) {
+  requireLooks(made);
   // The same question replaces a profile.
   const keyOf = ({ measured }) => JSON.stringify(measured), remade = new Map(made.map((profile) => [keyOf(profile), profile]));
   const asset = JSON.parse(readFileSync(OUT, "utf8")), kept = asset.profiles.map((profile) => { const again = remade.get(keyOf(profile)); remade.delete(keyOf(profile)); return again ?? profile; });
