@@ -426,6 +426,24 @@ play of a changed Mind swings the next the other way. Not kept.
 Work these name: a hold priced as forked holds held to their end measure it, as the walks are,
 not by what the Mind's holds brought while it kept them.
 
+Tried at `21601a7fe`: `brings` fitted on forks held to their end (`fork-bank.mjs --pick` on the
+mirror's bank at `21601a7fe`, 11,156 states, and the first decisions forked whole; 45,114 forked
+roots, 4,030 of the record's beyond their span), an open Option held 3 s: at range a hold deals
+nothing its first second, and held 1 s against 3 s at 1.5 to 2.5 m it dealt 0.0012 a second
+against 0.0118 (300 states). On held-out forks the fit reads standing dealt 0.0471 against 0.0445
+done (correlation 0.42), where the asset in place reads 0.0303 (0.32); taken 0.0470 against 0.0450
+(0.38), where the asset reads 0.0237 (0.16); the walk's dealt 0.0496 against 0.0465, from 0.0223.
+On the scorecard against the one `21601a7fe` kept, figure by figure:
+- within reach in time 215 of 216 (99.5 %), from 148, first within reach at 2.73 s, from 4.00;
+  the first strike within 1 s of reaching 141 of 216 (65.3 %), from 188;
+- knockouts within 60 s 0.704 (0.640 to 0.761), from 0.875; downs 1.31 a bout, from 0.82, falls on
+  the back 82, from 41, lying 29.2 s each, from 18.7; silent 0.384, from 0.258;
+- kicks begun 4, from 48; the priced dealt over given of the choices held through 2.57, from 1.51;
+- switches 1.409 a side-second, from 1.392.
+
+It mends the opening and breaks gate 5's knockouts, so it is not kept; the code that fits on forks
+first stays (`research/minds/spans.mjs`), the fit not written.
+
 ### 5. A reasonably effective Mind, and shorter fights
 
 Today the mirror knocks out within 60 s in 0.662 (0.596 to 0.722), and the priced dealt over given

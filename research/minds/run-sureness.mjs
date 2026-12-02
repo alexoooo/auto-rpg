@@ -4,7 +4,7 @@
  * (`QUANTITIES`, `runs.mjs`), how much of it is which Option was taken and how much the nudge,
  * and how far the Options' models are from it.
  *
- *   node research/minds/run-sureness.mjs <entrant> [<entrant>] [--bank <sha>] [--game <sha>] [--added <skill/variation>] [--cap 6] [--until 1] [--nudge 0.5]
+ *   node research/minds/run-sureness.mjs <entrant> [<entrant>] [--bank <sha>] [--game <sha>] [--added <skill/variation>] [--cap 6] [--until 3] [--nudge 0.5]
  *
  * It reads the runs of the matchup's newest bank, or the one made at `--bank`, forked on the last
  * game it was forked on, or on `--game` (`runsOf`), under those settings and the measure in hand. At a state it
@@ -29,9 +29,9 @@
 import { parseArgs } from "node:util";
 import { QUANTITIES, apartIn, mean, median, quantile, runsOf, saidOf, tableOf, variance } from "./runs.mjs";
 
-const USAGE = "usage: node research/minds/run-sureness.mjs <entrant> [<entrant>] [--bank <sha>] [--game <sha>] [--added <skill/variation>] [--cap 6] [--until 1] [--nudge 0.5]";
+const USAGE = "usage: node research/minds/run-sureness.mjs <entrant> [<entrant>] [--bank <sha>] [--game <sha>] [--added <skill/variation>] [--cap 6] [--until 3] [--nudge 0.5]";
 const { values: flags, positionals } = parseArgs({ allowPositionals: true, options: {
-  bank: { type: "string" }, game: { type: "string" }, added: { type: "string" }, cap: { type: "string", default: "6" }, until: { type: "string", default: "1" }, nudge: { type: "string", default: "0.5" },
+  bank: { type: "string" }, game: { type: "string" }, added: { type: "string" }, cap: { type: "string", default: "6" }, until: { type: "string", default: "3" }, nudge: { type: "string", default: "0.5" },
 } });
 if (positionals.length < 1 || positionals.length > 2) { console.error(USAGE); process.exit(1); }
 const settings = { cap: Number(flags.cap), until: Number(flags.until), nudge: Number(flags.nudge) };

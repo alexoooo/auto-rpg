@@ -15,6 +15,7 @@
  * root and the body's speed along the state's way there.
  */
 import { binned, binsOf, boost } from "./boosted-trees.mjs";
+import { forkedFirst } from "./spans.mjs";
 
 /** The trees: as many, as deep, at least so many states a leaf, so shrunk, each on a share of the states. */
 const TREES = Object.freeze({ rounds: 200, rate: .05, depth: 4, minLeaf: 40, lambda: 10, subsample: .7, colsample: 1 });
@@ -71,8 +72,6 @@ export function forkedWalksOf(line, features) {
   });
 }
 
-/** Whether `x` lies within `over`, the span of each feature (`fitWalks`). */
-const within = (x, over) => x.every((read, f) => read >= over[f][0] && read <= over[f][1]);
 
 /**
  * **Fit each gait** to `forked` (`forkedWalksOf`), each `{ gait, x, seconds, speed, held, weight }`,
@@ -86,7 +85,7 @@ const within = (x, over) => x.every((read, f) => read >= over[f][0] && read <= o
  * (`over`), and the counts, the forks among them.
  */
 export function fitWalks(recorded, featureCount, say = console.log, forked = []) {
-  const gaits = {}, F = featureCount, { states, beyond } = walkStatesOf(recorded, forked, F);
+  const gaits = {}, F = featureCount, { states, beyond } = forkedFirst(recorded, forked, F, gaitOf);
   let fitted = 0, held = 0;
   for (const gait of [...new Set(states.map((s) => s.gait))].sort()) {
     const forks = forked.filter((s) => s.gait === gait).length, recordedBeyond = beyond.filter((s) => s.gait === gait).length;
@@ -111,16 +110,8 @@ export function fitWalks(recorded, featureCount, say = console.log, forked = [])
   return { gaits, fitted, held, forks: forked.length, recorded: beyond.length };
 }
 
-/**
- * **The walks a fit reads** (`states`): `forked`, and of `recorded` those outside the span of
- * `featureCount` features the gait's own forks not held out cover (`beyond`), as `fitWalks` says.
- */
-export function walkStatesOf(recorded, forked, featureCount) {
-  const spanOf = (of) => Array.from({ length: featureCount }, (_, f) => of.reduce(([lo, hi], s) => [Math.min(lo, s.x[f]), Math.max(hi, s.x[f])], [Infinity, -Infinity]));
-  const spans = new Map([...new Set(forked.map((s) => s.gait))].map((gait) => [gait, spanOf(forked.filter((s) => s.gait === gait && !s.held))]));
-  const beyond = recorded.filter((s) => !spans.has(s.gait) || !within(s.x, spans.get(s.gait)));
-  return { states: [...forked, ...beyond], beyond };
-}
+/** A walk's gait, the group `forkedFirst` reads it by. */
+export const gaitOf = (walk) => walk.gait;
 
 /**
  * **What walk times already made read of `states` held out** (`gaits`, as an asset keeps them;

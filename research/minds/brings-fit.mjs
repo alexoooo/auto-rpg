@@ -18,6 +18,7 @@
 import { binned, binsOf, boost } from "./boosted-trees.mjs";
 import { followed } from "./value-fit.mjs";
 import { LINE } from "./record.mjs";
+import { forkedFirst } from "./spans.mjs";
 
 /** The trees: as many, as deep, at least so many roots a leaf, so shrunk, each on a share of the roots and of the features. */
 const TREES = Object.freeze({ rounds: 300, rate: .05, depth: 5, minLeaf: 400, lambda: 10, subsample: .5, colsample: .8 });
@@ -58,6 +59,30 @@ export function bringsOf(row, features, readingOf, drained) {
   }
   return roots;
 }
+
+/**
+ * **The forks of a bank state** (`runsOf`'s state of `fork-bank.mjs`'s rows), each as `bringsOf`
+ * gives a record's root, by `features` (`bringsFeatures`) of its state as `readingOf` gives it
+ * back: each fork that took its Option where its decision's search ran, read as that search's
+ * first step priced it (an open one held to the horizon, its own model's dealt and taken before
+ * `brings`), over the seconds it ran, no longer than its price's; and the life dealt and taken
+ * meanwhile, the bars' (the drain not in it).
+ */
+export function forkedBringsOf(line, features, readingOf) {
+  return line.forks.flatMap((fork) => {
+    const predicted = fork.predicted, searched = predicted?.searched, run = fork.run;
+    if (!fork.chose?.taken || !predicted?.reading || !searched || !run || !(searched.duration > 0)) return [];
+    const seconds = Math.min(run.seconds, searched.duration);
+    if (!(seconds > 0)) return [];
+    const dealt = searched.own?.dealt ?? searched.dealt, taken = searched.own?.taken ?? searched.taken, share = seconds / searched.duration;
+    const end = searched.outcomes.reduce((a, b) => b.chance > a.chance ? b : a), where = end?.x == null ? null : { x: end.x, z: end.z }, reading = readingOf({ reading: predicted.reading });
+    return [{ x: features(reading, { seconds: searched.duration, dealt, taken, open: predicted.open, where }), down: reading.down, seconds,
+      dealt: run.dealt, taken: run.taken, priced: { dealt: dealt * share, taken: taken * share }, kind: predicted.kind }];
+  });
+}
+
+/** Whether a root (`bringsOf`) is a lying body's, the group `forkedFirst` reads it by. */
+export const downOf = (one) => one.down;
 
 /** What a prediction `p(k)` of `field` reads of the roots `ks` of `roots`: its mean against theirs, its mean error and its correlation with what followed. */
 function readOf(roots, ks, field, p) {
@@ -105,14 +130,18 @@ export function fitBrings(roots, F, say = console.log) {
 
 /**
  * **Fit the trees of a standing body and of a lying one apart** (`fitBrings` each, on `roots` where
- * the body stood and where it lay), as the asset keeps them.
+ * the body stood and where it lay), as the asset keeps them: of `forked` (`forkedBringsOf`, as
+ * `recorded` are) and of `recorded` (`bringsOf`) those beyond their span (`forkedFirst`), so an
+ * Option is read for what it brought held to its end, not only while the Mind kept it.
  */
-export function fitBringsBoth(roots, F, say = console.log) {
+export function fitBringsBoth(recorded, F, say = console.log, forked = []) {
+  const { states: roots, beyond } = forkedFirst(recorded, forked, F, downOf);
+  say(`${forked.length} forked roots, ${beyond.length} of the record's beyond their span`);
   say("standing:");
   const standing = fitBrings(roots.filter((one) => !one.down), F, (line) => say(`  ${line}`));
   say("lying:");
   const lying = fitBrings(roots.filter((one) => one.down), F, (line) => say(`  ${line}`));
-  return { dealt: standing.dealt, taken: standing.taken, lying: { dealt: lying.dealt, taken: lying.taken }, fitted: standing.fitted + lying.fitted, held: standing.held + lying.held };
+  return { dealt: standing.dealt, taken: standing.taken, lying: { dealt: lying.dealt, taken: lying.taken }, fitted: standing.fitted + lying.fitted, held: standing.held + lying.held, forks: forked.length, recorded: beyond.length };
 }
 
 /** **What a measured bringing already made reads of `roots` held out** (`value` as an asset keeps it; `at(trees, x)` reads one, `treesAt`), said as `fitBrings` says its own. */
