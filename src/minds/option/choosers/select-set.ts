@@ -16,7 +16,9 @@ import { NOTHING, onOffer } from "../options/readiness.ts";
  * fight decide within a step of one another, each on its own step (`BodyHost.phase`): bodies a
  * part of a period apart see each other's choices at unlike ages, and a mirror bout leans to one
  * side. A running choice is raised by what letting it go costs where `letGo` measured its kind
- * (`LetGo`, by how long it has run at its target); one with targets whose kind it did not keeps the
+ * (`LetGo`, by how long it has run at its target), and a rival claiming what it claims at a target
+ * of the same name is lowered by what letting it go for one so costs (`Rival`'s `same place`, a
+ * walk's other gait to where it goes); one with targets whose kind it did not keeps the
  * one it runs at for `keep` s: it, and each choice that claims what it claims, is priced at that
  * target alone (by name) where it has it on offer, so two targets near alike are not taken by
  * turns, nor one target and another by two choices with both.
@@ -112,7 +114,21 @@ export function selectSet({ choices, appraise, deciding, cue, chance, memory, ho
   /** The target each choice was aimed at by the last pricing, -1 where it has none or none was on offer. */
   const aimed: number[] = choices.map(() => -1);
   /** What letting the running choice at `i` go costs at `time` where its kind is measured (`Deciding.letGo`), else null. */
-  const measuredLetGo = (i: number, time: number): number | null => deciding.letGo?.(choices[i]!.kind, time - state.since[i]!) ?? null;
+  const measuredLetGo = (i: number, time: number): number | null => deciding.letGo?.(choices[i]!.kind, time - state.since[i]!, "any") ?? null;
+  /**
+   * What letting a running choice go for `choice`, at `i` of the choices, at its target `k` costs at
+   * `time`, where a running choice other than it claims what it claims at a target of the same name
+   * (`Rival`'s `same place`) and that is measured (`Deciding.letGo`); the most of those, else 0.
+   */
+  const samePlaceCost = (choice: Option, i: number, k: number, time: number): number => {
+    let cost = 0;
+    for (const r of state.running) {
+      const running = choices[r]!, at = state.aims[r]!;
+      if (r === i || at < 0 || !overlaps(running.claims, choice.claims) || running.targets?.[at] !== choice.targets![k]) continue;
+      cost = Math.max(cost, deciding.letGo?.(running.kind, time - state.since[r]!, "same place") ?? 0);
+    }
+    return cost;
+  };
   /**
    * The index among `choice`'s targets of the one a running choice claiming what it claims has
    * kept since less than `Deciding.keep` before `time`, by name; -1 where none is kept or it has not
@@ -163,10 +179,11 @@ export function selectSet({ choices, appraise, deciding, cue, chance, memory, ho
           if (targets) choice.aim!(k);
           if (!onOffer(choice, now)) continue;
           // What letting it go costs raises the target it runs at alone: run at another, it is let go. Its own where its Option prices it (a strike's preparation), else its kind's measured.
+          // Another choice at the place a running one goes to is lowered by what letting that one go for it costs.
           const offer = appraise(choice, i, now, k);
           if (!offer) continue;
           const runs = state.running.includes(i) && (!targets || k === state.aims[i]);
-          const value = offer.worth + (runs ? offer.letGo || (measuredLetGo(i, now.time) ?? 0) : 0);
+          const value = offer.worth + (runs ? offer.letGo || (measuredLetGo(i, now.time) ?? 0) : targets ? -samePlaceCost(choice, i, k, now.time) : 0);
           state.offers.push(offer);
           if (value > best) { best = value; at = k; }
         }

@@ -210,10 +210,13 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
           [index, target] = named;
         }
         if (option.instead) {
-          // In place of the running choice named, the best other on offer that claims what it claims, both as the selection valued them.
+          // In place of the running choice named, the best other on offer that claims what it claims, both as the selection valued them;
+          // `samePlace`, one at a target of the same name (another way to the same place).
           const key = ([i, k]) => `${i}:${k}`, running = decision.running.find(([i, k]) => i === index && k === target);
           const kept = running?.[2] === "yields" ? decision.valueAt(index, target) : null;
-          const rival = kept === null ? -1 : decision.offered.findIndex((one) => key(one) !== option.key && decision.overlaps(one[0], index));
+          const place = decision.choice(index)?.targets?.[target];
+          const there = ([i, k]) => !option.samePlace || (place !== undefined && decision.choice(i)?.targets?.[k] === place);
+          const rival = kept === null ? -1 : decision.offered.findIndex((one) => key(one) !== option.key && decision.overlaps(one[0], index) && there(one));
           chose = { time: decision.time, own: picked, taken: false, ...running ? { since: decision.time - running[4], kind: running[5] } : {} };
           if (rival < 0) return;
           const worths = [kept, decision.worths[rival]];

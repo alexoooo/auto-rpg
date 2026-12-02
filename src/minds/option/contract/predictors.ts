@@ -93,10 +93,18 @@ export interface MeasuredGoes {
 }
 
 /**
- * **What letting a running choice go costs**, in the selection's values (life): of a choice whose
- * Option is of `kind`, run at its target `ran` s; null for a kind nothing measured.
+ * **Which rival a running choice is let go for**: any that claims what it claims, or one of those
+ * at a target of the same name as its own (`same place`: another way to where it goes, a walk's
+ * gait).
  */
-export type LetGo = (kind: string, ran: number) => number | null;
+export type Rival = "any" | "same place";
+
+/**
+ * **What letting a running choice go costs**, in the selection's values (life): of a choice whose
+ * Option is of `kind`, run at its target `ran` s, for a rival of `rival`'s sort; null for a kind
+ * nothing measured so.
+ */
+export type LetGo = (kind: string, ran: number, rival: Rival) => number | null;
 
 /** **A walk's arrival as measured**: the seconds it takes to its spot, the speed along its way it arrives at, m/s, and where that reading comes from. */
 export interface Arrival { readonly seconds: number; readonly speed: number; readonly source: Source }

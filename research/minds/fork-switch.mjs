@@ -6,9 +6,11 @@
  * (`rollout`'s `instead`); with `--once`, each is taken at that decision alone, the Mind's own
  * from the next on. Both play `--window` s from the fork, the side's Mind keeping no target
  * (`keep` 0), so neither is refused for the keep it replaces; past the held choice's exit each
- * is the Mind's own. `switch-costs.mjs` fits what the selection's values missed from the rows.
+ * is the Mind's own. With `--same-place`, the rival is one at a target of the same name as the
+ * running choice's (another way to the same place: a walk's gait), and a state with none is not
+ * forked. `switch-costs.mjs` fits what the selection's values missed from the rows.
  *
- *   node research/minds/fork-switch.mjs <entrant> [--bank <sha>] [--window 3] [--once] [--nudges 4] [--nudge 0.5] [--states N] [--workers N]
+ *   node research/minds/fork-switch.mjs <entrant> [--bank <sha>] [--window 3] [--once] [--same-place] [--nudges 4] [--nudge 0.5] [--states N] [--workers N]
  *
  * Its rows are a line a state in the bank's `switches.jsonl`: the state (its bout's key, side,
  * time and save), the settings, the running choice (its key, its Option's kind, how long it had
@@ -29,13 +31,13 @@ import { rolloutPool } from "../rollout-pool.mjs";
 import { nudgesOf } from "../rollouts.mjs";
 import { bankFor, gameChanged, gameCommit, gameOf } from "./record.mjs";
 
-const USAGE = "usage: node research/minds/fork-switch.mjs <entrant> [--bank <sha>] [--window 3] [--once] [--nudges 4] [--nudge 0.5] [--states N] [--workers N]";
+const USAGE = "usage: node research/minds/fork-switch.mjs <entrant> [--bank <sha>] [--window 3] [--once] [--same-place] [--nudges 4] [--nudge 0.5] [--states N] [--workers N]";
 const { values: flags, positionals } = parseArgs({ allowPositionals: true, options: {
-  window: { type: "string", default: "3" }, once: { type: "boolean", default: false }, nudges: { type: "string", default: "4" }, nudge: { type: "string", default: "0.5" },
+  window: { type: "string", default: "3" }, once: { type: "boolean", default: false }, "same-place": { type: "boolean", default: false }, nudges: { type: "string", default: "4" }, nudge: { type: "string", default: "0.5" },
   bank: { type: "string" }, states: { type: "string" }, workers: { type: "string" },
 } });
 if (positionals.length !== 1) { console.error(USAGE); process.exit(1); }
-const window = Number(flags.window), held = !flags.once, nudges = Number(flags.nudges), nudge = Number(flags.nudge);
+const window = Number(flags.window), held = !flags.once, samePlace = flags["same-place"], nudges = Number(flags.nudges), nudge = Number(flags.nudge);
 const lanes = flags.workers ? Number(flags.workers) : defaultLanes(), HZ = 120;
 
 await import("../../tests/harness/preload-data.mjs");
@@ -52,8 +54,8 @@ const runningOf = (state) => state.running?.find(([, , status, open]) => status 
 const states = readFileSync(index, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)).filter((state) => !state.none);
 if (states.length && !states.some((state) => state.running)) throw new Error(`the bank at ${commit} keeps no running choices: bank the matchup again`);
 const switching = states.filter(runningOf);
-const settings = { window, nudge, held };
-const same = (line) => gameOf(line, commit) === game && line.window === window && line.nudge === nudge && (line.held ?? true) === held;
+const settings = { window, nudge, held, ...samePlace ? { samePlace } : {} };
+const same = (line) => gameOf(line, commit) === game && line.window === window && line.nudge === nudge && (line.held ?? true) === held && (line.samePlace ?? false) === samePlace;
 const done = new Map();
 if (existsSync(out)) for (const line of readFileSync(out, "utf8").split("\n").filter(Boolean).map((text) => JSON.parse(text))) if (same(line))
   done.set(line.file, Math.max(done.get(line.file) ?? 0, line.trials[1]));
@@ -78,7 +80,7 @@ try {
       return Array.from({ length: state.trials[1] - state.trials[0] }, (_, n) => state.trials[0] + n).flatMap((trial) => ["keep", "switch"].map((arm) => ({
         state, trial, arm,
         job: { recipe, save, from: state.from, steps: Math.round(window * HZ), engine, nudges: nudgesOf(state.from, trial, nudge),
-          option: { side: state.side, key, hold: held, ...(arm === "switch" ? { instead: true } : {}) } },
+          option: { side: state.side, key, hold: held, ...(arm === "switch" ? { instead: true, samePlace } : {}) } },
       })));
     });
     const rows = await pool.run(jobs.map(({ job }) => job));
