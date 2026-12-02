@@ -308,10 +308,12 @@ read and tried:
    match was played again.
 
 Work its readings name, for after gate 5:
-1. Brings' correction of a strike it rarely sees carried out: the kick is credited twice what its
-   own model prices, from kicks that ran a tenth of a second.
+1. ~~Brings' correction of a strike it rarely sees carried out~~: read at gate 5, the kick held to
+   its exit is priced about right (priced over dealt 1.42 the left, 0.91 the right, 24 forks
+   each); its 0.047 against 0.007 was what followed kicks let go, not its price.
 2. The kick let go before its blow commits, read against what a kick carried out brought (0.013
-   dealt, 0.070 taken) once its price is mended.
+   dealt, 0.070 taken), once the walks' price (gate 5) is mended: a walk priced as far shorter
+   than it runs looks cheap beside a strike under way.
 
 ### 4. Moving about without waste
 
@@ -398,6 +400,30 @@ number in the nearest trials' distance, its span fitted by the error of predicti
 own trials held out (replacing `NEAREST`, `STANCE_SPANS`, `STRUCK_SPANS`, `HELD_SPANS`), and a
 reading whose nearest trials are far leaning toward a broader mean. Then the pace, if the bar is
 not met: aggression and initiative read again on the mirror.
+
+Read at `f0e2204d5`: the queued work's aim, the strike priced better, is carried to where the
+Warrior's prices come from. Since `eed587bcb` he prices a strike by its skill's predictor, fitted
+offline over every start's numbers and categories, levels few trials began at read nearly as the
+rest; the nearest trials (`nearest.ts`) price only the guesses by hand and the renderer's fire.
+1. The bar's reading: the 8.68 (9.17 at `dbb8c05f7`) was the choices let go. An Option is priced
+   as run to its end (its line's step, `brings` correcting it by what each second of the record
+   brought), and a strike chosen at 1 to 3 m and let go at the next look gave nothing against it:
+   held through, 1.45 (1.11 to 3.20 by slice); let go, 14.86. The scorecard now reads dealt over
+   the choices held through (`f0e2204d5`), which lean to those going well.
+2. Unselected, by forks (`fork-bank.mjs --pick`: each state of a bank of the mirror at
+   `f0e2204d5`, 11,319 states, its own pick held to its exit, 4 nudges): the strikes are priced
+   right, 0.49 s, 0.0355 dealt and 0.0222 taken against 0.46 s, 0.0332 and 0.0214 done (540
+   forks of 1,590 states), 0.86 to 1.11 by range. The walks are not: priced 0.60 s, 0.0200 dealt
+   and 0.0139 taken against 1.64 s, 0.0505 and 0.0575 done (2,633); a second of one deals as
+   priced and takes 1.5 times its price. Held walks that arrived ran 1.70 s against 0.65 priced,
+   their window 0.25 m off or less a median 0.8 s and a tenth over 3.4 s: arriving is the window
+   reached with the limb ready, so it waits on the limb's last blow and chases the foe. The walk
+   times are fitted on the record's walks that arrived, the Mind holding them; it lets the slower
+   go at a look before, so they are timed short.
+
+Work these name: the walk times fitted on walks forked and held to their end (`walk-fit.mjs`), the
+record's read only beyond their span; then the bar, the switches and the strike after reaching
+(gate 4), and the kick against none (gate 3) read again.
 
 The plan is done when gates 1 to 5 pass; it is then deleted, what worked moved into the skill
 recipe and the approaches. A run that ends with gates unmet (above, "In order") leaves the plan
