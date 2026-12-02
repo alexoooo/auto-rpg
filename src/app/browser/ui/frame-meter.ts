@@ -68,6 +68,13 @@ export function frameMeter(engine: AbstractEngine, signal: AbortSignal) {
   };
   return {
     element, reset,
+    /** Leave the counter at rest until the screen requests another frame. */
+    idle() {
+      reset();
+      summary.textContent = "0 FPS\n0 steps/s";
+      output.textContent = "Rendering and simulation are idle.";
+      place();
+    },
     /** Times `steps`, which steps the world and returns how many steps it took; inside `frame`. */
     physics(steps: () => number): void {
       const started = performance.now();
