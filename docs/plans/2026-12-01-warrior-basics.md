@@ -459,6 +459,17 @@ is, or as the Mind's price where it is no skill's:
      quarter to a third, 160 to 180, 1.0 to 1.4 m. It runs, its steps slower and shorter than the
      pace needs: the cycle's cadence and stride grow with the pace only past `gainsFrom`, 4.32
      m/s, and its pace rides `ahead`, 0.39 m/s, over the body's speed, so they never grow.
+   - toward the pace, on the cell's first 8 trials: growing from 2.5 or 1.5 m/s, a quicker cycle
+     (`period` 0.85), a stronger pace trim: 5 to 6 down of 8, from 1; the pace leading by 0.8
+     m/s (`ahead`): 3.6 to 3.9 m/s at top, 5 down, the forward trial pitching over at 10.9 s,
+     3 s after its top: traced, its swinging sole, the body swayed toward the bearing leg, swung
+     across behind that leg, caught on it and was pushed back, and the trunk pitched over the
+     feet with no sole to land on. The swinging sole landing 0.16 m out (`width`, from 0.10):
+     on all 32, 5 down and 9.00 s lost against 9 and 10.06; with the pace leading too, 13 down.
+     The wider landing is the authored record's (look `cdcbcc016a26`, 7 of 32 down, 9.269 s
+     lost; its gait 0.37 airborne, 148 steps a minute, 1.04 m a step, 2.57 m/s); the leading
+     pace not. Every trial at 4 m/s short of the entry (27 of 32); the 1 m/s trials short of
+     the stop's settling.
    Left: the pace, 4 m/s, within the entry, by quicker and longer steps; the walk taking the
    body from the braked run; the
    swing foot placed by balance forward as the cycle already places it sideways.
