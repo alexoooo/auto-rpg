@@ -479,9 +479,15 @@ is, or as the Mind's price where it is no skill's:
      down of 16. A push off the stance ankle in the second half of the stance (0.15, 0.3 rad, a
      probe in code, as its actor plantarflexes there): 7 to 10 down of 16, with or without the
      leading pace.
-   Left: the pace, 4 m/s, within the entry, by quicker and longer steps; the walk taking the
-   body from the braked run; the
-   swing foot placed by balance forward as the cycle already places it sideways.
+   - that fall's landings, in the run's own heading: each sole lands on the side the centre is
+     going (0.15 to 0.55 m out, about 0.1 m and 0.45 s of the sideways speed), and each landing
+     turns the sway back a little faster than it came: 0.25, 0.57, 0.67, 0.86, 1.12 m/s over
+     the last five steps, two steps 0.7 s, until it falls. The placement is right in sense and
+     too strong in effect at this pace, which its gains lowered did not cure.
+   Left: a sideways landing that takes out the sway each step rather than turning it back (the
+   capture point's, its time from the centre's height), then the leading pace on it; the swing
+   foot placed by balance forward as well as sideways; the walk
+   taking the body from the braked run; the stop at 1 m/s, which no trial settles.
    The drill's gates are within a person's: 4 m/s reached in 4 s from a stand (a person, about
    1.5 s), held 10 s, stopped and settled within 2 s (a person, 1 to 1.5 s from 4 m/s).
 3. Training, the recipe's steps before a first run, only once item 2 passes half alone: why the
