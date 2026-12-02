@@ -82,17 +82,18 @@ const fighters = (tasks, ratings) => {
 const ratingsChart = (ratings) => {
   if (ratings.length === 0) return note("No ratings yet.");
   const SVG = "http://www.w3.org/2000/svg", width = 1000, height = 320, pad = { left: 48, right: 12, top: 12, bottom: 24 };
-  const COLORS = ["#e3c690", "#7fb3d5", "#a3d39c", "#f1948a", "#c39bd3", "#f8c471", "#76d7c4", "#d5d8dc"];
   const times = ratings.map((r) => Date.parse(r.at)), elos = ratings.map((r) => r.elo);
   const [t0, t1] = [Math.min(...times), Math.max(...times)], [e0, e1] = [Math.min(...elos) - 20, Math.max(...elos) + 20];
   const x = (t) => pad.left + (t1 === t0 ? 0.5 : (t - t0) / (t1 - t0)) * (width - pad.left - pad.right);
   const y = (e) => height - pad.bottom - (e - e0) / (e1 - e0) * (height - pad.top - pad.bottom);
   const svg = document.createElementNS(SVG, "svg");
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-  const add = (tag, attrs, text) => {
+  /** Draw `tag`; `tip`, where given, is what hovering over it says. */
+  const add = (tag, attrs, text, tip) => {
     const node = document.createElementNS(SVG, tag);
     for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
     if (text !== undefined) node.textContent = text;
+    if (tip !== undefined) { const title = document.createElementNS(SVG, "title"); title.textContent = tip; node.append(title); }
     svg.append(node);
   };
   for (const e of [e0, (e0 + e1) / 2, e1]) {
@@ -103,9 +104,11 @@ const ratingsChart = (ratings) => {
   add("text", { x: width - pad.right, y: height - 6, "text-anchor": "end" }, timeText(t1));
   const legend = el("div", { className: "legend" });
   [...new Set(ratings.map((r) => r.fighter))].forEach((fighter, k) => {
-    const color = COLORS[k % COLORS.length], points = ratings.filter((r) => r.fighter === fighter).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-    add("polyline", { points: points.map((r) => `${x(Date.parse(r.at))},${y(r.elo)}`).join(" "), fill: "none", stroke: color, "stroke-width": 2 });
-    for (const r of points) add("circle", { cx: x(Date.parse(r.at)), cy: y(r.elo), r: 3, fill: color });
+    // Each fighter its own hue, the golden angle apart, so neighbours in the list differ most.
+    const color = `hsl(${(k * 137.508) % 360} 65% 65%)`, points = ratings.filter((r) => r.fighter === fighter).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+    add("polyline", { points: points.map((r) => `${x(Date.parse(r.at))},${y(r.elo)}`).join(" "), fill: "none", stroke: color, "stroke-width": 3 }, undefined, `${fighter}: ${configurationText(points.at(-1).configuration)}`);
+    for (const r of points) add("circle", { cx: x(Date.parse(r.at)), cy: y(r.elo), r: 5, fill: color }, undefined, `${fighter}: ${r.elo} at ${timeText(r.at)}
+${configurationText(r.configuration)}`);
     const last = points.at(-1), swatch = el("span", { className: "swatch" });
     swatch.style.background = color;
     legend.append(el("span", {}, swatch, `${fighter} ${last.elo.toFixed(0)}`));
