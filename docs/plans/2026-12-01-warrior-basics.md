@@ -551,7 +551,8 @@ Skills whose record holds a learned actor installed before its authored part was
 its drill and toward two-thirds of the actor's pass share.
 
 - [ ] `walk-run/walk-run`, the man's run (`learned`): gate 4's second item; alone, 0 of 32 pass.
-- [ ] `straight-punch/moving`, the man's punch (`network`).
+- [x] `straight-punch/moving`, the man's punch (`network`): alone 19 of 32 pass (0.59), with its
+  network 26 of 32 (0.81), 73 % of its actor's share, past the aim (`572f3ad55132`).
 
 ## The known issues carried over
 

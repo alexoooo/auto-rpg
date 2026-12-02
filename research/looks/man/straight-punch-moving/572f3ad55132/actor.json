@@ -1,0 +1,41 @@
+{
+ "body": "man",
+ "variation": "straight-punch/moving",
+ "code": "572f3ad55132",
+ "tuning": null,
+ "alone": false,
+ "cell": "man punch strike/still-twin",
+ "trials": 32,
+ "passed": 26,
+ "landed": 26,
+ "down": 0,
+ "ends": [
+  "standing"
+ ],
+ "endedAsItMust": 32,
+ "outcomes": {
+  "landed": 26,
+  "outside": 4,
+  "guarded": 1,
+  "refused": 1
+ },
+ "rungs": {
+  "still-twin": {
+   "trials": 11,
+   "passed": 9,
+   "landed": 9,
+   "down": 0,
+   "endedAsItMust": 11,
+   "value": 0.719
+  },
+  "walk-twin": {
+   "trials": 21,
+   "passed": 17,
+   "landed": 17,
+   "down": 0,
+   "endedAsItMust": 21,
+   "value": 0.883
+  }
+ },
+ "strips": []
+}

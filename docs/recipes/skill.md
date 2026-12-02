@@ -249,7 +249,11 @@ The run:
    held-out cases are played once, on the chosen one.
 2. **The best by the value over every phase trained so far**; often not the last.
 3. **Install it at once and play it in the game**, with its own profiles (`8f55482d5`); a failure
-   there is a case the plan lacks. An install the owner asks to watch is made once.
+   there is a case the plan lacks. An install the owner asks to watch is made once. The writer
+   checks it (`installShares`): the look alone passes the training gate, the same trials played
+   with the new actor (`npm run look -- <body> <variation> --tuning <its settings> --actor`), and
+   both pass shares are written in the record's `made`; alone under two-thirds of the actor's
+   (`ALONE_AIM`), it is refused unless a plan lists the skill under "Authored work open".
 4. **Polish**: resume it into a new folder for 2 to 5 M decisions at `--lr 1e-4`.
 5. **Kept when the value rises against the baseline**, paired on the same cases, each loss named.
 

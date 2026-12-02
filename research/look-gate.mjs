@@ -2,7 +2,8 @@
  * **The look a search needs** ([the skill recipe](../docs/recipes/skill.md#the-procedure)): where a
  * look at a skill's movement is kept (`look.mjs` makes it), the code it is of, and the gate every
  * search passes before it plays a candidate and every training run before it serves a decision
- * (`requireLook`, called by `cmaSearch` and `run-learning-server.mjs`).
+ * (`requireLook`, called by `cmaSearch` and `run-learning-server.mjs`), and the check every
+ * install of a learned actor passes (`installShares`).
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
@@ -13,6 +14,12 @@ import { sourced } from "../src/core/quantity.ts";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 /** The share of its drill's trials a skill's authored part alone passes before its actor is trained or searched over. */
 export const ALONE_FLOOR = sourced(0.5, "1", "owner-authored-first", "the share of its drill's trials the authored part alone passes");
+
+/** The share of its actor's pass share a skill's authored part alone aims to keep, past `ALONE_FLOOR`, while an authored idea is left. */
+export const ALONE_AIM = sourced(2 / 3, "1", "owner-authored-first", "the share of its actor's pass share the authored part alone aims to keep");
+
+/** Where the plans are, one of which lists each skill whose authored work is open. */
+const PLANS = join(ROOT, "docs", "plans");
 
 /** Where looks are kept. */
 export const LOOKS = join(ROOT, "research", "looks");
@@ -41,7 +48,7 @@ export function lookCode(variation, tuning = null, hz = undefined) {
 }
 
 /** Whether `value` holds a learned network (`Network`: its `layers` and `actions`) anywhere in it. */
-const holdsNetwork = (value) => !!value && typeof value === "object"
+export const holdsNetwork = (value) => !!value && typeof value === "object"
   && (("layers" in value && "actions" in value) || Object.values(value).some(holdsNetwork));
 
 /**
@@ -77,7 +84,8 @@ export function requireLook({ body, variation, tuning = null, training = false }
   const how = `npm run look -- ${body} ${variation}${tuning ? " --tuning <its settings>" : ""}, read the strips, and write ${relative(ROOT, verdict)}`;
   if (!existsSync(verdict) || !existsSync(counts)) throw new Error(`no look at ${body}'s ${variation} as its code is now: look at it first (${how})`);
   const look = JSON.parse(readFileSync(counts, "utf8"));
-  if ((training || hasActor(body, variation)) && look.alone !== true)
+  const learned = hasActor(body, variation) || holdsNetwork(tuning);
+  if ((training || learned) && look.alone !== true)
     throw new Error(`the look at ${body}'s ${variation} (${relative(ROOT, dir)}) is not of it alone, its actor off: look at it again (${how}); the look plays a skill that holds a learned actor alone`);
   if (!/^Looks like the motion: yes\b/m.test(readFileSync(verdict, "utf8")))
     throw new Error(`the look at ${body}'s ${variation} (${relative(ROOT, verdict)}) does not say it looks like the motion: author its code until its frames do (the skill recipe's step 1), then look again`);
@@ -85,6 +93,37 @@ export function requireLook({ body, variation, tuning = null, training = false }
     throw new Error(`the look at ${body}'s ${variation} (${relative(ROOT, counts)}) counts no trials its drill passes: look at it again (${how})`);
   if (!(look.passed >= 1))
     throw new Error(`the look at ${body}'s ${variation} (${relative(ROOT, counts)}): ${look.passed} of ${look.trials} trials passed its drill${look.alone ? ", its actor off" : ""}, so it does not work some of the time: author its code until it does (the skill recipe's step 3), then look again; no search or training tunes what does not work`);
-  if ((training || hasActor(body, variation)) && look.passed < ALONE_FLOOR.value * look.trials)
+  if ((training || learned) && look.passed < ALONE_FLOOR.value * look.trials)
     throw new Error(`authored work first: ${look.passed} of ${look.trials} alone, ${training ? "training" : "a search over its actor"} needs half (the skill recipe's training gate, ${relative(ROOT, counts)}): author its code until its authored part alone passes half its drill, then look again`);
 }
+
+/** Whether a plan lists `variation` (`` `skill/name` ``) under its "Authored work open" heading. */
+export const authoredWorkOpen = (variation) => !existsSync(PLANS) ? false : readdirSync(PLANS).filter((name) => name.endsWith(".md")).some((name) => {
+  const text = readFileSync(join(PLANS, name), "utf8"), at = text.indexOf("\n## Authored work open");
+  return at >= 0 && text.slice(at + 1).split("\n## ")[0].includes(`\`${variation}\``);
+});
+
+/**
+ * **An install of a learned actor, checked**: `body`'s `variation` at `tuning` (the settings
+ * written, its actor in them) passes the gate alone (`requireLook`, as training reads it), and its
+ * look holds the same trials played with its actor (`actor.json`, `look.mjs --actor`). Their pass
+ * shares, written beside the actor in its record's `made`; refused where the authored part alone
+ * keeps under `ALONE_AIM` of its actor's share and no plan lists the skill's authored work open
+ * (`authoredWorkOpen`), so what training covers is not forgotten.
+ */
+export function installShares({ body, variation, tuning }) {
+  requireLook({ body, variation, tuning, training: true });
+  const dir = lookDir(body, variation, lookCode(variation, tuning)), played = join(dir, "actor.json");
+  if (!existsSync(played)) throw new Error(`no look at ${body}'s ${variation} with the actor it installs: play it (npm run look -- ${body} ${variation} --tuning <its settings> --actor)`);
+  const alone = JSON.parse(readFileSync(join(dir, "look.json"), "utf8")), actor = JSON.parse(readFileSync(played, "utf8"));
+  const shares = { alone: alone.passed / alone.trials, actor: actor.passed / actor.trials }, fault = shareFault(shares, variation, authoredWorkOpen(variation));
+  if (fault) throw new Error(`${body}'s ${fault}`);
+  return shares;
+}
+
+/** Why an install of `variation` with these pass `shares` is refused, or null: alone under `ALONE_AIM` of its actor's, its authored work not listed `open`. */
+export const shareFault = ({ alone, actor }, variation, open) => alone >= ALONE_AIM.value * actor || open ? null
+  : `${variation} alone passes ${alone.toFixed(2)} of its drill, under two-thirds of its actor's ${actor.toFixed(2)}: author it further, or list \`${variation}\` under "Authored work open" in its plan with the ideas left`;
+
+/** The words a record's `made` carries of its install's shares (`installShares`). */
+export const sharesMade = ({ alone, actor }) => `; alone it passes ${alone.toFixed(2)} of its drill, with its actor ${actor.toFixed(2)}`;

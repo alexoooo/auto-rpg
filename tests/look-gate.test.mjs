@@ -5,6 +5,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cmaSearch } from "../research/cma.mjs";
+import { shareFault } from "../research/look-gate.mjs";
 
 /** A look no one has made: the run at settings never looked at, so its look's code has no verdict. */
 const UNLOOKED = Object.freeze({ body: "man", variation: "walk-run/walk-run", tuning: { "never looked at": true } });
@@ -39,4 +40,16 @@ test("a search starts only on a look at the movement it tunes", async () => {
   await assert.rejects(cmaSearch({ n: 1, start: [0.5], lambda: 2, generations: 1, score }), /names the movement it tunes/);
   await assert.rejects(cmaSearch({ n: 1, start: [0.5], lambda: 2, generations: 1, score, look: UNLOOKED }), /no look at man's walk-run\/walk-run as its code is now/);
   assert.equal(played, 0);
+});
+
+/**
+ * The run's and the punch's actors were installed with no reading of what their authored parts
+ * pass alone, so nothing said what training covered. An install keeping under two-thirds of its
+ * actor's pass share alone is refused unless its authored work is listed open, and allowed at
+ * two-thirds or once listed.
+ */
+test("an actor is installed only beside what its authored part passes alone", () => {
+  assert.match(shareFault({ alone: 0.5, actor: 0.9 }, "walk-run/walk-run", false), /walk-run\/walk-run alone passes 0.50 of its drill, under two-thirds of its actor's 0.90/);
+  assert.equal(shareFault({ alone: 0.5, actor: 0.9 }, "walk-run/walk-run", true), null);
+  assert.equal(shareFault({ alone: 0.6, actor: 0.9 }, "walk-run/walk-run", false), null);
 });
