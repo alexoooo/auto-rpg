@@ -270,6 +270,17 @@ Not kept: the assets restored. The run files wait in `.tmp/gate1b/` (`feet.json`
 a standing foe, against the front kick's 6 %, whatever its price: its balance, by the recipe
 (look, alone, the floor), before it is read as the Warrior's low attack again.
 
+Its look at `95eda2f02` (`research/looks/man/low-kick-front/8f4b6366e787`): at a lying body,
+passed 1 of 18, 13 never in its window (`outside`); at a standing one (`--cell kick`), 0 of 32, 26
+down. The walk to a lying body fails the front kick alike on those 18 (none landed, 12 outside,
+4 fell), and it is new: at `1bf8e0517` the drill's Mind (`option-drill`, now `option-ranked`)
+landed the low front kick 5 of 18 there, 1 outside; today `option-ranked` and `option-base` both
+leave 13 outside. The drill's spot beside the body changes side about each second, the kicker
+turning back before he arrives, and where he stands at one the kick is still not admitted. The
+kick's window drawn in to its leg's reach (`0082a82be`) accounts for 3 of the 13 (10 outside
+with it undone); the rest came between `1bf8e0517` and today, not yet found. Paused here on the
+owner's word.
+
 ### 2. A body down gets up
 
 Today a fall on the back lasts 44.3 s on the mean and stands again in 43 of 76 (57 %); one on the
