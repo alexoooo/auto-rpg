@@ -65,8 +65,10 @@ function valueOf(trial, variation, tuning, alone) {
     const gaits = { ...(asMove ? tuning?.gaits : {}), ...Object.fromEntries(own.map((name) => [name, { ...(asMove ? tuning?.gaits?.[name] : tuning), ...(alone ? { alone: true } : {}) }])) };
     return moveValue(value, { ...(asMove ? tuning : {}), gaits });
   }
+  // A strike's subject throws the variation's skill, on whichever cell's trials it plays (`--cell`).
   const variations = (value.variations ?? []).filter((one) => !one.startsWith(`${skill}/`)).concat(variation), { network: _network, ...settings } = tuning ?? {}, tuned = alone ? { ...settings, steered: false } : tuning;
-  return tuned ? withTuning({ ...value, variations }, tuned) : { ...value, variations };
+  const held = "skill" in value ? { ...value, skill, variations } : { ...value, variations };
+  return tuned ? withTuning(held, tuned) : held;
 }
 
 /** The facing of `built`'s root about the vertical, as a unit (x, z). */

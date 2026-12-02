@@ -12,7 +12,7 @@ import { isRefused } from "../../core/refusal.ts";
  */
 import type { AttributeOverrides } from "../../core/bodies/character-attributes.ts";
 import type { SkillChoices } from "../../core/bodies/spec/body.ts";
-import { BODY_MODELS, modelHoldingChecked } from "../../core/bodies/models.ts";
+import { BODY_MODELS, characterSkills, modelHoldingChecked } from "../../core/bodies/models.ts";
 import { HELD, loadoutFaults, loadoutKey, type Held, type Loadout } from "../../core/bodies/items/held.ts";
 import { recordingKey } from "../../core/world/recording.ts";
 import { mindJson, mindSubject, type Evaluation, type Json, type Subject, type SubjectChoice } from "../evaluation.ts";
@@ -72,22 +72,33 @@ export const createStrikeIndex = perContext((context: GameContext) => {
     (choice.length > 0 ? choice : none).map((one) => typeof one !== "string" ? givenSubject(one) : skillSubject(one));
 
   /**
+   * The skills `preset`'s Options strike by on each body it fits holding `held` (empty hands where
+   * none), its character holding `variations` in place of its own of the same skills (none: its own).
+   */
+  const strikeSkills = (preset: (typeof MINDS)[string], held: Loadout | undefined, variations?: SkillChoices): readonly string[] =>
+    [...new Set(BODY_MODELS.filter(model => !preset.models || preset.models.includes(model)).flatMap(model => {
+      const spec = modelHoldingChecked(model, held ?? { left: "empty", right: "empty" }, preset.character, characterSkills(model, variations));
+      if (isRefused(spec)) return [];
+      return describeMind(context.catalog, spec, preset.config)?.executors.map(executor => executor.kind) ?? [];
+    }))];
+
+  /**
    * A preset's strike as a subject: `<mind>/<skill>`, a skill its Options strike by, its parts the
    * mind's config and the skill; with `@<left>,<right>`, its striker holding that loadout, a part of its own.
+   * A skill its bodies' characters do not hold but may (`SkillOffer`, a variation picked) is thrown
+   * holding its first variation that gives it; a `+<skill>/<variation>` after the name holds another (`variedSubjects`).
    */
   function skillSubject(name: string): Subject {
     const at = name.lastIndexOf("@"), named = at < 0 ? name : name.slice(0, at), held = at < 0 ? undefined : loadoutNamed(name.slice(at + 1));
     const slash = named.indexOf("/"), id = slash < 0 ? named : named.slice(0, slash), preset = Object.hasOwn(MINDS, id) ? MINDS[id]! : null;
     if (!preset) throw new Error(`${name} is no strike: name a mind and its skill, <mind>/<skill>[@<left>,<right>] (${Object.keys(MINDS).join(", ")})`);
-    const skills: readonly string[] = [...new Set(BODY_MODELS.filter(model => !preset.models || preset.models.includes(model)).flatMap(model => {
-      const spec = modelHoldingChecked(model, held ?? { left: "empty", right: "empty" }, preset.character);
-      if (isRefused(spec)) return [];
-      return describeMind(context.catalog, spec, preset.config)?.executors.map(executor => executor.kind) ?? [];
-    }))];
-    const skill = slash < 0 ? skills[0] : named.slice(slash + 1);
-    if (skill === undefined || !skills.includes(skill)) throw new Error(`${id} has no skill ${skill ?? ""}: one of ${skills.join(", ") || "none"}`);
+    const skills = strikeSkills(preset, held), skill = slash < 0 ? skills[0] : named.slice(slash + 1);
+    const picked = skill === undefined || skills.includes(skill) ? undefined
+      : context.catalog.skills().find((offer) => offer.skill === skill)?.variations.map((variation) => `${skill}/${variation}`).find((one) => strikeSkills(preset, held, [one]).includes(skill));
+    if (skill === undefined || !skills.includes(skill) && picked === undefined) throw new Error(`${id} has no skill ${skill ?? ""}: one of ${skills.join(", ") || "none"}`);
     const value = { mind: mindJson(preset.config), skill, ...(held === undefined ? {} : { held }) };
-    const subject = mindSubject(id, preset.label, value.mind, preset), holding = held === undefined ? "" : loadoutKey(held);
+    const seat = picked === undefined ? preset : { ...preset, variations: [picked] };
+    const subject = mindSubject(id, preset.label, value.mind, seat), holding = held === undefined ? "" : loadoutKey(held);
     return { ...subject, id: `${id}/${skill}${held === undefined ? "" : `@${holding}`}`, label: `${preset.label}: ${skill}${held === undefined ? "" : `, holding ${holding}`}`, value };
   }
 

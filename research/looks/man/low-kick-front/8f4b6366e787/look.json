@@ -1,0 +1,182 @@
+{
+ "body": "man",
+ "variation": "low-kick/front",
+ "code": "8f4b6366e787",
+ "tuning": null,
+ "alone": false,
+ "cell": "man low-kick strike/lying-twin",
+ "trials": 18,
+ "passed": 1,
+ "landed": 1,
+ "down": 1,
+ "ends": [
+  "standing"
+ ],
+ "endedAsItMust": 18,
+ "outcomes": {
+  "landed": 1,
+  "outside": 13,
+  "fell": 1,
+  "refused": 1,
+  "elsewhere": 1,
+  "guarded": 1
+ },
+ "rungs": {
+  "lying-twin": {
+   "trials": 18,
+   "passed": 1,
+   "landed": 1,
+   "down": 1,
+   "endedAsItMust": 18,
+   "value": 0.028
+  }
+ },
+ "strips": [
+  {
+   "strip": "strip-0.png",
+   "trial": "afcc76c6",
+   "rung": "lying-twin",
+   "outcome": "landed",
+   "down": false,
+   "frames": [
+    {
+     "time": 10.2,
+     "stage": "low-kick:admitting"
+    },
+    {
+     "time": 10.208,
+     "stage": "low-kick:transfer"
+    },
+    {
+     "time": 10.308,
+     "stage": "low-kick:transfer"
+    },
+    {
+     "time": 10.533,
+     "stage": "low-kick:chamber"
+    },
+    {
+     "time": 10.633,
+     "stage": "low-kick:chamber"
+    },
+    {
+     "time": 10.883,
+     "stage": "low-kick:extend"
+    },
+    {
+     "time": 10.983,
+     "stage": "low-kick:extend"
+    },
+    {
+     "time": 11.125,
+     "stage": "low-kick:retract"
+    },
+    {
+     "time": 11.208,
+     "stage": "low-kick:set"
+    },
+    {
+     "time": 11.408,
+     "stage": "low-kick:set"
+    },
+    {
+     "time": 11.617,
+     "stage": "low-kick:recenter"
+    },
+    {
+     "time": 11.717,
+     "stage": "low-kick:recenter"
+    },
+    {
+     "time": 12.058,
+     "stage": "standing"
+    },
+    {
+     "time": 12.758,
+     "stage": "standing"
+    }
+   ]
+  },
+  {
+   "strip": "strip-1.png",
+   "trial": "f141947a",
+   "rung": "lying-twin",
+   "outcome": "outside",
+   "down": false,
+   "frames": []
+  },
+  {
+   "strip": "strip-2.png",
+   "trial": "5acf87c1",
+   "rung": "lying-twin",
+   "outcome": "refused",
+   "down": false,
+   "frames": []
+  },
+  {
+   "strip": "strip-3.png",
+   "trial": "80d8a869",
+   "rung": "lying-twin",
+   "outcome": "guarded",
+   "down": false,
+   "frames": [
+    {
+     "time": 9.492,
+     "stage": "low-kick:admitting"
+    },
+    {
+     "time": 9.5,
+     "stage": "low-kick:transfer"
+    },
+    {
+     "time": 9.6,
+     "stage": "low-kick:transfer"
+    },
+    {
+     "time": 10,
+     "stage": "low-kick:transfer"
+    },
+    {
+     "time": 10.117,
+     "stage": "low-kick:chamber"
+    },
+    {
+     "time": 10.417,
+     "stage": "low-kick:chamber"
+    },
+    {
+     "time": 10.467,
+     "stage": "low-kick:extend"
+    },
+    {
+     "time": 10.692,
+     "stage": "low-kick:retract"
+    },
+    {
+     "time": 10.775,
+     "stage": "low-kick:set"
+    },
+    {
+     "time": 10.975,
+     "stage": "low-kick:set"
+    },
+    {
+     "time": 11.158,
+     "stage": "low-kick:recenter"
+    },
+    {
+     "time": 11.458,
+     "stage": "low-kick:recenter"
+    },
+    {
+     "time": 11.867,
+     "stage": "standing"
+    },
+    {
+     "time": 12.567,
+     "stage": "standing"
+    }
+   ]
+  }
+ ]
+}

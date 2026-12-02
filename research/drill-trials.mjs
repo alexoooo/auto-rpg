@@ -24,7 +24,7 @@ import { ATTEMPT_CAP } from "../src/evaluation/way-up/read.ts";
 import { isRefused } from "../src/core/refusal.ts";
 import { DEFAULT_ENGINE } from "../src/core/physics/engines.ts";
 import { loadoutKey } from "../src/core/bodies/items/held.ts";
-import { EVALUATIONS, playCase, tableCells } from "../src/app/node/evaluation.ts";
+import { EVALUATIONS, playCase, TABLE_SKILLS, tableCells } from "../src/app/node/evaluation.ts";
 import { partLookup } from "../src/app/catalog.ts";
 import { stockGaits } from "../src/skills/locomotion/move/gaits.ts";
 import { optionsOf } from "../src/minds/option/assembly/config.ts";
@@ -60,11 +60,17 @@ const actorView = (built) => (built.duel?.duelists.left.body ?? built.combatant?
 /** The rates a confirmation plays the cell's cases at, Hz: the game's and a finer one, the worse counting. */
 export const CONFIRM_RATES = Object.freeze([120, 480]);
 
-/** The table's cell of `body`, `skill` and `loadout` (`left,right`, empty hands where not given). */
+/**
+ * The table's cell of `body`, `skill` and `loadout` (`left,right`, empty hands where not given); for
+ * a skill its body's character does not hold but may (a variation picked), the cell it would have,
+ * its skill's readings (`TABLE_SKILLS`), whose subject throws it holding a variation of it.
+ */
 export function cellOf({ body, skill, loadout = "empty,empty" }) {
   const cell = tableCells().find((one) => one.body === body && one.skill === skill && loadoutKey(one.loadout) === loadout);
-  if (!cell) throw new Error(`the table has no cell ${body} ${loadout} ${skill}`);
-  return cell;
+  if (cell) return cell;
+  const own = TABLE_SKILLS.find((one) => one.name === skill), held = Object.fromEntries(["left", "right"].map((side, k) => [side, loadout.split(",")[k]]));
+  if (!own) throw new Error(`the table has no cell ${body} ${loadout} ${skill}`);
+  return { body, loadout: held, skill, value: own.value, readings: own.readings(body, held) };
 }
 
 /** The protocol `reading` plays as `held`: its own (`cell`) or its training twin (`twin`), which every protocol a cell reads names. */
