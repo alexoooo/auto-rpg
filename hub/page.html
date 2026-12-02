@@ -43,10 +43,11 @@ const timeText = (at) => new Date(at).toLocaleString(undefined, { month: "short"
 
 /** A configuration in one line: body, the physique and attributes set, loadout, skills, mind. */
 const configurationText = (c) => {
+  if (!c) return "";
   const set = (values) => Object.entries(values).map(([key, value]) => `${key} ${value}`);
   return [c.body, ...set(c.physique), ...set(c.attributes), c.loadout.join(","), c.skills.join(" "), c.mind].filter((part) => part !== "").join(" · ");
 };
-const dataText = (data) => Object.entries(data).map(([key, value]) => `${key} ${typeof value === "string" ? value : JSON.stringify(value)}`).join(", ");
+const dataText = (data) => Object.entries(data).map(([key, value]) => `${key} ${key === "configuration" ? configurationText(value) : typeof value === "string" ? value : JSON.stringify(value)}`).join(", ");
 
 const inFlight = (tasks) => {
   const held = tasks.filter((task) => task.holder !== null);

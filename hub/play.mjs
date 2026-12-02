@@ -1,0 +1,69 @@
+/**
+ * **The hub's bouts** (`hub/server.mjs` starts it): one fighter against its opponents, read as JSON
+ * on stdin, `{ fighter, opponents: [{ id, configuration }] }`. It prints one JSON line:
+ * `{ refused: "<why>" }` where the game refuses the fighter (`modelRefusal`, the Arena's own check
+ * of a body, its skills and its mind), else `{ games: { <opponent id>: [won, drawn, lost] } }`,
+ * the fighter's bouts against each, at every gap in `GAPS` and from both sides.
+ *
+ * A configuration (`hub/server.mjs`): `{ body, physique, attributes, loadout: [left, right],
+ * skills, mind }`, `mind` a preset's name (`MINDS`). A bout is the empty-hand league's
+ * (`research/empty-hand-league.mjs`): the game's 120 s cap, recovery left to continue.
+ */
+import "../tests/harness/preload-data.mjs";
+import { isMainThread, parentPort } from "node:worker_threads";
+import { buildBout } from "../src/app/node/evaluation.ts";
+import { FIGHT_ENTRY, MINDS, modelRefusal } from "../src/app/catalog.ts";
+import { BOUT_ENGINE } from "../research/bout.mjs";
+import { workerJobs } from "../research/worker-jobs.mjs";
+import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
+
+/** How far apart the two start, m: the empty-hand league's gaps. */
+const GAPS = [3, 3.2, 3.4, 3.6, 3.8, 4, 4.2, 4.4, 4.6, 4.8, 5];
+/** The bout's cap, s: the game's. */
+const CAP = 120;
+
+const loadoutOf = ([left, right]) => ({ left, right });
+
+/** Why the game refuses `c`, or null. */
+function refusal(c) {
+  if (Object.keys(c.physique).length) return "a physique is not playable in a bout yet";
+  if (!MINDS[c.mind]) return `no mind preset called ${c.mind}`;
+  return modelRefusal({ model: c.body, loadout: loadoutOf(c.loadout), attributes: c.attributes, skills: c.skills }, MINDS[c.mind].config, FIGHT_ENTRY);
+}
+
+/** One bout, `a` on the left and `b` on the right, `gap` m apart: 0 if the left won, 1 the right, null a draw. */
+async function winner({ a, b, gap }) {
+  const { world, duel, dispose } = await buildBout({ left: a.body, right: b.body, minds: { left: MINDS[a.mind].config, right: MINDS[b.mind].config },
+    loadouts: { left: loadoutOf(a.loadout), right: loadoutOf(b.loadout) }, attributes: { left: a.attributes, right: b.attributes },
+    skills: { left: a.skills, right: b.skills }, recoverySeconds: null, capSeconds: CAP, gap }, { engine: BOUT_ENGINE });
+  try {
+    while (!duel.verdict) world.step();
+    return duel.verdict.winner === "left" ? 0 : duel.verdict.winner === "right" ? 1 : null;
+  } finally { dispose(); }
+}
+
+if (!isMainThread) {
+  parentPort.on("message", async (job) => {
+    try { parentPort.postMessage({ id: job.id, result: await winner(job) }); }
+    catch (error) { parentPort.postMessage({ id: job.id, error: String(error?.stack ?? error) }); }
+  });
+} else {
+  const chunks = [];
+  for await (const chunk of process.stdin) chunks.push(chunk);
+  const { fighter, opponents } = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  const refused = refusal(fighter);
+  if (refused) {
+    console.log(JSON.stringify({ refused }));
+  } else {
+    const jobs = opponents.flatMap((o) => GAPS.flatMap((gap) => [{ o, left: true, gap }, { o, left: false, gap }]));
+    const games = Object.fromEntries(opponents.map((o) => [o.id, [0, 0, 0]]));
+    await workerJobs(jobs, { lanes: defaultLanes(), create: () => simulationWorker(new URL(import.meta.url)),
+      message: (job, id) => ({ id, gap: job.gap, a: job.left ? fighter : job.o.configuration, b: job.left ? job.o.configuration : fighter }),
+      result: ({ result, error }, job) => {
+        if (error) throw new Error(error);
+        const mine = job.left ? 0 : 1;
+        games[job.o.id][result === null ? 1 : result === mine ? 0 : 2]++;
+      } });
+    console.log(JSON.stringify({ games }));
+  }
+}

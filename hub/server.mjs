@@ -1,55 +1,155 @@
 /**
  * **The hub** (`npm run hub`): the state of the project's work, rebuilt from `hub/log.jsonl`, served
  * at http://localhost:5190 as a page and as JSON. Agents read it and report to it; it never calls
- * them.
+ * them. Each change is a line appended to the log, which the hub then commits, that file alone.
  *
- * The log holds one JSON line a change, appended by the hub alone:
+ * The log's lines:
  * - `{ "type": "task", "task": Task }`: a task made (its `holder` null and `results` empty);
  * - `{ "type": "take", "id", "by", "at" }`: someone took it;
  * - `{ "type": "result", "id", "step", "result": Result }`: someone reported on it, and the step it
  *   moved to; no one holds it after;
  * - `{ "type": "rating", "rating": Rating }`: a point on the ratings chart.
+ *
+ * **The ratings workflow**, one task, `ratings`:
+ * - `propose`: whoever takes it reports a fighter, `{ configuration }` (a body, physique,
+ *   attributes, loadout, skills and a mind preset; see `hub/play.mjs`). How it is chosen is the
+ *   proposer's.
+ * - `play`: the hub plays it against `OPPONENTS` fighters already rated, spread over the pool from
+ *   strongest to weakest (`hub/play.mjs`), unless the game refuses it or it was rated before; then
+ *   fits every rating to every bout (`bradleyTerry`) and records the new ratings of the fighter and
+ *   its opponents. Back to `propose`.
  */
 import { createServer } from "node:http";
-import { existsSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { fileURLToPath } from "node:url";
+import { bradleyTerry } from "../src/evaluation/rating.ts";
 
 const PORT = 5190;
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const LOG = new URL("./log.jsonl", import.meta.url), PAGE = new URL("./page.html", import.meta.url);
+/** How many rated fighters a new one plays. */
+const OPPONENTS = 4;
 
-/** The tasks and ratings the log's lines make, in order. */
-function stateOf(lines) {
-  const tasks = new Map(), ratings = [];
-  for (const line of lines) {
-    const event = JSON.parse(line);
-    switch (event.type) {
-      case "task": tasks.set(event.task.id, { ...event.task, holder: null, results: [] }); break;
-      case "take": tasks.get(event.id).holder = { by: event.by, since: event.at }; break;
-      case "result": { const task = tasks.get(event.id); task.results.push(event.result); task.step = event.step; task.holder = null; break; }
-      case "rating": ratings.push(event.rating); break;
-      default: throw new Error(`hub/log.jsonl: an event of no known type: ${line}`);
-    }
+const tasks = new Map(), ratings = [];
+
+/** Apply one event to the state. */
+function apply(event) {
+  switch (event.type) {
+    case "task": tasks.set(event.task.id, { ...event.task, holder: null, results: [] }); break;
+    case "take": tasks.get(event.id).holder = { by: event.by, since: event.at }; break;
+    case "result": { const task = tasks.get(event.id); task.results.push(event.result); task.step = event.step; task.holder = null; break; }
+    case "rating": ratings.push(event.rating); break;
+    default: throw new Error(`hub/log.jsonl: an event of no known type: ${JSON.stringify(event)}`);
   }
-  return { tasks: [...tasks.values()], ratings };
 }
 
-const read = () => stateOf(existsSync(LOG) ? readFileSync(LOG, "utf8").split("\n").filter((line) => line.trim() !== "") : []);
-const state = read();
+/** Apply `event` and append it to the log. */
+function record(event) {
+  apply(event);
+  appendFileSync(LOG, JSON.stringify(event) + "\n");
+}
 
-const send = (response, status, type, body) => {
+/** Commit the log, that file alone. */
+function commit(message) {
+  try {
+    execFileSync("git", ["add", "hub/log.jsonl"], { cwd: ROOT });
+    execFileSync("git", ["commit", "-q", "-m", `hub: ${message}`, "--only", "--", "hub/log.jsonl"], { cwd: ROOT });
+  } catch (error) { console.error(`the log is written but not committed: ${error.message}`); }
+}
+
+const head = () => execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
+const now = () => new Date().toISOString();
+
+/** A key's text for a value: its JSON with every object's keys sorted. */
+const canonical = (value) => JSON.stringify(value, (_, v) => v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v);
+/** A fighter's name: its mind and the hash of its whole configuration. */
+const fighterId = (c) => `${c.mind}-${createHash("sha1").update(canonical(c)).digest("hex").slice(0, 6)}`;
+
+/** Every fighter played, by id, and every bout between two of them, from the ratings task's results. */
+function pool() {
+  const fighters = new Map(), games = [];
+  for (const { data } of tasks.get("ratings").results) if (data.games) {
+    fighters.set(data.fighter, data.configuration);
+    for (const [opponent, [won, drawn, lost]] of Object.entries(data.games)) games.push({ a: data.fighter, b: opponent, won, drawn, lost });
+  }
+  return { fighters, games };
+}
+
+/** The latest rating of each fighter, by id. */
+const latest = () => new Map(ratings.map((r) => [r.fighter, r.elo]));
+
+/** Play the fighter proposed last, rate it and its opponents, and go back to `propose`. */
+async function play() {
+  const task = tasks.get("ratings"), configuration = task.results.at(-1).data.configuration, id = fighterId(configuration);
+  const { fighters } = pool();
+  const report = (data, message) => { record({ type: "result", id: "ratings", step: "propose", result: { by: "hub", at: now(), commit: head(), data: { fighter: id, configuration, ...data } } }); commit(message); };
+  if (fighters.has(id)) return report({ refused: "rated before" }, `${id} was rated before`);
+  const elo = latest(), ranked = [...fighters.keys()].sort((p, q) => (elo.get(q) ?? 0) - (elo.get(p) ?? 0));
+  const picked = ranked.length <= OPPONENTS ? ranked : Array.from({ length: OPPONENTS }, (_, k) => ranked[Math.round(k * (ranked.length - 1) / (OPPONENTS - 1))]);
+  const child = spawn(process.execPath, ["hub/play.mjs"], { cwd: ROOT, stdio: ["pipe", "pipe", "inherit"] });
+  child.stdin.end(JSON.stringify({ fighter: configuration, opponents: picked.map((o) => ({ id: o, configuration: fighters.get(o) })) }));
+  let out = "";
+  for await (const chunk of child.stdout) out += chunk;
+  const code = await new Promise((done) => child.on("close", done));
+  if (code !== 0) return report({ refused: `its bouts failed (exit ${code})` }, `${id}'s bouts failed`);
+  const answer = JSON.parse(out.trim().split("\n").at(-1));
+  if (answer.refused) return report({ refused: answer.refused }, `${id} refused`);
+  record({ type: "result", id: "ratings", step: "propose", result: { by: "hub", at: now(), commit: head(), data: { fighter: id, configuration, games: answer.games } } });
+  const after = pool(), names = [...after.fighters.keys()], index = new Map(names.map((n, i) => [n, i]));
+  const games = after.games.flatMap((g) => [[1, g.won], [0.5, g.drawn], [0, g.lost]].flatMap(([score, count]) => Array(count).fill({ i: index.get(g.a), j: index.get(g.b), score })));
+  const elos = bradleyTerry(names.length, games, { mean: 1000 }), at = now();
+  for (const name of [id, ...picked]) record({ type: "rating", rating: { fighter: name, configuration: after.fighters.get(name), at, elo: Math.round(elos[index.get(name)]) } });
+  commit(`${id} played ${picked.length} fighters, rated ${Math.round(elos[index.get(id)])}`);
+}
+
+/** Run `play` and log what goes wrong, so the server stays up. */
+const playing = () => play().catch((error) => console.error(`the bouts stopped: ${error.stack ?? error}`));
+
+for (const line of existsSync(LOG) ? readFileSync(LOG, "utf8").split("\n") : []) if (line.trim()) apply(JSON.parse(line));
+if (!tasks.has("ratings")) { record({ type: "task", task: { id: "ratings", workflow: "ratings", step: "propose", configuration: null, input: {} } }); commit("the ratings task"); }
+if (tasks.get("ratings").step === "play") void playing();
+
+const send = (response, status, body, type = "application/json") => {
   response.writeHead(status, { "Content-Type": type, "Cache-Control": "no-store" });
-  response.end(body);
+  response.end(type === "application/json" ? JSON.stringify(body) : body);
+};
+const bodyOf = async (request) => {
+  let text = "";
+  for await (const chunk of request) text += chunk;
+  return JSON.parse(text || "{}");
 };
 
-createServer((request, response) => {
-  const path = new URL(request.url, `http://localhost:${PORT}`).pathname;
-  if (request.method !== "GET") return send(response, 405, "text/plain", "only GET is served yet");
-  if (path === "/") return send(response, 200, "text/html; charset=utf-8", readFileSync(PAGE));
-  if (path === "/tasks") return send(response, 200, "application/json", JSON.stringify(state.tasks));
-  const task = /^\/tasks\/([^/]+)$/.exec(path);
-  if (task) {
-    const found = state.tasks.find((t) => t.id === decodeURIComponent(task[1]));
-    return found ? send(response, 200, "application/json", JSON.stringify(found)) : send(response, 404, "text/plain", "no such task");
-  }
-  if (path === "/ratings") return send(response, 200, "application/json", JSON.stringify(state.ratings));
-  send(response, 404, "text/plain", "not found");
-}).listen(PORT, () => console.log(`the hub: http://localhost:${PORT} (${state.tasks.length} tasks, ${state.ratings.length} ratings)`));
+createServer(async (request, response) => {
+  try {
+    const path = new URL(request.url, `http://localhost:${PORT}`).pathname, [, first, id, action] = path.split("/").map(decodeURIComponent);
+    if (request.method === "GET" && path === "/") return send(response, 200, readFileSync(PAGE), "text/html; charset=utf-8");
+    if (request.method === "GET" && path === "/tasks") return send(response, 200, [...tasks.values()]);
+    if (request.method === "GET" && path === "/ratings") return send(response, 200, ratings);
+    if (first !== "tasks" || !tasks.has(id)) return send(response, 404, { error: "not found" });
+    const task = tasks.get(id);
+    if (request.method === "GET" && action === undefined) return send(response, 200, task);
+    if (request.method !== "POST") return send(response, 404, { error: "not found" });
+    const body = await bodyOf(request);
+    if (typeof body.by !== "string" || body.by === "hub") return send(response, 400, { error: "say who you are: { by }" });
+    if (action === "take") {
+      if (task.holder) return send(response, 409, { error: `${task.holder.by} holds it` });
+      if (task.step !== "propose") return send(response, 409, { error: `it is at ${task.step}, not yours to take` });
+      record({ type: "take", id, by: body.by, at: now() }); commit(`${body.by} took ${id}`);
+      return send(response, 200, task);
+    }
+    if (action === "result") {
+      if (task.holder?.by !== body.by) return send(response, 409, { error: "take it first" });
+      const c = body.data?.configuration;
+      const fields = { body: "string", physique: "object", attributes: "object", loadout: "object", skills: "object", mind: "string" };
+      const wrong = !c ? ["configuration"] : Object.entries(fields).filter(([k, type]) => typeof c[k] !== type || c[k] === null).map(([k]) => k);
+      if (wrong.length) return send(response, 400, { error: `data.configuration needs ${wrong.join(", ")}` });
+      record({ type: "result", id, step: "play", result: { by: body.by, at: now(), commit: String(body.commit ?? ""), data: { configuration: c } } });
+      record({ type: "take", id, by: "hub", at: now() }); commit(`${body.by} proposed ${fighterId(c)}`);
+      void playing();
+      return send(response, 200, task);
+    }
+    send(response, 404, { error: "not found" });
+  } catch (error) { send(response, 500, { error: String(error.message ?? error) }); }
+}).listen(PORT, () => console.log(`the hub: http://localhost:${PORT}`));
