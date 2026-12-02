@@ -465,6 +465,16 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
 
 ## Minds
 
+- **Directly learned Option values in the unarmed Warrior** (`e9d705153`). Fitting the tuned
+  tree's root values on five whole bouts produced an Arena chooser that prices offers from the
+  fighter's observations and the Option's descriptors. It won 4 of 6 side-swapped fights against
+  its teacher at 4 m and 4 of 8 on a shard of `warrior-drawn`. An update from 52 completed forks
+  won 2 of 6 and 3 of 8 respectively. Neither held-out score established an advantage over the
+  teacher. At seed 0 the tree mirror ended by wounds at 24.7 s, the imitation mirror by drain at
+  107.0 s, and the outcome-trained mirror in a draw by drain at 120 s. The longest imitation
+  training fight was 47.0 s. The pilot measurements, data split and per-opponent digests are in
+  [the learned chooser plan](plans/2026-12-02-learned-chooser.md#pilot-measurements).
+
 - **A mind cannot fight better than its skills deliver**: with blows that do not land or wound, no
   chooser, reward or league fixes the fight (`747e9f47`: the punch landed 0 of 16 in fights).
   *Repeated.*

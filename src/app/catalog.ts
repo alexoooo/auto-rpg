@@ -37,8 +37,10 @@ const DEFAULT_MINDS: Readonly<Record<BodyModel, string>> = Object.freeze({
  */
 const DEFAULT_BODIES: Readonly<Record<string, string>> = Object.freeze({ man: "option-tuned" });
 
-/** **The game's own minds**, by preset id: those some body plays unless its fight or run says otherwise, the few the Arena's menu lists. */
-export const GAME_MINDS: ReadonlySet<string> = new Set([...Object.values(DEFAULT_MINDS), ...Object.values(DEFAULT_BODIES)]);
+/** Presets offered in the Arena for compatible fighters, including each body's default. */
+export const GAME_MINDS: ReadonlySet<string> = new Set([
+  ...Object.values(DEFAULT_MINDS), ...Object.values(DEFAULT_BODIES), "option-imitator", "option-outcomes",
+]);
 
 /** **A body as `DEFAULT_BODIES` names it**: its model, and what it holds by name ("man", "man holding sword"). */
 const bodyName = (spec: BodySpec): string =>

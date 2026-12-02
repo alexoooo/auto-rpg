@@ -9,6 +9,7 @@ import type { Goes } from "../goes.ts";
 import type { WalkTimes } from "../walk-times.ts";
 import type { FittedValue } from "../value/fitted-value.ts";
 import type { ActionPrior } from "../action-prior.ts";
+import type { OptionValues } from "../../choosers/learned.ts";
 
 
 declare module "../../../../core/data/store.ts" {
@@ -22,6 +23,8 @@ declare module "../../../../core/data/store.ts" {
     "walk-times": WalkTimes;
     "fitted-value": FittedValue;
     "action-prior": ActionPrior;
+    "learned-chooser": OptionValues;
+    "outcome-chooser": OptionValues;
   }
 }
 
@@ -67,7 +70,9 @@ export const FITTED_VALUE_DATA = {
 
 
 
-/** What a body does at a state, learned (`ActionPrior`), read by a tree search its prior guides: every body's (no `identity`). */
-export const ACTION_PRIOR_DATA = {
+/** Fits of the search's choices. The prior guides a search and the learned chooser prices its own offers. */
+export const CHOICE_DATA = {
   "action-prior": () => dataAsset(new URL("../../../../../assets/minds/action-prior.json", import.meta.url)),
+  "learned-chooser": () => dataAsset(new URL("../../../../../assets/minds/learned-chooser.json", import.meta.url)),
+  "outcome-chooser": () => dataAsset(new URL("../../../../../assets/minds/outcome-chooser.json", import.meta.url)),
 } satisfies DataLoaders;
