@@ -12,6 +12,7 @@ import { randomStream } from "../../../core/math/random.ts";
 import { OBEDIENCE, STEADY } from "./obedience.ts";
 import type { Holding } from "./select-set.ts";
 import { chooser, searching } from "./chooser.ts";
+import { learnedValues } from "./learned.ts";
 import { LEAVES, type LeafName } from "./leaves.ts";
 import { pricedLines, COLD, treeSearch, warmStart } from "./tree-search.ts";
 import { search } from "./search.ts";
@@ -235,7 +236,23 @@ export const TREE_CHOOSER = deepFreeze<ChooserPart<TreeConfig>>({
   },
 });
 
-/** **The ranked chooser's config**: its kind alone. */
+/** Which fit prices the options. The frozen imitation is the base for the outcome fit. */
+interface LearnedConfig { readonly kind: "learned"; readonly fit?: "outcomes" }
+const learnedKey = (config: LearnedConfig) => config.fit === "outcomes" ? "outcome-chooser" : "learned-chooser";
+
+/** Prices legal offers directly from the learned Warrior fit. Selection owns the running set,
+ * measured switch costs, and the regular cue and rethink schedule. */
+export const LEARNED_CHOOSER = deepFreeze<ChooserPart<LearnedConfig>>({
+  role: "chooser", label: "Learned values (unarmed Warrior)", slots: [],
+  fields: [optionalChoice<LearnedConfig, "fit">("fit", "Trained on", "Tree values", () => [["outcomes", "Paired fight outcomes"]])],
+  defaults: { kind: "learned" }, keys: { kind: true, fit: true }, reads: config => [learnedKey(config)],
+  fits: body => body.held?.length ? "The learned values were fitted on empty hands." : null,
+  faults: config => config.fit === undefined || config.fit === "outcomes" ? [] : ["fit: outcomes or none"],
+  make: ({ config, options, seed, rethink, letGo }) => chooser({ options, appraise: learnedValues(dataOf(learnedKey(config))),
+    deciding: { rethink, keep: KEEP, letGo }, chance: { margin: 0, seed }, objective: null, holding: FOE_HOLDING, own: {} }),
+});
+
+/** The drills' chooser, by kind alone. */
 interface RankedConfig { readonly kind: "ranked" }
 
 /**
@@ -257,6 +274,7 @@ declare module "../contract/parts.ts" {
   interface ChooserConfigs {
     readonly valued: ValuedConfig;
     readonly tree: TreeConfig;
+    readonly learned: LearnedConfig;
     readonly ranked: RankedConfig;
   }
 }
