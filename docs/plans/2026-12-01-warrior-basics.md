@@ -116,6 +116,21 @@ over 124 falls (gate 0's rows, 214 bouts); a body down with the other standing l
 falls the other stood over 2 s or more; knockouts within 60 s, their interval reaching gate 0's 0.662. In the
 match, the Warrior with his low attack beats himself without it: score above 0.5, margin above 0.
 
+**The measure for the low attack after gate 5** (the owner: "the skeleton falls easily, and the
+warrior is really bad at attacking it when its down -- so getting this matchup to end within 60s
+can be a way of measuring low attack progress"), beside the mirror's bars: the scorecard's
+`warrior-skeleton` protocol, the Warrior (the subject) against the Skeleton under its body's own
+Mind, both empty-handed, at `warrior-drawn`'s gaps and draws; read by its knockouts within 60 s,
+and by the Skeleton's falls the Warrior stood over 2 s or more: the share he began a strike in
+and what each cost it. The Skeleton is the foe alone: its play is neither fixed nor reported.
+Today (`9f9586f31`, 216 bouts): knockouts within 60 s 0.032 (0.016 to 0.065); the Warrior wins
+211; the Skeleton falls 4.82 times a bout and lies 51.0 s of it, and of its 782 falls stood over
+2 s he began a strike in 120 (15.3 %), each costing it 0.077 of a life on the mean. Against a
+Skeleton the man prices his kick and back step on rows measured against a body of 1.77 m and
+79 kg, the foe's feet by hand, and his walks' time, where they leave him and the foe by hand,
+their line's end not priced: the fight's measured assets are the mirror's
+(`node scripts/inventory.mjs --bodies man --foe skeleton`).
+
 Work, in order. The walks come before the refit: the refit measures the moves as they are, so it
 waits until the walks reach their strike, and is done once.
 0. **Which postures of the foe a strike is on offer at, a setting of every strike Option**, in its
