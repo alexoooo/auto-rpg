@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hub</title>
+<style>
+  :root { color-scheme: dark; --ink: #e8e1d2; --dim: #afa99b; --line: #c9b59626; --head: #f1dfbc; }
+  body { margin: 0; padding: 20px max(16px, 4vw) 48px; background: #111012; color: var(--ink); font: 14px/1.45 system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 20px; margin-bottom: 18px; }
+  h1 { margin: 0; font: 400 24px Georgia, serif; letter-spacing: .08em; font-variant: small-caps; color: #dec7a2; }
+  h2 { margin: 0 0 8px; font: 400 20px Georgia, serif; color: var(--head); }
+  #status { color: var(--dim); }
+  section { margin-bottom: 28px; max-width: 1100px; }
+  .note { margin: 0; color: var(--dim); }
+  .scroll { overflow: auto; max-width: 100%; border: 1px solid var(--line); }
+  table { border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 3px 8px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+  thead th { color: var(--head); font-weight: 400; background: #141215; white-space: nowrap; }
+  code { font-size: 12px; color: #e3c690; }
+  svg { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
+  svg text { fill: var(--dim); font-size: 11px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; font-size: 12px; color: var(--dim); }
+  .swatch { display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: -1px; border-radius: 2px; }
+</style>
+</head>
+<body>
+<header><h1>Hub</h1><small id="status"></small></header>
+<section><h2>In flight</h2><div id="flight"></div></section>
+<section><h2>Ratings over time</h2><div id="ratings"></div></section>
+<section><h2>Tasks</h2><div id="tasks"></div></section>
+<script type="module">
+// The hub's state, from its server, asked again every two seconds. The page only reads.
+const EVERY = 2000;
+
+const el = (tag, props = {}, ...children) => {
+  const element = Object.assign(document.createElement(tag), props);
+  element.append(...children.filter((child) => child !== null && child !== undefined && child !== false));
+  return element;
+};
+const table = (head, rows) => el("div", { className: "scroll" }, el("table", {},
+  el("thead", {}, el("tr", {}, ...head.map((text) => el("th", {}, text)))),
+  el("tbody", {}, ...rows.map((row) => el("tr", {}, ...row.map((value) => el("td", {}, value)))))));
+const note = (text) => el("p", { className: "note", textContent: text });
+const timeText = (at) => new Date(at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+/** A configuration in one line: body, the physique and attributes set, loadout, skills, mind. */
+const configurationText = (c) => {
+  const set = (values) => Object.entries(values).map(([key, value]) => `${key} ${value}`);
+  return [c.body, ...set(c.physique), ...set(c.attributes), c.loadout.join(","), c.skills.join(" "), c.mind].filter((part) => part !== "").join(" · ");
+};
+const dataText = (data) => Object.entries(data).map(([key, value]) => `${key} ${typeof value === "string" ? value : JSON.stringify(value)}`).join(", ");
+
+const inFlight = (tasks) => {
+  const held = tasks.filter((task) => task.holder !== null);
+  if (held.length === 0) return note("Nothing is in flight.");
+  return table(["Task", "Workflow", "Step", "Held by", "Since", "Configuration"],
+    held.map((task) => [el("code", { textContent: task.id }), task.workflow, task.step, task.holder.by, timeText(task.holder.since), configurationText(task.configuration)]));
+};
+
+const allTasks = (tasks) => {
+  if (tasks.length === 0) return note("No tasks yet.");
+  return table(["Task", "Workflow", "Step", "Held by", "Configuration", "Results"],
+    tasks.map((task) => [el("code", { textContent: task.id }), task.workflow, task.step, task.holder?.by ?? "", configurationText(task.configuration),
+      el("div", {}, ...task.results.map((r) => el("div", { textContent: `${timeText(r.at)} ${r.by} @ ${r.commit.slice(0, 9)}: ${dataText(r.data)}` })))]));
+};
+
+/** Each fighter's Elo over time, one line each. */
+const ratingsChart = (ratings) => {
+  if (ratings.length === 0) return note("No ratings yet.");
+  const SVG = "http://www.w3.org/2000/svg", width = 1000, height = 320, pad = { left: 48, right: 12, top: 12, bottom: 24 };
+  const COLORS = ["#e3c690", "#7fb3d5", "#a3d39c", "#f1948a", "#c39bd3", "#f8c471", "#76d7c4", "#d5d8dc"];
+  const times = ratings.map((r) => Date.parse(r.at)), elos = ratings.map((r) => r.elo);
+  const [t0, t1] = [Math.min(...times), Math.max(...times)], [e0, e1] = [Math.min(...elos) - 20, Math.max(...elos) + 20];
+  const x = (t) => pad.left + (t1 === t0 ? 0.5 : (t - t0) / (t1 - t0)) * (width - pad.left - pad.right);
+  const y = (e) => height - pad.bottom - (e - e0) / (e1 - e0) * (height - pad.top - pad.bottom);
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  const add = (tag, attrs, text) => {
+    const node = document.createElementNS(SVG, tag);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+    if (text !== undefined) node.textContent = text;
+    svg.append(node);
+  };
+  for (const e of [e0, (e0 + e1) / 2, e1]) {
+    add("line", { x1: pad.left, x2: width - pad.right, y1: y(e), y2: y(e), stroke: "#c9b59626" });
+    add("text", { x: 4, y: y(e) + 4 }, e.toFixed(0));
+  }
+  add("text", { x: pad.left, y: height - 6 }, timeText(t0));
+  add("text", { x: width - pad.right, y: height - 6, "text-anchor": "end" }, timeText(t1));
+  const legend = el("div", { className: "legend" });
+  [...new Set(ratings.map((r) => r.fighter))].forEach((fighter, k) => {
+    const color = COLORS[k % COLORS.length], points = ratings.filter((r) => r.fighter === fighter).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+    add("polyline", { points: points.map((r) => `${x(Date.parse(r.at))},${y(r.elo)}`).join(" "), fill: "none", stroke: color, "stroke-width": 2 });
+    for (const r of points) add("circle", { cx: x(Date.parse(r.at)), cy: y(r.elo), r: 3, fill: color });
+    const last = points.at(-1), swatch = el("span", { className: "swatch" });
+    swatch.style.background = color;
+    legend.append(el("span", { title: configurationText(last.configuration) }, swatch, `${fighter} ${last.elo.toFixed(0)}`));
+  });
+  return el("div", {}, svg, legend);
+};
+
+const parts = { status: document.getElementById("status"), flight: document.getElementById("flight"), ratings: document.getElementById("ratings"), tasks: document.getElementById("tasks") };
+let shown = "";
+const ask = async (path) => {
+  const response = await fetch(path, { cache: "no-store" });
+  if (!response.ok) throw new Error(`${path}: ${response.status}`);
+  return response.json();
+};
+const paint = async () => {
+  try {
+    const [tasks, ratings] = await Promise.all([ask("/tasks"), ask("/ratings")]);
+    parts.status.textContent = `read ${new Date().toLocaleTimeString()}`;
+    const now = JSON.stringify([tasks, ratings]);
+    if (now === shown) return;
+    shown = now;
+    parts.flight.replaceChildren(inFlight(tasks));
+    parts.ratings.replaceChildren(ratingsChart(ratings));
+    parts.tasks.replaceChildren(allTasks(tasks));
+  } catch {
+    shown = "";
+    parts.status.textContent = "The hub is not answering. Start it with npm run hub.";
+  }
+};
+await paint();
+setInterval(paint, EVERY);
+</script>
+</body>
+</html>
