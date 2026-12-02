@@ -315,6 +315,11 @@ Work its readings name, for after gate 5:
    dealt, 0.070 taken), once the walks' price (gate 5) is mended: a walk priced as far shorter
    than it runs looks cheap beside a strike under way.
 
+Read again at `21601a7fe`, the walks priced as they run: the Warrior with the kick at a standing
+foe against himself with it set to lying only scored 0.392 (0.340 to 0.444), margin -0.094
+(-0.139 to -0.047), knockouts within 60 s 31.6 % against 50.0 %. The walks' price did not move
+the bar: item 2 is open.
+
 ### 4. Moving about without waste
 
 Today the two first stand within reach 5.9 s after the start on the mean, and the first strike is
@@ -386,6 +391,32 @@ Work its readings name, for after gate 5, in this order:
 3. The wait after reaching, with gate 5's price: in the longest, both sides held and stepped back
    within reach for 3.8 s.
 
+Read again at `21601a7fe`, the walks priced as they run (gate 5), on the scorecard:
+- within reach no later than 1 s after the run over the gap: 148 of 216 (68.5 %), from 216,
+  **no longer met**; first within reach at 4.00 s, from 2.40;
+- the first strike begun within 1 s of first standing within reach: 188 of 216 (87.0 %), from
+  64.8 %; the wait a median 0.30 s;
+- gait and navigation changes 1.392 (1.351 to 1.430) a side-second, from 1.314.
+
+Why the opening slowed, on the mirror's measuring record at `21601a7fe` (144 bouts), its
+decisions before the two first stand within 1.6 m: 5,141 holds taken of them, against 550 at
+`f0e2204d5`. A walk to a window from the start is priced as long as it runs, 2.5 s; a hold is
+priced by its model and what `brings` read each second of a hold brought in the record, where the
+foe walked in: at 3 m apart, the foe closing, about 0.36 dealt against 0.20 taken over its 20 s,
+from its first second. Each side reads the other as coming, so in the mirror both hold. On today's
+record holds dealt 0.0013 a run where `brings` priced 0.0093. Waiting costs nothing but through
+initiative, and initiative favours the hold (gate 5's pace reading): a blow priced from the first
+second counts for more than one after a walk.
+
+Tried: `brings` refitted on that record alone (its 144 bouts; the hold 0.0045, not written). The
+opening was mended, within reach at 2.92 s and in time in 171 of 174 bouts, the first strike
+within 1 s of reaching in 94.8 %; but within reach the bodies stood silent 58.5 % of a bout, its
+strikes priced 3.13 times what they gave, knockouts within 60 s 9.2 %. A correction read from one
+play of a changed Mind swings the next the other way. Not kept.
+
+Work these name: a hold priced as forked holds held to their end measure it, as the walks are,
+not by what the Mind's holds brought while it kept them.
+
 ### 5. A reasonably effective Mind, and shorter fights
 
 Today the mirror knocks out within 60 s in 0.662 (0.596 to 0.722), and the priced dealt over given
@@ -424,6 +455,29 @@ rest; the nearest trials (`nearest.ts`) price only the guesses by hand and the r
 Work these name: the walk times fitted on walks forked and held to their end (`walk-fit.mjs`), the
 record's read only beyond their span; then the bar, the switches and the strike after reaching
 (gate 4), and the kick against none (gate 3) read again.
+
+Read at `21601a7fe`, the walk times fitted on 22,160 forked walks (the picks above, and the first
+decisions forked whole): on held-out forks off by +0.12, +0.04 and -0.12 s (quick start, run,
+staggered), where the asset before was off by -0.90, -0.89 and -1.30. On the scorecard:
+- knockouts within 60 s 0.875 (0.824 to 0.913), from 0.810, **met**;
+- the priced dealt over given of the choices held through 1.51, from 1.45, 1.16 to 1.67 by range
+  within 1.5 m, **not met**;
+- downs 0.82 a bout, from 0.96; out of reach 0.210, from 0.156; the opening slower (gate 4).
+
+Against `option-original`, 0.712 (0.656 to 0.764), margin 0.196: above the floor.
+
+The pace, read on the mirror at `21601a7fe`, each a setting of the Warrior against the one in
+place, on the scorecard:
+
+| Setting | Knockouts within 60 s | First within reach | Switches |
+|---|---|---|---|
+| in place (aggression 4, initiative 0.3) | 0.875 | 4.00 s | 1.392 |
+| initiative 0.45 | 0.474 | 19.9 s | 0.935 |
+| initiative 0.6 | 0.000 | 63.1 s | 0.418 |
+| aggression 5 | 0.852 | 3.76 s | 1.354 |
+
+None is kept. Initiative slows the fight: the hold at range is priced as dealing from its first
+second (gate 4), so a cost on delay counts against the walk.
 
 The plan is done when gates 1 to 5 pass; it is then deleted, what worked moved into the skill
 recipe and the approaches. A run that ends with gates unmet (above, "In order") leaves the plan
