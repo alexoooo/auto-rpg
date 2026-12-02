@@ -470,6 +470,15 @@ is, or as the Mind's price where it is no skill's:
      lost; its gait 0.37 airborne, 148 steps a minute, 1.04 m a step, 2.57 m/s); the leading
      pace not. Every trial at 4 m/s short of the entry (27 of 32); the 1 m/s trials short of
      the stop's settling.
+   - the leading pace again, with the wider landing, on 16 trials: 6 down; a fall traced on a
+     heading trial: the sideways sway grows until the soles land 1.2 m apart, and the run hands
+     over with the trunk already pitching. The cycle places the swinging sole sideways by
+     balance already (`aside`: the centre off the swinging hip and 0.25 s of its sideways
+     speed; `cdSide` per m off the stance ankle): its speed gain lower (`gainSide` 0.05, 0.1),
+     `contact` 0.1, `cdSide` 0.2 and -0.2, the stance ankle's sway term halved, each 5 to 10
+     down of 16. A push off the stance ankle in the second half of the stance (0.15, 0.3 rad, a
+     probe in code, as its actor plantarflexes there): 7 to 10 down of 16, with or without the
+     leading pace.
    Left: the pace, 4 m/s, within the entry, by quicker and longer steps; the walk taking the
    body from the braked run; the
    swing foot placed by balance forward as the cycle already places it sideways.
