@@ -274,12 +274,26 @@ when a change affects them.
   26–27% modelling candidate moves, 13% in the damage/fall tree reader and 9–10% pricing
   walks). These shares include callees and overlap. On the world worker, sleeping in the reply
   wait accounted for 52%, the Rapier step 23% and pose packing 2.3% of non-idle samples.
-- **Branches still walked after the first move-dependent split.** In steps 601–3900 of that
-  same fight in Node, the damage and fall readers traversed 148.35 million split nodes while
-  summing trees. Of those visits, 76.72 million tested fixed situation features and 63.69 million
-  revisited a fixed node since the last change to the fixed feature intervals. The comparison
-  byte is shared already. Resolving chains of these nodes to the next move-dependent node or
-  leaf could eliminate repeated traversal while preserving the order of the leaf sums.
+- **Damage and fall trees in the 4 m empty-handed Warrior mirror.** Over steps 601–3900,
+  the previous traversal visited 148.35 million splits. Of those visits, 63.69 million
+  repeated a situation test whose result still held. The readers now combine the situation's
+  feature intervals into one mask of possible leaves per tree. Each candidate move narrows
+  those masks to one leaf per tree and sums the leaves in training order. The three tables
+  exercised by this fight occupy 4.16 MiB in total. Forests that exceed the table limits
+  or share subtrees use the previous traversal.
+  Replaying the fight's inputs in Node matched all 138,657 pairs of damage predictions
+  and 90,060 fall predictions exactly. From step 601 to the verdict at step 4030, median
+  damage evaluation time fell from 1,028 to 493 ms and fall evaluation from 150 to 106 ms
+  in three runs with alternating 512-call blocks. Both fighters' action and target reports,
+  the pose trace and the final physics snapshot matched. With drawing paused in production
+  Chrome, alternating the same 120-step blocks between builds took 11.99 versus 11.71 ms
+  per step and 5.10 versus 4.86 ms with the starting order reversed. These two comparisons
+  shared the machine with the fingerprint suite.
+  After validation finished, full-resolution Chrome (1898 × 982, uncapped rendering) delivered
+  120.9 to 118.1 and 120.0 to 120.0 steps/s from step 600 to the verdict in two before/after
+  pairs with reversed run order. The slowest consecutive 600 steps improved from 104.5 to
+  108.2 and from 118.1 to 118.5 steps/s. While validation was active, the corresponding
+  whole-fight intervals measured 117.5 to 118.5 and 62.7 to 66.5 steps/s.
 - **Scene drawing and simulation headroom.** In two Chrome bouts with the scene draw switched
   on and off every 360 steps in opposite orders, both kept the regular page loop. Over the same
   nine 320-step intervals away from the switches, mean world-step time was 6.12 ms with drawing
