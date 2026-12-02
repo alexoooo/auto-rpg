@@ -27,13 +27,19 @@ steps and walks to about 1.7 m/s straight (`af46f126`, `62c7a814`).
   each braking stance is followed by a flight that does not brake, and the stance's walk takes the
   body only at a landing under its own top pace (handed one above 2 m/s it falls) and then needs
   0.5 to 0.9 s to stand (`840a8ac0`). These phases need a
-  controller that places feet by balance. Untested candidates: a learned actor trained on starts
-  from rest with the swing foot's landing in its action; a capture-point stepper built to
-  accelerate to the cycle's pace. *Repeated.*
-- **A run lost to a body change is restored by retraining its actor, not by searching the cycle's
-  settings.** Three sessions searched the settings after toes moved the ankle stop from 0.36 to
-  0.8 rad, the stop the flat-foot settings leaned on (`13c30286`, `d0b0b724`, `9c26d2f1`,
-  `f1da4e97`); the one-actor retrain restored 4.73 m/s (`7db04797`, `10097fac`). *Repeated.*
+  controller that places feet by balance. Untested candidates, authored first: a capture-point
+  stepper built to accelerate to the cycle's pace; then, once it passes half its drill alone, a
+  learned actor trained over it on starts from rest with the swing foot's landing in its action.
+  The man's run alone, its actor off, holds -0.17 m/s at its slowest rolling second on the travel
+  drill against 1.10 with its actor, and loses 13.4 s against the orders against 6.8 (685 and 692
+  cases, at `9b780db09`): the cycle and its handovers do not carry the body forward. *Repeated.*
+- **A run lost to a body change was restored by retraining its actor, not by searching the
+  cycle's settings.** Three sessions searched the settings
+  after toes moved the ankle stop from 0.36 to 0.8 rad, the stop the flat-foot settings leaned on
+  (`13c30286`, `d0b0b724`, `9c26d2f1`, `f1da4e97`); the one-actor retrain restored 4.73 m/s
+  (`7db04797`, `10097fac`). A retrain is tried only once the authored run, its actor off, is
+  shown working on its cell and in a look (the skill recipe's training gate); the retrain at
+  `979a07ec7` skipped that and every checkpoint lost to the actor it started from. *Repeated.*
 - **The torque stance holds a constant-height pendulum: no vault, no push-off**; its ankle does 4 to
   7 % of the positive work against a person's 54 % (`c364198c`). It cannot become a run by tuning:
   17 stride settings each moved it about 0.03 m/s (`5d764177`); push-off was tried three times
