@@ -319,6 +319,22 @@ when a change affects them.
   draw on and off in opposite orders across two more bouts gave 8.57 ms per world step
   with drawing and 9.07 without over nine matched 320-step intervals. Drawing increased
   step time in four of those intervals.
+- **Reusing ground-contact factorizations.** During a whole-body motor update the patches,
+  load shares and ordered constraint rows determine the matrix. Each new contact problem
+  prepares those coefficients once. Each active constraint count retains its most recent
+  ordered set and pivoted LU factor. A new force and moment supply the right-hand side.
+  In the 4 m empty-handed Warrior mirror, steps 601–4030 reused 39,618 of 101,845 factors
+  across 16,206 ground-contact requests. Across the entire fight, all 18,881 requests
+  produced bit-identical contact forces, moments and residuals. Both fighters' choices,
+  their pose trace and the final physics snapshot matched.
+  Replaying the post-warmup requests in alternating blocks of 80 motor updates took a
+  median 403 ms before and 362 ms after across six runs. Forcing a fresh factorization
+  in the updated solver on those same requests took 420 ms. Benchmark processes shared
+  a Windows job with a 40% hard CPU limit.
+  In two before/after pairs at full resolution in Chrome (1898 × 982, uncapped rendering),
+  step 600 to the verdict averaged 120.0 to 120.0 and 121.2 to 121.4 steps/s with the
+  build order reversed. The slowest 600 steps went from 117.2 to 118.7 and from 110.7
+  to 107.5 steps/s.
 - **Scene drawing and simulation headroom.** In two Chrome bouts with the scene draw switched
   on and off every 360 steps in opposite orders, both kept the regular page loop. Over the same
   nine 320-step intervals away from the switches, mean world-step time was 6.12 ms with drawing

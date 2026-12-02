@@ -64,11 +64,19 @@ interface PatchWrench {
   readonly moment: Vector3;
 }
 
+/** A pivoted LU factor for the ordered working limits of one contact problem. */
+interface ContactFactor {
+  valid: boolean;
+  readonly working: Int32Array;
+  readonly lu: Float64Array;
+  readonly order: Int32Array;
+}
+
 /**
  * **What a share of the ground's wrench works in** (`shareGroundWrench`), for up to the patches it
- * is made for, as flat arrays read with the call's own count of unknowns as their stride. A call
- * writes every entry it reads, so a work carries nothing from one call to the next; the body
- * whose control makes it is its only user.
+ * is made for, as flat arrays read with the call's own count of unknowns as their stride. The
+ * owning body can solve several wrenches against one set of contacts. Preparing the next set
+ * invalidates its factors.
  */
 export interface GroundWrenchWork {
   /** The most unknowns, limits and patches it holds. */
@@ -93,9 +101,9 @@ export interface GroundWrenchWork {
   /** The share, as the active set moves it, and its step. */
   readonly x: Float64Array;
   readonly p: Float64Array;
-  /** A step's system and its right-hand side, a row of (unknowns + working limits + 1), the rows' order as elimination swaps them, and its solution. */
-  readonly K: Float64Array;
-  readonly order: Int32Array;
+  /** One reusable factor per working-set size, valid until the next contact problem is prepared. */
+  readonly factors: ContactFactor[];
+  readonly rhs: Float64Array;
   readonly solution: Float64Array;
   /** The working limits, by their rows, and an orthonormal basis of their span. */
   readonly working: Int32Array;
@@ -128,7 +136,7 @@ export function groundWrenchWork(soles: number, points: number): GroundWrenchWor
     A: new Float64Array(6 * unknowns), b: new Float64Array(6), Q: new Float64Array(6), D: new Float64Array(unknowns),
     H: new Float64Array(unknowns * unknowns), g: new Float64Array(unknowns), C: new Float64Array(limits * unknowns), d: new Float64Array(limits),
     x: new Float64Array(unknowns), p: new Float64Array(unknowns),
-    K: new Float64Array(system * (system + 1)), order: new Int32Array(system), solution: new Float64Array(system),
+    factors: [], rhs: new Float64Array(system), solution: new Float64Array(system),
     working: new Int32Array(limits), basis: new Float64Array(limits * unknowns), rest: new Float64Array(unknowns),
     miss: new Float64Array(6),
   };
@@ -183,6 +191,14 @@ export function groundWrenchWork(soles: number, points: number): GroundWrenchWor
  */
 export function shareGroundWrench(work: GroundWrenchWork, patches: readonly Patch[], centre: Vector3, force: Vector3, moment: Vector3,
   friction: number, lever: number, out: PatchWrench[], miss?: { force: Vector3; moment: Vector3 }, parts?: readonly number[], effort?: ShareEffort): void {
+  prepareGroundWrench(work, patches, centre, friction, lever, out, miss, parts, effort)(force, moment);
+}
+
+/** Prepare the contacts once. Each call shares a fresh wrench into the given outputs.
+ * The geometry, weights and effort stay fixed until the caller prepares this work again. */
+export function prepareGroundWrench(work: GroundWrenchWork, patches: readonly Patch[], centre: Vector3,
+  friction: number, lever: number, out: PatchWrench[], miss?: PatchWrench, parts?: readonly number[], effort?: ShareEffort) {
+  for (const factor of work.factors) factor.valid = false;
   const { first, A, b, Q, D, H, g, C, d, x } = work;
   // Each patch's first column: the widths before it; and the count of limits.
   let n = 0, limits = 0;
@@ -218,10 +234,9 @@ export function shareGroundWrench(work: GroundWrenchWork, patches: readonly Patc
       }
     }
   }
-  b[0] = force.x; b[1] = force.y; b[2] = force.z; b[3] = moment.x; b[4] = moment.y; b[5] = moment.z;
   const turn = 1 / (lever * lever);
   Q[0] = 1; Q[1] = 1; Q[2] = 1; Q[3] = turn; Q[4] = turn; Q[5] = turn;
-  // H = A' Q A + e D, g = -A' Q b; e small against the problem's own scale.
+  // H = A' Q A + e D; e small against the problem's own scale.
   let scale = -Infinity;
   for (let r = 0; r < 6; r++) {
     let sum = 0;
@@ -235,19 +250,14 @@ export function shareGroundWrench(work: GroundWrenchWork, patches: readonly Patc
       for (let r = 0; r < 6; r++) sum = sum + Q[r]! * A[r * n + i]! * A[r * n + j]!;
       H[i * n + j] = sum + (i === j ? e * D[i]! : 0);
     }
-    let sum = 0;
-    for (let r = 0; r < 6; r++) sum = sum + Q[r]! * A[r * n + i]! * b[r]!;
-    g[i] = -sum;
   }
-  // The muscles' torques, t0 - C x, weighed at the same e: H += e C'C, g -= e C't0, C's columns
-  // mapped onto the unknowns, a patch's first six on its own.
+  // The effort of carrying t0 - C x adds e C'C to H. Each patch has six columns in C.
   if (effort) {
-    const width = 6 * patches.length, { C, t0 } = effort;
+    const width = 6 * patches.length, { C } = effort;
     for (let s = 0; s < patches.length; s++) {
       const o = first[s]!, k = unknownsOf(patches[s]!.kind);
       for (let a = 0; a < k; a++) {
         const i = o + a, ci = 6 * s + a;
-        for (let r = 0; r < effort.count; r++) g[i] = g[i]! - e * C[r * width + ci]! * t0[r]!;
         for (let u = 0; u < patches.length; u++) {
           const ou = first[u]!, ku = unknownsOf(patches[u]!.kind);
           for (let c = 0; c < ku; c++) {
@@ -335,29 +345,47 @@ export function shareGroundWrench(work: GroundWrenchWork, patches: readonly Patc
       default: unknownKind(patch);
     }
   }
-  x.fill(0, 0, n);
-  // Strictly inside every limit: a light press at each patch's place.
-  for (let s = 0; s < patches.length; s++) x[first[s]! + 1] = START;
-  activeSet(work, n, limits);
-  for (let s = 0; s < patches.length; s++) {
-    const patch = patches[s]!, o = first[s]!;
-    out[s]!.force.set(x[o]!, x[o + 1]!, x[o + 2]!);
-    switch (patch.kind) {
-      case "sole": out[s]!.moment.set(x[o + 3]!, x[o + 4]!, x[o + 5]!); break;
-      case "point": out[s]!.moment.setAll(0); break;
-      default: unknownKind(patch);
-    }
-  }
-  if (miss) {
-    const r = work.miss;
-    for (let i = 0; i < 6; i++) {
+  return (force: Vector3, moment: Vector3): void => {
+    b[0] = force.x; b[1] = force.y; b[2] = force.z; b[3] = moment.x; b[4] = moment.y; b[5] = moment.z;
+    for (let i = 0; i < n; i++) {
       let sum = 0;
-      for (let j = 0; j < n; j++) sum = sum + A[i * n + j]! * x[j]!;
-      r[i] = sum - b[i]!;
+      for (let r = 0; r < 6; r++) sum = sum + Q[r]! * A[r * n + i]! * b[r]!;
+      g[i] = -sum;
     }
-    miss.force.set(r[0]!, r[1]!, r[2]!);
-    miss.moment.set(r[3]!, r[4]!, r[5]!);
-  }
+    if (effort) {
+      // The linear part of the same effort adds -e C't0 to this wrench's gradient.
+      const width = 6 * patches.length, { C, t0 } = effort;
+      for (let s = 0; s < patches.length; s++) {
+        for (let a = 0; a < unknownsOf(patches[s]!.kind); a++) {
+          const i = first[s]! + a, ci = 6 * s + a;
+          for (let r = 0; r < effort.count; r++) g[i] = g[i]! - e * C[r * width + ci]! * t0[r]!;
+        }
+      }
+    }
+    x.fill(0, 0, n);
+    // Strictly inside every limit: a light press at each patch's place.
+    for (let s = 0; s < patches.length; s++) x[first[s]! + 1] = START;
+    activeSet(work, n, limits);
+    for (let s = 0; s < patches.length; s++) {
+      const patch = patches[s]!, o = first[s]!;
+      out[s]!.force.set(x[o]!, x[o + 1]!, x[o + 2]!);
+      switch (patch.kind) {
+        case "sole": out[s]!.moment.set(x[o + 3]!, x[o + 4]!, x[o + 5]!); break;
+        case "point": out[s]!.moment.setAll(0); break;
+        default: unknownKind(patch);
+      }
+    }
+    if (miss) {
+      const r = work.miss;
+      for (let i = 0; i < 6; i++) {
+        let sum = 0;
+        for (let j = 0; j < n; j++) sum = sum + A[i * n + j]! * x[j]!;
+        r[i] = sum - b[i]!;
+      }
+      miss.force.set(r[0]!, r[1]!, r[2]!);
+      miss.moment.set(r[3]!, r[4]!, r[5]!);
+    }
+  };
 }
 
 /** How many unknowns a patch of `kind` has: a sole's force and moment, a point's force. */
@@ -410,23 +438,21 @@ const START = 1e-3;
  * blocks.
  */
 function activeSet(work: GroundWrenchWork, n: number, limits: number): void {
-  const { H, g, C, d, x, K, order, solution, p, working } = work;
+  const { H, g, C, d, x, rhs, solution, p, working } = work;
   let m = 0;
   // After a full step x is the least in the working set's subspace, and the next solve's step is
   // rounding: its multipliers decide.
   let settled = false;
   for (let iteration = 0; iteration < 8 * (n + limits); iteration++) {
-    // The step to the least in the working set's subspace: [H -C_W'; C_W 0] [p; l] = [-(H x + g); 0],
-    // a row of K the system's and its right-hand side's.
-    const size = n + m, width = size + 1;
-    K.fill(0, 0, size * width);
+    // The active limits select the matrix of [H -C_W'; C_W 0] [p; l] = [-(H x + g); 0].
+    const size = n + m;
     for (let i = 0; i < n; i++) {
       let q = g[i]!;
-      for (let j = 0; j < n; j++) { K[i * width + j] = H[i * n + j]!; q += H[i * n + j]! * x[j]!; }
-      K[i * width + size] = -q;
-      for (let r = 0; r < m; r++) { const c = working[r]!; K[i * width + n + r] = -C[c * n + i]!; K[(n + r) * width + i] = C[c * n + i]!; }
+      for (let j = 0; j < n; j++) q += H[i * n + j]! * x[j]!;
+      rhs[i] = -q;
     }
-    eliminate(K, order, solution, size);
+    rhs.fill(0, n, size);
+    solveFactored(contactFactor(work, n, m), rhs, solution, size);
     for (let j = 0; j < n; j++) p[j] = solution[j]!;
     if (settled || normIn(p, 0, n) <= 1e-12 * (1 + normIn(x, 0, n))) {
       settled = false;
@@ -467,29 +493,64 @@ function holds(working: Int32Array, m: number, c: number): boolean {
   return false;
 }
 
-/**
- * Solve the system of `size` rows in `K`, each row its `size` columns and its right-hand side, by
- * elimination with partial pivoting, into `solution`: `solveLinear`'s operations, a row swap a swap
- * in `order`. `K` is left eliminated.
- */
-function eliminate(K: Float64Array, order: Int32Array, solution: Float64Array, size: number): void {
-  const width = size + 1;
+/** H and C are fixed for this contact problem. The ordered active limits select its matrix. */
+function contactFactor(work: GroundWrenchWork, n: number, m: number): ContactFactor {
+  const { factors, working, H, C } = work, size = n + m;
+  let factor = factors[m];
+  if (!factor || factor.order.length < size) {
+    factor = factors[m] = { valid: false, working: new Int32Array(m), order: new Int32Array(size), lu: new Float64Array(size * size) };
+  }
+  if (factor.valid) {
+    let r = 0;
+    while (r < m && factor.working[r] === working[r]) r++;
+    if (r === m) return factor;
+  }
+  const { lu, order } = factor;
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) lu[i * size + j] = H[i * n + j]!;
+  }
+  for (let r = 0; r < m; r++) {
+    const limit = working[r]!, at = (n + r) * size;
+    factor.working[r] = limit;
+    for (let i = 0; i < n; i++) {
+      const v = C[limit * n + i]!;
+      lu[i * size + n + r] = -v;
+      lu[at + i] = v;
+    }
+    lu.fill(0, at + n, at + size);
+  }
   for (let i = 0; i < size; i++) order[i] = i;
   for (let c = 0; c < size; c++) {
     let pivot = c;
-    for (let r = c + 1; r < size; r++) if (Math.abs(K[order[r]! * width + c]!) > Math.abs(K[order[pivot]! * width + c]!)) pivot = r;
+    for (let r = c + 1; r < size; r++) if (Math.abs(lu[order[r]! * size + c]!) > Math.abs(lu[order[pivot]! * size + c]!)) pivot = r;
     const swapped = order[c]!; order[c] = order[pivot]!; order[pivot] = swapped;
-    const top = order[c]! * width;
+    const top = order[c]! * size;
     for (let r = c + 1; r < size; r++) {
-      const at = order[r]! * width, f = K[at + c]! / K[top + c]!;
-      if (f !== 0) for (let k = c; k <= size; k++) K[at + k] = K[at + k]! - f * K[top + k]!;
+      const at = order[r]! * size, f = lu[at + c]! / lu[top + c]!;
+      lu[at + c] = f;
+      if (f !== 0) for (let k = c + 1; k < size; k++) lu[at + k] = lu[at + k]! - f * lu[top + k]!;
     }
   }
+  factor.valid = true;
+  return factor;
+}
+
+/** Apply the recorded pivots and multipliers to this right-hand side in elimination order. */
+function solveFactored({ lu, order }: ContactFactor, rhs: Float64Array, solution: Float64Array, size: number): void {
+  for (let r = 0; r < size; r++) {
+    const row = order[r]!, at = row * size;
+    let sum = rhs[row]!;
+    for (let c = 0; c < r; c++) {
+      const f = lu[at + c]!;
+      if (f !== 0) sum -= f * solution[c]!;
+    }
+    solution[r] = sum;
+  }
   for (let r = size - 1; r >= 0; r--) {
-    const at = order[r]! * width;
-    let sum = K[at + size]!;
-    for (let k = r + 1; k < size; k++) sum -= K[at + k]! * solution[k]!;
-    solution[r] = sum / K[at + r]!;
+    const at = order[r]! * size;
+    let sum = solution[r]!;
+    for (let k = r + 1; k < size; k++) sum -= lu[at + k]! * solution[k]!;
+    solution[r] = sum / lu[at + r]!;
   }
 }
 
