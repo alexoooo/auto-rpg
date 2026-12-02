@@ -234,6 +234,27 @@ is, or as the Mind's price where it is no skill's:
 3. The Mind's price: the walks to a low attack read again on the refitted assets, where they flip
    to a hold at a part-raised foe.
 
+Item 1 read at `d855a38f2` (the Warrior holding `low-kick/front`, `option-tuned+low-kick/front`, no
+`--write`), against the Warrior as the game holds him on the same build:
+- held as offered, at any foe (mirror, 182 of 216 bouts, the budget out): a low strike begun in
+  23.3 % of the falls stood over 2 s, but the kicker down within 2 s after 242 of 605 kicks, 236 of
+  488 at a standing foe (48 %); downs 3.5 a bout, knockouts within 60 s 0.462. Its predictors and
+  `brings` were fitted before the variation was held, so they never saw its falls.
+- a probe of its worth where it is meant (`foe: "lying"`, a posture setting not to land: the owner
+  turned it down on the front kick), the mirror's 216 bouts: low struck 0.318 (0.232 to 0.406)
+  against 0.132, fall cost 0.075 against 0.028, lost lying 0.006 against 0.003, knockouts within
+  60 s 0.861 against 0.875, kicker falls 5.8 %; the match against him without it 0.500 (0.465 to
+  0.535) over 144 units, margin 0.001. Against the Skeleton (216 bouts): knockouts within 60 s
+  0.116 (0.080 to 0.165) against 0.056, low struck 0.538 against 0.149, lost lying 0.010 against
+  0.005, fall cost 0.143 against 0.070.
+- the low kick at a standing foe as it moves today: the kicker down after 48 % of them, the
+  motion's own fault, whatever its price: authored work by the recipe (look, alone, the floor).
+Left: the strike predictors and `brings` fitted again on the mirror holding it (`npm run measure
+-- option-tuned/man/empty,empty+low-kick/front`, plain then exploring), read dry first (its price
+of the low kick at a standing foe against what it delivered, and how far it moves the game's
+Warrior's prices), then, where the game's Warrior is no worse on it, played with the kick at any
+foe; the low kick's balance at a standing foe, by the recipe.
+
 ### 2. A body down gets up
 
 Today a fall on the back lasts 44.3 s on the mean and stands again in 43 of 76 (57 %); one on the
