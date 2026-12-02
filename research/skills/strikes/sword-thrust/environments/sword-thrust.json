@@ -1,5 +1,6 @@
 {
   "kind": "cases",
+  "look": {"body": "man", "variation": "sword-thrust/drive"},
   "evaluation": "strike",
   "part": "mind.options.1.skill",
   "layout": "assets/skills/strikes/sword-thrust/drive.layout.json",

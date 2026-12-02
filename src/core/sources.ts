@@ -19,6 +19,16 @@ type Source =
 const ownerQuoted = <T extends Readonly<Record<string, Source>>>(sources: T & { readonly [K in keyof T as K extends `owner-${string}` ? K : never]: { readonly said: string } }): T => sources;
 
 const SOURCES = Object.freeze(ownerQuoted({
+  "owner-authored-first": {
+    kind: "tuned",
+    for: "A skill's actor is trained only once its authored part alone passes at least half its drill's "
+      + "trials; past half, authored work goes on toward two-thirds of the trained skill's pass share while any "
+      + "authored idea is left.",
+    said: "ideally it should be 2, but I don't know if that's always achievable. I want at least 1, but to try "
+      + "for 2 if there are any paths remaining in that direction. I.e. if there are still ideas after reaching "
+      + "50%+, then keeping going to 66% (or more). Training is very slow, so I want to squeeze as much as "
+      + "possible from authored code.",
+  },
   "arena-items": {
     kind: "tuned",
     for: "The Arena's first equipment: mass, geometry and contact cones authored for play.",

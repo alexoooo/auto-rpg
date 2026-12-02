@@ -1,5 +1,6 @@
 {
   "kind": "cases",
+  "look": {"body": "man", "variation": "bonk/swing"},
   "evaluation": "strike",
   "part": "mind.options.1.skill",
   "layout": "assets/skills/strikes/bonk/swing.layout.json",

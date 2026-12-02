@@ -17,8 +17,11 @@
  *   node research/run-learning-server.mjs <configuration.json>
  *
  * The configuration names its environment's file (`environment`, in its owning research directory: its
- * `kind`, one of `KINDS`, and the kind's settings) and gives `workers`, `each` and `seed`; its other
- * keys override the file's settings. Environment i is seeded `seed + i`. Unset, 8 workers of 4
+ * `kind`, one of `KINDS`, the kind's settings, and `look`, the movement it trains, `{ body, variation }`,
+ * or null for a mind learnt whole, no skill's) and gives `workers`, `each` and `seed`; its other
+ * keys override the file's settings. A run starts only once the look at the movement it trains says
+ * it looks like the motion, works some of the time, and what it does without its actor (`requireLook`;
+ * [the skill recipe](../docs/recipes/skill.md#training)). Environment i is seeded `seed + i`. Unset, 8 workers of 4
  * environments.
  */
 import { isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -28,6 +31,7 @@ import { learningWorker } from './learning-worker.mjs';
 import { collect, normalDraws } from './rollout.mjs';
 import { generator } from './case-learning-environment.mjs';
 import { simulationWorker } from '../scripts/lanes.mjs';
+import { requireLook } from './look-gate.mjs';
 
 /**
  * Each kind of environment's maker, by the `kind` its file names: an episode's shape, which its
@@ -109,6 +113,12 @@ if (!isMainThread) {
   if (typeof environment !== 'string') throw new Error("a configuration names its environment's file");
   const settings = { ...JSON.parse(readFileSync(environment, 'utf8')), ...overrides };
   if (!Object.hasOwn(KINDS, settings.kind)) throw new Error(`no kind of learning environment ${settings.kind}: ${Object.keys(KINDS).join(', ')}`);
+  if (settings.look === undefined) throw new Error(`${environment} names no look: the movement it trains, { body, variation }, or null for a mind learnt whole`);
+  // A skill's learner is asked for by its subject's gait or skill (`configureMind`), and every other kind trains the travel actor: no mind learnt whole.
+  const subjects = [settings.subject, ...(settings.subjects ?? []).map((one) => one.value)].filter(Boolean);
+  if (settings.look === null && (settings.kind !== 'cases' || subjects.some((one) => one.gait !== undefined || one.skill !== undefined || one.mind?.skill !== undefined)))
+    throw new Error(`${environment} trains a skill's learner, so it names the movement's look, { body, variation }, not null`);
+  if (settings.look !== null) requireLook({ ...settings.look, training: true });
   const workers = [];
   const send = (value) => process.stdout.write(JSON.stringify(value) + '\n');
   let input;

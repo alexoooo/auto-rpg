@@ -10,7 +10,8 @@
  * once as it commits (`StraightDrive.halts`), as it was trained. A held blow's schedule (one searched
  * with `--skill thrust`) is written as its blow's record (`SwordThrustRecord`, `assets/skills/strikes/sword-thrust/drive`
  * where `--out` is not given), its network read by its drive's layout. A body is written over the
- * record it has: one with none has no table cell, so no search on its drill.
+ * record it has: one with none has no table cell, so no search on its drill. Each is written only
+ * on a look at the settings written (`requireLook`), of the blow alone where a network steers it.
  *
  *   node research/skills/strikes/straight-punch/punch-export.mjs [--policy <policy.json>] --made "<how it was made>" [--halts] [--out <path>] <model>=<search.json> [...]
  */
@@ -19,6 +20,7 @@ import { parseArgs } from 'node:util';
 import { MOVING_LAYOUT } from "../../../../src/skills/strikes/straight-punch/index.ts";
 import { SWORD_THRUST_LAYOUT } from "../../../../src/skills/strikes/sword-thrust/index.ts";
 import { SKILLS, settingsOf } from './punch-drill.mjs';
+import { requireLook } from '../../../look-gate.mjs';
 
 /** The network as the core reads it (`Network`): the actor, with training's observation transform and action clamp where it has them. */
 const networkOf = ({ actions, layers, normalization, actionLimit }) =>
@@ -39,6 +41,8 @@ for (const pair of positionals) {
   const [model, file] = pair.split('='), found = JSON.parse(readFileSync(file, 'utf8'));
   if (!records[model]) throw new Error(`${model} has no ${skill} record to write the search over`);
   const settings = { ...records[model].settings, ...settingsOf(found.best.x, found.cell), ...(values.halts ? { halts: true } : {}), ...(policy ? { steered: true } : {}) };
+  // Written only on a look at the settings written, of the punch alone where a network will steer it (`requireLook`).
+  requireLook({ body: model, variation: `${skill}/${WRITTEN[skill].variation}`, tuning: settings, training: !!policy });
   records[model] = { made: values.made, settings, network: policy ? networkOf(policy) : null };
 }
 writeFileSync(`${out}.json`, JSON.stringify(records) + '\n');

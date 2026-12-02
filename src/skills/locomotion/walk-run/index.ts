@@ -38,24 +38,25 @@ declare module "../../../core/data/store.ts" {
 
 /**
  * **The walk and run's config**: an experiment's research `tuning` of the stride, walk, run,
- * braking, envelope and learned settings, which a link does not carry; and with `steered`, its
- * learned corrections' actor in learning mode, its trainer answering it (`learnedRun`).
+ * braking, envelope and learned settings, which a link does not carry; with `steered`, its
+ * learned corrections' actor in learning mode, its trainer answering it (`learnedRun`); and with
+ * `alone`, no corrections: its authored walk and run alone, their entry and trim the record's.
  */
 interface WalkRunConfig extends Varied {
   readonly kind: "walk-run";
   readonly tuning?: { readonly walk?: Partial<WalkRunSettings>; readonly run?: Partial<RunCycleSettings>; readonly braking?: Partial<RunCycleSettings>; readonly stride?: Partial<GaitTuning>;
-    readonly learned?: LearnedRunSettings; readonly envelope?: StanceEnvelope; readonly steered?: true };
+    readonly learned?: LearnedRunSettings; readonly envelope?: StanceEnvelope; readonly steered?: true; readonly alone?: true };
 }
 
-/** The settings `config`'s research tuning sets over `base`, and whether its actor is steered by a trainer. */
-const tunedOver = (base: WalkRunRecord, config: WalkRunConfig): WalkRunRecord & { readonly braking: RunCycleSettings; readonly steered: boolean } => {
+/** The settings `config`'s research tuning sets over `base`, whether its actor is steered by a trainer, and whether it runs alone, with none. */
+const tunedOver = (base: WalkRunRecord, config: WalkRunConfig): WalkRunRecord & { readonly braking: RunCycleSettings; readonly steered: boolean; readonly alone: boolean } => {
   const run = runCycleSettings(config.tuning?.run, base.run);
   const stride = config.tuning?.stride ? { ...(base.stride ?? STANCE_GAIT), ...config.tuning.stride } : base.stride;
   const learned = config.tuning?.learned ?? base.learned;
   const envelope = config.tuning?.envelope ?? base.envelope;
   return { walk: { ...base.walk, ...config.tuning?.walk }, run,
     braking: runCycleSettings(config.tuning?.braking, base.braking ?? run), ...(stride ? { stride } : {}),
-    ...(learned ? { learned } : {}), ...(envelope ? { envelope } : {}), steered: config.tuning?.steered === true };
+    ...(learned ? { learned } : {}), ...(envelope ? { envelope } : {}), steered: config.tuning?.steered === true, alone: config.tuning?.alone === true };
 };
 
 /** The defaults every body takes scaled to its leg (`scaledGait`) where it has no record of its own. */
@@ -81,11 +82,11 @@ function walkRunRefusal(spec: BodySpec): string | null {
  * laid over the stride its walk steps by, stopping as that variation was measured to (`measuredStops`).
  */
 function made(body: Body, config: WalkRunConfig, variation: string, steps: Partial<GaitTuning>) {
-  const { walk, run, braking, stride, learned, envelope, steered } = tunedOver(dataOf("walk-run")[body.built.spec.model]?.settings ?? DEFAULTS, config);
+  const { walk, run, braking, stride, learned, envelope, steered, alone } = tunedOver(dataOf("walk-run")[body.built.spec.model]?.settings ?? DEFAULTS, config);
   const motion = walkRun(body, walk, run, { braking, stride, steps, envelope, entry: learned?.entry, trim: learned?.trim,
     stops: measuredStops(body.built.spec, `walk-run/${variation}`) });
-  // Steered with no learned corrections, there is no actor to steer: the gait runs as it is, and a trainer finds no learner in it.
-  return learned ? learnedRun(body, motion, learned, run.settle, { steered }) : motion;
+  // Steered with no learned corrections, or alone, there is no actor: the gait runs as it is, and a trainer finds no learner in it.
+  return learned && !alone ? learnedRun(body, motion, learned, run.settle, { steered }) : motion;
 }
 
 /**
@@ -102,7 +103,8 @@ const VARIATIONS = {
  * **The walk and run** (`walkRun`): its settings its body's record (`assets/skills/locomotion/walk-run/walk-run.json`,
  * `dataOf("walk-run")`), else the defaults (`WALK_RUN`, `WALK_RUN_CYCLE`) scaled to its leg, a
  * research `tuning` over either, with the record's learned corrections (`learnedRun`) where it
- * has them, their actor steered by a trainer where the tuning says `steered`. It holds its run's envelope (`walkRunEnvelope`, or the record's) and stops
+ * has them, their actor steered by a trainer where the tuning says `steered`, and none where it
+ * says `alone`. It holds its run's envelope (`walkRunEnvelope`, or the record's) and stops
  * as its variation was measured to (`measuredStops`, `walkRun`).
  */
 export const WALK_RUN_PART = deepFreeze<GaitPart<WalkRunConfig>>({
@@ -112,11 +114,11 @@ export const WALK_RUN_PART = deepFreeze<GaitPart<WalkRunConfig>>({
   // The quick start first: of two gaits priced alike, the first listed is walked.
   gaits: [{ name: "quick-run", label: "Quick-start run", legs: { kind: "walk-run", variation: "quick-start" } }, { name: "run", label: "Run", legs: { kind: "walk-run" } }],
   keys: { kind: true, variation: true, tuning: true },
-  tuning: ["walk", "run", "braking", "stride", "learned", "envelope", "steered"],
+  tuning: ["walk", "run", "braking", "stride", "learned", "envelope", "steered", "alone"],
   ...varied({ skill: "walk-run", label: "walk and run", variations: VARIATIONS, of: (body, config) => [body.built.spec, config], fits: [walkRunRefusal] }),
   faults: (config) => {
     if (config.tuning !== undefined && (!config.tuning || typeof config.tuning !== "object" || Array.isArray(config.tuning))) return ["invalid walk and run tuning"];
-    if (config.tuning && Object.entries(config.tuning).some(([key, value]) => key === "steered" ? value !== true : !value || typeof value !== "object" || Array.isArray(value))) return ["invalid walk and run tuning"];
+    if (config.tuning && Object.entries(config.tuning).some(([key, value]) => key === "steered" || key === "alone" ? value !== true : !value || typeof value !== "object" || Array.isArray(value))) return ["invalid walk and run tuning"];
     const { walk, run, braking, stride, learned, envelope } = tunedOver(DEFAULTS, config);
     return [
       ...learned === undefined ? [] : learnedRunFaults(learned),

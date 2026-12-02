@@ -45,9 +45,13 @@ Each step's output is the next step's input. A step that fails goes back to step
   change of stage in `research/looks/<body>/<variation>/<code>/`. Read them against how a person
   does the motion and write `verdict.md` beside them. Git keeps the verdict and `look.json`; the
   command redraws the strips (`19f485bf7`).
-- **No search starts without a verdict at its code as it is now** saying "Looks like the motion:
-  yes" and "Works some of the time: yes" (`requireLook`, `research/look-gate.mjs`, `1f0b04d3e`).
-  Frames that do not look like the motion send it back to step 1.
+- **No search, training run or record written without a look at its code as it is now**
+  (`requireLook`, `research/look-gate.mjs`, `1f0b04d3e`): its verdict saying "Looks like the
+  motion: yes", the frames' judgment, and its count (`look.json`) at least one trial its drill
+  passes (its evaluation's own success: a strike landed, a travel case met, a rise done), works
+  some of the time measured. A skill whose record holds a learned
+  actor is looked at alone, its actor off, so both read its authored part. Frames that do not look
+  like the motion send it back to step 1; none passed, to step 3.
 - **Looked at again before it is called better.**
 - **See the striking point touch the target in a trace** before anything is tuned: the rat's
   incisors sat inside its skull capsule and every bite closed on nothing (`INCISORS_CLEAR`).
@@ -195,6 +199,18 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 How a skill's learned actor is trained: `research/run-train.py` (PPO) against
 `research/run-learning-server.mjs`, once step 3 holds. A step skipped is the usual reason a run
 teaches nothing.
+
+- **Authored first, gated**: the server refuses to start until the look at the movement its
+  environment trains (its file's `look`), played with the actor off, looks like the motion and
+  passes at least half its drill's trials (`requireLook`, `ALONE_FLOOR`); a search over a skill
+  that holds an actor reads the same. Below half, the work is its code and looks, not training.
+  No rule in [the approaches](../approaches.md) overrides the steps below.
+- **Past half, authored work goes on toward two-thirds** of the trained skill's pass share while any
+  authored idea is left (the owner, 2026-12-02: "if there are still ideas after reaching 50%+,
+  then keeping going to 66% (or more). Training is very slow, so I want to squeeze as much as
+  possible from authored code"; `owner-authored-first`). The plan lists, for the skill, each
+  authored idea tried with its reading and the ideas left; training starts only when none is
+  left or two-thirds is met.
 
 - **One actor, one environment**: one actor steers every phase it covers; a weak phase gets more
   episodes, never a second actor (`7db04797`). The controller under it stays fixed while it trains.
