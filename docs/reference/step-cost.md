@@ -262,6 +262,32 @@ when a change affects them.
   600 to the verdict, the before/after rates were 119.3/122.4, 114.8/114.1 and 120.0/111.1
   steps/s. The slowest 600-step windows after the change ran at 108.1, 87.9 and 76.6 steps/s.
   Full-fight timing did not show a consistent gain under rendering load.
+- **What delays the next motor command after the sparse-row and horizon changes.** In full-resolution
+  Chrome on the same Iris Xe, empty-handed Warriors at 4 m and seed 0 delivered 84.5 steps/s in
+  one 600-step stretch (steps 1084–1684). The world spent 6.67 ms per step asleep awaiting motor
+  commands and under 0.01 ms awaiting completed reports. In a separate 100.2 steps/s stretch
+  (steps 600–1200), timing the last fighter to answer each step gave 2.48 ms from dispatch
+  while its previous decision was still running, 0.29 ms from availability to receipt and
+  2.96 ms from receipt to motor reply. The world spent 5.59 ms per step asleep on those commands.
+  A CPU profile over steps 604–3903 put 41–42% of each fighter's non-idle samples in producing
+  its motor reply (including 8–9% updating body dynamics), and 38–39% in tree search (including
+  26–27% modelling candidate moves, 13% in the damage/fall tree reader and 9–10% pricing
+  walks). These shares include callees and overlap. On the world worker, sleeping in the reply
+  wait accounted for 52%, the Rapier step 23% and pose packing 2.3% of non-idle samples.
+- **Branches still walked after the first move-dependent split.** In steps 601–3900 of that
+  same fight in Node, the damage and fall readers traversed 148.35 million split nodes while
+  summing trees. Of those visits, 76.72 million tested fixed situation features and 63.69 million
+  revisited a fixed node since the last change to the fixed feature intervals. The comparison
+  byte is shared already. Resolving chains of these nodes to the next move-dependent node or
+  leaf could eliminate repeated traversal while preserving the order of the leaf sums.
+- **Scene drawing and simulation headroom.** In two Chrome bouts with the scene draw switched
+  on and off every 360 steps in opposite orders, both kept the regular page loop. Over the same
+  nine 320-step intervals away from the switches, mean world-step time was 6.12 ms with drawing
+  and 3.60 ms with the draw skipped. Motor waits averaged 3.40 and 1.88 ms respectively.
+  In another full-resolution fight, WebGL timer queries sampled one pass per frame. The GPU
+  averaged 12.28 ms for the scene, 3.62 ms for the main opaque geometry, 2.77 ms for camera
+  post-processing, 2.61 ms for the sides' highlight target including its blur, 1.13 ms for
+  the sun shadow map and 0.44 ms for the depth target. Each reading had at least 149 samples.
 
 ```powershell
 node research/step-garbage.mjs --bodies 1,2,4,8,16,32,48   # time and allocation as bodies are added
