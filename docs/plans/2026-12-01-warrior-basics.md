@@ -249,11 +249,26 @@ Item 1 read at `d855a38f2` (the Warrior holding `low-kick/front`, `option-tuned+
   0.005, fall cost 0.143 against 0.070.
 - the low kick at a standing foe as it moves today: the kicker down after 48 % of them, the
   motion's own fault, whatever its price: authored work by the recipe (look, alone, the floor).
-Left: the strike predictors and `brings` fitted again on the mirror holding it (`npm run measure
--- option-tuned/man/empty,empty+low-kick/front`, plain then exploring), read dry first (its price
-of the low kick at a standing foe against what it delivered, and how far it moves the game's
-Warrior's prices), then, where the game's Warrior is no worse on it, played with the kick at any
-foe; the low kick's balance at a standing foe, by the recipe.
+Its price, read at `1cd017579`: the mirror holding it measured (`npm run measure --
+option-tuned/man/empty,empty+low-kick/front`, 144 bouts, no `--write`) cannot price it, as `brings`
+reads by kind. Its own price is its strike profile's, which `sparring-laid` alone had made
+(`f5581cb82`): 2 of its trials at a standing foe, against the front kick's 2,939. Measured again
+on `sparring-feet` and `sparring-laid` (`strike-profiles.mjs`, 1,874 and 1,871 trials by foot):
+at a standing foe it deals 0.23 a trial against the front kick's 0.17 to 0.20, and leaves its
+kicker down after 37 % and 36 % against 6 %. Written in the tree only, its profile and predictor
+(3,557 trials at a standing foe) moved every man's mirror (each man reads his foe's strikes by
+every one measured on his body, `foeModel`):
+- the Warrior as the game holds him, on the same 216 bouts of the mirror: silent 0.317 (0.282 to
+  0.355) against 0.258 (0.223 to 0.293), knockouts within 60 s 0.815 (0.758 to 0.861) against
+  0.875 (0.824 to 0.913), downs 1.03 against 0.82: worse;
+- the Warrior holding it, at any foe: kicker falls 7.1 % (from 48 %), low struck 0.218 (0.146 to
+  0.290), knockouts within 60 s 0.884, reached 5.4 s; the match against him without it 0.441
+  (0.385 to 0.500) over 144 units, margin -0.102 (-0.153 to -0.053).
+Not kept: the assets restored. The run files wait in `.tmp/gate1b/` (`feet.json`, `laid.json`).
+
+**Authored work open**: the low front kick leaves its kicker down after 36 to 37 % of its kicks at
+a standing foe, against the front kick's 6 %, whatever its price: its balance, by the recipe
+(look, alone, the floor), before it is read as the Warrior's low attack again.
 
 ### 2. A body down gets up
 
