@@ -523,11 +523,14 @@ export function withinSupport(soles: readonly Sole[], x: number, z: number, inse
  * The pivot a pendulum's capture point at (`fx`, `fz`) falls about toward a target: the point
  * (x, z) that brings it there, if the outline of `soles`' corners drawn in by `inset` holds it;
  * else the farthest point from the capture point toward (x, z) that the outline holds, the push
- * toward the target as hard as the outline gives and no other way; else, the capture point outside
- * the outline and the pivot asked beyond it, the outline's point nearest the line between them.
- * The outline's point nearest the pivot alone pushes another way: a pivot asked far outside, as
- * a target out of reach in the time left asks, is a little across of its line, and the nearest
- * point of the outline to it is a corner.
+ * toward the target as hard as the outline gives and no other way; else, the line between them
+ * missing the outline, the outline's point nearest the pivot asked. The capture point runs to
+ * p + (f - p) e^(wT) about a pivot p, so it misses the target by (e^(wT) - 1) times the pivot's
+ * distance from the pivot asked: the nearest point misses it least. The outline's point nearest
+ * the line instead, where the line runs along a sole's edge or tilts away from it past its end,
+ * is the point beside the capture point or the end's corner, and pushes against the way the
+ * target is: a first step lifted with its capture point not yet over its bearing sole braked to a
+ * stand, its landing re-aimed to where it lifted.
  */
 export function pivotWithin(soles: readonly Sole[], fx: number, fz: number, x: number, z: number, inset = SUPPORT_INSET): [number, number] {
   const drawn = drawnOutline(soles, inset);
@@ -543,17 +546,8 @@ export function pivotWithin(soles: readonly Sole[], fx: number, fz: number, x: n
     if (outBy > 0) s1 = Math.min(s1, s); else s0 = Math.max(s0, s);
   }
   if (s0 <= s1) return [fx + s1 * dx, fz + s1 * dz];
-  // The line misses the outline: of the outline's points nearest its ends, and its corners nearest the line, the nearest.
-  let best = nearestWithin(drawn, fx, fz), far = hypot(fx - best[0], fz - best[1]);
-  const atPivot = nearestWithin(drawn, x, z), farPivot = hypot(x - atPivot[0], z - atPivot[1]);
-  if (farPivot < far) { best = atPivot; far = farPivot; }
-  const length = dx * dx + dz * dz;
-  for (const [cx, cz] of drawn) {
-    const t = length === 0 ? 0 : Math.min(1, Math.max(0, ((cx - fx) * dx + (cz - fz) * dz) / length));
-    const d = hypot(cx - fx - t * dx, cz - fz - t * dz);
-    if (d < far) { best = [cx, cz]; far = d; }
-  }
-  return best;
+  // The line misses the outline: its point nearest the pivot asked.
+  return nearestWithin(drawn, x, z);
 }
 
 /** The point (x, z) if it lies inside the anticlockwise outline `drawn`, else the outline's nearest point to it; one point is its own nearest. */
