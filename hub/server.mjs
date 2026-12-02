@@ -113,7 +113,6 @@ const INSTRUCTION = "Propose a fighter the game accepts, as { configuration: { b
   + "mind a preset's name. The aim is a fighter rated above the best so far (GET /ratings; this task's results hold every fighter tried and how it did). "
   + "A new skill variation or Mind preset enters the way the ones there do, pickable in the game, committed on main before it is proposed.";
 if (!tasks.has("ratings")) { record({ type: "task", task: { id: "ratings", workflow: "ratings", step: "propose", configuration: null, input: { instruction: INSTRUCTION } } }); commit("the ratings task"); }
-if (tasks.get("ratings").step === "play") void playing();
 
 const send = (response, status, body, type = "application/json") => {
   response.writeHead(status, { "Content-Type": type, "Cache-Control": "no-store" });
@@ -156,4 +155,10 @@ createServer(async (request, response) => {
     }
     send(response, 404, { error: "not found" });
   } catch (error) { send(response, 500, { error: String(error.message ?? error) }); }
-}).listen(PORT, () => console.log(`the hub: http://localhost:${PORT}`));
+}).on("error", (error) => {
+  console.error(error.code === "EADDRINUSE" ? `a hub is already running at http://localhost:${PORT}` : error.message);
+  process.exit(1);
+}).listen(PORT, () => {
+  console.log(`the hub: http://localhost:${PORT}`);
+  if (tasks.get("ratings").step === "play") void playing();
+});
