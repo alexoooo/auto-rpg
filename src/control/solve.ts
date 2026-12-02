@@ -44,7 +44,7 @@ import { Vector3 } from "../core/math/vector.ts";
 import type { MuscleReading } from "../core/bodies/muscle/driver.ts";
 import type { AssistReading } from "../core/bodies/assist.ts";
 import { bearsNow, carried, give, jacobianTo, keepRows, type Limb, type Row } from "./bearing.ts";
-import { groundWrenchWork, patchPlace, shareGroundWrench, type GroundWrenchWork, type Patch } from "./contact-wrench.ts";
+import { groundWrenchWork, patchPlace, prepareGroundWrench, type GroundWrenchWork, type Patch } from "./contact-wrench.ts";
 import type { ServoWork } from "./servo.ts";
 import { GROUND_FRICTION } from "./support.ts";
 import { linearWork, solveLinearTo, type LinearWork } from "../core/math/flat.ts";
@@ -225,6 +225,7 @@ export function solveBody(b: WholeBody, muscles: MuscleReading, control: BodyCon
   for (let i = 0; i < n; i++) known[6 + i] = inLimb[i] || work.fixed[i] ? NaN : work.accel[i]!;
   const base = baseRows(b, muscles, work, ask);
   const bearing = bearingLimbs(b, ask.limbs);
+  const share = bearing.length ? prepareShares(b, bearing, R, ask.lever) : null;
   // Nothing bearing, the ground gives no wrench and the root goes as gravity
   // and the limbs have it: its rows are held to none from the first pass.
   let held = bearing.length === 0, asked = false;
@@ -243,10 +244,10 @@ export function solveBody(b: WholeBody, muscles: MuscleReading, control: BodyCon
     groundWrenchTo(b, R);
     const last = pass === passes - 1;
     if (!asked && freed && !last && pinFree(b, muscles, work)) continue;
-    if (bearing.length) {
+    if (share) {
       // What the asks need of the ground is read once, from the body solved for them; a pass
       // around what the ground gives or a pinned torque shares only for the torques.
-      if (!asked && !shortfall(b, bearing, R, ask, assist) && !last) {
+      if (!asked && !shortfall(b, share, ask, assist) && !last) {
         // The root is asked for the motion the ground and the assist give together.
         held = true; asked = true;
         const { force, moment } = b.missed, { W, given } = b;
@@ -259,7 +260,7 @@ export function solveBody(b: WholeBody, muscles: MuscleReading, control: BodyCon
       // The ground is asked for the wrench less what the assist gives.
       b.force.set(b.W[3]! - ask.helped.force.x, b.W[4]! - ask.helped.force.y, b.W[5]! - ask.helped.force.z);
       b.moment.set(b.W[0]! - ask.helped.moment.x, b.W[1]! - ask.helped.moment.y, b.W[2]! - ask.helped.moment.z);
-      shareAmong(b, bearing, R, ask.lever);
+      share(b.force, b.moment);
     } else {
       ask.shortfall.force.setAll(0); ask.shortfall.moment.setAll(0);
       ask.helped.force.setAll(0); ask.helped.moment.setAll(0);
@@ -528,14 +529,14 @@ function groundWrenchTo(b: WholeBody, R: MuscleReading["dynamics"]["root"]): voi
   }
 }
 
-/** `bearing`'s patches' shares of the scratch's `force` and `moment` about the root's centre, into its `shares` and `missed`. */
-function shareAmong(b: WholeBody, bearing: readonly Limb[], R: MuscleReading["dynamics"]["root"], lever: number): void {
+/** Prepare the bearing contacts shared by every pass of this motor update. */
+function prepareShares(b: WholeBody, bearing: readonly Limb[], R: MuscleReading["dynamics"]["root"], lever: number) {
   const { wrench, patches, parts, shares, missed, at } = b;
   for (let k = 0; k < bearing.length; k++) { patches[k] = bearing[k]!.work.patch!; parts[k] = bearing[k]!.work.share; }
   patches.length = bearing.length;
   parts.length = bearing.length;
   at.set(R.centre[0], R.centre[1], R.centre[2]);
-  shareGroundWrench(wrench, patches, at, b.force, b.moment, GROUND_FRICTION, lever, shares, missed, parts);
+  return prepareGroundWrench(wrench, patches, at, GROUND_FRICTION, lever, shares, missed, parts);
 }
 
 /**
@@ -543,11 +544,11 @@ function shareAmong(b: WholeBody, bearing: readonly Limb[], R: MuscleReading["dy
  * gives of it into its `helped`; the scratch's `missed` is left as what the two give beyond what
  * was asked. Returns whether the two give it all.
  */
-function shortfall(b: WholeBody, bearing: readonly Limb[], R: MuscleReading["dynamics"]["root"], ask: WholeBodyAsk, assist: AssistReading | null): boolean {
+function shortfall(b: WholeBody, share: ReturnType<typeof prepareGroundWrench>, ask: WholeBodyAsk, assist: AssistReading | null): boolean {
   const { W, missed } = b;
   b.force.set(W[3]!, W[4]!, W[5]!);
   b.moment.set(W[0]!, W[1]!, W[2]!);
-  shareAmong(b, bearing, R, ask.lever);
+  share(b.force, b.moment);
   // `missed` is what the patches give beyond what was asked; the shortfall is its opposite.
   ask.shortfall.force.copyFrom(missed.force).scaleInPlace(-1);
   ask.shortfall.moment.copyFrom(missed.moment).scaleInPlace(-1);

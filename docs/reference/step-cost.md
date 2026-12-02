@@ -294,6 +294,47 @@ when a change affects them.
   pairs with reversed run order. The slowest consecutive 600 steps improved from 104.5 to
   108.2 and from 118.1 to 118.5 steps/s. While validation was active, the corresponding
   whole-fight intervals measured 117.5 to 118.5 and 62.7 to 66.5 steps/s.
+- **What holds up a step with the damage and fall masks.** In full-resolution Chrome with
+  the same seed and matchup, the slowest 600 consecutive steps after step 600 ran at 115.1
+  steps/s in one bout and 80.1 in another. The world spent 4.76 and 7.01 ms per step asleep
+  on motor commands respectively, with no measured sleep on completed reports. In the slower
+  window (603–1203), the last fighter to reply averaged 3.16 ms still finishing its previous
+  batch after dispatch, 0.30 ms from availability to receipt and 3.78 ms from receipt to
+  motor readiness. That window averaged 12.48 ms of elapsed time per step.
+  In a separate Chrome CPU profile over steps 604–3907, producing the motor reply took
+  about 46% of each fighter's active samples, including 9–10% for body dynamics and 9–10%
+  for the whole-body solve. Sharing the ground reaction between bearing contacts took about
+  5%, included in the solve. Tree search took 33–34%, including 21–22% modelling candidate
+  moves. Pricing walks took about 9% and the damage and fall reader took 8–9%. These
+  inclusive shares overlap. On the world worker, sleeping on replies accounted for 44%
+  of samples outside idle and unattributed time, the Rapier step 24% and pose packing 2.6%.
+  Across both fighters from step 601 to the verdict in Node, 6,860 whole-body solves asked
+  for 16,206 ground-reaction solutions. In 9,346 calls the patch geometry, load shares,
+  centre, lever and friction exactly matched the previous call within that solve. The
+  requested force or moment differed in every one of those calls. Of 101,845 linear
+  systems the contact solver eliminated, 41,657 had a coefficient matrix identical to
+  one already eliminated in that whole-body solve. The comparison excluded the right-hand
+  side and checked the coefficients byte for byte.
+  The scene render accounted for 85% of the main thread's active samples. Switching the
+  draw on and off in opposite orders across two more bouts gave 8.57 ms per world step
+  with drawing and 9.07 without over nine matched 320-step intervals. Drawing increased
+  step time in four of those intervals.
+- **Reusing ground-contact factorizations.** During a whole-body motor update the patches,
+  load shares and ordered constraint rows determine the matrix. Each new contact problem
+  prepares those coefficients once. Each active constraint count retains its most recent
+  ordered set and pivoted LU factor. A new force and moment supply the right-hand side.
+  In the 4 m empty-handed Warrior mirror, steps 601–4030 reused 39,618 of 101,845 factors
+  across 16,206 ground-contact requests. Across the entire fight, all 18,881 requests
+  produced bit-identical contact forces, moments and residuals. Both fighters' choices,
+  their pose trace and the final physics snapshot matched.
+  Replaying the post-warmup requests in alternating blocks of 80 motor updates took a
+  median 403 ms before and 362 ms after across six runs. Forcing a fresh factorization
+  in the updated solver on those same requests took 420 ms. Benchmark processes shared
+  a Windows job with a 40% hard CPU limit.
+  In two before/after pairs at full resolution in Chrome (1898 × 982, uncapped rendering),
+  step 600 to the verdict averaged 120.0 to 120.0 and 121.2 to 121.4 steps/s with the
+  build order reversed. The slowest 600 steps went from 117.2 to 118.7 and from 110.7
+  to 107.5 steps/s.
 - **Scene drawing and simulation headroom.** In two Chrome bouts with the scene draw switched
   on and off every 360 steps in opposite orders, both kept the regular page loop. Over the same
   nine 320-step intervals away from the switches, mean world-step time was 6.12 ms with drawing

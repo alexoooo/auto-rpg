@@ -3,7 +3,7 @@ import type { SkeletonArt } from "../../../core/bodies/human/skeleton-art.ts";
 import { unhookConsole } from "../console-hook.ts";
 import { sceneProfile } from "../render/scene-profile.ts";
 import { solidGeometry } from "../render/solid-geometry.ts";
-import { warmScene } from "../render/ready.ts";
+import { drawnReady, warmScene } from "../render/ready.ts";
 import { arenaMeasurement } from "./measure.ts";
 import { frameMeter } from "../ui/frame-meter.ts";
 import { movementRoutes } from "../render/movement-routes.ts";
@@ -462,7 +462,7 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
   const viewFields: Control[] = [];
   const chooseView = (patch: Partial<ArenaView>) => {
     view = normalizeArenaView({ ...view, ...patch }, you);
-    rig.choose(view); applyView();
+    rig.choose(view); applyView(); requestFrame();
     context.replace(arenaViewSearch(location.search, view) + location.hash);
     for (const control of viewFields) control.refresh();
   };
@@ -516,6 +516,7 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
     // A choice orders an attack on the person's side and resumes the bout.
     const choices = choicePanel((foe) => ARENA_SIDES[foe as Side]?.name ?? foe,
       (strike, among) => { if (!bout?.person) return; bout.link.input({ kind: "attack", strike, among }); setPaused(false); });
+    for (const panel of [mind, choices.element]) panel.addEventListener("toggle", requestFrame, { signal: context.signal });
     column.append(label, bar, condition.element, status, target, choices.element, mind); hud.append(column);
     return { side, label, bar, status, target, mind, condition, choices, inspector: null as ReturnType<typeof mindInspector> | null };
   });
@@ -564,7 +565,7 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
     // The button stays where it is while the bout is paused, marked so, and resumes it.
     pauseButton.hidden = !bout || decided; pauseButton.setAttribute("aria-pressed", String(paused));
     audio.setActive(!paused && bout !== null && !decided);
-    sync();
+    sync(); requestFrame();
   };
   let screen: "setup" | "fight" = "setup";
   const setup = () => {
@@ -649,6 +650,7 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
             for (const cue of news.duel.cues) audio.cue(cue);
             if (news.duel.trace) overlay?.add(news.duel.trace);
             if (news.held) setPaused(true, "choice");
+            if (paused || news.duel.done) requestFrame();
           },
           fault: (message) => { if (bout === current) need("boot-note").textContent = `The bout stopped: ${message}`; },
         });
@@ -782,7 +784,10 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
     releaseInput();
     if (bout && !bout.news?.verdict) setPaused(true);
   }, { signal: context.signal });
-  cameraControls(canvas, { signal: context.signal, enabled: () => screen === "fight", orders, camera: rig });
+  cameraControls(canvas, { signal: context.signal, enabled: () => screen === "fight", orders, camera: {
+    orbit(dx, dy) { rig.orbit(dx, dy); requestFrame(); },
+    zoom(factor) { rig.zoom(factor); requestFrame(); },
+  } });
   const steer = () => {
     if (!bout?.person) return;
     const lead = player.sample({ x: -Math.sin(rig.azimuth), z: -Math.cos(rig.azimuth) });
@@ -790,8 +795,10 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
     if (sent !== leadSent) { leadSent = sent; bout.link.input({ kind: "lead", lead }); }
   };
   const airAt = new Vector3();
-  const frame = () => {
-    rig.frame(screen, subjects, engine.getDeltaTime() / 1000, engine.getAspectRatio(camera));
+  const frame = (still = false) => {
+    // A still view reaches the chosen framing in its one draw.
+    if (still) rig.reset();
+    rig.frame(screen, subjects, still ? Infinity : engine.getDeltaTime() / 1000, engine.getAspectRatio(camera));
     audio.setView(camera.position, { x: Math.sin(rig.azimuth), z: Math.cos(rig.azimuth) });
     if (profile.view === "world") arena.updateRoomOcclusion(screen === "fight" && bout ? SIDES.map(side => {
       const drawn = bodies.get(side)!;
@@ -876,9 +883,11 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
 
   const measurement = new URLSearchParams(location.search).get("measure") === "1" ? arenaMeasurement(document.body) : null;
   let firstFrame = true;
-  engine.runRenderLoop(() => {
+  function requestFrame() { engine.runRenderLoop(render); }
+  function render() {
     sync();
     if (context.busy) { firstFrame = true; meter.reset(); return; }
+    const still = paused || bout?.news?.done === true;
     if (firstFrame) meter.reset();
     const shownBefore = shownTime;
     const timing = meter.frame(() => {
@@ -887,18 +896,27 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
         const received = bout.link.received(), now = performance.now();
         meter.world(received, running ? bout.link.newest[2]! : 0);
         if (running && !bout.news?.verdict && !bout.news?.done) arena.drawing?.sample(bout.link.newest[1]!, bout.link.hz, received.ms, now);
-        pose(bout.link.between(now));
-        if (!paused && bout.news) for (const { side, speed, at } of bout.news.air) audio.swish(side, speed, airAt.set(at[0], at[1], at[2]));
+        const newest = bout.link.newest;
+        pose(still ? { from: newest, to: newest, share: 1 } : bout.link.between(now));
+        if (!still && bout.news) for (const { side, speed, at } of bout.news.air) audio.swish(side, speed, airAt.set(at[0], at[1], at[2]));
       }
-      if (!paused && !context.busy && profile.view === "world") arena.burn(seconds);
-      frame();
+      if (!still && profile.view === "world") arena.burn(seconds);
+      frame(still);
       if (!context.busy) steer();
       readout(); audio.update(); overlay?.update();
-      scene.render();
+      scene.render(true, still);
     });
     measurement?.record({ ...timing, simulated: shownTime - shownBefore, time: shownTime, hz: bout?.link.hz ?? 0,
       active: running && !!bout && !bout.news?.verdict && !bout.news?.done });
-  });
+    // A view change can need fresh shaders. Keep drawing until the frozen view is complete.
+    if (still && drawnReady(scene)) {
+      engine.stopRenderLoop(render);
+      meter.idle(); firstFrame = true;
+    }
+  }
+  engine.onResizeObservable.add(requestFrame);
+  engine.onContextRestoredObservable.add(requestFrame);
+  requestFrame();
   context.own(() => measurement?.dispose());
   /**
    * From a console: the bout's world (`WorldLink`, its tape by `world.tape()`), its verdict, its
