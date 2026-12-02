@@ -275,6 +275,29 @@ within 2 s at most 1 in 10.
 Work: the kicker's falls, read in frames by when they come (the drive, the set-down, a blow taken),
 each mended in the kick or the stance's catch; then the kick's timings searched again on its drill.
 
+**Not passed**: its work tried and read; the match bar fails. At `9e1ebb3e5`, the Warrior with
+the kick at a standing foe against himself with it set to lying only scored 0.420 (0.368 to
+0.472), margin -0.073 (-0.118 to -0.028), knockouts within 60 s 31.6 % against 46.9 %. The falls
+bar is met: on the mirror's measuring bouts at `195ccd0fe`, 10 of 440 kicks begun at a standing
+foe were followed by the kicker's fall within 2 s (2.3 %), so no fall was left to mend. What was
+read and tried:
+1. The kicks at a standing foe, on the same bouts: of 196 read whole, the median ran 0.11 s
+   before the Mind let it go, a quarter under 0.07 s, mostly for a hold with the kick still on
+   offer. The kick is let go while its strike still yields, before its blow commits.
+2. The price: brings corrects the kick's dealt from its own model's 0.024 to 0.047 over its 1.8 s,
+   where what followed delivered 0.007. The 30 kicks that ran over 0.4 s dealt 0.013 each and the
+   kicker took 0.070.
+3. The kick's timings searched again on its drill (look `cb0d78551982`; 320 trials a candidate,
+   six generations, the best within 0.01 of the start's 0.1065). Confirmed against the record on
+   its cell: the record's 0.1325 with 5 falls, the best 0.1320 with 7. The record is kept, so no
+   match was played again.
+
+Work its readings name, for after gate 5:
+1. Brings' correction of a strike it rarely sees carried out: the kick is credited twice what its
+   own model prices, from kicks that ran a tenth of a second.
+2. The kick let go before its blow commits, read against what a kick carried out brought (0.013
+   dealt, 0.070 taken) once its price is mended.
+
 ### 4. Moving about without waste
 
 Today the two first stand within reach 5.9 s after the start on the mean, and the first strike is
