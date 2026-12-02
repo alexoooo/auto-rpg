@@ -33,6 +33,16 @@ steps and walks to about 1.7 m/s straight (`af46f126`, `62c7a814`).
   The man's run alone, its actor off, holds -0.17 m/s at its slowest rolling second on the travel
   drill against 1.10 with its actor, and loses 13.4 s against the orders against 6.8 (685 and 692
   cases, at `9b780db09`): the cycle and its handovers do not carry the body forward. *Repeated.*
+- **An authored run with no actor closed the opening sooner than the trained one.** The man's
+  `walk-run/authored` (`9b12a9c87`, `c51bf5999`), the run's cycle with three of its actor's mean
+  corrections as settings and a wider landing, runs at 2.6 m/s with flight and passes none of its
+  travel cell's 32 trials (4 m/s not reached). Held by the Warrior in the mirror (216 bouts each,
+  at `7d7c00c2f`): first within reach at 3.10 s against 4.00, first strike 3.55 s against 4.52,
+  knockouts within 60 s alike (0.870, 0.875), falls from a run gait 36 against 19; against him
+  with the trained run, 0.462 (0.402 to 0.523) over 132 units. Read toward 4 m/s, every change
+  that sped it up threw it down: the swinging sole crossing behind the bearing leg, then a
+  sideways sway each landing turns back a little faster; its actor's mean by phase carried the
+  pace (10 of 32 reached it) and fell in 20, its balance being its answer to the legs' own state.
 - **A run lost to a body change was restored by retraining its actor, not by searching the
   cycle's settings.** Three sessions searched the settings
   after toes moved the ankle stop from 0.36 to 0.8 rad, the stop the flat-foot settings leaned on

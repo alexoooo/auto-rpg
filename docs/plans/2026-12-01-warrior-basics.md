@@ -514,8 +514,23 @@ is, or as the Mind's price where it is no skill's:
      the sideways speed (0.15 rad per m/s, a probe reverted): on all 32, 15 down one way, 7 the
      other, against 5. The actor answers mostly what those readings do not hold: its joints'
      angles and speeds and where its feet are.
-   Left: the actor's answer read on its joints and feet (where the swinging foot is against
-   where the cycle sends it, the stance leg's angles against the clip's), to author; the walk
+   - the same fit on all 48 of its body readings: 0.24 to 0.53 of each output explained, its
+     largest terms the phase and the legs' own angles and speeds (the swinging knee's speed and
+     foot's place for the swinging knee, 0.50): a copy of the actor by those readings, not an
+     answer to author.
+   - what the opening needs of the run: the Warrior's mirror holding `walk-run/authored` in place
+     of the record (`option-tuned+walk-run/authored`, 216 bouts, at `7d7c00c2f`, against the same
+     today): first within reach 3.10 s (3.03 to 3.17) against 4.00 (3.86 to 4.14), first strike
+     3.55 against 4.52, knockouts within 60 s 0.870 against 0.875, downs 0.88 against 0.82,
+     silent 0.298 against 0.258, switches 1.461 against 1.392, falls from a run gait 36 against
+     19. Matched against the Warrior with the trained run (`warrior-drawn`, 132 of 144 units,
+     the budget out): 0.462 (0.402 to 0.523); knockouts within 60 s 0.371 against 0.466. At 2.6
+     m/s with no actor it closes the gap sooner and fights about as well, its Mind's prices
+     measured on the trained run.
+   Left: the authored run's own falls in the bout (36 from a run gait, 28 of them while
+   bracing); the actor's mean by phase as the authored run's reference, the cycle's own balance
+   terms kept, read on the 20 falls the mean alone took; a start by a capture-point stepper that
+   accelerates to the cycle's pace (`docs/approaches.md`); the walk
    taking the body from the braked run; the stop at 1 m/s, which no trial settles.
    The drill's gates are within a person's: 4 m/s reached in 4 s from a stand (a person, about
    1.5 s), held 10 s, stopped and settled within 2 s (a person, 1 to 1.5 s from 4 m/s).
