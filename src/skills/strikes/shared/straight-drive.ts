@@ -600,7 +600,8 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
   resolve: TargetResolver, options: StraightDriveOptions): Executor {
   const { label, faces, policy } = options;
   if (!validStraightDrive(settings)) throw new Error(`invalid ${label} settings`);
-  const technique = straightTechnique(body, guard, settings, options, { trained: policy !== undefined }), motion = technique.state;
+  // Its learner waits on a trainer only where it steers (`StraightDrive.steered`) with no network of its own.
+  const technique = straightTechnique(body, guard, settings, options, { trained: settings.steered !== true || policy !== undefined }), motion = technique.state;
   const throws = options.throws({ body, guard, technique, settings, policy });
   technique.read(body.view);
   const clear = (settings.inside ? trunksClear : bodiesClear)(body.built.spec);
