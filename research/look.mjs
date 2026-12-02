@@ -9,7 +9,7 @@
  * a fall. A trial counts where its cell values it (`trialValue`: a strike offered, a fall with an
  * attempt at its way up). It is kept in `research/looks/<body>/<variation>/<code>/`,
  * `<code>` the hash of the skill's code and records (`lookCode`, `look-gate.mjs`): `look.json` (the counts and each
- * strip's frames, their time and stage) and `strip-<k>.png`, which Git does not keep: this redraws it. Beside them, `verdict.md`, written by
+ * strip's frames, their time and stage, and where its drill names its gates, how many trials fell short of each: `short`) and `strip-<k>.png`, which Git does not keep: this redraws it. Beside them, `verdict.md`, written by
  * whoever reads the strips, says whether the movement looks like the motion; whether it works some
  * of the time is the count, the trials that reached what the drill asks. A skill that runs a
  * learned actor (`hasActor`, or a tuning that names one) is played alone, its actor off (`alone` in
@@ -149,14 +149,17 @@ async function main() {
   // Each rung's mean value as its cell values a trial (`trialValue`), over the trials that count.
   for (const rung of Object.values(rungs)) { rung.value = rung.counted ? +(rung.value / rung.counted).toFixed(3) : null; delete rung.counted; }
   const struck = played.filter((_, k) => counted[k]);
+  // What gates its drill names (a travel case's `short`), each with how many trials fell short of it: which phase to work next.
+  const shortOf = {};
+  for (const one of struck) for (const gate of one.short ?? []) shortOf[gate] = (shortOf[gate] ?? 0) + 1;
   const look = { body, variation, code, tuning, alone, cell: `${cell.body} ${cell.skill} ${trials[0].drill}/${trials[0].protocol}`, trials: struck.length,
     passed: struck.filter((one) => one.passed).length, landed: struck.filter(reached).length, down: struck.filter((one) => one.down).length,
-    ends, endedAsItMust: struck.filter((one) => ends.includes(one.ended)).length, outcomes, rungs, strips: shown };
+    ends, endedAsItMust: struck.filter((one) => ends.includes(one.ended)).length, outcomes, ...(Object.keys(shortOf).length ? { short: shortOf } : {}), rungs, strips: shown };
   writeFileSync(join(dir, withActor ? "actor.json" : "look.json"), JSON.stringify(look, null, 1) + "\n");
   const verdict = join(dir, "verdict.md");
   if (!withActor && !existsSync(verdict)) writeFileSync(verdict, [`# ${body}'s ${variation} at ${code}${alone ? ", its actor off" : ""}`, "", "Looks like the motion: no", "",
     "What the strips show, against how a person does it:", ""].join("\n") + "\n");
-  console.log(`${relative(ROOT, dir)}: passed ${look.passed}/${look.trials} (its drill's own success), landed ${look.landed}/${look.trials}, down ${look.down}/${look.trials}, ended ${ends.join(" or ")} ${look.endedAsItMust}/${look.trials}, ${JSON.stringify(outcomes)}, by rung ${JSON.stringify(rungs)}; strips ${shown.map((s) => s.strip).join(", ")}; its verdict ${relative(ROOT, verdict)}`);
+  console.log(`${relative(ROOT, dir)}: passed ${look.passed}/${look.trials} (its drill's own success), landed ${look.landed}/${look.trials}, down ${look.down}/${look.trials}, ended ${ends.join(" or ")} ${look.endedAsItMust}/${look.trials}, ${JSON.stringify(outcomes)}${look.short ? `, short of ${JSON.stringify(look.short)}` : ""}, by rung ${JSON.stringify(rungs)}; strips ${shown.map((s) => s.strip).join(", ")}; its verdict ${relative(ROOT, verdict)}`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await main();

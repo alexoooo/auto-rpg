@@ -199,8 +199,8 @@ export function searchScore(trial, { value, reading, outcome, ended }) {
 /** Whether a trial's `reading` went down: a blow's or a cover's `down`, a move's `fell`, a travel's or a stand's `fellAt`. */
 const wentDown = (reading) => !!(reading?.down || reading?.fell) || (reading?.fellAt ?? null) !== null;
 
-/** A played trial as a worker sends it back: its name, outcome, whether its drill passes it, value and search score, where its actor ended (`Position`), and whether it went down (`wentDown`). */
-const brief = (trial, played) => ({ name: played.name, outcome: played.outcome, passed: played.passed, value: played.value, score: searchScore(trial, played), ended: played.ended,
+/** A played trial as a worker sends it back: its name, outcome, whether its drill passes it and the gates it fell short of where its drill names them (`short`), value and search score, where its actor ended (`Position`), and whether it went down (`wentDown`). */
+const brief = (trial, played) => ({ name: played.name, outcome: played.outcome, passed: played.passed, short: Array.isArray(played.reading?.short) ? played.reading.short : null, value: played.value, score: searchScore(trial, played), ended: played.ended,
   down: wentDown(played.reading) });
 
 /**
