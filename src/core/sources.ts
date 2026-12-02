@@ -4,19 +4,26 @@
  *
  * - `literature`: a published measurement, cited so it can be found.
  * - `asset`: a file in this repository, and `what` is taken from it.
- * - `tuned`: a value set for a result in play; `for` says in one line what it is set for.
+ * - `tuned`: a value set for a result in play; `for` says in one line what it is set for, and
+ *   `said`, where it was set by word, the words quoted.
+ *
+ * A source named `owner-...` is a decision set by word and quotes it (`said`, `ownerQuoted`): a
+ * value tuned or chosen in the work is named for what it is set for, never so.
  */
 type Source =
   | { readonly kind: "literature"; readonly cite: string; readonly link: string }
   | { readonly kind: "asset"; readonly file: string; readonly what: string }
-  | { readonly kind: "tuned"; readonly for: string };
+  | { readonly kind: "tuned"; readonly for: string; readonly said?: string };
 
-const SOURCES = Object.freeze({
-  "owner-arena-items": {
+/** `sources` as they are, each one named `owner-...` refused by the type check unless it quotes the words that set it (`said`). */
+const ownerQuoted = <T extends Readonly<Record<string, Source>>>(sources: T & { readonly [K in keyof T as K extends `owner-${string}` ? K : never]: { readonly said: string } }): T => sources;
+
+const SOURCES = Object.freeze(ownerQuoted({
+  "arena-items": {
     kind: "tuned",
     for: "The Arena's first equipment: mass, geometry and contact cones authored for play.",
   },
-  "owner-point-load": {
+  "point-load": {
     kind: "tuned",
     for: "A point's or a bite's injury grows with its aligned normal impulse above 1 N, set so a reptile's "
       + "bites end a fight within 30 s and wear a humanoid down.",
@@ -141,7 +148,7 @@ const SOURCES = Object.freeze({
       + "range, about -90 to +90 degrees about its axis.",
     link: "https://github.com/opensim-org/opensim-models/blob/master/Models/Gait2392_Simbody/gait2392_thelen2003muscle.osim",
   },
-  "owner-typical-adult": {
+  "typical-adult": {
     kind: "tuned",
     for: "A human at x1 is a typical adult, about 1.76-1.78 m and 78-80 kg for a man; the Rogue keeps her "
       + "own proportions and her size against the Warrior's.",
@@ -158,12 +165,12 @@ const SOURCES = Object.freeze({
       + "solid volume, centroid, second moment per unit volume about the centroid and low-polygon hull; each "
       + "hand's hull, palm and strike; each foot's extents. Written by scripts/skeleton/bone-fit.mjs --write.",
   },
-  "owner-skeleton-body": {
+  "skeleton-body": {
     kind: "tuned",
     for: "The skeleton is human-shaped, weighs 15 kg, and its body is fitted to its bones, approximate and "
       + "low-polygon.",
   },
-  "owner-skeleton-motor": {
+  "skeleton-motor": {
     kind: "tuned",
     for: "The skeleton's joints are motors: torque falling in a straight line with speed, the same "
       + "strength and speed both ways, each at the muscle's peak power, no tendons.",
@@ -184,11 +191,11 @@ const SOURCES = Object.freeze({
     for: "The skeleton's thighs and upper arms are no wider than leaves 4 mm between them and what they "
       + "share no joint with, so its pelvis turns.",
   },
-  "owner-hp-pool": {
+  "hp-pool": {
     kind: "tuned",
     for: "Hit points: reptile 1, Rogue 4, Warrior 6.",
   },
-  "owner-life": {
+  "life": {
     kind: "tuned",
     for: "Life and limb bars set for health a player reads at a glance: each part group's factor on life, "
       + "each limb's share of full life, crippling at empty and severing.",
@@ -200,17 +207,17 @@ const SOURCES = Object.freeze({
       + "s_expm1.c, e_sinh.c, e_cosh.c, s_cbrt.c and s_scalbn.c. Its notice stands in src/core/math/real.ts.",
     link: "https://github.com/freebsd/freebsd-src/tree/main/lib/msun/src",
   },
-  "owner-reaction-time": {
+  "reaction-time": {
     kind: "tuned",
     for: "Every body sees every other 0.15 s late unless its character sets another reaction time, the quick end "
       + "of a person's response to a seen cue, and its own body at once.",
   },
-  "owner-steadiness": {
+  "steadiness": {
     kind: "tuned",
     for: "Steadiness, a character's attribute: the most force its assist gives, a per cent of its weight, "
       + "with 0.0026 weight-metres of moment a per cent; every character's is 0.",
   },
-  "owner-haste": {
+  "haste": {
     kind: "tuned",
     for: "Haste, a character's attribute: the legs' muscles' unloaded speed, a per cent over the human "
       + "baseline; every character's is 0.",
@@ -220,7 +227,7 @@ const SOURCES = Object.freeze({
     for: "A human figure's toes: the last 0.06 m of the foot at x1, a slab 0.025 m thick, and a toed ankle "
       + "dorsiflexing to 0.8 rad, set so the Warrior stands up from hands and knees.",
   },
-  "owner-physique": {
+  "physique": {
     kind: "tuned",
     for: "A body's physique: size, weight, strength and speed, each a factor that changes one thing, 1 "
       + "where left out.",
@@ -245,12 +252,12 @@ const SOURCES = Object.freeze({
     for: "A body's numbers set for a punch like a person's: each the value at which the Strike drill's "
       + "punch lands at its bar.",
   },
-  "owner-stride-room": {
+  "stride-room": {
     kind: "tuned",
     for: "A thigh's capsule leaves 30 mm to the other thigh with the legs hanging straight, so a stride's "
       + "thighs do not meet.",
   },
-  "owner-physics-engine": {
+  "physics-engine": {
     kind: "tuned",
     for: "The core runs on Rapier, the engine the physics bake-off (research/physics-bakeoff/) chose.",
   },
@@ -264,12 +271,12 @@ const SOURCES = Object.freeze({
     for: "Rapier's solver iterations: the cheapest setting that holds a standing human, a whole human and "
       + "a pile at 120 Hz (research/physics-bakeoff/).",
   },
-  "owner-command-delay": {
+  "command-delay": {
     kind: "tuned",
     for: "A body's command takes effect one step after the step it is made on, the same in every world, so "
       + "each body's mind runs beside the world.",
   },
-  "owner-physics-rate": {
+  "physics-rate": {
     kind: "tuned",
     for: "Physics and control run at 120 Hz.",
   },
@@ -410,16 +417,16 @@ const SOURCES = Object.freeze({
       + "worked example for white ash at 12 % moisture content (G12 0.605).",
     link: "https://research.fs.usda.gov/download/treesearch/37440.pdf",
   },
-  "owner-club": {
+  "club": {
     kind: "tuned",
     for: "The wooden club: a 0.45 m haft of 18 mm radius and a 0.25 m swell of 40 mm radius, in ash, a "
       + "real club's dimensions.",
   },
-  "owner-weapon-ratios": {
+  "weapon-ratios": {
     kind: "tuned",
     for: "Joules per point of wound by kind of blow; every weapon keeps its ratio to blunt.",
   },
-  "owner-point-depth": {
+  "point-depth": {
     kind: "tuned",
     for: "A point wounds by its depth: past each layer it breaches, as deep as its energy left drives it "
       + "and no deeper than its length, taking hit points by depth over the part's least width.",
@@ -432,7 +439,7 @@ const SOURCES = Object.freeze({
       + "(18 to 36 N), the energy approximately 0.25 J (0.17 to 0.56 J), the out of plane displacement about 20 mm.",
     link: "https://doi.org/10.1016/j.forsciint.2007.10.010",
   },
-  "owner-damage-unit": {
+  "damage-unit": {
     kind: "tuned",
     for: "One hit point is 100 J of blunt blow.",
   },
@@ -496,13 +503,13 @@ const SOURCES = Object.freeze({
       + "interphalangeal ones.",
     link: "https://doi.org/10.1016/j.jmbbm.2019.05.031",
   },
-  "owner-fist-threshold": {
+  "fist-threshold": {
     kind: "tuned",
     for: "A bare hand on a body's own surface takes no wound from the first joules of its share, as many "
       + "as load its knuckles to an even chance of injury (carpanen-2019); against an item, its whole "
       + "share.",
   },
-  "owner-foot-threshold": {
+  "foot-threshold": {
     kind: "tuned",
     for: "A bare foot has the fist's threshold, so a stomp's share does not empty the foot and pass up the "
       + "leg.",
@@ -536,7 +543,7 @@ const SOURCES = Object.freeze({
       + "through the acetabulum at 5 mm/min; Table 3 gives each one's stiffness under both.",
     link: "http://web.archive.org/web/20161222164437/http://www-nrd.nhtsa.dot.gov/Pdf/ESV/esv16/98S6W37.PDF",
   },
-  "owner-face": {
+  "face": {
     kind: "tuned",
     for: "A head is two surfaces. Its face is one, as stiff as its nose, with no value of its own for a "
       + "cheek or a jaw; the rest is its skull, as stiff as its forehead. The face is the front half of the "
@@ -549,6 +556,6 @@ const SOURCES = Object.freeze({
       + "upper's and the lower the middle's, upper arm, forearm and shank the femur's, the hand a porcine "
       + "metacarpal's, the face its nose's, the foot its heel's.",
   },
-} as const satisfies Readonly<Record<string, Source>>);
+} as const satisfies Readonly<Record<string, Source>>));
 
 export type SourceKey = keyof typeof SOURCES;

@@ -43,7 +43,7 @@ export interface Rulebook {
   readonly through: Quantity<number>;
   /**
    * **The damage unit**: the energy of a blunt blow worth one hit point, joules. It is a round
-   * number (`owner-damage-unit`).
+   * number (`damage-unit`).
    */
   readonly unit: Quantity<number>;
   /**
@@ -54,7 +54,7 @@ export interface Rulebook {
   /**
    * **The fist's threshold**, J: the joules of its share a bare hand or foot meeting a body's own
    * surface takes no wound from; it is wounded by the rest. Against an item it takes its whole share.
-   * A foot has the hand's (`owner-foot-threshold`).
+   * A foot has the hand's (`foot-threshold`).
    */
   readonly fist: Quantity<number>;
   /**
@@ -93,12 +93,12 @@ interface Layer {
 export type RulebookOverride = Partial<Omit<Rulebook, "mode">>;
 
 /**
- * Each mechanism's price, joules per point of wound (`owner-weapon-ratios`). Only their ratios to the blunt price are read; the unit sets the scale.
+ * Each mechanism's price, joules per point of wound (`weapon-ratios`). Only their ratios to the blunt price are read; the unit sets the scale.
  */
 const MECHANISM_PRICE: Readonly<Record<Priced, Quantity<number>>> = Object.freeze({
-  blunt: sourced(1134.99, "J", "owner-weapon-ratios", "blunt 1134.99 (crushJoulesPerDamage)"),
-  edge: sourced(197.96, "J", "owner-weapon-ratios", "an edge 197.96 (cutJoulesPerDamage)"),
-  axe: sourced(147.45, "J", "owner-weapon-ratios", "an axe's edge 147.45 (chopJoulesPerDamage)"),
+  blunt: sourced(1134.99, "J", "weapon-ratios", "blunt 1134.99 (crushJoulesPerDamage)"),
+  edge: sourced(197.96, "J", "weapon-ratios", "an edge 197.96 (cutJoulesPerDamage)"),
+  axe: sourced(147.45, "J", "weapon-ratios", "an axe's edge 147.45 (chopJoulesPerDamage)"),
 });
 
 /** A knuckle's load with an even chance of injury, N. */
@@ -106,17 +106,17 @@ const KNUCKLE_INJURY = sourced(3.0, "kN", "carpanen-2019", "abstract, the metaca
 
 const RULES: Omit<Rulebook, "mode"> = Object.freeze({
   life: Object.freeze({
-    vital: sourced(2, "1", "owner-life", "a blow on a vital part takes twice its damage from life"),
-    trunk: sourced(1, "1", "owner-life", "a blow on the trunk takes its damage from life"),
-    limb: sourced(0.5, "1", "owner-life", "a blow on a limb takes half its damage from life"),
+    vital: sourced(2, "1", "life", "a blow on a vital part takes twice its damage from life"),
+    trunk: sourced(1, "1", "life", "a blow on the trunk takes its damage from life"),
+    limb: sourced(0.5, "1", "life", "a blow on a limb takes half its damage from life"),
   }),
-  crippled: sourced(0.5, "1", "owner-life", "a crippled limb's muscles at half their peak torques"),
-  severBlow: sourced(0.5, "1", "owner-life", "a cut worth half a limb's bar that empties it takes the limb off"),
-  severLoss: sourced(0.15, "1", "owner-life", "a cut costs 0.15 of full life"),
-  through: sourced(0.25, "1", "owner-life", "a point through a part takes a quarter of full life"),
-  unit: sourced(100, "J/HP", "owner-damage-unit", "one hit point is 100 J of blunt blow"),
+  crippled: sourced(0.5, "1", "life", "a crippled limb's muscles at half their peak torques"),
+  severBlow: sourced(0.5, "1", "life", "a cut worth half a limb's bar that empties it takes the limb off"),
+  severLoss: sourced(0.15, "1", "life", "a cut costs 0.15 of full life"),
+  through: sourced(0.25, "1", "life", "a point through a part takes a quarter of full life"),
+  unit: sourced(100, "J/HP", "damage-unit", "one hit point is 100 J of blunt blow"),
   fist: derive("J", "the energy a hand stores loaded to a knuckle's injury, F^2 / 2k on the hand's stiffness, all of it the threshold",
-    [si(KNUCKLE_INJURY), si(CONTACT_STIFFNESS.flesh.hand), sourced(1, "1", "owner-fist-threshold", "the whole of it")],
+    [si(KNUCKLE_INJURY), si(CONTACT_STIFFNESS.flesh.hand), sourced(1, "1", "fist-threshold", "the whole of it")],
     (force, stiffness, whole) => whole * force * force / (2 * stiffness)),
   worth: Object.freeze(Object.fromEntries(PRICED.map((mechanism) => [mechanism,
     derive("1", "the blunt price over this mechanism's", [MECHANISM_PRICE.blunt, MECHANISM_PRICE[mechanism]], (blunt, own) => blunt / own)],
@@ -126,12 +126,12 @@ const RULES: Omit<Rulebook, "mode"> = Object.freeze({
   resistance: sourced(20, "N", "gilchrist-2008", "the force for a knife to penetrate the skin simulant, in the order of 20 N (18 to 36 N): "
     + "past the skin the tissue resists no more (negligible, Knight 1975, as Horsfall et al. 1999 read it)"),
   pointLoad: Object.freeze({
-    threshold: sourced(1, "N", "owner-point-load", "the shared minimum piercing load"),
-    rate: sourced(.2, "HP/(N s)", "owner-point-load", "shared calibration for the 30 s reptile injury target"),
+    threshold: sourced(1, "N", "point-load", "the shared minimum piercing load"),
+    rate: sourced(.2, "HP/(N s)", "point-load", "shared calibration for the 30 s reptile injury target"),
   }),
   steadiness: Object.freeze({
-    force: sourced(0.01, "1", "owner-steadiness", "a per cent of the body's weight"),
-    moment: sourced(0.0026, "m", "owner-steadiness", "and 0.0026 weight-metres with each per cent"),
+    force: sourced(0.01, "1", "steadiness", "a per cent of the body's weight"),
+    moment: sourced(0.0026, "m", "steadiness", "and 0.0026 weight-metres with each per cent"),
   }),
 });
 
@@ -156,7 +156,7 @@ export function sideDamage(rules: Rulebook, mechanism: Priced, energy: number, s
 }
 
 /**
- * **How deep a point goes and what it wounds** (`owner-point-depth`): its side's share of the
+ * **How deep a point goes and what it wounds** (`point-depth`): its side's share of the
  * blow, `energy` J, breaches the layers (`Rulebook.layers`) in turn; past them it goes in against
  * the tissue's resistance (`Rulebook.resistance`) as deep as the energy left drives it, no deeper
  * than the point's own `length`, m, and does the rules' share (`Rulebook.through`) of the body's

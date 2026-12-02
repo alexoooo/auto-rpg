@@ -33,7 +33,7 @@ the hip bone are each about as stiff as a long bone, and the rib cage is not: it
 it gives three times what the chest its flesh and organs fill does, and takes the more of a
 blow. Of bare bone three rows are lent, the arm's two and the shank's.
 
-A head is two surfaces (`owner-face`). Its own is its face: the front half of its depth, ahead of
+A head is two surfaces (`face`). Its own is its face: the front half of its depth, ahead of
 the ears, below the height of its centre of mass, which on a person is about the bridge of the
 nose. The rest is its skull, the forehead and the crown above that height and the back behind
 that half, and the skull is a place on the head (`PlaceSpec`, `skullPlace`): a blow reads it by

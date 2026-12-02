@@ -9,7 +9,7 @@ import { turnAboutToRef } from "../math/turn.ts";
 
 /**
  * **The core's physics engine: Rapier**, the SIMD build of its WebAssembly (`@dimforge/rapier3d-simd-compat`,
- * `owner-physics-engine`), meeting the contract of `engine.ts`.
+ * `physics-engine`), meeting the contract of `engine.ts`.
  * It is built from the pinned source and patch in `vendor/rapier`. The compat build carries its
  * wasm inline, so a browser and Node load it alike (`loadRapier`).
  *

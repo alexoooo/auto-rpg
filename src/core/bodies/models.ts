@@ -190,8 +190,8 @@ function scalingRefusal(model: BodyModel, physique: Physique, haste: number, def
   return quantityAdmission(template, (quantity) => {
     const from = quantity.provenance;
     if (from.kind !== "source") return undefined;
-    if (from.source === "owner-physique") return Object.hasOwn(physique, from.where) ? physique[from.where as keyof Physique] : undefined;
-    return from.source === "owner-haste" && from.where === BOUT_HASTE ? haste : undefined;
+    if (from.source === "physique") return Object.hasOwn(physique, from.where) ? physique[from.where as keyof Physique] : undefined;
+    return from.source === "haste" && from.where === BOUT_HASTE ? haste : undefined;
   }, (quantity, value) => {
     // These positive physical capacities cannot disappear when every supplied factor is positive.
     if (!["kg", "kg m2", "m3", "N m", "rad/s"].includes(quantity.unit)) return null;
@@ -222,9 +222,9 @@ export function resolveCharacterChecked(character: CharacterConfig): ResolvedCha
   }
   let spec = !changed ? specOf(model) : familyOf(model).physique(model, specOf(model), physique, attributes.haste);
   if (isRefused(spec)) return spec;
-  if (attributes.hp !== defaults.hp) spec = { ...spec, wounds: { ...spec.wounds, hp: sourced(attributes.hp, "HP", "owner-hp-pool", "a character's configured hit points") } };
-  if (attributes.steadiness !== defaults.steadiness) spec = { ...spec, attributes: { ...spec.attributes, steadiness: sourced(attributes.steadiness, "%", "owner-steadiness", "a character's configured steadiness") } };
-  if (attributes.reaction !== defaults.reaction) spec = { ...spec, attributes: { ...spec.attributes, reaction: sourced(attributes.reaction, "s", "owner-reaction-time", "a character's configured reaction time") } };
+  if (attributes.hp !== defaults.hp) spec = { ...spec, wounds: { ...spec.wounds, hp: sourced(attributes.hp, "HP", "hp-pool", "a character's configured hit points") } };
+  if (attributes.steadiness !== defaults.steadiness) spec = { ...spec, attributes: { ...spec.attributes, steadiness: sourced(attributes.steadiness, "%", "steadiness", "a character's configured steadiness") } };
+  if (attributes.reaction !== defaults.reaction) spec = { ...spec, attributes: { ...spec.attributes, reaction: sourced(attributes.reaction, "s", "reaction-time", "a character's configured reaction time") } };
   if (attributes.size !== 1 || attributes.weight !== 1) {
     let checked = checkedGeometry.get(model);
     if (!checked) checkedGeometry.set(model, checked = new Set());

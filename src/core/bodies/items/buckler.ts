@@ -2,11 +2,11 @@ import type { ItemSpec } from "../spec/body.ts";
 import { derive, sourced, type Quantity, type Vec3 } from "../../quantity.ts";
 import { cylinderMoments } from "../spec/geometry.ts";
 
-const RADIUS = sourced(.16, "m", "owner-arena-items", "buckler: disc radius"), THICKNESS = sourced(.012, "m", "owner-arena-items", "buckler: disc thickness");
-const DISC_MASS = sourced(.8, "kg", "owner-arena-items", "buckler: disc mass"), GRIP_MASS = sourced(.1, "kg", "owner-arena-items", "buckler: handle mass");
-const GRIP_LENGTH = sourced(.12, "m", "owner-arena-items", "buckler: handle length"), GRIP_RADIUS = sourced(.018, "m", "owner-arena-items", "buckler: handle radius");
-const OFFSET = sourced(.065, "m", "owner-arena-items", "buckler: disc centre outward from the grip axis");
-const NORMAL = sourced([0, 0, 1], "1", "owner-arena-items", "buckler: outward normal, item +z");
+const RADIUS = sourced(.16, "m", "arena-items", "buckler: disc radius"), THICKNESS = sourced(.012, "m", "arena-items", "buckler: disc thickness");
+const DISC_MASS = sourced(.8, "kg", "arena-items", "buckler: disc mass"), GRIP_MASS = sourced(.1, "kg", "arena-items", "buckler: handle mass");
+const GRIP_LENGTH = sourced(.12, "m", "arena-items", "buckler: handle length"), GRIP_RADIUS = sourced(.018, "m", "arena-items", "buckler: handle radius");
+const OFFSET = sourced(.065, "m", "arena-items", "buckler: disc centre outward from the grip axis");
+const NORMAL = sourced([0, 0, 1], "1", "arena-items", "buckler: outward normal, item +z");
 
 /** A centre-grip disc, its handle and face one rigid load on the hand. Its item frame has y along
  * the grip, x across the face and z outward. */
@@ -24,7 +24,7 @@ export function buckler(): ItemSpec {
   const diagonal = Math.sqrt(1 / 2);
   const directions: readonly Vec3[] = [[1, 0, 0], [diagonal, diagonal, 0], [0, 1, 0], [-diagonal, diagonal, 0], [-1, 0, 0], [-diagonal, -diagonal, 0], [0, -1, 0], [diagonal, -diagonal, 0]];
   const rim = directions.flatMap((direction) => {
-    const along = sourced(direction, "1", "owner-arena-items", "buckler: regular octagon in the face plane");
+    const along = sourced(direction, "1", "arena-items", "buckler: regular octagon in the face plane");
     return [-1, 1].map((side) => derive("m", "a rim vertex on one face of the octagonal disc", [along, RADIUS, boss, THICKNESS],
       (a, r, c, t) => [c[0] + a[0] * r, c[1] + a[1] * r, c[2] + side * t / 2]));
   });

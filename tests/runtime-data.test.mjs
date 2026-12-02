@@ -131,7 +131,7 @@ test("waiting for worker completion drains a full reply ring", async () => {
  * data failure a skill drill cannot establish.
  */
 test("rulebook construction snapshots nested caller policy", () => {
-  const life = { vital: sourced(2, "1", "owner-life", "fixture"), trunk: sourced(1, "1", "owner-life", "fixture"), limb: sourced(.5, "1", "owner-life", "fixture") };
+  const life = { vital: sourced(2, "1", "life", "fixture"), trunk: sourced(1, "1", "life", "fixture"), limb: sourced(.5, "1", "life", "fixture") };
   const rules = rulebook("arena", { life });
   life.trunk = { ...life.trunk, value: 7 };
   assert.equal(rules.life.trunk.value, 1);

@@ -12,16 +12,16 @@ export function humanAttributes(figure: HumanFigure): AttributeSpec {
 }
 
 /** A human's haste: its legs' muscles at a person's speed, nothing over it: every character's. */
-export const HUMAN_HASTE = sourced(0, "%", "owner-haste", "every character 0");
+export const HUMAN_HASTE = sourced(0, "%", "haste", "every character 0");
 
-/** Where a haste given in place of a character's says it came from (`owner-haste`), in every family. */
+/** Where a haste given in place of a character's says it came from (`haste`), in every family. */
 export const BOUT_HASTE = "a bout's haste";
 
 /** `figure` with its haste `haste` per cent over a person's, a bout's or an experiment's in place of its character's; `figure` itself where none is given. */
 export function hastedFigure(figure: HumanFigure, haste?: number): HumanFigure {
   if (haste === undefined) return figure;
   if (attributeError("haste", haste)) throw new Error(`a haste is a finite per cent over a person's, above -100: ${haste}`);
-  return { ...figure, haste: sourced(haste, "%", "owner-haste", BOUT_HASTE) };
+  return { ...figure, haste: sourced(haste, "%", "haste", BOUT_HASTE) };
 }
 
 /** A haste written for a reader, signed: `+50`, `-20`, `0`. */
@@ -37,8 +37,8 @@ export function hasteOver(spec: BodySpec): number {
 /** A human model's steadiness, per cent of its weight: 0, no assist. */
 export function humanSteadiness(model: HumanModel): Quantity<number> {
   switch (model) {
-    case "man": return sourced(0, "%", "owner-steadiness", "Warrior 0");
-    case "woman": return sourced(0, "%", "owner-steadiness", "Rogue 0");
+    case "man": return sourced(0, "%", "steadiness", "Warrior 0");
+    case "woman": return sourced(0, "%", "steadiness", "Rogue 0");
     default: { const never: never = model; throw new Error(`no steadiness for ${String(never)}`); }
   }
 }

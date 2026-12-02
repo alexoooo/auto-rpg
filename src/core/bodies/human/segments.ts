@@ -23,7 +23,7 @@ const FOOT_FRICTION = sourced(0.8, "1", "run-body", "the foot's coefficient of f
  * stride brings the knees nearer each other than the hips, and rigid thighs that leave less meet as
  * one swings past the other.
  */
-const STRIDE_ROOM = sourced(0.03, "m", "owner-stride-room", "the room between the thighs");
+const STRIDE_ROOM = sourced(0.03, "m", "stride-room", "the room between the thighs");
 
 /**
  * **A human figure's sixteen segments** (`figure.ts`), at x1: the head, three trunk segments, and
@@ -248,7 +248,7 @@ function fittedHull(figure: HumanFigure, hull: readonly Quantity<Vec3>[], line: 
   return { kind: "hull", points: figure.breadth ? broadHull(corners, line, figure.breadth).corners : corners };
 }
 
-const FACE_DEPTH = sourced(0.5, "1", "owner-face", "the face is the front half of the head's depth");
+const FACE_DEPTH = sourced(0.5, "1", "face", "the face is the front half of the head's depth");
 
 /** How far back and how far forward a head's shape reaches along the body's forward axis, z, m. */
 function foreAndAft(shape: ShapeSpec): { readonly back: Quantity<number>; readonly front: Quantity<number> } {
@@ -266,7 +266,7 @@ function foreAndAft(shape: ShapeSpec): { readonly back: Quantity<number>; readon
 }
 
 /**
- * **A head's skull** (`owner-face`): the head wherever it is not its face. The head's own surface
+ * **A head's skull** (`face`): the head wherever it is not its face. The head's own surface
  * is its face, which is the front half of its depth, ahead of the ears, below the height of its
  * centre of mass, about the bridge of the nose. So the skull is two boxes: everything above that
  * height, the forehead and the crown, and everything behind that front half, the back.

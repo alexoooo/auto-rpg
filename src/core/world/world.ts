@@ -3,7 +3,7 @@ import type { Hook, StepHook, StepHost } from "../bodies/step-host.ts";
 import { sourced, type Quantity } from "../quantity.ts";
 
 /** The fixed step's rate: physics and control run at 120 Hz. */
-export const PHYSICS_HZ: Quantity<number> = sourced(120, "Hz", "owner-physics-rate", "physics and control at 120 Hz");
+export const PHYSICS_HZ: Quantity<number> = sourced(120, "Hz", "physics-rate", "physics and control at 120 Hz");
 
 /**
  * **The command's delay**, steps: a mind's command, made on a step, is applied that many steps
@@ -11,7 +11,7 @@ export const PHYSICS_HZ: Quantity<number> = sourced(120, "Hz", "owner-physics-ra
  * thread or many, so a bout is the same whatever runs its minds. The game's is one step, at which
  * motor control holds balance and the rise.
  */
-export const COMMAND_DELAY: Quantity<number> = sourced(1, "1", "owner-command-delay",
+export const COMMAND_DELAY: Quantity<number> = sourced(1, "1", "command-delay",
   "one step: motor control holds balance and the rise a step late");
 
 /**
