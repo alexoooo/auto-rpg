@@ -501,9 +501,15 @@ is, or as the Mind's price where it is no skill's:
      is the stance walk's, which walks on about 2 s past the order and moves again as it turns
      to face, so they fail for the run with its actor too. Half the cell needs 16 passes: the
      run at 4 m/s.
-   Left: the actor's mean corrections over the whole cycle, read finely by phase, as the
-   cycle's own clip (its joints' angles moved as the actor's velocities move them), not three
-   settings; then the leading pace on it; the walk
+   - the actor's mean outputs by phase (20 bins a step, its action and its reference's, read
+     while it runs on 6 of the cell's trials) played in place of both its networks on the
+     record's run (a probe, reverted): on all 32, 10 reach 4 m/s within the entry against 5
+     with the actor itself, and 20 fall against 3 (10.85 s lost against 6.17); with the wider
+     landing alike. The actor's mean carries the pace; what holds it up is how it answers the
+     body's state, which no pattern by phase does.
+   Left: read what of the body's state the actor's corrections answer (the trunk's pitch and
+   roll and their rates, the sideways and forward speed against the pace, by phase), and
+   author that answer as the cycle's own feedback with the mean's push; the walk
    taking the body from the braked run; the stop at 1 m/s, which no trial settles.
    The drill's gates are within a person's: 4 m/s reached in 4 s from a stand (a person, about
    1.5 s), held 10 s, stopped and settled within 2 s (a person, 1 to 1.5 s from 4 m/s).
