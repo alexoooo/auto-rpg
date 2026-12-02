@@ -9,8 +9,9 @@
  * - `{ "type": "result", "id", "step", "result": Result }`: someone reported on it, and the step it
  *   moved to; no one holds it after;
  * - `{ "type": "rating", "rating": Rating }`: a point on the ratings chart;
- * - `{ "type": "cost", "fighter", "at", "cost" }`: a fighter's compute, CPU ms a second of a bout
- *   of it against itself, halved (`hub/play.mjs`).
+ * - `{ "type": "cost", "fighter", "at", "cost", "method" }`: a reading of a fighter's compute, CPU ms
+ *   a second of a bout of it against itself, halved (`hub/play.mjs`), read the way `method` names.
+ *   Only readings by `METHOD` count; a fighter with none is read again.
  *
  * **The ratings workflow**, one task, `ratings`:
  * - `propose`: an agent takes it, reads its instruction (`INSTRUCTION`, in the task's `input`)
@@ -19,11 +20,13 @@
  * - `play`: the hub plays it against `OPPONENTS` other fighters already rated, spread over the
  *   pool from strongest to weakest, those it has not met where enough are left (`hub/play.mjs`),
  *   unless the game refuses it; then fits every rating to every bout (`bradleyTerry`) and records
- *   the new ratings of the fighter and its opponents, and its compute. Back to `propose`. A fighter
- *   proposed again is a rematch: its bouts add to those it played before, its compute readings to
- *   its others, and its compute is their mean.
+ *   the new ratings of the fighter and its opponents. Back to `propose`. Then, after its bouts and
+ *   before the next fighter's, the hub reads its compute, that bout alone. A fighter proposed again
+ *   is a rematch: its bouts add to those it played before, its compute readings to its others, and
+ *   its compute is their mean.
  *
- * On start the hub also reads the compute of every fighter played before it was measured.
+ * The hub's bouts run one job at a time, so nothing of its own runs beside a reading of compute. On
+ * start it reads the compute of every fighter played with no reading by `METHOD`, one at a time.
  */
 import { createServer } from "node:http";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
@@ -50,7 +53,7 @@ function apply(event) {
     case "take": tasks.get(event.id).holder = { by: event.by, since: event.at }; break;
     case "result": { const task = tasks.get(event.id); task.results.push(event.result); task.step = event.step; task.holder = null; break; }
     case "rating": ratings.push(event.rating); break;
-    case "cost": costs.set(event.fighter, [...costs.get(event.fighter) ?? [], event.cost]); break;
+    case "cost": if (event.method === METHOD) costs.set(event.fighter, [...costs.get(event.fighter) ?? [], event.cost]); break;
     default: throw new Error(`hub/log.jsonl: an event of no known type: ${JSON.stringify(event)}`);
   }
 }
@@ -131,24 +134,28 @@ async function play() {
   if (answer.failed) return report({ refused: `its bouts failed (${answer.failed})` }, `${id}'s bouts failed`);
   if (answer.refused) return report({ refused: answer.refused }, `${id} refused`);
   record({ type: "result", id: "ratings", step: "propose", result: { by: "hub", at: now(), commit: head(), data: { fighter: id, configuration, games: answer.games } } });
-  record({ type: "cost", fighter: id, at: now(), cost: answer.cost });
   const after = pool(), names = [...after.fighters.keys()], index = new Map(names.map((n, i) => [n, i]));
   const games = after.games.flatMap((g) => [[1, g.won], [0.5, g.drawn], [0, g.lost]].flatMap(([score, count]) => Array(count).fill({ i: index.get(g.a), j: index.get(g.b), score })));
   const elos = bradleyTerry(names.length, games, { mean: 1000 }), at = now();
   for (const name of [id, ...picked]) record({ type: "rating", rating: { fighter: name, configuration: after.fighters.get(name), at, elo: Math.round(elos[index.get(name)]) } });
   commit(`${id} played ${picked.length} fighters, rated ${Math.round(elos[index.get(id)])}`);
+  await measure(id, configuration);
 }
 
-/** Read the compute of every fighter played whose compute was never read, all at once (each is one bout, on one core). */
-async function measure() {
-  const missing = [...pool().fighters].filter(([id]) => !costs.has(id));
-  if (missing.length === 0) return;
-  await Promise.all(missing.map(async ([id, configuration]) => {
-    const answer = await bouts(configuration, []);
-    if (answer.cost === undefined) console.error(`${id}'s compute was not read: ${answer.failed ?? answer.refused}`);
-    else record({ type: "cost", fighter: id, at: now(), cost: answer.cost });
-  }));
-  commit(`the compute of ${missing.length} fighters`);
+/** How compute is read now: a bout of the fighter against itself, alone (`hub/play.mjs`). */
+const METHOD = "mirror-alone";
+
+/** Read fighter `id`'s compute once more. */
+async function measure(id, configuration) {
+  const answer = await bouts(configuration, []);
+  if (answer.cost === undefined) return console.error(`${id}'s compute was not read: ${answer.failed ?? answer.refused}`);
+  record({ type: "cost", fighter: id, at: now(), cost: answer.cost, method: METHOD });
+  commit(`${id}'s compute: ${answer.cost.toFixed(0)} ms a second`);
+}
+
+/** Read the compute of every fighter played with no reading by `METHOD`, one at a time. */
+async function measureMissing() {
+  for (const [id, configuration] of pool().fighters) if (!costs.has(id)) await measure(id, configuration);
 }
 
 /** The hub's bouts, one run at a time (each takes every core); what goes wrong is logged, so the server stays up. */
@@ -215,5 +222,5 @@ createServer(async (request, response) => {
 }).listen(PORT, () => {
   console.log(`the hub: http://localhost:${PORT}`);
   if (tasks.get("ratings").step === "play") playing();
-  run(measure);
+  run(measureMissing);
 });

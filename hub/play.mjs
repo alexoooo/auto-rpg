@@ -2,10 +2,12 @@
  * **The hub's bouts** (`hub/server.mjs` starts it): one fighter against its opponents, read as JSON
  * on stdin, `{ fighter, opponents: [{ id, configuration }] }`. It prints one JSON line:
  * `{ refused: "<why>" }` where the game refuses the fighter (`modelRefusal`, the Arena's own check
- * of a body, its skills and its mind), else `{ games: { <opponent id>: [won, drawn, lost] }, cost }`:
- * the fighter's bouts against each, at every gap in `GAPS` and from both sides, and its **compute**,
- * the CPU time its thread spent stepping a bout of the fighter against itself `MIRROR_GAP` m apart,
- * ms a second of the bout, halved: its mind, its skills' muscles and its share of the physics.
+ * of a body, its skills and its mind); else, given opponents, `{ games: { <opponent id>: [won,
+ * drawn, lost] } }`, the fighter's bouts against each, at every gap in `GAPS` and from both sides,
+ * on every lane; given none, `{ cost }`, its **compute**: the CPU time a thread spent stepping one
+ * bout of the fighter against itself `MIRROR_GAP` m apart, ms a second of the bout, halved (its
+ * mind, its skills' muscles and its share of the physics). The hub runs that bout with nothing of
+ * its own beside it: a loaded machine runs each thread slower, which its CPU time counts.
  *
  * A configuration (`hub/server.mjs`): `{ body, physique, attributes, loadout: [left, right],
  * skills, mind }`, `mind` a preset's name (`MINDS`). A bout is the empty-hand league's
@@ -63,19 +65,19 @@ if (!isMainThread) {
   const refused = refusal(fighter);
   if (refused) {
     console.log(JSON.stringify({ refused }));
+  } else if (opponents.length === 0) {
+    const { ms } = await bout({ a: fighter, b: fighter, gap: MIRROR_GAP });
+    console.log(JSON.stringify({ cost: ms / 2 }));
   } else {
-    const mirror = { o: { configuration: fighter }, left: true, gap: MIRROR_GAP, mirror: true };
-    const jobs = [mirror, ...opponents.flatMap((o) => GAPS.flatMap((gap) => [{ o, left: true, gap }, { o, left: false, gap }]))];
+    const jobs = opponents.flatMap((o) => GAPS.flatMap((gap) => [{ o, left: true, gap }, { o, left: false, gap }]));
     const games = Object.fromEntries(opponents.map((o) => [o.id, [0, 0, 0]]));
-    let cost = null;
     await workerJobs(jobs, { lanes: defaultLanes(), create: () => simulationWorker(new URL(import.meta.url)),
       message: (job, id) => ({ id, gap: job.gap, a: job.left ? fighter : job.o.configuration, b: job.left ? job.o.configuration : fighter }),
       result: ({ result, error }, job) => {
         if (error) throw new Error(error);
-        if (job.mirror) { cost = result.ms / 2; return; }
         const mine = job.left ? 0 : 1;
         games[job.o.id][result.winner === null ? 1 : result.winner === mine ? 0 : 2]++;
       } });
-    console.log(JSON.stringify({ games, cost }));
+    console.log(JSON.stringify({ games }));
   }
 }
