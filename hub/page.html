@@ -10,7 +10,6 @@
   header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 20px; margin-bottom: 18px; }
   h1 { margin: 0; font: 400 24px Georgia, serif; letter-spacing: .08em; font-variant: small-caps; color: #dec7a2; }
   h2 { margin: 0 0 8px; font: 400 20px Georgia, serif; color: var(--head); }
-  #status { color: var(--dim); }
   section { margin-bottom: 28px; max-width: 1100px; }
   .note { margin: 0; color: var(--dim); }
   .scroll { overflow: auto; max-width: 100%; border: 1px solid var(--line); }
@@ -25,13 +24,11 @@
 </style>
 </head>
 <body>
-<header><h1>Hub</h1><small id="status"></small></header>
+<header><h1>Hub</h1></header>
 <section><h2>In flight</h2><div id="flight"></div></section>
 <section><h2>Ratings over time</h2><div id="ratings"></div></section>
 <section><h2>Tasks</h2><div id="tasks"></div></section>
 <script type="module">
-// The hub's state, from its server, asked again every two seconds. The page only reads.
-const EVERY = 2000;
 
 const el = (tag, props = {}, ...children) => {
   const element = Object.assign(document.createElement(tag), props);
@@ -95,35 +92,16 @@ const ratingsChart = (ratings) => {
     for (const r of points) add("circle", { cx: x(Date.parse(r.at)), cy: y(r.elo), r: 3, fill: color });
     const last = points.at(-1), swatch = el("span", { className: "swatch" });
     swatch.style.background = color;
-    legend.append(el("span", { title: configurationText(last.configuration) }, swatch, `${fighter} ${last.elo.toFixed(0)}`));
+    legend.append(el("span", {}, swatch, `${fighter} ${last.elo.toFixed(0)}`));
   });
   return el("div", {}, svg, legend);
 };
 
-const parts = { status: document.getElementById("status"), flight: document.getElementById("flight"), ratings: document.getElementById("ratings"), tasks: document.getElementById("tasks") };
-let shown = "";
-const ask = async (path) => {
-  const response = await fetch(path, { cache: "no-store" });
-  if (!response.ok) throw new Error(`${path}: ${response.status}`);
-  return response.json();
-};
-const paint = async () => {
-  try {
-    const [tasks, ratings] = await Promise.all([ask("/tasks"), ask("/ratings")]);
-    parts.status.textContent = `read ${new Date().toLocaleTimeString()}`;
-    const now = JSON.stringify([tasks, ratings]);
-    if (now === shown) return;
-    shown = now;
-    parts.flight.replaceChildren(inFlight(tasks));
-    parts.ratings.replaceChildren(ratingsChart(ratings));
-    parts.tasks.replaceChildren(allTasks(tasks));
-  } catch {
-    shown = "";
-    parts.status.textContent = "The hub is not answering. Start it with npm run hub.";
-  }
-};
-await paint();
-setInterval(paint, EVERY);
+const ask = async (path) => (await fetch(path)).json();
+const [tasks, ratings] = await Promise.all([ask("/tasks"), ask("/ratings")]);
+document.getElementById("flight").replaceChildren(inFlight(tasks));
+document.getElementById("ratings").replaceChildren(ratingsChart(ratings));
+document.getElementById("tasks").replaceChildren(allTasks(tasks));
 </script>
 </body>
 </html>
