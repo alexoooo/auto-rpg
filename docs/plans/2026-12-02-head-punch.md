@@ -46,19 +46,18 @@ the head's 2×).
 - **Through the hub's skill task** (the owner, 2026-12-03: "i need to be able to develop skills
   using the hub skills workflow"; "the LLM needs to be able to run unattended to develop a skill
   end-to-end"; `hub/skill.mjs`): opened by the agent on `man`, `straight-punch/head`, its cell
-  `head-punch`, and worked by its instruction to its close,
-  unattended. Steps 1 to 5 are the task's: each change one commit, kept or reverted on its drill
-  by the hub; each code kept given a verdict on its look's strips by the agent; the search begun
-  by its Tune. Their readings are the task's record (its facts, notes and verdicts: the hub's
+  `punch`, and worked by its instruction to its close, unattended. Steps 1 to 5 are the task's:
+  each change one commit, kept or reverted on its drill by the hub; each code kept given a verdict
+  on its look's strips by the agent; the search begun by its Tune. Their readings are the task's record (its facts, notes and verdicts: the hub's
   page, `GET /tasks/<id>`), not written here again.
 - **It enters as a `straight-punch` variation a fighter holds** (`skills`, `"straight-punch/<it>"`),
   so a fighter not holding it plays as before (the fingerprint moves only cases that hold it) and
   the hub reads a fighter holding it as a configuration of its own. Its Option aims at the head
   (`high`, the human's `marks.high`); how the Option is offered beside the trunk punch is step 1's
   to settle, the kick's two regions (`KICK_REGIONS`) the precedent.
-- **Its drill is a target at head height that lets it land**, as the punch's pad: the Strike
-  drill's bonk rung, read by a table cell of its own (`head-punch`). A foe's guard is the fight's
-  question, read only in the hub's ratings.
+- **Its drill is the punch cell's trials it is offered** (`punch`, its high mark: a target at
+  head height that lets it land, as the punch's pad), as step 1 read it. A foe's guard is the
+  fight's question, read only in the hub's ratings.
 - **A reading the task does not take is written under its step here, with its commit**: step 1's,
   read before the task.
 - **Where it stops** (the stop on a landed head blow taking less life than a trunk blow, chosen
@@ -115,8 +114,9 @@ The stop the plan names (it lands on none) is not met: it lands on more than hal
 blows were not clean (the face, the head moving off the fist), which is what the task works on.
 
 Then, through the task: its first change writes the variation (the `moving` stroke with `above`
-0.5 m, the chest held risen 0.15 rad, aimed at the head's centre: what read best above), an Option
-offered only to a fighter holding it, and its cell; its look plays only once all three are in.
+0.5 m, the chest held risen 0.15 rad, aimed at the head's centre: what read best above) and an
+Option offered only to a fighter holding it, read on the punch cell's trials it is offered; its
+look plays only once both are in.
 
 ### 2. Look at it
 
