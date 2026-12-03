@@ -39,3 +39,4 @@
 {"type":"compute","at":"2026-12-03T02:59:39.258Z","fighter":"option-tuned-52e431","compute":4.084516791095868,"noop":54.425,"method":"mirror-over-noop"}
 {"type":"compute","at":"2026-12-03T03:00:04.389Z","fighter":"option-tuned-fb981b","compute":4.079766133427075,"noop":53.84166666666667,"method":"mirror-over-noop"}
 {"type":"compute","at":"2026-12-03T03:00:41.107Z","fighter":"option-tuned-8c17d7","compute":3.705293937548305,"noop":53.708333333333336,"method":"mirror-over-noop"}
+{"type":"compute","at":"2026-12-03T03:01:21.655Z","fighter":"option-tuned-8b7a7d","compute":2.884301482327321,"noop":53.90416666666667,"method":"mirror-over-noop"}
