@@ -9,6 +9,8 @@ import { mindSubject, type Evaluation } from "../evaluation.ts";
 import { createUnseenCases, type UnseenCondition, type UnseenReading } from "./cases.ts";
 import { type GameContext, perContext } from "../../game/arena/context.ts";
 
+type RecordRow = { mind: string; on: string; bouts: number; won: number; drawn: number; lost: number };
+
 export const createUnseenIndex = perContext((context: GameContext) => {
   const { controllers: CONTROLLERS, minds: MINDS } = context.catalog;
   const { UNSEEN_CASES } = createUnseenCases(context);
@@ -38,15 +40,22 @@ export const createUnseenIndex = perContext((context: GameContext) => {
     ],
     /** Each mind's won, drawn and lost on each character and loadout. */
     summary({ subjects, cases }) {
-      const rows = subjects.flatMap((subject) => {
-        const mine = cases.filter((one) => one.subjects[0] === subject.id);
-        const keys = [...new Set(mine.map(({ condition }) => `${condition.model} ${loadoutKey(condition.loadout)}`))];
-        return keys.map((key) => {
-          const these = mine.filter(({ condition }) => `${condition.model} ${loadoutKey(condition.loadout)}` === key).map(({ reading }) => reading);
-          const won = these.filter((r) => r.winner === r.side).length, drawn = these.filter((r) => r.winner === null).length;
-          return { mind: subject.id, on: key, bouts: these.length, won, drawn, lost: these.length - won - drawn };
-        });
-      });
+      const byMind = new Map(subjects.map(({ id }) => [id, new Map<string, RecordRow>()]));
+      for (const { subjects: [mind], condition, reading } of cases) {
+        const byLoadout = byMind.get(mind);
+        if (!byLoadout) continue;
+        const on = `${condition.model} ${loadoutKey(condition.loadout)}`;
+        let row = byLoadout.get(on);
+        if (!row) {
+          row = { mind, on, bouts: 0, won: 0, drawn: 0, lost: 0 };
+          byLoadout.set(on, row);
+        }
+        row.bouts++;
+        if (reading.winner === null) row.drawn++;
+        else if (reading.winner === reading.side) row.won++;
+        else row.lost++;
+      }
+      const rows = [...byMind.values()].flatMap(group => [...group.values()]);
       return {
         lines: ["| Mind | Character and hands | Bouts | Won | Drawn | Lost |", "|---|---|---|---|---|---|",
           ...rows.map((row) => `| ${row.mind} | ${row.on} | ${row.bouts} | ${row.won} | ${row.drawn} | ${row.lost} |`)],
