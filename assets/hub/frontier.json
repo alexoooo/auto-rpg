@@ -1,5 +1,46 @@
 [
   {
+    "fighter": "bare-7c26d8",
+    "label": "Bare (no network)",
+    "rating": 850,
+    "compute": 55,
+    "configuration": {
+      "body": "man",
+      "physique": {},
+      "attributes": {},
+      "loadout": [
+        "empty",
+        "empty"
+      ],
+      "skills": [
+        "back-step/back-step",
+        "brace/brace",
+        "cover-guard/cover-guard",
+        "flatten/flatten",
+        "front-sit-back/front-sit-back",
+        "kick/front",
+        "land/land",
+        "local-navigation/local-navigation",
+        "lowered/lowered",
+        "move/move",
+        "regain/regain",
+        "roll-back/roll-back",
+        "roll/roll",
+        "sit-back/sit-back",
+        "staged-down/staged-down",
+        "staged-roll/staged-roll",
+        "stance-walk/quick-start",
+        "stance-walk/staggered",
+        "stance/stance",
+        "straight-punch/moving",
+        "support-fold/support-fold",
+        "visibility-navigation/visibility-navigation",
+        "walk-run/walk-run"
+      ],
+      "mind": "bare"
+    }
+  },
+  {
     "fighter": "option-outcomes-50482e",
     "label": "Learned from outcomes (unarmed Warrior)",
     "rating": 882,
