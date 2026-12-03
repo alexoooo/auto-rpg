@@ -465,6 +465,17 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
 
 ## Minds
 
+- **Movement skills change the price and strength of the same learned chooser.**
+  The empty-handed Warrior with the original Learned from tree weights and both stance walks,
+  with Walk and run deselected, made the hub frontier at 1.62× no-op compute and rating 909.
+  The stock learner was at 1.77× and 984 after the same rating update. Over six opponents,
+  eleven starting gaps from 3 to 5 m and both sides, the new configuration won 36, drew 45 and
+  lost 51. Against the stock learner it won 6, drew 7 and lost 9. The timing is the hub's
+  whole 4 m mirror. Replacing the original gait with authored Walk and run instead split its
+  22 bouts against the stock learner evenly. Across eight opponents it rated 967 at 1.91×,
+  off the frontier. After those bouts the stance-walk configuration was still on the frontier
+  at 919 and the stock learner at 985. [Fight and compute record](../hub/log.jsonl) (`844cde0e6`).
+
 - **Teaching the tree’s prices on the learner’s own stalled approaches** (`e5d89360b`).
   At 4 m against Bare, the unarmed Warrior went from zero legal strike decisions to 69.
   It chose none of those strikes and won by drain after movement contact took life.
