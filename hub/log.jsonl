@@ -43,3 +43,4 @@
 {"type":"compute","at":"2026-12-03T03:01:49.417Z","fighter":"bare-7c26d8","compute":1.0582414016872161,"noop":51.36666666666667,"method":"mirror-over-noop"}
 {"type":"compute","at":"2026-12-03T03:02:25.098Z","fighter":"option-base-af7a1d","compute":2.6809928214906495,"noop":53.3875,"method":"mirror-over-noop"}
 {"type":"compute","at":"2026-12-03T03:02:53.756Z","fighter":"option-ranked-96cb28","compute":2.1786648999694465,"noop":52.016666666666666,"method":"mirror-over-noop"}
+{"type":"compute","at":"2026-12-03T03:03:16.095Z","fighter":"option-standard-5c8241","compute":4.850053000774118,"noop":52.34166666666667,"method":"mirror-over-noop"}
