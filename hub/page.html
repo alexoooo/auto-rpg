@@ -35,6 +35,7 @@
   .skill { margin: 14px 0 22px; }
   .skill h3 { margin: 0 0 4px; font: 400 16px Georgia, serif; color: var(--head); }
   .skill td:nth-child(5) { white-space: normal; min-width: 22em; }
+  .skill td:nth-child(8) { white-space: normal; min-width: 12em; }
   .skill .error { color: #e59a8a; }
   .strips { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
   .strips img { width: 100%; border: 1px solid var(--line); }
@@ -90,7 +91,7 @@ const post = async (path, body, said) => {
   else await refresh();
 };
 
-const counted = (m) => m ? `${m.passed}/${m.trials} · ${m.down} · ${m.value ?? "–"}` : "";
+const counted = (m) => !m ? "" : m.failed ? "its look failed" : `${m.passed}/${m.trials} · ${m.down} · ${m.value ?? "–"}`;
 const short = (commit) => el("code", { textContent: commit.slice(0, 9), title: commit });
 
 /**
@@ -100,17 +101,28 @@ const short = (commit) => el("code", { textContent: commit.slice(0, 9), title: c
 const skillRows = (task) => {
   const rows = [];
   let before = null, change = null;
+  const previous = [];
   const row = (at, what, commit, by, note, was, now, verdict) => rows.push([timeText(at), what, commit ? short(commit) : "", by, note, was, now, verdict]);
   for (const fact of task.facts) {
     if (fact.type === "skill-task") row(fact.at, "opened", null, fact.by, `on its ${fact.cell} cell`, "", "", "");
-    else if (fact.type === "measured" && fact.of === "baseline") { row(fact.at, before ? "the code moved" : "measured", fact.commit, "hub", before ? "measured again: code outside this task changed" : "the code as it stood", counted(before), counted(fact), ""); before = fact; }
+    else if (fact.type === "measured" && fact.of === "baseline") {
+      const said = fact.failed ? `its look failed: ${fact.failed}` : before ? "measured again: code outside this task changed" : "the code as it stood";
+      row(fact.at, before ? "the code moved" : "measured", fact.commit, "hub", said, counted(before), counted(fact), ""); before = fact;
+    }
+    else if (fact.type === "verdict") {
+      const verdict = fact.looks ? el("span", { className: "kept", textContent: "looks like the motion" })
+        : el("span", { className: "reverted" }, "does not look like the motion", fact.reverted ? ", reverted by " : "", fact.reverted ? short(fact.reverted) : "");
+      row(fact.at, "look", null, fact.by, fact.note, "", "", verdict);
+      // A no on a change kept takes it off: the code before it is the task's again.
+      if (fact.reverted) before = previous.pop() ?? before;
+    }
     else if (fact.type === "changed") change = { ...fact, after: null };
     else if (fact.type === "measured") change && (change.after = fact);
     else if (fact.type === "judged") {
       const verdict = fact.kept ? el("span", { className: "kept", textContent: "kept" })
         : el("span", { className: "reverted" }, fact.reverted ? "reverted by " : "not kept", fact.reverted ? short(fact.reverted) : "", fact.why ? ` (${fact.why})` : "");
       row(fact.at, "change", fact.commit, change?.by ?? "", change?.note ?? "", counted(before), counted(change?.after), verdict);
-      if (fact.kept && change?.after) before = change.after;
+      if (fact.kept && change?.after) { previous.push(before); before = change.after; }
       change = null;
     } else row(fact.at, fact.type, null, fact.by, "", "", "", "");
   }
@@ -125,11 +137,17 @@ const skillTask = (task) => {
     task.step === "stuck" || task.step === "closed" ? el("button", { className: "act", type: "button", textContent: "Reopen", onclick: () => post(`/tasks/${task.id}/reopen`, {}, said) }) : null, " ",
     task.step !== "closed" ? el("button", { className: "act", type: "button", textContent: "Close", onclick: () => post(`/tasks/${task.id}/close`, {}, said) }) : null);
   const where = `${task.step}${task.holder ? `, held by ${task.holder.by}` : ""}${task.mine ? "" : `, on ${hub}`}${task.reverts ? ` · ${task.reverts} of ${stuckAfter} reverts in a row` : ""}`;
+  // At its look, the owner's verdict on the strips beneath: what the frames show, and whether that is the motion.
+  const noteBox = el("input", { placeholder: "what the frames show, against how a person does the motion", style: "width: 40em" });
+  const verdict = (looks) => () => noteBox.value.trim() ? post(`/tasks/${task.id}/verdict`, { looks, note: noteBox.value }, said) : (said.textContent = "say what the frames show first");
+  const looking = task.mine && (task.step === "look" || task.step === "change") && task.baseline?.look ? el("p", { className: "note" }, task.step === "look" ? "Its look awaits a verdict: " : "Overrule the look: ", noteBox, " ",
+    el("button", { className: "act", type: "button", textContent: "Looks like the motion", onclick: verdict(true) }), " ",
+    el("button", { className: "act", type: "button", textContent: "Does not", onclick: verdict(false) })) : null;
   return el("div", { className: "skill" },
     el("h3", {}, `${body}'s ${variation} `, el("small", { className: "note", textContent: `${cell} cell · ${where}` }), " ", buttons),
     task.error ? el("p", { className: "note error", textContent: task.error }) : null, said,
-    table(["At", "What", "Commit", "By", "Note", "Before: passed · down · value", "After", "Verdict"], skillRows(task)),
-    task.strips.length ? el("details", {}, el("summary", { className: "note", textContent: `The code as kept: its look's ${task.strips.length} strips (${task.baseline.look})` }),
+    table(["At", "What", "Commit", "By", "Note", "Before: passed · down · value", "After", "Verdict"], skillRows(task)), looking,
+    task.strips.length ? el("details", { open: task.step === "look" }, el("summary", { className: "note", textContent: `The code as kept: its look's ${task.strips.length} strips (${task.baseline.look})` }),
       el("div", { className: "strips" }, ...task.strips.map((strip) => el("img", { src: `/looks/${strip.slice("research/looks/".length)}`, alt: strip, loading: "lazy" })))) : null);
 };
 

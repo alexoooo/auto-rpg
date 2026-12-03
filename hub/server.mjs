@@ -55,11 +55,11 @@ function record(event) {
   appendFileSync(LOG, JSON.stringify(event) + "\n");
 }
 
-/** Commit the record, that file alone. */
-function commit(message) {
+/** Commit the record, and with it `paths` (a look's verdict and counts), those files alone. */
+function commit(message, paths = []) {
   try {
-    execFileSync("git", ["add", "hub/log.jsonl"], { cwd: ROOT });
-    execFileSync("git", ["commit", "-q", "-m", `hub: ${message}`, "--only", "--", "hub/log.jsonl"], { cwd: ROOT });
+    execFileSync("git", ["add", "-f", "hub/log.jsonl", ...paths], { cwd: ROOT });
+    execFileSync("git", ["commit", "-q", "-m", `hub: ${message}`, "--only", "--", "hub/log.jsonl", ...paths], { cwd: ROOT });
   } catch (error) { console.error(`the record is written but not committed: ${error.message}`); }
 }
 
@@ -201,7 +201,7 @@ createServer(async (request, response) => {
     if (id === undefined || id !== task.id) {
       const answer = id === undefined ? (body.workflow === "skill" ? skills.open(body) : { status: 400, body: { error: "the one workflow opened by a POST is \"skill\"" } })
         : action === "take" ? skills.take(id, body.by) : action === "result" ? skills.result(id, body)
-        : action === "reopen" ? skills.end(id, body.by, "reopened") : action === "close" ? skills.end(id, body.by, "closed") : { status: 404, body: { error: "not found" } };
+        : action === "verdict" ? skills.verdict(id, body) : action === "reopen" ? skills.end(id, body.by, "reopened") : action === "close" ? skills.end(id, body.by, "closed") : { status: 404, body: { error: "not found" } };
       return send(response, answer.status, answer.body);
     }
     if (action === "take") {

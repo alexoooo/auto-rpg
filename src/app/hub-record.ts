@@ -15,9 +15,12 @@
  * opened it (`hub`), so their times are one clock's:
  * - `skill-task`: a body's skill variation opened to be worked on, read on its table cell;
  * - `measured`: its look (`research/look.mjs`) at a commit, the code read (`code`, `codeKey`), as a
- *   `baseline` (the code as it stands) or of an agent's `change`;
+ *   `baseline` (the code as it stands) or of an agent's `change`; a look that could not play (a
+ *   skill or cell not written yet) is `failed`, counting nothing;
  * - `changed`: an agent's one commit to it, and what it changed in words (`note`);
  * - `judged`: whether that change was kept (`judge`), and where not, the hub's revert;
+ * - `verdict`: whether the look of a code looks like the motion, and what its frames show
+ *   (`note`); a no on a change kept reverts it (`reverted`);
  * - `reopened`, `closed`: a task stuck let go on, or ended.
  */
 import { bradleyTerry } from "../evaluation/rating.ts";
@@ -81,7 +84,8 @@ export interface Measured extends Count {
   readonly of: "baseline" | "change";
   readonly commit: string;
   readonly code: string;
-  readonly look: string;
+  readonly look: string | null;
+  readonly failed?: string;
 }
 
 export interface Changed {
@@ -103,6 +107,17 @@ export interface Judged {
   readonly why?: string;
 }
 
+export interface Verdict {
+  readonly type: "verdict";
+  readonly at: string;
+  readonly by: string;
+  readonly task: string;
+  readonly code: string;
+  readonly looks: boolean;
+  readonly note: string;
+  readonly reverted?: string;
+}
+
 export interface Ended {
   readonly type: "reopened" | "closed";
   readonly at: string;
@@ -110,7 +125,7 @@ export interface Ended {
   readonly task: string;
 }
 
-export type SkillEvent = SkillTask | Measured | Changed | Judged | Ended;
+export type SkillEvent = SkillTask | Measured | Changed | Judged | Verdict | Ended;
 export type HubEvent = Tried | ComputeReading | SkillEvent;
 
 /** How compute is read now (`hub/play.mjs`): only readings by it count. */
@@ -231,25 +246,39 @@ export const STUCK_AFTER = 5;
 
 /**
  * **Whether a change is kept**, its look `after` against the look of the code it changed `before`:
- * as many trials counted, no more down, and more passed, or as many at a higher mean value.
+ * where nothing played before (a skill not written yet), where it plays; else as many trials
+ * counted, no more down, and more passed, or as many at a higher mean value.
  */
 export function judge(before: Count, after: Count): boolean {
+  if (before.trials === 0) return after.trials > 0;
   if (after.trials < before.trials || after.down > before.down) return false;
   return after.passed > before.passed || (after.passed === before.passed && (after.value ?? -Infinity) > (before.value ?? -Infinity));
 }
 
-/** Where a skill task is: the hub measuring, an agent's change awaited, stopped after `STUCK_AFTER` reverts in a row, or closed. */
-export type SkillStep = "measure" | "change" | "stuck" | "closed";
+/**
+ * Where a skill task is: the hub measuring, a look's verdict awaited, an agent's change awaited,
+ * stopped after `STUCK_AFTER` reverts in a row, or closed.
+ */
+export type SkillStep = "measure" | "look" | "change" | "stuck" | "closed";
+
+/** A code a task kept: its look, and the change that made it, where one did (none for the code as it stood). */
+export interface Kept {
+  readonly measured: Measured;
+  readonly change: string | null;
+}
 
 /**
- * **A skill task as its facts leave it**: its facts, oldest first; the look of its code as kept
- * (`baseline`: the latest of the code as it stood or of a change kept); a change not judged yet;
- * the changes reverted in a row since the last kept or reopened; and whether it is closed.
+ * **A skill task as its facts leave it**: its facts, oldest first; the codes it kept, the last its
+ * code now (`kept`; a no verdict on a change takes it off); the latest verdict on each code; a
+ * change not judged yet; the changes reverted in a row since the last kept or reopened; and
+ * whether it is closed.
  */
 export interface SkillTaskState {
   readonly task: SkillTask;
   readonly facts: readonly SkillEvent[];
+  readonly kept: readonly Kept[];
   readonly baseline: Measured | null;
+  readonly verdicts: ReadonlyMap<string, Verdict>;
   readonly pending: Changed | null;
   readonly reverts: number;
   readonly closed: boolean;
@@ -260,30 +289,39 @@ const isSkillEvent = (e: HubEvent): e is SkillEvent => e.type !== "tried" && e.t
 /** Every skill task in the record, the oldest opened first. */
 export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
   const facts = events.filter(isSkillEvent).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-  const tasks = new Map<string, { task: SkillTask; facts: SkillEvent[]; baseline: Measured | null; pending: Changed | null; after: Measured | null; reverts: number; closed: boolean }>();
+  type Building = { task: SkillTask; facts: SkillEvent[]; kept: Kept[]; verdicts: Map<string, Verdict>; pending: Changed | null; after: Measured | null; reverts: number; closed: boolean };
+  const tasks = new Map<string, Building>();
   for (const e of facts) {
-    if (e.type === "skill-task") { tasks.set(e.task, { task: e, facts: [e], baseline: null, pending: null, after: null, reverts: 0, closed: false }); continue; }
+    if (e.type === "skill-task") { tasks.set(e.task, { task: e, facts: [e], kept: [], verdicts: new Map(), pending: null, after: null, reverts: 0, closed: false }); continue; }
     const t = tasks.get(e.task);
     if (!t) continue;
     t.facts.push(e);
     switch (e.type) {
-      case "measured": if (e.of === "baseline") t.baseline = e; else t.after = e; break;
+      case "measured": if (e.of === "baseline") t.kept.push({ measured: e, change: null }); else t.after = e; break;
       case "changed": t.pending = e; t.after = null; break;
       case "judged":
-        if (e.kept && t.after) t.baseline = t.after;
+        if (e.kept && t.after) t.kept.push({ measured: t.after, change: e.commit });
         t.reverts = e.kept ? 0 : t.reverts + 1; t.pending = null; break;
+      case "verdict":
+        t.verdicts.set(e.code, e);
+        if (e.reverted) { t.kept.pop(); t.reverts++; }
+        break;
       case "reopened": t.reverts = 0; t.closed = false; break;
       case "closed": t.closed = true; break;
       default: { const never: never = e; throw new Error(`no skill fact ${JSON.stringify(never)}`); }
     }
   }
-  return [...tasks.values()].map(({ after: _, ...state }) => state);
+  return [...tasks.values()].map(({ after: _, ...state }) => ({ ...state, baseline: state.kept.at(-1)?.measured ?? null }));
 }
 
-/** Where `state` is, the code checked out now being `code` (`codeKey`, the hub's): a code the task has not read is measured first. */
+/**
+ * Where `state` is, the code checked out now being `code` (`codeKey`, the hub's): a code the task
+ * has not read is measured first, and a code whose look played is looked at before it is changed.
+ */
 export function skillStep(state: SkillTaskState, code: string): SkillStep {
   if (state.closed) return "closed";
   if (state.pending) return "measure";
   if (state.reverts >= STUCK_AFTER) return "stuck";
-  return state.baseline?.code === code ? "change" : "measure";
+  if (state.baseline?.code !== code) return "measure";
+  return state.baseline.failed === undefined && !state.verdicts.has(code) ? "look" : "change";
 }

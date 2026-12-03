@@ -3,13 +3,21 @@
  * drill, one agent's change at a time, each kept or reverted by the hub by its look
  * (`research/look.mjs`: its trials passed, down and their mean value on its table cell).
  *
- * - The owner opens a task (`POST /tasks { by, workflow: "skill", body, variation, cell }`); one
- *   task a body's variation is open at a time, across every hub whose record is pulled.
- * - `measure`: the hub looks at the code checked out, and records it (`measured`, a `baseline`).
+ * - The owner opens a task (`POST /tasks { by, workflow: "skill", body, variation, cell }`) on a
+ *   skill that is written or one that is not yet; one task a body's variation is open at a time,
+ *   across every hub whose record is pulled.
+ * - `measure`: the hub looks at the code checked out, and records it (`measured`, a `baseline`);
+ *   a skill or cell not written yet is a look that fails, a baseline counting nothing, and its
+ *   first change writes it.
+ * - `look`: a code whose look played is looked at before it is changed (the skill recipe's step
+ *   2): whoever holds the task, or the owner, says whether its strips look like the motion and what
+ *   they show (`POST /tasks/<id>/verdict { by, looks, note }`), which the hub writes as the look's
+ *   `verdict.md` and commits. A no on a change kept reverts it; a no on the code as it stood leaves
+ *   it to the next change. A `verdict.md` saying yes already is taken as the verdict.
  * - `change`: an agent takes it, makes one change, commits it on main and reports
  *   `{ commit, note }` (`changed`). The hub looks again (`measured`, of the `change`) and judges it
- *   against the code it changed (`judge`): kept, or reverted by a commit of the hub's own
- *   (`judged`). Back to `change`.
+ *   against the code it changed (`judge`): kept, and so to `look`, or reverted by a commit of the
+ *   hub's own (`judged`), and so back to `change`.
  * - `stuck` after `STUCK_AFTER` reverts in a row, until the owner reopens it; `closed` by the owner.
  *
  * A task is the hub's that opened it (`hub`, its machine's name): another's shows here as its
@@ -23,7 +31,7 @@
  */
 import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { join, relative } from "node:path";
 import { judge, skillStep, skillTasks, STUCK_AFTER } from "../src/app/hub-record.ts";
@@ -39,8 +47,10 @@ const notCode = (path) => path === "hub/log.jsonl" || path.startsWith("research/
 const instruction = (id) => [
   "The aim: the skill passes more of its drill's trials, or as many at a higher mean value, with as many trials counted and none more down. "
     + "Read the skill recipe (docs/recipes/skill.md, step 3 above all) and the skill's plan in docs/plans/ before a change.",
-  `1. GET /tasks/${id}. Go on only where its step is "change" and its holder null; at "measure" the hub is measuring.`,
+  `1. GET /tasks/${id}. Go on only where its step is "look" or "change" and its holder null; at "measure" the hub is measuring.`,
   `2. POST /tasks/${id}/take { "by": <your name> }.`,
+  `At "look": open the strips of the code as kept (its baseline's look, the task's strips) and read them against how a person does the motion. `
+    + `POST /tasks/${id}/verdict { "by", "looks": true or false, "note": <what the frames show> }. A no on a change kept reverts it. Then GET the task again.`,
   "3. Read its facts: each change tried, its note, its counts against the code it changed, kept or reverted; and the strips of the code as kept (its baseline's look). "
     + "Make one change to the skill, one you can say in a sentence, and commit it on main alone: no hub file, no look, nothing left uncommitted.",
   `4. POST /tasks/${id}/result { "by", "commit": <its hash>, "note": <what it changes and why> }.`,
@@ -48,7 +58,13 @@ const instruction = (id) => [
 ].join("\n");
 
 /** A look's counts in words. */
-const counts = (m) => `${m.passed}/${m.trials} passed, ${m.down} down, value ${m.value}`;
+const counts = (m) => m.failed ? "its look failed" : `${m.passed}/${m.trials} passed, ${m.down} down, value ${m.value}`;
+
+/** What a look counts where it could not play: nothing. */
+const NOTHING = { trials: 0, passed: 0, down: 0, value: null };
+
+/** The line a verdict says whether the motion looks right by (`requireLook`, `research/look-gate.mjs`). */
+const LOOKS_LINE = "Looks like the motion:";
 
 /**
  * The skill workflow over the repository at `root`: the record read by `facts` and added to by
@@ -81,7 +97,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now }) {
     const { task: id, body, variation, cell, hub } = s.task;
     return { id, workflow: "skill", step: stepOf(s, code), holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null,
       input: { instruction: instruction(id), body, variation, cell, hub, stuckAfter: STUCK_AFTER },
-      facts: s.facts, baseline: s.baseline, strips: s.baseline ? stripsOf(s.baseline.look).map((strip) => `${s.baseline.look}/${strip}`) : [], reverts: s.reverts };
+      facts: s.facts, baseline: s.baseline, strips: s.baseline?.look ? stripsOf(s.baseline.look).map((strip) => `${s.baseline.look}/${strip}`) : [], reverts: s.reverts };
   };
 
   /** Look at `body`'s `variation` on its `cell` as the code stands: where it is kept and its counts, or why it failed. */
@@ -91,7 +107,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now }) {
     child.stdout.resume();
     child.stderr.on("data", (chunk) => { err += chunk; });
     const exit = await new Promise((done) => child.on("close", done));
-    if (exit !== 0) return { failed: err.split("\n").find((line) => /Error\b/.test(line))?.trim() ?? `exit ${exit}` };
+    // Its error's own line (`Error: ...`), not the line of source a stack prints above it.
+    if (exit !== 0) return { failed: err.split("\n").map((line) => line.trim()).find((line) => /^\w*Error\b.*:/.test(line)) ?? `exit ${exit}` };
     const dir = lookDir(body, variation, lookCode(variation)), file = join(dir, "look.json");
     if (!existsSync(file)) return { failed: `no look.json in ${relative(root, dir)}` };
     const read = JSON.parse(readFileSync(file, "utf8")), valued = Object.values(read.rungs).filter((r) => r.value !== null);
@@ -126,7 +143,10 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now }) {
         return void queue(id);
       }
       const looked = await look(body, variation, cell);
-      if (looked.failed && !change) return void errors.set(id, `its look failed: ${looked.failed}`);
+      if (looked.failed && !change) {
+        record({ type: "measured", at: now(), task: id, of: "baseline", commit, code, look: null, failed: looked.failed, ...NOTHING });
+        return void commitRecord(`${id} measured: its look failed, ${looked.failed}`);
+      }
       if (looked.failed) {
         const reverted = revert(change.commit, `hub: revert ${change.commit.slice(0, 9)}, ${id}: its look failed\n\n${looked.failed}`);
         record({ type: "judged", at: now(), task: id, commit: change.commit, kept: false, reverted, why: `its look failed: ${looked.failed}` });
@@ -134,7 +154,12 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now }) {
       }
       const measured = { type: "measured", at: now(), task: id, of: change ? "change" : "baseline", commit, code, look: looked.look, ...looked.count };
       record(measured);
-      if (!change) return void commitRecord(`${id} measured: ${counts(measured)}`);
+      if (!change) {
+        // A verdict already written on this code (its look kept with it) is the look step done.
+        const written = readFileSync(join(root, looked.look, "verdict.md"), "utf8");
+        if (written.includes(`${LOOKS_LINE} yes`)) record({ type: "verdict", at: now(), by: "verdict.md", task: id, code, looks: true, note: `its verdict.md, written before: ${looked.look}/verdict.md` });
+        return void commitRecord(`${id} measured: ${counts(measured)}`);
+      }
       const was = `${counts(s.baseline)} → ${counts(measured)}`;
       if (judge(s.baseline, measured)) {
         record({ type: "judged", at: now(), task: id, commit: change.commit, kept: true });
@@ -188,7 +213,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now }) {
       if (holder) return refuse(409, `${holder.by} holds it`);
       const step = skillStep(s, codeKey());
       if (step === "measure") { queue(id); return refuse(409, `the hub is measuring it${errors.has(id) ? `; it last stopped: ${errors.get(id)}` : ""}`); }
-      if (step !== "change") return refuse(409, `it is ${step}`);
+      if (step !== "change" && step !== "look") return refuse(409, `it is ${step}`);
       holders.set(id, { by, since: now() });
       return answer(200, shown(s));
     },
@@ -212,6 +237,30 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now }) {
       commitRecord(`${id}: ${by}'s ${sha.slice(0, 9)} to measure`);
       holders.delete(id);
       queue(id);
+      return answer(200, shown(stateOf(id)));
+    },
+
+    /**
+     * A verdict on the code as kept, by whoever holds the task or the owner: written as its look's
+     * `verdict.md` and committed; a no on a change kept reverts it.
+     */
+    verdict(id, { by, looks, note }) {
+      const s = stateOf(id), holder = holders.get(id);
+      if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: looked at there`);
+      if (holder && holder.by !== by) return refuse(409, `${holder.by} holds it`);
+      if (!holder && by !== "owner") return refuse(409, "take it first");
+      const step = skillStep(s, codeKey());
+      if (step !== "look" && step !== "change") return refuse(409, `it is ${step}: a verdict is on a code measured and kept`);
+      if (typeof looks !== "boolean") return refuse(400, "say whether it looks like the motion: { looks: true or false }");
+      if (typeof note !== "string" || !note.trim()) return refuse(400, "say what the frames show: { note }");
+      const { measured, change } = s.kept.at(-1), file = `${measured.look}/verdict.md`;
+      // Reverted first: the hub reverts nothing over files staged.
+      const reverted = !looks && change ? revert(change, `hub: revert ${change.slice(0, 9)}, ${id}: it does not look like the motion\n\n${note.trim()}`) : undefined;
+      writeFileSync(join(root, file), [`# ${s.task.body}'s ${s.task.variation} at ${measured.look.split("/").at(-1)}`, "", `${LOOKS_LINE} ${looks ? "yes" : "no"}`, "",
+        note.trim(), "", `By ${by}, through the hub's task ${id} (counted: ${counts(measured)}).`].join("\n") + "\n");
+      record({ type: "verdict", at: now(), by, task: id, code: measured.code, looks, note: note.trim(), ...(reverted ? { reverted } : {}) });
+      commitRecord(`${id}: ${looks ? "looks like the motion" : reverted ? `does not look like the motion, ${change.slice(0, 9)} reverted` : "does not look like the motion"}`, [file, `${measured.look}/look.json`]);
+      holders.delete(id);
       return answer(200, shown(stateOf(id)));
     },
 
