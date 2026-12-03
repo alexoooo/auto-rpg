@@ -465,6 +465,19 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
 
 ## Minds
 
+- **Of `option-tuned`'s settings tried one at a time, only initiative 0.5 beats it.** The
+  empty-handed Warrior with `walk-run/authored` (`option-tuned-52e431`, rated 1161) was the base.
+  Each preset changed one `LEAN` setting by one step either way: aggression 3 and 5, initiative
+  0.15 and 0.5, best 0.5 and 1, runs 5 and 20, carry and keeps 0.25 and 0.75, rethink 0.05 and
+  0.2 s, and rate 10 and 40 Hz. Aggression 6 is refused on the Warrior. A preset counted as
+  better only if it won more than half of its hub bouts against the leader; ratings alone were
+  not used because each preset met a different frontier. Initiative 0.5 beat the base 15–0–7
+  and became the leader. It rated 1196 at 3.08× no-op compute, against the base's 1132 at 4.08×.
+  Every later preset won 6 or 7 of 22 against it, even the ones rated 1159 to 1179. Initiative
+  0.6, the game's limit, lost to 0.5 by 8–0–14. The worst ratings came from rethink 0.2
+  (970) and rate 10 (1068). [Fight and compute record](../hub/log.jsonl) (`5a8550c23`,
+  `771fd980a`, `72310aeed`, `1d389bb9f`). *Shown.*
+
 - **Movement skills change the price and strength of the same learned chooser.**
   The empty-handed Warrior with the original Learned from tree weights and both stance walks,
   with Walk and run deselected, made the hub frontier at 1.62× no-op compute and rating 909.
