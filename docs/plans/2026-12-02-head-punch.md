@@ -9,9 +9,10 @@ the cost of trying: "i want to avoid spending an hour+, and then it's not on the
 repeat for many wasted hours". On a run left to itself: "the problem with you doing the whole loop
 is you tend to make up fake requirements and hallucinate".
 
-The record is the highest rating in the hub's record (`GET /ratings`); today it is 1161, the
-Warrior's `option-tuned` holding the authored run (`option-tuned-52e431`). The work is the
-empty-handed man (the Warrior).
+The record is the highest rating in the hub's record (`GET /ratings`); on 2026-12-03, with the
+fighters more than 50 below the frontier deleted from it, 1143: the Warrior's `option-tuned` at
+initiative 0.5 (`option-tuned-initiative-0.5-bbf583`). The work is the empty-handed man (the
+Warrior).
 
 ## Why the head
 
@@ -69,9 +70,9 @@ the head's 2×).
   - otherwise it ends at the hub's ratings, with the finish read.
 - **The finish**: proposed to the hub by its instruction (`GET /tasks/ratings`), each frontier
   Warrior holding the head punch beside its skills, one proposal at a time, read from the hub's
-  numbers (`GET /ratings`, `/compute`, `/frontier`); a proposal plays in minutes. It is met where one is rated above 1161, or
-  above the record when it is read, and stays there after a rematch. Otherwise the run ends and
-  reports each fighter's rating and compute.
+  numbers (`GET /ratings`, `/compute`, `/frontier`); a proposal plays in minutes. It is met where
+  one is rated above 1143, or above the record when it is read, and stays there after a rematch.
+  Otherwise the run ends and reports each fighter's rating and compute.
 
 ## Steps
 
