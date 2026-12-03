@@ -60,7 +60,7 @@ const inFlight = (tasks) => {
   const held = tasks.filter((task) => task.holder !== null);
   if (held.length === 0) return note("Nothing is in flight.");
   return table(["Task", "Step", "Held by", "Since", "On"], held.map((task) => {
-    const c = task.step === "play" ? task.results.at(-1)?.data.configuration : null;
+    const c = task.step === "play" ? task.proposal?.configuration : null;
     return [el("code", { textContent: task.id }), task.step, task.holder.by, timeText(task.holder.since), c ? configurationText(c) : ""];
   }));
 };
@@ -168,43 +168,49 @@ const ratingsChart = (ratings, nameOf, colorOf) => {
 };
 
 /**
- * Each fighter's rating against its compute (CPU ms a second of fight, from 0), every rating it
- * was given a point: its latest at full strength, the older ones fainter the older they are.
+ * Each fighter's rating against its compute, every rating it was given a point: its latest at full
+ * strength, the older ones fainter the older they are. Compute is its CPU time a second of fight as
+ * a multiple of the no-op mind's, from 0, and in ms on this machine (that multiple times what the
+ * no-op costs here), on the axis where every fighter shown shares one body and so one no-op.
  */
-const scatterChart = (ratings, costs, nameOf, colorOf) => {
-  const rated = ratings.filter((r) => costs[r.fighter] !== undefined);
+const scatterChart = (ratings, compute, nameOf, colorOf) => {
+  const rated = ratings.filter((r) => compute[r.fighter] !== undefined);
   if (rated.length === 0) return note("No fighter's compute is read yet.");
   const width = 1000, height = 320, { add, done } = chart(width, height);
-  const cs = rated.map((r) => costs[r.fighter]), elos = rated.map((r) => r.elo), times = rated.map((r) => Date.parse(r.at));
+  const cs = rated.map((r) => compute[r.fighter].times), elos = rated.map((r) => r.elo), times = rated.map((r) => Date.parse(r.at));
   const c1 = Math.max(...cs) * 1.1, [e0, e1] = [Math.min(...elos) - 20, Math.max(...elos) + 20];
   const [t0, t1] = [Math.min(...times), Math.max(...times)];
   const x = (c) => PAD.left + c / c1 * (width - PAD.left - PAD.right);
   const y = (e) => height - PAD.bottom - (e - e0) / (e1 - e0) * (height - PAD.top - PAD.bottom);
+  // What the no-op costs here, ms a second, where every fighter shown has the same one.
+  const noops = [...new Set(rated.map((r) => compute[r.fighter].ms === null ? null : (compute[r.fighter].ms / compute[r.fighter].times).toFixed(6)))];
+  const noop = noops.length === 1 && noops[0] !== null ? Number(noops[0]) : null;
+  const both = (c, ms) => `${c.toFixed(c < 10 ? 1 : 0)}×${ms === null ? "" : ` · ${ms.toFixed(0)} ms`}`;
   for (const e of [e0, (e0 + e1) / 2, e1]) {
     add("line", { x1: PAD.left, x2: width - PAD.right, y1: y(e), y2: y(e), stroke: "#c9b59626" });
     add("text", { x: 4, y: y(e) + 4 }, { text: e.toFixed(0) });
   }
-  for (const c of [0, c1 / 2, c1]) add("text", { x: x(c), y: height - 6, "text-anchor": c === 0 ? "start" : c === c1 ? "end" : "middle" }, { text: `${c.toFixed(0)} ms/s` });
+  for (const c of [0, c1 / 2, c1]) add("text", { x: x(c), y: height - 6, "text-anchor": c === 0 ? "start" : c === c1 ? "end" : "middle" }, { text: both(c, noop === null ? null : c * noop) });
   const latest = new Map(rated.map((r) => [r.fighter, r]));
   for (const r of [...rated].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))) {
-    const age = t1 === t0 ? 0 : (t1 - Date.parse(r.at)) / (t1 - t0), opacity = latest.get(r.fighter) === r ? 1 : 0.6 - 0.45 * age;
-    add("circle", { cx: x(costs[r.fighter]), cy: y(r.elo), r: 6, fill: colorOf(r.fighter) },
-      { tip: `${nameOf(r.fighter)}\n${r.elo} at ${timeText(r.at)}, ${costs[r.fighter].toFixed(0)} ms a second of fight`, fighter: r.fighter, opacity });
+    const age = t1 === t0 ? 0 : (t1 - Date.parse(r.at)) / (t1 - t0), opacity = latest.get(r.fighter) === r ? 1 : 0.6 - 0.45 * age, { times: c, ms } = compute[r.fighter];
+    add("circle", { cx: x(c), cy: y(r.elo), r: 6, fill: colorOf(r.fighter) },
+      { tip: `${nameOf(r.fighter)}\n${r.elo} at ${timeText(r.at)}\n${c.toFixed(2)}× the no-op mind${ms === null ? "" : `, ≈ ${ms.toFixed(0)} ms a second of fight here`}`, fighter: r.fighter, opacity });
   }
-  return done(note("Rating up, compute right (CPU ms a second of fight, from 0); each fighter's colour as above, its latest rating brightest."));
+  return done(note(`Rating up, compute right: CPU time a second of fight, × the no-op mind's${noop === null ? "" : `, and ≈ ms on this machine (the no-op: ${noop.toFixed(0)} ms)`}, from 0; each fighter's colour as above, its latest rating brightest.`));
 };
 
 const ask = async (path) => (await fetch(path)).json();
 const clock = (at) => new Date(at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" });
 /** Read the hub and draw everything again, keeping the fighter picked. */
 const refresh = async () => {
-  const [tasks, ratings, names, costs] = await Promise.all([ask("/tasks"), ask("/ratings"), ask("/fighters"), ask("/costs")]);
+  const [tasks, ratings, names, compute] = await Promise.all([ask("/tasks"), ask("/ratings"), ask("/fighters"), ask("/compute")]);
   const nameOf = (fighter) => names[fighter] ?? fighter;
   // Each fighter its own hue, in the order first rated, the golden angle apart so neighbours differ most.
   const order = [...new Set(ratings.map((r) => r.fighter))], colorOf = (fighter) => `hsl(${(order.indexOf(fighter) * 137.508) % 360} 65% 65%)`;
   document.getElementById("flight").replaceChildren(inFlight(tasks));
   document.getElementById("ratings").replaceChildren(ratingsChart(ratings, nameOf, colorOf));
-  document.getElementById("scatter").replaceChildren(scatterChart(ratings, costs, nameOf, colorOf));
+  document.getElementById("scatter").replaceChildren(scatterChart(ratings, compute, nameOf, colorOf));
   document.getElementById("fighters").replaceChildren(fighters(tasks, ratings, nameOf));
   document.getElementById("tasks").replaceChildren(allTasks(tasks));
   // The hub's last change: the latest time any task was reported on or taken, or a rating made.

@@ -331,7 +331,7 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
         if (fighter) element.dataset.fighter = fighter;
         return element;
       };
-      const options = front.map((one) => option(one.configuration.mind, `${one.label} · ${one.rating} · ${one.compute} ms`, one.fighter));
+      const options = front.map((one) => option(one.configuration.mind, `${one.label} · ${one.rating} · ${one.compute.toFixed(1)}× no-op`, one.fighter));
       const at = front.findIndex(({ configuration: c }) => c.mind === preset && key(c.skills) === held
         && key(Object.entries(c.attributes).map(String)) === key(Object.entries(attributes[side]).map(String)));
       if (at < 0) options.push(option(preset, CONTROLS[preset]!));
