@@ -2,7 +2,7 @@
  * **The unseen report's cases**: a mind on a character with a loadout no mind is rated on, against
  * Option Mind with sword and buckler on the same character, on each side.
  */
-import { allLoadouts, loadoutKey, type Loadout } from "../../core/bodies/items/held.ts";
+import { loadoutKey, type Loadout } from "../../core/bodies/items/held.ts";
 import { presetFitsModel } from "../../minds/catalog/controller.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
 import { BODY_MODELS, characterSkills, modelHolds, type BodyModel } from "../../core/bodies/models.ts";
@@ -10,6 +10,7 @@ import { BODY_MODELS, characterSkills, modelHolds, type BodyModel } from "../../
 import { readBout, type BoutReading } from "../contest.ts";
 import { mindOf, sideCharacters, type Cases, type Json, type Reader } from "../evaluation.ts";
 import { TOURNAMENT } from "../tournament/cases.ts";
+import { UNSEEN_LOADOUTS } from "../loadouts.ts";
 
 import { FIGHT_ENTRY } from "../../minds/catalog/catalog.ts";
 import { type GameContext, perContext } from "../../game/arena/context.ts";
@@ -27,8 +28,8 @@ export type UnseenReading = BoutReading & { readonly side: Side };
 const standardCases = perContext((context: GameContext): Cases<UnseenCondition, UnseenReading> => {
   const { modelRefusal } = context;
   const { controllers: CONTROLLERS, minds: MINDS } = context.catalog;
-  const rated = new Set(TOURNAMENT.loadouts.map(loadoutKey)), loadouts: Loadout[] = [];
-  for (const loadout of allLoadouts()) if (!rated.has(loadoutKey(loadout))) loadouts.push(loadout);
+  const rated = new Set(TOURNAMENT.loadouts.map(loadoutKey));
+  const loadouts = UNSEEN_LOADOUTS.filter((loadout) => !rated.has(loadoutKey(loadout)));
   const play = Object.freeze({ ...TOURNAMENT, loadouts: Object.freeze(loadouts), opponent: OPPONENT });
 
   /** Whether `value` names a mind's kind. */
