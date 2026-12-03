@@ -71,6 +71,35 @@ each tried and read here:
 - the `moving` stroke driven at a point 0.22 m higher, its shape kept;
 - a lean or rise of the trunk into the punch, from the stance it is thrown from.
 
+**Read on 2026-12-02 at `8eda96b7a`**, by throwaway scripts on `drillTrials` and `playTrial`: the
+punch cell's own 288 trials (still and walk, every foe), each condition's mark set to `high` and
+the punch Option's regions to `high`, the moving record's settings given as a tuning with its
+network off (`steered` false), 120 Hz. Counts are of the 288 trials.
+
+- **What the body can do**: as recorded, the punch is refused at the head on 275 trials, "target
+  is outside the arm's height band" (the record's `above`, 0.1 m over the shoulder). With `above`
+  opened to 0.5 m, 40 land on the head, 153 on the upper or middle trunk (`elsewhere`), none fall.
+- **Why it lands low**: traced on one trial (left hand, 0.8 m), the chest folds to its flexion stop
+  as the stroke begins (0.37 rad, its 21° range, and 0.22 rad sideways), nothing holding it, and
+  the fist drops from 1.48 to 1.30 m, the foe's head at 1.63 m; the elbow opens before the
+  shoulder lifts it.
+- **The trunk** (the second idea): lean 0, 53 land; the chest's flexion held at upright by a goal
+  beside the lean (a `rise` setting tried here, not kept), 71; held risen 0.15 rad, 95; and with
+  that, aimed at the head's centre (`centre`) in place of the trunk opening's surface aim, 156 land
+  on the head, 35 elsewhere, 82 never in their window, 2 fall.
+- **What a landed head blow takes**: those 156 took 0.042 hp a trial on average; the trunk punch
+  on the same trials at the `middle` mark, its network off, landed 170, at 0.30 a trial. The head
+  keeps 0.19 of a blow's energy (its face's 201 N/mm against the hand's 122,
+  `src/core/bodies/human/tables/contact-stiffness.ts`; the skull's 731 keeps less), twice that
+  taken from life, where the chest (17 N/mm) keeps about 0.88; and the head, light, moves off the
+  fist (closing 4 to 7 m/s at a fist of 7 to 9). A landed blow on the head takes about a seventh of
+  one on the trunk: what the plan did not know (more than half pays for the head's 2×) is answered
+  against it.
+
+**Stopped here** by the recipe's rule that a run whose readings already answer it is stopped at
+once. The stop the plan names (it lands on none) is not met: it lands on more than half. Not done:
+the variation, its record and look, and the hub.
+
 ### 2. Look at it
 
 `npm run look -- man straight-punch/<it>`, its verdict written; a look that does not look like a
