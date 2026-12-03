@@ -66,6 +66,8 @@ the head's 2×).
   and the finish reads whether it serves):
   - the task stuck (`STUCK_AFTER` changes reverted in a row) with every authored idea listed under
     step 1 tried: the run ends and reports what each idea read;
+  - its search ended with [the predictors from forks](2026-12-03-predictors-from-forks.md) not
+    landed: the run ends there, before step 5, and reports where the task stands;
   - otherwise it ends at the hub's ratings, with the finish read.
 - **The finish**: proposed to the hub by its instruction (`GET /tasks/ratings`), each frontier
   Warrior holding the head punch beside its skills, one proposal at a time, read from the hub's
@@ -139,16 +141,13 @@ The task's changes before its close, each judged on its drill as any other. Its 
 search's, written by the task.
 
 - **Its predictor is fitted from its forks, not from profiles** (the owner, 2026-12-03: "go with
-  (a), fit the predictor from forks"). A Mind prices a strike by its variation's predictor
-  (`predicted`, `src/skills/framework/outcomes.ts`), else by the hand-set guess (`guesses.strike`,
+  (a), fit the predictor from forks"; "make the fork fit its own plan first"), by the fit [the
+  predictors from forks](2026-12-03-predictors-from-forks.md) builds, which lands before this
+  step. A Mind prices a strike by its variation's predictor (`predicted`,
+  `src/skills/framework/outcomes.ts`), else by the hand-set guess (`guesses.strike`,
   `src/minds/option/options/strike.ts`); what an Option brings corrects that price but never reads
   its kind or name (`BRINGS_LINE`, `src/minds/option/predictions/brings.ts`), so with no predictor
-  the head punch fights priced as the guess. `research/skills/predictors.mjs` fits only from the
-  drills' profile tables (`rowsOf`); one change has it fit a variation's predictor from the forks
-  of that skill added (`fork-bank.mjs --skill`, its lines read apart by `runsOf`'s `added`). A
-  fork's run holds what a profile's trial gave: where it began (its range, phase, both bodies'
-  velocities and postures) and what it dealt, took and ran for. That change also writes the
-  recipe's install step to say so.
+  the head punch fights priced as the guess.
 - **Its forks**: the Warrior's mirror bank on the game in hand (`bank.mjs
   option-tuned/man/empty,empty --every <n>`, where the newest bank is of another game), forked with
   the head punch added (`fork-bank.mjs option-tuned/man/empty,empty --skill straight-punch/head`),
