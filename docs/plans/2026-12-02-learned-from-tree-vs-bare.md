@@ -26,7 +26,7 @@ Use the same Bare opponent (`bare-02f344`, **Bare (no network) · + At rest**) a
 
 ## 3. Confirm the gain in the Arena and the hub
 
-- [ ] Make the candidate pickable through its normal Mind preset or skill variation on main. Start it from Arena setup and inspect the exchange that motivated the change. Keep the original frontier fighter available for direct comparison.
+- [x] Make the candidate pickable through its normal Mind preset or skill variation on main. Start it from Arena setup and inspect the exchange that motivated the change. Keep the original frontier fighter available for direct comparison.
 - [ ] On reserved side-swapped starts, play both the candidate and the frozen learner against Bare and the tuned tree. Report wins, draws and losses by opponent and the paired score change by start, with draws worth half a win. Show how many former Bare draws became wins or losses. Report drain endings separately. Keep the 4 m diagnostic replay identifiable alongside the held-out results.
 - [ ] Submit the candidate through the hub’s ratings workflow. Compare its rating and 4 m mirror compute with the frozen learner. The desired result is more wins against Bare, competitive play against the tree, and compute near 95. Report any trade-off and the observed timing variation. Keep training and compute measurements separate, and size runs to keep sustained total laptop CPU below 50%. [Hub workflow](2026-12-02-the-hub.md)
 
@@ -37,3 +37,9 @@ At `14462db15`, the learner on the left at 4 m drew by drain at 120 s. Its oppon
 At 60 s the learner was 1.18 m away, moving at 0.00012 m/s, with its legs holding and its arms guarding. Strike entry reported “no limb in its entry”. Several approach Options were available. In each of the 33 sampled decisions over the next ten seconds, and again in all 33 over seconds 90–100, a cold search by the tuned tree on the learner’s own state priced a walk highest. Forcing the teacher’s first choice once at the opening, at 60.2 s or at 75.2 s reproduced the draw with both health bars full before drain. Each control reproduced the original verdict from the same saved pose. [Decision sampler](../../research/minds/chooser-sample.mjs) · [Offline teacher](../../research/minds/chooser-relabel.mjs)
 
 Switching just the offer prices to the tree for six seconds from 60.2 s and 75.2 s converted both draws to wins by drain. Bare lost 0.057% and 0.665% of its life before drain respectively. Starting at 75.2 s, range fell to 0.084 m and a strike came on offer at six decision times during the intervention. The same intervention at the opening still drew. This selects the first experiment above.
+
+## Candidate and timing reference
+
+The candidate is **Learned from tree on learner decisions (unarmed Warrior)** (`option-relabelled`). From Arena setup choose the empty-handed Warrior’s **Learned from tree** controller, open **Mind**, open the chooser’s settings and select **Tree on learner decisions** under **Trained on**. The candidate ran against the frozen Bare fighter from that screen. It fits the original five teacher bouts plus 401 learner decisions at 4 m on the left and 389 at 3.6 m on the right, both against Bare. Each additional label is a cold tree search on a restored learner state. The [fit](../../research/minds/fit-chooser.py) uses the original input features and scoring rule.
+
+The merge at `37d568944` includes a new six-opponent run for the tuned Warrior and changes the hub’s timing unit. Just before judging the candidate, the frozen learner was rated 1015 at 1.77 times the no-op Mind’s compute, and the frozen tuned tree 1139 at 3.87 times. The hub fits ratings from all played bouts. [Hub record](../../hub/log.jsonl) · [Compute and rating definitions](../../src/app/hub-record.ts)

@@ -25,6 +25,7 @@ declare module "../../../../core/data/store.ts" {
     "action-prior": ActionPrior;
     "learned-chooser": OptionValues;
     "outcome-chooser": OptionValues;
+    "learner-state-chooser": OptionValues;
   }
 }
 
@@ -75,4 +76,5 @@ export const CHOICE_DATA = {
   "action-prior": () => dataAsset(new URL("../../../../../assets/minds/action-prior.json", import.meta.url)),
   "learned-chooser": () => dataAsset(new URL("../../../../../assets/minds/learned-chooser.json", import.meta.url)),
   "outcome-chooser": () => dataAsset(new URL("../../../../../assets/minds/outcome-chooser.json", import.meta.url)),
+  "learner-state-chooser": () => dataAsset(new URL("../../../../../assets/minds/learner-state-chooser.json", import.meta.url)),
 } satisfies DataLoaders;

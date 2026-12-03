@@ -79,6 +79,7 @@ export const OPTION_PRESETS: Readonly<Record<string, MindPreset>> = deepFreeze({
   "option-original": { label: "Original (yardstick)", config: { ...OPTION_DEFAULTS, chooser: { kind: "tree" } } },
   "option-tuned": { label: "Tuned (on the Warrior)", config: LEAN },
   "option-imitator": { label: "Learned from tree (unarmed Warrior)", models: ["man"], config: { ...LEAN, chooser: { kind: "learned" } } },
+  "option-relabelled": { label: "Learned from tree on learner decisions (unarmed Warrior)", models: ["man"], config: { ...LEAN, chooser: { kind: "learned", fit: "learner-states" } } },
   "option-outcomes": { label: "Learned from outcomes (unarmed Warrior)", models: ["man"], config: { ...LEAN, chooser: { kind: "learned", fit: "outcomes" } } },
   "option-premeasured": { label: "Tuned, before measurement", config: { kind: "option", chooser: { kind: "tree", leaf: "fitted", best: 0, objective: { kind: "few-terms", aggression: 4, initiative: .3 }, carry: .5 }, rate: 10, predictions: { kind: "measured", walkStart: "signed", sways: "own" } } },
 });

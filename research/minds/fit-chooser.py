@@ -153,7 +153,7 @@ def main():
         model["training"] = [dict(seed=b["seed"], gap=b["gap"], minds=b["minds"], decisions=len(b["rows"])) for b in train]
     for b in validation:
         print(start(b), evaluate(b["rows"], model), flush=True)
-    Path(args.output).write_text(json.dumps(model, separators=(",", ":"), allow_nan=False) + "\n", encoding="utf-8")
+    Path(args.output).write_text(json.dumps(model, separators=(",", ":"), allow_nan=False) + "\n", encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

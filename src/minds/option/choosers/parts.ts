@@ -237,17 +237,23 @@ export const TREE_CHOOSER = deepFreeze<ChooserPart<TreeConfig>>({
 });
 
 /** Which fit prices the options. The frozen imitation is the base for the outcome fit. */
-interface LearnedConfig { readonly kind: "learned"; readonly fit?: "outcomes" }
-const learnedKey = (config: LearnedConfig) => config.fit === "outcomes" ? "outcome-chooser" : "learned-chooser";
+const LEARNED_FITS = {
+  outcomes: { key: "outcome-chooser", label: "Paired fight outcomes" },
+  "learner-states": { key: "learner-state-chooser", label: "Tree on learner decisions" },
+} as const;
+type LearnedFit = keyof typeof LEARNED_FITS;
+interface LearnedConfig { readonly kind: "learned"; readonly fit?: LearnedFit }
+const learnedKey = (config: LearnedConfig) => config.fit && Object.hasOwn(LEARNED_FITS, config.fit) ? LEARNED_FITS[config.fit].key : "learned-chooser";
 
 /** Prices legal offers directly from the learned Warrior fit. Selection owns the running set,
  * measured switch costs, and the regular cue and rethink schedule. */
 export const LEARNED_CHOOSER = deepFreeze<ChooserPart<LearnedConfig>>({
   role: "chooser", label: "Learned values (unarmed Warrior)", slots: [],
-  fields: [optionalChoice<LearnedConfig, "fit">("fit", "Trained on", "Tree values", () => [["outcomes", "Paired fight outcomes"]])],
+  fields: [optionalChoice<LearnedConfig, "fit">("fit", "Trained on", "Tree values", () =>
+    Object.entries(LEARNED_FITS).map(([fit, { label }]) => [fit as LearnedFit, label]))],
   defaults: { kind: "learned" }, keys: { kind: true, fit: true }, reads: config => [learnedKey(config)],
   fits: body => body.held?.length ? "The learned values were fitted on empty hands." : null,
-  faults: config => config.fit === undefined || config.fit === "outcomes" ? [] : ["fit: outcomes or none"],
+  faults: config => config.fit === undefined || Object.hasOwn(LEARNED_FITS, config.fit) ? [] : [`fit: ${Object.keys(LEARNED_FITS).join(", ")} or none`],
   make: ({ config, options, seed, rethink, letGo }) => chooser({ options, appraise: learnedValues(dataOf(learnedKey(config))),
     deciding: { rethink, keep: KEEP, letGo }, chance: { margin: 0, seed }, objective: null, holding: FOE_HOLDING, own: {} }),
 });
