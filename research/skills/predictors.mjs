@@ -41,7 +41,7 @@ const { strikeSkill, techniqueSkill } = await import("../../src/skills/framework
 const { BACK_STEP_GAIT } = await import("../../src/skills/locomotion/back-step/index.ts");
 const { bankFor, gameOf } = await import("../minds/record.mjs");
 const { EVALUATIONS } = await import("../../src/app/node/evaluation.ts");
-const { modelHoldingChecked } = await import("../../src/core/bodies/models.ts");
+const { characterSkills, modelHoldingChecked } = await import("../../src/core/bodies/models.ts");
 const { COMMAND_DELAY, PHYSICS_HZ } = await import("../../src/core/world/world.ts");
 
 /** Each table of profiles a predictor table is fitted from, and where its predictors are written: beside it. */
@@ -172,14 +172,15 @@ export function forkRowsOf(lines, skill, sideOf = boutSides()) {
 /**
  * **Each side of a bank's line as its bout played it** (`{ actOf, own, foe }`): the acts of the
  * side's Mind on its body (`actsOf`, at the Mind's settings: the world's rate and command delay,
- * its looks a second), and its body and its foe's (`BodySpec`), each entrant as the tournament makes
- * it from the bout's key (`<protocol>/<index>/<left> v <right>`), once.
+ * its looks a second), and its body and its foe's (`BodySpec`, holding any variations it names,
+ * `+skill/variation`), each entrant as the tournament makes it from the bout's key
+ * (`<protocol>/<index>/<left> v <right>`), once.
  */
 export function boutSides() {
   const made = new Map();
   const entrant = (id) => {
     if (!made.has(id)) {
-      const { model, loadout, mind } = EVALUATIONS.tournament.subjects([id])[0].value, spec = modelHoldingChecked(model, loadout);
+      const subject = EVALUATIONS.tournament.subjects([id])[0], { model, loadout, mind } = subject.value, spec = modelHoldingChecked(model, loadout, undefined, characterSkills(model, subject.variations));
       if (spec.refused) throw new Error(`${id}: ${spec.refused}`);
       made.set(id, { spec, actOf: actsOf(spec, mind, { hz: PHYSICS_HZ.value, reaction: null, rate: mind.rate ?? PHYSICS_HZ.value, delay: COMMAND_DELAY.value }) });
     }
