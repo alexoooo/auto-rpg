@@ -2,7 +2,7 @@
   {
     "fighter": "bare-7c26d8",
     "label": "Bare (no network)",
-    "rating": 802,
+    "rating": 812,
     "compute": 55,
     "configuration": {
       "body": "man",
@@ -43,7 +43,7 @@
   {
     "fighter": "option-outcomes-50482e",
     "label": "Learned from outcomes (unarmed Warrior)",
-    "rating": 924,
+    "rating": 926,
     "compute": 77,
     "configuration": {
       "body": "man",
@@ -84,7 +84,7 @@
   {
     "fighter": "option-imitator-20184b",
     "label": "Learned from tree (unarmed Warrior)",
-    "rating": 1014,
+    "rating": 1012,
     "compute": 95,
     "configuration": {
       "body": "man",
@@ -125,7 +125,7 @@
   {
     "fighter": "option-tuned-8b7a7d",
     "label": "Tuned (on the Warrior) · + At rest",
-    "rating": 1137,
+    "rating": 1146,
     "compute": 156,
     "configuration": {
       "body": "man",
@@ -167,7 +167,7 @@
   {
     "fighter": "option-tuned-4c8515",
     "label": "Tuned (on the Warrior)",
-    "rating": 1142,
+    "rating": 1150,
     "compute": 207,
     "configuration": {
       "body": "man",
