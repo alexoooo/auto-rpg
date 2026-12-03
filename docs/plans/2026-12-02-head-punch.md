@@ -88,17 +88,16 @@ network off (`steered` false), 120 Hz. Counts are of the 288 trials.
   that, aimed at the head's centre (`centre`) in place of the trunk opening's surface aim, 156 land
   on the head, 35 elsewhere, 82 never in their window, 2 fall.
 - **What a landed head blow takes**: those 156 took 0.042 hp a trial on average; the trunk punch
-  on the same trials at the `middle` mark, its network off, landed 170, at 0.30 a trial. The head
-  keeps 0.19 of a blow's energy (its face's 201 N/mm against the hand's 122,
-  `src/core/bodies/human/tables/contact-stiffness.ts`; the skull's 731 keeps less), twice that
-  taken from life, where the chest (17 N/mm) keeps about 0.88; and the head, light, moves off the
-  fist (closing 4 to 7 m/s at a fist of 7 to 9). A landed blow on the head takes about a seventh of
+  on the same trials at the `middle` mark, its network off, landed 170, at 0.30 a trial. Each of
+  six read met the face, which keeps 0.38 of a blow's energy against the hand (201 N/mm against
+  122, `energyShares`, `src/core/bodies/human/tables/contact-stiffness.ts`; the skull, 731 N/mm,
+  keeps 0.14), twice that taken from life, where the chest (17 N/mm) keeps 0.88; and the head,
+  light, moves off the fist (closing 4 to 7 m/s at a fist of 7 to 9), so less energy meets it. A landed blow on the head takes about a seventh of
   one on the trunk: what the plan did not know (more than half pays for the head's 2×) is answered
   against it.
 
-**Stopped here** by the recipe's rule that a run whose readings already answer it is stopped at
-once. The stop the plan names (it lands on none) is not met: it lands on more than half. Not done:
-the variation, its record and look, and the hub.
+The stop the plan names (it lands on none) is not met: it lands on more than half. So the run
+goes on to the hub, as the plan reads, though these readings expect no gain there.
 
 ### 2. Look at it
 
