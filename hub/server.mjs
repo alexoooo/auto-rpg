@@ -14,9 +14,9 @@
  *   Only readings by `METHOD` count; a fighter with none is read again.
  *
  * **The ratings workflow**, one task, `ratings`:
- * - `propose`: an agent takes it, reads its instruction (`INSTRUCTION`, in the task's `input`)
- *   and reports a fighter, `{ configuration }` (a body, physique, attributes, loadout, skills and a
- *   mind preset; see `hub/play.mjs`).
+ * - `propose`: an agent takes it, follows its instruction (`INSTRUCTION`, the task's `input`:
+ *   the steps an agent takes) and reports a fighter, `{ configuration }` (a body, physique,
+ *   attributes, loadout, skills and a mind preset; see `hub/play.mjs`).
  * - `play`: the hub plays it against every other fighter on the frontier of all fighters, the
  *   fighters worth beating (`frontier`; with none yet, every fighter played) (`hub/play.mjs`),
  *   unless the game refuses it; then fits every rating to every bout (`bradleyTerry`) and records
@@ -187,11 +187,20 @@ const run = (job) => { queue = queue.then(job).catch((error) => console.error(`t
 const playing = () => run(play);
 
 for (const line of existsSync(LOG) ? readFileSync(LOG, "utf8").split("\n") : []) if (line.trim()) apply(JSON.parse(line));
-/** What whoever takes the ratings task is asked to do. */
-const INSTRUCTION = "Propose a fighter the game accepts, as { configuration: { body, physique, attributes, loadout: [left, right], skills, mind } }, "
-  + "mind a preset's name. The aim is a fighter rated above the best so far (GET /ratings; this task's results hold every fighter tried and how it did). "
-  + "A new skill variation or Mind preset enters the way the ones there do, pickable in the game, committed on main before it is proposed.";
-if (!tasks.has("ratings")) { record({ type: "task", task: { id: "ratings", workflow: "ratings", step: "propose", configuration: null, input: { instruction: INSTRUCTION } } }); commit("the ratings task"); }
+/** What whoever takes the ratings task is asked to do: the code's, served as the task's `input` whatever the log made it with. */
+const INSTRUCTION = [
+  "The aim: a fighter on the frontier, one no other is both stronger and cheaper than (the page; GET /ratings, GET /costs; assets/hub/frontier.json).",
+  "1. GET /tasks/ratings. Go on only where its step is \"propose\" and its holder null; at \"play\" the hub is playing a fighter.",
+  "2. POST /tasks/ratings/take { \"by\": <your name> }.",
+  "3. Pick a fighter: { \"body\", \"physique\": {}, \"attributes\": {}, \"loadout\": [left, right], \"skills\": [\"skill/variation\", ...], \"mind\": <a preset's id> }. "
+    + "A new skill variation or Mind preset enters the way the ones there do, pickable in the game, committed on main before it is proposed. "
+    + "A fighter proposed again is a rematch, its bouts added to its others.",
+  "4. POST /tasks/ratings/result { \"by\", \"commit\": <git rev-parse HEAD>, \"data\": { \"configuration\": <the fighter> } }. "
+    + "The hub checks it with the game, plays it against the frontier, rates it, reads its compute and writes the frontier.",
+  "5. Read how it did from the hub, its numbers as it gives them, never from memory: this task's results, GET /ratings, GET /costs, the frontier.",
+].join("\n");
+if (!tasks.has("ratings")) { record({ type: "task", task: { id: "ratings", workflow: "ratings", step: "propose", configuration: null, input: {} } }); commit("the ratings task"); }
+tasks.get("ratings").input = { instruction: INSTRUCTION };
 
 const send = (response, status, body, type = "application/json") => {
   response.writeHead(status, { "Content-Type": type, "Cache-Control": "no-store" });
