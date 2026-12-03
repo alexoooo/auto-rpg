@@ -49,6 +49,7 @@ import { reelTrials, type Trial } from "./reel.ts";
 import { MATCHUP_PARAM, arenaAttributes, arenaSkills, appearanceSearch, readAppearances, matchupSearch, readGap, readLevel, readLoadouts, readMatchup, readYou, youSearch, matchupModels, type Matchup } from "../../../game/arena/matchup.ts";
 import { CONTROLS, controllerLabel, controlCharacter, controlName, controlsFor, defaultControl, readControls, recipeOf, linkedMind, mindsSearch, unreadMinds } from "../setup.ts";
 import { allParts, partOf, skillsFor, treeData, treeObeys, MINDS, defaultMind, GAME_MINDS } from "../../catalog.ts";
+import { frontierFor } from "../../frontier.ts";
 import { mindEditor } from "../ui/mind-editor.ts";
 import { notesOf, type NoteLevel } from "../ui/mind-notes.ts";
 import { mindInspector } from "../ui/mind-inspector.ts";
@@ -260,11 +261,14 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
     const warning = document.createElement("p"); warning.className = "mind-notes";
     // The chosen mind's notes for this side's character and loadout (`notesOf`), the most particular first, inside the mind's settings.
     const notes = document.createElement("p"); notes.className = "mind-notes";
-    // The chosen preset is named as the mind now stands (`controlName`): custom once it is changed.
+    // The chosen preset is named as the mind now stands (`controlName`): custom once it is changed; a frontier fighter by its own name till then.
     const nameControl = renameControl[side] = () => {
       const model = bodyOf(), holds = loadout();
       arenaWorld.warm(side, editor.faults.length ? [] : treeData(editor.config));
-      for (const option of control.options) option.textContent = option.value === control.value ? controlName(option.value, editor.config) : CONTROLS[option.value]!;
+      for (const option of control.options) {
+        const named = option.selected ? controlName(option.value, editor.config) : CONTROLS[option.value]!;
+        option.textContent = named === CONTROLS[option.value] ? option.dataset.label ?? named : named;
+      }
       warning.textContent = youPicker.value === side && !treeObeys(editor.config) ? "Takes no orders: it fights on its own while you lead its side" : "";
       warning.hidden = warning.textContent === "";
       const all = notesOf(control.value, model, holds).map(({ level, note }) => `${levelName(level, model, holds)}: ${note}`);
@@ -302,7 +306,39 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
     showSettings(editor.config);
     mindOf[side] = () => editor.config;
     mindFaultsOf[side] = () => editor.faults;
-    control.addEventListener("change", () => { control.blur(); showSettings(MINDS[control.value]!.config); });
+    // A frontier fighter picked brings its skills and attributes with its mind.
+    control.addEventListener("change", () => {
+      control.blur();
+      const fighter = frontierFor(bodyOf(), loadout()).find((one) => one.fighter === control.selectedOptions[0]?.dataset.fighter);
+      if (fighter) {
+        skills[side] = Object.freeze([...fighter.configuration.skills]); skillPanel.set(select.value, skills[side]);
+        attributes[side] = { ...fighter.configuration.attributes }; attributePanel.set({ model: bodyOf(), attributes: attributes[side] });
+        offerFrontier();
+      }
+      showSettings(MINDS[control.value]!.config);
+    });
+    // Where the hub has a frontier for the body as it holds (`frontierFor`), the menu is that frontier, each
+    // fighter with its rating and compute, and what the side plays now where it is not on it.
+    const offerFrontier = () => {
+      const front = frontierFor(bodyOf(), loadout());
+      if (front.length === 0) return;
+      const preset = control.value, key = (list: readonly string[]) => JSON.stringify([...list].sort());
+      const offered = new Set(skillsFor(editorSpec()).flatMap((offer) => offer.variations.map((variation) => `${offer.skill}/${variation}`)));
+      const held = key((skills[side] ?? characterNamed(select.value).skills).filter((skill) => offered.has(skill)));
+      const option = (value: string, label: string, fighter?: string) => {
+        const element = Object.assign(document.createElement("option"), { value, textContent: label });
+        element.dataset.label = label;
+        if (fighter) element.dataset.fighter = fighter;
+        return element;
+      };
+      const options = front.map((one) => option(one.configuration.mind, `${one.label} · ${one.rating} · ${one.compute} ms`, one.fighter));
+      const at = front.findIndex(({ configuration: c }) => c.mind === preset && key(c.skills) === held
+        && key(Object.entries(c.attributes).map(String)) === key(Object.entries(attributes[side]).map(String)));
+      if (at < 0) options.push(option(preset, CONTROLS[preset]!));
+      control.replaceChildren(...options);
+      control.selectedIndex = at < 0 ? options.length - 1 : at;
+      controller.hidden = false;
+    };
     // What it holds before how it thinks: the mind's tree is last.
     // The minds offered are those the body, holding what it holds, can carry out (`controlsFor`).
     // `fromLink`: the first listing, where the side's mind is the link's.
@@ -330,6 +366,7 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
       const fallback = defaultControl(model, holds);
       const preferred = listed.includes(fallback) ? fallback : listed[0]!;
       control.value = listed.includes(previous) ? previous : preferred;
+      offerFrontier();
       showSettings(control.value !== previous ? MINDS[control.value]!.config : editor.config);
     };
     for (const hand of SIDES) hands[hand].addEventListener("change", () => { hands[hand].blur(); refresh(); });

@@ -27,9 +27,13 @@
  *
  * The hub's bouts run one job at a time, so nothing of its own runs beside a reading of compute. On
  * start it reads the compute of every fighter played with no reading by `METHOD`, one at a time.
+ *
+ * **The frontier** (`FRONTIER`, a game asset the Arena offers): for each body, physique and
+ * loadout, every fighter rated and read no other is both stronger and cheaper than, the cheapest
+ * first; written and committed with the log on each change.
  */
 import { createServer } from "node:http";
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -41,6 +45,7 @@ import { characterNamed, modelCharacter, modelHolding } from "../src/core/bodies
 const PORT = 5190;
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const LOG = new URL("./log.jsonl", import.meta.url), PAGE = new URL("./page.html", import.meta.url);
+const FRONTIER = new URL("../assets/hub/frontier.json", import.meta.url), FRONTIER_PATH = "assets/hub/frontier.json";
 /** How many rated fighters a new one plays. */
 const OPPONENTS = 4;
 
@@ -67,8 +72,9 @@ function record(event) {
 /** Commit the log, that file alone. */
 function commit(message) {
   try {
-    execFileSync("git", ["add", "hub/log.jsonl"], { cwd: ROOT });
-    execFileSync("git", ["commit", "-q", "-m", `hub: ${message}`, "--only", "--", "hub/log.jsonl"], { cwd: ROOT });
+    writeFrontier();
+    execFileSync("git", ["add", "hub/log.jsonl", FRONTIER_PATH], { cwd: ROOT });
+    execFileSync("git", ["commit", "-q", "-m", `hub: ${message}`, "--only", "--", "hub/log.jsonl", FRONTIER_PATH], { cwd: ROOT });
   } catch (error) { console.error(`the log is written but not committed: ${error.message}`); }
 }
 
@@ -95,7 +101,7 @@ function pool() {
  * what it holds where its hands are not empty, the physique and attributes set, and the skills it
  * holds beyond or lacks against its character's, among those the game offers that body.
  */
-function describe(c) {
+function describe(c, { body = true } = {}) {
   const character = characterNamed(modelCharacter(c.body)), loadout = { left: c.loadout[0], right: c.loadout[1] };
   const offers = skillsFor(modelHolding(c.body, loadout)), named = (held) => {
     const [skill, variation] = held.split("/"), offer = offers.find((o) => o.skill === skill);
@@ -103,13 +109,31 @@ function describe(c) {
   };
   const offered = new Set(offers.flatMap((o) => o.variations.map((v) => `${o.skill}/${v}`))), usual = character.skills.filter((s) => offered.has(s));
   const set = (values) => Object.entries(values).map(([key, value]) => `${key} ${value}`);
-  return [character.label, MINDS[c.mind]?.label ?? c.mind, ...c.loadout.every((hand) => hand === "empty") ? [] : [`holding ${c.loadout.join(" and ")}`],
+  return [...body ? [character.label] : [], MINDS[c.mind]?.label ?? c.mind, ...c.loadout.every((hand) => hand === "empty") ? [] : [`holding ${c.loadout.join(" and ")}`],
     ...set(c.physique), ...set(c.attributes), ...c.skills.filter((s) => !usual.includes(s)).map((s) => `+ ${named(s)}`),
     ...usual.filter((s) => !c.skills.includes(s)).map((s) => `− ${named(s)}`)].join(" · ");
 }
 
 /** The latest rating of each fighter, by id. */
 const latest = () => new Map(ratings.map((r) => [r.fighter, r.elo]));
+
+/** Each fighter's compute, the mean of its readings, by id. */
+const compute = () => new Map([...costs].map(([f, readings]) => [f, readings.reduce((a, b) => a + b) / readings.length]));
+
+/** The frontier (see the top): `{ fighter, label, rating, compute, configuration }` each. */
+function frontier() {
+  const elo = latest(), cost = compute(), group = (c) => JSON.stringify([c.body, c.physique, c.loadout]);
+  const rated = [...pool().fighters].filter(([id]) => elo.has(id) && cost.has(id))
+    .map(([id, configuration]) => ({ fighter: id, label: describe(configuration, { body: false }), rating: elo.get(id), compute: Math.round(cost.get(id)), configuration }));
+  const beaten = (e) => rated.some((o) => o !== e && group(o.configuration) === group(e.configuration)
+    && o.rating >= e.rating && o.compute <= e.compute && (o.rating > e.rating || o.compute < e.compute));
+  return rated.filter((e) => !beaten(e)).sort((a, b) => a.compute - b.compute);
+}
+function writeFrontier() {
+  mkdirSync(new URL(".", FRONTIER), { recursive: true });
+  writeFileSync(FRONTIER, `${JSON.stringify(frontier(), null, 2)}
+`);
+}
 
 /** The fighter `configuration`'s bouts against `opponents` (`hub/play.mjs`): its answer, or `{ failed }`. */
 async function bouts(configuration, opponents) {
@@ -186,7 +210,7 @@ createServer(async (request, response) => {
     if (request.method === "GET" && path === "/") return send(response, 200, readFileSync(PAGE), "text/html; charset=utf-8");
     if (request.method === "GET" && path === "/tasks") return send(response, 200, [...tasks.values()]);
     if (request.method === "GET" && path === "/ratings") return send(response, 200, ratings);
-    if (request.method === "GET" && path === "/costs") return send(response, 200, Object.fromEntries([...costs].map(([f, readings]) => [f, readings.reduce((a, b) => a + b) / readings.length])));
+    if (request.method === "GET" && path === "/costs") return send(response, 200, Object.fromEntries(compute()));
     if (request.method === "GET" && path === "/fighters") {
       const tried = tasks.get("ratings").results.filter((r) => r.data.fighter);
       return send(response, 200, Object.fromEntries(tried.map((r) => [r.data.fighter, describe(r.data.configuration)])));
