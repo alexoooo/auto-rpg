@@ -91,6 +91,24 @@ each fork of the skill's Option a row as a profile's trial is (`rowsOf`), its st
 Option, its outcomes from its run; each quantity a fork does not record named, with what reads it
 instead. Read held out against the profile-fitted one, on every Option forked and on the picks.
 
+**Read on 2026-12-03 at `adfba534e`** (`predictor-read.mjs --forks option-tuned/man/empty,empty`):
+the Warrior's mirror banked on the game at `dbe619d00` (144 bouts, every 10th decision, 10,237
+states), forked at the 6,032 states one of the acts below was on offer (`--only`), every Option
+there to its exit: 31,884 forks. Held out by state in 5 folds; each figure is the forked
+predictor's squared error less the one in place, on the same forks.
+
+- **What a fork does not record**: the limb's recovery after its run (`recovers`): a forked
+  predictor has none, its Option's run being all of it. An end's share is a ground act's alone.
+- **The punch** (4,375 forks): dealt −0.00061 ± 0.00006 (the one in place over-reads it, bias
+  +0.019 of a life bar, and reads worse than the forks' mean; forked reads better than the mean by
+  0.00023 ± 0.00003), taken −0.0066, done −0.038, seconds −0.014, where it leaves the two −0.017.
+- **Every Option forked, not the picks alone**: fitted on the picks, the punch's done is read 0.20
+  high and its dealt 0.010 (the picks less in place, done +0.0025 ± 0.0056, dealt −0.00049); a
+  Mind picks a strike where it did well.
+
+The read on the old bank (`21601a7fe`, the game before the jolt, its lines nearly all picks)
+agreed on the punch.
+
 ### 2. Every skill the man's mirror holds
 
 The kick, the back step and the empty-handed man's ways up, each from the mirror's forks; where a
@@ -98,6 +116,19 @@ skill is forked at few states, more (`--states`, `--only`). The low kick, which 
 not hold, from the mirror of a Warrior holding it (`option-tuned/man/empty,empty+low-kick/front`),
 banked and forked as any matchup: a fighter holding a skill is a matchup of its own, its Minds
 warm, where `--skill` adds it cold at each state.
+
+**Read on 2026-12-03 at `adfba534e`**, the same forks as step 1's; forked less in place:
+
+- **The back step** (21,052 forks): better on every quantity: seconds −0.097, where it leaves the
+  two −0.013, down −0.0008, dealt −0.0030. Read on the old bank from 404 forks, it was worse.
+- **The kick** (2,966): done −0.52, seconds −0.26, taken −0.052, where it leaves the two −0.0027;
+  dealt +0.00005 ± 0.00002, where no reader beats the forks' mean (in place 0.00128, mean 0.00127,
+  forked 0.00133): its own folds chose a middle penalty (10, levels 100), not the strongest.
+- **The ways up**: flatten (1,284 forks) done −0.89, seconds −1.35, its end −1.41; the staged
+  roll (1,092) seconds −0.29; the brace while tumbling (508) its end −0.66; the front sit-back
+  (292) seconds −0.43, down −0.019; the staged down (292) its end −0.030; the sit-back from 12.
+  None worse beyond its noise.
+- **The low kick**: the Warrior does not hold it; its mirror holding it, banked and forked.
 
 ### 3. The bodies and loadouts the mirror does not hold
 
