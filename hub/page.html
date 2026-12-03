@@ -32,6 +32,16 @@
   #fighters tbody tr.picked { background: #2a2228; }
   .legend .entry { cursor: pointer; }
   .swatch { display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: -1px; border-radius: 2px; }
+  .skill { margin: 14px 0 22px; }
+  .skill h3 { margin: 0 0 4px; font: 400 16px Georgia, serif; color: var(--head); }
+  .skill td:nth-child(5) { white-space: normal; min-width: 22em; }
+  .skill .error { color: #e59a8a; }
+  .strips { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .strips img { width: 100%; border: 1px solid var(--line); }
+  .kept { color: #9fd49a; } .reverted { color: #e59a8a; }
+  button.act, form.open button { font: inherit; padding: 1px 10px; color: var(--ink); background: #1e1b1f; border: 1px solid #8e7050; border-radius: 3px; cursor: pointer; }
+  form.open { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; margin-top: 10px; color: var(--dim); }
+  form.open input { font: inherit; width: 14em; color: var(--ink); background: #1e1b1f; border: 1px solid var(--line); }
 </style>
 </head>
 <body>
@@ -68,14 +78,70 @@ const inFlight = (tasks) => {
   const held = tasks.filter((task) => task.holder !== null);
   if (held.length === 0) return note("Nothing is in flight.");
   return table(["Task", "Step", "Held by", "Since", "On"], held.map((task) => {
-    const c = task.step === "play" ? task.proposal?.configuration : null;
-    return [el("code", { textContent: task.id }), task.step, task.holder.by, timeText(task.holder.since), c ? configurationText(c) : ""];
+    const c = task.step === "play" ? task.proposal?.configuration : null, on = task.workflow === "skill" ? `${task.input.body}'s ${task.input.variation}` : c ? configurationText(c) : "";
+    return [el("code", { textContent: task.id }), task.step, task.holder.by, timeText(task.holder.since), on];
   }));
 };
 
+/** Post `body` to the hub at `path`, then draw it again; a refusal is said in an alert's place, under the task. */
+const post = async (path, body, said) => {
+  const answer = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ by: "owner", ...body }) });
+  if (!answer.ok) said.textContent = (await answer.json()).error;
+  else await refresh();
+};
+
+const counted = (m) => m ? `${m.passed}/${m.trials} · ${m.down} · ${m.value ?? "–"}` : "";
+const short = (commit) => el("code", { textContent: commit.slice(0, 9), title: commit });
+
+/**
+ * A skill task's history, a row each: the code measured as it stood (where it moved, measured
+ * again), and each change, its note, its counts against the code it changed, and the hub's verdict.
+ */
+const skillRows = (task) => {
+  const rows = [];
+  let before = null, change = null;
+  const row = (at, what, commit, by, note, was, now, verdict) => rows.push([timeText(at), what, commit ? short(commit) : "", by, note, was, now, verdict]);
+  for (const fact of task.facts) {
+    if (fact.type === "skill-task") row(fact.at, "opened", null, fact.by, `on its ${fact.cell} cell`, "", "", "");
+    else if (fact.type === "measured" && fact.of === "baseline") { row(fact.at, before ? "the code moved" : "measured", fact.commit, "hub", before ? "measured again: code outside this task changed" : "the code as it stood", counted(before), counted(fact), ""); before = fact; }
+    else if (fact.type === "changed") change = { ...fact, after: null };
+    else if (fact.type === "measured") change && (change.after = fact);
+    else if (fact.type === "judged") {
+      const verdict = fact.kept ? el("span", { className: "kept", textContent: "kept" })
+        : el("span", { className: "reverted" }, fact.reverted ? "reverted by " : "not kept", fact.reverted ? short(fact.reverted) : "", fact.why ? ` (${fact.why})` : "");
+      row(fact.at, "change", fact.commit, change?.by ?? "", change?.note ?? "", counted(before), counted(change?.after), verdict);
+      if (fact.kept && change?.after) before = change.after;
+      change = null;
+    } else row(fact.at, fact.type, null, fact.by, "", "", "", "");
+  }
+  if (change) row(change.at, "change", change.commit, change.by, change.note, counted(before), counted(change.after), "measuring");
+  return rows.reverse();
+};
+
+/** A skill task: what it works on and where it is, its history newest first, the strips of its code as kept, and the owner's buttons. */
+const skillTask = (task) => {
+  const { body, variation, cell, hub, stuckAfter } = task.input, said = el("p", { className: "note error" });
+  const buttons = !task.mine ? null : el("span", {},
+    task.step === "stuck" || task.step === "closed" ? el("button", { className: "act", type: "button", textContent: "Reopen", onclick: () => post(`/tasks/${task.id}/reopen`, {}, said) }) : null, " ",
+    task.step !== "closed" ? el("button", { className: "act", type: "button", textContent: "Close", onclick: () => post(`/tasks/${task.id}/close`, {}, said) }) : null);
+  const where = `${task.step}${task.holder ? `, held by ${task.holder.by}` : ""}${task.mine ? "" : `, on ${hub}`}${task.reverts ? ` · ${task.reverts} of ${stuckAfter} reverts in a row` : ""}`;
+  return el("div", { className: "skill" },
+    el("h3", {}, `${body}'s ${variation} `, el("small", { className: "note", textContent: `${cell} cell · ${where}` }), " ", buttons),
+    task.error ? el("p", { className: "note error", textContent: task.error }) : null, said,
+    table(["At", "What", "Commit", "By", "Note", "Before: passed · down · value", "After", "Verdict"], skillRows(task)),
+    task.strips.length ? el("details", {}, el("summary", { className: "note", textContent: `The code as kept: its look's ${task.strips.length} strips (${task.baseline.look})` }),
+      el("div", { className: "strips" }, ...task.strips.map((strip) => el("img", { src: `/looks/${strip.slice("research/looks/".length)}`, alt: strip, loading: "lazy" })))) : null);
+};
+
+/** The ratings task in a line, each skill task as `skillTask` draws it, and the form that opens one. */
 const allTasks = (tasks) => {
-  if (tasks.length === 0) return note("No tasks yet.");
-  return table(["Task", "Workflow", "Step", "Held by"], tasks.map((task) => [el("code", { textContent: task.id }), task.workflow, task.step, task.holder?.by ?? ""]));
+  const said = el("span", { className: "error" }), field = (name, value, hint) => el("input", { name, value, placeholder: hint, required: true });
+  const form = el("form", { className: "open" }, "Open a skill task:", field("body", "man", "body"), field("variation", "", "skill/variation"), field("cell", "", "its table cell"),
+    el("button", { type: "submit", textContent: "Open" }), said);
+  form.addEventListener("submit", (event) => { event.preventDefault(); post("/tasks", { workflow: "skill", ...Object.fromEntries(new FormData(form)) }, said); });
+  const ratings = tasks.filter((task) => task.workflow === "ratings"), skills = tasks.filter((task) => task.workflow === "skill");
+  return el("div", {}, table(["Task", "Workflow", "Step", "Held by"], ratings.map((task) => [el("code", { textContent: task.id }), task.workflow, task.step, task.holder?.by ?? ""])),
+    ...skills.map(skillTask), form);
 };
 
 /**
@@ -84,7 +150,7 @@ const allTasks = (tasks) => {
  */
 const fighters = (tasks, ratings, below, near, nameOf) => {
   const elo = new Map(ratings.map((r) => [r.fighter, r.elo]));
-  const tried = tasks.flatMap((task) => task.results.filter((r) => r.data.fighter)).reverse();
+  const tried = tasks.filter((task) => task.workflow === "ratings").flatMap((task) => task.results.filter((r) => r.data.fighter)).reverse();
   const played = tried.filter((r) => !r.data.refused), refused = tried.filter((r) => r.data.refused);
   const folded = refused.length === 0 ? null : el("details", { className: "refused" },
     el("summary", { textContent: `${refused.length} refused by the game` }),
