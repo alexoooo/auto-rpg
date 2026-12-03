@@ -25,8 +25,12 @@ a new preset: `LEAN` with one or more settings changed, nothing else.
 - **The hub decides**, by its instruction (`GET /tasks/ratings`), one proposal at a time; a fighter
   is read from the hub's numbers (`GET /ratings`, `/compute`, `/frontier`), never from memory or
   from a local match.
-- **A setting raises the rating** where its fighter's rating, read after it played, is above the
-  base fighter's rating read at the same time.
+- **A setting raises the rating** where its fighter wins more than half of its bouts against the
+  leader in the hub's record (`tried`'s `games`); a fighter that does becomes the leader. The
+  leader is the base at the start. Ratings alone do not compare these fighters: each plays the
+  frontier as it stands, mostly cheap fighters, so one that never met the leader can rate above it
+  by beating weaker ones (read at `9110d41c9`: after initiative 0.5 led, eight presets rated 1159 to
+  1179 above the base's 1132, each winning 6 or 7 of 22 against initiative 0.5, as the base won 7).
 - **A bout replays exactly** (the same pair, gap and side give the same verdict, read at
   `80f73ef64`), so a fighter is proposed once: a second proposal against opponents it has played
   repeats the same bouts and the hub counts them again.
