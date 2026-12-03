@@ -128,7 +128,11 @@ warm, where `--skill` adds it cold at each state.
   roll (1,092) seconds −0.29; the brace while tumbling (508) its end −0.66; the front sit-back
   (292) seconds −0.43, down −0.019; the staged down (292) its end −0.030; the sit-back from 12.
   None worse beyond its noise.
-- **The low kick**: the Warrior does not hold it; its mirror holding it, banked and forked.
+- **The low kick**, from the mirror of the Warrior holding it (`e34ccee88` seats a recorded
+  bout's entrant holding its variations; before it, that mirror was the plain one's) banked at
+  `dbe619d00` (12,758 states) and forked at the 1,036 the low kick was on offer, 6,094 forks: better
+  on every quantity than in place and than the mean: done −0.47, dealt −0.0072, seconds −0.46,
+  down −0.042, where it leaves the two −0.084.
 
 ### 3. The bodies and loadouts the mirror does not hold
 

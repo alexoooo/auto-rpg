@@ -349,7 +349,7 @@ export const FORKED_TABLES = Object.freeze(PREDICTOR_TABLES.map(({ table, to }) 
  * `fork-bank.mjs`), each its entrants (one for a mirror): its newest bank's, on the newest game it
  * was forked on (`forkLinesIn`).
  */
-export const FORKED_BANKS = Object.freeze([["option-tuned/man/empty,empty"]]);
+export const FORKED_BANKS = Object.freeze([["option-tuned/man/empty,empty"], ["option-tuned/man/empty,empty+low-kick/front"]]);
 
 /**
  * **Each table's predictors fitted from forks** (`Predictors`, `fitRows`): of each skill the
