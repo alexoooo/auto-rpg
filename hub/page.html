@@ -168,7 +168,7 @@ const ratingsChart = (ratings, nameOf, colorOf) => {
 };
 
 /**
- * Each fighter's rating against its compute (CPU ms a second of fight, a log scale), every rating it
+ * Each fighter's rating against its compute (CPU ms a second of fight, from 0), every rating it
  * was given a point: its latest at full strength, the older ones fainter the older they are.
  */
 const scatterChart = (ratings, costs, nameOf, colorOf) => {
@@ -176,22 +176,22 @@ const scatterChart = (ratings, costs, nameOf, colorOf) => {
   if (rated.length === 0) return note("No fighter's compute is read yet.");
   const width = 1000, height = 320, { add, done } = chart(width, height);
   const cs = rated.map((r) => costs[r.fighter]), elos = rated.map((r) => r.elo), times = rated.map((r) => Date.parse(r.at));
-  const [c0, c1] = [Math.min(...cs) / 1.15, Math.max(...cs) * 1.15], [e0, e1] = [Math.min(...elos) - 20, Math.max(...elos) + 20];
+  const c1 = Math.max(...cs) * 1.1, [e0, e1] = [Math.min(...elos) - 20, Math.max(...elos) + 20];
   const [t0, t1] = [Math.min(...times), Math.max(...times)];
-  const x = (c) => PAD.left + Math.log(c / c0) / Math.log(c1 / c0) * (width - PAD.left - PAD.right);
+  const x = (c) => PAD.left + c / c1 * (width - PAD.left - PAD.right);
   const y = (e) => height - PAD.bottom - (e - e0) / (e1 - e0) * (height - PAD.top - PAD.bottom);
   for (const e of [e0, (e0 + e1) / 2, e1]) {
     add("line", { x1: PAD.left, x2: width - PAD.right, y1: y(e), y2: y(e), stroke: "#c9b59626" });
     add("text", { x: 4, y: y(e) + 4 }, { text: e.toFixed(0) });
   }
-  for (const c of [c0, Math.sqrt(c0 * c1), c1]) add("text", { x: x(c), y: height - 6, "text-anchor": c === c0 ? "start" : c === c1 ? "end" : "middle" }, { text: `${c.toFixed(0)} ms/s` });
+  for (const c of [0, c1 / 2, c1]) add("text", { x: x(c), y: height - 6, "text-anchor": c === 0 ? "start" : c === c1 ? "end" : "middle" }, { text: `${c.toFixed(0)} ms/s` });
   const latest = new Map(rated.map((r) => [r.fighter, r]));
   for (const r of [...rated].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))) {
     const age = t1 === t0 ? 0 : (t1 - Date.parse(r.at)) / (t1 - t0), opacity = latest.get(r.fighter) === r ? 1 : 0.6 - 0.45 * age;
     add("circle", { cx: x(costs[r.fighter]), cy: y(r.elo), r: 6, fill: colorOf(r.fighter) },
       { tip: `${nameOf(r.fighter)}\n${r.elo} at ${timeText(r.at)}, ${costs[r.fighter].toFixed(0)} ms a second of fight`, fighter: r.fighter, opacity });
   }
-  return done(note("Rating up, compute right (CPU ms a second of fight, log scale); each fighter's colour as above, its latest rating brightest."));
+  return done(note("Rating up, compute right (CPU ms a second of fight, from 0); each fighter's colour as above, its latest rating brightest."));
 };
 
 const ask = async (path) => (await fetch(path)).json();
