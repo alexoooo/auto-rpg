@@ -63,8 +63,8 @@ export interface HumanFigure {
   readonly speed?: Quantity<number>;
   /** The body's hit points, in the rulebook's unit. */
   readonly hp: Quantity<number>;
-  /** What its wounds are beside its hit points (`humanWounds`): its vital segments, those that never come off, and its limbs. */
-  readonly wounds: Pick<WoundSpec, "vital" | "whole" | "limbs">;
+  /** What its wounds are beside its hit points (`humanWounds`): its vital segments, those that never come off, its limbs and where its brain is. */
+  readonly wounds: Pick<WoundSpec, "vital" | "whole" | "limbs" | "brain">;
   /** The last step of its body, on the whole spec (`humanoidSpec`): the skeleton's joints made motors (`skeletonMotors`); a human's body as it is. */
   readonly finish: (spec: BodySpec) => BodySpec;
   /** The body's steadiness, per cent of its weight (`AttributeSpec`). */

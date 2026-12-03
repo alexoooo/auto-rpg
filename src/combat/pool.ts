@@ -50,6 +50,7 @@ export function woundGroups(spec: BodySpec): ReadonlyMap<string, WoundGroup> {
     groups.set(segment, group);
   };
   for (const name of whole) if (!vital.includes(name)) refuse(`${name} is whole and not vital`);
+  for (const name of spec.wounds.brain ?? []) if (!spec.segments.some((one) => one.name === name)) refuse(`its brain is in ${name}, which it has not`);
   for (const name of vital) place(name, Object.freeze({ kind: "vital", whole: whole.includes(name) }));
   for (const limb of limbs) {
     if (limb.share.unit !== "1" || !(limb.share.value > 0 && Number.isFinite(limb.share.value))) refuse(`${limb.name}'s share is no share of life over 0`);

@@ -79,7 +79,7 @@ export function quadrupedSpec(data: QuadrupedData, model: string, source: Source
     effectors: data.effectors.map(e => ({ segment: e.segment, base: e.base, point: e.point })),
     // Its paws are the effectors its asset says it stands on, each on its sole.
     ends: data.effectors.flatMap(e => e.support ? [{ kind: "paw" as const, name: e.segment, segment: e.segment, point: e.point, sole: e.support === "sole" }] : []),
-    wounds: { hp: sourced(1, "HP", "hp-pool", `${model} 1`), vital: data.wounds.vital, whole: data.wounds.whole,
+    wounds: { hp: sourced(1, "HP", "hp-pool", `${model} 1`), vital: data.wounds.vital, whole: data.wounds.whole, brain: data.wounds.brain,
       limbs: data.wounds.limbs.map((limb) => ({ name: limb.name, segments: limb.segments,
         share: sourced(limb.share, "1", "life", `${limb.name}: ${limb.share} of full life`), lost: lostOf(limb.lost) })) },
     attributes: { steadiness: q(data.steadiness, "%", "/steadiness"), haste: sourced(0, "%", "haste", `${model} 0`), reaction: REACTION }, substance: "flesh",

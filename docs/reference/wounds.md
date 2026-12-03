@@ -84,6 +84,19 @@ the same threshold, so a stomp on a trunk, of which the foot stores 1.4 %, costs
 430 J, and a kick on a leg, of which it stores 18 %, nothing below 35 J; a body that names no
 foot end, the reptile, spares no foot.
 
+## The jolt
+
+A brain is hurt by the head's sudden motion, not by what its skin and bone store. So a blow on a
+part that holds a brain (`WoundSpec.brain`: the head of the man, the woman, the rat and the
+reptile; a skeleton has none) also takes its jolt (`joltDamage`): the energy the blow's impulse
+would give the part on its own mass, (μv)²/2m (`joltEnergy`), priced blunt, times
+`Rulebook.jolt`. The part takes it alone because a blow is over before the neck carries much of
+it; the bodies and their physics are as they were, only what a blow takes changes. The factor,
+1.3, is the owner's (`owner-jolt`): a clean punch on a human's head takes at least twice what one
+on the trunk does, as the Mind prices them (`blowLife`), 2.00 to 2.14 between a man and a woman
+either way. Counted once, the jolt gives a man's punch on a man's head 1.88 times one on his
+trunk, and the shares alone 1.23.
+
 ## Mechanisms
 
 Blunt, an edge and an axe are priced by the joule, blunt 1 : an edge 5.7 : an axe 7.7

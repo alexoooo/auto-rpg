@@ -15,15 +15,16 @@ export const armsAndLegs = (arm: number, leg: number): LimbSpec[] => SIDES.flatM
 ]);
 
 /**
- * **A human model's wounds** (`life`, `HumanFigure.wounds`): its head vital, its arms (0.25
- * of full life each) fighting on without them and its legs (0.35) not.
+ * **A human model's wounds** (`life`, `HumanFigure.wounds`): its head vital and its brain's, its
+ * arms (0.25 of full life each) fighting on without them and its legs (0.35) not.
  */
-export const HUMAN_WOUNDS: HumanFigure["wounds"] = Object.freeze({ vital: ["head"], whole: [], limbs: armsAndLegs(0.25, 0.35) });
+export const HUMAN_WOUNDS: HumanFigure["wounds"] = Object.freeze({ vital: ["head"], whole: [], limbs: armsAndLegs(0.25, 0.35), brain: ["head"] });
 
 /** **What a human figure's wounds are**: its hit points and its wounds (`HumanFigure`), its hands and feet bare extremities. */
 export function humanWounds(figure: HumanFigure): WoundSpec {
   const bareExtremities = SIDES.flatMap((side) => [`hand.${side}`, `foot.${side}`]);
-  return { hp: figure.hp, vital: figure.wounds.vital, whole: figure.wounds.whole, limbs: figure.wounds.limbs, bareExtremities };
+  return { hp: figure.hp, vital: figure.wounds.vital, whole: figure.wounds.whole, limbs: figure.wounds.limbs,
+    ...(figure.wounds.brain ? { brain: figure.wounds.brain } : {}), bareExtremities };
 }
 
 /** A human model's hit points: Warrior 6, Rogue 4. */
