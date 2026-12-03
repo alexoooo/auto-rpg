@@ -15,8 +15,10 @@ export type Held = (typeof HELD)[number];
 export type Loadout = Readonly<Record<Side, Held>>;
 export const EMPTY_LOADOUT: Loadout = Object.freeze({ left: "empty", right: "empty" });
 
-/** Every one-handed catalog assignment, with the left hand named first. */
-export const LOADOUTS: readonly Loadout[] = Object.freeze(HELD.flatMap((left) => HELD.map((right) => Object.freeze({ left, right }))));
+/** Enumerate hand assignments on demand for tools that need to try combinations. */
+export function* allLoadouts(): Generator<Loadout> {
+  for (const left of HELD) for (const right of HELD) yield Object.freeze({ left, right });
+}
 
 /** Stable identity for both hands in match conditions, notes and links: `left,right` by `HELD`'s names. */
 export const loadoutKey = (loadout: Loadout): string => `${loadout.left},${loadout.right}`;

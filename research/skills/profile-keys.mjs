@@ -3,7 +3,7 @@ import { optionsOf } from "../../src/minds/option/assembly/config.ts";
 import { allParts, MINDS, treeLookup } from "../../src/app/catalog.ts";
 import { presetFitsModel } from "../../src/minds/catalog/controller.ts";
 import { BODY_MODELS, modelHolds, resolveCharacter } from "../../src/core/bodies/models.ts";
-import { LOADOUTS, loadoutFaults, withLoadout } from "../../src/core/bodies/items/held.ts";
+import { allLoadouts, withLoadout } from "../../src/core/bodies/items/held.ts";
 import { limbAction } from "../../src/minds/option/options/strike-kinds.ts";
 import { strikeSkill } from "../../src/skills/framework/profile/lookup.ts";
 
@@ -19,8 +19,8 @@ export const profileKey = ({ body, skill, limb }) => `${body} ${skill} [${limb ?
  */
 export function strikeProfileKeys() {
   const bodies = [], skills = Object.entries(allParts()).flatMap(([skill, part]) => Array.isArray(part.variations) ? part.variations.map((variation) => `${skill}/${variation}`) : []);
-  for (const model of BODY_MODELS) for (const loadout of LOADOUTS) {
-    if (loadoutFaults(loadout).length || !modelHolds(model) && (loadout.left !== "empty" || loadout.right !== "empty")) continue;
+  for (const model of BODY_MODELS) for (const loadout of allLoadouts()) {
+    if (!modelHolds(model) && (loadout.left !== "empty" || loadout.right !== "empty")) continue;
     bodies.push({ model, spec: withLoadout(resolveCharacter({ model, skills }).spec, loadout) });
   }
   const keys = new Set();

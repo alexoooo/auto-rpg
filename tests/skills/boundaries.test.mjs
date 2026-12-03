@@ -17,7 +17,7 @@ import { skillDigest } from "../../research/skills/profile-origin.mjs";
 import { loadData, dataIdentity } from "../../src/core/data/store.ts";
 import { bodyRecords } from "../../src/skills/framework/records.ts";
 import { heldClearance } from "../../src/skills/locomotion/shared/navigation/held-clearance.ts";
-import { withLoadout, LOADOUTS } from "../../src/core/bodies/items/held.ts";
+import { withLoadout } from "../../src/core/bodies/items/held.ts";
 import { coreStand } from "../harness/core-stand.mjs";
 
 const stock = modelSpec("man");
@@ -92,9 +92,7 @@ test("profiles retain every observed exit percept and hash global data", async (
  * carriers have effectors.
  */
 test("a held rigid carrier can be observed without an effector actuator", async () => {
-  const loadout = LOADOUTS.find(one => one.right === "club" && one.left === "empty");
-  assert.ok(loadout, "the existing club fixture is present");
-  const armed = withLoadout(stock, loadout);
+  const armed = withLoadout(stock, { left: "empty", right: "club" });
   const spec = { ...armed, effectors: armed.effectors.filter(one => one.segment !== "hand.right") };
   const stand = await coreStand(spec, { gravity: false });
   try {
@@ -115,8 +113,7 @@ import { saveState, loadState } from "../../src/core/state.ts";
  * controller fork. Drills do not establish exact controller restoration.
  */
 test("takeover clears a paced ward and staged toe support restores into a fresh player", async () => {
-  const loadout = LOADOUTS.find(one => one.left === "buckler" && one.right === "empty");
-  assert.ok(loadout, "the existing covering buckler fixture is present");
+  const loadout = { left: "buckler", right: "empty" };
   const stand = await coreStand(withLoadout(stock, loadout), { gravity: false });
   const host = stockBody(stand.built, stand.world, { servoSeconds: .1 });
   try {
