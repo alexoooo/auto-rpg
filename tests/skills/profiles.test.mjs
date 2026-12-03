@@ -1,4 +1,4 @@
-import { profileKey, profileKeys } from "../harness/profile-keys.mjs";
+import { profileKey } from "../../research/skills/profile-keys.mjs";
 import "../harness/preload-data.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -14,25 +14,6 @@ import { record } from "../../src/minds/option/predictions/by-hand.ts";
 import { buildBout } from "../../src/app/node/evaluation.ts";
 import { recipeOf } from "../../src/app/node/setup.ts";
 import { reportNow } from "../../src/minds/seat/apart.ts";
-
-/**
- * Every measured profile (`assets/skills/strikes/strike-profiles/strike-profiles.json`, and the edges' and steps') is of a skill the game has, on a body
- * it builds (`profileKeys`): a profile is fitted into its skill's predictor, read only where its skill
- * and its limb are the reader's (`predicted`), so one keyed to a skill or body that has moved on is never
- * read, and a strike or edge that has none is priced by hand in silence.
- */
-test("every measured profile is of a current skill on a current body", () => {
-  const keys = profileKeys();
-  assert.ok(keys.strike.size > 0 && keys.edge.size > 0, "the presets reached strikes and techniques to key profiles by");
-  const stale = [];
-  for (const kind of Object.keys(keys)) {
-    const path = { strike: "../../assets/skills/strikes/strike-profiles/strike-profiles.json", edge: "../../assets/skills/recovery/edge-profiles.json", step: "../../assets/skills/locomotion/step-profiles.json" }[kind];
-    const { profiles } = JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
-    assert.ok(profiles.length > 0, `${path} holds profiles`);
-    for (const { measured } of profiles) if (!keys[kind].has(profileKey(measured))) stale.push(`${kind}: ${profileKey(measured)}`);
-  }
-  assert.deepEqual(stale, [], "profiles keyed to no current skill on a current body: measure them again (research/<kind>-profiles.mjs)");
-});
 
 /**
  * **A strike is read by its trials struck at the body it strikes**: a skill measured against

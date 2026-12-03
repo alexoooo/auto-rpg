@@ -45,7 +45,7 @@
  * `--write` puts the runs' profiles in the asset, each skill's only past the gate on its look
  * (`requireLooks`), each in place of the one measured on the same
  * body, skill and limb; the asset's others stay while a preset still throws their skill on a body
- * the game builds (`profileKeys`), so one skill is measured again without the rest. The asset names
+ * the game builds (`strikeProfileKeys`), so one skill is measured again without the rest. The asset names
  * the rungs its profiles were measured on (`source.protocols`): those of an asset that names a rung
  * not among these are not kept beside these.
  */
@@ -57,7 +57,7 @@ import { marksOf, strikeKey, strikesOf } from "./strike-keys.mjs";
 import { requireLooks } from "../../look-gate.mjs";
 import { letGoTrial, strikeTrial } from "../../../src/evaluation/strike/trial.ts";
 import { harnessRule } from "../../../src/evaluation/results.ts";
-import { profileKey, profileKeys } from "../../../tests/harness/profile-keys.mjs";
+import { profileKey, strikeProfileKeys } from "../profile-keys.mjs";
 import { rulebook } from "../../../src/combat/rulebook.ts";
 import { medianOf } from "../../../src/evaluation/stats.ts";
 import { covers } from "../../../src/skills/framework/menu.ts";
@@ -151,7 +151,7 @@ for (const profile of profiles.values()) {
 if (write) {
   requireLooks(made);
   // Each of the asset's profiles keeps its place; one a run made again is replaced there, and the new follow.
-  const keyOf = ({ measured }) => JSON.stringify(measured), current = profileKeys().strike;
+  const keyOf = ({ measured }) => JSON.stringify(measured), current = strikeProfileKeys();
   const named = (m) => `${m.body}, ${m.skill}${m.limb ? ` with ${m.limb}` : ""}`;
   const remade = new Map(made.map((profile) => [keyOf(profile), profile])), kept = [], asset = JSON.parse(readFileSync(OUT, "utf8"));
   // An asset measured on other rungs holds no profile to keep beside these; one measured on some of these rungs does.
