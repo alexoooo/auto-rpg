@@ -36,9 +36,6 @@ const thigh = derive("N/mm", "the load at failure over the deflection at failure
   sourced(17.6, "mm", "funk-2004", "Results, mid-bone deflection at failure, mean of 15 femurs"),
 ], (load, deflection) => load / deflection);
 
-/** A second metacarpal, a pig's, bent at mid-shaft (`ochman-2011`). */
-const hand = sourced(122.3, "N/mm", "ochman-2011", "Results, intact metacarpals, bending stiffness, mean");
-
 /**
  * One joint of the lower spine, two vertebrae with the disc and the ligaments between them,
  * pushed front to back with no load down the spine (`gardner-morse-2004`).
@@ -61,6 +58,13 @@ const WHOLE = sourced(1, "1", "contact-stiffness-gaps", "a part no study gives t
 /** A part no study gives: the row it borrows, and the decision that it borrows it. */
 const neighbour = (row: Quantity<number>): Quantity<number> =>
   derive(row.unit, "the neighbour's, times the share of it taken", [row, WHOLE], (stiffness, share) => stiffness * share);
+
+/**
+ * A fist's knuckles, struck end-on: the forehead's, a bone under thin skin met flat, as a
+ * knuckle is. Behind a knuckle its metacarpal is loaded along its length, a column far stiffer
+ * than the contact; no human fist's stiffness against a surface was found.
+ */
+const hand = neighbour(SKULL_STIFFNESS);
 
 type Trunk = "upperTrunk" | "middleTrunk" | "lowerTrunk";
 

@@ -507,11 +507,12 @@ const SOURCES = Object.freeze(ownerQuoted({
   },
   "carpanen-2019": {
     kind: "literature",
-    cite: "Carpanen D, Masouros SD, Begonia MT, et al. Injury risk of interphalangeal and metacarpophalangeal joints "
-      + "under impact loading. J Mech Behav Biomed Mater 2019;97:306-311: cadaver fingers struck axially; the force "
+    cite: "Carpanen D, Kedgley AE, Shah DS, Edwards DS, Plant DJ, Masouros SD. Injury risk of interphalangeal and "
+      + "metacarpophalangeal joints under impact loading. J Mech Behav Biomed Mater 2019;97:306-311: 21 cadaver hands "
+      + "struck; the force "
       + "with an even chance of injury, 3.0 kN at the metacarpophalangeal joints and 4.2 kN at the proximal "
       + "interphalangeal ones.",
-    link: "https://doi.org/10.1016/j.jmbbm.2019.05.031",
+    link: "https://doi.org/10.1016/j.jmbbm.2019.05.037",
   },
   "fist-threshold": {
     kind: "tuned",
@@ -523,13 +524,6 @@ const SOURCES = Object.freeze(ownerQuoted({
     kind: "tuned",
     for: "A bare foot has the fist's threshold, so a stomp's share does not empty the foot and pass up the "
       + "leg.",
-  },
-  "ochman-2011": {
-    kind: "literature",
-    cite: "Ochman S, Vordemvenne T, Paletta J, Raschke MJ, Meffert RH, Doht S. Experimental fracture model versus "
-      + "osteotomy model in metacarpal bone plate fixation. ScientificWorldJournal 2011;11:1692-1698: second "
-      + "metacarpals of pigs in three-point bending; the intact bones' bending stiffness.",
-    link: "https://doi.org/10.1100/2011/465371",
   },
   "bennett-1990": {
     kind: "literature",
@@ -563,8 +557,8 @@ const SOURCES = Object.freeze(ownerQuoted({
   "contact-stiffness-gaps": {
     kind: "tuned",
     for: "A part no study gives a blunt stiffness for takes a neighbour's: of flesh the middle trunk the "
-      + "upper's and the lower the middle's, upper arm, forearm and shank the femur's, the hand a porcine "
-      + "metacarpal's, the face its nose's, the foot its heel's.",
+      + "upper's and the lower the middle's, upper arm, forearm and shank the femur's, a fist's knuckles "
+      + "the forehead's (a bone under thin skin met flat), the face its nose's, the foot its heel's.",
   },
 } as const satisfies Readonly<Record<string, Source>>));
 

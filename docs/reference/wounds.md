@@ -23,12 +23,11 @@ Skeleton.
 | middleTrunk, bone | 251 | Eight lumbar motion segments (L2-3 and L4-5 of four women, 17 to 58), two vertebrae with the disc and ligaments between them, moved ±0.5 mm front to back with no load down the spine: 251 (SE 42) N/mm. A joint's shear, not a struck vertebra's give ([Gaps](#gaps)); under 500 N down the spine it is 397 to 473. | `gardner-morse-2004`, Table 1 |
 | lowerTrunk, bone | 135.9 | Ten isolated pelvic bones, nine of men, loaded on the iliac crest to 500 N at 5 mm/min: 206, 129, 211, 206, 155, 72, 46, 88, 141 and 105 N/mm, of which the mean is the table's; the paper gives none. Through the hip socket the same ten read 201 to 423. | `guillemot-1998`, Table 3 |
 | thigh | 247.1 | Fifteen femurs of eight men bent to failure at mid-shaft, three-point, by a 12 mm impactor at about 1.2 m/s: the support load at failure, 4349 (SD 746) N, over the mid-bone deflection at failure, 17.6 (SD 3.8) mm. The division is the table's rule; the paper states no stiffness. | `funk-2004`, Results |
-| hand | 122.3 | Isolated porcine second metacarpals in quasi-static three-point bending: 122.3 (SD 35.0) N/mm. A bone's bending, not a fist's contact stiffness ([Gaps](#gaps)). | `ochman-2011`, Results |
 | foot | 1160 | The heel pads of limbs amputated for vascular disease, each still on most of its heel bone and cut from the leg, compressed in a servo-hydraulic machine to about 2 kN at 0.1 to 70 Hz: the stiffness at a load of the body's weight, 1160 (SD 170) kN/m, n = 5. The rate did not change it. The pad stiffens as it is loaded: one pad read 2.96 to 3.14 kN/mm at 1 kN. | `bennett-1990`, Results |
 
-The other five rows are lent ([Gaps](#gaps)). The head's two, the thigh's and the hand's are each a
-bone's own reading, so flesh and bare bone share them, and they share the heel's, no heel bone
-having been read without its pad. The two differ in the trunk alone. Of bare bone the spine and
+The other six rows are lent ([Gaps](#gaps)). The head's two and the thigh's are each a bone's own
+reading, so flesh and bare bone share them, as they share the hand's, lent from the skull, and the
+heel's, no heel bone having been read without its pad. The two differ in the trunk alone. Of bare bone the spine and
 the hip bone are each about as stiff as a long bone, and the rib cage is not: it bends, so bare
 it gives three times what the chest its flesh and organs fill does, and takes the more of a
 blow. Of bare bone three rows are lent, the arm's two and the shank's.
@@ -52,10 +51,12 @@ takes a neighbour's whole.
 | middleTrunk | the upper trunk's | the nearest part measured; the abdomen is softer than the chest in every figure seen, none confirmed. Of flesh only |
 | lowerTrunk | the middle trunk's | the same; a pelvis struck on its bone is stiffer. Of flesh only |
 | upperArm, forearm, shank | the femur's | a long bone under flesh, bent across; the one such bone with a load and a deflection read |
+| hand | the skull's, 731 | a fist meets with its knuckles, bone ends under thin skin, as the forehead is met flat; behind them the metacarpals are loaded along their length, columns far stiffer than the contact (repaired metacarpals under axial load read 178 to 551 N/mm, an intact one more) |
 
-Four rows are a study's value read as something it did not measure: **bare bone's middle trunk
-is a lumbar joint's shear** (nothing was found for a vertebra struck across), **the hand's is a
-pig's metacarpal in bending** (no human fist's stiffness against a surface was found), **the
+Three rows are a study's value read as something it did not measure, and one is another part's:
+**bare bone's middle trunk is a lumbar joint's shear** (nothing was found for a vertebra struck
+across), **the hand's is the forehead's** (no human fist's stiffness against a surface was found;
+a pig's metacarpal bent across, 122.3 N/mm, measured a load a punch does not give), **the
 face's is its nose's**, a cheek and a jaw having no value of their own, and **the foot's is its
 heel's**. For the ball of the foot nothing was found at a blow's loads, and no human metatarsal's
 bending stiffness.
@@ -69,18 +70,18 @@ has, not the surface's.
 
 The surfaces that met are springs in series under one force, so each stores F²/2k: a surface's
 share of a blow's energy is its compliance over the sum, the more the softer it is
-(`energyShares`). So a fist on a face takes 0.62 of the blow, on a skull 0.86, on a chest 0.12 and
-on a bare rib cage 0.04; a club, rigid, takes none and what it strikes takes all.
+(`energyShares`). So a fist on a face takes 0.22 of the blow, on a skull 0.50, on a chest 0.02 and
+on a bare rib cage 0.007; a club, rigid, takes none and what it strikes takes all.
 
 ## The fist
 
 A bare fist that strikes flesh takes only what its share brings past a threshold
 (`Rulebook.fist`): the energy a hand stores loaded to a knuckle's even chance of injury, F²/2k at
-3.0 kN (`carpanen-2019`) on the hand's 122.3 N/mm, 36.8 J. It is a deductible: a share of 50 J
-costs the hand 13.2 J's worth. So a fist is hurt by a blow of 59 J on a face and of 43 J on a
+3.0 kN (`carpanen-2019`) on the hand's 731 N/mm, 6.2 J. It is a deductible: a share of 50 J
+costs the hand 43.8 J's worth. So a fist is hurt by a blow of 29 J on a face and of 12 J on a
 skull. Against an item (a club, a blade, armour) the hand takes its whole share. A bare foot has
 the same threshold, so a stomp on a trunk, of which the foot stores 1.4 %, costs it nothing below
-2,500 J, and a kick on a leg, of which it stores 18 %, nothing below 210 J; a body that names no
+430 J, and a kick on a leg, of which it stores 18 %, nothing below 35 J; a body that names no
 foot end, the reptile, spares no foot.
 
 ## Mechanisms
