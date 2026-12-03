@@ -53,6 +53,8 @@ the head's 2×).
 - **Where it stops**:
   - authored, looked at and worked by hand, it lands on none of its drill's trials after every
     authored idea listed under step 1 is tried: the run ends and reports what each idea read;
+  - a landed head blow takes less life than a landed trunk blow on the same trials (the
+    owner's stop, 2026-12-02, chosen on step 1's reading): the run ends and reports;
   - otherwise it ends at the hub, with the finish read.
 - **The finish**: proposed to the hub by its instruction (`GET /tasks/ratings`), each frontier
   Warrior holding the head punch beside its skills, one proposal at a time, read from the hub's
