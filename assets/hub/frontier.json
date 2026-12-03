@@ -2,7 +2,7 @@
   {
     "fighter": "bare-7c26d8",
     "label": "Bare (no network)",
-    "rating": 760,
+    "rating": 783,
     "compute": 55,
     "configuration": {
       "body": "man",
@@ -43,7 +43,7 @@
   {
     "fighter": "option-outcomes-50482e",
     "label": "Learned from outcomes (unarmed Warrior)",
-    "rating": 906,
+    "rating": 912,
     "compute": 77,
     "configuration": {
       "body": "man",
@@ -167,7 +167,7 @@
   {
     "fighter": "option-tuned-4c8515",
     "label": "Tuned (on the Warrior)",
-    "rating": 1148,
+    "rating": 1143,
     "compute": 207,
     "configuration": {
       "body": "man",
