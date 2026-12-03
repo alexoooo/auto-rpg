@@ -139,11 +139,16 @@ async function main() {
   finally { await pool.terminate().catch(() => {}); }
   // Its counts and strips are of the trials its cell values (`trialValue`): a target outside what a strike strikes, a fall with no attempt at the way up, is no trial of it.
   const whole = partLookup.any({ kind: variation.split("/")[0] })?.role === "gait", names = [variation.split("/")[0], cell.skill], counted = played.map((one) => one.value !== null), shownOf = played.map((_, k) => k).filter((k) => counted[k] && (!args.includes("--down") || played[k].down));
+  // Its strips are spread over those trials; a trial its skill never acted in (a target never in its window) draws no frame, and the next trial not drawn is drawn in its place.
   const strips = withActor ? 0 : Math.min(shownOf.length, Number(flag("strips", 4))), shown = [];
-  for (let k = 0; k < strips; k++) {
-    const at = shownOf[Math.floor(k * shownOf.length / strips)], frames = await strip(trials[at], valueOf(trials[at], variation, tuning, alone), names, hz, whole);
-    writeFileSync(join(dir, `strip-${k}.png`), stripPng(frames.map((f) => f.drawn)));
-    shown.push({ strip: `strip-${k}.png`, trial: trials[at].name, rung: trials[at].protocol, outcome: played[at].outcome, down: played[at].down, frames: frames.map(({ time, stage }) => ({ time, stage })) });
+  const spread = Array.from({ length: strips }, (_, k) => shownOf[Math.floor(k * shownOf.length / strips)]), order = [...spread, ...shownOf.filter((at) => !spread.includes(at))];
+  for (const at of order) {
+    if (shown.length === strips) break;
+    const frames = await strip(trials[at], valueOf(trials[at], variation, tuning, alone), names, hz, whole);
+    if (frames.length === 0) continue;
+    const name = `strip-${shown.length}.png`;
+    writeFileSync(join(dir, name), stripPng(frames.map((f) => f.drawn)));
+    shown.push({ strip: name, trial: trials[at].name, rung: trials[at].protocol, outcome: played[at].outcome, down: played[at].down, frames: frames.map(({ time, stage }) => ({ time, stage })) });
   }
   const outcomes = {};
   for (const one of played) outcomes[one.outcome ?? "none"] = (outcomes[one.outcome ?? "none"] ?? 0) + 1;
