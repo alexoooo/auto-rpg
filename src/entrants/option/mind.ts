@@ -64,7 +64,7 @@ const mindSet = (key: string, value: number): OptionMindConfig => ({ ...LEAN, [k
  * kept (`keeps`), how often it searches (`rethink`, s) and looks (`rate`, Hz).
  */
 const ONE_SETTING: Readonly<Record<string, MindPreset>> = Object.fromEntries(([
-  ["aggression", [3, 5, 6], objectiveSet], ["initiative", [.15, .5], objectiveSet], ["best", [.5, 1], chooserSet], ["runs", [5, 20], chooserSet],
+  ["aggression", [3, 5, 6], objectiveSet], ["initiative", [.15, .5, .6], objectiveSet], ["best", [.5, 1], chooserSet], ["runs", [5, 20], chooserSet],
   ["carry", [.25, .75], chooserSet], ["keeps", [.25, .75], chooserSet], ["rethink", [.05, .2], mindSet], ["rate", [10, 40], mindSet],
 ] as const).flatMap(([setting, values, set]) => values.map((value) => [`option-tuned-${setting}-${value}`, { label: `Tuned, ${setting} ${value}`, config: set(setting, value) }])));
 
