@@ -44,12 +44,13 @@ the head's 2×).
 - **The recipe** ([developing a skill](../recipes/skill.md)) is the procedure, every step and rule
   of it; this plan adds only its goal, its order and where it stops.
 - **Through the hub's skill task** (the owner, 2026-12-03: "i need to be able to develop skills
-  using the hub skills workflow"; `hub/skill.mjs`): opened by the owner on `man`,
-  `straight-punch/head`, its cell `head-punch`, once the stop below is read again. Steps 1 to 4
-  are the task's: each change one commit, kept or reverted on its drill by the hub; each code
-  kept given a verdict on its look's strips; the search begun by its Tune. Their readings are the
-  task's record (its facts, notes and verdicts: the hub's page, `GET /tasks/<id>`), not written
-  here again.
+  using the hub skills workflow"; "the LLM needs to be able to run unattended to develop a skill
+  end-to-end"; `hub/skill.mjs`): opened by the agent on `man`, `straight-punch/head`, its cell
+  `head-punch`, once the stop below is read again, and worked by its instruction to its close,
+  unattended. Steps 1 to 5 are the task's: each change one commit, kept or reverted on its drill
+  by the hub; each code kept given a verdict on its look's strips by the agent; the search begun
+  by its Tune. Their readings are the task's record (its facts, notes and verdicts: the hub's
+  page, `GET /tasks/<id>`), not written here again.
 - **It enters as a `straight-punch` variation a fighter holds** (`skills`, `"straight-punch/<it>"`),
   so a fighter not holding it plays as before (the fingerprint moves only cases that hold it) and
   the hub reads a fighter holding it as a configuration of its own. Its Option aims at the head
@@ -136,8 +137,9 @@ same.
 
 ### 5. Install and confirm
 
-Once the task is closed: its record, profiles and predictor in one change; its table cell played;
-the fingerprint, each case it moves named.
+The task's changes before its close: its profiles and predictor in one change (its record is the
+search's, written by the task); its table cell played; the fingerprint, each case it moves named
+in the change's note.
 
 ### 6. The hub
 

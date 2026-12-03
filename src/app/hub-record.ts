@@ -18,8 +18,8 @@
  *   `baseline` (the code as it stands) or of an agent's `change`; a look that could not play (a
  *   skill or cell not written yet) is `failed`, counting nothing;
  * - `changed`: an agent's one commit to it, and what it changed in words (`note`);
- * - `judged`: whether that change was kept (`judge`), `same` where its drill could not tell it
- *   from the code it changed, and where not kept, the hub's revert;
+ * - `judged`: whether that change was kept (`judge`), and how where not better (`did`: `same`,
+ *   `held`), and where not kept, the hub's revert;
  * - `verdict`: whether a look (`look`, its folder: the skill's code, records and settings it is
  *   of) looks like the motion, and what its frames show (`note`); a no on a change kept reverts it
  *   (`reverted`); one on a search's best (`candidate`) is on the look of its settings;
@@ -110,7 +110,7 @@ export interface Judged {
   readonly task: string;
   readonly commit: string;
   readonly kept: boolean;
-  readonly same?: true;
+  readonly did?: "same" | "held";
   readonly reverted?: string;
   readonly why?: string;
 }
@@ -283,12 +283,17 @@ export const STUCK_AFTER = 5;
  * as many trials count, no more go down, and more pass or as many at a higher mean value; `same`
  * where every count is as it was (a look is the same each time it is played, so its drill cannot
  * tell the two: a search added, an Option registered), kept; else `worse`, reverted.
+ *
+ * Once the skill is `tuned` (the recipe's steps 4 and 5: its search's best, judged by its own
+ * confirmation, and its installing) a change is held to the look gate alone (`requireLook`: a
+ * trial passed), not to the drill's counts: one `worse` that still passes a trial is `held`, kept.
  */
-export function judge(before: Count, after: Count): "better" | "same" | "worse" {
+export function judge(before: Count, after: Count, tuned = false): "better" | "same" | "held" | "worse" {
   if (before.trials === after.trials && before.passed === after.passed && before.down === after.down && before.value === after.value) return "same";
   if (before.trials === 0) return after.trials > 0 ? "better" : "worse";
-  if (after.trials < before.trials || after.down > before.down) return "worse";
-  return after.passed > before.passed || (after.passed === before.passed && (after.value ?? -Infinity) > (before.value ?? -Infinity)) ? "better" : "worse";
+  const better = after.trials >= before.trials && after.down <= before.down
+    && (after.passed > before.passed || (after.passed === before.passed && (after.value ?? -Infinity) > (before.value ?? -Infinity)));
+  return better ? "better" : tuned && after.passed > 0 ? "held" : "worse";
 }
 
 /**
@@ -322,6 +327,7 @@ export interface SkillTaskState {
   readonly tuning: Tuning | null;
   readonly candidate: Tuned | null;
   readonly approved: boolean;
+  readonly tuned: boolean;
   readonly closed: boolean;
 }
 
@@ -331,10 +337,10 @@ const isSkillEvent = (e: HubEvent): e is SkillEvent => e.type !== "tried" && e.t
 export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
   const facts = events.filter(isSkillEvent).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   type Building = { task: SkillTask; facts: SkillEvent[]; kept: Kept[]; verdicts: Map<string, Verdict>; pending: Changed | null; after: Measured | null; reverts: number;
-    tuning: Tuning | null; candidate: Tuned | null; approved: boolean; closed: boolean };
+    tuning: Tuning | null; candidate: Tuned | null; approved: boolean; tuned: boolean; closed: boolean };
   const tasks = new Map<string, Building>();
   for (const e of facts) {
-    if (e.type === "skill-task") { tasks.set(e.task, { task: e, facts: [e], kept: [], verdicts: new Map(), pending: null, after: null, reverts: 0, tuning: null, candidate: null, approved: false, closed: false }); continue; }
+    if (e.type === "skill-task") { tasks.set(e.task, { task: e, facts: [e], kept: [], verdicts: new Map(), pending: null, after: null, reverts: 0, tuning: null, candidate: null, approved: false, tuned: false, closed: false }); continue; }
     const t = tasks.get(e.task);
     if (!t) continue;
     t.facts.push(e);
@@ -347,14 +353,14 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
       case "judged":
         if (e.kept && t.after) t.kept.push({ measured: t.after, change: e.commit });
         // A change its drill cannot tell neither ends a run of reverts nor adds to it.
-        t.reverts = e.same ? t.reverts : e.kept ? 0 : t.reverts + 1; t.pending = null; break;
+        t.reverts = e.did ? t.reverts : e.kept ? 0 : t.reverts + 1; t.pending = null; break;
       case "verdict":
         t.verdicts.set(e.look, e);
         if (e.candidate) { if (e.looks) t.approved = true; else t.candidate = null; }
         if (e.reverted) { t.kept.pop(); t.reverts++; }
         break;
       case "tuning": t.tuning = e; t.candidate = null; t.approved = false; break;
-      case "tuned": t.tuning = null; t.candidate = e.kept === "best" && e.look ? e : null; t.approved = false; break;
+      case "tuned": t.tuning = null; t.candidate = e.kept === "best" && e.look ? e : null; t.approved = false; t.tuned ||= e.failed === undefined; break;
       case "reopened": t.reverts = 0; t.closed = false; break;
       case "closed": t.closed = true; break;
       default: { const never: never = e; throw new Error(`no skill fact ${JSON.stringify(never)}`); }

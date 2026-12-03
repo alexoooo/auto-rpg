@@ -128,7 +128,7 @@ const skillRows = (task) => {
     else if (fact.type === "changed") change = { ...fact, after: null };
     else if (fact.type === "measured") change && (change.after = fact);
     else if (fact.type === "judged") {
-      const verdict = fact.kept ? el("span", { className: "kept", textContent: fact.same ? "kept: its drill the same" : "kept" })
+      const verdict = fact.kept ? el("span", { className: "kept", textContent: fact.did === "same" ? "kept: its drill the same" : fact.did === "held" ? "kept: still passing, after tuning" : "kept" })
         : el("span", { className: "reverted" }, fact.reverted ? "reverted by " : "not kept", fact.reverted ? short(fact.reverted) : "", fact.why ? ` (${fact.why})` : "");
       row(fact.at, "change", fact.commit, change?.by ?? "", change?.note ?? "", counted(before), counted(change?.after), verdict);
       if (fact.kept && change?.after) { previous.push(before); before = change.after; }

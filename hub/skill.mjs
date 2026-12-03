@@ -3,7 +3,10 @@
  * drill, one agent's change at a time, each kept or reverted by the hub by its look
  * (`research/look.mjs`: its trials passed, down and their mean value on its table cell).
  *
- * - The owner opens a task (`POST /tasks { by, workflow: "skill", body, variation, cell }`) on a
+ * An agent works a task unattended, from its opening to its close (its instruction, `instruction`);
+ * the owner may do any step of it on the page.
+ *
+ * - An agent or the owner opens a task (`POST /tasks { by, workflow: "skill", body, variation, cell }`) on a
  *   skill that is written or one that is not yet; one task a body's variation is open at a time,
  *   across every hub whose record is pulled.
  * - `measure`: the hub looks at the code checked out, and records it (`measured`, a `baseline`);
@@ -12,12 +15,14 @@
  * - `look`: a code whose look played is looked at before it is changed (the skill recipe's step
  *   2): whoever holds the task, or the owner, says whether its strips look like the motion and what
  *   they show (`POST /tasks/<id>/verdict { by, looks, note }`), which the hub writes as the look's
- *   `verdict.md` and commits. A no on a change kept reverts it; a no on the code as it stood leaves
+ *   `verdict.md` and commits with its `look.json`; its strips are never committed. A no on a change kept reverts it; a no on the code as it stood leaves
  *   it to the next change. A `verdict.md` saying yes already is taken as the verdict.
  * - `change`: an agent takes it, makes one change, commits it on main and reports
  *   `{ commit, note }` (`changed`). The hub looks again (`measured`, of the `change`) and judges it
  *   against the code it changed (`judge`): kept, and so to `look`, or reverted by a commit of the
- *   hub's own (`judged`), and so back to `change`.
+ *   hub's own (`judged`), and so back to `change`. Once tuned (its search's best, judged by the
+ *   search's own confirmation, and its installing), a change is held to the look gate alone: kept
+ *   where it still passes a trial.
  * - `tune` (the recipe's step 4), begun by the owner or whoever holds it on a code that looks like
  *   the motion and passes a trial, where the skill has a search (`SEARCHES`,
  *   `research/skills/skill-search.mjs`): the hub runs it to its plateau (`--patience 30`, or
@@ -26,7 +31,8 @@
  *   that look writes the record (`--write`) and commits it as a change (`changed` by "search"),
  *   judged as any other and carrying that yes; a no leaves the record as it was. A search stopped
  *   on the page, or by a failure, ends `tuned` `failed`; a hub started again resumes one running.
- * - `stuck` after `STUCK_AFTER` reverts in a row, until the owner reopens it; `closed` by the owner.
+ * - `stuck` after `STUCK_AFTER` reverts in a row, until it is reopened; `closed` once installed
+ *   (the recipe's step 5, by changes like any other).
  *
  * A task is the hub's that opened it (`hub`, its machine's name): another's shows here as its
  * record has it and is worked there. A measurement is of the code (`codeKey`: every committed
@@ -54,18 +60,23 @@ const notCode = (path) => path === "hub/log.jsonl" || path.startsWith("research/
 
 /** What whoever takes skill task `id` is asked to do. */
 const instruction = (id) => [
-  "The aim: the skill passes more of its drill's trials, or as many at a higher mean value, with as many trials counted and none more down. "
-    + "Read the skill recipe (docs/recipes/skill.md, step 3 above all) and the skill's plan in docs/plans/ before a change.",
-  `1. GET /tasks/${id}. Go on only where its step is "look" or "change" and its holder null; at "measure" the hub is measuring.`,
-  `2. POST /tasks/${id}/take { "by": <your name> }.`,
-  `At "look": open the strips of the code as kept (its baseline's look, the task's strips) and read them against how a person does the motion. `
-    + `POST /tasks/${id}/verdict { "by", "looks": true or false, "note": <what the frames show> }. A no on a change kept reverts it. Then GET the task again.`,
-  "3. Read its facts: each change tried, its note, its counts against the code it changed, kept or reverted; and the strips of the code as kept (its baseline's look). "
-    + "Make one change to the skill, one you can say in a sentence, and commit it on main alone: no hub file, no look, nothing left uncommitted.",
+  "The aim: the skill developed end to end, unattended, by the skill recipe (docs/recipes/skill.md) and its plan in docs/plans/: written, looked at, "
+    + "passing its drill some of the time, tuned, installed; then the task closed. Nobody is asked anything on the way.",
+  `1. GET /tasks/${id}. Its step says whose turn it is. At "measure" or "tune" the hub is working (a look about a minute, a search hours): GET it again later. `
+    + `At "look" or "change", where its holder is null or you, POST /tasks/${id}/take { "by": <your name> }. At "stuck" stop, and report its facts. At "closed" it is done.`,
+  `2. At "look": read the images its "strips" name (files under research/looks/, never committed: a strip is never added to git) against how a person does the motion. `
+    + `POST /tasks/${id}/verdict { "by", "looks": true or false, "note": <what the frames show> }: its yes is the recipe's look gate (requireLook). A no on a change kept reverts it.`,
+  `3. At "change": read its facts (each change tried, its note, its counts against the code it changed, kept or reverted), then make the change its state asks for, `
+    + "one you can say in a sentence, committed on main alone: no hub file, no look, nothing left uncommitted.",
+  "   - Not written yet (its look failed): the first change writes it, enough for its look to play: the variation, its Option, its table cell (the recipe's step 1).",
+  "   - Passing none of its trials, or not looking like the motion: a change by hand (the recipe's step 3).",
+  `   - Looking like the motion and passing a trial: where its "input.search" is null, a change adding it to SEARCHES (research/skills/skill-search.mjs); `
+    + `then POST /tasks/${id}/tune { "by" } (the recipe's step 4: timings and gains, never its shape). Its best comes back at "look" as the look of its settings, and a yes writes it as a change.`,
+  "   - Tuned (its search ended, its best written or the record kept): installed by changes like any other (the recipe's step 5), its table cells played "
+    + "(npm run evaluate -- table --body <body> --skill <skill> --fresh) and their reading in the change's note.",
+  `   - Installed: POST /tasks/${id}/close { "by" }.`,
   `4. POST /tasks/${id}/result { "by", "commit": <its hash>, "note": <what it changes and why> }.`,
-  "5. The hub looks at it and keeps it, or reverts it with a commit of its own. Read which from this task, its numbers as it gives them, never from memory, before the next.",
-  `Tuning (the recipe's step 4: timings and gains, never its shape): once it looks like the motion and passes a trial, POST /tasks/${id}/tune { "by" } while you hold it, where the skill has a search. `
-    + `At "tune" the hub is searching; its best comes back to "look" as the look of its settings.`,
+  "5. The hub looks at it and keeps it, or reverts it with a commit of its own. Read which from this task, its numbers as it gives them, never from memory, then go back to 1.",
 ].join("\n");
 
 /** A look's counts in words. */
@@ -86,8 +97,10 @@ const lastJson = (text) => JSON.parse(text.trim().split("\n").reverse().find((li
 /**
  * The skill workflow over the repository at `root`: the record read by `facts` and added to by
  * `record`, committed by `commitRecord`; its looks run one at a time on the hub's queue (`run`).
+ * Its look (`look`: `npm run look`'s, by default) and the scripts it runs (`node`: a child Node
+ * process in `root`) are given in place of the real ones by its test, which plays neither.
  */
-export function skillWorkflow({ root, facts, record, commitRecord, run, now }) {
+export function skillWorkflow({ root, facts, record, commitRecord, run, now, look = null, node = null }) {
   const gitRaw = (args) => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 }), git = (args) => gitRaw(args).trim();
   /** The code at `rev`: a hash of every committed file a look may read. */
   const codeKey = (rev = "HEAD") => createHash("sha1")
@@ -127,7 +140,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now }) {
   };
 
   /** Look at `body`'s `variation` on its `cell` as the code stands: where it is kept and its counts, or why it failed. */
-  async function look(body, variation, cell, tuning = null) {
+  async function lookOnce(body, variation, cell, tuning = null) {
     const file = tuning === null ? null : join(root, ".tmp", "hub", `look-${Date.now()}.json`);
     if (file) { mkdirSync(join(root, ".tmp", "hub"), { recursive: true }); writeFileSync(file, JSON.stringify(tuning)); }
     const child = spawn(process.execPath, ["research/look.mjs", body, variation, "--cell", cell, ...(file ? ["--tuning", file] : [])], { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
@@ -144,6 +157,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now }) {
     const value = valued.length ? +(valued.reduce((sum, r) => sum + r.value * r.trials, 0) / valued.reduce((sum, r) => sum + r.trials, 0)).toFixed(4) : null;
     return { look: relative(root, dir).replaceAll("\\", "/"), code, count: { trials: read.trials, passed: read.passed, down: read.down, value } };
   }
+
+  look ??= lookOnce;
+  node ??= (args) => spawn(process.execPath, args, { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
 
   /** Revert `commit` with a commit of the hub's own saying why: its hash. */
   function revert(commit, message) {
@@ -189,12 +205,12 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now }) {
         return void commitRecord(`${id} measured: ${counts(measured)}`);
       }
       const was = `${counts(s.baseline)} → ${counts(measured)}`;
-      const did = judge(s.baseline, measured);
+      const did = judge(s.baseline, measured, s.tuned);
       if (did !== "worse") {
-        record({ type: "judged", at: now(), task: id, commit: change.commit, kept: true, ...(did === "same" ? { same: true } : {}) });
+        record({ type: "judged", at: now(), task: id, commit: change.commit, kept: true, ...(did === "better" ? {} : { did }) });
         // A search's best written is the settings already looked at and said to look like the motion.
         if (change.by === "search" && !s.verdicts.has(measured.look)) record({ type: "verdict", at: now(), by: "search", task: id, look: measured.look, looks: true, note: `its settings, looked at before they were written: ${change.note}` });
-        commitRecord(`${id}: ${change.commit.slice(0, 9)} kept${did === "same" ? ", its drill the same" : ""}, ${was}`);
+        commitRecord(`${id}: ${change.commit.slice(0, 9)} kept${did === "same" ? ", its drill the same" : did === "held" ? ", still passing after tuning" : ""}, ${was}`);
       } else {
         const reverted = revert(change.commit, `hub: revert ${change.commit.slice(0, 9)}, ${id}: ${was}`);
         record({ type: "judged", at: now(), task: id, commit: change.commit, kept: false, reverted });
@@ -218,7 +234,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now }) {
 
   /** Run a script of the repository's to its end, task `id`'s to stop while it runs: its exit, what it printed, and its error's own line. */
   async function script(id, args) {
-    const child = spawn(process.execPath, args, { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
+    const child = node(args);
     searching.set(id, child);
     let out = "", err = "";
     child.stdout.on("data", (chunk) => { out += chunk; });
@@ -316,7 +332,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now }) {
     take(id, by) {
       const s = stateOf(id), holder = holders.get(id);
       if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: taken there`);
-      if (holder) return refuse(409, `${holder.by} holds it`);
+      // Taken again by its holder: an agent started again goes on where it was.
+      if (holder && holder.by !== by) return refuse(409, `${holder.by} holds it`);
       const step = skillStep(s, codeKey());
       if (step === "measure") { queue(id); return refuse(409, `the hub is measuring it${errors.has(id) ? `; it last stopped: ${errors.get(id)}` : ""}`); }
       if (step !== "change" && step !== "look") return refuse(409, `it is ${step}`);
@@ -411,7 +428,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now }) {
       return answer(200, shown(stateOf(id)));
     },
 
-    /** The owner's: `reopened` a task stuck, or `closed` one. */
+    /** `reopened` a task stuck, or `closed` one. */
     end(id, by, type) {
       const s = stateOf(id);
       if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: ${type} there`);
