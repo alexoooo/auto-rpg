@@ -1,7 +1,7 @@
 /**
  * **The tournament**: how strong is each entrant (a mind on a character with a loadout) against
  * the field? Rated by Bradley-Terry on the Elo scale, the field's mean 1500, every game at once.
- * Its schedule is a panel (`versus`); the whole field is played only when asked for.
+ * Its schedule is `versus`. A run requires an opponent panel selected with `--against`.
  */
 import { CONTEST_FIGURES, type BoutReading } from "../contest.ts";
 import type { Evaluation, Table } from "../evaluation.ts";

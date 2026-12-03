@@ -36,9 +36,8 @@ export interface WalkConfig {
 }
 
 /**
- * **The walk** (`walkBy`): one option by each gait of its body's legs (`gaitsOf`), or by the one its
- * config names, meaning go to a place by that gait, its places the sites its mind's options name
- * (`Sites`); none on legs without that gait. Its way is planned by its navigation.
+ * **The walk** (`walkBy`): one Option per enabled gait and navigator pair. The config may select
+ * a particular gait, navigator, or both. The gait moves the body to a site (`Sites`) by the navigator's route.
  */
 /**
  * How a walk slows into its site (`WalkConfig.arrive`, `approachSpot`): to close what is left in a

@@ -128,8 +128,8 @@ driven points, a stance goal) into muscle commands.
   by forces the ground can give, steps placed from the capture point. It is a skill a character
   holds in a variation (`stance`). How its walk steps is a gait's (`GaitTuning`): each way of
   moving the legs is a gait (`src/skills/locomotion/move/gaits.ts`: braced, footwork, run), a
-  body walks by those whose variation its character holds, and Option Mind has one walk Option
-  for each.
+  body walks by those whose variation its character holds. Option Mind builds one walk Option
+  for each enabled gait and navigator combination. Walks using the same gait share its movement model.
 - **The assist** (`Assist`, `src/core/bodies/assist.ts`) is a force at the root and a moment that no muscle gives:
   asked by the mind, shortened to the body's ceiling, metered. The ceiling is the character's
   steadiness (`Rulebook.steadiness`); with none it gives nothing.
@@ -372,8 +372,9 @@ path for Node, its workers and a page; `scripts/evaluate.mjs` runs it.
   alone the strikes' profiles are built; in a fight, on the `fights` protocols. Each has a `-twin`
   drawn on another stream, a larger `-drawn` for a search or a trainer to draw from and a `-judge`
   held out.
-- **Contests**: `match` (two minds, each on each side, one digest), `tournament` (Bradley-Terry,
-  `rating.ts`), `unseen`.
+- **Contests**: `match` (two minds, each on each side, one digest), `tournament` (each subject
+  plays the panel selected by `--against default` or repeated `--against <id>`, with Bradley-Terry
+  ratings from `rating.ts`), `unseen`.
 - **The table** (`src/evaluation/table/`): the drills' Option Mind (`option-ranked`) on every body
   by loadout by skill, each trial valued in the game's terms (`trialValue`), a fall at a fixed
   price (`FALL_PRICE`), a cell compared with its baseline paired by condition
