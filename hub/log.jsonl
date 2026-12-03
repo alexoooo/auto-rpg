@@ -33,3 +33,4 @@
 {"type":"compute","at":"2026-12-03T02:56:05.172Z","fighter":"option-premeasured-531811","compute":2.9192912538918767,"noop":52.083333333333336,"method":"mirror-over-noop"}
 {"type":"compute","at":"2026-12-03T02:56:34.555Z","fighter":"option-ranked-da3aac","compute":2.181740870319495,"noop":53.25416666666667,"method":"mirror-over-noop"}
 {"type":"compute","at":"2026-12-03T02:57:10.175Z","fighter":"option-imitator-20184b","compute":1.7675460512033696,"noop":53.31666666666667,"method":"mirror-over-noop"}
+{"type":"compute","at":"2026-12-03T02:57:44.110Z","fighter":"option-outcomes-50482e","compute":1.4591461026243635,"noop":53.1875,"method":"mirror-over-noop"}
