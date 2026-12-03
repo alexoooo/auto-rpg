@@ -42,20 +42,31 @@ the head's 2×).
 
 - **The recipe** ([developing a skill](../recipes/skill.md)) is the procedure, every step and rule
   of it; this plan adds only its goal, its order and where it stops.
+- **Through the hub's skill task** (the owner, 2026-12-03: "i need to be able to develop skills
+  using the hub skills workflow"; `hub/skill.mjs`): opened by the owner on `man`,
+  `straight-punch/head`, its cell `head-punch`, once the stop below is read again. Steps 1 to 4
+  are the task's: each change one commit, kept or reverted on its drill by the hub; each code
+  kept given a verdict on its look's strips; the search begun by its Tune. Their readings are the
+  task's record (its facts, notes and verdicts: the hub's page, `GET /tasks/<id>`), not written
+  here again.
 - **It enters as a `straight-punch` variation a fighter holds** (`skills`, `"straight-punch/<it>"`),
   so a fighter not holding it plays as before (the fingerprint moves only cases that hold it) and
   the hub reads a fighter holding it as a configuration of its own. Its Option aims at the head
   (`high`, the human's `marks.high`); how the Option is offered beside the trunk punch is step 1's
   to settle, the kick's two regions (`KICK_REGIONS`) the precedent.
-- **Its drill is a target at head height that lets it land**, as the punch's pad: a foe's guard is
-  the fight's question, read only in the hub.
-- **Each step's reading is written under it here, with its commit**, when read.
+- **Its drill is a target at head height that lets it land**, as the punch's pad: the Strike
+  drill's bonk rung, read by a table cell of its own (`head-punch`). A foe's guard is the fight's
+  question, read only in the hub's ratings.
+- **A reading the task does not take is written under its step here, with its commit**: step 1's,
+  read before the task, and the stop's.
 - **Where it stops**:
-  - authored, looked at and worked by hand, it lands on none of its drill's trials after every
-    authored idea listed under step 1 is tried: the run ends and reports what each idea read;
   - a landed head blow takes less life than a landed trunk blow on the same trials (the
-    owner's stop, 2026-12-02, chosen on step 1's reading): the run ends and reports;
-  - otherwise it ends at the hub, with the finish read.
+    owner's stop, 2026-12-02, chosen on step 1's reading): read again before the task is opened,
+    since the jolt (`00c873e6f`) changed what a blow on the head takes; where it still does, the
+    run ends and reports;
+  - the task stuck (`STUCK_AFTER` changes reverted in a row) with every authored idea listed under
+    step 1 tried: the run ends and reports what each idea read;
+  - otherwise it ends at the hub's ratings, with the finish read.
 - **The finish**: proposed to the hub by its instruction (`GET /tasks/ratings`), each frontier
   Warrior holding the head punch beside its skills, one proposal at a time, read from the hub's
   numbers (`GET /ratings`, `/compute`, `/frontier`); a proposal plays in minutes. It is met where one is rated above 1161, or
@@ -98,25 +109,33 @@ network off (`steered` false), 120 Hz. Counts are of the 288 trials.
   one on the trunk: what the plan did not know (more than half pays for the head's 2×) is answered
   against it.
 
-The stop the plan names (it lands on none) is not met: it lands on more than half. So the run
-goes on to the hub, as the plan reads, though these readings expect no gain there.
+The stop the plan names (it lands on none) is not met: it lands on more than half. The owner's
+stop, chosen on this reading (a landed head blow worth less than a landed trunk blow), is met by
+it; the jolt (`00c873e6f`) since gives a clean punch on the head 2.00 to 2.14 times one on the
+trunk as the Mind prices it, so the stop is read again, on these trials, before the task opens.
+
+Then, through the task: its first change writes the variation (the `moving` stroke with `above`
+0.5 m, the chest held risen 0.15 rad, aimed at the head's centre: what read best above), an Option
+offered only to a fighter holding it, and its cell; its look plays only once all three are in.
 
 ### 2. Look at it
 
-`npm run look -- man straight-punch/<it>`, its verdict written; a look that does not look like a
-punch goes back to step 1.
+The task's look: a verdict on its strips at every code it keeps; a no on a change reverts it, and
+a look that does not look like a punch goes back to step 1.
 
 ### 3. Make it land some of the time
 
-By hand, on its drill.
+The task's changes, by hand, each kept or reverted on its drill.
 
 ### 4. Tune
 
-Its timings and gains, by the recipe's search.
+The task's Tune, once the straight punch has a search: a change adding the head punch to
+`SEARCHES` (`research/skills/skill-search.mjs`), its timings and gains alone, kept as its drill the
+same.
 
 ### 5. Install and confirm
 
-Its Option registered, its record, profiles and predictor in one change; its table cell played;
+Once the task is closed: its record, profiles and predictor in one change; its table cell played;
 the fingerprint, each case it moves named.
 
 ### 6. The hub

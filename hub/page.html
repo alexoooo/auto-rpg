@@ -109,6 +109,15 @@ const skillRows = (task) => {
       const said = fact.failed ? `its look failed: ${fact.failed}` : before ? "measured again: code outside this task changed" : "the code as it stood";
       row(fact.at, before ? "the code moved" : "measured", fact.commit, "hub", said, counted(before), counted(fact), ""); before = fact;
     }
+    else if (fact.type === "tuning") row(fact.at, "tune", null, fact.by, `its search (${fact.search}) begun${fact.generations ? `, ${fact.generations} generations` : ", to its plateau"}`, counted(before), "", "");
+    else if (fact.type === "tuned") {
+      const said = fact.failed ? `its search ended: ${fact.failed}` : `its best ${fact.score.best.toFixed(3)} against the ${fact.score.against}'s ${fact.score.base.toFixed(3)} on fresh trials`;
+      const verdict = fact.failed ? el("span", { className: "reverted", textContent: "nothing kept" }) : fact.kept === "best" ? "its best kept: to look at" : el("span", { className: "reverted", textContent: `the ${fact.kept} kept` });
+      row(fact.at, "tuned", null, "hub", said, counted(before), fact.counted ? counted(fact.counted) : "", verdict);
+    }
+    else if (fact.type === "verdict" && fact.candidate) {
+      row(fact.at, "look", null, fact.by, `its search's best: ${fact.note}`, "", "", fact.looks ? el("span", { className: "kept", textContent: "looks like the motion: to be written" }) : el("span", { className: "reverted", textContent: "does not look like the motion" }));
+    }
     else if (fact.type === "verdict") {
       const verdict = fact.looks ? el("span", { className: "kept", textContent: "looks like the motion" })
         : el("span", { className: "reverted" }, "does not look like the motion", fact.reverted ? ", reverted by " : "", fact.reverted ? short(fact.reverted) : "");
@@ -119,7 +128,7 @@ const skillRows = (task) => {
     else if (fact.type === "changed") change = { ...fact, after: null };
     else if (fact.type === "measured") change && (change.after = fact);
     else if (fact.type === "judged") {
-      const verdict = fact.kept ? el("span", { className: "kept", textContent: "kept" })
+      const verdict = fact.kept ? el("span", { className: "kept", textContent: fact.same ? "kept: its drill the same" : "kept" })
         : el("span", { className: "reverted" }, fact.reverted ? "reverted by " : "not kept", fact.reverted ? short(fact.reverted) : "", fact.why ? ` (${fact.why})` : "");
       row(fact.at, "change", fact.commit, change?.by ?? "", change?.note ?? "", counted(before), counted(change?.after), verdict);
       if (fact.kept && change?.after) { previous.push(before); before = change.after; }
@@ -136,18 +145,25 @@ const skillTask = (task) => {
   const buttons = !task.mine ? null : el("span", {},
     task.step === "stuck" || task.step === "closed" ? el("button", { className: "act", type: "button", textContent: "Reopen", onclick: () => post(`/tasks/${task.id}/reopen`, {}, said) }) : null, " ",
     task.step !== "closed" ? el("button", { className: "act", type: "button", textContent: "Close", onclick: () => post(`/tasks/${task.id}/close`, {}, said) }) : null);
+  const progress = task.tuning?.progress, searching = task.step === "tune" && task.tuning ? el("p", { className: "note" },
+    `Searching (${task.tuning.search}) since ${timeText(task.tuning.at)}: ${progress ? `generation ${progress.generations}, best score ${progress.best?.toFixed(3) ?? "–"}, ${Math.round(progress.seconds / 60)} min` : "starting"}. `,
+    task.mine ? el("button", { className: "act", type: "button", textContent: "Stop", onclick: () => post(`/tasks/${task.id}/stop`, {}, said) }) : null) : null;
+  const tune = task.mine && task.step === "change" && task.input.search ? el("button", { className: "act", type: "button", textContent: "Tune", title: `its search (${task.input.search}) to its plateau`,
+    onclick: () => post(`/tasks/${task.id}/tune`, {}, said) }) : null;
   const where = `${task.step}${task.holder ? `, held by ${task.holder.by}` : ""}${task.mine ? "" : `, on ${hub}`}${task.reverts ? ` · ${task.reverts} of ${stuckAfter} reverts in a row` : ""}`;
   // At its look, the owner's verdict on the strips beneath: what the frames show, and whether that is the motion.
   const noteBox = el("input", { placeholder: "what the frames show, against how a person does the motion", style: "width: 40em" });
   const verdict = (looks) => () => noteBox.value.trim() ? post(`/tasks/${task.id}/verdict`, { looks, note: noteBox.value }, said) : (said.textContent = "say what the frames show first");
-  const looking = task.mine && (task.step === "look" || task.step === "change") && task.baseline?.look ? el("p", { className: "note" }, task.step === "look" ? "Its look awaits a verdict: " : "Overrule the look: ", noteBox, " ",
+  const looking = task.mine && (task.step === "look" || task.step === "change") && task.looked ? el("p", { className: "note" },
+    task.step === "look" ? (task.candidate ? "Its search's best awaits a verdict on its look: " : "Its look awaits a verdict: ") : "Overrule the look: ", noteBox, " ",
     el("button", { className: "act", type: "button", textContent: "Looks like the motion", onclick: verdict(true) }), " ",
     el("button", { className: "act", type: "button", textContent: "Does not", onclick: verdict(false) })) : null;
   return el("div", { className: "skill" },
-    el("h3", {}, `${body}'s ${variation} `, el("small", { className: "note", textContent: `${cell} cell · ${where}` }), " ", buttons),
+    el("h3", {}, `${body}'s ${variation} `, el("small", { className: "note", textContent: `${cell} cell · ${where}` }), " ", buttons, " ", tune), searching,
     task.error ? el("p", { className: "note error", textContent: task.error }) : null, said,
     table(["At", "What", "Commit", "By", "Note", "Before: passed · down · value", "After", "Verdict"], skillRows(task)), looking,
-    task.strips.length ? el("details", { open: task.step === "look" }, el("summary", { className: "note", textContent: `The code as kept: its look's ${task.strips.length} strips (${task.baseline.look})` }),
+    task.strips.length ? el("details", { open: task.step === "look" }, el("summary", { className: "note",
+      textContent: `${task.candidate ? "Its search's best" : "The code as kept"}: its look's ${task.strips.length} strips (${task.looked})` }),
       el("div", { className: "strips" }, ...task.strips.map((strip) => el("img", { src: `/looks/${strip.slice("research/looks/".length)}`, alt: strip, loading: "lazy" })))) : null);
 };
 

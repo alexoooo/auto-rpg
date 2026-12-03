@@ -18,6 +18,14 @@
  *   `{ commit, note }` (`changed`). The hub looks again (`measured`, of the `change`) and judges it
  *   against the code it changed (`judge`): kept, and so to `look`, or reverted by a commit of the
  *   hub's own (`judged`), and so back to `change`.
+ * - `tune` (the recipe's step 4), begun by the owner or whoever holds it on a code that looks like
+ *   the motion and passes a trial, where the skill has a search (`SEARCHES`,
+ *   `research/skills/skill-search.mjs`): the hub runs it to its plateau (`--patience 30`, or
+ *   `generations` asked), on its queue, so nothing else of the hub's runs beside it; confirms its
+ *   best against the record; and where the best is kept, looks at its settings (`look`). A yes on
+ *   that look writes the record (`--write`) and commits it as a change (`changed` by "search"),
+ *   judged as any other and carrying that yes; a no leaves the record as it was. A search stopped
+ *   on the page, or by a failure, ends `tuned` `failed`; a hub started again resumes one running.
  * - `stuck` after `STUCK_AFTER` reverts in a row, until the owner reopens it; `closed` by the owner.
  *
  * A task is the hub's that opened it (`hub`, its machine's name): another's shows here as its
@@ -31,11 +39,12 @@
  */
 import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { join, relative } from "node:path";
 import { judge, skillStep, skillTasks, STUCK_AFTER } from "../src/app/hub-record.ts";
 import { lookCode, lookDir } from "../research/look-gate.mjs";
+import { SEARCHES } from "../research/skills/skill-search.mjs";
 
 /** This hub's name in the record: its machine's. */
 export const HUB = hostname();
@@ -55,6 +64,8 @@ const instruction = (id) => [
     + "Make one change to the skill, one you can say in a sentence, and commit it on main alone: no hub file, no look, nothing left uncommitted.",
   `4. POST /tasks/${id}/result { "by", "commit": <its hash>, "note": <what it changes and why> }.`,
   "5. The hub looks at it and keeps it, or reverts it with a commit of its own. Read which from this task, its numbers as it gives them, never from memory, before the next.",
+  `Tuning (the recipe's step 4: timings and gains, never its shape): once it looks like the motion and passes a trial, POST /tasks/${id}/tune { "by" } while you hold it, where the skill has a search. `
+    + `At "tune" the hub is searching; its best comes back to "look" as the look of its settings.`,
 ].join("\n");
 
 /** A look's counts in words. */
@@ -65,6 +76,12 @@ const NOTHING = { trials: 0, passed: 0, down: 0, value: null };
 
 /** The line a verdict says whether the motion looks right by (`requireLook`, `research/look-gate.mjs`). */
 const LOOKS_LINE = "Looks like the motion:";
+
+/** The search of `variation` (`SEARCHES`' name for it: the variation's own, or its skill's), or null where it has none. */
+const searchOf = (variation) => [variation, variation.split("/")[0]].find((name) => SEARCHES[name]) ?? null;
+
+/** The JSON a script prints last on its own line. */
+const lastJson = (text) => JSON.parse(text.trim().split("\n").reverse().find((line) => line.startsWith("{")) ?? "null");
 
 /**
  * The skill workflow over the repository at `root`: the record read by `facts` and added to by
@@ -93,28 +110,39 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now }) {
     return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")).strips.map((s) => s.strip) : [];
   };
 
+  /** How far a search has gone: its generations played and its best's score, from its file. */
+  const progressOf = (out) => {
+    const file = join(root, out);
+    if (!existsSync(file)) return null;
+    const read = JSON.parse(readFileSync(file, "utf8"));
+    return { generations: read.log?.length ?? 0, best: read.best?.score ?? null, seconds: read.seconds ?? 0 };
+  };
+
   const shown = (s, code = codeKey()) => {
-    const { task: id, body, variation, cell, hub } = s.task;
+    const { task: id, body, variation, cell, hub } = s.task, looked = s.candidate?.look ?? s.baseline?.look ?? null;
     return { id, workflow: "skill", step: stepOf(s, code), holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null,
-      input: { instruction: instruction(id), body, variation, cell, hub, stuckAfter: STUCK_AFTER },
-      facts: s.facts, baseline: s.baseline, strips: s.baseline?.look ? stripsOf(s.baseline.look).map((strip) => `${s.baseline.look}/${strip}`) : [], reverts: s.reverts };
+      input: { instruction: instruction(id), body, variation, cell, hub, stuckAfter: STUCK_AFTER, search: searchOf(variation) },
+      facts: s.facts, baseline: s.baseline, candidate: s.candidate, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
+      looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], reverts: s.reverts };
   };
 
   /** Look at `body`'s `variation` on its `cell` as the code stands: where it is kept and its counts, or why it failed. */
-  async function look(body, variation, cell) {
-    const child = spawn(process.execPath, ["research/look.mjs", body, variation, "--cell", cell], { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
+  async function look(body, variation, cell, tuning = null) {
+    const file = tuning === null ? null : join(root, ".tmp", "hub", `look-${Date.now()}.json`);
+    if (file) { mkdirSync(join(root, ".tmp", "hub"), { recursive: true }); writeFileSync(file, JSON.stringify(tuning)); }
+    const child = spawn(process.execPath, ["research/look.mjs", body, variation, "--cell", cell, ...(file ? ["--tuning", file] : [])], { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
     let err = "";
     child.stdout.resume();
     child.stderr.on("data", (chunk) => { err += chunk; });
     const exit = await new Promise((done) => child.on("close", done));
     // Its error's own line (`Error: ...`), not the line of source a stack prints above it.
     if (exit !== 0) return { failed: err.split("\n").map((line) => line.trim()).find((line) => /^\w*Error\b.*:/.test(line)) ?? `exit ${exit}` };
-    const dir = lookDir(body, variation, lookCode(variation)), file = join(dir, "look.json");
-    if (!existsSync(file)) return { failed: `no look.json in ${relative(root, dir)}` };
-    const read = JSON.parse(readFileSync(file, "utf8")), valued = Object.values(read.rungs).filter((r) => r.value !== null);
+    const code = lookCode(variation, tuning), dir = lookDir(body, variation, code), kept = join(dir, "look.json");
+    if (!existsSync(kept)) return { failed: `no look.json in ${relative(root, dir)}` };
+    const read = JSON.parse(readFileSync(kept, "utf8")), valued = Object.values(read.rungs).filter((r) => r.value !== null);
     // The mean value a trial: each rung's mean, weighed by its trials.
     const value = valued.length ? +(valued.reduce((sum, r) => sum + r.value * r.trials, 0) / valued.reduce((sum, r) => sum + r.trials, 0)).toFixed(4) : null;
-    return { look: relative(root, dir).replaceAll("\\", "/"), count: { trials: read.trials, passed: read.passed, down: read.down, value } };
+    return { look: relative(root, dir).replaceAll("\\", "/"), code, count: { trials: read.trials, passed: read.passed, down: read.down, value } };
   }
 
   /** Revert `commit` with a commit of the hub's own saying why: its hash. */
@@ -157,13 +185,16 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now }) {
       if (!change) {
         // A verdict already written on this code (its look kept with it) is the look step done.
         const written = readFileSync(join(root, looked.look, "verdict.md"), "utf8");
-        if (written.includes(`${LOOKS_LINE} yes`)) record({ type: "verdict", at: now(), by: "verdict.md", task: id, code, looks: true, note: `its verdict.md, written before: ${looked.look}/verdict.md` });
+        if (!s.verdicts.has(looked.look) && written.includes(`${LOOKS_LINE} yes`)) record({ type: "verdict", at: now(), by: "verdict.md", task: id, look: looked.look, looks: true, note: `its verdict.md, written before: ${looked.look}/verdict.md` });
         return void commitRecord(`${id} measured: ${counts(measured)}`);
       }
       const was = `${counts(s.baseline)} → ${counts(measured)}`;
-      if (judge(s.baseline, measured)) {
-        record({ type: "judged", at: now(), task: id, commit: change.commit, kept: true });
-        commitRecord(`${id}: ${change.commit.slice(0, 9)} kept, ${was}`);
+      const did = judge(s.baseline, measured);
+      if (did !== "worse") {
+        record({ type: "judged", at: now(), task: id, commit: change.commit, kept: true, ...(did === "same" ? { same: true } : {}) });
+        // A search's best written is the settings already looked at and said to look like the motion.
+        if (change.by === "search" && !s.verdicts.has(measured.look)) record({ type: "verdict", at: now(), by: "search", task: id, look: measured.look, looks: true, note: `its settings, looked at before they were written: ${change.note}` });
+        commitRecord(`${id}: ${change.commit.slice(0, 9)} kept${did === "same" ? ", its drill the same" : ""}, ${was}`);
       } else {
         const reverted = revert(change.commit, `hub: revert ${change.commit.slice(0, 9)}, ${id}: ${was}`);
         record({ type: "judged", at: now(), task: id, commit: change.commit, kept: false, reverted });
@@ -182,6 +213,72 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now }) {
     run(() => measure(id));
   }
 
+  /** The search running for each task here, and who asked it stopped. */
+  const searching = new Map(), stopping = new Map();
+
+  /** Run a script of the repository's to its end, task `id`'s to stop while it runs: its exit, what it printed, and its error's own line. */
+  async function script(id, args) {
+    const child = spawn(process.execPath, args, { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
+    searching.set(id, child);
+    let out = "", err = "";
+    child.stdout.on("data", (chunk) => { out += chunk; });
+    child.stderr.on("data", (chunk) => { err += chunk; });
+    const exit = await new Promise((done) => child.on("close", done));
+    searching.delete(id);
+    const said = err.split("\n").map((line) => line.trim()).find((line) => /^\w*Error\b.*:/.test(line)) ?? `exit ${exit}`;
+    return { exit, out, failed: exit === 0 ? null : stopping.has(id) ? `stopped by ${stopping.get(id)}` : said };
+  }
+
+  /** End task `id`'s search with `fact` (`tuned`), committed. */
+  const tuned = (id, out, fact, said) => { stopping.delete(id); record({ type: "tuned", at: now(), task: id, out, ...fact }); commitRecord(`${id}: its search ${said}`); };
+
+  /** Run task `id`'s search (resumed where its file is), confirm its best against the record, and look at the best where it is kept. */
+  async function runSearch(id) {
+    const s = stateOf(id);
+    if (!s?.tuning || !mine(s)) return;
+    const { body, variation, cell } = s.task, { out, search, generations } = s.tuning;
+    holders.set(id, { by: "hub", since: now() });
+    try {
+      const searched = await script(id, ["research/skills/skill-search.mjs", search, body, "--out", out,
+        ...(generations ? ["--generations", String(generations)] : ["--patience", "30"]), ...(existsSync(join(root, out)) ? ["--resume"] : [])]);
+      if (searched.failed) return void tuned(id, out, { failed: searched.failed }, `failed: ${searched.failed}`);
+      const confirmed = await script(id, ["research/skills/skill-search.mjs", search, body, "--confirm", out]), report = confirmed.failed ? null : lastJson(confirmed.out);
+      if (!report) return void tuned(id, out, { failed: confirmed.failed ?? "its confirmation said nothing" }, `failed its confirmation: ${confirmed.failed}`);
+      const score = { best: report.best.score, base: report.base.score, against: report.against };
+      if (report.kept !== "best") return void tuned(id, out, { kept: report.kept, score }, `kept the ${report.kept}: its best ${score.best} against ${score.base}`);
+      const settings = JSON.parse(readFileSync(join(root, out), "utf8")).best.settings, looked = await look(body, variation, cell, settings);
+      if (looked.failed) return void tuned(id, out, { failed: `its best's look failed: ${looked.failed}` }, "failed its best's look");
+      tuned(id, out, { kept: "best", score, look: looked.look, lookCode: looked.code, counted: looked.count }, `kept its best, ${score.best} against the ${score.against}'s ${score.base}: its look awaits a verdict`);
+    } finally { holders.delete(id); }
+  }
+
+  /** Write task `id`'s search's best (a yes on its look), and commit the record as a change to measure. */
+  async function writeBest(id) {
+    const s = stateOf(id);
+    if (!s?.candidate || !s.approved || !mine(s)) return;
+    const { body } = s.task, { out, score, look: looked } = s.candidate, search = searchOf(s.task.variation);
+    holders.set(id, { by: "hub", since: now() });
+    try {
+      const written = await script(id, ["research/skills/skill-search.mjs", search, body, "--confirm", out, "--write"]), files = uncommitted();
+      if (written.failed || !files.length) return void tuned(id, out, { failed: written.failed ?? "its confirmation kept the record: nothing written" }, "wrote nothing");
+      git(["add", "--", ...files]);
+      git(["commit", "-q", "-m", `hub: ${id}: its search's best written\n\n${out}: ${score.best} against the ${score.against}'s ${score.base} on fresh trials; its look ${looked}.`]);
+      const commit = git(["rev-parse", "HEAD"]);
+      record({ type: "changed", at: now(), by: "search", task: id, commit, note: `its search's best (${out}), ${score.best} against the ${score.against}'s ${score.base} on fresh trials; its look ${looked}` });
+      commitRecord(`${id}: its search's best ${commit.slice(0, 9)} to measure`);
+      queue(id);
+    } finally { holders.delete(id); }
+  }
+
+  /** Run `job` for task `id` on the hub's queue, once however often asked (`kind`: a search, a write). */
+  const jobs = new Set();
+  function queueJob(id, kind, job) {
+    const key = `${kind} ${id}`;
+    if (jobs.has(key)) return;
+    jobs.add(key);
+    run(async () => { jobs.delete(key); await job(id); });
+  }
+
   const answer = (status, body) => ({ status, body });
   const refuse = (status, error) => answer(status, { error });
 
@@ -191,8 +288,17 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now }) {
     has: (id) => stateOf(id) !== null,
     get: (id) => answer(200, shown(stateOf(id))),
 
-    /** Measure every task of this hub's waiting at `measure`: on start, so a hub started again goes on. */
-    resume: () => { const code = codeKey(); for (const s of skillTasks(facts())) if (mine(s) && skillStep(s, code) === "measure") queue(s.task.task); },
+    /** Go on with every task of this hub's where the hub has work: on start, so a hub started again goes on where it was. */
+    resume: () => {
+      const code = codeKey();
+      for (const s of skillTasks(facts())) {
+        if (!mine(s)) continue;
+        const step = skillStep(s, code);
+        if (step === "measure") queue(s.task.task);
+        else if (step === "tune" && s.tuning) queueJob(s.task.task, "search", runSearch);
+        else if (step === "tune") queueJob(s.task.task, "write", writeBest);
+      }
+    },
 
     /** Open a task on `body`'s `variation`, read on its table cell `cell`. */
     open({ by, body, variation, cell }) {
@@ -241,8 +347,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now }) {
     },
 
     /**
-     * A verdict on the code as kept, by whoever holds the task or the owner: written as its look's
-     * `verdict.md` and committed; a no on a change kept reverts it.
+     * A verdict on the code as kept, or at its look on a search's best, by whoever holds the task
+     * or the owner: written as its look's `verdict.md` and committed. A no on a change kept reverts
+     * it; a yes on a search's best writes it.
      */
     verdict(id, { by, looks, note }) {
       const s = stateOf(id), holder = holders.get(id);
@@ -253,14 +360,54 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now }) {
       if (step !== "look" && step !== "change") return refuse(409, `it is ${step}: a verdict is on a code measured and kept`);
       if (typeof looks !== "boolean") return refuse(400, "say whether it looks like the motion: { looks: true or false }");
       if (typeof note !== "string" || !note.trim()) return refuse(400, "say what the frames show: { note }");
+      if (step === "look" && s.candidate) {
+        const { look: looked, lookCode: code, counted } = s.candidate, file = `${looked}/verdict.md`;
+        writeFileSync(join(root, file), [`# ${s.task.body}'s ${s.task.variation} at ${code}, its search's best`, "", `${LOOKS_LINE} ${looks ? "yes" : "no"}`, "",
+          note.trim(), "", `By ${by}, through the hub's task ${id} (counted: ${counts(counted)}).`].join("\n") + "\n");
+        record({ type: "verdict", at: now(), by, task: id, look: looked, looks, note: note.trim(), candidate: true });
+        commitRecord(`${id}: its search's best ${looks ? "looks like the motion, to be written" : "does not look like the motion"}`, [file, `${looked}/look.json`]);
+        holders.delete(id);
+        if (looks) queueJob(id, "write", writeBest);
+        return answer(200, shown(stateOf(id)));
+      }
+      if (!s.baseline?.look) return refuse(409, "its look failed: there is nothing to look at");
       const { measured, change } = s.kept.at(-1), file = `${measured.look}/verdict.md`;
       // Reverted first: the hub reverts nothing over files staged.
       const reverted = !looks && change ? revert(change, `hub: revert ${change.slice(0, 9)}, ${id}: it does not look like the motion\n\n${note.trim()}`) : undefined;
       writeFileSync(join(root, file), [`# ${s.task.body}'s ${s.task.variation} at ${measured.look.split("/").at(-1)}`, "", `${LOOKS_LINE} ${looks ? "yes" : "no"}`, "",
         note.trim(), "", `By ${by}, through the hub's task ${id} (counted: ${counts(measured)}).`].join("\n") + "\n");
-      record({ type: "verdict", at: now(), by, task: id, code: measured.code, looks, note: note.trim(), ...(reverted ? { reverted } : {}) });
+      record({ type: "verdict", at: now(), by, task: id, look: measured.look, looks, note: note.trim(), ...(reverted ? { reverted } : {}) });
       commitRecord(`${id}: ${looks ? "looks like the motion" : reverted ? `does not look like the motion, ${change.slice(0, 9)} reverted` : "does not look like the motion"}`, [file, `${measured.look}/look.json`]);
       holders.delete(id);
+      return answer(200, shown(stateOf(id)));
+    },
+
+    /** Tune the skill: its search begun on the code kept, by the owner or whoever holds it (`generations` a count in place of its plateau). */
+    tune(id, { by, generations }) {
+      const s = stateOf(id), holder = holders.get(id), search = searchOf(s.task.variation);
+      if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: tuned there`);
+      if (holder && holder.by !== by) return refuse(409, `${holder.by} holds it`);
+      if (!holder && by !== "owner") return refuse(409, "take it first");
+      const step = skillStep(s, codeKey());
+      if (step !== "change") return refuse(409, `it is ${step}: a search begins on a code kept and looked at`);
+      if (!search) return refuse(409, `${s.task.variation} has no search: one is added to SEARCHES (research/skills/skill-search.mjs) as a change`);
+      if (s.verdicts.get(s.baseline.look)?.looks !== true) return refuse(409, "its code does not look like the motion: a search tunes only what does (the recipe's look gate)");
+      if (s.baseline.passed < 1) return refuse(409, "it passes none of its trials: one that succeeds on none is not tuned");
+      if (generations !== undefined && !(Number.isInteger(generations) && generations > 0)) return refuse(400, "generations: a count, or none for its plateau");
+      const out = `.tmp/hub/${id}/search-${Date.now().toString(36)}.json`;
+      record({ type: "tuning", at: now(), by, task: id, code: s.baseline.code, search, out, ...(generations ? { generations } : {}) });
+      commitRecord(`${id}: its search begun by ${by}${generations ? `, ${generations} generations` : ", to its plateau"}`);
+      holders.delete(id);
+      queueJob(id, "search", runSearch);
+      return answer(200, shown(stateOf(id)));
+    },
+
+    /** Stop task `id`'s search where it is running: it ends failed, its file kept. */
+    stop(id, by) {
+      const child = searching.get(id);
+      if (!child) return refuse(409, "no search of it is running here");
+      stopping.set(id, by);
+      child.kill();
       return answer(200, shown(stateOf(id)));
     },
 
