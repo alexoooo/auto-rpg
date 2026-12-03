@@ -39,7 +39,7 @@ const DEFAULT_BODIES: Readonly<Record<string, string>> = Object.freeze({ man: "o
 
 /** Presets offered in the Arena for compatible fighters, including each body's default. */
 export const GAME_MINDS: ReadonlySet<string> = new Set([
-  ...Object.values(DEFAULT_MINDS), ...Object.values(DEFAULT_BODIES), "option-imitator", "option-outcomes",
+  ...Object.values(DEFAULT_MINDS), ...Object.values(DEFAULT_BODIES), "option-imitator", "option-outcomes", "noop",
 ]);
 
 /** **A body as `DEFAULT_BODIES` names it**: its model, and what it holds by name ("man", "man holding sword"). */

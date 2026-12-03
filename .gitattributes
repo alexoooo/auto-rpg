@@ -6,3 +6,5 @@
 *.blend filter=lfs diff=lfs merge=lfs -text
 assets/art/textures/** filter=lfs diff=lfs merge=lfs -text
 assets/art/environment/** filter=lfs diff=lfs merge=lfs -text
+# The hub's record is facts appended a line each: two people's lines merge by keeping both.
+hub/log.jsonl merge=union

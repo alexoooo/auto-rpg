@@ -4,10 +4,11 @@
  * `{ refused: "<why>" }` where the game refuses the fighter (`modelRefusal`, the Arena's own check
  * of a body, its skills and its mind); else, given opponents, `{ games: { <opponent id>: [won,
  * drawn, lost] } }`, the fighter's bouts against each, at every gap in `GAPS` and from both sides,
- * on every lane; given none, `{ cost }`, its **compute**: the CPU time a thread spent stepping one
- * bout of the fighter against itself `MIRROR_GAP` m apart, ms a second of the bout, halved (its
- * mind, its skills' muscles and its share of the physics). The hub runs that bout with nothing of
- * its own beside it: a loaded machine runs each thread slower, which its CPU time counts.
+ * on every lane (`defaultLanes`); given none, `{ compute, ms, noop }`, its **compute**: the CPU time
+ * a thread spent stepping a bout of the fighter against itself `MIRROR_GAP` m apart, a second of the
+ * bout, over that of the same bout with the no-op mind on both sides (`noop`), played right after
+ * on the same thread, so a machine's speed falls out; and the two on this machine, ms a second of
+ * the bout, halved, each side's share. The hub plays it with nothing of its own beside it.
  *
  * A configuration (`hub/server.mjs`): `{ body, physique, attributes, loadout: [left, right],
  * skills, mind }`, `mind` a preset's name (`MINDS`). A bout is the empty-hand league's
@@ -66,8 +67,9 @@ if (!isMainThread) {
   if (refused) {
     console.log(JSON.stringify({ refused }));
   } else if (opponents.length === 0) {
-    const { ms } = await bout({ a: fighter, b: fighter, gap: MIRROR_GAP });
-    console.log(JSON.stringify({ cost: ms / 2 }));
+    const noop = { ...fighter, mind: "noop" };
+    const { ms } = await bout({ a: fighter, b: fighter, gap: MIRROR_GAP }), { ms: least } = await bout({ a: noop, b: noop, gap: MIRROR_GAP });
+    console.log(JSON.stringify({ compute: ms / least, ms: ms / 2, noop: least / 2 }));
   } else {
     const jobs = opponents.flatMap((o) => GAPS.flatMap((gap) => [{ o, left: true, gap }, { o, left: false, gap }]));
     const games = Object.fromEntries(opponents.map((o) => [o.id, [0, 0, 0]]));
