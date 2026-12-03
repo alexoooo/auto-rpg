@@ -12,7 +12,8 @@ import type { World } from "../core/world/world.ts";
 import type { Hold } from "../core/bodies/build/contact-mass.ts";
 import type { MuscleDriver } from "../core/bodies/muscle/driver.ts";
 import { partThickness, woundBody, type Pool, type Wound } from "./pool.ts";
-import { pointLoadDamage, pointWound, sideDamage, type Mechanism, type Rulebook } from "./rulebook.ts";
+import { joltDamage, pointLoadDamage, pointWound, sideDamage, type Mechanism, type Rulebook } from "./rulebook.ts";
+import { joltEnergy } from "./impact.ts";
 import { energyShares } from "./share.ts";
 
 /**
@@ -65,6 +66,8 @@ interface BlowSide {
   readonly kg: number;
   /** The compliance share of the two surfaces, 0 to 1; load injury uses impulse directly. */
   readonly share: number;
+  /** Where a brain's part was struck on its own surface, the blow's jolt to it, J (`joltEnergy`), which `damage` prices beside the share. */
+  readonly jolt?: number;
   /** Hit points requested from this physical cause of injury, before the struck part's cost in life (`lifeTaken`). */
   readonly damage: number;
   /** What it did to this side's pool; null where no wound is requested. */
@@ -214,6 +217,8 @@ export function watchBlows(world: World, fighters: readonly Fighter[], rules: Ru
   };
   /** Each fighter's bare limbs, which a blow on a body's own surface spares up to `Rulebook.fist`: its hands and its feet (`foot-threshold`). */
   const limbs = new Map(fighters.map(fighter => [fighter, new Set(fighter.built.spec.wounds.bareExtremities ?? [])]));
+  /** Each fighter's parts that hold a brain, which a blow on their own surface also jolts (`Rulebook.jolt`). */
+  const brains = new Map(fighters.map(fighter => [fighter, new Set(fighter.built.spec.wounds.brain ?? [])]));
   const land =(first: Part<Fighter>, second: Part<Fighter>, pair: ContactPair, location: Pick<ContactPair, "point" | "normal">, energy: number,
     kg: readonly [number, number], closing: number) => {
     const surfaces = [surfaceOf(first, pair.mine, location.point), surfaceOf(second, pair.theirs, location.point)] as const;
@@ -226,9 +231,11 @@ export function watchBlows(world: World, fighters: readonly Fighter[], rules: Ru
       const met = mechanisms[k === 0 ? 1 : 0], held = met === "point" && opposing.item !== null && surfaces[k].item === null;
       const pierce = held && share > 0 ? pointWound(rules, share * energy, opposing.directed!.depth!, thickness.get(part.body)!.get(name)!, part.body.pool.total) : null;
       const mechanism: Mechanism = met === "point" ? (opposing.item === null || pierce?.kind === "pierced" ? "point" : "blunt") : met;
-      const damage = mechanism === "point" ? pierce?.damage ?? 0 : pierce?.damage ?? sideDamage(rules, mechanism, energy, share, spared);
+      const jolt = surfaces[k].item === null && brains.get(part.body)!.has(name) ? joltEnergy(kg[k === 0 ? 1 : 0], kg[k], closing, part.segment.rigid.mass) : 0;
+      const damage = (mechanism === "point" ? pierce?.damage ?? 0 : pierce?.damage ?? sideDamage(rules, mechanism, energy, share, spared)) + joltDamage(rules, jolt);
       return { fighter: part.body.id, segment: name, item: surfaces[k].item, ...(surfaces[k].region ? { region: surfaces[k].region } : {}),
-        ...(mechanism === "blunt" ? {} : { mechanism }), kg: kg[k], share, damage, wound: share > 0 ? wound(part.body, { part: name, damage, mechanism }) : null };
+        ...(mechanism === "blunt" ? {} : { mechanism }), kg: kg[k], share, ...(jolt > 0 ? { jolt } : {}), damage,
+        wound: share > 0 ? wound(part.body, { part: name, damage, mechanism }) : null };
     };
     publish({ kind: "impact", time: world.time, point: location.point, normal: location.normal, closing, energy,
       sides: [side(first, 0), side(second, 1)] });

@@ -16,6 +16,18 @@ export function impactEnergy(strikerKg: number, struckKg: number, closing: numbe
   return reducedMass(strikerKg, struckKg) * closing * closing / 2;
 }
 
+/**
+ * **A blow's jolt to a part**, joules: the kinetic energy its impulse would give the part moving
+ * alone, (mu v)^2 / 2m for a part of `partKg`. The blow is over before the joints the part hangs
+ * from carry much of it, so the part takes it on its own mass, as a head jolts on its neck.
+ */
+export function joltEnergy(strikerKg: number, struckKg: number, closing: number, partKg: number): number {
+  if (!(partKg > 0) || !Number.isFinite(partKg)) throw new Error(`a jolted part has a positive mass, not ${partKg}`);
+  if (closing <= 0) return 0;
+  const impulse = reducedMass(strikerKg, struckKg) * closing;
+  return impulse * impulse / (2 * partKg);
+}
+
 /** m M / (m + M), and m when M is `Infinity`. */
 const reducedMass = (strikerKg: number, struckKg: number): number =>
   Number.isFinite(struckKg) ? strikerKg * struckKg / (strikerKg + struckKg) : strikerKg;

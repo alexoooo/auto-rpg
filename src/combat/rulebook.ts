@@ -58,6 +58,12 @@ export interface Rulebook {
    */
   readonly fist: Quantity<number>;
   /**
+   * **What a blow's jolt takes from a brain's part** (`WoundSpec.brain`): beside its share, a blow
+   * on it takes this many times the energy its impulse gives the part alone (`joltEnergy`), priced
+   * blunt. The brain is hurt by the head's sudden motion, not by what the skin and bone store.
+   */
+  readonly jolt: Quantity<number>;
+  /**
    * **What lies over every part, outermost first** (the skin): each layer states the energy
    * that breaches it, J, for each mechanism it stops. A point breaches them in turn and meets as
    * blunt from the first it does not breach (`pointWound`).
@@ -115,6 +121,7 @@ const RULES: Omit<Rulebook, "mode"> = Object.freeze({
   severLoss: sourced(0.15, "1", "life", "a cut costs 0.15 of full life"),
   through: sourced(0.25, "1", "life", "a point through a part takes a quarter of full life"),
   unit: sourced(100, "J/HP", "damage-unit", "one hit point is 100 J of blunt blow"),
+  jolt: sourced(1.3, "1", "owner-jolt", "a clean punch on the head takes at least twice one on the trunk"),
   fist: derive("J", "the energy a hand stores loaded to a knuckle's injury, F^2 / 2k on the hand's stiffness, all of it the threshold",
     [si(KNUCKLE_INJURY), si(CONTACT_STIFFNESS.flesh.hand), sourced(1, "1", "fist-threshold", "the whole of it")],
     (force, stiffness, whole) => whole * force * force / (2 * stiffness)),
@@ -153,6 +160,11 @@ export function blowDamage(rules: Rulebook, mechanism: Priced, energy: number): 
  */
 export function sideDamage(rules: Rulebook, mechanism: Priced, energy: number, share: number, spared: number): number {
   return share > 0 ? blowDamage(rules, mechanism, Math.max(0, share * energy - spared)) : 0;
+}
+
+/** **What a blow's jolt takes from a brain's part**, hit points: `jolt` J (`joltEnergy`) times `Rulebook.jolt`, priced blunt. */
+export function joltDamage(rules: Rulebook, jolt: number): number {
+  return blowDamage(rules, "blunt", rules.jolt.value * jolt);
 }
 
 /**

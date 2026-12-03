@@ -62,6 +62,7 @@
       "jaw"
     ],
     "whole": [],
+    "brain": ["head"],
     "limbs": [
       { "name": "leg.front.left", "segments": ["upper.front.left", "lower.front.left", "paw.front.left"], "share": 0.2, "lost": "out" },
       { "name": "leg.front.right", "segments": ["upper.front.right", "lower.front.right", "paw.front.right"], "share": 0.2, "lost": "out" },

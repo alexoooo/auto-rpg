@@ -266,6 +266,8 @@ export interface WoundSpec {
   readonly whole: readonly string[];
   /** The limbs, each with a bar of its own (`LimbSpec`). */
   readonly limbs: readonly LimbSpec[];
+  /** Segments that hold a brain: a blow on one also takes its jolt (`Rulebook.jolt`). A skeleton has none. */
+  readonly brain?: readonly string[];
   /** Bare extremities eligible for the rulebook's impact-injury threshold. Configurability alone grants none. */
   readonly bareExtremities?: readonly string[];
 }
