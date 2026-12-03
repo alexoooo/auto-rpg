@@ -106,3 +106,51 @@ For the stock ten-unit swords-versus-clubs reference, the first 12 simulated sec
 ### Next training batch
 
 Both seed-0 learned mirrors reached life drain. A fresh outcome-fit mirror at 4 m and seed 17 also drew at 120 s. Its 2,400 decisions are saved separately from the shipped fits. Sample paired alternatives from those late exchanges and from earlier opportunities to close the fight. Include completed damage and fall observations alongside the final result so the next fit can distinguish actions that break a stalemate. Judge it against the frozen presets on more unseen mirrored starts. The tuned tree remains the default.
+
+## Learning from the Warrior’s stalled approaches
+
+The empty-handed Warrior experiment uses the frozen Learned from tree fighter (`option-imitator-20184b`), tuned tree (`option-tuned-4c8515`) and Bare with At rest (`bare-02f344`). The original hub record gave the learner 4 wins, 17 draws and 1 loss against Bare. The tuned Warrior went 20/1/1 against the same fighter. Both sides played at each of the league’s eleven gaps. [Hub results](../../hub/log.jsonl)
+
+### Matched replays
+
+At `14462db15`, the learner on the left at 4 m drew by drain at 120 s. Its opponent lost no life to contact. The tuned Warrior on the same side won by drain at 117.65 s. Its first damaging contact was at 74.23 s, before it selected its first strike at 109.2 s. The learner saw zero legal strikes across 1,201 decisions. The tree saw 46 decisions with a strike offer. Both replay recipes, decisions and contacts are in `research/runs/bare-study/`. The reserved comparison uses 3.2 and 4.8 m from both sides against Bare and the tuned tree.
+
+At 60 s the learner was 1.18 m away, moving at 0.00012 m/s, with its legs holding and its arms guarding. Strike entry reported “no limb in its entry”. Several approach Options were available. In each of the 33 sampled decisions over the next ten seconds, and again in all 33 over seconds 90–100, a cold search by the tuned tree on the learner’s own state priced a walk highest. Forcing the teacher’s first choice once at the opening, at 60.2 s or at 75.2 s reproduced the draw with both health bars full before drain. Each control reproduced the original verdict from the same saved pose. [Decision sampler](../../research/minds/chooser-sample.mjs) · [Offline teacher](../../research/minds/chooser-relabel.mjs)
+
+Switching just the offer prices to the tree for six seconds from 60.2 s and 75.2 s converted both draws to wins by drain. Bare lost 0.057% and 0.665% of its life before drain respectively. Starting at 75.2 s, range fell to 0.084 m and a strike came on offer at six decision times during the intervention. The same intervention at the opening still drew. This selects the first experiment above.
+
+### Candidate and timing reference
+
+The candidate is **Learned from tree on learner decisions (unarmed Warrior)** (`option-relabelled`). From Arena setup choose the empty-handed Warrior’s **Learned from tree** controller, open **Mind**, open the chooser’s settings and select **Tree on learner decisions** under **Trained on**. The candidate ran against the frozen Bare fighter from that screen. It fits the original five teacher bouts plus 401 learner decisions at 4 m on the left and 389 at 3.6 m on the right, both against Bare. Each additional label is a cold tree search on a restored learner state. The [fit](../../research/minds/fit-chooser.py) uses the original input features and scoring rule.
+
+The merge at `37d568944` includes a new six-opponent run for the tuned Warrior and changes the hub’s timing unit. Just before judging the candidate, the frozen learner was rated 1015 at 1.77 times the no-op Mind’s compute, and the frozen tuned tree 1139 at 3.87 times. The hub fits ratings from all played bouts. [Hub record](../../hub/log.jsonl) · [Compute and rating definitions](../../src/app/hub-record.ts)
+
+### Results at the reserved starts
+
+Each chooser played from both sides at 3.2 and 4.8 m. A win scores one and a draw half. The two gap columns show the candidate’s mean score change over both sides relative to the frozen learner.
+
+| Opponent | Frozen wins / draws / losses | Candidate wins / draws / losses | Change at 3.2 m | Change at 4.8 m | Drain endings, frozen / candidate |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Bare with At rest | 2 / 2 / 0 | 3 / 1 / 0 | +0.50 | −0.25 | 4 / 4 |
+| Tuned tree | 1 / 0 / 3 | 1 / 0 / 3 | 0 | 0 | 2 / 0 |
+
+Both former Bare draws at 3.2 m became wins. On the right at 4.8 m a former win became a draw. Against the tuned tree the winning side at 3.2 m flipped. Two independent starting gaps give a directional result with little precision.
+
+In the separate **4 m diagnostic** at `e5d89360b`, the candidate won by drain at 118.875 s. It had 69 decisions with a legal strike, beginning at 41.0 s, and selected a strike at none. Movement brought the bodies into contact. The first wound at 42.392 s came from the learner’s right foot contacting Bare’s upper trunk. The next chooser question is how it prices a strike once it has reached its window. The old and new recipes, choices and contact records are kept in `research/runs/bare-study/`.
+
+### Hub rating and compute
+
+The hub rated `option-relabelled-28f7d8` at **1099** across 132 bouts. The frozen learner was rated **1021** after those results. The new fighter won 78, drew 6 and lost 48. These league results include the two gaps used to gather new labels. The reserved comparison above excludes them. [Bout record](../../hub/log.jsonl)
+
+| Opponent | Candidate wins / draws / losses |
+| --- | ---: |
+| Bare with At rest | 13 / 6 / 3 |
+| Learned from outcomes | 16 / 0 / 6 |
+| Learned from outcomes with At rest | 16 / 0 / 6 |
+| Frozen Learned from tree | 9 / 0 / 13 |
+| Tuned tree with At rest | 10 / 0 / 12 |
+| Tuned tree with authored Walk and run | 14 / 0 / 8 |
+
+The hub measured the candidate at **3.02×** no-op compute. Tuned with At rest reached rating 1135 at 2.88×, leaving the candidate off the frontier. A separate sequential timing on this laptop also ranked the candidate more expensive. The frozen learner used 2.21× and the candidate 4.57×, respectively 230 and 424 CPU ms per fighter per simulated second. Both fits have the same 96 descriptor vectors with 31 coefficients apiece. The hub times the whole fight that each fighter plays against itself. The official 132-bout run averaged 26.5% total laptop CPU at three worker lanes with four logical processors available.
+
+In a separate timing split at five simulated seconds, the candidate’s 4 m mirror ended by wounds at 9.258 s. The frozen learner’s lasted 107.025 s and ended by drain. Startup therefore occupies a larger fraction of the candidate’s timing. After the opening five seconds the candidate still used 193 CPU ms per fighter per simulated second over its remaining 4.258 s, versus 83 over the original’s remaining 102.025 s. These intervals cover different actions. They establish a whole-fight cost difference, with its attribution to individual decisions, motors and contacts still open.

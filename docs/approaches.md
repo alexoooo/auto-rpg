@@ -465,6 +465,14 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
 
 ## Minds
 
+- **Teaching the tree’s prices on the learner’s own stalled approaches** (`e5d89360b`).
+  At 4 m against Bare, the unarmed Warrior went from zero legal strike decisions to 69.
+  It chose none of those strikes and won by drain after movement contact took life.
+  Across the hub’s 22 bouts against Bare it went from 4/17/1 to 13/6/3 (wins/draws/losses).
+  The new chooser reached rating 1099, lost 9–13 against the frozen learner and measured
+  3.02× no-op compute, above Tuned with At rest at 1135 and 2.88×. The fit is pickable
+  in the Mind editor. [Matched replays, held-out fights and timings](plans/2026-12-02-learned-chooser.md#learning-from-the-warriors-stalled-approaches).
+
 - **Directly learned Option values in the unarmed Warrior** (`e9d705153`). Fitting the tuned
   tree's root values on five whole bouts produced an Arena chooser that prices offers from the
   fighter's observations and the Option's descriptors. It won 4 of 6 side-swapped fights against

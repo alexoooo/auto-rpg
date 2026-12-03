@@ -171,6 +171,12 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   fight record's decisions its search weighed it at and the body took it, by how the foe stands or
   lies and the phase. An Option seldom on offer where it should be is its skill's or its Option's
   defect, not a price's.
+- **Read a learned chooser on a decision it actually reaches.** Keep the legal offers, selected
+  set and eventual contacts from a matched replay. The [offline teacher](../../research/minds/chooser-relabel.mjs)
+  restores a separate world to each sampled decision, checks the situation and legal offers,
+  and prices them with a cold tuned tree. Replaying the unchanged fighter checks the verdict.
+  Compare a single forced choice and a short sequence of teacher prices when the learner
+  repeatedly makes the same choice. Judge the fitted candidate on reserved whole starts.
 - **What a fight costs** (`node research/minds/fight-cost.mjs`): what the empty-handed man's
   mirror loads, each key's size, and with `--dist` its packed file in the built game; the first step's
   time and the steps' after it, and with `--profile` where the first step went.
