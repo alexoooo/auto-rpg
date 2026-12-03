@@ -2,7 +2,7 @@
   {
     "fighter": "option-outcomes-50482e",
     "label": "Learned from outcomes (unarmed Warrior)",
-    "rating": 906,
+    "rating": 882,
     "compute": 77,
     "configuration": {
       "body": "man",
@@ -43,7 +43,7 @@
   {
     "fighter": "option-imitator-20184b",
     "label": "Learned from tree (unarmed Warrior)",
-    "rating": 1032,
+    "rating": 996,
     "compute": 95,
     "configuration": {
       "body": "man",
@@ -84,7 +84,7 @@
   {
     "fighter": "option-tuned-8b7a7d",
     "label": "Tuned (on the Warrior) · + At rest",
-    "rating": 1112,
+    "rating": 1111,
     "compute": 156,
     "configuration": {
       "body": "man",
@@ -126,7 +126,7 @@
   {
     "fighter": "option-tuned-4c8515",
     "label": "Tuned (on the Warrior)",
-    "rating": 1125,
+    "rating": 1139,
     "compute": 207,
     "configuration": {
       "body": "man",
