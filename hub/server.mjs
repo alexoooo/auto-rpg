@@ -34,7 +34,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import "../tests/harness/preload-data.mjs";
-import { COMPUTE_METHOD, computeOf, describe, frontierOf, pool, ratingHistory, ratingsOf, readRecord } from "../src/app/hub-record.ts";
+import { belowFrontier, COMPUTE_METHOD, computeOf, describe, frontierOf, pool, ratingHistory, ratingsOf, readRecord } from "../src/app/hub-record.ts";
 import { defaultLanes } from "../scripts/lanes.mjs";
 
 const PORT = 5190;
@@ -170,6 +170,7 @@ createServer(async (request, response) => {
       })));
     }
     if (request.method === "GET" && path === "/frontier") return send(response, 200, frontierOf(facts()));
+    if (request.method === "GET" && path === "/frontier/below") return send(response, 200, Object.fromEntries(belowFrontier(facts())));
     if (request.method === "GET" && path === "/fighters") {
       const tried = facts().filter((e) => e.type === "tried");
       return send(response, 200, Object.fromEntries(tried.map((e) => [e.fighter, describe(e.configuration)])));

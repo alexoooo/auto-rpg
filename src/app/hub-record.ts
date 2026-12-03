@@ -77,13 +77,22 @@ export function ratingsOf(events: readonly HubEvent[]): Map<string, number> {
   return new Map(names.map((name, i) => [name, Math.round(elos[i]!)]));
 }
 
-/** The ratings over time: after each fighter played, its rating and its opponents', as every bout to then fits them. */
+/**
+ * The ratings over time: after each fighter played, its rating and its opponents', as every bout to
+ * then fits them; and at the last play, every fighter's whose rating moved since its own last point,
+ * so each fighter's last point is its rating now (`ratingsOf`).
+ */
 export function ratingHistory(events: readonly HubEvent[]): { fighter: string; at: string; elo: number }[] {
-  const tries = played(events).sort((a, b) => Date.parse(a.at) - Date.parse(b.at)), points = [];
+  const tries = played(events).sort((a, b) => Date.parse(a.at) - Date.parse(b.at)), points = [], last = new Map<string, number>();
   for (let k = 0; k < tries.length; k++) {
     const tried = tries[k]!, elos = ratingsOf(tries.slice(0, k + 1));
-    for (const fighter of [tried.fighter, ...Object.keys(tried.games!)]) points.push({ fighter, at: tried.at, elo: elos.get(fighter)! });
+    for (const fighter of [tried.fighter, ...Object.keys(tried.games!)]) {
+      points.push({ fighter, at: tried.at, elo: elos.get(fighter)! });
+      last.set(fighter, elos.get(fighter)!);
+    }
   }
+  const now = ratingsOf(tries), at = tries.at(-1)?.at;
+  for (const [fighter, elo] of now) if (last.get(fighter) !== elo) points.push({ fighter, at: at!, elo });
   return points;
 }
 
@@ -121,15 +130,33 @@ export interface FrontierFighter {
   readonly configuration: Configuration;
 }
 
+/** Each body, physique and loadout apart: the frontier's default `group`. */
+const sameBody = (c: Configuration) => JSON.stringify([c.body, c.physique, c.loadout]);
+
+/** Every fighter both rated and read, as the frontier holds one. */
+function rated(events: readonly HubEvent[]): FrontierFighter[] {
+  const elo = ratingsOf(events), cost = computeOf(events);
+  return [...pool(events).fighters].filter(([id]) => elo.has(id) && cost.has(id))
+    .map(([id, configuration]) => ({ fighter: id, label: describe(configuration, { body: false }), rating: elo.get(id)!, compute: cost.get(id)!, configuration }));
+}
+
 /**
  * **The frontier**: every fighter rated and read no other of its `group` is both stronger and
  * cheaper than, the cheapest first; by default each body, physique and loadout apart.
  */
-export function frontierOf(events: readonly HubEvent[], group = (c: Configuration) => JSON.stringify([c.body, c.physique, c.loadout])): FrontierFighter[] {
-  const elo = ratingsOf(events), cost = computeOf(events);
-  const rated = [...pool(events).fighters].filter(([id]) => elo.has(id) && cost.has(id))
-    .map(([id, configuration]) => ({ fighter: id, label: describe(configuration, { body: false }), rating: elo.get(id)!, compute: cost.get(id)!, configuration }));
-  const beaten = (e: FrontierFighter) => rated.some((o) => o !== e && group(o.configuration) === group(e.configuration)
+export function frontierOf(events: readonly HubEvent[], group = sameBody): FrontierFighter[] {
+  const all = rated(events);
+  const beaten = (e: FrontierFighter) => all.some((o) => o !== e && group(o.configuration) === group(e.configuration)
     && o.rating >= e.rating && o.compute <= e.compute && (o.rating > e.rating || o.compute < e.compute));
-  return rated.filter((e) => !beaten(e)).sort((a, b) => a.compute - b.compute);
+  return all.filter((e) => !beaten(e)).sort((a, b) => a.compute - b.compute);
+}
+
+/**
+ * **How far below the frontier** each fighter rated and read stands, by id: the most rating any
+ * other of its `group` (`frontierOf`'s) at no more compute holds over it, or 0. On the frontier, 0.
+ */
+export function belowFrontier(events: readonly HubEvent[], group = sameBody): Map<string, number> {
+  const all = rated(events);
+  return new Map(all.map((e) => [e.fighter, Math.max(0, ...all
+    .filter((o) => group(o.configuration) === group(e.configuration) && o.compute <= e.compute).map((o) => o.rating - e.rating))]));
 }
