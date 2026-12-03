@@ -108,3 +108,19 @@ compute the hub's (times the no-op mind's); its bouts are those against the lead
 Raised: initiative 0.5 alone, which beat the base 15–7 and leads. The record was 1161 at the
 start (the base); after round 1 it is 1200, the leader's (`GET /ratings` at `771fd980a`), the base
 at 1132. Aggression 6 stays offered in the game, which refuses it on the Warrior.
+
+**Round 2**, its preset committed at `72310aeed`, read at `1d389bb9f`. Round 1 raised initiative
+alone; its step past 0.5 as round 1's went up (+0.2) is 0.7, which the game refuses (initiative
+from 0 to 0.6), so the step tried is the game's limit, 0.6. Every setting at its best read so far
+is initiative 0.5 alone, already played.
+
+| Changed | Fighter | Rating | Compute | Against the leader |
+| --- | --- | --- | --- | --- |
+| initiative 0.6 | `option-tuned-initiative-0.6-958c63` | 1046 | 2.89× | 8–0–14 against `option-tuned-initiative-0.5-bbf583` |
+
+Round 2 raised nothing above the best before it, so **the run ended there** ("Where it stops"),
+with no round 3. The record was 1161 at the start, the base's (`option-tuned-52e431`); at the end
+it is 1196, `option-tuned-initiative-0.5-bbf583` ("Tuned, initiative 0.5": `option-tuned` with a
+blow's worth falling by 0.5 a second along a line in place of 0.3), at 3.08× the no-op mind's
+compute against the base's 4.08×; the base is at 1132 (`GET /ratings`, `GET /compute` at
+`1d389bb9f`).
