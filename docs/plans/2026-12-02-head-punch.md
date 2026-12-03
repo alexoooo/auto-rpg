@@ -46,7 +46,7 @@ the head's 2×).
 - **Through the hub's skill task** (the owner, 2026-12-03: "i need to be able to develop skills
   using the hub skills workflow"; "the LLM needs to be able to run unattended to develop a skill
   end-to-end"; `hub/skill.mjs`): opened by the agent on `man`, `straight-punch/head`, its cell
-  `head-punch`, once the stop below is read again, and worked by its instruction to its close,
+  `head-punch`, and worked by its instruction to its close,
   unattended. Steps 1 to 5 are the task's: each change one commit, kept or reverted on its drill
   by the hub; each code kept given a verdict on its look's strips by the agent; the search begun
   by its Tune. Their readings are the task's record (its facts, notes and verdicts: the hub's
@@ -60,12 +60,11 @@ the head's 2×).
   drill's bonk rung, read by a table cell of its own (`head-punch`). A foe's guard is the fight's
   question, read only in the hub's ratings.
 - **A reading the task does not take is written under its step here, with its commit**: step 1's,
-  read before the task, and the stop's.
-- **Where it stops**:
-  - a landed head blow takes less life than a landed trunk blow on the same trials (the
-    owner's stop, 2026-12-02, chosen on step 1's reading): read again before the task is opened,
-    since the jolt (`00c873e6f`) changed what a blow on the head takes; where it still does, the
-    run ends and reports;
+  read before the task.
+- **Where it stops** (the stop on a landed head blow taking less life than a trunk blow, chosen
+  on step 1's reading, is dropped: the owner, 2026-12-03, "why would we drop the head-punch, when
+  my goal is to work on the head-punch?"; what a head blow takes is what developing it raises,
+  and the finish reads whether it serves):
   - the task stuck (`STUCK_AFTER` changes reverted in a row) with every authored idea listed under
     step 1 tried: the run ends and reports what each idea read;
   - otherwise it ends at the hub's ratings, with the finish read.
@@ -111,10 +110,9 @@ network off (`steered` false), 120 Hz. Counts are of the 288 trials.
   one on the trunk: what the plan did not know (more than half pays for the head's 2×) is answered
   against it.
 
-The stop the plan names (it lands on none) is not met: it lands on more than half. The owner's
-stop, chosen on this reading (a landed head blow worth less than a landed trunk blow), is met by
-it; the jolt (`00c873e6f`) since gives a clean punch on the head 2.00 to 2.14 times one on the
-trunk as the Mind prices it, so the stop is read again, on these trials, before the task opens.
+The stop the plan names (it lands on none) is not met: it lands on more than half. The jolt
+(`00c873e6f`) since gives a clean punch on the head 2.00 to 2.14 times one on the trunk; these
+blows were not clean (the face, the head moving off the fist), which is what the task works on.
 
 Then, through the task: its first change writes the variation (the `moving` stroke with `above`
 0.5 m, the chest held risen 0.15 rad, aimed at the head's centre: what read best above), an Option
