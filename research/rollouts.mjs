@@ -3,7 +3,7 @@
 // recipe and tape reach the same step to the bit. Either way it goes on under a branch.
 import { Vector3 } from "../src/core/math/vector.ts";
 import { SIDES } from "../src/game/arena/duel.ts";
-import { centreOfToRef } from "../src/core/bodies/read-motion.ts";
+import { centreOfToRef, massCentreToRef, partsOn } from "../src/core/bodies/read-motion.ts";
 import { mulberry32 } from "../src/core/math/rng.ts";
 import { traceOf } from "../src/evaluation/trace.ts";
 import { buildBout } from "../src/app/node/evaluation.ts";
@@ -12,6 +12,14 @@ import { rootSegment } from "../src/core/bodies/read-body.ts";
 import { rootReading, sideOf } from "./minds/root-reading.mjs";
 
 const other = (side) => side === "left" ? "right" : "left";
+
+/** A controller with no stance view still has a physical centre of mass. */
+function centreOf(duelist) {
+  if (duelist.body.view) return duelist.body.view.stance.centre;
+  const { segments, mass } = partsOn(duelist.built)(), centre = new Vector3();
+  massCentreToRef(segments, mass, centre, new Vector3());
+  return centre;
+}
 
 /** The digest of every segment's pose in `builts` as they stand: one instant, not a trace. */
 export function poseDigest(builts) {
@@ -270,7 +278,7 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
       from, steps: duel.steps, at, digest: trace.digest(), end: poseDigest(builts), verdict: duel.verdict,
       bars: SIDES.map((side) => duel.duelists[side].pool.bar()),
       out: SIDES.filter((side) => !duel.duelists[side].standing),
-      centres: SIDES.map((side) => duel.duelists[side].body.view.stance.centre.asArray()),
+      centres: SIDES.map((side) => centreOf(duel.duelists[side]).asArray()),
       ...(option ? { chose } : {}), ...(measure ? { predicted, run } : {}), ...(tally ? { begun } : {}),
     };
   } finally {
@@ -303,8 +311,8 @@ export function valueOf(row, side) {
  * body's own, facing its foe.
  */
 export function responsesAt(duel, side) {
-  const o = duel.duelists[side].body.view.stance.centre, foe = duel.duelists[other(side)];
-  const f = foe.body.view.stance.centre, d = Math.max(0.001, Math.hypot(f.x - o.x, f.z - o.z));
+  const o = centreOf(duel.duelists[side]), foe = duel.duelists[other(side)];
+  const f = centreOf(foe), d = Math.max(0.001, Math.hypot(f.x - o.x, f.z - o.z));
   const toward = { x: (f.x - o.x) / d, z: (f.z - o.z) / d }, right = { x: toward.z, z: -toward.x };
   return [
     { name: "own", orders: null },
