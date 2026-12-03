@@ -80,4 +80,31 @@ every value a round would try is tried.
 
 ## Readings
 
-Each round's table goes here, with its commit.
+**Round 1**, its presets committed at `5a8550c23`, proposed by its instruction one at a time and
+read at `771fd980a`. Each fighter's rating is the one the hub gave right after it played, its
+compute the hub's (times the no-op mind's); its bouts are those against the leader as it played
+(won, drawn, lost), the base (`option-tuned-52e431`) until one beat it:
+
+| Changed | Fighter | Rating | Compute | Against the leader |
+| --- | --- | --- | --- | --- |
+| aggression 3 | `option-tuned-aggression-3-d0a540` | 1137 | 4.33× | 11–0–11 against the base |
+| aggression 5 | `option-tuned-aggression-5-7a2dda` | 1129 | 4.36× | 11–0–11 against the base |
+| aggression 6 | `option-tuned-aggression-6-a8478c` | refused | | "aggression: a number from 1 to 5" |
+| initiative 0.15 | `option-tuned-initiative-0.15-0e06f1` | 1069 | 3.92× | 8–0–14 against the base |
+| initiative 0.5 | `option-tuned-initiative-0.5-bbf583` | 1152 | 3.08× | 15–0–7 against the base: **raised**, the leader |
+| best 0.5 | `option-tuned-best-0.5-5a69d2` | 1160 | 3.31× | 7–0–15 against the leader |
+| best 1 | `option-tuned-best-1-6c1142` | 1169 | 3.41× | 7–0–15 against the leader |
+| runs 5 | `option-tuned-runs-5-9459a0` | 1163 | 3.91× | 6–0–16 against the leader |
+| runs 20 | `option-tuned-runs-20-ce3feb` | 1163 | 4.17× | 7–0–15 against the leader |
+| carry 0.25 | `option-tuned-carry-0.25-6e548e` | 1163 | 4.24× | 7–0–15 against the leader |
+| carry 0.75 | `option-tuned-carry-0.75-168c46` | 1159 | 4.22× | 7–0–15 against the leader |
+| keeps 0.25 | `option-tuned-keeps-0.25-8113ee` | 1171 | 4.18× | 6–0–16 against the leader |
+| keeps 0.75 | `option-tuned-keeps-0.75-9b2e14` | 1179 | 4.19× | 6–0–16 against the leader |
+| rethink 0.05 | `option-tuned-rethink-0.05-f995a1` | 1136 | 4.51× | 10–0–12 against the leader |
+| rethink 0.2 | `option-tuned-rethink-0.2-440213` | 970 | 3.60× | 7–0–15 against the leader |
+| rate 10 | `option-tuned-rate-10-6fbed4` | 1068 | 4.31× | 8–1–13 against the leader |
+| rate 40 | `option-tuned-rate-40-ac083e` | 1113 | 4.52× | 6–0–16 against the leader |
+
+Raised: initiative 0.5 alone, which beat the base 15–7 and leads. The record was 1161 at the
+start (the base); after round 1 it is 1200, the leader's (`GET /ratings` at `771fd980a`), the base
+at 1132. Aggression 6 stays offered in the game, which refuses it on the Warrior.
