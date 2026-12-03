@@ -54,7 +54,7 @@ Logger.LogLevels = Logger.NoneLogLevel;
 async function playBout({ protocol, index, entrants, bank = null, explore = 0 }) {
   const cases = EVALUATIONS.tournament.protocols[protocol], condition = cases?.conditions[index];
   if (!condition) throw new Error(`the tournament has no bout ${index} on ${protocol}`);
-  const world = cases.world(entrants.map((one) => one.value), condition, cases.engine ?? DEFAULT_ENGINE, entrants.map((one) => ({ character: one.character ?? {} })));
+  const world = cases.world(entrants.map((one) => one.value), condition, cases.engine ?? DEFAULT_ENGINE, entrants.map((one) => ({ character: one.character ?? {}, variations: one.variations })));
   if (isRefused(world)) throw new Error(world.refused);
   let duel = null;
   const roots = [], lives = [], deciding = { left: [], right: [] }, options = new Map();
