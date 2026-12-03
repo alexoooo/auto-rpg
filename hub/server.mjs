@@ -17,8 +17,8 @@
  * - `propose`: an agent takes it, reads its instruction (`INSTRUCTION`, in the task's `input`)
  *   and reports a fighter, `{ configuration }` (a body, physique, attributes, loadout, skills and a
  *   mind preset; see `hub/play.mjs`).
- * - `play`: the hub plays it against `OPPONENTS` other fighters already rated, spread over the
- *   pool from strongest to weakest, those it has not met where enough are left (`hub/play.mjs`),
+ * - `play`: the hub plays it against every other fighter on the frontier of all fighters, the
+ *   fighters worth beating (`frontier`; with none yet, every fighter played) (`hub/play.mjs`),
  *   unless the game refuses it; then fits every rating to every bout (`bradleyTerry`) and records
  *   the new ratings of the fighter and its opponents. Back to `propose`. Then, after its bouts and
  *   before the next fighter's, the hub reads its compute, that bout alone. A fighter proposed again
@@ -46,8 +46,6 @@ const PORT = 5190;
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const LOG = new URL("./log.jsonl", import.meta.url), PAGE = new URL("./page.html", import.meta.url);
 const FRONTIER = new URL("../assets/hub/frontier.json", import.meta.url), FRONTIER_PATH = "assets/hub/frontier.json";
-/** How many rated fighters a new one plays. */
-const OPPONENTS = 4;
 
 const tasks = new Map(), ratings = [], costs = new Map();
 
@@ -120,9 +118,12 @@ const latest = () => new Map(ratings.map((r) => [r.fighter, r.elo]));
 /** Each fighter's compute, the mean of its readings, by id. */
 const compute = () => new Map([...costs].map(([f, readings]) => [f, readings.reduce((a, b) => a + b) / readings.length]));
 
-/** The frontier (see the top): `{ fighter, label, rating, compute, configuration }` each. */
-function frontier() {
-  const elo = latest(), cost = compute(), group = (c) => JSON.stringify([c.body, c.physique, c.loadout]);
+/**
+ * The frontier (see the top): `{ fighter, label, rating, compute, configuration }` each, of the
+ * fighters `group` puts together; by default each body, physique and loadout apart.
+ */
+function frontier(group = (c) => JSON.stringify([c.body, c.physique, c.loadout])) {
+  const elo = latest(), cost = compute();
   const rated = [...pool().fighters].filter(([id]) => elo.has(id) && cost.has(id))
     .map(([id, configuration]) => ({ fighter: id, label: describe(configuration, { body: false }), rating: elo.get(id), compute: Math.round(cost.get(id)), configuration }));
   const beaten = (e) => rated.some((o) => o !== e && group(o.configuration) === group(e.configuration)
@@ -148,12 +149,10 @@ async function bouts(configuration, opponents) {
 /** Play the fighter proposed last, rate it and its opponents, and go back to `propose`. */
 async function play() {
   const task = tasks.get("ratings"), configuration = task.results.at(-1).data.configuration, id = fighterId(configuration);
-  const { fighters, games: played } = pool();
+  const { fighters } = pool();
   const report = (data, message) => { record({ type: "result", id: "ratings", step: "propose", result: { by: "hub", at: now(), commit: head(), data: { fighter: id, configuration, ...data } } }); commit(message); };
-  const met = new Set(played.flatMap((g) => g.a === id ? [g.b] : g.b === id ? [g.a] : []));
-  const others = [...fighters.keys()].filter((f) => f !== id), unmet = others.filter((f) => !met.has(f));
-  const elo = latest(), ranked = (unmet.length >= OPPONENTS ? unmet : others).sort((p, q) => (elo.get(q) ?? 0) - (elo.get(p) ?? 0));
-  const picked = ranked.length <= OPPONENTS ? ranked : Array.from({ length: OPPONENTS }, (_, k) => ranked[Math.round(k * (ranked.length - 1) / (OPPONENTS - 1))]);
+  const front = frontier(() => "").map((e) => e.fighter);
+  const picked = (front.length ? front : [...fighters.keys()]).filter((f) => f !== id);
   const answer = await bouts(configuration, picked.map((o) => ({ id: o, configuration: fighters.get(o) })));
   if (answer.failed) return report({ refused: `its bouts failed (${answer.failed})` }, `${id}'s bouts failed`);
   if (answer.refused) return report({ refused: answer.refused }, `${id} refused`);
