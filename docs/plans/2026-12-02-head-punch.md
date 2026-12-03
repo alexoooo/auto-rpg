@@ -148,10 +148,10 @@ search's, written by the task.
   `src/minds/option/options/strike.ts`); what an Option brings corrects that price but never reads
   its kind or name (`BRINGS_LINE`, `src/minds/option/predictions/brings.ts`), so with no predictor
   the head punch fights priced as the guess.
-- **Its forks**: the Warrior's mirror bank on the game in hand (`bank.mjs
-  option-tuned/man/empty,empty --every <n>`, where the newest bank is of another game), forked with
-  the head punch added (`fork-bank.mjs option-tuned/man/empty,empty --skill straight-punch/head`),
-  at enough states that it is read at hundreds: an added strike was read at 5 to 13 of 200 states
+- **Its forks**: the mirror of the Warrior holding it, a matchup of its own, banked on the game in
+  hand and forked where it is on offer (`bank.mjs option-tuned/man/empty,empty+straight-punch/head
+  --every <n>`, then `fork-bank.mjs` on the same entrant `--only '^straight-punch'`), at enough
+  states that it is read at hundreds: an added strike was read at 5 to 13 of 200 states
   (`docs/approaches.md`), and a profile needed a hundred trials (`4e0d405ef`). `fork-bank.mjs`
   says its price from its first batch.
 - **Then** its predictor written (`tests/skills/predictors.test.mjs` passing), its table cell

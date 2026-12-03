@@ -93,8 +93,11 @@ instead. Read held out against the profile-fitted one, on every Option forked an
 
 ### 2. Every skill the man's mirror holds
 
-The kick, the low kick, the back step and the empty-handed man's ways up, each from the mirror's
-forks; where a skill is forked at few states, more (`--states`, `--only`).
+The kick, the back step and the empty-handed man's ways up, each from the mirror's forks; where a
+skill is forked at few states, more (`--states`, `--only`). The low kick, which the Warrior does
+not hold, from the mirror of a Warrior holding it (`option-tuned/man/empty,empty+low-kick/front`),
+banked and forked as any matchup: a fighter holding a skill is a matchup of its own, its Minds
+warm, where `--skill` adds it cold at each state.
 
 ### 3. The bodies and loadouts the mirror does not hold
 
