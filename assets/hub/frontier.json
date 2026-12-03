@@ -1,9 +1,9 @@
 [
   {
-    "fighter": "bare-7c26d8",
-    "label": "Bare (no network)",
-    "rating": 812,
-    "compute": 55,
+    "fighter": "bare-02f344",
+    "label": "Bare (no network) · + At rest",
+    "rating": 861,
+    "compute": 54,
     "configuration": {
       "body": "man",
       "physique": {},
@@ -24,6 +24,7 @@
         "lowered/lowered",
         "move/move",
         "regain/regain",
+        "rest/rest",
         "roll-back/roll-back",
         "roll/roll",
         "sit-back/sit-back",
