@@ -5,7 +5,8 @@
  *
  * Its record is `hub/log.jsonl`, the facts only (`src/app/hub-record.ts`): each fighter tried and
  * each reading of a fighter's compute, appended and committed, that file alone. Git merges two
- * people's lines by keeping both (`.gitattributes`). Ratings, their history and the frontier are
+ * people's lines by keeping both (`.gitattributes`); the hub reads it afresh at each use, so a pull
+ * reaches a running hub. Ratings, their history and the frontier are
  * worked out from it. What is in flight (who holds the task, the fighter being played) is this
  * hub's alone and never written: started, the hub is idle; stopped, what was in flight is gone, to
  * be proposed again.
@@ -41,11 +42,11 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const LOG = new URL("./log.jsonl", import.meta.url), PAGE = new URL("./page.html", import.meta.url);
 
 defaultLanes(); // a wrong AUTO_RPG_LANES stops the hub here, before it serves anything
-const events = existsSync(LOG) ? readRecord(readFileSync(LOG, "utf8")) : [];
+/** The record as it stands, read afresh each time: what a pull or a merge brings in reaches a running hub. */
+const facts = () => existsSync(LOG) ? readRecord(readFileSync(LOG, "utf8")) : [];
 
 /** Append a fact to the record. */
 function record(event) {
-  events.push(event);
   appendFileSync(LOG, JSON.stringify(event) + "\n");
 }
 
@@ -80,7 +81,7 @@ const INSTRUCTION = [
 
 /** The one task, in flight here alone; its results are the record's fighters tried. */
 const task = { id: "ratings", workflow: "ratings", step: "propose", holder: null, proposal: null, input: { instruction: INSTRUCTION } };
-const results = () => events.filter((e) => e.type === "tried")
+const results = () => facts().filter((e) => e.type === "tried")
   .map(({ by, at, commit, fighter, configuration, games, refused }) => ({ by, at, commit, data: { fighter, configuration, ...games ? { games } : {}, ...refused ? { refused } : {} } }));
 const shown = () => ({ ...task, results: results() });
 
@@ -101,7 +102,7 @@ const baselines = new Map();
 
 /** Read the no-op's cost here on every body played whose cost is not read yet. */
 async function measureBaselines() {
-  for (const configuration of pool(events).fighters.values()) if (!baselines.has(bodyKey(configuration))) {
+  for (const configuration of pool(facts()).fighters.values()) if (!baselines.has(bodyKey(configuration))) {
     const answer = await bouts({ ...configuration, mind: "noop" }, []);
     if (answer.noop !== undefined) baselines.set(bodyKey(configuration), answer.noop);
   }
@@ -110,14 +111,14 @@ async function measureBaselines() {
 /** Play the fighter proposed, record what came of it, go back to `propose`, then read its compute. */
 async function play() {
   await measureMissing();
-  const { configuration, by, commit: proposedAt } = task.proposal, id = fighterId(configuration), { fighters } = pool(events);
-  const front = frontierOf(events, () => "").map((e) => e.fighter);
+  const { configuration, by, commit: proposedAt } = task.proposal, id = fighterId(configuration), { fighters } = pool(facts());
+  const front = frontierOf(facts(), () => "").map((e) => e.fighter);
   const opponents = (front.length ? front : [...fighters.keys()]).filter((f) => f !== id);
   const answer = await bouts(configuration, opponents.map((o) => ({ id: o, configuration: fighters.get(o) })));
   const tried = { type: "tried", at: now(), by, commit: proposedAt, fighter: id, configuration };
   if (answer.games) {
     record({ ...tried, games: answer.games });
-    commit(`${id} played ${opponents.length} fighters, rated ${ratingsOf(events).get(id)}`);
+    commit(`${id} played ${opponents.length} fighters, rated ${ratingsOf(facts()).get(id)}`);
   } else if (answer.refused) {
     record({ ...tried, refused: answer.refused });
     commit(`${id} refused`);
@@ -137,8 +138,8 @@ async function measure(id, configuration) {
 
 /** Read the compute of every fighter played with no reading by `COMPUTE_METHOD`, one at a time. */
 async function measureMissing() {
-  const read = computeOf(events);
-  for (const [id, configuration] of pool(events).fighters) if (!read.has(id)) await measure(id, configuration);
+  const read = computeOf(facts());
+  for (const [id, configuration] of pool(facts()).fighters) if (!read.has(id)) await measure(id, configuration);
 }
 
 /** The hub's bouts, one run at a time; what goes wrong is logged, so the server stays up. */
@@ -160,17 +161,17 @@ createServer(async (request, response) => {
     const path = new URL(request.url, `http://localhost:${PORT}`).pathname, [, first, id, action] = path.split("/").map(decodeURIComponent);
     if (request.method === "GET" && path === "/") return send(response, 200, readFileSync(PAGE), "text/html; charset=utf-8");
     if (request.method === "GET" && path === "/tasks") return send(response, 200, [shown()]);
-    if (request.method === "GET" && path === "/ratings") return send(response, 200, ratingHistory(events));
+    if (request.method === "GET" && path === "/ratings") return send(response, 200, ratingHistory(facts()));
     if (request.method === "GET" && path === "/compute") {
-      const { fighters } = pool(events);
-      return send(response, 200, Object.fromEntries([...computeOf(events)].map(([fighter, times]) => {
+      const { fighters } = pool(facts());
+      return send(response, 200, Object.fromEntries([...computeOf(facts())].map(([fighter, times]) => {
         const baseline = baselines.get(bodyKey(fighters.get(fighter)));
         return [fighter, { times, ms: baseline === undefined ? null : times * baseline }];
       })));
     }
-    if (request.method === "GET" && path === "/frontier") return send(response, 200, frontierOf(events));
+    if (request.method === "GET" && path === "/frontier") return send(response, 200, frontierOf(facts()));
     if (request.method === "GET" && path === "/fighters") {
-      const tried = events.filter((e) => e.type === "tried");
+      const tried = facts().filter((e) => e.type === "tried");
       return send(response, 200, Object.fromEntries(tried.map((e) => [e.fighter, describe(e.configuration)])));
     }
     if (first !== "tasks" || id !== task.id) return send(response, 404, { error: "not found" });

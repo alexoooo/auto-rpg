@@ -52,6 +52,22 @@ const LEAN = deepFreeze({
   ...SHARED, chooser: { ...SHARED.chooser, best: 0, runs: 10, objective: { kind: "few-terms", aggression: 4, initiative: .3 } }, predictions: { ...SHARED.predictions, walks: "measured" },
 }) satisfies OptionMindConfig;
 
+/** `option-tuned` with one of its chooser's settings, its objective's or its own (`OptionMindConfig`) set to `value`. */
+const chooserSet = (key: string, value: number): OptionMindConfig => ({ ...LEAN, chooser: { ...LEAN.chooser, [key]: value } });
+const objectiveSet = (key: string, value: number): OptionMindConfig => ({ ...LEAN, chooser: { ...LEAN.chooser, objective: { ...LEAN.chooser.objective, [key]: value } } });
+const mindSet = (key: string, value: number): OptionMindConfig => ({ ...LEAN, [key]: value });
+
+/**
+ * **`option-tuned` with one setting changed**, each value its own preset (`option-tuned-<setting>-<value>`),
+ * tried in the hub one at a time: its aggression and initiative, how much a state's best line
+ * counts (`best`), its runs a search, how far the foe is carried on (`carry`) and its search's work
+ * kept (`keeps`), how often it searches (`rethink`, s) and looks (`rate`, Hz).
+ */
+const ONE_SETTING: Readonly<Record<string, MindPreset>> = Object.fromEntries(([
+  ["aggression", [3, 5, 6], objectiveSet], ["initiative", [.15, .5, .6], objectiveSet], ["best", [.5, 1], chooserSet], ["runs", [5, 20], chooserSet],
+  ["carry", [.25, .75], chooserSet], ["keeps", [.25, .75], chooserSet], ["rethink", [.05, .2], mindSet], ["rate", [10, 40], mindSet],
+] as const).flatMap(([setting, values, set]) => values.map((value) => [`option-tuned-${setting}-${value}`, { label: `Tuned, ${setting} ${value}`, config: set(setting, value) }])));
+
 /**
  * Its config, on any body it fits, for fights and for measuring its profiles (`option-base`); and the
  * drills' mind (`option-ranked`), on no menu: on its priors (`PRIOR_PREDICTIONS`), its options run
@@ -78,6 +94,7 @@ export const OPTION_PRESETS: Readonly<Record<string, MindPreset>> = deepFreeze({
   "option-aggressive": { label: "Aggressive (tuned on the rat)", config: { ...SHARED, chooser: { ...SHARED.chooser, best: 1, objective: { kind: "few-terms", aggression: 5, initiative: .3 } } } },
   "option-original": { label: "Original (yardstick)", config: { ...OPTION_DEFAULTS, chooser: { kind: "tree" } } },
   "option-tuned": { label: "Tuned (on the Warrior)", config: LEAN },
+  ...ONE_SETTING,
   "option-imitator": { label: "Learned from tree (unarmed Warrior)", models: ["man"], config: { ...LEAN, chooser: { kind: "learned" } } },
   "option-relabelled": { label: "Learned from tree on learner decisions (unarmed Warrior)", models: ["man"], config: { ...LEAN, chooser: { kind: "learned", fit: "learner-states" } } },
   "option-outcomes": { label: "Learned from outcomes (unarmed Warrior)", models: ["man"], config: { ...LEAN, chooser: { kind: "learned", fit: "outcomes" } } },
