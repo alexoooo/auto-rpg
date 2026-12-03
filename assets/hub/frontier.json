@@ -82,6 +82,48 @@
     }
   },
   {
+    "fighter": "option-outcomes-6aa2f6",
+    "label": "Learned from outcomes (unarmed Warrior) · + At rest",
+    "rating": 962,
+    "compute": 86,
+    "configuration": {
+      "body": "man",
+      "physique": {},
+      "attributes": {},
+      "loadout": [
+        "empty",
+        "empty"
+      ],
+      "skills": [
+        "back-step/back-step",
+        "brace/brace",
+        "cover-guard/cover-guard",
+        "flatten/flatten",
+        "front-sit-back/front-sit-back",
+        "kick/front",
+        "land/land",
+        "local-navigation/local-navigation",
+        "lowered/lowered",
+        "move/move",
+        "regain/regain",
+        "rest/rest",
+        "roll-back/roll-back",
+        "roll/roll",
+        "sit-back/sit-back",
+        "staged-down/staged-down",
+        "staged-roll/staged-roll",
+        "stance-walk/quick-start",
+        "stance-walk/staggered",
+        "stance/stance",
+        "straight-punch/moving",
+        "support-fold/support-fold",
+        "visibility-navigation/visibility-navigation",
+        "walk-run/walk-run"
+      ],
+      "mind": "option-outcomes"
+    }
+  },
+  {
     "fighter": "option-imitator-20184b",
     "label": "Learned from tree (unarmed Warrior)",
     "rating": 1012,
