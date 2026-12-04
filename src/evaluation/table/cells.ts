@@ -112,12 +112,10 @@ export const createTableCells = perContext((context: GameContext) => {
 
   /**
    * The Strike drill's protocol that throws `rung` from `body`: the rung's own, or its `-bodies`
-   * for a body its own leaves out; its rotated version where it has one, so a new foe adds no trials.
+   * for a body its own leaves out.
    */
-  const strikeProtocol = (rung: string, body: BodyModel): string => {
-    const own = STRIKE_CASES[rung]!.conditions.some((condition) => condition.model === body) ? rung : `${rung}-bodies`;
-    return STRIKE_CASES[`${own}-rotated`] ? `${own}-rotated` : own;
-  };
+  const strikeProtocol = (rung: string, body: BodyModel): string =>
+    STRIKE_CASES[rung]!.conditions.some((condition) => condition.model === body) ? rung : `${rung}-bodies`;
 
   /** A strike rung's reading of `action` thrown from `body` holding `loadout`, its hit's `hit` beside its value. */
   const strikeRung = (rung: string, hit: HitFigure, action: string, body: BodyModel, loadout: Loadout): Reading =>

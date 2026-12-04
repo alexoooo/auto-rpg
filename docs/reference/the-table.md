@@ -23,10 +23,9 @@ game's own terms. The cells and their readings are `src/evaluation/table/cells.t
 - **What does not count** is reported beside the value: a fall not made or not exercised, a blow
   whose fixture did not reach its case, a cover never attacked. A reading counts only over its
   whole protocol, every case present and none faulted.
-- **A strike cell reads its rung's rotated version** (`<rung>-rotated`): each starting place meets
-  one target, the targets taken in turn, so a new target body adds no trials to any cell. Its
-  cases are a subset of the full rung's, so the full rung's newest result answers it where it has
-  none newer (`Cases.within`).
+- **A strike rung meets each target body at some of its starting places**: each starting place
+  meets one target, the targets taken in turn, so a new target body adds no trials to any cell or
+  to its training twin.
 - **Seconds lost against the orders**: short of the pace asked (faster gains nothing); with no
   pace, short of 4 m/s (`UNPACED`, a person's run), so faster gains; under a stop, every second
   not standing still. A body down makes no progress.

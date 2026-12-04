@@ -64,7 +64,10 @@ if (isMainThread) {
   const { values } = parseArgs({ options: { a: { type: "string", default: "option-base" }, b: { type: "string", default: "bare" }, cases: { type: "string" },
     workers: { type: "string" }, after: { type: "string", default: "20" }, time: { type: "boolean" } } });
   const [a, b] = MATCH.subjects([mindOf(values.a), mindOf(values.b)]);
-  const all = MATCH_CASES.standard.conditions.map((_, k) => k), cases = values.cases ? values.cases.split(",").map(Number) : all;
+  const { conditions, faults } = MATCH_CASES.standard;
+  /** The bouts both minds fit, as the match plays them: a body that cannot hold a loadout, or that a mind cannot play, is left out. */
+  const all = conditions.flatMap((condition, k) => faults(a.value, condition, a).length || faults(b.value, condition, b).length ? [] : [k]);
+  const cases = values.cases ? values.cases.split(",").map(Number) : all;
   const jobs = cases.flatMap((k) => [[k, "left"], [k, "right"]]), count = Math.min(jobs.length, Number(values.workers ?? defaultLanes()));
   const after = Number(values.after), rows = [];
   await Promise.all(Array.from({ length: count }, () => new Promise((done, fail) => {

@@ -34,6 +34,13 @@ Each step's output is the next step's input. A step that fails goes back to step
   holds (`Part.variations`, [the architecture](../architecture.md)). A variation's settings are a
   record per body holding only what it reads (`SkillRecord`, `96a34f45e`); never a controller per
   loadout. A change to one variation moves only the fingerprint cases that run it (`--variation`).
+- **Tuned to its own body, it works on any opponent it can reach** (the owner, 2026-12-04: "it's
+  fine if skills are fine-tuned to one body, but they should work against any opponent that they
+  could work against"). It reads the opponent as sensed, never as a named body, and nothing is fitted
+  per striker and target. Where the opponent is in reach, it is thrown and connects; where it is
+  not (a rat too low for a punch), it is not offered. A drill samples its target bodies, one to
+  each starting place, never every strike against every body ([the
+  table](../reference/the-table.md)).
 - **Where a skill asks the body at its limit, find what the body can do first**: its channels
   pushed flat out, searched on its value (`punch-drill.mjs`), a scale and never a gate. A body that
   cannot is changed here (a tuned `SOURCES` entry), never after a controller is built on it.
