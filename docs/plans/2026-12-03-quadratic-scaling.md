@@ -47,11 +47,21 @@ gap and target. Each striker meets all three foes. A new foe adds cases for ever
 new striker adds cases against every foe. The sparring rungs already avoid this: they rotate
 targets within a fixed trial budget per striker.
 
-Change: give these rungs the same rotation. Each striker plays a fixed number of trials, spread
-over the foes in turn.
+**Done, not yet read by the table.** Each of these rungs has a `<rung>-rotated` protocol. Each
+place (a condition without its target) meets one foe, the foes taken in turn from one place to
+the next. That is a third of the cases with three foes, and the count no longer grows with more
+foes. The rotated cases are a subset of the full rung's with the same keys, so rows already
+played on the full rung are reused.
 
-Check: on saved full runs, compare the table readings that the rotated sample gives with the
-full ones, per striker and per target. List any failure the sample misses. Rotation is safe only
+On the 38 saved full runs with three foes (`assets/evaluations/strike.json`), the rotated
+subset's overall pass rate is within 5 points of the full rate in most runs. The largest gaps
+are 17 points (bonk, 16 cases) and 13 points (sword thrust with buckler, 16 cases). Per foe it
+is much noisier, because each foe gets only 5 to 40 cases. A foe that fails every case in the
+full run also fails every case it gets in the rotated run.
+
+Open: the table's cells still read the full rungs. Switching them to the rotated rungs makes a
+cell's run a third as long, but its interval about 1.7 times as wide, and each cell needs a run
+of the rotated rung before it shows a reading. Rotation is safe only
 if a strike works on targets it was not sampled against. The
 [unfamiliar-opponent check](2026-12-03-punch-unfamiliar-opponent.md) tests that for the punch.
 

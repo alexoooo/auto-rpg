@@ -630,8 +630,25 @@ export const createStrikeCases = perContext((context: GameContext) => {
   const twinned = (name: string, rung: Parameters<typeof stillCases>[0]): Record<string, Cases<StrikeCondition, StrikeReading>> =>
     ({ [name]: { ...stillCases(rung), twin: `${name}-twin` }, [`${name}-twin`]: stillCases(deepFreeze({ ...rung, gaps: between(rung.gaps), across: between(rung.across) })) });
 
+  /**
+   * A rung that meets every foe, `name`, beside `<name>-rotated`: the same trials, but each place
+   * (everything in a condition but its target) meets one target, the foes taken in turn from one
+   * place to the next. A striker plays as many trials however many foes there are, each foe
+   * about the same share of places. Its cases are a subset of the full rung's, with the same keys.
+   */
+  const rotated = (name: string, rung: Parameters<typeof stillCases>[0] & { readonly targets: readonly BodyModel[] }): Record<string, Cases<StrikeCondition, StrikeReading>> => {
+    const full = twinned(name, rung), places = new Map<string, number>();
+    const turn = (condition: StillCondition) => {
+      const place = JSON.stringify({ ...condition, target: undefined });
+      if (!places.has(place)) places.set(place, places.size);
+      return places.get(place)!;
+    };
+    const kept = full[name]!.conditions.filter((condition) => (condition as StillCondition).target === rung.targets[turn(condition as StillCondition) % rung.targets.length]);
+    return { ...full, [`${name}-rotated`]: stillCases(rung, kept as StillCondition[]) };
+  };
+
   /** Every protocol the Strike drill may be played on, by name: its rungs. */
-  const STRIKE_CASES: Readonly<Record<string, Cases<StrikeCondition, StrikeReading>>> = Object.freeze({ ...twinned("still", atEveryFoe(STILL)), sampled: stillCases(SAMPLED, sampledConditions(SAMPLED)),
+  const STRIKE_CASES: Readonly<Record<string, Cases<StrikeCondition, StrikeReading>>> = Object.freeze({ ...rotated("still", atEveryFoe(STILL)), sampled: stillCases(SAMPLED, sampledConditions(SAMPLED)),
     sparring: { ...stillCases(SPARRING, sampledConditions(SPARRING)), twin: "sparring-twin" }, "sparring-twin": stillCases(SPARRING_TWIN, sampledConditions(SPARRING_TWIN)),
     "sparring-drawn": stillCases(SPARRING_DRAWN, sampledConditions(SPARRING_DRAWN)),
     "sparring-judge": stillCases(SPARRING_JUDGE, sampledConditions(SPARRING_JUDGE)),
@@ -642,13 +659,13 @@ export const createStrikeCases = perContext((context: GameContext) => {
     "sparring-bite": { ...stillCases(SPARRING_BITE, sampledConditions(SPARRING_BITE)), twin: "sparring-bite-twin" },
     "sparring-bite-twin": stillCases(SPARRING_BITE_TWIN, sampledConditions(SPARRING_BITE_TWIN)),
     "swing-motion": stillCases(SWING_MOTION),
-    moving: stillCases(MOVING), ...twinned("middle", MIDDLE), ...twinned("base", BASE), ...twinned("walk", atEveryFoe(WALK)), ...twinned("bonk", atEveryFoe(BONK)),
+    moving: stillCases(MOVING), ...twinned("middle", MIDDLE), ...twinned("base", BASE), ...rotated("walk", atEveryFoe(WALK)), ...rotated("bonk", atEveryFoe(BONK)),
     stepping: stillCases(STEPPING), guarding: stillCases(GUARDING), punching: stillCases(PUNCHING), fight: fightCases(FIGHT, fightGrid(FIGHT)), fights: fightCases(FIGHTS, fightGrid(FIGHTS)),
     "fights-twin": fightCases(FIGHTS_TWIN, drawnFights(FIGHTS_TWIN)), "fights-drawn": fightCases(FIGHTS_DRAWN, drawnFights(FIGHTS_DRAWN)),
     "fights-judge": fightCases(FIGHTS_JUDGE, drawnFights(FIGHTS_JUDGE)),
     letgo: stillCases(LETTING_GO), "letgo-punched": stillCases(LETTING_GO_PUNCHED), ...twinned("lying", LYING), ...twinned("biting", BITING),
     "lying-sampled": stillCases(LYING_SAMPLED, sampledConditions(LYING_SAMPLED)),
-    ...twinned("still-bodies", atEveryFoe(onOtherBodies(STILL))), ...twinned("walk-bodies", atEveryFoe(onOtherBodies(WALK))), "fight-bodies": fightCases(onOtherBodies(FIGHT), fightGrid(onOtherBodies(FIGHT))),
+    ...rotated("still-bodies", atEveryFoe(onOtherBodies(STILL))), ...rotated("walk-bodies", atEveryFoe(onOtherBodies(WALK))), "fight-bodies": fightCases(onOtherBodies(FIGHT), fightGrid(onOtherBodies(FIGHT))),
     ...twinned("lying-bodies", onOtherBodies(LYING)) });
 
   return { faultsOf, strikesBy, STRIKE_CASES };
