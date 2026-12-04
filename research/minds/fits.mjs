@@ -27,7 +27,6 @@ import { BRINGS_FEATURES, bringsFeatures, validBrings } from "../../src/minds/op
 import { GOES_FEATURES, frameOf, goesFeatures, validGoes } from "../../src/minds/option/predictions/goes.ts";
 import { bodyWords, sideBody } from "./bodies.mjs";
 import { CLINCH } from "../../src/minds/option/predictions/by-hand.ts";
-import { OPTION_PRESETS } from "../../src/entrants/option/mind.ts";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 /** What the tournament's bouts drained of each side's life by a clock: they are played under the game's end rules. */
@@ -167,13 +166,13 @@ export function fitsOf(entrants, { folder, matchup, carry }) {
 }
 
 /**
- * **The asset what Options brought is written to for a matchup of `entrants`**: the one their
+ * **The asset what Options brought is written to for a matchup of `entrants`** (subjects): the one their
  * Minds read, by the predictors that price their Options (`MeasuredConfig.predictors`): what an
  * Option brings corrects its price. Refused where the two read different predictors.
  */
 function bringsAsset(entrants) {
-  const read = new Set(entrants.map((id) => OPTION_PRESETS[id.split("/")[0]]?.config.predictions?.predictors ?? "drills"));
-  if (read.size > 1) throw new Error(`${entrants.join(" v ")}: the two read different predictors, so what their Options bring corrects different prices`);
+  const read = new Set(entrants.map((one) => one.value.mind?.predictions?.predictors ?? "drills"));
+  if (read.size > 1) throw new Error(`${entrants.map((one) => one.id).join(" v ")}: the two read different predictors, so what their Options bring corrects different prices`);
   return read.has("forked") ? "assets/minds/brings-forked.json" : "assets/minds/brings.json";
 }
 
