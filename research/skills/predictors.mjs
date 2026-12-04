@@ -307,7 +307,7 @@ export function fitRows(table, skill, rows) {
  * each its entrants (one for a mirror): its newest bank's, on the newest game it was forked on
  * (`forkLinesIn`).
  */
-export const PREDICTOR_BANKS = Object.freeze([["option-tuned/man/empty,empty"], ["option-tuned/man/empty,empty+low-kick/front"]]);
+export const PREDICTOR_BANKS = Object.freeze([["option-tuned/man/empty,empty"], ["option-tuned/man/empty,empty+low-kick/front"], ["option-tuned/man/empty,empty+straight-punch/head"]]);
 
 /** **The skills of `table` the forks of `lines` hold**, each a fork of an act of it (`actsOf`) that ran, in the order first forked. */
 function forkedSkills(lines, table, sideOf) {
