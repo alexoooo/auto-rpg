@@ -26,8 +26,9 @@
  * - `tune` (the recipe's step 4), begun by the owner or whoever holds it on a code that looks like
  *   the motion and passes a trial, where the skill has a search (`SEARCHES`,
  *   `research/skills/skill-search.mjs`): the hub runs it to its plateau (`--patience 30`, or
- *   `generations` asked), on its queue, so nothing else of the hub's runs beside it; confirms its
- *   best against the record; and where the best is kept, looks at its settings (`look`). A yes on
+ *   `generations` asked), on its queue, so nothing else of the hub's runs beside it, or until its
+ *   readings end it (`STALL`: priced at its first, ended where the score its result is judged on
+ *   stops rising or its budget, `hours`, is spent); confirms its best against the record; and where the best is kept, looks at its settings (`look`). A yes on
  *   that look writes the record (`--write`) and commits it as a change (`changed` by "search"),
  *   judged as any other and carrying that yes; a no leaves the record as it was. A search stopped
  *   on the page, or by a failure, ends `tuned` `failed`; a hub started again resumes one running.
@@ -54,6 +55,15 @@ import { lookCode, lookDir } from "../research/look-gate.mjs";
 /** This hub's name in the record: its machine's. */
 export const HUB = hostname();
 
+/**
+ * **How long a run the hub starts goes on**: a run that prints readings (a line
+ * `{"reading": { judged, against, seconds }}` on its stderr: the score its result is judged on so
+ * far, null before one is read; what that score must beat; its seconds in all) is ended once
+ * `STALL` readings in a row have not raised the higher of the two, or once its seconds pass its
+ * budget (`BUDGET_HOURS` where none is asked). Its first reading prices it (`priced`).
+ */
+export const STALL = 12, BUDGET_HOURS = 4;
+
 /** Whether `path` is no code a look reads: the hub's record, or a look kept. */
 const notCode = (path) => path === "hub/log.jsonl" || path.startsWith("research/looks/");
 
@@ -61,7 +71,7 @@ const notCode = (path) => path === "hub/log.jsonl" || path.startsWith("research/
 const instruction = (id) => [
   "The aim: the skill developed end to end, unattended, by the skill recipe (docs/recipes/skill.md) and its plan in docs/plans/: written, looked at, "
     + "passing its drill some of the time, tuned, installed; then the task closed. Nobody is asked anything on the way.",
-  `1. GET /tasks/${id}. Its step says whose turn it is. At "measure" or "tune" the hub is working (a look about a minute, a search hours): GET it again later. `
+  `1. GET /tasks/${id}. Its step says whose turn it is. At "measure" or "tune" the hub is working (a look about a minute, a search until its readings stop rising or its budget is spent, the hub ending it): GET it again later. `
     + `At "look" or "change", where its holder is null or you, POST /tasks/${id}/take { "by": <your name> }. At "stuck" stop, and report its facts. At "closed" it is done.`,
   `2. At "look": read the images its "strips" name (files under research/looks/, never committed: a strip is never added to git) against how a person does the motion. `
     + `POST /tasks/${id}/verdict { "by", "looks": true or false, "note": <what the frames show> }: its yes is the recipe's look gate (requireLook). A no on a change kept reverts it.`,
@@ -240,17 +250,38 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   /** The search running for each task here, and who asked it stopped. */
   const searching = new Map(), stopping = new Map();
 
-  /** Run a script of the repository's to its end, task `id`'s to stop while it runs: its exit, what it printed, and its error's own line. */
-  async function script(id, args) {
+  /**
+   * Run a script of the repository's to its end, task `id`'s to stop while it runs: its exit, what
+   * it printed, and its error's own line. Given `hours`, its readings are watched (`STALL`): its
+   * first prices it (`priced`), and the hub ends it where they say so (`stopped`, why).
+   */
+  async function script(id, args, hours = null) {
     const child = node(args);
     searching.set(id, child);
-    let out = "", err = "";
+    let out = "", err = "", line = 0, readings = 0, mark = -Infinity, since = 0, stopped = null;
+    const watched = ({ judged, against, seconds }) => {
+      if (readings++ === 0) {
+        record({ type: "priced", at: now(), task: id, seconds, hours });
+        commitRecord(`${id}: its run priced, ${Math.round(seconds / 60)} min its first reading, ${hours} h its budget`);
+      }
+      const level = Math.max(judged ?? -Infinity, against ?? -Infinity);
+      if (level > mark) { mark = level; since = 0; } else since++;
+      stopped = since >= STALL ? `its judged score ${mark.toFixed(4)} not raised in ${STALL} readings`
+        : seconds >= hours * 3600 ? `its budget of ${hours} h spent` : null;
+      if (stopped) child.kill();
+    };
     child.stdout.on("data", (chunk) => { out += chunk; });
-    child.stderr.on("data", (chunk) => { err += chunk; });
+    child.stderr.on("data", (chunk) => {
+      err += chunk;
+      for (let end; hours !== null && (end = err.indexOf("\n", line)) >= 0; line = end + 1) {
+        const text = err.slice(line, end).trim();
+        if (!stopped && text.startsWith('{"reading"')) watched(JSON.parse(text).reading);
+      }
+    });
     const exit = await new Promise((done) => child.on("close", done));
     searching.delete(id);
     const said = err.split("\n").map((line) => line.trim()).find((line) => /^\w*Error\b.*:/.test(line)) ?? `exit ${exit}`;
-    return { exit, out, failed: exit === 0 ? null : stopping.has(id) ? `stopped by ${stopping.get(id)}` : said };
+    return { exit, out, stopped, failed: exit === 0 || stopped ? null : stopping.has(id) ? `stopped by ${stopping.get(id)}` : said };
   }
 
   /** End task `id`'s search with `fact` (`tuned`), committed. */
@@ -260,19 +291,21 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   async function runSearch(id) {
     const s = stateOf(id);
     if (!s?.tuning || !mine(s)) return;
-    const { body, variation, cell } = s.task, { out, search, generations } = s.tuning;
+    const { body, variation, cell } = s.task, { out, search, generations, hours = BUDGET_HOURS } = s.tuning;
     holders.set(id, { by: "hub", since: now() });
     try {
       const searched = await script(id, ["research/skills/skill-search.mjs", search, body, "--out", out,
-        ...(generations ? ["--generations", String(generations)] : ["--patience", "30"]), ...(existsSync(join(root, out)) ? ["--resume"] : [])]);
+        ...(generations ? ["--generations", String(generations)] : ["--patience", "30"]), ...(existsSync(join(root, out)) ? ["--resume"] : [])], hours);
+      // Ended by the hub on its readings, a search is confirmed as one ended on its plateau.
+      const stopped = searched.stopped ? { stopped: searched.stopped } : {};
       if (searched.failed) return void tuned(id, out, { failed: searched.failed }, `failed: ${searched.failed}`);
       const confirmed = await script(id, ["research/skills/skill-search.mjs", search, body, "--confirm", out]), report = confirmed.failed ? null : lastJson(confirmed.out);
       if (!report) return void tuned(id, out, { failed: confirmed.failed ?? "its confirmation said nothing" }, `failed its confirmation: ${confirmed.failed}`);
       const score = { best: report.best.score, base: report.base.score, against: report.against };
-      if (report.kept !== "best") return void tuned(id, out, { kept: report.kept, score }, `kept the ${report.kept}: its best ${score.best} against ${score.base}`);
+      if (report.kept !== "best") return void tuned(id, out, { kept: report.kept, score, ...stopped }, `kept the ${report.kept}: its best ${score.best} against ${score.base}`);
       const settings = JSON.parse(readFileSync(join(root, out), "utf8")).best.settings, looked = await look(body, variation, cell, settings);
       if (looked.failed) return void tuned(id, out, { failed: `its best's look failed: ${looked.failed}` }, "failed its best's look");
-      tuned(id, out, { kept: "best", score, look: looked.look, lookCode: looked.code, counted: looked.count }, `kept its best, ${score.best} against the ${score.against}'s ${score.base}: its look awaits a verdict`);
+      tuned(id, out, { kept: "best", score, look: looked.look, lookCode: looked.code, counted: looked.count, ...stopped }, `kept its best, ${score.best} against the ${score.against}'s ${score.base}: its look awaits a verdict`);
     } finally { holders.delete(id); }
   }
 
@@ -407,8 +440,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       return answer(200, shown(stateOf(id)));
     },
 
-    /** Tune the skill: its search begun on the code kept, by the owner or whoever holds it (`generations` a count in place of its plateau). */
-    tune(id, { by, generations }) {
+    /** Tune the skill: its search begun on the code kept, by the owner or whoever holds it (`generations` a count in place of its plateau, `hours` its budget in place of `BUDGET_HOURS`). */
+    tune(id, { by, generations, hours }) {
       const s = stateOf(id), holder = holders.get(id), search = searchOf(s.task.variation);
       if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: tuned there`);
       if (holder && holder.by !== by) return refuse(409, `${holder.by} holds it`);
@@ -419,9 +452,10 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (s.verdicts.get(s.baseline.look)?.looks !== true) return refuse(409, "its code does not look like the motion: a search tunes only what does (the recipe's look gate)");
       if (s.baseline.passed < 1) return refuse(409, "it passes none of its trials: one that succeeds on none is not tuned");
       if (generations !== undefined && !(Number.isInteger(generations) && generations > 0)) return refuse(400, "generations: a count, or none for its plateau");
+      if (hours !== undefined && !(Number.isFinite(hours) && hours > 0)) return refuse(400, "hours: its budget, or none for the hub's");
       const out = `.tmp/hub/${id}/search-${Date.now().toString(36)}.json`;
-      record({ type: "tuning", at: now(), by, task: id, code: s.baseline.code, search, out, ...(generations ? { generations } : {}) });
-      commitRecord(`${id}: its search begun by ${by}${generations ? `, ${generations} generations` : ", to its plateau"}`);
+      record({ type: "tuning", at: now(), by, task: id, code: s.baseline.code, search, out, ...(generations ? { generations } : {}), ...(hours ? { hours } : {}) });
+      commitRecord(`${id}: its search begun by ${by}${generations ? `, ${generations} generations` : ", to its plateau"}, within ${hours ?? BUDGET_HOURS} h`);
       holders.delete(id);
       queueJob(id, "search", runSearch);
       return answer(200, shown(stateOf(id)));

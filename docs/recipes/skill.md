@@ -82,7 +82,13 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   first where it loses more. Ranked by the score alone, a search climbed by landing more while
   falling more, toward a best the confirmation refuses; ranked by falls first, it would climb
   toward not kicking. Hand-picked variants are not a search. Given no
-  clock or count, it runs to its plateau (`--patience 30`). Price it from its first generation.
+  clock or count, it runs to its plateau (`--patience 30`).
+- **The hub ends it on its readings** (`STALL`, `hub/skill.mjs`): its first prices it (`priced`,
+  on the task), and it is ended once 12 generations have not raised the score its result is
+  judged on (its checked best on the worse of its rates) past the start's, or once its budget is
+  spent (4 h, or the tune's `hours`); what it has is then confirmed as at a plateau. The head
+  punch's search ran 14 generations, 7.5 h, to a best of 0.117 against its start's 0.067 at 120 Hz
+  that scored 0.027 against 0.045 at 480 Hz; its confirmation kept the record.
 - **Its result is the best it keeps on the worse of its rates**: each best that rises is read at
   the confirmation's finer rate as it goes and at the end, and the search returns the checked best
   whose worse reading ranks best (`cmaSearch`'s `kept`). The front kick's search went on rising at

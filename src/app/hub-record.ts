@@ -24,8 +24,10 @@
  *   of) looks like the motion, and what its frames show (`note`); a no on a change kept reverts it
  *   (`reverted`); one on a search's best (`candidate`) is on the look of its settings;
  * - `tuning`: the skill's search (`research/skills/skill-search.mjs`) begun on the code kept, its
- *   progress kept in `out`; `tuned`: how it ended: its best confirmed against the record and
- *   looked at (`kept` "best", `look`), the record kept, or `failed`. A best looked at and said to
+ *   progress kept in `out`, run within `hours`; `priced`: what its first reading cost
+ *   (`seconds`), and the budget it runs in; `tuned`: how it ended (`stopped` where the hub ended
+ *   it on its readings): its best confirmed against the record and looked at (`kept` "best",
+ *   `look`), the record kept, or `failed`. A best looked at and said to
  *   look like the motion is written, and its record comes back as a change (`changed` by
  *   "search");
  * - `reopened`, `closed`: a task stuck let go on, or ended.
@@ -137,6 +139,15 @@ export interface Tuning {
   readonly search: string;
   readonly out: string;
   readonly generations?: number;
+  readonly hours?: number;
+}
+
+export interface Priced {
+  readonly type: "priced";
+  readonly at: string;
+  readonly task: string;
+  readonly seconds: number;
+  readonly hours: number;
 }
 
 export interface Tuned {
@@ -149,6 +160,7 @@ export interface Tuned {
   readonly look?: string;
   readonly lookCode?: string;
   readonly counted?: Count;
+  readonly stopped?: string;
   readonly failed?: string;
 }
 
@@ -159,7 +171,7 @@ export interface Ended {
   readonly task: string;
 }
 
-export type SkillEvent = SkillTask | Measured | Changed | Judged | Verdict | Tuning | Tuned | Ended;
+export type SkillEvent = SkillTask | Measured | Changed | Judged | Verdict | Tuning | Priced | Tuned | Ended;
 export type HubEvent = Tried | ComputeReading | SkillEvent;
 
 /** How compute is read now (`hub/play.mjs`): only readings by it count. */
@@ -406,6 +418,7 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
         break;
       case "tuning": t.tuning = e; t.candidate = null; t.approved = false; break;
       case "tuned": t.tuning = null; t.candidate = e.kept === "best" && e.look ? e : null; t.approved = false; t.tuned ||= e.failed === undefined; break;
+      case "priced": break;
       case "reopened": t.reverts = 0; t.closed = false; break;
       case "closed": t.closed = true; break;
       default: { const never: never = e; throw new Error(`no skill fact ${JSON.stringify(never)}`); }

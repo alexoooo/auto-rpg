@@ -55,7 +55,10 @@
  * much, `--patience` once that many generations have not raised it (a plateau); with `--patience`
  * and no `--generations` the search has no other end, and runs for as long as it keeps improving.
  * Its out file says how it ended (`ended`: `plateau`, `until`, or `generations` where its count
- * ran out first), and `--resume` goes on from one. `--try` plays the start
+ * ran out first), and `--resume` goes on from one. Each generation it prints its reading on
+ * stderr (`{"reading": { judged, against, seconds }}`: its kept best's score on the worse of its
+ * rates, what the start scores so, its seconds in all), by which the hub ends it before its plateau
+ * (`hub/skill.mjs`'s `STALL`). `--try` plays the start
  * alone on the search's trials, at the game's rate and its confirmation's finer ones, and saves it as a
  * search's result (no generation), for `--confirm`
  * to keep where it serves.
@@ -397,10 +400,17 @@ if (!isMainThread && workerData?.search) {
   const unit = search.dims.map(([key, lo, hi]) => Math.min(1, Math.max(0, ((search.get ? search.get(start, key) : start[key]) - lo) / (hi - lo))));
   let raised = resume?.best.g ?? 0, ended = null;
   // The trials the start loses here: the most a candidate may lose and be ranked by its score alone, as the confirmation keeps a best losing no more than the record.
-  const allowed = (await scored(pool, start, trials)).falls;
+  const begun = await scored(pool, start, trials), allowed = begun.falls;
   console.error(`${skill} on ${body}: ${trials.length} trials a candidate, ${lambda} candidates a generation, ${values.generations === undefined && values.patience !== undefined ? `until ${patience} generations raise nothing` : `${generations} generations`}, ${workers} workers, the start losing ${allowed}`);
   // Ranked as its confirmation keeps a best (`kept`): within the start's trials lost, by the score; past them, the fewer lost first, whatever it scores.
   const rank = (a, b) => Math.max(a.falls, allowed) - Math.max(b.falls, allowed) || b.score - a.score;
+  // What a best must beat (its readings' `against`): the start on the worse of its rates, as its confirmation reads both; read once a search, kept in its file.
+  let against = saved?.against;
+  if (against === undefined) {
+    let worse = { ...begun, score: begun.score ?? search.error };
+    for (const hz of (search.rates ?? []).slice(1)) { const r = await scored(pool, start, trials, hz), at = { ...r, score: r.score ?? search.error }; if (rank(at, worse) > 0) worse = at; }
+    against = worse.score;
+  }
   /** What the search holds as its result: the best it keeps on the worse of its rates (`cmaSearch`'s `kept`), as its confirmation will read it. */
   const held = (kept) => ({ score: (kept.worse ?? kept.r).score, settings: decode(search, start, kept.u), falls: (kept.worse ?? kept.r).falls, each: kept.r.each, g: kept.g,
     ...(kept.worse ? { searched: { score: kept.r.score, falls: kept.r.falls } } : {}) });
@@ -422,10 +432,12 @@ if (!isMainThread && workerData?.search) {
     } : undefined,
     onGeneration(entry, { best, kept, checkpoint }) {
       console.error(JSON.stringify({ ...entry, seconds: Math.round((Date.now() - started) / 1000) }));
+      // Its reading, for whoever runs it to stop it by (`hub/skill.mjs`'s `STALL`): what its result is judged on so far (none before a best is read at every rate), against what it must beat.
+      console.error(JSON.stringify({ reading: { judged: search.rates?.length > 1 && !kept.worse ? null : held(kept).score, against, seconds: before + Math.round((Date.now() - started) / 1000) } }));
       raised = best.g ?? raised;
       // How the search ended, once it has: on its plateau, at `--until`'s score, or at its count of generations with neither reached.
       ended = best.score >= until ? "until" : entry.g - raised >= patience ? "plateau" : entry.g + 1 >= generations ? "generations" : null;
-      save(values.out, JSON.stringify({ skill, body, ...(loadout ? { loadout } : {}), ...(target ? { target } : {}), from, start, lambda, trials: trials.length, dims: search.dims, log: checkpoint.log,
+      save(values.out, JSON.stringify({ skill, body, ...(loadout ? { loadout } : {}), ...(target ? { target } : {}), from, start, against, lambda, trials: trials.length, dims: search.dims, log: checkpoint.log,
         seconds: before + Math.round((Date.now() - started) / 1000), ...(ended ? { ended } : {}),
         best: held(kept), checkpoint }));
       if (ended) return false;

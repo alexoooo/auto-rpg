@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { skillWorkflow } from "../hub/skill.mjs";
+import { skillWorkflow, STALL } from "../hub/skill.mjs";
 
 /**
  * The hub's skill workflow carried a skill from nothing to closed only in pieces, each piece
@@ -15,7 +15,9 @@ import { skillWorkflow } from "../hub/skill.mjs";
  * seen (`git status` trimmed of its first column); a change its drill could not tell from the code
  * it changed (a search added) was reverted as not better; and a search's best, confirmed by its
  * own confirmation and said to look right, was reverted on its drill for one trial more down,
- * so a skill could not be tuned or installed. One agent here works one task the whole way, as its
+ * so a skill could not be tuned or installed. A search then ran seven hours past the readings that
+ * answered it (its best never beat its start on the rate it is judged at): the search here reads
+ * so, runs on until it is stopped, and the hub must end it and confirm what it has. One agent here works one task the whole way, as its
  * instruction says (written, looked at, worked, tuned, installed, closed), on a repository of its
  * own, the look and the search stood in by what they would count (`skill.json`), and the whole
  * record is asserted. No drill or match shows the workflow; a hub played by hand takes hours.
@@ -40,8 +42,9 @@ test("an agent alone takes a skill from not written to installed through the hub
       if (!existsSync(join(root, dir, "verdict.md"))) writeFileSync(join(root, dir, "verdict.md"), "Looks like the motion: no\n");
       return { look: dir, code, count };
     };
-    // The search: its best one trial more down than the code it tunes (its drill worse, its own confirmation better), written where asked.
+    // The search: its best one trial more down than the code it tunes (its drill worse, its own confirmation better), written where asked; its readings never rising, and it never ending of itself.
     const best = { trials: 4, passed: 1, down: 1, value: 0.3 };
+    const stalled = Array.from({ length: STALL + 1 }, (_, i) => JSON.stringify({ reading: { judged: null, against: 0.2, seconds: i } }) + "\n").join("");
     const node = (args) => {
       let out = "";
       if (args.includes("--write")) writeFileSync(join(root, "skill.json"), JSON.stringify(best));
@@ -50,6 +53,7 @@ test("an agent alone takes a skill from not written to installed through the hub
         const file = join(root, args[args.indexOf("--out") + 1]);
         mkdirSync(dirname(file), { recursive: true });
         writeFileSync(file, JSON.stringify({ log: [{}], best: { score: 0.3, settings: best } }));
+        return spawn(process.execPath, ["-e", `process.stderr.write(${JSON.stringify(stalled)}); setInterval(() => {}, 1000)`]);
       }
       return spawn(process.execPath, ["-e", `process.stdout.write(${JSON.stringify(out)})`]);
     };
@@ -116,13 +120,14 @@ test("an agent alone takes a skill from not written to installed through the hub
       "changed agent", "measured change", "judged true",
       "verdict agent true",
       "changed agent", "measured change", "judged true same",
-      "tuning agent", "tuned best",
+      "tuning agent", "priced", "tuned best",
       "verdict agent true",
       "changed search", "measured change", "judged true held",
       "changed agent", "measured change", "judged true held",
       "verdict agent true",
       "closed agent",
     ]);
+    assert.match(facts.find((f) => f.type === "tuned").stopped, new RegExp(`not raised in ${STALL} readings`), "the hub ended the search on its readings");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
