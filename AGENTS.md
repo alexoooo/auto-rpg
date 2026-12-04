@@ -50,6 +50,9 @@ node scripts/inventory.mjs            # what each body's Mind reads to price a f
 - **Servers**: leave none running. Port 5180 may be the owner's: never restart or kill it; use
   `npm run preview` on another port and kill it by PID (`netstat -ano | findstr :<port>`; killing
   `npx` leaves `vite` running).
+- **A skill's looks and searches run through the hub**, never by hand: `.claude/settings.json`
+  refuses `research/look.mjs` and `research/skills/skill-search.mjs` to an agent, and the hub
+  prices each run and ends it on its readings (`STALL`, `hub/skill.mjs`).
 - **Temporary files** in `.tmp/<task>/`, deleted when the task lands; something kept outside Git
   gets its own `.gitignore` line (`npm run clean` lists what has none).
 

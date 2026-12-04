@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(node research/skills/skill-search.mjs *)",
+      "Bash(node ./research/skills/skill-search.mjs *)",
+      "Bash(node research/look.mjs *)",
+      "Bash(node ./research/look.mjs *)",
+      "Bash(npm run look *)",
+      "PowerShell(node research/skills/skill-search.mjs *)",
+      "PowerShell(node research\\skills\\skill-search.mjs *)",
+      "PowerShell(node .\\research\\skills\\skill-search.mjs *)",
+      "PowerShell(node research/look.mjs *)",
+      "PowerShell(node research\\look.mjs *)",
+      "PowerShell(node .\\research\\look.mjs *)",
+      "PowerShell(npm run look *)"
+    ]
+  }
+}
