@@ -12,7 +12,7 @@ import { checkedLayout, type SteerLayout } from "../shared/steer.ts";
 import movingLayoutFile from "../../../../assets/skills/strikes/straight-punch/moving.layout.json" with { type: "json" };
 import { handConfigurationRefusal } from "../../reach/hand.ts";
 import { tunedNetwork, tunedSettings } from "../../framework/records.ts";
-import { MOVING_BODIES, type PunchRecordKey } from "./data/records.ts";
+import { HEAD_BODIES, MOVING_BODIES, type PunchRecordKey } from "./data/records.ts";
 import { MOVING_THROW } from "./moving/stroke.ts";
 import { executorOf, makersOf, varied, variationReads, variationRecordFault, type ExecutorVariations, type RecordedVariation, type Varied, type Variations } from "../../framework/variations.ts";
 
@@ -54,10 +54,12 @@ const variation = (key: PunchRecordKey, bodies: readonly string[], how: How): Re
 
 /**
  * The straight punch's variations, each by its own record: on the move (`MOVING_THROW`), thrown by
- * the arm and the trunk with a stroke of its own on legs it leaves to a walk.
+ * the arm and the trunk with a stroke of its own on legs it leaves to a walk; and at the head
+ * (`head`), the same stroke by a record of its own, its arm let rise to a standing foe's head.
  */
 const VARIATIONS: Variations<RecordedVariation<ExecutorVariations<Config>[string]>> = {
   moving: variation("straight-punch/moving", MOVING_BODIES, { throws: MOVING_THROW, layout: MOVING_LAYOUT }),
+  head: variation("straight-punch/head", HEAD_BODIES, { throws: MOVING_THROW, layout: MOVING_LAYOUT }),
 };
 
 /** A straight punch owns its body fit; its settings are its body's record of its variation, its variation its character's. */

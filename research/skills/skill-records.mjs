@@ -23,6 +23,7 @@ import { WALK_RUN_PART } from "../../src/skills/locomotion/walk-run/index.ts";
 import { wholeRecipe } from "../../src/skills/recovery/righting-recipe/righting-recipe/recipe.ts";
 import { wholeBite } from "../../src/skills/strikes/bite/bite/bite.ts";
 import { wholeFrontKick } from "../../src/skills/strikes/shared/kick.ts";
+import { validStraightDrive } from "../../src/skills/strikes/shared/straight-drive.ts";
 
 /** Each skill tuned per body: whether settings are its whole and valid. */
 export const SKILLS = Object.freeze({
@@ -37,6 +38,7 @@ export const SKILLS = Object.freeze({
   bonk: (s) => s !== null && typeof s === "object" && validSwing(s),
   "kick/front": (s) => s !== null && typeof s === "object" && wholeFrontKick(s),
   "low-kick/front": (s) => s !== null && typeof s === "object" && wholeFrontKick(s),
+  "straight-punch/head": (s) => s !== null && typeof s === "object" && validStraightDrive(s),
 });
 
 /** Each strike's variation whose records these are: its file of settings. */
