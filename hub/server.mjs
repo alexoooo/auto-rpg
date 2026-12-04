@@ -17,8 +17,10 @@
  *   steps an agent takes) and reports a fighter, `{ configuration }` (a body, physique,
  *   attributes, loadout, skills and a mind preset; see `hub/play.mjs`).
  * - `play`: the hub reads the compute of every fighter played with none by `COMPUTE_METHOD`, then
- *   plays it against every other fighter on the frontier of all fighters, the fighters worth
- *   beating (with none yet, every fighter played), unless the game refuses it, and records what
+ *   plays it against the frontier of all fighters, the fighters worth beating (with none yet,
+ *   every fighter played): against every other frontier fighter while there are at most
+ *   `PANEL_SIZE`, else against that many drawn with its id as the seed (`panelOf`), so a
+ *   submission's bouts stay fixed as the frontier grows. Unless the game refuses it, it records what
  *   came of it. Back to `propose`; then it reads the fighter's compute. A fighter proposed again is
  *   a rematch: its bouts add to those it played before, its compute readings to its others.
  *
@@ -37,7 +39,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import "../tests/harness/preload-data.mjs";
-import { belowFrontier, COMPUTE_METHOD, computeOf, describe, frontierOf, pool, ratingHistory, ratingsOf, readRecord } from "../src/app/hub-record.ts";
+import { belowFrontier, COMPUTE_METHOD, computeOf, describe, frontierOf, panelOf, pool, ratingHistory, ratingsOf, readRecord } from "../src/app/hub-record.ts";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { skillWorkflow } from "./skill.mjs";
 
@@ -117,8 +119,8 @@ async function measureBaselines() {
 async function play() {
   await measureMissing();
   const { configuration, by, commit: proposedAt } = task.proposal, id = fighterId(configuration), { fighters } = pool(facts());
-  const front = frontierOf(facts(), () => "").map((e) => e.fighter);
-  const opponents = (front.length ? front : [...fighters.keys()]).filter((f) => f !== id);
+  const front = frontierOf(facts(), () => "");
+  const opponents = front.length ? panelOf(front, id) : [...fighters.keys()].filter((f) => f !== id);
   const answer = await bouts(configuration, opponents.map((o) => ({ id: o, configuration: fighters.get(o) })));
   const tried = { type: "tried", at: now(), by, commit: proposedAt, fighter: id, configuration };
   if (answer.games) {

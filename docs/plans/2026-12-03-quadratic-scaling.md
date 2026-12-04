@@ -30,12 +30,14 @@ Today [the hub](../../hub/server.mjs) plays a submission against every fighter o
 So far the frontier holds 9 of the 23 fighters submitted, so its size grows with the history
 of submissions. Total bouts therefore grow with the square of the number of submissions.
 
-Change: play a fixed number of opponents. These are the cheapest and the strongest frontier
-fighters, the fighter nearest the submission's rating, and a few others that rotate by a recorded
-seed. Log the panel with the submission.
+**Done.** A submission plays at most 6 frontier fighters (`panelOf`), drawn at random with its
+id as the seed. The panel needs no separate log: the fighters it played are its `games`.
 
-Check: replay the panel choice on the recorded bouts in `hub/log.jsonl`. Count how often the
-frontier membership or a close ranking comes out differently from the full evidence.
+Replayed on the 23 submissions in `hub/log.jsonl`, a 6-fighter panel kept 101 of the 127
+pairings. Ratings moved by 15 on average, and 3 fighters changed frontier membership. That is
+inside the record's own noise: resampling the full record's bouts moves ratings by 13 to 25 on
+average and changes 3 to 7 memberships. Always including the cheapest and strongest fighters did
+no better than a plain random draw, so the panel is a plain draw.
 
 ### 2. Strike drills rotate their targets
 

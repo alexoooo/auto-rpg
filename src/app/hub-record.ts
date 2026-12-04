@@ -33,6 +33,7 @@
 import { bradleyTerry } from "../evaluation/rating.ts";
 import { characterNamed, modelCharacter, modelHolding, type BodyModel } from "../core/bodies/models.ts";
 import type { Loadout } from "../core/bodies/items/held.ts";
+import { randomStream, seedOf } from "../core/math/random.ts";
 import { MINDS, skillsFor } from "./catalog.ts";
 
 /** What a fighter is made of: its mind a preset's id (`MINDS`), its loadout `[left, right]`. */
@@ -262,6 +263,23 @@ export function frontierOf(events: readonly HubEvent[], group = sameBody): Front
   const beaten = (e: FrontierFighter) => all.some((o) => o !== e && group(o.configuration) === group(e.configuration)
     && o.rating >= e.rating && o.compute <= e.compute && (o.rating > e.rating || o.compute < e.compute));
   return all.filter((e) => !beaten(e)).sort((a, b) => a.compute - b.compute);
+}
+
+/** How many frontier fighters a submission plays at most (`panelOf`). */
+export const PANEL_SIZE = 6;
+
+/**
+ * **The fighters a submission `id` plays**, out of `front` (`frontierOf`, cheapest first), in the
+ * frontier's order. Where the frontier holds `size` others or fewer, it plays all of them.
+ * Otherwise it plays `size` of them drawn at random, with `id` as the seed: the same fighter
+ * submitted again draws the same ones, and different fighters draw different ones, so over many
+ * submissions every frontier fighter gets played. This keeps a submission's bouts fixed however
+ * large the frontier grows.
+ */
+export function panelOf(front: readonly FrontierFighter[], id: string, size = PANEL_SIZE): string[] {
+  const ids = front.map((e) => e.fighter).filter((fighter) => fighter !== id), draw = randomStream(seedOf(0, id));
+  while (ids.length > size) ids.splice(Math.floor(draw.next() * ids.length), 1);
+  return ids;
 }
 
 /**
