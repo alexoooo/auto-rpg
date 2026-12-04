@@ -50,7 +50,6 @@ import { hostname } from "node:os";
 import { join, relative } from "node:path";
 import { judge, skillStep, skillTasks, STUCK_AFTER } from "../src/app/hub-record.ts";
 import { lookCode, lookDir } from "../research/look-gate.mjs";
-import { SEARCHES } from "../research/skills/skill-search.mjs";
 
 /** This hub's name in the record: its machine's. */
 export const HUB = hostname();
@@ -88,19 +87,17 @@ const NOTHING = { trials: 0, passed: 0, down: 0, value: null };
 /** The line a verdict says whether the motion looks right by (`requireLook`, `research/look-gate.mjs`). */
 const LOOKS_LINE = "Looks like the motion:";
 
-/** The search of `variation` (`SEARCHES`' name for it: the variation's own, or its skill's), or null where it has none. */
-const searchOf = (variation) => [variation, variation.split("/")[0]].find((name) => SEARCHES[name]) ?? null;
-
 /** The JSON a script prints last on its own line. */
 const lastJson = (text) => JSON.parse(text.trim().split("\n").reverse().find((line) => line.startsWith("{")) ?? "null");
 
 /**
  * The skill workflow over the repository at `root`: the record read by `facts` and added to by
  * `record`, committed by `commitRecord`; its looks run one at a time on the hub's queue (`run`).
- * Its look (`look`: `npm run look`'s, by default) and the scripts it runs (`node`: a child Node
- * process in `root`) are given in place of the real ones by its test, which plays neither.
+ * Its look (`look`: `npm run look`'s, by default), the scripts it runs (`node`: a child Node
+ * process in `root`) and the searches the code names (`searches`) are given in place of the real
+ * ones by its test, which plays neither.
  */
-export function skillWorkflow({ root, facts, record, commitRecord, run, now, look = null, node = null }) {
+export function skillWorkflow({ root, facts, record, commitRecord, run, now, look = null, node = null, searches = null }) {
   const gitRaw = (args) => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 }), git = (args) => gitRaw(args).trim();
   /** The code at `rev`: a hash of every committed file a look may read. */
   const codeKey = (rev = "HEAD") => createHash("sha1")
@@ -108,6 +105,17 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   /** The files changed and not committed that a look would read. */
   // Untrimmed: a status line begins with its two columns, the first a space where nothing is staged.
   const uncommitted = () => gitRaw(["status", "--porcelain", "--untracked-files=no", "-z"]).split("\0").filter((line) => /^.. /.test(line)).map((line) => line.slice(3)).filter((path) => !notCode(path));
+  /**
+   * The searches `SEARCHES` names as the code `code` stands, read by a child Node once a code: a
+   * search added as a change is seen without the hub started again.
+   */
+  const searchesAt = new Map(), named = searches ?? ((code) => {
+    if (!searchesAt.has(code)) searchesAt.set(code, JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e",
+      `const { SEARCHES } = await import("./research/skills/skill-search.mjs"); process.stdout.write(JSON.stringify(Object.keys(SEARCHES)));`], { cwd: root, encoding: "utf8" })));
+    return searchesAt.get(code);
+  });
+  /** The search of `variation` at `code` (`SEARCHES`' name for it: the variation's own, or its skill's), or null where it has none. */
+  const searchOf = (variation, code = codeKey()) => [variation, variation.split("/")[0]].find((name) => named(code).includes(name)) ?? null;
   const isAncestor = (rev, of) => { try { execFileSync("git", ["merge-base", "--is-ancestor", rev, of], { cwd: root }); return true; } catch { return false; } };
 
   /** Who holds each task here (an agent, or the hub measuring), and what last stopped its look. */
@@ -134,7 +142,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   const shown = (s, code = codeKey()) => {
     const { task: id, body, variation, cell, hub } = s.task, looked = s.candidate?.look ?? s.baseline?.look ?? null;
     return { id, workflow: "skill", step: stepOf(s, code), holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null,
-      input: { instruction: instruction(id), body, variation, cell, hub, stuckAfter: STUCK_AFTER, search: searchOf(variation) },
+      input: { instruction: instruction(id), body, variation, cell, hub, stuckAfter: STUCK_AFTER, search: searchOf(variation, code) },
       facts: s.facts, baseline: s.baseline, candidate: s.candidate, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
       looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], reverts: s.reverts };
   };

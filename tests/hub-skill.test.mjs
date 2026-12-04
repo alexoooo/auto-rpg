@@ -57,7 +57,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     const facts = [];
     let queue = Promise.resolve();
     const hub = skillWorkflow({
-      root, facts: () => facts, record: (fact) => facts.push(fact), now: () => new Date().toISOString(), look, node,
+      root, facts: () => facts, record: (fact) => facts.push(fact), now: () => new Date().toISOString(), look, node, searches: () => ["kick/front"],
       commitRecord: (message, paths = []) => { if (paths.length) git("add", "-f", ...paths); git("commit", "-q", "--allow-empty", "-m", message); },
       run: (job) => { queue = queue.then(job); },
     });
