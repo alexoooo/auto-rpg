@@ -1,9 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { readdirSync, readFileSync, existsSync } from "node:fs";
-import { parseSource, visitSyntax } from "./syntax.mjs";
+import { closureOf as closureFrom, CODE, importsOf } from "./closure.mjs";
 import { BUILD_IDENTITY_FORM } from "../src/core/world/recording.ts";
-import { dirname, resolve, relative, extname } from "node:path";
+import { resolve, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -11,8 +11,6 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const OUTPUTS = Object.freeze(["assets/minds/notes.json", "assets/evaluations/", "public/assets/generated/"]);
 const isOutput = path => OUTPUTS.some(output => output.endsWith("/") ? `${path}/`.startsWith(output) : path === output);
 const TEXT = new Set([".ts", ".mts", ".mjs", ".cjs", ".js", ".json", ".css", ".html", ".svg", ".wgsl", ".glsl", ".sh", ".patch", ".py", ".ps1", ".md", ".txt", ".yml", ".yaml", ".xml", ".toml", ".csv", ".obj", ".mtl", ".gltf"]);
-/** The modules: what of research and the test harness is a build input, and the files whose imports the walk reads. */
-const CODE = new Set([".ts", ".mts", ".mjs", ".js"]);
 /** The installed solver's files the build loads. */
 const SOLVER = Object.freeze(["package.json", "dist/rapier.mjs", "dist/rapier_wasm3d.js", "dist/rapier_wasm3d_bg.wasm"].map((file) => `node_modules/@dimforge/rapier3d-simd-compat/${file}`));
 /**
@@ -26,8 +24,8 @@ const FOLDERS = Object.freeze({
   public: () => true,
   scripts: () => true,
   "vendor/rapier": (file) => !file.slice("vendor/rapier/".length).includes("/") && !file.endsWith(".md"),
-  research: (file) => !file.startsWith("research/runs/") && CODE.has(extname(file)),
-  "tests/harness": (file) => CODE.has(extname(file)),
+  research: (file) => !file.startsWith("research/runs/") && CODE.test(file),
+  "tests/harness": (file) => CODE.test(file),
 });
 
 /**
@@ -90,33 +88,6 @@ export const BUILD_IDENTITY = BUILD_IDENTITY_FORM.test(process.env.AUTO_RPG_BUIL
   ? process.env.AUTO_RPG_BUILD_IDENTITY : currentBuildIdentity();
 process.env.AUTO_RPG_BUILD_IDENTITY = BUILD_IDENTITY;
 
-/**
- * **What module `file` (its source `text`) imports**, read from its syntax, each relative
- * specifier resolved to a path from the root: `imports` what it loads as it loads (static imports,
- * re-exports and side-effect imports; an `import type` or `export type` left out, and an import of
- * types alone by name kept, which Node loads), `loads` the literal `import()`s it may load later,
- * and `computed` how many `import()`s name no literal. A bare specifier is a package's, which the
- * lockfile names.
- */
-function importsOf(file, text) {
-  const source = parseSource(file, text);
-  const imports = [], loads = [];
-  let computed = 0;
-  const at = (specifier) => relative(ROOT, resolve(ROOT, dirname(file), specifier.replace(/\?.*$/, ""))).replaceAll("\\", "/");
-  visitSyntax(source, node => {
-    if (node.type === "ImportDeclaration" || ["ExportNamedDeclaration", "ExportAllDeclaration"].includes(node.type) && node.source) {
-      if (node.importKind !== "type" && node.exportKind !== "type" && node.source.value.startsWith(".")) imports.push(at(node.source.value));
-    } else if (node.type === "ImportExpression") {
-      const specifier = node.source;
-      if (specifier.type === "StringLiteral" || specifier.type === "TemplateLiteral" && specifier.expressions.length === 0) {
-        const value = specifier.type === "StringLiteral" ? specifier.value : specifier.quasis[0].value.cooked;
-        if (value.startsWith(".")) loads.push(at(value));
-      } else computed++;
-    }
-  });
-  return { imports: [...new Set(imports)].sort(), loads: [...new Set(loads)].sort(), computed };
-}
-
 /** What every run plays besides its closure: the lockfile, the vendored solver and the installed one. */
 const RUNTIME = (file) => file === "package-lock.json" || file.startsWith("vendor/rapier/") || file.startsWith("node_modules/@dimforge/");
 
@@ -128,7 +99,7 @@ function readFileTable() {
   const files = {};
   for (const file of buildInputs().sort()) {
     const content = contentOf(ROOT, file), entry = { hash: createHash("sha256").update(content).digest("hex") };
-    if (CODE.has(extname(file))) Object.assign(entry, importsOf(file, content.toString("utf8")));
+    if (CODE.test(file)) Object.assign(entry, importsOf(file, content.toString("utf8")));
     files[file] = entry;
   }
   return Object.freeze(files);
@@ -137,21 +108,14 @@ function readFileTable() {
 let table = null;
 
 /**
- * **The static import closure** of `entries` over the file table (`readFileTable`), JSON
- * included, each literal `import()` followed. Refused for a module in it that imports what it
- * names by no literal, or a file that is no build input.
+ * **The closure** of `entries` over the file table (`readFileTable`), the shared walk's
+ * (`closure.mjs`): JSON included, each literal `import()` and each file named against a module's
+ * address (a worker, a data asset) followed. Refused for a module in it that imports what it
+ * names by no literal, or imports a file that is no build input.
  */
 function closureOf(entries) {
-  const files = table ??= readFileTable(), closure = new Set(), stack = [...entries];
-  while (stack.length > 0) {
-    const file = stack.pop();
-    if (closure.has(file)) continue;
-    const entry = files[file];
-    if (!entry) throw new Error(`${file} is in a closure and is no build input`);
-    if (entry.computed > 0) throw new Error(`${file} imports a module it names by no literal, so its closure cannot be read`);
-    closure.add(file);
-    stack.push(...entry.imports ?? [], ...entry.loads ?? []);
-  }
+  const files = table ??= readFileTable();
+  const closure = closureFrom(entries, (file) => files[file] ?? null);
   for (const file of Object.keys(files)) if (RUNTIME(file)) closure.add(file);
   return { files, closure };
 }
