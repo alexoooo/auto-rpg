@@ -182,13 +182,15 @@ export async function confirmRow(cells, valueOf, options = {}) {
  * **A subject's value with its skill so set**: a drill subject's mind with the Option of the skill
  * it drills (`value.skill`) given `tuning`, its research tuning over the body's record (the
  * record's network then unread), everything else the cell's: its other Options, its window's
- * settings where `tuning` names none, what it holds.
+ * settings where `tuning` names none, what it holds. Of several Options of the skill, the one
+ * naming the variation its bodies hold (`value.variations`), else the one naming none.
  */
 export function withTuning(value, tuning) {
-  let found = 0;
-  const options = optionsOf(value.mind, partLookup).map((option) => option.skill?.kind !== value.skill ? option : (found++, { ...option, skill: { ...option.skill, tuning } }));
-  if (found !== 1) throw new Error(`the subject's mind has ${found} Options of ${value.skill}, not one`);
-  return { ...value, mind: { ...value.mind, options } };
+  const held = value.variations?.find((one) => one.startsWith(`${value.skill}/`))?.slice(value.skill.length + 1);
+  const options = optionsOf(value.mind, partLookup), ofSkill = options.filter((option) => option.skill?.kind === value.skill);
+  const named = ofSkill.filter((option) => option.skill.variation === held), chosen = named.length > 0 ? named : ofSkill.filter((option) => option.skill.variation === undefined);
+  if (chosen.length !== 1) throw new Error(`the subject's mind has ${chosen.length} Options of ${value.skill}${held ? ` running ${held}` : ""}, not one`);
+  return { ...value, mind: { ...value.mind, options: options.map((option) => option === chosen[0] ? { ...option, skill: { ...option.skill, tuning } } : option) } };
 }
 
 /**
