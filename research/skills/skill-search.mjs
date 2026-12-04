@@ -23,6 +23,9 @@
  * - The front kick (`kick/front`): the same way, on the cells of the body's kick row, the trials
  *   its variation is offered (`offered`: its base rung), played with the body running it. Its
  *   timings and gains alone are searched; its poses are authored.
+ * - The head punch (`straight-punch/head`): the same way, on the cells of the body's punch row, the
+ *   trials it is offered (its high mark), played with the body running it; its window, its drive
+ *   past the head and its timings alone, its stroke and its trunk authored.
  * - The low front kick (`low-kick/front`): the same way, on the cells of the body's low kick row, the
  *   trials it is offered, played as the bite is on a profile's rung, `sparring-laid` (a foe laid
  *   down fighting back, which sits up as it would), its twin searched and its own cases confirmed;
@@ -98,10 +101,11 @@ const runningOf = (trial, variation) => {
  * (`rowOf`; `loadout`'s cell alone where given), its training twin's (`twin`, the search's) or the
  * cell's own (`cell`, the confirmation's). Given `rung`, the trials are that rung's (and its
  * twin's) on the same bodies and loadouts, judged as the cells judge. Given `variation`, they are
- * those it is offered (`offered`), played with the body running it.
+ * those its bodies are offered holding it (`drillTrials`' `variation`: a mark only it is thrown
+ * at) and it is offered (`offered`), played with the body running it.
  */
 const strikeTrials = (skill, { rung, variation } = {}) => (model, held, loadout) => rowOf({ body: model, skill, ...(loadout ? { loadout } : {}) })
-  .flatMap((cell) => drillTrials(rung ? { ...cell, readings: cell.readings.map((reading) => ({ ...reading, protocol: rung })) } : cell, held))
+  .flatMap((cell) => drillTrials(rung ? { ...cell, readings: cell.readings.map((reading) => ({ ...reading, protocol: rung })) } : cell, held, variation ?? null))
   .filter((trial) => variation === undefined || offered(trial, runningOf(trial, variation)));
 
 /**
@@ -211,6 +215,12 @@ export const SEARCHES = {
     said: (held) => held === "twin" ? "on sparring-laid's training twin at 120 Hz" : "on sparring-laid's own cases at 120 and 480 Hz, the worse counting",
     trial: strikeTrialOf("low-kick/front"), error: -3, lost: "falls", rates: CONFIRM_RATES, lengths: [], heights: [],
     task: "the Strike drill's sparring-laid rung (each foot at a foe laid down fighting back, from starts drawn at random), valued as the body's low kick row values its trials, the trials the low front kick is offered" },
+  // The head punch's timings and gains: its window (its reach, a share of the arm's, and its band, m), how far past the head it drives (m), how long it holds on a touch and runs without one (s). Its stroke and its trunk's lean and rise are authored, never searched.
+  "straight-punch/head": { dims: [["reach", .6, .95], ["band", .08, .3], ["through", 0, .3], ["follow", 0, .15], ["longest", .25, .5]],
+    trials: strikeTrials("punch", { variation: "straight-punch/head" }), search: "twin", confirm: "cell",
+    said: (held) => held === "twin" ? "on its cells' training twins at 120 Hz" : "on its cells' own cases at 120 and 480 Hz, the worse counting",
+    trial: strikeTrialOf("straight-punch/head"), error: -3, lost: "falls", rates: CONFIRM_RATES, lengths: ["band", "through"], heights: [],
+    task: "the punch's row on the Strike drill, the trials the head punch is offered (its high mark)" },
   // Its three stages' times; their postures are authored (the recipe's step 4: timings and gains, never shape).
   "sit-back": { dims: [["plant: scale", .5, 1.5], ["sit back: scale", .5, 1.5], ["up: scale", .5, 1.5]],
     get: sitBackTime, set: sitBackTimed, channels: postureChannels,
