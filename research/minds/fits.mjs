@@ -27,6 +27,7 @@ import { BRINGS_FEATURES, bringsFeatures, validBrings } from "../../src/minds/op
 import { GOES_FEATURES, frameOf, goesFeatures, validGoes } from "../../src/minds/option/predictions/goes.ts";
 import { bodyWords, sideBody } from "./bodies.mjs";
 import { CLINCH } from "../../src/minds/option/predictions/by-hand.ts";
+import { OPTION_PRESETS } from "../../src/entrants/option/mind.ts";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 /** What the tournament's bouts drained of each side's life by a clock: they are played under the game's end rules. */
@@ -42,6 +43,7 @@ const drained = drainOf(GAME_ENDS);
  * `folder`, said as `matchup`; the goings read against a search that carries the foe `carry` s on.
  */
 export function fitsOf(entrants, { folder, matchup, carry }) {
+  const brings = bringsAsset(entrants);
   return [{
     key: "value",
     name: "the fitted value (assets/minds/fitted-value.json)",
@@ -128,8 +130,8 @@ export function fitsOf(entrants, { folder, matchup, carry }) {
     readings: (value) => validFalls(value) ? new Map(value.bodies.flatMap((own) => value.bodies.map((foe) => [`${bodyWords(own)} against ${bodyWords(foe)}`, digestOf({ rate: value.rate, lands: value.lands })]))) : new Map(),
   }, {
     key: "brings",
-    name: "what Options brought (assets/minds/brings.json)",
-    asset: "assets/minds/brings.json",
+    name: `what Options brought (${brings})`,
+    asset: brings,
     fit(record, say) {
       const forked = forkedOf(entrants, (line) => forkedBringsOf(line, bringsFeatures, readingOf));
       const { dealt, taken, lying, fitted, held, forks, recorded } = fitBringsBoth(record.brings, BRINGS_FEATURES.length, (line) => say(`  ${line}`), forked.rows);
@@ -162,6 +164,17 @@ export function fitsOf(entrants, { folder, matchup, carry }) {
     // A body reads it against a foe where both are among its bodies (`fittedOn`); an asset in place that is no measured going, by none.
     readings: (value) => validGoes(value) ? new Map(value.bodies.flatMap((own) => value.bodies.map((foe) => [`${bodyWords(own)} against ${bodyWords(foe)}`, digestOf({ horizons: value.horizons, along: value.along, across: value.across })]))) : new Map(),
   }];
+}
+
+/**
+ * **The asset what Options brought is written to for a matchup of `entrants`**: the one their
+ * Minds read, by the predictors that price their Options (`MeasuredConfig.predictors`): what an
+ * Option brings corrects its price. Refused where the two read different predictors.
+ */
+function bringsAsset(entrants) {
+  const read = new Set(entrants.map((id) => OPTION_PRESETS[id.split("/")[0]]?.config.predictions?.predictors ?? "drills"));
+  if (read.size > 1) throw new Error(`${entrants.join(" v ")}: the two read different predictors, so what their Options bring corrects different prices`);
+  return read.has("forked") ? "assets/minds/brings-forked.json" : "assets/minds/brings.json";
 }
 
 /**
