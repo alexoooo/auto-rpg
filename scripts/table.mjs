@@ -50,23 +50,12 @@ const linkOf = (reading) => `?play=ratings&evaluation=${reading.drill}&protocol=
 /** The key a reading's evidence is kept by. */
 const evidenceKey = (reading) => `${reading.drill} ${reading.protocol} ${reading.subject}`;
 
-/**
- * The protocols whose results answer `reading`: its own, and the one its cases lie within
- * (`Cases.within`), whose cases include all of its own by condition.
- */
-const answering = (reading) => {
-  const within = EVALUATIONS[reading.drill].protocols[reading.protocol]?.within;
-  return within ? [reading.protocol, within] : [reading.protocol];
-};
+/** `reading`'s newest result on its protocol (at `commit`, where given). */
+const newestOf = (store, reading, commit) =>
+  store.results.filter((result) => result.protocol === reading.protocol && result.subject === reading.subject && (commit === undefined || result.commit === commit)).at(-1) ?? null;
 
-/** `reading`'s newest result (at `commit`, where given) on any protocol that answers it (`answering`). */
-const newestOf = (store, reading, commit) => {
-  const protocols = answering(reading);
-  return store.results.filter((result) => protocols.includes(result.protocol) && result.subject === reading.subject && (commit === undefined || result.commit === commit)).at(-1) ?? null;
-};
-
-/** `reading`'s cell's baseline on any protocol that answers it (`answering`), its own first. */
-const baselineFor = (store, cell, reading) => answering(reading).map((protocol) => baselineOf(store, cell.body, loadoutKey(cell.loadout), protocol, reading.subject)).find(Boolean) ?? null;
+/** `reading`'s cell's baseline on its protocol. */
+const baselineFor = (store, cell, reading) => baselineOf(store, cell.body, loadoutKey(cell.loadout), reading.protocol, reading.subject) ?? null;
 
 /** A result's trials, on its list's conditions. */
 const trialsOf = (drill, result) => resultTrials(result, storeOf(drill).cases[result.cases] ?? []);
@@ -117,8 +106,8 @@ function wholeOn(trials, named) {
  */
 function replacedBy(one, head) {
   if (one.complete) return one;
-  const { drill, subject } = one.reading, protocols = answering(one.reading);
-  const earlier = storeOf(drill).results.filter(result => protocols.includes(result.protocol) && result.subject === subject && !head.startsWith(result.commit)).reverse()
+  const { drill, protocol, subject } = one.reading;
+  const earlier = storeOf(drill).results.filter(result => result.protocol === protocol && result.subject === subject && !head.startsWith(result.commit)).reverse()
     .find(result => wholeOn(trialsOf(drill, result), one.required));
   return earlier ? { ...one, result: earlier, trials: trialsOf(drill, earlier), complete: true } : null;
 }
