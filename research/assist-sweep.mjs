@@ -1,7 +1,8 @@
 /**
- * What steadiness does to how the arena's bouts end: every ordered pair of the core's bodies at each
- * starting gap, each bout to its verdict or the cap in a world of its own on a worker
- * (`bout-pool.mjs`), in three tables.
+ * What steadiness does to how the arena's bouts end: the core's bodies paired as the match pairs them
+ * (`pairingsOf`: each against its mirror and the man, both ways round) at each starting gap, each
+ * bout to its verdict or the cap in a world of its own on a worker (`bout-pool.mjs`), in three
+ * tables.
  *
  *   node research/assist-sweep.mjs [--even 0,10,25,50,100,200] [--shapes "0.01,0.0052;0,0.0026;0.01,0"]
  *     [--uneven "25:0,25:10,50:25"] [--gaps 3,3.2,3.4,3.6,3.8,4,4.2,4.4,4.6,4.8,5] [--workers 14]
@@ -13,14 +14,15 @@
  * - **Shapes**: both sides at `SHAPE_STEADINESS` per cent, each per cent another force and moment
  *   (`DuelRecipe.steadinessPercent`: force in weights, moment in weight-metres), the same columns.
  * - **Uneven** (`more:less`): one side at the greater steadiness and the other at the lesser, each
- *   matchup both ways round: the share of decided bouts the side with more wins, and each side's
+ *   pairing both ways round: the share of decided bouts the side with more wins, and each side's
  *   falls a minute.
  *
  * A steadiness is a per cent of the body's weight (`AttributeSpec.steadiness`); a cell of the even and shapes tables is every
- * matchup at every gap, and of the uneven table twice that.
+ * pairing at every gap, and of the uneven table twice that.
  */
 import { parseArgs } from "node:util";
 import { HUMANOID_MODELS } from "../src/core/bodies/models.ts";
+import { pairingsOf } from "../src/evaluation/match/cases.ts";
 import { SIDES } from "../src/game/arena/duel.ts";
 import { BOUT_HARNESS } from "./bout.mjs";
 import { playBouts } from "./bout-pool.mjs";
@@ -42,10 +44,10 @@ const even = list(values.even, ",").map(Number);
 const shapes = list(values.shapes, ";").map((shape) => { const [force, moment] = shape.split(",").map(Number); return { force, moment }; });
 const uneven = list(values.uneven, ",").map((pair) => { const [more, less] = pair.split(":").map(Number); return { more, less }; });
 
-/** Every matchup at every gap with `extra` in its recipe, each job tagged with its `cell`. */
+/** Every pairing at every gap with `extra` in its recipe, each job tagged with its `cell`. */
 const jobs = [];
 function cellOf(cell, extra) {
-  for (const gap of gaps) for (const left of HUMANOID_MODELS) for (const right of HUMANOID_MODELS) jobs.push({ cell, recipe: { left, right, gap, ...extra } });
+  for (const gap of gaps) for (const [left, right] of pairingsOf(HUMANOID_MODELS)) jobs.push({ cell, recipe: { left, right, gap, ...extra } });
 }
 even.forEach((steadiness, k) => cellOf(`even ${k}`, { steadiness: { left: steadiness, right: steadiness } }));
 shapes.forEach((steadinessPercent, k) => cellOf(`shape ${k}`, { steadiness: { left: SHAPE_STEADINESS, right: SHAPE_STEADINESS }, steadinessPercent }));
@@ -58,7 +60,7 @@ const started = Date.now();
 const played = await playBouts(jobs.map(({ recipe }) => ({ recipe })), Number(values.workers ?? defaultLanes()));
 const rows = played.map((row, k) => ({ ...row, cell: jobs[k].cell }));
 const rowsOf = (cell) => rows.filter((row) => row.cell === cell);
-console.log(`${BOUT_HARNESS}; ${rows.length} bouts in ${((Date.now() - started) / 1000).toFixed(0)} s; ${HUMANOID_MODELS.length ** 2} matchups at gaps of ${gaps.join(", ")} m, each to its verdict or the cap`);
+console.log(`${BOUT_HARNESS}; ${rows.length} bouts in ${((Date.now() - started) / 1000).toFixed(0)} s; ${pairingsOf(HUMANOID_MODELS).length} pairings at gaps of ${gaps.join(", ")} m, each to its verdict or the cap`);
 
 const sum = (items, of) => items.reduce((total, item) => total + of(item), 0);
 const minutesOf = (cellRows) => sum(cellRows, (row) => row.seconds) / 60;

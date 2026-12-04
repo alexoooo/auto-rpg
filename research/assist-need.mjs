@@ -1,8 +1,8 @@
 /**
- * What the soles miss: every ordered pair of the core's bodies at each starting gap, each bout to
- * its verdict in a world of its own on a worker (`bout-pool.mjs`), reading after every step what
- * each side's stance asked of the ground and its bearing soles could not give
- * (`StanceReading.shortfall`).
+ * What the soles miss: the core's bodies paired as the match pairs them (`pairingsOf`: each against
+ * its mirror and the man, both ways round) at each starting gap, each bout to its verdict in a
+ * world of its own on a worker (`bout-pool.mjs`), reading after every step what each side's stance
+ * asked of the ground and its bearing soles could not give (`StanceReading.shortfall`).
  *
  *   node research/assist-need.mjs [--gaps 4] [--workers 14]
  *
@@ -14,6 +14,7 @@
  */
 import { parseArgs } from "node:util";
 import { HUMANOID_MODELS } from "../src/core/bodies/models.ts";
+import { pairingsOf } from "../src/evaluation/match/cases.ts";
 import { SIDES } from "../src/game/arena/duel.ts";
 import { BOUT_HARNESS } from "./bout.mjs";
 import { playBouts } from "./bout-pool.mjs";
@@ -23,7 +24,7 @@ const { values } = parseArgs({ options: { gaps: { type: "string", default: "4" }
 const gaps = values.gaps.split(",").map(Number);
 
 const jobs = [];
-for (const gap of gaps) for (const left of HUMANOID_MODELS) for (const right of HUMANOID_MODELS) jobs.push({ recipe: { left, right, gap }, shortfall: true });
+for (const gap of gaps) for (const [left, right] of pairingsOf(HUMANOID_MODELS)) jobs.push({ recipe: { left, right, gap }, shortfall: true });
 const started = Date.now();
 const rows = await playBouts(jobs, Number(values.workers ?? defaultLanes()));
 

@@ -27,17 +27,12 @@ standings.
 
 ## 2. The research scripts pair bodies linearly
 
-**Today.** `research/bout-baseline.mjs`, `research/assist-need.mjs` and `research/assist-sweep.mjs`
-play every human-shaped body against every other (`HUMANOID_MODELS` twice). The empty-hand league
-(`research/empty-hand-league.mjs`) plays every pair of its entrants unless given a panel
-(`--against`).
-
-**Change.** The three bout scripts take the match's body pairings: each body against its mirror
-and against the first body, in both seats (`pairingsOf`, `src/evaluation/match/cases.ts`, exported
-for them). The league requires `--against`, and its every-pair branch is deleted.
-
-**Check.** Each script's list of bouts printed for the three human bodies: 7 pairings, not 9. The
-league refuses to start without a panel. `npm run check`, `npm test`.
+**Done.** `research/bout-baseline.mjs`, `research/assist-need.mjs` and `research/assist-sweep.mjs`
+pair the human-shaped bodies as the match does (`pairingsOf`, exported from
+`src/evaluation/match/cases.ts`): 7 pairings for three bodies, not 9, and three more for each body
+added. The empty-hand league (`research/empty-hand-league.mjs`) always plays a panel (`--against`,
+the walker unless named), and its every-pair branch is deleted. Its default entrant, `option`, was
+no preset any more; it is `option-base`.
 
 ## 3. The Mind's learned estimates are fitted on every matchup recorded
 
