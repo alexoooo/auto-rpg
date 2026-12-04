@@ -165,14 +165,13 @@ function standing(engine, body, foe) {
   } finally { world.dispose(); }
 }
 
-/** The skills `mind`'s Options name that a body of `spec` is not given, each with why (its part's `fits`): each Option that names skills on some body and none on this one, by its skill (`skill/variation` where it names one). */
+/** The skills `mind`'s Options name that a body of `spec` is not given, each with why (its part's `fits`): each Option that names skills on some body and none on this one. */
 function notGiven(spec, mind) {
   const options = optionsOf(mind, partLookup), out = {};
   for (const option of options) {
     const part = partLookup.of("option", option);
     if (!part.skills || part.skills(option, spec, partLookup, options)) continue;
-    const skill = option.skill?.kind ?? option.skill?.name ?? option.kind;
-    out[option.skill?.variation === undefined ? skill : `${skill}/${option.skill.variation}`] = (option.skill && partLookup.any(option.skill)?.fits(spec, option.skill, partLookup)) ?? "its Option names no limb or skill on this body";
+    out[option.skill?.kind ?? option.skill?.name ?? option.kind] = (option.skill && partLookup.any(option.skill)?.fits(spec, option.skill, partLookup)) ?? "its Option names no limb or skill on this body";
   }
   return out;
 }
