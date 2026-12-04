@@ -117,7 +117,7 @@ steps and walks to about 1.7 m/s straight (`af46f126`, `62c7a814`).
 
 Works: **toes that bend (the slab in `toes.ts`, ankle dorsiflexion to 0.8 rad) and the sit-back**:
 from hands and knees the Warrior stood 32 of 32, median 3.3 s; without toes, none (`13684ff1`).
-**Ground Options priced by measured profiles** in the Option Mind; the planned climb. The learned
+**Ground Options priced by predictors fitted from forks of fights** in the Option Mind; the planned climb. The learned
 rise (an actor steering step-up's settings) stood 62 of 64 on the target of its day (`68e9ea71`);
 it was deleted without a reading (`a107a3ee`), not ruled out.
 
@@ -736,7 +736,7 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   least squares (`formReading`). Held out it erred as the ten nearest or less on every Warrior
   profile; against the nearest trials 0.559 (0.503 to 0.615) on `warrior-drawn`, a bout 26%
   faster; the game's (`bc643f6d7`, `ba17ae71c`) until each skill's predictor replaced it
-  (`f1c8feeda`), and kept as the reading tool's baseline (`research/skills/written-forms.ts`).
+  (`f1c8feeda`), and kept as the reading tool's baseline until the profiles were deleted.
   The same answers kept by a start rounded to a cell, a coarse table, ran 12% faster and lost,
   0.451 (`5a85cb5f1`): removed, no Mind taking it. *Shown.*
 - **An act read by its skill's predictor, one fitted over every body's trials, fights better than
@@ -753,6 +753,21 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   (0.764 to 0.858), where the forms' Mind scored 0.747 (0.694 to 0.799), paired 0.066 ± 0.034.
   Played under the `brings` fitted on the forms, its mirror held in 82% of decisions, `brings`
   reading a standing hold as dealing 0.124 a run against 0.0005 dealt. *Installed.*
+- **A predictor fitted from forks of fights reads better than one fitted from the drills'
+  profiles, on every skill the Warrior's mirror holds**: each fork of a bank's fight state, every
+  Option on offer there held to its exit (`research/minds/fork-bank.mjs`), a row; fitted as the
+  profiles' were (`research/skills/predictors.mjs`). Held out by state on the empty-handed
+  mirror's 31,884 forks (`adfba534e`), forked less in place: the punch dealt −0.00061 ± 0.00006
+  (the one in place read it 0.019 of a life bar high), done −0.038; the back step every quantity,
+  seconds −0.097; the kick done −0.52, dealt +0.00005 ± 0.00002, at its forks' mean; flatten done
+  −0.89; the low kick, from the mirror of a Warrior holding it (6,094 forks), done −0.47, dealt
+  −0.0072. Fitted on the Mind's picks alone, the punch's done read 0.20 high: a Mind picks a
+  strike where it did well. A skill the Warrior lacks is forked from a matchup whose fighter holds
+  it, its Minds warm, not added cold at each state. On the hub, Tuned fighters reading them rated
+  below their originals (7-0-15) until what Options bring was measured on their prices, then
+  even (11-0-11, three of them); the imitator 13-0-9, the outcomes learner 82 points higher.
+  Installed with the profiles deleted (`2a3f30b39`); the club's bonk and the rat's bite, which no
+  bank forks, keep the predictors their profiles fitted. *Installed.*
 - **Initiative, a blow now worth more than one later, fights as the game's Mind and does not
   unlock the back step**: life dealt counting less by a rate a second the later in a line it
   comes and more sooner, scaled to count as itself over the horizon on the mean; life taken as
@@ -1430,13 +1445,13 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
 - **The struck body is numbers on a strike's trials**: a profile is found by the striker's body,
   skill and limb, never by the body struck; each trial records the body it struck (its stature,
   mass, Steadiness and Haste, `struckNumbers`), and a reading takes the trials struck at the
-  measured body nearest in stature and mass (`profileAgainst`, spans 0.1 m and 10 kg), saying so
+  measured body nearest in stature and mass (spans 0.1 m and 10 kg), saying so
   (`ProfileReading.source`). The strikes went from 51 profiles to 17 and the empty-handed mirror
   played 24 of 24 to the bit (`540ddff7b`). The nearest body can be far: the reptile (0.325 m,
   8 kg) reads as the skeleton (1.62 m, 15 kg). *Shown.*
 - **What a struck body loses read as the nearest measured body is not settled.** A struck body's
   trials are taken away and priced from the rest, against what its own trials give
-  (`research/skills/strikes/struck-held-out.mjs <striker's body>`, nothing played). Pooled over
+  (`struck-held-out.mjs`, nothing played, deleted with the profiles). Pooled over
   every profile it read landed 0.313 against 0.170 (`08c342acd`, `e5fee3269`), which showed
   nothing of borrowing: over half those trials were the woman's and the skeleton's punch, a
   skill developed on the man alone, and the man's moving punch mixed two drills (its trials at

@@ -3,8 +3,9 @@
  * `src/skills/framework/predictor/predictor.ts`): of each table the game reads (the strikes', the
  * back step's and the ways up's, `PREDICTOR_TABLES`), one predictor a skill, fitted on the forks of
  * the banks of `PREDICTOR_BANKS` (`bank.mjs`, `fork-bank.mjs`): each fork of an Option that is an
- * act of the skill a row (`forkRowsOf`), held to the end of its run. A skill no bank forked keeps
- * its predictor as the table holds it, and the table says so (`kept`).
+ * act of the skill a row (`forkRowsOf`), held to the end of its run. A skill a bank forks that its
+ * table lacks enters it; a skill no bank forked keeps its predictor as the table holds it, and the
+ * table says so (`kept`).
  *
  *   node research/skills/predictors.mjs [--write]
  *
@@ -14,7 +15,8 @@
  * units, by one of `LEVELS`, counted in rows, so a level few rows began at is read nearly as the
  * rest are rather than along a curve of its own through them. The two are chosen by the least
  * error over `FOLDS` folds, each a state's forks together (`fold`), the weights read back in the
- * columns' own units and written at `DIGITS` significant digits. `--write` writes each table.
+ * columns' own units and written at `DIGITS` significant digits. `--write` writes each table, past
+ * the gate on the look at each skill it fitted, on each body that threw its forks (`requireLooks`).
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -306,28 +308,43 @@ export function fitRows(table, skill, rows) {
  */
 export const PREDICTOR_BANKS = Object.freeze([["option-tuned/man/empty,empty"], ["option-tuned/man/empty,empty+low-kick/front"]]);
 
+/** **The skills of `table` the forks of `lines` hold**, each a fork of an act of it (`actsOf`) that ran, in the order first forked. */
+function forkedSkills(lines, table, sideOf) {
+  const skills = new Set();
+  for (const line of lines) for (const fork of line.forks) { const act = fork.run && sideOf(line).actOf(fork.name); if (act?.table === table && (!line.added || line.added === act.skill)) skills.add(act.skill); }
+  return [...skills];
+}
+
 /**
  * **Each table's predictors** (`Predictors`, `fitRows`): of each skill the table in place holds, in
- * its order, the forks of every bank of `PREDICTOR_BANKS` (`forkRowsOf`), pooled; a skill no bank
- * forked kept as the table holds it. Where they came from: each bank, its commit and the game its
+ * its order, then each the banks fork that it lacks (`forkedSkills`), the forks of every bank of
+ * `PREDICTOR_BANKS` (`forkRowsOf`), pooled; a skill no bank forked kept as the table holds it. Where they came from: each bank, its commit and the game its
  * forks were on; and the skills kept, with where they were fitted from.
  */
 export function fitTables() {
   const banks = PREDICTOR_BANKS.map((entrants) => {
     const ids = EVALUATIONS.tournament.subjects(entrants).map((one) => one.id), folder = bankFor([ids[0], ids[1] ?? ids[0]]), lines = forkLinesIn(folder);
-    return { matchup: ids.join(" v "), bank: basename(folder), game: lines.length ? gameOf(lines.at(-1), basename(folder)) : null, lines };
+    return { matchup: ids.join(" v "), bodies: entrants.map((id) => id.split("/")[1]), bank: basename(folder), game: lines.length ? gameOf(lines.at(-1), basename(folder)) : null, lines };
   });
   const sideOf = boutSides(), from = banks.map(({ matchup, bank, game }) => ({ matchup, bank, game }));
   return PREDICTOR_TABLES.map(({ table, to }) => {
     const held = JSON.parse(readFileSync(join(ROOT, to), "utf8"));
-    const fits = held.predictors.map((one) => { const rows = banks.flatMap(({ lines }) => forkRowsOf(lines, one.skill, sideOf)); return rows.length > 1 ? fitRows(table, one.skill, rows) : { predictor: one, penalties: null }; });
+    const inPlace = new Map(held.predictors.map((one) => [one.skill, one]));
+    const skills = [...new Set([...inPlace.keys(), ...banks.flatMap(({ lines }) => forkedSkills(lines, table, sideOf))])];
+    const fitted = [], fits = skills.flatMap((skill) => {
+      const forked = banks.map((bank) => ({ bank, rows: forkRowsOf(bank.lines, skill, sideOf) })).filter(({ rows }) => rows.length), rows = forked.flatMap(({ rows }) => rows);
+      if (rows.length < 2) return inPlace.has(skill) ? [{ predictor: inPlace.get(skill), penalties: null }] : [];
+      for (const { bank } of forked) for (const body of bank.bodies) fitted.push({ body, skill });
+      return [fitRows(table, skill, rows)];
+    });
     const kept = fits.filter((fit) => fit.penalties === null).map((fit) => fit.predictor.skill);
-    return { table, to, banks: from, kept: kept.length ? { skills: kept, from: held.from.kept?.from ?? held.from } : null, predictors: fits.map((fit) => fit.predictor), penalties: fits.map((fit) => fit.penalties) };
+    return { table, to, banks: from, fitted, kept: kept.length ? { skills: kept, from: held.from.kept?.from ?? held.from } : null, predictors: fits.map((fit) => fit.predictor), penalties: fits.map((fit) => fit.penalties) };
   });
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const write = process.argv.includes("--write");
+  const { requireLooks } = await import("../look-gate.mjs");
   const { commitOf } = await import("../../scripts/build-identity.mjs");
   const date = new Date().toISOString().slice(0, 10);
   for (const asked of fitTables()) {
@@ -335,6 +352,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     const text = JSON.stringify({ from: { commit: commitOf(), date, banks: asked.banks, ...asked.kept ? { kept: asked.kept } : {} }, predictors });
     console.log(`${asked.table}: ${predictors.length} predictors, ${text.length} bytes${asked.kept ? `; kept as they were: ${asked.kept.skills.join(", ")}` : ""}`);
     predictors.forEach((one, k) => penalties[k] && console.log(`  ${one.skill}: ${one.trials} forks, ${one.columns.length} columns, penalties ${Object.entries(penalties[k]).map(([name, penalty]) => `${name} ${penalty}`).join(", ")}`));
+    if (write) requireLooks(asked.fitted);
     if (write) writeFileSync(join(ROOT, asked.to), `${text}\n`);
   }
 }

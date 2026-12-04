@@ -35,9 +35,8 @@
  *   counting. The search moves its three stages' times; their postures are authored.
  *   A trial scores the cell's value negated: the way up's seconds an attempt, one not reaching
  *   where it goes at `ATTEMPT_CAP`; a fall not exercised scores nothing. A record it writes leaves
- *   the body's ground profiles stale: rebuild them
- *   (`research/skills/recovery/edge-profiles.mjs --model <body> --write`) in the same change, for
- *   the game's Mind; the table reads none.
+ *   the body's ways up's predictors stale for the game's Mind until they are fitted again from
+ *   forks (`research/skills/predictors.mjs --write`); the table reads none.
  * - The roll: the same way, on the cells of the ways up its record (the body's step-up record,
  *   `record`) drives, `staged-roll` and `staged-down`. The search moves the joint angles the
  *   roll's four poses drive toward and each pose's time; the record's roll poses are the game's

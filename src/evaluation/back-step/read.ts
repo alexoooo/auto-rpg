@@ -53,12 +53,12 @@ export type BackStepReading = {
   readonly back: number;
   readonly down: boolean;
   readonly seconds: number;
-  /** Where its protocol records them (`spar`), each sway its Commander ordered and saw through (`Sway`). */
+  /** Where its protocol records them (`drilled-sways`), each sway its Commander ordered and saw through (`Sway`). */
   readonly sways?: readonly Sway[];
 };
 
 /**
- * **A sway as a profile's trial records it**: when it was ordered, s; the attacker as the subject
+ * **A sway as a trial records it**: when it was ordered, s; the attacker as the subject
  * sensed it then (its phase, `sensedPhase`; its posture; how far apart the two stood, m; the
  * subject's velocity against the attacker's, `startVelocity`; how each stood, `Stances`); the
  * subject's own action under way then, by its name and phase, where one was (`own`); how
@@ -146,11 +146,10 @@ type Settling = { readonly sway: Omit<Sway, "down" | "facing">; readonly facing:
 
 /**
  * **The subject's sways as a trial records them** (`Sway`): one begins as its Commander orders it
- * (its task `swaying`), or, where `chosen`, as its own Mind takes its back step (its Option's
- * phase), and ends as that stops; each is kept once `SETTLE` s past its end. `afterStep` is given
+ * (its task `swaying`), and ends as that stops; each is kept once `SETTLE` s past its end. `afterStep` is given
  * the step's time and the life its blows took, HP.
  */
-function followSways(duel: Duel, { chosen }: { readonly chosen: boolean }): { readonly sways: readonly Sway[]; afterStep(now: number, lost: number): void } {
+function followSways(duel: Duel): { readonly sways: readonly Sway[]; afterStep(now: number, lost: number): void } {
   const subject = duel.duelists.left, attacker = duel.duelists.right;
   const view = "view" in subject.body ? (subject.body as CommandedBody).view : null, head = centreReading(subject.built, "head"), theirHead = centreReading(attacker.built, "head");
   const sways: Sway[] = [], settling: Settling[] = [];
@@ -189,7 +188,7 @@ function followSways(duel: Duel, { chosen }: { readonly chosen: boolean }): { re
   return {
     sways,
     afterStep(now, lost) {
-      const swaying = chosen ? subject.minded.report?.engagement?.phase === "back step" : duel.commanded("left")?.task === "swaying";
+      const swaying = duel.commanded("left")?.task === "swaying";
       if (going) { going.lost += lost; going.down ||= subject.body.down; }
       for (const one of settling) one.down ||= subject.body.down;
       while (settling.length && settling[0]!.until <= now) {
@@ -209,14 +208,13 @@ function followSways(duel: Duel, { chosen }: { readonly chosen: boolean }): { re
 
 /**
  * **What a trial's reader reads**: the punches for `seconds` s, or `after` s past the first punch's
- * fire where it is given; each sway (`sways`, `BackStepReading.sways`), and whether those are
- * taken by the subject's own Mind (`chosen`, its back step's Option) or ordered by its Commander.
+ * fire where it is given; and each sway its Commander ordered (`sways`, `BackStepReading.sways`).
  */
-export type BackStepReads = { readonly seconds: number; readonly after?: number; readonly sways: boolean; readonly chosen: boolean };
+export type BackStepReads = { readonly seconds: number; readonly after?: number; readonly sways: boolean };
 
 /** The reader of a trial in which the subject, the bout's left side, meets the right side's straight punches (`followPunches`), its sways followed where `reads` says (`followSways`). */
-export function readBackStep({ world, duel }: { readonly world: World; readonly duel: Duel }, { seconds, after, sways: recording, chosen }: BackStepReads): Reader<BackStepReading> {
-  const { punches, afterStep: struck } = followPunches(duel), swaying = recording ? followSways(duel, { chosen }) : null;
+export function readBackStep({ world, duel }: { readonly world: World; readonly duel: Duel }, { seconds, after, sways: recording }: BackStepReads): Reader<BackStepReading> {
+  const { punches, afterStep: struck } = followPunches(duel), swaying = recording ? followSways(duel) : null;
   let down = false;
   return {
     afterStep() {

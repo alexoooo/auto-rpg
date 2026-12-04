@@ -1,12 +1,8 @@
 /**
  * **A skill's profile**: what the skill was measured to bring from where it began, so that a
- * chooser prices it on measured numbers rather than a hand-built model: a strike's against a foe
- * fighting back, from starts drawn at random (the Strike drill's `sparring` and `sparring-laid`),
- * never at a drill's still target, which reads how well the body throws it and nothing of what it brings; a ground edge's,
- * which has no foe, in its own tries; a step's out of a blow's way (the back step's), where a mind
- * fighting with it took it, against a foe fighting (the back step's evaluation's `spar-chosen`), what
- * it lost while it stepped. A profile is a sample of
- * trials (`Trial`), each keeping what it brought and where it began (`Start`): the range to the
+ * chooser prices it on measured numbers rather than a hand-built model: what a fight's fork of
+ * the skill brought (`research/skills/predictors.mjs`), never a drill's still target, which reads
+ * how well the body throws it and nothing of what it brings. A profile is a sample of trials (`Trial`), each keeping what it brought and where it began (`Start`): the range to the
  * foe, centre to centre across the ground, m; the foe's phase as the striker sensed it (the `phase`
  * percept, `sensedPhase`); how the two bodies stood; and the velocity at the start, in the frame of
  * the skill's target (`startVelocity`), or, for a skill with no target, the body's own (forward and
@@ -18,13 +14,12 @@
  * the world's rates and the senses' reaction time; its body's model names it and finds nothing. Neither the body struck nor what either body held is
  * part of it: each trial records them as numbers (`Start.struck`, none for a skill with no foe;
  * `Start.held`), and a reading takes the
- * trials struck at the numbers nearest the struck body's (`profileAgainst`) and begun holding
- * nearest what each body holds (`bodyNumbers`), within what they held (`heldPast`). The code it
+ * trials begun holding nearest what each body holds (`bodyNumbers`), within what they held (`heldPast`). The code it
  * was measured on is no part of what finds it: a retrained network or a tuned setting leaves it
  * read until its own tool measures it again, and where it came from is kept on it (`Origin`), which labels it and finds nothing. One of another
- * skill or limb answers another question and is never read for it. One of another stature is read
- * only where none was measured at the body's own, the nearest (`profilesFor`), and its
- * reading says whose rows it reads (`ProfileReading.source`). One measured at another rate, delay
+ * skill or limb answers another question and is never read for it. One of another stature is
+ * read scaled by the two statures (`acrossBodies`), and its reading says whose rows it reads
+ * (`ProfileReading.source`). One measured at another rate, delay
  * or reaction time is stale (`changes`) and still read, so a chooser prices a skill by hand only
  * where nothing measured it.
  *
@@ -48,7 +43,7 @@
  */
 export interface Measured {
   readonly body: string;
-  /** The body's stature, m (`BodySpec.stature`): what a body's profiles are found by (`nearestStature`), and another body reads its trials by (`acrossBodies`). */
+  /** The body's stature, m (`BodySpec.stature`): what another body reads its trials by (`acrossBodies`). */
   readonly stature: number;
   readonly skill: string;
   readonly limb?: string;

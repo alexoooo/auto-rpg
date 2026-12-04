@@ -1,66 +1,14 @@
-import { profileKey, profileKeys } from "../harness/profile-keys.mjs";
 import "../harness/preload-data.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { HUMANOID_MODELS, resolveCharacter } from "../../src/core/bodies/models.ts";
-import { profilesFor } from "../../src/skills/framework/profile/lookup.ts";
-import { struckNumbers } from "../../src/skills/framework/profile/numbers.ts";
+import { resolveCharacter } from "../../src/core/bodies/models.ts";
 import { readProfile } from "../../src/skills/framework/profile/reading.ts";
 import { loadData } from "../../src/core/data/store.ts";
-import { profileAgainst } from "../../src/skills/framework/profile/across.ts";
 import { skillDigest } from "../../research/skills/profile-origin.mjs";
 import { record } from "../../src/minds/option/predictions/by-hand.ts";
 import { buildBout } from "../../src/app/node/evaluation.ts";
 import { recipeOf } from "../../src/app/node/setup.ts";
 import { reportNow } from "../../src/minds/seat/apart.ts";
-
-/**
- * Every measured profile (`assets/skills/strikes/strike-profiles/strike-profiles.json`, and the edges' and steps') is of a skill the game has, on a body
- * it builds (`profileKeys`): a profile is fitted into its skill's predictor, read only where its skill
- * and its limb are the reader's (`predicted`), so one keyed to a skill or body that has moved on is never
- * read, and a strike or edge that has none is priced by hand in silence.
- */
-test("every measured profile is of a current skill on a current body", () => {
-  const keys = profileKeys();
-  assert.ok(keys.strike.size > 0 && keys.edge.size > 0, "the presets reached strikes and techniques to key profiles by");
-  const stale = [];
-  for (const kind of Object.keys(keys)) {
-    const path = { strike: "../../assets/skills/strikes/strike-profiles/strike-profiles.json", edge: "../../assets/skills/recovery/edge-profiles.json", step: "../../assets/skills/locomotion/step-profiles.json" }[kind];
-    const { profiles } = JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
-    assert.ok(profiles.length > 0, `${path} holds profiles`);
-    for (const { measured } of profiles) if (!keys[kind].has(profileKey(measured))) stale.push(`${kind}: ${profileKey(measured)}`);
-  }
-  assert.deepEqual(stale, [], "profiles keyed to no current skill on a current body: measure them again (research/<kind>-profiles.mjs)");
-});
-
-/**
- * **A strike is read by its trials struck at the body it strikes**: a skill measured against
- * several bodies has one profile, each trial recording the body it struck as numbers
- * (`Start.struck`), and a reading takes those struck at the struck body's own (`profileAgainst`),
- * wherever they stand in the file. Read by the first, a Warrior priced its punch at a Warrior from
- * its trials at a Rogue.
- */
-test("a strike is read by its trials struck at the body it strikes", () => {
-  const { profiles } = JSON.parse(readFileSync(new URL("../../assets/skills/strikes/strike-profiles/strike-profiles.json", import.meta.url), "utf8"));
-  const specs = HUMANOID_MODELS.map((model) => resolveCharacter({ model }).spec);
-  const skills = new Map(profiles.map(({ measured }) => [profileKey(measured), measured]));
-  const wrong = [];
-  let read = 0;
-  for (const [key, measured] of skills) {
-    const found = profilesFor(profiles, { ...measured, reaction: null });
-    for (const struck of specs) {
-      const at = struckNumbers(struck), alike = (trial) => trial.start.struck?.stature === at.stature && trial.start.struck.mass === at.mass;
-      const measuredAt = found.read.flatMap((profile) => profile.trials.filter(alike));
-      if (measuredAt.length === 0) continue;
-      read++;
-      const trials = profileAgainst(found.read, struck)?.trials ?? [];
-      if (trials.length !== measuredAt.length || !trials.every(alike)) wrong.push(`${key} at a ${struck.model}: ${trials.filter(alike).length} of ${trials.length} trials struck at its numbers, of ${measuredAt.length}`);
-    }
-  }
-  assert.ok(read > skills.size, `the stored profiles reached a skill measured against several bodies: ${read} readings of ${skills.size} skills`);
-  assert.deepEqual(wrong, [], "strikes read by trials struck at another body than the one struck");
-});
 
 /**
  * **A bout's first decisions read each strike's measured predictor**: a strike was measured at the

@@ -57,9 +57,9 @@ test("an actor is installed only beside what its authored part passes alone", ()
 /**
  * The low front kick's strike profile and predictor were written (strike-profiles.mjs --write)
  * with no look at it on its code, so a skill never shown working was priced into every Mind. A
- * measured table's profiles naming a variation with no look are refused before they are written;
- * no drill shows a profile that should not have been written.
+ * table of predictors fitting a variation with no look is refused before it is written
+ * (`research/skills/predictors.mjs --write`); no drill shows a predictor that should not have been written.
  */
-test("a skill's profiles are written only on a look at it", () => {
-  assert.throws(() => requireLooks([{ measured: { body: "man", skill: "low-kick/never-looked-at" } }]), /no look at man's low-kick\/never-looked-at as its code is now/);
+test("a skill's predictor is written only on a look at it", () => {
+  assert.throws(() => requireLooks([{ body: "man", skill: "low-kick/never-looked-at" }]), /no look at man's low-kick\/never-looked-at as its code is now/);
 });

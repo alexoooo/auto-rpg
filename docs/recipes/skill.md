@@ -108,18 +108,24 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 - **Confirm once on the cells' cases at 120 and 480 Hz.**
 - **Register it** (its Option kind in `OPTION_KINDS`; a way up's technique with its `purpose`): a
   Mind naming no Options fights by every registered one (`optionsOf`), so there is no list.
-- **Install its record, its profiles and its predictor in one change.** A strike's profiles rest
-  on `sparring-drawn` and `sparring-judge` (`strike-profiles.mjs --write`, `54dc338cc`); a way
-  up's on `edge-profiles.mjs --write`. A profile is found by skill and body, not record. The
-  game reads a skill by its predictor, fitted from its profiles over every body, limb and setting
-  (`node research/skills/predictors.mjs --write`); `tests/skills/predictors.test.mjs` refuses one
-  not fitted again.
-- **Read its predictor where it was not fitted** (`node research/skills/predictor-read.mjs`):
-  against its drill's trials held out by fold and, `--record`, the strikes a fight record's Mind
-  ran, beside its profiles read by their nearest trials and their written forms; each quantity's
-  bias and error with how sure each is, and the share answered, `--by` a quantity by range,
-  postures, phase and body, `--bodies` the ones judged. Its form is widened only where this shows
-  error the trials can resolve (a level of which limbs hold, `holdsOf`: a line in held mass read
+- **Install its record and its predictor in one change.** The game prices a skill by its
+  predictor, fitted from forks of fights (`node research/skills/predictors.mjs --write`, past the
+  gate on its look): the banks of `PREDICTOR_BANKS`, each a matchup's fights
+  (`node research/minds/bank.mjs <entrant> --every 10`), forked where the skill is on offer, every
+  Option there held to its exit (`node research/minds/fork-bank.mjs <entrant> --only '^<skill> '`).
+  A skill the Warrior does not hold is a matchup of its own, a Warrior holding it
+  (`option-tuned/man/empty,empty+low-kick/front`), named in `PREDICTOR_BANKS`: its Minds fight
+  with it warm, where `--skill` adds it cold at each state. Every Option forked is fitted, not
+  the Mind's picks alone: a Mind picks a strike where it did well (fitted on the picks, the
+  punch's done read 0.20 high, `adfba534e`). Then what Options bring is measured again on the
+  prices it makes (`npm run measure -- <entrant> --fits brings --write`): the Tuned fighters read
+  new predictors under the old `brings` 7-0-15 against their originals, and even once it was
+  measured (`5a923e2a7`).
+- **Read its predictor where it was not fitted** (`node research/skills/predictor-read.mjs
+  <entrant>`): on the bank's forks held out by state, against the predictor in place, one fitted
+  on the picks alone and the forks' mean; each quantity's bias and error with how sure each is,
+  `--by` a quantity by range, postures, phase and body. Its form is widened only where this shows
+  error the forks can resolve (a level of which limbs hold, `holdsOf`: a line in held mass read
   the empty-handed man's staged roll from his back at 0.70 s, his trials 3.20).
 - **Play its table cells** (`npm run evaluate -- table --body <model> --skill <name> --fresh`). A
   drill gain with no cell moved is a skill the game does not use, and a search's figure is never
@@ -146,7 +152,7 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 - **No fixed pass-or-fail number without a baseline**: such bars were missed or moved to fit
   (`7db04797`, `bcd4f589`, `1d958355`, `41766c12`).
 - **A change to the body, its contacts, the engine, the rate or the command delay voids its
-  schedules, records, actors and profiles** (`d22b1c7a`, `735962c8`, `9e7d7603`, `5e9208e9`,
+  schedules, records, actors and predictors** (`d22b1c7a`, `735962c8`, `9e7d7603`, `5e9208e9`,
   `de9d8496`).
 - **A bug is fixed to its own layer's contract**; what it breaks above is fixed next, each cell
   that drops named in the commit.
@@ -165,8 +171,7 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   (the front kick's best, asking a path response of 13 ms under the explicit step that was there,
   read 0.33 at 120 Hz with 1 fall in 32 and fell in 21 at 480; exact, 0.10 with 17 falls and
   0.07 with 16). A situation only research plays is a gap, closed by adding it to the drill.
-- **Drills read no profile and search no tree**; profiles, through their predictors, and the tree
-  are a fight's.
+- **Drills read no predictor and search no tree**; predictors and the tree are a fight's.
 - **What is on offer** (`node research/minds/offer-read.mjs <entrant>`): each Option's share of a
   fight record's decisions its search weighed it at and the body took it, by how the foe stands or
   lies and the phase. An Option seldom on offer where it should be is its skill's or its Option's
@@ -180,9 +185,9 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 - **What a fight costs** (`node research/minds/fight-cost.mjs`): what the empty-handed man's
   mirror loads, each key's size, and with `--dist` its packed file in the built game; the first step's
   time and the steps' after it, and with `--profile` where the first step went.
-- **A profile measures an Option's outcomes, falls among them**, from blows thrown sparring
-  (`sparring`, `sparring-laid`). What it read the foe do is the foe's Mind's: read that before
-  pricing a range by it ([the approaches](../approaches.md#minds)).
+- **A predictor measures an Option's outcomes, falls among them**, from forks of fights. What it
+  read the foe do is the foe's Mind's: read that before pricing a range by it
+  ([the approaches](../approaches.md#minds)).
 - **A part that reads a skill's record reads the search's tuning too** (`aimFor`,
   `src/minds/option/options/strike-kinds.ts`): the bite's aim read the record while the search tuned the executor.
 - **A skill read on falls is developed on its drill's twin** (the way-up drill's `fresh` falls):
@@ -254,7 +259,7 @@ The run:
 1. **Play every kept checkpoint on the development cases**; training return never chooses, and
    held-out cases are played once, on the chosen one.
 2. **The best by the value over every phase trained so far**; often not the last.
-3. **Install it at once and play it in the game**, with its own profiles (`8f55482d5`); a failure
+3. **Install it at once and play it in the game**, with its own predictor (`8f55482d5`); a failure
    there is a case the plan lacks. An install the owner asks to watch is made once. The writer
    checks it (`installShares`): the look alone passes the training gate, the same trials played
    with the new actor (`npm run look -- <body> <variation> --tuning <its settings> --actor`), and

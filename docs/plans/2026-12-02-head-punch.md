@@ -66,8 +66,6 @@ the head's 2×).
   and the finish reads whether it serves):
   - the task stuck (`STUCK_AFTER` changes reverted in a row) with every authored idea listed under
     step 1 tried: the run ends and reports what each idea read;
-  - its search ended with [the predictors from forks](2026-12-03-predictors-from-forks.md) not
-    landed: the run ends there, before step 5, and reports where the task stands;
   - otherwise it ends at the hub's ratings, with the finish read.
 - **The finish**: proposed to the hub by its instruction (`GET /tasks/ratings`), each frontier
   Warrior holding the head punch beside its skills, one proposal at a time, read from the hub's
@@ -141,9 +139,9 @@ The task's changes before its close, each judged on its drill as any other. Its 
 search's, written by the task.
 
 - **Its predictor is fitted from its forks, not from profiles** (the owner, 2026-12-03: "go with
-  (a), fit the predictor from forks"; "make the fork fit its own plan first"), by the fit [the
-  predictors from forks](2026-12-03-predictors-from-forks.md) builds, which lands before this
-  step. A Mind prices a strike by its variation's predictor (`predicted`,
+  (a), fit the predictor from forks"; "make the fork fit its own plan first"), as
+  [the skill recipe's install step](../recipes/skill.md#5-install-and-confirm) says (`2a3f30b39`).
+  A Mind prices a strike by its variation's predictor (`predicted`,
   `src/skills/framework/outcomes.ts`), else by the hand-set guess (`guesses.strike`,
   `src/minds/option/options/strike.ts`); what an Option brings corrects that price but never reads
   its kind or name (`BRINGS_LINE`, `src/minds/option/predictions/brings.ts`), so with no predictor
@@ -154,7 +152,8 @@ search's, written by the task.
   states that it is read at hundreds: an added strike was read at 5 to 13 of 200 states
   (`docs/approaches.md`), and a profile needed a hundred trials (`4e0d405ef`). `fork-bank.mjs`
   says its price from its first batch.
-- **Then** its predictor written (`tests/skills/predictors.test.mjs` passing), its table cell
+- **Then** its entrant named in `PREDICTOR_BANKS` and its predictor written
+  (`research/skills/predictors.mjs --write`, past its look), its table cell
   played, the fingerprint and the inventory, each case and row they move named in the change's
   note.
 

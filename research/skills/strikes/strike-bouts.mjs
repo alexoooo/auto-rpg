@@ -26,9 +26,8 @@
  * the offer it chose, its terms and worth, the best worth of each kind on offer, the life each side
  * had then, and where on the ground each body's centre stood, named as each is pushed below: what
  * `bout-readings.mjs` reads the prices against. And each strike each side threw at the other's body, read as the Strike drill reads a
- * sparring trial (`readFought`) and made a profile's trial as its sparring's are (`strikeTrial`),
- * under the key its profile is found by and the digests it came from (`strikeKey`): what
- * `bout-profiles.mjs` builds profiles from (`strikes`).
+ * sparring trial (`readFought`) and made a trial (`strikeTrial`), under the key its skill and body
+ * are found by and the digests it came from (`strikeKey`, `strikes`).
  *
  * A bout is saved and found under its bodies, gap, what they held, its seconds and a digest of
  * both minds.
