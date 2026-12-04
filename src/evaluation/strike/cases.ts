@@ -99,7 +99,9 @@ const STILL = deepFreeze({
 /**
  * **Who is struck** at the rungs a table cell reads (still, walk, bonk, lying): every foe the
  * game puts a striker against, the Warrior, the Rogue (the Arena's) and the Skeleton (the Crypt's),
- * each with empty hands (`atEveryFoe`).
+ * each with empty hands (`atEveryFoe`). A rung meets them one to each starting place, so a body
+ * added here adds no trials. A strike should work on any body it can reach and not be offered
+ * where it cannot (docs/recipes/skill.md), so a body added here needs no fits of its own.
  */
 const FOES: readonly BodyModel[] = Object.freeze(["man", "woman", "skeleton"]);
 
