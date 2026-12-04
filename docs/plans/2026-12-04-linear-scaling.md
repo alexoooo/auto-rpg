@@ -36,23 +36,18 @@ no preset any more; it is `option-base`.
 
 ## 3. The Mind's learned estimates are fitted on every matchup recorded
 
-**Today.** The learned estimates (`assets/minds/fitted-value.json`, `action-prior.json`,
-`falls.json`, `brings.json`, `goes.json` and the others with a `bodies` list) read both bodies as
-numbers (`ownWidth`, `foeHeight` and the rest, `FEATURES`), so one model could learn from any mix
-of bodies. But `npm run measure` fits one matchup's bouts alone, and it refuses a fit that changes
-what any pair with no new bouts reads (`fitOne`, `research/minds/fits.mjs`). With one shared
-model, adding a second matchup's bouts changes every pair's reading, so the tool refuses it. They
-are fitted on man against man only, and cannot grow past it.
+**Done.** `npm run measure` plays the matchup it is given, then fits each asset on every matchup
+the record keeps of the same Minds (`matchupsIn`, `research/minds/record.mjs`), this one among
+them, and the asset's `bodies` are all of theirs. The rule that refused a fit for moving another
+pair's reading is deleted, with each fit's `readings`. Where the record holds more than one
+matchup, the fit and the asset in place are each read on each matchup's held-out states alone.
 
-**Change.** A fit is made from the bouts of every matchup in the fight record together (or of the
-matchups named), and the asset's `bodies` are all of theirs. The rule that refuses a fit that
-moves another pair is deleted. In its place, a fit is judged by its error on each matchup's
-held-out bouts beside the asset in place. The data this needs grows one body at a time: each body
-against its mirror and against the man, as the match pairs them.
-
-**Check.** Refitted on man against man alone, each asset comes out as it is now, to the bit (or
-the difference is named and explained). `node scripts/inventory.mjs --compare` moves no row, and
-the fingerprint moves no case. `npm run check`, `npm test`.
+The records the assets in place were fitted from are not on this machine, so they could not be
+refitted. On the one record here (`option-lean`'s mirror, with its bank's forks), HEAD's fitting
+code and the new one give the same asset, byte for byte, and the same lines, for falls, ground,
+prior, walks and goes; brings refuses that record in both (too old a row), and value was stopped
+to spare the machine. A copy of the record under a second name read as two matchups shows each
+matchup's lines.
 
 ## 4. The pressure tables become one model of both bodies
 

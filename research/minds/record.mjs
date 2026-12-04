@@ -185,6 +185,27 @@ export async function keysIn(folder) {
   return keys;
 }
 
+/**
+ * **The matchups the record keeps whose two entrants each play a Mind of `minds`** (a Mind's id,
+ * an entrant's first part): each its entrants' `ids`, as its first row names them, its folder's
+ * `name` and how it is `said`. A fit reads them all, so a new body's matchups add to what the
+ * Mind's assets know.
+ */
+export async function matchupsIn(minds) {
+  const found = [];
+  for (const name of existsSync(RECORD) ? readdirSync(RECORD).sort() : []) {
+    const [file] = filesIn(join(RECORD, name));
+    if (!file) continue;
+    let key;
+    for await (const line of linesOf(file)) { key = /^\{"key":"((?:[^"\\]|\\.)*)"/.exec(line)?.[1]; break; }
+    if (key === undefined) continue;
+    const ids = key.split("/").slice(2).join("/").replace(/ exploring .*$/, "").split(" v ");
+    if (ids.length === 2 && ids.every((id) => minds.has(id.split("/")[0])))
+      found.push({ ids, name, said: ids[0] === ids[1] ? `${ids[0]}'s mirror` : `${ids[0]} against ${ids[1]}` });
+  }
+  return found;
+}
+
 /** Every row `folder` keeps, one at a time. */
 export async function* rowsIn(folder) {
   for (const file of filesIn(folder)) for await (const line of linesOf(file)) if (line) yield JSON.parse(line);
