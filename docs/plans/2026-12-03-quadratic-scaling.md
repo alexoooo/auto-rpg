@@ -113,8 +113,9 @@ hand-made records with ties, with both the Arena's grouping and the hub's single
 
 ### 8. Sensing in crowded fights is profiled first
 
-[The senses](../../src/core/world/senses.ts) give every unit a list of all the others, and target
-choice and threat checks scan that list. Profile a crowded fight. Add a spatial index only if
-sensing or these scans show up in that profile.
+**Done: no index needed.** [The senses](../../src/core/world/senses.ts) give every unit a list of
+all the others, and target choice and threat checks scan that list. In a profile of the ten-body
+crowd fight, each of these was under 1.2% of the bout, while the Minds' tree search took 53%
+([step cost](../reference/step-cost.md)). A spatial index would not save anything that shows.
 
 Run simulations in small batches, within the laptop's sustained 50% CPU budget.

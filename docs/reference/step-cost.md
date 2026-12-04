@@ -23,6 +23,12 @@ when a change affects them.
   equal or better and its allocation is not worse; a slower rewrite is dropped whatever it saves
   in allocation. A change too small for the band is read by its profile's own time and allocation
   sites, and the time once over a group of them.
+- **The crowd fight's sensing.** In a Node profile of the ten-body crowd fight, seed 0, 30 s cap
+  (`step-time.mjs --crowd --cap 30 --runs 2 --profile`, at `62027fbd2`), the senses
+  (`src/core/world/senses.ts`), foe choice (`situation/reader.ts`) and threat checks
+  (`perception/threat.ts`) were each under 1.2% of the bout. Tree search took 53%, the Rapier
+  solver 9%. A mean step took 62 ms, so the 30 s fight played about 7.5 times slower than real
+  time.
 - **Arena decision spikes.** In two headless Edge runs of `?play=arena&matchup=warrior,warrior&gap=3`,
   steps 121–3557 averaged 11–14 ms when neither fighter searched, 50–70 ms when one searched and
   98–133 ms when both searched. Those duels ran both Minds on the world worker. In the Node profile
