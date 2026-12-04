@@ -259,10 +259,37 @@ function rated(events: readonly HubEvent[]): FrontierFighter[] {
  * cheaper than, the cheapest first; by default each body, physique and loadout apart.
  */
 export function frontierOf(events: readonly HubEvent[], group = sameBody): FrontierFighter[] {
-  const all = rated(events);
-  const beaten = (e: FrontierFighter) => all.some((o) => o !== e && group(o.configuration) === group(e.configuration)
-    && o.rating >= e.rating && o.compute <= e.compute && (o.rating > e.rating || o.compute < e.compute));
-  return all.filter((e) => !beaten(e)).sort((a, b) => a.compute - b.compute);
+  const all = rated(events), on = new Set<FrontierFighter>();
+  // A fighter is on it when it rates higher than every cheaper fighter of its group and no fighter of its compute rates higher.
+  for (const block of computeBlocks(all, group)) if (block.top > block.cheaperBest) for (const e of block.fighters) if (e.rating === block.top) on.add(e);
+  return all.filter((e) => on.has(e)).sort((a, b) => a.compute - b.compute);
+}
+
+/**
+ * The fighters of each `group` by equal compute, cheapest first, each block with its best rating
+ * (`top`) and the best of every cheaper fighter of its group (`cheaperBest`, -Infinity with none):
+ * one sort and one pass, so the frontier's work grows as N log N, not N².
+ */
+function computeBlocks(all: readonly FrontierFighter[], group: (c: Configuration) => string) {
+  const groups = new Map<string, FrontierFighter[]>(), blocks: { fighters: FrontierFighter[]; top: number; cheaperBest: number }[] = [];
+  for (const e of all) {
+    const key = group(e.configuration);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(e);
+  }
+  for (const members of groups.values()) {
+    const sorted = [...members].sort((a, b) => a.compute - b.compute);
+    let cheaperBest = -Infinity;
+    for (let i = 0; i < sorted.length;) {
+      let j = i;
+      while (j < sorted.length && sorted[j]!.compute === sorted[i]!.compute) j++;
+      const fighters = sorted.slice(i, j), top = Math.max(...fighters.map((e) => e.rating));
+      blocks.push({ fighters, top, cheaperBest });
+      cheaperBest = Math.max(cheaperBest, top);
+      i = j;
+    }
+  }
+  return blocks;
 }
 
 /** How many frontier fighters a submission plays at most (`panelOf`). */
@@ -287,9 +314,9 @@ export function panelOf(front: readonly FrontierFighter[], id: string, size = PA
  * other of its `group` (`frontierOf`'s) at no more compute holds over it, or 0. On the frontier, 0.
  */
 export function belowFrontier(events: readonly HubEvent[], group = sameBody): Map<string, number> {
-  const all = rated(events);
-  return new Map(all.map((e) => [e.fighter, Math.max(0, ...all
-    .filter((o) => group(o.configuration) === group(e.configuration) && o.compute <= e.compute).map((o) => o.rating - e.rating))]));
+  const all = rated(events), below = new Map<FrontierFighter, number>();
+  for (const { fighters, top, cheaperBest } of computeBlocks(all, group)) for (const e of fighters) below.set(e, Math.max(0, top - e.rating, cheaperBest - e.rating));
+  return new Map(all.map((e) => [e.fighter, below.get(e)!]));
 }
 
 /** How many of a skill task's changes reverted in a row stop it, until it is reopened. */

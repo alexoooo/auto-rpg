@@ -83,45 +83,33 @@ it would save no bouts. Build it in the same change that adds a third body to th
 
 ### 5. The profile writer keeps what it is not told to remove
 
-On `--write`, [the writer](../../research/skills/strikes/strike-profiles.mjs) replaces the profiles a
-run measured again and appends new ones. That part is already linear. It also drops any old
-profile that no preset throws on any body and loadout. To find those, it builds every left/right
-hand pair (`strikeProfileKeys`, [profile keys](../../research/skills/profile-keys.mjs)). This
-search is the only part that grows with the square of the item count. The dropping also deletes
-measurements silently, and AGENTS.md says nothing measured is removed without the owner's word.
+**Done.** [The writer](../../research/skills/strikes/strike-profiles.mjs) used to drop any old
+profile that no preset throws on any body and loadout, found by trying every left/right hand
+pair. It now keeps every profile it is not told to remove, and that search is deleted. A profile
+leaves only through `--retire "<body> <skill> [<limb>]"`, which needs `--write`, refuses a key
+that matches nothing, and prints each profile it removes.
 
-Change: the writer no longer drops anything, and no longer calls `strikeProfileKeys`. A profile
-is removed only when someone names it, with a `--retire <key>` option that prints what it
-removed. The rule that a different measurement protocol replaces the whole asset stays.
+Today's writer would have dropped none of the asset's 16 profiles, so a write gives the same
+asset as before. A retire-only write on a copy removed exactly the named profile and kept the
+rest in order.
 
-Before landing, check what reads the asset: [profile lookup](../../src/skills/framework/profile/lookup.ts)
-and [predictor fitting](../../research/skills/predictors.mjs). A kept profile for a skill that no
-preset throws must not change any fit or lookup. If it would, fitting skips profiles whose skill
-no preset offers.
-
-Check: write a saved run to a temporary copy of the asset, and compare it with what today's
-writer produces. The only difference allowed is profiles that today's writer would have dropped.
+A kept profile does still count where it is read. [Predictor fitting](../../research/skills/predictors.mjs)
+pools every profile of a skill, and [profile lookup](../../src/skills/framework/profile/lookup.ts)
+takes the nearest body's profile of a skill and limb. So whoever takes a skill away from a body
+retires that body's profiles of it in the same change.
 
 ### 6. The evaluation queue checks duplicates with a set
 
-[The queue](../../src/evaluation/run.ts) checks each new case against every queued job
-(`jobs.some`). Keep a `Set` of queued keys beside the array. In
-[the schedule](../../src/evaluation/schedule.ts), the `versus` case rebuilds the panel's member
-list for every subject. Build the panel's ID set and its member list once. Check: the same jobs
-in the same order.
+**Done.** [The queue](../../src/evaluation/run.ts) keeps a set of queued keys beside its jobs, and
+[the schedule](../../src/evaluation/schedule.ts)'s `versus` case builds the panel's ID set and
+member list once. Both give the same jobs and pairs in the same order.
 
 ### 7. The frontier uses a sort and one sweep
 
-[`frontierOf` and `belowFrontier`](../../src/app/hub-record.ts) each compare every fighter with
-every other. Instead, sort each group by compute. Then walk the sorted list once, keeping the best
-rating seen so far:
-- `frontierOf` keeps a fighter if no cheaper fighter in its group has a rating at least as high,
-  and no fighter at the same compute rates higher.
-- `belowFrontier` is the best rating at the same or lower compute, minus the fighter's own rating,
-  or 0.
-
-Check: the same output, IDs and order, on the saved hub log and on a few hand-made ties, with
-both the Arena's grouping and the hub's single group.
+**Done.** [`frontierOf` and `belowFrontier`](../../src/app/hub-record.ts) sort each group by
+compute and walk it once (`computeBlocks`), keeping the best rating seen so far. Their output,
+IDs and order, is the same as before on the saved hub log, 40 random records and three
+hand-made records with ties, with both the Arena's grouping and the hub's single group.
 
 ### 8. Sensing in crowded fights is profiled first
 
