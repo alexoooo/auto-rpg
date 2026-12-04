@@ -30,7 +30,9 @@
  *   `look`), the record kept, or `failed`. A best looked at and said to
  *   look like the motion is written, and its record comes back as a change (`changed` by
  *   "search");
- * - `reopened`, `closed`: a task stuck let go on, or ended.
+ * - `ran`: one of its install runs (`INSTALL`, `hub/skill.mjs`) on the code `code`, what it ran
+ *   (`args`), the last of what it printed (`said`, the whole in `log`), and how it ended;
+ * - `reopened`, `closed`: a task stuck let go on, or ended (closed only once installed).
  */
 import { bradleyTerry } from "../evaluation/rating.ts";
 import { characterNamed, modelCharacter, modelHolding, type BodyModel } from "../core/bodies/models.ts";
@@ -164,6 +166,21 @@ export interface Tuned {
   readonly failed?: string;
 }
 
+export interface Ran {
+  readonly type: "ran";
+  readonly at: string;
+  readonly by: string;
+  readonly task: string;
+  readonly run: string;
+  readonly code: string;
+  readonly args: readonly string[];
+  readonly log: string;
+  readonly said: string;
+  readonly reference?: true;
+  readonly stopped?: string;
+  readonly failed?: string;
+}
+
 export interface Ended {
   readonly type: "reopened" | "closed";
   readonly at: string;
@@ -171,7 +188,7 @@ export interface Ended {
   readonly task: string;
 }
 
-export type SkillEvent = SkillTask | Measured | Changed | Judged | Verdict | Tuning | Priced | Tuned | Ended;
+export type SkillEvent = SkillTask | Measured | Changed | Judged | Verdict | Tuning | Priced | Tuned | Ran | Ended;
 export type HubEvent = Tried | ComputeReading | SkillEvent;
 
 /** How compute is read now (`hub/play.mjs`): only readings by it count. */
@@ -418,7 +435,7 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
         break;
       case "tuning": t.tuning = e; t.candidate = null; t.approved = false; break;
       case "tuned": t.tuning = null; t.candidate = e.kept === "best" && e.look ? e : null; t.approved = false; t.tuned ||= e.failed === undefined; break;
-      case "priced": break;
+      case "priced": case "ran": break;
       case "reopened": t.reverts = 0; t.closed = false; break;
       case "closed": t.closed = true; break;
       default: { const never: never = e; throw new Error(`no skill fact ${JSON.stringify(never)}`); }

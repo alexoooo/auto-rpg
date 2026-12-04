@@ -32,8 +32,13 @@
  *   that look writes the record (`--write`) and commits it as a change (`changed` by "search"),
  *   judged as any other and carrying that yes; a no leaves the record as it was. A search stopped
  *   on the page, or by a failure, ends `tuned` `failed`; a hub started again resumes one running.
+ * - `run` (the recipe's step 5), once tuned, by whoever holds it or the owner: each of the recipe's
+ *   install runs (`INSTALL`: the reference fingerprint and inventory, the bank and its forks, the
+ *   predictors fitted, read and priced, the table cells, then fingerprint and inventory compared),
+ *   in its order, on the hub's queue within a budget; what one writes is a change, measured as any
+ *   other, and what one prints is its `ran` fact.
  * - `stuck` after `STUCK_AFTER` reverts in a row, until it is reopened; `closed` once installed
- *   (the recipe's step 5, by changes like any other).
+ *   (every install run run, the last ones on the code it closes on; the owner closes it at will).
  *
  * A task is the hub's that opened it (`hub`, its machine's name): another's shows here as its
  * record has it and is worked there. A measurement is of the code (`codeKey`: every committed
@@ -64,6 +69,36 @@ export const HUB = hostname();
  */
 export const STALL = 12, BUDGET_HOURS = 4;
 
+/**
+ * **The recipe's install runs** (its step 5, `docs/recipes/skill.md`), in its order: each a script
+ * the hub runs for a task once it is tuned (`POST /tasks/<id>/run { by, run }`), on what the task
+ * names (`entrant`: the Warrior holding its variation, the matchup its predictor is forked from;
+ * its `skill`, `body` and `cell`), once each run of `after` has run, within a budget as any
+ * run of the hub's (`STALL`), and never while it `refuses`. What a run writes comes back as a
+ * change, measured as any other; what it prints is its `ran` fact's. A run that `keeps` keeps
+ * the task's reference its first time (`--json`) and compares with it after (`--compare`). A task
+ * closes only once every run has run, and each `final` one, compared, on the code it closes on.
+ */
+export const INSTALL = Object.freeze([
+  { run: "fingerprint", after: [], keeps: true, final: true, args: (t) => ["scripts/fingerprint.mjs", t.kept ? "--compare" : "--json", t.file] },
+  { run: "inventory", after: [], keeps: true, final: true, args: (t) => ["scripts/inventory.mjs", t.kept ? "--compare" : "--json", t.file] },
+  { run: "bank", after: ["fingerprint", "inventory"], args: (t) => ["research/minds/bank.mjs", t.entrant, "--every", "10"] },
+  { run: "fork", after: ["bank"], args: (t) => ["research/minds/fork-bank.mjs", t.entrant, "--only", `^${t.skill} `] },
+  { run: "fit", after: ["fork"], args: () => ["research/skills/predictors.mjs", "--write"],
+    refuses: (t, exported) => exported("research/skills/predictors.mjs", "PREDICTOR_BANKS").some((bank) => bank.includes(t.entrant)) ? null
+      : `${t.entrant} is not in PREDICTOR_BANKS (research/skills/predictors.mjs): add it as a change` },
+  { run: "read", after: ["fit"], args: (t) => ["research/skills/predictor-read.mjs", t.entrant] },
+  { run: "brings", after: ["fit"], args: (t) => ["research/minds/measure.mjs", t.entrant, "--fits", "brings", "--write"] },
+  { run: "table", after: ["brings"], final: true, args: (t) => ["scripts/evaluate.mjs", "table", "--body", t.body, "--skill", t.cell, "--fresh"] },
+]);
+
+/** The fighter a task's predictor is forked from: the Warrior on its body holding its variation. */
+const entrantOf = (task) => `option-tuned/${task.body}/empty,empty+${task.variation}`;
+
+/** Whether task state `s` ran `name` to its end (on `code`, compared, where asked: a `final` run as it closes). */
+const ranOf = (s, name, code = null) => s.facts.some((f) => f.type === "ran" && f.run === name && !f.failed && !f.stopped
+  && (code === null || (f.code === code && !f.reference)));
+
 /** Whether `path` is no code a look reads: the hub's record, or a look kept. */
 const notCode = (path) => path === "hub/log.jsonl" || path.startsWith("research/looks/");
 
@@ -81,9 +116,10 @@ const instruction = (id) => [
   "   - Passing none of its trials, or not looking like the motion: a change by hand (the recipe's step 3).",
   `   - Looking like the motion and passing a trial: where its "input.search" is null, a change adding it to SEARCHES (research/skills/skill-search.mjs); `
     + `then POST /tasks/${id}/tune { "by" } (the recipe's step 4: timings and gains, never its shape). Its best comes back at "look" as the look of its settings, and a yes writes it as a change.`,
-  "   - Tuned (its search ended, its best written or the record kept): installed by changes like any other (the recipe's step 5), its table cells played "
-    + "(npm run evaluate -- table --body <body> --skill <skill> --fresh) and their reading in the change's note.",
-  `   - Installed: POST /tasks/${id}/close { "by" }.`,
+  `   - Tuned (its search ended): installed by the hub's runs (the recipe's step 5), POST /tasks/${id}/run { "by", "run" } for each of ${INSTALL.map((one) => one.run).join(", ")} in that order, `
+    + "then fingerprint and inventory again; the code a run needs (its entrant in PREDICTOR_BANKS) is a change like any other. What a run writes comes back as a change, "
+    + "and what it prints is its \"ran\" fact: read it there, and put each reading in the next change's note.",
+  `   - Installed (every run run, and the table, fingerprint and inventory on the code as it stands): POST /tasks/${id}/close { "by" }.`,
   `4. POST /tasks/${id}/result { "by", "commit": <its hash>, "note": <what it changes and why> }.`,
   "5. The hub looks at it and keeps it, or reverts it with a commit of its own. Read which from this task, its numbers as it gives them, never from memory, then go back to 1.",
 ].join("\n");
@@ -104,10 +140,10 @@ const lastJson = (text) => JSON.parse(text.trim().split("\n").reverse().find((li
  * The skill workflow over the repository at `root`: the record read by `facts` and added to by
  * `record`, committed by `commitRecord`; its looks run one at a time on the hub's queue (`run`).
  * Its look (`look`: `npm run look`'s, by default), the scripts it runs (`node`: a child Node
- * process in `root`) and the searches the code names (`searches`) are given in place of the real
- * ones by its test, which plays neither.
+ * process in `root`) and what a module of the code exports (`exported`) are given in place of the
+ * real ones by its test, which plays neither.
  */
-export function skillWorkflow({ root, facts, record, commitRecord, run, now, look = null, node = null, searches = null }) {
+export function skillWorkflow({ root, facts, record, commitRecord, run, now, look = null, node = null, exported = null }) {
   const gitRaw = (args) => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 }), git = (args) => gitRaw(args).trim();
   /** The code at `rev`: a hash of every committed file a look may read. */
   const codeKey = (rev = "HEAD") => createHash("sha1")
@@ -116,16 +152,21 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   // Untrimmed: a status line begins with its two columns, the first a space where nothing is staged.
   const uncommitted = () => gitRaw(["status", "--porcelain", "--untracked-files=no", "-z"]).split("\0").filter((line) => /^.. /.test(line)).map((line) => line.slice(3)).filter((path) => !notCode(path));
   /**
-   * The searches `SEARCHES` names as the code `code` stands, read by a child Node once a code: a
-   * search added as a change is seen without the hub started again.
+   * What `module` exports as `name` as the code `code` stands, its functions left out, read by a
+   * child Node once a code: a search or a bank added as a change is seen without the hub started again.
    */
-  const searchesAt = new Map(), named = searches ?? ((code) => {
-    if (!searchesAt.has(code)) searchesAt.set(code, JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e",
-      `const { SEARCHES } = await import("./research/skills/skill-search.mjs"); process.stdout.write(JSON.stringify(Object.keys(SEARCHES)));`], { cwd: root, encoding: "utf8" })));
-    return searchesAt.get(code);
-  });
+  const exportedAt = new Map();
+  exported ??= (module, name, code = codeKey()) => {
+    const key = `${code} ${module} ${name}`;
+    if (!exportedAt.has(key)) exportedAt.set(key, JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e",
+      `const m = await import(${JSON.stringify(`./${module}`)}); process.stdout.write(JSON.stringify(m[${JSON.stringify(name)}]));`], { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 })));
+    return exportedAt.get(key);
+  };
   /** The search of `variation` at `code` (`SEARCHES`' name for it: the variation's own, or its skill's), or null where it has none. */
-  const searchOf = (variation, code = codeKey()) => [variation, variation.split("/")[0]].find((name) => named(code).includes(name)) ?? null;
+  const searchOf = (variation, code = codeKey()) => {
+    const named = Object.keys(exported("research/skills/skill-search.mjs", "SEARCHES", code));
+    return [variation, variation.split("/")[0]].find((name) => named.includes(name)) ?? null;
+  };
   const isAncestor = (rev, of) => { try { execFileSync("git", ["merge-base", "--is-ancestor", rev, of], { cwd: root }); return true; } catch { return false; } };
 
   /** Who holds each task here (an agent, or the hub measuring), and what last stopped its look. */
@@ -281,7 +322,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const exit = await new Promise((done) => child.on("close", done));
     searching.delete(id);
     const said = err.split("\n").map((line) => line.trim()).find((line) => /^\w*Error\b.*:/.test(line)) ?? `exit ${exit}`;
-    return { exit, out, stopped, failed: exit === 0 || stopped ? null : stopping.has(id) ? `stopped by ${stopping.get(id)}` : said };
+    return { exit, out, err, stopped, failed: exit === 0 || stopped ? null : stopping.has(id) ? `stopped by ${stopping.get(id)}` : said };
   }
 
   /** End task `id`'s search with `fact` (`tuned`), committed. */
@@ -327,7 +368,37 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     } finally { holders.delete(id); }
   }
 
-  /** Run `job` for task `id` on the hub's queue, once however often asked (`kind`: a search, a write). */
+  /**
+   * Run task `id`'s install run `step` (`INSTALL`), asked by `by` within `hours`: what it printed
+   * kept as its `ran` fact (its last lines, the whole in its log), and what it wrote committed as a
+   * change to measure; what a run that failed or was stopped wrote is put back.
+   */
+  async function runInstall(id, step, by, hours) {
+    const s = stateOf(id);
+    if (!s || !mine(s)) return;
+    const { body, variation, cell } = s.task, dir = `.tmp/hub/${id}`, file = `${dir}/${step.run}.json`, kept = existsSync(join(root, file));
+    const args = step.args({ entrant: entrantOf(s.task), skill: variation.split("/")[0], body, cell, file, kept });
+    holders.set(id, { by: "hub", since: now() });
+    try {
+      mkdirSync(join(root, dir), { recursive: true });
+      const code = codeKey(), ran = await script(id, args, hours), files = uncommitted(), log = `${dir}/${step.run}-${Date.now().toString(36)}.log`;
+      writeFileSync(join(root, log), `${ran.out}\n${ran.err}`);
+      const ended = ran.failed ? { failed: ran.failed } : ran.stopped ? { stopped: ran.stopped } : {};
+      if (files.length && (ran.failed || ran.stopped)) git(["checkout", "--", ...files]);
+      record({ type: "ran", at: now(), by, task: id, run: step.run, code, args, log, said: ran.out.trim().split("\n").slice(-40).join("\n").slice(-4000),
+        ...(step.keeps && !kept ? { reference: true } : {}), ...ended });
+      commitRecord(`${id}: its ${step.run} run ${ended.failed ? `failed: ${ended.failed}` : ended.stopped ? `stopped: ${ended.stopped}` : "done"}`);
+      if (!files.length || ran.failed || ran.stopped) return;
+      git(["add", "--", ...files]);
+      git(["commit", "-q", "-m", `hub: ${id}: its ${step.run} run written\n\n${["node", ...args].join(" ")}`]);
+      const commit = git(["rev-parse", "HEAD"]);
+      record({ type: "changed", at: now(), by: "run", task: id, commit, note: `its ${step.run} run's writing (${files.join(", ")}): ${["node", ...args].join(" ")}` });
+      commitRecord(`${id}: its ${step.run} run's writing ${commit.slice(0, 9)} to measure`);
+      queue(id);
+    } finally { holders.delete(id); }
+  }
+
+  /** Run `job` for task `id` on the hub's queue, once however often asked (`kind`: a search, a write, a run). */
   const jobs = new Set();
   function queueJob(id, kind, job) {
     const key = `${kind} ${id}`;
@@ -461,7 +532,29 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       return answer(200, shown(stateOf(id)));
     },
 
-    /** Stop task `id`'s search where it is running: it ends failed, its file kept. */
+    /** Run an install run of a task tuned (`INSTALL`), by whoever holds it or the owner, in the recipe's order, within `hours` in place of `BUDGET_HOURS`. */
+    install(id, { by, run: name, hours }) {
+      const s = stateOf(id), holder = holders.get(id), step = INSTALL.find((one) => one.run === name);
+      if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: installed there`);
+      if (holder && holder.by !== by) return refuse(409, `${holder.by} holds it`);
+      if (!holder && by !== "owner") return refuse(409, "take it first");
+      if (!step) return refuse(400, `run: one of ${INSTALL.map((one) => one.run).join(", ")}`);
+      const at = skillStep(s, codeKey());
+      if (at !== "change") return refuse(409, `it is ${at}: a run is on a code kept and looked at`);
+      if (!s.facts.some((f) => f.type === "tuned")) return refuse(409, "it is not tuned: its search ends before it is installed (the recipe's step 4)");
+      const missing = step.after.filter((before) => !ranOf(s, before));
+      if (missing.length) return refuse(409, `${missing.join(", ")} first: the recipe's order`);
+      const why = step.refuses?.({ entrant: entrantOf(s.task) }, exported);
+      if (why) return refuse(409, why);
+      const dirty = uncommitted();
+      if (dirty.length) return refuse(400, `${dirty.join(", ")} changed and not committed: a run is on committed code alone`);
+      if (hours !== undefined && !(Number.isFinite(hours) && hours > 0)) return refuse(400, "hours: its budget, or none for the hub's");
+      holders.delete(id);
+      queueJob(id, `run ${name}`, (task) => runInstall(task, step, by, hours ?? BUDGET_HOURS));
+      return answer(200, shown(stateOf(id)));
+    },
+
+    /** Stop task `id`'s search or run where it is running: it ends failed, its file kept. */
     stop(id, by) {
       const child = searching.get(id);
       if (!child) return refuse(409, "no search of it is running here");
@@ -476,6 +569,10 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: ${type} there`);
       if (type === "reopened" && !s.closed && s.reverts < STUCK_AFTER) return refuse(409, "it is neither stuck nor closed");
       if (type === "closed" && s.closed) return refuse(409, "it is closed");
+      if (type === "closed" && by !== "owner") {
+        const code = codeKey(), left = INSTALL.filter((one) => !ranOf(s, one.run, one.final ? code : null)).map((one) => one.run);
+        if (left.length) return refuse(409, `not installed: ${left.join(", ")} to run${left.some((name) => INSTALL.find((one) => one.run === name).final) ? " (the last ones on the code as it stands)" : ""}`);
+      }
       record({ type, at: now(), by, task: id });
       commitRecord(`${id} ${type} by ${by}`);
       if (type === "reopened") queue(id);

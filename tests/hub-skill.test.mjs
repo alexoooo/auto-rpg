@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { skillWorkflow, STALL } from "../hub/skill.mjs";
+import { INSTALL, skillWorkflow, STALL } from "../hub/skill.mjs";
 
 /**
  * The hub's skill workflow carried a skill from nothing to closed only in pieces, each piece
@@ -15,7 +15,9 @@ import { skillWorkflow, STALL } from "../hub/skill.mjs";
  * seen (`git status` trimmed of its first column); a change its drill could not tell from the code
  * it changed (a search added) was reverted as not better; and a search's best, confirmed by its
  * own confirmation and said to look right, was reverted on its drill for one trial more down,
- * so a skill could not be tuned or installed. A search then ran seven hours past the readings that
+ * so a skill could not be tuned or installed. An agent then installed a skill by runs of its own
+ * choosing, in its own order, and closed it: here it is installed by the hub's runs alone, refused
+ * out of the recipe's order and refused its close until each has run. A search then ran seven hours past the readings that
  * answered it (its best never beat its start on the rate it is judged at): the search here reads
  * so, runs on until it is stopped, and the hub must end it and confirm what it has. One agent here works one task the whole way, as its
  * instruction says (written, looked at, worked, tuned, installed, closed), on a repository of its
@@ -45,8 +47,14 @@ test("an agent alone takes a skill from not written to installed through the hub
     // The search: its best one trial more down than the code it tunes (its drill worse, its own confirmation better), written where asked; its readings never rising, and it never ending of itself.
     const best = { trials: 4, passed: 1, down: 1, value: 0.3 };
     const stalled = Array.from({ length: STALL + 1 }, (_, i) => JSON.stringify({ reading: { judged: null, against: 0.2, seconds: i } }) + "\n").join("");
+    // The install runs: each says what it ran, the fit writes the predictors (here the README), and a reference is kept where asked.
     const node = (args) => {
       let out = "";
+      if (!args[0].endsWith("skill-search.mjs")) {
+        if (args[0].endsWith("predictors.mjs")) writeFileSync(join(root, "README"), "its predictors fitted\n");
+        if (args.includes("--json")) writeFileSync(join(root, args[args.indexOf("--json") + 1]), "{}");
+        return spawn(process.execPath, ["-e", `process.stdout.write(${JSON.stringify(`ran ${args[0]}`)})`]);
+      }
       if (args.includes("--write")) writeFileSync(join(root, "skill.json"), JSON.stringify(best));
       else if (args.includes("--confirm")) out = JSON.stringify({ kept: "best", best: { score: 0.3 }, base: { score: 0.2 }, against: "record" });
       else {
@@ -58,10 +66,12 @@ test("an agent alone takes a skill from not written to installed through the hub
       return spawn(process.execPath, ["-e", `process.stdout.write(${JSON.stringify(out)})`]);
     };
 
+    let banks = [["option-tuned/man/empty,empty"]];
     const facts = [];
     let queue = Promise.resolve();
     const hub = skillWorkflow({
-      root, facts: () => facts, record: (fact) => facts.push(fact), now: () => new Date().toISOString(), look, node, searches: () => ["kick/front"],
+      root, facts: () => facts, record: (fact) => facts.push(fact), now: () => new Date().toISOString(), look, node,
+      exported: (module, name) => name === "SEARCHES" ? { "kick/front": {} } : banks,
       commitRecord: (message, paths = []) => { if (paths.length) git("add", "-f", ...paths); git("commit", "-q", "--allow-empty", "-m", message); },
       run: (job) => { queue = queue.then(job); },
     });
@@ -106,10 +116,25 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.equal(step(), "change");
     await change("skill.json", skill(1, 1, 0.25), "installed: its predictor fitted again");
     await verdict("installed, a kick");
+    assert.match(hub.end(id, agent, "closed").body.error, /not installed: fingerprint, inventory, bank/, "a task is closed only once installed");
+    const install = async (name) => { ok(hub.take(id, agent)); ok(hub.install(id, { by: agent, run: name })); await settled(); };
+    ok(hub.take(id, agent));
+    assert.match(hub.install(id, { by: agent, run: "bank" }).body.error, /fingerprint, inventory first/, "the runs go in the recipe's order");
+    for (const name of ["fingerprint", "inventory", "bank", "fork"]) await install(name);
+    ok(hub.take(id, agent));
+    assert.match(hub.install(id, { by: agent, run: "fit" }).body.error, /not in PREDICTOR_BANKS/, "a predictor is fitted only from its own bank");
+    banks = [...banks, ["option-tuned/man/empty,empty+kick/front"]];
+    await change("banks", "its bank named\n", "its bank named in PREDICTOR_BANKS");
+    await install("fit");
+    assert.equal(readFileSync(join(root, "README"), "utf8"), "its predictors fitted\n", "what a run writes is committed as a change");
+    assert.match(hub.end(id, agent, "closed").body.error, /not installed: fingerprint, inventory, read, brings, table to run/);
+    for (const name of ["read", "brings", "table", "fingerprint", "inventory"]) await install(name);
     ok(hub.end(id, agent, "closed"));
     assert.equal(step(), "closed");
+    assert.deepEqual(facts.filter((f) => f.type === "ran").map((f) => [f.run, !!f.reference]), [...INSTALL.map((one) => [one.run, !!one.keeps]), ["fingerprint", false], ["inventory", false]],
+      "each run ran once in the recipe's order, the first fingerprint and inventory its reference, then each compared with it");
 
-    const said = (f) => [f.type, f.of ?? f.by ?? "", f.failed ? "failed" : "", f.kept === undefined ? "" : f.kept, f.did ?? "", f.reverted ? "reverted" : "", f.looks === undefined ? "" : f.looks]
+    const said = (f) => [f.type, f.run ?? "", f.of ?? f.by ?? "", f.failed ? "failed" : "", f.kept === undefined ? "" : f.kept, f.did ?? "", f.reverted ? "reverted" : "", f.looks === undefined ? "" : f.looks]
       .filter((x) => x !== "").join(" ");
     assert.deepEqual(facts.map(said), [
       "skill-task agent",
@@ -125,6 +150,10 @@ test("an agent alone takes a skill from not written to installed through the hub
       "changed search", "measured change", "judged true held",
       "changed agent", "measured change", "judged true held",
       "verdict agent true",
+      "ran fingerprint agent", "ran inventory agent", "ran bank agent", "ran fork agent",
+      "changed agent", "measured change", "judged true same",
+      "ran fit agent", "changed run", "measured change", "judged true same",
+      "ran read agent", "ran brings agent", "ran table agent", "ran fingerprint agent", "ran inventory agent",
       "closed agent",
     ]);
     assert.match(facts.find((f) => f.type === "tuned").stopped, new RegExp(`not raised in ${STALL} readings`), "the hub ended the search on its readings");

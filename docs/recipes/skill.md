@@ -116,6 +116,12 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 
 ### 5. Install and confirm
 
+- **Its runs are the hub's** (`INSTALL`, `hub/skill.mjs`; `POST /tasks/<id>/run { by, run }`): the
+  fingerprint and inventory kept as its reference, the bank, its forks, the predictors fitted,
+  read and priced, the table cells, then the fingerprint and inventory compared, in that order,
+  each within the hub's budget; what a run writes comes back as a change, and the task closes only
+  once each has run. An agent's shell is refused the research scripts that play the game
+  (`.claude/settings.json`). The bullets below are what those runs are.
 - **Widen one case at a time** (the other hand, loadouts, approaches, moving targets, misses),
   keeping the earlier cases in the mix.
 - **Confirm once on the cells' cases at 120 and 480 Hz.**
