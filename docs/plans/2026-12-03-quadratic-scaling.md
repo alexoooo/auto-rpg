@@ -1,51 +1,89 @@
 # Reducing the cost of adding bodies, items and fighters
 
-The owner's target is “ideally linear, but other sub-quadratic is fine if there is no good linear variant.” Start with the strike-profile writer. Adding an item still makes that tool visit every left/right hand assignment. The Arena pickers already list each hand independently, and the unseen evaluation already adds a bounded number of partners per item. [Hand assignments](../../src/core/bodies/items/held.ts) · [Unseen cases](../../src/evaluation/unseen/cases.ts)
+The owner's target: “ideally linear, but other sub-quadratic is fine if there is no good linear
+variant.”
 
-## 1. Save a strike profile without enumerating hand pairs
+## What grows quadratically, and what it costs
 
-**Today.** On `strike-profiles.mjs --write`, the writer enumerates all `I²` assignments per body, including empty as one of the `I` choices. It builds the available body/skill/limb keys across presets to decide which old profiles to carry forward. Going from four to five hand choices raises the visits per body from 16 to 25, even on a write that replaces just one profile. [Writer](../../research/skills/strikes/strike-profiles.mjs) · [Key discovery](../../research/skills/profile-keys.mjs)
+Some of these costs are simulated bouts, which take minutes to hours. The rest are plain loops,
+which take milliseconds. Fix the plain loops now, because the fixes are small. Change a bout
+schedule only once it actually grows.
 
-**Proposal.** Separate saving measurements from retiring them. For a write on compatible protocols, index the incoming measurements by their existing full measured key, replace matching rows in place, carry the other rows forward and append new keys in writer order. This takes expected linear merge work in the number of old and new profiles, independent of item count. Today the writer also prunes profiles a preset can no longer offer. Move that decision to explicit retirement, with a list of affected keys. Before adopting this change, check which retained profiles feed predictor fitting and nearest-body lookup. Where retirement matters, distinguish archived measurements from active inputs. Keep the existing rules for mixing measurement protocols. [Profile lookup](../../src/skills/framework/profile/lookup.ts) · [Predictor fitting](../../research/skills/predictors.mjs)
+| Where | Grows with | Cost |
+| --- | --- | --- |
+| Strike-profile writer's pruning | hand choices squared (4 today, so 16 pairs per body) | milliseconds |
+| Evaluation queue's duplicate check | queued cases squared | milliseconds |
+| Hub frontier and distance below it | rated fighters squared | milliseconds |
+| Standard match | bodies in its list squared (2 today, 120 bouts; 3 would be 270) | bouts |
+| Strike drills crossing strikers with targets | strikers × targets | bouts |
+| Hub submission | fighters on the frontier (22 bouts each) | bouts |
+| Empty-hand league without `--against` | entrants squared | bouts |
+| Sensing in a fight | units squared | milliseconds per step |
 
-**Verify.** Replay a saved partial write to a temporary output. Compare full keys, order, trials and predictor inputs. Exercise a retired skill and an incompatible source protocol. Count zero hand-pair visits in the write path. A second caller, `entrantRecipes()`, stops at its first compatible setup but can exhaust the generator. Give manifests that need special equipment a compatible example through their config and validate it with the existing refusal check. Compare the chosen recipes and fingerprint before removing that search. [Fingerprint recipes](../../research/entrant-recipes.mjs)
+## Do now
 
-## 2. Let a tuned punch face a new opponent
+### 1. The profile writer keeps what it is not told to remove
 
-The owner's requirement is “a punch should be able to punch anything.” Giving a new fighter its own punch can involve tuning its arm and trunk. Introducing that same fighter **as a target** should require zero new fits for existing punchers.
+On `--write`, [the writer](../../research/skills/strikes/strike-profiles.mjs) replaces the profiles a
+run measured again and appends new ones. That part is already linear. It also drops any old
+profile that no preset throws on any body and loadout. To find those, it builds every left/right
+hand pair (`strikeProfileKeys`, [profile keys](../../research/skills/profile-keys.mjs)). This
+search is the only part that grows with the square of the item count. The dropping also deletes
+measurements silently, and AGENTS.md says nothing measured is removed without the owner's word.
 
-**First encounter.** A new opponent must be playable immediately with zero matchup trials and zero precomputed striker/opponent entries. For a physically ready punch, use the skill's shared prediction from the opponent's observed properties. If that yields no estimate, use the Mind's generic strike estimate so the chooser can still consider the punch. An order to throw it at a reachable opening should produce an attempt even if it misses. The shared predictor already looks up the skill and limb, and the strike Option already asks its configured guess when the prediction yields nothing. Verify both paths on the normal fight Mind. [Predictor selection](../../src/skills/framework/outcomes.ts) · [Strike appraisal](../../src/minds/option/options/strike.ts)
+Change: the writer no longer drops anything, and no longer calls `strikeProfileKeys`. A profile
+is removed only when someone names it, with a `--retire <key>` option that prints what it
+removed. The rule that a different measurement protocol replaces the whole asset stays.
 
-**Acceptance.** Exercise the same unfamiliar target twice with the striker's tuning frozen. In one case allow the shared prediction. In the other, withhold that skill's predictor to exercise the fallback. In each case record the estimate's source, check that the chooser receives a finite score for the ready punch, and observe the ordered attempt. Report hits, misses and damage separately as quality measurements. A miss still demonstrates an attempt. These checks use a fixed number of encounters and require no sweep of existing fighters.
+Before landing, check what reads the asset: [profile lookup](../../src/skills/framework/profile/lookup.ts)
+and [predictor fitting](../../research/skills/predictors.mjs). A kept profile for a skill that no
+preset throws must not change any fit or lookup. If it would, fitting skips profiles whose skill
+no preset offers.
 
-**Today.** The straight punch already takes its settings and optional steering network from the striker's record and takes an aimed point from the aim skill. Surface aim reads the foe's marked segments and their sensed poses. The strike predictor can use target stature, mass, equipment and posture. The remaining pairwise work is in drills that explicitly cross strikers with targets. A remaining quality question is whether the fighter can find a reachable opening on an unfamiliar shape and whether its Mind prices that opening accurately. Earlier held-out strike-profile measurements covered three human-shaped targets. [Punch executor](../../src/skills/strikes/straight-punch/index.ts) · [Opening selection](../../src/skills/perception/openings.ts) · [Predictor inputs](../../src/skills/framework/predictor/predictor.ts) · [Recorded findings](../approaches.md)
+Check: write a saved run to a temporary copy of the asset, and compare it with what today's
+writer produces. The only difference allowed is profiles that today's writer would have dropped.
 
-**Proposed check.** Start with the Warrior's installed punch. Freeze its controller and steering weights. Choose an opponent body shape absent from the punch data and place a reachable marked surface at punching distance. Order the punch directly and record whether it found an opening, began, and made contact. Include an out-of-reach start as a control. Then let the Mind choose from the same starts and compare predicted hit chance and damage with observed outcomes. For retrospective checks, hold the target body out of every training input to the predictor being scored. Report results by target shape so a failure on a small or low opponent is visible. [Strike drill](../../src/evaluation/strike/cases.ts) · [Existing held-out profile comparison](../../research/skills/strikes/struck-held-out.mjs)
+### 2. The evaluation queue checks duplicates with a set
 
-**If it fails.** Trace a refused target or a physical miss through marks, sensed surfaces, aim and reach. Trace a reachable punch that is consistently mispriced through the skill's shared outcome predictor. Use the failing physical condition to improve the relevant skill for any target with that condition. For routine coverage, give each new target a bounded sample of existing strikers and rotate further pairings as in section 3. This makes the added validation work per target bounded at a fixed trial budget. Direct matchup drills remain available to reproduce a failure.
+[The queue](../../src/evaluation/run.ts) checks each new case against every queued job
+(`jobs.some`). Keep a `Set` of queued keys beside the array. In
+[the schedule](../../src/evaluation/schedule.ts), the `versus` case rebuilds the panel's member
+list for every subject. Build the panel's ID set and its member list once. Check: the same jobs
+in the same order.
 
-## 3. Bound the number of body matchups in routine evaluation
+### 3. The frontier uses a sort and one sweep
 
-**Today.** Standard match crosses its explicit body list with itself. Extending that list from two to three gives nine ordered body pairs in place of four. At five loadouts, three gaps and both mind assignments, that is 270 possible bouts, up from 120. Merely registering a body leaves the list at two. Some strike drills also cross their striker and target lists. The drawn sparring trials already rotate targets within a per-striker trial budget. [Match cases](../../src/evaluation/match/cases.ts) · [Strike cases](../../src/evaluation/strike/cases.ts)
+[`frontierOf` and `belowFrontier`](../../src/app/hub-record.ts) each compare every fighter with
+every other. Instead, sort each group by compute. Then walk the sorted list once, keeping the best
+rating seen so far:
+- `frontierOf` keeps a fighter if no cheaper fighter in its group has a rating at least as high,
+  and no fighter at the same compute rates higher.
+- `belowFrontier` is the best rating at the same or lower compute, minus the fighter's own rating,
+  or 0.
 
-**Proposal.** Offer a separately named routine protocol. Give each body its mirror and bouts in both roles against a bounded panel of reference bodies. For strike grids, rotate a bounded set of compatible targets per striker across recorded seeds. This gives linear work in the number of bodies at a fixed trial budget. Every omitted pairing is a matchup the sample cannot directly measure. Backtest the schedule on saved full grids, reporting per-body score differences, missed failures and uncovered pairs. Keep the full protocols available for direct matchup questions and historical comparisons.
+Check: the same output, IDs and order, on the saved hub log and on a few hand-made ties, with
+both the Arena's grouping and the hub's single group.
 
-## 4. Reduce all-unit scans in live fights
+## Later, when it starts to cost
 
-**Today.** With `U` active units, registering their senses builds `U(U−1)` references. The world already shares a body's observed pose among observers with the same reaction delay. Acquiring a target, considering alternate foes and checking nearby threats can still scan the other units for each observer. [World senses](../../src/core/world/senses.ts) · [Target selection](../../src/minds/option/situation/reader.ts) · [Threats](../../src/skills/perception/threat.ts)
+Each of these waits until the thing it scales with grows. Each keeps the full version available
+for questions about one particular matchup.
 
-**Proposal.** First share an ordered roster with a self-excluding view and an ID lookup for an ordered or retained focus. Then index delayed positions by reaction-delay group for nearest-foe and bounded-range queries. Preserve insertion-order ties and query the same delayed observations the skill sees. Migrate each reader separately. Count references, candidates visited and eligible results in spread-out and tightly packed fights, and compare targets, choices and fight fingerprints. Aim for linear roster storage at fixed delay diversity and near-linear total visits at bounded local density. An exact request for every foe from every fighter has quadratic output in a crowded fight. Limiting tactical awareness would be a separate gameplay experiment.
+- **Standard match**, once a third body joins [its list](../../src/evaluation/match/cases.ts): add a
+  separately named protocol where each body plays its mirror and a fixed panel of reference bodies
+  in both roles.
+- **Strike drills that cross strikers with targets** ([cases](../../src/evaluation/strike/cases.ts)):
+  give each striker a fixed number of targets, and rotate them across seeds, as the sparring
+  drill already does.
+- **Hub submissions**, once the frontier grows large ([server](../../hub/server.mjs)): play a
+  bounded panel made of the cheapest and strongest fighters, the nearest competitor, and some
+  rotating opponents. Log the panel and its seed.
+- **Empty-hand league** ([league](../../research/empty-hand-league.mjs)): use its existing
+  `--against` panel for routine runs.
+- **Sensing in crowded fights** ([senses](../../src/core/world/senses.ts)): first profile a
+  crowded fight. Add a spatial index only if sensing or target scans show up in that profile.
 
-## 5. Keep opponent schedules affordable as more fighters enter
+Run any simulations in small batches, within the laptop's sustained 50% CPU budget.
 
-- **Hub submissions.** A submission currently plays 22 bouts per global frontier opponent (11 gaps from both sides). A growing history of submissions only accumulates quadratic bouts if the frontier grows with it. For that case, trial a bounded panel covering the cheap and strong ends, the candidate's nearest competitor, and rotating opponents. Log the selection and seed. Replay selection on recorded bouts, checking frontier membership and close ranking reversals against the full evidence. Flag missing comparisons. A bounded panel gives linear total scheduled bouts across submissions and changes the evidence behind each rating. [Opponent selection](../../hub/server.mjs) · [Bout schedule](../../hub/play.mjs)
-- **Optional empty-hand league.** With `N` named entrants and no panel, the league requests all `N(N−1)/2` distinct pairs. Use its existing `--against` panel for routine comparisons. A fixed panel gives linear pair count, including its own internal matchups. For the explicit round robin, generate unique index pairs directly and deduplicate overlapping panel names by key. Verify the same ordered jobs and saved-row reuse. Playing every distinct pair has a quadratic lower bound. The regular tournament already requires a panel. [League](../../research/empty-hand-league.mjs) · [Tournament](../../src/evaluation/tournament/index.ts)
-
-## 6. Remove quadratic bookkeeping while preserving exact results
-
-- **Evaluation queue and panel scheduling.** Use a set of queued case keys alongside the ordered jobs array. With `J` distinct missing cases the current duplicate check makes `J(J−1)/2` comparisons. Deduplicate chosen subject IDs in one pass as well. Partition panel members and challengers once, then emit pairs in today's order. Target expected linear time in input plus emitted jobs or pairs. Compare exact subject IDs, job keys and order on cached, duplicate and overlapping inputs. [Queue](../../src/evaluation/run.ts) · [Subject selection](../../scripts/evaluate.mjs) · [Panel schedule](../../src/evaluation/schedule.ts)
-- **Frontier membership.** Once ratings and costs are known, each rated fighter can be compared with every other. Sort by compute and sweep each group, tracking its best rating at a strictly cheaper cost. At each equal-cost block, retain all fighters tied for the block's best rating if that rating beats the cheaper best. Restore the existing stable display order. Target `O(N log N)` time and linear space for membership. Compare exact IDs and order on the saved hub log and on ties, both with the Arena's body/physique/loadout grouping and with the hub's global group. Rating fitting is a separate cost. [Frontier calculation](../../src/app/hub-record.ts) · [Arena caller](../../src/app/frontier.ts)
-
-## Delivery order
-
-Land the writer and bookkeeping changes first. Their results can be checked from saved data. Next compare the proposed schedules on existing records, then check the Warrior's installed punch against an unseen target and run the crowd sensing experiment. For each implementation, double the relevant input and report operation counts alongside behavior or coverage changes. Run simulations in small batches within the laptop's sustained 50% CPU budget.
+Checking that a tuned punch works on an opponent it has never met is in
+[its own plan](2026-12-03-punch-unfamiliar-opponent.md).
