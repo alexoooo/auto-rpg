@@ -40,12 +40,13 @@
  * (`Origin`) is the digests of its body and of the action struck with that limb, the Minds that played its rows, both sides' (`Played`),
  * and its rows' commit and day where they share one (`RowOrigin`, each row's own), with whether a build input differed from that commit under any of them.
  *
- *   node --import ./tests/harness/preload-data.mjs research/skills/strikes/strike-profiles.mjs <run.json> ... [--write]
+ *   node --import ./tests/harness/preload-data.mjs research/skills/strikes/strike-profiles.mjs <run.json> ... [--retire "<body> <skill> [<limb>]"] ... [--write]
  *
  * `--write` puts the runs' profiles in the asset, each skill's only past the gate on its look
  * (`requireLooks`), each in place of the one measured on the same
- * body, skill and limb; the asset's others stay while a preset still throws their skill on a body
- * the game builds (`strikeProfileKeys`), so one skill is measured again without the rest. The asset names
+ * body, skill and limb; the asset's others stay, so one skill is measured again without the rest.
+ * A profile leaves the asset only when `--retire` names it by its `profileKey` (every profile of
+ * that body, skill and limb), and the writer prints each one it removes. The asset names
  * the rungs its profiles were measured on (`source.protocols`): those of an asset that names a rung
  * not among these are not kept beside these.
  */
@@ -57,7 +58,7 @@ import { marksOf, strikeKey, strikesOf } from "./strike-keys.mjs";
 import { requireLooks } from "../../look-gate.mjs";
 import { letGoTrial, strikeTrial } from "../../../src/evaluation/strike/trial.ts";
 import { harnessRule } from "../../../src/evaluation/results.ts";
-import { profileKey, strikeProfileKeys } from "../profile-keys.mjs";
+import { profileKey } from "../profile-keys.mjs";
 import { rulebook } from "../../../src/combat/rulebook.ts";
 import { medianOf } from "../../../src/evaluation/stats.ts";
 import { covers } from "../../../src/skills/framework/menu.ts";
@@ -68,9 +69,15 @@ const OUT = "assets/skills/strikes/strike-profiles/strike-profiles.json", SCRIPT
 const PROTOCOLS = Object.freeze(["sparring", "sparring-laid", "sparring-feet", "sparring-bite"]);
 /** Sparring's starts drawn from its other streams (`SPARRING_TWIN`, `SPARRING_DRAWN`, `SPARRING_JUDGE`, and `SPARRING_STANCES`, each body square or staggered): the same rung on another draw, which a profile may be measured on in its place. */
 const DRAWS = Object.freeze(["sparring-twin", "sparring-drawn", "sparring-judge", "sparring-stances"]);
-const write = process.argv.includes("--write");
-const paths = process.argv.slice(2).filter((arg) => arg !== "--write");
-if (!paths.length) throw new Error(`name a run of the Strike drill's sparring: npm run evaluate -- strike <subject> --protocol ${PROTOCOLS.join("|")} --json <run.json>`);
+const write = process.argv.includes("--write"), paths = [], retiring = new Set();
+for (let k = 2; k < process.argv.length; k++) {
+  const arg = process.argv[k];
+  if (arg === "--retire") retiring.add(process.argv[++k]);
+  else if (arg !== "--write") paths.push(arg);
+}
+if (retiring.has(undefined)) throw new Error(`--retire names a profile: "<body> <skill> [<limb>]"`);
+if (retiring.size && !write) throw new Error("--retire changes the asset, so it needs --write");
+if (!paths.length && !retiring.size) throw new Error(`name a run of the Strike drill's sparring: npm run evaluate -- strike <subject> --protocol ${PROTOCOLS.join("|")} --json <run.json>`);
 
 /** A run's header and rows (`npm run evaluate -- ... --json`). */
 const read = (path) => {
@@ -151,8 +158,7 @@ for (const profile of profiles.values()) {
 if (write) {
   requireLooks(made);
   // Each of the asset's profiles keeps its place; one a run made again is replaced there, and the new follow.
-  const keyOf = ({ measured }) => JSON.stringify(measured), current = strikeProfileKeys();
-  const named = (m) => `${m.body}, ${m.skill}${m.limb ? ` with ${m.limb}` : ""}`;
+  const keyOf = ({ measured }) => JSON.stringify(measured);
   const remade = new Map(made.map((profile) => [keyOf(profile), profile])), kept = [], asset = JSON.parse(readFileSync(OUT, "utf8"));
   // An asset measured on other rungs holds no profile to keep beside these; one measured on some of these rungs does.
   const measuredOnRungs = Array.isArray(asset.source?.protocols) && asset.source.protocols.every((protocol) => PROTOCOLS.includes(protocol));
@@ -161,9 +167,12 @@ if (write) {
   for (const profile of others) {
     const again = remade.get(keyOf(profile));
     remade.delete(keyOf(profile));
-    if (again) kept.push(again);
-    else if (current.has(profileKey(profile.measured))) kept.push(profile);
-    else console.log(`dropped: ${named(profile.measured)}, which no preset throws now`);
+    kept.push(again ?? profile);
   }
-  writeFileSync(OUT, `${JSON.stringify({ source: { script: SCRIPT, protocols: PROTOCOLS }, profiles: [...kept, ...remade.values()] }, null, 2)}\n`);
+  // A profile leaves only when `--retire` names it.
+  const all = [...kept, ...remade.values()], unknown = [...retiring].filter((key) => !all.some((profile) => profileKey(profile.measured) === key));
+  if (unknown.length) throw new Error(`no profile to retire called ${unknown.join(", ")}`);
+  for (const profile of all) if (retiring.has(profileKey(profile.measured))) console.log(`retired: ${profileKey(profile.measured)}, ${profile.trials.length} trials`);
+  const profiles = all.filter((profile) => !retiring.has(profileKey(profile.measured)));
+  writeFileSync(OUT, `${JSON.stringify({ source: { script: SCRIPT, protocols: PROTOCOLS }, profiles }, null, 2)}\n`);
 }
