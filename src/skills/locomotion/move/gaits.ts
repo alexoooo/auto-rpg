@@ -19,8 +19,8 @@ export const gaitChoices = (parts: PartLookup): readonly [GaitName, string][] =>
 
 /**
  * **How a body walking by a gait stands** (`StanceNumbers`), by the body as numbers (its stature and
- * mass, `MeasuredBody`) and the gait's legs (`kind/variation`): the mean over the Strike drill's
- * `sparring-stances` trials of each Warrior square or staggered, 5,287 and 5,269 bodies (sd 0.10 m
+ * mass, `MeasuredBody`) and the gait's legs (`kind/variation`): the mean over the trials of a
+ * Warrior sparring a Warrior, each square or staggered, 5,287 and 5,269 bodies (sd 0.10 m
  * stagger, 0.11 width, 0.015 and 0.020 height). What a walk by it leaves the body standing at in a
  * search (`Leaves.stance`); a body near none measured, or a gait none was measured walking by, has none.
  */

@@ -1,14 +1,9 @@
-import { profileKey } from "../../research/skills/profile-keys.mjs";
 import "../harness/preload-data.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { HUMANOID_MODELS, resolveCharacter } from "../../src/core/bodies/models.ts";
-import { profilesFor } from "../../src/skills/framework/profile/lookup.ts";
-import { struckNumbers } from "../../src/skills/framework/profile/numbers.ts";
+import { resolveCharacter } from "../../src/core/bodies/models.ts";
 import { readProfile } from "../../src/skills/framework/profile/reading.ts";
 import { loadData } from "../../src/core/data/store.ts";
-import { profileAgainst } from "../../src/skills/framework/profile/across.ts";
 import { skillDigest } from "../../research/skills/profile-origin.mjs";
 import { record } from "../../src/minds/option/predictions/by-hand.ts";
 import { buildBout } from "../../src/app/node/evaluation.ts";
@@ -16,49 +11,21 @@ import { recipeOf } from "../../src/app/node/setup.ts";
 import { reportNow } from "../../src/minds/seat/apart.ts";
 
 /**
- * **A strike is read by its trials struck at the body it strikes**: a skill measured against
- * several bodies has one profile, each trial recording the body it struck as numbers
- * (`Start.struck`), and a reading takes those struck at the struck body's own (`profileAgainst`),
- * wherever they stand in the file. Read by the first, a Warrior priced its punch at a Warrior from
- * its trials at a Rogue.
- */
-test("a strike is read by its trials struck at the body it strikes", () => {
-  const { profiles } = JSON.parse(readFileSync(new URL("../../assets/skills/strikes/strike-profiles/strike-profiles.json", import.meta.url), "utf8"));
-  const specs = HUMANOID_MODELS.map((model) => resolveCharacter({ model }).spec);
-  const skills = new Map(profiles.map(({ measured }) => [profileKey(measured), measured]));
-  const wrong = [];
-  let read = 0;
-  for (const [key, measured] of skills) {
-    const found = profilesFor(profiles, { ...measured, reaction: null });
-    for (const struck of specs) {
-      const at = struckNumbers(struck), alike = (trial) => trial.start.struck?.stature === at.stature && trial.start.struck.mass === at.mass;
-      const measuredAt = found.read.flatMap((profile) => profile.trials.filter(alike));
-      if (measuredAt.length === 0) continue;
-      read++;
-      const trials = profileAgainst(found.read, struck)?.trials ?? [];
-      if (trials.length !== measuredAt.length || !trials.every(alike)) wrong.push(`${key} at a ${struck.model}: ${trials.filter(alike).length} of ${trials.length} trials struck at its numbers, of ${measuredAt.length}`);
-    }
-  }
-  assert.ok(read > skills.size, `the stored profiles reached a skill measured against several bodies: ${read} readings of ${skills.size} skills`);
-  assert.deepEqual(wrong, [], "strikes read by trials struck at another body than the one struck");
-});
-
-/**
- * **A bout's first decisions read each strike's measured profile**: a profile is measured at the
+ * **A bout's first decisions read each strike's measured predictor**: a strike was measured at the
  * senses' reaction time (`Senses.reaction`), and a foe carried for less than that is shown as it
  * stood when the bout began. Read at how old that showing was, every strike was priced by hand
  * ("measured with senses 0.15 s late, read 0 s late") until the bout was 0.15 s old. A strike says
  * where its reading comes from (`Engagement.reads`), so the punch must say it is measured, with
- * nothing changed since.
+ * nothing changed since, under the Mind its predictor was fitted on (the Tuned Warrior's forks).
  */
-test("a bout's first decision prices a measured strike by its profile", async () => {
-  const recipe = recipeOf("?matchup=man,man&control=option-base,option-base&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open");
+test("a bout's first decision prices a measured strike by its predictor", async () => {
+  const recipe = recipeOf("?matchup=man,man&control=option-tuned,option-tuned&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open");
   const bout = await buildBout(recipe);
   try {
     bout.world.step(1);
     const punch = reportNow(bout.duel.duelists.left.minded.report).engagement?.reads?.find((read) => read.what.startsWith("straight-punch"))?.source;
     assert.ok(punch, "the fixture's mind must have decided and said what its punch reads");
-    assert.equal(punch.kind, "measured", "the punch is priced by its measured profile at a bout's start");
+    assert.equal(punch.kind, "measured", "the punch is priced by its measured predictor at a bout's start");
     assert.deepEqual(punch.stale, [], "a strike read as stale for the age of what the senses show at a bout's start");
   } finally { bout.dispose(); }
 });

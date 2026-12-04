@@ -1,13 +1,12 @@
 /**
- * **The profiles a body reads for a skill**, found by the question they answer (`Measured`,
- * `measuredOn`) and by the body's stature (`nearestStature`): its own, fresh, else stale
- * (`changes`), else the nearest body's.
+ * **The question a body asks of a skill's measurements** (`Measured`, `measuredOn`), and what
+ * has changed since one was measured (`changes`).
  */
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { ActionConfig, ExecutorEntry } from "../../config.ts";
 import type { PartConfig } from "../../../parts/parts.ts";
 import { chosenVariation } from "../variations.ts";
-import type { Measured, Profile } from "./profile.ts";
+import type { Measured } from "./profile.ts";
 import type { Change } from "./source.ts";
 
 /** The settings a profile is measured at, as a profile records them (`Measured`): a mind's rate and a command's delay are absent where they are the world's rate and none. */
@@ -77,39 +76,4 @@ export function changes(was: Settings, now: Settings): readonly Change[] {
     ...delayOf(was) === delayOf(now) ? [] : [{ what: "its command's delay, steps", measured: delayOf(was), asked: delayOf(now) }],
     ...reacts ? [] : [{ what: "its senses' reaction time, s", measured: was.reaction, asked: now.reaction }],
   ];
-}
-
-/**
- * A skill's profiles looked up (`profilesFor`), one a body it was measured against: those it reads
- * (`read`), and what has changed since they were measured (`stale`, none where they are fresh).
- * Whose trials it reads is on the reading's source (`ProfileReading.source`).
- */
-interface Found {
-  readonly read: readonly Profile[];
-  readonly stale: readonly Change[];
-}
-
-/**
- * **The profiles among `profiles` measured on a body of the stature nearest `stature`, m**
- * (`Measured.stature`, the one number of its body a profile records): a body's own where any
- * was measured at its stature, else the nearest body's, which its reading scales by the two
- * statures (`acrossBodies`). None of none.
- */
-export function nearestStature(profiles: readonly Profile[], stature: number): readonly Profile[] {
-  let least = Infinity;
-  for (const profile of profiles) least = Math.min(least, Math.abs(profile.measured.stature - stature));
-  return profiles.filter((profile) => Math.abs(profile.measured.stature - stature) === least);
-}
-
-/**
- * **The profiles of the skill and limb `now` names** among `profiles` (`Found`), of the body
- * nearest `now`'s stature (`nearestStature`): those measured as it is read, else all of them,
- * stale (`changes`); one a body it was measured against (`profileAgainst` reads the struck
- * body's); null where the skill was never measured with that limb.
- */
-export function profilesFor(profiles: readonly Profile[], now: Measured): Found | null {
-  const near = nearestStature(profiles.filter((profile) => profile.measured.skill === now.skill && profile.measured.limb === now.limb), now.stature);
-  if (!near.length) return null;
-  const fresh = near.filter((profile) => changes(profile.measured, now).length === 0);
-  return fresh.length ? { read: fresh, stale: NO_CHANGE } : { read: near, stale: changes(near[0]!.measured, now) };
 }

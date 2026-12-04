@@ -126,7 +126,7 @@ export const createTableCells = perContext((context: GameContext) => {
   /**
    * A blow's rungs: the Strike drill's still and walk, a target that lets the blow happen. A cell
    * reads a skill on its own merit; what a blow brings against a foe fighting back is its
-   * profile's, read sparring (`sparring`) and never in a cell.
+   * predictor's, fitted from forks of fights, and never in a cell.
    */
   const blowRungs = (action: string, hit: HitFigure, body: BodyModel, loadout: Loadout): readonly Reading[] =>
     ["still", "walk"].map((rung) => strikeRung(rung, hit, action, body, loadout));

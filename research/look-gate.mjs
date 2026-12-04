@@ -78,7 +78,7 @@ export const lookDir = (body, variation, code) => join(LOOKS, body, variation.re
  * it passes at least `ALONE_FLOOR` of its trials so, authored work first.
  * Every search calls it before it plays a candidate, every training run before it serves a
  * decision, every write of a skill's record or policy before it writes, and every write of a
- * measured table's profiles (`requireLooks`).
+ * table of predictors (`requireLooks`).
  */
 export function requireLook({ body, variation, tuning = null, training = false }) {
   const dir = lookDir(body, variation, lookCode(variation, tuning)), verdict = join(dir, "verdict.md"), counts = join(dir, "look.json");
@@ -99,13 +99,13 @@ export function requireLook({ body, variation, tuning = null, training = false }
 }
 
 /**
- * **The gate on a measured table** (strikes', steps', edges' profiles, whose predictors a Mind
- * prices by): throws unless each body and skill `profiles` measured (`measured.body`,
- * `measured.skill`) passes the gate (`requireLook`) at its code now. A skill not shown working is
- * not priced into the Mind.
+ * **The gate on a table of predictors** (strikes', steps', edges', which a Mind prices by,
+ * `research/skills/predictors.mjs`): throws unless each body and skill `fitted` (`{ body, skill }`)
+ * passes the gate (`requireLook`) at its code now. A skill not shown working is not priced into
+ * the Mind.
  */
-export function requireLooks(profiles) {
-  for (const key of new Set(profiles.map(({ measured }) => JSON.stringify([measured.body, lookedOf(measured.skill)])))) {
+export function requireLooks(fitted) {
+  for (const key of new Set(fitted.map(({ body, skill }) => JSON.stringify([body, lookedOf(skill)])))) {
     const [body, variation] = JSON.parse(key);
     requireLook({ body, variation });
   }

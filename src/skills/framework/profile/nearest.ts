@@ -11,9 +11,9 @@ import { handSet } from "../../../core/hand-set.ts";
 
 /**
  * **The spans a struck body's stature and mass are compared over**: a tenth of a metre and ten
- * kilograms. Set on no reading of their error: a body reads the trials struck at its own numbers
+ * kilograms. Set on no reading of their error: a body reads what was measured at its own numbers
  * where it was measured, and the spans choose only which measured body one never measured is read
- * as (`profileAgainst`).
+ * as (`nearestOf`).
  */
 export const STRUCK_SPANS = handSet({
   name: "STRUCK_SPANS", sort: "own",
@@ -34,7 +34,7 @@ export const STANCE_SPANS = handSet<Readonly<Record<keyof StanceNumbers, number>
  * walking one, and a walk swings the feet's stagger 0.3 m either way a stride and their width
  * 0.2 m, staggered or square alike, while a staggered body's centre stands about 0.045 m lower:
  * height tells the two apart, stagger and width little. Tuned on 335 trials of
- * `sparring-stances`, a Warrior at a Warrior: with these spans a start's ten nearest trials were of
+ * a Warrior sparring a Warrior: with these spans a start's ten nearest trials were of
  * its own pairing 0.57 to 0.72 of the time (a quarter by chance), and height alone did as well.
  */
 const STANCES = Object.freeze(((["own", "target"] as const).flatMap((of) => (["stagger", "width", "height"] as const).map((key) => ({ of, key, span: STANCE_SPANS[key] })))));

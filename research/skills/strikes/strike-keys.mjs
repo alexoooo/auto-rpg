@@ -1,6 +1,6 @@
 /**
- * **What a strike's profile is found by and came from**, one way for the rows of the Strike drill's
- * sparring (`strike-profiles.mjs`) and of a bout's strikes (`strike-bouts.mjs`, `bout-profiles.mjs`).
+ * **What a strike is found by and came from**, one way for a bout's strikes (`strike-bouts.mjs`)
+ * and what a Mind reads to price them (`scripts/inventory.mjs`).
  */
 import { skillsOf } from "../../../src/minds/option/assembly/skills.ts";
 import { optionsOf } from "../../../src/minds/option/assembly/config.ts";

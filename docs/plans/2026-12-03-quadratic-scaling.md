@@ -11,10 +11,9 @@ milliseconds, but their fixes are small, so they follow.
 | Where | Grows with | Cost |
 | --- | --- | --- |
 | Hub submission | fighters on the frontier: 9 of 23 fighters so far, 22 bouts each, about 10 minutes a submission | bouts |
-| Strike drill's `still`, `walk`, `bonk` and `-bodies` rungs | strikers × targets: every striker against all 3 foes (`FOES`) | bouts |
+| Strike drill's `still`, `walk`, `bonk`, `lying` and `-bodies` rungs | strikers × targets: every striker against all 3 foes (`FOES`) | bouts |
 | Empty-hand league without `--against` | entrants squared | bouts |
 | `npm run match`'s default protocol, `standard` | bodies in its list squared (2 today, 120 bouts; 3 would be 270) | bouts |
-| Strike-profile writer's pruning | hand choices squared (4 today, so 16 pairs per body) | milliseconds |
 | Evaluation queue's duplicate check | queued cases squared | milliseconds |
 | Hub frontier and distance below it | rated fighters squared | milliseconds |
 | Sensing in a fight | units squared | milliseconds per step |
@@ -84,22 +83,10 @@ it would save no bouts. Build it in the same change that adds a third body to th
 
 ## Plain loops
 
-### 5. The profile writer keeps what it is not told to remove
+### 5. The profile writer's hand-pair search
 
-**Done.** [The writer](../../research/skills/strikes/strike-profiles.mjs) used to drop any old
-profile that no preset throws on any body and loadout, found by trying every left/right hand
-pair. It now keeps every profile it is not told to remove, and that search is deleted. A profile
-leaves only through `--retire "<body> <skill> [<limb>]"`, which needs `--write`, refuses a key
-that matches nothing, and prints each profile it removes.
-
-Today's writer would have dropped none of the asset's 16 profiles, so a write gives the same
-asset as before. A retire-only write on a copy removed exactly the named profile and kept the
-rest in order.
-
-A kept profile does still count where it is read. [Predictor fitting](../../research/skills/predictors.mjs)
-pools every profile of a skill, and [profile lookup](../../src/skills/framework/profile/lookup.ts)
-takes the nearest body's profile of a skill and limb. So whoever takes a skill away from a body
-retires that body's profiles of it in the same change.
+**Gone.** The strike profiles, their writer and its search over every left/right hand pair were
+deleted when the game's predictors came to be fitted from forks of fights.
 
 ### 6. The evaluation queue checks duplicates with a set
 

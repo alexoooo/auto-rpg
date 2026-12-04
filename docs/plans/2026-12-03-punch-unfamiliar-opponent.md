@@ -33,8 +33,7 @@ target shape:
 
 A miss still counts as an attempt. Hits, misses and damage are quality measures, not pass or fail.
 For a retrospective check, keep the target body out of every input to the predictor being scored.
-Trials are run with the [strike drill](../../src/evaluation/strike/cases.ts) and compared as in
-[the held-out comparison](../../research/skills/strikes/struck-held-out.mjs).
+Trials are run with the [strike drill](../../src/evaluation/strike/cases.ts).
 
 ## If it fails
 

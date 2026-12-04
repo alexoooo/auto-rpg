@@ -2,7 +2,7 @@
  * What saved Arena bouts (`strike-bouts.mjs --save`) show of how a fight went and of what its minds
  * expected, each file a row:
  *
- *   node --import ./tests/harness/preload-data.mjs research/skills/strikes/bout-readings.mjs <label>=<file> [<label>=<file> ...] [--pairs] [--prices] [--spread] [--profiles <file>]
+ *   node --import ./tests/harness/preload-data.mjs research/skills/strikes/bout-readings.mjs <label>=<file> [<label>=<file> ...] [--pairs] [--prices] [--spread]
  *
  * **Silence**: of each bout after its first committed punch, the share spent in gaps over `QUIET` s
  * with no punch begun by either side; punches and landed blows (at least `LANDED`) a bout; how bouts
@@ -29,11 +29,10 @@ import { median, pairBootstrap } from "../../../src/evaluation/stats.ts";
 import { resolveCharacter } from "../../../src/core/bodies/models.ts";
 import { struckNumbers } from "../../../src/skills/framework/profile/numbers.ts";
 
-/** The profiles a mind prices its foe by, unless `--profiles <file>` names those the bouts were played with. */
-const PROFILES = "assets/skills/strikes/strike-profiles/strike-profiles.json";
+/** The strikes' predictors a mind prices its foe by. */
+const PREDICTORS = "assets/skills/strikes/strike-predictors.json";
 
 const args = process.argv.slice(2), pairs = args.includes("--pairs"), prices = args.includes("--prices"), spread = args.includes("--spread");
-const at = args.indexOf("--profiles"), profiles = at < 0 ? PROFILES : args.splice(at, 2)[1];
 const files = args.filter((arg) => !arg.startsWith("--")).map((arg) => { const at = arg.indexOf("="); return [arg.slice(0, at), arg.slice(at + 1)]; });
 const sum = (xs) => xs.reduce((a, b) => a + b, 0);
 const punchesOf = (bout) => bout.sides.flatMap((side) => side.attempts.filter((a) => a.action === "straight-punch" && a.committed));
@@ -83,15 +82,13 @@ if (pairs) {
   }
 }
 
-/** How far a foe of `foe` is priced to reach a body of `body`, m centre to centre: its measured strikes' farthest start at a body of its stature and mass, begun clear, both standing and empty-handed (`ProfileReading.reach`). */
+/** How far a foe of `foe` is priced to reach a body of `body`, m centre to centre: the farthest span of its strikes' predictors fitted on a body of its stature and mass, empty-handed, striking one of `body`'s (`ProfileReading.reach`). */
 function reachOf(foe, body) {
+  const own = struckNumbers(resolveCharacter({ model: foe }).spec), at = struckNumbers(resolveCharacter({ model: body }).spec);
+  const same = (one, to) => one.stature === to.stature && one.mass === to.mass;
   let reach = 0;
-  const at = struckNumbers(resolveCharacter({ model: body }).spec);
-  for (const profile of JSON.parse(readFileSync(profiles, "utf8")).profiles) {
-    if (profile.measured.body !== foe || !profile.target) continue;
-    for (const trial of profile.trials) if (!trial.letGo && !trial.start.held && trial.start.struck?.stature === at.stature && trial.start.struck.mass === at.mass
-      && trial.start.phase === "clear" && !trial.start.postures) reach = Math.max(reach, trial.start.range);
-  }
+  for (const predictor of JSON.parse(readFileSync(PREDICTORS, "utf8")).predictors)
+    if (predictor.bodies.some((one) => same(one, own) && !one.held) && predictor.struck.some((one) => same(one, at))) reach = Math.max(reach, predictor.span.rho[1] * own.stature);
   return reach;
 }
 

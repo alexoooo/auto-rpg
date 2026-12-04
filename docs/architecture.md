@@ -239,7 +239,7 @@ the folder, and the fifth the skills' own:
 | --- | --- |
 | `contract/` | the interfaces above, and the roles a Mind's parts have (`parts.ts`) |
 | `situation/` | what reads the body's situation each decision (`reader.ts`, `percepts.ts`), the state an Option is imagined to leave (`imagined.ts`), and what the reader remembers of reach and of rising |
-| `predictions/` | the kinds of predictions (`part.ts`), the numbers set by hand (`by-hand.ts`), the exchange predictor read from measured profiles (`exchange/`), the fitted value (`value/`), what a blow is predicted to cost (`damage.ts`), the kept data both read (`data/`) |
+| `predictions/` | the kinds of predictions (`part.ts`), the numbers set by hand (`by-hand.ts`), the exchange predictor read from the skills' predictors (`exchange/`), the fitted value (`value/`), what a blow is predicted to cost (`damage.ts`), the kept data both read (`data/`) |
 | `options/` | each kind of Option (`kinds.ts`, `strike-kinds.ts`), and what Options share: readiness, outcomes, limbs |
 | `choosers/` | the three chooser parts (`parts.ts`), the one policy over a search's prices (`chooser.ts`), the searches, the leaves, the objectives |
 | `assembly/` | what makes a Mind from a config: `controller.ts` (`optionController`), `config.ts`, `description.ts` (what a config builds), `build.ts` (what makes the running Mind) |
@@ -254,19 +254,21 @@ owns; the Option Mind's constructor points its own `state` at its parts' (`Optio
 nothing else adds to the tree. [The code recipe](recipes/code.md#code) says the three kinds of
 memory and what checks them.
 
-- **Predictions** (a part of role `predictions`, `predictions/part.ts`) price an Option from
-  measured profiles (`Profile`, `src/skills/framework/profile/profile.ts`): a sample of trials, a
-  strike's thrown sparring and a ground Option's tried in falls. A profile is found by its skill
-  and variation, its limb and the body's model; what each body held is on each trial as numbers
-  (`Start.held`: an item's mass and reach), read by the trials nearest it. Where nothing measured
-  reads, the kind `measured` answers by a number set by hand (`Guesses`, `BY_HAND`), all of them
-  in `predictions/by-hand.ts`; the kind `prior` reads no profile. Every reading says where it comes
+- **Predictions** (a part of role `predictions`, `predictions/part.ts`) price an Option from its
+  skill's predictor (`Predictor`, `src/skills/framework/predictor/predictor.ts`), one a skill in
+  each table (the strikes', the back step's, the ways up's, `assets/skills/`), fitted from forks of
+  fights (`research/skills/predictors.mjs`): each Option on offer at a banked fight's state, held
+  to its exit. A predictor is found by its skill and variation and read for any body by its
+  numbers (its stature and mass, and what it holds as an item's mass and reach), nearest those it
+  was fitted on. Where nothing measured reads, the kind `measured` answers by a number set by hand
+  (`Guesses`, `BY_HAND`), all of them in `predictions/by-hand.ts`; the kind `prior` reads no
+  predictor. Every reading says where it comes
   from (`Source`, `src/skills/framework/profile/source.ts`), and so does each answer of a price
   (`Terms.from`, a line's `foe` and `end`; an offer's six in the Mind's report,
   `OfferTerms.from`). A measured row can name what it was measured from (`Origin`: its body's and
   its skill's digests, and each Mind that played its trials with what that Mind read, `Played`).
-  A field is absent where the row's tool did not write it: a profile's row names its body and
-  mostly its skill, a pressure table and the fitted value name only Minds.
+  A field is absent where the row's tool did not write it: a pressure table and the fitted value
+  name only Minds.
 - **The chooser** (`CHOOSERS`): the tree chooser prices each Option by a Monte Carlo tree search
   over the models (`treeSearch`) and is the application's default; the valued chooser searches one
   or two deep; the ranked chooser (`RANKED_CHOOSER`) prices nothing and takes firm orders first,
@@ -359,7 +361,7 @@ path for Node, its workers and a page; `scripts/evaluate.mjs` runs it.
   and what its world's bodies load of mind data. A row (`Row`) is kept with where it came from
   (`RowOrigin`) in `.cache/evaluations/<id>/` (`rows.ts`), outside Git and outside what
   `npm run clean` deletes, and is found again by its key whatever commit it was played on. So a
-  record or a profile changed under a subject plays its cases, and a change to the code plays
+  record or a predictor changed under a subject plays its cases, and a change to the code plays
   none. `--fresh` plays a named subject's cases again. `--write` keeps the run's results in
   `assets/evaluations/<id>.json` (`results.ts`), from rows of the commit it names alone.
 - **A subject's variations**: a subject name may end in one or more `+<skill>/<variation>`
@@ -368,10 +370,9 @@ path for Node, its workers and a page; `scripts/evaluate.mjs` runs it.
   same cases, one the other's `--previous`.
 - **Drills**: a drill's trials pass or fail, its rungs its protocols. A drill's struck target
   stands with its arms lowered, so a failed trial is the striker's. A strike against a foe
-  fighting back is read on the `sparring` protocols, from starts drawn at random, from which
-  alone the strikes' profiles are built; in a fight, on the `fights` protocols. Each has a `-twin`
-  drawn on another stream, a larger `-drawn` for a search or a trainer to draw from and a `-judge`
-  held out.
+  fighting back is read on the `sparring-` protocols, from starts drawn at random; in a fight, on
+  the `fights` protocols. Each has a `-twin` drawn on another stream, for research to tune on
+  while it stays held out.
 - **Contests**: `match` (two minds, each on each side, one digest), `tournament` (each subject
   plays the panel selected by `--against default` or repeated `--against <id>`, with Bradley-Terry
   ratings from `rating.ts`), `unseen`.

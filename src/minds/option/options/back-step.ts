@@ -37,8 +37,8 @@ function phased(striking: number | undefined, outcomes: (phase: FoePhase | null)
  * none for a body it answers nothing of (its Option, too, none for legs that do not go by the gait: `goesBy`). Once begun it
  * is held through its sway out and back (`committed`, `swayed`): an order let go mid-sway leaves the
  * stance to catch a body over its rear foot; then, to `held`, it yields to what the Mind would
- * rather (a counter from where the sway left the two). Its trials are its own as a Mind took it
- * (`spar-chosen`), so they run as long as it did.
+ * rather (a counter from where the sway left the two). Its predictor is fitted on forks of fights
+ * as a Mind took it, so it runs as long as it did.
  *
  * Its model is its profile's, read where it stands (the range, its velocity against the focus's,
  * `startOf`, the focus's phase and how the two stand): no life dealt, the life its trials lost

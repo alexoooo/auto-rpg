@@ -51,13 +51,15 @@ export interface Predictor {
 }
 
 /**
- * **A table of predictors**, as an asset holds one: where they were fitted from (the tables of
- * profiles, or the banks whose forks: each its matchup, the bank's commit and the game its forks
- * were on), and each skill's.
+ * **A table of predictors**, as an asset holds one (`research/skills/predictors.mjs`): where they
+ * were fitted from (the banks whose forks: each its matchup, the bank's commit and the game its
+ * forks were on; and the skills no bank forked, kept as fitted before, with where that was), and
+ * each skill's.
  */
 export interface Predictors {
-  readonly from: { readonly commit?: string; readonly date?: string; readonly tables?: readonly string[];
-    readonly banks?: readonly { readonly matchup: string; readonly bank: string; readonly game: string | null }[] };
+  readonly from: { readonly commit?: string; readonly date?: string;
+    readonly banks: readonly { readonly matchup: string; readonly bank: string; readonly game: string | null }[];
+    readonly kept?: { readonly skills: readonly string[]; readonly from: unknown } };
   readonly predictors: readonly Predictor[];
 }
 
