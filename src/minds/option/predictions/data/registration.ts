@@ -19,7 +19,6 @@ declare module "../../../../core/data/store.ts" {
     "switch-costs": SwitchCosts;
     "falls": Falls;
     "brings": Brings;
-    "brings-forked": Brings;
     "goes": Goes;
     "walk-times": WalkTimes;
     "fitted-value": FittedValue;
@@ -50,14 +49,9 @@ export const FALLS_DATA = {
   "falls": () => dataAsset(new URL("../../../../../assets/minds/falls.json", import.meta.url)),
 } satisfies DataLoaders;
 
-/**
- * What a body's Options dealt and took while they ran (`Brings`), read by a Mind whose Options'
- * bringing is measured: every body's (no `identity`); `-forked` as measured on the prices of the
- * predictors fitted from forks, which it corrects.
- */
+/** What a body's Options dealt and took while they ran (`Brings`), read by a Mind whose Options' bringing is measured: every body's (no `identity`). */
 export const BRINGS_DATA = {
   "brings": () => dataAsset(new URL("../../../../../assets/minds/brings.json", import.meta.url)),
-  "brings-forked": () => dataAsset(new URL("../../../../../assets/minds/brings-forked.json", import.meta.url)),
 } satisfies DataLoaders;
 
 /** Where foes went (`Goes`), read by a search whose foe goes as measured: every body's (no `identity`). */

@@ -87,7 +87,7 @@ const ONE_SETTING: Readonly<Record<string, MindPreset>> = Object.fromEntries(([
  * and `option-tuned` as it was before its rebuild by measurement (`option-premeasured`): the fitted
  * leaf, the foe carried on, looking ten times a second, and nothing that its rebuild measured.
  */
-const PRESETS: Readonly<Record<string, MindPreset>> = deepFreeze({
+export const OPTION_PRESETS: Readonly<Record<string, MindPreset>> = deepFreeze({
   "option-base": { label: "Base", config: OPTION_DEFAULTS },
   "option-ranked": { label: "Ranked (drills)", config: { ...OPTION_DEFAULTS, chooser: { kind: "ranked" }, predictions: { kind: "prior" } }, offered: false },
   "option-standard": { label: "Standard", config: SHARED },
@@ -100,14 +100,3 @@ const PRESETS: Readonly<Record<string, MindPreset>> = deepFreeze({
   "option-outcomes": { label: "Learned from outcomes (unarmed Warrior)", models: ["man"], config: { ...LEAN, chooser: { kind: "learned", fit: "outcomes" } } },
   "option-premeasured": { label: "Tuned, before measurement", config: { kind: "option", chooser: { kind: "tree", leaf: "fitted", best: 0, objective: { kind: "few-terms", aggression: 4, initiative: .3 }, carry: .5 }, rate: 10, predictions: { kind: "measured", walkStart: "signed", sways: "own" } } },
 });
-
-/** The presets read again with their acts' predictors fitted on forks of fights (`MeasuredConfig.predictors`): those on the hub's frontier that read predictors. */
-const FORKED_OF = Object.freeze(["option-tuned", "option-tuned-initiative-0.5", "option-tuned-initiative-0.6", "option-imitator", "option-outcomes"]);
-
-/** **Each of `FORKED_OF` with its acts' predictors fitted on forks** (`<preset>-forked`), to be told apart from it in the hub. */
-const FORKED: Readonly<Record<string, MindPreset>> = Object.fromEntries(FORKED_OF.map((id) => {
-  const preset = PRESETS[id]!, config = preset.config as OptionMindConfig;
-  return [`${id}-forked`, { ...preset, label: `${preset.label}, predictors from forks`, config: { ...config, predictions: { ...config.predictions!, predictors: "forked" } } }];
-}));
-
-export const OPTION_PRESETS: Readonly<Record<string, MindPreset>> = deepFreeze({ ...PRESETS, ...FORKED });

@@ -63,21 +63,21 @@ test("a strike is read by its trials struck at the body it strikes", () => {
 });
 
 /**
- * **A bout's first decisions read each strike's measured profile**: a profile is measured at the
+ * **A bout's first decisions read each strike's measured predictor**: a strike was measured at the
  * senses' reaction time (`Senses.reaction`), and a foe carried for less than that is shown as it
  * stood when the bout began. Read at how old that showing was, every strike was priced by hand
  * ("measured with senses 0.15 s late, read 0 s late") until the bout was 0.15 s old. A strike says
  * where its reading comes from (`Engagement.reads`), so the punch must say it is measured, with
- * nothing changed since.
+ * nothing changed since, under the Mind its predictor was fitted on (the Tuned Warrior's forks).
  */
-test("a bout's first decision prices a measured strike by its profile", async () => {
-  const recipe = recipeOf("?matchup=man,man&control=option-base,option-base&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open");
+test("a bout's first decision prices a measured strike by its predictor", async () => {
+  const recipe = recipeOf("?matchup=man,man&control=option-tuned,option-tuned&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open");
   const bout = await buildBout(recipe);
   try {
     bout.world.step(1);
     const punch = reportNow(bout.duel.duelists.left.minded.report).engagement?.reads?.find((read) => read.what.startsWith("straight-punch"))?.source;
     assert.ok(punch, "the fixture's mind must have decided and said what its punch reads");
-    assert.equal(punch.kind, "measured", "the punch is priced by its measured profile at a bout's start");
+    assert.equal(punch.kind, "measured", "the punch is priced by its measured predictor at a bout's start");
     assert.deepEqual(punch.stale, [], "a strike read as stale for the age of what the senses show at a bout's start");
   } finally { bout.dispose(); }
 });

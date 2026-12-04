@@ -1,26 +1,20 @@
 /**
- * **The skills' predictors, fitted** (`Predictor`, `src/skills/framework/predictor/predictor.ts`):
- * of each table of profiles the drills write (the strikes', the back step's and the ways up's),
- * one predictor a skill, fitted over every body, limb and setting its trials were played at.
+ * **The skills' predictors, fitted from forks of fights** (`Predictor`,
+ * `src/skills/framework/predictor/predictor.ts`): of each table the game reads (the strikes', the
+ * back step's and the ways up's, `PREDICTOR_TABLES`), one predictor a skill, fitted on the forks of
+ * the banks of `PREDICTOR_BANKS` (`bank.mjs`, `fork-bank.mjs`): each fork of an Option that is an
+ * act of the skill a row (`forkRowsOf`), held to the end of its run. A skill no bank forked keeps
+ * its predictor as the table holds it, and the table says so (`kept`).
  *
  *   node research/skills/predictors.mjs [--write]
  *
- * Each outcome (`QUANTITIES`, and each end's share) is fitted by least squares on its trials'
+ * Each outcome (`QUANTITIES`, and each end's share) is fitted by least squares on its rows'
  * columns (`columnsOf`), centred, its weights shrunk toward none (`ridge`): a number's column,
- * standardized, by a penalty of `PENALTIES`, a share of the trials; a category level's, in its own
- * units, by one of `LEVELS`, counted in trials, so a level few trials began at is read nearly as
- * the rest are rather than along a curve of its own through them. The two are chosen by the least
- * error over `FOLDS` folds of its trials, the weights read back in the columns' own units and
- * written at `DIGITS` significant digits. Its trials are taken in the
- * order their table holds them, so a fit again gives the same weights (`tests/skills/predictors.test.mjs`).
- * `--write` writes each table's predictors beside its profiles (`PREDICTOR_TABLES`).
- *
- * A predictor is fitted from forks the same way (`fitRows`), a bank's forks its rows
- * (`forkRowsOf`, `forkLinesIn`), each held out with its state's others: `--forks` fits each table's
- * skills from the forks of the banks of `FORKED_BANKS` (`fitForked`), and `--write` writes them
- * beside the drills' (`FORKED_TABLES`).
- *
- *   node research/skills/predictors.mjs --forks [--write]
+ * standardized, by a penalty of `PENALTIES`, a share of the rows; a category level's, in its own
+ * units, by one of `LEVELS`, counted in rows, so a level few rows began at is read nearly as the
+ * rest are rather than along a curve of its own through them. The two are chosen by the least
+ * error over `FOLDS` folds, each a state's forks together (`fold`), the weights read back in the
+ * columns' own units and written at `DIGITS` significant digits. `--write` writes each table.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -31,8 +25,7 @@ const hypot = Math.hypot;
 
 await import("../../tests/harness/preload-data.mjs");
 const { bodyOf, CATEGORIES, END, holdsOf, numbersOf, NUMBERS, QUANTITIES } = await import("../../src/skills/framework/predictor/predictor.ts");
-const { asWritten, startVelocity, struckNumbers, trialExit } = await import("../../src/skills/framework/profile/numbers.ts");
-const { modelSpec } = await import("../../src/core/bodies/models.ts");
+const { asWritten, startVelocity, trialExit } = await import("../../src/skills/framework/profile/numbers.ts");
 const { skillsOf } = await import("../../src/minds/option/assembly/skills.ts");
 const { optionsOf } = await import("../../src/minds/option/assembly/config.ts");
 const { partLookup } = await import("../../src/app/catalog.ts");
@@ -44,49 +37,23 @@ const { EVALUATIONS } = await import("../../src/app/node/evaluation.ts");
 const { characterSkills, modelHoldingChecked } = await import("../../src/core/bodies/models.ts");
 const { COMMAND_DELAY, PHYSICS_HZ } = await import("../../src/core/world/world.ts");
 
-/** Each table of profiles a predictor table is fitted from, and where its predictors are written: beside it. */
+/** Each table of predictors the game reads, and its asset. */
 export const PREDICTOR_TABLES = Object.freeze([
-  { table: "strikes", from: "assets/skills/strikes/strike-profiles/strike-profiles.json", to: "assets/skills/strikes/strike-predictors.json" },
-  { table: "steps", from: "assets/skills/locomotion/step-profiles.json", to: "assets/skills/locomotion/step-predictors.json" },
-  { table: "edges", from: "assets/skills/recovery/edge-profiles.json", to: "assets/skills/recovery/edge-predictors.json" },
+  { table: "strikes", to: "assets/skills/strikes/strike-predictors.json" },
+  { table: "steps", to: "assets/skills/locomotion/step-predictors.json" },
+  { table: "edges", to: "assets/skills/recovery/edge-predictors.json" },
 ]);
 
 /** The penalties tried, each a share of the trials' count: how far the weights are shrunk toward none. */
 const PENALTIES = Object.freeze([1e-7, 1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1, 10, 100]);
 /** The penalties tried on a category level's columns, in trials: a level of that many trials is shrunk about halfway toward the rest. */
 const LEVELS = Object.freeze([1, 3, 10, 30, 100, 300]);
-/** How many folds a penalty is chosen over: each trial is in fold its place in its table, modulo this. */
+/** How many folds a penalty is chosen over: each row is in the fold of its state (`fold`), modulo this. */
 const FOLDS = 5;
 /** The significant digits a weight is written at. */
 const DIGITS = 7;
 /** The columns that vary through a reading (`VARYING`), and the two a category's level bends. */
 const START = Object.freeze(["rho", "rho2", "closing", "across"]), BENT = Object.freeze(["rho", "rho2"]);
-
-/** A body's mass, kg, as a trial writes it (`struckNumbers`), by its model's name: a profile names the body that threw it, a predictor reads its numbers. */
-const massOf = (() => { const masses = new Map(); return (model) => masses.get(model) ?? masses.set(model, struckNumbers(modelSpec(model)).mass).get(model); })();
-
-/**
- * **A profile's trials as rows**: each its inputs (`numbersOf`: the striker's stature as its
- * profile records it and mass as its model's, what it held; the body struck and what that held;
- * the profile's settings), where the start is (`rho`, the range over the striker's stature, and
- * its velocity), its categories (`CATEGORIES`), and its outcomes by name, each absent where the
- * trial records none.
- */
-export function rowsOf(profile) {
-  const m = profile.measured, stature = asWritten(m.stature), settings = { hz: m.hz, reaction: m.reaction, rate: m.rate, delay: m.delay };
-  return profile.trials.map((trial) => {
-    const start = trial.start, struck = start.struck ? { stature: start.struck.stature, mass: start.struck.mass, ...(start.held?.target ? { held: start.held.target } : {}) } : null;
-    const striker = { stature, mass: massOf(m.body), ...(start.held?.own ? { held: start.held.own } : {}) };
-    const rho = start.range / stature, [closing, across] = start.velocity ?? [0, 0];
-    const outcomes = { done: +trial.done, dealt: trial.dealt, taken: trial.taken, seconds: trial.seconds, down: +trial.down,
-      ...(trial.recovers === null ? {} : { recovers: trial.recovers }),
-      ...Object.fromEntries(Object.entries(trial.exit ?? {}).map(([key, value]) => [`exit.${key}`, value])) };
-    return { striker, struck, settings, end: trial.end ?? null,
-      values: { rho, rho2: rho * rho, closing, across, ...numbersOf(striker, struck, settings) },
-      levels: { phase: start.phase, own: start.postures?.own ?? "standing", target: start.postures?.target ?? "standing", limb: m.limb ?? null, holds: holdsOf(striker.held) },
-      outcomes };
-  });
-}
 
 /** The kinds of Option that run a ground technique and read its predictor (`groundWay`). */
 const GROUND = new Set(["way-up", "reposition", "flattening", "brace-tumbling"]);
@@ -101,8 +68,7 @@ const LIES = Object.freeze(["back", "front", "left", "right"]);
  * reads. A strike is named for its action and limb (`straight-punch hand.right`, its support after
  * it), its skill as the body holds it (`strikeSkill`), done where it dealt any life; the back step
  * for itself (`BACK_STEP_GAIT`), done where it ended up. A ground technique's Option is asked at the
- * world's rate (`edgeExpected`), done as its drill counts one (`edge-profiles.mjs`) where its
- * Option ended of itself: a way up or a reposition, named for its technique, where the body is then
+ * world's rate (`edgeExpected`), done where its Option ended of itself: a way up or a reposition, named for its technique, where the body is then
  * where its edge from where it began goes; a flatten, where it lies flat; a brace while tumbling,
  * there. Its skill is the technique as the body holds it (`techniqueSkill`).
  */
@@ -127,20 +93,23 @@ export function actsOf(spec, mind, settings) {
 const downAt = (posture) => posture !== "standing";
 
 /**
- * **A bank's forks of `skill` as rows** (`rowsOf`'s): each fork of an Option that is an act of it
+ * **A bank's forks of `skill` as rows**: each fork of an Option that is an act of it
  * (`actOf`, by the Option's name, `actsOf`), held to the end of its run (`fork-bank.mjs`,
  * `rollout`'s `run`), once a state, nudge and Option; between the body of its line's side and its
  * foe's (`sideOf`, `boutSides`; each `BodySpec` on the row, `own` and `foe`), at the settings its act
- * is asked at. A line forked with a skill added (`added`) gives only that skill's forks.
+ * is asked at. A line forked with a skill added (`added`) gives only that skill's forks. A row is
+ * its inputs (`numbersOf`: the striker's numbers, the body struck's, the settings), where its start
+ * is (`rho`, the range over the striker's stature, and its velocity), its categories
+ * (`CATEGORIES`), and its outcomes by name, each absent where its run recorded none.
  *
  * Its start is where the run began (`run.from`): the range centre to centre as a Mind asks a strike
- * at (`apart`), the velocity as the profiles' (`startVelocity`), the phase, the body's posture and
+ * at (`apart`), the velocity closing and across (`startVelocity`), the phase, the body's posture and
  * the foe's (as its Mind read it, `predicted.reading`); a ground technique's, as its Option asks
  * (`groundStart`), only where the body lay, no foe and no range. Its outcomes are what the run did:
  * the life it dealt and took, in hit points (a run's shares of each body's life); its seconds,
  * decision to decision, as its Mind runs it; whether it ended down; where it left the two
  * (`trialExit`: the range head to head, whether they stood as far apart, else by how much further;
- * and of a step, as its profiles recorded, how much further by its own steps alone, the foe kept
+ * and of a step, how much further by its own steps alone, the foe kept
  * where it began, `own`, and whether the foe was striking); whether it was done (`actsOf`), and,
  * a ground technique not done, the posture it ended in (`end`). A run cut at the fork's end or the bout's verdict ends
  * nowhere: it has no exit, no end and is not read as down. A fork does not see its limb come back
@@ -280,12 +249,8 @@ const written = (x) => Number(x.toPrecision(DIGITS)) || 0;
 /** Distinct values by their JSON, in the order first met. */
 const distinct = (values) => [...new Map(values.map((value) => [JSON.stringify(value), value])).values()];
 
-/** **The predictor of `skill`'s `profiles`** in `table` (`Predictor`), its trials its rows (`rowsOf`, `fitRows`). */
-export const fitPredictor = (table, skill, profiles) => fitRows(table, skill, profiles.flatMap(rowsOf));
-
 /**
- * **The predictor of `skill` fitted on `rows`** in `table` (`Predictor`; `rowsOf`'s or
- * `forkRowsOf`'s): its columns over every row (`columnsOf`), each outcome its rows record fitted
+ * **The predictor of `skill` fitted on `rows`** in `table` (`Predictor`, `forkRowsOf`'s): its columns over every row (`columnsOf`), each outcome its rows record fitted
  * on the rows that record it (`ridge`), and each end its rows came to rest at not done, as a share
  * of every row. Its limbs, bodies and settings are those its rows were played with.
  */
@@ -312,7 +277,7 @@ export function fitRows(table, skill, rows) {
     const having = rows.flatMap((row, i) => (name.startsWith(END) ? true : row.outcomes[name] !== undefined) ? [i] : []);
     if (having.length < 2) continue;
     const ys = having.map((i) => name.startsWith(END) ? +(rows[i].end === name.slice(END.length)) : rows[i].outcomes[name]);
-    const { weights: w, penalty } = ridge(having.map((i) => standard[i]), ys, p, level, having.map((i, k) => rows[i].fold ?? k));
+    const { weights: w, penalty } = ridge(having.map((i) => standard[i]), ys, p, level, having.map((i) => rows[i].fold));
     // In the columns' own units: each weight over its column's spread, the constant less what the means bring; a level's slope over its number's spread, its level less what the number's centre brings.
     const own = Float64Array.from(w, (v, k) => k === 0 ? v : v / sd[k]);
     for (let k = 1; k < p; k++) own[0] -= own[k] * mean[k];
@@ -334,51 +299,42 @@ export function fitRows(table, skill, rows) {
   };
 }
 
-/** **A table's predictors** (`Predictors`) fitted from its profiles at `from`, one a skill in the order its profiles first name each; with each outcome's penalty, to say. */
-export function fitTable({ table, from }) {
-  const profiles = JSON.parse(readFileSync(join(ROOT, from), "utf8")).profiles, skills = [...new Set(profiles.map((profile) => profile.measured.skill))];
-  const fits = skills.map((skill) => fitPredictor(table, skill, profiles.filter((profile) => profile.measured.skill === skill)));
-  return { predictors: fits.map((fit) => fit.predictor), penalties: fits.map((fit) => fit.penalties) };
-}
-
-/** Each table of predictors fitted from forks (`fitForked`), and where it is written: beside its drills'. */
-export const FORKED_TABLES = Object.freeze(PREDICTOR_TABLES.map(({ table, to }) => ({ table, to: to.replace(/.json$/, "-forked.json") })));
+/**
+ * **The matchups whose banks' forks the predictors are fitted on** (`bank.mjs`, `fork-bank.mjs`),
+ * each its entrants (one for a mirror): its newest bank's, on the newest game it was forked on
+ * (`forkLinesIn`).
+ */
+export const PREDICTOR_BANKS = Object.freeze([["option-tuned/man/empty,empty"], ["option-tuned/man/empty,empty+low-kick/front"]]);
 
 /**
- * **The matchups whose banks' forks the forked predictors are fitted on** (`bank.mjs`,
- * `fork-bank.mjs`), each its entrants (one for a mirror): its newest bank's, on the newest game it
- * was forked on (`forkLinesIn`).
+ * **Each table's predictors** (`Predictors`, `fitRows`): of each skill the table in place holds, in
+ * its order, the forks of every bank of `PREDICTOR_BANKS` (`forkRowsOf`), pooled; a skill no bank
+ * forked kept as the table holds it. Where they came from: each bank, its commit and the game its
+ * forks were on; and the skills kept, with where they were fitted from.
  */
-export const FORKED_BANKS = Object.freeze([["option-tuned/man/empty,empty"], ["option-tuned/man/empty,empty+low-kick/front"]]);
-
-/**
- * **Each table's predictors fitted from forks** (`Predictors`, `fitRows`): of each skill the
- * drills' table holds, the forks of every bank of `FORKED_BANKS` (`forkRowsOf`), pooled; a skill no
- * bank forked has none. Where they came from: each bank, its commit and the game its forks were on.
- */
-export function fitForked() {
-  const banks = FORKED_BANKS.map((entrants) => {
+export function fitTables() {
+  const banks = PREDICTOR_BANKS.map((entrants) => {
     const ids = EVALUATIONS.tournament.subjects(entrants).map((one) => one.id), folder = bankFor([ids[0], ids[1] ?? ids[0]]), lines = forkLinesIn(folder);
     return { matchup: ids.join(" v "), bank: basename(folder), game: lines.length ? gameOf(lines.at(-1), basename(folder)) : null, lines };
   });
   const sideOf = boutSides(), from = banks.map(({ matchup, bank, game }) => ({ matchup, bank, game }));
-  return FORKED_TABLES.map(({ table, to }) => {
-    const skills = JSON.parse(readFileSync(join(ROOT, PREDICTOR_TABLES.find((one) => one.table === table).to), "utf8")).predictors.map((one) => one.skill);
-    const fits = skills.flatMap((skill) => { const rows = banks.flatMap(({ lines }) => forkRowsOf(lines, skill, sideOf)); return rows.length > 1 ? [fitRows(table, skill, rows)] : []; });
-    return { table, to, banks: from, missing: skills.filter((skill) => !fits.some((fit) => fit.predictor.skill === skill)), predictors: fits.map((fit) => fit.predictor), penalties: fits.map((fit) => fit.penalties) };
+  return PREDICTOR_TABLES.map(({ table, to }) => {
+    const held = JSON.parse(readFileSync(join(ROOT, to), "utf8"));
+    const fits = held.predictors.map((one) => { const rows = banks.flatMap(({ lines }) => forkRowsOf(lines, one.skill, sideOf)); return rows.length > 1 ? fitRows(table, one.skill, rows) : { predictor: one, penalties: null }; });
+    const kept = fits.filter((fit) => fit.penalties === null).map((fit) => fit.predictor.skill);
+    return { table, to, banks: from, kept: kept.length ? { skills: kept, from: held.from.kept?.from ?? held.from } : null, predictors: fits.map((fit) => fit.predictor), penalties: fits.map((fit) => fit.penalties) };
   });
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const write = process.argv.includes("--write"), forked = process.argv.includes("--forks");
+  const write = process.argv.includes("--write");
   const { commitOf } = await import("../../scripts/build-identity.mjs");
   const date = new Date().toISOString().slice(0, 10);
-  for (const asked of forked ? fitForked() : PREDICTOR_TABLES.map((one) => ({ ...one, ...fitTable(one) }))) {
+  for (const asked of fitTables()) {
     const { predictors, penalties } = asked;
-    const text = JSON.stringify({ from: { commit: commitOf(), date, ...forked ? { banks: asked.banks } : { tables: [asked.from] } }, predictors });
-    if (asked.missing?.length) console.log(`${asked.table}: no forks of ${asked.missing.join(", ")}`);
-    console.log(`${asked.table}: ${predictors.length} predictors, ${text.length} bytes`);
-    predictors.forEach((one, k) => console.log(`  ${one.skill}: ${one.trials} trials, ${one.columns.length} columns, penalties ${Object.entries(penalties[k]).map(([name, penalty]) => `${name} ${penalty}`).join(", ")}`));
+    const text = JSON.stringify({ from: { commit: commitOf(), date, banks: asked.banks, ...asked.kept ? { kept: asked.kept } : {} }, predictors });
+    console.log(`${asked.table}: ${predictors.length} predictors, ${text.length} bytes${asked.kept ? `; kept as they were: ${asked.kept.skills.join(", ")}` : ""}`);
+    predictors.forEach((one, k) => penalties[k] && console.log(`  ${one.skill}: ${one.trials} forks, ${one.columns.length} columns, penalties ${Object.entries(penalties[k]).map(([name, penalty]) => `${name} ${penalty}`).join(", ")}`));
     if (write) writeFileSync(join(ROOT, asked.to), `${text}\n`);
   }
 }

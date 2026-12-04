@@ -42,7 +42,6 @@ const drained = drainOf(GAME_ENDS);
  * `folder`, said as `matchup`; the goings read against a search that carries the foe `carry` s on.
  */
 export function fitsOf(entrants, { folder, matchup, carry }) {
-  const brings = bringsAsset(entrants);
   return [{
     key: "value",
     name: "the fitted value (assets/minds/fitted-value.json)",
@@ -129,8 +128,8 @@ export function fitsOf(entrants, { folder, matchup, carry }) {
     readings: (value) => validFalls(value) ? new Map(value.bodies.flatMap((own) => value.bodies.map((foe) => [`${bodyWords(own)} against ${bodyWords(foe)}`, digestOf({ rate: value.rate, lands: value.lands })]))) : new Map(),
   }, {
     key: "brings",
-    name: `what Options brought (${brings})`,
-    asset: brings,
+    name: "what Options brought (assets/minds/brings.json)",
+    asset: "assets/minds/brings.json",
     fit(record, say) {
       const forked = forkedOf(entrants, (line) => forkedBringsOf(line, bringsFeatures, readingOf));
       const { dealt, taken, lying, fitted, held, forks, recorded } = fitBringsBoth(record.brings, BRINGS_FEATURES.length, (line) => say(`  ${line}`), forked.rows);
@@ -163,17 +162,6 @@ export function fitsOf(entrants, { folder, matchup, carry }) {
     // A body reads it against a foe where both are among its bodies (`fittedOn`); an asset in place that is no measured going, by none.
     readings: (value) => validGoes(value) ? new Map(value.bodies.flatMap((own) => value.bodies.map((foe) => [`${bodyWords(own)} against ${bodyWords(foe)}`, digestOf({ horizons: value.horizons, along: value.along, across: value.across })]))) : new Map(),
   }];
-}
-
-/**
- * **The asset what Options brought is written to for a matchup of `entrants`** (subjects): the one their
- * Minds read, by the predictors that price their Options (`MeasuredConfig.predictors`): what an
- * Option brings corrects its price. Refused where the two read different predictors.
- */
-function bringsAsset(entrants) {
-  const read = new Set(entrants.map((one) => one.value.mind?.predictions?.predictors ?? "drills"));
-  if (read.size > 1) throw new Error(`${entrants.map((one) => one.id).join(" v ")}: the two read different predictors, so what their Options bring corrects different prices`);
-  return read.has("forked") ? "assets/minds/brings-forked.json" : "assets/minds/brings.json";
 }
 
 /**

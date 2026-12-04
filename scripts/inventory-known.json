@@ -174,18 +174,6 @@
  "by hand: reading sword-thrust hand.right (PRIOR, BLOW_SPEED, CLINCH)": [
   "man, holding sword, in front of man, empty-handed"
  ],
- "by hand: reading the foe's foot.left (RATE, PRIOR, BLOW_SPEED)": [
-  "man, empty-handed, in front of skeleton, empty-handed",
-  "man, empty-handed, in front of skeleton, holding sword",
-  "man, empty-handed, in front of woman, empty-handed",
-  "man, empty-handed, in front of woman, holding sword"
- ],
- "by hand: reading the foe's foot.right (RATE, PRIOR, BLOW_SPEED)": [
-  "man, empty-handed, in front of skeleton, empty-handed",
-  "man, empty-handed, in front of skeleton, holding sword",
-  "man, empty-handed, in front of woman, empty-handed",
-  "man, empty-handed, in front of woman, holding sword"
- ],
  "by hand: reading the foe's hand.right (RATE, PRIOR, BLOW_SPEED)": [
   "man, empty-handed, in front of man, holding sword",
   "man, empty-handed, in front of woman, holding sword",
@@ -195,26 +183,20 @@
  "by hand: what it takes, of a guard (RATE, PRIOR, BLOW_SPEED)": [
   "man, empty-handed, in front of man, holding sword",
   "man, empty-handed, in front of woman, holding sword",
-  "man, empty-handed, in front of skeleton, empty-handed",
   "man, empty-handed, in front of skeleton, holding sword",
-  "man, empty-handed, in front of the man holding a made-up item",
-  "man, empty-handed, in front of woman, empty-handed"
+  "man, empty-handed, in front of the man holding a made-up item"
  ],
  "by hand: what it takes, of a hold (RATE, PRIOR, BLOW_SPEED)": [
   "man, empty-handed, in front of man, holding sword",
   "man, empty-handed, in front of woman, holding sword",
-  "man, empty-handed, in front of skeleton, empty-handed",
   "man, empty-handed, in front of skeleton, holding sword",
-  "man, empty-handed, in front of the man holding a made-up item",
-  "man, empty-handed, in front of woman, empty-handed"
+  "man, empty-handed, in front of the man holding a made-up item"
  ],
  "by hand: what it takes, of a walk (RATE, PRIOR, BLOW_SPEED)": [
   "man, empty-handed, in front of man, holding sword",
   "man, empty-handed, in front of woman, holding sword",
-  "man, empty-handed, in front of skeleton, empty-handed",
   "man, empty-handed, in front of skeleton, holding sword",
-  "man, empty-handed, in front of the man holding a made-up item",
-  "man, empty-handed, in front of woman, empty-handed"
+  "man, empty-handed, in front of the man holding a made-up item"
  ],
  "by hand: where it leaves the body, of a guard (CLINCH)": [
   "man, holding sword, in front of man, empty-handed",
