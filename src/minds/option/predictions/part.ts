@@ -55,12 +55,11 @@ const SWAYS: Readonly<Record<"range" | NonNullable<MeasuredConfig["sways"]>, (mo
 
 /**
  * **The assets an act's predictors are read from** (`MeasuredConfig.predictors`), each table's, and
- * what Options bring as measured on the prices they make (`brings`, which corrects them): the
- * forked predictors' read as the drills' are until it is measured on their own.
+ * what Options bring as measured on the prices they make (`brings`, which corrects them).
  */
 const PREDICTORS = {
   drills: { strikes: "strike-predictors", steps: "step-predictors", edges: "edge-predictors", brings: "brings" },
-  forked: { strikes: "strike-predictors-forked", steps: "step-predictors-forked", edges: "edge-predictors-forked", brings: "brings" },
+  forked: { strikes: "strike-predictors-forked", steps: "step-predictors-forked", edges: "edge-predictors-forked", brings: "brings-forked" },
 } as const;
 
 /** The tables an act's predictors are read from. */
