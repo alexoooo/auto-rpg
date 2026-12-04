@@ -129,6 +129,10 @@ its kind or running those tools.
   restore `cp` among them, over whatever was set in its place since. A chain is stopped by its
   tree's PID (`taskkill /PID <pid> /T /F`), and a chain that restores a file is not left to run
   past a change to that file.
+- **The laptop sustains about half its CPU for simulation**: run bouts in small batches on 4
+  workers (`--workers 4`, or `AUTO_RPG_LANES=4`). A run on 18 workers crashed it.
+- **A bare `python` is the Microsoft Store stub**: it is not on `PATH`, and the stub can hang a
+  command rather than fail. Python is `py`.
 - **A saved evaluation result is found again when only the foe's character changed**: a strike
   rung's foe is its body as its character holds its skills (`assets/characters/characters.json`),
   and the key a result is kept by does not hold them. A subject played against a foe holding one

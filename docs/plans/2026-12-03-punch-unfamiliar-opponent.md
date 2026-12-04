@@ -41,5 +41,6 @@ Trials are run with the [strike drill](../../src/evaluation/strike/cases.ts).
   Fix the skill for every target that has the same problem, not for this one target.
 - **Mispriced but reachable:** trace it through the shared predictor.
 
-Routine coverage of a new target is the strike drills' target rotation in
-[the scaling plan](2026-12-03-quadratic-scaling.md#2-strike-drills-rotate-their-targets).
+Routine coverage of a new target is the strike drills' target rotation (`<rung>-rotated`,
+[the table](../reference/the-table.md)): each starting place meets one target, so that rotation
+is safe only if a strike works on targets it was not sampled against, which this check tests.
