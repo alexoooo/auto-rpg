@@ -41,13 +41,13 @@ no better than a plain random draw, so the panel is a plain draw.
 
 ### 2. Strike drills rotate their targets
 
-The `still`, `walk` and `bonk` rungs and their `-bodies` variants
+The `still`, `walk`, `bonk` and `lying` rungs and their `-bodies` variants
 ([cases](../../src/evaluation/strike/cases.ts)) play every combination of striker, mark, limb,
 gap and target. Each striker meets all three foes. A new foe adds cases for every striker, and a
 new striker adds cases against every foe. The sparring rungs already avoid this: they rotate
 targets within a fixed trial budget per striker.
 
-**Done, not yet read by the table.** Each of these rungs has a `<rung>-rotated` protocol. Each
+**Done.** Each of these rungs has a `<rung>-rotated` protocol. Each
 place (a condition without its target) meets one foe, the foes taken in turn from one place to
 the next. That is a third of the cases with three foes, and the count no longer grows with more
 foes. The rotated cases are a subset of the full rung's with the same keys, so rows already
@@ -59,10 +59,13 @@ are 17 points (bonk, 16 cases) and 13 points (sword thrust with buckler, 16 case
 is much noisier, because each foe gets only 5 to 40 cases. A foe that fails every case in the
 full run also fails every case it gets in the rotated run.
 
-Open: the table's cells still read the full rungs. Switching them to the rotated rungs makes a
-cell's run a third as long, but its interval about 1.7 times as wide, and each cell needs a run
-of the rotated rung before it shows a reading. Rotation is safe only if a strike works on targets
-it was not sampled against. The
+The table's strike cells read the rotated rungs ([the table](../reference/the-table.md)). A cell's
+run is a third as long, and its interval about 1.7 times as wide. Where a rotated rung has no
+result, the full rung's newest answers it (`Cases.within`), so no cell lost its reading and nothing
+was replayed. Of the 110 cells, 97 read the same; 13 strike cells moved by a few hundredths of
+their value, and 3 of those went from better to within noise.
+
+Rotation is safe only if a strike works on targets it was not sampled against. The
 [unfamiliar-opponent check](2026-12-03-punch-unfamiliar-opponent.md) tests that for the punch.
 
 ### 3. The empty-hand league uses its panel

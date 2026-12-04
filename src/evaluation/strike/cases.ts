@@ -634,7 +634,9 @@ export const createStrikeCases = perContext((context: GameContext) => {
    * A rung that meets every foe, `name`, beside `<name>-rotated`: the same trials, but each place
    * (everything in a condition but its target) meets one target, the foes taken in turn from one
    * place to the next. A striker plays as many trials however many foes there are, each foe
-   * about the same share of places. Its cases are a subset of the full rung's, with the same keys.
+   * about the same share of places, so a new foe adds no trials. Its cases are a subset of the full
+   * rung's, with the same keys, so the full rung's results answer it (`within`); a table cell reads
+   * it, and it shares the full rung's training twin.
    */
   const rotated = (name: string, rung: Parameters<typeof stillCases>[0] & { readonly targets: readonly BodyModel[] }): Record<string, Cases<StrikeCondition, StrikeReading>> => {
     const full = twinned(name, rung), places = new Map<string, number>();
@@ -644,7 +646,7 @@ export const createStrikeCases = perContext((context: GameContext) => {
       return places.get(place)!;
     };
     const kept = full[name]!.conditions.filter((condition) => (condition as StillCondition).target === rung.targets[turn(condition as StillCondition) % rung.targets.length]);
-    return { ...full, [`${name}-rotated`]: stillCases(rung, kept as StillCondition[]) };
+    return { ...full, [`${name}-rotated`]: { ...stillCases(rung, kept as StillCondition[]), twin: `${name}-twin`, within: name } };
   };
 
   /** Every protocol the Strike drill may be played on, by name: its rungs. */
@@ -663,10 +665,10 @@ export const createStrikeCases = perContext((context: GameContext) => {
     stepping: stillCases(STEPPING), guarding: stillCases(GUARDING), punching: stillCases(PUNCHING), fight: fightCases(FIGHT, fightGrid(FIGHT)), fights: fightCases(FIGHTS, fightGrid(FIGHTS)),
     "fights-twin": fightCases(FIGHTS_TWIN, drawnFights(FIGHTS_TWIN)), "fights-drawn": fightCases(FIGHTS_DRAWN, drawnFights(FIGHTS_DRAWN)),
     "fights-judge": fightCases(FIGHTS_JUDGE, drawnFights(FIGHTS_JUDGE)),
-    letgo: stillCases(LETTING_GO), "letgo-punched": stillCases(LETTING_GO_PUNCHED), ...twinned("lying", LYING), ...twinned("biting", BITING),
+    letgo: stillCases(LETTING_GO), "letgo-punched": stillCases(LETTING_GO_PUNCHED), ...rotated("lying", LYING), ...twinned("biting", BITING),
     "lying-sampled": stillCases(LYING_SAMPLED, sampledConditions(LYING_SAMPLED)),
     ...rotated("still-bodies", atEveryFoe(onOtherBodies(STILL))), ...rotated("walk-bodies", atEveryFoe(onOtherBodies(WALK))), "fight-bodies": fightCases(onOtherBodies(FIGHT), fightGrid(onOtherBodies(FIGHT))),
-    ...twinned("lying-bodies", onOtherBodies(LYING)) });
+    ...rotated("lying-bodies", onOtherBodies(LYING)) });
 
   return { faultsOf, strikesBy, STRIKE_CASES };
 });

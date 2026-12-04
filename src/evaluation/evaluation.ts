@@ -227,6 +227,11 @@ export interface Cases<C extends Json = Json, R extends Json = Json, B extends B
    * where a table cell reads this one: research scores there, and this one's cases stay held out. In no key.
    */
   readonly twin?: string;
+  /**
+   * The protocol of the same evaluation whose cases include every one of this one's, by condition:
+   * where this one has no newer result, that one's newest answers it (the table's readings). In no key.
+   */
+  readonly within?: string;
   /** Why a subject cannot play `condition`; its scheduling metadata is available where admission needs it. */
   faults?(value: Json, condition: C, subject?: Subject): readonly string[];
   /** `seats` each seated subject's character (`Seat`): the attributes its bodies take and the variations they hold. */

@@ -33,7 +33,7 @@ import { DEFAULT_ENGINE } from "../src/core/physics/engines.ts";
 import { isRefused } from "../src/core/refusal.ts";
 import { casesOf } from "../src/evaluation/run.ts";
 import { EVALUATIONS } from "../src/app/node/evaluation.ts";
-import { baselineOf, caseName, resultOf, withBaseline } from "../src/evaluation/results.ts";
+import { baselineOf, caseName, withBaseline } from "../src/evaluation/results.ts";
 import { TABLE_BODIES, TABLE_LOADOUTS } from "../src/evaluation/table/cells.ts";
 import { TABLE_SKILLS, tableCells } from "../src/app/node/evaluation.ts";
 import { casesOn, compareValues, FALL_PRICE, outcomeCounts, resultTrials, unitOf, valueOf } from "../src/evaluation/table/judge.ts";
@@ -49,6 +49,24 @@ const linkOf = (reading) => `?play=ratings&evaluation=${reading.drill}&protocol=
 
 /** The key a reading's evidence is kept by. */
 const evidenceKey = (reading) => `${reading.drill} ${reading.protocol} ${reading.subject}`;
+
+/**
+ * The protocols whose results answer `reading`: its own, and the one its cases lie within
+ * (`Cases.within`), whose cases include all of its own by condition.
+ */
+const answering = (reading) => {
+  const within = EVALUATIONS[reading.drill].protocols[reading.protocol]?.within;
+  return within ? [reading.protocol, within] : [reading.protocol];
+};
+
+/** `reading`'s newest result (at `commit`, where given) on any protocol that answers it (`answering`). */
+const newestOf = (store, reading, commit) => {
+  const protocols = answering(reading);
+  return store.results.filter((result) => protocols.includes(result.protocol) && result.subject === reading.subject && (commit === undefined || result.commit === commit)).at(-1) ?? null;
+};
+
+/** `reading`'s cell's baseline on any protocol that answers it (`answering`), its own first. */
+const baselineFor = (store, cell, reading) => answering(reading).map((protocol) => baselineOf(store, cell.body, loadoutKey(cell.loadout), protocol, reading.subject)).find(Boolean) ?? null;
 
 /** A result's trials, on its list's conditions. */
 const trialsOf = (drill, result) => resultTrials(result, storeOf(drill).cases[result.cases] ?? []);
@@ -72,7 +90,7 @@ function evidenceOf(readings) {
       if (isRefused(scheduled)) throw new Error(scheduled.refused);
       required = scheduled.units.flat();
     } catch (error) { fault = error instanceof Error ? error.message : String(error); }
-    const result = resultOf(storeOf(reading.drill), reading.protocol, reading.subject), trials = result ? trialsOf(reading.drill, result) : [];
+    const result = newestOf(storeOf(reading.drill), reading), trials = result ? trialsOf(reading.drill, result) : [];
     const named = required.map(one => ({ condition: one.condition, name: caseName(one.condition) }));
     evidence.set(key, { reading, fault, result, trials, required: named, complete: wholeOn(trials, named) });
   }
@@ -99,8 +117,8 @@ function wholeOn(trials, named) {
  */
 function replacedBy(one, head) {
   if (one.complete) return one;
-  const { drill, protocol, subject } = one.reading;
-  const earlier = storeOf(drill).results.filter(result => result.protocol === protocol && result.subject === subject && !head.startsWith(result.commit)).reverse()
+  const { drill, subject } = one.reading, protocols = answering(one.reading);
+  const earlier = storeOf(drill).results.filter(result => protocols.includes(result.protocol) && result.subject === subject && !head.startsWith(result.commit)).reverse()
     .find(result => wholeOn(trialsOf(drill, result), one.required));
   return earlier ? { ...one, result: earlier, trials: trialsOf(drill, earlier), complete: true } : null;
 }
@@ -150,8 +168,8 @@ function valueCell(cell, evidence, rise, by, replaced) {
   const lines = cell.readings.map((reading) => {
     const found = evidence.get(evidenceKey(reading)), { cases, names, on } = onCell(cell, reading, found);
     const now = valueOf(reading, on(found.trials), names, rise);
-    const store = storeOf(reading.drill), base = baselineOf(store, cell.body, loadoutKey(cell.loadout), reading.protocol, reading.subject);
-    const based = base && resultOf(store, reading.protocol, reading.subject, base.commit);
+    const store = storeOf(reading.drill), base = baselineFor(store, cell, reading);
+    const based = base && newestOf(store, reading, base.commit);
     const then = based && valueOf(reading, on(trialsOf(reading.drill, based)), names, rise);
     if (!now.whole) state ??= "unread";
     else if (now.trials.size === 0) { /* A whole reading with no trial counted adds nothing to the cell's value. */ }
@@ -182,7 +200,7 @@ function keepBaselines(cells, evidence, reads = () => true) {
     for (const reading of cell.readings.filter(reads)) {
       const found = evidence.get(evidenceKey(reading)), store = storeOf(reading.drill), mine = onCell(cell, reading, found).on(found.trials);
       const named = `${cell.body} ${loadoutKey(cell.loadout)} ${reading.drill}/${reading.protocol} ${reading.subject}`;
-      if (baselineOf(store, cell.body, loadoutKey(cell.loadout), reading.protocol, reading.subject)) { console.log(`${named}: has a baseline, kept`); continue; }
+      if (baselineFor(store, cell, reading)) { console.log(`${named}: has a baseline, kept`); continue; }
       if (!found.complete || mine.length === 0 || mine.some(trial => trial.kept === null)) { console.log(`${named}: no trials to keep`); continue; }
       stores.set(reading.drill, withBaseline(store, { body: cell.body, loadout: loadoutKey(cell.loadout), protocol: reading.protocol, subject: reading.subject, commit: found.result.commit }));
       changed.add(reading.drill);
