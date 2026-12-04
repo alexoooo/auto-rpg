@@ -84,13 +84,15 @@ function protocolOf(reading, held) {
 
 /**
  * **`cell`'s trials as `held`** (`twin`, research's; `cell`, held out): for each of its readings,
- * every condition its subject is admitted to on the cell's body and loadout, each a plain record
- * of where it is played and how it is judged.
+ * every condition its subject is admitted to on the cell's body and loadout, its bodies holding
+ * `variation` where given (`<subject>+<skill/variation>`), so a variation is offered the trials it
+ * strikes at, not only its cell's subject's; each a plain record of where it is played and how it
+ * is judged.
  */
-export function drillTrials(cell, held) {
+export function drillTrials(cell, held, variation = null) {
   return cell.readings.flatMap((reading) => {
     const evaluation = EVALUATIONS[reading.drill], protocol = protocolOf(reading, held), cases = evaluation.protocols[protocol];
-    const [subject] = evaluation.subjects([reading.subject]);
+    const [subject] = evaluation.subjects([variation === null ? reading.subject : `${reading.subject}+${variation}`]);
     const scheduled = casesOf(evaluation, protocol, [subject], { engine: cases.engine ?? DEFAULT_ENGINE, schedule: { kind: "all" } });
     if (isRefused(scheduled)) throw new Error(`${reading.drill}/${protocol}: ${scheduled.refused}`);
     const skill = subject.value?.skill ?? cell.skill;

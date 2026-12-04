@@ -1,5 +1,5 @@
 import { BACK_STEP_OPTION, COVER_OPTION, GUARD_OPTION, HOLD_AT_OPTION, HOLD_OPTION, ORDERS_OPTION, WALK_OPTION } from "../../minds/option/options/kinds.ts";
-import { BITE_OPTION, BONK_OPTION, CLUB_BLOW_OPTION, KICK_OPTION, LOW_KICK_OPTION, STRAIGHT_PUNCH_OPTION, SWORD_THRUST_OPTION } from "../../minds/option/options/strike-kinds.ts";
+import { BITE_OPTION, BONK_OPTION, CLUB_BLOW_OPTION, HEAD_PUNCH_OPTION, KICK_OPTION, LOW_KICK_OPTION, STRAIGHT_PUNCH_OPTION, SWORD_THRUST_OPTION } from "../../minds/option/options/strike-kinds.ts";
 import { BRACE_OPTION, BRACE_TUMBLING_OPTION, FLATTEN_OPTION, LAND_OPTION, REPOSITION_OPTION, REGAIN_OPTION, WAY_UP_OPTION } from "../../minds/option/options/rise.ts";
 
 /**
@@ -7,7 +7,7 @@ import { BRACE_OPTION, BRACE_TUMBLING_OPTION, FLATTEN_OPTION, LAND_OPTION, REPOS
  * registers one.
  */
 export const OPTION_KINDS = {
-  orders: ORDERS_OPTION, "strike-straight-punch": STRAIGHT_PUNCH_OPTION, "strike-club-blow": CLUB_BLOW_OPTION, "strike-sword-thrust": SWORD_THRUST_OPTION,
+  orders: ORDERS_OPTION, "strike-straight-punch": STRAIGHT_PUNCH_OPTION, "strike-head-punch": HEAD_PUNCH_OPTION, "strike-club-blow": CLUB_BLOW_OPTION, "strike-sword-thrust": SWORD_THRUST_OPTION,
   "strike-bonk": BONK_OPTION,
   "strike-low-kick": LOW_KICK_OPTION, "strike-kick": KICK_OPTION, "strike-bite": BITE_OPTION,
   walk: WALK_OPTION, "steps-back": BACK_STEP_OPTION,
