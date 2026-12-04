@@ -15,7 +15,9 @@ import { INSTALL, skillWorkflow, STALL } from "../hub/skill.mjs";
  * seen (`git status` trimmed of its first column); a change its drill could not tell from the code
  * it changed (a search added) was reverted as not better; and a search's best, confirmed by its
  * own confirmation and said to look right, was reverted on its drill for one trial more down,
- * so a skill could not be tuned or installed. An agent then installed a skill by runs of its own
+ * so a skill could not be tuned or installed. Each change was then looked at again where no file
+ * a look reads moved, and an authored try could not be seen without committing it: here a probe
+ * is looked at once, and a commit of nothing a look reads is not looked at. An agent then installed a skill by runs of its own
  * choosing, in its own order, and closed it: here it is installed by the hub's runs alone, refused
  * out of the recipe's order and refused its close until each has run. A search then ran seven hours past the readings that
  * answered it (its best never beat its start on the rate it is judged at): the search here reads
@@ -31,11 +33,14 @@ test("an agent alone takes a skill from not written to installed through the hub
     git("init", "-q");
     git("config", "user.email", "test@hub.invalid"); git("config", "user.name", "test"); git("config", "commit.gpgsign", "false");
     writeFileSync(join(root, "README"), "a skill\n");
+    mkdirSync(join(root, "src"));
     git("add", "-A"); git("commit", "-qm", "start");
 
     // The look: what `skill.json` (or the settings looked at) counts, in a folder of its counts, its verdict a template's no.
+    let looks = 0;
     const look = async (body, variation, cell, tuning = null) => {
-      const file = join(root, "skill.json");
+      looks++;
+      const file = join(root, "src/skill.json");
       if (!tuning && !existsSync(file)) return { failed: "Error: kick/front is not written" };
       const count = tuning ?? JSON.parse(readFileSync(file, "utf8")), code = createHash("sha1").update(JSON.stringify(count)).digest("hex").slice(0, 12);
       const dir = `research/looks/${body}/${variation.replace("/", "-")}/${code}`;
@@ -55,7 +60,7 @@ test("an agent alone takes a skill from not written to installed through the hub
         if (args.includes("--json")) writeFileSync(join(root, args[args.indexOf("--json") + 1]), "{}");
         return spawn(process.execPath, ["-e", `process.stdout.write(${JSON.stringify(`ran ${args[0]}`)})`]);
       }
-      if (args.includes("--write")) writeFileSync(join(root, "skill.json"), JSON.stringify(best));
+      if (args.includes("--write")) writeFileSync(join(root, "src/skill.json"), JSON.stringify(best));
       else if (args.includes("--confirm")) out = JSON.stringify({ kept: "best", best: { score: 0.3 }, base: { score: 0.2 }, against: "record" });
       else {
         const file = join(root, args[args.indexOf("--out") + 1]);
@@ -92,29 +97,38 @@ test("an agent alone takes a skill from not written to installed through the hub
     hub.resume();
     await settled();
     assert.equal(step(), "change", "a skill not written yet is a baseline counting nothing, there to be written");
-    await change("skill.json", skill(0, 0, 0.1), "write it");
+    await change("src/skill.json", skill(0, 0, 0.1), "write it");
     assert.equal(step(), "look");
     await verdict("a kick");
-    await change("skill.json", skill(0, 0, 0.05), "a worse one");
-    assert.equal(readFileSync(join(root, "skill.json"), "utf8"), skill(0, 0, 0.1), "the worse change is reverted");
+    await change("src/skill.json", skill(0, 0, 0.05), "a worse one");
+    assert.equal(readFileSync(join(root, "src/skill.json"), "utf8"), skill(0, 0, 0.1), "the worse change is reverted");
     ok(hub.take(id, agent));
-    const landing = commit("skill.json", skill(1, 0, 0.2), "it lands");
+    writeFileSync(join(root, "src/skill.json"), skill(1, 0, 0.2));
+    ok(hub.probe(id, { by: agent }));
+    await settled();
+    assert.equal(facts.at(-1).count.passed, 1, "a probe counts the working tree as it stands");
+    const played = looks;
+    ok(hub.take(id, agent));
+    const landing = commit("src/skill.json", skill(1, 0, 0.2), "it lands");
     writeFileSync(join(root, "README"), "left changed\n");
     assert.match(hub.result(id, { by: agent, commit: landing, note: "it lands" }).body.error, /README changed and not committed/);
     git("checkout", "--", "README");
     ok(hub.result(id, { by: agent, commit: landing, note: "it lands" }));
     await settled();
+    assert.equal(looks, played, "a change committed exactly as probed is measured by the probe's look, not played again");
     await verdict("a kick that lands");
+    const unread = looks;
     await change("README", "its search added\n", "a change its drill cannot tell");
+    assert.equal(looks, unread, "a commit of nothing a look reads is not looked at");
     assert.equal(step(), "change", "the same look keeps its verdict");
     ok(hub.take(id, agent));
     ok(hub.tune(id, { by: agent }));
     await settled();
     assert.equal(step(), "look", "the search's best awaits a verdict on its look");
     await verdict("its best, a kick");
-    assert.equal(readFileSync(join(root, "skill.json"), "utf8"), JSON.stringify(best), "the best is written");
+    assert.equal(readFileSync(join(root, "src/skill.json"), "utf8"), JSON.stringify(best), "the best is written");
     assert.equal(step(), "change");
-    await change("skill.json", skill(1, 1, 0.25), "installed: its predictor fitted again");
+    await change("src/skill.json", skill(1, 1, 0.25), "installed: its predictor fitted again");
     await verdict("installed, a kick");
     assert.match(hub.end(id, agent, "closed").body.error, /not installed: fingerprint, inventory, bank/, "a task is closed only once installed");
     const install = async (name) => { ok(hub.take(id, agent)); ok(hub.install(id, { by: agent, run: name })); await settled(); };
@@ -142,6 +156,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       "changed agent", "measured change", "judged true",
       "verdict agent true",
       "changed agent", "measured change", "judged false reverted",
+      "probed agent",
       "changed agent", "measured change", "judged true",
       "verdict agent true",
       "changed agent", "measured change", "judged true same",

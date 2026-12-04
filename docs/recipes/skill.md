@@ -70,6 +70,10 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 - **It lands, or reaches what its drill asks, on some trials, and ends where it says** (`AsSkill.ends`).
   A trial that ends elsewhere scores no better than doing nothing (`searchScore`).
 - **Show the reader scoring the visible failure low**, for a physical reason.
+- **A try is a probe**: the hub looks at the working tree as it stands (`POST /tasks/<id>/probe`),
+  judging nothing, so a try is seen before it is committed. A change committed exactly as probed is
+  measured by that look, and a commit of nothing a look reads (a document, a test, the hub) is not
+  looked at (`codeKey`, `hub/skill.mjs`).
 - **The primary screen first**: one fixture, one hand, one loadout, one rate. The rest is step 5.
 - **A test asks only what the skill offers**: the marks, limbs and loadouts its Option offers
   (`caseFaults`, `strikesBy`). Orders it does not take read as a missing skill (`9dd4c338`,

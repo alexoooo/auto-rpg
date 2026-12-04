@@ -17,6 +17,11 @@
  *   they show (`POST /tasks/<id>/verdict { by, looks, note }`), which the hub writes as the look's
  *   `verdict.md` and commits with its `look.json`; its strips are never committed. A no on a change kept reverts it; a no on the code as it stood leaves
  *   it to the next change. A `verdict.md` saying yes already is taken as the verdict.
+ * - `probe`: whoever holds it, or the owner, has the hub look at the working tree as it stands,
+ *   not committed, judging nothing (`probed`): what an authored change does, seen before it is
+ *   made. The code a look reads is `codeKey`'s (`keyOf`): the game and what the look imports, so a
+ *   commit of nothing it reads is not looked at again, and a change committed exactly as probed is
+ *   measured by the probe's look (`lookedAt`).
  * - `change`: an agent takes it, makes one change, commits it on main and reports
  *   `{ commit, note }` (`changed`). The hub looks again (`measured`, of the `change`) and judges it
  *   against the code it changed (`judge`): kept, and so to `look`, or reverted by a commit of the
@@ -53,7 +58,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
-import { join, relative } from "node:path";
+import { join, posix, relative } from "node:path";
 import { judge, skillStep, skillTasks, STUCK_AFTER } from "../src/app/hub-record.ts";
 import { lookCode, lookDir } from "../research/look-gate.mjs";
 
@@ -99,6 +104,15 @@ const entrantOf = (task) => `option-tuned/${task.body}/empty,empty+${task.variat
 const ranOf = (s, name, code = null) => s.facts.some((f) => f.type === "ran" && f.run === name && !f.failed && !f.stopped
   && (code === null || (f.code === code && !f.reference)));
 
+/** Where a look begins: what it reads beyond the game (`isGame`) is what this imports, followed module by module. */
+const LOOK = "research/look.mjs";
+
+/** Whether `path` is the game, read whole by any look: its source, its assets and the packages it runs on. */
+const isGame = (path) => path.startsWith("src/") || path.startsWith("assets/") || path === "package-lock.json";
+
+/** The relative modules a module's text imports: statically, dynamically or re-exported. */
+const importsOf = (text) => [...text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)["'](\.{1,2}\/[^"'`]+)["']/g)].map((m) => m[1]);
+
 /** Whether `path` is no code a look reads: the hub's record, or a look kept. */
 const notCode = (path) => path === "hub/log.jsonl" || path.startsWith("research/looks/");
 
@@ -110,6 +124,8 @@ const instruction = (id) => [
     + `At "look" or "change", where its holder is null or you, POST /tasks/${id}/take { "by": <your name> }. At "stuck" stop, and report its facts. At "closed" it is done.`,
   `2. At "look": read the images its "strips" name (files under research/looks/, never committed: a strip is never added to git) against how a person does the motion. `
     + `POST /tasks/${id}/verdict { "by", "looks": true or false, "note": <what the frames show> }: its yes is the recipe's look gate (requireLook). A no on a change kept reverts it.`,
+  `   Before a change is committed, POST /tasks/${id}/probe { "by" } has the hub look at the working tree as it stands, not committed, judging nothing: its look and counts are its "probed" fact. `
+    + "Probe as often as a change needs; a change committed exactly as probed is measured by that look, not played again, and a commit of nothing a look reads (a document, a test) is not looked at.",
   `3. At "change": read its facts (each change tried, its note, its counts against the code it changed, kept or reverted), then make the change its state asks for, `
     + "one you can say in a sentence, committed on main alone: no hub file, no look, nothing left uncommitted.",
   "   - Not written yet (its look failed): the first change writes it, enough for its look to play: the variation, its Option, its table cell (the recipe's step 1).",
@@ -145,9 +161,43 @@ const lastJson = (text) => JSON.parse(text.trim().split("\n").reverse().find((li
  */
 export function skillWorkflow({ root, facts, record, commitRecord, run, now, look = null, node = null, exported = null }) {
   const gitRaw = (args) => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 }), git = (args) => gitRaw(args).trim();
-  /** The code at `rev`: a hash of every committed file a look may read. */
-  const codeKey = (rev = "HEAD") => createHash("sha1")
-    .update(git(["ls-tree", "-r", "-z", rev]).split("\0").filter((line) => line && !notCode(line.split("\t")[1])).join("\n")).digest("hex").slice(0, 12);
+  /** The blobs of the tree at `rev`, by path. */
+  const blobsOf = (rev) => new Map(git(["ls-tree", "-r", "-z", rev]).split("\0").filter(Boolean)
+    .map((line) => { const [meta, path] = line.split("\t"); return [path, meta.split(" ")[2]]; }));
+  /**
+   * A hash of the files of `blobs` a look reads (`read`: a file's text): the game whole, and each
+   * module `LOOK` imports outside it, so a commit no look reads (a document, a test, the hub, another
+   * research script) leaves the code where it was, and nothing is looked at again.
+   */
+  const keyOf = (blobs, read) => {
+    const seen = new Set(blobs.has(LOOK) ? [LOOK] : []), next = [...seen];
+    while (next.length) {
+      const file = next.pop();
+      for (const spec of importsOf(read(file))) {
+        const path = posix.normalize(posix.join(posix.dirname(file), spec));
+        if (blobs.has(path) && !isGame(path) && !seen.has(path)) { seen.add(path); next.push(path); }
+      }
+    }
+    return createHash("sha1").update([...blobs.keys()].filter((path) => isGame(path) || seen.has(path)).sort()
+      .map((path) => `${path} ${blobs.get(path)}`).join("\n")).digest("hex").slice(0, 12);
+  };
+  const keys = new Map();
+  /** The code at `rev`: what a look reads there (`keyOf`), worked out once a tree. */
+  const codeKey = (rev = "HEAD") => {
+    const tree = git(["rev-parse", `${rev}^{tree}`]);
+    if (!keys.has(tree)) keys.set(tree, keyOf(blobsOf(rev), (file) => gitRaw(["show", `${rev}:${file}`])));
+    return keys.get(tree);
+  };
+  /** The code as the working tree stands, what is not committed among it: the key it has once committed whole. */
+  const worktreeKey = () => {
+    const blobs = blobsOf("HEAD");
+    // Untrimmed: a status line begins with its two columns.
+    for (const line of gitRaw(["status", "--porcelain", "-z", "--untracked-files=all"]).split("\0").filter((one) => /^.. /.test(one))) {
+      const path = line.slice(3);
+      if (existsSync(join(root, path))) blobs.set(path, git(["hash-object", "--", path])); else blobs.delete(path);
+    }
+    return keyOf(blobs, (file) => readFileSync(join(root, file), "utf8"));
+  };
   /** The files changed and not committed that a look would read. */
   // Untrimmed: a status line begins with its two columns, the first a space where nothing is staged.
   const uncommitted = () => gitRaw(["status", "--porcelain", "--untracked-files=no", "-z"]).split("\0").filter((line) => /^.. /.test(line)).map((line) => line.slice(3)).filter((path) => !notCode(path));
@@ -229,6 +279,32 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     return git(["rev-parse", "HEAD"]);
   }
 
+  /**
+   * A look task state `s` already played on `code`, not played again: its baseline's (a change no look
+   * reads), or a probe's of the working tree since committed whole (`probed`); where it came from in
+   * `from`. Null where none was.
+   */
+  function lookedAt(s, code) {
+    const { trials, passed, down, value } = s.baseline ?? {};
+    if (s.baseline?.code === code && s.baseline.look) return { look: s.baseline.look, count: { trials, passed, down, value }, from: "its baseline: nothing a look reads moved" };
+    const probe = s.facts.findLast((f) => f.type === "probed" && f.code === code && !f.failed);
+    return probe && existsSync(join(root, probe.look, "look.json")) ? { look: probe.look, count: probe.count, from: `its probe at ${probe.at}` } : null;
+  }
+
+  /** Probe task `id`: look at the working tree as it stands, what is not committed among it, judging nothing (`probed`). */
+  async function probe(id, by) {
+    const s = stateOf(id);
+    if (!s || !mine(s)) return;
+    const { body, variation, cell } = s.task, code = worktreeKey(), files = gitRaw(["status", "--porcelain", "-z", "--untracked-files=all"]).split("\0").filter((one) => /^.. /.test(one)).map((one) => one.slice(3));
+    holders.set(id, { by: "hub", since: now() });
+    try {
+      const looked = s.baseline?.code === code && s.baseline.look ? lookedAt(s, code) : await look(body, variation, cell);
+      const failed = looked.failed ?? (worktreeKey() !== code ? "the working tree changed while it was looked at" : null);
+      record({ type: "probed", at: now(), by, task: id, code, files, ...(failed ? { failed } : { look: looked.look, count: looked.count }) });
+      commitRecord(`${id}: probed by ${by}${files.length ? ` (${files.length} files not committed)` : ""}: ${failed ? `failed, ${failed}` : counts(looked.count)}`);
+    } finally { holders.delete(id); }
+  }
+
   /** Measure task `id` where it is at `measure`, and judge a change waiting. */
   async function measure(id) {
     queued.delete(id);
@@ -245,7 +321,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
         commitRecord(`${id}: ${change.commit.slice(0, 9)} not judged, the code moved past it`);
         return void queue(id);
       }
-      const looked = await look(body, variation, cell);
+      const looked = lookedAt(s, code) ?? await look(body, variation, cell);
       if (looked.failed && !change) {
         record({ type: "measured", at: now(), task: id, of: "baseline", commit, code, look: null, failed: looked.failed, ...NOTHING });
         return void commitRecord(`${id} measured: its look failed, ${looked.failed}`);
@@ -255,7 +331,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
         record({ type: "judged", at: now(), task: id, commit: change.commit, kept: false, reverted, why: `its look failed: ${looked.failed}` });
         return void commitRecord(`${id}: ${change.commit.slice(0, 9)} reverted, its look failed`);
       }
-      const measured = { type: "measured", at: now(), task: id, of: change ? "change" : "baseline", commit, code, look: looked.look, ...looked.count };
+      const measured = { type: "measured", at: now(), task: id, of: change ? "change" : "baseline", commit, code, look: looked.look, ...looked.count, ...(looked.from ? { from: looked.from } : {}) };
       record(measured);
       if (!change) {
         // A verdict already written on this code (its look kept with it) is the look step done.
@@ -551,6 +627,19 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (hours !== undefined && !(Number.isFinite(hours) && hours > 0)) return refuse(400, "hours: its budget, or none for the hub's");
       holders.delete(id);
       queueJob(id, `run ${name}`, (task) => runInstall(task, step, by, hours ?? BUDGET_HOURS));
+      return answer(200, shown(stateOf(id)));
+    },
+
+    /** Probe the working tree for whoever holds the task or the owner: a look at it as it stands, judging nothing (`probed`). */
+    probe(id, { by }) {
+      const s = stateOf(id), holder = holders.get(id);
+      if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: probed there`);
+      if (holder && holder.by !== by) return refuse(409, `${holder.by} holds it`);
+      if (!holder && by !== "owner") return refuse(409, "take it first");
+      const step = skillStep(s, codeKey());
+      if (step !== "change" && step !== "look") return refuse(409, `it is ${step}: a probe is of the code as it is worked on`);
+      holders.delete(id);
+      queueJob(id, "probe", (task) => probe(task, by));
       return answer(200, shown(stateOf(id)));
     },
 
