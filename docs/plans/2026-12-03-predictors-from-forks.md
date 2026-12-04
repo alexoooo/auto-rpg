@@ -146,6 +146,26 @@ The fork-fitted predictors as assets of their own and a Mind's setting; what Opt
 fitted again on the prices they make (`npm run measure -- <entrant> --fits brings`), since it
 corrects the predictor's price; the frontier fighters proposed to the hub reading each.
 
+Landed at `cba5c6384`: `predictions.predictors: "forked"` (the mind editor's "An act's outcomes are
+read by"), the forked tables fitted from the Warrior's mirror and the low kick's (the bonk and the
+bite none yet, priced by hand under them), and a `<preset>-forked` twin of each frontier preset
+that reads predictors; what Options bring read from `brings.json` under either until measured.
+
+**Read on the hub on 2026-12-04** (`GET /ratings`, `/frontier`), each twin proposed at
+`cba5c6384` with its frontier fighter's configuration, played against the frontier; each its
+rating beside its original's, and its bouts against it (won, drawn, lost):
+
+- Tuned, initiative 0.5: 1033 (`option-tuned-initiative-0.5-forked-3e6979`), its original 1125;
+  7-0-15.
+- Tuned, initiative 0.6: 957, its original 1055; 6-0-16.
+- Tuned: 944, its original 1004; 11-0-11.
+- Imitator: 948, its original 962; 13-0-9; on the frontier, cheaper than its original.
+- Learned from outcomes: 927, its original 845; 8-12-2.
+
+The Tuned twins rate lower beyond the noise of 22 bouts a pairing, the learned ones as high or
+higher: the work stops short of step 5. Each reads `brings.json`, measured on the drills'
+predictors' prices; the Tuned Minds' search also weighs its prices by an objective tuned on them.
+
 ### 5. The default, and the profiles deleted
 
 The fork-fitted predictors the default; then deleted: the profile-fitted predictors, the three
