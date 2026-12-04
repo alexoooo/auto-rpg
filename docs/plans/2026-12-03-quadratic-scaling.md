@@ -14,7 +14,7 @@ schedule only once it actually grows.
 | Strike-profile writer's pruning | hand choices squared (4 today, so 16 pairs per body) | milliseconds |
 | Evaluation queue's duplicate check | queued cases squared | milliseconds |
 | Hub frontier and distance below it | rated fighters squared | milliseconds |
-| Standard match | bodies in its list squared (2 today, 120 bouts; 3 would be 270) | bouts |
+| `npm run match`'s default protocol, `standard` | bodies in its list squared (2 today, 120 bouts; 3 would be 270) | bouts |
 | Strike drills crossing strikers with targets | strikers × targets | bouts |
 | Hub submission | fighters on the frontier (22 bouts each) | bouts |
 | Empty-hand league without `--against` | entrants squared | bouts |
@@ -69,7 +69,8 @@ both the Arena's grouping and the hub's single group.
 Each of these waits until the thing it scales with grows. Each keeps the full version available
 for questions about one particular matchup.
 
-- **Standard match**, once a third body joins [its list](../../src/evaluation/match/cases.ts): add a
+- **`npm run match`**, once a third body joins its `standard` protocol's
+  [body list](../../src/evaluation/match/cases.ts): add a
   separately named protocol where each body plays its mirror and a fixed panel of reference bodies
   in both roles.
 - **Strike drills that cross strikers with targets** ([cases](../../src/evaluation/strike/cases.ts)):
