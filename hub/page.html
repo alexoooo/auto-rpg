@@ -14,7 +14,11 @@
   .note { margin: 0; color: var(--dim); }
   .scroll { overflow: auto; max-width: 100%; border: 1px solid var(--line); }
   table { border-collapse: collapse; font-size: 12.5px; }
-  th, td { padding: 3px 8px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+  th, td { padding: 3px 8px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  #fighters td:nth-child(2) { white-space: normal; min-width: 24em; }
+  #fighters td:nth-child(3) { white-space: normal; max-width: 32em; }
+  #near select { font: inherit; color: var(--ink); background: #1e1b1f; border: 1px solid #8e7050; border-radius: 3px; }
+  details.refused { margin-top: 6px; color: var(--dim); font-size: 12.5px; }
   thead th { color: var(--head); font-weight: 400; background: #141215; white-space: nowrap; }
   code { font-size: 12px; color: #e3c690; }
   svg { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
@@ -28,10 +32,25 @@
   #fighters tbody tr.picked { background: #2a2228; }
   .legend .entry { cursor: pointer; }
   .swatch { display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: -1px; border-radius: 2px; }
+  .skill { margin: 14px 0 22px; }
+  .skill h3 { margin: 0 0 4px; font: 400 16px Georgia, serif; color: var(--head); }
+  .skill td:nth-child(5) { white-space: normal; min-width: 22em; }
+  .skill td:nth-child(8) { white-space: normal; min-width: 12em; }
+  .skill .error { color: #e59a8a; }
+  .strips { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .strips img { width: 100%; border: 1px solid var(--line); }
+  .kept { color: #9fd49a; } .reverted { color: #e59a8a; }
+  button.act, form.open button { font: inherit; padding: 1px 10px; color: var(--ink); background: #1e1b1f; border: 1px solid #8e7050; border-radius: 3px; cursor: pointer; }
+  form.open { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; margin-top: 10px; color: var(--dim); }
+  form.open input { font: inherit; width: 14em; color: var(--ink); background: #1e1b1f; border: 1px solid var(--line); }
 </style>
 </head>
 <body>
-<header><h1>Hub</h1><button id="refresh" type="button">Refresh</button><small id="times"></small></header>
+<header><h1>Hub</h1><button id="refresh" type="button">Refresh</button><small id="times"></small>
+  <label id="near">Fighters <select>
+    <option value="0">on</option><option value="25">within 25 Elo of</option><option value="50" selected>within 50 Elo of</option>
+    <option value="100">within 100 Elo of</option><option value="Infinity">at any distance from</option>
+  </select> the frontier <small id="shown"></small></label></header>
 <section><h2>In flight</h2><div id="flight"></div></section>
 <section><h2>Ratings over time</h2><div id="ratings"></div></section>
 <section><h2>Rating against compute</h2><div id="scatter"></div></section>
@@ -60,21 +79,116 @@ const inFlight = (tasks) => {
   const held = tasks.filter((task) => task.holder !== null);
   if (held.length === 0) return note("Nothing is in flight.");
   return table(["Task", "Step", "Held by", "Since", "On"], held.map((task) => {
-    const c = task.step === "play" ? task.proposal?.configuration : null;
-    return [el("code", { textContent: task.id }), task.step, task.holder.by, timeText(task.holder.since), c ? configurationText(c) : ""];
+    const c = task.step === "play" ? task.proposal?.configuration : null, on = task.workflow === "skill" ? `${task.input.body}'s ${task.input.variation}` : c ? configurationText(c) : "";
+    return [el("code", { textContent: task.id }), task.step, task.holder.by, timeText(task.holder.since), on];
   }));
 };
 
-const allTasks = (tasks) => {
-  if (tasks.length === 0) return note("No tasks yet.");
-  return table(["Task", "Workflow", "Step", "Held by"], tasks.map((task) => [el("code", { textContent: task.id }), task.workflow, task.step, task.holder?.by ?? ""]));
+/** Post `body` to the hub at `path`, then draw it again; a refusal is said in an alert's place, under the task. */
+const post = async (path, body, said) => {
+  const answer = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ by: "owner", ...body }) });
+  if (!answer.ok) said.textContent = (await answer.json()).error;
+  else await refresh();
 };
 
-/** Each fighter the hub played or refused, newest first: one row, its skills folded away. */
-const fighters = (tasks, ratings, nameOf) => {
+const counted = (m) => !m ? "" : m.failed ? "its look failed" : `${m.passed}/${m.trials} · ${m.down} · ${m.value ?? "–"}`;
+const short = (commit) => el("code", { textContent: commit.slice(0, 9), title: commit });
+
+/**
+ * A skill task's history, a row each: the code measured as it stood (where it moved, measured
+ * again), and each change, its note, its counts against the code it changed, and the hub's verdict.
+ */
+const skillRows = (task) => {
+  const rows = [];
+  let before = null, change = null;
+  const previous = [];
+  const row = (at, what, commit, by, note, was, now, verdict) => rows.push([timeText(at), what, commit ? short(commit) : "", by, note, was, now, verdict]);
+  for (const fact of task.facts) {
+    if (fact.type === "skill-task") row(fact.at, "opened", null, fact.by, `on its ${fact.cell} cell`, "", "", "");
+    else if (fact.type === "measured" && fact.of === "baseline") {
+      const said = fact.failed ? `its look failed: ${fact.failed}` : before ? "measured again: code outside this task changed" : "the code as it stood";
+      row(fact.at, before ? "the code moved" : "measured", fact.commit, "hub", said, counted(before), counted(fact), ""); before = fact;
+    }
+    else if (fact.type === "tuning") row(fact.at, "tune", null, fact.by, `its search (${fact.search}) begun${fact.generations ? `, ${fact.generations} generations` : ", to its plateau"}`, counted(before), "", "");
+    else if (fact.type === "tuned") {
+      const said = fact.failed ? `its search ended: ${fact.failed}` : `its best ${fact.score.best.toFixed(3)} against the ${fact.score.against}'s ${fact.score.base.toFixed(3)} on fresh trials`;
+      const verdict = fact.failed ? el("span", { className: "reverted", textContent: "nothing kept" }) : fact.kept === "best" ? "its best kept: to look at" : el("span", { className: "reverted", textContent: `the ${fact.kept} kept` });
+      row(fact.at, "tuned", null, "hub", said, counted(before), fact.counted ? counted(fact.counted) : "", verdict);
+    }
+    else if (fact.type === "verdict" && fact.candidate) {
+      row(fact.at, "look", null, fact.by, `its search's best: ${fact.note}`, "", "", fact.looks ? el("span", { className: "kept", textContent: "looks like the motion: to be written" }) : el("span", { className: "reverted", textContent: "does not look like the motion" }));
+    }
+    else if (fact.type === "verdict") {
+      const verdict = fact.looks ? el("span", { className: "kept", textContent: "looks like the motion" })
+        : el("span", { className: "reverted" }, "does not look like the motion", fact.reverted ? ", reverted by " : "", fact.reverted ? short(fact.reverted) : "");
+      row(fact.at, "look", null, fact.by, fact.note, "", "", verdict);
+      // A no on a change kept takes it off: the code before it is the task's again.
+      if (fact.reverted) before = previous.pop() ?? before;
+    }
+    else if (fact.type === "changed") change = { ...fact, after: null };
+    else if (fact.type === "measured") change && (change.after = fact);
+    else if (fact.type === "judged") {
+      const verdict = fact.kept ? el("span", { className: "kept", textContent: fact.did === "same" ? "kept: its drill the same" : fact.did === "held" ? "kept: still passing, after tuning" : "kept" })
+        : el("span", { className: "reverted" }, fact.reverted ? "reverted by " : "not kept", fact.reverted ? short(fact.reverted) : "", fact.why ? ` (${fact.why})` : "");
+      row(fact.at, "change", fact.commit, change?.by ?? "", change?.note ?? "", counted(before), counted(change?.after), verdict);
+      if (fact.kept && change?.after) { previous.push(before); before = change.after; }
+      change = null;
+    } else row(fact.at, fact.type, null, fact.by, "", "", "", "");
+  }
+  if (change) row(change.at, "change", change.commit, change.by, change.note, counted(before), counted(change.after), "measuring");
+  return rows.reverse();
+};
+
+/** A skill task: what it works on and where it is, its history newest first, the strips of its code as kept, and the owner's buttons. */
+const skillTask = (task) => {
+  const { body, variation, cell, hub, stuckAfter } = task.input, said = el("p", { className: "note error" });
+  const buttons = !task.mine ? null : el("span", {},
+    task.step === "stuck" || task.step === "closed" ? el("button", { className: "act", type: "button", textContent: "Reopen", onclick: () => post(`/tasks/${task.id}/reopen`, {}, said) }) : null, " ",
+    task.step !== "closed" ? el("button", { className: "act", type: "button", textContent: "Close", onclick: () => post(`/tasks/${task.id}/close`, {}, said) }) : null);
+  const progress = task.tuning?.progress, searching = task.step === "tune" && task.tuning ? el("p", { className: "note" },
+    `Searching (${task.tuning.search}) since ${timeText(task.tuning.at)}: ${progress ? `generation ${progress.generations}, best score ${progress.best?.toFixed(3) ?? "–"}, ${Math.round(progress.seconds / 60)} min` : "starting"}. `,
+    task.mine ? el("button", { className: "act", type: "button", textContent: "Stop", onclick: () => post(`/tasks/${task.id}/stop`, {}, said) }) : null) : null;
+  const tune = task.mine && task.step === "change" && task.input.search ? el("button", { className: "act", type: "button", textContent: "Tune", title: `its search (${task.input.search}) to its plateau`,
+    onclick: () => post(`/tasks/${task.id}/tune`, {}, said) }) : null;
+  const where = `${task.step}${task.holder ? `, held by ${task.holder.by}` : ""}${task.mine ? "" : `, on ${hub}`}${task.reverts ? ` · ${task.reverts} of ${stuckAfter} reverts in a row` : ""}`;
+  // At its look, the owner's verdict on the strips beneath: what the frames show, and whether that is the motion.
+  const noteBox = el("input", { placeholder: "what the frames show, against how a person does the motion", style: "width: 40em" });
+  const verdict = (looks) => () => noteBox.value.trim() ? post(`/tasks/${task.id}/verdict`, { looks, note: noteBox.value }, said) : (said.textContent = "say what the frames show first");
+  const looking = task.mine && (task.step === "look" || task.step === "change") && task.looked ? el("p", { className: "note" },
+    task.step === "look" ? (task.candidate ? "Its search's best awaits a verdict on its look: " : "Its look awaits a verdict: ") : "Overrule the look: ", noteBox, " ",
+    el("button", { className: "act", type: "button", textContent: "Looks like the motion", onclick: verdict(true) }), " ",
+    el("button", { className: "act", type: "button", textContent: "Does not", onclick: verdict(false) })) : null;
+  return el("div", { className: "skill" },
+    el("h3", {}, `${body}'s ${variation} `, el("small", { className: "note", textContent: `${cell} cell · ${where}` }), " ", buttons, " ", tune), searching,
+    task.error ? el("p", { className: "note error", textContent: task.error }) : null, said,
+    table(["At", "What", "Commit", "By", "Note", "Before: passed · down · value", "After", "Verdict"], skillRows(task)), looking,
+    task.strips.length ? el("details", { open: task.step === "look" }, el("summary", { className: "note",
+      textContent: `${task.candidate ? "Its search's best" : "The code as kept"}: its look's ${task.strips.length} strips (${task.looked})` }),
+      el("div", { className: "strips" }, ...task.strips.map((strip) => el("img", { src: `/looks/${strip.slice("research/looks/".length)}`, alt: strip, loading: "lazy" })))) : null);
+};
+
+/** The ratings task in a line, each skill task as `skillTask` draws it, and the form that opens one. */
+const allTasks = (tasks) => {
+  const said = el("span", { className: "error" }), field = (name, value, hint) => el("input", { name, value, placeholder: hint, required: true });
+  const form = el("form", { className: "open" }, "Open a skill task:", field("body", "man", "body"), field("variation", "", "skill/variation"), field("cell", "", "its table cell"),
+    el("button", { type: "submit", textContent: "Open" }), said);
+  form.addEventListener("submit", (event) => { event.preventDefault(); post("/tasks", { workflow: "skill", ...Object.fromEntries(new FormData(form)) }, said); });
+  const ratings = tasks.filter((task) => task.workflow === "ratings"), skills = tasks.filter((task) => task.workflow === "skill");
+  return el("div", {}, table(["Task", "Workflow", "Step", "Held by"], ratings.map((task) => [el("code", { textContent: task.id }), task.workflow, task.step, task.holder?.by ?? ""])),
+    ...skills.map(skillTask), form);
+};
+
+/**
+ * Each fighter the hub played and `near` shows, newest first: one row, its skills folded away, and
+ * how far below the frontier it stands. The fighters the game refused are folded away beneath.
+ */
+const fighters = (tasks, ratings, below, near, nameOf) => {
   const elo = new Map(ratings.map((r) => [r.fighter, r.elo]));
-  const played = tasks.flatMap((task) => task.results.filter((r) => r.data.fighter)).reverse();
-  if (played.length === 0) return note("No fighters yet.");
+  const tried = tasks.filter((task) => task.workflow === "ratings").flatMap((task) => task.results.filter((r) => r.data.fighter)).reverse();
+  const played = tried.filter((r) => !r.data.refused), refused = tried.filter((r) => r.data.refused);
+  const folded = refused.length === 0 ? null : el("details", { className: "refused" },
+    el("summary", { textContent: `${refused.length} refused by the game` }),
+    ...refused.map((r) => el("div", { textContent: `${timeText(r.at)} · ${nameOf(r.data.fighter)}: ${r.data.refused}` })));
   // Every bout counts for both sides: a fighter's games as it was played, and as an opponent after.
   const totals = new Map(), add = (name, g) => totals.set(name, (totals.get(name) ?? [0, 0, 0]).map((x, k) => x + g[k]));
   for (const r of played) for (const [opponent, [won, drawn, lost]] of Object.entries(r.data.games ?? {})) { add(r.data.fighter, [won, drawn, lost]); add(opponent, [lost, drawn, won]); }
@@ -84,17 +198,19 @@ const fighters = (tasks, ratings, nameOf) => {
     if (!latest.has(r.data.fighter)) latest.set(r.data.fighter, r);
     if (r.data.games) rounds.set(r.data.fighter, (rounds.get(r.data.fighter) ?? 0) + 1);
   }
-  const rows = [...latest.values()];
-  const shown = table(["Latest", "Fighter", "Skills", "Rating", "Rounds", "Won · drawn · lost"], rows.map((r) => {
+  const rows = [...latest.values()].filter((r) => near(r.data.fighter));
+  if (rows.length === 0) return el("div", {}, note("No fighter is that near the frontier."), folded);
+  const shown = table(["Latest", "Fighter", "Skills", "Rating", "Below the frontier", "Rounds", "Won · drawn · lost"], rows.map((r) => {
     const c = r.data.configuration, f = r.data.fighter;
     return [timeText(r.at), nameOf(f), el("details", {}, el("summary", { textContent: `${c.skills.length} skills` }), c.skills.join(", ")),
-      elo.has(f) ? String(elo.get(f)) : r.data.refused ? `refused: ${r.data.refused}` : "", String(rounds.get(f) ?? 0), totals.has(f) ? totals.get(f).join(" · ") : ""];
+      elo.has(f) ? String(elo.get(f)) : "", below[f] === undefined ? "compute not read" : below[f] === 0 ? "on it" : String(below[f]),
+      String(rounds.get(f) ?? 0), totals.has(f) ? totals.get(f).join(" · ") : ""];
   }));
   shown.querySelectorAll("tbody tr").forEach((row, k) => {
     row.dataset.fighter = rows[k].data.fighter;
     row.addEventListener("click", (event) => { if (!event.target.closest("details")) pick(row.dataset.fighter); });
   });
-  return shown;
+  return el("div", {}, shown, folded);
 };
 
 /** The fighter picked in the table, the legend or a chart; everything of another fighter faded. Picking it again clears it. */
@@ -202,23 +318,32 @@ const scatterChart = (ratings, compute, nameOf, colorOf) => {
 
 const ask = async (path) => (await fetch(path)).json();
 const clock = (at) => new Date(at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" });
+/** What the hub gave at the last refresh: its task, the ratings over time, names, compute and how far below the frontier each fighter stands. */
+let tasks, ratings, names, compute, below;
 /** Read the hub and draw everything again, keeping the fighter picked. */
 const refresh = async () => {
-  const [tasks, ratings, names, compute] = await Promise.all([ask("/tasks"), ask("/ratings"), ask("/fighters"), ask("/compute")]);
-  const nameOf = (fighter) => names[fighter] ?? fighter;
-  // Each fighter its own hue, in the order first rated, the golden angle apart so neighbours differ most.
-  const order = [...new Set(ratings.map((r) => r.fighter))], colorOf = (fighter) => `hsl(${(order.indexOf(fighter) * 137.508) % 360} 65% 65%)`;
-  document.getElementById("flight").replaceChildren(inFlight(tasks));
-  document.getElementById("ratings").replaceChildren(ratingsChart(ratings, nameOf, colorOf));
-  document.getElementById("scatter").replaceChildren(scatterChart(ratings, compute, nameOf, colorOf));
-  document.getElementById("fighters").replaceChildren(fighters(tasks, ratings, nameOf));
-  document.getElementById("tasks").replaceChildren(allTasks(tasks));
+  [tasks, ratings, names, compute, below] = await Promise.all([ask("/tasks"), ask("/ratings"), ask("/fighters"), ask("/compute"), ask("/frontier/below")]);
+  draw();
   // The hub's last change: the latest time any task was reported on or taken, or a rating made.
   const changes = [...tasks.flatMap((t) => [...t.results.map((r) => r.at), t.holder?.since]), ...ratings.map((r) => r.at)].filter(Boolean).map(Date.parse);
   document.getElementById("times").textContent = `refreshed ${clock(Date.now())} · last update ${changes.length ? clock(Math.max(...changes)) : "none"}`;
+};
+/** Draw what was read, only the fighters within the distance of the frontier picked; every one at any distance. */
+const draw = () => {
+  const within = Number(document.querySelector("#near select").value), near = (fighter) => (below[fighter] ?? Infinity) <= within;
+  const nameOf = (fighter) => names[fighter] ?? fighter, all = [...new Set(ratings.map((r) => r.fighter))], shown = ratings.filter((r) => near(r.fighter));
+  // Each fighter its own hue, in the order first rated, the golden angle apart so neighbours differ most; the same whichever are shown.
+  const colorOf = (fighter) => `hsl(${(all.indexOf(fighter) * 137.508) % 360} 65% 65%)`;
+  document.getElementById("shown").textContent = `${all.filter(near).length} of ${all.length} rated`;
+  document.getElementById("flight").replaceChildren(inFlight(tasks));
+  document.getElementById("ratings").replaceChildren(ratingsChart(shown, nameOf, colorOf));
+  document.getElementById("scatter").replaceChildren(scatterChart(shown, compute, nameOf, colorOf));
+  document.getElementById("fighters").replaceChildren(fighters(tasks, ratings, below, near, nameOf));
+  document.getElementById("tasks").replaceChildren(allTasks(tasks));
   if (picked !== null) { const again = picked; picked = null; pick(again); }
 };
 document.getElementById("refresh").addEventListener("click", () => void refresh());
+document.querySelector("#near select").addEventListener("change", draw);
 await refresh();
 </script>
 </body>

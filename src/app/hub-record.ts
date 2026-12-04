@@ -10,6 +10,25 @@
  *   the no-op's there, ms a second of the bout, each side's share.
  * Ratings, their history and the frontier are fitted from every bout; the hub page and the Arena
  * read them the same way.
+ *
+ * The skill workflow's facts, each of one task (`task`), its every fact written by the hub that
+ * opened it (`hub`), so their times are one clock's:
+ * - `skill-task`: a body's skill variation opened to be worked on, read on its table cell;
+ * - `measured`: its look (`research/look.mjs`) at a commit, the code read (`code`, `codeKey`), as a
+ *   `baseline` (the code as it stands) or of an agent's `change`; a look that could not play (a
+ *   skill or cell not written yet) is `failed`, counting nothing;
+ * - `changed`: an agent's one commit to it, and what it changed in words (`note`);
+ * - `judged`: whether that change was kept (`judge`), and how where not better (`did`: `same`,
+ *   `held`), and where not kept, the hub's revert;
+ * - `verdict`: whether a look (`look`, its folder: the skill's code, records and settings it is
+ *   of) looks like the motion, and what its frames show (`note`); a no on a change kept reverts it
+ *   (`reverted`); one on a search's best (`candidate`) is on the look of its settings;
+ * - `tuning`: the skill's search (`research/skills/skill-search.mjs`) begun on the code kept, its
+ *   progress kept in `out`; `tuned`: how it ended: its best confirmed against the record and
+ *   looked at (`kept` "best", `look`), the record kept, or `failed`. A best looked at and said to
+ *   look like the motion is written, and its record comes back as a change (`changed` by
+ *   "search");
+ * - `reopened`, `closed`: a task stuck let go on, or ended.
  */
 import { bradleyTerry } from "../evaluation/rating.ts";
 import { characterNamed, modelCharacter, modelHolding, type BodyModel } from "../core/bodies/models.ts";
@@ -46,7 +65,101 @@ export interface ComputeReading {
   readonly method: string;
 }
 
-export type HubEvent = Tried | ComputeReading;
+export interface SkillTask {
+  readonly type: "skill-task";
+  readonly at: string;
+  readonly by: string;
+  readonly task: string;
+  readonly hub: string;
+  readonly body: string;
+  readonly variation: string;
+  readonly cell: string;
+}
+
+/** What a look counts on a skill's drill: its trials, those passed and those down, and the mean value a trial. */
+export interface Count {
+  readonly trials: number;
+  readonly passed: number;
+  readonly down: number;
+  readonly value: number | null;
+}
+
+export interface Measured extends Count {
+  readonly type: "measured";
+  readonly at: string;
+  readonly task: string;
+  readonly of: "baseline" | "change";
+  readonly commit: string;
+  readonly code: string;
+  readonly look: string | null;
+  readonly failed?: string;
+}
+
+export interface Changed {
+  readonly type: "changed";
+  readonly at: string;
+  readonly by: string;
+  readonly task: string;
+  readonly commit: string;
+  readonly note: string;
+}
+
+export interface Judged {
+  readonly type: "judged";
+  readonly at: string;
+  readonly task: string;
+  readonly commit: string;
+  readonly kept: boolean;
+  readonly did?: "same" | "held";
+  readonly reverted?: string;
+  readonly why?: string;
+}
+
+export interface Verdict {
+  readonly type: "verdict";
+  readonly at: string;
+  readonly by: string;
+  readonly task: string;
+  readonly look: string;
+  readonly looks: boolean;
+  readonly note: string;
+  readonly reverted?: string;
+  readonly candidate?: true;
+}
+
+export interface Tuning {
+  readonly type: "tuning";
+  readonly at: string;
+  readonly by: string;
+  readonly task: string;
+  readonly code: string;
+  readonly search: string;
+  readonly out: string;
+  readonly generations?: number;
+}
+
+export interface Tuned {
+  readonly type: "tuned";
+  readonly at: string;
+  readonly task: string;
+  readonly out: string;
+  readonly kept?: "best" | "record" | "start";
+  readonly score?: { readonly best: number; readonly base: number; readonly against: string };
+  readonly look?: string;
+  readonly lookCode?: string;
+  readonly counted?: Count;
+  readonly failed?: string;
+}
+
+export interface Ended {
+  readonly type: "reopened" | "closed";
+  readonly at: string;
+  readonly by: string;
+  readonly task: string;
+}
+
+export type SkillEvent = SkillTask | Measured | Changed | Judged | Verdict | Tuning | Tuned | Ended;
+export type HubEvent = Tried | ComputeReading | SkillEvent;
 
 /** How compute is read now (`hub/play.mjs`): only readings by it count. */
 export const COMPUTE_METHOD = "mirror-over-noop";
@@ -77,13 +190,22 @@ export function ratingsOf(events: readonly HubEvent[]): Map<string, number> {
   return new Map(names.map((name, i) => [name, Math.round(elos[i]!)]));
 }
 
-/** The ratings over time: after each fighter played, its rating and its opponents', as every bout to then fits them. */
+/**
+ * The ratings over time: after each fighter played, its rating and its opponents', as every bout to
+ * then fits them; and at the last play, every fighter's whose rating moved since its own last point,
+ * so each fighter's last point is its rating now (`ratingsOf`).
+ */
 export function ratingHistory(events: readonly HubEvent[]): { fighter: string; at: string; elo: number }[] {
-  const tries = played(events).sort((a, b) => Date.parse(a.at) - Date.parse(b.at)), points = [];
+  const tries = played(events).sort((a, b) => Date.parse(a.at) - Date.parse(b.at)), points = [], last = new Map<string, number>();
   for (let k = 0; k < tries.length; k++) {
     const tried = tries[k]!, elos = ratingsOf(tries.slice(0, k + 1));
-    for (const fighter of [tried.fighter, ...Object.keys(tried.games!)]) points.push({ fighter, at: tried.at, elo: elos.get(fighter)! });
+    for (const fighter of [tried.fighter, ...Object.keys(tried.games!)]) {
+      points.push({ fighter, at: tried.at, elo: elos.get(fighter)! });
+      last.set(fighter, elos.get(fighter)!);
+    }
   }
+  const now = ratingsOf(tries), at = tries.at(-1)?.at;
+  for (const [fighter, elo] of now) if (last.get(fighter) !== elo) points.push({ fighter, at: at!, elo });
   return points;
 }
 
@@ -121,15 +243,142 @@ export interface FrontierFighter {
   readonly configuration: Configuration;
 }
 
+/** Each body, physique and loadout apart: the frontier's default `group`. */
+const sameBody = (c: Configuration) => JSON.stringify([c.body, c.physique, c.loadout]);
+
+/** Every fighter both rated and read, as the frontier holds one. */
+function rated(events: readonly HubEvent[]): FrontierFighter[] {
+  const elo = ratingsOf(events), cost = computeOf(events);
+  return [...pool(events).fighters].filter(([id]) => elo.has(id) && cost.has(id))
+    .map(([id, configuration]) => ({ fighter: id, label: describe(configuration, { body: false }), rating: elo.get(id)!, compute: cost.get(id)!, configuration }));
+}
+
 /**
  * **The frontier**: every fighter rated and read no other of its `group` is both stronger and
  * cheaper than, the cheapest first; by default each body, physique and loadout apart.
  */
-export function frontierOf(events: readonly HubEvent[], group = (c: Configuration) => JSON.stringify([c.body, c.physique, c.loadout])): FrontierFighter[] {
-  const elo = ratingsOf(events), cost = computeOf(events);
-  const rated = [...pool(events).fighters].filter(([id]) => elo.has(id) && cost.has(id))
-    .map(([id, configuration]) => ({ fighter: id, label: describe(configuration, { body: false }), rating: elo.get(id)!, compute: cost.get(id)!, configuration }));
-  const beaten = (e: FrontierFighter) => rated.some((o) => o !== e && group(o.configuration) === group(e.configuration)
+export function frontierOf(events: readonly HubEvent[], group = sameBody): FrontierFighter[] {
+  const all = rated(events);
+  const beaten = (e: FrontierFighter) => all.some((o) => o !== e && group(o.configuration) === group(e.configuration)
     && o.rating >= e.rating && o.compute <= e.compute && (o.rating > e.rating || o.compute < e.compute));
-  return rated.filter((e) => !beaten(e)).sort((a, b) => a.compute - b.compute);
+  return all.filter((e) => !beaten(e)).sort((a, b) => a.compute - b.compute);
+}
+
+/**
+ * **How far below the frontier** each fighter rated and read stands, by id: the most rating any
+ * other of its `group` (`frontierOf`'s) at no more compute holds over it, or 0. On the frontier, 0.
+ */
+export function belowFrontier(events: readonly HubEvent[], group = sameBody): Map<string, number> {
+  const all = rated(events);
+  return new Map(all.map((e) => [e.fighter, Math.max(0, ...all
+    .filter((o) => group(o.configuration) === group(e.configuration) && o.compute <= e.compute).map((o) => o.rating - e.rating))]));
+}
+
+/** How many of a skill task's changes reverted in a row stop it, until it is reopened. */
+export const STUCK_AFTER = 5;
+
+/**
+ * **What a change did on its drill**, its look `after` against the look of the code it changed
+ * `before`: `better` where nothing played before (a skill not written yet) and it plays, or where
+ * as many trials count, no more go down, and more pass or as many at a higher mean value; `same`
+ * where every count is as it was (a look is the same each time it is played, so its drill cannot
+ * tell the two: a search added, an Option registered), kept; else `worse`, reverted.
+ *
+ * Once the skill is `tuned` (the recipe's steps 4 and 5: its search's best, judged by its own
+ * confirmation, and its installing) a change is held to the look gate alone (`requireLook`: a
+ * trial passed), not to the drill's counts: one `worse` that still passes a trial is `held`, kept.
+ */
+export function judge(before: Count, after: Count, tuned = false): "better" | "same" | "held" | "worse" {
+  if (before.trials === after.trials && before.passed === after.passed && before.down === after.down && before.value === after.value) return "same";
+  if (before.trials === 0) return after.trials > 0 ? "better" : "worse";
+  const better = after.trials >= before.trials && after.down <= before.down
+    && (after.passed > before.passed || (after.passed === before.passed && (after.value ?? -Infinity) > (before.value ?? -Infinity)));
+  return better ? "better" : tuned && after.passed > 0 ? "held" : "worse";
+}
+
+/**
+ * Where a skill task is: the hub measuring, a look's verdict awaited, an agent's change awaited,
+ * the skill's search running or its best being written, stopped after `STUCK_AFTER` reverts in a
+ * row, or closed.
+ */
+export type SkillStep = "measure" | "look" | "change" | "tune" | "stuck" | "closed";
+
+/** A code a task kept: its look, and the change that made it, where one did (none for the code as it stood). */
+export interface Kept {
+  readonly measured: Measured;
+  readonly change: string | null;
+}
+
+/**
+ * **A skill task as its facts leave it**: its facts, oldest first; the codes it kept, the last its
+ * code now (`kept`; a no verdict on a change takes it off); the latest verdict on each code; a
+ * change not judged yet; the changes reverted in a row since the last kept better or reopened; the
+ * search running (`tuning`); its best looked at and awaiting a verdict, or said to look right and
+ * awaiting its write (`candidate`, `approved`); and whether it is closed.
+ */
+export interface SkillTaskState {
+  readonly task: SkillTask;
+  readonly facts: readonly SkillEvent[];
+  readonly kept: readonly Kept[];
+  readonly baseline: Measured | null;
+  readonly verdicts: ReadonlyMap<string, Verdict>;
+  readonly pending: Changed | null;
+  readonly reverts: number;
+  readonly tuning: Tuning | null;
+  readonly candidate: Tuned | null;
+  readonly approved: boolean;
+  readonly tuned: boolean;
+  readonly closed: boolean;
+}
+
+const isSkillEvent = (e: HubEvent): e is SkillEvent => e.type !== "tried" && e.type !== "compute";
+
+/** Every skill task in the record, the oldest opened first. */
+export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
+  const facts = events.filter(isSkillEvent).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  type Building = { task: SkillTask; facts: SkillEvent[]; kept: Kept[]; verdicts: Map<string, Verdict>; pending: Changed | null; after: Measured | null; reverts: number;
+    tuning: Tuning | null; candidate: Tuned | null; approved: boolean; tuned: boolean; closed: boolean };
+  const tasks = new Map<string, Building>();
+  for (const e of facts) {
+    if (e.type === "skill-task") { tasks.set(e.task, { task: e, facts: [e], kept: [], verdicts: new Map(), pending: null, after: null, reverts: 0, tuning: null, candidate: null, approved: false, tuned: false, closed: false }); continue; }
+    const t = tasks.get(e.task);
+    if (!t) continue;
+    t.facts.push(e);
+    switch (e.type) {
+      case "measured": if (e.of === "baseline") t.kept.push({ measured: e, change: null }); else t.after = e; break;
+      case "changed":
+        t.pending = e; t.after = null;
+        if (e.by === "search") { t.candidate = null; t.approved = false; }
+        break;
+      case "judged":
+        if (e.kept && t.after) t.kept.push({ measured: t.after, change: e.commit });
+        // A change its drill cannot tell neither ends a run of reverts nor adds to it.
+        t.reverts = e.did ? t.reverts : e.kept ? 0 : t.reverts + 1; t.pending = null; break;
+      case "verdict":
+        t.verdicts.set(e.look, e);
+        if (e.candidate) { if (e.looks) t.approved = true; else t.candidate = null; }
+        if (e.reverted) { t.kept.pop(); t.reverts++; }
+        break;
+      case "tuning": t.tuning = e; t.candidate = null; t.approved = false; break;
+      case "tuned": t.tuning = null; t.candidate = e.kept === "best" && e.look ? e : null; t.approved = false; t.tuned ||= e.failed === undefined; break;
+      case "reopened": t.reverts = 0; t.closed = false; break;
+      case "closed": t.closed = true; break;
+      default: { const never: never = e; throw new Error(`no skill fact ${JSON.stringify(never)}`); }
+    }
+  }
+  return [...tasks.values()].map(({ after: _, ...state }) => ({ ...state, baseline: state.kept.at(-1)?.measured ?? null }));
+}
+
+/**
+ * Where `state` is, the code checked out now being `code` (`codeKey`, the hub's): a code the task
+ * has not read is measured first, and a code whose look played is looked at before it is changed.
+ */
+export function skillStep(state: SkillTaskState, code: string): SkillStep {
+  if (state.closed) return "closed";
+  if (state.pending) return "measure";
+  if (state.tuning || (state.candidate && state.approved)) return "tune";
+  if (state.reverts >= STUCK_AFTER) return "stuck";
+  if (state.baseline?.code !== code) return "measure";
+  if (state.candidate) return "look";
+  return state.baseline.look !== null && !state.verdicts.has(state.baseline.look) ? "look" : "change";
 }

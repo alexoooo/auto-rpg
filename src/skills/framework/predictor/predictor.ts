@@ -50,9 +50,14 @@ export interface Predictor {
   readonly trials: number;
 }
 
-/** **A table of predictors**, as an asset holds one: where they were fitted from, and each skill's. */
+/**
+ * **A table of predictors**, as an asset holds one: where they were fitted from (the tables of
+ * profiles, or the banks whose forks: each its matchup, the bank's commit and the game its forks
+ * were on), and each skill's.
+ */
 export interface Predictors {
-  readonly from: { readonly commit?: string; readonly date?: string; readonly tables: readonly string[] };
+  readonly from: { readonly commit?: string; readonly date?: string; readonly tables?: readonly string[];
+    readonly banks?: readonly { readonly matchup: string; readonly bank: string; readonly game: string | null }[] };
   readonly predictors: readonly Predictor[];
 }
 

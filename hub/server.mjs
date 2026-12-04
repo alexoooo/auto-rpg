@@ -1,7 +1,8 @@
 /**
- * **The hub** (`npm run hub`): the ratings workflow, served at http://localhost:5190 as a page and
- * as JSON. Agents read it and report to it; it never calls them. Anyone may run one on their copy
- * of the project.
+ * **The hub** (`npm run hub`): the ratings workflow and the skill workflow (`hub/skill.mjs`),
+ * served at http://localhost:5190 (`AUTO_RPG_HUB_PORT` where it is set) as a page and as JSON.
+ * Agents read it and report to it; it never calls them. Anyone may run one on their copy of the
+ * project.
  *
  * Its record is `hub/log.jsonl`, the facts only (`src/app/hub-record.ts`): each fighter tried and
  * each reading of a fighter's compute, appended and committed, that file alone. Git merges two
@@ -21,8 +22,9 @@
  *   came of it. Back to `propose`; then it reads the fighter's compute. A fighter proposed again is
  *   a rematch: its bouts add to those it played before, its compute readings to its others.
  *
- * Its bouts run one job at a time, so nothing of its own runs beside a reading of compute; its
- * rating bouts take `defaultLanes` workers (`AUTO_RPG_LANES` where the machine sets it).
+ * Its bouts and looks run one job at a time, so nothing of its own runs beside a reading of
+ * compute; its rating bouts and looks take `defaultLanes` workers (`AUTO_RPG_LANES` where the
+ * machine sets it).
  *
  * **Compute in ms on this machine** (`GET /compute`): a fighter's compute, a multiple of the no-op
  * mind's, times what the no-op costs here on its body (`baselines`): read on start, one bout of
@@ -30,16 +32,19 @@
  */
 import { createServer } from "node:http";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { extname, relative, resolve } from "node:path";
 import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import "../tests/harness/preload-data.mjs";
-import { COMPUTE_METHOD, computeOf, describe, frontierOf, pool, ratingHistory, ratingsOf, readRecord } from "../src/app/hub-record.ts";
+import { belowFrontier, COMPUTE_METHOD, computeOf, describe, frontierOf, pool, ratingHistory, ratingsOf, readRecord } from "../src/app/hub-record.ts";
 import { defaultLanes } from "../scripts/lanes.mjs";
+import { skillWorkflow } from "./skill.mjs";
 
-const PORT = 5190;
+const PORT = Number(process.env.AUTO_RPG_HUB_PORT ?? 5190);
+if (!Number.isInteger(PORT) || PORT <= 0) throw new Error(`AUTO_RPG_HUB_PORT is a port, not ${process.env.AUTO_RPG_HUB_PORT}`);
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const LOG = new URL("./log.jsonl", import.meta.url), PAGE = new URL("./page.html", import.meta.url);
+const LOG = new URL("./log.jsonl", import.meta.url), PAGE = new URL("./page.html", import.meta.url), LOOKS = resolve(ROOT, "research/looks");
 
 defaultLanes(); // a wrong AUTO_RPG_LANES stops the hub here, before it serves anything
 /** The record as it stands, read afresh each time: what a pull or a merge brings in reaches a running hub. */
@@ -50,11 +55,11 @@ function record(event) {
   appendFileSync(LOG, JSON.stringify(event) + "\n");
 }
 
-/** Commit the record, that file alone. */
-function commit(message) {
+/** Commit the record, and with it `paths` (a look's verdict and counts), those files alone. */
+function commit(message, paths = []) {
   try {
-    execFileSync("git", ["add", "hub/log.jsonl"], { cwd: ROOT });
-    execFileSync("git", ["commit", "-q", "-m", `hub: ${message}`, "--only", "--", "hub/log.jsonl"], { cwd: ROOT });
+    execFileSync("git", ["add", "-f", "hub/log.jsonl", ...paths], { cwd: ROOT });
+    execFileSync("git", ["commit", "-q", "-m", `hub: ${message}`, "--only", "--", "hub/log.jsonl", ...paths], { cwd: ROOT });
   } catch (error) { console.error(`the record is written but not committed: ${error.message}`); }
 }
 
@@ -142,9 +147,13 @@ async function measureMissing() {
   for (const [id, configuration] of pool(facts()).fighters) if (!read.has(id)) await measure(id, configuration);
 }
 
-/** The hub's bouts, one run at a time; what goes wrong is logged, so the server stays up. */
+/** The hub's bouts and looks, one run at a time; what goes wrong is logged, so the server stays up. */
 let queue = Promise.resolve();
-const run = (job) => { queue = queue.then(job).catch((error) => console.error(`the bouts stopped: ${error.stack ?? error}`)); };
+const run = (job) => { queue = queue.then(job).catch((error) => console.error(`a job stopped: ${error.stack ?? error}`)); };
+
+const skills = skillWorkflow({ root: ROOT, facts, record, commitRecord: commit, run, now });
+/** What a look's file is served as: its strips and its counts. */
+const LOOK_TYPES = { ".png": "image/png", ".json": "application/json", ".md": "text/markdown; charset=utf-8" };
 
 const send = (response, status, body, type = "application/json") => {
   response.writeHead(status, { "Content-Type": type, "Cache-Control": "no-store" });
@@ -160,7 +169,12 @@ createServer(async (request, response) => {
   try {
     const path = new URL(request.url, `http://localhost:${PORT}`).pathname, [, first, id, action] = path.split("/").map(decodeURIComponent);
     if (request.method === "GET" && path === "/") return send(response, 200, readFileSync(PAGE), "text/html; charset=utf-8");
-    if (request.method === "GET" && path === "/tasks") return send(response, 200, [shown()]);
+    if (request.method === "GET" && path === "/tasks") return send(response, 200, [shown(), ...skills.list()]);
+    if (request.method === "GET" && first === "looks") {
+      const file = resolve(LOOKS, relative("looks", path.slice(1))), type = LOOK_TYPES[extname(file)];
+      if (!file.startsWith(LOOKS + "\\") && !file.startsWith(LOOKS + "/") || !type || !existsSync(file)) return send(response, 404, { error: "not found" });
+      return send(response, 200, readFileSync(file), type);
+    }
     if (request.method === "GET" && path === "/ratings") return send(response, 200, ratingHistory(facts()));
     if (request.method === "GET" && path === "/compute") {
       const { fighters } = pool(facts());
@@ -170,15 +184,26 @@ createServer(async (request, response) => {
       })));
     }
     if (request.method === "GET" && path === "/frontier") return send(response, 200, frontierOf(facts()));
+    if (request.method === "GET" && path === "/frontier/below") return send(response, 200, Object.fromEntries(belowFrontier(facts())));
     if (request.method === "GET" && path === "/fighters") {
       const tried = facts().filter((e) => e.type === "tried");
       return send(response, 200, Object.fromEntries(tried.map((e) => [e.fighter, describe(e.configuration)])));
     }
-    if (first !== "tasks" || id !== task.id) return send(response, 404, { error: "not found" });
-    if (request.method === "GET" && action === undefined) return send(response, 200, shown());
+    if (first !== "tasks" || (id !== undefined && id !== task.id && !skills.has(id))) return send(response, 404, { error: "not found" });
+    if (request.method === "GET" && action === undefined && id !== undefined) {
+      if (id === task.id) return send(response, 200, shown());
+      const { status, body } = skills.get(id);
+      return send(response, status, body);
+    }
     if (request.method !== "POST") return send(response, 404, { error: "not found" });
     const body = await bodyOf(request);
-    if (typeof body.by !== "string" || body.by === "hub") return send(response, 400, { error: "say who you are: { by }" });
+    if (typeof body.by !== "string" || !body.by || body.by === "hub") return send(response, 400, { error: "say who you are: { by }" });
+    if (id === undefined || id !== task.id) {
+      const answer = id === undefined ? (body.workflow === "skill" ? skills.open(body) : { status: 400, body: { error: "the one workflow opened by a POST is \"skill\"" } })
+        : action === "take" ? skills.take(id, body.by) : action === "result" ? skills.result(id, body)
+        : action === "verdict" ? skills.verdict(id, body) : action === "tune" ? skills.tune(id, body) : action === "stop" ? skills.stop(id, body.by) : action === "reopen" ? skills.end(id, body.by, "reopened") : action === "close" ? skills.end(id, body.by, "closed") : { status: 404, body: { error: "not found" } };
+      return send(response, answer.status, answer.body);
+    }
     if (action === "take") {
       if (task.holder) return send(response, 409, { error: `${task.holder.by} holds it` });
       if (task.step !== "propose") return send(response, 409, { error: `it is at ${task.step}, not yours to take` });
@@ -203,4 +228,5 @@ createServer(async (request, response) => {
 }).listen(PORT, () => {
   console.log(`the hub: http://localhost:${PORT}`);
   run(measureBaselines);
+  skills.resume();
 });

@@ -14,17 +14,35 @@
  * written at `DIGITS` significant digits. Its trials are taken in the
  * order their table holds them, so a fit again gives the same weights (`tests/skills/predictors.test.mjs`).
  * `--write` writes each table's predictors beside its profiles (`PREDICTOR_TABLES`).
+ *
+ * A predictor is fitted from forks the same way (`fitRows`), a bank's forks its rows
+ * (`forkRowsOf`, `forkLinesIn`), each held out with its state's others: `--forks` fits each table's
+ * skills from the forks of the banks of `FORKED_BANKS` (`fitForked`), and `--write` writes them
+ * beside the drills' (`FORKED_TABLES`).
+ *
+ *   node research/skills/predictors.mjs --forks [--write]
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
+const hypot = Math.hypot;
 
 await import("../../tests/harness/preload-data.mjs");
-const { CATEGORIES, END, holdsOf, numbersOf, NUMBERS, QUANTITIES } = await import("../../src/skills/framework/predictor/predictor.ts");
-const { asWritten, struckNumbers } = await import("../../src/skills/framework/profile/numbers.ts");
+const { bodyOf, CATEGORIES, END, holdsOf, numbersOf, NUMBERS, QUANTITIES } = await import("../../src/skills/framework/predictor/predictor.ts");
+const { asWritten, startVelocity, struckNumbers, trialExit } = await import("../../src/skills/framework/profile/numbers.ts");
 const { modelSpec } = await import("../../src/core/bodies/models.ts");
+const { skillsOf } = await import("../../src/minds/option/assembly/skills.ts");
+const { optionsOf } = await import("../../src/minds/option/assembly/config.ts");
+const { partLookup } = await import("../../src/app/catalog.ts");
+const { limbAction } = await import("../../src/minds/option/options/strike-kinds.ts");
+const { strikeSkill, techniqueSkill } = await import("../../src/skills/framework/profile/lookup.ts");
+const { BACK_STEP_GAIT } = await import("../../src/skills/locomotion/back-step/index.ts");
+const { bankFor, gameOf } = await import("../minds/record.mjs");
+const { EVALUATIONS } = await import("../../src/app/node/evaluation.ts");
+const { characterSkills, modelHoldingChecked } = await import("../../src/core/bodies/models.ts");
+const { COMMAND_DELAY, PHYSICS_HZ } = await import("../../src/core/world/world.ts");
 
 /** Each table of profiles a predictor table is fitted from, and where its predictors are written: beside it. */
 export const PREDICTOR_TABLES = Object.freeze([
@@ -70,6 +88,123 @@ export function rowsOf(profile) {
   });
 }
 
+/** The kinds of Option that run a ground technique and read its predictor (`groundWay`). */
+const GROUND = new Set(["way-up", "reposition", "flattening", "brace-tumbling"]);
+/** The lies a body comes to rest on, flat: where a flatten is done (`FLATTEN`). */
+const LIES = Object.freeze(["back", "front", "left", "right"]);
+
+/**
+ * **What each Option of a Mind of `mind` on a body of `spec` is an act of**, by the Option's name
+ * as a fork names it (`fork-bank.mjs`): the table its predictor is in, the skill it asks for, the
+ * limb it is thrown with (`OutcomeModel.act`) and the settings it asks at, of the Mind's
+ * `settings` (`Settings`); and whether a run of it was done; null for an Option no predictor
+ * reads. A strike is named for its action and limb (`straight-punch hand.right`, its support after
+ * it), its skill as the body holds it (`strikeSkill`), done where it dealt any life; the back step
+ * for itself (`BACK_STEP_GAIT`), done where it ended up. A ground technique's Option is asked at the
+ * world's rate (`edgeExpected`), done as its drill counts one (`edge-profiles.mjs`) where its
+ * Option ended of itself: a way up or a reposition, named for its technique, where the body is then
+ * where its edge from where it began goes; a flatten, where it lies flat; a brace while tumbling,
+ * there. Its skill is the technique as the body holds it (`techniqueSkill`).
+ */
+export function actsOf(spec, mind, settings) {
+  const { executors, actions } = skillsOf(partLookup, spec, optionsOf(mind, partLookup)), acts = new Map();
+  for (const action of actions) for (const limb of action.effectors)
+    acts.set(`${action.name} ${limb}`, { table: "strikes", skill: strikeSkill(spec, executors, limbAction(action, limb)), limb, settings, done: (run) => run.dealt > 0 });
+  acts.set("back step", { table: "steps", skill: BACK_STEP_GAIT.name, limb: null, settings, done: (run) => run.to !== null && !downAt(run.to.posture) });
+  const { rate: _, ...ground } = settings, over = (run) => run.ended === "over" && run.to !== null;
+  for (const option of optionsOf(mind, partLookup)) {
+    const technique = GROUND.has(option.kind) ? option.skill : null, part = technique && partLookup.of("technique", technique);
+    if (!part?.edges) continue;
+    const act = (name, done) => acts.set(name, { table: "edges", skill: techniqueSkill(spec, technique), limb: null, settings: ground, done: (run) => over(run) && done(run) });
+    if (option.kind === "way-up" || option.kind === "reposition") act(technique.kind, (run) => part.edges.some((edge) => edge.from === run.from.posture && edge.to === run.to.posture));
+    else if (option.kind === "flattening") act(technique.kind, (run) => LIES.includes(run.to.posture));
+    else if (option.kind === "brace-tumbling") act("brace while tumbling", () => true);
+  }
+  return (name) => acts.get(name.replace(/ \(.*$/, "")) ?? null;
+}
+
+/** A body's posture as a fork's run writes where it stands (`run.to.posture`): none but standing is down. */
+const downAt = (posture) => posture !== "standing";
+
+/**
+ * **A bank's forks of `skill` as rows** (`rowsOf`'s): each fork of an Option that is an act of it
+ * (`actOf`, by the Option's name, `actsOf`), held to the end of its run (`fork-bank.mjs`,
+ * `rollout`'s `run`), once a state, nudge and Option; between the body of its line's side and its
+ * foe's (`sideOf`, `boutSides`; each `BodySpec` on the row, `own` and `foe`), at the settings its act
+ * is asked at. A line forked with a skill added (`added`) gives only that skill's forks.
+ *
+ * Its start is where the run began (`run.from`): the range centre to centre as a Mind asks a strike
+ * at (`apart`), the velocity as the profiles' (`startVelocity`), the phase, the body's posture and
+ * the foe's (as its Mind read it, `predicted.reading`); a ground technique's, as its Option asks
+ * (`groundStart`), only where the body lay, no foe and no range. Its outcomes are what the run did:
+ * the life it dealt and took, in hit points (a run's shares of each body's life); its seconds,
+ * decision to decision, as its Mind runs it; whether it ended down; where it left the two
+ * (`trialExit`: the range head to head, whether they stood as far apart, else by how much further;
+ * and of a step, as its profiles recorded, how much further by its own steps alone, the foe kept
+ * where it began, `own`, and whether the foe was striking); whether it was done (`actsOf`), and,
+ * a ground technique not done, the posture it ended in (`end`). A run cut at the fork's end or the bout's verdict ends
+ * nowhere: it has no exit, no end and is not read as down. A fork does not see its limb come back
+ * after its run (`recovers`): what its Option runs is its run, and what runs after is the next
+ * Option's. Each row is in the fold its state is in (`fold`), so a state's nudges are held out
+ * together, and says whether its Mind took it there (`picked`).
+ */
+export function forkRowsOf(lines, skill, sideOf = boutSides()) {
+  const seen = new Set(), rows = [];
+  for (const line of lines) for (const fork of line.forks) {
+    const { actOf, own, foe } = sideOf(line), act = actOf(fork.name), run = fork.run, key = `${line.file} ${fork.trial} ${fork.name}`;
+    if (!act || act.skill !== skill || !run || line.added && line.added !== act.skill || seen.has(key)) continue;
+    seen.add(key);
+    const striker = bodyOf(own), target = bodyOf(foe), from = run.from, to = run.to, at = from.foe, lying = act.table === "edges", struck = lying ? null : target, settings = act.settings;
+    const [closing, across] = at && !lying ? startVelocity({ x: at.x - from.x, z: at.z - from.z }, { x: from.vx - at.vx, z: from.vz - at.vz }) : [0, 0];
+    const sway = act.table === "steps" && to ? { ...at ? { own: asWritten(hypot(to.x - at.x, to.z - at.z) - hypot(from.x - at.x, from.z - at.z)) } : {}, striking: +(to.phase === "striking") } : {};
+    const exit = to && !lying ? { ...trialExit({ range: to.range, apart: to.apart }, from.apart), ...sway } : {};
+    const done = act.done(run), rho = lying ? 0 : from.apart / striker.stature;
+    rows.push({ striker, struck, own, foe, settings, end: lying && !done && to ? to.posture : null, fold: drawn(line.file), picked: !!line.pick && line.pick[2] === fork.name,
+      values: { rho, rho2: rho * rho, closing, across, ...numbersOf(striker, struck, settings) },
+      levels: lying ? { phase: "clear", own: from.posture, target: "none", limb: null, holds: holdsOf(striker.held) }
+        : { phase: from.phase, own: from.posture, target: fork.predicted?.reading?.foePosture ?? "standing", limb: act.limb, holds: holdsOf(striker.held) },
+      outcomes: { done: +done, dealt: run.dealt * foe.wounds.hp.value, taken: run.taken * own.wounds.hp.value, seconds: run.seconds,
+        ...to ? { down: +downAt(to.posture) } : {}, ...Object.fromEntries(Object.entries(exit).map(([name, value]) => [`exit.${name}`, value])) } });
+  }
+  return rows;
+}
+
+/**
+ * **Each side of a bank's line as its bout played it** (`{ actOf, own, foe }`): the acts of the
+ * side's Mind on its body (`actsOf`, at the Mind's settings: the world's rate and command delay,
+ * its looks a second), and its body and its foe's (`BodySpec`, holding any variations it names,
+ * `+skill/variation`), each entrant as the tournament makes it from the bout's key
+ * (`<protocol>/<index>/<left> v <right>`), once.
+ */
+export function boutSides() {
+  const made = new Map();
+  const entrant = (id) => {
+    if (!made.has(id)) {
+      const subject = EVALUATIONS.tournament.subjects([id])[0], { model, loadout, mind } = subject.value, spec = modelHoldingChecked(model, loadout, undefined, characterSkills(model, subject.variations));
+      if (spec.refused) throw new Error(`${id}: ${spec.refused}`);
+      made.set(id, { spec, actOf: actsOf(spec, mind, { hz: PHYSICS_HZ.value, reaction: null, rate: mind.rate ?? PHYSICS_HZ.value, delay: COMMAND_DELAY.value }) });
+    }
+    return made.get(id);
+  };
+  return (line) => {
+    const [left, right] = line.key.split("/").slice(2).join("/").split(" v "), own = entrant(line.side === "left" ? left : right), foe = entrant(line.side === "left" ? right : left);
+    return { actOf: own.actOf, own: own.spec, foe: foe.spec };
+  };
+}
+
+/** A number drawn from `name`: the same for the same name (FNV-1a), as `fork-bank.mjs` orders its states. */
+const drawn = (name) => { let h = 2166136261; for (const c of name) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
+
+/**
+ * **A bank's forked lines** (`fork-bank.mjs`'s `runs.jsonl` in `folder`), those forked on one game
+ * alone (`gameOf`): `game`, else the last line's, the newest the bank was forked on.
+ */
+export function forkLinesIn(folder, game = null) {
+  const commit = basename(folder), lines = readFileSync(join(folder, "runs.jsonl"), "utf8").split("\n").filter(Boolean).map((text) => JSON.parse(text));
+  const on = game ?? (lines.length ? gameOf(lines.at(-1), commit) : null);
+  return lines.filter((line) => gameOf(line, commit) === on);
+}
+
 /**
  * **The columns `rows` are fitted on**, by name (`factorsOf`): the constant, where the start is,
  * each number and its slope and bend in `rho` where it varies, each level of a category the rows
@@ -113,13 +248,13 @@ function solve(a, b, p) {
 /**
  * **The weights of `ys` on `xs`** (centred rows, the constant first; a number's column
  * standardized, a level's, as `level` marks it, in its own units), shrunk by the pair of penalties
- * of `PENALTIES` and `LEVELS` that errs least over `FOLDS` folds, then fitted on every row at
- * them; and that pair, in words.
+ * of `PENALTIES` and `LEVELS` that errs least over `FOLDS` folds (each row in the fold `at` says,
+ * modulo `FOLDS`), then fitted on every row at them; and that pair, in words.
  */
-function ridge(xs, ys, p, level) {
+function ridge(xs, ys, p, level, at) {
   const n = xs.length, folds = Array.from({ length: FOLDS }, () => ({ a: new Float64Array(p * p), b: new Float64Array(p), rows: [] }));
   xs.forEach((x, i) => {
-    const fold = folds[i % FOLDS];
+    const fold = folds[at[i] % FOLDS];
     fold.rows.push(i);
     for (let r = 0; r < p; r++) { fold.b[r] += x[r] * ys[i]; for (let c = 0; c < p; c++) fold.a[r * p + c] += x[r] * x[c]; }
   });
@@ -145,13 +280,17 @@ const written = (x) => Number(x.toPrecision(DIGITS)) || 0;
 /** Distinct values by their JSON, in the order first met. */
 const distinct = (values) => [...new Map(values.map((value) => [JSON.stringify(value), value])).values()];
 
+/** **The predictor of `skill`'s `profiles`** in `table` (`Predictor`), its trials its rows (`rowsOf`, `fitRows`). */
+export const fitPredictor = (table, skill, profiles) => fitRows(table, skill, profiles.flatMap(rowsOf));
+
 /**
- * **The predictor of `skill`'s `profiles`** in `table` (`Predictor`): its columns over every
- * trial (`columnsOf`), each outcome its rows record fitted on the rows that record it
- * (`ridge`), and each end its not-done trials came to rest at, as a share of every trial.
+ * **The predictor of `skill` fitted on `rows`** in `table` (`Predictor`; `rowsOf`'s or
+ * `forkRowsOf`'s): its columns over every row (`columnsOf`), each outcome its rows record fitted
+ * on the rows that record it (`ridge`), and each end its rows came to rest at not done, as a share
+ * of every row. Its limbs, bodies and settings are those its rows were played with.
  */
-export function fitPredictor(table, skill, profiles) {
-  const rows = profiles.flatMap(rowsOf), columns = columnsOf(rows), p = columns.length;
+export function fitRows(table, skill, rows) {
+  const columns = columnsOf(rows), p = columns.length;
   // A level's slope in a number is fitted as the number's own standard score on its level's rows (`slopes`), so it is shrunk as a level is, and moves the level's own column back in its units.
   const level = columns.map((column) => column.name.includes("=")), slopes = columns.map((column) => {
     if (!column.by) return null;
@@ -173,7 +312,7 @@ export function fitPredictor(table, skill, profiles) {
     const having = rows.flatMap((row, i) => (name.startsWith(END) ? true : row.outcomes[name] !== undefined) ? [i] : []);
     if (having.length < 2) continue;
     const ys = having.map((i) => name.startsWith(END) ? +(rows[i].end === name.slice(END.length)) : rows[i].outcomes[name]);
-    const { weights: w, penalty } = ridge(having.map((i) => standard[i]), ys, p, level);
+    const { weights: w, penalty } = ridge(having.map((i) => standard[i]), ys, p, level, having.map((i, k) => rows[i].fold ?? k));
     // In the columns' own units: each weight over its column's spread, the constant less what the means bring; a level's slope over its number's spread, its level less what the number's centre brings.
     const own = Float64Array.from(w, (v, k) => k === 0 ? v : v / sd[k]);
     for (let k = 1; k < p; k++) own[0] -= own[k] * mean[k];
@@ -185,9 +324,9 @@ export function fitPredictor(table, skill, profiles) {
   const postures = new Map();
   for (const row of rows) { const key = `${row.levels.own} ${row.levels.target}`; postures.set(key, (postures.get(key) ?? 0) + 1); }
   return {
-    predictor: { skill, table, limbs: [...new Set(profiles.map((profile) => profile.measured.limb).filter((limb) => limb !== undefined))].sort(),
+    predictor: { skill, table, limbs: [...new Set(rows.map((row) => row.levels.limb).filter((limb) => limb !== null))].sort(),
       bodies: distinct(rows.map((row) => row.striker)), struck: distinct(rows.flatMap((row) => row.struck ? [row.struck] : [])),
-      settings: distinct(profiles.map(({ measured: { hz, reaction, rate, delay } }) => ({ hz, reaction, ...(rate === undefined ? {} : { rate }), ...(delay === undefined ? {} : { delay }) }))),
+      settings: distinct(rows.map(({ settings: { hz, reaction, rate, delay } }) => ({ hz, reaction, ...(rate === undefined ? {} : { rate }), ...(delay === undefined ? {} : { delay }) }))),
       postures: [...postures].map(([key, count]) => [...key.split(" "), count]),
       span: { rho: extent("rho"), closing: extent("closing"), across: extent("across"), mean: [mean2("closing"), mean2("across")] },
       columns: columns.map((column) => column.name), weights, trials: rows.length },
@@ -202,12 +341,42 @@ export function fitTable({ table, from }) {
   return { predictors: fits.map((fit) => fit.predictor), penalties: fits.map((fit) => fit.penalties) };
 }
 
+/** Each table of predictors fitted from forks (`fitForked`), and where it is written: beside its drills'. */
+export const FORKED_TABLES = Object.freeze(PREDICTOR_TABLES.map(({ table, to }) => ({ table, to: to.replace(/.json$/, "-forked.json") })));
+
+/**
+ * **The matchups whose banks' forks the forked predictors are fitted on** (`bank.mjs`,
+ * `fork-bank.mjs`), each its entrants (one for a mirror): its newest bank's, on the newest game it
+ * was forked on (`forkLinesIn`).
+ */
+export const FORKED_BANKS = Object.freeze([["option-tuned/man/empty,empty"], ["option-tuned/man/empty,empty+low-kick/front"]]);
+
+/**
+ * **Each table's predictors fitted from forks** (`Predictors`, `fitRows`): of each skill the
+ * drills' table holds, the forks of every bank of `FORKED_BANKS` (`forkRowsOf`), pooled; a skill no
+ * bank forked has none. Where they came from: each bank, its commit and the game its forks were on.
+ */
+export function fitForked() {
+  const banks = FORKED_BANKS.map((entrants) => {
+    const ids = EVALUATIONS.tournament.subjects(entrants).map((one) => one.id), folder = bankFor([ids[0], ids[1] ?? ids[0]]), lines = forkLinesIn(folder);
+    return { matchup: ids.join(" v "), bank: basename(folder), game: lines.length ? gameOf(lines.at(-1), basename(folder)) : null, lines };
+  });
+  const sideOf = boutSides(), from = banks.map(({ matchup, bank, game }) => ({ matchup, bank, game }));
+  return FORKED_TABLES.map(({ table, to }) => {
+    const skills = JSON.parse(readFileSync(join(ROOT, PREDICTOR_TABLES.find((one) => one.table === table).to), "utf8")).predictors.map((one) => one.skill);
+    const fits = skills.flatMap((skill) => { const rows = banks.flatMap(({ lines }) => forkRowsOf(lines, skill, sideOf)); return rows.length > 1 ? [fitRows(table, skill, rows)] : []; });
+    return { table, to, banks: from, missing: skills.filter((skill) => !fits.some((fit) => fit.predictor.skill === skill)), predictors: fits.map((fit) => fit.predictor), penalties: fits.map((fit) => fit.penalties) };
+  });
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const write = process.argv.includes("--write");
+  const write = process.argv.includes("--write"), forked = process.argv.includes("--forks");
   const { commitOf } = await import("../../scripts/build-identity.mjs");
-  for (const asked of PREDICTOR_TABLES) {
-    const { predictors, penalties } = fitTable(asked);
-    const text = JSON.stringify({ from: { commit: commitOf(), date: new Date().toISOString().slice(0, 10), tables: [asked.from] }, predictors });
+  const date = new Date().toISOString().slice(0, 10);
+  for (const asked of forked ? fitForked() : PREDICTOR_TABLES.map((one) => ({ ...one, ...fitTable(one) }))) {
+    const { predictors, penalties } = asked;
+    const text = JSON.stringify({ from: { commit: commitOf(), date, ...forked ? { banks: asked.banks } : { tables: [asked.from] } }, predictors });
+    if (asked.missing?.length) console.log(`${asked.table}: no forks of ${asked.missing.join(", ")}`);
     console.log(`${asked.table}: ${predictors.length} predictors, ${text.length} bytes`);
     predictors.forEach((one, k) => console.log(`  ${one.skill}: ${one.trials} trials, ${one.columns.length} columns, penalties ${Object.entries(penalties[k]).map(([name, penalty]) => `${name} ${penalty}`).join(", ")}`));
     if (write) writeFileSync(join(ROOT, asked.to), `${text}\n`);
