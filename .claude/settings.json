@@ -1,18 +1,29 @@
 {
   "permissions": {
     "deny": [
-      "Bash(node research/skills/skill-search.mjs *)",
-      "Bash(node ./research/skills/skill-search.mjs *)",
-      "Bash(node research/look.mjs *)",
-      "Bash(node ./research/look.mjs *)",
-      "Bash(npm run look *)",
-      "PowerShell(node research/skills/skill-search.mjs *)",
-      "PowerShell(node research\\skills\\skill-search.mjs *)",
-      "PowerShell(node .\\research\\skills\\skill-search.mjs *)",
-      "PowerShell(node research/look.mjs *)",
-      "PowerShell(node research\\look.mjs *)",
-      "PowerShell(node .\\research\\look.mjs *)",
-      "PowerShell(npm run look *)"
+      "Bash(node research/*)",
+      "Bash(node ./research/*)",
+      "Bash(node scripts/evaluate.mjs*)",
+      "Bash(node ./scripts/evaluate.mjs*)",
+      "Bash(npm run look*)",
+      "Bash(npm run measure*)",
+      "Bash(npm run evaluate*)",
+      "Bash(npm run match*)",
+      "Bash(node -e *research/*)",
+      "Bash(node --input-type*)",
+      "PowerShell(node research/*)",
+      "PowerShell(node research\\*)",
+      "PowerShell(node .\\research\\*)",
+      "PowerShell(node scripts/evaluate.mjs*)",
+      "PowerShell(node scripts\\evaluate.mjs*)",
+      "PowerShell(npm run look*)",
+      "PowerShell(npm run measure*)",
+      "PowerShell(npm run evaluate*)",
+      "PowerShell(npm run match*)",
+      "PowerShell(node -e *research*)",
+      "PowerShell(node --input-type*)",
+      "Edit(.claude/settings.json)",
+      "Edit(.claude/settings.local.json)"
     ]
   }
 }
