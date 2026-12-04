@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { readdirSync, readFileSync, existsSync } from "node:fs";
-import { closureOf as closureFrom, CODE, importsOf } from "./closure.mjs";
+import { closureOf as closureFrom, CODE, importsOf, RUNTIME } from "./closure.mjs";
 import { BUILD_IDENTITY_FORM } from "../src/core/world/recording.ts";
 import { resolve, extname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -87,9 +87,6 @@ export function currentBuildIdentity() {
 export const BUILD_IDENTITY = BUILD_IDENTITY_FORM.test(process.env.AUTO_RPG_BUILD_IDENTITY ?? "")
   ? process.env.AUTO_RPG_BUILD_IDENTITY : currentBuildIdentity();
 process.env.AUTO_RPG_BUILD_IDENTITY = BUILD_IDENTITY;
-
-/** What every run plays besides its closure: the lockfile, the vendored solver and the installed one. */
-const RUNTIME = (file) => file === "package-lock.json" || file.startsWith("vendor/rapier/") || file.startsWith("node_modules/@dimforge/");
 
 /**
  * **The file table**: every build input by path with the SHA-256 of its content (line endings

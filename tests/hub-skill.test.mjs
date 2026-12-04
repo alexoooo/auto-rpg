@@ -33,7 +33,9 @@ test("an agent alone takes a skill from not written to installed through the hub
     git("init", "-q");
     git("config", "user.email", "test@hub.invalid"); git("config", "user.name", "test"); git("config", "commit.gpgsign", "false");
     writeFileSync(join(root, "README"), "a skill\n");
-    mkdirSync(join(root, "src"));
+    mkdirSync(join(root, "src")); mkdirSync(join(root, "research"));
+    // The look reads its skill as the game does a data asset, so the hub's key follows it there.
+    writeFileSync(join(root, "research/look.mjs"), 'export const skill = new URL("../src/skill.json", import.meta.url);\n');
     git("add", "-A"); git("commit", "-qm", "start");
 
     // The look: what `skill.json` (or the settings looked at) counts, in a folder of its counts, its verdict a template's no.
@@ -52,11 +54,11 @@ test("an agent alone takes a skill from not written to installed through the hub
     // The search: its best one trial more down than the code it tunes (its drill worse, its own confirmation better), written where asked; its readings never rising, and it never ending of itself.
     const best = { trials: 4, passed: 1, down: 1, value: 0.3 };
     const stalled = Array.from({ length: STALL + 1 }, (_, i) => JSON.stringify({ reading: { judged: null, against: 0.2, seconds: i } }) + "\n").join("");
-    // The install runs: each says what it ran, the fit writes the predictors (here the README), and a reference is kept where asked.
+    // The install runs: each says what it ran, the fit writes the predictors (an asset), and a reference is kept where asked.
     const node = (args) => {
       let out = "";
       if (!args[0].endsWith("skill-search.mjs")) {
-        if (args[0].endsWith("predictors.mjs")) writeFileSync(join(root, "README"), "its predictors fitted\n");
+        if (args[0].endsWith("predictors.mjs")) { mkdirSync(join(root, "assets"), { recursive: true }); writeFileSync(join(root, "assets/predictors.json"), "its predictors fitted\n"); }
         if (args.includes("--json")) writeFileSync(join(root, args[args.indexOf("--json") + 1]), "{}");
         return spawn(process.execPath, ["-e", `process.stdout.write(${JSON.stringify(`ran ${args[0]}`)})`]);
       }
@@ -139,8 +141,14 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.match(hub.install(id, { by: agent, run: "fit" }).body.error, /not in PREDICTOR_BANKS/, "a predictor is fitted only from its own bank");
     banks = [...banks, ["option-tuned/man/empty,empty+kick/front"]];
     await change("banks", "its bank named\n", "its bank named in PREDICTOR_BANKS");
-    await install("fit");
-    assert.equal(readFileSync(join(root, "README"), "utf8"), "its predictors fitted\n", "what a run writes is committed as a change");
+    ok(hub.take(id, agent)); ok(hub.install(id, { by: agent, run: "fit" }));
+    writeFileSync(join(root, "README"), "an agent's edit while it runs\n");
+    await settled();
+    assert.match(git("log", "-1", "--format=%s", "--", "assets/predictors.json"), /its fit run written/, "what a run writes is committed as a change");
+    assert.equal(git("status", "--porcelain", "--untracked-files=no"), "M README", "an agent's edit made while it ran is not its writing: left as it is");
+    git("checkout", "--", "README");
+    assert.match(hub.take(id, agent).body.error, /not measured: README changed/, "its writing is measured once the agent's edit is undone");
+    await settled();
     assert.match(hub.end(id, agent, "closed").body.error, /not installed: fingerprint, inventory, read, brings, table to run/);
     for (const name of ["read", "brings", "table", "fingerprint", "inventory"]) await install(name);
     ok(hub.end(id, agent, "closed"));

@@ -19,7 +19,7 @@
  *   it to the next change. A `verdict.md` saying yes already is taken as the verdict.
  * - `probe`: whoever holds it, or the owner, has the hub look at the working tree as it stands,
  *   not committed, judging nothing (`probed`): what an authored change does, seen before it is
- *   made. The code a look reads is `codeKey`'s (`keyOf`): the game and what the look imports, so a
+ *   made. The code a look reads is `codeKey`'s (`keyOf`): what the look loads, followed, so a
  *   commit of nothing it reads is not looked at again, and a change committed exactly as probed is
  *   measured by the probe's look (`lookedAt`).
  * - `change`: an agent takes it, makes one change, commits it on main and reports
@@ -58,9 +58,10 @@ import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
-import { join, posix, relative } from "node:path";
+import { join, relative } from "node:path";
 import { judge, skillStep, skillTasks, STUCK_AFTER } from "../src/app/hub-record.ts";
 import { lookCode, lookDir } from "../research/look-gate.mjs";
+import { closureOf, CODE, importsOf, RUNTIME } from "../scripts/closure.mjs";
 
 /** This hub's name in the record: its machine's. */
 export const HUB = hostname();
@@ -104,14 +105,11 @@ const entrantOf = (task) => `option-tuned/${task.body}/empty,empty+${task.variat
 const ranOf = (s, name, code = null) => s.facts.some((f) => f.type === "ran" && f.run === name && !f.failed && !f.stopped
   && (code === null || (f.code === code && !f.reference)));
 
-/** Where a look begins: what it reads beyond the game (`isGame`) is what this imports, followed module by module. */
+/** Where a run writes: the game's measured data. What else changes while it runs is not its writing. */
+const WRITES = "assets/";
+
+/** Where a look begins: what it reads is what this reads, followed file by file (`closureOf`). */
 const LOOK = "research/look.mjs";
-
-/** Whether `path` is the game, read whole by any look: its source, its assets and the packages it runs on. */
-const isGame = (path) => path.startsWith("src/") || path.startsWith("assets/") || path === "package-lock.json";
-
-/** The relative modules a module's text imports: statically, dynamically or re-exported. */
-const importsOf = (text) => [...text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)["'](\.{1,2}\/[^"'`]+)["']/g)].map((m) => m[1]);
 
 /** Whether `path` is no code a look reads: the hub's record, or a look kept. */
 const notCode = (path) => path === "hub/log.jsonl" || path.startsWith("research/looks/");
@@ -164,28 +162,43 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   /** The blobs of the tree at `rev`, by path. */
   const blobsOf = (rev) => new Map(git(["ls-tree", "-r", "-z", rev]).split("\0").filter(Boolean)
     .map((line) => { const [meta, path] = line.split("\t"); return [path, meta.split(" ")[2]]; }));
-  /**
-   * A hash of the files of `blobs` a look reads (`read`: a file's text): the game whole, and each
-   * module `LOOK` imports outside it, so a commit no look reads (a document, a test, the hub, another
-   * research script) leaves the code where it was, and nothing is looked at again.
-   */
-  const keyOf = (blobs, read) => {
-    const seen = new Set(blobs.has(LOOK) ? [LOOK] : []), next = [...seen];
-    while (next.length) {
-      const file = next.pop();
-      for (const spec of importsOf(read(file))) {
-        const path = posix.normalize(posix.join(posix.dirname(file), spec));
-        if (blobs.has(path) && !isGame(path) && !seen.has(path)) { seen.add(path); next.push(path); }
-      }
+  /** Each blob's text read from Git, kept: a tree's modules read in one call where it has some not read. */
+  const texts = new Map(), readings = new Map();
+  const readBlobs = (blobs) => {
+    const missing = [...new Set([...blobs].filter(([path, blob]) => CODE.test(path) && !texts.has(blob)).map(([, blob]) => blob))];
+    if (!missing.length) return;
+    const out = execFileSync("git", ["cat-file", "--batch"], { cwd: root, input: missing.join("\n") + "\n", maxBuffer: 1 << 30 });
+    for (let at = 0; at < out.length;) {
+      const end = out.indexOf(10, at), [blob, , size] = out.subarray(at, end).toString().split(" ");
+      texts.set(blob, out.subarray(end + 1, end + 1 + Number(size)).toString("utf8"));
+      at = end + 1 + Number(size) + 1;
     }
-    return createHash("sha1").update([...blobs.keys()].filter((path) => isGame(path) || seen.has(path)).sort()
+  };
+  /**
+   * A hash of the files of `blobs` a look reads: `LOOK`'s closure (`closureOf`: the modules, the
+   * data and the workers it loads) and what every run plays (`RUNTIME`), so a commit of nothing among
+   * them (a document, a test, the hub, a page of the game no look plays) leaves the code where it was,
+   * and nothing is looked at again.
+   */
+  const keyOf = (blobs) => {
+    readBlobs(blobs);
+    const readOf = (path) => {
+      const blob = blobs.get(path);
+      if (blob === undefined) return null;
+      if (!CODE.test(path)) return {};
+      const key = `${path} ${blob}`;
+      if (!readings.has(key)) readings.set(key, importsOf(path, texts.get(blob)));
+      return readings.get(key);
+    };
+    const read = blobs.has(LOOK) ? closureOf([LOOK], readOf) : new Set();
+    return createHash("sha1").update([...blobs.keys()].filter((path) => read.has(path) || RUNTIME(path)).sort()
       .map((path) => `${path} ${blobs.get(path)}`).join("\n")).digest("hex").slice(0, 12);
   };
   const keys = new Map();
   /** The code at `rev`: what a look reads there (`keyOf`), worked out once a tree. */
   const codeKey = (rev = "HEAD") => {
     const tree = git(["rev-parse", `${rev}^{tree}`]);
-    if (!keys.has(tree)) keys.set(tree, keyOf(blobsOf(rev), (file) => gitRaw(["show", `${rev}:${file}`])));
+    if (!keys.has(tree)) keys.set(tree, keyOf(blobsOf(rev)));
     return keys.get(tree);
   };
   /** The code as the working tree stands, what is not committed among it: the key it has once committed whole. */
@@ -194,13 +207,18 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     // Untrimmed: a status line begins with its two columns.
     for (const line of gitRaw(["status", "--porcelain", "-z", "--untracked-files=all"]).split("\0").filter((one) => /^.. /.test(one))) {
       const path = line.slice(3);
-      if (existsSync(join(root, path))) blobs.set(path, git(["hash-object", "--", path])); else blobs.delete(path);
+      if (!existsSync(join(root, path))) { blobs.delete(path); continue; }
+      const blob = git(["hash-object", "--", path]);
+      blobs.set(path, blob);
+      if (CODE.test(path)) texts.set(blob, readFileSync(join(root, path), "utf8"));
     }
-    return keyOf(blobs, (file) => readFileSync(join(root, file), "utf8"));
+    return keyOf(blobs);
   };
   /** The files changed and not committed that a look would read. */
   // Untrimmed: a status line begins with its two columns, the first a space where nothing is staged.
   const uncommitted = () => gitRaw(["status", "--porcelain", "--untracked-files=no", "-z"]).split("\0").filter((line) => /^.. /.test(line)).map((line) => line.slice(3)).filter((path) => !notCode(path));
+  /** What a run wrote: each file under `WRITES` changed or new. */
+  const written = () => gitRaw(["status", "--porcelain", "--untracked-files=all", "-z", "--", WRITES]).split("\0").filter((line) => /^.. /.test(line)).map((line) => line.slice(3));
   /**
    * What `module` exports as `name` as the code `code` stands, its functions left out, read by a
    * child Node once a code: a search or a bank added as a change is seen without the hub started again.
@@ -447,7 +465,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   /**
    * Run task `id`'s install run `step` (`INSTALL`), asked by `by` within `hours`: what it printed
    * kept as its `ran` fact (its last lines, the whole in its log), and what it wrote committed as a
-   * change to measure; what a run that failed or was stopped wrote is put back.
+   * change to measure; what a run that failed or was stopped wrote is put back. What it wrote is what
+   * changed under `WRITES`: anything else changed meanwhile is an agent's, left as it is.
    */
   async function runInstall(id, step, by, hours) {
     const s = stateOf(id);
@@ -457,10 +476,10 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     holders.set(id, { by: "hub", since: now() });
     try {
       mkdirSync(join(root, dir), { recursive: true });
-      const code = codeKey(), ran = await script(id, args, hours), files = uncommitted(), log = `${dir}/${step.run}-${Date.now().toString(36)}.log`;
+      const code = codeKey(), ran = await script(id, args, hours), files = written(), log = `${dir}/${step.run}-${Date.now().toString(36)}.log`;
       writeFileSync(join(root, log), `${ran.out}\n${ran.err}`);
       const ended = ran.failed ? { failed: ran.failed } : ran.stopped ? { stopped: ran.stopped } : {};
-      if (files.length && (ran.failed || ran.stopped)) git(["checkout", "--", ...files]);
+      if (files.length && (ran.failed || ran.stopped)) { git(["checkout", "HEAD", "--", WRITES]); git(["clean", "-fdq", "--", WRITES]); }
       record({ type: "ran", at: now(), by, task: id, run: step.run, code, args, log, said: ran.out.trim().split("\n").slice(-40).join("\n").slice(-4000),
         ...(step.keeps && !kept ? { reference: true } : {}), ...ended });
       commitRecord(`${id}: its ${step.run} run ${ended.failed ? `failed: ${ended.failed}` : ended.stopped ? `stopped: ${ended.stopped}` : "done"}`);

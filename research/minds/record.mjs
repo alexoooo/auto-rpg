@@ -50,6 +50,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { simulationWorker } from "../../scripts/lanes.mjs";
 import { commitOf, uncommittedInputs } from "../../scripts/build-identity.mjs";
+import { closureOf, filesAt } from "../../scripts/closure.mjs";
 import { workerJobs } from "../worker-jobs.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
@@ -111,12 +112,37 @@ export const bankFor = (entrants, commit) => {
 /** How many bytes `path` holds, everything under it counted. */
 export const bytesIn = (path) => { const own = statSync(path); return own.isDirectory() ? readdirSync(path).reduce((sum, name) => sum + bytesIn(join(path, name)), 0) : own.size; };
 
-/** What the game computes from, as a fork reads it: a bank is of the last commit that changed these. */
+/** Where the game lies: what of a run's files is the game, not research. A row's play reads all of it (`gameCommitAt`). */
 const GAME = Object.freeze(["src", "assets", "vendor/rapier", "tests/harness", "package.json", "package-lock.json"]);
-const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8" });
+/** The runs that play a bank's bouts and its forks: what they read of `GAME` is what a bank is of. */
+const BANK_RUNS = Object.freeze(["research/minds/bank.mjs", "research/minds/fork-bank.mjs", "research/minds/fork-keeps.mjs", "research/minds/fork-switch.mjs"]);
+const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28 });
+const inGame = (file) => GAME.some((root) => file === root || file.startsWith(`${root}/`));
 
-/** The last commit that changed what the game computes (`GAME`): a bank is made at it and a fork names it, whatever commits came after that did not. */
-export const gameCommit = () => git("log", "-1", "--format=%H", "--", ...GAME).trim();
+let gameFiles = null;
+/**
+ * **The files of the game a bank's runs read**: of `GAME`, their closure's (`closureOf`: the
+ * modules, data and workers they load, followed from `BANK_RUNS`) and the solver and packages every
+ * run plays, as the working tree stands. A page of the game, the hub's record or a module no bout
+ * loads is none of them. Read once a process.
+ */
+const gameFilesNow = () => gameFiles ??= new Set([...closureOf(BANK_RUNS, filesAt(ROOT)),
+  ...git("ls-files", "--", "vendor/rapier", "package.json", "package-lock.json").split("\n").filter(Boolean)].filter(inGame));
+
+/**
+ * **The last commit that changed what the game computes** (`gameFilesNow`): a bank is made at it
+ * and a fork names it, whatever commits came after that did not. Read along the first parents, a
+ * merge as what it brought, from the newest back.
+ */
+export const gameCommit = () => {
+  const files = gameFilesNow();
+  for (let skip = 0; ; skip += 200) {
+    const page = git("log", "--first-parent", "--diff-merges=first-parent", "--format=%x00%H", "--name-only", "-n", "200", "--skip", String(skip), "--", ...GAME);
+    if (!page.trim()) return "";
+    for (const [commit, ...names] of page.split("\0").filter(Boolean).map((entry) => entry.trim().split("\n").filter(Boolean)))
+      if (names.some((name) => files.has(name))) return commit;
+  }
+};
 
 /** The game a line of a bank's runs (`fork-bank.mjs`) was forked on: its own, or, before lines named it, the bank's (`commit`), the only one forked then. */
 export const gameOf = (line, commit) => line.game ?? commit;
@@ -163,8 +189,9 @@ export function weightsOf(rows) {
   return rows.map(({ key, date, play }) => 0.5 ** (ends.filter((end) => end > last.get(play)).length + dates.get(`${key}\n${play}`).filter((other) => other > date).length));
 }
 
-/** What the game computes from that differs from `gameCommit` or is untracked, each as `git status` names it. */
-export const gameChanged = () => git("status", "--porcelain", "--untracked-files=all", "--", ...GAME).split("\n").filter((line) => line.length > 3);
+/** What the game computes from (`gameFilesNow`) that differs from `gameCommit` or is untracked, each as `git status` names it. */
+export const gameChanged = () => git("status", "--porcelain", "--untracked-files=all", "--", ...GAME).split("\n")
+  .filter((line) => line.length > 3 && gameFilesNow().has(line.slice(3).split(" -> ").at(-1).replace(/^"|"$/g, "")));
 
 /** Every file of rows in `folder`, compressed (`.jsonl.gz`) or not (`.jsonl`), by name. */
 const filesIn = (folder) => existsSync(folder) ? readdirSync(folder).filter((name) => /\.jsonl(\.gz)?$/.test(name)).sort().map((name) => join(folder, name)) : [];
