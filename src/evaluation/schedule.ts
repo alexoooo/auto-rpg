@@ -13,8 +13,8 @@ export function pairsOf(subjects: readonly Subject[], schedule: Schedule): [Subj
   switch (schedule.kind) {
     case "all": return subjects.flatMap((a, i) => subjects.slice(i + 1).map((b): [Subject, Subject] => [a, b]));
     case "versus": {
-      const member = (subject: Subject) => schedule.panel.includes(subject.id);
-      return subjects.filter((one) => !member(one)).flatMap((a) => subjects.filter(member).map((b): [Subject, Subject] => [a, b]));
+      const panel = new Set(schedule.panel), members = subjects.filter((one) => panel.has(one.id));
+      return subjects.filter((one) => !panel.has(one.id)).flatMap((a) => members.map((b): [Subject, Subject] => [a, b]));
     }
     case "pairs": {
       const byId = new Map(subjects.map((subject) => [subject.id, subject]));

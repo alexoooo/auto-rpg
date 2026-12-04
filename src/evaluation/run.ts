@@ -146,8 +146,8 @@ export async function runEvaluation(units: readonly Unit[], rows: ReadonlyMap<st
   evaluation: string; protocol: string; lanes: number; spawn: Spawn<CaseJob, Answer>; minutes: number;
   onAnswer(answer: Answer, job: CaseJob): void; onLost(job: CaseJob, reason: string): void; stop?(): boolean;
 }): Promise<void> {
-  const jobs: CaseJob[] = [];
-  for (const unit of units) for (const one of unit) if (!rows.has(one.key) && !jobs.some((job) => job.key === one.key))
+  const jobs: CaseJob[] = [], queued = new Set<string>();
+  for (const unit of units) for (const one of unit) if (!rows.has(one.key) && !queued.has(one.key) && queued.add(one.key))
     jobs.push({ evaluation, protocol, key: one.key, condition: one.condition, world: one.world, seconds: one.seconds });
   await runLanes(jobs, { lanes, spawn, minutes, onLost, stop, onAnswer: (job, answer) => {
     if (answer.row.key !== job.key) throw new Error(`a worker answered ${job.key} with ${answer.row.key}`);
