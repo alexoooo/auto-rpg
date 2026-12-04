@@ -28,7 +28,10 @@ when a change affects them.
   (`src/core/world/senses.ts`), foe choice (`situation/reader.ts`) and threat checks
   (`perception/threat.ts`) were each under 1.2% of the bout. Tree search took 53%, the Rapier
   solver 9%. A mean step took 62 ms, so the 30 s fight played about 7.5 times slower than real
-  time.
+  time. Most of the search was each Mind pricing every other foe it might switch to. With
+  `CONSIDERS` at 2 (the nearest two others, `situation/reader.ts`), at `471116b12` with the change,
+  the fight's searches went from 1.7 to 1.2 a step and its mean step from 47.6 to 33.4 ms (99th
+  per cent 613 to 335 ms), against `CONSIDERS` set past the fight's four others.
 - **Arena decision spikes.** In two headless Edge runs of `?play=arena&matchup=warrior,warrior&gap=3`,
   steps 121–3557 averaged 11–14 ms when neither fighter searched, 50–70 ms when one searched and
   98–133 ms when both searched. Those duels ran both Minds on the world worker. In the Node profile

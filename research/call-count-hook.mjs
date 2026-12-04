@@ -10,6 +10,8 @@ const COUNTED = [
   // A function declaration is a binding the module may assign: wrapped where it is declared.
   { file: "/src/skills/locomotion/shared/navigation/sensed-bounds.ts", name: "worldShapes", wrap: "calls" },
   { file: "/src/skills/framework/menu.ts", name: "menuOf", wrap: "calls" },
+  // A Mind's search, once a situation it prices: its focus's and each other foe's it weighs.
+  { file: "/src/minds/option/choosers/tree-search.ts", name: "treeSearch", wrap: "calls" },
   // The selector is made once an action; its searches are the calls of what it returns.
   { file: "/src/skills/perception/openings.ts", name: "openingSelector", wrap: "searches", as: "opening searches" },
   { file: "/src/core/physics/rapier.ts", method: "contactsOf(segment, wanted) {", as: "contactsOf" },

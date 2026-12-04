@@ -13,6 +13,7 @@ import { reachMemory } from "./reach-memory.ts";
 import type { ExchangePredictor } from "../contract/predictors.ts";
 import type { OptionRecord } from "../contract/context.ts";
 import { optionRecord } from "./record.ts";
+import { handSet } from "../../../core/hand-set.ts";
 import { riseMemory } from "./rise-memory.ts";
 
 /**
@@ -22,6 +23,8 @@ import { riseMemory } from "./rise-memory.ts";
  * reads (`riseMemory`) with the ground techniques (`techniques`) found by the lookup (`parts`).
  */
 interface Reading {
+  /** How many foes besides its focus it offers a chooser to weigh switching to, the nearest (`OptionMindConfig.considers`, `CONSIDERS`). */
+  readonly considers: number;
   readonly spec: BodySpec;
   readonly hz: number;
   /** How often its mind looks for a change it watches, Hz (`OptionMindConfig.rate`, the world's where it names none). */
@@ -36,6 +39,17 @@ interface Reading {
   readonly parts: PartLookup;
   readonly techniques: readonly PartConfig[];
 }
+
+/**
+ * How many foes besides its focus an Option Mind weighs switching to at each decision, the nearest
+ * (`OptionMindConfig.considers`), unless its config says. Each one costs a full search, so a
+ * fixed number keeps a crowded fight's searches growing with its fighters, not with their square.
+ */
+export const CONSIDERS = handSet({
+  name: "CONSIDERS", sort: "preference", field: "considers",
+  says: "How many foes besides its focus an Option Mind weighs switching to, the nearest.",
+  value: 2,
+});
 
 /** What a lazy input of a step's `ReaderSeen` holds before it is first asked for. */
 const UNREAD = Symbol("unread");
@@ -60,13 +74,13 @@ type SeenAt = { -readonly [K in "sight" | "orders" | "focus"]: ReaderSeen[K] } &
  * and prediction read the first time it is asked, at a focus (`perceiver`), and a foe's blow and
  * weapon to ward off (`Seen.blow`, `ReaderSeen.ward`) the first time a step asks for either at any focus.
  * The foes it may focus on are the one its orders name, else every foe in the fight; it reads at
- * the one it kept (`keep`) while that one is in the fight, else the nearest, and at each other one
- * as it is asked (`others`), so a chooser prices its options at every foe and keeps the situation
- * it chose. Its memory is the kept focus's id, what it keeps of the body's rise (`riseMemory`),
+ * the one it kept (`keep`) while that one is in the fight, else the nearest, and at the nearest
+ * `considers` others as it is asked (`others`, in the senses' order), so a chooser prices its
+ * options at each of them and keeps the situation it chose. Its memory is the kept focus's id, what it keeps of the body's rise (`riseMemory`),
  * read as each step is, and of each foe's reach (`reachMemory`), counted as a decision reads it.
  */
 export function situationReader(reading: Reading): SituationReader {
-  const { spec, hz, rate, delay, rules, ordersOf } = reading;
+  const { spec, hz, rate, delay, rules, ordersOf, considers } = reading;
   const risen = riseMemory(reading.record ?? optionRecord(), reading.parts, reading.techniques), reach = reachMemory();
   const threats = threatReader(), state = { focus: null as string | null, risen: risen.state, reach: reach.state }, perceiving = perceiver(reading.exchange);
   /** What every `ReaderSeen` it makes holds of the reader: one prototype, its step's lazy inputs read through `SeenAt.step`. */
@@ -112,12 +126,17 @@ export function situationReader(reading: Reading): SituationReader {
       return at(last, lastFocus);
     },
     others(): readonly Situation[] {
-      if (!last) return NONE;
-      const { sight, orders } = last;
-      let others: Situation[] | null = null;
-      for (const other of sight.view.senses.others)
-        if (other !== lastFocus && candidate(sight, orders, other)) (others ??= []).push(at(last, other));
-      return others ?? NONE;
+      if (!last || considers < 1) return NONE;
+      const { sight, orders } = last, centre = sight.view.stance.centre;
+      let foes = sight.view.senses.others.filter((other) => other !== lastFocus && candidate(sight, orders, other));
+      if (!foes.length) return NONE;
+      if (foes.length > considers) {
+        // The nearest `considers`, the earlier first on a tie, kept in the senses' order.
+        const apart = (other: BodySense) => hypot(other.centre.x - centre.x, other.centre.z - centre.z);
+        const near = new Set(foes.map((other, i) => ({ other, i, d: apart(other) })).sort((a, b) => a.d - b.d || a.i - b.i).slice(0, considers).map(({ other }) => other));
+        foes = foes.filter((other) => near.has(other));
+      }
+      return foes.map((other) => at(last!, other));
     },
     keep(now: Situation): void { state.focus = now.focus?.id ?? null; },
   };

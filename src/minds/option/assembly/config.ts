@@ -27,6 +27,8 @@ export interface OptionMindConfig {
   readonly rate?: number;
   /** How often its chooser decides afresh with no change to wake it, s (`Deciding.rethink`): `RETHINK` unless given, whatever its rate. */
   readonly rethink?: number;
+  /** How many foes besides its focus it weighs switching to at each decision, the nearest (`CONSIDERS`): `CONSIDERS` unless given. */
+  readonly considers?: number;
   /** An experiment's research tuning, which a link does not carry: `parts`, a part in place of what lies under its skills, by its place (`Filled`). */
   readonly tuning?: { readonly parts?: Filled };
 }

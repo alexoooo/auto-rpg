@@ -108,4 +108,9 @@ all the others, and target choice and threat checks scan that list. In a profile
 crowd fight, each of these was under 1.2% of the bout, while the Minds' tree search took 53%
 ([step cost](../reference/step-cost.md)). A spatial index would not save anything that shows.
 
+The search was the quadratic part: at each decision an Option Mind searched once at its focus
+and once at every other foe it might switch to. It now weighs only the nearest `considers`
+others (`CONSIDERS`, 2, a setting in the mind editor), so a fighter's searches no longer grow
+with the size of the crowd. A fight with at most three foes a fighter plays as before.
+
 Run simulations in small batches, within the laptop's sustained 50% CPU budget.
