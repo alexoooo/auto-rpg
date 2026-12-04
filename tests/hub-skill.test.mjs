@@ -60,7 +60,9 @@ test("an agent alone takes a skill from not written to installed through the hub
       if (!args[0].endsWith("skill-search.mjs")) {
         if (args[0].endsWith("predictors.mjs")) { mkdirSync(join(root, "assets"), { recursive: true }); writeFileSync(join(root, "assets/predictors.json"), "its predictors fitted\n"); }
         if (args.includes("--json")) writeFileSync(join(root, args[args.indexOf("--json") + 1]), "{}");
-        return spawn(process.execPath, ["-e", `process.stdout.write(${JSON.stringify(`ran ${args[0]}`)})`]);
+        // A fingerprint compared names cases moved by its own exit: its reading, never its failure.
+        const exit = args[0].endsWith("fingerprint.mjs") && args.includes("--compare") ? 2 : 0;
+        return spawn(process.execPath, ["-e", `process.stdout.write(${JSON.stringify(`ran ${args[0]}`)}); process.exitCode = ${exit}`]);
       }
       if (args.includes("--write")) writeFileSync(join(root, "src/skill.json"), JSON.stringify(best));
       else if (args.includes("--confirm")) out = JSON.stringify({ kept: "best", best: { score: 0.3 }, base: { score: 0.2 }, against: "record" });
@@ -155,6 +157,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.equal(step(), "closed");
     assert.deepEqual(facts.filter((f) => f.type === "ran").map((f) => [f.run, !!f.reference]), [...INSTALL.map((one) => [one.run, !!one.keeps]), ["fingerprint", false], ["inventory", false]],
       "each run ran once in the recipe's order, the first fingerprint and inventory its reference, then each compared with it");
+    assert.equal(facts.filter((f) => f.type === "ran" && f.run === "fingerprint").at(-1).moved, true, "the fingerprint's cases moved are its reading, and the task closes on it");
 
     const said = (f) => [f.type, f.run ?? "", f.of ?? f.by ?? "", f.failed ? "failed" : "", f.kept === undefined ? "" : f.kept, f.did ?? "", f.reverted ? "reverted" : "", f.looks === undefined ? "" : f.looks]
       .filter((x) => x !== "").join(" ");

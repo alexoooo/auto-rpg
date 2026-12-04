@@ -82,11 +82,12 @@ export const STALL = 12, BUDGET_HOURS = 4;
  * its `skill`, `body` and `cell`), once each run of `after` has run, within a budget as any
  * run of the hub's (`STALL`), and never while it `refuses`. What a run writes comes back as a
  * change, measured as any other; what it prints is its `ran` fact's. A run that `keeps` keeps
- * the task's reference its first time (`--json`) and compares with it after (`--compare`). A task
+ * the task's reference its first time (`--json`) and compares with it after (`--compare`); its
+ * `moved` exit says cases moved, its reading (`moved` on its fact), never its failure. A task
  * closes only once every run has run, and each `final` one, compared, on the code it closes on.
  */
 export const INSTALL = Object.freeze([
-  { run: "fingerprint", after: [], keeps: true, final: true, args: (t) => ["scripts/fingerprint.mjs", t.kept ? "--compare" : "--json", t.file] },
+  { run: "fingerprint", after: [], keeps: true, final: true, moved: 2, args: (t) => ["scripts/fingerprint.mjs", t.kept ? "--compare" : "--json", t.file] },
   { run: "inventory", after: [], keeps: true, final: true, args: (t) => ["scripts/inventory.mjs", t.kept ? "--compare" : "--json", t.file] },
   { run: "bank", after: ["fingerprint", "inventory"], args: (t) => ["research/minds/bank.mjs", t.entrant, "--every", "10"] },
   { run: "fork", after: ["bank"], args: (t) => ["research/minds/fork-bank.mjs", t.entrant, "--only", `^${t.skill} `] },
@@ -478,12 +479,14 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       mkdirSync(join(root, dir), { recursive: true });
       const code = codeKey(), ran = await script(id, args, hours), files = written(), log = `${dir}/${step.run}-${Date.now().toString(36)}.log`;
       writeFileSync(join(root, log), `${ran.out}\n${ran.err}`);
-      const ended = ran.failed ? { failed: ran.failed } : ran.stopped ? { stopped: ran.stopped } : {};
-      if (files.length && (ran.failed || ran.stopped)) { git(["checkout", "HEAD", "--", WRITES]); git(["clean", "-fdq", "--", WRITES]); }
+      // A compare's moved cases are its reading (its `moved` exit), not its failure.
+      const moved = step.moved !== undefined && ran.exit === step.moved, failed = moved ? null : ran.failed;
+      const ended = failed ? { failed } : ran.stopped ? { stopped: ran.stopped } : moved ? { moved: true } : {};
+      if (files.length && (failed || ran.stopped)) { git(["checkout", "HEAD", "--", WRITES]); git(["clean", "-fdq", "--", WRITES]); }
       record({ type: "ran", at: now(), by, task: id, run: step.run, code, args, log, said: ran.out.trim().split("\n").slice(-40).join("\n").slice(-4000),
         ...(step.keeps && !kept ? { reference: true } : {}), ...ended });
-      commitRecord(`${id}: its ${step.run} run ${ended.failed ? `failed: ${ended.failed}` : ended.stopped ? `stopped: ${ended.stopped}` : "done"}`);
-      if (!files.length || ran.failed || ran.stopped) return;
+      commitRecord(`${id}: its ${step.run} run ${ended.failed ? `failed: ${ended.failed}` : ended.stopped ? `stopped: ${ended.stopped}` : moved ? "done, cases moved" : "done"}`);
+      if (!files.length || failed || ran.stopped) return;
       git(["add", "--", ...files]);
       git(["commit", "-q", "-m", `hub: ${id}: its ${step.run} run written\n\n${["node", ...args].join(" ")}`]);
       const commit = git(["rev-parse", "HEAD"]);

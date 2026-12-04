@@ -192,6 +192,7 @@ export interface Ran {
   readonly log: string;
   readonly said: string;
   readonly reference?: true;
+  readonly moved?: true;
   readonly stopped?: string;
   readonly failed?: string;
 }

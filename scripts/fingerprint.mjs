@@ -558,7 +558,8 @@ if (isMainThread) {
     for (const name of Object.keys(before.cases)) if (!(name in cases) && (!only || only.test(name))) console.log(`gone: ${name}`);
     if (expected) console.log(`${expected} cases that run ${[...changed].join(" ")} moved`);
     console.log(moved ? `${moved} cases moved${changed.size ? " that run none of the changed variations" : ""}` : changed.size ? "no other pose moved" : "no pose moved");
-    if (moved) process.exitCode = 1;
+    // Cases moved are its reading, not its failure: their own code, so a caller tells them from a crash (1).
+    if (moved) process.exitCode = 2;
   }
   if (RELAY !== null) {
     const fights = chosen.filter((id) => lines[id].relay !== undefined), apart = fights.filter((id) => lines[id].relay !== null);
