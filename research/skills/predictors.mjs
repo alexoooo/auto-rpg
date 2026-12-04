@@ -16,7 +16,8 @@
  * rest are rather than along a curve of its own through them. The two are chosen by the least
  * error over `FOLDS` folds, each a state's forks together (`fold`), the weights read back in the
  * columns' own units and written at `DIGITS` significant digits. `--write` writes each table, past
- * the gate on the look at each skill it fitted, on each body that threw its forks (`requireLooks`).
+ * the gate on the look at each skill whose predictor it changes, on each body that threw its forks
+ * (`requireLooks`).
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -331,14 +332,16 @@ export function fitTables() {
     const held = JSON.parse(readFileSync(join(ROOT, to), "utf8"));
     const inPlace = new Map(held.predictors.map((one) => [one.skill, one]));
     const skills = [...new Set([...inPlace.keys(), ...banks.flatMap(({ lines }) => forkedSkills(lines, table, sideOf))])];
-    const fitted = [], fits = skills.flatMap((skill) => {
+    const changed = [], fits = skills.flatMap((skill) => {
       const forked = banks.map((bank) => ({ bank, rows: forkRowsOf(bank.lines, skill, sideOf) })).filter(({ rows }) => rows.length), rows = forked.flatMap(({ rows }) => rows);
       if (rows.length < 2) return inPlace.has(skill) ? [{ predictor: inPlace.get(skill), penalties: null }] : [];
-      for (const { bank } of forked) for (const body of bank.bodies) fitted.push({ body, skill });
-      return [fitRows(table, skill, rows)];
+      const fit = fitRows(table, skill, rows);
+      // A predictor fitted again to what is in place prices nothing new: only a changed one needs its look.
+      if (JSON.stringify(fit.predictor) !== JSON.stringify(inPlace.get(skill))) for (const { bank } of forked) for (const body of bank.bodies) changed.push({ body, skill });
+      return [fit];
     });
     const kept = fits.filter((fit) => fit.penalties === null).map((fit) => fit.predictor.skill);
-    return { table, to, banks: from, fitted, kept: kept.length ? { skills: kept, from: held.from.kept?.from ?? held.from } : null, predictors: fits.map((fit) => fit.predictor), penalties: fits.map((fit) => fit.penalties) };
+    return { table, to, banks: from, changed, kept: kept.length ? { skills: kept, from: held.from.kept?.from ?? held.from } : null, predictors: fits.map((fit) => fit.predictor), penalties: fits.map((fit) => fit.penalties) };
   });
 }
 
@@ -352,7 +355,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     const text = JSON.stringify({ from: { commit: commitOf(), date, banks: asked.banks, ...asked.kept ? { kept: asked.kept } : {} }, predictors });
     console.log(`${asked.table}: ${predictors.length} predictors, ${text.length} bytes${asked.kept ? `; kept as they were: ${asked.kept.skills.join(", ")}` : ""}`);
     predictors.forEach((one, k) => penalties[k] && console.log(`  ${one.skill}: ${one.trials} forks, ${one.columns.length} columns, penalties ${Object.entries(penalties[k]).map(([name, penalty]) => `${name} ${penalty}`).join(", ")}`));
-    if (write) requireLooks(asked.fitted);
+    if (write) requireLooks(asked.changed);
     if (write) writeFileSync(join(ROOT, asked.to), `${text}\n`);
   }
 }
