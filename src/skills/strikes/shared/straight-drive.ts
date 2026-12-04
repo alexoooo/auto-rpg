@@ -46,7 +46,9 @@ const turnSense = (hand: Side): 1 | -1 => hand === "right" ? -1 : 1;
  * both feet bearing (no foot swinging in a step), its striking point set on the
  * line from the shoulder to the target `chamber` m from the shoulder (none at 0). Then the hips
  * turn its striking shoulder forward by `hips` rad (the stance's heading, `Claim.steer`), the
- * chest by `turn` rad and the trunk leans `lean` rad, and `lead` s later the arm is driven at its
+ * chest by `turn` rad and the trunk leans `lean` rad (with `rise`, the chest is held risen `rise` rad
+ * from upright, its flexion's goal the other way: a blow at a target above the shoulder, the chest
+ * not let fold forward under it), and `lead` s later the arm is driven at its
  * contact pose: straight at a point `through` m past the target along the line from the shoulder,
  * the elbow `elbow` s after the rest of the arm, so the upper arm lifts the hand to the line
  * before the forearm opens along it. Each channel is pushed flat out until it is within `brake`
@@ -84,6 +86,7 @@ export interface StraightDrive {
   readonly hips: number;
   readonly turn: number;
   readonly lean: number;
+  readonly rise?: number;
   readonly chamber: number;
   readonly lead: number;
   readonly elbow: number;
@@ -103,7 +106,7 @@ export interface StraightDrive {
 const REQUIRED = ["pace", "reach", "band", "settle", "through", "hips", "turn", "lean", "chamber", "lead", "elbow", "brake", "follow", "longest", "recover"] as const;
 
 /** Every setting a straight drive may name (`StraightDrive`). */
-export const STRAIGHT_DRIVE_KEYS: readonly (keyof StraightDrive)[] = Object.freeze([...REQUIRED, "aside", "squared", "poised", "above", "halts",
+export const STRAIGHT_DRIVE_KEYS: readonly (keyof StraightDrive)[] = Object.freeze([...REQUIRED, "aside", "squared", "poised", "above", "rise", "halts",
   "fire", "deeper", "inside", "steered", "timed"]);
 
 /**
@@ -120,6 +123,7 @@ export function validStraightDrivePart(settings: Partial<StraightDrive>): boolea
     && (settings.deeper === undefined || Number.isFinite(settings.deeper) && settings.deeper >= 0)
     && (settings.aside === undefined || Number.isFinite(settings.aside) && settings.aside > 0)
     && (settings.above === undefined || Number.isFinite(settings.above))
+    && (settings.rise === undefined || Number.isFinite(settings.rise))
     && (settings.timed === undefined || HANDS.every((hand) => Array.isArray(settings.timed![hand]) && settings.timed![hand].every(validPush)));
 }
 
@@ -164,7 +168,7 @@ interface Limb {
   readonly trunkChain: Limb["chain"];
   readonly trunkNames: readonly (readonly string[])[];
   readonly trunkAngles: number[][];
-  /** The trunk's goals at contact, by channel: the chest's turn and the lean, each the way that brings this shoulder forward. */
+  /** The trunk's goals at contact, by channel: the chest's turn and the lean, each the way that brings this shoulder forward, and the chest's rise (`StraightDrive.rise`) the other way. */
   readonly goals: readonly { readonly channel: string; readonly joint: number; readonly k: number; readonly angle: number }[];
   /** The trunk's turning channels, the chest's and then the waist's, each of those it has; and the elbow's. */
   readonly turns: readonly string[];
@@ -261,7 +265,7 @@ export interface StrokeReach {
   readonly apart: number;
   readonly along: number;
   readonly arm: number;
-  /** The trunk's contact goals: the chest's turn and the lean that bring the shoulder forward (`StraightDrive.turn`, `lean`). */
+  /** The trunk's contact goals: the chest's turn and the lean that bring the shoulder forward, and the chest's rise where it has one (`StraightDrive.turn`, `lean`, `rise`). */
   readonly trunk: readonly Goal[];
   /** The trunk's turning channels, the chest's and then the waist's, each of those it has; and the elbow's, among the arm's. */
   readonly turns: readonly string[];
@@ -328,6 +332,7 @@ function straightTechnique(body: Body, guard: Pose, settings: StraightDrive, { l
     };
     goal("thoracic", /rotation/, settings.turn);
     goal("lumbar", /^lumbar flexion$/, settings.lean);
+    if (settings.rise !== undefined) goal("thoracic", /^thoracic flexion$/, -settings.rise);
     const turns = ["thoracic", "lumbar"].flatMap((joint) => { const found = freedomOf(joint, /rotation/); return found ? [channelName(chain[found.j]!, found.k)] : []; });
     const elbow: ReadonlySet<string> = new Set(effector.free.filter((f) => /^elbow/.test(f.name)).map((f) => f.name));
     for (const f of effector.free) if (elbow.has(f.name)) angles[f.joint]![f.k] = f.min;
