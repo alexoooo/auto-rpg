@@ -63,7 +63,6 @@ export const createBaselineIndex = perContext((context: GameContext) => {
     protocols: BASELINE_CASES,
     defaultProtocol: "walk",
     every: true,
-    schedule: "all",
     analysis: {},
     subjects: (choice) => {
       const chosen = mindSubjects(choice, ["option-base"]);

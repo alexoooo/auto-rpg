@@ -109,7 +109,6 @@ export const createStrikeIndex = perContext((context: GameContext) => {
     question: "Does a strike skill, thrown once, land on its mark and come back without felling the striker?",
     protocols: STRIKE_CASES,
     defaultProtocol: "still",
-    schedule: "all",
     analysis: {},
     subjects: (choice) => strikeSubjects(choice, DRILLED),
     outcome: strikeOutcome,

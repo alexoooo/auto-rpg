@@ -74,8 +74,7 @@ function evidenceOf(readings) {
     let fault = null, required = [];
     try {
       // The table reads each case's condition, never its key.
-      const scheduled = casesOf(evaluation, reading.protocol, evaluation.subjects([reading.subject]), { engine: cases.engine ?? DEFAULT_ENGINE,
-        schedule: { kind: "all" } });
+      const scheduled = casesOf(evaluation, reading.protocol, evaluation.subjects([reading.subject]), { engine: cases.engine ?? DEFAULT_ENGINE });
       if (isRefused(scheduled)) throw new Error(scheduled.refused);
       required = scheduled.units.flat();
     } catch (error) { fault = error instanceof Error ? error.message : String(error); }

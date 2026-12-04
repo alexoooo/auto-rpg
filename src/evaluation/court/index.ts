@@ -21,7 +21,6 @@ export const createCourtIndex = perContext((context: GameContext) => {
     question: "Does a mind bring its striker round the court's column into its swing's window, clear of the furniture and on its feet?",
     protocols: COURT_CASES,
     defaultProtocol: "standard",
-    schedule: "all",
     analysis: {},
     /** The minds named, by id or kind or given whole. None names Option Mind. */
     subjects(choice) {

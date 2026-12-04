@@ -23,7 +23,6 @@ export const createCrowdIndex = perContext((context: GameContext) => {
     question: "Does a party keep its feet and get where it is sent, with its own side's bodies in the way, moving or fallen?",
     protocols: CROWD_CASES as unknown as Evaluation<CrowdCondition, CryptReading>["protocols"],
     defaultProtocol: "standard",
-    schedule: "all",
     analysis: {},
     /** The minds named, by id or kind or given whole. None names the members' own (`modelInfo`). */
     subjects(choice) {

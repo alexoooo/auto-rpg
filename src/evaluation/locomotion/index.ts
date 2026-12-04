@@ -121,7 +121,6 @@ export const createLocomotionIndex = perContext((context: GameContext) => {
     question: "Does a mind's body walk where and as fast as it is told, stop when told, and keep its feet when shoved?",
     protocols: LOCOMOTION_CASES,
     defaultProtocol: "screen",
-    schedule: "all",
     analysis: {},
     subjects: (choice) => mindSubjects(choice, ["option-base"]),
     figures: LOCOMOTION_FIGURES,

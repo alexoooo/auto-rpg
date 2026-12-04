@@ -57,7 +57,6 @@ export const createRiseIndex = perContext((context: GameContext) => {
     question: "Does an edge of the game's Stand up, begun once its entry admits the body, take the body to its posture, and how fast?",
     protocols: RISE_CASES,
     defaultProtocol: "placed",
-    schedule: "all",
     analysis: {},
     subjects(choice) {
       return (choice.length > 0 ? choice : DRILLED).map((one) => typeof one !== "string" ? one : edgeSubject(one));

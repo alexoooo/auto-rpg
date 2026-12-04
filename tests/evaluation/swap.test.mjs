@@ -54,7 +54,7 @@ test("CLI ablations inherit calibrated bodies and loadouts before scheduling pai
 test("mind batteries admit only a named calibration's bodies and preserve that scope through CLI ablations", () => {
   for (const evaluation of [EVALUATIONS.court, EVALUATIONS.crowd]) {
     const cases = subjects => casesOf(evaluation, evaluation.defaultProtocol, subjects,
-      { engine: BOUT_ENGINE, schedule: { kind: "all" } });
+      { engine: BOUT_ENGINE });
     const named = evaluation.subjects(["swap-stub"]), original = JSON.stringify(named);
     const custom = evaluation.subjects([{ id: named[0].id, label: named[0].label, value: named[0].value }]);
     assert.deepEqual(named, [{ ...custom[0], models: ["man"] }]);
@@ -80,7 +80,7 @@ test("mind batteries admit only a named calibration's bodies and preserve that s
   }
   const evaluation = EVALUATIONS.crowd;
   const cases = subjects => casesOf(evaluation, evaluation.defaultProtocol, subjects,
-    { engine: BOUT_ENGINE, schedule: { kind: "all" } });
+    { engine: BOUT_ENGINE });
   for (const id of ["swap-skeleton"]) {
     assert.deepEqual(cases(evaluation.subjects([id])), { refused: "Skeleton calibration fits no condition of crowd standard: named calibration allows skeleton; man is unavailable" });
     assert.deepEqual(cases(resolveSubjects(evaluation, { names: [], previous: id, ablations: ["rate=30"] }).subjects),
@@ -96,8 +96,9 @@ test("mind batteries admit only a named calibration's bodies and preserve that s
  */
 test("a match admits complete pairs within named calibrations and preserves the scope of ablations", () => {
   const evaluation = EVALUATIONS.match;
+  // Each pair is its first subject against the last, as `npm run match -- <a> <b>` plays it.
   const cases = subjects => casesOf(evaluation, "standard", subjects,
-    { engine: BOUT_ENGINE, schedule: { kind: "all" } });
+    { engine: BOUT_ENGINE, schedule: { kind: "versus", panel: [subjects.at(-1).id] } });
   for (const [id, model] of [["swap-stub", "man"], ["swap-unarmed", "man"]]) {
     const named = evaluation.subjects([id, "option-base"]), before = JSON.stringify(named);
     const scoped = cases(named), raw = cases(evaluation.subjects([{ id, label: id, value: MINDS[id].config }, "option-base"]));

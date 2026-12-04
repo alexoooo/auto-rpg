@@ -9,16 +9,16 @@ import "../tests/harness/preload-data.mjs";
  *   npm run evaluate -- <evaluation> [subject ...] [--subjects <id> ...] [--mind <file.json>] [--protocol <name>]
  *     [--against default|<id> ...] [--previous <id>] [--ablate <slot>=<JSON> ...] [--shard k/n] [--workers N] [--engine <name>]
  *     [--case-minutes 30] [--fresh] [--write] [--json <file>]
- *   npm run match -- <mind> <mind> [...]: the same for `match`
+ *   npm run match -- <mind> <mind> [...]: the same for `match`, the first mind against the second
  *   npm run evaluate -- tournament --notes: the tournament's standings into assets/minds/notes.json
  *   npm run evaluate -- table [...]: the table of every body, loadout and skill (`scripts/table.mjs`)
  *
  * A subject is a name the evaluation's catalogue resolves (a mind's id or kind), a JSON file, or
  * JSON; `--mind` names a file to put first. A name ending in `+<skill>/<variation>`, one or more, is
  * that subject with its bodies holding those variations in place of their characters' own of the
- * same skills (`variedSubjects`): `strike option/straight-punch+straight-punch/moving`. `--against` plays each subject against a panel (the
- * evaluation's own, `default`, or the ids given, one per flag) and not the panel among itself; an evaluation
- * whose schedule is a panel is played no other way. Rows are kept as they come in
+ * same skills (`variedSubjects`): `strike option/straight-punch+straight-punch/moving`. A contest plays each subject against a panel, and not the panel among
+ * itself, never every pair: `--against` names it (the evaluation's own, `default`, or the ids given,
+ * one per flag); without it, of two subjects named, the first meets the second. Rows are kept as they come in
  * `.cache/evaluations/<evaluation>/` (every file there is read, so machines merge by copying),
  * each with the commit it was played on, whether a build input differed from it, and when; and
  * found again by key, whatever commit that was. A key covers the case's world and what its bodies
@@ -39,7 +39,7 @@ import "../tests/harness/preload-data.mjs";
  * `--engine` (or `CORE_ENGINE`) picks the engine unless the protocol fixes one; the game's, `DEFAULT_ENGINE`, where neither does.
  * `--write` keeps each subject's reading as its newest result on the protocol, with a trial's row
  * where the evaluation names outcomes or the table reads the subject (`keep`), and a contest's
- * standings where the run plays every pair: refused unless a unit is complete, no build input
+ * standings from its panel's bouts: refused unless a unit is complete, no build input
  * differs from the commit, before or after the run, and every row it reads is of that code
  * (`--fresh` plays the others again), so the commit a result names is its code's.
  */
@@ -181,20 +181,23 @@ async function runProtocol({ evaluation, id, protocol, named, values }) {
   const [shardAt, shards] = values.shard ? values.shard.split("/").map(Number) : [1, 1];
   if (!(Number.isInteger(shardAt) && Number.isInteger(shards) && shardAt >= 1 && shardAt <= shards)) throw new Error("--shard is k/n, 1 <= k <= n");
 
-  const { choice, subjects: chosen } = resolveSubjects(evaluation,
-    { names: [...(values.mind ?? []), ...named, ...(values.subjects ?? [])], previous: values.previous, ablations: values.ablate });
-  let schedule = { kind: "all" }, panel = [];
-  if (values.against) {
-    const members = [...new Set(values.against.flatMap((id) => id === "default" ? evaluation.analysis.panel ?? [] : [id]))];
+  const names = [...(values.mind ?? []), ...named, ...(values.subjects ?? [])];
+  // A contest's subjects each meet a panel, never every other subject: `--against`, or, of two named, the second.
+  const against = cases.arity < 2 ? [] : values.against ?? (names.length === 2 && !values.previous ? [names.pop()] : null);
+  if (against === null) throw new Error(`${id} plays each subject against a panel: --against default, or repeat --against <id>; or name two, the first against the second`);
+  const { choice, subjects: chosen } = resolveSubjects(evaluation, { names, previous: values.previous, ablations: values.ablate });
+  let schedule, panel = [];
+  if (against.length > 0) {
+    const members = [...new Set(against.flatMap((id) => id === "default" ? evaluation.analysis.panel ?? [] : [id]))];
     if (members.length === 0) throw new Error(`${id} has no default panel`);
     panel = evaluation.subjects(members);
     schedule = { kind: "versus", panel: panel.map((member) => member.id) };
-  } else if (evaluation.schedule === "versus") throw new Error(`${id} is played against a panel: --against default, or repeat --against <id>`);
+  }
   if (values.until !== undefined && values.until !== "settled") throw new Error("--until takes settled");
-  const { baseline, counterpart } = values.previous && values.against ? baselineOf(evaluation, { first: choice[0], previous: values.previous, chosen })
+  const { baseline, counterpart } = values.previous && panel.length > 0 ? baselineOf(evaluation, { first: choice[0], previous: values.previous, chosen })
     // A battery plays its baseline beside its subject.
     : { baseline: values.previous && cases.arity === 1 ? evaluation.subjects([subjectOf(values.previous)]) : [], counterpart: new Map() };
-  const panelIds = new Set(schedule.panel ?? []), mine = [...chosen, ...baseline].filter((one) => !panelIds.has(one.id));
+  const panelIds = new Set(schedule?.panel ?? []), mine = [...chosen, ...baseline].filter((one) => !panelIds.has(one.id));
   const subjects = [...mine.filter((one, k) => mine.findIndex((other) => other.id === one.id) === k), ...panel];
   const rule = evaluation.analysis.settle;
   if (counterpart.size > 0 && !rule) throw new Error(`${id} has no rule to settle a comparison on`);
@@ -205,7 +208,7 @@ async function runProtocol({ evaluation, id, protocol, named, values }) {
   const paired = pairs.length > 0 ? casesOf(evaluation, protocol, subjects, { engine, schedule: { kind: "pairs", pairs }, loads: loadsOf }) : { units: [] };
   if (isRefused(paired)) throw new Error(paired.refused);
   const headToHead = paired.units;
-  const slots = slotsOf(units, counterpart, schedule.panel ?? []), order = playOrder(slots, headToHead, [...units, ...headToHead]);
+  const slots = slotsOf(units, counterpart, schedule?.panel ?? []), order = playOrder(slots, headToHead, [...units, ...headToHead]);
   const defined = new Map([...units, ...headToHead].map((unit, k) => [unit[0].key, k]));
   // Rows are found by key, whatever commit they were played on, and kept as they come.
   const store = rowStore(id, shards > 1 ? `-${shardAt}of${shards}` : ""), { rows, commit, changed } = store;
@@ -264,7 +267,7 @@ async function runProtocol({ evaluation, id, protocol, named, values }) {
   if (complete.length < order.length) console.log(`${complete.length} of ${order.length} units have every row${spent ? "; the budget ran out" : ""}${lost.length ? "; run again to retry the lost" : ""}`);
 
   const date = new Date().toISOString().slice(0, 10);
-  const head = { evaluation: id, protocol, engine, harness, commit, date, oldest: oldest?.from ?? null, schedule: [schedule, ...pairs.length ? [{ kind: "pairs", pairs }] : []].map(scheduleName).join("; "),
+  const head = { evaluation: id, protocol, engine, harness, commit, date, oldest: oldest?.from ?? null, schedule: [...schedule ? [schedule] : [], ...pairs.length ? [{ kind: "pairs", pairs }] : []].map(scheduleName).join("; "),
     subjects: subjects.map((subject) => ({ id: subject.id, label: subject.label })) };
   const lines = complete.flat().map(({ subjects: seated, condition, world, key }) => ({ subjects: seated, condition, world, ...rows.get(key) }));
   const { faults } = tableOf(subjects, complete, rows), figures = figuresOf(evaluation, subjects, complete, rows);
@@ -303,7 +306,6 @@ async function runProtocol({ evaluation, id, protocol, named, values }) {
     const read = { commit: commit.slice(0, 8), date, harness };
     let results = resultsOf(id);
     if (cases.arity === 2) {
-      if (schedule.kind !== "all") throw new Error("a contest keeps its standings from a run of every pair: no --against");
       results = withStandings(results, { protocol, ...read, bouts: clean.flat().length, rows: standingsOf(clean.flat().map((one) => ({ subjects: one.subjects, reading: rows.get(one.key).reading }))) });
     } else for (const subject of head.subjects) {
       const mine = complete.flat().filter((one) => one.subjects.length === 0 || one.subjects.includes(subject.id)), played = mine.filter((one) => !rows.get(one.key).fault);

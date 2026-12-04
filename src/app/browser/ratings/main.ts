@@ -109,7 +109,7 @@ function contestView(standings: Standings): HTMLElement {
     ground.cells.map((row, i) => [ground.minds[i]!, ...row.map((cell) => cell ? `${cell.difference > 0 ? "+" : ""}${fixed(cell.difference)} (${cell.kits})` : "")]), "ground");
   return el("section", { className: "contest" },
     el("h3", { textContent: `Ratings: ${standings.protocol}` }),
-    el("p", { className: "note", textContent: `Bradley-Terry on the Elo scale over the ${standings.bouts} bouts of one run of every pair (${readText(standings)}; ${standings.harness}), the mean 1500, `
+    el("p", { className: "note", textContent: `Bradley-Terry on the Elo scale over the ${standings.bouts} bouts of one run against a panel (${readText(standings)}; ${standings.harness}), the mean 1500, `
       + "with 95 % intervals from refits to the pairs resampled whole. Score: a win 1, a draw a half. Margin: own bar less the other's at the end. Stalemates: at the cap with both bars full." }),
     el("div", { className: "scroll" }, ratings),
     groundTable && el("h3", { textContent: "Minds on common ground" }),

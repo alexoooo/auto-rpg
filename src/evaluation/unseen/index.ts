@@ -22,7 +22,6 @@ export const createUnseenIndex = perContext((context: GameContext) => {
     question: "How far does a mind carry to a loadout no mind is rated on?",
     protocols: UNSEEN_CASES,
     defaultProtocol: "standard",
-    schedule: "all",
     analysis: {},
     /** The minds named, or every mind a person may pick (`MindPreset.offered`) that fits an unrated loadout on some character. */
     subjects(choice) {

@@ -28,7 +28,6 @@ export const createCoverIndex = perContext((context: GameContext) => {
     question: "Does a body standing in guard keep a drill opponent's blows off its head, and stay up?",
     protocols: COVER_CASES,
     defaultProtocol: "punched",
-    schedule: "all",
     analysis: {},
     subjects: (choice) => mindSubjects(choice, ["option-base"]),
     outcome: coverOutcome,

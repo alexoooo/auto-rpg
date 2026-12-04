@@ -14,20 +14,16 @@ needs bouts, it uses bouts already recorded, or replays one matchup on 4 workers
 
 ## 1. A contest plays a panel, never every pair
 
-**Today.** The match ([index](../../src/evaluation/match/index.ts)) plays every pair of the fighters
-it is given (`schedule: "all"`, [schedule](../../src/evaluation/schedule.ts)). With two fighters that
-is one pair, but with ten it is 45. `scripts/evaluate.mjs` keeps a contest's standings only from
-such an every-pair run, and refuses one against a panel. The tournament is already played against
-a panel only, so it can never keep standings at all.
+**Done.** The every-pair schedule is deleted (`Schedule`, [schedule](../../src/evaluation/schedule.ts)),
+and with it each evaluation's own `schedule` setting. A contest plays each subject against a panel:
+`--against`, or, of two subjects named, the first against the second, so `npm run match -- <a> <b>`
+plays as before. More than two subjects with no panel are refused. A contest's standings are kept
+from a panel run, so the tournament, which only ever played a panel, can now keep them.
 
-**Change.** Delete the every-pair schedule. A contest's fighters each meet a panel (`versus`):
-`npm run match -- <a> <b>` is `a` against a panel of `b`. The standings are kept from a panel run.
-The rating method (Bradley-Terry) needs only that every fighter is linked to every other through
-the bouts played, which a shared panel gives.
-
-**Check.** The bouts' keys hold no schedule (`keyOf`, `src/evaluation/run.ts`), so the match kept
-on `warrior-drawn` (its standings of 2026-12-01, `assets/evaluations/match.json`), asked again,
-plays nothing new and reads the same standings. A tournament run with `--write` keeps its standings. `npm run check`, `npm test`.
+The match's bouts for two minds are the same, with the same keys, on every protocol (613 lines,
+compared before and after). The saved `warrior-drawn` rows are of older code, so the replay could
+only show that the same 144 units and 288 bouts are asked. No tournament was played to keep
+standings.
 
 ## 2. The research scripts pair bodies linearly
 

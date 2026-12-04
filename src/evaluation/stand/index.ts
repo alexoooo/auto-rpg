@@ -43,7 +43,6 @@ export const createStandIndex = perContext((context: GameContext) => {
     question: "Does a mind's body keep its feet when shoved, standing, walking and mid-strike, and settle soon?",
     protocols: STAND_CASES,
     defaultProtocol: "guard",
-    schedule: "all",
     analysis: {},
     subjects: (choice) => strikeSubjects(choice, DRILLED),
     outcome: standOutcome,
