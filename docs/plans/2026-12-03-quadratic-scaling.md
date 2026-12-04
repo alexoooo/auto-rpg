@@ -61,22 +61,23 @@ full run also fails every case it gets in the rotated run.
 
 Open: the table's cells still read the full rungs. Switching them to the rotated rungs makes a
 cell's run a third as long, but its interval about 1.7 times as wide, and each cell needs a run
-of the rotated rung before it shows a reading. Rotation is safe only
-if a strike works on targets it was not sampled against. The
+of the rotated rung before it shows a reading. Rotation is safe only if a strike works on targets
+it was not sampled against. The
 [unfamiliar-opponent check](2026-12-03-punch-unfamiliar-opponent.md) tests that for the punch.
 
 ### 3. The empty-hand league uses its panel
 
-[The league](../../research/empty-hand-league.mjs) plays every pair of entrants unless
-`--against` names a panel. Make the panel the routine way to run it, and keep the round robin for
-when every pair is wanted.
+**Done.** [The league](../../research/empty-hand-league.mjs) plays every pair of entrants unless
+`--against` names a panel. Its usage now says to use `--against` for routine comparisons. Its
+pair list also checked each new pair against every pair already listed; it now uses a set, with
+the same pairs in the same order.
 
 ### 4. The match gets a panel protocol
 
 [The `standard` protocol](../../src/evaluation/match/cases.ts) plays every body against every
 other. Add a protocol where each body plays its mirror and a fixed set of reference bodies, in
-both roles. With today's two bodies this is the same as the full grid. It saves bouts once a
-third body joins.
+both roles. With today's two bodies this is the same as the full grid, so it is not built yet:
+it would save no bouts. Build it in the same change that adds a third body to the list.
 
 ## Plain loops
 
