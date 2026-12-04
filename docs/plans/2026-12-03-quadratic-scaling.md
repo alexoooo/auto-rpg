@@ -53,8 +53,8 @@ the next. That is a third of the cases with three foes, and the count no longer 
 foes. The rotated cases are a subset of the full rung's with the same keys, so rows already
 played on the full rung are reused.
 
-On the 38 saved full runs with three foes (`assets/evaluations/strike.json`), the rotated
-subset's overall pass rate is within 5 points of the full rate in most runs. The largest gaps
+On the 40 saved full runs with three foes (`assets/evaluations/strike.json`), the rotated
+subset's overall pass rate is within 5 points of the full rate in 34 of them. The largest gaps
 are 17 points (bonk, 16 cases) and 13 points (sword thrust with buckler, 16 cases). Per foe it
 is much noisier, because each foe gets only 5 to 40 cases. A foe that fails every case in the
 full run also fails every case it gets in the rotated run.

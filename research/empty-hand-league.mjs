@@ -24,6 +24,8 @@ import { workerJobs } from "./worker-jobs.mjs";
  * `--entrants` names presets (`MINDS`) or entrants a `--modules` file exports by name (its
  * default export, an object of name to `MindConfig`). With `--against`, each entrant plays only
  * those (and they play each other), and the table rates every entrant the store holds bouts of.
+ * Use `--against` for routine comparisons: its bouts grow with the number of entrants, while
+ * without it every pair of entrants meets, so they grow with its square.
  *
  * Harness: Node, the core's world on Rapier (`DEFAULT_ENGINE`), the Arena's room, 120 Hz.
  */
@@ -95,8 +97,11 @@ if (!isMainThread) {
   const played = new Set(rows.filter((r) => r.identity === identity && r.epoch === epoch && r.cap === cap).map((r) => keyOf(r.ha, r.hb, r.gap)));
 
   // The pairs to play: each entrant against each of `against` and those among themselves, or every pair of entrants.
-  const pairs = [];
-  const pair = (x, y) => { if (x !== y && !pairs.some(([p, q]) => (p === x && q === y) || (p === y && q === x))) pairs.push([x, y]); };
+  const pairs = [], paired = new Set();
+  const pair = (x, y) => {
+    const key = JSON.stringify([x, y].sort());
+    if (x !== y && !paired.has(key)) { paired.add(key); pairs.push([x, y]); }
+  };
   if (against.length) { for (const x of entrants) for (const y of against) pair(x, y); for (const x of against) for (const y of against) pair(x, y); }
   else for (const x of entrants) for (const y of entrants) pair(x, y);
   const jobs = [];
