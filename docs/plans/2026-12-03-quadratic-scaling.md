@@ -13,7 +13,7 @@ milliseconds, but their fixes are small, so they follow.
 | Hub submission | fighters on the frontier: 9 of 23 fighters so far, 22 bouts each, about 10 minutes a submission | bouts |
 | Strike drill's `still`, `walk`, `bonk`, `lying` and `-bodies` rungs | strikers × targets: every striker against all 3 foes (`FOES`) | bouts |
 | Empty-hand league without `--against` | entrants squared | bouts |
-| `npm run match`'s default protocol, `standard` | bodies in its list squared (2 today, 120 bouts; 3 would be 270) | bouts |
+| `npm run match`'s `standard` and `sword-and-buckler` protocols | bodies in their list squared | bouts |
 | Evaluation queue's duplicate check | queued cases squared | milliseconds |
 | Hub frontier and distance below it | rated fighters squared | milliseconds |
 | Sensing in a fight | units squared | milliseconds per step |
@@ -74,12 +74,15 @@ Rotation is safe only if a strike works on targets it was not sampled against. T
 pair list also checked each new pair against every pair already listed; it now uses a set, with
 the same pairs in the same order.
 
-### 4. The match gets a panel protocol
+### 4. The match plays every body, each against its mirror and a reference
 
-[The `standard` protocol](../../src/evaluation/match/cases.ts) plays every body against every
-other. Add a protocol where each body plays its mirror and a fixed set of reference bodies, in
-both roles. With today's two bodies this is the same as the full grid, so it is not built yet:
-it would save no bouts. Build it in the same change that adds a third body to the list.
+**Done.** [The match](../../src/evaluation/match/cases.ts) played every body on a hand-written list
+of two (man, woman) against every other: a grid that grows as the square of the bodies, and left
+out the skeleton and the quadrupeds. Its `standard` and `sword-and-buckler` protocols now take
+every body in the game (`BODY_MODELS`). Each body meets its own mirror, and every other body meets
+the reference, the man, in both seats (`pairingsOf`): a new body adds three pairings. A mind plays
+the bouts whose bodies hold the loadout and that it can play, so the quadrupeds fight empty-handed.
+Neither protocol had saved results, so nothing was replayed.
 
 ## Plain loops
 

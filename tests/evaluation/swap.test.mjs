@@ -110,9 +110,13 @@ test("a match admits complete pairs within named calibrations and preserves the 
   const original = cases(evaluation.subjects(["swap-stub", "option-base"]));
   const changed = cases(resolveSubjects(evaluation, { names: ["option-base"], previous: "swap-stub", ablations: ["rate=30"] }).subjects);
   assert.deepEqual(changed.units.map(unit => unit.map(one => one.condition)), original.units.map(unit => unit.map(one => one.condition)));
-  const unavailable = "named calibration allows skeleton; man is unavailable; named calibration allows skeleton; woman is unavailable";
-  assert.deepEqual(cases(evaluation.subjects(["swap-skeleton", "option"])), { refused: `Skeleton calibration fits no condition of match standard: ${unavailable}` });
-  assert.deepEqual(cases(resolveSubjects(evaluation, { names: ["option-base"], previous: "swap-skeleton", ablations: ["rate=30"] }).subjects), { refused: `Skeleton calibration with rate=30 fits no condition of match standard: ${unavailable}` });
+  const skeleton = cases(evaluation.subjects(["swap-skeleton", "option"]));
+  assert.ok(skeleton.units.length > 0, "the skeleton's calibration has complete cases");
+  assert.ok(skeleton.units.every(unit => unit.every(one => one.world.recipe.left === "skeleton" && one.world.recipe.right === "skeleton")),
+    "a calibration is admitted only where both bodies are its own: the man against the skeleton is left out");
+  const ablated = cases(resolveSubjects(evaluation, { names: ["option-base"], previous: "swap-skeleton", ablations: ["rate=30"] }).subjects);
+  assert.deepEqual(ablated.units.map(unit => unit.map(one => one.condition)), skeleton.units.map(unit => unit.map(one => one.condition)),
+    "an ablation keeps its source's scope");
 });
 
 /**
