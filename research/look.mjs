@@ -129,7 +129,7 @@ async function main() {
   // A skill that runs a learned actor is looked at alone, its actor off: what its authored part does (the skill recipe's "authored first"); with `--actor`, the same trials with it.
   const learned = hasActor(body, variation) || holdsNetwork(tuning), withActor = args.includes("--actor"), alone = learned && !withActor;
   if (withActor && !learned) throw new Error(`${body}'s ${variation} runs no learned actor${tuning ? " at these settings" : ""}: --actor plays one`);
-  const all = drillTrials(cell, "twin").map((trial) => heldBy(trial, variation)).filter((trial) => offered(trial, valueOf(trial, variation, tuning, learned))), count = Math.min(all.length, Number(flag("trials", 32)));
+  const all = drillTrials(cell, "twin", variation).map((trial) => heldBy(trial, variation)).filter((trial) => offered(trial, valueOf(trial, variation, tuning, learned))), count = Math.min(all.length, Number(flag("trials", 32)));
   const trials = Array.from({ length: count }, (_, k) => all[Math.floor(k * all.length / count)]);
   const hz = flag("hz", null) === null ? undefined : Number(flag("hz")), code = lookCode(variation, tuning, hz), dir = lookDir(body, variation, code);
   mkdirSync(dir, { recursive: true });
