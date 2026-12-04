@@ -49,7 +49,9 @@ Change: give these rungs the same rotation. Each striker plays a fixed number of
 over the foes in turn.
 
 Check: on saved full runs, compare the table readings that the rotated sample gives with the
-full ones, per striker and per target. List any failure the sample misses.
+full ones, per striker and per target. List any failure the sample misses. Rotation is safe only
+if a strike works on targets it was not sampled against. The
+[unfamiliar-opponent check](2026-12-03-punch-unfamiliar-opponent.md) tests that for the punch.
 
 ### 3. The empty-hand league uses its panel
 
@@ -115,6 +117,3 @@ choice and threat checks scan that list. Profile a crowded fight. Add a spatial 
 sensing or these scans show up in that profile.
 
 Run simulations in small batches, within the laptop's sustained 50% CPU budget.
-
-Checking that a tuned punch works on an opponent it has never met is in
-[its own plan](2026-12-03-punch-unfamiliar-opponent.md).
