@@ -162,9 +162,17 @@ rating beside its original's, and its bouts against it (won, drawn, lost):
 - Imitator: 948, its original 962; 13-0-9; on the frontier, cheaper than its original.
 - Learned from outcomes: 927, its original 845; 8-12-2.
 
-The Tuned twins rate lower beyond the noise of 22 bouts a pairing, the learned ones as high or
-higher: the work stops short of step 5. Each reads `brings.json`, measured on the drills'
-predictors' prices; the Tuned Minds' search also weighs its prices by an objective tuned on them.
+The Tuned twins rated lower beyond the noise of 22 bouts a pairing, the learned ones as high or
+higher. Each read `brings.json`, measured on the drills' predictors' prices.
+
+**What Options bring measured on the forked prices** (`5a923e2a7`, `brings-forked.json`, the
+forked Tuned mirror's 144 bouts; held out, standing roots' taken at a mean error of 0.042 against
+0.063 as priced, dealt 0.039 against 0.046), the three Tuned twins proposed again: each rematch's
+own bouts against its original 11-0-11 (initiative 0.5, 0.6 and the Tuned); against the others,
+initiative 0.5's 9-1-12 with 0.6's original and 12-0-10 with the Tuned, 0.6's 12-0-10 with 0.5's.
+The hub's ratings hold both plays' bouts: 1015, 1007 and 968, beside 1115, 1061 and 1001. Even
+with their originals, the forked predictors wait on step 3 to be the default: the bonk and the
+bite have none.
 
 ### 5. The default, and the profiles deleted
 
