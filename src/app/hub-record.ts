@@ -111,7 +111,7 @@ export const FIGHT_HORIZON = 3;
 /**
  * A skill read in fights: at `read` fight states of its body's bank, how far ahead its side's bar
  * was of its foe's `horizon` s after the skill's Option was taken (`value`), against after the
- * state's own pick (`pick`), their gap and its standard error, and the share of states it did
+ * same Mind decided for itself there (`pick`), their gap and its standard error, and the share of states it did
  * better at; each state's value is kept beside the task's runs, not here. It
  * judges nothing: it is read by the agent developing the skill.
  */

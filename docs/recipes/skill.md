@@ -81,11 +81,14 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 - **Its drill is at a target that lets it happen**, as a punch on a pad: whether it does the motion.
 - **Each change is read in fights too, as it is made** (`fights`, `hub/skill.mjs`): its body's
   Warrior's bank of fight states forked at 200 more, the skill added: the fight for 3 s from the
-  skill's Option, the Mind deciding as it always does after, against the fight from the state's own
-  pick (`fork-bank.mjs --horizon`, `research/skills/fight-reading.mjs`): how far ahead the bar is,
-  the gap, the share of states it does better at, and how a change moved it from its baseline,
-  state by state. A fork held only to its Option's end reads a walk to the skill's window and not
-  the blow after it: at the head punch's first reading, 710 of its 718 forks were such walks. It judges nothing: the agent developing the skill reads it and decides what to change, and
+  skill's Option, the Mind deciding as it always does after, against the fight from the same Mind
+  deciding for itself there, both starting cold (`fork-bank.mjs --horizon`,
+  `research/skills/fight-reading.mjs`): how far ahead the bar is, the gap, the share of states it
+  does better at, and how a change moved it from its baseline, state by state. A fork held only to
+  its Option's end reads a walk to the skill's window and not the blow after it (at the head
+  punch's first reading, 710 of its 718 forks were such walks); and a cold Mind seldom has on offer
+  the walk the warm one took (173 of the head punch's 400 picks), so the state's own pick is no
+  comparison. It judges nothing: the agent developing the skill reads it and decides what to change, and
   whether the skill fights better is its finish (`rate`, step 5). The head punch reached install,
   20 of 32 on its pad, with no reading of what it did against a foe: whether a skill works is read
   through its development, not once at its end.

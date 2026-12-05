@@ -137,7 +137,7 @@ const instruction = (id) => [
   `   Before a change is committed, POST /tasks/${id}/probe { "by" } has the hub look at the working tree as it stands, not committed, judging nothing: its look and counts are its "probed" fact. `
     + "Probe as often as a change needs; a change committed exactly as probed is measured by that look, not played again, and a commit of nothing a look reads (a document, a test) is not looked at.",
   `3. At "change": read its facts (each change tried, its note, its counts against the code it changed, kept or reverted, and its "fights": `
-    + "how far ahead its side's bar was a few seconds after taking it, at fight states of its body's bank, against after what was picked there, and how a change moved it from its baseline, state by state: a reading for you to act on, judging nothing), then make the change its state asks for, "
+    + "how far ahead its side's bar was a few seconds after taking it, at fight states of its body's bank, against after the same Mind decided for itself there, and how a change moved it from its baseline, state by state: a reading for you to act on, judging nothing), then make the change its state asks for, "
     + "one you can say in a sentence, committed on main alone: no hub file, no look, nothing left uncommitted.",
   "   - Not written yet (its look failed): the first change writes it, enough for its look to play: the variation, its Option, its table cell (the recipe's step 1).",
   "   - Passing none of its trials, or not looking like the motion: a change by hand (the recipe's step 3).",
