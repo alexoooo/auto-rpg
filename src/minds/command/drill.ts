@@ -1,5 +1,5 @@
 import { atan2, cos, hypot, sin } from "../../core/math/real.ts";
-import { approachPace, arrivedIn, settledAt, straightSpot, widened, windowArrival, windowHolds, windowMissAt, windowNear } from "../../skills/intent/action-window.ts";
+import { approachPace, arrivedIn, settledAt, straightSpot, widened, windowArrival, windowHolds, windowNear } from "../../skills/intent/action-window.ts";
 import { directMovement, SWAY } from "../../skills/framework/movement.ts";
 import { isRegion, type Orders } from "../orders.ts";
 import type { ActionStatus, Readiness, Region, Window } from "../../skills/framework/action.ts";
@@ -226,10 +226,9 @@ function drillCommander(config: DrillCommanderConfig): Commander {
         return decided(member, { move: directMovement(sin(way), cos(way)), pace: approach.speed, face: heading(toward) });
       }
       state.phase = readiness.kind;
-      state.reason = "reason" in readiness ? readiness.reason : "";
+      state.reason = "reason" in readiness ? readiness.reason ?? "" : "";
       const h = member.heading ?? 0, toward = atan2(foe.at.x - at.x, foe.at.z - at.z);
-      // Out of its window, the reason it reports is the first of the window's terms its member misses (`WindowMiss`): what a trial never in it ended short of.
-      if (readiness.kind === "position") { state.window = readiness.window; state.reason = windowMissAt(readiness.window, at.x, at.z, h, speed) ?? ""; }
+      if (readiness.kind === "position") state.window = readiness.window;
       if (entry?.spot) {
         const offered = entry.spot.route ? entry.spot : null, drift = [{ at: [foe.at.x, foe.at.z], within: HELD_SPOT.moved }];
         if (!offered) { state.spot = null; letGo(state.spotHeld); }

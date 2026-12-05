@@ -15,7 +15,7 @@ import { segmentOf, type BearingEnd, type BodySpec } from "../../../core/bodies/
 import type { Pose } from "../../../core/bodies/spec/pose.ts";
 import type { ActionEnding, ActionRequest, Executor, LifecycleUpdate, TargetResolver } from "../../framework/action.ts";
 import type { LegsGoal } from "../../framework/skill.ts";
-import { withinActionWindow } from "../../intent/action-window.ts";
+import { windowMiss } from "../../intent/action-window.ts";
 import { pendulumRate } from "../../../control/stance/gait.ts";
 import { SIDES, type Side, otherSide } from "../../../core/bodies/bilateral.ts";
 
@@ -289,7 +289,8 @@ export function frontKickExecutor(body: Body, actions: readonly string[], path: 
       const of = Math.min(reach, Math.sqrt(level) / tuning.alongFar);
       const window = { at, along: [tuning.alongNear * of, tuning.alongFar * of] as const, across: [-tuning.across * of, tuning.across * of] as const,
         facing: tuning.facing, speed: tuning.admitSpeed, ...(target.kind === "body" ? { on: target.body } : {}) };
-      return withinActionWindow(view, window, around.heading) ? { kind: "ready", window } : { kind: "position", window };
+      const miss = windowMiss(view, window, around.heading);
+      return miss === null ? { kind: "ready", window } : { kind: "position", window, reason: miss };
     },
     resume() { state.live = null; },
     start(view, request, around) {

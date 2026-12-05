@@ -62,9 +62,11 @@ export interface Window {
 
 /**
  * Admission permits bounded preparation; it never waits for unowned preparation work. Ready or to
- * be walked to, an action that has a window names it (`window`): where the body stands for it.
+ * be walked to, an action that has a window names it (`window`): where the body stands for it; to be
+ * walked to, where it says, why the body is not in it (`reason`: the first of its terms it misses,
+ * `WindowMiss`, or `quiet`, not yet still enough to strike).
  */
-export type Readiness = { readonly kind: "ready"; readonly window?: Window } | { readonly kind: "position"; readonly window: Window }
+export type Readiness = { readonly kind: "ready"; readonly window?: Window } | { readonly kind: "position"; readonly window: Window; readonly reason?: string }
   /**
    * Waiting; refused (`blocked`); or refused as `beyond`, the target outside what the skill strikes
    * at all, as its body is now and wherever it stands (out of a kick's leg's reach): an Option takes its

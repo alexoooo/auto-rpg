@@ -91,12 +91,8 @@ export type WindowMiss = "near" | "far" | "aside" | "facing" | "fast";
 
 /** **The first of `window`'s terms `view`'s body, facing `heading`, misses** (`WindowMiss`), or null where it stands within it. */
 export function windowMiss(view: BodyView, window: Window, heading: number): WindowMiss | null {
-  return windowMissAt(window, view.stance.centre.x, view.stance.centre.z, heading, hypot(view.stance.velocity.x, view.stance.velocity.z));
-}
-
-/** **The first of `window`'s terms a body at (`x`, `z`) on the ground, facing `heading`, moving `speed` m/s over it, misses** (`WindowMiss`), or null. */
-export function windowMissAt(window: Window, x: number, z: number, heading: number, speed: number): WindowMiss | null {
-  return placeMiss(window, x, z, heading) ?? (speed <= window.speed ? null : "fast");
+  return placeMiss(window, view.stance.centre.x, view.stance.centre.z, heading)
+    ?? (hypot(view.stance.velocity.x, view.stance.velocity.z) <= window.speed ? null : "fast");
 }
 
 /** **Whether a body still at (`x`, `z`) on the ground, facing `heading`, stands within `window`**: its target ahead and aside within its bands, and within its facing. */

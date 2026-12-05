@@ -1,5 +1,5 @@
 import type { BodyView } from "../../../control/body.ts";
-import { withinActionWindow } from "../../intent/action-window.ts";
+import { windowMiss } from "../../intent/action-window.ts";
 import { hypot, sin, cos } from "../../../core/math/real.ts";
 import type { Readiness } from "../../framework/action.ts";
 import type { BodySense } from "../../../core/bodies/senses.ts";
@@ -99,6 +99,6 @@ export function strikeWindow(view: BodyView, at: readonly [number, number, numbe
   const window = { at, along: [near - CROWDED, near + stand.band] as const,
     across: [across - stand.aside, across + stand.aside] as const, facing: .4, speed: stand.pace, ...(stand.on === undefined ? {} : { on: stand.on }),
     ...(stand.through === undefined ? {} : { through: stand.through }) };
-  if (!withinActionWindow(view, window, heading) || stand.poised && !quietToStrike(view)) return { kind: "position", window };
-  return { kind: "ready", window };
+  const miss = windowMiss(view, window, heading) ?? (stand.poised && !quietToStrike(view) ? "quiet" : null);
+  return miss === null ? { kind: "ready", window } : { kind: "position", window, reason: miss };
 }
