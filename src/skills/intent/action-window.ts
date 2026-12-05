@@ -100,12 +100,17 @@ export function windowHolds(window: Window, x: number, z: number, heading: numbe
   return placeMiss(window, x, z, heading) === null;
 }
 
-/** The first of `window`'s terms of place a body still at (`x`, `z`), facing `heading`, misses (`WindowMiss`), or null. */
+/**
+ * The first of `window`'s terms of place a body still at (`x`, `z`), facing `heading`, misses
+ * (`WindowMiss`), or null. It faces the target as its window's middle does (`straightSpot`): the
+ * target's bearing from it within `facing` of the middle's, a squared strike's shoulder's line.
+ */
 function placeMiss(window: Window, x: number, z: number, heading: number): Exclude<WindowMiss, "fast"> | null {
   const dx = window.at[0] - x, dz = window.at[2] - z;
   const along = dx * sin(heading) + dz * cos(heading), across = dx * cos(heading) - dz * sin(heading);
+  const middle = atan2((window.across[0] + window.across[1]) / 2, (window.along[0] + window.along[1]) / 2);
   return along < window.along[0] ? "near" : along > window.along[1] ? "far" : across < window.across[0] || across > window.across[1] ? "aside"
-    : Math.abs(wrap(atan2(dx, dz) - heading)) > window.facing ? "facing" : null;
+    : Math.abs(wrap(atan2(across, along) - middle)) > window.facing ? "facing" : null;
 }
 
 /**
