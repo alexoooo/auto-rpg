@@ -63,7 +63,7 @@ type Protocol = typeof MATCH;
  * bouts grow linearly with the number of bodies, not with its square: a new body adds three
  * pairings, whatever the list already holds.
  */
-function pairingsOf(bodies: readonly BodyModel[]): (readonly [BodyModel, BodyModel])[] {
+export function pairingsOf(bodies: readonly BodyModel[]): (readonly [BodyModel, BodyModel])[] {
   const [reference] = bodies;
   return bodies.flatMap((body) => body === reference
     ? [[body, body] as const]

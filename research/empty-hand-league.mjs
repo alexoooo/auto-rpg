@@ -17,15 +17,14 @@ import { workerJobs } from "./worker-jobs.mjs";
  * across the ground (`close`).
  *
  * Usage:
- *   node research/empty-hand-league.mjs [--entrants option,walker,...] [--modules file.mjs,...]
- *     [--against option,walker] [--gaps 3,3.2,...] [--cap 120] [--epoch e1] [--store path]
+ *   node research/empty-hand-league.mjs [--entrants option-base,...] [--modules file.mjs,...]
+ *     [--against walker,...] [--gaps 3,3.2,...] [--cap 120] [--epoch e1] [--store path]
  *     [--lanes 28] [--report-only]
  *
  * `--entrants` names presets (`MINDS`) or entrants a `--modules` file exports by name (its
- * default export, an object of name to `MindConfig`). With `--against`, each entrant plays only
- * those (and they play each other), and the table rates every entrant the store holds bouts of.
- * Use `--against` for routine comparisons: its bouts grow with the number of entrants, while
- * without it every pair of entrants meets, so they grow with its square.
+ * default export, an object of name to `MindConfig`). Each entrant plays only the panel, `--against`
+ * (the walker unless named), and the panel's members play each other, so the bouts grow with the
+ * number of entrants, never with its square. The table rates every entrant the store holds bouts of.
  *
  * Harness: Node, the core's world on Rapier (`DEFAULT_ENGINE`), the Arena's room, 120 Hz.
  */
@@ -87,7 +86,8 @@ if (!isMainThread) {
   const lanes = Number(arg("lanes", defaultLanes()));
   const known = Object.fromEntries(Object.entries(MINDS).map(([name, preset]) => [name, preset.config]));
   for (const file of list(arg("modules"))) Object.assign(known, (await import(pathToFileURL(resolve(file)).href)).default);
-  const entrants = list(arg("entrants", "option,walker")), against = list(arg("against"));
+  const entrants = list(arg("entrants", "option-base")), against = list(arg("against", "walker"));
+  if (against.length === 0) throw new Error("name a panel: --against <entrant>,...");
   for (const name of [...entrants, ...against]) if (!known[name]) throw new Error(`no entrant ${name}: ${Object.keys(known).join(", ")}`);
 
   mkdirSync(dirname(store), { recursive: true });
@@ -96,14 +96,14 @@ if (!isMainThread) {
   const keyOf = (ha, hb, gap) => `${identity}|${epoch}|${ha}|${hb}|${gap}`;
   const played = new Set(rows.filter((r) => r.identity === identity && r.epoch === epoch && r.cap === cap).map((r) => keyOf(r.ha, r.hb, r.gap)));
 
-  // The pairs to play: each entrant against each of `against` and those among themselves, or every pair of entrants.
+  // The pairs to play: each entrant against each of `against`, and those among themselves.
   const pairs = [], paired = new Set();
   const pair = (x, y) => {
     const key = JSON.stringify([x, y].sort());
     if (x !== y && !paired.has(key)) { paired.add(key); pairs.push([x, y]); }
   };
-  if (against.length) { for (const x of entrants) for (const y of against) pair(x, y); for (const x of against) for (const y of against) pair(x, y); }
-  else for (const x of entrants) for (const y of entrants) pair(x, y);
+  for (const x of entrants) for (const y of against) pair(x, y);
+  for (const x of against) for (const y of against) pair(x, y);
   const jobs = [];
   if (!argv.includes("--report-only")) {
     for (const [x, y] of pairs) for (const gap of gaps) for (const [p, q] of [[x, y], [y, x]]) {

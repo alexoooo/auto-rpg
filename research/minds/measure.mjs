@@ -1,7 +1,7 @@
 /**
  * **The measuring command**: given what is in hand, one
- * matchup, it plays its bouts, adds their rows to the fight record (`record.mjs`) and fits that
- * matchup's bodies' entries from the record's rows of it alone.
+ * matchup, it plays its bouts, adds their rows to the fight record (`record.mjs`), and fits the
+ * Mind's assets on every matchup the record keeps of its Minds (`matchupsIn`), this one among them.
  *
  *   npm run measure -- <entrant> [<entrant>] [--protocol measuring] [--again] [--explore <share>] [--workers N] [--fits value,walks,ground,prior,falls,brings,goes] [--write]
  *
@@ -16,17 +16,19 @@
  * the record then holds what Options the Mind seldom takes bring. Its price is
  * said from its first chunk, before the rest.
  *
- * Then each fit (`fitsOf`), or each `--fits` names, is fitted to the matchup's rows, each in a worker of
- * its own and as many at once as the machine spares (`fit-worker.mjs`), and its held-out readings said. It refuses
- * to write (`--write`) a fit that moves what any other pairing of bodies reads, since those bodies
- * had no rows added (rule 2); a fit is written only to where the game reads it, and the commit and
- * the inventory say what it moved.
+ * Then each fit (`fitsOf`), or each `--fits` names, is fitted to those matchups' rows together, each
+ * in a worker of its own and as many at once as the machine spares (`fit-worker.mjs`), and its
+ * held-out readings said beside the asset in place's, on each matchup alone where there are more
+ * than one. A fit is one model of every body it read, so a body needs bouts against its mirror and
+ * one other, never against every body. A fit is written (`--write`) only to where the game reads
+ * it, and the commit and the inventory say what it moved.
  *
  * It refuses to start without an entrant, and has no way to run on everything (rule 4).
  */
 import { parseArgs } from "node:util";
 import { defaultLanes, simulationWorker } from "../../scripts/lanes.mjs";
-import { folderOf, keyOf, keysIn, playRecord } from "./record.mjs";
+import { basename } from "node:path";
+import { folderOf, keyOf, keysIn, matchupsIn, playRecord } from "./record.mjs";
 import { workerJobs } from "../worker-jobs.mjs";
 
 const USAGE = "usage: npm run measure -- <entrant> [<entrant>] [--protocol measuring] [--again] [--explore <share>] [--workers N] [--fits value,walks] [--write]\n  an entrant is mind/body/left,right, as option-tuned/man/empty,empty";
@@ -55,7 +57,7 @@ const entrants = positionals.map((id) => {
 const CARRY = OPTION_PRESETS[entrants[0].id.split("/")[0]]?.config.chooser?.carry ?? 0;
 const [a, b = a] = entrants, folder = folderOf([a.id, b.id]), matchup = a.id === b.id ? `${a.id}'s mirror` : `${a.id} against ${b.id}`;
 
-const FITS = fitsOf([a, b], { folder, matchup, carry: CARRY });
+const FITS = fitsOf({ carry: CARRY });
 const asked = flags.fits ? flags.fits.split(",") : FITS.map((fit) => fit.key), unknown = asked.filter((key) => !FITS.some((fit) => fit.key === key));
 if (unknown.length) throw new Error(`no fit ${unknown.join(", ")}: ${FITS.map((fit) => fit.key).join(", ")}`);
 
@@ -67,11 +69,14 @@ console.log(`${matchup} on ${flags.protocol}: ${jobs.length} bouts, ${jobs.filte
 if (toPlay.length > 0) await playRecord(toPlay, { folder, lanes: flags.workers ? Number(flags.workers) : defaultLanes() });
 
 // Fit: each fit in a worker (`fit-worker.mjs`), as many at once as the machine spares, each one's lines printed in the fits' order.
-const record = await statesOf(folder, []);
-console.log(`the record: ${record.roots} states of ${record.bouts.size} bouts, ${record.held} of them held out, the bodies ${[...record.bodies.keys()].join(" and ")}`);
+// The matchup played first, then every other the record keeps of the same Minds.
+const played = { ids: [a.id, b.id], name: basename(folder), said: matchup };
+const matchups = [played, ...(await matchupsIn(new Set([a.id, b.id].map((id) => id.split("/")[0])))).filter((one) => one.name !== played.name)];
+const record = await statesOf(matchups, []);
+console.log(`the record: ${record.roots} states of ${record.bouts.size} bouts of ${matchups.map((one) => one.said).join(" and ")}, ${record.held} of them held out, the bodies ${[...record.bodies.keys()].join(" and ")}`);
 if (record.held === 0 || record.held === record.bouts.size) { console.log("nothing fitted: a fit needs bouts both fitted and held out"); process.exit(0); }
 const fitting = FITS.filter((fit) => asked.includes(fit.key));
-const said = await workerJobs(fitting.map((fit) => ({ ids: [a.id, b.id], folder, matchup, carry: CARRY, key: fit.key, write: flags.write })),
+const said = await workerJobs(fitting.map((fit) => ({ matchups, carry: CARRY, key: fit.key, write: flags.write })),
   { lanes: Math.min(fitting.length, flags.workers ? Number(flags.workers) : defaultLanes()), create: () => simulationWorker(new URL("./fit-worker.mjs", import.meta.url)) });
 for (const { lines } of said) for (const line of lines) console.log(line);
-process.exit(said.some(({ refused }) => refused) ? 1 : 0);
+process.exit(0);

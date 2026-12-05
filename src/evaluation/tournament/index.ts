@@ -1,7 +1,7 @@
 /**
  * **The tournament**: how strong is each entrant (a mind on a character with a loadout) against
  * the field? Rated by Bradley-Terry on the Elo scale, the field's mean 1500, every game at once.
- * Its schedule is `versus`. A run requires an opponent panel selected with `--against`.
+ * Each entrant meets a panel (`--against`, its default one or the ids given), never every other entrant.
  */
 import { CONTEST_FIGURES, type BoutReading } from "../contest.ts";
 import type { Evaluation, Table } from "../evaluation.ts";
@@ -27,7 +27,6 @@ export const createTournamentIndex = perContext((context: GameContext) => {
     question: "How strong is each entrant, a mind on a character with a loadout, against the field?",
     protocols: TOURNAMENT_CASES,
     defaultProtocol: "standard",
-    schedule: "versus",
     analysis: {
       /**
        * The default panel: eight entrants, Option Mind's presets on each character and loadout of

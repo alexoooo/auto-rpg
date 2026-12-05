@@ -267,7 +267,7 @@ memory and what checks them.
   (`Terms.from`, a line's `foe` and `end`; an offer's six in the Mind's report,
   `OfferTerms.from`). A measured row can name what it was measured from (`Origin`: its body's and
   its skill's digests, and each Mind that played its trials with what that Mind read, `Played`).
-  A field is absent where the row's tool did not write it: a pressure table and the fitted value
+  A field is absent where the row's tool did not write it: the measured pressure and the fitted value
   name only Minds.
 - **The chooser** (`CHOOSERS`): the tree chooser prices each Option by a Monte Carlo tree search
   over the models (`treeSearch`) and is the application's default; the valued chooser searches one

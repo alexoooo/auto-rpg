@@ -28,7 +28,6 @@ export const createCryptClearIndex = perContext((context: GameContext) => {
     question: "How much life does a party Commander bring the hero to the exit of generated Crypt levels with, less a price on the time it takes, against each enemy Commander?",
     protocols: CRYPT_CLEAR_CASES,
     defaultProtocol: "alone",
-    schedule: "all",
     analysis: {},
     /** The Commanders named, by kind or given whole. None names the level-clearer. */
     subjects(choice) {

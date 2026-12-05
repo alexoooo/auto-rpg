@@ -10,7 +10,7 @@ import { turned } from "../../../../skills/perception/stance-numbers.ts";
 import type { Position } from "../../../../control/ground-reading.ts";
 import type { ExchangePredictor, Guesses, Placing } from "../../contract/predictors.ts";
 import type { Coming, DownCost, Seen } from "../../contract/situation.ts";
-import { pressureTable, tableSource, type PressureTable } from "./pressure-table.ts";
+import { pairPressure, type PairPressure, type PressureModel } from "./pressure-model.ts";
 import { UNMEASURED_TURN } from "../by-hand.ts";
 import { blowLife } from "../damage.ts";
 import { carriedStances } from "../../situation/percepts.ts";
@@ -20,12 +20,12 @@ import { given, notPriced } from "../../../../skills/framework/profile/source.ts
 
 /**
  * **What the profile predictor is built with** (`ProfileExchange`): how it reads a foe's strikes
- * (`FoeReader`); and what bouts measured a foe's fighting took from a body (`PressureTable`), null
+ * (`FoeReader`); and what bouts measured a foe's fighting took from a body (`PressureModel`), null
  * to read the foe's strikes' rate alone.
  */
 interface ProfileTables {
   readonly foe: FoeReader;
-  readonly pressures: readonly PressureTable[] | null;
+  readonly pressure: PressureModel | null;
 }
 
 /** Each spec's turn standing measured on its body, rad/s, found once; where none was measured, what it is taken for (`UNMEASURED_TURN`). A cache: a spec never changes. */
@@ -56,7 +56,7 @@ const BLOW_UNREAD: Coming = Object.freeze({ life: 0, source: notPriced("nothing 
  * **The exchange as measured profiles predict it** (`ExchangePredictor`), built with its tables
  * (`ProfileTables`). The focus's pressure is its strikes' rate (`ratePressure`): the focus
  * throwing its strikes back to back from wherever it stands, each as its profile reads it. Where
- * the tables hold what bouts measured of a standing focus's body fighting this one
+ * the model of what bouts measured reads a standing focus's body fighting this one
  * (`measuredAgainst`), the rate is read by that (`ProfilePressure.measured`), the focus doing as it is
  * now (`foePhase`): its moments carry how soon its blows came, so no grace is kept of it (its
  * latency none), and what a blow under way took, so the blow coming is priced at none beside it
@@ -78,10 +78,10 @@ export class ProfileExchange implements ExchangePredictor {
   pressure(seen: Seen): ProfilePressure {
     const focus = seen.focus;
     if (!focus) return NO_PRESSURE;
-    const rate = this.ratePressure(seen, focus), table = this.measuredAgainst(seen);
-    if (!table) return new ProfilePressure(rate, null);
-    const reads = [...rate.reads, { what: "fighting, in bouts", source: tableSource(table)(focus.spec)(seen.spec) }];
-    return new ProfilePressure({ ...rate, latency: 0, reads, source: weakestOf(reads), measured: { table, doing: foePhase(focus, seen.blow) } }, null);
+    const rate = this.ratePressure(seen, focus), pair = this.measuredAgainst(seen);
+    if (!pair) return new ProfilePressure(rate, null);
+    const reads = [...rate.reads, { what: "fighting, in bouts", source: pair.source }];
+    return new ProfilePressure({ ...rate, latency: 0, reads, source: weakestOf(reads), measured: { pair, doing: foePhase(focus, seen.blow) } }, null);
   }
 
   /** What a second down costs in each posture (`downCostOf`) against the focus, and with none one of its own kind; each found once a posture. */
@@ -110,10 +110,10 @@ export class ProfileExchange implements ExchangePredictor {
     return Object.create(foe, { centre: { value: { x: c.x + v.x * seconds, y: c.y, z: c.z + v.z * seconds } }, velocity: { value: { x: 0, y: 0, z: 0 } } }) as BodySense;
   }
 
-  /** What bouts measured of a standing focus's body fighting this one (`pressureTable`); null where its tables hold none. */
-  private measuredAgainst(seen: Seen): PressureTable | null {
-    const focus = seen.focus, pressures = this.tables.pressures;
-    return pressures && focus && sensedPosture(focus) === "standing" ? pressureTable(pressures, focus.spec, seen.spec) : null;
+  /** What bouts measured of a standing focus's body fighting this one (`pairPressure`); null where the model reads neither body. */
+  private measuredAgainst(seen: Seen): PairPressure | null {
+    const focus = seen.focus, pressure = this.tables.pressure;
+    return pressure && focus && sensedPosture(focus) === "standing" ? pairPressure(pressure)(focus.spec)(seen.spec) : null;
   }
 
   /**

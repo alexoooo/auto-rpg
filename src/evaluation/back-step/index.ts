@@ -28,7 +28,6 @@ export const createBackStepIndex = perContext((context: GameContext) => {
     question: "Does a body that sways back from a foe's straight punches take fewer of them, stay up, and stand in reach again after?",
     protocols: BACK_STEP_CASES,
     defaultProtocol: "mind",
-    schedule: "all",
     analysis: {},
     subjects: (choice) => mindSubjects(choice, ["option-base"]),
     outcome: backStepOutcome,

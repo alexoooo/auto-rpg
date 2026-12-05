@@ -1,6 +1,7 @@
 /**
- * How the arena's bouts end: every ordered pair of the core's bodies at each starting gap, each
- * bout to its verdict in a world of its own on a worker (`bout-pool.mjs`).
+ * How the arena's bouts end: the core's bodies paired as the match pairs them (`pairingsOf`: each
+ * against its mirror and the man, both ways round) at each starting gap, each bout to its verdict
+ * in a world of its own on a worker (`bout-pool.mjs`).
  *
  *   node research/bout-baseline.mjs [--gaps 3,4,5] [--workers 14] [--held empty] [--never-off] [--hand 0.5] [--floors 1,5] [--unit 138.26]
  *
@@ -25,6 +26,7 @@ import { parseArgs } from "node:util";
 import { HELD } from "../src/core/bodies/items/held.ts";
 import { lifeTaken } from "../src/combat/blows.ts";
 import { HUMANOID_MODELS } from "../src/core/bodies/models.ts";
+import { pairingsOf } from "../src/evaluation/match/cases.ts";
 import { sourced } from "../src/core/quantity.ts";
 import { BOUT_HARNESS } from "./bout.mjs";
 import { playBouts } from "./bout-pool.mjs";
@@ -47,7 +49,7 @@ const experiment = {
 };
 
 const jobs = [];
-for (const gap of gaps) for (const left of HUMANOID_MODELS) for (const right of HUMANOID_MODELS) jobs.push({ recipe: { left, right, gap, ...experiment }, blows: floors.length > 0 });
+for (const gap of gaps) for (const [left, right] of pairingsOf(HUMANOID_MODELS)) jobs.push({ recipe: { left, right, gap, ...experiment }, blows: floors.length > 0 });
 
 const started = Date.now();
 const rows = await playBouts(jobs, Number(values.workers ?? defaultLanes()));
@@ -76,7 +78,7 @@ console.log("\nA bout, by matchup: hit points the blows took from the two sides 
 console.log("| Left | Right | Bouts | Endings | Seconds | Blows | HP taken | Own | Jostled | Ruined | Off |");
 console.log("|---|---|---|---|---|---|---|---|---|---|---|");
 const line = (left, right, some) => `| ${left} | ${right} | ${some.length} | ${endingsOf(some)} | ${mean(some, (row) => row.seconds).toFixed(1)} | ${mean(some, (row) => row.blows).toFixed(1)} | ${mean(some, both("taken")).toFixed(3)} | ${mean(some, both("own")).toFixed(3)} | ${mean(some, both("jostled")).toFixed(3)} | ${mean(some, both("ruined")).toFixed(2)} | ${mean(some, both("off")).toFixed(2)} |`;
-for (const left of HUMANOID_MODELS) for (const right of HUMANOID_MODELS) {
+for (const [left, right] of pairingsOf(HUMANOID_MODELS)) {
   console.log(line(left, right, rows.filter((row) => row.recipe.left === left && row.recipe.right === right)));
 }
 console.log(line("every", "matchup", rows));

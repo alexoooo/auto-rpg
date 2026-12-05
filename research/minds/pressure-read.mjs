@@ -7,7 +7,7 @@
  * value's own reading of what is taken over 3 s (`assets/minds/fitted-value.json`), which reads
  * the state and not the Option. And, where the foe stands, what the foe's pressure alone says he
  * deals over each fixed horizon from where the two stand, no grace kept: by the bouts measured
- * (`pressure-profiles.json`, `pressureCurve`, the foe striking where a blow was coming) and by his
+ * (`pressure.json`, `pairPressure`, `pressureCurve`, the foe striking where a blow was coming) and by his
  * strikes' rate as the skills' predictors read them (`predictedFoe`, `pressureBy`; the Mind's
  * `pressure: "rate"`). It plays nothing.
  *
@@ -31,7 +31,7 @@ await import("../../tests/harness/preload-data.mjs");
 const { featuresOf } = await import("../../src/minds/option/predictions/value/fitted-value.ts");
 const { treesAt } = await import("../../src/minds/option/predictions/value/boosted-trees.ts");
 const { drainOf, GAME_ENDS } = await import("../../src/game/arena/end-rule.ts");
-const { pressureTable, pressureCurve } = await import("../../src/minds/option/predictions/exchange/pressure-table.ts");
+const { pairPressure, pressureCurve } = await import("../../src/minds/option/predictions/exchange/pressure-model.ts");
 const { pressureBy, ProfilePressure } = await import("../../src/minds/option/predictions/exchange/pressure.ts");
 const { predictedFoe } = await import("../../src/minds/option/predictions/exchange/foe.ts");
 const { BY_HAND } = await import("../../src/minds/option/predictions/by-hand.ts");
@@ -41,7 +41,7 @@ const { dataOf } = await import("../../src/core/data/store.ts");
 const value = JSON.parse(readFileSync(new URL("../../assets/minds/fitted-value.json", import.meta.url), "utf8"));
 /** The man fighting the man, as the game seats him (`Seen`'s numbers a foe is read at: the game's rate, the Mind's, the command delay). */
 const man = modelSpec("man"), seen = { spec: man, hz: 120, rate: 20, delay: 1 };
-const table = pressureTable(JSON.parse(readFileSync(new URL("../../assets/minds/pressure-profiles.json", import.meta.url), "utf8")).profiles, man, man);
+const table = pairPressure(JSON.parse(readFileSync(new URL("../../assets/minds/pressure.json", import.meta.url), "utf8")))(man)(man);
 const foe = predictedFoe(dataOf("strike-predictors"), BY_HAND), rateBy = new Map();
 /** The foe's pressure by his strikes' rate, the body in `phase` (`ProfileExchange.ratePressure`, the foe standing). */
 const rateOf = (phase) => rateBy.get(phase) ?? rateBy.set(phase, new ProfilePressure(pressureBy(seen, { model: foe.pooled(seen, man, { own: "standing", target: "standing" }), phase, striker: man, struck: man, placing: "reach", guesses: BY_HAND }), null)).get(phase);

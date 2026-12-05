@@ -65,14 +65,14 @@ export const boutSeedsOf = (units: readonly Unit[]): number[] =>
 
 /**
  * The cases of `evaluation` on `protocol` for `subjects`, unit by unit, in the definition's order:
- * arity 0 each condition; 1 each subject on each condition it fits; 2 each pair `schedule` makes
+ * arity 0 each condition; 1 each subject on each condition it fits; 2 each pair `schedule` makes (only a contest names one)
  * on each condition both fit, the first on the left then the second. Beside them, each condition a subject or pair does not fit, and why
  * (`Dropped`). Refused for a subject that fits no condition, or a pair that share none. `loads`
  * is given by a run that keeps or finds rows, which needs the mind data loaded: each key then
  * covers what its world loads. A reader of conditions and worlds alone gives none.
  */
 export function casesOf(evaluation: Evaluation, protocol: string, subjects: readonly Subject[],
-  { engine, schedule, loads }: { engine: EngineName; schedule: Schedule; loads?: (world: CaseWorld) => Json }): { readonly units: Unit[]; readonly dropped: Dropped[] } | Refused {
+  { engine, schedule, loads }: { engine: EngineName; schedule?: Schedule; loads?: (world: CaseWorld) => Json }): { readonly units: Unit[]; readonly dropped: Dropped[] } | Refused {
   const cases = evaluation.protocols[protocol];
   if (!cases) return { refused: `${evaluation.id} has no protocol ${protocol}: ${Object.keys(evaluation.protocols).join(", ")}` };
   const make = (seated: readonly Subject[], condition: Json): Case | Refused => {
@@ -105,6 +105,7 @@ export function casesOf(evaluation: Evaluation, protocol: string, subjects: read
       return { units, dropped };
     }
     case 2: {
+      if (!schedule) return { refused: `${evaluation.id} is a contest: name its panel` };
       const units: Unit[] = [];
       for (const [a, b] of pairsOf(subjects, schedule)) {
         const both = fitting(a, b);

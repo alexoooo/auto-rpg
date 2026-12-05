@@ -75,7 +75,6 @@ export const createRisingTargetIndex = perContext((context: GameContext) => {
     question: "How long does a riser take to stand from the owner's 240 falls, every body in every loadout?",
     protocols: RISING_TARGET_CASES,
     defaultProtocol: "standard",
-    schedule: "all",
     analysis: {},
     /** A mind by its preset's or kind's name (`mindSubjects`), or a stand-up's riser by its name (`riserSubjects`); the game's Stand up where none is named. */
     subjects: (choice) => choice.flatMap((one) => typeof one === "string" && (Object.hasOwn(MINDS, one) || Object.hasOwn(CONTROLLERS, one)) ? mindSubjects([one], []) : riserSubjects([one]))

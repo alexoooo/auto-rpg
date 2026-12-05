@@ -6,7 +6,7 @@ import type { ProfileReading } from "../../../../skills/framework/profile/readin
 import { given, notPriced, weakest, type Read, type Source } from "../../../../skills/framework/profile/source.ts";
 import type { Guesses, Placing } from "../../contract/predictors.ts";
 import type { Pressure, Seen, Situation, Span } from "../../contract/situation.ts";
-import { pressureCurve, type PressureTable } from "./pressure-table.ts";
+import { pressureCurve, type PairPressure } from "./pressure-model.ts";
 import { RETHINK } from "../../choosers/select-set.ts";
 import type { Model } from "./foe.ts";
 import { within } from "../../situation/reach-memory.ts";
@@ -41,8 +41,8 @@ const NO_GUESS = notPriced("no strike measured it, and as the two lie no guess i
  * (`phase`) and in its life (`struck`); the most of them a second at any range (`peak`), its
  * latency and what it reads (`Pressure`); how the striker and the struck body stand toward
  * each other (`stance`), at which its model is read, alike any where absent; and what bouts
- * measured the focus's fighting took from the body (`measured`: a `PressureTable`, read where
- * it reads, `pressureCurve`, the focus in `doing` as now).
+ * measured the focus's fighting took from the body (`measured`: the model as the pair reads it,
+ * `PairPressure`, read where it reads, `pressureCurve`, the focus in `doing` as now).
  */
 export interface PressureFields {
   readonly model: readonly ProfileReading[];
@@ -54,7 +54,7 @@ export interface PressureFields {
   /** The weakest of `reads` (`Pressure.source`), found where the reads are made, so a pressure made again at another stance does not look for it again. */
   readonly source: Source;
   readonly stance?: Stances;
-  readonly measured?: { readonly table: PressureTable; readonly doing: string };
+  readonly measured?: { readonly pair: PairPressure; readonly doing: string };
 }
 
 /** A search's scratch holds at most this many exact starts; four ways share each hash bucket. */
@@ -103,7 +103,7 @@ const NO_FOE = given("there is no foe to take anything");
 
 /**
  * **A pressure read from measured profiles** (`Pressure`, of `PressureFields`). What it takes
- * over a span is what bouts measured where it holds their table and they measured near, else the
+ * over a span is what bouts measured where their model reads the pair and that range, else the
  * most of its strikes' rates there (a foe's pooled as one, `pooled`). What it is made of never
  * changes: a pressure at another stance, or one keeping a search's scratch, is another pressure.
  */
@@ -135,7 +135,7 @@ export class ProfilePressure implements Pressure {
    */
   dealt(now: Situation, { apart, velocity, seconds, from }: Span): number {
     const range = now.apart + apart - now.range, measured = this.fields.measured;
-    const curve = measured ? pressureCurve(measured.table, now.grace === undefined ? measured.doing : null, range) : null;
+    const curve = measured ? pressureCurve(measured.pair, now.grace === undefined ? measured.doing : null, range) : null;
     return curve ? curve(from + seconds) - curve(from) : this.rateAt(range, velocity) * seconds;
   }
 

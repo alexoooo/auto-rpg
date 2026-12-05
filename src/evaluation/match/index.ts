@@ -35,10 +35,8 @@ export const createMatchIndex = perContext((context: GameContext) => {
     question: "Does one mind beat another, each on each side, over fixed bodies, loadouts, levels and gaps?",
     protocols: MATCH_CASES,
     defaultProtocol: "standard",
-    schedule: "all",
     analysis: {},
     subjects(choice) {
-      if (choice.length !== 2) throw new Error("a match is of two minds");
       return choice.map((one) => typeof one !== "string" ? mindSubject(one.id, one.label, one.value, one)
         : Object.hasOwn(MINDS, one) ? mindSubject(one, MINDS[one].label, MINDS[one].config, MINDS[one])
         : Object.hasOwn(CONTROLLERS, one) ? mindSubject(one, CONTROLLERS[one].label, CONTROLLERS[one].defaults)

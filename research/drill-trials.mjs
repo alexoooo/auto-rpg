@@ -93,7 +93,7 @@ export function drillTrials(cell, held, variation = null) {
   return cell.readings.flatMap((reading) => {
     const evaluation = EVALUATIONS[reading.drill], protocol = protocolOf(reading, held), cases = evaluation.protocols[protocol];
     const [subject] = evaluation.subjects([variation === null ? reading.subject : `${reading.subject}+${variation}`]);
-    const scheduled = casesOf(evaluation, protocol, [subject], { engine: cases.engine ?? DEFAULT_ENGINE, schedule: { kind: "all" } });
+    const scheduled = casesOf(evaluation, protocol, [subject], { engine: cases.engine ?? DEFAULT_ENGINE });
     if (isRefused(scheduled)) throw new Error(`${reading.drill}/${protocol}: ${scheduled.refused}`);
     const skill = subject.value?.skill ?? cell.skill;
     return casesOn(cell, reading, scheduled.units.flat()).map(({ condition }) => ({ drill: reading.drill, protocol, subject: reading.subject, skill,

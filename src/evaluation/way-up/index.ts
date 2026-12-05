@@ -81,7 +81,6 @@ export const createWayUpIndex = perContext((context: GameContext) => {
     question: "How does a way up do on the falls a body comes to it from, ranked first by the drills' Mind?",
     protocols: WAY_UP_CASES,
     defaultProtocol: "standard",
-    schedule: "all",
     analysis: {},
     subjects: (choice) => (choice.length > 0 ? choice : drilled().map((way) => `${DRILL_MIND}/${way}`)).map(waySubject),
     figures: [...FALL_FIGURES, ...WAY_UP_FIGURES],

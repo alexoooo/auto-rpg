@@ -86,7 +86,6 @@ export const createScorecardIndex = perContext((context: GameContext) => {
     question: "How does a mind fight itself, and how well does it know what its choices bring?",
     protocols: SCORECARD_CASES,
     defaultProtocol: "warrior",
-    schedule: "all",
     analysis: {},
     subjects: (choice) => mindSubjects(choice, ["option-base"]),
     figures: [

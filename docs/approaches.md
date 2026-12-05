@@ -1483,12 +1483,27 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   Warrior holding a sword then priced its foe by the rate from measured strikes, not by hand,
   and the walker's bout at a sword allocated 789 KiB a step against the ceiling's 570, the
   nearest search's distances boxed as numbers; written to arrays, 382. *Shown.*
-- **The pressure is found by its two bodies' numbers, and is still a table a pairing**: a table
-  records the striker and the struck as stature, mass and what each holds (`MeasuredBody`), and
-  is read by a pairing within a span of both (`pressureTable`, `pairingApart`; `19d6a6d39`), the
-  empty-handed mirror 24 of 24 to the bit. A pairing near no table is priced by its strikes'
-  rate. Three tables since the rat's work: a man on a man, a man on a rat, a rat on a man.
-  *Shown.*
+- **The pressure is one model of both bodies, not a table a pairing**: what a foe's fighting
+  took from a body in bouts is boosted trees a phase of the foe and a horizon (`PressureModel`,
+  `research/minds/pressure-fit.mjs`) reading the range and both bodies' stature and mass, fitted
+  on every bout recorded; a pairing reads it where each body is near one it was fitted on
+  (`pairPressure`, `nearestBody`), else is priced by its strikes' rate, as is a phase of fewer
+  than 200 moments (rising, 56). So a new body needs bouts against its mirror and one other, never
+  against every body. Fitted on 13 bouts of man on man and 26 of rat against man, its held-out
+  error a horizon over that of tables made the old way from the same bouts: man on man 0.94 to
+  1.04 with the foe clear, 0.84 to 1.18 striking, 0.51 to 1.00 down; man on rat 0.99 to 1.07; rat
+  on man 0.98 to 1.12 to 3 s, but 4 to 7 from 6 s on: a held-out rat standing off at 3.2 m, a
+  start the fitted bouts did not hold, is read as losing 0.07 by 6 s where it lost 0.002, the trees'
+  range bins shared with the man's moments there where a table reads the same pairing's nearest.
+  The phase as one number among the features instead read a downed foe as dealing 0.02 to 0.04 by
+  1.65 s where it dealt 0.001, and the 25 mirror bouts of the fingerprint lost 0.24 of life a bout;
+  a model a phase, 0.48, as tables from the same bouts (0.44), where the tables it replaced,
+  measured on older code, lost 0.67. *Shown.*
+- **A learned estimate is fitted on every matchup recorded**: `npm run measure` fits each asset on
+  every matchup the fight record keeps of the Minds played (`matchupsIn`), each matchup's
+  held-out reading said apart, the asset's `bodies` all of theirs; no fit is refused for moving
+  another pairing's reading, since one model of both bodies moves every pairing by design. On the
+  one record on this machine the fitting code gave its assets byte for byte as before. *Shown.*
 - **Two foes cost a little less than the sum of each, and the Option Mind prices them so**: a man
   in an open Crypt room lost 0.79 (0.65 to 0.96) of what two men took from him alone, summed, and
   the Mind's expectation of each foe fell with two as the loss did, within about 15%; skeletons
@@ -1498,9 +1513,9 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   one model a skill across bodies in the game (the nearest body's trials scaled is). What a body
   holds is numbers on a profile's trials (`Start.held`) and no part of what finds one, but no
   trial yet crosses a loadout with a skill measured without it: a body holding a sword reads its
-  punches' and its stomp's empty-handed trials, coarse; a pressure table is read only by bodies
-  holding as its own held (`holdsAlike`, `pressure-table.ts`). The skeletons' overprice two on
-  one is likely their pricing by rate: the measured pressure has no table of a skeleton, so it
+  punches' and its stomp's empty-handed trials, coarse; the measured pressure is read only by bodies
+  holding as its fitted bodies held (`holdsAlike`, `pairPressure`). The skeletons' overprice two on
+  one is likely their pricing by rate: the measured pressure was fitted on no skeleton, so it
   is priced by the most its strikes could deal at reach (`ProfileExchange.ratePressure`); not
   isolated. The kinds were fitted by bouts on the Warrior empty-handed
   alone, the stature reading went into the game on held-out trials with no bouts, and the

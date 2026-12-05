@@ -1,6 +1,6 @@
 import type { DataLoaders } from "../../../../core/data/store.ts";
 import { dataAsset } from "../../../../core/data/asset.ts";
-import type { PressureTable } from "../exchange/pressure-table.ts";
+import type { PressureModel } from "../exchange/pressure-model.ts";
 import type { GroundTries } from "../ground-tries.ts";
 import type { SwitchCosts } from "../switch-costs.ts";
 import type { Falls } from "../falls.ts";
@@ -14,7 +14,7 @@ import type { OptionValues } from "../../choosers/learned.ts";
 
 declare module "../../../../core/data/store.ts" {
   interface DataOf {
-    "pressure-profiles": readonly PressureTable[];
+    "pressure": PressureModel;
     "ground-tries": GroundTries;
     "switch-costs": SwitchCosts;
     "falls": Falls;
@@ -29,9 +29,9 @@ declare module "../../../../core/data/store.ts" {
   }
 }
 
-/** What a foe's fighting took from a body in bouts (`PressureTable`): a striker's body on a struck one, read by any pairing near enough (`pressureTable`), so every body's (no `identity`). */
-export const PRESSURE_PROFILES_DATA = {
-  "pressure-profiles": () => dataAsset(new URL("../../../../../assets/minds/pressure-profiles.json", import.meta.url)).then((data) => (data as { readonly profiles: unknown }).profiles),
+/** What a foe's fighting took from a body in bouts (`PressureModel`): one model of every pair of bodies the bouts held, read by any pairing whose bodies are near them (`pairPressure`), so every body's (no `identity`). */
+export const PRESSURE_DATA = {
+  "pressure": () => dataAsset(new URL("../../../../../assets/minds/pressure.json", import.meta.url)),
 } satisfies DataLoaders;
 
 /** What the record's tries on the ground did (`GroundTries`), read by a try on the ground priced by them: every body's (no `identity`). */
