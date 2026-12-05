@@ -101,7 +101,18 @@ export interface Measured extends Count {
   readonly look: string | null;
   readonly from?: string;
   readonly failed?: string;
+  /** What the skill does in fights as the code stands (`research/skills/fight-reading.mjs`), or why it was not read. */
+  readonly fights?: FightReading;
 }
+
+/**
+ * A skill read in fights: at `read` fight states of its body's bank, the life it traded a second
+ * (`value`) against what was done there (`pick`), their gap and its standard error, and the share
+ * of states it traded better at; each state's value is kept beside the task's runs, not here.
+ */
+export type FightReading =
+  | { readonly bank: string; readonly game: string; readonly read: number; readonly value: number; readonly pick: number; readonly gap: number; readonly se: number; readonly beats: number }
+  | { readonly failed: string };
 
 export interface Changed {
   readonly type: "changed";

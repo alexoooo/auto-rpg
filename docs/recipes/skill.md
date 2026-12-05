@@ -78,8 +78,14 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 - **A test asks only what the skill offers**: the marks, limbs and loadouts its Option offers
   (`caseFaults`, `strikesBy`). Orders it does not take read as a missing skill (`9dd4c338`,
   `0b866060`, `046bb933`).
-- **Judged on itself, at a target that lets it happen**, as a punch on a pad. A foe's guard is the
-  fight's question and never parks or caps a skill.
+- **Its drill is at a target that lets it happen**, as a punch on a pad: whether it does the motion.
+- **Each change is read in fights too, as it is made** (`fights`, `hub/skill.mjs`): its body's
+  Warrior's bank of fight states forked at 200 more, the skill added, held to its end, against what
+  the Warrior did there (`research/skills/fight-reading.mjs`): the life it trades a second, the gap,
+  the share of states it does better at. A change worse there, state by state beyond its noise, is
+  reverted whatever its drill says. The head punch reached install, 20 of 32 on its pad, with no
+  reading of what it did against a foe: whether a skill works is read through its development, not
+  once at its end.
 - **One that succeeds on none is not tuned**: search and training on it stay flat (the sword
   thrust, `7cd65504`, `39588333`, `d70fdeeb`; the Rogue's club, `e0bbce4a`; the Skeleton's punch,
   `8ed9abf4`).

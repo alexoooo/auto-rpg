@@ -11,7 +11,10 @@
  *   across every hub whose record is pulled.
  * - `measure`: the hub looks at the code checked out, and records it (`measured`, a `baseline`);
  *   a skill or cell not written yet is a look that fails, a baseline counting nothing, and its
- *   first change writes it.
+ *   first change writes it. Beside its look it reads the skill in fights (`fights`: its body's
+ *   Warrior's bank forked at `FIGHT_STATES` states more, the skill added, `fight-reading.mjs`), so
+ *   each change says what it does against a foe as it is made, not once installed; a change worse
+ *   there, state by state beyond its noise (`pairedFights`), is reverted whatever its drill says.
  * - `look`: a code whose look played is looked at before it is changed (the skill recipe's step
  *   2): whoever holds the task, or the owner, says whether its strips look like the motion and what
  *   they show (`POST /tasks/<id>/verdict { by, looks, note }`), which the hub writes as the look's
@@ -129,7 +132,8 @@ const instruction = (id) => [
     + `POST /tasks/${id}/verdict { "by", "looks": true or false, "note": <what the frames show> }: its yes is the recipe's look gate (requireLook). A no on a change kept reverts it.`,
   `   Before a change is committed, POST /tasks/${id}/probe { "by" } has the hub look at the working tree as it stands, not committed, judging nothing: its look and counts are its "probed" fact. `
     + "Probe as often as a change needs; a change committed exactly as probed is measured by that look, not played again, and a commit of nothing a look reads (a document, a test) is not looked at.",
-  `3. At "change": read its facts (each change tried, its note, its counts against the code it changed, kept or reverted), then make the change its state asks for, `
+  `3. At "change": read its facts (each change tried, its note, its counts against the code it changed, kept or reverted, and its "fights": `
+    + "what it traded a second at fight states of its body's bank against what was done there, worse there beyond its noise reverted whatever its drill), then make the change its state asks for, "
     + "one you can say in a sentence, committed on main alone: no hub file, no look, nothing left uncommitted.",
   "   - Not written yet (its look failed): the first change writes it, enough for its look to play: the variation, its Option, its table cell (the recipe's step 1).",
   "   - Passing none of its trials, or not looking like the motion: a change by hand (the recipe's step 3).",
@@ -146,7 +150,25 @@ const instruction = (id) => [
 ].join("\n");
 
 /** A look's counts in words. */
-const counts = (m) => m.failed ? "its look failed" : `${m.passed}/${m.trials} passed, ${m.down} down, value ${m.value}`;
+/** A fight reading in words (`fight-reading.mjs`). */
+const inFights = (f) => !f ? "" : f.failed ? `; in fights not read, ${f.failed}` : `; in fights ${f.value} traded a second against ${f.pick} (gap ${f.gap} ± ${f.se}, better at ${Math.round(f.beats * 100)}% of ${f.read} states)`;
+const counts = (m) => m.failed ? "its look failed" : `${m.passed}/${m.trials} passed, ${m.down} down, value ${m.value}${inFights(m.fights)}`;
+
+/** How many fight states more a change is forked at, its skill added (`fork-bank.mjs --skill`), and under how many nudges. */
+export const FIGHT_STATES = 200, FIGHT_NUDGES = 2;
+/** The Warrior a body's skill is read in fights beside: its bank's fight states, the skill added at each. */
+const fightsEntrant = (body) => `option-tuned/${body}/empty,empty`;
+
+/**
+ * **A change's fights against its baseline's**, state by state over the states both read: the mean
+ * change of the skill's value and its standard error, or null where they share too few.
+ */
+export function pairedFights(before, after) {
+  const diffs = Object.keys(before ?? {}).filter((file) => file in (after ?? {})).map((file) => after[file] - before[file]);
+  if (diffs.length < 10) return null;
+  const mean = diffs.reduce((a, b) => a + b, 0) / diffs.length, spread = diffs.reduce((a, d) => a + (d - mean) ** 2, 0) / (diffs.length - 1);
+  return { states: diffs.length, mean, se: Math.sqrt(spread / diffs.length) };
+}
 
 /** What a look counts where it could not play: nothing. */
 const NOTHING = { trials: 0, passed: 0, down: 0, value: null };
@@ -164,7 +186,7 @@ const lastJson = (text) => JSON.parse(text.trim().split("\n").reverse().find((li
  * process in `root`) and what a module of the code exports (`exported`) are given in place of the
  * real ones by its test, which plays neither.
  */
-export function skillWorkflow({ root, facts, record, commitRecord, run, now, look = null, node = null, exported = null, fight = null }) {
+export function skillWorkflow({ root, facts, record, commitRecord, run, now, look = null, node = null, exported = null, fight = null, fights = null }) {
   const gitRaw = (args) => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 }), git = (args) => gitRaw(args).trim();
   /** The blobs of the tree at `rev`, by path. */
   const blobsOf = (rev) => new Map(git(["ls-tree", "-r", "-z", rev]).split("\0").filter(Boolean)
@@ -292,7 +314,32 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     return { look: relative(root, dir).replaceAll("\\", "/"), code, count: { trials: read.trials, passed: read.passed, down: read.down, value } };
   }
 
+  /** A Node run's exit and what it printed, run to its end. */
+  const ranNode = async (args) => {
+    const child = node(args);
+    let out = "", err = "";
+    child.stdout.on("data", (chunk) => { out += chunk; });
+    child.stderr.on("data", (chunk) => { err += chunk; });
+    const exit = await new Promise((done) => child.on("close", done));
+    return { exit, out, err };
+  };
+  const errorOf = (ran) => ran.err.split("\n").map((line) => line.trim()).find((line) => /^\w*Error\b.*:/.test(line)) ?? `exit ${ran.exit}`;
+  /**
+   * **What `body`'s `variation` does in fights as the code stands**: the bank of its body's Warrior
+   * (`fightsEntrant`) forked at `FIGHT_STATES` states more, the variation added, then read
+   * (`fight-reading.mjs`): its reading, or why there is none.
+   */
+  async function fightsOnce(body, variation) {
+    const entrant = fightsEntrant(body);
+    const forked = await ranNode(["research/minds/fork-bank.mjs", entrant, "--skill", variation, "--states", String(FIGHT_STATES), "--nudges", String(FIGHT_NUDGES)]);
+    if (forked.exit !== 0) return { failed: `its forks: ${errorOf(forked)}` };
+    const read = await ranNode(["research/skills/fight-reading.mjs", entrant, "--skill", variation]);
+    if (read.exit !== 0) return { failed: `its reading: ${errorOf(read)}` };
+    return JSON.parse(read.out.trim().split("\n").at(-1)).fights;
+  }
+
   look ??= lookOnce;
+  fights ??= fightsOnce;
   node ??= (args) => spawn(process.execPath, args, { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
 
   /** Revert `commit` with a commit of the hub's own saying why: its hash. */
@@ -310,10 +357,24 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    * `from`. Null where none was.
    */
   function lookedAt(s, code) {
-    const { trials, passed, down, value } = s.baseline ?? {};
-    if (s.baseline?.code === code && s.baseline.look) return { look: s.baseline.look, count: { trials, passed, down, value }, from: "its baseline: nothing a look reads moved" };
+    const { trials, passed, down, value, fights: fought } = s.baseline ?? {};
+    if (s.baseline?.code === code && s.baseline.look) return { look: s.baseline.look, count: { trials, passed, down, value }, fights: fought, from: "its baseline: nothing a look reads moved" };
     const probe = s.facts.findLast((f) => f.type === "probed" && f.code === code && !f.failed);
     return probe && existsSync(join(root, probe.look, "look.json")) ? { look: probe.look, count: probe.count, from: `its probe at ${probe.at}` } : null;
+  }
+
+  /** Where the fight reading of task `id` on `code` keeps each state's value: beside its runs. */
+  const fightsFile = (id, code) => `.tmp/hub/${id}/fights-${code}.json`;
+  /** Each state's value of a measured fact's fight reading, where it is kept on this machine. */
+  const statesOf = (m) => { const file = m?.fights?.read ? join(root, fightsFile(m.task, m.code)) : null; return file && existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null; };
+  /** Task `id`'s fight reading on `code` (`fights`): its summary, each state's value kept apart (`fightsFile`). */
+  async function fightsAt(id, code, body, variation) {
+    const read = await fights(body, variation);
+    if (read.failed) return read;
+    const { states, ...summary } = read;
+    mkdirSync(join(root, ".tmp", "hub", id), { recursive: true });
+    writeFileSync(join(root, fightsFile(id, code)), JSON.stringify(states));
+    return summary;
   }
 
   /** Probe task `id`: look at the working tree as it stands, what is not committed among it, judging nothing (`probed`). */
@@ -356,7 +417,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
         record({ type: "judged", at: now(), task: id, commit: change.commit, kept: false, reverted, why: `its look failed: ${looked.failed}` });
         return void commitRecord(`${id}: ${change.commit.slice(0, 9)} reverted, its look failed`);
       }
-      const measured = { type: "measured", at: now(), task: id, of: change ? "change" : "baseline", commit, code, look: looked.look, ...looked.count, ...(looked.from ? { from: looked.from } : {}) };
+      const fought = looked.fights ?? await fightsAt(id, code, body, variation);
+      const measured = { type: "measured", at: now(), task: id, of: change ? "change" : "baseline", commit, code, look: looked.look, ...looked.count, fights: fought, ...(looked.from ? { from: looked.from } : {}) };
       record(measured);
       if (!change) {
         // A verdict already written on this code (its look kept with it) is the look step done.
@@ -365,7 +427,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
         return void commitRecord(`${id} measured: ${counts(measured)}`);
       }
       const was = `${counts(s.baseline)} → ${counts(measured)}`;
-      const did = judge(s.baseline, measured, s.tuned);
+      const drill = judge(s.baseline, measured, s.tuned), paired = pairedFights(statesOf(s.baseline), statesOf(measured));
+      // Worse in fights beyond twice its noise, state by state, is worse whatever its drill says; better there, a drill the same is better.
+      const did = paired && paired.mean < -2 * paired.se ? "worse" : drill === "same" && paired && paired.mean > 2 * paired.se ? "better" : drill;
       if (did !== "worse") {
         record({ type: "judged", at: now(), task: id, commit: change.commit, kept: true, ...(did === "better" ? {} : { did }) });
         // A search's best written is the settings already looked at and said to look like the motion.
