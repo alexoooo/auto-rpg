@@ -106,7 +106,11 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   agent decides what to keep (the owner, 2026-12-05: "shouldn't it be up to the developing agent if
   it should be reverted or otherwise modified?"): a hub that reverted on the drill when fights could
   not tell cut a change off at its first step. A task stops after `STUCK_AFTER` changes in a row
-  making no progress on its best, a change tried and reverted one of them. And a skill is trialled,
+  making no progress on its best, a change tried and reverted one of them, a commit no one reported
+  as a change judged and counted as one (`moved`), what the hub itself wrote not counted. A skill's
+  change touches nothing that measures or judges it (`REFEREE`, `hub/recipe.mjs`): a defect there is
+  reported on the task (`report`), since a session that changes its referee judges itself (the head
+  punch's changed the punch five times and the hub and its reading more than forty). And a skill is trialled,
   tuned and installed only once it shows the skill helps (`notWinning`): the head punch was tuned and run through every install run, hours of
   them, on a reading of +0.006 ± 0.008 against the fighters its rate plays, the Mind taking it at
   95% of the states it was on offer and doing better for it at 53%. Whether it fights better in

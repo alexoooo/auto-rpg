@@ -1,9 +1,24 @@
 /**
  * **The skill recipe as the hub runs it** (`docs/recipes/skill.md`): its trial (`TRIAL`), its install runs (`INSTALL`),
  * how long a run the hub starts goes on (`STALL`), what whoever takes a task is asked to do
- * (`instruction`), and where a task stands in it (`stagesOf`).
+ * (`instruction`), where a task stands in it (`stagesOf`), and what referees it (`REFEREE`).
  */
 import { STUCK_AFTER } from "../src/app/hub-record.ts";
+import { FIGHTS } from "./fights.mjs";
+
+/**
+ * **The referee's files**: what measures, judges and runs a skill, its look, its fights, the forks
+ * they are read from, the references an install compares with, and the hub itself. A skill's
+ * change touches none (`result` refuses one that does): a session developing a skill that changes
+ * how it is judged judges itself (the head punch's: five changes to the punch, more than forty to
+ * the hub and its reading). A defect it finds there it reports on the task (`report`). A code move
+ * touching one is the measuring changed, measured again and not judged.
+ */
+export const REFEREE = Object.freeze(["hub/", ".claude/", "tests/hub-", "research/look.mjs", "research/rollouts.mjs", "research/rollout-pool.mjs",
+  "research/rollout-worker.mjs", "research/option-fork-hook.mjs", ...FIGHTS, "scripts/fingerprint.mjs", "scripts/inventory.mjs"]);
+
+/** Whether `path` is one of the referee's files (`REFEREE`). */
+export const refereeing = (path) => REFEREE.some((one) => path.startsWith(one));
 
 /**
  * **How long a run the hub starts goes on**: a run that prints readings (a line
@@ -150,7 +165,9 @@ export const instruction = (id) => [
     + "how far ahead its side's bar was a few seconds on with the Mind holding it, at fight states where it is on offer against the fighters its finish plays, against with the Mind not holding it, whole and against each opponent, and how a change moved it from the code it changed, state by state). "
     + "The hub judges each change (\"judged\": \"did\", against the code it changed, and \"progress\", against the task's best code; in fights first, worse or better by more than twice the error, else on its drill) and reverts nothing: "
     + "you decide whether to keep it, revert it (git revert, reported as a change like any other) or change it on; the task stops (\"stuck\") once " + STUCK_AFTER + " changes in a row make no progress on its best. "
-    + "Then make the change its state asks for, one you can say in a sentence, committed on main alone: no hub file, no look, nothing left uncommitted.",
+    + "Every commit is judged, one you did not report too (\"moved\"), and counts toward stuck. "
+    + `Then make the change its state asks for, one you can say in a sentence, committed on main alone: nothing that measures or judges the skill (${REFEREE.join(", ")}), no look, nothing left uncommitted. `
+    + `What is wrong with the hub, its reading or its look is not yours to change: POST /tasks/${id}/report { "by", "note" } says it on the task, and you go on with the skill.`,
   "   - Not written yet (its look failed): the first change writes it, enough for its look to play: the variation, its Option, its table cell (the recipe's step 1).",
   "   - Passing none of its trials, or not looking like the motion: a change by hand (the recipe's step 3).",
   "   - Looking like the motion and passing a trial, but not fighting better (its fights' gap not above twice its error): a change that makes it win, read from where it loses, its fights' why (the recipe's step 3); it is not trialled, tuned or installed until it does. "

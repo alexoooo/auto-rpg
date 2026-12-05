@@ -159,6 +159,8 @@ export interface Measured extends Count {
   readonly failed?: string;
   /** What the skill does in fights as the code stands (`research/skills/fight-reading.mjs`), or why it was not read. */
   readonly fights?: FightReading;
+  /** A baseline measured again as the referee's files it moved past (`REFEREE`): the measuring changed, nothing judged. */
+  readonly measuring?: readonly string[];
 }
 
 /** How many seconds of a fight from a skill's Option its reading reads (`fork-bank.mjs --horizon`). */
@@ -312,7 +314,16 @@ export interface Ended {
   readonly met?: boolean;
 }
 
-export type SkillEvent = SkillTask | Measured | Changed | Judged | Verdict | Tuning | Priced | Tuned | Probed | Ran | Ended;
+/** A defect of the hub's that whoever held a skill task found, reported on it in place of a change to the referee's files (`REFEREE`, `hub/recipe.mjs`). */
+export interface Reported {
+  readonly type: "reported";
+  readonly at: string;
+  readonly by: string;
+  readonly task: string;
+  readonly note: string;
+}
+
+export type SkillEvent = SkillTask | Measured | Changed | Judged | Verdict | Tuning | Priced | Tuned | Probed | Ran | Ended | Reported;
 export type HubEvent = Tried | ComputeReading | SkillEvent;
 
 /** How compute is read now (`hub/play.mjs`): only readings by it count. */
@@ -472,7 +483,11 @@ export function belowFrontier(events: readonly HubEvent[], group = sameBody): Ma
   return new Map(all.map((e) => [e.fighter, below.get(e)!]));
 }
 
-/** How many of a skill task's changes in a row making no progress on its best code stop it, until it is reopened. */
+/**
+ * How many of a skill task's changes in a row making no progress on its best code stop it, until it
+ * is reopened: each change reported and each code move no one reported (`by` "moved"), not what the
+ * hub itself wrote (a run's writing, a search's best).
+ */
 export const STUCK_AFTER = 5;
 
 /**
@@ -565,10 +580,11 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
       case "judged":
         if (e.kept && t.after) t.kept.push({ measured: t.after, change: e.commit });
         // A change making progress on the best is the best; one the drill cannot tell from it neither ends a run nor adds to it. Facts before `progress` were judged against the code they changed.
+        // What the hub itself wrote (a run's writing, a search's best) is no try at the skill: it makes progress or leaves the run as it was.
         {
-          const progress = e.progress ?? (!e.kept ? "worse" : e.did ?? "better");
+          const progress = e.progress ?? (!e.kept ? "worse" : e.did ?? "better"), hubs = t.pending?.by === "run" || t.pending?.by === "search";
           if (progress === "better" && e.kept && t.after) t.best = t.after;
-          t.unimproved = progress === "better" ? 0 : progress === "same" ? t.unimproved : t.unimproved + 1;
+          t.unimproved = progress === "better" ? 0 : progress === "same" || hubs ? t.unimproved : t.unimproved + 1;
         }
         t.pending = null; break;
       case "verdict":
@@ -578,7 +594,7 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
         break;
       case "tuning": t.tuning = e; t.candidate = null; t.approved = false; break;
       case "tuned": t.tuning = null; t.candidate = e.kept === "best" && e.look ? e : null; t.approved = false; t.tuned ||= e.failed === undefined; break;
-      case "priced": case "probed": case "ran": break;
+      case "priced": case "probed": case "ran": case "reported": break;
       case "reopened": t.unimproved = 0; t.closed = false; break;
       case "closed": t.closed = true; break;
       default: { const never: never = e; throw new Error(`no skill fact ${JSON.stringify(never)}`); }

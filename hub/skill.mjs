@@ -70,7 +70,7 @@ import { lookCode, lookDir } from "../research/look-gate.mjs";
 import { notCode, repository } from "./code.mjs";
 import { FIGHTS, fightReader, inFights, pairedFights } from "./fights.mjs";
 import { finish } from "./finish.mjs";
-import { BUDGET_HOURS, entrantOf, FINISH, INSTALL, instruction, notWinning, ranOf, RUNS, STALL, stagesOf, toInstall, TRIAL, unmetOf } from "./recipe.mjs";
+import { BUDGET_HOURS, entrantOf, FINISH, INSTALL, instruction, notWinning, ranOf, refereeing, RUNS, STALL, stagesOf, toInstall, TRIAL, unmetOf } from "./recipe.mjs";
 import { ended, errorLine, lastJson } from "./runs.mjs";
 
 /** This hub's name in the record: its machine's. */
@@ -261,13 +261,28 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     });
   }
 
-  /** Task state `s` measured on the code as it stands: its baseline, or its change judged against it. */
+  /**
+   * Task state `s` measured on the code as it stands: its baseline, or its change judged against it.
+   * A code moved past its baseline with no change reported is judged as one (`by` "moved", the files
+   * it moved its note), as any commit, a pull's too, is: the head punch was measured 27 times as a
+   * baseline no one judged. Where what moved is the referee's (`REFEREE`), the measuring changed: the
+   * code is measured again, the files said (`measuring`), and nothing judged.
+   */
   async function measured(s) {
-    const { task: id, body, variation, cell } = s.task, change = s.pending, code = codeKey(), commit = repo.head();
+    const { task: id, body, variation, cell } = s.task, code = codeKey(), commit = repo.head();
+    let change = s.pending, measuring = null;
     if (change && codeKey(change.commit) !== code) {
       record({ type: "judged", at: now(), task: id, commit: change.commit, kept: false, why: "the code moved past it before it was measured: it is left in, and the code is measured again" });
       commitRecord(`${id}: ${change.commit.slice(0, 9)} not judged, the code moved past it`);
       return void queue(id);
+    }
+    if (!change && s.baseline && s.baseline.code !== code) {
+      const files = repo.git(["diff", "--name-only", "-z", s.baseline.commit, commit]).split("\0").filter((path) => path && !notCode(path));
+      measuring = files.filter(refereeing);
+      if (!measuring.length) {
+        change = { type: "changed", at: now(), by: "moved", task: id, commit, note: `the code moved with no change reported: ${files.join(", ") || "none of its files"}` };
+        record(change);
+      }
     }
     const looked = lookedAt(s, code) ?? await look(body, variation, cell);
     if (looked.failed && !change) {
@@ -279,13 +294,14 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const pairedWith = (other) => fought && !fought.failed ? pairedFights(statesOf(other), statesOf({ task: id, code, fights: fought })) : null;
     const against = change ? pairedWith(s.baseline) : null;
     const fact = looked.failed ? { type: "measured", at: now(), task: id, of: "change", commit, code, look: null, failed: looked.failed, ...NOTHING }
-      : { type: "measured", at: now(), task: id, of: change ? "change" : "baseline", commit, code, look: looked.look, ...looked.count, fights: against ? { ...fought, against } : fought, ...(looked.from ? { from: looked.from } : {}) };
+      : { type: "measured", at: now(), task: id, of: change ? "change" : "baseline", commit, code, look: looked.look, ...looked.count, fights: against ? { ...fought, against } : fought, ...(looked.from ? { from: looked.from } : {}),
+        ...(measuring?.length ? { measuring } : {}) };
     record(fact);
     if (!change) {
       // A verdict already written on this code (its look kept with it) is the look step done.
       const written = readFileSync(join(root, looked.look, "verdict.md"), "utf8");
       if (!s.verdicts.has(looked.look) && written.includes(`${LOOKS_LINE} yes`)) record({ type: "verdict", at: now(), by: "verdict.md", task: id, look: looked.look, looks: true, note: `its verdict.md, written before: ${looked.look}/verdict.md` });
-      return void commitRecord(`${id} measured: ${counts(fact)}`);
+      return void commitRecord(`${id} measured${measuring?.length ? ` again, the measuring changed (${measuring.join(", ")})` : ""}: ${counts(fact)}`);
     }
     // What the hub says of it, against the code it changed and against the task's best code; the agent decides what to keep.
     const was = `${counts(s.baseline)} → ${counts(fact)}`, did = judge(s.baseline, fact, s.tuned, against);
@@ -487,6 +503,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (parents.length !== 1) return refuse(400, "one commit, not a merge");
       if (!repo.isAncestor(sha, "HEAD")) return refuse(400, `${sha.slice(0, 9)} is not on the branch checked out here`);
       if (!touched.length || touched.some(notCode)) return refuse(400, "a change changes code, and no hub file or look");
+      if (touched.some(refereeing)) return refuse(400, `a skill's change changes nothing that measures or judges it (REFEREE, hub/recipe.mjs): ${touched.filter(refereeing).join(", ")}. A defect there is reported on the task: POST /tasks/${id}/report { "by", "note" }`);
       if (codeKey(parents[0]) !== s.baseline.code) return refuse(400, `its parent is not the code the hub measured (${s.baseline.commit.slice(0, 9)}): make it on that`);
       if (codeKey(sha) !== codeKey()) return refuse(400, "the code has moved past it: one commit, the last of the code");
       const dirty = repo.uncommitted();
@@ -588,6 +605,16 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (!child) return refuse(409, "no search of it is running here");
       stopping.set(id, by);
       child.kill();
+      return answer(200, shown(stateOf(id)));
+    },
+
+    /** A defect of the hub's that whoever holds task `id` (or the owner) found, reported as a fact on it (`reported`), for whoever keeps the hub; its skill's work goes on. */
+    report(id, { by, note }) {
+      const s = stateOf(id), refused = s ? refusedTo(s, by, "reported") : refuse(404, "no such task");
+      if (refused) return refused;
+      if (typeof note !== "string" || !note.trim()) return refuse(400, "say what is wrong and where: { note }");
+      record({ type: "reported", at: now(), by, task: id, note: note.trim() });
+      commitRecord(`${id}: ${by} reports a defect of the hub: ${note.trim().split("\n")[0]}`);
       return answer(200, shown(stateOf(id)));
     },
 

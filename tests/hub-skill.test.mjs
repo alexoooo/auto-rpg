@@ -172,11 +172,19 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.equal(step(), "measure", "a reading against other opponents than its finish's now is read again");
     await settled();
     assert.deepEqual([step(), looks], ["change", unread], "its look reused, its verdict kept");
+    ok(hub.take(id, agent));
+    const judging = commit("research/look.mjs", readFileSync(join(root, "research/look.mjs"), "utf8") + "// read it kinder\n", "the look read kinder");
+    assert.match(hub.result(id, { by: agent, commit: judging, note: "the look read kinder" }).body.error, /REFEREE/,
+      "a skill's change changes nothing that judges it: the head punch's session changed the hub and its reading more than forty times and the punch five");
+    git("reset", "-q", "--hard", "HEAD~1");
+    ok(hub.report(id, { by: agent, note: "its look reads the punch too harshly" }));
     error = 1;
     commit("src/skill.json", JSON.stringify({ passed: 1, trials: 4, down: 0, value: 0.2, fights: 0.1 }), "committed with no result");
     assert.equal(step(), "measure");
     await settled();
     assert.equal(step(), "look", "a commit given no result is measured once its task is read, as its instruction says to wait");
+    assert.deepEqual([facts.findLast((f) => f.type === "changed").by, judged()], ["moved", { kept: true, did: "worse", progress: "worse" }],
+      "and judged as a change is, no one having said it was one: the head punch's code was measured 27 times as a baseline no one judged");
     await verdict("the same kick, committed with no result");
     ok(hub.take(id, agent));
     assert.match(hub.tune(id, { by: agent }).body.error, /does not fight better yet/, "a skill whose fights do not show it helps is not tuned");
@@ -269,7 +277,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       "changed agent", "measured change", "judged true",
       "verdict agent true",
       "changed agent", "measured change", "judged true same",
-      "measured baseline", "measured baseline", "verdict agent true", "probed agent",
+      "measured baseline", "reported agent", "changed moved", "measured change", "judged true worse", "verdict agent true", "probed agent",
       "ran trial agent", "tuning agent", "priced", "tuned best",
       "verdict agent true",
       "changed search", "measured change", "judged true",
