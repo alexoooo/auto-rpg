@@ -160,3 +160,23 @@ search's, written by the task.
 ### 6. The hub
 
 The finish above.
+
+**Read on 2026-12-05 at `38a851d22`**, the task's first rate run past its install (the window's
+facing read from its middle, `2fd66e2d5`; its search's best, `f6d921d00`; its predictor fitted,
+`6ee8e548f`; its brings, `8cc13ff7c`): not met. The record `option-tuned-runs-20-ce3feb` at 1103;
+holding the head punch, `option-tuned-8a5fe8` (from `option-tuned-8b7a7d`) 1086, and
+`option-tuned-initiative-0.5-90dbcc` (from `-bbf583`) 1076. From the hub's games (won, drawn, lost),
+all on today's code:
+
+- **Against the Tuned Warriors it beats them**: `8a5fe8` 14-0-8 against `bbf583` and against
+  `initiative-0.6-958c63`, where `8b7a7d` without it went 6-0-16 against each; 15-0-7 against
+  `8b7a7d` itself.
+- **Against a body that falls limp it draws**: against `bare-9e654d` (the bare Mind, no network: its
+  body sinks to a heap within a second), `90dbcc` 8-10-4 where `bbf583` went 14-2-6, and `8a5fe8`
+  12-6-4 where `8b7a7d` went 15-4-3. The rating is a fit over every bout (`ratingsOf`), and these
+  draws at a fighter rated about 900 hold it under the record.
+- **Seen in the Arena** (one bout each way, 3 and 4 m): the head punch is on offer at the sinking
+  body only its first half second, out of position, then refused, the head below the arm's band;
+  after that both Warriors run to kick the heap and stumble on it, staggered by 2 to 3 s, and
+  spend the bout getting up. One bout does not show what the extra Option changes in the first
+  half second.
