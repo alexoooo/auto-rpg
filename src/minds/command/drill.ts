@@ -61,8 +61,8 @@ export type Approach = { readonly way: number; readonly speed: number; readonly 
  */
 export type DrillPhase = "fighting" | "settling" | "going" | "lost" | Readiness["kind"] | "striking" | "under way" | "let go" | "done";
 
-/** What a drill says its member does (`MemberReport.task`): its phase, and why where its choice is refused or waits. */
-const taskOf = (phase: DrillPhase, reason: string): string => reason && (phase === "blocked" || phase === "beyond" || phase === "waiting") ? `${phase}: ${reason}` : phase;
+/** What a drill says its member does (`MemberReport.task`): its phase, and why where its choice is refused, waits or is out of its window. */
+const taskOf = (phase: DrillPhase, reason: string): string => reason && (phase === "blocked" || phase === "beyond" || phase === "waiting" || phase === "position") ? `${phase}: ${reason}` : phase;
 
 /** A drill's phase and reason from what it says its member does (`taskOf`). */
 export function drillTask(task: string): { readonly phase: DrillPhase; readonly reason: string } {
