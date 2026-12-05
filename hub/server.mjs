@@ -124,8 +124,9 @@ async function tryFighter({ configuration, by, commit: proposedAt }) {
   const answer = await bouts(configuration, opponents.map((o) => ({ id: o, configuration: fighters.get(o) })));
   const tried = { type: "tried", at: now(), by, commit: proposedAt, fighter: id, configuration };
   if (answer.games) {
-    record({ ...tried, games: answer.games });
-    commit(`${id} played ${opponents.length} fighters, rated ${ratingsOf(facts()).get(id)}`);
+    const skipped = Object.keys(answer.skipped ?? {});
+    record({ ...tried, games: answer.games, ...skipped.length ? { skipped: answer.skipped } : {} });
+    commit(`${id} played ${opponents.length - skipped.length} fighters, rated ${ratingsOf(facts()).get(id)}${skipped.length ? `; ${skipped.join(", ")} not played, refused on this code` : ""}`);
   } else if (answer.refused) {
     record({ ...tried, refused: answer.refused });
     commit(`${id} refused`);

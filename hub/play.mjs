@@ -4,7 +4,8 @@
  * `{ refused: "<why>" }` where the game refuses the fighter (`modelRefusal`, the Arena's own check
  * of a body, its skills and its mind); else, given opponents, `{ games: { <opponent id>: [won,
  * drawn, lost] } }`, the fighter's bouts against each, at every gap in `GAPS` and from both sides,
- * on every lane (`defaultLanes`); given none, `{ compute, ms, noop }`, its **compute**: the CPU time
+ * on every lane (`defaultLanes`), but those the game refuses on this code, named with why
+ * (`skipped: { <opponent id>: "<why>" }`), as a fighter recorded on a Mind preset since renamed; given none, `{ compute, ms, noop }`, its **compute**: the CPU time
  * a thread spent stepping a bout of the fighter against itself `MIRROR_GAP` m apart, a second of the
  * bout, over that of the same bout with the no-op mind on both sides (`noop`), played right after
  * on the same thread, so a machine's speed falls out; and the two on this machine, ms a second of
@@ -71,8 +72,10 @@ if (!isMainThread) {
     const { ms } = await bout({ a: fighter, b: fighter, gap: MIRROR_GAP }), { ms: least } = await bout({ a: noop, b: noop, gap: MIRROR_GAP });
     console.log(JSON.stringify({ compute: ms / least, ms: ms / 2, noop: least / 2 }));
   } else {
-    const jobs = opponents.flatMap((o) => GAPS.flatMap((gap) => [{ o, left: true, gap }, { o, left: false, gap }]));
-    const games = Object.fromEntries(opponents.map((o) => [o.id, [0, 0, 0]]));
+    const skipped = Object.fromEntries(opponents.flatMap((o) => { const why = refusal(o.configuration); return why ? [[o.id, why]] : []; }));
+    const played = opponents.filter((o) => !(o.id in skipped));
+    const jobs = played.flatMap((o) => GAPS.flatMap((gap) => [{ o, left: true, gap }, { o, left: false, gap }]));
+    const games = Object.fromEntries(played.map((o) => [o.id, [0, 0, 0]]));
     await workerJobs(jobs, { lanes: defaultLanes(), create: () => simulationWorker(new URL(import.meta.url)),
       message: (job, id) => ({ id, gap: job.gap, a: job.left ? fighter : job.o.configuration, b: job.left ? job.o.configuration : fighter }),
       result: ({ result, error }, job) => {
@@ -80,6 +83,6 @@ if (!isMainThread) {
         const mine = job.left ? 0 : 1;
         games[job.o.id][result.winner === null ? 1 : result.winner === mine ? 0 : 2]++;
       } });
-    console.log(JSON.stringify({ games }));
+    console.log(JSON.stringify({ games, ...Object.keys(skipped).length ? { skipped } : {} }));
   }
 }

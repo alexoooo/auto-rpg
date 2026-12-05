@@ -60,6 +60,8 @@ export interface Tried {
   readonly fighter: string;
   readonly configuration: Configuration;
   readonly games?: Readonly<Record<string, readonly [number, number, number]>>;
+  /** The opponents not played, the game refusing them on this code, with why (`hub/play.mjs`). */
+  readonly skipped?: Readonly<Record<string, string>>;
   readonly refused?: string;
 }
 
