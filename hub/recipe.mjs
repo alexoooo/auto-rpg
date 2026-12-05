@@ -3,7 +3,6 @@
  * how long a run the hub starts goes on (`STALL`), what whoever takes a task is asked to do
  * (`instruction`), where a task stands in it (`stagesOf`), and what referees it (`REFEREE`).
  */
-import { STUCK_AFTER, TASK_CHANGES } from "../src/app/hub-record.ts";
 import { FIGHT_GATE, FIGHTS } from "./fights.mjs";
 
 /**
@@ -14,7 +13,7 @@ import { FIGHT_GATE, FIGHTS } from "./fights.mjs";
  * the hub and its reading). A defect it finds there it reports on the task (`report`). A code move
  * of these alone is the measuring changed, measured again and not judged; one that moves the
  * skill's code with them is judged as any other. Among them is what the hub's own modules read
- * their rules from: the record (`hub-record.ts`: `judge`, a task's changes counted), the look gate,
+ * their rules from: the record (`hub-record.ts`: `judge`), the look gate,
  * the fight record, and the walk the code's key is made by.
  */
 export const REFEREE = Object.freeze(["hub/", ".claude/", "tests/hub-", "src/app/hub-record.ts", "research/look.mjs", "research/look-gate.mjs", "research/rollouts.mjs",
@@ -181,8 +180,6 @@ export function nextOf(id, step, stages, { holder = null, fights, error = null }
     + "report it where it is the hub's, then take the task: its answer says the hub is measuring it, which it then is", call: post("take") };
   if (step === "measure") return hub("the hub is measuring the code as it stands, its look and its fights, a quarter to half an hour where its fights are not read yet");
   if (step === "tune") return hub("the hub is tuning it");
-  if (step === "stuck") return { who: "you", say: "it is stuck: its changes made no progress, or were spent. End it with why, from its facts, or leave it to the owner to reopen",
-    call: post("close", { note: "<why it ends here>" }) };
   if (step === "look") return { who: "you", say: "have one that has made no change to it, a fresh agent given only its strips and how a person does the motion, say whether they show it",
     call: { ...post("verdict"), body: { by: "<its looker's own name>", looks: "<true or false>", note: "<what the frames show>" } } };
   const lost = notWinning(fights);
@@ -203,9 +200,7 @@ export const instruction = (id) => [
     + "passing its drill some of the time, tuned, installed; then the task closed. Nobody is asked anything on the way.",
   `1. GET /tasks/${id}: the task in brief, its "next" the one thing it waits on (whose turn, what to do, and the call that does it, "<you>" your name), worked out by the hub from its state; this instruction says why. `
     + `Its step says whose turn it is. At "measure" or "tune" the hub is working (a look about a minute, its fights a quarter to half an hour, each fact's \"seconds\" what it took; a search until its readings stop rising or its budget is spent, the hub ending it): GET /tasks/${id}?wait=${WAIT} returns once it moves, or after that many seconds, to be asked again. `
-    + `At "look" or "change", where its holder is null or you, POST /tasks/${id}/take { "by": <your name> }. At "stuck" stop, and report its facts. At "closed" it is done.`,
-  `   Where you see no way on (its fights do not move whatever you change, the motion cannot be made in this body, what it needs is outside the skill), say so and end it: `
-    + `POST /tasks/${id}/close { "by", "note": <why it ends here, from its facts> }, recorded not met. A task ended honestly is worth more than one run on: each is given ${TASK_CHANGES} changes, then stops as stuck does.`,
+    + `At "look" or "change", where its holder is null or you, POST /tasks/${id}/take { "by": <your name> }. At "closed" it is done. The hub stops no task for its changes: it is worked until its skill fights better and is installed.`,
   `2. At "look": its look is judged by one that has neither changed the skill nor probed it, the hub refusing a verdict by one that has: give a fresh agent (a sub-agent, its own name) only the images its "strips" name `
     + "(files under research/looks/, never committed: a strip is never added to git) and how a person does the motion, nothing of what you changed or hope for, and have it read them against the motion and "
     + `POST /tasks/${id}/verdict { "by": <its name>, "looks": true or false, "note": <what the frames show> }: its yes is the recipe's look gate (requireLook). A no is yours to act on: revert the change or change it on.`,
@@ -215,8 +210,8 @@ export const instruction = (id) => [
   `3. At "change": read its facts (each change tried, its note, its counts against the code it changed, what the hub judged of it, and its "fights": `
     + "how far ahead its side's bar was a few seconds on with the Mind holding it, at fight states where it is on offer against its panel (its \"input.panel\": the strongest fighters rated as it opened, none holding it: a fighter holding a skill being developed is not rated until its task closes done, the same until it closes; it is read on the strongest of its body, without the skill), against with the Mind not holding it, whole and against each opponent, and how a change moved it from the code it changed, state by state). "
     + "The hub judges each change (\"judged\": \"did\", against the code it changed, and \"progress\", against the task's best code; in fights first, worse or better by more than twice the error, else on its drill) and reverts nothing: "
-    + "you decide whether to keep it, revert it (git revert, reported as a change like any other) or change it on; the task stops (\"stuck\") once " + STUCK_AFTER + " changes in a row make no progress on its best, or " + TASK_CHANGES + " since it was opened. "
-    + "Every commit is judged, one you did not report too (\"moved\", yours where you held the task as it moved), and counts toward stuck. "
+    + "you decide whether to keep it, revert it (git revert, reported as a change like any other) or change it on. "
+    + "Every commit is judged, one you did not report too (\"moved\", yours where you held the task as it moved). "
     + `Then make the change its state asks for, one you can say in a sentence, committed on main alone: nothing that measures or judges the skill (${REFEREE.join(", ")}), no look, nothing left uncommitted. `
     + `What is wrong with the hub, its reading or its look is not yours to change: POST /tasks/${id}/report { "by", "note" } says it on the task, and you go on with the skill.`,
   "   - Not written yet (its look failed): the first change writes it, enough for its look to play: the variation, its Option, its table cell (the recipe's step 1).",
@@ -233,7 +228,7 @@ export const instruction = (id) => [
   `   - Installed (every run run, and the table, rate, fingerprint and inventory on the code as it stands) and its rate run's reading met: POST /tasks/${id}/close { "by" }. `
     + "Met is the skill fighting better: the fighters holding it scoring better than the fighters they were made from over all their bouts, the same bouts, against the opponents the skill meets. "
     + "Not met, the skill is not done: read the rate's fighters (each one's bouts against its base's, GET /bouts/<fighter> for each bout and the Arena link that plays it again), "
-    + "make the change they ask for, and run the table, rate, fingerprint and inventory again on the code it makes; or, seeing no way on, close it with why.",
+    + "make the change they ask for, and run the table, rate, fingerprint and inventory again on the code it makes.",
   `4. POST /tasks/${id}/result { "by", "commit": <its hash>, "note": <what it changes and why> }.`,
   "5. The hub measures it and says how it did. Read that from this task, its numbers as it gives them, never from memory, then go back to 1.",
 ].join("\n");

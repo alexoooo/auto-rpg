@@ -52,8 +52,7 @@
  *   strongest fighter alone, before it is tuned, and once tuned (the recipe's step 5), or at any time for those that price it, each of the recipe's
  *   install runs (`INSTALL`), in its order, on the hub's queue within a budget; what one writes is a
  *   change, measured as any other, and what one prints is its `ran` fact.
- * - `stuck` after `STUCK_AFTER` changes in a row making no progress on its best code, or
- *   `TASK_CHANGES` since it was opened, until it is reopened; `closed` by whoever may act on it,
+ * - `closed` by whoever may act on it,
  *   done (`met`) once installed (every install run run, the last ones on the code it closes on) and
  *   its finish met, else not met with why (`note`): an end that is not a success is said as one.
  *
@@ -69,7 +68,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { join, relative } from "node:path";
-import { fightsNow, judge, skillStep, skillTasks, strongest, stuck, STUCK_AFTER, TASK_CHANGES } from "../src/app/hub-record.ts";
+import { fightsNow, judge, skillStep, skillTasks, strongest } from "../src/app/hub-record.ts";
 import { lookCode, lookDir } from "../research/look-gate.mjs";
 import { notCode, repository } from "./code.mjs";
 import { FIGHTS, fightReader, inFights, pairedFights, subjectsOf } from "./fights.mjs";
@@ -182,9 +181,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const stages = stagesOf(s, step, code, running.get(id) ?? null, (kind) => jobs.has(`${kind} ${id}`), !notWinning(fights));
     return { id, workflow: "skill", step, holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null,
       next: mine(s) ? nextOf(id, step, stages, { holder: holders.get(id) ?? null, fights, error: errors.get(id) ?? null }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
-      input: { instruction: instruction(id), body, variation, cell, hub, panel: s.task.panel ?? null, stuckAfter: STUCK_AFTER, changes: TASK_CHANGES, search: searchOf(variation, code) },
+      input: { instruction: instruction(id), body, variation, cell, hub, panel: s.task.panel ?? null, search: searchOf(variation, code) },
       facts: s.facts, baseline: s.baseline, fights: fights ?? null, candidate: s.candidate, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
-      looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], unimproved: s.unimproved, tries: s.tries,
+      looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [],
       stages };
   };
 
@@ -448,8 +447,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   };
   /**
    * Whether `by` has worked on task state `s`'s skill: reported a change to it, held it as its code
-   * moved with no change reported (`held`), or probed a try at it. One that has neither judges its
-   * look nor reopens it once it has stopped for its changes.
+   * moved with no change reported (`held`), or probed a try at it. One that has does not judge its
+   * look.
    */
   const workedOn = (s, by) => s.facts.some((f) => (f.type === "changed" && (f.by === by || f.held === by)) || (f.type === "probed" && f.by === by));
   /** The refusal of a budget `hours` that is none, or null. */
@@ -638,19 +637,16 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     },
 
     /**
-     * `reopened` a task stuck or closed, or `closed` one, by anyone but one that holds it not: done
+     * `reopened` a task closed, or `closed` one, by anyone but one that holds it not: done
      * (`met`) where every install run is run and its finish met, else not met, with why (`note`).
-     * It is reopened by one that has not worked on its skill (`workedOn`): reopened, a task has its
-     * changes to spend again, which is not its own agent's to give itself.
      */
     end(id, { by, note }, type) {
       const s = stateOf(id);
       if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: ${type} there`);
       const holder = holders.get(id);
       if (holder && holder.by !== by) return refuse(409, `${holder.by} holds it`);
-      if (type === "reopened" && !s.closed && !stuck(s)) return refuse(409, "it is neither stuck nor closed");
+      if (type === "reopened" && !s.closed) return refuse(409, "it is not closed");
       if (type === "reopened" && !s.task.panel) return refuse(409, "it was opened before a task's opponents were fixed as it opens: open a new task on its variation");
-      if (type === "reopened" && workedOn(s, by)) return refuse(409, `${by} has changed or probed it: it is reopened by one that has not, the owner or whoever keeps the hub`);
       if (type === "closed" && s.closed) return refuse(409, "it is closed");
       const left = type === "closed" ? toInstall(s, codeKey()) : [], why = typeof note === "string" ? note.trim() : "";
       if (type === "closed" && left.length && !why) return refuse(400, `not done (${left.map((one) => one.run).join(", ")} to run${left.some((one) => unmetOf(s, one.run)) ? ", its finish not met" : ""}): `

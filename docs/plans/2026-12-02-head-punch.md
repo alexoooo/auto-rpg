@@ -72,7 +72,7 @@ sides; neither `52e431` nor `4c8515`, below, is in the record now), by throwaway
 
 - **The recipe** ([developing a skill](../recipes/skill.md)) is the procedure, and the hub's skill
   task (`hub/skill.mjs`) runs it: each change one commit, measured and judged by the hub; each look
-  judged by an agent that made no change; its fights gated, its changes counted, and an end that
+  judged by an agent that made no change; its fights gated, and an end that
   is not a success closed as one, with why. This plan adds its goal, its order and its readings,
   and repeats none of those rules.
 - **It enters as a `straight-punch` variation a fighter holds** (`"straight-punch/head"` in its
@@ -183,12 +183,11 @@ leads, from the readings below:
 - **Its gains in bouts were against one opponent**, `-initiative-0.5-bbf583`, now the fighter its
   fights are read on: what that fighter does that the punch answers is read from those bouts.
 
-The task ends as the hub's instruction says: closed with why where no change moves its fights,
-stopped by the hub after five changes in a row short of its best (worse, held, or kept and its
-look then refused), or after thirty in all. A change its fights and its drill cannot tell from
-its best is not one of the five and does not end their row, and is one of the thirty: at a
-quarter to half an hour each, thirty are eight to fifteen hours, and the agent that sees its
-readings flat ends it sooner, with what they say.
+The task is worked until the punch fights better and is installed. The owner, 2026-12-05: "the
+intention is for the skill development to succeed. if the skill development fails, that's not
+good, i want it to succeed -- why would we want to stop it if the goal is to finish it?" The hub
+stops no task for its changes, and a reading that stays flat is read again from its why for the
+next lead.
 
 ### 4. Tune, install and finish
 

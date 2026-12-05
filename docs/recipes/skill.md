@@ -115,9 +115,10 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   passes a trial; the hub says so, against the code it changed and against the task's best, and the
   agent decides what to keep (the owner, 2026-12-05: "shouldn't it be up to the developing agent if
   it should be reverted or otherwise modified?"): a hub that reverted on the drill when fights could
-  not tell cut a change off at its first step. A task stops after `STUCK_AFTER` changes in a row
-  making no progress on its best, a change tried and reverted one of them, a commit no one reported
-  as a change judged and counted as one (`moved`), what the hub itself wrote not counted. A skill's
+  not tell cut a change off at its first step. A commit no one reported as a change is judged as
+  one (`moved`). The hub stops no task for its changes (the owner, 2026-12-05: "why would we want
+  to stop it if the goal is to finish it?"): it stopped one after 5 changes in a row short of its
+  best, or 30 in all, which no one had asked for. A skill's
   change touches nothing that measures or judges it (`REFEREE`, `hub/recipe.mjs`): a defect there is
   reported on the task (`report`), since a session that changes its referee judges itself (the head
   punch's changed the punch five times and the hub and its reading more than forty). And a skill is trialled,
@@ -211,10 +212,10 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   once it closes done. A skill
   task closed says met or not (`met`); its table cells may not hold it at all (the head punch's
   held only the trunk punch), so its fights are where it is read.
-- **A task ends honestly**: done (`met`) once installed and its finish met, or closed before that
-  by whoever works it, recorded not met with why (`note`), and it is given `TASK_CHANGES` changes
-  each time it is opened, then stops as a task stuck does. The head punch's could end only met or
-  by the owner's word that it was, so a skill that did not help was run on.
+- **A task is worked until it is done** (`met`): installed, and its finish met. The owner,
+  2026-12-05: "if the skill development fails, that's not good, i want it to succeed -- why would
+  we want to stop it if the goal is to finish it?" One closed before that is recorded not met
+  with why (`note`), and may be reopened.
 - **Widen one case at a time** (the other hand, loadouts, approaches, moving targets, misses),
   keeping the earlier cases in the mix.
 - **Confirm once on the cells' cases at 120 and 480 Hz.**

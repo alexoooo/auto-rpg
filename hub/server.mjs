@@ -208,11 +208,11 @@ const skills = skillWorkflow({ root: ROOT, facts, record, commitRecord: commit, 
 const WAIT_MOST = 600;
 /**
  * **A skill task in brief** (`GET /tasks/<id>`, everything with `?full`): what it is, its step and
- * the one thing it waits on (`next`), its changes counted, its code's look and fight reading, and
+ * the one thing it waits on (`next`), its code's look and fight reading, and
  * its last few facts; the head punch's whole task was 133 KB, read each turn.
  */
-const brief = ({ id, step, holder, error, next, unimproved, tries, input: { body, variation, cell, hub, stuckAfter, changes }, looked, strips, fights, facts: all }) => ({
-  id, body, variation, cell, hub, step, holder, error, next, changes: { unimproved, stuckAfter, tries, of: changes }, looked, strips,
+const brief = ({ id, step, holder, error, next, input: { body, variation, cell, hub }, looked, strips, fights, facts: all }) => ({
+  id, body, variation, cell, hub, step, holder, error, next, looked, strips,
   fights, facts: all.slice(-5), more: `GET /tasks/${id}?full: its instruction, its ${all.length} facts and its stages`,
 });
 /** What a look's file is served as: its strips and its counts. */

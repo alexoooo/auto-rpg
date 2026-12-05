@@ -11,7 +11,7 @@ import { notWinning, RUNS, STALL } from "../hub/recipe.mjs";
 import { skillWorkflow } from "../hub/skill.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { characterNamed, modelCharacter } from "../src/core/bodies/models.ts";
-import { COMPUTE_METHOD, FIGHT_HORIZON, ratingHistory, skillStep, skillTasks, strongest, STUCK_AFTER, TASK_CHANGES } from "../src/app/hub-record.ts";
+import { COMPUTE_METHOD, FIGHT_HORIZON, ratingHistory, skillStep, skillTasks, strongest } from "../src/app/hub-record.ts";
 
 /**
  * The hub's skill workflow carried a skill from nothing to closed only in pieces, each piece
@@ -260,7 +260,6 @@ test("an agent alone takes a skill from not written to installed through the hub
     ok(hub.end(id, { by: agent, note: "its bouts are lost to the same counter whatever the kick" }, "closed"));
     assert.deepEqual([step(), facts.at(-1).met, facts.at(-1).note], ["closed", false, "its bouts are lost to the same counter whatever the kick"],
       "but ends where its agent says why, recorded not met: the head punch's could end only met, or by the owner's word for it");
-    assert.match(hub.end(id, { by: agent }, "reopened").body.error, /reopened by one that has not/, "reopened, a task has its changes to spend again: not its own agent's to give itself");
     ok(hub.end(id, { by: "owner" }, "reopened"));
     await settled();
     facts.splice(facts.indexOf(facts.findLast((f) => f.type === "ran" && f.run === "rate")), 1);
@@ -329,26 +328,6 @@ test("a fighter holding a skill being developed is not rated until its task clos
   assert.deepEqual(strongest([...plays, opened, closed(false)], "man"), ["plain", "foe"], "closed not met: its skill does not work, and it is still none");
   assert.deepEqual(strongest([...plays, opened, closed(true)], "man"), ["holder", "plain", "foe"], "closed done: rated");
   assert.deepEqual(ratingHistory([...plays, opened]).filter((point) => point.fighter === "holder"), [], "nor has it a point on the ratings over time");
-});
-
-// The agent decides what to keep, so the stop on a task going nowhere counts changes making no progress on its best: a change tried and reverted is one, the revert none.
-test("a task stops after changes in a row making no progress on its best code", () => {
-  const at = (k) => new Date(Date.UTC(2026, 0, 1, 0, 0, k)).toISOString(), task = "t";
-  const measured = (k, of, code) => ({ type: "measured", at: at(k), task, of, commit: code, code, look: `looks/${code}`, trials: 4, passed: 1, down: 0, value: 0.1, fights: { failed: "not read here" } });
-  const facts = [{ type: "skill-task", at: at(0), by: "agent", task, hub: "hub", body: "man", variation: "kick/front", cell: "kick", panel: [] }, measured(1, "baseline", "best"),
-    { type: "verdict", at: at(2), by: "agent", task, look: "looks/best", looks: true, note: "a kick" }];
-  const tried = (k, progress) => facts.push({ type: "changed", at: at(k), by: "agent", task, commit: `c${k}`, note: "" }, measured(k + 0.5, "change", `c${k}`),
-    { type: "judged", at: at(k + 0.6), task, commit: `c${k}`, kept: true, ...(progress === "better" ? {} : { did: "worse" }), progress });
-  for (let k = 0; k < STUCK_AFTER - 1; k++) { tried(10 + 2 * k, "worse"); tried(11 + 2 * k, "same"); }
-  const state = () => skillTasks(facts)[0];
-  assert.deepEqual([state().unimproved, skillStep(state(), state().baseline.code)], [STUCK_AFTER - 1, "look"], "each change tried counts, its revert to the best does not");
-  tried(100, "worse");
-  assert.equal(skillStep(state(), state().baseline.code), "stuck");
-  facts.push({ type: "reopened", at: at(200), by: "owner", task });
-  tried(201, "better");
-  assert.deepEqual([state().unimproved, state().best.code], [0, "c201"], "a change making progress is its best");
-  for (let k = 1; k < TASK_CHANGES; k++) tried(201 + k, k % 4 ? "same" : "better");
-  assert.deepEqual([state().tries, skillStep(state(), state().baseline.code)], [TASK_CHANGES, "stuck"], "and however it progresses, it stops once its changes are spent");
 });
 
 // The hub was stopped as it banked the head punch's matchup against `carry-0.75` (2026-12-05): started again it found a bank there, of 7 of its 12 bouts, and forked that. And its five banks, 12 bouts each on a machine of 30 lanes, were played one after another: 20 minutes of a first measure, most of the lanes idle.

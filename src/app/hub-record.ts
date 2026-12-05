@@ -37,7 +37,7 @@
  *   not committed), judging nothing: its `look` and `count`, or why it `failed`;
  * - `ran`: one of its install runs (`INSTALL`, `hub/recipe.mjs`) on the code `code`, what it ran
  *   (`args`), the last of what it printed (`said`, the whole in `log`), and how it ended;
- * - `reopened`, `closed`: a task stuck let go on, or ended (closed only once installed).
+ * - `reopened`, `closed`: a task closed let go on, or ended (closed only once installed).
  */
 import { bradleyTerry } from "../evaluation/rating.ts";
 import { characterNamed, modelCharacter, modelHolding, type BodyModel } from "../core/bodies/models.ts";
@@ -540,20 +540,6 @@ export function belowFrontier(events: readonly HubEvent[], group = sameBody): Ma
 }
 
 /**
- * How many of a skill task's changes in a row making no progress on its best code stop it, until it
- * is reopened: each change reported and each code move no one reported (`by` "moved"), not what the
- * hub itself wrote (a run's writing, a search's best).
- */
-export const STUCK_AFTER = 5;
-
-/**
- * **How many changes a skill task is given** each time it is opened or reopened, counted as
- * `STUCK_AFTER` counts them: past it, it stops as a task stuck does, however it progresses, so a
- * task left unattended ends rather than running on while each few changes edge its best.
- */
-export const TASK_CHANGES = 30;
-
-/**
  * **What a change did**, its look `after` against the look of the code it changed `before`, and,
  * where both were read in fights, its fights against its baseline's state by state (`against`,
  * `pairedFights`). The hub says it; the agent decides what to keep. In fights first, what a skill is
@@ -581,9 +567,10 @@ export function judge(before: Count, after: Count, tuned = false, against: { rea
 
 /**
  * Where a skill task is: the hub measuring, a look's verdict awaited, an agent's change awaited,
- * the skill's search running or its best being written, stopped for its changes (`stuck`), or closed.
+ * the skill's search running or its best being written, or closed. No task is stopped for its
+ * changes: it is worked until its skill is done.
  */
-export type SkillStep = "measure" | "look" | "change" | "tune" | "stuck" | "closed";
+export type SkillStep = "measure" | "look" | "change" | "tune" | "closed";
 
 /** A code a task kept: its look, and the change that made it, where one did (none for the code as it stood). */
 export interface Kept {
@@ -595,7 +582,6 @@ export interface Kept {
  * **A skill task as its facts leave it**: its facts, oldest first; the codes it kept, the last its
  * code now (`kept`; a revert of the hub's took one off); its best code (`best`: the first, then
  * each a change made progress to); the latest verdict on each code; a change not judged yet; the
- * changes in a row making no progress on its best since the last that did, or since reopened; the
  * search running (`tuning`); its best looked at and awaiting a verdict, or said to look right and
  * awaiting its write (`candidate`, `approved`); and whether it is closed, as one with no panel is.
  */
@@ -607,9 +593,6 @@ export interface SkillTaskState {
   readonly best: Measured | null;
   readonly verdicts: ReadonlyMap<string, Verdict>;
   readonly pending: Changed | null;
-  readonly unimproved: number;
-  /** The changes counted toward `TASK_CHANGES` since it was opened or last reopened. */
-  readonly tries: number;
   readonly tuning: Tuning | null;
   readonly candidate: Tuned | null;
   readonly approved: boolean;
@@ -622,11 +605,11 @@ const isSkillEvent = (e: HubEvent): e is SkillEvent => e.type !== "tried" && e.t
 /** Every skill task in the record, the oldest opened first. */
 export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
   const facts = events.filter(isSkillEvent).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-  type Building = { task: SkillTask; facts: SkillEvent[]; kept: Kept[]; verdicts: Map<string, Verdict>; pending: Changed | null; after: Measured | null; best: Measured | null; unimproved: number; tries: number;
+  type Building = { task: SkillTask; facts: SkillEvent[]; kept: Kept[]; verdicts: Map<string, Verdict>; pending: Changed | null; after: Measured | null; best: Measured | null;
     tuning: Tuning | null; candidate: Tuned | null; approved: boolean; tuned: boolean; closed: boolean };
   const tasks = new Map<string, Building>();
   for (const e of facts) {
-    if (e.type === "skill-task") { tasks.set(e.task, { task: e, facts: [e], kept: [], verdicts: new Map(), pending: null, after: null, best: null, unimproved: 0, tries: 0, tuning: null, candidate: null, approved: false, tuned: false, closed: false }); continue; }
+    if (e.type === "skill-task") { tasks.set(e.task, { task: e, facts: [e], kept: [], verdicts: new Map(), pending: null, after: null, best: null, tuning: null, candidate: null, approved: false, tuned: false, closed: false }); continue; }
     const t = tasks.get(e.task);
     if (!t) continue;
     t.facts.push(e);
@@ -643,33 +626,24 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
         break;
       case "judged":
         if (e.kept && t.after) t.kept.push({ measured: t.after, change: e.commit });
-        // A change making progress on the best is the best; one the drill cannot tell from it neither ends a run nor adds to it. Facts before `progress` were judged against the code they changed.
-        // What the hub itself wrote (a run's writing, a search's best) is no try at the skill: it makes progress or leaves the run as it was.
-        {
-          const progress = e.progress ?? (!e.kept ? "worse" : e.did ?? "better"), hubs = t.pending?.by === "run" || t.pending?.by === "search";
-          if (progress === "better" && e.kept && t.after) t.best = t.after;
-          t.unimproved = progress === "better" ? 0 : progress === "same" || hubs ? t.unimproved : t.unimproved + 1;
-          if (!hubs) t.tries++;
-        }
+        // A change making progress on the best is the best. Facts before `progress` were judged against the code they changed.
+        if ((e.progress ?? (!e.kept ? "worse" : e.did ?? "better")) === "better" && e.kept && t.after) t.best = t.after;
         t.pending = null; break;
       case "verdict":
         t.verdicts.set(e.look, e);
         if (e.candidate) { if (e.looks) t.approved = true; else t.candidate = null; }
-        if (e.reverted) { t.kept.pop(); t.unimproved++; }
+        if (e.reverted) t.kept.pop();
         break;
       case "tuning": t.tuning = e; t.candidate = null; t.approved = false; break;
       case "tuned": t.tuning = null; t.candidate = e.kept === "best" && e.look ? e : null; t.approved = false; t.tuned ||= e.failed === undefined; break;
       case "priced": case "probed": case "ran": case "reported": break;
-      case "reopened": t.unimproved = 0; t.tries = 0; t.closed = false; break;
+      case "reopened": t.closed = false; break;
       case "closed": t.closed = true; break;
       default: { const never: never = e; throw new Error(`no skill fact ${JSON.stringify(never)}`); }
     }
   }
   return [...tasks.values()].map(({ after: _, ...state }) => ({ ...state, closed: state.closed || !state.task.panel, baseline: state.kept.at(-1)?.measured ?? null }));
 }
-
-/** Whether a task stops for its changes: `STUCK_AFTER` in a row making no progress on its best, or `TASK_CHANGES` since it was opened or reopened. */
-export const stuck = (state: SkillTaskState): boolean => state.unimproved >= STUCK_AFTER || state.tries >= TASK_CHANGES;
 
 /** A fight reading that read something. */
 export type FightRead = Exclude<FightReading, { readonly failed: string }>;
@@ -687,7 +661,6 @@ export function skillStep(state: SkillTaskState, code: string): SkillStep {
   if (state.closed) return "closed";
   if (state.pending) return "measure";
   if (state.tuning || (state.candidate && state.approved)) return "tune";
-  if (stuck(state)) return "stuck";
   const fights = state.baseline?.fights;
   if (state.baseline?.code !== code || (state.baseline.look !== null && (fights === undefined || (!("failed" in fights) && !fightsNow(fights))))) return "measure";
   if (state.candidate) return "look";
