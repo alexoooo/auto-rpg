@@ -88,13 +88,14 @@ const configurationText = (c) => {
   return [c.body, ...set(c.physique), ...set(c.attributes), c.loadout.join(", "), `${c.skills.length} skills`, c.mind].join(" · ");
 };
 
+/** What is in flight: each open skill task where it stands in the recipe (`flow`), then each task held, by whom and since when. */
 const inFlight = (tasks) => {
-  const held = tasks.filter((task) => task.holder !== null);
-  if (held.length === 0) return note("Nothing is in flight.");
-  return table(["Task", "Step", "Held by", "Since", "On"], held.map((task) => {
-    const c = task.step === "play" ? task.proposal?.configuration : null, on = task.workflow === "skill" ? `${task.input.body}'s ${task.input.variation}` : c ? configurationText(c) : "";
-    return [el("code", { textContent: task.id }), task.step, task.holder.by, timeText(task.holder.since), on];
-  }));
+  const open = tasks.filter((task) => task.workflow === "skill" && task.step !== "closed"), held = tasks.filter((task) => task.holder !== null);
+  return el("div", {}, ...open.map((task) => el("div", { className: "skill" }, el("h3", { textContent: `${task.input.body}'s ${task.input.variation}` }), flow(task))),
+    held.length === 0 ? note("Nothing is held.") : table(["Task", "Step", "Held by", "Since", "On"], held.map((task) => {
+      const c = task.step === "play" ? task.proposal?.configuration : null, on = task.workflow === "skill" ? `${task.input.body}'s ${task.input.variation}` : c ? configurationText(c) : "";
+      return [el("code", { textContent: task.id }), task.step, task.holder.by, timeText(task.holder.since), on];
+    })));
 };
 
 /** Post `body` to the hub at `path`, then draw it again; a refusal is said in an alert's place, under the task. */
@@ -152,6 +153,8 @@ const skillRows = (task) => {
   return rows.reverse();
 };
 
+/** Whether a stage is at work or waiting on the hub's queue: what its last run said is not yet what it says. */
+const working = (one) => one.state === "now" || one.state === "queued";
 /** What each phase of the recipe is called on the page; develop goes round, a change measured and looked at each time. */
 const PHASES = { develop: "Develop ↻", tune: "Tune", install: "Install", close: "Close" };
 const STATES = { now: "now", queued: "queued", done: "done", again: "to run again", failed: "failed", next: "next", ahead: "ahead" };
@@ -166,13 +169,13 @@ const flow = (task) => {
     title: [STATES[one.state], one.at ? `last ${timeText(one.at)}` : "", one.said].filter(Boolean).join("\n") });
   const parts = phases.flatMap((phase, k) => [k ? el("span", { className: "arrow", textContent: "→" }) : null,
     el("div", { className: "phase" }, el("small", { textContent: PHASES[phase] }), el("ol", {}, ...stages.filter((one) => one.phase === phase).map(chip)))]);
-  const current = stages.find((one) => one.state === "now" || one.state === "queued") ?? stages.find((one) => ["failed", "again", "next"].includes(one.state));
+  const current = stages.find(working) ?? stages.find((one) => ["failed", "again", "next"].includes(one.state));
   const since = current?.state === "now" && task.holder ? `, since ${timeText(task.holder.since)}` : "";
-  const where = !current ? "Closed." : `${PHASES[current.phase]}: ${current.name}, ${STATES[current.state]}${since}${current.said && current.state !== "now" ? ` (${current.said})` : ""}`;
+  const where = !current ? "Closed." : `${PHASES[current.phase]}: ${current.name}, ${STATES[current.state]}${since}${current.said && !working(current) ? ` (${current.said})` : ""}`;
   return el("div", {}, el("p", { className: "note where", textContent: `Where it is: ${where}` }), el("div", { className: "flow" }, ...parts));
 };
 
-/** A skill task: what it works on and where it is, its stages as a flow, its history newest first, the strips of its code as kept, and the owner's buttons. */
+/** A skill task: what it works on and where it is, its history newest first, the strips of its code as kept, and the owner's buttons. */
 const skillTask = (task) => {
   const { body, variation, cell, hub, stuckAfter } = task.input, said = el("p", { className: "note error" });
   const buttons = !task.mine ? null : el("span", {},
@@ -192,7 +195,7 @@ const skillTask = (task) => {
     el("button", { className: "act", type: "button", textContent: "Looks like the motion", onclick: verdict(true) }), " ",
     el("button", { className: "act", type: "button", textContent: "Does not", onclick: verdict(false) })) : null;
   return el("div", { className: "skill" },
-    el("h3", {}, `${body}'s ${variation} `, el("small", { className: "note", textContent: `${cell} cell · ${where}` }), " ", buttons, " ", tune), flow(task), searching,
+    el("h3", {}, `${body}'s ${variation} `, el("small", { className: "note", textContent: `${cell} cell · ${where}` }), " ", buttons, " ", tune), searching,
     task.error ? el("p", { className: "note error", textContent: task.error }) : null, said,
     table(["At", "What", "Commit", "By", "Note", "Before: passed · down · value", "After", "Verdict"], skillRows(task)), looking,
     task.strips.length ? el("details", { open: task.step === "look" }, el("summary", { className: "note",
@@ -376,7 +379,7 @@ const refresh = async () => {
   [tasks, ratings, names, compute, below] = await Promise.all([ask("/tasks"), ask("/ratings"), ask("/fighters"), ask("/compute"), ask("/frontier/below")]);
   draw();
   // The hub's last change: the latest time any task was reported on or taken, or a rating made.
-  const changes = [...tasks.flatMap((t) => [...t.results.map((r) => r.at), t.holder?.since]), ...ratings.map((r) => r.at)].filter(Boolean).map(Date.parse);
+  const changes = [...tasks.flatMap((t) => [...(t.results ?? t.facts ?? []).map((r) => r.at), t.holder?.since]), ...ratings.map((r) => r.at)].filter(Boolean).map(Date.parse);
   document.getElementById("times").textContent = `refreshed ${clock(Date.now())} · last update ${changes.length ? clock(Math.max(...changes)) : "none"}`;
 };
 /** Draw what was read, only the fighters within the distance of the frontier picked; every one at any distance. */
@@ -396,6 +399,12 @@ const draw = () => {
 document.getElementById("refresh").addEventListener("click", () => void refresh());
 document.querySelector("#near select").addEventListener("change", draw);
 await refresh();
+/** Every 10 s while the page is seen: what is in flight read again and drawn in place, the rest left as it is. */
+setInterval(async () => {
+  if (document.hidden) return;
+  tasks = await ask("/tasks");
+  document.getElementById("flight").replaceChildren(inFlight(tasks));
+}, 10_000);
 </script>
 </body>
 </html>
