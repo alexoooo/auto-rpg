@@ -158,7 +158,7 @@ const instruction = (id) => [
 
 /** A look's counts in words. */
 /** A fight reading in words (`fight-reading.mjs`). */
-const inFights = (f) => !f ? "" : f.failed ? `; in fights not read, ${f.failed}` : `; in fights, holding it, ${f.value} bar ahead after ${f.horizon} s against ${f.without} without (gap ${f.gap} ± ${f.se}, the fight changed at ${Math.round(f.moved * 100)}% of ${f.read} states, for the better at ${Math.round(f.beats * 100)}%${f.against ? `; ${f.against.mean >= 0 ? "+" : ""}${f.against.mean} ± ${f.against.se} against its baseline at ${f.against.states} of them` : ""}${f.opponents ? `; by opponent, ${Object.entries(f.opponents).map(([o, r]) => `${o} ${r.gap >= 0 ? "+" : ""}${r.gap} ± ${r.se ?? "?"} at ${r.read}`).join(", ")}` : ""})`;
+const inFights = (f) => !f ? "" : f.failed ? `; in fights not read, ${f.failed}` : `; in fights, holding it, ${f.value} bar ahead after ${f.horizon} s against ${f.without} without (gap ${f.gap} ± ${f.se}, the fight changed at ${Math.round(f.moved * 100)}% of ${f.read} states, for the better at ${Math.round(f.beats * 100)}%${f.against ? `; ${f.against.mean >= 0 ? "+" : ""}${f.against.mean} ± ${f.against.se} against its baseline at ${f.against.states} of them` : ""}${f.opponents ? `; by opponent, ${Object.entries(f.opponents).map(([o, r]) => r.read ? `${o} ${r.gap >= 0 ? "+" : ""}${r.gap} ± ${r.se ?? "?"} at ${r.read}` : `${o} on offer at none of ${r.forked}`).join(", ")}` : ""})`;
 const counts = (m) => m.failed ? "its look failed" : `${m.passed}/${m.trials} passed, ${m.down} down, value ${m.value}${inFights(m.fights)}`;
 
 /**
@@ -170,17 +170,19 @@ export const FIGHT_STATES = 200, FIGHT_NUDGES = 4, FIGHT_BOUTS = 6;
 
 /**
  * **A skill's fight readings against each opponent, as one** (`fight-reading.mjs`'s each, its
- * `opponent` named): their means and shares weighted by the states each read, the gap's standard
- * error of the weighted mean (of those with one), each state's value named by its opponent, and
+ * `opponent` named): their means and shares weighted by the states each read (one that read none,
+ * the skill never on offer against it, weighs nothing), the gap's standard error of the weighted
+ * mean (of those with one), each state's value named by its opponent, and
  * each opponent's own states read, gap and error, so what a change does against one is not lost in
  * the mean.
  */
-export function combinedFights(reads) {
-  const n = reads.reduce((a, r) => a + r.read, 0), mean = (of) => reads.reduce((a, r) => a + r.read * of(r), 0) / n;
+export function combinedFights(all) {
+  const reads = all.filter((r) => r.read > 0), n = reads.reduce((a, r) => a + r.read, 0), mean = (of) => reads.reduce((a, r) => a + r.read * of(r), 0) / n;
+  if (!n) return { failed: `the skill was on offer at none of the states forked against ${all.map((r) => r.opponent).join(", ")}` };
   const round = (x) => Math.round(x * 1e4) / 1e4, erred = reads.filter((r) => Number.isFinite(r.se)), counted = erred.reduce((a, r) => a + r.read, 0);
   return { game: reads[0].game, horizon: reads[0].horizon, read: n, value: round(mean((r) => r.value)), without: round(mean((r) => r.without)),
     gap: round(mean((r) => r.gap)), se: round(Math.sqrt(erred.reduce((a, r) => a + (r.read * r.se) ** 2, 0)) / counted), beats: round(mean((r) => r.beats)),
-    moved: round(mean((r) => r.moved)), opponents: Object.fromEntries(reads.map((r) => [r.opponent, { read: r.read, gap: r.gap, se: r.se, bank: r.bank }])),
+    moved: round(mean((r) => r.moved)), opponents: Object.fromEntries(all.map((r) => [r.opponent, r.read ? { read: r.read, gap: r.gap, se: r.se, bank: r.bank } : { read: 0, forked: r.forked, bank: r.bank }])),
     states: Object.fromEntries(reads.flatMap((r) => Object.entries(r.states).map(([save, value]) => [`${r.opponent} ${save}`, value]))) };
 }
 

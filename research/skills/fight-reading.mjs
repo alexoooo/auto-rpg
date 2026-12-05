@@ -16,8 +16,9 @@
  * Over the states: those means, the mean gap and its standard error (`gap`, `se`), the share of
  * states where holding the skill did better (`beats`) and where it changed the fight at all
  * (`moved`), and each state's value (`states`), so two codes' readings are compared state by
- * state. Its last line is that reading as JSON (`{ "fights": ... }`). It fails where no state was
- * forked both ways.
+ * state. Its last line is that reading as JSON (`{ "fights": ... }`). Where states were forked but
+ * the skill was on offer at none, it reads none (`read` 0): the skill does not come into those
+ * fights. It fails where no state was forked at all.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -54,7 +55,12 @@ for (const line of lines) {
 const read = [];
 for (const [save, { free, without }] of states)
   if (free.length && without.length) read.push({ save, value: mean(free.map(valueOf)), without: mean(without.map(valueOf)) });
-if (!read.length) throw new Error(`no state of the bank made at ${bank}, on the game at ${game}, was forked for ${horizon} s with ${skill} and without it`);
+if (!lines.length) throw new Error(`no state of the bank made at ${bank}, on the game at ${game}, was forked for ${horizon} s with ${skill} and without it`);
+if (!read.length) {
+  console.log(`${skill} was on offer at none of the ${states.size} fight states forked of the bank made at ${bank}, on the game at ${game}`);
+  console.log(JSON.stringify({ fights: { bank, game, horizon, read: 0, forked: states.size, states: {} } }));
+  process.exit(0);
+}
 
 const round = (x) => Math.round(x * 1e4) / 1e4, gaps = read.map((one) => one.value - one.without);
 const fights = {
