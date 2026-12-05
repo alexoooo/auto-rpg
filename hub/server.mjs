@@ -164,7 +164,7 @@ async function play() {
   if (tried.games && !tried.same) await measure(tried.fighter, configuration);
 }
 
-/** A fighter played as a proposal is, or against the fighters named (`opponents`), its compute read after (a skill's finish, `hub/skill.mjs`): its id, games and bouts, or why it has none. */
+/** A fighter played as a proposal is, or against the fighters named (`opponents`), its compute read after (a skill's finish, `hub/finish.mjs`): its id, games and bouts, or why it has none. */
 async function fight(proposal) {
   const tried = await tryFighter(proposal);
   if (tried.games && !tried.same) await measure(tried.fighter, proposal.configuration);

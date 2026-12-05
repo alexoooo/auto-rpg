@@ -6,7 +6,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import "./harness/preload-data.mjs"; // the frontier names its fighters from the game's data, as the hub's server loads it
-import { INSTALL, skillWorkflow, STALL } from "../hub/skill.mjs";
+import { INSTALL, STALL } from "../hub/recipe.mjs";
+import { skillWorkflow } from "../hub/skill.mjs";
 import { COMPUTE_METHOD, FIGHT_HORIZON } from "../src/app/hub-record.ts";
 
 /**

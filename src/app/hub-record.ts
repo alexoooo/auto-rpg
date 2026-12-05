@@ -33,7 +33,7 @@
  *   "search");
  * - `probed`: a look at the working tree as it stood (`code`, its key once committed whole; `files`
  *   not committed), judging nothing: its `look` and `count`, or why it `failed`;
- * - `ran`: one of its install runs (`INSTALL`, `hub/skill.mjs`) on the code `code`, what it ran
+ * - `ran`: one of its install runs (`INSTALL`, `hub/recipe.mjs`) on the code `code`, what it ran
  *   (`args`), the last of what it printed (`said`, the whole in `log`), and how it ended;
  * - `reopened`, `closed`: a task stuck let go on, or ended (closed only once installed).
  */
@@ -167,7 +167,7 @@ export const FIGHT_HORIZON = 3;
  * was of its foe's `horizon` s on with the Mind holding it (`value`), against with the Mind not
  * holding it (`without`), their gap and its standard error, and the shares of states where holding
  * it changed the fight (`moved`) and changed it for the better (`beats`); each state's value is kept
- * beside the task's runs, not here. Read against the fighters its finish plays (`hub/skill.mjs`),
+ * beside the task's runs, not here. Read against the fighters its finish plays (`hub/fights.mjs`),
  * each opponent's own states, gap, error and bank (`opponents`); one read before, of its body's
  * Warrior's mirror bank alone (`bank`). It judges nothing: it is read by the agent developing the skill.
  */

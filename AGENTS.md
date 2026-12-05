@@ -51,7 +51,7 @@ node scripts/inventory.mjs            # what each body's Mind reads to price a f
   `npm run preview` on another port and kill it by PID (`netstat -ano | findstr :<port>`; killing
   `npx` leaves `vite` running).
 - **What plays the game for research runs through the hub**, never by hand: a skill's looks,
-  search and install runs (`INSTALL`, `hub/skill.mjs`). `.claude/settings.json` refuses an
+  search and install runs (`INSTALL`, `hub/recipe.mjs`). `.claude/settings.json` refuses an
   agent's shell every `research/` script, `evaluate`, `match`, `measure` and `look`, and edits
   to itself; the hub runs each within a budget and ends it on its readings (`STALL`).
 - **Temporary files** in `.tmp/<task>/`, deleted when the task lands; something kept outside Git

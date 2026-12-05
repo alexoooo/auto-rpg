@@ -73,13 +73,13 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 - **A try is a probe**: the hub looks at the working tree as it stands (`POST /tasks/<id>/probe`),
   judging nothing, so a try is seen before it is committed. A change committed exactly as probed is
   measured by that look, and a commit of nothing a look reads (a document, a test, the hub) is not
-  looked at (`codeKey`, `hub/skill.mjs`).
+  looked at (`codeKey`, `hub/code.mjs`).
 - **The primary screen first**: one fixture, one hand, one loadout, one rate. The rest is step 5.
 - **A test asks only what the skill offers**: the marks, limbs and loadouts its Option offers
   (`caseFaults`, `strikesBy`). Orders it does not take read as a missing skill (`9dd4c338`,
   `0b866060`, `046bb933`).
 - **Its drill is at a target that lets it happen**, as a punch on a pad: whether it does the motion.
-- **Each change is read in fights too, as it is made** (`fights`, `hub/skill.mjs`), in the
+- **Each change is read in fights too, as it is made** (`fightReader`, `hub/fights.mjs`), in the
   matchups its finish plays: the frontier's best fighter on its body not holding it, against each
   fighter the rate plays that fighter against once it holds the skill, each matchup banked once
   and its bank forked at its share of 200 states more, at those where the skill is on offer: the
@@ -113,7 +113,7 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   falling more, toward a best the confirmation refuses; ranked by falls first, it would climb
   toward not kicking. Hand-picked variants are not a search. Given no
   clock or count, it runs to its plateau (`--patience 30`).
-- **The hub ends it on its readings** (`STALL`, `hub/skill.mjs`): its first prices it (`priced`,
+- **The hub ends it on its readings** (`STALL`, `hub/recipe.mjs`): its first prices it (`priced`,
   on the task), and it is ended once 12 generations have not raised the score its result is
   judged on (its checked best on the worse of its rates) past the start's, or once its budget is
   spent (4 h, or the tune's `hours`); what it has is then confirmed as at a plateau. The head
@@ -139,7 +139,7 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 
 ### 5. Install and confirm
 
-- **Its runs are the hub's** (`INSTALL`, `hub/skill.mjs`; `POST /tasks/<id>/run { by, run }`): the
+- **Its runs are the hub's** (`INSTALL`, `hub/recipe.mjs`; `POST /tasks/<id>/run { by, run }`): the
   fingerprint and inventory kept as its reference, the bank, its forks, the predictors fitted,
   read and priced, the table cells, its finish in the ratings (`rate`), then the fingerprint and
   inventory compared, in that order, each within the hub's budget; what a run writes comes back as

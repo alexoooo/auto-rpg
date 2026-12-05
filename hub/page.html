@@ -157,7 +157,7 @@ const PHASES = { develop: "Develop ↻", tune: "Tune", install: "Install", close
 const STATES = { now: "now", queued: "queued", done: "done", again: "to run again", failed: "failed", next: "next", ahead: "ahead" };
 
 /**
- * A skill task's stages (`stagesOf`, `hub/skill.mjs`) as a flow, phase by phase, each coloured by its
+ * A skill task's stages (`stagesOf`, `hub/recipe.mjs`) as a flow, phase by phase, each coloured by its
  * state, what it said last on hover; above it, where the task is: the stage at work, else the first to act on.
  */
 const flow = (task) => {
