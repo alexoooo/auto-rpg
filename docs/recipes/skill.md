@@ -80,15 +80,17 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   `0b866060`, `046bb933`).
 - **Its drill is at a target that lets it happen**, as a punch on a pad: whether it does the motion.
 - **Each change is read in fights too, as it is made** (`fights`, `hub/skill.mjs`): its body's
-  Warrior's bank of fight states forked at 200 more, the skill added: the fight for 3 s from the
-  skill's Option, the Mind deciding as it always does after, against the fight from the same Mind
-  deciding for itself there, both starting cold (`fork-bank.mjs --horizon`,
-  `research/skills/fight-reading.mjs`): how far ahead the bar is, the gap, the share of states it
-  does better at, and how a change moved it from its baseline, state by state. A fork held only to
-  its Option's end reads a walk to the skill's window and not the blow after it (at the head
-  punch's first reading, 710 of its 718 forks were such walks); and a cold Mind seldom has on offer
-  the walk the warm one took (173 of the head punch's 400 picks), so the state's own pick is no
-  comparison. It judges nothing: the agent developing the skill reads it and decides what to change, and
+  Warrior's bank of fight states forked at 200 more, at those where the skill is on offer: the
+  fight for 3 s by the Mind holding the skill against by the Mind not holding it, each deciding as
+  it always does, both starting cold, under the same 4 nudges (`fork-bank.mjs --horizon`,
+  `research/skills/fight-reading.mjs`): how far ahead the bar is each way, the gap, the share of
+  states where holding it changed the fight and changed it for the better, and how a change moved
+  it from its baseline, state by state. That is the rating's question, a state at a time. What it
+  replaced read less: a fork held to its Option's end reads a walk to the skill's window and not the
+  blow after it (710 of the head punch's first 718 forks were such walks); a Mind forced to the
+  skill's Option says nothing of whether the Mind is right to take it where it does (it took the
+  head punch's own at 48 of 85 states); and the state's own pick is no comparison, a cold Mind
+  seldom having on offer the walk a warm one took (173 of the head punch's 400). It judges nothing: the agent developing the skill reads it and decides what to change, and
   whether the skill fights better is its finish (`rate`, step 5). The head punch reached install,
   20 of 32 on its pad, with no reading of what it did against a foe: whether a skill works is read
   through its development, not once at its end.

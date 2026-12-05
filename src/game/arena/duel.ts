@@ -524,12 +524,14 @@ export class Duel {
    * tuning carries on from where the save left its bodies and its mind. The page's hooks hear
    * nothing of it. A save loads on whatever build made it, part by part (`shapesOf`): a part whose
    * memory this code builds otherwise refuses the save, named, but for a mind's, which stays as
-   * built and starts fresh from the saved bodies; that takes a bout that has not stepped. The sides whose minds started fresh are returned.
+   * built and starts fresh from the saved bodies; that takes a bout that has not stepped. The minds of
+   * the sides `cold` names start fresh so too, built as the save's or not. The sides whose minds
+   * started fresh are returned.
    */
-  load(saved: DuelSave): readonly Side[] {
+  load(saved: DuelSave, cold: readonly Side[] = []): readonly Side[] {
     // Two bouts of different bodies can have worlds of the same counts, which the physics would take.
     const build = requireRecordingIdentity(saved.identity, this.saved);
-    const fresh = SIDES.filter((side) => saved.shapes[mindPart(side)] !== this.shapes[mindPart(side)]), minds = fresh.map(mindPart);
+    const fresh = SIDES.filter((side) => cold.includes(side) || saved.shapes[mindPart(side)] !== this.shapes[mindPart(side)]), minds = fresh.map(mindPart);
     const otherwise = Object.keys(this.shapes).find((part) => saved.shapes[part] !== this.shapes[part] && !minds.includes(part));
     if (otherwise !== undefined) throw new Error(`that save's memory of ${otherwise} is built otherwise by this code; it was saved on ${build}`);
     if (fresh.length > 0 && this.steps > 0)

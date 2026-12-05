@@ -109,14 +109,14 @@ export interface Measured extends Count {
 export const FIGHT_HORIZON = 3;
 
 /**
- * A skill read in fights: at `read` fight states of its body's bank, how far ahead its side's bar
- * was of its foe's `horizon` s after the skill's Option was taken (`value`), against after the
- * same Mind decided for itself there (`pick`), their gap and its standard error, and the share of states it did
- * better at; each state's value is kept beside the task's runs, not here. It
+ * A skill read in fights: at `read` fight states of its body's bank where it is on offer, how far
+ * ahead its side's bar was of its foe's `horizon` s on with the Mind holding it (`value`), against
+ * with the Mind not holding it (`without`), their gap and its standard error, and the shares of
+ * states where holding it changed the fight (`moved`) and changed it for the better (`beats`); each state's value is kept beside the task's runs, not here. It
  * judges nothing: it is read by the agent developing the skill.
  */
 export type FightReading =
-  | { readonly bank: string; readonly game: string; readonly horizon: number; readonly read: number; readonly value: number; readonly pick: number; readonly gap: number; readonly se: number; readonly beats: number;
+  | { readonly bank: string; readonly game: string; readonly horizon: number; readonly read: number; readonly value: number; readonly without: number; readonly gap: number; readonly se: number; readonly moved: number; readonly beats: number;
       /** A change's: how the skill's value moved from its baseline's, state by state over the states both read. */
       readonly against?: { readonly states: number; readonly mean: number; readonly se: number } }
   | { readonly failed: string };

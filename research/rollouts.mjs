@@ -89,7 +89,8 @@ const termsOf = (terms) => terms && {
  * is not read. Without, it is the bout played again from its start, in a world of its own. With
  * `fresh` as well, the load is into a bout built for the fork alone: a save whose Mind this
  * recipe builds otherwise loads only into a bout that has not stepped (`Duel.load`), as under a
- * skill added.
+ * skill added. With `cold` (a side) as well, that side's Mind starts fresh from the save even where
+ * this recipe builds it as the save's was, as one holding a skill added does.
  *
  * With `option` (`{ side, key }`) the branch is also an Option: at the first decision `side`'s
  * Mind makes afresh from the fork on, it takes the Option `key` names ("3:0": its place in the
@@ -154,7 +155,7 @@ const termsOf = (terms) => terms && {
  * `chose` is null where the side made no decision afresh in the fork. Nothing in the row says how
  * the fork was reached.
  */
-export async function rollout({ recipe, tape = [], from, branch = [], steps, nudges = [], save = null, fresh = false, option = null, switchCosts = null, tally = null, engine = BOUT_ENGINE }) {
+export async function rollout({ recipe, tape = [], from, branch = [], steps, nudges = [], save = null, fresh = false, cold = null, option = null, switchCosts = null, tally = null, engine = BOUT_ENGINE }) {
   if (branch.some((entry) => entry.step < from)) throw new Error("a branch cannot order the past");
   if (option && !globalThis.__optionForkHook) throw new Error("a fork that takes an Option needs research/option-fork-hook.mjs registered before the Mind's code loads");
   const kept = save && !fresh, { world, duel, dispose } = await (kept ? boutOf(recipe, engine, switchCosts) : builtWith(switchCosts, () => buildBout(recipe, { engine })));
@@ -165,7 +166,7 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
   try {
     const builts = SIDES.map((side) => duel.duelists[side].built);
     if (save) {
-      duel.load(save);
+      duel.load(save, cold === null ? [] : [cold]);
       if (duel.steps !== from && !duel.verdict) throw new Error(`a save at step ${duel.steps} is no fork at step ${from}`);
       // In place of whatever the save had queued, as a replay drops the tape from the fork on.
       duel.play(branch);
