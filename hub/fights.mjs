@@ -84,8 +84,9 @@ const banked = (entrants) => { try { bankFor([entrants[0], entrants[1] ?? entran
  * each of its matchups (`fightMatchups`), banked on `FIGHT_BOUTS` bouts where it has no bank, the
  * bank forked at its share of `FIGHT_STATES` states more, the variation added to its first fighter,
  * then read (`fight-reading.mjs`); the readings as one (`combinedFights`), or why there is none.
+ * Its `against` names the opponents it reads against now: a reading against others is not current.
  */
-export const fightReader = ({ facts, opponentsOf, ranNode }) => async (body, variation) => {
+export const fightReader = ({ facts, opponentsOf, ranNode }) => Object.assign(async (body, variation) => {
   const matchups = fightMatchups(facts(), opponentsOf, body, variation), states = Math.ceil(FIGHT_STATES / Math.max(1, matchups.length)), reads = [];
   if (!matchups.length) return { failed: "no opponent of its finish's fighter is named as an entrant" };
   for (const { opponent, entrants } of matchups) {
@@ -100,4 +101,4 @@ export const fightReader = ({ facts, opponentsOf, ranNode }) => async (body, var
     reads.push({ opponent, ...JSON.parse(read.out.trim().split("\n").at(-1)).fights });
   }
   return combinedFights(reads);
-};
+}, { against: (body, variation) => fightMatchups(facts(), opponentsOf, body, variation).map((one) => one.opponent) });

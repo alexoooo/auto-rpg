@@ -567,18 +567,25 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
   return [...tasks.values()].map(({ after: _, ...state }) => ({ ...state, baseline: state.kept.at(-1)?.measured ?? null }));
 }
 
+/** A fight reading that read something. */
+export type FightRead = Exclude<FightReading, { readonly failed: string }>;
+
+/** Whether a fight reading is read as they are read now: at `FIGHT_HORIZON`. */
+export const fightsNow = (fights: FightRead): boolean => fights.horizon === FIGHT_HORIZON;
+
 /**
  * Where `state` is, the code checked out now being `code` (`codeKey`, the hub's): a code the task
  * has not read is measured first, and a code whose look played is looked at before it is changed.
+ * A code whose look played and whose fights were not read as they are read now (`current`) is
+ * measured again, its look reused.
  */
-export function skillStep(state: SkillTaskState, code: string): SkillStep {
+export function skillStep(state: SkillTaskState, code: string, current: (fights: FightRead) => boolean = fightsNow): SkillStep {
   if (state.closed) return "closed";
   if (state.pending) return "measure";
   if (state.tuning || (state.candidate && state.approved)) return "tune";
   if (state.reverts >= STUCK_AFTER) return "stuck";
-  // A code whose look played and was not read in fights as they are read now (`FIGHT_HORIZON`) is measured again, its look reused.
   const fights = state.baseline?.fights;
-  if (state.baseline?.code !== code || (state.baseline.look !== null && (fights === undefined || (!("failed" in fights) && fights.horizon !== FIGHT_HORIZON)))) return "measure";
+  if (state.baseline?.code !== code || (state.baseline.look !== null && (fights === undefined || (!("failed" in fights) && !current(fights))))) return "measure";
   if (state.candidate) return "look";
   return state.baseline.look !== null && !state.verdicts.has(state.baseline.look) ? "look" : "change";
 }

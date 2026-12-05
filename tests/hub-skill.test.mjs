@@ -83,14 +83,16 @@ test("an agent alone takes a skill from not written to installed through the hub
 
     let banks = [["option-tuned/man/empty,empty"]];
     const facts = [];
-    // Its fights: what `skill.json` says it trades in fights (its `fights`, else its drill's value), at the same twelve states each time.
-    const fights = async () => {
+    // Its fights: what `skill.json` says it trades in fights (its `fights`, else its drill's value), at the same twelve states each time, against the opponents it reads against now.
+    let opponents = ["its mirror"];
+    const fights = Object.assign(async () => {
       const file = join(root, "src/skill.json");
       if (!existsSync(file)) return { failed: "Error: kick/front is not written" };
       const { value, fights: traded = value } = JSON.parse(readFileSync(file, "utf8"));
       const states = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`state ${i}`, traded + (i % 2 ? 0.001 : -0.001)]));
-      return { horizon: FIGHT_HORIZON, read: 12, value: traded, without: 0, gap: traded, se: 0, moved: 1, beats: 1, states };
-    };
+      return { horizon: FIGHT_HORIZON, read: 12, value: traded, without: 0, gap: traded, se: 0, moved: 1, beats: 1, states,
+        opponents: Object.fromEntries(opponents.map((o) => [o, { read: 12, gap: traded, se: 0, bank: "" }])) };
+    }, { against: () => opponents });
     // The finish's fight: a fighter holding the skill, played as a proposal is, wins eight of ten bouts against the frontier's Warrior and a foe; its base, the Warrior, loses those same bouts against the foe.
     const fought = [];
     const fight = async ({ configuration, by, opponents = ["warrior", "foe"] }) => {
@@ -158,6 +160,10 @@ test("an agent alone takes a skill from not written to installed through the hub
     await change("README", "its search added\n", "a change its drill cannot tell");
     assert.equal(looks, unread, "a commit of nothing a look reads is not looked at");
     assert.equal(step(), "change", "the same look keeps its verdict");
+    opponents = ["foe"];
+    assert.equal(step(), "measure", "a reading against other opponents than its finish's now is read again");
+    await settled();
+    assert.deepEqual([step(), looks], ["change", unread], "its look reused, its verdict kept");
     commit("src/skill.json", JSON.stringify({ passed: 1, trials: 4, down: 0, value: 0.2, fights: 0.1 }), "committed with no result");
     assert.equal(step(), "measure");
     await settled();
@@ -234,7 +240,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       "changed agent", "measured change", "judged true",
       "verdict agent true",
       "changed agent", "measured change", "judged true same",
-      "measured baseline", "verdict agent true",
+      "measured baseline", "measured baseline", "verdict agent true",
       "tuning agent", "priced", "tuned best",
       "verdict agent true",
       "changed search", "measured change", "judged true",

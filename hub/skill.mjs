@@ -62,7 +62,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { join, relative } from "node:path";
-import { FIGHT_HORIZON, judge, skillStep, skillTasks, STUCK_AFTER } from "../src/app/hub-record.ts";
+import { fightsNow, judge, skillStep, skillTasks, STUCK_AFTER } from "../src/app/hub-record.ts";
 import { lookCode, lookDir } from "../research/look-gate.mjs";
 import { notCode, repository } from "./code.mjs";
 import { FIGHTS, fightReader, inFights, pairedFights } from "./fights.mjs";
@@ -83,6 +83,8 @@ const NOTHING = { trials: 0, passed: 0, down: 0, value: null };
 const LOOKS_LINE = "Looks like the motion:";
 
 /** A look's counts in words. */
+/** Whether lists `a` and `b` hold the same names. */
+const sameSet = (a, b) => a.length === b.length && a.every((one) => b.includes(one));
 const counts = (m) => m.failed ? "its look failed" : `${m.passed}/${m.trials} passed, ${m.down} down, value ${m.value}${inFights(m.fights)}`;
 
 /**
@@ -105,8 +107,12 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   const holders = new Map(), errors = new Map(), queued = new Set(), jobs = new Set(), running = new Map(), searching = new Map(), stopping = new Map();
   const stateOf = (id) => skillTasks(facts()).find((s) => s.task.task === id) ?? null;
   const mine = (s) => s.task.hub === HUB;
+  /** Whether task state `s`'s fight reading `f` is read as they are read now: at the horizon, and against the opponents its reader reads against now (`against`), where it names them. */
+  const currentFor = (s) => (f) => fightsNow(f) && (!fights.against || sameSet(Object.keys(f.opponents ?? {}), fights.against(s.task.body, s.task.variation)));
+  /** Where `s` is on `code`. */
+  const stepAt = (s, code) => skillStep(s, code, currentFor(s));
   /** Where `s` is: here, against the code checked out; another hub's, as its record leaves it. */
-  const stepOf = (s, code) => skillStep(s, mine(s) ? code : s.baseline?.code ?? "");
+  const stepOf = (s, code) => stepAt(s, mine(s) ? code : s.baseline?.code ?? "");
   /** The search of `variation` at `code` (`SEARCHES`' name for it: the variation's own, or its skill's), or null where it has none. */
   const searchOf = (variation, code = codeKey()) => {
     const named = Object.keys(exported("research/skills/skill-search.mjs", "SEARCHES", code));
@@ -190,11 +196,11 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    * `from`. Null where none was.
    */
   function lookedAt(s, code) {
-    const { trials, passed, down, value, fights: fought } = s.baseline ?? {};
-    if (s.baseline?.code === code && s.baseline.look) return { look: s.baseline.look, count: { trials, passed, down, value }, fights: fought?.horizon === FIGHT_HORIZON ? fought : undefined, from: "its baseline: nothing a look reads moved" };
+    const { trials, passed, down, value, fights: fought } = s.baseline ?? {}, current = (f) => f && (f.failed || currentFor(s)(f)) ? f : undefined;
+    if (s.baseline?.code === code && s.baseline.look) return { look: s.baseline.look, count: { trials, passed, down, value }, fights: current(fought), from: "its baseline: nothing a look reads moved" };
     const probe = s.facts.findLast((f) => f.type === "probed" && f.code === code && !f.failed);
     return probe && existsSync(join(root, probe.look, "look.json"))
-      ? { look: probe.look, count: probe.count, fights: probe.fights?.horizon === FIGHT_HORIZON ? probe.fights : undefined, from: `its probe at ${probe.at}` } : null;
+      ? { look: probe.look, count: probe.count, fights: current(probe.fights), from: `its probe at ${probe.at}` } : null;
   }
 
   /** Where the fight reading of task `id` on `code` keeps each state's value: beside its runs. */
@@ -229,7 +235,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   async function measure(id) {
     queued.delete(id);
     const s = stateOf(id);
-    if (!s || !mine(s) || skillStep(s, codeKey()) !== "measure") return;
+    if (!s || !mine(s) || stepAt(s, codeKey()) !== "measure") return;
     const dirty = repo.uncommitted();
     if (dirty.length) return void errors.set(id, `not measured: ${dirty.join(", ")} changed and not committed; commit or undo it, then take the task again`);
     errors.delete(id);
@@ -414,7 +420,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     /** A task as it stands; read at "measure", the measure it waits on is queued (as `take` does), unless the last one stopped on an error. */
     get: (id) => {
       const s = stateOf(id);
-      if (mine(s) && !errors.has(id) && skillStep(s, codeKey()) === "measure") queue(id);
+      if (mine(s) && !errors.has(id) && stepAt(s, codeKey()) === "measure") queue(id);
       return answer(200, shown(s));
     },
 
@@ -423,7 +429,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       const code = codeKey();
       for (const s of skillTasks(facts())) {
         if (!mine(s)) continue;
-        const step = skillStep(s, code);
+        const step = stepAt(s, code);
         if (step === "measure") queue(s.task.task);
         else if (step === "tune" && s.tuning) queueJob(s.task.task, "search", runSearch);
         else if (step === "tune") queueJob(s.task.task, "write", writeBest);
@@ -448,7 +454,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: taken there`);
       // Taken again by its holder: an agent started again goes on where it was.
       if (holder && holder.by !== by) return refuse(409, `${holder.by} holds it`);
-      const step = skillStep(s, codeKey());
+      const step = stepAt(s, codeKey());
       if (step === "measure") { queue(id); return refuse(409, `the hub is measuring it${errors.has(id) ? `; it last stopped: ${errors.get(id)}` : ""}`); }
       if (step !== "change" && step !== "look") return refuse(409, `it is ${step}`);
       holders.set(id, { by, since: now() });
@@ -485,7 +491,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     verdict(id, { by, looks, note }) {
       const s = stateOf(id), refused = refusedTo(s, by, "looked at");
       if (refused) return refused;
-      const step = skillStep(s, codeKey());
+      const step = stepAt(s, codeKey());
       if (step !== "look" && step !== "change") return refuse(409, `it is ${step}: a verdict is on a code measured and kept`);
       if (typeof looks !== "boolean") return refuse(400, "say whether it looks like the motion: { looks: true or false }");
       if (typeof note !== "string" || !note.trim()) return refuse(400, "say what the frames show: { note }");
@@ -512,7 +518,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     tune(id, { by, generations, hours }) {
       const s = stateOf(id), search = searchOf(s.task.variation), refused = refusedTo(s, by, "tuned");
       if (refused) return refused;
-      const step = skillStep(s, codeKey());
+      const step = stepAt(s, codeKey());
       if (step !== "change") return refuse(409, `it is ${step}: a search begins on a code kept and looked at`);
       if (!search) return refuse(409, `${s.task.variation} has no search: one is added to SEARCHES (research/skills/skill-search.mjs) as a change`);
       if (s.verdicts.get(s.baseline.look)?.looks !== true) return refuse(409, "its code does not look like the motion: a search tunes only what does (the recipe's look gate)");
@@ -533,7 +539,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       const s = stateOf(id), step = INSTALL.find((one) => one.run === name), refused = refusedTo(s, by, "installed");
       if (refused) return refused;
       if (!step) return refuse(400, `run: one of ${INSTALL.map((one) => one.run).join(", ")}`);
-      const at = skillStep(s, codeKey());
+      const at = stepAt(s, codeKey());
       if (at !== "change") return refuse(409, `it is ${at}: a run is on a code kept and looked at`);
       if (!s.facts.some((f) => f.type === "tuned")) return refuse(409, "it is not tuned: its search ends before it is installed (the recipe's step 4)");
       if (notWinning(s.baseline.fights)) return refuse(409, notWinning(s.baseline.fights));
@@ -553,7 +559,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     probe(id, { by }) {
       const s = stateOf(id), refused = refusedTo(s, by, "probed");
       if (refused) return refused;
-      const step = skillStep(s, codeKey());
+      const step = stepAt(s, codeKey());
       if (step !== "change" && step !== "look") return refuse(409, `it is ${step}: a probe is of the code as it is worked on`);
       holders.delete(id);
       queueJob(id, "probe", (task) => probe(task, by));
