@@ -283,10 +283,15 @@ export interface Rated {
     readonly fighter: string;
     readonly rating: number | null;
     readonly compute: number | null;
-    readonly rematched?: boolean;
     readonly failed?: string;
-    /** Its games and its base's (`from`) against the opponents both played that the skill meets, summed, and those left out, the skill never on offer against them. */
-    readonly against?: { readonly opponents: readonly string[]; readonly with: readonly number[]; readonly without: readonly number[]; readonly unmet: readonly string[] };
+    /**
+     * Its bouts and its base's (`from`) against the opponents it played that the skill meets, each
+     * beside the other at the same opponent, gap and side: how many, each side's `[won, drawn,
+     * lost]`, the mean difference a bout (a win one, a draw a half) and its standard error (null
+     * under two), and the opponents left out, the skill never on offer against them.
+     */
+    readonly against?: { readonly opponents: readonly string[]; readonly bouts: number; readonly with: readonly number[]; readonly without: readonly number[];
+      readonly mean: number; readonly se: number | null; readonly unmet: readonly string[] };
   }[];
 }
 
@@ -320,16 +325,6 @@ export function pool(events: readonly HubEvent[]) {
     for (const [opponent, [won, drawn, lost]] of Object.entries(tried.games!)) games.push({ a: tried.fighter, b: opponent, won, drawn, lost });
   }
   return { fighters, games };
-}
-
-/** **`fighter`'s games against each fighter**, every bout of the record from its side, as the fighter or as the opponent: `[won, drawn, lost]` by opponent. */
-export function gamesOf(events: readonly HubEvent[], fighter: string): Map<string, [number, number, number]> {
-  const out = new Map<string, [number, number, number]>(), add = (o: string, g: readonly number[]) => out.set(o, (out.get(o) ?? [0, 0, 0]).map((x, k) => x + g[k]!) as [number, number, number]);
-  for (const g of pool(events).games) {
-    if (g.a === fighter) add(g.b, [g.won, g.drawn, g.lost]);
-    else if (g.b === fighter) add(g.a, [g.lost, g.drawn, g.won]);
-  }
-  return out;
 }
 
 /** Each fighter's rating, fitted to every bout (`bradleyTerry`, mean 1000), by id. */

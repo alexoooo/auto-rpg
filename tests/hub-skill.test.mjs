@@ -88,13 +88,17 @@ test("an agent alone takes a skill from not written to installed through the hub
       const states = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`state ${i}`, traded + (i % 2 ? 0.001 : -0.001)]));
       return { horizon: FIGHT_HORIZON, read: 12, value: traded, without: 0, gap: traded, se: 0, moved: 1, beats: 1, states };
     };
-    // The finish's fight: a fighter holding the skill, played as a proposal is, beats the frontier's Warrior each time, and a foe its base loses to.
+    // The finish's fight: a fighter holding the skill, played as a proposal is, wins eight of ten bouts against the frontier's Warrior and a foe; its base, the Warrior, loses those same bouts against the foe.
     const fought = [];
-    const fight = async ({ configuration, by }) => {
+    const fight = async ({ configuration, by, opponents = ["warrior", "foe"] }) => {
       fought.push(configuration);
-      facts.push({ type: "tried", at: new Date().toISOString(), by, commit: "", fighter: "holding", configuration, games: { warrior: [8, 0, 2], foe: [8, 0, 2] } },
-        { type: "compute", at: new Date().toISOString(), fighter: "holding", compute: 2, noop: 1, method: COMPUTE_METHOD });
-      return { fighter: "holding", games: { warrior: [8, 0, 2], foe: [8, 0, 2] } };
+      const holding = configuration.skills.includes("kick/front"), fighter = holding ? "holding" : "warrior";
+      const bouts = opponents.flatMap((opponent) => Array.from({ length: 10 }, (_, i) =>
+        ({ opponent, gap: 3 + i / 10, left: i % 2 === 0, outcome: holding === i < 8 ? "won" : "lost", ending: "damage", time: 10 })));
+      const games = Object.fromEntries(opponents.map((o) => [o, holding ? [8, 0, 2] : [2, 0, 8]]));
+      facts.push({ type: "tried", at: new Date().toISOString(), by, commit: "", fighter, configuration, games, bouts },
+        { type: "compute", at: new Date().toISOString(), fighter, compute: 2, noop: 1, method: COMPUTE_METHOD });
+      return { fighter, games, bouts };
     };
     let queue = Promise.resolve();
     const hub = skillWorkflow({
@@ -188,9 +192,12 @@ test("an agent alone takes a skill from not written to installed through the hub
       { type: "tried", at: new Date().toISOString(), by: "owner", commit: "", fighter: "warrior", configuration: warrior, games: { foe: [2, 0, 8] } },
       { type: "compute", at: new Date().toISOString(), fighter: "warrior", compute: 2, noop: 1, method: COMPUTE_METHOD });
     for (const name of ["read", "brings", "table", "rate", "fingerprint", "inventory"]) await install(name);
-    assert.deepEqual(fought.map((one) => one.skills), [["kick/front", "move/move"], ["kick/front", "move/move"]],
-      "the finish plays the frontier's Warrior holding the skill, then again, a rematch, where it scores better than its base against a foe both played");
-    assert.equal(facts.findLast((f) => f.type === "ran" && f.run === "rate").rated.met, true, "it fights better: still better than its base after its rematch");
+    assert.deepEqual(fought.map((one) => one.skills), [["kick/front", "move/move"], ["move/move"]],
+      "the finish plays the frontier's Warrior holding the skill, then the Warrior itself against the same opponents but itself");
+    assert.deepEqual(facts.findLast((f) => f.type === "ran" && f.run === "rate").rated.fighters[0].against,
+      { opponents: ["foe"], bouts: 10, with: [8, 0, 2], without: [2, 0, 8], mean: 0.6, se: 0.267, unmet: [] },
+      "each of its bouts is set beside its base's at the same opponent, gap and side");
+    assert.equal(facts.findLast((f) => f.type === "ran" && f.run === "rate").rated.met, true, "it fights better: better than its base in the same bouts by more than twice the standard error");
     ok(hub.end(id, agent, "closed"));
     assert.equal(step(), "closed");
     assert.deepEqual(facts.filter((f) => f.type === "ran").map((f) => [f.run, !!f.reference]), [...INSTALL.map((one) => [one.run, !!one.keeps]), ["fingerprint", false], ["inventory", false]],

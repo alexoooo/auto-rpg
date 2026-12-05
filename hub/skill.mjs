@@ -68,7 +68,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { join, relative } from "node:path";
-import { computeOf, entrantOf as fighterEntrant, FIGHT_HORIZON, frontierOf, gamesOf, judge, pool, ratingsOf, skillStep, skillTasks, STUCK_AFTER } from "../src/app/hub-record.ts";
+import { computeOf, entrantOf as fighterEntrant, FIGHT_HORIZON, frontierOf, judge, pool, ratingsOf, skillStep, skillTasks, STUCK_AFTER } from "../src/app/hub-record.ts";
 import { lookCode, lookDir } from "../research/look-gate.mjs";
 import { bankFor } from "../research/minds/record.mjs";
 import { closureOf, CODE, importsOf, RUNTIME } from "../scripts/closure.mjs";
@@ -150,7 +150,7 @@ const instruction = (id) => [
     + "then fingerprint and inventory again; the code a run needs (its entrant in PREDICTOR_BANKS) is a change like any other. What a run writes comes back as a change, "
     + "and what it prints is its \"ran\" fact: read it there, and put each reading in the next change's note.",
   `   - Installed (every run run, and the table, rate, fingerprint and inventory on the code as it stands): POST /tasks/${id}/close { "by" }. `
-    + "It closes with its rate run's reading, whether the skill fights better (\"met\"): a fighter holding it scoring better than the fighter it was made from, against the opponents the skill meets, after a rematch. "
+    + "It closes with its rate run's reading, whether the skill fights better (\"met\"): a fighter holding it scoring better than the fighter it was made from in the same bouts, against the opponents the skill meets. "
     + "Not met, it closes as the plan's finish ends a run: report each fighter's rating and compute, and go no further without the owner.",
   `4. POST /tasks/${id}/result { "by", "commit": <its hash>, "note": <what it changes and why> }.`,
   "5. The hub looks at it and keeps it, or reverts it with a commit of its own. Read which from this task, its numbers as it gives them, never from memory, then go back to 1.",
@@ -214,6 +214,23 @@ const lastJson = (text) => JSON.parse(text.trim().split("\n").reverse().find((li
  * process in `root`) and what a module of the code exports (`exported`) are given in place of the
  * real ones by its test, which plays neither.
  */
+/**
+ * A holder's bouts (`mine`) and its base's (`theirs`) against `opponents`, each of the holder's set
+ * beside its base's at the same opponent, gap and side: the bouts paired, their tallies
+ * (`[won, drawn, lost]`, `with` and `without`), and the mean difference a bout (a win one, a
+ * draw a half) and its standard error.
+ */
+export function paired(mine = [], theirs = [], opponents = []) {
+  const score = { won: 1, drawn: 0.5, lost: 0 }, at = (b) => `${b.opponent} ${b.gap} ${b.left}`;
+  const base = new Map(theirs.map((b) => [at(b), b]));
+  const pairs = mine.filter((b) => opponents.includes(b.opponent) && base.has(at(b))).map((b) => [b, base.get(at(b))]);
+  const tally = (list) => ["won", "drawn", "lost"].map((o) => list.filter((b) => b.outcome === o).length);
+  const d = pairs.map(([m, b]) => score[m.outcome] - score[b.outcome]), n = d.length, mean = n ? d.reduce((a, x) => a + x, 0) / n : 0;
+  const se = n > 1 ? Math.sqrt(d.reduce((a, x) => a + (x - mean) ** 2, 0) / (n - 1) / n) : null;
+  const round = (x) => Math.round(x * 1000) / 1000;
+  return { opponents, bouts: n, with: tally(pairs.map((p) => p[0])), without: tally(pairs.map((p) => p[1])), mean: round(mean), se: se === null ? null : round(se) };
+}
+
 export function skillWorkflow({ root, facts, record, commitRecord, run, now, look = null, node = null, exported = null, fight = null, fights = null, opponentsOf = () => [] }) {
   const gitRaw = (args) => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 }), git = (args) => gitRaw(args).trim();
   /** The blobs of the tree at `rev`, by path. */
@@ -636,15 +653,15 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   /**
    * **The finish** (`rate`): whether the skill fights better. Each fighter of the frontier of the
    * task's body (`frontierOf`) not holding its variation, the variation added, is played against
-   * the frontier as a proposal is (`fight`), one at a time, and its games set beside those of the
-   * fighter it was made from (its base), against the opponents both played that the skill meets:
-   * every one but those the task's last fight reading found it never on offer against (a body lying
-   * limp, which a head punch has nothing to do with). Each that scores better there than its base
-   * (a win one, a draw a half, a bout's mean) by more than twice the difference's standard error is
-   * played again, a rematch; it is met where one still does.
-   * Each fighter's rating and compute are read beside it, as the frontier has them. Its `ran` fact
-   * holds the reading (`rated`: met, the record, each fighter's rating, compute and games against
-   * its base's), and the task closes with it (`met`).
+   * the frontier as a proposal is (`fight`), one at a time; then the fighter it was made from (its
+   * base) is played against the same opponents, on the same game, but those the skill does not meet:
+   * the base itself, and those the task's last fight reading found it never on offer against (a body
+   * lying limp, which a head punch has nothing to do with). A bout is fixed by its recipe, so each of
+   * the holder's bouts is set beside its base's at the same opponent, gap and side (`paired`), and
+   * it is met where a holder scores better there (a win one, a draw a half) by more than twice the
+   * standard error of the mean difference. Each fighter's rating and compute are read beside it, as
+   * the frontier has them. Its `ran` fact holds the reading (`rated`: met, the record, each
+   * fighter's rating, compute and bouts against its base's), and the task closes with it (`met`).
    */
   async function rate(id, by) {
     const s = stateOf(id);
@@ -653,47 +670,27 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     holders.set(id, { by: "hub", since: now() });
     try {
       const from = frontierOf(facts()).filter((f) => f.configuration.body === body && !holds(f.configuration));
+      // The opponents the skill does not meet: those the task's last fight reading found it never on offer against.
+      const unmet = new Set(Object.entries(s.facts.findLast((f) => f.type === "measured" && f.fights?.opponents)?.fights.opponents ?? {}).filter(([, r]) => r.read === 0).map(([o]) => o));
       const played = [];
       for (const f of from) {
         const configuration = { ...f.configuration, skills: [...f.configuration.skills, variation].sort() };
         const tried = await fight({ configuration, by: `hub, ${id}'s finish`, commit });
-        played.push({ from: f.fighter, fighter: tried.fighter, configuration, ...(tried.games ? {} : { failed: tried.refused ?? tried.failed ?? "no games" }) });
+        if (!tried.games) {
+          played.push({ from: f.fighter, fighter: tried.fighter, failed: tried.refused ?? tried.failed ?? "no games" });
+          continue;
+        }
+        const opponents = Object.keys(tried.games).filter((o) => o !== f.fighter && !unmet.has(o));
+        const base = opponents.length ? await fight({ configuration: f.configuration, by: `hub, ${id}'s finish, its base`, commit, opponents }) : {};
+        played.push({ from: f.fighter, fighter: tried.fighter, against: { ...paired(tried.bouts, base.bouts, opponents), unmet: Object.keys(tried.games).filter((o) => unmet.has(o)) } });
       }
-      const best = () => {
-        const fighters = pool(facts()).fighters;
-        const [fighter, rating] = [...ratingsOf(facts())].filter(([one]) => !holds(fighters.get(one))).sort((a, b) => b[1] - a[1])[0] ?? [null, null];
-        return { fighter, rating };
-      };
-      // The opponents the skill does not meet: those the task's last fight reading found it never on offer against.
-      const unmet = new Set(Object.entries(s.facts.findLast((f) => f.type === "measured" && f.fights?.opponents)?.fights.opponents ?? {}).filter(([, r]) => r.read === 0).map(([o]) => o));
-      /** A games tally's mean score a bout (a win one, a draw a half) and that mean's variance. */
-      const scored = ([won, drawn, lost]) => {
-        const n = won + drawn + lost, mean = (won + drawn / 2) / n;
-        return { mean, variance: ((won + drawn / 4) / n - mean ** 2) / n };
-      };
-      /** `one`'s games and its base's against the opponents both played that the skill meets, summed. */
-      const against = (one) => {
-        const mine = gamesOf(facts(), one.fighter), base = gamesOf(facts(), one.from), sum = (games, list) => list.reduce((a, o) => a.map((x, k) => x + games.get(o)[k]), [0, 0, 0]);
-        const opponents = [...mine.keys()].filter((o) => base.has(o) && !unmet.has(o) && o !== one.from);
-        return { opponents, with: sum(mine, opponents), without: sum(base, opponents), unmet: [...mine.keys()].filter((o) => unmet.has(o)) };
-      };
-      /** Whether `one` scores better than its base by more than twice the difference's standard error: a base's games may be of older code, and a fighter that cannot use the skill differs by that much. */
-      const better = (one) => {
-        const a = against(one);
-        if (!a.opponents.length) return false;
-        const mine = scored(a.with), base = scored(a.without);
-        return mine.mean - base.mean > 2 * Math.sqrt(mine.variance + base.variance);
-      };
-      for (const one of played.filter((p) => !p.failed && better(p))) {
-        const again = await fight({ configuration: one.configuration, by: `hub, ${id}'s finish, a rematch`, commit });
-        one.rematched = !!again.games;
-      }
-      const record_ = best(), ratings = ratingsOf(facts()), computes = computeOf(facts());
-      const fighters = played.map(({ from: was, fighter, failed, rematched }) => ({ from: was, fighter, rating: ratings.get(fighter) ?? null,
-        compute: computes.get(fighter) ?? null, ...(rematched ? { rematched } : {}), ...(failed ? { failed } : { against: against({ from: was, fighter }) }) }));
-      const met = fighters.some((one) => one.rematched && better(one));
+      const ratings = ratingsOf(facts()), computes = computeOf(facts()), fighters_ = pool(facts()).fighters;
+      const [best, rating] = [...ratings].filter(([one]) => !holds(fighters_.get(one))).sort((a, b) => b[1] - a[1])[0] ?? [null, null];
+      const record_ = { fighter: best, rating };
+      const fighters = played.map((one) => ({ ...one, rating: ratings.get(one.fighter) ?? null, compute: computes.get(one.fighter) ?? null }));
+      const met = fighters.some((one) => one.against?.se != null && one.against.mean > 2 * one.against.se);
       const said = [`${met ? "met" : "not met"}: the record ${record_.fighter} at ${record_.rating}`,
-        ...fighters.map((one) => `${one.fighter} (${one.from} with ${variation}): ${one.failed ? `failed, ${one.failed}` : `${one.against.with.join("-")} against its base's ${one.against.without.join("-")} at ${one.against.opponents.join(", ") || "no opponent both played"}${one.against.unmet.length ? ` (${one.against.unmet.join(", ")} left out, never on offer)` : ""}; rated ${one.rating}, compute ${one.compute?.toFixed(2) ?? "not read"}${one.rematched ? ", rematched" : ""}`}`)].join("\n");
+        ...fighters.map((one) => `${one.fighter} (${one.from} with ${variation}): ${one.failed ? `failed, ${one.failed}` : `${one.against.with.join("-")} against its base's ${one.against.without.join("-")} in the same ${one.against.bouts} bouts, ${one.against.mean >= 0 ? "+" : ""}${one.against.mean} ± ${one.against.se} a bout, at ${one.against.opponents.join(", ") || "no opponent"}${one.against.unmet.length ? ` (${one.against.unmet.join(", ")} left out, never on offer)` : ""}; rated ${one.rating}, compute ${one.compute?.toFixed(2) ?? "not read"}`}`)].join("\n");
       mkdirSync(join(root, dir), { recursive: true });
       const log = `${dir}/rate-${Date.now().toString(36)}.log`;
       writeFileSync(join(root, log), `${said}\n`);

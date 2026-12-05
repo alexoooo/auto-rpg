@@ -146,10 +146,13 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   a change, and the task closes only once each has run. An agent's shell is refused the research
   scripts that play the game (`.claude/settings.json`). The bullets below are what those runs are.
 - **It closes on whether it fights better** (`rate`): each frontier fighter of its body, the skill
-  added, played against the frontier as a proposal is, its games set beside those of the fighter
-  it was made from against the opponents both played that the skill meets, and each that scores
-  better by more than twice the difference's standard error played again; met where one still
-  does. An opponent the task's fight reading found the skill never on offer against is left out:
+  added, played against the frontier as a proposal is, then the fighter it was made from played
+  against the same opponents on the same game, each bout set beside its base's at the same
+  opponent, gap and side; met where one scores better there by more than twice the standard error
+  of the mean difference. A bout is fixed by its recipe, so the same bouts are the comparison and
+  a rematch would replay them; each fighter's own panel shared one to five opponents with its
+  base's, games of older code among them (`64686079`). An opponent the task's fight reading found
+  the skill never on offer against is left out, as is the base itself:
   a head punch has nothing to do with a body lying limp, and rated over every bout the head punch's
   best stood at 1086 under the record's 1103 for draws against one (`f54a20aa`), where against the
   rest it scored 0.58 a bout to its base's 0.35. Ratings and compute are read beside it. A skill

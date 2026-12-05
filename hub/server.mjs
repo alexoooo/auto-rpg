@@ -130,18 +130,20 @@ function opponentsOf(configuration) {
 }
 
 /**
- * Play `proposal`'s fighter against the frontier and record what came of it: its id and its games, or
- * why it has none. A bout is fixed by its recipe (`boutSearch`: seed 0, the gaps `hub/play.mjs`
- * plays), so a fighter already played on the same game (`gameCommit`) against the same opponents
- * is not played again: its games are those recorded (`same`), and nothing is recorded.
+ * Play `proposal`'s fighter against the frontier, or against the fighters it names (`opponents`,
+ * their ids), and record what came of it: its id, its games and its bouts, or why it has none. A bout
+ * is fixed by its recipe (`boutSearch`: seed 0, the gaps `hub/play.mjs` plays), so a fighter
+ * already played on the same game (`gameCommit`) against the same opponents is not played again:
+ * its games and bouts are those recorded (`same`), and nothing is recorded.
  */
-async function tryFighter({ configuration, by, commit: proposedAt }) {
+async function tryFighter({ configuration, by, commit: proposedAt, opponents: named }) {
   await measureMissing();
-  const id = fighterId(configuration), opponents = opponentsOf(configuration), game = gameCommit(proposedAt || "HEAD");
+  const { fighters } = pool(facts()), id = fighterId(configuration), game = gameCommit(proposedAt || "HEAD");
+  const opponents = named ? named.map((o) => ({ id: o, configuration: fighters.get(o) })) : opponentsOf(configuration);
   const key = (ids) => [...ids].sort().join(",");
-  const played = facts().findLast((e) => e.type === "tried" && e.fighter === id && e.games && e.commit && gameCommit(e.commit) === game
+  const played = facts().findLast((e) => e.type === "tried" && e.fighter === id && e.bouts && e.commit && gameCommit(e.commit) === game
     && key([...Object.keys(e.games), ...Object.keys(e.skipped ?? {})]) === key(opponents.map((o) => o.id)));
-  if (played) return { fighter: id, games: played.games, same: true };
+  if (played) return { fighter: id, games: played.games, bouts: played.bouts, same: true };
   const answer = await bouts(configuration, opponents);
   const tried = { type: "tried", at: now(), by, commit: proposedAt, fighter: id, configuration };
   if (answer.games) {
@@ -162,7 +164,7 @@ async function play() {
   if (tried.games && !tried.same) await measure(tried.fighter, configuration);
 }
 
-/** A fighter played as a proposal is, its compute read after (a skill's finish, `hub/skill.mjs`): its id and games, or why it has none. */
+/** A fighter played as a proposal is, or against the fighters named (`opponents`), its compute read after (a skill's finish, `hub/skill.mjs`): its id, games and bouts, or why it has none. */
 async function fight(proposal) {
   const tried = await tryFighter(proposal);
   if (tried.games && !tried.same) await measure(tried.fighter, proposal.configuration);
