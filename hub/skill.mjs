@@ -1,7 +1,8 @@
 /**
  * **The skill workflow** (`hub/server.mjs` serves it): a body's skill variation made better on its
- * drill, one agent's change at a time, each kept or reverted by the hub by its look
- * (`research/look.mjs`: its trials passed, down and their mean value on its table cell). The recipe
+ * drill and in fights, one agent's change at a time, each measured and judged by the hub by its look
+ * (`research/look.mjs`: its trials passed, down and their mean value on its table cell) and its fight
+ * reading, the agent deciding what to keep. The recipe
  * it runs is `hub/recipe.mjs`'s; the code it measures, `hub/code.mjs`'s; its fight readings,
  * `hub/fights.mjs`'s; its finish, `hub/finish.mjs`'s.
  *
@@ -21,32 +22,33 @@
  * - `look`: a code whose look played is looked at before it is changed (the skill recipe's step
  *   2): whoever holds the task, or the owner, says whether its strips look like the motion and what
  *   they show (`POST /tasks/<id>/verdict { by, looks, note }`), which the hub writes as the look's
- *   `verdict.md` and commits with its `look.json`; its strips are never committed. A no on a change
- *   kept reverts it; a no on the code as it stood leaves it to the next change. A `verdict.md`
- *   saying yes already is taken as the verdict.
+ *   `verdict.md` and commits with its `look.json`; its strips are never committed. A no is left to
+ *   the next change. A `verdict.md` saying yes already is taken as the verdict.
  * - `probe`: whoever holds it, or the owner, has the hub look at the working tree as it stands,
  *   not committed, and reads it in fights, judging nothing (`probed`): what an authored change does,
  *   seen before it is made. A commit of nothing a look reads (`codeKey`) is not looked at again, and a change
  *   committed exactly as probed is measured by the probe's look (`lookedAt`).
  * - `change`: an agent takes it, makes one change, commits it on main and reports
  *   `{ commit, note }` (`changed`). The hub looks again (`measured`, of the `change`) and judges it
- *   against the code it changed (`judge`): kept, and so to `look`, or reverted by a commit of the
- *   hub's own (`judged`), and so back to `change`. Once tuned (its search's best, judged by the
- *   search's own confirmation, and its installing), a change is held to the look gate alone: kept
- *   where it still passes a trial.
+ *   (`judge`, `judged`) against the code it changed and against the task's best code (`progress`),
+ *   and so to `look`. It reverts nothing: the agent reads the judgement and keeps the change, reverts
+ *   it (a commit of its own) or changes it on. What a change does not get past is the gates: a skill
+ *   is tuned, run through its trial and installed only once its fights show it helps, and closed
+ *   only once its finish is met.
  * - `tune` (the recipe's step 4), begun by the owner or whoever holds it on a code that looks like
  *   the motion and passes a trial, where the skill has a search (`SEARCHES`,
  *   `research/skills/skill-search.mjs`): the hub runs it to its plateau (`--patience 30`, or
  *   `generations` asked), on its queue, so nothing else of the hub's runs beside it, or until its
  *   readings end it (`STALL`); confirms its best against the record; and where the best is kept,
  *   looks at its settings (`look`). A yes on that look writes the record (`--write`) and commits it
- *   as a change (`changed` by "search"), judged as any other and carrying that yes; a no leaves the
+ *   as a change (`changed` by "search"), measured as any other and carrying that yes; a no leaves the
  *   record as it was. A search stopped on the page, or by a failure, ends `tuned` `failed`; a hub
  *   started again resumes one running.
  * - `run` (the recipe's step 5), once tuned, by whoever holds it or the owner: each of the recipe's
  *   install runs (`INSTALL`), in its order, on the hub's queue within a budget; what one writes is a
  *   change, measured as any other, and what one prints is its `ran` fact.
- * - `stuck` after `STUCK_AFTER` reverts in a row, until it is reopened; `closed` once installed
+ * - `stuck` after `STUCK_AFTER` changes in a row making no progress on its best code, until it is
+ *   reopened; `closed` once installed
  *   (every install run run, the last ones on the code it closes on) and its finish met (`met`: it
  *   fights better); the owner closes it at will.
  *
@@ -83,6 +85,8 @@ const NOTHING = { trials: 0, passed: 0, down: 0, value: null };
 const LOOKS_LINE = "Looks like the motion:";
 
 /** A look's counts in words. */
+/** What `judge` says of a change against the code it changed, in words. */
+const DID = { better: "better than the code it changed", same: "its drill the same", held: "still passing after tuning", worse: "worse than the code it changed" };
 /** Whether lists `a` and `b` hold the same names. */
 const sameSet = (a, b) => a.length === b.length && a.every((one) => b.includes(one));
 const counts = (m) => m.failed ? "its look failed" : `${m.passed}/${m.trials} passed, ${m.down} down, value ${m.value}${inFights(m.fights)}`;
@@ -172,7 +176,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     return { id, workflow: "skill", step, holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null,
       input: { instruction: instruction(id), body, variation, cell, hub, stuckAfter: STUCK_AFTER, search: searchOf(variation, code) },
       facts: s.facts, baseline: s.baseline, candidate: s.candidate, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
-      looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], reverts: s.reverts,
+      looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], unimproved: s.unimproved,
       stages: stagesOf(s, step, code, running.get(id) ?? null, (kind) => jobs.has(`${kind} ${id}`)) };
   };
 
@@ -269,14 +273,12 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       record({ type: "measured", at: now(), task: id, of: "baseline", commit, code, look: null, failed: looked.failed, ...NOTHING });
       return void commitRecord(`${id} measured: its look failed, ${looked.failed}`);
     }
-    if (looked.failed) {
-      const reverted = repo.revert(change.commit, `hub: revert ${change.commit.slice(0, 9)}, ${id}: its look failed\n\n${looked.failed}`);
-      record({ type: "judged", at: now(), task: id, commit: change.commit, kept: false, reverted, why: `its look failed: ${looked.failed}` });
-      return void commitRecord(`${id}: ${change.commit.slice(0, 9)} reverted, its look failed`);
-    }
-    const fought = looked.fights ?? await fightsAt(id, code, body, variation);
-    const against = change && fought && !fought.failed ? pairedFights(statesOf(s.baseline), statesOf({ task: id, code, fights: fought })) : null;
-    const fact = { type: "measured", at: now(), task: id, of: change ? "change" : "baseline", commit, code, look: looked.look, ...looked.count, fights: against ? { ...fought, against } : fought, ...(looked.from ? { from: looked.from } : {}) };
+    const fought = looked.failed ? undefined : looked.fights ?? await fightsAt(id, code, body, variation);
+    // Its fights against another code's, state by state, where both were read.
+    const pairedWith = (other) => fought && !fought.failed ? pairedFights(statesOf(other), statesOf({ task: id, code, fights: fought })) : null;
+    const against = change ? pairedWith(s.baseline) : null;
+    const fact = looked.failed ? { type: "measured", at: now(), task: id, of: "change", commit, code, look: null, failed: looked.failed, ...NOTHING }
+      : { type: "measured", at: now(), task: id, of: change ? "change" : "baseline", commit, code, look: looked.look, ...looked.count, fights: against ? { ...fought, against } : fought, ...(looked.from ? { from: looked.from } : {}) };
     record(fact);
     if (!change) {
       // A verdict already written on this code (its look kept with it) is the look step done.
@@ -284,17 +286,14 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (!s.verdicts.has(looked.look) && written.includes(`${LOOKS_LINE} yes`)) record({ type: "verdict", at: now(), by: "verdict.md", task: id, look: looked.look, looks: true, note: `its verdict.md, written before: ${looked.look}/verdict.md` });
       return void commitRecord(`${id} measured: ${counts(fact)}`);
     }
+    // What the hub says of it, against the code it changed and against the task's best code; the agent decides what to keep.
     const was = `${counts(s.baseline)} → ${counts(fact)}`, did = judge(s.baseline, fact, s.tuned, against);
-    if (did === "worse") {
-      const reverted = repo.revert(change.commit, `hub: revert ${change.commit.slice(0, 9)}, ${id}: ${was}`);
-      record({ type: "judged", at: now(), task: id, commit: change.commit, kept: false, reverted });
-      return void commitRecord(`${id}: ${change.commit.slice(0, 9)} reverted, ${was}`);
-    }
-    record({ type: "judged", at: now(), task: id, commit: change.commit, kept: true, ...(did === "better" ? {} : { did }) });
+    const best = s.best ?? s.baseline, progress = best === s.baseline ? did : judge(best, fact, s.tuned, pairedWith(best));
+    record({ type: "judged", at: now(), task: id, commit: change.commit, kept: true, ...(did === "better" ? {} : { did }), progress });
     // A search's best written is the settings already looked at and said to look like the motion: its look's verdict.md says so, as the look gate reads it (`requireLook`).
     const carried = change.by === "search" && !s.verdicts.has(fact.look) ? { by: "search", looks: true, note: `its settings, looked at before they were written: ${change.note}` } : null;
     if (carried) record({ type: "verdict", at: now(), task: id, look: fact.look, ...carried });
-    commitRecord(`${id}: ${change.commit.slice(0, 9)} kept${did === "same" ? ", its drill the same" : did === "held" ? ", still passing after tuning" : ""}, ${was}`,
+    commitRecord(`${id}: ${change.commit.slice(0, 9)} measured, ${DID[did]}, ${progress === "better" ? "its best now" : "no progress on its best"}: ${was}`,
       carried ? writeVerdict(s, fact.look, fact.look.split("/").at(-1), { ...carried, counted: fact }) : []);
   }
 
@@ -496,8 +495,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
 
     /**
      * A verdict on the code as kept, or at its look on a search's best, by whoever holds the task
-     * or the owner: written as its look's `verdict.md` and committed. A no on a change kept reverts
-     * it; a yes on a search's best writes it.
+     * or the owner: written as its look's `verdict.md` and committed. A no is the agent's to act on;
+     * a yes on a search's best writes it.
      */
     verdict(id, { by, looks, note }) {
       const s = stateOf(id), refused = refusedTo(s, by, "looked at");
@@ -515,12 +514,10 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
         return answer(200, shown(stateOf(id)));
       }
       if (!s.baseline?.look) return refuse(409, "its look failed: there is nothing to look at");
-      const { measured, change } = s.kept.at(-1);
-      // Reverted first: the hub reverts nothing over files staged.
-      const reverted = !looks && change ? repo.revert(change, `hub: revert ${change.slice(0, 9)}, ${id}: it does not look like the motion\n\n${note.trim()}`) : undefined;
+      const { measured } = s.kept.at(-1);
       const files = writeVerdict(s, measured.look, measured.look.split("/").at(-1), { by, looks, note, counted: measured });
-      record({ type: "verdict", at: now(), by, task: id, look: measured.look, looks, note: note.trim(), ...(reverted ? { reverted } : {}) });
-      commitRecord(`${id}: ${looks ? "looks like the motion" : reverted ? `does not look like the motion, ${change.slice(0, 9)} reverted` : "does not look like the motion"}`, files);
+      record({ type: "verdict", at: now(), by, task: id, look: measured.look, looks, note: note.trim() });
+      commitRecord(`${id}: ${looks ? "looks like the motion" : "does not look like the motion"}`, files);
       holders.delete(id);
       return answer(200, shown(stateOf(id)));
     },
@@ -591,7 +588,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     end(id, by, type) {
       const s = stateOf(id);
       if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: ${type} there`);
-      if (type === "reopened" && !s.closed && s.reverts < STUCK_AFTER) return refuse(409, "it is neither stuck nor closed");
+      if (type === "reopened" && !s.closed && s.unimproved < STUCK_AFTER) return refuse(409, "it is neither stuck nor closed");
       if (type === "closed" && s.closed) return refuse(409, "it is closed");
       if (type === "closed" && by !== "owner") {
         const left = toInstall(s, codeKey());

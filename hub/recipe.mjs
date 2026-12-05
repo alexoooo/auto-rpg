@@ -3,6 +3,7 @@
  * how long a run the hub starts goes on (`STALL`), what whoever takes a task is asked to do
  * (`instruction`), and where a task stands in it (`stagesOf`).
  */
+import { STUCK_AFTER } from "../src/app/hub-record.ts";
 
 /**
  * **How long a run the hub starts goes on**: a run that prints readings (a line
@@ -75,8 +76,8 @@ export const notWinning = (fights) => !fights ? "its fights are not read" : figh
 /** What each stage of the recipe but the install runs does, for the hub's page. */
 const DOES = {
   measure: "The hub plays the code as it stands: the skill's look (strips of it on its drill), its drill counted, and a fight reading: the Mind holding it against not holding it, forked at fight states where it is on offer.",
-  change: "An agent commits one change; the hub measures it and keeps it, or reverts it where it fights worse, fails its look or passes no trial. A probe reads the working tree, or reads the code at more states.",
-  look: "An agent looks at the strips of the code kept and says whether they show the motion; a no reverts the change.",
+  change: "An agent commits one change; the hub measures it and says how it did against the code it changed and against the task's best, and the agent decides to keep it, revert it or change it on. A probe reads the working tree, or reads the code at more states.",
+  look: "An agent looks at the strips of the code as it stands and says whether they show the motion; a no is the agent's to act on, and only a yes lets it be tuned.",
   tune: "The search tunes the skill's timings and gains on its drill, once its fights show it helps; its best comes back as a change to look at.",
   close: "The task is closed once every install run has run and its finish found it fighting better.",
 };
@@ -123,13 +124,15 @@ export const instruction = (id) => [
   `1. GET /tasks/${id}. Its step says whose turn it is. At "measure" or "tune" the hub is working (a look about a minute, a search until its readings stop rising or its budget is spent, the hub ending it): GET it again later. `
     + `At "look" or "change", where its holder is null or you, POST /tasks/${id}/take { "by": <your name> }. At "stuck" stop, and report its facts. At "closed" it is done.`,
   `2. At "look": read the images its "strips" name (files under research/looks/, never committed: a strip is never added to git) against how a person does the motion. `
-    + `POST /tasks/${id}/verdict { "by", "looks": true or false, "note": <what the frames show> }: its yes is the recipe's look gate (requireLook). A no on a change kept reverts it.`,
+    + `POST /tasks/${id}/verdict { "by", "looks": true or false, "note": <what the frames show> }: its yes is the recipe's look gate (requireLook). A no is yours to act on: revert the change or change it on.`,
   `   Before a change is committed, POST /tasks/${id}/probe { "by" } has the hub look at the working tree as it stands, not committed, and read it in fights, judging nothing: its look, counts and fights are its "probed" fact. `
     + "Probe as often as a change needs; a change committed exactly as probed is measured by that look, not played again, and a commit of nothing a look reads (a document, a test) is not looked at. "
     + "A probe of the code as it stands, nothing a look reads changed, reads it in fights at more states, adding to those read before: where its gap is near twice its error, probe again before changing it.",
-  `3. At "change": read its facts (each change tried, its note, its counts against the code it changed, kept or reverted, and its "fights": `
-    + "how far ahead its side's bar was a few seconds on with the Mind holding it, at fight states where it is on offer against the fighters its finish plays, against with the Mind not holding it, whole and against each opponent, and how a change moved it from its baseline, state by state: a change worse there by more than twice its error is reverted, one better by that much kept while it passes a trial), then make the change its state asks for, "
-    + "one you can say in a sentence, committed on main alone: no hub file, no look, nothing left uncommitted.",
+  `3. At "change": read its facts (each change tried, its note, its counts against the code it changed, what the hub judged of it, and its "fights": `
+    + "how far ahead its side's bar was a few seconds on with the Mind holding it, at fight states where it is on offer against the fighters its finish plays, against with the Mind not holding it, whole and against each opponent, and how a change moved it from the code it changed, state by state). "
+    + "The hub judges each change (\"judged\": \"did\", against the code it changed, and \"progress\", against the task's best code; in fights first, worse or better by more than twice the error, else on its drill) and reverts nothing: "
+    + "you decide whether to keep it, revert it (git revert, reported as a change like any other) or change it on; the task stops (\"stuck\") once " + STUCK_AFTER + " changes in a row make no progress on its best. "
+    + "Then make the change its state asks for, one you can say in a sentence, committed on main alone: no hub file, no look, nothing left uncommitted.",
   "   - Not written yet (its look failed): the first change writes it, enough for its look to play: the variation, its Option, its table cell (the recipe's step 1).",
   "   - Passing none of its trials, or not looking like the motion: a change by hand (the recipe's step 3).",
   "   - Looking like the motion and passing a trial, but not fighting better (its fights' gap not above twice its error): a change that makes it win, read from where it loses (the recipe's step 3); it is not tuned or installed until it does.",
@@ -144,5 +147,5 @@ export const instruction = (id) => [
     + "Not met, the skill is not done and the task does not close: read the rate's fighters (each one's bouts against its base's, GET /bouts/<fighter> for each bout and the Arena link that plays it again), "
     + "make the change they ask for, and run the table, rate, fingerprint and inventory again on the code it makes.",
   `4. POST /tasks/${id}/result { "by", "commit": <its hash>, "note": <what it changes and why> }.`,
-  "5. The hub looks at it and keeps it, or reverts it with a commit of its own. Read which from this task, its numbers as it gives them, never from memory, then go back to 1.",
+  "5. The hub measures it and says how it did. Read that from this task, its numbers as it gives them, never from memory, then go back to 1.",
 ].join("\n");

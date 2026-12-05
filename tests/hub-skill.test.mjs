@@ -9,7 +9,7 @@ import "./harness/preload-data.mjs"; // the frontier names its fighters from the
 import { INSTALL, notWinning, STALL } from "../hub/recipe.mjs";
 import { fightMatchups } from "../hub/fights.mjs";
 import { skillWorkflow } from "../hub/skill.mjs";
-import { COMPUTE_METHOD, FIGHT_HORIZON } from "../src/app/hub-record.ts";
+import { COMPUTE_METHOD, FIGHT_HORIZON, skillStep, skillTasks, STUCK_AFTER } from "../src/app/hub-record.ts";
 import { characterNamed, modelCharacter } from "../src/core/bodies/models.ts";
 
 /**
@@ -124,6 +124,9 @@ test("an agent alone takes a skill from not written to installed through the hub
       await settled();
     };
     const verdict = async (note) => { ok(hub.take(id, agent)); ok(hub.verdict(id, { by: agent, looks: true, note })); await settled(); };
+    // The agent's own revert of the last change, reported as a change like any other.
+    const revert = async (note) => { ok(hub.take(id, agent)); git("revert", "--no-edit", facts.findLast((f) => f.type === "changed").commit); ok(hub.result(id, { by: agent, commit: git("rev-parse", "HEAD"), note })); await settled(); };
+    const judged = () => { const { kept, did, progress } = facts.findLast((f) => f.type === "judged"); return { kept, did, progress }; };
     const skill = (passed, down, value) => JSON.stringify({ trials: 4, passed, down, value });
 
     hub.resume();
@@ -133,7 +136,11 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.equal(step(), "look");
     await verdict("a kick");
     await change("src/skill.json", skill(0, 0, 0.05), "a worse one");
-    assert.equal(readFileSync(join(root, "src/skill.json"), "utf8"), skill(0, 0, 0.1), "the worse change is reverted");
+    assert.deepEqual([judged(), readFileSync(join(root, "src/skill.json"), "utf8")], [{ kept: true, did: "worse", progress: "worse" }, skill(0, 0, 0.05)],
+      "the hub says a worse change is worse, and reverts nothing: what to keep is the agent's");
+    await revert("the worse one reverted");
+    assert.deepEqual([judged(), step()], [{ kept: true, did: undefined, progress: "same" }, "change"],
+      "the agent's revert is better than the code it changed and the same as its best, whose look keeps its verdict");
     ok(hub.take(id, agent));
     writeFileSync(join(root, "src/skill.json"), skill(1, 0, 0.2));
     ok(hub.probe(id, { by: agent }));
@@ -152,9 +159,10 @@ test("an agent alone takes a skill from not written to installed through the hub
     await change("src/skill.json", JSON.stringify({ trials: 4, passed: 1, down: 0, value: 0.2, fights: 0.1 }), "its drill the same, worse in fights");
     const { fights: read } = facts.findLast((f) => f.type === "measured");
     assert.deepEqual([read.value, read.against], [0.1, { states: 12, mean: -0.1, se: 0 }], "each change is read in fights, and how it moved from its baseline there, state by state");
-    assert.equal(facts.findLast((f) => f.type === "judged").kept, false, "a change worse in fights by more than twice their error is reverted, its drill the same");
+    assert.deepEqual(judged(), { kept: true, did: "worse", progress: "worse" }, "a change worse in fights by more than twice their error is worse, its drill the same");
+    await revert("worse in fights: reverted");
     await change("src/skill.json", JSON.stringify({ trials: 4, passed: 1, down: 0, value: 0.1, fights: 0.3 }), "its drill worse, better in fights");
-    assert.equal(facts.findLast((f) => f.type === "judged").kept, true, "one better in fights by that much is kept though its drill drop: what a skill is for is winning");
+    assert.deepEqual(judged(), { kept: true, did: undefined, progress: "better" }, "one better in fights by that much is better though its drill drop: what a skill is for is winning");
     await verdict("the same kick");
     const unread = looks;
     await change("README", "its search added\n", "a change its drill cannot tell");
@@ -248,11 +256,13 @@ test("an agent alone takes a skill from not written to installed through the hub
       "measured baseline failed",
       "changed agent", "measured change", "judged true",
       "verdict agent true",
-      "changed agent", "measured change", "judged false reverted",
+      "changed agent", "measured change", "judged true worse",
+      "changed agent", "measured change", "judged true",
       "probed agent",
       "changed agent", "measured change", "judged true",
       "verdict agent true",
-      "changed agent", "measured change", "judged false reverted",
+      "changed agent", "measured change", "judged true worse",
+      "changed agent", "measured change", "judged true",
       "changed agent", "measured change", "judged true",
       "verdict agent true",
       "changed agent", "measured change", "judged true same",
@@ -289,4 +299,22 @@ test("a skill is read in fights from the frontier's best, holding it or not", ()
     { type: "compute", at, fighter: "holder", compute: 2, noop: 1, method: COMPUTE_METHOD }];
   const matchups = fightMatchups(facts, () => [{ id: "foe", configuration: { ...warrior, skills: own } }], "man", "straight-punch/head");
   assert.deepEqual(matchups, [{ opponent: "foe", entrants: ["option-tuned/man/empty,empty", "option-tuned/man/empty,empty"] }]);
+});
+
+// The agent decides what to keep, so the stop on a task going nowhere counts changes making no progress on its best: a change tried and reverted is one, the revert none.
+test("a task stops after changes in a row making no progress on its best code", () => {
+  const at = (k) => new Date(Date.UTC(2026, 0, 1, 0, 0, k)).toISOString(), task = "t";
+  const measured = (k, of, code) => ({ type: "measured", at: at(k), task, of, commit: code, code, look: `looks/${code}`, trials: 4, passed: 1, down: 0, value: 0.1, fights: { failed: "not read here" } });
+  const facts = [{ type: "skill-task", at: at(0), by: "agent", task, hub: "hub", body: "man", variation: "kick/front", cell: "kick" }, measured(1, "baseline", "best"),
+    { type: "verdict", at: at(2), by: "agent", task, look: "looks/best", looks: true, note: "a kick" }];
+  const tried = (k, progress) => facts.push({ type: "changed", at: at(k), by: "agent", task, commit: `c${k}`, note: "" }, measured(k + 0.5, "change", `c${k}`),
+    { type: "judged", at: at(k + 0.6), task, commit: `c${k}`, kept: true, ...(progress === "better" ? {} : { did: "worse" }), progress });
+  for (let k = 0; k < STUCK_AFTER - 1; k++) { tried(10 + 2 * k, "worse"); tried(11 + 2 * k, "same"); }
+  const state = () => skillTasks(facts)[0];
+  assert.deepEqual([state().unimproved, skillStep(state(), state().baseline.code)], [STUCK_AFTER - 1, "look"], "each change tried counts, its revert to the best does not");
+  tried(100, "worse");
+  assert.equal(skillStep(state(), state().baseline.code), "stuck");
+  facts.push({ type: "reopened", at: at(200), by: "owner", task });
+  tried(201, "better");
+  assert.deepEqual([state().unimproved, state().best.code], [0, "c201"], "a change making progress is its best");
 });

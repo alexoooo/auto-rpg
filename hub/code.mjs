@@ -1,7 +1,7 @@
 /**
  * **The repository a hub works in, as Git has it** (`repository`): the code a measure reads
- * (`codeKey`, `worktreeKey`), what is changed and not committed, a commit of the hub's own and a
- * revert, and what a module exports as the code stands.
+ * (`codeKey`, `worktreeKey`), what is changed and not committed, a commit of the hub's own, and
+ * what a module exports as the code stands.
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -87,14 +87,6 @@ export function repository(root, reads) {
     isAncestor: (rev, of) => { try { execFileSync("git", ["merge-base", "--is-ancestor", rev, of], { cwd: root }); return true; } catch { return false; } },
     /** Commit `files` with `message`: its hash. */
     commit: (files, message) => { git(["add", "--", ...files]); git(["commit", "-q", "-m", message]); return git(["rev-parse", "HEAD"]); },
-    /** Revert `commit` with a commit of the hub's own saying why: its hash. */
-    revert: (commit, message) => {
-      if (git(["diff", "--cached", "--name-only"])) throw new Error("changes are staged: the hub reverts nothing over them");
-      try { git(["revert", "--no-commit", commit]); }
-      catch (error) { try { git(["revert", "--abort"]); } catch { /* nothing begun */ } throw error; }
-      git(["commit", "-q", "-m", message]);
-      return git(["rev-parse", "HEAD"]);
-    },
     /**
      * What `module` exports as `name` as the code `code` stands, its functions left out, read by a
      * child Node once a code: a search or a bank added as a change is seen without the hub started again.

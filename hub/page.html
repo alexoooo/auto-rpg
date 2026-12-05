@@ -132,7 +132,7 @@ const skillRows = (task) => {
     else if (fact.type === "changed") change = { ...fact, after: null };
     else if (fact.type === "measured") change && (change.after = fact);
     else if (fact.type === "judged") {
-      const verdict = fact.kept ? el("span", { className: "kept", textContent: fact.did === "same" ? "kept: its drill the same" : fact.did === "held" ? "kept: still passing, after tuning" : "kept" })
+      const verdict = fact.kept ? el("span", { className: fact.did === "worse" ? "reverted" : "kept", textContent: judgedText(fact) })
         : el("span", { className: "reverted" }, fact.reverted ? "reverted by " : "not kept", fact.reverted ? short(fact.reverted) : "", fact.why ? ` (${fact.why})` : "");
       row(fact.at, "change", fact.commit, change?.by ?? "", change?.note ?? "", counted(before), counted(change?.after), verdict);
       if (fact.kept && change?.after) { previous.push(before); before = change.after; }
@@ -159,13 +159,17 @@ const GOOD = "#9fd49a", BAD = "#e59a8a", PLAIN = "#8f897c";
 const laneOf = (f) => f.type === "ran" ? f.run : f.type === "measured" ? (f.of === "baseline" ? "measure" : null)
   : f.type === "judged" || f.type === "probed" ? "change" : f.type === "verdict" ? "look"
   : f.type === "tuning" || f.type === "tuned" ? "tune" : f.type === "closed" || f.type === "reopened" ? "close" : null;
-/** How a fact went: badly (reverted, failed, stopped, not the motion), well (kept, looked right, ran, closed), or a reading. */
-const markOf = (f) => f.failed || f.stopped || f.kept === false || f.looks === false ? BAD
+/** How a fact went: badly (worse, reverted, failed, stopped, not the motion), well (better, looked right, ran, closed), or a reading. */
+const markOf = (f) => f.failed || f.stopped || f.kept === false || f.did === "worse" || f.looks === false ? BAD
   : ["judged", "verdict", "ran", "tuned", "closed"].includes(f.type) ? GOOD : PLAIN;
 const firstLine = (text) => String(text ?? "").split("\n")[0].slice(0, 240);
+/** What the hub judged of a change it measured: against the code it changed, and against the task's best (facts before `progress` were kept by the hub). */
+const DID = { better: "better than the code it changed", same: "its drill the same", held: "still passing, after tuning", worse: "worse than the code it changed" };
+const judgedText = (f) => f.progress === undefined ? (f.did === "same" ? "kept: its drill the same" : f.did === "held" ? "kept: still passing, after tuning" : "kept")
+  : `${DID[f.did ?? "better"]}; ${f.progress === "better" ? "its best now" : "no progress on its best"}`;
 /** A fact in words, `notes` each change's note by its commit. */
 const factText = (f, notes) => ({
-  judged: () => `${f.kept ? "kept" : "reverted"} ${f.commit.slice(0, 9)}${f.why ? `: ${f.why}` : ""}\n${firstLine(notes.get(f.commit))}`,
+  judged: () => `${f.kept ? judgedText(f) : "reverted"}: ${f.commit.slice(0, 9)}${f.why ? `, ${f.why}` : ""}\n${firstLine(notes.get(f.commit))}`,
   ran: () => `${f.run}: ${firstLine(f.failed ?? f.stopped ?? f.said)}`,
   verdict: () => `${f.looks ? "looks like the motion" : "does not look like the motion"}: ${firstLine(f.note)}`,
   measured: () => f.failed ? `measured: its look failed, ${firstLine(f.failed)}` : `measured: ${counted(f)}`,
@@ -216,7 +220,7 @@ const workflowChart = (task) => {
   const since = current?.state === "now" && task.holder ? `, since ${timeText(task.holder.since)}` : "";
   const where = !current ? "Closed." : `${PHASES[current.phase]}: ${current.name}, ${STATES[current.state]}${since}${current.said && !working(current) ? ` (${current.said})` : ""}`;
   return el("div", {}, el("p", { className: "note where", textContent: `Where it is: ${where}` }),
-    done(note("Each dot a fact of the task, in order: green went well, red was reverted or failed, grey a reading; hover for what it was. A stage's name: amber at work, green done, orange to run again, red failed, white next; its ⓘ says what it does.")));
+    done(note("Each dot a fact of the task, in order: green went well, red went worse, was reverted or failed, grey a reading; hover for what it was. A stage's name: amber at work, green done, orange to run again, red failed, white next; its ⓘ says what it does.")));
 };
 
 /** A skill task: what it works on and where it is, its history newest first, the strips of its code as kept, and the owner's buttons. */
@@ -230,7 +234,7 @@ const skillTask = (task) => {
     task.mine ? el("button", { className: "act", type: "button", textContent: "Stop", onclick: () => post(`/tasks/${task.id}/stop`, {}, said) }) : null) : null;
   const tune = task.mine && task.step === "change" && task.input.search ? el("button", { className: "act", type: "button", textContent: "Tune", title: `its search (${task.input.search}) to its plateau`,
     onclick: () => post(`/tasks/${task.id}/tune`, {}, said) }) : null;
-  const where = `${task.step}${task.holder ? `, held by ${task.holder.by}` : ""}${task.mine ? "" : `, on ${hub}`}${task.reverts ? ` · ${task.reverts} of ${stuckAfter} reverts in a row` : ""}`;
+  const where = `${task.step}${task.holder ? `, held by ${task.holder.by}` : ""}${task.mine ? "" : `, on ${hub}`}${task.unimproved ? ` · ${task.unimproved} of ${stuckAfter} changes in a row without progress on its best` : ""}`;
   // At its look, the owner's verdict on the strips beneath: what the frames show, and whether that is the motion.
   const noteBox = el("input", { placeholder: "what the frames show, against how a person does the motion", style: "width: 40em" });
   const verdict = (looks) => () => noteBox.value.trim() ? post(`/tasks/${task.id}/verdict`, { looks, note: noteBox.value }, said) : (said.textContent = "say what the frames show first");

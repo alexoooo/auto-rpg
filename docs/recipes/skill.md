@@ -94,8 +94,12 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   skill's Option says nothing of whether the Mind is right to take it where it does (it took the
   head punch's own at 48 of 85 states); and the state's own pick is no comparison, a cold Mind
   seldom having on offer the walk a warm one took (173 of the head punch's 400). A change is judged
-  on it first (`judge`): worse there by more than twice its error, reverted; better by that much,
-  kept while it passes a trial. And a skill is tuned and installed only once it shows the skill
+  on it first (`judge`): worse there by more than twice its error, or better by that much while it
+  passes a trial; the hub says so, against the code it changed and against the task's best, and the
+  agent decides what to keep (the owner, 2026-12-05: "shouldn't it be up to the developing agent if
+  it should be reverted or otherwise modified?"): a hub that reverted on the drill when fights could
+  not tell cut a change off at its first step. A task stops after `STUCK_AFTER` changes in a row
+  making no progress on its best, a change tried and reverted one of them. And a skill is tuned and installed only once it shows the skill
   helps (`notWinning`): the head punch was tuned and run through every install run, hours of
   them, on a reading of +0.006 ± 0.008 against the fighters its rate plays, the Mind taking it at
   95% of the states it was on offer and doing better for it at 53%. Whether it fights better in

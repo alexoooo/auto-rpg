@@ -47,7 +47,7 @@ the head's 2×).
   using the hub skills workflow"; "the LLM needs to be able to run unattended to develop a skill
   end-to-end"; `hub/skill.mjs`): opened by the agent on `man`, `straight-punch/head`, its cell
   `punch`, and worked by its instruction to its close, unattended. Steps 1 to 5 are the task's:
-  each change one commit, kept or reverted on its drill by the hub; each code kept given a verdict
+  each change one commit, measured and judged by the hub, kept or reverted by the agent; each code given a verdict
   on its look's strips by the agent; the search begun by its Tune. Their readings are the task's record (its facts, notes and verdicts: the hub's
   page, `GET /tasks/<id>`), not written here again.
 - **It enters as a `straight-punch` variation a fighter holds** (`skills`, `"straight-punch/<it>"`),
@@ -64,7 +64,7 @@ the head's 2×).
   on step 1's reading, is dropped: the owner, 2026-12-03, "why would we drop the head-punch, when
   my goal is to work on the head-punch?"; what a head blow takes is what developing it raises,
   and the finish reads whether it serves):
-  - the task stuck (`STUCK_AFTER` changes reverted in a row) with every authored idea listed under
+  - the task stuck (`STUCK_AFTER` changes in a row making no progress on its best) with every authored idea listed under
     step 1 tried: the run ends and reports what each idea read;
   - otherwise it ends at the hub's ratings, with the finish read.
 - **The finish**: the task's `rate` run (the recipe's step 5): each frontier Warrior holding the
@@ -120,12 +120,12 @@ look plays only once both are in.
 
 ### 2. Look at it
 
-The task's look: a verdict on its strips at every code it keeps; a no on a change reverts it, and
-a look that does not look like a punch goes back to step 1.
+The task's look: a verdict on its strips at every code it measures; a look that does not look
+like a punch goes back to step 1.
 
 ### 3. Make it land some of the time
 
-The task's changes, by hand, each kept or reverted on its drill.
+The task's changes, by hand, each judged by the hub in fights and on its drill, kept or reverted by the agent.
 
 ### 4. Tune
 

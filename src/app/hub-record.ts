@@ -19,11 +19,13 @@
  *   `baseline` (the code as it stands) or of an agent's `change`; a look that could not play (a
  *   skill or cell not written yet) is `failed`, counting nothing;
  * - `changed`: an agent's one commit to it, and what it changed in words (`note`);
- * - `judged`: whether that change was kept (`judge`), and how where not better (`did`: `same`,
- *   `held`), and where not kept, the hub's revert;
+ * - `judged`: what the hub says of that change (`judge`): how it did against the code it changed
+ *   where not better (`did`), and against the task's best code (`progress`); it is kept, the agent
+ *   deciding whether to revert or change it on (facts before that, `kept` false, were the hub's reverts);
  * - `verdict`: whether a look (`look`, its folder: the skill's code, records and settings it is
- *   of) looks like the motion, and what its frames show (`note`); a no on a change kept reverts it
- *   (`reverted`); one on a search's best (`candidate`) is on the look of its settings;
+ *   of) looks like the motion, and what its frames show (`note`), a no left to the agent to act on
+ *   (`reverted` on facts from when the hub reverted it); one on a search's best (`candidate`) is on
+ *   the look of its settings;
  * - `tuning`: the skill's search (`research/skills/skill-search.mjs`) begun on the code kept, its
  *   progress kept in `out`, run within `hours`; `priced`: what its first reading cost
  *   (`seconds`), and the budget it runs in; `tuned`: how it ended (`stopped` where the hub ended
@@ -194,7 +196,8 @@ export interface Judged {
   readonly task: string;
   readonly commit: string;
   readonly kept: boolean;
-  readonly did?: "same" | "held";
+  readonly did?: "same" | "held" | "worse";
+  readonly progress?: "better" | "same" | "held" | "worse";
   readonly reverted?: string;
   readonly why?: string;
 }
@@ -465,23 +468,24 @@ export function belowFrontier(events: readonly HubEvent[], group = sameBody): Ma
   return new Map(all.map((e) => [e.fighter, below.get(e)!]));
 }
 
-/** How many of a skill task's changes reverted in a row stop it, until it is reopened. */
+/** How many of a skill task's changes in a row making no progress on its best code stop it, until it is reopened. */
 export const STUCK_AFTER = 5;
 
 /**
  * **What a change did**, its look `after` against the look of the code it changed `before`, and,
  * where both were read in fights, its fights against its baseline's state by state (`against`,
- * `pairedFights`). In fights first, what a skill is for: `worse` where they are worse by more than
- * twice their error, reverted, and `better` where they are better by that much and it still passes
+ * `pairedFights`). The hub says it; the agent decides what to keep. In fights first, what a skill is
+ * for: `worse` where they are worse by more than twice their error, and `better` where they are
+ * better by that much and it still passes
  * a trial (the look gate), kept though its drill drop. Else on its drill: `better` where nothing
  * played before (a skill not written yet) and it plays, or where
  * as many trials count, no more go down, and more pass or as many at a higher mean value; `same`
  * where every count is as it was (a look is the same each time it is played, so its drill cannot
- * tell the two: a search added, an Option registered), kept; else `worse`, reverted.
+ * tell the two: a search added, an Option registered); else `worse`.
  *
  * Once the skill is `tuned` (the recipe's steps 4 and 5: its search's best, judged by its own
  * confirmation, and its installing) a change is held to the look gate alone (`requireLook`: a
- * trial passed), not to the drill's counts: one `worse` that still passes a trial is `held`, kept.
+ * trial passed), not to the drill's counts: one `worse` that still passes a trial is `held`.
  */
 export function judge(before: Count, after: Count, tuned = false, against: { readonly mean: number; readonly se: number } | null = null): "better" | "same" | "held" | "worse" {
   if (against && against.mean < -2 * against.se) return "worse";
@@ -495,8 +499,8 @@ export function judge(before: Count, after: Count, tuned = false, against: { rea
 
 /**
  * Where a skill task is: the hub measuring, a look's verdict awaited, an agent's change awaited,
- * the skill's search running or its best being written, stopped after `STUCK_AFTER` reverts in a
- * row, or closed.
+ * the skill's search running or its best being written, stopped after `STUCK_AFTER` changes in a
+ * row making no progress, or closed.
  */
 export type SkillStep = "measure" | "look" | "change" | "tune" | "stuck" | "closed";
 
@@ -508,8 +512,9 @@ export interface Kept {
 
 /**
  * **A skill task as its facts leave it**: its facts, oldest first; the codes it kept, the last its
- * code now (`kept`; a no verdict on a change takes it off); the latest verdict on each code; a
- * change not judged yet; the changes reverted in a row since the last kept better or reopened; the
+ * code now (`kept`; a revert of the hub's took one off); its best code (`best`: the first, then
+ * each a change made progress to); the latest verdict on each code; a change not judged yet; the
+ * changes in a row making no progress on its best since the last that did, or since reopened; the
  * search running (`tuning`); its best looked at and awaiting a verdict, or said to look right and
  * awaiting its write (`candidate`, `approved`); and whether it is closed.
  */
@@ -518,9 +523,10 @@ export interface SkillTaskState {
   readonly facts: readonly SkillEvent[];
   readonly kept: readonly Kept[];
   readonly baseline: Measured | null;
+  readonly best: Measured | null;
   readonly verdicts: ReadonlyMap<string, Verdict>;
   readonly pending: Changed | null;
-  readonly reverts: number;
+  readonly unimproved: number;
   readonly tuning: Tuning | null;
   readonly candidate: Tuned | null;
   readonly approved: boolean;
@@ -533,33 +539,43 @@ const isSkillEvent = (e: HubEvent): e is SkillEvent => e.type !== "tried" && e.t
 /** Every skill task in the record, the oldest opened first. */
 export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
   const facts = events.filter(isSkillEvent).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-  type Building = { task: SkillTask; facts: SkillEvent[]; kept: Kept[]; verdicts: Map<string, Verdict>; pending: Changed | null; after: Measured | null; reverts: number;
+  type Building = { task: SkillTask; facts: SkillEvent[]; kept: Kept[]; verdicts: Map<string, Verdict>; pending: Changed | null; after: Measured | null; best: Measured | null; unimproved: number;
     tuning: Tuning | null; candidate: Tuned | null; approved: boolean; tuned: boolean; closed: boolean };
   const tasks = new Map<string, Building>();
   for (const e of facts) {
-    if (e.type === "skill-task") { tasks.set(e.task, { task: e, facts: [e], kept: [], verdicts: new Map(), pending: null, after: null, reverts: 0, tuning: null, candidate: null, approved: false, tuned: false, closed: false }); continue; }
+    if (e.type === "skill-task") { tasks.set(e.task, { task: e, facts: [e], kept: [], verdicts: new Map(), pending: null, after: null, best: null, unimproved: 0, tuning: null, candidate: null, approved: false, tuned: false, closed: false }); continue; }
     const t = tasks.get(e.task);
     if (!t) continue;
     t.facts.push(e);
     switch (e.type) {
-      case "measured": if (e.of === "baseline") t.kept.push({ measured: e, change: null }); else t.after = e; break;
+      case "measured":
+        if (e.of !== "baseline") { t.after = e; break; }
+        t.kept.push({ measured: e, change: null });
+        // The code first read, or read again (as fights are read again), is the best until a change makes progress on it.
+        if (!t.best || t.best.code === e.code) t.best = e;
+        break;
       case "changed":
         t.pending = e; t.after = null;
         if (e.by === "search") { t.candidate = null; t.approved = false; }
         break;
       case "judged":
         if (e.kept && t.after) t.kept.push({ measured: t.after, change: e.commit });
-        // A change its drill cannot tell neither ends a run of reverts nor adds to it.
-        t.reverts = e.did ? t.reverts : e.kept ? 0 : t.reverts + 1; t.pending = null; break;
+        // A change making progress on the best is the best; one the drill cannot tell from it neither ends a run nor adds to it. Facts before `progress` were judged against the code they changed.
+        {
+          const progress = e.progress ?? (!e.kept ? "worse" : e.did ?? "better");
+          if (progress === "better" && e.kept && t.after) t.best = t.after;
+          t.unimproved = progress === "better" ? 0 : progress === "same" ? t.unimproved : t.unimproved + 1;
+        }
+        t.pending = null; break;
       case "verdict":
         t.verdicts.set(e.look, e);
         if (e.candidate) { if (e.looks) t.approved = true; else t.candidate = null; }
-        if (e.reverted) { t.kept.pop(); t.reverts++; }
+        if (e.reverted) { t.kept.pop(); t.unimproved++; }
         break;
       case "tuning": t.tuning = e; t.candidate = null; t.approved = false; break;
       case "tuned": t.tuning = null; t.candidate = e.kept === "best" && e.look ? e : null; t.approved = false; t.tuned ||= e.failed === undefined; break;
       case "priced": case "probed": case "ran": break;
-      case "reopened": t.reverts = 0; t.closed = false; break;
+      case "reopened": t.unimproved = 0; t.closed = false; break;
       case "closed": t.closed = true; break;
       default: { const never: never = e; throw new Error(`no skill fact ${JSON.stringify(never)}`); }
     }
@@ -583,7 +599,7 @@ export function skillStep(state: SkillTaskState, code: string, current: (fights:
   if (state.closed) return "closed";
   if (state.pending) return "measure";
   if (state.tuning || (state.candidate && state.approved)) return "tune";
-  if (state.reverts >= STUCK_AFTER) return "stuck";
+  if (state.unimproved >= STUCK_AFTER) return "stuck";
   const fights = state.baseline?.fights;
   if (state.baseline?.code !== code || (state.baseline.look !== null && (fights === undefined || (!("failed" in fights) && !current(fights))))) return "measure";
   if (state.candidate) return "look";
