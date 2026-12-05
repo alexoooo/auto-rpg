@@ -403,7 +403,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   async function rate(id, step, by) {
     const s = stateOf(id), code = codeKey(), dir = `.tmp/hub/${id}`;
     await asHub(id, async () => {
-      const { rated, said } = await finish({ s, facts, fight, commit: repo.head(), by: `hub, ${id}'s ${step.run}`, best: !!step.best });
+      const { rated, said } = await finish({ s, facts, fight, commit: repo.head(), by: `hub, ${id}'s ${step.run}`, best: !!step.best, notWorse: !!step.notWorse });
       mkdirSync(join(root, dir), { recursive: true });
       const log = `${dir}/${step.run}-${Date.now().toString(36)}.log`;
       writeFileSync(join(root, log), `${said}\n`);

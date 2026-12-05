@@ -118,8 +118,9 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   against, so it is read against the rate's, each apart.
 - **Then its trial** (`TRIAL`, `hub/recipe.mjs`; `POST /tasks/<id>/run { by, run: "trial" }`): the
   finish (step 5) on the frontier's best fighter alone, the one its fights are read from, one of
-  the finish's pairs, about 20 minutes; the skill is tuned and installed only once it is met, the
-  hours of a search and the install spent only on a skill shown to win in bouts. A search tunes on
+  the finish's pairs, about 20 minutes, met unless it fights worse there by more than twice its
+  error (`notWorse`): its 66 bouts see no gain under 0.19 a bout, so its fights' reading says whether
+  it helps, and its bouts whether that holds. The skill is tuned and installed only once it is met. A search tunes on
   the drill, not in fights, so it does not make a skill that loses win (the owner, 2026-12-05:
   "move the trial before tune"). Its fight reading is a fork's 3 s, at one fighter; the finish is
   whole bouts, and the one reading taken before a finish (+0.026 ± 0.008, in the mirror alone) was
@@ -176,8 +177,11 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 - **It closes on whether it fights better** (`rate`): each frontier fighter of its body, the skill
   added, played against the frontier as a proposal is, then the fighter it was made from played
   against the same opponents on the same game, each bout set beside its base's at the same
-  opponent, gap and side; met where one scores better there by more than twice the standard error
-  of the mean difference. A bout is fixed by its recipe, so the same bouts are the comparison and
+  opponent, gap and side; met where they score better over all their pairs by more than twice the
+  standard error of the mean difference (`pooled`). A bout's outcome is chaotic (42 of the head
+  punch's 66 flipped between holder and base), a pair's difference ±0.77: one fighter's 66 pairs see
+  no gain under 0.19 a bout, about 130 Elo, where the frontier's 330 see 0.085, and asked of each
+  fighter apart five fighters gave five chances to pass by luck. A bout is fixed by its recipe, so the same bouts are the comparison and
   a rematch would replay them; each fighter's own panel shared one to five opponents with its
   base's, games of older code among them (`64686079`). An opponent the task's fight reading found
   the skill never on offer against is left out, as is the base itself:

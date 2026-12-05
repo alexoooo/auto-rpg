@@ -42,18 +42,19 @@ export const INSTALL = Object.freeze([
   { run: "table", after: ["brings"], does: "The skill's table cells played again on the code as it stands.", final: true, args: (t) => ["scripts/evaluate.mjs", "table", "--body", t.body, "--skill", t.cell, "--fresh"] },
   // The finish: whether it fights better, read in the ratings (`hub/finish.mjs`), the task's last reading.
   { run: "rate", after: ["table"], final: true, rates: true,
-    does: "The finish: each frontier fighter holding the skill against itself without it, in the same bouts. Met where one scores better by more than twice its error." },
+    does: "The finish: each frontier fighter holding the skill against itself without it, in the same bouts. Met where they score better over all their bouts by more than twice its error." },
 ]);
 
 /**
  * **The trial**, run as an install run is but before the skill is tuned, once its fight reading
  * shows it helps: the finish on the frontier's best fighter alone, holding the skill against itself
- * without it in the same bouts (about 20 minutes, where a search takes hours). The skill is tuned and
- * installed only once it is met: a search tunes it on its drill, not in fights, so it does not make
- * a skill that loses win.
+ * without it in the same bouts (about 20 minutes, where a search takes hours), met unless it fights
+ * worse there (`notWorse`): its 66 bouts see no gain under 0.19 a bout, so its fights' reading says
+ * whether it helps and its bouts whether that holds. The skill is tuned and installed only once it is
+ * met: a search tunes it on its drill, not in fights, so it does not make a skill that loses win.
  */
-export const TRIAL = Object.freeze({ run: "trial", after: [], rates: true, best: true,
-  does: "The finish on the frontier's best fighter alone: holding the skill against itself without it, in the same bouts. The skill is tuned and installed only once it fights better there." });
+export const TRIAL = Object.freeze({ run: "trial", after: [], rates: true, best: true, notWorse: true,
+  does: "The finish on the frontier's best fighter alone: holding the skill against itself without it, in the same bouts, met unless it fights worse there. The skill is tuned and installed only once it is met." });
 
 /** The runs the hub runs for a task (`POST /tasks/<id>/run`): its trial, then its install runs. */
 export const RUNS = Object.freeze([TRIAL, ...INSTALL]);
@@ -153,7 +154,7 @@ export const instruction = (id) => [
   "   - Passing none of its trials, or not looking like the motion: a change by hand (the recipe's step 3).",
   "   - Looking like the motion and passing a trial, but not fighting better (its fights' gap not above twice its error): a change that makes it win, read from where it loses, its fights' why (the recipe's step 3); it is not trialled, tuned or installed until it does. "
     + `Where its why says the Mind begins it where it loses (its gap where it began below where it did not), its price may be its code of a change ago: the runs that price it (${INSTALL.filter((one) => one.prices).map((one) => one.run).join(", ")}) fit it again on the code as it stands, each when you choose, as below.`,
-  `   - Looking like the motion, passing a trial and fighting better in its fight reading: POST /tasks/${id}/run { "by", "run": "trial" }, its trial: the finish on the frontier's best fighter alone, holding the skill against itself not holding it in the same bouts. `
+  `   - Looking like the motion, passing a trial and fighting better in its fight reading: POST /tasks/${id}/run { "by", "run": "trial" }, its trial: the finish on the frontier's best fighter alone, holding the skill against itself not holding it in the same bouts, met unless it fights worse there. `
     + "Not met, the skill is developed again from its bouts (GET /bouts/<fighter>) and trialled again; nothing is tuned or installed until it is met.",
   `   - Its trial met: where its "input.search" is null, a change adding it to SEARCHES (research/skills/skill-search.mjs); `
     + `then POST /tasks/${id}/tune { "by" } (the recipe's step 4: timings and gains, never its shape). Its best comes back at "look" as the look of its settings, and a yes writes it as a change.`,
@@ -161,7 +162,7 @@ export const instruction = (id) => [
     + "then fingerprint and inventory again; the code a run needs (its entrant in PREDICTOR_BANKS) is a change like any other. What a run writes comes back as a change, "
     + "and what it prints is its \"ran\" fact: read it there, and put each reading in the next change's note.",
   `   - Installed (every run run, and the table, rate, fingerprint and inventory on the code as it stands) and its rate run's reading met: POST /tasks/${id}/close { "by" }. `
-    + "Met is the skill fighting better: a fighter holding it scoring better than the fighter it was made from in the same bouts, against the opponents the skill meets. "
+    + "Met is the skill fighting better: the fighters holding it scoring better than the fighters they were made from over all their bouts, the same bouts, against the opponents the skill meets. "
     + "Not met, the skill is not done and the task does not close: read the rate's fighters (each one's bouts against its base's, GET /bouts/<fighter> for each bout and the Arena link that plays it again), "
     + "make the change they ask for, and run the table, rate, fingerprint and inventory again on the code it makes.",
   `4. POST /tasks/${id}/result { "by", "commit": <its hash>, "note": <what it changes and why> }.`,
