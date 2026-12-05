@@ -146,10 +146,15 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   a change, and the task closes only once each has run. An agent's shell is refused the research
   scripts that play the game (`.claude/settings.json`). The bullets below are what those runs are.
 - **It closes on whether it fights better** (`rate`): each frontier fighter of its body, the skill
-  added, played against the frontier as a proposal is, and each rated above the record (the best
-  rating of a fighter without it) played again; met where one stays above. A skill task closed
-  says met or not (`met`); its table cells may not hold it at all (the head punch's held only the
-  trunk punch), so the ratings are where it is read.
+  added, played against the frontier as a proposal is, its games set beside those of the fighter
+  it was made from against the opponents both played that the skill meets, and each that scores
+  better by more than twice the difference's standard error played again; met where one still
+  does. An opponent the task's fight reading found the skill never on offer against is left out:
+  a head punch has nothing to do with a body lying limp, and rated over every bout the head punch's
+  best stood at 1086 under the record's 1103 for draws against one (`f54a20aa`), where against the
+  rest it scored 0.58 a bout to its base's 0.35. Ratings and compute are read beside it. A skill
+  task closed says met or not (`met`); its table cells may not hold it at all (the head punch's
+  held only the trunk punch), so its fights are where it is read.
 - **Widen one case at a time** (the other hand, loadouts, approaches, moving targets, misses),
   keeping the earlier cases in the mix.
 - **Confirm once on the cells' cases at 120 and 480 Hz.**
