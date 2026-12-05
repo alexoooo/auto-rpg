@@ -22,12 +22,14 @@ fight back. A new record rating (`GET /ratings`) is read beside that, not the ba
 
 From 2026-12-02 to 2026-12-05, the task `man-straight-punch-head-mx8imlgi`:
 
-- **It was judged against an opponent it cannot beat by punching.** The finish and the fight
-  reading played the frontier (`opponentsOf`, `hub/server.mjs`: a panel drawn from `frontierOf`).
-  The frontier holds every fighter no other is both stronger and cheaper than, so it always holds
-  the cheapest, the bare Mind with no network, whose body sinks to a heap within a second. The
-  Warrior holding the head punch beat the Tuned Warriors 14-0-8 where its base went 6-0-16, and
-  drew the heap, which held its rating under the record (step 6's reading, below).
+- **Its first bar could not be met by punching.** A rating above the record counts every bout,
+  and the frontier the hub plays (`opponentsOf`, `hub/server.mjs`: a panel drawn from
+  `frontierOf`) always holds its cheapest fighter, the bare Mind with no network, whose body sinks
+  to a heap within a second; the head punch's fighters drew it, which held them under the record.
+  The hub's own finish had already left the bare Mind out (never on offer), and on the best Warrior
+  it read no gain: 0 ± 0.095 a bout over 66 paired bouts against three standing opponents, one of
+  them itself holding the head punch. The finish also gave the head punch to the frontier's bare
+  fighters, its holders drawn from the frontier too.
 - **Its agent changed its own referee**: the hub, its reading and its look more than forty times
   against five changes to the punch, every look's verdict its own and yes. The hub now refuses
   that (the [hub's plan](2026-12-02-the-hub.md), what is left).
@@ -66,8 +68,8 @@ by throwaway scripts on `buildBout` and the blow hook (`watchBlows`):
 - **Its drill is the punch cell's trials it is offered** (`punch`, its high mark).
 - **Its opponents fight back** (step 0): the strongest fighters rated, not the frontier's panel.
 - **The cheapest reading first**: what a reading in minutes can answer is not spent hours on. The
-  first finish's bouts say the punch as it stands may already help against those opponents, so it
-  is read there (step 1) before anything is changed.
+  punch as it stands showed no gain either reading can see (its fights +0.006 ± 0.008, its paired
+  bouts 0 ± 0.095), so step 1 only confirms that against the new opponents, and step 2 is the work.
 
 ## Steps
 
@@ -75,8 +77,10 @@ by throwaway scripts on `buildBout` and the blow hook (`watchBlows`):
 
 A change to the hub, made by whoever keeps it, before the task: the fight reading
 (`fightMatchups`, `hub/fights.mjs`) and the finish (`hub/finish.mjs`) play the highest-rated
-fighters, as many as a panel holds now (`PANEL_SIZE`), in place of a panel drawn from the frontier.
-It is one rule for every skill, chosen before any bout of the skill is played.
+fighters that do not hold the skill, as many as a panel holds now (`PANEL_SIZE`), in place of a
+panel drawn from the frontier; and the finish gives the skill to its body's highest-rated fighters,
+not the frontier's (which handed it to the bare Minds). It is one rule for every skill, chosen
+before any bout of the skill is played.
 
 ### 1. Read the punch as it stands
 
@@ -137,5 +141,12 @@ rating above the record, `option-tuned-runs-20-ce3feb` at 1103). Holding the hea
 - **Against the bare Mind it drew**: `90dbcc` 8-10-4 where `bbf583` went 14-2-6, and `8a5fe8`
   12-6-4 where `8b7a7d` went 15-4-3, holding its rating under the record.
 
-Not known: why the fight reading's 3 s from a state shows nearly nothing where whole bouts against
-the Tuned Warriors show 14 wins to 6. Step 1 reads both against the same opponents.
+**Its trial, on 2026-12-05 at 15:55**, the finish on the best Warrior alone, paired: holding it,
+`option-tuned-initiative-0.5-90dbcc` went 31-3-32 where its base `-bbf583` went 32-1-33 in the
+same 66 bouts, 0 ± 0.095 a bout, against `option-outcomes-7eab9b`, `option-tuned-8a5fe8` (itself
+holding the head punch) and `option-tuned-best-1-9bccc0`, the bare Mind left out.
+
+The 14 wins to 6 above are two opponents of five, 22 bouts each, against which a bout's chaos
+(a pair's difference ±0.77) hides less than about 0.3 a bout; against the other three nothing
+moved. Both readings, the fights and the paired bouts, say the punch as it stands does not
+measurably help.
