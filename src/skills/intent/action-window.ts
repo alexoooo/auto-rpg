@@ -79,16 +79,37 @@ export function arrivedIn(arrival: WindowArrival, window: Window, x: number, z: 
 
 /** Pure geometric admission, in the same ground frame the approach controller uses. */
 export function withinActionWindow(view: BodyView, window: Window, heading: number): boolean {
-  return windowHolds(window, view.stance.centre.x, view.stance.centre.z, heading)
-    && hypot(view.stance.velocity.x, view.stance.velocity.z) <= window.speed;
+  return windowMiss(view, window, heading) === null;
+}
+
+/**
+ * **Which of `window`'s terms a body misses**, the first of them: its target nearer ahead than the
+ * window's band (`near`) or further (`far`), off its band across (`aside`), the body not facing it
+ * (`facing`), or moving faster over the ground than its pace (`fast`).
+ */
+export type WindowMiss = "near" | "far" | "aside" | "facing" | "fast";
+
+/** **The first of `window`'s terms `view`'s body, facing `heading`, misses** (`WindowMiss`), or null where it stands within it. */
+export function windowMiss(view: BodyView, window: Window, heading: number): WindowMiss | null {
+  return windowMissAt(window, view.stance.centre.x, view.stance.centre.z, heading, hypot(view.stance.velocity.x, view.stance.velocity.z));
+}
+
+/** **The first of `window`'s terms a body at (`x`, `z`) on the ground, facing `heading`, moving `speed` m/s over it, misses** (`WindowMiss`), or null. */
+export function windowMissAt(window: Window, x: number, z: number, heading: number, speed: number): WindowMiss | null {
+  return placeMiss(window, x, z, heading) ?? (speed <= window.speed ? null : "fast");
 }
 
 /** **Whether a body still at (`x`, `z`) on the ground, facing `heading`, stands within `window`**: its target ahead and aside within its bands, and within its facing. */
 export function windowHolds(window: Window, x: number, z: number, heading: number): boolean {
+  return placeMiss(window, x, z, heading) === null;
+}
+
+/** The first of `window`'s terms of place a body still at (`x`, `z`), facing `heading`, misses (`WindowMiss`), or null. */
+function placeMiss(window: Window, x: number, z: number, heading: number): Exclude<WindowMiss, "fast"> | null {
   const dx = window.at[0] - x, dz = window.at[2] - z;
   const along = dx * sin(heading) + dz * cos(heading), across = dx * cos(heading) - dz * sin(heading);
-  return along >= window.along[0] && along <= window.along[1] && across >= window.across[0] && across <= window.across[1]
-    && Math.abs(wrap(atan2(dx, dz) - heading)) <= window.facing;
+  return along < window.along[0] ? "near" : along > window.along[1] ? "far" : across < window.across[0] || across > window.across[1] ? "aside"
+    : Math.abs(wrap(atan2(dx, dz) - heading)) > window.facing ? "facing" : null;
 }
 
 /**
