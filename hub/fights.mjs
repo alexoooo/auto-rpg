@@ -9,7 +9,6 @@
  */
 import { entrantOf, FIGHT_HORIZON, pool } from "../src/app/hub-record.ts";
 import { bankFor } from "../research/minds/record.mjs";
-import { fighterId } from "./fighter.mjs";
 import { errorLine } from "./runs.mjs";
 
 /** The scripts a fight reading runs: they are part of the code a measure reads (`repository`). */
@@ -98,39 +97,28 @@ export const inFights = (f) => !f ? "" : f.failed ? `; in fights not read, ${f.f
     + (f.opponents ? `; by opponent, ${Object.entries(f.opponents).map(([o, r]) => r.read ? `${o} ${r.gap >= 0 ? "+" : ""}${r.gap} ± ${r.se ?? "?"} at ${r.read}` : `${o} on offer at none of ${r.forked}`).join(", ")}` : "")
     + (whyText(f.why) ? `; ${whyText(f.why)}` : "") + ")";
 
-/** Fighter `configuration` without `variation`, and holding it. */
-const without = (configuration, variation) => ({ ...configuration, skills: configuration.skills.filter((one) => one !== variation) });
-const holding = (configuration, variation) => ({ ...configuration, skills: [...new Set([...configuration.skills, variation])].sort() });
-
 /**
  * **The fighters skill task `task` is read on** (its `skill-task` fact): each fighter of its panel
- * on its body as a pair, the fighter without its variation (`base`) and holding it (`holder`), a
- * pair once however many of the panel share it, the strongest first; and each pair's
- * `opponents`, the panel's other fighters, neither of the pair among them; a pair with none to
- * fight is left out.
+ * on its body as a pair, the fighter as it is (`base`; none of a panel holds its variation,
+ * `strongest`) and given it (`holder`), the strongest first; and each pair's `opponents`, the
+ * panel's other fighters; a pair with none to fight is left out.
  */
 export function subjectsOf(facts, task) {
-  const { fighters } = pool(facts), { body, variation, panel } = task, pairs = new Map();
-  for (const id of panel) {
-    const configuration = fighters.get(id);
-    if (configuration?.body !== body) continue;
-    const base = without(configuration, variation), holder = holding(configuration, variation), own = [fighterId(base), fighterId(holder)];
-    if (!pairs.has(own[1])) pairs.set(own[1], { base, holder, opponents: panel.filter((o) => fighters.has(o) && !own.includes(fighterId(fighters.get(o)))) });
-  }
-  return [...pairs.values()].filter((one) => one.opponents.length);
+  const { fighters } = pool(facts), { body, variation, panel } = task;
+  return panel.filter((id) => fighters.get(id)?.body === body).map((id) => ({ base: fighters.get(id),
+    holder: { ...fighters.get(id), skills: [...fighters.get(id).skills, variation].sort() }, opponents: panel.filter((o) => o !== id && fighters.has(o)) }))
+    .filter((one) => one.opponents.length);
 }
 
 /**
  * **The matchups `task`'s variation is read in fights in**: the strongest fighter it is read on
  * (`subjectsOf`) against each of that fighter's opponents, each as an entrant (`entrantOf`), one
- * no entrant names left out; where that fighter has no name as an entrant without the variation
- * (its character's only variation of the skill), its Warrior's mirror. The fighter is named
- * without the variation, which its forks add.
+ * no entrant names left out, and none where that fighter has no name. The fighter is named as it
+ * is, without the variation, which its forks add.
  */
 export function fightMatchups(facts, task) {
   const [first] = subjectsOf(facts, task), fighter = first && entrantOf(first.base), { fighters } = pool(facts);
-  if (!fighter) return [{ opponent: "its mirror", entrants: [`option-tuned/${task.body}/empty,empty`] }];
-  return first.opponents.flatMap((o) => { const named = entrantOf(fighters.get(o)); return named ? [{ opponent: o, entrants: [fighter, named] }] : []; });
+  return fighter ? first.opponents.flatMap((o) => { const named = entrantOf(fighters.get(o)); return named ? [{ opponent: o, entrants: [fighter, named] }] : []; }) : [];
 }
 
 /** Whether a matchup has a bank to fork (`bankFor`). */
@@ -145,7 +133,7 @@ const banked = (entrants) => { try { bankFor([entrants[0], entrants[1] ?? entran
  */
 export const fightReader = ({ facts, ranNode }) => async (task) => {
   const matchups = fightMatchups(facts(), task), reads = [], { variation } = task;
-  if (!matchups.length) return { failed: "no opponent on its panel is named as an entrant" };
+  if (!matchups.length) return { failed: "its panel's strongest fighter, or every opponent of it, has no name as an entrant" };
   // The states still to read, each matchup its share of what those before it did not.
   let gate = FIGHT_GATE;
   for (const [k, { opponent, entrants }] of matchups.entries()) {

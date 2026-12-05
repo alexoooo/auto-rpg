@@ -7,10 +7,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import "./harness/preload-data.mjs"; // the frontier names its fighters from the game's data, as the hub's server loads it
 import { notWinning, RUNS, STALL } from "../hub/recipe.mjs";
-import { fightMatchups } from "../hub/fights.mjs";
 import { skillWorkflow } from "../hub/skill.mjs";
-import { COMPUTE_METHOD, FIGHT_HORIZON, skillStep, skillTasks, strongest, STUCK_AFTER, TASK_CHANGES } from "../src/app/hub-record.ts";
-import { characterNamed, modelCharacter } from "../src/core/bodies/models.ts";
+import { COMPUTE_METHOD, FIGHT_HORIZON, ratingHistory, skillStep, skillTasks, strongest, STUCK_AFTER, TASK_CHANGES } from "../src/app/hub-record.ts";
 
 /**
  * The hub's skill workflow carried a skill from nothing to closed only in pieces, each piece
@@ -249,7 +247,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       "the finish plays each of its panel's Warriors holding the skill, then the Warrior itself, against the same opponents");
     assert.deepEqual(facts.findLast((f) => f.type === "ran" && f.run === "rate").rated.fighters[0].against,
       { opponents: ["foe"], bouts: 10, with: [8, 0, 2], without: [2, 0, 8], mean: 0.6, se: 0.267, unmet: [] },
-      "each of its bouts is set beside its base's at the same opponent, gap and side; its opponents are its panel's, fixed as it opened: the fighter its trial rated above them all is not one "
+      "each of its bouts is set beside its base's at the same opponent, gap and side; its opponents are its panel's, fixed as it opened: the fighter its trial gave the skill to is not one "
         + "(the head punch's were drawn from the frontier at each reading, and changed under it three times)");
     assert.equal(facts.findLast((f) => f.type === "ran" && f.run === "rate").rated.met, true, "it fights better: better than its base in the same bouts by more than twice the standard error");
     const rated = facts.findLast((f) => f.type === "ran" && f.run === "rate");
@@ -315,24 +313,19 @@ test("a skill is tuned and installed only once its fights show it helps", () => 
   assert.match(notWinning({ failed: "the skill was on offer at none of the states forked" }), /not read/, "a reading that failed: no");
 });
 
-// Once fighters holding a skill are the strongest, its fights are still read against its panel, not its mirror.
-test("a skill is read in fights from its panel's strongest, holding it or not", () => {
-  const at = new Date().toISOString(), own = characterNamed(modelCharacter("man")).skills;
-  const warrior = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], skills: [...own, "straight-punch/head"].sort(), mind: "option-tuned" };
-  const facts = [{ type: "tried", at, by: "owner", commit: "", fighter: "holder", configuration: warrior, games: {} },
-    { type: "tried", at, by: "owner", commit: "", fighter: "foe", configuration: { ...warrior, skills: own, mind: "option-outcomes" }, games: {} }];
-  const matchups = fightMatchups(facts, { body: "man", variation: "straight-punch/head", panel: ["holder", "foe"] });
-  assert.deepEqual(matchups, [{ opponent: "foe", entrants: ["option-tuned/man/empty,empty", "option-outcomes/man/empty,empty"] }]);
-});
-
-// The head punch's second task would have been judged against fighters throwing the head punch: the four highest-rated held it from its first task (the record, 2026-12-05), and `strongest` took the highest-rated whatever they held.
-test("a skill task's panel is the strongest fighters not holding its skill", () => {
+// The head punch's first task rated the fighters its finishes gave the punch to, ten of them, four the highest-rated (the record, 2026-12-05): the task opened after it was to be judged against fighters throwing the punch it was to develop.
+test("a fighter holding a skill being developed is not rated until its task closes done", () => {
   const at = new Date().toISOString(), warrior = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], mind: "option-tuned" };
   const tried = (fighter, skills, games) => ({ type: "tried", at, by: "owner", commit: "", fighter, configuration: { ...warrior, skills }, games });
-  const facts = [tried("foe", ["move/move"], {}), tried("plain", ["move/move"], { foe: [8, 0, 2] }),
+  const plays = [tried("foe", ["move/move"], {}), tried("plain", ["move/move"], { foe: [8, 0, 2] }),
     tried("holder", ["move/move", "straight-punch/head"], { foe: [9, 0, 1], plain: [9, 0, 1] })];
-  assert.deepEqual(strongest(facts, "man", "straight-punch/head"), ["plain", "foe"], "the highest-rated holds it, and is not on its panel");
-  assert.deepEqual(strongest(facts, "man", "move/move"), ["holder", "plain", "foe"], "a skill every fighter holds: the highest-rated");
+  const opened = { type: "skill-task", at, by: "agent", task: "t", hub: "hub", body: "man", variation: "straight-punch/head", cell: "punch", panel: ["plain", "foe"] };
+  const closed = (met) => ({ type: "closed", at, by: "agent", task: "t", met });
+  assert.deepEqual(strongest(plays, "man"), ["holder", "plain", "foe"], "no task on its skill: a fighter like any other");
+  assert.deepEqual(strongest([...plays, opened], "man"), ["plain", "foe"], "its skill's task open: it is the task's reading, on no panel");
+  assert.deepEqual(strongest([...plays, opened, closed(false)], "man"), ["plain", "foe"], "closed not met: its skill does not work, and it is still none");
+  assert.deepEqual(strongest([...plays, opened, closed(true)], "man"), ["holder", "plain", "foe"], "closed done: rated");
+  assert.deepEqual(ratingHistory([...plays, opened]).filter((point) => point.fighter === "holder"), [], "nor has it a point on the ratings over time");
 });
 
 // The agent decides what to keep, so the stop on a task going nowhere counts changes making no progress on its best: a change tried and reverted is one, the revert none.

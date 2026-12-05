@@ -12,7 +12,8 @@
  * - An agent or the owner opens a task (`POST /tasks { by, workflow: "skill", body, variation, cell }`) on a
  *   skill that is written or one that is not yet; one task a body's variation is open at a time,
  *   across every hub whose record is pulled. Its panel is fixed then (`strongest`, written on its
- *   opening fact): the strongest fighters not holding its variation, which it is read on and
+ *   opening fact): the strongest fighters, none holding its variation (one
+ *   holding a variation being developed is not rated, `developing`), which it is read on and
  *   against, in fights and in bouts, until it closes.
  * - `measure`: the hub looks at the code checked out, and records it (`measured`, a `baseline`);
  *   a skill or cell not written yet is a look that fails, a baseline counting nothing, and its
@@ -484,10 +485,11 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       const open = skillTasks(facts()).find((s) => !s.closed && s.task.body === body && s.task.variation === variation);
       if (open) return refuse(409, `${open.task.task} is open on ${body}'s ${variation}, on ${open.task.hub}`);
       const id = `${body}-${variation.replace("/", "-")}-${Date.now().toString(36)}`;
-      const panel = strongest(facts(), body, variation);
+      // Its panel is read with it open: from here a fighter holding its variation is not rated (`developing`).
+      const opening = { type: "skill-task", at: now(), by, task: id, hub: HUB, body, variation, cell }, panel = strongest([...facts(), opening], body);
       if (!subjectsOf(facts(), { body, variation, panel }).length)
-        return refuse(409, `no fighter on ${body} is rated beside another to fight: a skill is read on one against the strongest; propose them in the ratings task first`);
-      record({ type: "skill-task", at: now(), by, task: id, hub: HUB, body, variation, cell, panel });
+        return refuse(409, `no fighter on ${body} not holding ${variation} is rated beside another to fight: a skill is read on one given it, against the strongest; propose them in the ratings task first`);
+      record({ ...opening, panel });
       commitRecord(`${id} opened: ${body}'s ${variation} on its ${cell} cell, judged on and against ${panel.join(", ")}`);
       queue(id);
       return answer(200, shown(stateOf(id)));

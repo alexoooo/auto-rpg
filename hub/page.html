@@ -262,7 +262,7 @@ const skillTask = (task) => {
   return el("div", { className: "skill" },
     el("h3", {}, `${body}'s ${variation} `, machineOf(task), " ", el("small", { className: "note", textContent: `${cell} cell · ${where}` }), " ", buttons, " ", tune),
     task.next && task.step !== "closed" ? el("p", { className: "note", textContent: `Next, ${task.next.who === "hub" ? "the hub's" : task.next.who === "you" ? "its agent's" : "no one's"}: ${task.next.say.replace(/: GET \S+ returns once it moves$/, "")}.` }) : null, searching,
-    task.input.panel ? el("p", { className: "note", textContent: `Judged on and against the strongest fighters rated as it opened that did not hold it: ${task.input.panel.join(", ")}.` })
+    task.input.panel ? el("p", { className: "note", textContent: `Judged on and against the strongest fighters rated as it opened, none holding it: ${task.input.panel.join(", ")}.` })
       : el("p", { className: "note", textContent: "Opened before a task's opponents were fixed as it opens, so as closed: a new task on its variation has them." }),
     task.error ? el("p", { className: "note error", textContent: task.error }) : null, said,
     el("details", {}, el("summary", { className: "note", textContent: `Its history, ${task.facts.length} facts, newest first` }),

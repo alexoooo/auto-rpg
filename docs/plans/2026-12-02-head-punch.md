@@ -16,7 +16,15 @@ problem with you doing the whole loop is you tend to make up fake requirements a
 So the head punch is the first skill carried the whole way through the hub's skill workflow, and
 the proof that a skill can be. It is done where the hub's finish reads it fighting better: the
 Warrior holding it against the same Warrior without it, in the same bouts, against opponents that
-fight back. A new record rating (`GET /ratings`) is read beside that, not the bar.
+fight back. A new record rating (`GET /ratings`) is not the bar: its holders are rated once it
+closes done, and a record is read then.
+
+On how it is judged, 2026-12-05: "if we are testing what a skill adds, how does it make sense to
+compare it to other opponents who have the exact same skill?"; "when we are developing a new
+skill (or variation), it should be developed vs other existing fighter configurations. How can it
+possibly make sense to add a broken non-functional skill to every fighter configuration, even
+before the skill works at all."; "Everything in the hub must be implemented in a simple and
+general way, without any ad-hoc hard-coded hacks."
 
 ## What went wrong the first time
 
@@ -70,24 +78,23 @@ sides; neither `52e431` nor `4c8515`, below, is in the record now), by throwaway
 - **It enters as a `straight-punch` variation a fighter holds** (`"straight-punch/head"` in its
   `skills`), so a fighter not holding it plays as before, its Option aimed at the head (`high`).
 - **Its drill is the punch cell's trials it is offered** (`punch`, its high mark).
-- **Its opponents fight back, do not hold it, and stay the same through the task**: the hub fixes
-  a task's panel as it opens, the six highest-rated fighters that do not hold the variation
-  (`strongest`, `src/app/hub-record.ts`), written on its opening fact. Its fights are read on the
-  strongest of them against the others; its trial and its finish play each of them holding the
-  punch and not, against the others (`subjectsOf`, `hub/fights.mjs`). The owner, 2026-12-05: "if
-  we are testing what a skill adds, how does it make sense to compare it to other opponents who
-  have the exact same skill?" The four highest-rated fighters hold the head punch from the first
-  task: on the panel they would change with every change to the punch, and three of the five
-  opponents its fights are read against would throw it.
+- **It is developed against the fighters there were before it** (`developing`,
+  `src/app/hub-record.ts`): a fighter holding a variation whose task has not closed done is that
+  task's reading, not a fighter of the record. It is not rated, so it is on no frontier and no
+  panel. The first task's finishes rated the ten fighters they gave the punch to, four of them
+  the highest-rated: a task opened after would have been judged against fighters throwing the
+  punch it was to develop. They are unrated now, their bouts still in the record.
+- **Its opponents fight back and stay the same through the task**: the hub fixes a task's panel
+  as it opens, the six highest-rated fighters (`strongest`), written on its opening fact. Its
+  fights are read on the strongest of them against the others; its trial and its finish play each
+  of them given the punch and as it is, against the others (`subjectsOf`, `hub/fights.mjs`).
 - **What that comes to for this task**, read from the record on 2026-12-05: the panel is
-  `option-tuned-best-1-6c1142` (1082), `option-tuned-keeps-0.75-9b2e14` (1082),
-  `option-tuned-rethink-0.05-f995a1` (1081), `option-tuned-initiative-0.5-bbf583` (1079),
-  `option-tuned-carry-0.75-168c46` (1078) and `option-tuned-carry-0.25-6e548e` (1075), the
-  seventh at 1066. Its fights are read on `best-1-6c1142` against the other five. All six are the
-  Tuned Warrior a setting apart, so its opponents are nearer its mirror than the first task's
-  were; `-initiative-0.5-bbf583`, the one opponent the first finish's gains were against, is one
-  of them. Two of the six have a holder rated already (`best-1-9bccc0`, `-initiative-0.5-90dbcc`);
-  the other four holders are new fighters.
+  `option-tuned-initiative-0.5-bbf583` (1109), `option-tuned-carry-0.25-6e548e` (1106),
+  `option-tuned-carry-0.75-168c46` (1106), `option-tuned-best-1-6c1142` (1102),
+  `option-tuned-runs-20-ce3feb` (1102) and `option-tuned-keeps-0.25-8113ee` (1100), the seventh
+  at 1099 and the ninth at 1095: which six of those nine is within the ratings' noise. Its fights
+  are read on `-initiative-0.5-bbf583` against the other five. All six are the Tuned Warrior a
+  setting apart, so its opponents are nearer its mirror than the first task's were.
 - **Every fight reading is whole**: about 240 states (`FIGHT_GATE`), drawn in the same order for
   every code, about 48 a matchup, read to about ±0.0065; a change beside its baseline at the
   states both read, to about ±0.006 (the three changes set beside their baselines read ±0.007
@@ -124,7 +131,8 @@ spend, as one lead of step 3.
 ### 1. Open a new task, and read the punch as it stands
 
 The old task `man-straight-punch-head-mx8imlgi` is closed, not met, with why (the owner,
-2026-12-05). A new one is opened on `man`, `straight-punch/head`, its cell `punch`, on the code
+2026-12-05), as is `-mxavwbyh`, opened an hour before its holders left the ratings, on a panel
+ranked by ratings they had moved, and closed before a measure of it finished. A new one is opened on `man`, `straight-punch/head`, its cell `punch`, on the code
 as it stands, on a hub that runs this code, and is worked on the machine whose hub opened it.
 Whoever keeps the hub opens it and watches its first measure through: it is the fight reading's
 first run since its arguments changed, and a failure there is the hub's to mend, in files the
@@ -134,15 +142,13 @@ task's agent wrote on this code is no verdict of this one's), and its fights at 
 against the panel, each of its five matchups banked first.
 
 The record does not say what to expect. Against the strongest then, holding the punch
-themselves, it read −0.0001 ± 0.0066 at 245 states; in its mirror, +0.0233 ± 0.0084 at 113; and
-against `-initiative-0.5-bbf583`, the one of its panel it has been read against, −0.0226 ± 0.02
-at 31 states.
+themselves, it read −0.0001 ± 0.0066 at 245 states; in its mirror, +0.0233 ± 0.0084 at 113. It
+has been read against none of this panel's matchups.
 
 ### 2. Where its fights show it helps, its trial
 
-The gap above twice its error: its trial, the finish on `best-1-6c1142` alone (its holder
-`best-1-9bccc0`). Not worse there,
-it goes on to step 4. Worse, it is developed again from those bouts (`GET /bouts/<fighter>`).
+The gap above twice its error: its trial, the finish on `-initiative-0.5-bbf583` alone (given
+the punch, `-initiative-0.5-90dbcc`). Not worse there, it goes on to step 4. Worse, it is developed again from those bouts (`GET /bouts/<fighter>`).
 
 ### 3. Make it fight better, where it does not
 
@@ -166,9 +172,8 @@ leads, from the readings below:
   codes after it read +0.0062 ± 0.0082 at 148 and −0.0001 ± 0.0066 at 245 against the same
   three. What those three do at the states where it is taken that the
   mirror does not is read from the reading's own words (its `why`, each opponent apart).
-- **Its gains in bouts were against one opponent**, `-initiative-0.5-bbf583`, now on its panel:
-  what that fighter does that the punch answers is read from those bouts, and from its fights
-  against it.
+- **Its gains in bouts were against one opponent**, `-initiative-0.5-bbf583`, now the fighter its
+  fights are read on: what that fighter does that the punch answers is read from those bouts.
 
 The task ends as the hub's instruction says: closed with why where no change moves its fights,
 stopped by the hub after five changes in a row short of its best (worse, held, or kept and its
@@ -263,7 +268,8 @@ finish's reading):
   holder made from `bbf583` itself, `90dbcc`, with the most bouts of any, did no better than it
   against the opponents both met: 12-0-10 against 13-0-9, 13-0-9 against 16-0-6, 36-12-40 against
   24-2-18, 24-0-20 against 24-0-20, 10-0-12 against 8-0-14.
-- **The four highest-rated fighters hold it**: `runs-5-04cfa1` 1140 (its base 1065),
+- **The four highest-rated fighters held it** (rated then; a fighter holding a skill being
+  developed is not rated now): `runs-5-04cfa1` 1140 (its base 1065),
   `best-1-9bccc0` 1137 (1082), `8a5fe8` 1097 (992), `runs-20-e6d69e` 1092 (1061), over 88 to 308
   bouts each; the best not holding it rates 1082. `-initiative-0.6-17ffe2` rates 1067 (1044),
   `option-outcomes-7eab9b` 1048 (856) and `90dbcc` 1077 (1079). These gaps are not the punch's

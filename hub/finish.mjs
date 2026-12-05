@@ -11,13 +11,14 @@
  * difference (`pooled`): a bout's outcome is chaotic (42 of the head punch's 66 flipped between
  * holder and base), a pair's difference ±0.77, so one fighter's 66 pairs see no gain under 0.19 a
  * bout where a panel's 500 see 0.07, and its fighters are asked one question, not five with five
- * chances to pass by luck. Each fighter's pairs, rating and compute are read beside it. Asked for
+ * chances to pass by luck. Each fighter's pairs and compute are read beside it, and the record,
+ * the highest rating: a holder has none until the task closes done (`developing`). Asked for
  * its `best`, only the first of them is played: the one the skill is read in fights from
  * (`fightMatchups`). Asked whether it is `notWorse`, it is met unless the holders score worse by
  * more than twice its error: a check that what its fights read holds in bouts, which a bout's
  * chaos lets say no more.
  */
-import { computeOf, pool, ratingsOf } from "../src/app/hub-record.ts";
+import { computeOf, ratingsOf } from "../src/app/hub-record.ts";
 import { fighterId } from "./fighter.mjs";
 import { subjectsOf } from "./fights.mjs";
 
@@ -55,15 +56,15 @@ const neverOnOffer = (taskFacts) => new Set(Object.entries(taskFacts.findLast((f
 /** A fighter of the finish in a line. */
 const line = (one, variation) => `${one.fighter} (${one.from} with ${variation}): ${one.failed ? `failed, ${one.failed}`
   : `${one.against.with.join("-")} against its base's ${one.against.without.join("-")} in the same ${one.against.bouts} bouts, ${one.against.mean >= 0 ? "+" : ""}${one.against.mean} ± ${one.against.se} a bout, `
-    + `at ${one.against.opponents.join(", ") || "no opponent"}${one.against.unmet.length ? ` (${one.against.unmet.join(", ")} left out, never on offer)` : ""}; rated ${one.rating}, compute ${one.compute?.toFixed(2) ?? "not read"}`}`;
+    + `at ${one.against.opponents.join(", ") || "no opponent"}${one.against.unmet.length ? ` (${one.against.unmet.join(", ")} left out, never on offer)` : ""}; compute ${one.compute?.toFixed(2) ?? "not read"}`}`;
 
 /**
  * Task `s`'s finish on the record `facts`, its fighters played by `fight` on `commit`, asked as
- * `by`: the reading (`rated`: met, the record, each fighter's rating, compute and bouts against its
- * base's) and what it says.
+ * `by`: the reading (`rated`: met, the record, each fighter's compute and bouts against its base's)
+ * and what it says.
  */
 export async function finish({ s, facts, fight, commit, by, best: onlyBest = false, notWorse = false }) {
-  const { variation } = s.task, holds = (configuration) => configuration?.skills.includes(variation), unmet = neverOnOffer(s.facts), played = [], all = [];
+  const { variation } = s.task, unmet = neverOnOffer(s.facts), played = [], all = [];
   for (const { base, holder, opponents: panel } of subjectsOf(facts(), s.task).slice(0, onlyBest ? 1 : undefined)) {
     const from = fighterId(base), tried = await fight({ configuration: holder, by, commit, opponents: panel });
     if (!tried.games) {
@@ -75,9 +76,8 @@ export async function finish({ s, facts, fight, commit, by, best: onlyBest = fal
     played.push({ from, fighter: tried.fighter, against: { ...paired(tried.bouts, based.bouts, opponents), unmet: Object.keys(tried.games).filter((o) => unmet.has(o)) } });
     all.push(...differences(pairsOf(tried.bouts, based.bouts, opponents)));
   }
-  const ratings = ratingsOf(facts()), computes = computeOf(facts()), { fighters: configurations } = pool(facts());
-  const [best, rating] = [...ratings].filter(([one]) => !holds(configurations.get(one))).sort((a, b) => b[1] - a[1])[0] ?? [null, null];
-  const fighters = played.map((one) => ({ ...one, rating: ratings.get(one.fighter) ?? null, compute: computes.get(one.fighter) ?? null }));
+  const computes = computeOf(facts()), [best, rating] = [...ratingsOf(facts())].sort((a, b) => b[1] - a[1])[0] ?? [null, null];
+  const fighters = played.map((one) => ({ ...one, compute: computes.get(one.fighter) ?? null }));
   const pooled = meanOf(all), met = pooled.se !== null && (notWorse ? pooled.mean >= -2 * pooled.se : pooled.mean > 2 * pooled.se);
   const said = [`${met ? "met" : "not met"}: ${pooled.mean >= 0 ? "+" : ""}${pooled.mean} ± ${pooled.se} a bout over ${pooled.bouts} pairs of ${played.filter((one) => one.against).length} fighters, `
     + `met ${notWorse ? "unless worse" : "where better"} by more than twice its error; the record ${best} at ${rating}`, ...fighters.map((one) => line(one, variation))].join("\n");

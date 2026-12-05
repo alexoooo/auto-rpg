@@ -83,9 +83,13 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   `0b866060`, `046bb933`).
 - **Its drill is at a target that lets it happen**, as a punch on a pad: whether it does the motion.
 - **Each change is read in fights too, as it is made** (`fightReader`, `hub/fights.mjs`), on and
-  against its task's panel: the strongest fighters rated as the task opened that do not hold it
-  (`strongest`, `src/app/hub-record.ts`, as many as `PANEL_SIZE`), written on its opening fact and the same
-  until it closes. The head punch's opponents were drawn from the frontier at each reading, which
+  against its task's panel: the strongest fighters rated as the task opened (`strongest`,
+  `src/app/hub-record.ts`, as many as `PANEL_SIZE`), written on its opening fact and the same
+  until it closes. None holds the skill: a fighter holding a variation being developed, one whose
+  task has not closed done, is that task's reading and is not rated (`developing`), so a skill is
+  developed against the fighters there were before it and its holders join the ratings once it
+  works. The head punch's first task rated the fighters its finishes gave the punch to, and four
+  of them stood highest. Its opponents were drawn from the frontier at each reading, which
   always holds its cheapest fighter, a body lying limp, and they changed under it three times.
   The strongest of its body, without the skill, is read against each of the others, each matchup
   banked once and its banks forked at `FIGHT_GATE` states where the skill is on offer, drawn in
@@ -203,7 +207,8 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   the skill never on offer against is left out, as are the pair themselves:
   a head punch has nothing to do with a body lying limp, and rated over every bout the head punch's
   best stood at 1086 under the record's 1103 for draws against one (`f54a20aa`), where against the
-  rest it scored 0.58 a bout to its base's 0.35. Ratings and compute are read beside it. A skill
+  rest it scored 0.58 a bout to its base's 0.35. Compute is read beside it; its holders are rated
+  once it closes done. A skill
   task closed says met or not (`met`); its table cells may not hold it at all (the head punch's
   held only the trunk punch), so its fights are where it is read.
 - **A task ends honestly**: done (`met`) once installed and its finish met, or closed before that
