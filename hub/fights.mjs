@@ -98,6 +98,7 @@ export const inFights = (f) => !f ? "" : f.failed ? `; in fights not read, ${f.f
   : `; in fights, holding it, ${f.value} bar ahead after ${f.horizon} s against ${f.without} without (gap ${f.gap} ± ${f.se}, the fight changed at ${Math.round(f.moved * 100)}% of ${f.read} states, for the better at ${Math.round(f.beats * 100)}%`
     + (f.against ? `; ${f.against.mean >= 0 ? "+" : ""}${f.against.mean} ± ${f.against.se} against its baseline at ${f.against.states} of them` : "")
     + (f.opponents ? `; by opponent, ${Object.entries(f.opponents).map(([o, r]) => r.read ? `${o} ${r.gap >= 0 ? "+" : ""}${r.gap} ± ${r.se ?? "?"} at ${r.read}` : `${o} on offer at none of ${r.forked}`).join(", ")}` : "")
+    + (f.short ? `; its bank against ${f.short.join(", ")} cut short and forked as it stood, the tree not committed` : "")
     + (whyText(f.why) ? `; ${whyText(f.why)}` : "") + ")";
 
 /**
@@ -125,16 +126,19 @@ export function fightMatchups(facts, task) {
 }
 
 /**
- * Whether a matchup's bank (`bank`: the newest, `bankFor`) holds its `FIGHT_BOUTS` bouts, each
- * from both sides: one with no bank does not, nor one whose banking was stopped, which holds the
- * bouts played by then (`bank.mjs` plays those it lacks).
+ * How many bouts a matchup's bank (`bank`: the newest, `bankFor`) holds: none where it has no bank.
  */
-const banked = (entrants, bank) => {
-  try {
-    const bouts = new Set(readFileSync(join(bank(entrants), "bank.jsonl"), "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line).key));
-    return bouts.size >= FIGHT_BOUTS * new Set(entrants).size;
-  } catch { return false; }
+const boutsOf = (entrants, bank) => {
+  try { return new Set(readFileSync(join(bank(entrants), "bank.jsonl"), "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line).key)).size; }
+  catch { return 0; }
 };
+
+/**
+ * Whether a matchup's bank holds its `FIGHT_BOUTS` bouts, each from both sides: one with no bank
+ * does not, nor one whose banking was stopped, which holds the bouts played by then (`bank.mjs`
+ * plays those it lacks).
+ */
+const banked = (entrants, bank) => boutsOf(entrants, bank) >= FIGHT_BOUTS * new Set(entrants).size;
 
 /**
  * **What skill task `task`'s variation does in fights as the code stands**, its scripts run by
@@ -143,12 +147,17 @@ const banked = (entrants, bank) => {
  * them: one's bouts are fewer than the lanes, and one after another they left most idle. Then each
  * matchup's bank forked at its share of the `FIGHT_GATE` states, the variation added to its first
  * fighter, and read (`fight-reading.mjs`); the readings as one (`combinedFights`), or why there
- * is none.
+ * is none. A working tree not committed is of no commit and a bank is of one (`bank.mjs` refuses
+ * it), so there (`banking` false, a probe's) a bank cut short is forked as it stands and the
+ * reading names it (`short`), and only a matchup with no bank at all is asked of `bank.mjs`,
+ * whose refusal says what to commit: a probe read no fights until a commit's measure had played
+ * such a bank on.
  */
-export const fightReader = ({ facts, ranNode, bank = bankFor }) => async (task) => {
+export const fightReader = ({ facts, ranNode, bank = bankFor }) => async (task, { banking = true } = {}) => {
   const matchups = fightMatchups(facts(), task), reads = [], { variation } = task;
   if (!matchups.length) return { failed: "its panel's strongest fighter, or every opponent of it, has no name as an entrant" };
-  const toBank = matchups.filter(({ entrants }) => !banked(entrants, bank)), lanes = Math.max(1, Math.floor(defaultLanes() / toBank.length));
+  const short = banking ? [] : matchups.filter(({ entrants }) => boutsOf(entrants, bank) && !banked(entrants, bank)).map(({ opponent }) => opponent);
+  const toBank = matchups.filter(({ entrants }) => banking ? !banked(entrants, bank) : !boutsOf(entrants, bank)), lanes = Math.max(1, Math.floor(defaultLanes() / toBank.length));
   const banks = await Promise.all(toBank.map(({ entrants }) => ranNode(["research/minds/bank.mjs", ...entrants, "--every", "10", "--bouts", String(FIGHT_BOUTS), "--workers", String(lanes)])));
   const unbanked = banks.findIndex((ran) => ran.exit !== 0);
   if (unbanked >= 0) return { failed: `its bank against ${toBank[unbanked].opponent}: ${errorLine(banks[unbanked])}` };
@@ -165,5 +174,6 @@ export const fightReader = ({ facts, ranNode, bank = bankFor }) => async (task) 
     if (read.exit !== 0) return { failed: `its reading against ${opponent}: ${errorLine(read)}` };
     reads.push({ opponent, ...JSON.parse(read.out.trim().split("\n").at(-1)).fights });
   }
-  return combinedFights(reads);
+  const read = combinedFights(reads);
+  return read.failed || !short.length ? read : { ...read, short };
 };

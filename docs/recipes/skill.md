@@ -76,7 +76,10 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 - **A try is a probe**: the hub looks at the working tree as it stands (`POST /tasks/<id>/probe`),
   judging nothing, so a try is seen before it is committed. A change committed exactly as probed is
   measured by that look, and a commit of nothing a look reads (a document, a test, the hub) is not
-  looked at (`codeKey`, `hub/code.mjs`).
+  looked at (`codeKey`, `hub/code.mjs`). Its fights are read too, on the banks there are: a tree
+  not committed plays no bank on (a bank is of one commit), so one cut short is forked as it stands
+  and the reading names it (`short`, `fightReader`). A probe's fight reading that failed, or is
+  of a bank cut short, is no commit's measure: the measure reads its fights (`lookedAt`).
 - **The primary screen first**: one fixture, one hand, one loadout, one rate. The rest is step 5.
 - **A test asks only what the skill offers**: the marks, limbs and loadouts its Option offers
   (`caseFaults`, `strikesBy`). Orders it does not take read as a missing skill (`9dd4c338`,
