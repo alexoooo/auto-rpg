@@ -33,6 +33,9 @@
  * or as an opponent, from its side, each with the Arena link that plays it (`boutSearch`) on the
  * game at `AUTO_RPG_GAME` (`npm run dev`'s where it is not set).
  *
+ * **This hub's name** (`GET /hub`, `{ name }`): its machine's, as each skill task it opens names it
+ * (`HUB`), so its page tells its own tasks from those another machine's hub opened.
+ *
  * **Compute in ms on this machine** (`GET /compute`): a fighter's compute, a multiple of the no-op
  * mind's, times what the no-op costs here on its body (`baselines`): read on start, one bout of
  * the no-op on each body played, on one core, a few seconds each, and again with each reading.
@@ -47,7 +50,7 @@ import { belowFrontier, boutSearch, COMPUTE_METHOD, computeOf, describe, frontie
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { gameCommit } from "../research/minds/record.mjs";
 import { fighterId } from "./fighter.mjs";
-import { skillWorkflow } from "./skill.mjs";
+import { HUB, skillWorkflow } from "./skill.mjs";
 
 const PORT = Number(process.env.AUTO_RPG_HUB_PORT ?? 5190);
 if (!Number.isInteger(PORT) || PORT <= 0) throw new Error(`AUTO_RPG_HUB_PORT is a port, not ${process.env.AUTO_RPG_HUB_PORT}`);
@@ -222,6 +225,7 @@ createServer(async (request, response) => {
       if (!file.startsWith(LOOKS + "\\") && !file.startsWith(LOOKS + "/") || !type || !existsSync(file)) return send(response, 404, { error: "not found" });
       return send(response, 200, readFileSync(file), type);
     }
+    if (request.method === "GET" && path === "/hub") return send(response, 200, { name: HUB });
     if (request.method === "GET" && path === "/ratings") return send(response, 200, ratingHistory(facts()));
     if (request.method === "GET" && path === "/compute") {
       const { fighters } = pool(facts());

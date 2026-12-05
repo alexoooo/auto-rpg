@@ -46,10 +46,15 @@
   form.open { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; margin-top: 10px; color: var(--dim); }
   form.open input { font: inherit; width: 14em; color: var(--ink); background: #1e1b1f; border: 1px solid var(--line); }
   .where { margin: 0 0 6px; }
+  .machine { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 3px; font: 13px system-ui, sans-serif; vertical-align: 2px; }
+  .machine.here { color: #9fd49a; border: 1px solid #4d7a49; }
+  .machine.away { color: #e8c37a; border: 1px solid #8e7050; }
+  #here { margin-left: 10px; }
+  .away-note { color: var(--dim); margin: 4px 0 10px; }
 </style>
 </head>
 <body>
-<header><h1>Hub</h1><button id="refresh" type="button">Refresh</button><small id="times"></small>
+<header><h1>Hub</h1><span id="here" class="machine here"></span><button id="refresh" type="button">Refresh</button><small id="times"></small>
   <label id="near">Fighters <select>
     <option value="0">on</option><option value="25">within 25 Elo of</option><option value="50" selected>within 50 Elo of</option>
     <option value="100">within 100 Elo of</option><option value="Infinity">at any distance from</option>
@@ -78,10 +83,21 @@ const configurationText = (c) => {
   return [c.body, ...set(c.physique), ...set(c.attributes), c.loadout.join(", "), `${c.skills.length} skills`, c.mind].join(" · ");
 };
 
-/** What is in flight: each open skill task where it stands in the recipe (`flow`), then each task held, by whom and since when. */
+/** Which machine a skill task is on: this hub's, or another's, whose state here is as of the last pull and which this hub never acts on. */
+const machineOf = (task) => task.mine ? el("span", { className: "machine here", textContent: "this machine" })
+  : el("span", { className: "machine away", textContent: `on ${task.input.hub} · read only, as of the last pull` });
+
+/** This machine's tasks, then another heading's: each other machine's, its state as the record last pulled has it. */
+const byMachine = (tasks, draw) => {
+  const mine = tasks.filter((task) => task.mine), away = tasks.filter((task) => !task.mine);
+  return [...mine.map(draw), ...away.length ? [el("h3", { className: "away-note", textContent: `On other machines (${away.length}): read only here, as of the last pull. Each is worked on by its own machine's hub.` }), ...away.map(draw)] : []];
+};
+
+/** What is in flight: each open skill task where it stands in the recipe (`flow`), this machine's first, then each task held, by whom and since when. */
 const inFlight = (tasks) => {
   const open = tasks.filter((task) => task.workflow === "skill" && task.step !== "closed"), held = tasks.filter((task) => task.holder !== null);
-  return el("div", {}, ...open.map((task) => el("div", { className: "skill" }, el("h3", { textContent: `${task.input.body}'s ${task.input.variation}` }), workflowChart(task))),
+  return el("div", {}, open.some((task) => task.mine) ? null : note("No skill task open on this machine."),
+    ...byMachine(open, (task) => el("div", { className: "skill" }, el("h3", {}, `${task.input.body}'s ${task.input.variation}`, machineOf(task)), workflowChart(task))),
     held.length === 0 ? note("Nothing is held.") : table(["Task", "Step", "Held by", "Since", "On"], held.map((task) => {
       const c = task.step === "play" ? task.proposal?.configuration : null, on = task.workflow === "skill" ? `${task.input.body}'s ${task.input.variation}` : c ? configurationText(c) : "";
       return [el("code", { textContent: task.id }), task.step, task.holder.by, timeText(task.holder.since), on];
@@ -225,7 +241,7 @@ const workflowChart = (task) => {
 
 /** A skill task: what it works on and where it is, its history newest first, the strips of its code as kept, and the owner's buttons. */
 const skillTask = (task) => {
-  const { body, variation, cell, hub, stuckAfter } = task.input, said = el("p", { className: "note error" });
+  const { body, variation, cell, stuckAfter } = task.input, said = el("p", { className: "note error" });
   const buttons = !task.mine ? null : el("span", {},
     task.step === "stuck" || task.step === "closed" ? el("button", { className: "act", type: "button", textContent: "Reopen", onclick: () => post(`/tasks/${task.id}/reopen`, {}, said) }) : null, " ",
     task.step !== "closed" ? el("button", { className: "act", type: "button", textContent: "Close", onclick: () => post(`/tasks/${task.id}/close`, {}, said) }) : null);
@@ -234,7 +250,7 @@ const skillTask = (task) => {
     task.mine ? el("button", { className: "act", type: "button", textContent: "Stop", onclick: () => post(`/tasks/${task.id}/stop`, {}, said) }) : null) : null;
   const tune = task.mine && task.step === "change" && task.input.search ? el("button", { className: "act", type: "button", textContent: "Tune", title: `its search (${task.input.search}) to its plateau`,
     onclick: () => post(`/tasks/${task.id}/tune`, {}, said) }) : null;
-  const where = `${task.step}${task.holder ? `, held by ${task.holder.by}` : ""}${task.mine ? "" : `, on ${hub}`}${task.unimproved ? ` · ${task.unimproved} of ${stuckAfter} changes in a row without progress on its best` : ""}`;
+  const where = `${task.step}${task.holder ? `, held by ${task.holder.by}` : ""}${task.unimproved ? ` · ${task.unimproved} of ${stuckAfter} changes in a row without progress on its best` : ""}`;
   // At its look, the owner's verdict on the strips beneath: what the frames show, and whether that is the motion.
   const noteBox = el("input", { placeholder: "what the frames show, against how a person does the motion", style: "width: 40em" });
   const verdict = (looks) => () => noteBox.value.trim() ? post(`/tasks/${task.id}/verdict`, { looks, note: noteBox.value }, said) : (said.textContent = "say what the frames show first");
@@ -243,7 +259,7 @@ const skillTask = (task) => {
     el("button", { className: "act", type: "button", textContent: "Looks like the motion", onclick: verdict(true) }), " ",
     el("button", { className: "act", type: "button", textContent: "Does not", onclick: verdict(false) })) : null;
   return el("div", { className: "skill" },
-    el("h3", {}, `${body}'s ${variation} `, el("small", { className: "note", textContent: `${cell} cell · ${where}` }), " ", buttons, " ", tune), searching,
+    el("h3", {}, `${body}'s ${variation} `, machineOf(task), " ", el("small", { className: "note", textContent: `${cell} cell · ${where}` }), " ", buttons, " ", tune), searching,
     task.error ? el("p", { className: "note error", textContent: task.error }) : null, said,
     el("details", {}, el("summary", { className: "note", textContent: `Its history, ${task.facts.length} facts, newest first` }),
       table(["At", "What", "Commit", "By", "Note", "Before: passed · down · value", "After", "Verdict"], skillRows(task))), looking,
@@ -260,7 +276,7 @@ const allTasks = (tasks) => {
   form.addEventListener("submit", (event) => { event.preventDefault(); post("/tasks", { workflow: "skill", ...Object.fromEntries(new FormData(form)) }, said); });
   const ratings = tasks.filter((task) => task.workflow === "ratings"), skills = tasks.filter((task) => task.workflow === "skill");
   return el("div", {}, table(["Task", "Workflow", "Step", "Held by"], ratings.map((task) => [el("code", { textContent: task.id }), task.workflow, task.step, task.holder?.by ?? ""])),
-    ...skills.map(skillTask), form);
+    ...byMachine(skills, skillTask), form);
 };
 
 /**
@@ -426,6 +442,9 @@ const ask = async (path) => (await fetch(path)).json();
 const clock = (at) => new Date(at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" });
 /** What the hub gave at the last refresh: its task, the ratings over time, names, compute and how far below the frontier each fighter stands. */
 let tasks, ratings, names, compute, below;
+// This hub's machine, named in the header: the tasks it works on are its own.
+const here = (await ask("/hub")).name;
+document.getElementById("here").textContent = `this machine: ${here}`;
 /** Read the hub and draw everything again, keeping the fighter picked. */
 const refresh = async () => {
   [tasks, ratings, names, compute, below] = await Promise.all([ask("/tasks"), ask("/ratings"), ask("/fighters"), ask("/compute"), ask("/frontier/below")]);
