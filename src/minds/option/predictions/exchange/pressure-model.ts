@@ -1,0 +1,132 @@
+import type { BodySpec } from "../../../../core/bodies/spec/body.ts";
+import { deepFreeze } from "../../../../core/state.ts";
+import { handSet } from "../../../../core/hand-set.ts";
+import { bodySide, measuredBody, nearestBody, validBodies, type MeasuredBody } from "../../../../skills/framework/profile/measured-body.ts";
+import type { Origin } from "../../../../skills/framework/profile/profile.ts";
+import { measuredFrom, type Source } from "../../../../skills/framework/profile/source.ts";
+import type { FoePhase } from "../../../../skills/perception/threat.ts";
+import { remembered } from "../../../../core/remembered.ts";
+import { treesAt, validTrees, type Trees } from "../value/boosted-trees.ts";
+
+/** What the foe can be doing as the struck body senses it (`FoePhase`), each a model of its own. */
+const PHASES: readonly FoePhase[] = deepFreeze(["striking", "down", "rising", "clear"]);
+
+/** What a phase's model reads of a moment, in order (`pressureFeatures`). */
+export const PRESSURE_FEATURES = deepFreeze(["range", "strikerStature", "strikerMass", "struckStature", "struckMass"]);
+
+/**
+ * **A measured pressure**: what a striker's fighting took from a struck body in bouts, as one model
+ * of every pair of bodies the bouts held (`research/minds/pressure-fit.mjs`,
+ * `assets/minds/pressure.json`). For what the striker was doing as the struck body sensed it
+ * (`phases`: each `FoePhase`, and `any`, it doing anything), and each of `horizons` s after a
+ * moment, boosted trees read the share of full life the struck body lost by then from the moment's
+ * features (`pressureFeatures`): how far apart the two stood centre to centre, and both bodies'
+ * stature and mass. A phase is a model of its own, as a body down deals next to nothing however
+ * near. So a pair of bodies never fought together is read from bouts each fought, and a new body
+ * needs bouts against its mirror and one other, never against every body. It is read only for
+ * bodies near those it was fitted on (`bodies`, `nearestBody`), in a phase the bouts held enough
+ * moments of to fit, within the ranges they held it at (`ranges`, m).
+ */
+export interface PressureModel {
+  readonly origin?: string;
+  readonly from?: Origin;
+  readonly bodies: readonly MeasuredBody[];
+  readonly horizons: readonly number[];
+  readonly features: readonly string[];
+  readonly phases: Readonly<Record<string, PhasePressure>>;
+}
+
+/** **One phase's pressure** (`PressureModel.phases`): the ranges its moments were at, m, and its trees a horizon. */
+export interface PhasePressure {
+  readonly ranges: readonly [number, number];
+  readonly models: readonly Trees[];
+}
+
+/** **Whether `value` is a measured pressure** (`PressureModel`) read by today's features, its horizons rising and each phase's trees one a horizon. */
+export function validPressureModel(value: unknown): value is PressureModel {
+  const model = value as Partial<PressureModel> | null;
+  return !!model && validBodies(model.bodies) && model.bodies.length > 0
+    && Array.isArray(model.horizons) && model.horizons.length > 0 && model.horizons.every((h, i) => Number.isFinite(h) && h > (model.horizons![i - 1] ?? 0))
+    && JSON.stringify(model.features) === JSON.stringify(PRESSURE_FEATURES)
+    && !!model.phases && typeof model.phases === "object" && Object.entries(model.phases).every(([phase, one]) => (phase === "any" || PHASES.includes(phase as FoePhase))
+      && !!one && Array.isArray(one.ranges) && one.ranges.length === 2 && Number.isFinite(one.ranges[0]) && Number.isFinite(one.ranges[1]) && one.ranges[0] <= one.ranges[1]
+      && Array.isArray(one.models) && one.models.length === model.horizons!.length && one.models.every((trees) => validTrees(trees)));
+}
+
+/** **A moment as a phase's model reads it** (`PRESSURE_FEATURES`): the range, m, and the two bodies' stature, m, and mass, kg. */
+export function pressureFeatures(striker: MeasuredBody, struck: MeasuredBody, range: number): number[] {
+  return [range, striker.stature, striker.mass, struck.stature, struck.mass];
+}
+
+/** The life a struck body loses by `seconds` s after a moment (`PressureModel`), rising from none. */
+export type PressureCurve = (seconds: number) => number;
+
+/** How many places a range is rounded to where it keys a curve already made: a hundred a metre. */
+const CURVE_GRAIN = handSet({
+  name: "CURVE_GRAIN", sort: "own",
+  says: "How finely a range is rounded where it finds a pressure curve already made: this many places a metre.",
+  value: 100,
+});
+
+/**
+ * **A measured pressure as one pairing reads it**: the model, the two bodies' numbers, where the
+ * reading comes from (`source`: bouts of bodies near these, `measuredFrom`), and the curves read
+ * so far (a cache: the model never changes).
+ */
+export interface PairPressure {
+  readonly model: PressureModel;
+  readonly striker: MeasuredBody;
+  readonly struck: MeasuredBody;
+  readonly source: Source;
+  readonly curves: Map<string, PressureCurve | null>;
+}
+
+/**
+ * **`model` as `striker` fighting `struck` reads it**, made once a model and each of the two specs;
+ * null where either body is near none the model was fitted on (`nearestBody`), and the pairing is
+ * priced by its strikes' rate.
+ */
+export const pairPressure = remembered((model: PressureModel) => remembered((striker: BodySpec) => remembered((struck: BodySpec): PairPressure | null => {
+  const mine = nearestBody(model.bodies, striker), theirs = nearestBody(model.bodies, struck);
+  return mine && theirs ? { model, striker: measuredBody(striker), struck: measuredBody(struck), curves: new Map(),
+    source: measuredFrom({ body: bodySide(mine, striker), target: bodySide(theirs, struck), pairing: true }) } : null;
+})));
+
+/**
+ * **`ys` at `seconds`**, one a horizon of `horizons`: through none at none, straight between
+ * horizons; none at none or before.
+ */
+function alongHorizons(horizons: readonly number[], ys: readonly number[], seconds: number): number {
+  if (!(seconds > 0)) return 0;
+  let k = 0;
+  while (k < horizons.length && horizons[k]! < seconds) k++;
+  if (k === horizons.length) return ys[k - 1]!;
+  const h0 = k === 0 ? 0 : horizons[k - 1]!, y0 = k === 0 ? 0 : ys[k - 1]!;
+  return y0 + (ys[k]! - y0) * (seconds - h0) / (horizons[k]! - h0);
+}
+
+/**
+ * **The life `pressure` reads lost by each seconds after a moment `range` m apart centre to
+ * centre**, the striker in `phase`, or in any where null: the model's reading at each horizon,
+ * never below none nor below the horizon before; straight between horizons, and on past the last
+ * at the rate of its last span. Null where the bouts held too few moments of the phase to fit it, or none at that range.
+ */
+export function pressureCurve(pressure: PairPressure, phase: string | null, range: number): PressureCurve | null {
+  const at = Math.round(range * CURVE_GRAIN) / CURVE_GRAIN, key = `${phase ?? "any"} ${at}`, curves = pressure.curves;
+  if (curves.has(key)) return curves.get(key)!;
+  const { model } = pressure, seen = Object.hasOwn(model.phases, phase ?? "any") ? model.phases[phase ?? "any"]! : null;
+  let curve: PressureCurve | null = null;
+  if (seen && at >= seen.ranges[0] && at <= seen.ranges[1]) {
+    const x = pressureFeatures(pressure.striker, pressure.struck, at), ys: number[] = [];
+    for (const [k, trees] of seen.models.entries()) ys.push(Math.max(treesAt(trees, x), k === 0 ? 0 : ys[k - 1]!));
+    curve = curveThrough(model.horizons, ys);
+  }
+  curves.set(key, curve);
+  return curve;
+}
+
+/** The curve through none at none and `ys` at each of `horizons`, rising, straight between, on past the last at its last span's rate. */
+function curveThrough(horizons: readonly number[], ys: readonly number[]): PressureCurve {
+  const last = horizons.length - 1, before = last === 0 ? 0 : horizons[last - 1]!, rate = (ys[last]! - (last === 0 ? 0 : ys[last - 1]!)) / (horizons[last]! - before);
+  return (seconds) => seconds >= horizons[last]! ? ys[last]! + rate * (seconds - horizons[last]!) : alongHorizons(horizons, ys, seconds);
+}
