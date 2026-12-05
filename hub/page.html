@@ -43,18 +43,6 @@
   button.act, form.open button { font: inherit; padding: 1px 10px; color: var(--ink); background: #1e1b1f; border: 1px solid #8e7050; border-radius: 3px; cursor: pointer; }
   form.open { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; margin-top: 10px; color: var(--dim); }
   form.open input { font: inherit; width: 14em; color: var(--ink); background: #1e1b1f; border: 1px solid var(--line); }
-  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; }
-  .phase { padding: 3px 6px 6px; border: 1px solid var(--line); border-radius: 6px; }
-  .phase small { display: block; margin-bottom: 3px; color: var(--dim); }
-  .phase ol { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
-  .stage { padding: 2px 8px; font-size: 12.5px; border: 1px solid #ffffff22; border-radius: 4px; color: var(--dim); cursor: default; }
-  .stage.done { color: #9fd49a; border-color: #9fd49a66; background: #9fd49a14; }
-  .stage.now { color: #111012; border-color: #f0c070; background: #f0c070; font-weight: 600; }
-  .stage.queued { color: #f0c070; border: 1px dashed #f0c070; }
-  .stage.next { color: var(--ink); border: 1px dashed var(--ink); }
-  .stage.again { color: #e8b07a; border-color: #e8b07a88; }
-  .stage.failed { color: #e59a8a; border-color: #e59a8a; background: #e59a8a14; }
-  .arrow { color: var(--dim); }
   .where { margin: 0 0 6px; }
 </style>
 </head>
@@ -91,7 +79,7 @@ const configurationText = (c) => {
 /** What is in flight: each open skill task where it stands in the recipe (`flow`), then each task held, by whom and since when. */
 const inFlight = (tasks) => {
   const open = tasks.filter((task) => task.workflow === "skill" && task.step !== "closed"), held = tasks.filter((task) => task.holder !== null);
-  return el("div", {}, ...open.map((task) => el("div", { className: "skill" }, el("h3", { textContent: `${task.input.body}'s ${task.input.variation}` }), flow(task))),
+  return el("div", {}, ...open.map((task) => el("div", { className: "skill" }, el("h3", { textContent: `${task.input.body}'s ${task.input.variation}` }), workflowChart(task))),
     held.length === 0 ? note("Nothing is held.") : table(["Task", "Step", "Held by", "Since", "On"], held.map((task) => {
       const c = task.step === "play" ? task.proposal?.configuration : null, on = task.workflow === "skill" ? `${task.input.body}'s ${task.input.variation}` : c ? configurationText(c) : "";
       return [el("code", { textContent: task.id }), task.step, task.holder.by, timeText(task.holder.since), on];
@@ -147,6 +135,9 @@ const skillRows = (task) => {
       row(fact.at, "change", fact.commit, change?.by ?? "", change?.note ?? "", counted(before), counted(change?.after), verdict);
       if (fact.kept && change?.after) { previous.push(before); before = change.after; }
       change = null;
+    } else if (fact.type === "ran") {
+      const ended = fact.failed ? "failed" : fact.stopped ? "stopped" : fact.moved ? "done, cases moved" : "done";
+      row(fact.at, `run ${fact.run}`, null, fact.by, firstLine(fact.failed ?? fact.stopped ?? fact.said), "", "", fact.failed || fact.stopped ? el("span", { className: "reverted", textContent: ended }) : ended);
     } else row(fact.at, fact.type, null, fact.by, "", "", "", "");
   }
   if (change) row(change.at, "change", change.commit, change.by, change.note, counted(before), counted(change.after), "measuring");
@@ -158,21 +149,71 @@ const working = (one) => one.state === "now" || one.state === "queued";
 /** What each phase of the recipe is called on the page; develop goes round, a change measured and looked at each time. */
 const PHASES = { develop: "Develop ↻", tune: "Tune", install: "Install", close: "Close" };
 const STATES = { now: "now", queued: "queued", done: "done", again: "to run again", failed: "failed", next: "next", ahead: "ahead" };
+/** The colour of each state of a stage, and of a fact that went well, badly, or was a reading. */
+const STATE_COLOR = { now: "#f0c070", queued: "#f0c070", done: "#9fd49a", again: "#e8b07a", failed: "#e59a8a", next: "#e8e1d2", ahead: "#6f6a60" };
+const GOOD = "#9fd49a", BAD = "#e59a8a", PLAIN = "#8f897c";
+
+/** The stage a skill task's fact is of (`stagesOf`'s names), or null. */
+const laneOf = (f) => f.type === "ran" ? f.run : f.type === "measured" ? (f.of === "baseline" ? "measure" : null)
+  : f.type === "judged" || f.type === "probed" ? "change" : f.type === "verdict" ? "look"
+  : f.type === "tuning" || f.type === "tuned" ? "tune" : f.type === "closed" || f.type === "reopened" ? "close" : null;
+/** How a fact went: badly (reverted, failed, stopped, not the motion), well (kept, looked right, ran, closed), or a reading. */
+const markOf = (f) => f.failed || f.stopped || f.kept === false || f.looks === false ? BAD
+  : ["judged", "verdict", "ran", "tuned", "closed"].includes(f.type) ? GOOD : PLAIN;
+const firstLine = (text) => String(text ?? "").split("\n")[0].slice(0, 240);
+/** A fact in words, `notes` each change's note by its commit. */
+const factText = (f, notes) => ({
+  judged: () => `${f.kept ? "kept" : "reverted"} ${f.commit.slice(0, 9)}${f.why ? `: ${f.why}` : ""}\n${firstLine(notes.get(f.commit))}`,
+  ran: () => `${f.run}: ${firstLine(f.failed ?? f.stopped ?? f.said)}`,
+  verdict: () => `${f.looks ? "looks like the motion" : "does not look like the motion"}: ${firstLine(f.note)}`,
+  measured: () => f.failed ? `measured: its look failed, ${firstLine(f.failed)}` : `measured: ${counted(f)}`,
+  probed: () => f.failed ? `probed: ${firstLine(f.failed)}` : `probed: ${counted(f.count)}`,
+  tuning: () => `its search (${f.search}) begun`,
+  tuned: () => `its search ended: ${f.failed ? firstLine(f.failed) : `the ${f.kept} kept`}`,
+  closed: () => `closed${"met" in f ? (f.met ? ": it fights better" : ": it fights no better") : ""}`,
+  reopened: () => "reopened",
+})[f.type]();
 
 /**
- * A skill task's stages (`stagesOf`, `hub/recipe.mjs`) as a flow, phase by phase, each coloured by its
- * state, what it said last on hover; above it, where the task is: the stage at work, else the first to act on.
+ * **A skill task's workflow as a chart**: a lane for each stage of the recipe (`stagesOf`,
+ * `hub/recipe.mjs`), its name coloured by its state, and each fact of the task a dot in its stage's
+ * lane, in the order they came, green where it went well and red where it did not, what it was on
+ * hover; a line joins them, so the develop loop and the install runs show as the path the task took,
+ * and a ring at the end marks the stage at work. Above it, where the task is.
  */
-const flow = (task) => {
-  const { stages } = task, phases = [...new Set(stages.map((one) => one.phase))];
-  const chip = (one) => el("li", { className: `stage ${one.state}`, textContent: one.name,
-    title: [STATES[one.state], one.at ? `last ${timeText(one.at)}` : "", one.said].filter(Boolean).join("\n") });
-  const parts = phases.flatMap((phase, k) => [k ? el("span", { className: "arrow", textContent: "→" }) : null,
-    el("div", { className: "phase" }, el("small", { textContent: PHASES[phase] }), el("ol", {}, ...stages.filter((one) => one.phase === phase).map(chip)))]);
+const workflowChart = (task) => {
+  const { stages } = task, notes = new Map(task.facts.filter((f) => f.type === "changed").map((f) => [f.commit, f.note]));
+  const facts = task.facts.filter((f) => stages.some((one) => one.name === laneOf(f)));
+  const LANE = 18, LEFT = 150, RIGHT = 40, width = 1000, height = stages.length * LANE + 26, { add, done } = chart(width, height);
+  const y = (name) => stages.findIndex((one) => one.name === name) * LANE + LANE / 2 + 4;
+  const x = (k) => LEFT + (facts.length < 2 ? 0.5 : k / (facts.length - 1)) * (width - LEFT - RIGHT);
+  [...new Set(stages.map((one) => one.phase))].forEach((phase, k) => {
+    const lanes = stages.filter((one) => one.phase === phase), top = y(lanes[0].name) - LANE / 2;
+    if (k % 2 === 0) add("rect", { x: 0, y: top, width, height: lanes.length * LANE, fill: "#ffffff08" });
+    add("text", { x: 8, y: top + 13 }, { text: PHASES[phase] });
+  });
+  for (const one of stages) {
+    add("line", { x1: LEFT, x2: width - RIGHT / 2, y1: y(one.name), y2: y(one.name), stroke: "#c9b59618" });
+    add("text", { x: LEFT - 10, y: y(one.name) + 4, "text-anchor": "end", style: `fill: ${STATE_COLOR[one.state]}; font-weight: ${working(one) ? 700 : 400}` },
+      { text: one.name, tip: [`${one.name}: ${STATES[one.state]}`, one.at ? `last ${timeText(one.at)}` : "", one.said].filter(Boolean).join("\n") });
+  }
+  add("polyline", { points: facts.map((f, k) => `${x(k)},${y(laneOf(f))}`).join(" "), fill: "none", stroke: "#c9b59655", "stroke-width": 1 });
+  facts.forEach((f, k) => add("circle", { cx: x(k), cy: y(laneOf(f)), r: 4.5, fill: markOf(f) }, { tip: `${timeText(f.at)}\n${factText(f, notes)}` }));
   const current = stages.find(working) ?? stages.find((one) => ["failed", "again", "next"].includes(one.state));
+  if (current && facts.length) {
+    const end = width - RIGHT / 2, last = facts.length - 1;
+    add("line", { x1: x(last), y1: y(laneOf(facts[last])), x2: end, y2: y(current.name), stroke: STATE_COLOR[current.state], "stroke-dasharray": "3 3" });
+    add("circle", { cx: end, cy: y(current.name), r: 6, fill: working(current) ? STATE_COLOR.now : "none", stroke: STATE_COLOR[current.state], "stroke-width": 2 },
+      { tip: `${current.name}: ${STATES[current.state]}${current.state === "now" && task.holder ? `, since ${timeText(task.holder.since)}` : ""}` });
+  }
+  if (facts.length) {
+    add("text", { x: LEFT, y: height - 4 }, { text: timeText(facts[0].at) });
+    add("text", { x: width - RIGHT, y: height - 4, "text-anchor": "end" }, { text: timeText(facts.at(-1).at) });
+  }
   const since = current?.state === "now" && task.holder ? `, since ${timeText(task.holder.since)}` : "";
   const where = !current ? "Closed." : `${PHASES[current.phase]}: ${current.name}, ${STATES[current.state]}${since}${current.said && !working(current) ? ` (${current.said})` : ""}`;
-  return el("div", {}, el("p", { className: "note where", textContent: `Where it is: ${where}` }), el("div", { className: "flow" }, ...parts));
+  return el("div", {}, el("p", { className: "note where", textContent: `Where it is: ${where}` }),
+    done(note("Each dot a fact of the task, in order: green went well, red was reverted or failed, grey a reading; hover for what it was. A stage's name: amber at work, green done, orange to run again, red failed, white next.")));
 };
 
 /** A skill task: what it works on and where it is, its history newest first, the strips of its code as kept, and the owner's buttons. */
@@ -197,7 +238,8 @@ const skillTask = (task) => {
   return el("div", { className: "skill" },
     el("h3", {}, `${body}'s ${variation} `, el("small", { className: "note", textContent: `${cell} cell · ${where}` }), " ", buttons, " ", tune), searching,
     task.error ? el("p", { className: "note error", textContent: task.error }) : null, said,
-    table(["At", "What", "Commit", "By", "Note", "Before: passed · down · value", "After", "Verdict"], skillRows(task)), looking,
+    el("details", {}, el("summary", { className: "note", textContent: `Its history, ${task.facts.length} facts, newest first` }),
+      table(["At", "What", "Commit", "By", "Note", "Before: passed · down · value", "After", "Verdict"], skillRows(task))), looking,
     task.strips.length ? el("details", { open: task.step === "look" }, el("summary", { className: "note",
       textContent: `${task.candidate ? "Its search's best" : "The code as kept"}: its look's ${task.strips.length} strips (${task.looked})` }),
       el("div", { className: "strips" }, ...task.strips.map((strip) => el("img", { src: `/looks/${strip.slice("research/looks/".length)}`, alt: strip, loading: "lazy" })))) : null);
