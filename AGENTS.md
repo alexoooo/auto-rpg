@@ -7,6 +7,11 @@ A new capability enters by the config path those already there take, on main, wh
 pick it in the game before it is judged: "the first thing I want is to see it". What measures
 better than the game stays pickable in the game and is reported first; nothing selectable,
 measured or collected is removed without the owner's word.
+"I actually literally don't want you to waste a lot of time for no reason": before work that
+takes time (a run, a diagnosis, a build, a question to the owner), name the question it answers
+and which of its outcomes would change what is done next; work none of whose outcomes would is not
+done. A measure counts only what can bear on its question (a head punch is not judged against a
+body lying on the floor), and what has an obvious answer is done, not asked.
 
 [README](README.md) says what the game is, the documents below the rest. Work toward the owner's
 goal runs unattended, overnight included. A second session that reviews it reads read-only and
