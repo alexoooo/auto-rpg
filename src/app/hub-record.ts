@@ -137,7 +137,7 @@ export interface SkillTask {
   readonly body: string;
   readonly variation: string;
   readonly cell: string;
-  /** The fighters it is judged on and against, fixed as it opened (`strongest`), the strongest first. One opened before a task had them has none: it has nothing to be read against, and is as closed (`skillTasks`). */
+  /** The fighters it is judged on and against, fixed as it opened (`strongest`: those not holding its variation), the strongest first. One opened before a task had them has none: it has nothing to be read against, and is as closed (`skillTasks`). */
   readonly panel?: readonly string[];
 }
 
@@ -472,16 +472,22 @@ function computeBlocks(all: readonly FrontierFighter[], group: (c: Configuration
 export const PANEL_SIZE = 6;
 
 /**
- * **The fighters a skill task on `body` is judged on and against**, fixed as it opens: the
- * `size` highest-rated of every body, the strongest first, the last of them giving its place to
- * `body`'s own highest-rated where none of them is of that body, so the skill has a fighter to be
- * read on. They are opponents that fight back, which a panel drawn from the frontier is not: the
- * frontier always holds its cheapest fighter, a body lying limp. Fixed, because every trial and
+ * **The fighters a skill task on `body`'s `variation` is judged on and against**, fixed as it
+ * opens: the `size` highest-rated of every body that do not hold the variation, the strongest
+ * first, the last of them giving its place to `body`'s own highest-rated of them where none is of
+ * that body, so the skill has a fighter to be read on. Not holding it, because what a skill adds is
+ * read on a fighter given it against opponents that stay as they are: one holding it changes with
+ * every change to the skill, and is rated on bouts of the skill as it was (the four highest-rated
+ * held the head punch from its first task). Where every fighter holds it, a character's own skill,
+ * they are the highest-rated. They are opponents that fight back, which a panel drawn from the
+ * frontier is not: the frontier always holds its cheapest fighter, a body lying limp. Fixed,
+ * because every trial and
  * finish adds bouts the ratings are fitted to again: read from them each time, a task's opponents
  * would change under it, and a change could not be set beside the code it changed.
  */
-export function strongest(events: readonly HubEvent[], body: string, size = PANEL_SIZE): string[] {
-  const { fighters } = pool(events), ranked = [...ratingsOf(events)].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([id]) => id);
+export function strongest(events: readonly HubEvent[], body: string, variation: string, size = PANEL_SIZE): string[] {
+  const { fighters } = pool(events), rated = [...ratingsOf(events)].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([id]) => id);
+  const without = rated.filter((id) => !fighters.get(id)!.skills.includes(variation)), ranked = without.length ? without : rated;
   const top = ranked.slice(0, size), own = ranked.find((id) => fighters.get(id)!.body === body);
   return own === undefined || top.includes(own) ? top : [...top.slice(0, size - 1), own];
 }

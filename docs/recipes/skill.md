@@ -83,8 +83,8 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   `0b866060`, `046bb933`).
 - **Its drill is at a target that lets it happen**, as a punch on a pad: whether it does the motion.
 - **Each change is read in fights too, as it is made** (`fightReader`, `hub/fights.mjs`), on and
-  against its task's panel: the strongest fighters rated as the task opened (`strongest`,
-  `src/app/hub-record.ts`, as many as `PANEL_SIZE`), written on its opening fact and the same
+  against its task's panel: the strongest fighters rated as the task opened that do not hold it
+  (`strongest`, `src/app/hub-record.ts`, as many as `PANEL_SIZE`), written on its opening fact and the same
   until it closes. The head punch's opponents were drawn from the frontier at each reading, which
   always holds its cheapest fighter, a body lying limp, and they changed under it three times.
   The strongest of its body, without the skill, is read against each of the others, each matchup

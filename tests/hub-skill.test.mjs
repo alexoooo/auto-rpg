@@ -9,7 +9,7 @@ import "./harness/preload-data.mjs"; // the frontier names its fighters from the
 import { notWinning, RUNS, STALL } from "../hub/recipe.mjs";
 import { fightMatchups } from "../hub/fights.mjs";
 import { skillWorkflow } from "../hub/skill.mjs";
-import { COMPUTE_METHOD, FIGHT_HORIZON, skillStep, skillTasks, STUCK_AFTER, TASK_CHANGES } from "../src/app/hub-record.ts";
+import { COMPUTE_METHOD, FIGHT_HORIZON, skillStep, skillTasks, strongest, STUCK_AFTER, TASK_CHANGES } from "../src/app/hub-record.ts";
 import { characterNamed, modelCharacter } from "../src/core/bodies/models.ts";
 
 /**
@@ -323,6 +323,16 @@ test("a skill is read in fights from its panel's strongest, holding it or not", 
     { type: "tried", at, by: "owner", commit: "", fighter: "foe", configuration: { ...warrior, skills: own, mind: "option-outcomes" }, games: {} }];
   const matchups = fightMatchups(facts, { body: "man", variation: "straight-punch/head", panel: ["holder", "foe"] });
   assert.deepEqual(matchups, [{ opponent: "foe", entrants: ["option-tuned/man/empty,empty", "option-outcomes/man/empty,empty"] }]);
+});
+
+// The head punch's second task would have been judged against fighters throwing the head punch: the four highest-rated held it from its first task (the record, 2026-12-05), and `strongest` took the highest-rated whatever they held.
+test("a skill task's panel is the strongest fighters not holding its skill", () => {
+  const at = new Date().toISOString(), warrior = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], mind: "option-tuned" };
+  const tried = (fighter, skills, games) => ({ type: "tried", at, by: "owner", commit: "", fighter, configuration: { ...warrior, skills }, games });
+  const facts = [tried("foe", ["move/move"], {}), tried("plain", ["move/move"], { foe: [8, 0, 2] }),
+    tried("holder", ["move/move", "straight-punch/head"], { foe: [9, 0, 1], plain: [9, 0, 1] })];
+  assert.deepEqual(strongest(facts, "man", "straight-punch/head"), ["plain", "foe"], "the highest-rated holds it, and is not on its panel");
+  assert.deepEqual(strongest(facts, "man", "move/move"), ["holder", "plain", "foe"], "a skill every fighter holds: the highest-rated");
 });
 
 // The agent decides what to keep, so the stop on a task going nowhere counts changes making no progress on its best: a change tried and reverted is one, the revert none.
