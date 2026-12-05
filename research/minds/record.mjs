@@ -132,12 +132,13 @@ const gameFilesNow = () => gameFiles ??= new Set([...closureOf(BANK_RUNS, filesA
 /**
  * **The last commit that changed what the game computes** (`gameFilesNow`): a bank is made at it
  * and a fork names it, whatever commits came after that did not. Read along the first parents, a
- * merge as what it brought, from the newest back.
+ * merge as what it brought, from the newest back; from `at` where it is given, as of that commit
+ * (what the game computes from now, read back from there).
  */
-export const gameCommit = () => {
+export const gameCommit = (at = "HEAD") => {
   const files = gameFilesNow();
   for (let skip = 0; ; skip += 200) {
-    const page = git("log", "--first-parent", "--diff-merges=first-parent", "--format=%x00%H", "--name-only", "-n", "200", "--skip", String(skip), "--", ...GAME);
+    const page = git("log", at, "--first-parent", "--diff-merges=first-parent", "--format=%x00%H", "--name-only", "-n", "200", "--skip", String(skip), "--", ...GAME);
     if (!page.trim()) return "";
     for (const [commit, ...names] of page.split("\0").filter(Boolean).map((entry) => entry.trim().split("\n").filter(Boolean)))
       if (names.some((name) => files.has(name))) return commit;

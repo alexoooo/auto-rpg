@@ -22,7 +22,8 @@
  *   `PANEL_SIZE`, else against that many drawn with its id as the seed (`panelOf`), so a
  *   submission's bouts stay fixed as the frontier grows. Unless the game refuses it, it records what
  *   came of it. Back to `propose`; then it reads the fighter's compute. A fighter proposed again is
- *   a rematch: its bouts add to those it played before, its compute readings to its others.
+ *   a rematch: its bouts add to those it played before, its compute readings to its others; on the
+ *   same game against the same opponents it is not played again, a bout being fixed by its recipe.
  *
  * Its bouts and looks run one job at a time, so nothing of its own runs beside a reading of
  * compute; its rating bouts and looks take `defaultLanes` workers (`AUTO_RPG_LANES` where the
@@ -45,6 +46,7 @@ import { fileURLToPath } from "node:url";
 import "../tests/harness/preload-data.mjs";
 import { belowFrontier, boutSearch, COMPUTE_METHOD, computeOf, describe, frontierOf, panelOf, pool, ratingHistory, ratingsOf, readRecord } from "../src/app/hub-record.ts";
 import { defaultLanes } from "../scripts/lanes.mjs";
+import { gameCommit } from "../research/minds/record.mjs";
 import { skillWorkflow } from "./skill.mjs";
 
 const PORT = Number(process.env.AUTO_RPG_HUB_PORT ?? 5190);
@@ -86,7 +88,7 @@ const INSTRUCTION = [
   "2. POST /tasks/ratings/take { \"by\": <your name> }.",
   "3. Pick a fighter: { \"body\", \"physique\": {}, \"attributes\": {}, \"loadout\": [left, right], \"skills\": [\"skill/variation\", ...], \"mind\": <a preset's id> }. "
     + "A new skill variation or Mind preset enters the way the ones there do, pickable in the game, committed on main before it is proposed. "
-    + "A fighter proposed again is a rematch, its bouts added to its others.",
+    + "A fighter proposed again is a rematch, its bouts added to its others, where the game or its opponents changed since; a bout is fixed by its recipe, so on the same game against the same opponents it is not played again.",
   "4. POST /tasks/ratings/result { \"by\", \"commit\": <git rev-parse HEAD>, \"data\": { \"configuration\": <the fighter> } }. "
     + "The hub checks it with the game, plays it against the frontier, records what came of it and reads its compute.",
   "5. Read how it did from the hub, its numbers as it gives them, never from memory: this task's results, GET /ratings, GET /compute, GET /frontier.",
@@ -127,10 +129,19 @@ function opponentsOf(configuration) {
   return (front.length ? panelOf(front, id) : [...fighters.keys()].filter((f) => f !== id)).map((o) => ({ id: o, configuration: fighters.get(o) }));
 }
 
-/** Play `proposal`'s fighter against the frontier and record what came of it: its id and its games, or why it has none. */
+/**
+ * Play `proposal`'s fighter against the frontier and record what came of it: its id and its games, or
+ * why it has none. A bout is fixed by its recipe (`boutSearch`: seed 0, the gaps `hub/play.mjs`
+ * plays), so a fighter already played on the same game (`gameCommit`) against the same opponents
+ * is not played again: its games are those recorded (`same`), and nothing is recorded.
+ */
 async function tryFighter({ configuration, by, commit: proposedAt }) {
   await measureMissing();
-  const id = fighterId(configuration), opponents = opponentsOf(configuration);
+  const id = fighterId(configuration), opponents = opponentsOf(configuration), game = gameCommit(proposedAt || "HEAD");
+  const key = (ids) => [...ids].sort().join(",");
+  const played = facts().findLast((e) => e.type === "tried" && e.fighter === id && e.games && e.commit && gameCommit(e.commit) === game
+    && key([...Object.keys(e.games), ...Object.keys(e.skipped ?? {})]) === key(opponents.map((o) => o.id)));
+  if (played) return { fighter: id, games: played.games, same: true };
   const answer = await bouts(configuration, opponents);
   const tried = { type: "tried", at: now(), by, commit: proposedAt, fighter: id, configuration };
   if (answer.games) {
@@ -148,13 +159,13 @@ async function tryFighter({ configuration, by, commit: proposedAt }) {
 async function play() {
   const { configuration } = task.proposal, tried = await tryFighter(task.proposal);
   Object.assign(task, { step: "propose", holder: null, proposal: null });
-  if (tried.games) await measure(tried.fighter, configuration);
+  if (tried.games && !tried.same) await measure(tried.fighter, configuration);
 }
 
 /** A fighter played as a proposal is, its compute read after (a skill's finish, `hub/skill.mjs`): its id and games, or why it has none. */
 async function fight(proposal) {
   const tried = await tryFighter(proposal);
-  if (tried.games) await measure(tried.fighter, proposal.configuration);
+  if (tried.games && !tried.same) await measure(tried.fighter, proposal.configuration);
   return tried;
 }
 
