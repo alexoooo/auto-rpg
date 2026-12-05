@@ -65,12 +65,15 @@ export const inFights = (f) => !f ? "" : f.failed ? `; in fights not read, ${f.f
  * the variation, which its forks add.
  */
 export function fightMatchups(facts, opponentsOf, body, variation) {
-  const best = frontierOf(facts).filter((f) => f.configuration.body === body).sort((a, b) => b.rating - a.rating)[0];
+  const best = bestOn(facts, body);
   const fighter = best && entrantOf(without(best.configuration, variation));
   if (!fighter) return [{ opponent: "its mirror", entrants: [`option-tuned/${body}/empty,empty`] }];
   return opponentsOf(holding(best.configuration, variation))
     .flatMap((o) => { const named = o.configuration && entrantOf(o.configuration); return named ? [{ opponent: o.id, entrants: [fighter, named] }] : []; });
 }
+
+/** The frontier's best fighter on `body`, or none. */
+export const bestOn = (facts, body) => frontierOf(facts).filter((f) => f.configuration.body === body).sort((a, b) => b.rating - a.rating)[0];
 
 /** Fighter `configuration` without `variation`, and holding it. */
 export const without = (configuration, variation) => ({ ...configuration, skills: configuration.skills.filter((one) => one !== variation) });

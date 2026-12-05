@@ -19,14 +19,18 @@ export const STALL = 12, BUDGET_HOURS = 4;
  * Warrior holding its variation, the matchup its predictor is forked from; its `skill`, `body` and
  * `cell`), once each run of `after` has run, within a budget as any run of the hub's (`STALL`), and
  * never while it `refuses`. What a run writes comes back as a change, measured as any other; what
- * it prints is its `ran` fact's. A run that `keeps` keeps the task's reference its first time
+ * it prints is its `ran` fact's. A run that `rates` plays the task's finish (`hub/finish.mjs`), the
+ * frontier's `best` fighter alone or every one, and has run only once it is met: what comes after
+ * it waits on a skill shown to fight better in bouts. A run that `keeps` keeps the task's reference its first time
  * (`--json`) and compares with it after (`--compare`); its `moved` exit says cases moved, its
  * reading (`moved` on its fact), never its failure. A task closes only once every run has run, and
  * each `final` one, compared, on the code it closes on.
  */
 export const INSTALL = Object.freeze([
-  { run: "fingerprint", after: [], keeps: true, final: true, moved: 2, args: (t) => ["scripts/fingerprint.mjs", t.kept ? "--compare" : "--json", t.file] },
-  { run: "inventory", after: [], keeps: true, final: true, args: (t) => ["scripts/inventory.mjs", t.kept ? "--compare" : "--json", t.file] },
+  // The finish on the frontier's best fighter alone: what the rest costs is spent only on a skill shown to fight better in bouts.
+  { run: "trial", after: [], rates: true, best: true },
+  { run: "fingerprint", after: ["trial"], keeps: true, final: true, moved: 2, args: (t) => ["scripts/fingerprint.mjs", t.kept ? "--compare" : "--json", t.file] },
+  { run: "inventory", after: ["trial"], keeps: true, final: true, args: (t) => ["scripts/inventory.mjs", t.kept ? "--compare" : "--json", t.file] },
   { run: "bank", after: ["fingerprint", "inventory"], args: (t) => ["research/minds/bank.mjs", t.entrant, "--every", "10"] },
   { run: "fork", after: ["bank"], args: (t) => ["research/minds/fork-bank.mjs", t.entrant, "--only", `^${t.skill} `] },
   { run: "fit", after: ["fork"], args: () => ["research/skills/predictors.mjs", "--write"],
@@ -39,12 +43,23 @@ export const INSTALL = Object.freeze([
   { run: "rate", after: ["table"], final: true, rates: true },
 ]);
 
+/** The run whose reading a task closes on: its finish on every fighter. */
+export const FINISH = INSTALL.find((one) => one.rates && one.final).run;
+
 /** The fighter a task's predictor is forked from: the Warrior on its body holding its variation. */
 export const entrantOf = (task) => `option-tuned/${task.body}/empty,empty+${task.variation}`;
 
-/** Whether task state `s` ran `name` to its end (on `code`, compared, where asked: a `final` run as it closes). */
-export const ranOf = (s, name, code = null) => s.facts.some((f) => f.type === "ran" && f.run === name && !f.failed && !f.stopped
-  && (code === null || (f.code === code && !f.reference)));
+/**
+ * Whether task state `s` ran `name` to its end (on `code`, compared, where asked: a `final` run as
+ * it closes), its last such run met where it rates.
+ */
+export const ranOf = (s, name, code = null) => {
+  const last = s.facts.findLast((f) => f.type === "ran" && f.run === name && !f.failed && !f.stopped && (code === null || (f.code === code && !f.reference)));
+  return !!last && (!last.rated || last.rated.met);
+};
+
+/** Whether task state `s`'s last run `name` that rates found the skill fighting no better. */
+export const unmetOf = (s, name) => s.facts.findLast((f) => f.type === "ran" && f.run === name && f.rated)?.rated.met === false;
 
 /**
  * Why a skill is not tuned or installed yet, its fight reading (`fights`, its code's measure's) not
@@ -55,9 +70,6 @@ export const notWinning = (fights) => !fights ? "its fights are not read" : figh
   : fights.gap > 2 * fights.se ? null
   : `it does not fight better yet: holding it, the fight is ${fights.gap} ± ${fights.se} ahead of not holding it, at ${fights.read} states; develop it until that gap is above twice its error`;
 
-/** Whether task state `s`'s last finish (`rate`) found the skill fights better: a task closes only on it, but by the owner. */
-export const metOf = (s) => s.facts.findLast((f) => f.type === "ran" && f.rated)?.rated.met === true;
-
 /** The install runs task state `s` has still to run before it closes on `code`. */
 export const toInstall = (s, code) => INSTALL.filter((one) => !ranOf(s, one.run, one.final ? code : null));
 
@@ -66,7 +78,7 @@ export const toInstall = (s, code) => INSTALL.filter((one) => !ranOf(s, one.run,
  * stage each, in order, of develop (measure, change, look), tune, install (each run of `INSTALL`)
  * and close. A stage is `now` (the task's step, or the job running, `doing`), `queued` (a job asked
  * for), `done`, `again` (a `final` run to run on the code as it stands), `failed` (its last run ended
- * without a reading, or the finish found the skill fights no better), `next` (what it waits on is done) or `ahead`; with when its last fact was and
+ * without a reading, or a run that rates found the skill fighting no better), `next` (what it waits on is done) or `ahead`; with when its last fact was and
  * the first line of what that said.
  */
 export function stagesOf(s, step, code, doing = null, queued = () => false) {
@@ -112,6 +124,7 @@ export const instruction = (id) => [
   `   - Looking like the motion, passing a trial and fighting better: where its "input.search" is null, a change adding it to SEARCHES (research/skills/skill-search.mjs); `
     + `then POST /tasks/${id}/tune { "by" } (the recipe's step 4: timings and gains, never its shape). Its best comes back at "look" as the look of its settings, and a yes writes it as a change.`,
   `   - Tuned (its search ended): installed by the hub's runs (the recipe's step 5), POST /tasks/${id}/run { "by", "run" } for each of ${INSTALL.map((one) => one.run).join(", ")} in that order, `
+    + "the trial first: the finish on the frontier's best fighter alone, holding the skill against itself not holding it in the same bouts; nothing after it runs until it is met, and not met, the skill is developed again from its bouts (GET /bouts/<fighter>) until it is; "
     + "then fingerprint and inventory again; the code a run needs (its entrant in PREDICTOR_BANKS) is a change like any other. What a run writes comes back as a change, "
     + "and what it prints is its \"ran\" fact: read it there, and put each reading in the next change's note.",
   `   - Installed (every run run, and the table, rate, fingerprint and inventory on the code as it stands) and its rate run's reading met: POST /tasks/${id}/close { "by" }. `

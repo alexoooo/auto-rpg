@@ -8,11 +8,12 @@
  * fixed by its recipe, so each of the holder's bouts is set beside its base's at the same opponent,
  * gap and side (`paired`), and it is met where a holder scores better there (a win one, a draw a
  * half) by more than twice the standard error of the mean difference. Each fighter's rating and
- * compute are read beside it, as the frontier has them.
+ * compute are read beside it, as the frontier has them. Asked for its `best`, only the frontier's
+ * best fighter on the body is played (`bestOn`): the one the skill is read in fights from.
  */
 import { computeOf, frontierOf, pool, ratingsOf } from "../src/app/hub-record.ts";
 import { fighterId } from "./fighter.mjs";
-import { holding, without } from "./fights.mjs";
+import { bestOn, holding, without } from "./fights.mjs";
 
 /**
  * A holder's bouts (`mine`) and its base's (`theirs`) against `opponents`, each of the holder's set
@@ -32,7 +33,7 @@ export function paired(mine = [], theirs = [], opponents = []) {
 }
 
 /** The opponents a task's skill does not meet: those its last fight reading found it never on offer against. */
-const unmetOf = (taskFacts) => new Set(Object.entries(taskFacts.findLast((f) => f.type === "measured" && f.fights?.opponents)?.fights.opponents ?? {})
+const neverOnOffer = (taskFacts) => new Set(Object.entries(taskFacts.findLast((f) => f.type === "measured" && f.fights?.opponents)?.fights.opponents ?? {})
   .filter(([, r]) => r.read === 0).map(([o]) => o));
 
 /** A fighter of the finish in a line. */
@@ -45,10 +46,10 @@ const line = (one, variation) => `${one.fighter} (${one.from} with ${variation})
  * `by`: the reading (`rated`: met, the record, each fighter's rating, compute and bouts against its
  * base's) and what it says.
  */
-export async function finish({ s, facts, fight, commit, by }) {
-  const { body, variation } = s.task, holds = (configuration) => configuration?.skills.includes(variation), unmet = unmetOf(s.facts), played = [];
+export async function finish({ s, facts, fight, commit, by, best: onlyBest = false }) {
+  const { body, variation } = s.task, holds = (configuration) => configuration?.skills.includes(variation), unmet = neverOnOffer(s.facts), played = [];
   // Each frontier fighter's pair, the one without the variation and the one holding it, once however many of the frontier share it.
-  const pairs = new Map(frontierOf(facts()).filter((f) => f.configuration.body === body)
+  const pairs = new Map((onlyBest ? [bestOn(facts(), body)].filter(Boolean) : frontierOf(facts()).filter((f) => f.configuration.body === body))
     .map((f) => [without(f.configuration, variation), holding(f.configuration, variation)]).map(([base, holder]) => [fighterId(holder), { base, holder }]));
   for (const { base, holder } of pairs.values()) {
     const from = fighterId(base), tried = await fight({ configuration: holder, by, commit });

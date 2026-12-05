@@ -67,7 +67,7 @@ import { lookCode, lookDir } from "../research/look-gate.mjs";
 import { notCode, repository } from "./code.mjs";
 import { FIGHTS, fightReader, inFights, pairedFights } from "./fights.mjs";
 import { finish } from "./finish.mjs";
-import { BUDGET_HOURS, entrantOf, INSTALL, instruction, metOf, notWinning, ranOf, STALL, stagesOf, toInstall } from "./recipe.mjs";
+import { BUDGET_HOURS, entrantOf, FINISH, INSTALL, instruction, notWinning, ranOf, STALL, stagesOf, toInstall, unmetOf } from "./recipe.mjs";
 import { ended, errorLine, lastJson } from "./runs.mjs";
 
 /** This hub's name in the record: its machine's. */
@@ -368,7 +368,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   async function runInstall(id, step, by, hours) {
     const s = stateOf(id);
     if (!s || !mine(s)) return;
-    if (step.rates) return rate(id, by);
+    if (step.rates) return rate(id, step, by);
     const { body, variation, cell } = s.task, dir = `.tmp/hub/${id}`, file = `${dir}/${step.run}.json`, kept = existsSync(join(root, file));
     const args = step.args({ entrant: entrantOf(s.task), skill: variation.split("/")[0], body, cell, file, kept });
     await asHub(id, async () => {
@@ -388,16 +388,16 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     });
   }
 
-  /** Task `id`'s finish (`finish`), asked by `by`: its reading kept as its `ran` fact (`rated`), its words in its log. */
-  async function rate(id, by) {
+  /** Task `id`'s finish (`finish`) as its run `step` asks, asked by `by`: its reading kept as its `ran` fact (`rated`), its words in its log. */
+  async function rate(id, step, by) {
     const s = stateOf(id), code = codeKey(), dir = `.tmp/hub/${id}`;
     await asHub(id, async () => {
-      const { rated, said } = await finish({ s, facts, fight, commit: repo.head(), by: `hub, ${id}'s finish` });
+      const { rated, said } = await finish({ s, facts, fight, commit: repo.head(), by: `hub, ${id}'s ${step.run}`, best: !!step.best });
       mkdirSync(join(root, dir), { recursive: true });
-      const log = `${dir}/rate-${Date.now().toString(36)}.log`;
+      const log = `${dir}/${step.run}-${Date.now().toString(36)}.log`;
       writeFileSync(join(root, log), `${said}\n`);
-      record({ type: "ran", at: now(), by, task: id, run: "rate", code, args: [], log, said, rated });
-      commitRecord(`${id}: its rate run done: ${rated.met ? "it fights better" : "it fights no better"} (the record ${rated.record.rating})`);
+      record({ type: "ran", at: now(), by, task: id, run: step.run, code, args: [], log, said, rated });
+      commitRecord(`${id}: its ${step.run} run done: ${rated.met ? "it fights better" : "it fights no better"} (the record ${rated.record.rating})`);
     });
   }
 
@@ -543,7 +543,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (at !== "change") return refuse(409, `it is ${at}: a run is on a code kept and looked at`);
       if (!s.facts.some((f) => f.type === "tuned")) return refuse(409, "it is not tuned: its search ends before it is installed (the recipe's step 4)");
       if (notWinning(s.baseline.fights)) return refuse(409, notWinning(s.baseline.fights));
-      const missing = step.after.filter((before) => !ranOf(s, before));
+      const missing = step.after.filter((before) => !ranOf(s, before)), unmet = missing.filter((before) => unmetOf(s, before));
+      if (unmet.length) return refuse(409, `its ${unmet.join(", ")} found it fighting no better than the fighter it was made from: develop it until it does, then run ${unmet.join(", ")} again`);
       if (missing.length) return refuse(409, `${missing.join(", ")} first: the recipe's order`);
       const why = step.refuses?.({ entrant: entrantOf(s.task) }, exported);
       if (why) return refuse(409, why);
@@ -583,10 +584,10 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (type === "closed" && s.closed) return refuse(409, "it is closed");
       if (type === "closed" && by !== "owner") {
         const left = toInstall(s, codeKey());
+        if (left.some((one) => unmetOf(s, one.run))) return refuse(409, "not met: the skill fights no better than the fighters it was made from; develop it, then run the table, rate, fingerprint and inventory again");
         if (left.length) return refuse(409, `not installed: ${left.map((one) => one.run).join(", ")} to run${left.some((one) => one.final) ? " (the last ones on the code as it stands)" : ""}`);
-        if (!metOf(s)) return refuse(409, "not met: the skill fights no better than the fighters it was made from; develop it, then run the table, rate, fingerprint and inventory again");
       }
-      const rated = type === "closed" ? s.facts.findLast((f) => f.type === "ran" && f.rated)?.rated : undefined;
+      const rated = type === "closed" ? s.facts.findLast((f) => f.type === "ran" && f.run === FINISH && f.rated)?.rated : undefined;
       record({ type, at: now(), by, task: id, ...(rated ? { met: rated.met } : {}) });
       commitRecord(`${id} ${type} by ${by}${rated ? `: it fights ${rated.met ? "better" : "no better"} (the record ${rated.record.rating})` : ""}`);
       if (type === "reopened") queue(id);

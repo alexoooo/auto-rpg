@@ -80,8 +80,9 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   `0b866060`, `046bb933`).
 - **Its drill is at a target that lets it happen**, as a punch on a pad: whether it does the motion.
 - **Each change is read in fights too, as it is made** (`fightReader`, `hub/fights.mjs`), in the
-  matchups its finish plays: the frontier's best fighter on its body not holding it, against each
-  fighter the rate plays that fighter against once it holds the skill, each matchup banked once
+  matchups its finish plays: the frontier's best fighter on its body, holding it or not, without it,
+  against each fighter the rate plays that fighter against once it holds the skill (a reading
+  against other opponents than those is read again), each matchup banked once
   and its bank forked at its share of 200 states more, at those where the skill is on offer: the
   fight for 3 s by the Mind holding the skill against by the Mind not holding it, each deciding as
   it always does, both starting cold, under the same 4 nudges (`fork-bank.mjs --horizon`,
@@ -98,7 +99,7 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   helps (`notWinning`): the head punch was tuned and run through every install run, hours of
   them, on a reading of +0.006 ± 0.008 against the fighters its rate plays, the Mind taking it at
   95% of the states it was on offer and doing better for it at 53%. Whether it fights better in
-  bouts is its finish (`rate`, step 5). The head punch reached install,
+  bouts is its trial and its finish (step 5). The head punch reached install,
   20 of 32 on its pad, with no reading of what it did against a foe: whether a skill works is read
   through its development, not once at its end. Read in its body's Warrior's mirror alone, it
   read +0.026 ± 0.008 through its install, and its rate then found it drew where the same Warrior
@@ -144,12 +145,18 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 
 ### 5. Install and confirm
 
-- **Its runs are the hub's** (`INSTALL`, `hub/recipe.mjs`; `POST /tasks/<id>/run { by, run }`): the
-  fingerprint and inventory kept as its reference, the bank, its forks, the predictors fitted,
+- **Its runs are the hub's** (`INSTALL`, `hub/recipe.mjs`; `POST /tasks/<id>/run { by, run }`): its
+  trial, the fingerprint and inventory kept as its reference, the bank, its forks, the predictors fitted,
   read and priced, the table cells, its finish in the ratings (`rate`), then the fingerprint and
   inventory compared, in that order, each within the hub's budget; what a run writes comes back as
   a change, and the task closes only once each has run. An agent's shell is refused the research
   scripts that play the game (`.claude/settings.json`). The bullets below are what those runs are.
+- **Its trial comes first** (`trial`): the finish below on the frontier's best fighter alone, the one
+  its fights are read from, one of the finish's pairs; nothing after it runs until it is
+  met, the hours of the rest spent only on a skill shown to win in bouts. Its fight reading is a
+  fork's 3 s, at one fighter; the finish is whole bouts, and the one reading taken before a finish
+  (+0.026 ± 0.008, in the mirror alone) was followed by +0 ± 0.095 a bout. The finish plays its
+  pair again only where the game moved since.
 - **It closes on whether it fights better** (`rate`): each frontier fighter of its body, the skill
   added, played against the frontier as a proposal is, then the fighter it was made from played
   against the same opponents on the same game, each bout set beside its base's at the same
