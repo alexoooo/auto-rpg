@@ -118,6 +118,37 @@ const entrantOf = (task) => `option-tuned/${task.body}/empty,empty+${task.variat
 const ranOf = (s, name, code = null) => s.facts.some((f) => f.type === "ran" && f.run === name && !f.failed && !f.stopped
   && (code === null || (f.code === code && !f.reference)));
 
+/**
+ * **Where task state `s` stands in the recipe**, for the hub's page to draw: a stage each, in order,
+ * of develop (measure, change, look), tune, install (each run of `INSTALL`) and close. A stage is
+ * `now` (the task's step, or the job running, `doing`), `queued` (a job asked for), `done`,
+ * `again` (a `final` run to run on the code as it stands), `failed` (its last run ended without
+ * a reading), `next` (what it waits on is done) or `ahead`; with when its last fact was and the
+ * first line of what that said.
+ */
+export function stagesOf(s, step, code, doing = null, queued = () => false) {
+  const last = (test) => s.facts.findLast(test);
+  const stage = (name, phase, state, fact, said) => ({ name, phase, state, at: fact?.at ?? null, said: String(said ?? "").split("\n")[0] });
+  const tuned = last((f) => f.type === "tuned"), installing = !!tuned && step === "change";
+  const develop = (name, fact, said) => stage(name, "develop", step === name && !installing ? "now" : fact || tuned ? "done" : "ahead", fact, said);
+  const measured = last((f) => f.type === "measured" && f.of === "baseline"), looked = last((f) => f.type === "verdict" && f.looks);
+  const stages = [
+    develop("measure", measured, measured?.failed),
+    develop("change", last((f) => f.type === "judged" && f.kept)),
+    develop("look", looked, looked?.note),
+    stage("tune", "tune", step === "tune" ? "now" : tuned ? "done" : "ahead", tuned, tuned?.failed),
+    ...INSTALL.map((one) => {
+      const ran = last((f) => f.type === "ran" && f.run === one.run), kind = `run ${one.run}`;
+      const state = doing === kind ? "now" : queued(kind) ? "queued" : ranOf(s, one.run, one.final ? code : null) ? "done" : ranOf(s, one.run) ? "again"
+        : ran ? "failed" : tuned && one.after.every((before) => ranOf(s, before)) ? "next" : "ahead";
+      return stage(one.run, "install", state, ran, ran?.failed ?? ran?.stopped ?? ran?.said);
+    }),
+  ];
+  const installed = stages.every((one) => one.phase !== "install" || one.state === "done"), closed = last((f) => f.type === "closed");
+  const said = closed && "met" in closed ? (closed.met ? "met: it fights better" : "not met: it fights no better") : "";
+  return [...stages, stage("close", "close", s.closed ? "done" : installed ? "next" : "ahead", s.closed ? closed : null, s.closed ? said : "")];
+}
+
 /** Where a run writes: the game's measured data. What else changes while it runs is not its writing. */
 const WRITES = "assets/";
 
@@ -349,7 +380,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     return { id, workflow: "skill", step: stepOf(s, code), holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null,
       input: { instruction: instruction(id), body, variation, cell, hub, stuckAfter: STUCK_AFTER, search: searchOf(variation, code) },
       facts: s.facts, baseline: s.baseline, candidate: s.candidate, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
-      looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], reverts: s.reverts };
+      looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], reverts: s.reverts,
+      stages: stagesOf(s, stepOf(s, code), code, running.get(id) ?? null, (kind) => jobs.has(`${kind} ${id}`)) };
   };
 
   /** Look at `body`'s `variation` on its `cell` as the code stands: where it is kept and its counts, or why it failed. */
@@ -699,13 +731,17 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     } finally { holders.delete(id); }
   }
 
-  /** Run `job` for task `id` on the hub's queue, once however often asked (`kind`: a search, a write, a run). */
-  const jobs = new Set();
+  /** Run `job` for task `id` on the hub's queue, once however often asked (`kind`: a search, a write, a run); the kind of each task's job running (`running`). */
+  const jobs = new Set(), running = new Map();
   function queueJob(id, kind, job) {
     const key = `${kind} ${id}`;
     if (jobs.has(key)) return;
     jobs.add(key);
-    run(async () => { jobs.delete(key); await job(id); });
+    run(async () => {
+      jobs.delete(key);
+      running.set(id, kind);
+      try { await job(id); } finally { running.delete(id); }
+    });
   }
 
   const answer = (status, body) => ({ status, body });

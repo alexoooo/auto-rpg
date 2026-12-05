@@ -43,6 +43,19 @@
   button.act, form.open button { font: inherit; padding: 1px 10px; color: var(--ink); background: #1e1b1f; border: 1px solid #8e7050; border-radius: 3px; cursor: pointer; }
   form.open { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; margin-top: 10px; color: var(--dim); }
   form.open input { font: inherit; width: 14em; color: var(--ink); background: #1e1b1f; border: 1px solid var(--line); }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; }
+  .phase { padding: 3px 6px 6px; border: 1px solid var(--line); border-radius: 6px; }
+  .phase small { display: block; margin-bottom: 3px; color: var(--dim); }
+  .phase ol { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+  .stage { padding: 2px 8px; font-size: 12.5px; border: 1px solid #ffffff22; border-radius: 4px; color: var(--dim); cursor: default; }
+  .stage.done { color: #9fd49a; border-color: #9fd49a66; background: #9fd49a14; }
+  .stage.now { color: #111012; border-color: #f0c070; background: #f0c070; font-weight: 600; }
+  .stage.queued { color: #f0c070; border: 1px dashed #f0c070; }
+  .stage.next { color: var(--ink); border: 1px dashed var(--ink); }
+  .stage.again { color: #e8b07a; border-color: #e8b07a88; }
+  .stage.failed { color: #e59a8a; border-color: #e59a8a; background: #e59a8a14; }
+  .arrow { color: var(--dim); }
+  .where { margin: 0 0 6px; }
 </style>
 </head>
 <body>
@@ -139,7 +152,27 @@ const skillRows = (task) => {
   return rows.reverse();
 };
 
-/** A skill task: what it works on and where it is, its history newest first, the strips of its code as kept, and the owner's buttons. */
+/** What each phase of the recipe is called on the page; develop goes round, a change measured and looked at each time. */
+const PHASES = { develop: "Develop ↻", tune: "Tune", install: "Install", close: "Close" };
+const STATES = { now: "now", queued: "queued", done: "done", again: "to run again", failed: "failed", next: "next", ahead: "ahead" };
+
+/**
+ * A skill task's stages (`stagesOf`, `hub/skill.mjs`) as a flow, phase by phase, each coloured by its
+ * state, what it said last on hover; above it, where the task is: the stage at work, else the first to act on.
+ */
+const flow = (task) => {
+  const { stages } = task, phases = [...new Set(stages.map((one) => one.phase))];
+  const chip = (one) => el("li", { className: `stage ${one.state}`, textContent: one.name,
+    title: [STATES[one.state], one.at ? `last ${timeText(one.at)}` : "", one.said].filter(Boolean).join("\n") });
+  const parts = phases.flatMap((phase, k) => [k ? el("span", { className: "arrow", textContent: "→" }) : null,
+    el("div", { className: "phase" }, el("small", { textContent: PHASES[phase] }), el("ol", {}, ...stages.filter((one) => one.phase === phase).map(chip)))]);
+  const current = stages.find((one) => one.state === "now" || one.state === "queued") ?? stages.find((one) => ["failed", "again", "next"].includes(one.state));
+  const since = current?.state === "now" && task.holder ? `, since ${timeText(task.holder.since)}` : "";
+  const where = !current ? "Closed." : `${PHASES[current.phase]}: ${current.name}, ${STATES[current.state]}${since}${current.said && current.state !== "now" ? ` (${current.said})` : ""}`;
+  return el("div", {}, el("p", { className: "note where", textContent: `Where it is: ${where}` }), el("div", { className: "flow" }, ...parts));
+};
+
+/** A skill task: what it works on and where it is, its stages as a flow, its history newest first, the strips of its code as kept, and the owner's buttons. */
 const skillTask = (task) => {
   const { body, variation, cell, hub, stuckAfter } = task.input, said = el("p", { className: "note error" });
   const buttons = !task.mine ? null : el("span", {},
@@ -159,7 +192,7 @@ const skillTask = (task) => {
     el("button", { className: "act", type: "button", textContent: "Looks like the motion", onclick: verdict(true) }), " ",
     el("button", { className: "act", type: "button", textContent: "Does not", onclick: verdict(false) })) : null;
   return el("div", { className: "skill" },
-    el("h3", {}, `${body}'s ${variation} `, el("small", { className: "note", textContent: `${cell} cell · ${where}` }), " ", buttons, " ", tune), searching,
+    el("h3", {}, `${body}'s ${variation} `, el("small", { className: "note", textContent: `${cell} cell · ${where}` }), " ", buttons, " ", tune), flow(task), searching,
     task.error ? el("p", { className: "note error", textContent: task.error }) : null, said,
     table(["At", "What", "Commit", "By", "Note", "Before: passed · down · value", "After", "Verdict"], skillRows(task)), looking,
     task.strips.length ? el("details", { open: task.step === "look" }, el("summary", { className: "note",

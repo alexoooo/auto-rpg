@@ -174,6 +174,10 @@ test("an agent alone takes a skill from not written to installed through the hub
     ok(hub.take(id, agent));
     assert.match(hub.install(id, { by: agent, run: "bank" }).body.error, /fingerprint, inventory first/, "the runs go in the recipe's order");
     for (const name of ["fingerprint", "inventory", "bank", "fork"]) await install(name);
+    const stages = () => Object.fromEntries(ok(hub.get(id)).stages.map((one) => [one.name, one.state]));
+    assert.deepEqual(stages(), { measure: "done", change: "done", look: "done", tune: "done", fingerprint: "again", inventory: "again", bank: "done", fork: "done",
+      fit: "next", read: "ahead", brings: "ahead", table: "ahead", rate: "ahead", close: "ahead" },
+      "where it stands, for the page to draw: its reference fingerprint and inventory to run again on the code it closes on, the fit next");
     ok(hub.take(id, agent));
     assert.match(hub.install(id, { by: agent, run: "fit" }).body.error, /not in PREDICTOR_BANKS/, "a predictor is fitted only from its own bank");
     banks = [...banks, ["option-tuned/man/empty,empty+kick/front"]];
@@ -200,6 +204,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.equal(facts.findLast((f) => f.type === "ran" && f.run === "rate").rated.met, true, "it fights better: better than its base in the same bouts by more than twice the standard error");
     ok(hub.end(id, agent, "closed"));
     assert.equal(step(), "closed");
+    assert.ok(Object.values(stages()).every((state) => state === "done"), "closed, every stage done");
     assert.deepEqual(facts.filter((f) => f.type === "ran").map((f) => [f.run, !!f.reference]), [...INSTALL.map((one) => [one.run, !!one.keeps]), ["fingerprint", false], ["inventory", false]],
       "each run ran once in the recipe's order, the first fingerprint and inventory its reference, then each compared with it");
     assert.equal(facts.filter((f) => f.type === "ran" && f.run === "fingerprint").at(-1).moved, true, "the fingerprint's cases moved are its reading, and the task closes on it");
