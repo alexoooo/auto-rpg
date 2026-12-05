@@ -22,25 +22,29 @@ fight back. A new record rating (`GET /ratings`) is read beside that, not the ba
 
 From 2026-12-02 to 2026-12-05, the task `man-straight-punch-head-mx8imlgi`:
 
-- **Its first bar could not be met by punching.** A rating above the record counts every bout,
-  and the frontier the hub plays (`opponentsOf`, `hub/server.mjs`: a panel drawn from
-  `frontierOf`) always holds its cheapest fighter, the bare Mind with no network, whose body sinks
-  to a heap within a second; the head punch's fighters drew it, which held them under the record.
-  The hub's own finish had already left the bare Mind out (never on offer), and on the best Warrior
-  it read no gain: 0 ± 0.095 a bout over 66 paired bouts against three standing opponents, one of
-  them itself holding the head punch. The finish also gave the head punch to the frontier's bare
-  fighters, its holders drawn from the frontier too.
+- **Its bar moved three times, and no reading at any of them could say whether it helps.** The
+  first finish asked for a rating above the record, and the frontier's cheapest fighter held the
+  holders under it: the bare Mind with no network, whose body sinks to a heap within a second, drew
+  them (`opponentsOf`, `hub/server.mjs`: a panel drawn from `frontierOf`, which always holds the
+  cheapest). The finish since sets each holder beside its base and leaves the heap out as an
+  opponent (`neverOnOffer`, `hub/finish.mjs`), and its one reading in the same bouts was +0 ± 0.095
+  a bout over 66 pairs: too few to see a gain under 0.19. The fight reading, 240 of its 245 states
+  against fighters that fight back, read −0.0001 ± 0.0066. So the heap spoiled the first finish
+  and is not why the later readings said no (the readings, below).
 - **Its agent changed its own referee**: the hub, its reading and its look more than forty times
   against five changes to the punch, every look's verdict its own and yes. The hub now refuses
   that (the [hub's plan](2026-12-02-the-hub.md), what is left).
 - **Hours of install runs** ran on a fight reading that did not show it helped, and nothing let the
-  task end honestly. The hub now gates them and lets a task close not met, with why.
+  task end honestly. The hub now refuses its tune, its table and its finish until its fights
+  pass, and lets a task close not met, with why. The runs that price it stay open to it between
+  changes: a price is part of what its fights read.
 
 ## Why the head
 
 Read on 2026-12-02 at `c269aae7b`, over 22 bouts of the two highest-rated fighters on the hub's
-frontier (`option-tuned-52e431` against `option-tuned-8b7a7d`, every league gap, both sides),
-by throwaway scripts on `buildBout` and the blow hook (`watchBlows`):
+frontier then (`option-tuned-52e431` against `option-tuned-8b7a7d`, every league gap, both
+sides; neither `52e431` nor `4c8515`, below, is in the record now), by throwaway scripts on
+`buildBout` and the blow hook (`watchBlows`):
 
 - **Every blow that decides a fight is a straight punch on the trunk**, 0.3 to 0.56 of a bar; about
   half of all contacts are punches on a forearm, worth almost nothing. No blow landed on the head.
@@ -66,47 +70,115 @@ by throwaway scripts on `buildBout` and the blow hook (`watchBlows`):
 - **It enters as a `straight-punch` variation a fighter holds** (`"straight-punch/head"` in its
   `skills`), so a fighter not holding it plays as before, its Option aimed at the head (`high`).
 - **Its drill is the punch cell's trials it is offered** (`punch`, its high mark).
-- **Its opponents fight back** (step 0): the strongest fighters rated, not the frontier's panel.
-- **The cheapest reading first**: what a reading in minutes can answer is not spent hours on. The
-  punch as it stands showed no gain either reading can see (its fights +0.006 ± 0.008, its paired
-  bouts 0 ± 0.095), so step 1 only confirms that against the new opponents, and step 2 is the work.
+- **Its opponents fight back, and stay the same through the task**: the hub fixes a task's panel
+  as it opens, the six highest-rated fighters (`strongest`, `src/app/hub-record.ts`), written on
+  its opening fact. Its fights are read on the strongest of them against the others; its trial
+  and its finish play each of them holding the punch and not, against the others
+  (`subjectsOf`, `hub/fights.mjs`).
+- **What that comes to for this task**, read from the record on 2026-12-05: the panel is
+  `option-tuned-runs-5-04cfa1`, `option-tuned-best-1-9bccc0`, `option-tuned-8a5fe8` and
+  `option-tuned-runs-20-e6d69e`, all four holding the head punch from the first run, then
+  `option-tuned-best-1-6c1142` and `option-tuned-keeps-0.75-9b2e14`, which do not. Its fights are
+  read on `option-tuned-runs-5-9459a0` (the first, without the head punch) against the other
+  five. So the punch is judged against fighters that throw it, and its panel was shaped by the
+  first run's bouts: it is fixed before any bout of the new task, not before any bout of the
+  punch. The fighters the first finish's gains were against (`-initiative-0.5-bbf583`, eighth by
+  rating, `-initiative-0.6-958c63` and `option-tuned-8b7a7d`) are not on it. The sixth and the
+  seventh rate 1082 and 1081: a bout more on the record before the task opens may change the
+  last of them.
+- **Every fight reading is whole**: about 240 states (`FIGHT_GATE`), drawn in the same order for
+  every code, about 48 a matchup, read to about ±0.0065; a change beside its baseline at the
+  states both read, to about ±0.006 (the three changes set beside their baselines read ±0.007
+  to ±0.010 at 84 to 105 states). Its gate is a gap above twice the error, so about 0.013 of a
+  bar ahead after 3 s.
+- **What the finish can see**: five pairs of fighters (`best-1-6c1142` and `best-1-9bccc0` are
+  one pair), 24 fighter-and-opponent matchups of 22 bouts, 528 pairs; at the third finish's
+  spread (± 0.095 over 66 pairs, ±0.77 a pair) that reads ± 0.034, a gain above 0.07 a bout,
+  about 50 points of rating. Its trial, the first fighter alone, is 110 pairs, ± 0.073: it says
+  only that the punch is not worse by 0.15.
+
+## What each step costs
+
+From the record's timestamps on the machine that ran the first task (a fact says what it took
+from now on, its `seconds`), at the hub's workers (`defaultLanes`: the machine's cores less two,
+or `AUTO_RPG_LANES`):
+
+| Step | What runs | About |
+| --- | --- | --- |
+| A change measured | its look, then about 240 fight states | a quarter to half an hour (60 states in its mirror took 5 min; against the frontier's fighters, up to 8 s a state) |
+| The first measure | each matchup with no bank banked first, 12 bouts | 4 to 5 min each, all five on a machine with no banks |
+| Its trial | 220 bouts | 15 to 20 min (132 bouts took 8 to 9) |
+| Tune | the search, ended by the hub on its readings | up to its 4 h budget |
+| Install | bank, fork, fit, read, brings, table, fingerprint, inventory | about 2 h (the bank 45 min; what a run writes is measured as a change) |
+| Its finish | 1056 bouts | about 1.5 h |
+
+So an hour of the task is two to four changes, each judged. Its tune, its table and its finish
+are spent only on a punch whose fights passed the gate and whose trial was not worse: the hub
+refuses them otherwise. The install runs that price it (all but its table) are not gated, a
+price being part of what its fights read: they are an hour and a half the agent chooses to
+spend, as one lead of step 3.
 
 ## Steps
 
-### 0. Judge against opponents that fight back
+### 1. Open a new task, and read the punch as it stands
 
-A change to the hub, made by whoever keeps it, before the task: the fight reading
-(`fightMatchups`, `hub/fights.mjs`) and the finish (`hub/finish.mjs`) play the highest-rated
-fighters that do not hold the skill, as many as a panel holds now (`PANEL_SIZE`), in place of a
-panel drawn from the frontier; and the finish gives the skill to its body's highest-rated fighters,
-not the frontier's (which handed it to the bare Minds). It is one rule for every skill, chosen
-before any bout of the skill is played.
+The old task `man-straight-punch-head-mx8imlgi` was opened before a task's panel was fixed, so it
+reads as closed on every hub that runs this code and stands in no one's way. A new one is opened
+on `man`, `straight-punch/head`, its cell `punch`, on the code as it stands, by an agent that did
+not write the hub, on a hub that runs this code: on 2026-12-05 that is `ao-d2`, its main ahead
+of what `DESKTOP-39FTBUU` has (nothing is pushed without the owner's word), with no banks, so
+its first measure banks its five matchups first. Its measure is the reading: its look, judged by
+an agent that did not make it (the yes an earlier task's agent wrote on this code is no verdict
+of this one's), and its fights at about 240 states against the panel.
 
-### 1. Read the punch as it stands
+The record says to expect a gap near nothing: against `option-tuned-8a5fe8` and
+`option-tuned-best-1-9bccc0`, two of the five it will be read against, it read −0.0004 ± 0.0116
+and −0.0039 ± 0.0117 at 82 and 78 states.
 
-The old task closed, not met, with why; a new one opened on `man`, `straight-punch/head`, its
-cell `punch`, on the code as it stands. Its measure, its look judged by a fresh agent, its fights
-read whole against the new opponents; where they show it helps, its trial (the finish on the best
-Warrior holding it). Met there, it goes on to step 3.
+### 2. Where its fights show it helps, its trial
 
-### 2. Make it fight better, where it does not
+The gap above twice its error: its trial, the finish on `runs-5-04cfa1` alone. Not worse there,
+it goes on to step 4. Worse, it is developed again from those bouts (`GET /bouts/<fighter>`).
 
-The task's changes. The leads, from the readings below: the Mind takes it nearly everywhere it is
-offered and trades blows doing so (the fight reading at `3f606c53c643`), so when it is chosen and
-what it is priced at (its predictor; before one, the hand-set guess) come before its motion; and
-what it leaves open, its own trunk taking more.
+### 3. Make it fight better, where it does not
 
-### 3. Tune, install and finish
+The task's changes, each one commit, each read whole and set beside the code it changed. The
+leads, from the readings below:
+
+- **When it is chosen and what it is priced at come before its motion.** The Mind takes it nearly
+  everywhere it is offered and trades blows doing so (it dealt 0.007 more and took 0.013 more at
+  `1b77aa8fdd77`). Its price is its predictor's, and before one the hand-set guess; the runs that
+  fit it again (`fingerprint`, `inventory`, `bank`, `fork`, `fit`, `read`, `brings`) may be run
+  between changes, in the recipe's order, and a punch priced on its code of a change ago may lose for its price.
+- **What it leaves open**: its own upper and middle trunk took more.
+- **It read ahead in its own mirror and not against the strongest**: +0.0233 ± 0.0084 at 113
+  states against the same Warrior not holding it, and at that same code +0.0125 ± 0.0109 at 83
+  states against `option-outcomes-7eab9b`, `option-tuned-8a5fe8` and `best-1-9bccc0`; the two
+  codes after it read +0.0062 ± 0.0082 at 148 and −0.0001 ± 0.0066 at 245 against the same
+  three. What those three do at the states where it is taken that the
+  mirror does not is read from the reading's own words (its `why`, each opponent apart).
+- **Its gains in bouts were against one opponent**, `-initiative-0.5-bbf583`, not on the panel:
+  what that fighter does that the punch answers is read from those bouts.
+
+The task ends as the hub's instruction says: closed with why where no change moves its fights,
+stopped by the hub after five changes in a row short of its best (worse, held, or kept and its
+look then refused), or after thirty in all. A change its fights and its drill cannot tell from
+its best is not one of the five and does not end their row, and is one of the thirty: at a
+quarter to half an hour each, thirty are eight to fifteen hours, and the agent that sees its
+readings flat ends it sooner, with what they say.
+
+### 4. Tune, install and finish
 
 The task's Tune, then the hub's install runs and its finish, in the recipe's order
 ([install and confirm](../recipes/skill.md#5-install-and-confirm)).
 
 ## Readings
 
-**Step 1 of the first run, on 2026-12-02 at `8eda96b7a`**, by throwaway scripts on `drillTrials`
-and `playTrial`: the punch cell's own 288 trials (still and walk, every foe), each condition's mark
-set to `high` and the punch Option's regions to `high`, the moving record's settings given as a
-tuning with its network off (`steered` false), 120 Hz. Counts are of the 288 trials.
+**Before the punch was written, on 2026-12-02 at `8eda96b7a`**, by throwaway scripts on
+`drillTrials` and `playTrial`: the punch cell's own 288 trials (still and walk, every foe), each
+condition's mark set to `high` and the punch Option's regions to `high`, the moving record's
+settings given as a tuning with its network off (`steered` false), 120 Hz. Counts are of the 288
+trials.
 
 - **What the body can do**: as recorded, the punch is refused at the head on 275 trials, "target
   is outside the arm's height band" (the record's `above`, 0.1 m over the shoulder). With `above`
@@ -125,28 +197,83 @@ tuning with its network off (`steered` false), 120 Hz. Counts are of the 288 tri
   keeps 0.14), and the head, light, moves off the fist. The jolt (`00c873e6f`) since gives a clean
   punch on the head 2.00 to 2.14 times one on the trunk.
 
-**Its fights, on 2026-12-05 at code `3f606c53c643`**, against the frontier's panel, 148 states
-where it was on offer: holding it, the fight 0.0062 ± 0.0082 ahead of not holding it after 3 s;
-against the bare Mind +0 at 5 states. Over 260 pairs the Mind took it in 92%; holding it, the
-fighter dealt 0.014 more and took 0.016 more, more to its own middle and upper trunk.
+**Its fights, on 2026-12-05**, holding it against not holding it, 3 s after a state where it was
+on offer:
 
-**The first finish, on 2026-12-05 at `38a851d22`**, past its install: not met by the bar then (a
-rating above the record, `option-tuned-runs-20-ce3feb` at 1103). Holding the head punch,
-`option-tuned-8a5fe8` (from `option-tuned-8b7a7d`) rated 1086, and
-`option-tuned-initiative-0.5-90dbcc` (from `-bbf583`) 1076. From the hub's games (won, drawn, lost):
+- **At code `3f606c53c643`**, 148 states: 0.0062 ± 0.0082 ahead; against the bare Mind +0 at 5
+  states. Over 260 pairs the Mind took it in 92%; holding it, the fighter dealt 0.014 more and
+  took 0.016 more, more to its own middle and upper trunk.
+- **In its own mirror**, the same Warrior not holding it: +0.0183 ± 0.0093 at 91 states (code
+  `b0c89ce42296`), +0.0196 ± 0.0086 at 92, +0.0226 ± 0.0086 at 121, +0.0262 ± 0.0081 at 113
+  (`9cf9953ee34d`), +0.0233 ± 0.0084 at 113 (`79b5ea188c11`), the last four above twice their
+  error; the codes before read from −0.0148 ± 0.0066 to +0.0052 ± 0.0086 at 34 to 88 states, and
+  two between +0.0075 ± 0.006 at 195 and +0.0149 ± 0.009 at 106. The first finish followed the
+  reading at `9cf9953ee34d`, and was read by rating, not in the same bouts.
+- **At code `2afcf0b16710`**, 142 states against six fighters, four of them not holding it:
+  +0.0057 ± 0.0079. By opponent: `-initiative-0.6-958c63` +0.0276 ± 0.0157 at 32;
+  `runs-5-9459a0` +0.0143 ± 0.0204 at 26; `runs-20-ce3feb` +0.0049 ± 0.0119 at 37;
+  `option-outcomes-7eab9b`, which holds it, +0.0042 ± 0.0235 at 16; `-initiative-0.5-bbf583`
+  −0.0226 ± 0.02 at 31; the bare Mind, which holds it too, on offer at none. The second and
+  third finishes followed this reading.
+- **At code `1b77aa8fdd77`**, read whole, 245 states: −0.0001 ± 0.0066. By opponent: the bare
+  Mind +0 at 5 states; `option-outcomes-7eab9b` +0.004 ± 0.0116 at 80; `option-tuned-8a5fe8`
+  −0.0004 ± 0.0116 at 82; `option-tuned-best-1-9bccc0` −0.0039 ± 0.0117 at 78, all four holding
+  the head punch themselves. Over 648 pairs the Mind began it in 94%; holding it, the fighter dealt
+  0.007 more and took 0.013 more.
+- **Its changes beside the codes they changed**, state by state: −0.0019 ± 0.0101 at 84 states,
+  +0.0089 ± 0.0072 at 105, +0.0092 ± 0.0099 at 98. Of eleven changes judged, nine were called the
+  same, one held, one not kept; none better or worse.
 
-- **Against the Tuned Warriors it beat them**: `8a5fe8` 14-0-8 against `bbf583` and against
-  `initiative-0.6-958c63`, where `8b7a7d` without it went 6-0-16 against each; 15-0-7 against
-  `8b7a7d` itself.
-- **Against the bare Mind it drew**: `90dbcc` 8-10-4 where `bbf583` went 14-2-6, and `8a5fe8`
-  12-6-4 where `8b7a7d` went 15-4-3, holding its rating under the record.
+**Its finishes, on 2026-12-05**, three, none met:
 
-**Its trial, on 2026-12-05 at 15:55**, the finish on the best Warrior alone, paired: holding it,
-`option-tuned-initiative-0.5-90dbcc` went 31-3-32 where its base `-bbf583` went 32-1-33 in the
-same 66 bouts, 0 ± 0.095 a bout, against `option-outcomes-7eab9b`, `option-tuned-8a5fe8` (itself
-holding the head punch) and `option-tuned-best-1-9bccc0`, the bare Mind left out.
+- **The first, at code `9cf9953ee34d`**, by the bar then, a rating above the record
+  (`option-tuned-runs-20-ce3feb` at 1103): holding the head punch, `option-tuned-8a5fe8` (from
+  `option-tuned-8b7a7d`) rated 1086 and `option-tuned-initiative-0.5-90dbcc` (from `-bbf583`)
+  1076. `8a5fe8` went 14-0-8 against `bbf583` and against `initiative-0.6-958c63`, and 15-0-7
+  against `8b7a7d` itself; `8b7a7d` went 6-0-16 against each of the two, in their own 22 bouts
+  against it, not the same ones. Against the bare Mind the holders drew: `90dbcc` 8-10-4,
+  `8a5fe8` 12-6-4.
+- **The second**, each holder's games beside its base's, the bare Mind left out, the bouts not the
+  same and not as many: `-initiative-0.6-17ffe2` 52-6-52 against its base's 25-2-39, `90dbcc`
+  97-0-79 against 74-0-36, `option-tuned-best-1-9bccc0` 10-0-12 against 7-0-15,
+  `option-tuned-runs-5-04cfa1` 19-0-25 against 10-1-33, `option-tuned-runs-20-e6d69e` 12-0-10
+  against 7-0-15.
+- **The third**, the only one in the same bouts: `90dbcc` 31-3-32 against its base's 32-1-33 over
+  66 pairs, +0 ± 0.095 a bout, against `option-outcomes-7eab9b`, `option-tuned-8a5fe8` and
+  `option-tuned-best-1-9bccc0`.
 
-The 14 wins to 6 above are two opponents of five, 22 bouts each, against which a bout's chaos
-(a pair's difference ±0.77) hides less than about 0.3 a bout; against the other three nothing
-moved. Both readings, the fights and the paired bouts, say the punch as it stands does not
-measurably help.
+**Every holder beside its base, from the record's games on 2026-12-05** (won, drawn, lost; a bout
+played again counted again, as the ratings count it; never the same bouts, so none of it is the
+finish's reading):
+
+- **Where a holder and its base both met an opponent**, the bare Minds aside: holding it
+  194-22-202, a score of 0.49 a bout; not holding it 141-4-163, 0.46.
+- **Its gains are against one opponent.** Against `-initiative-0.5-bbf583`, `best-1-9bccc0`,
+  `runs-5-04cfa1` and `runs-20-e6d69e` went 32-0-34 together where their bases went 20-0-46. The
+  holder made from `bbf583` itself, `90dbcc`, with the most bouts of any, did no better than it
+  against the opponents both met: 12-0-10 against 13-0-9, 13-0-9 against 16-0-6, 36-12-40 against
+  24-2-18, 24-0-20 against 24-0-20, 10-0-12 against 8-0-14.
+- **The four highest-rated fighters hold it**: `runs-5-04cfa1` 1140 (its base 1065),
+  `best-1-9bccc0` 1137 (1082), `8a5fe8` 1097 (992), `runs-20-e6d69e` 1092 (1061), over 88 to 308
+  bouts each; the best not holding it rates 1082. `-initiative-0.6-17ffe2` rates 1067 (1044),
+  `option-outcomes-7eab9b` 1048 (856) and `90dbcc` 1077 (1079). These gaps are not the punch's
+  alone: the bare Mind holding it rates 921 where the same Mind without it rates 776, each over
+  its own bouts against its own opponents.
+
+## Not known
+
+- **Whether a gap the fight reading can see comes to bouts won.** The reading sees about 0.013 of
+  a bar 3 s on; the finish sees about 0.07 a bout. Nothing in the record ties the two: the four
+  readings above twice their error were in the mirror, and the one finish that followed one of
+  them was read by rating.
+  Each trial and finish from now on records the fight reading it was asked on beside what it came
+  to in bouts (`rated.fights`), so the first skill through is the first point.
+- **Whether the gate passes a skill known to win.** It was to be read on the trunk punch, the
+  blow that decides fights, and cannot be as fighters are named: one holding no straight punch at
+  all has no name as an entrant (`entrantOf`), so the trunk punch is read only on a fighter that
+  keeps the head punch, which the Mind takes at 94% of the states it is offered and may take in
+  its place. What the record does show is that the gate can pass: it read +0.0262 ± 0.0081.
+- **Whether the punch as it stands helps at all against fighters this strong.** Its holders rate
+  above their bases (1140 against 1065, 1137 against 1082, 1092 against 1061) over bouts that are
+  not the same; in the same bouts it read +0 ± 0.095. Step 1 reads it in fights, and its trial
+  in 110 of the same bouts.

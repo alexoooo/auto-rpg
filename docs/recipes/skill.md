@@ -82,13 +82,16 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   (`caseFaults`, `strikesBy`). Orders it does not take read as a missing skill (`9dd4c338`,
   `0b866060`, `046bb933`).
 - **Its drill is at a target that lets it happen**, as a punch on a pad: whether it does the motion.
-- **Each change is read in fights too, as it is made** (`fightReader`, `hub/fights.mjs`), in the
-  matchups its finish plays: the frontier's best fighter on its body, holding it or not, without it,
-  against each fighter the rate plays that fighter against once it holds the skill (a reading
-  against other opponents than those is read again), each matchup banked once
-  and its banks forked at 60 states more where the skill is on offer, each its share of what those
-  before it did not fork (against a body that falls limp the head punch was on offer at none of
-  100 states, half a reading's budget gone to it): the
+- **Each change is read in fights too, as it is made** (`fightReader`, `hub/fights.mjs`), on and
+  against its task's panel: the strongest fighters rated as the task opened (`strongest`,
+  `src/app/hub-record.ts`, as many as `PANEL_SIZE`), written on its opening fact and the same
+  until it closes. The head punch's opponents were drawn from the frontier at each reading, which
+  always holds its cheapest fighter, a body lying limp, and they changed under it three times.
+  The strongest of its body, without the skill, is read against each of the others, each matchup
+  banked once and its banks forked at `FIGHT_GATE` states where the skill is on offer, drawn in
+  the same order for every code, each matchup its share of what those before it did not fork (against a
+  body that falls limp the head punch was on offer at none of 100 states, half a reading's budget
+  gone to it): the
   fight for 3 s by the Mind holding the skill against by the Mind not holding it, each deciding as
   it always does, both starting cold, under the same 4 nudges (`fork-bank.mjs --horizon`,
   `research/skills/fight-reading.mjs`): how far ahead the bar is each way, the gap, the share of
@@ -114,9 +117,12 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   change touches nothing that measures or judges it (`REFEREE`, `hub/recipe.mjs`): a defect there is
   reported on the task (`report`), since a session that changes its referee judges itself (the head
   punch's changed the punch five times and the hub and its reading more than forty). And a skill is trialled,
-  tuned and installed only once it shows the skill helps (`notWinning`), read whole: at
-  `FIGHT_GATE` states, its measure's and its probes', no state forked past them (`fork-bank.mjs
-  --total`), so the gate decides once and is not read again until it passes. The head punch was tuned and run through every install run, hours of
+  tuned and installed only once it shows the skill helps (`notWinning`). Every reading is whole:
+  about `FIGHT_GATE` states and none past them (`fork-bank.mjs --total`), so a code's gate decides
+  once and is not read again until it passes, and a change is set beside its baseline at the
+  states both read, to about ±0.006 at the head punch's spread, a quarter to half an hour a
+  change (each fact's `seconds` says what it took).
+  The head punch was tuned and run through every install run, hours of
   them, on a reading of +0.006 ± 0.008 against the fighters its rate plays, the Mind taking it at
   95% of the states it was on offer and doing better for it at 53%. Whether it fights better in
   bouts is its trial (below) and its finish (step 5). The head punch reached install,
@@ -126,9 +132,9 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   without it beat a body that falls limp (`f54a20aa`): a reading is of the opponents it is read
   against, so it is read against the rate's, each apart.
 - **Then its trial** (`TRIAL`, `hub/recipe.mjs`; `POST /tasks/<id>/run { by, run: "trial" }`): the
-  finish (step 5) on the frontier's best fighter alone, the one its fights are read from, one of
+  finish (step 5) on its panel's strongest fighter alone, the one its fights are read from, one of
   the finish's pairs, about 20 minutes, met unless it fights worse there by more than twice its
-  error (`notWorse`): its 66 bouts see no gain under 0.19 a bout, so its fights' reading says whether
+  error (`notWorse`): its 110 pairs see no gain under 0.15 a bout, so its fights' reading says whether
   it helps, and its bouts whether that holds. The skill is tuned and installed only once it is met. A search tunes on
   the drill, not in fights, so it does not make a skill that loses win (the owner, 2026-12-05:
   "move the trial before tune"). Its fight reading is a fork's 3 s, at one fighter; the finish is
@@ -183,17 +189,18 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   inventory compared, in that order, each within the hub's budget; what a run writes comes back as
   a change, and the task closes only once each has run. An agent's shell is refused the research
   scripts that play the game (`.claude/settings.json`). The bullets below are what those runs are.
-- **It closes on whether it fights better** (`rate`): each frontier fighter of its body, the skill
-  added, played against the frontier as a proposal is, then the fighter it was made from played
-  against the same opponents on the same game, each bout set beside its base's at the same
-  opponent, gap and side; met where they score better over all their pairs by more than twice the
+- **It closes on whether it fights better** (`rate`): each fighter of its panel on its body
+  (`subjectsOf`, `hub/fights.mjs`), holding the skill, played against the panel's others, then the
+  same fighter without it played against the same opponents on the same game, each bout set beside
+  its base's at the same opponent, gap and side; met where they score better over all their pairs
+  by more than twice the
   standard error of the mean difference (`pooled`). A bout's outcome is chaotic (42 of the head
   punch's 66 flipped between holder and base), a pair's difference ±0.77: one fighter's 66 pairs see
-  no gain under 0.19 a bout, about 130 Elo, where the frontier's 330 see 0.085, and asked of each
+  no gain under 0.19 a bout, about 130 Elo, where a panel's 500 or so see 0.07, and asked of each
   fighter apart five fighters gave five chances to pass by luck. A bout is fixed by its recipe, so the same bouts are the comparison and
   a rematch would replay them; each fighter's own panel shared one to five opponents with its
   base's, games of older code among them (`64686079`). An opponent the task's fight reading found
-  the skill never on offer against is left out, as is the base itself:
+  the skill never on offer against is left out, as are the pair themselves:
   a head punch has nothing to do with a body lying limp, and rated over every bout the head punch's
   best stood at 1086 under the record's 1103 for draws against one (`f54a20aa`), where against the
   rest it scored 0.58 a bout to its base's 0.35. Ratings and compute are read beside it. A skill

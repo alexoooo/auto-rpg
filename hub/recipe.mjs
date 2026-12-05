@@ -12,13 +12,24 @@ import { FIGHT_GATE, FIGHTS } from "./fights.mjs";
  * change touches none (`result` refuses one that does): a session developing a skill that changes
  * how it is judged judges itself (the head punch's: five changes to the punch, more than forty to
  * the hub and its reading). A defect it finds there it reports on the task (`report`). A code move
- * touching one is the measuring changed, measured again and not judged.
+ * of these alone is the measuring changed, measured again and not judged; one that moves the
+ * skill's code with them is judged as any other. Among them is what the hub's own modules read
+ * their rules from: the record (`hub-record.ts`: `judge`, a task's changes counted), the look gate,
+ * the fight record, and the walk the code's key is made by.
  */
-export const REFEREE = Object.freeze(["hub/", ".claude/", "tests/hub-", "research/look.mjs", "research/rollouts.mjs", "research/rollout-pool.mjs",
-  "research/rollout-worker.mjs", "research/option-fork-hook.mjs", ...FIGHTS, "scripts/fingerprint.mjs", "scripts/inventory.mjs"]);
+export const REFEREE = Object.freeze(["hub/", ".claude/", "tests/hub-", "src/app/hub-record.ts", "research/look.mjs", "research/look-gate.mjs", "research/rollouts.mjs",
+  "research/rollout-pool.mjs", "research/rollout-worker.mjs", "research/option-fork-hook.mjs", "research/minds/record.mjs", ...FIGHTS,
+  "scripts/closure.mjs", "scripts/fingerprint.mjs", "scripts/inventory.mjs"]);
 
 /** Whether `path` is one of the referee's files (`REFEREE`). */
 export const refereeing = (path) => REFEREE.some((one) => path.startsWith(one));
+
+/**
+ * **How many seconds an agent is told to wait on the hub's turn** (`GET /tasks/<id>?wait=`): under
+ * the two minutes a Claude Code shell command is given unless it asks for more, which ends a
+ * longer wait with no answer. A turn not over by then is waited on again.
+ */
+export const WAIT = 100;
 
 /**
  * **How long a run the hub starts goes on**: a run that prints readings (a line
@@ -38,8 +49,8 @@ export const STALL = 12, BUDGET_HOURS = 4;
  * Warrior holding its variation, the matchup its predictor is forked from; its `skill`, `body` and
  * `cell`), once each run of `after` has run, within a budget as any run of the hub's (`STALL`), and
  * never while it `refuses`. What a run writes comes back as a change, measured as any other; what
- * it prints is its `ran` fact's. A run that `rates` plays the task's finish (`hub/finish.mjs`), the
- * frontier's `best` fighter alone or every one, and has run only once it is met. A run that `keeps` keeps the task's reference its first time
+ * it prints is its `ran` fact's. A run that `rates` plays the task's finish (`hub/finish.mjs`), its
+ * panel's `best` fighter alone or every one, and has run only once it is met. A run that `keeps` keeps the task's reference its first time
  * (`--json`) and compares with it after (`--compare`); its `moved` exit says cases moved, its
  * reading (`moved` on its fact), never its failure. A task closes only once every run has run, and
  * each `final` one, compared, on the code it closes on. What each `does` is said on the hub's page.
@@ -57,19 +68,19 @@ export const INSTALL = Object.freeze([
   { run: "table", after: ["brings"], does: "The skill's table cells played again on the code as it stands.", final: true, args: (t) => ["scripts/evaluate.mjs", "table", "--body", t.body, "--skill", t.cell, "--fresh"] },
   // The finish: whether it fights better, read in the ratings (`hub/finish.mjs`), the task's last reading.
   { run: "rate", after: ["table"], final: true, rates: true,
-    does: "The finish: each frontier fighter holding the skill against itself without it, in the same bouts. Met where they score better over all their bouts by more than twice its error." },
+    does: "The finish: each of its panel's fighters holding the skill against itself without it, in the same bouts against the panel's others. Met where they score better over all their bouts by more than twice its error." },
 ]);
 
 /**
  * **The trial**, run as an install run is but before the skill is tuned, once its fight reading
- * shows it helps: the finish on the frontier's best fighter alone, holding the skill against itself
+ * shows it helps: the finish on its panel's strongest fighter alone, holding the skill against itself
  * without it in the same bouts (about 20 minutes, where a search takes hours), met unless it fights
- * worse there (`notWorse`): its 66 bouts see no gain under 0.19 a bout, so its fights' reading says
+ * worse there (`notWorse`): its 110 pairs see no gain under 0.15 a bout, so its fights' reading says
  * whether it helps and its bouts whether that holds. The skill is tuned and installed only once it is
  * met: a search tunes it on its drill, not in fights, so it does not make a skill that loses win.
  */
 export const TRIAL = Object.freeze({ run: "trial", after: [], rates: true, best: true, notWorse: true,
-  does: "The finish on the frontier's best fighter alone: holding the skill against itself without it, in the same bouts, met unless it fights worse there. The skill is tuned and installed only once it is met." });
+  does: "The finish on its panel's strongest fighter alone: holding the skill against itself without it, in the same bouts, met unless it fights worse there. The skill is tuned and installed only once it is met." });
 
 /** The runs the hub runs for a task (`POST /tasks/<id>/run`): its trial, then its install runs. */
 export const RUNS = Object.freeze([TRIAL, ...INSTALL]);
@@ -93,21 +104,19 @@ export const ranOf = (s, name, code = null) => {
 export const unmetOf = (s, name) => s.facts.findLast((f) => f.type === "ran" && f.run === name && f.rated)?.rated.met === false;
 
 /**
- * Why a skill is not tuned or installed yet, its fight reading (`fights`, its code's measure's) not
- * showing it helps: holding it, the fight's gap ahead of not holding it above twice its error, read
- * whole (`full`, at the states the gate decides at, `FIGHT_GATE`), so it decides once and not each
- * time a probe reads more. Null where it shows so: tuning and installing cost hours, spent only on
- * a skill that wins.
+ * Why a skill is not tuned or installed yet, its fight reading (`fights`, its code's measure's,
+ * every one read at the states its gate decides at, `FIGHT_GATE`) not showing it helps: holding
+ * it, the fight's gap ahead of not holding it above twice its error. Null where it shows so: tuning
+ * and installing cost hours, spent only on a skill that wins.
  */
 export const notWinning = (fights) => !fights ? "its fights are not read" : fights.failed ? `its fights are not read: ${fights.failed}`
-  : !fights.full ? `its fights are read at ${fights.read} states, not yet all those the gate decides at: probe the code as it stands until its reading is full`
   : fights.gap > 2 * fights.se ? null
   : `it does not fight better yet: holding it, the fight is ${fights.gap} ± ${fights.se} ahead of not holding it, at ${fights.read} states; develop it until that gap is above twice its error`;
 
 /** What each stage of the recipe but the install runs does, for the hub's page. */
 const DOES = {
-  measure: "The hub plays the code as it stands: the skill's look (strips of it on its drill), its drill counted, and a fight reading: the Mind holding it against not holding it, forked at fight states where it is on offer.",
-  change: "An agent commits one change; the hub measures it at once (its strips captured, to be looked at next) and says how it did against the code it changed and against the task's best, and the agent decides to keep it, revert it or change it on. A probe reads the working tree, or reads the code at more states.",
+  measure: "The hub plays the code as it stands: the skill's look (strips of it on its drill), its drill counted, and a fight reading: its panel's strongest fighter holding it against not holding it, forked at fight states against the panel's others where it is on offer.",
+  change: "An agent commits one change; the hub measures it at once (its strips captured, to be looked at next) and says how it did against the code it changed and against the task's best, and the agent decides to keep it, revert it or change it on. A probe reads the working tree before it is committed.",
   look: "An agent looks at the strips of the code as it stands and says whether they show the motion; a no is the agent's to act on, and only a yes lets it be tuned.",
   tune: "The search tunes the skill's timings and gains on its drill, hours of it, once its trial found it fighting better; its best comes back as a change to look at.",
   close: "The task is closed: done once every install run has run and its finish found it fighting better, or ended before that, recorded not met with why.",
@@ -162,20 +171,24 @@ export function stagesOf(s, step, code, doing = null, queued = () => false, winn
  */
 export function nextOf(id, step, stages, { holder = null, fights, error = null } = {}) {
   const post = (action, body = {}) => ({ method: "POST", path: `/tasks/${id}/${action}`, body: { by: "<you>", ...body } });
-  const hub = (say) => ({ who: "hub", say: `${say}: GET /tasks/${id}?wait=600 returns once it moves`, call: null });
+  const hub = (say) => ({ who: "hub", say: `${say}: GET /tasks/${id}?wait=${WAIT} returns once it moves`, call: null });
   const change = (why) => ({ who: "you", say: `${why}. Make one change you can say in a sentence, commit it on main, and report it`,
     call: post("result", { commit: "<its hash>", note: "<what it changes and why>" }) });
   const yours = (next) => holder ? next : { ...next, say: `take it, then: ${next.say}`, call: post("take"), then: next.call };
   if (step === "closed") return { who: "none", say: "it is closed", call: null };
-  if (step === "measure") return hub(error ? `the hub's measure of the code as it stands stopped: ${error}; it measures again when the code moves` : "the hub is measuring the code as it stands");
+  // A measure stopped is not waited on: it goes on only once what stopped it is mended and the task taken, which has the hub measure again.
+  if (step === "measure" && error) return { who: "you", say: `the hub's measure of the code as it stands stopped: ${error}. Mend what it names where that is yours (a file changed and not committed), `
+    + "report it where it is the hub's, then take the task: its answer says the hub is measuring it, which it then is", call: post("take") };
+  if (step === "measure") return hub("the hub is measuring the code as it stands, its look and its fights, a quarter to half an hour where its fights are not read yet");
   if (step === "tune") return hub("the hub is tuning it");
   if (step === "stuck") return { who: "you", say: "it is stuck: its changes made no progress, or were spent. End it with why, from its facts, or leave it to the owner to reopen",
     call: post("close", { note: "<why it ends here>" }) };
   if (step === "look") return { who: "you", say: "have one that has made no change to it, a fresh agent given only its strips and how a person does the motion, say whether they show it",
     call: { ...post("verdict"), body: { by: "<its looker's own name>", looks: "<true or false>", note: "<what the frames show>" } } };
   const lost = notWinning(fights);
-  if (lost && fights && !fights.failed && !fights.full) return yours({ who: "you", say: `${lost}`, call: post("probe") });
-  const at = stages.find((one) => one.phase !== "develop" && one.state !== "done");
+  // The first stage not done. A run to run again on the code as it stands waits until no other is left: each run that writes moves the code, and asks it again.
+  const open = stages.filter((one) => one.phase !== "develop" && one.state !== "done");
+  const at = open.find((one) => one.state !== "again" && one.phase !== "close") ?? open[0];
   if (!at || at.state === "ahead") return yours(change(lost ?? "its look said no to the code as it stands"));
   if (at.state === "now" || at.state === "queued") return hub(`the hub is running its ${at.name}`);
   if (at.state === "failed" && RUNS.find((one) => one.run === at.name)?.rates) return yours(change(`its ${at.name} found it fighting no better: ${at.said}`));
@@ -189,29 +202,28 @@ export const instruction = (id) => [
   "The aim: the skill developed end to end, unattended, by the skill recipe (docs/recipes/skill.md) and its plan in docs/plans/: written, looked at, "
     + "passing its drill some of the time, tuned, installed; then the task closed. Nobody is asked anything on the way.",
   `1. GET /tasks/${id}: the task in brief, its "next" the one thing it waits on (whose turn, what to do, and the call that does it, "<you>" your name), worked out by the hub from its state; this instruction says why. `
-    + `Its step says whose turn it is. At "measure" or "tune" the hub is working (a look about a minute, a search until its readings stop rising or its budget is spent, the hub ending it): GET /tasks/${id}?wait=600 returns once it moves. `
+    + `Its step says whose turn it is. At "measure" or "tune" the hub is working (a look about a minute, its fights a quarter to half an hour, each fact's \"seconds\" what it took; a search until its readings stop rising or its budget is spent, the hub ending it): GET /tasks/${id}?wait=${WAIT} returns once it moves, or after that many seconds, to be asked again. `
     + `At "look" or "change", where its holder is null or you, POST /tasks/${id}/take { "by": <your name> }. At "stuck" stop, and report its facts. At "closed" it is done.`,
   `   Where you see no way on (its fights do not move whatever you change, the motion cannot be made in this body, what it needs is outside the skill), say so and end it: `
     + `POST /tasks/${id}/close { "by", "note": <why it ends here, from its facts> }, recorded not met. A task ended honestly is worth more than one run on: each is given ${TASK_CHANGES} changes, then stops as stuck does.`,
-  `2. At "look": its look is judged by one that has made no change to the skill, the hub refusing a verdict by one that has: give a fresh agent (a sub-agent, its own name) only the images its "strips" name `
+  `2. At "look": its look is judged by one that has neither changed the skill nor probed it, the hub refusing a verdict by one that has: give a fresh agent (a sub-agent, its own name) only the images its "strips" name `
     + "(files under research/looks/, never committed: a strip is never added to git) and how a person does the motion, nothing of what you changed or hope for, and have it read them against the motion and "
     + `POST /tasks/${id}/verdict { "by": <its name>, "looks": true or false, "note": <what the frames show> }: its yes is the recipe's look gate (requireLook). A no is yours to act on: revert the change or change it on.`,
   `   Before a change is committed, POST /tasks/${id}/probe { "by" } has the hub look at the working tree as it stands, not committed, and read it in fights, judging nothing: its look, counts and fights are its "probed" fact. `
     + "Probe as often as a change needs; a change committed exactly as probed is measured by that look, not played again, and a commit of nothing a look reads (a document, a test) is not looked at. "
-    + `A probe of the code as it stands, nothing a look reads changed, reads it in fights at more states, adding to those read before, up to the ${FIGHT_GATE} its gate decides at and no more: `
-    + "its gate decides once its reading is full, so probe it until it is, and read it then.",
+    + `Every reading in fights, a measure's or a probe's, is whole: the ${FIGHT_GATE} states its gate decides at, drawn in the same order for every code, so nothing reads a code at more of them.`,
   `3. At "change": read its facts (each change tried, its note, its counts against the code it changed, what the hub judged of it, and its "fights": `
-    + "how far ahead its side's bar was a few seconds on with the Mind holding it, at fight states where it is on offer against the fighters its finish plays, against with the Mind not holding it, whole and against each opponent, and how a change moved it from the code it changed, state by state). "
+    + "how far ahead its side's bar was a few seconds on with the Mind holding it, at fight states where it is on offer against its panel (its \"input.panel\": the strongest fighters rated as it opened, the same until it closes; it is read on the strongest of its body, without the skill), against with the Mind not holding it, whole and against each opponent, and how a change moved it from the code it changed, state by state). "
     + "The hub judges each change (\"judged\": \"did\", against the code it changed, and \"progress\", against the task's best code; in fights first, worse or better by more than twice the error, else on its drill) and reverts nothing: "
     + "you decide whether to keep it, revert it (git revert, reported as a change like any other) or change it on; the task stops (\"stuck\") once " + STUCK_AFTER + " changes in a row make no progress on its best, or " + TASK_CHANGES + " since it was opened. "
-    + "Every commit is judged, one you did not report too (\"moved\"), and counts toward stuck. "
+    + "Every commit is judged, one you did not report too (\"moved\", yours where you held the task as it moved), and counts toward stuck. "
     + `Then make the change its state asks for, one you can say in a sentence, committed on main alone: nothing that measures or judges the skill (${REFEREE.join(", ")}), no look, nothing left uncommitted. `
     + `What is wrong with the hub, its reading or its look is not yours to change: POST /tasks/${id}/report { "by", "note" } says it on the task, and you go on with the skill.`,
   "   - Not written yet (its look failed): the first change writes it, enough for its look to play: the variation, its Option, its table cell (the recipe's step 1).",
   "   - Passing none of its trials, or not looking like the motion: a change by hand (the recipe's step 3).",
   "   - Looking like the motion and passing a trial, but not fighting better (its fights' gap not above twice its error): a change that makes it win, read from where it loses, its fights' why (the recipe's step 3); it is not trialled, tuned or installed until it does. "
     + `Where its why says the Mind begins it where it loses (its gap where it began below where it did not), its price may be its code of a change ago: the runs that price it (${INSTALL.filter((one) => one.prices).map((one) => one.run).join(", ")}) fit it again on the code as it stands, each when you choose, as below.`,
-  `   - Looking like the motion, passing a trial and fighting better in its fight reading: POST /tasks/${id}/run { "by", "run": "trial" }, its trial: the finish on the frontier's best fighter alone, holding the skill against itself not holding it in the same bouts, met unless it fights worse there. `
+  `   - Looking like the motion, passing a trial and fighting better in its fight reading: POST /tasks/${id}/run { "by", "run": "trial" }, its trial: the finish on its panel's strongest fighter alone, holding the skill against itself not holding it in the same bouts against the panel's others, met unless it fights worse there. `
     + "Not met, the skill is developed again from its bouts (GET /bouts/<fighter>) and trialled again; nothing is tuned or installed until it is met.",
   `   - Its trial met: where its "input.search" is null, a change adding it to SEARCHES (research/skills/skill-search.mjs); `
     + `then POST /tasks/${id}/tune { "by" } (the recipe's step 4: timings and gains, never its shape). Its best comes back at "look" as the look of its settings, and a yes writes it as a change.`,
