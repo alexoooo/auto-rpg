@@ -1,8 +1,8 @@
 /**
  * **A skill task's finish** (`finish`, the install run `rate`): whether the skill fights better.
- * Each fighter of the frontier of the task's body (`frontierOf`) not holding its variation, the
- * variation added, is played against the frontier as a proposal is (`fight`), one at a time; then
- * the fighter it was made from (its base) is played against the same opponents, on the same game,
+ * Each fighter of the frontier of the task's body (`frontierOf`), holding its variation or not, is
+ * played holding it against the frontier as a proposal is (`fight`), one at a time; then the same
+ * fighter without it (its base) is played against the same opponents, on the same game,
  * but those the skill does not meet: the base itself, and those the task's last fight reading found
  * it never on offer against (a body lying limp, which a head punch has nothing to do with). A bout is
  * fixed by its recipe, so each of the holder's bouts is set beside its base's at the same opponent,
@@ -11,6 +11,8 @@
  * compute are read beside it, as the frontier has them.
  */
 import { computeOf, frontierOf, pool, ratingsOf } from "../src/app/hub-record.ts";
+import { fighterId } from "./fighter.mjs";
+import { holding, without } from "./fights.mjs";
 
 /**
  * A holder's bouts (`mine`) and its base's (`theirs`) against `opponents`, each of the holder's set
@@ -45,15 +47,20 @@ const line = (one, variation) => `${one.fighter} (${one.from} with ${variation})
  */
 export async function finish({ s, facts, fight, commit, by }) {
   const { body, variation } = s.task, holds = (configuration) => configuration?.skills.includes(variation), unmet = unmetOf(s.facts), played = [];
-  for (const f of frontierOf(facts()).filter((f) => f.configuration.body === body && !holds(f.configuration))) {
-    const tried = await fight({ configuration: { ...f.configuration, skills: [...f.configuration.skills, variation].sort() }, by, commit });
+  // Each frontier fighter's pair, the one without the variation and the one holding it, once however many of the frontier share it.
+  const pairs = new Map(frontierOf(facts()).filter((f) => f.configuration.body === body)
+    .map((f) => [without(f.configuration, variation), holding(f.configuration, variation)]).map(([base, holder]) => [fighterId(holder), { base, holder }]));
+  for (const { base, holder } of pairs.values()) {
+    const from = fighterId(base), tried = await fight({ configuration: holder, by, commit });
     if (!tried.games) {
-      played.push({ from: f.fighter, fighter: tried.fighter, failed: tried.refused ?? tried.failed ?? "no games" });
+      played.push({ from, fighter: tried.fighter, failed: tried.refused ?? tried.failed ?? "no games" });
       continue;
     }
-    const opponents = Object.keys(tried.games).filter((o) => o !== f.fighter && !unmet.has(o));
-    const base = opponents.length ? await fight({ configuration: f.configuration, by: `${by}, its base`, commit, opponents }) : {};
-    played.push({ from: f.fighter, fighter: tried.fighter, against: { ...paired(tried.bouts, base.bouts, opponents), unmet: Object.keys(tried.games).filter((o) => unmet.has(o)) } });
+    // The base is no opponent, whatever the record calls it.
+    const { fighters: known } = pool(facts()), isBase = (o) => o === from || (known.has(o) && fighterId(known.get(o)) === from);
+    const opponents = Object.keys(tried.games).filter((o) => !isBase(o) && !unmet.has(o));
+    const based = opponents.length ? await fight({ configuration: base, by: `${by}, its base`, commit, opponents }) : {};
+    played.push({ from, fighter: tried.fighter, against: { ...paired(tried.bouts, based.bouts, opponents), unmet: Object.keys(tried.games).filter((o) => unmet.has(o)) } });
   }
   const ratings = ratingsOf(facts()), computes = computeOf(facts()), { fighters: configurations } = pool(facts());
   const [best, rating] = [...ratings].filter(([one]) => !holds(configurations.get(one))).sort((a, b) => b[1] - a[1])[0] ?? [null, null];

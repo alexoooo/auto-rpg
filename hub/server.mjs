@@ -41,12 +41,12 @@ import { createServer } from "node:http";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { extname, relative, resolve } from "node:path";
 import { execFileSync, spawn } from "node:child_process";
-import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import "../tests/harness/preload-data.mjs";
 import { belowFrontier, boutSearch, COMPUTE_METHOD, computeOf, describe, frontierOf, panelOf, pool, ratingHistory, ratingsOf, readRecord } from "../src/app/hub-record.ts";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { gameCommit } from "../research/minds/record.mjs";
+import { fighterId } from "./fighter.mjs";
 import { skillWorkflow } from "./skill.mjs";
 
 const PORT = Number(process.env.AUTO_RPG_HUB_PORT ?? 5190);
@@ -76,10 +76,6 @@ function commit(message, paths = []) {
 const head = () => execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
 const now = () => new Date().toISOString();
 
-/** A key's text for a value: its JSON with every object's keys sorted. */
-const canonical = (value) => JSON.stringify(value, (_, v) => v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v);
-/** A fighter's name: its mind and the hash of its whole configuration. */
-const fighterId = (c) => `${c.mind}-${createHash("sha1").update(canonical(c)).digest("hex").slice(0, 6)}`;
 
 /** What whoever takes the ratings task is asked to do. */
 const INSTRUCTION = [

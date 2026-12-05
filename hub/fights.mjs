@@ -59,18 +59,22 @@ export const inFights = (f) => !f ? "" : f.failed ? `; in fights not read, ${f.f
 
 /**
  * **The matchups `body`'s `variation` is read in fights in**: its finish's first fighter, the
- * frontier's best on the body not holding it (the record it is to beat), against each fighter the
- * hub plays that fighter against, the variation added (`opponentsOf`), each as an entrant
- * (`entrantOf`), one no entrant names left out; with no frontier on the body, its Warrior's mirror.
- * The fighter is named without the variation, which its forks add.
+ * frontier's best on the body, holding the variation or not, against each fighter the hub plays that
+ * fighter against holding it (`opponentsOf`), each as an entrant (`entrantOf`), one no entrant
+ * names left out; with no frontier on the body, its Warrior's mirror. The fighter is named without
+ * the variation, which its forks add.
  */
 export function fightMatchups(facts, opponentsOf, body, variation) {
-  const best = frontierOf(facts).filter((f) => f.configuration.body === body && !f.configuration.skills.includes(variation)).sort((a, b) => b.rating - a.rating)[0];
-  const fighter = best && entrantOf(best.configuration);
+  const best = frontierOf(facts).filter((f) => f.configuration.body === body).sort((a, b) => b.rating - a.rating)[0];
+  const fighter = best && entrantOf(without(best.configuration, variation));
   if (!fighter) return [{ opponent: "its mirror", entrants: [`option-tuned/${body}/empty,empty`] }];
-  return opponentsOf({ ...best.configuration, skills: [...best.configuration.skills, variation].sort() })
+  return opponentsOf(holding(best.configuration, variation))
     .flatMap((o) => { const named = o.configuration && entrantOf(o.configuration); return named ? [{ opponent: o.id, entrants: [fighter, named] }] : []; });
 }
+
+/** Fighter `configuration` without `variation`, and holding it. */
+export const without = (configuration, variation) => ({ ...configuration, skills: configuration.skills.filter((one) => one !== variation) });
+export const holding = (configuration, variation) => ({ ...configuration, skills: [...new Set([...configuration.skills, variation])].sort() });
 
 /** Whether a matchup has a bank to fork (`bankFor`). */
 const banked = (entrants) => { try { bankFor([entrants[0], entrants[1] ?? entrants[0]]); return true; } catch { return false; } };

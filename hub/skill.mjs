@@ -25,8 +25,8 @@
  *   kept reverts it; a no on the code as it stood leaves it to the next change. A `verdict.md`
  *   saying yes already is taken as the verdict.
  * - `probe`: whoever holds it, or the owner, has the hub look at the working tree as it stands,
- *   not committed, judging nothing (`probed`): what an authored change does, seen before it is
- *   made. A commit of nothing a look reads (`codeKey`) is not looked at again, and a change
+ *   not committed, and reads it in fights, judging nothing (`probed`): what an authored change does,
+ *   seen before it is made. A commit of nothing a look reads (`codeKey`) is not looked at again, and a change
  *   committed exactly as probed is measured by the probe's look (`lookedAt`).
  * - `change`: an agent takes it, makes one change, commits it on main and reports
  *   `{ commit, note }` (`changed`). The hub looks again (`measured`, of the `change`) and judges it
@@ -193,7 +193,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const { trials, passed, down, value, fights: fought } = s.baseline ?? {};
     if (s.baseline?.code === code && s.baseline.look) return { look: s.baseline.look, count: { trials, passed, down, value }, fights: fought?.horizon === FIGHT_HORIZON ? fought : undefined, from: "its baseline: nothing a look reads moved" };
     const probe = s.facts.findLast((f) => f.type === "probed" && f.code === code && !f.failed);
-    return probe && existsSync(join(root, probe.look, "look.json")) ? { look: probe.look, count: probe.count, from: `its probe at ${probe.at}` } : null;
+    return probe && existsSync(join(root, probe.look, "look.json"))
+      ? { look: probe.look, count: probe.count, fights: probe.fights?.horizon === FIGHT_HORIZON ? probe.fights : undefined, from: `its probe at ${probe.at}` } : null;
   }
 
   /** Where the fight reading of task `id` on `code` keeps each state's value: beside its runs. */
@@ -210,16 +211,17 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     return summary;
   }
 
-  /** Probe task `id`: look at the working tree as it stands, what is not committed among it, judging nothing (`probed`). */
+  /** Probe task `id`: look at the working tree as it stands, what is not committed among it, and read it in fights, judging nothing (`probed`). */
   async function probe(id, by) {
     const s = stateOf(id);
     if (!s || !mine(s)) return;
     const { body, variation, cell } = s.task, code = repo.worktreeKey(), files = repo.changed();
     await asHub(id, async () => {
       const looked = s.baseline?.code === code && s.baseline.look ? lookedAt(s, code) : await look(body, variation, cell);
+      const fought = looked.failed ? null : await fightsAt(id, code, body, variation);
       const failed = looked.failed ?? (repo.worktreeKey() !== code ? "the working tree changed while it was looked at" : null);
-      record({ type: "probed", at: now(), by, task: id, code, files, ...(failed ? { failed } : { look: looked.look, count: looked.count }) });
-      commitRecord(`${id}: probed by ${by}${files.length ? ` (${files.length} files not committed)` : ""}: ${failed ? `failed, ${failed}` : counts(looked.count)}`);
+      record({ type: "probed", at: now(), by, task: id, code, files, ...(failed ? { failed } : { look: looked.look, count: looked.count, fights: fought }) });
+      commitRecord(`${id}: probed by ${by}${files.length ? ` (${files.length} files not committed)` : ""}: ${failed ? `failed, ${failed}` : counts({ ...looked.count, fights: fought })}`);
     });
   }
 

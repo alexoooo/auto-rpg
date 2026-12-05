@@ -7,8 +7,10 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import "./harness/preload-data.mjs"; // the frontier names its fighters from the game's data, as the hub's server loads it
 import { INSTALL, notWinning, STALL } from "../hub/recipe.mjs";
+import { fightMatchups } from "../hub/fights.mjs";
 import { skillWorkflow } from "../hub/skill.mjs";
 import { COMPUTE_METHOD, FIGHT_HORIZON } from "../src/app/hub-record.ts";
+import { characterNamed, modelCharacter } from "../src/core/bodies/models.ts";
 
 /**
  * The hub's skill workflow carried a skill from nothing to closed only in pieces, each piece
@@ -255,4 +257,14 @@ test("a skill is tuned and installed only once its fights show it helps", () => 
   assert.match(notWinning({ read: 142, gap: 0.0057, se: 0.0079 }), /does not fight better yet/, "the head punch's reading, +0.006 ± 0.008: no");
   assert.equal(notWinning({ read: 113, gap: 0.0262, se: 0.0081 }), null, "a gap above twice its error: yes");
   assert.match(notWinning({ failed: "the skill was on offer at none of the states forked" }), /not read/, "a reading that failed: no");
+});
+
+// Once fighters holding a skill take the frontier, its fights are still read against the fighters its finish plays, not its mirror.
+test("a skill is read in fights from the frontier's best, holding it or not", () => {
+  const at = new Date().toISOString(), own = characterNamed(modelCharacter("man")).skills;
+  const warrior = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], skills: [...own, "straight-punch/head"].sort(), mind: "option-tuned" };
+  const facts = [{ type: "tried", at, by: "owner", commit: "", fighter: "holder", configuration: warrior, games: {} },
+    { type: "compute", at, fighter: "holder", compute: 2, noop: 1, method: COMPUTE_METHOD }];
+  const matchups = fightMatchups(facts, () => [{ id: "foe", configuration: { ...warrior, skills: own } }], "man", "straight-punch/head");
+  assert.deepEqual(matchups, [{ opponent: "foe", entrants: ["option-tuned/man/empty,empty", "option-tuned/man/empty,empty"] }]);
 });
