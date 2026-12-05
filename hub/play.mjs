@@ -3,7 +3,7 @@
  * on stdin, `{ fighter, opponents: [{ id, configuration }] }`. It prints one JSON line:
  * `{ refused: "<why>" }` where the game refuses the fighter (`modelRefusal`, the Arena's own check
  * of a body, its skills and its mind); else, given opponents, `{ games: { <opponent id>: [won,
- * drawn, lost] } }`, the fighter's bouts against each, at every gap in `GAPS` and from both sides,
+ * drawn, lost] } }` and each bout, `bouts: [Bout]` (`src/app/hub-record.ts`), the fighter's bouts against each, at every gap in `GAPS` and from both sides,
  * on every lane (`defaultLanes`), but those the game refuses on this code, named with why
  * (`skipped: { <opponent id>: "<why>" }`), as a fighter recorded on a Mind preset since renamed; given none, `{ compute, ms, noop }`, its **compute**: the CPU time
  * a thread spent stepping a bout of the fighter against itself `MIRROR_GAP` m apart, a second of the
@@ -12,13 +12,16 @@
  * the bout, halved, each side's share. The hub plays it with nothing of its own beside it.
  *
  * A configuration (`hub/server.mjs`): `{ body, physique, attributes, loadout: [left, right],
- * skills, mind }`, `mind` a preset's name (`MINDS`). A bout is the empty-hand league's
- * (`research/empty-hand-league.mjs`): the game's 120 s cap, recovery left to continue.
+ * skills, mind }`, `mind` a preset's name (`MINDS`). A bout is the Arena's from its link
+ * (`boutSearch`): the recipe the Arena reads from it (`recipeOf`), so the link plays it again.
  */
 import "../tests/harness/preload-data.mjs";
 import { isMainThread, parentPort } from "node:worker_threads";
 import { buildBout } from "../src/app/node/evaluation.ts";
 import { FIGHT_ENTRY, MINDS, modelRefusal } from "../src/app/catalog.ts";
+import { boutSearch } from "../src/app/hub-record.ts";
+import { recipeOf } from "../src/app/node/setup.ts";
+import { arenaAttributes } from "../src/game/arena/matchup.ts";
 import { BOUT_ENGINE } from "../research/bout.mjs";
 import { workerJobs } from "../research/worker-jobs.mjs";
 import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
@@ -27,8 +30,6 @@ import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
 const GAPS = [3, 3.2, 3.4, 3.6, 3.8, 4, 4.2, 4.4, 4.6, 4.8, 5];
 /** How far apart the fighter starts from itself in the bout its compute is read from, m. */
 const MIRROR_GAP = 4;
-/** The bout's cap, s: the game's. */
-const CAP = 120;
 
 const loadoutOf = ([left, right]) => ({ left, right });
 
@@ -40,18 +41,19 @@ function refusal(c) {
 }
 
 /**
- * One bout, `a` on the left and `b` on the right, `gap` m apart: `winner`, 0 if the left won, 1
- * the right, null a draw; and `ms`, the CPU time this thread spent stepping it a second of the bout.
+ * One bout, `a` on the left and `b` on the right, `gap` m apart, as the Arena plays its link: `winner`,
+ * 0 if the left won, 1 the right, null a draw; its `ending` and `time`, s; and `ms`, the CPU time
+ * this thread spent stepping it a second of the bout.
  */
 async function bout({ a, b, gap }) {
-  const { world, duel, dispose } = await buildBout({ left: a.body, right: b.body, minds: { left: MINDS[a.mind].config, right: MINDS[b.mind].config },
-    loadouts: { left: loadoutOf(a.loadout), right: loadoutOf(b.loadout) }, attributes: { left: a.attributes, right: b.attributes },
-    skills: { left: a.skills, right: b.skills }, recoverySeconds: null, capSeconds: CAP, gap }, { engine: BOUT_ENGINE });
+  const search = boutSearch(a, b, gap);
+  const { world, duel, dispose } = await buildBout(recipeOf(search, arenaAttributes(search), "open"), { engine: BOUT_ENGINE });
   try {
     const cpu = process.threadCpuUsage();
     while (!duel.verdict) world.step();
     const used = process.threadCpuUsage(cpu), ms = (used.user + used.system) / 1000 / duel.verdict.time;
-    return { winner: duel.verdict.winner === "left" ? 0 : duel.verdict.winner === "right" ? 1 : null, ms };
+    const { winner, ending, time } = duel.verdict;
+    return { winner: winner === "left" ? 0 : winner === "right" ? 1 : null, ending, time, ms };
   } finally { dispose(); }
 }
 
@@ -75,14 +77,15 @@ if (!isMainThread) {
     const skipped = Object.fromEntries(opponents.flatMap((o) => { const why = refusal(o.configuration); return why ? [[o.id, why]] : []; }));
     const played = opponents.filter((o) => !(o.id in skipped));
     const jobs = played.flatMap((o) => GAPS.flatMap((gap) => [{ o, left: true, gap }, { o, left: false, gap }]));
-    const games = Object.fromEntries(played.map((o) => [o.id, [0, 0, 0]]));
+    const games = Object.fromEntries(played.map((o) => [o.id, [0, 0, 0]])), bouts = [];
     await workerJobs(jobs, { lanes: defaultLanes(), create: () => simulationWorker(new URL(import.meta.url)),
       message: (job, id) => ({ id, gap: job.gap, a: job.left ? fighter : job.o.configuration, b: job.left ? job.o.configuration : fighter }),
       result: ({ result, error }, job) => {
         if (error) throw new Error(error);
-        const mine = job.left ? 0 : 1;
-        games[job.o.id][result.winner === null ? 1 : result.winner === mine ? 0 : 2]++;
+        const mine = job.left ? 0 : 1, k = result.winner === null ? 1 : result.winner === mine ? 0 : 2;
+        games[job.o.id][k]++;
+        bouts.push({ opponent: job.o.id, gap: job.gap, left: job.left, outcome: ["won", "drawn", "lost"][k], ending: result.ending, time: Math.round(result.time * 100) / 100 });
       } });
-    console.log(JSON.stringify({ games, ...Object.keys(skipped).length ? { skipped } : {} }));
+    console.log(JSON.stringify({ games, bouts, ...Object.keys(skipped).length ? { skipped } : {} }));
   }
 }

@@ -28,6 +28,10 @@
  * compute; its rating bouts and looks take `defaultLanes` workers (`AUTO_RPG_LANES` where the
  * machine sets it).
  *
+ * **Each bout, to play again** (`GET /bouts/<fighter>`): every bout a fighter played, as the fighter
+ * or as an opponent, from its side, each with the Arena link that plays it (`boutSearch`) on the
+ * game at `AUTO_RPG_GAME` (`npm run dev`'s where it is not set).
+ *
  * **Compute in ms on this machine** (`GET /compute`): a fighter's compute, a multiple of the no-op
  * mind's, times what the no-op costs here on its body (`baselines`): read on start, one bout of
  * the no-op on each body played, on one core, a few seconds each, and again with each reading.
@@ -39,13 +43,15 @@ import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import "../tests/harness/preload-data.mjs";
-import { belowFrontier, COMPUTE_METHOD, computeOf, describe, frontierOf, panelOf, pool, ratingHistory, ratingsOf, readRecord } from "../src/app/hub-record.ts";
+import { belowFrontier, boutSearch, COMPUTE_METHOD, computeOf, describe, frontierOf, panelOf, pool, ratingHistory, ratingsOf, readRecord } from "../src/app/hub-record.ts";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { skillWorkflow } from "./skill.mjs";
 
 const PORT = Number(process.env.AUTO_RPG_HUB_PORT ?? 5190);
 if (!Number.isInteger(PORT) || PORT <= 0) throw new Error(`AUTO_RPG_HUB_PORT is a port, not ${process.env.AUTO_RPG_HUB_PORT}`);
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
+/** The game a bout's link opens. */
+const GAME = process.env.AUTO_RPG_GAME ?? "http://localhost:5180/";
 const LOG = new URL("./log.jsonl", import.meta.url), PAGE = new URL("./page.html", import.meta.url), LOOKS = resolve(ROOT, "research/looks");
 
 defaultLanes(); // a wrong AUTO_RPG_LANES stops the hub here, before it serves anything
@@ -125,7 +131,7 @@ async function tryFighter({ configuration, by, commit: proposedAt }) {
   const tried = { type: "tried", at: now(), by, commit: proposedAt, fighter: id, configuration };
   if (answer.games) {
     const skipped = Object.keys(answer.skipped ?? {});
-    record({ ...tried, games: answer.games, ...skipped.length ? { skipped: answer.skipped } : {} });
+    record({ ...tried, games: answer.games, bouts: answer.bouts, ...skipped.length ? { skipped: answer.skipped } : {} });
     commit(`${id} played ${opponents.length - skipped.length} fighters, rated ${ratingsOf(facts()).get(id)}${skipped.length ? `; ${skipped.join(", ")} not played, refused on this code` : ""}`);
   } else if (answer.refused) {
     record({ ...tried, refused: answer.refused });
@@ -161,6 +167,18 @@ async function measure(id, configuration) {
 async function measureMissing() {
   const read = computeOf(facts());
   for (const [id, configuration] of pool(facts()).fighters) if (!read.has(id)) await measure(id, configuration);
+}
+
+/** Every bout `id` played, as the fighter or as an opponent, from its side, newest first, each with the Arena link that plays it again. */
+function boutsOf(id) {
+  const { fighters } = pool(facts()), turned = { won: "lost", drawn: "drawn", lost: "won" };
+  return facts().filter((e) => e.type === "tried" && e.bouts && (e.fighter === id || e.games?.[id])).reverse().flatMap((e) => e.bouts
+    .filter((b) => e.fighter === id || b.opponent === id)
+    .map((b) => {
+      const mine = e.fighter === id, opponent = mine ? b.opponent : e.fighter, left = mine === b.left;
+      const [l, r] = b.left ? [e.configuration, fighters.get(b.opponent)] : [fighters.get(b.opponent), e.configuration];
+      return { at: e.at, opponent, gap: b.gap, left, outcome: mine ? b.outcome : turned[b.outcome], ending: b.ending, time: b.time, arena: new URL(boutSearch(l, r, b.gap), GAME).href };
+    }));
 }
 
 /** The hub's bouts and looks, one run at a time; what goes wrong is logged, so the server stays up. */
@@ -201,6 +219,7 @@ createServer(async (request, response) => {
     }
     if (request.method === "GET" && path === "/frontier") return send(response, 200, frontierOf(facts()));
     if (request.method === "GET" && path === "/frontier/below") return send(response, 200, Object.fromEntries(belowFrontier(facts())));
+    if (request.method === "GET" && first === "bouts" && id) return send(response, 200, boutsOf(id));
     if (request.method === "GET" && path === "/fighters") {
       const tried = facts().filter((e) => e.type === "tried");
       return send(response, 200, Object.fromEntries(tried.map((e) => [e.fighter, describe(e.configuration)])));

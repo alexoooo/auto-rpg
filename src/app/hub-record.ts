@@ -4,7 +4,8 @@
  * Git merges two people's lines by keeping both (`merge=union`), so each line is a whole fact and
  * nothing here reads their order:
  * - `tried`: a fighter proposed and played against `games`' opponents, `[won, drawn, lost]` each,
- *   or `refused` by the game;
+ *   and each of those `bouts` (a fact written before they were kept has none), or `refused` by
+ *   the game;
  * - `compute`: a reading of a fighter's compute by `method`, its CPU time a second of a bout of it
  *   against itself over that of the no-op mind's on the same body, on the same machine; `noop`,
  *   the no-op's there, ms a second of the bout, each side's share.
@@ -41,6 +42,9 @@ import { characterNamed, modelCharacter, modelHolding, type BodyModel } from "..
 import type { Loadout } from "../core/bodies/items/held.ts";
 import { randomStream, seedOf } from "../core/math/random.ts";
 import { MINDS, skillsFor } from "./catalog.ts";
+import { matchupSearch } from "../game/arena/matchup.ts";
+import { writeAttributes } from "../game/attribute-link.ts";
+import { writeSkills } from "../game/skill-link.ts";
 
 /** What a fighter is made of: its mind a preset's id (`MINDS`), its loadout `[left, right]`. */
 export interface Configuration {
@@ -60,9 +64,38 @@ export interface Tried {
   readonly fighter: string;
   readonly configuration: Configuration;
   readonly games?: Readonly<Record<string, readonly [number, number, number]>>;
+  /** Each bout behind `games`, the Arena's to play again (`boutSearch`). */
+  readonly bouts?: readonly Bout[];
   /** The opponents not played, the game refusing them on this code, with why (`hub/play.mjs`). */
   readonly skipped?: Readonly<Record<string, string>>;
   readonly refused?: string;
+}
+
+/** One bout of a fighter tried: against whom, `gap` m apart, on which side, and how it ended for the fighter, at what time of the bout, s. */
+export interface Bout {
+  readonly opponent: string;
+  readonly gap: number;
+  readonly left: boolean;
+  readonly outcome: "won" | "drawn" | "lost";
+  /** The verdict's ending (`Verdict.ending`). */
+  readonly ending: string;
+  readonly time: number;
+}
+
+/**
+ * **A bout of two fighters as an Arena link**: `left` and `right`, `gap` m apart, each its body's
+ * character under its mind preset, holding its loadout, with its attributes and skills. The hub
+ * plays the recipe the Arena reads from it (`recipeOf`, `hub/play.mjs`), so the link plays the
+ * bout the hub played.
+ */
+export function boutSearch(left: Configuration, right: Configuration, gap: number): string {
+  const query = new URLSearchParams({ play: "arena", gap: String(gap), control: `${left.mind},${right.mind}` });
+  for (const [side, c] of [["left", left], ["right", right]] as const) {
+    query.set(`${side}.loadout`, c.loadout.join(","));
+    writeAttributes(query, side, c.attributes);
+    writeSkills(query, side, c.skills);
+  }
+  return matchupSearch(`?${query}`, { left: modelCharacter(left.body as BodyModel), right: modelCharacter(right.body as BodyModel) });
 }
 
 export interface ComputeReading {

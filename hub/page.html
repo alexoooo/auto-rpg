@@ -204,13 +204,31 @@ const fighters = (tasks, ratings, below, near, nameOf) => {
     const c = r.data.configuration, f = r.data.fighter;
     return [timeText(r.at), nameOf(f), el("details", {}, el("summary", { textContent: `${c.skills.length} skills` }), c.skills.join(", ")),
       elo.has(f) ? String(elo.get(f)) : "", below[f] === undefined ? "compute not read" : below[f] === 0 ? "on it" : String(below[f]),
-      String(rounds.get(f) ?? 0), totals.has(f) ? totals.get(f).join(" · ") : ""];
+      String(rounds.get(f) ?? 0), totals.has(f) ? boutsOf(f, totals.get(f), nameOf) : ""];
   }));
   shown.querySelectorAll("tbody tr").forEach((row, k) => {
     row.dataset.fighter = rows[k].data.fighter;
     row.addEventListener("click", (event) => { if (!event.target.closest("details")) pick(row.dataset.fighter); });
   });
   return el("div", {}, shown, folded);
+};
+
+/**
+ * A fighter's won, drawn and lost, opening onto each of its bouts (`GET /bouts/<fighter>`), read
+ * when opened: against whom, how far apart, from which side, how it ended and when, and the Arena
+ * link that plays it again. Bouts played before they were kept are counted but not listed.
+ */
+const boutsOf = (fighter, games, nameOf) => {
+  const shown = el("details", {}, el("summary", { textContent: games.join(" · ") }));
+  shown.addEventListener("toggle", async () => {
+    if (!shown.open || shown.dataset.read) return;
+    shown.dataset.read = "1";
+    const bouts = await ask(`/bouts/${encodeURIComponent(fighter)}`);
+    shown.append(bouts.length === 0 ? note("Its bouts were played before the hub kept each one.")
+      : table(["Against", "Gap", "Side", "Outcome", "Ending", "At", ""], bouts.map((b) => [nameOf(b.opponent), `${b.gap} m`, b.left ? "left" : "right",
+        b.outcome, b.ending, `${b.time.toFixed(1)} s`, el("a", { href: b.arena, target: "_blank", textContent: "play again" })])));
+  });
+  return shown;
 };
 
 /** The fighter picked in the table, the legend or a chart; everything of another fighter faded. Picking it again clears it. */
