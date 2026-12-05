@@ -79,8 +79,10 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   (`caseFaults`, `strikesBy`). Orders it does not take read as a missing skill (`9dd4c338`,
   `0b866060`, `046bb933`).
 - **Its drill is at a target that lets it happen**, as a punch on a pad: whether it does the motion.
-- **Each change is read in fights too, as it is made** (`fights`, `hub/skill.mjs`): its body's
-  Warrior's bank of fight states forked at 200 more, at those where the skill is on offer: the
+- **Each change is read in fights too, as it is made** (`fights`, `hub/skill.mjs`), in the
+  matchups its finish plays: the frontier's best fighter on its body not holding it, against each
+  fighter the rate plays that fighter against once it holds the skill, each matchup banked once
+  and its bank forked at its share of 200 states more, at those where the skill is on offer: the
   fight for 3 s by the Mind holding the skill against by the Mind not holding it, each deciding as
   it always does, both starting cold, under the same 4 nudges (`fork-bank.mjs --horizon`,
   `research/skills/fight-reading.mjs`): how far ahead the bar is each way, the gap, the share of
@@ -93,7 +95,10 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   seldom having on offer the walk a warm one took (173 of the head punch's 400). It judges nothing: the agent developing the skill reads it and decides what to change, and
   whether the skill fights better is its finish (`rate`, step 5). The head punch reached install,
   20 of 32 on its pad, with no reading of what it did against a foe: whether a skill works is read
-  through its development, not once at its end.
+  through its development, not once at its end. Read in its body's Warrior's mirror alone, it
+  read +0.026 ± 0.008 through its install, and its rate then found it drew where the same Warrior
+  without it beat a body that falls limp (`f54a20aa`): a reading is of the opponents it is read
+  against, so it is read against the rate's, each apart.
 - **One that succeeds on none is not tuned**: search and training on it stay flat (the sword
   thrust, `7cd65504`, `39588333`, `d70fdeeb`; the Rogue's club, `e0bbce4a`; the Skeleton's punch,
   `8ed9abf4`).

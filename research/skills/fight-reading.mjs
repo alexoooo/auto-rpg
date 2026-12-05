@@ -1,12 +1,13 @@
 /**
  * **What holding a skill does in fights, read from forks**: at fight states of a matchup's bank
- * where the skill, added, is on offer, the fight for a few seconds from there by the side's Mind
+ * (an entrant's mirror, or the first against the second, the skill the first's) where the skill,
+ * added, is on offer, the fight for a few seconds from there by the side's Mind
  * holding it, against by the bank's own Mind, not holding it (`fork-bank.mjs --skill <it> --horizon
  * H`, its `fights.jsonl`), on one game. It plays nothing: the hub forks the states
  * (`hub/skill.mjs`, each change measured) and reads them here, so a change to a skill is read in
  * fights as it is made, not only once installed.
  *
- *   node research/skills/fight-reading.mjs <entrant> --skill <skill/variation> [--bank <sha>] [--game <sha>] [--horizon 3] [--nudge 0.5]
+ *   node research/skills/fight-reading.mjs <entrant> [<entrant>] --skill <skill/variation> [--bank <sha>] [--game <sha>] [--horizon 3] [--nudge 0.5]
  *
  * Each fork is a Mind deciding as it always does from the state for H s, starting fresh from its
  * save; it ends with the two bars (`end`), and its value is its side's bar less its foe's. At a
@@ -22,20 +23,20 @@ import { existsSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
 
-const USAGE = "usage: node research/skills/fight-reading.mjs <entrant> --skill <skill/variation> [--bank <sha>] [--game <sha>] [--horizon 3] [--nudge 0.5]";
+const USAGE = "usage: node research/skills/fight-reading.mjs <entrant> [<entrant>] --skill <skill/variation> [--bank <sha>] [--game <sha>] [--horizon 3] [--nudge 0.5]";
 const { values: flags, positionals } = parseArgs({ allowPositionals: true, options: {
   skill: { type: "string" }, bank: { type: "string" }, game: { type: "string" },
   horizon: { type: "string", default: "3" }, nudge: { type: "string", default: "0.5" },
 } });
-if (positionals.length !== 1 || !flags.skill) { console.error(USAGE); process.exit(1); }
+if (positionals.length < 1 || positionals.length > 2 || !flags.skill) { console.error(USAGE); process.exit(1); }
 
 await import("../../tests/harness/preload-data.mjs");
 const { EVALUATIONS } = await import("../../src/app/node/evaluation.ts");
 const { bankFor, gameCommit, gameOf } = await import("../minds/record.mjs");
 const { mean, variance } = await import("../minds/runs.mjs");
 
-const id = EVALUATIONS.tournament.subjects(positionals)[0].id, skill = flags.skill, horizon = Number(flags.horizon), nudge = Number(flags.nudge);
-const folder = bankFor([id, id], flags.bank), bank = basename(folder), file = join(folder, "fights.jsonl"), game = flags.game ?? gameCommit();
+const ids = positionals.map((one) => EVALUATIONS.tournament.subjects([one])[0].id), skill = flags.skill, horizon = Number(flags.horizon), nudge = Number(flags.nudge);
+const folder = bankFor([ids[0], ids[1] ?? ids[0]], flags.bank), bank = basename(folder), file = join(folder, "fights.jsonl"), game = flags.game ?? gameCommit();
 if (!existsSync(file)) throw new Error(`no fights forked of the bank made at ${bank}: fork-bank.mjs --skill ${skill} --horizon ${horizon} first`);
 const lines = readFileSync(file, "utf8").split("\n").filter(Boolean).map((text) => JSON.parse(text))
   .filter((line) => gameOf(line, bank) === game && line.added === skill && line.horizon === horizon && line.nudge === nudge && line.against === "without");

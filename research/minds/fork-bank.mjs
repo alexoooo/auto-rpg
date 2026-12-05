@@ -39,6 +39,9 @@
  * offer (`offered`), and are read apart from the bank's own (`runsOf`); the price says the skill's
  * Options a state against the state's own.
  *
+ * With two entrants, the skill added is the first's: only the states its side decided are forked
+ * (the state's bout key, `keyOf`, names the entrant on each side), the second deciding as it does.
+ *
  * With `--only`, only the Options whose names match it are forked, at the states where one is on
  * offer: an Option the Mind's own play seldom takes is measured without forking the rest again (the
  * roll from the back, whose tries the record has too few of). Its lines say it (`only`), and a
@@ -102,6 +105,8 @@ if (!existsSync(index)) throw new Error(`no bank of this matchup at ${commit}: n
 const states = readFileSync(index, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)).filter((state) => !state.none);
 const lost = states.filter((state) => !existsSync(join(folder, state.file))).length;
 if (lost) throw new Error(`${lost} of the bank's ${states.length} saves are gone (npm run clean deletes the oldest banks' saves past their budget): bank the matchup again`);
+/** The entrant whose side decided at `state`: its bout key's (`keyOf`) left or right. */
+const deciderOf = (state) => state.key.split("/").slice(2).join("/").replace(/ exploring d+$/, "").split(" v ")[state.side === "left" ? 0 : 1];
 const added = flags.skill ?? null, only = flags.only ?? null, picked = flags.pick, named = only === null ? () => true : ((pattern) => (name) => pattern.test(name))(new RegExp(only));
 if (picked && added !== null) throw new Error("--pick forks the bank's own Options, not a skill added's");
 if (horizon !== null && (added === null || only !== null)) throw new Error("--horizon reads a skill added in fights: --skill, without --only");
@@ -116,7 +121,7 @@ if (existsSync(out)) for (const line of readFileSync(out, "utf8").split("\n").fi
 // In an order drawn from the saves' names, so the first states forked are spread over the bank's bouts and times.
 const drawn = (name) => { let h = 2166136261; for (const c of name) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
 const before = flags.before === undefined ? Infinity : Number(flags.before);
-const todo = states.filter((state) => state.time <= before && (done.get(state.file) ?? 0) < nudges && (added !== null || state.offered.some(([i, target, name]) => matches(name, state, i, target)))).sort((a, b) => drawn(a.file) - drawn(b.file))
+const todo = states.filter((state) => state.time <= before && (done.get(state.file) ?? 0) < nudges && (added === null || deciderOf(state) === entrants[0]) && (added !== null || state.offered.some(([i, target, name]) => matches(name, state, i, target)))).sort((a, b) => drawn(a.file) - drawn(b.file))
   .slice(0, flags.states === undefined ? Infinity : Number(flags.states));
 console.log(`forks of the bank made at ${commit}, on the game at ${game}${added ? `, ${added} added` : ""}: ${states.length} states, ${todo.length} to fork under nudges to ${nudges}; ${horizon !== null ? `each the fight for ${horizon} s from its Option` : `each Option to its exit or ${cap} s, an open one held ${until} s`}, ${nudge} N s, on ${lanes} workers`);
 

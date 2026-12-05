@@ -121,13 +121,17 @@ async function measureBaselines() {
   }
 }
 
+/** The fighters a fighter of `configuration` is played against: the frontier's panel drawn by its id (`panelOf`), or with no frontier every other fighter played; each with its configuration. */
+function opponentsOf(configuration) {
+  const id = fighterId(configuration), { fighters } = pool(facts()), front = frontierOf(facts(), () => "");
+  return (front.length ? panelOf(front, id) : [...fighters.keys()].filter((f) => f !== id)).map((o) => ({ id: o, configuration: fighters.get(o) }));
+}
+
 /** Play `proposal`'s fighter against the frontier and record what came of it: its id and its games, or why it has none. */
 async function tryFighter({ configuration, by, commit: proposedAt }) {
   await measureMissing();
-  const id = fighterId(configuration), { fighters } = pool(facts());
-  const front = frontierOf(facts(), () => "");
-  const opponents = front.length ? panelOf(front, id) : [...fighters.keys()].filter((f) => f !== id);
-  const answer = await bouts(configuration, opponents.map((o) => ({ id: o, configuration: fighters.get(o) })));
+  const id = fighterId(configuration), opponents = opponentsOf(configuration);
+  const answer = await bouts(configuration, opponents);
   const tried = { type: "tried", at: now(), by, commit: proposedAt, fighter: id, configuration };
   if (answer.games) {
     const skipped = Object.keys(answer.skipped ?? {});
@@ -185,7 +189,7 @@ function boutsOf(id) {
 let queue = Promise.resolve();
 const run = (job) => { queue = queue.then(job).catch((error) => console.error(`a job stopped: ${error.stack ?? error}`)); };
 
-const skills = skillWorkflow({ root: ROOT, facts, record, commitRecord: commit, run, now, fight });
+const skills = skillWorkflow({ root: ROOT, facts, record, commitRecord: commit, run, now, fight, opponentsOf });
 /** What a look's file is served as: its strips and its counts. */
 const LOOK_TYPES = { ".png": "image/png", ".json": "application/json", ".md": "text/markdown; charset=utf-8" };
 

@@ -39,6 +39,7 @@
  */
 import { bradleyTerry } from "../evaluation/rating.ts";
 import { characterNamed, modelCharacter, modelHolding, type BodyModel } from "../core/bodies/models.ts";
+import { withVariations } from "../core/bodies/spec/body.ts";
 import type { Loadout } from "../core/bodies/items/held.ts";
 import { randomStream, seedOf } from "../core/math/random.ts";
 import { MINDS, skillsFor } from "./catalog.ts";
@@ -98,6 +99,24 @@ export function boutSearch(left: Configuration, right: Configuration, gap: numbe
   return matchupSearch(`?${query}`, { left: modelCharacter(left.body as BodyModel), right: modelCharacter(right.body as BodyModel) });
 }
 
+/**
+ * **A fighter as the research tools name an entrant** (`mind/body/left,right`, each
+ * `+skill/variation` its character holds in place of its own, `variedSubjects`): every variation
+ * of each skill whose variations differ from its character's, among those its body holding its
+ * loadout is offered (`skillsFor`, as `describe` reads them). Null where no name is it: a physique
+ * or attributes set, or a skill of its character's it does not hold at all.
+ */
+export function entrantOf(c: Configuration): string | null {
+  if (Object.keys(c.physique).length || Object.keys(c.attributes).length) return null;
+  const model = c.body as BodyModel, offered = new Set(skillsFor(modelHolding(model, { left: c.loadout[0], right: c.loadout[1] } as Loadout)).flatMap((o) => o.variations.map((v) => `${o.skill}/${v}`)));
+  const own = characterNamed(modelCharacter(model)).skills, skillOf = (name: string) => name.slice(0, name.indexOf("/"));
+  const variations = (list: readonly string[], skill: string) => list.filter((name) => skillOf(name) === skill).sort().join(",");
+  const differ = [...new Set(c.skills.map(skillOf))].filter((skill) => variations(c.skills, skill) !== variations(own, skill));
+  const chosen = c.skills.filter((name) => differ.includes(skillOf(name))), key = (list: readonly string[]) => list.filter((name) => offered.has(name)).sort().join(",");
+  if (key(withVariations(own, chosen)) !== key(c.skills)) return null;
+  return `${c.mind}/${c.body}/${c.loadout.join(",")}${chosen.map((name) => `+${name}`).join("")}`;
+}
+
 export interface ComputeReading {
   readonly type: "compute";
   readonly at: string;
@@ -144,14 +163,17 @@ export interface Measured extends Count {
 export const FIGHT_HORIZON = 3;
 
 /**
- * A skill read in fights: at `read` fight states of its body's bank where it is on offer, how far
- * ahead its side's bar was of its foe's `horizon` s on with the Mind holding it (`value`), against
- * with the Mind not holding it (`without`), their gap and its standard error, and the shares of
- * states where holding it changed the fight (`moved`) and changed it for the better (`beats`); each state's value is kept beside the task's runs, not here. It
- * judges nothing: it is read by the agent developing the skill.
+ * A skill read in fights: at `read` fight states where it is on offer, how far ahead its side's bar
+ * was of its foe's `horizon` s on with the Mind holding it (`value`), against with the Mind not
+ * holding it (`without`), their gap and its standard error, and the shares of states where holding
+ * it changed the fight (`moved`) and changed it for the better (`beats`); each state's value is kept
+ * beside the task's runs, not here. Read against the fighters its finish plays (`hub/skill.mjs`),
+ * each opponent's own states, gap, error and bank (`opponents`); one read before, of its body's
+ * Warrior's mirror bank alone (`bank`). It judges nothing: it is read by the agent developing the skill.
  */
 export type FightReading =
-  | { readonly bank: string; readonly game: string; readonly horizon: number; readonly read: number; readonly value: number; readonly without: number; readonly gap: number; readonly se: number; readonly moved: number; readonly beats: number;
+  | { readonly bank?: string; readonly game: string; readonly horizon: number; readonly read: number; readonly value: number; readonly without: number; readonly gap: number; readonly se: number; readonly moved: number; readonly beats: number;
+      readonly opponents?: Readonly<Record<string, { readonly read: number; readonly gap: number; readonly se: number | null; readonly bank: string }>>;
       /** A change's: how the skill's value moved from its baseline's, state by state over the states both read. */
       readonly against?: { readonly states: number; readonly mean: number; readonly se: number } }
   | { readonly failed: string };
