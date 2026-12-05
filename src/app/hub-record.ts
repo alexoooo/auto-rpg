@@ -108,10 +108,13 @@ export interface Measured extends Count {
 /**
  * A skill read in fights: at `read` fight states of its body's bank, the life it traded a second
  * (`value`) against what was done there (`pick`), their gap and its standard error, and the share
- * of states it traded better at; each state's value is kept beside the task's runs, not here.
+ * of states it traded better at; each state's value is kept beside the task's runs, not here. It
+ * judges nothing: it is read by the agent developing the skill.
  */
 export type FightReading =
-  | { readonly bank: string; readonly game: string; readonly read: number; readonly value: number; readonly pick: number; readonly gap: number; readonly se: number; readonly beats: number }
+  | { readonly bank: string; readonly game: string; readonly read: number; readonly value: number; readonly pick: number; readonly gap: number; readonly se: number; readonly beats: number;
+      /** A change's: how the skill's value moved from its baseline's, state by state over the states both read. */
+      readonly against?: { readonly states: number; readonly mean: number; readonly se: number } }
   | { readonly failed: string };
 
 export interface Changed {

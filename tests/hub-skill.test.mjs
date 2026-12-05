@@ -20,7 +20,7 @@ import { COMPUTE_METHOD } from "../src/app/hub-record.ts";
  * so a skill could not be tuned or installed. Each change was then looked at again where no file
  * a look reads moved, and an authored try could not be seen without committing it: here a probe
  * is looked at once, and a commit of nothing a look reads is not looked at; each change is read in
- * fights too, and one worse there is reverted whatever its drill says. An agent then installed a skill by runs of its own
+ * fights too, judging nothing. An agent then installed a skill by runs of its own
  * choosing, in its own order, and closed it: here it is installed by the hub's runs alone, refused
  * out of the recipe's order and refused its close until each has run. A search then ran seven hours past the readings that
  * answered it (its best never beat its start on the rate it is judged at): the search here reads
@@ -141,8 +141,10 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.equal(looks, played, "a change committed exactly as probed is measured by the probe's look, not played again");
     await verdict("a kick that lands");
     await change("src/skill.json", JSON.stringify({ trials: 4, passed: 1, down: 0, value: 0.2, fights: 0.1 }), "its drill the same, worse in fights");
-    assert.equal(readFileSync(join(root, "src/skill.json"), "utf8"), skill(1, 0, 0.2), "a change worse in fights is reverted, whatever its drill");
-    assert.match(facts.findLast((f) => f.type === "measured").fights ? JSON.stringify(facts.findLast((f) => f.type === "measured").fights) : "", /"value":0.1/, "each change measured is read in fights");
+    const { fights: read } = facts.findLast((f) => f.type === "measured");
+    assert.deepEqual([read.value, read.against], [0.1, { states: 12, mean: -0.1, se: 0 }], "each change is read in fights, and how it moved from its baseline there, state by state");
+    assert.equal(facts.findLast((f) => f.type === "judged").kept, true, "a reading in fights judges nothing: what to do with it is the agent's");
+    await verdict("the same kick");
     const unread = looks;
     await change("README", "its search added\n", "a change its drill cannot tell");
     assert.equal(looks, unread, "a commit of nothing a look reads is not looked at");
@@ -154,7 +156,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     await verdict("its best, a kick");
     assert.equal(readFileSync(join(root, "src/skill.json"), "utf8"), JSON.stringify(best), "the best is written");
     assert.equal(step(), "change");
-    await change("src/skill.json", JSON.stringify({ trials: 4, passed: 1, down: 1, value: 0.25, fights: 0.3 }), "installed: its predictor fitted again, the same in fights");
+    await change("src/skill.json", skill(1, 1, 0.25), "installed: its predictor fitted again");
     await verdict("installed, a kick");
     assert.match(hub.end(id, agent, "closed").body.error, /not installed: fingerprint, inventory, bank/, "a task is closed only once installed");
     const install = async (name) => { ok(hub.take(id, agent)); ok(hub.install(id, { by: agent, run: name })); await settled(); };
@@ -198,7 +200,8 @@ test("an agent alone takes a skill from not written to installed through the hub
       "probed agent",
       "changed agent", "measured change", "judged true",
       "verdict agent true",
-      "changed agent", "measured change", "judged false reverted",
+      "changed agent", "measured change", "judged true same",
+      "verdict agent true",
       "changed agent", "measured change", "judged true same",
       "tuning agent", "priced", "tuned best",
       "verdict agent true",

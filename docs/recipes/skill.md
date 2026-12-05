@@ -82,10 +82,11 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 - **Each change is read in fights too, as it is made** (`fights`, `hub/skill.mjs`): its body's
   Warrior's bank of fight states forked at 200 more, the skill added, held to its end, against what
   the Warrior did there (`research/skills/fight-reading.mjs`): the life it trades a second, the gap,
-  the share of states it does better at. A change worse there, state by state beyond its noise, is
-  reverted whatever its drill says. The head punch reached install, 20 of 32 on its pad, with no
-  reading of what it did against a foe: whether a skill works is read through its development, not
-  once at its end.
+  the share of states it does better at, and how a change moved it from its baseline, state by
+  state. It judges nothing: the agent developing the skill reads it and decides what to change, and
+  whether the skill fights better is its finish (`rate`, step 5). The head punch reached install,
+  20 of 32 on its pad, with no reading of what it did against a foe: whether a skill works is read
+  through its development, not once at its end.
 - **One that succeeds on none is not tuned**: search and training on it stay flat (the sword
   thrust, `7cd65504`, `39588333`, `d70fdeeb`; the Rogue's club, `e0bbce4a`; the Skeleton's punch,
   `8ed9abf4`).
