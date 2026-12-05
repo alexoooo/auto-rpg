@@ -120,6 +120,8 @@ const WRITES = "assets/";
 
 /** Where a look begins: what it reads is what this reads, followed file by file (`closureOf`). */
 const LOOK = "research/look.mjs";
+/** What a measure runs beside its look: the forks of a skill's fights and their reading (`fightsOnce`). */
+const FIGHTS = ["research/minds/fork-bank.mjs", "research/skills/fight-reading.mjs"];
 
 /** Whether `path` is no code a look reads: the hub's record, or a look kept. */
 const notCode = (path) => path === "hub/log.jsonl" || path.startsWith("research/looks/");
@@ -207,10 +209,10 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     }
   };
   /**
-   * A hash of the files of `blobs` a look reads: `LOOK`'s closure (`closureOf`: the modules, the
-   * data and the workers it loads) and what every run plays (`RUNTIME`), so a commit of nothing among
-   * them (a document, a test, the hub, a page of the game no look plays) leaves the code where it was,
-   * and nothing is looked at again.
+   * A hash of the files of `blobs` a measure reads: the closure (`closureOf`: the modules, the data
+   * and the workers they load) of its look (`LOOK`) and of its fights (`FIGHTS`), and what every run
+   * plays (`RUNTIME`), so a commit of nothing among them (a document, a test, the hub, a page of the
+   * game no look plays) leaves the code where it was, and nothing is measured again.
    */
   const keyOf = (blobs) => {
     readBlobs(blobs);
@@ -222,7 +224,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (!readings.has(key)) readings.set(key, importsOf(path, texts.get(blob)));
       return readings.get(key);
     };
-    const read = blobs.has(LOOK) ? closureOf([LOOK], readOf) : new Set();
+    const entries = [LOOK, ...FIGHTS].filter((path) => blobs.has(path)), read = entries.length ? closureOf(entries, readOf) : new Set();
     return createHash("sha1").update([...blobs.keys()].filter((path) => read.has(path) || RUNTIME(path)).sort()
       .map((path) => `${path} ${blobs.get(path)}`).join("\n")).digest("hex").slice(0, 12);
   };

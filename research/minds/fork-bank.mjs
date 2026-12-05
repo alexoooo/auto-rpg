@@ -34,8 +34,10 @@
  * is forked again. A save carries its Mind's memory, kept by its Options' places, so the Mind that
  * holds the skill starts cold at the state (`Duel.load`). What that costs a run is forked beside
  * them: the state's own pick under the skill added, cold, and as the bank played it, warm (its
- * line's `warm`), under the same nudges; a pick of another variation of the skill, whose name the
- * skill moves, is not. Its lines say the skill (`added`) and how many Options the cold Mind had on
+ * line's `warm`), under the same nudges. A body holding two variations of a strike names each by
+ * its variation (`strikeSkills`), so a pick of the one it held is forked cold by the name the skill
+ * added gives it (`coldName`); a pick of a variation among several it held, whose name the skill
+ * moves otherwise, is not. Its lines say the skill (`added`) and how many Options the cold Mind had on
  * offer (`offered`), and are read apart from the bank's own (`runsOf`); the price says the skill's
  * Options a state against the state's own.
  *
@@ -122,6 +124,18 @@ function recipeOf(save, state) {
   return { ...save.recipe, skills: { ...save.recipe.skills, [state.side]: [...own, added] } };
 }
 
+/**
+ * **The name `name`, an Option of `state`'s side as the bank played it, goes by once the skill is
+ * added**: where the side held one variation of the added one's skill, each of that skill's
+ * Options is named by its variation too (`strikeSkills`): "straight-punch hand.left" becomes
+ * "straight-punch/moving hand.left".
+ */
+function coldName(name, save, state) {
+  const kind = added.slice(0, added.indexOf("/")), own = save.recipe.skills?.[state.side] ?? modelSpec(save.recipe[state.side]).skills;
+  const held = own.filter((skill) => skill.startsWith(`${kind}/`));
+  return held.length === 1 ? name.replaceAll(`${kind} `, `${held[0]} `) : name;
+}
+
 /** A fork of `state` from `save` under `recipe` and its `trial`th nudge, taking `option` (`rollout`'s) and measuring its run. */
 const forkOf = (state, save, recipe, trial, option) => ({ recipe, save, fresh: recipe !== save.recipe, from: state.from, steps: Math.round((horizon ?? cap) * HZ), engine: EVALUATIONS.tournament.protocols[state.protocol].engine ?? DEFAULT_ENGINE,
   nudges: nudgesOf(state.from, trial, nudge), option: { side: state.side, ...option, ...horizon === null ? { measure: { until } } : {} } });
@@ -159,7 +173,7 @@ try {
       if (!skill) return state.offered.filter(([i, target, name]) => matches(name, state, i, target)).map(([i, target, name]) => ({ s, trial, name, key: `${i}:${target}`, job: forkOf(state, save, recipe, trial, { key: `${i}:${target}` }) }));
       const pick = state.pick && !state.pick[2].includes(kin) ? state.pick : null, key = pick && `${pick[0]}:${pick[1]}`;
       return [...skill[s].names.map((name) => ({ s, trial, name, job: forkOf(state, save, recipe, trial, { name }) })),
-        ...pick ? [{ s, trial, name: pick[2], job: forkOf(state, save, recipe, trial, { name: pick[2] }) },
+        ...pick ? [{ s, trial, name: pick[2], job: forkOf(state, save, recipe, trial, { name: coldName(pick[2], save, state) }) },
           { s, trial, name: pick[2], key, warm: true, job: forkOf(state, save, save.recipe, trial, { key }) }] : []];
     }));
     const rows = await pool.run(jobs.map(({ job }) => job));
