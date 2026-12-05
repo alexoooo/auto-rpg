@@ -4,7 +4,7 @@
  * (`instruction`), where a task stands in it (`stagesOf`), and what referees it (`REFEREE`).
  */
 import { STUCK_AFTER } from "../src/app/hub-record.ts";
-import { FIGHTS } from "./fights.mjs";
+import { FIGHT_GATE, FIGHTS } from "./fights.mjs";
 
 /**
  * **The referee's files**: what measures, judges and runs a skill, its look, its fights, the forks
@@ -94,10 +94,13 @@ export const unmetOf = (s, name) => s.facts.findLast((f) => f.type === "ran" && 
 
 /**
  * Why a skill is not tuned or installed yet, its fight reading (`fights`, its code's measure's) not
- * showing it helps: holding it, the fight's gap ahead of not holding it above twice its error.
- * Null where it shows so: tuning and installing cost hours, spent only on a skill that wins.
+ * showing it helps: holding it, the fight's gap ahead of not holding it above twice its error, read
+ * whole (`full`, at the states the gate decides at, `FIGHT_GATE`), so it decides once and not each
+ * time a probe reads more. Null where it shows so: tuning and installing cost hours, spent only on
+ * a skill that wins.
  */
 export const notWinning = (fights) => !fights ? "its fights are not read" : fights.failed ? `its fights are not read: ${fights.failed}`
+  : !fights.full ? `its fights are read at ${fights.read} states, not yet all those the gate decides at: probe the code as it stands until its reading is full`
   : fights.gap > 2 * fights.se ? null
   : `it does not fight better yet: holding it, the fight is ${fights.gap} ± ${fights.se} ahead of not holding it, at ${fights.read} states; develop it until that gap is above twice its error`;
 
@@ -160,7 +163,8 @@ export const instruction = (id) => [
     + `POST /tasks/${id}/verdict { "by", "looks": true or false, "note": <what the frames show> }: its yes is the recipe's look gate (requireLook). A no is yours to act on: revert the change or change it on.`,
   `   Before a change is committed, POST /tasks/${id}/probe { "by" } has the hub look at the working tree as it stands, not committed, and read it in fights, judging nothing: its look, counts and fights are its "probed" fact. `
     + "Probe as often as a change needs; a change committed exactly as probed is measured by that look, not played again, and a commit of nothing a look reads (a document, a test) is not looked at. "
-    + "A probe of the code as it stands, nothing a look reads changed, reads it in fights at more states, adding to those read before: where its gap is near twice its error, probe again before changing it.",
+    + `A probe of the code as it stands, nothing a look reads changed, reads it in fights at more states, adding to those read before, up to the ${FIGHT_GATE} its gate decides at and no more: `
+    + "its gate decides once its reading is full, so probe it until it is, and read it then.",
   `3. At "change": read its facts (each change tried, its note, its counts against the code it changed, what the hub judged of it, and its "fights": `
     + "how far ahead its side's bar was a few seconds on with the Mind holding it, at fight states where it is on offer against the fighters its finish plays, against with the Mind not holding it, whole and against each opponent, and how a change moved it from the code it changed, state by state). "
     + "The hub judges each change (\"judged\": \"did\", against the code it changed, and \"progress\", against the task's best code; in fights first, worse or better by more than twice the error, else on its drill) and reverts nothing: "

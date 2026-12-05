@@ -21,6 +21,16 @@ export const FIGHTS = ["research/minds/bank.mjs", "research/minds/fork-bank.mjs"
  */
 export const FIGHT_STATES = 60, FIGHT_NUDGES = 4, FIGHT_BOUTS = 6;
 
+/**
+ * **How many states the fight gate decides at** (`notWinning`), on a game, shared among its
+ * matchups as `FIGHT_STATES` is: a reading forks no state past it (`fork-bank.mjs --total`), so a
+ * skill's fights are read until it, by its measure and its probes, then decide once. Read again
+ * until it passes, a gate at twice its error passes a skill that does not help many times more
+ * often than the one in forty it says. At the head punch's spread, about 0.1 a state, 240 states
+ * read a gap to about ±0.0065.
+ */
+export const FIGHT_GATE = 240;
+
 const round4 = (x) => Math.round(x * 1e4) / 1e4;
 
 /**
@@ -119,19 +129,25 @@ const banked = (entrants) => { try { bankFor([entrants[0], entrants[1] ?? entran
 export const fightReader = ({ facts, opponentsOf, ranNode }) => Object.assign(async (body, variation) => {
   const matchups = fightMatchups(facts(), opponentsOf, body, variation), reads = [];
   if (!matchups.length) return { failed: "no opponent of its finish's fighter is named as an entrant" };
-  let wanted = FIGHT_STATES;
+  // The states more wanted now, and those the gate decides at in all, each matchup its share of what those before it did not read.
+  let wanted = FIGHT_STATES, gate = FIGHT_GATE, full = true;
   for (const [k, { opponent, entrants }] of matchups.entries()) {
-    const states = Math.ceil(wanted / (matchups.length - k));
+    const states = Math.ceil(wanted / (matchups.length - k)), total = Math.ceil(gate / (matchups.length - k));
     if (!banked(entrants)) {
       const bank = await ranNode(["research/minds/bank.mjs", ...entrants, "--every", "10", "--bouts", String(FIGHT_BOUTS)]);
       if (bank.exit !== 0) return { failed: `its bank against ${opponent}: ${errorLine(bank)}` };
     }
-    const forked = await ranNode(["research/minds/fork-bank.mjs", ...entrants, "--skill", variation, "--states", String(states), "--nudges", String(FIGHT_NUDGES), "--horizon", String(FIGHT_HORIZON)]);
-    if (forked.exit !== 0) return { failed: `its forks against ${opponent}: ${errorLine(forked)}` };
-    wanted = Math.max(0, wanted - JSON.parse(forked.out.trim().split("\n").at(-1)).forked.read);
+    const ran = await ranNode(["research/minds/fork-bank.mjs", ...entrants, "--skill", variation, "--states", String(states), "--total", String(total),
+      "--nudges", String(FIGHT_NUDGES), "--horizon", String(FIGHT_HORIZON)]);
+    if (ran.exit !== 0) return { failed: `its forks against ${opponent}: ${errorLine(ran)}` };
+    const { forked } = JSON.parse(ran.out.trim().split("\n").at(-1));
+    wanted = Math.max(0, wanted - forked.read);
+    gate = Math.max(0, gate - forked.total);
+    full &&= forked.exhausted || forked.total >= total;
     const read = await ranNode(["research/skills/fight-reading.mjs", ...entrants, "--skill", variation, "--horizon", String(FIGHT_HORIZON)]);
     if (read.exit !== 0) return { failed: `its reading against ${opponent}: ${errorLine(read)}` };
     reads.push({ opponent, ...JSON.parse(read.out.trim().split("\n").at(-1)).fights });
   }
-  return combinedFights(reads);
+  const combined = combinedFights(reads);
+  return combined.failed ? combined : { ...combined, full };
 }, { against: (body, variation) => fightMatchups(facts(), opponentsOf, body, variation).map((one) => one.opponent) });

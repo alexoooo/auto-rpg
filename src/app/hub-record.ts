@@ -180,7 +180,9 @@ export type FightReading =
   | { readonly bank?: string; readonly game: string; readonly horizon: number; readonly read: number; readonly value: number; readonly without: number; readonly gap: number; readonly se: number; readonly moved: number; readonly beats: number;
       readonly opponents?: Readonly<Record<string, { readonly read: number; readonly gap?: number; readonly se?: number | null; readonly forked?: number; readonly bank: string }>>;
       /** A change's: how the skill's value moved from its baseline's, state by state over the states both read. */
-      readonly against?: { readonly states: number; readonly mean: number; readonly se: number } }
+      readonly against?: { readonly states: number; readonly mean: number; readonly se: number };
+      /** Whether it read every state the fight gate decides at (`FIGHT_GATE`, `hub/fights.mjs`), or every one its banks had: only then does the gate decide on it. */
+      readonly full?: boolean }
   | { readonly failed: string };
 
 export interface Changed {

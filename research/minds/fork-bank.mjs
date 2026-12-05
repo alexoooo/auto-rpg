@@ -3,7 +3,7 @@
  * forked once for each Option on offer there, under each of the same nudges, and what each Option
  * did measured to its exit.
  *
- *   node research/minds/fork-bank.mjs <entrant> [<entrant>] [--bank <sha>] [--skill <skill/variation>] [--only <regex>] [--pick] [--before <s>] [--cap 6] [--until 3] [--nudges 4] [--nudge 0.5] [--states N] [--horizon H] [--workers N]
+ *   node research/minds/fork-bank.mjs <entrant> [<entrant>] [--bank <sha>] [--skill <skill/variation>] [--only <regex>] [--pick] [--before <s>] [--cap 6] [--until 3] [--nudges 4] [--nudge 0.5] [--states N] [--total N] [--horizon H] [--workers N]
  *
  * It forks the matchup's newest bank, or the one made at `--bank` (`bankFor`), on the game in
  * hand: each line names the game it was forked on (`gameCommit`), so it refuses with what the game
@@ -69,7 +69,10 @@
  * (`horizon`) in place of the measure, the cap and the hold. Its `--states` counts the states it
  * forks, those where the skill is on offer: a state where it is not is kept as looked at and not
  * looked at again, so a matchup where it never is (a body that falls limp) costs a look at each
- * state once and nothing after. Its last line says how many it forked (`{ forked }`).
+ * state once and nothing after. With `--total`, it forks none past that many states read on the game
+ * in hand, those forked before among them: a reading that decides once at that many is not read
+ * again until it passes. Its last line says how many it forked (`{ forked }`: the states looked at,
+ * those forked, those read in all, and whether it looked at every state it could, `exhausted`).
  *
  * With `--before`, only the states at most that many seconds into their bout are forked: with
  * `--nudge 0 --nudges 1`, a bout's first decision as it stood, both bodies still, where every
@@ -86,10 +89,10 @@ import { rolloutPool } from "../rollout-pool.mjs";
 import { MEASURE, nudgesOf } from "../rollouts.mjs";
 import { bankFor, gameChanged, gameCommit, gameOf } from "./record.mjs";
 
-const USAGE = "usage: node research/minds/fork-bank.mjs <entrant> [<entrant>] [--bank <sha>] [--skill <skill/variation>] [--only <regex>] [--pick] [--before <s>] [--cap 6] [--until 3] [--nudges 4] [--nudge 0.5] [--states N] [--horizon H] [--workers N]";
+const USAGE = "usage: node research/minds/fork-bank.mjs <entrant> [<entrant>] [--bank <sha>] [--skill <skill/variation>] [--only <regex>] [--pick] [--before <s>] [--cap 6] [--until 3] [--nudges 4] [--nudge 0.5] [--states N] [--total N] [--horizon H] [--workers N]";
 const { values: flags, positionals } = parseArgs({ allowPositionals: true, options: {
   cap: { type: "string", default: "6" }, until: { type: "string", default: "3" }, nudges: { type: "string", default: "4" }, nudge: { type: "string", default: "0.5" },
-  bank: { type: "string" }, skill: { type: "string" }, only: { type: "string" }, pick: { type: "boolean", default: false }, before: { type: "string" }, states: { type: "string" }, horizon: { type: "string" }, workers: { type: "string" },
+  bank: { type: "string" }, skill: { type: "string" }, only: { type: "string" }, pick: { type: "boolean", default: false }, before: { type: "string" }, states: { type: "string" }, total: { type: "string" }, horizon: { type: "string" }, workers: { type: "string" },
 } });
 if (positionals.length < 1 || positionals.length > 2) { console.error(USAGE); process.exit(1); }
 const cap = Number(flags.cap), until = Number(flags.until), nudges = Number(flags.nudges), nudge = Number(flags.nudge);
@@ -120,13 +123,16 @@ const matches = (name, state, i, target) => named(name) && (!picked || state.pic
 const settings = horizon !== null ? { horizon, nudge, added, against: "without" } : { measure: MEASURE, cap, until, nudge, ...added ? { added } : {}, ...only === null ? {} : { only }, ...picked ? { picked } : {} };
 if (added !== null && !/^[a-z][a-z-]*\/[a-z][a-z-]*$/.test(added)) throw new Error(`--skill ${added}: a skill/variation`);
 const same = (line) => horizon !== null ? gameOf(line, commit) === game && line.horizon === horizon && line.nudge === nudge && line.added === added && line.against === "without" : gameOf(line, commit) === game && line.measure === MEASURE && line.cap === cap && line.until === until && line.nudge === nudge && (line.added ?? null) === added && (line.only ?? null) === only && (line.picked ?? false) === picked;
-const done = new Map();
-if (existsSync(out)) for (const line of readFileSync(out, "utf8").split("\n").filter(Boolean).map((text) => JSON.parse(text))) if (same(line))
+// Each state's nudges forked so far, and under `--horizon` the states the skill was on offer at (`had`).
+const done = new Map(), had = new Set();
+if (existsSync(out)) for (const line of readFileSync(out, "utf8").split("\n").filter(Boolean).map((text) => JSON.parse(text))) if (same(line)) {
   done.set(line.file, Math.max(done.get(line.file) ?? 0, line.trials[1]));
+  if (line.free?.length) had.add(line.file);
+}
 // In an order drawn from the saves' names, so the first states forked are spread over the bank's bouts and times.
 const drawn = (name) => { let h = 2166136261; for (const c of name) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
 const before = flags.before === undefined ? Infinity : Number(flags.before);
-const wanted = flags.states === undefined ? Infinity : Number(flags.states);
+const wanted = Math.min(flags.states === undefined ? Infinity : Number(flags.states), flags.total === undefined ? Infinity : Math.max(0, Number(flags.total) - had.size));
 const todo = states.filter((state) => state.time <= before && (done.get(state.file) ?? 0) < nudges && (added === null || deciderOf(state) === entrants[0]) && (added !== null || state.offered.some(([i, target, name]) => matches(name, state, i, target)))).sort((a, b) => drawn(a.file) - drawn(b.file))
   .slice(0, horizon === null ? wanted : Infinity);
 console.log(`forks of the bank made at ${commit}, on the game at ${game}${added ? `, ${added} added` : ""}: ${states.length} states, ${todo.length} to fork under nudges to ${nudges}; ${horizon !== null ? `each the fight for ${horizon} s from its Option` : `each Option to its exit or ${cap} s, an open one held ${until} s`}, ${nudge} N s, on ${lanes} workers`);
@@ -208,7 +214,7 @@ try {
   }
 } finally { await pool.close(); }
 console.log(`forked ${statesForked} states${horizon === null ? "" : `, ${read} with the skill on offer`}, ${forked} forks (${taken} taken, ${refused} refused, ${cut} cut at ${cap} s or the verdict) in ${((performance.now() - began) / 60000).toFixed(1)} min; ${failed} states astray`);
-if (horizon !== null) console.log(JSON.stringify({ forked: { states: statesForked, read } }));
+if (horizon !== null) console.log(JSON.stringify({ forked: { states: statesForked, read, total: had.size + read, exhausted: statesForked === todo.length } }));
 if (failed) process.exitCode = 1;
 
 /** Numbers to four places, as the record's rows (`rowText`). */

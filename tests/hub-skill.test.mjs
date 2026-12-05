@@ -90,7 +90,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       if (!existsSync(file)) return { failed: "Error: kick/front is not written" };
       const { value, fights: traded = value } = JSON.parse(readFileSync(file, "utf8"));
       const states = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`state ${i}`, traded + (i % 2 ? 0.001 : -0.001)]));
-      return { horizon: FIGHT_HORIZON, read: 12, value: traded, without: 0, gap: traded, se: error, moved: 1, beats: 1, states,
+      return { horizon: FIGHT_HORIZON, read: 12, value: traded, without: 0, gap: traded, se: error, moved: 1, beats: 1, states, full: true,
         opponents: Object.fromEntries(opponents.map((o) => [o, { read: 12, gap: traded, se: 0, bank: "" }])) };
     }, { against: () => opponents });
     // The finish's fight: a fighter holding the skill, played as a proposal is, wins eight of ten bouts against the frontier's Warrior and a foe; its base, the Warrior, loses those same bouts against the foe.
@@ -297,8 +297,10 @@ test("an agent alone takes a skill from not written to installed through the hub
 
 // Tuning and installing cost hours: a skill gets them only once its fights show it helps.
 test("a skill is tuned and installed only once its fights show it helps", () => {
-  assert.match(notWinning({ read: 142, gap: 0.0057, se: 0.0079 }), /does not fight better yet/, "the head punch's reading, +0.006 ± 0.008: no");
-  assert.equal(notWinning({ read: 113, gap: 0.0262, se: 0.0081 }), null, "a gap above twice its error: yes");
+  assert.match(notWinning({ read: 142, gap: 0.0057, se: 0.0079, full: true }), /does not fight better yet/, "the head punch's reading, +0.006 ± 0.008: no");
+  assert.equal(notWinning({ read: 240, gap: 0.0262, se: 0.0081, full: true }), null, "a gap above twice its error: yes");
+  assert.match(notWinning({ read: 113, gap: 0.0262, se: 0.0081 }), /not yet all/,
+    "but only read whole: a gate read again until it passes passes a skill that does not help (the head punch's instruction said to probe again where near)");
   assert.match(notWinning({ failed: "the skill was on offer at none of the states forked" }), /not read/, "a reading that failed: no");
 });
 
