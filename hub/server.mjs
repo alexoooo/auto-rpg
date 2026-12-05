@@ -115,10 +115,10 @@ async function measureBaselines() {
   }
 }
 
-/** Play the fighter proposed, record what came of it, go back to `propose`, then read its compute. */
-async function play() {
+/** Play `proposal`'s fighter against the frontier and record what came of it: its id and its games, or why it has none. */
+async function tryFighter({ configuration, by, commit: proposedAt }) {
   await measureMissing();
-  const { configuration, by, commit: proposedAt } = task.proposal, id = fighterId(configuration), { fighters } = pool(facts());
+  const id = fighterId(configuration), { fighters } = pool(facts());
   const front = frontierOf(facts(), () => "");
   const opponents = front.length ? panelOf(front, id) : [...fighters.keys()].filter((f) => f !== id);
   const answer = await bouts(configuration, opponents.map((o) => ({ id: o, configuration: fighters.get(o) })));
@@ -130,8 +130,21 @@ async function play() {
     record({ ...tried, refused: answer.refused });
     commit(`${id} refused`);
   } else console.error(`${id}'s bouts failed (${answer.failed}); nothing recorded`);
+  return { fighter: id, ...answer };
+}
+
+/** Play the fighter proposed, record what came of it, go back to `propose`, then read its compute. */
+async function play() {
+  const { configuration } = task.proposal, tried = await tryFighter(task.proposal);
   Object.assign(task, { step: "propose", holder: null, proposal: null });
-  if (answer.games) await measure(id, configuration);
+  if (tried.games) await measure(tried.fighter, configuration);
+}
+
+/** A fighter played as a proposal is, its compute read after (a skill's finish, `hub/skill.mjs`): its id and games, or why it has none. */
+async function fight(proposal) {
+  const tried = await tryFighter(proposal);
+  if (tried.games) await measure(tried.fighter, proposal.configuration);
+  return tried;
 }
 
 /** Read fighter `id`'s compute once more. */
@@ -153,7 +166,7 @@ async function measureMissing() {
 let queue = Promise.resolve();
 const run = (job) => { queue = queue.then(job).catch((error) => console.error(`a job stopped: ${error.stack ?? error}`)); };
 
-const skills = skillWorkflow({ root: ROOT, facts, record, commitRecord: commit, run, now });
+const skills = skillWorkflow({ root: ROOT, facts, record, commitRecord: commit, run, now, fight });
 /** What a look's file is served as: its strips and its counts. */
 const LOOK_TYPES = { ".png": "image/png", ".json": "application/json", ".md": "text/markdown; charset=utf-8" };
 

@@ -122,10 +122,15 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 
 - **Its runs are the hub's** (`INSTALL`, `hub/skill.mjs`; `POST /tasks/<id>/run { by, run }`): the
   fingerprint and inventory kept as its reference, the bank, its forks, the predictors fitted,
-  read and priced, the table cells, then the fingerprint and inventory compared, in that order,
-  each within the hub's budget; what a run writes comes back as a change, and the task closes only
-  once each has run. An agent's shell is refused the research scripts that play the game
-  (`.claude/settings.json`). The bullets below are what those runs are.
+  read and priced, the table cells, its finish in the ratings (`rate`), then the fingerprint and
+  inventory compared, in that order, each within the hub's budget; what a run writes comes back as
+  a change, and the task closes only once each has run. An agent's shell is refused the research
+  scripts that play the game (`.claude/settings.json`). The bullets below are what those runs are.
+- **It closes on whether it fights better** (`rate`): each frontier fighter of its body, the skill
+  added, played against the frontier as a proposal is, and each rated above the record (the best
+  rating of a fighter without it) played again; met where one stays above. A skill task closed
+  says met or not (`met`); its table cells may not hold it at all (the head punch's held only the
+  trunk punch), so the ratings are where it is read.
 - **Widen one case at a time** (the other hand, loadouts, approaches, moving targets, misses),
   keeping the earlier cases in the mix.
 - **Confirm once on the cells' cases at 120 and 480 Hz.**

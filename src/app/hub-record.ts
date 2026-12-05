@@ -195,6 +195,22 @@ export interface Ran {
   readonly moved?: true;
   readonly stopped?: string;
   readonly failed?: string;
+  /** The finish's reading (its `rate` run): whether a fighter holding the skill stays above the record, and each fighter's. */
+  readonly rated?: Rated;
+}
+
+/** Whether a skill fights better: each frontier fighter of its body played holding it, and the record it is read against. */
+export interface Rated {
+  readonly met: boolean;
+  readonly record: { readonly fighter: string | null; readonly rating: number | null };
+  readonly fighters: readonly {
+    readonly from: string;
+    readonly fighter: string;
+    readonly rating: number | null;
+    readonly compute: number | null;
+    readonly rematched?: boolean;
+    readonly failed?: string;
+  }[];
 }
 
 export interface Ended {
@@ -202,6 +218,8 @@ export interface Ended {
   readonly at: string;
   readonly by: string;
   readonly task: string;
+  /** A close's finish: whether the skill fights better (its `rate` run's `met`). */
+  readonly met?: boolean;
 }
 
 export type SkillEvent = SkillTask | Measured | Changed | Judged | Verdict | Tuning | Priced | Tuned | Probed | Ran | Ended;

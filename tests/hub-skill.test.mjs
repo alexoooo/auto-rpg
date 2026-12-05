@@ -5,7 +5,9 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import "./harness/preload-data.mjs"; // the frontier names its fighters from the game's data, as the hub's server loads it
 import { INSTALL, skillWorkflow, STALL } from "../hub/skill.mjs";
+import { COMPUTE_METHOD } from "../src/app/hub-record.ts";
 
 /**
  * The hub's skill workflow carried a skill from nothing to closed only in pieces, each piece
@@ -77,12 +79,20 @@ test("an agent alone takes a skill from not written to installed through the hub
 
     let banks = [["option-tuned/man/empty,empty"]];
     const facts = [];
+    // The finish's fight: a fighter holding the skill, played as a proposal is, beats the frontier's Warrior each time.
+    const fought = [];
+    const fight = async ({ configuration, by }) => {
+      fought.push(configuration);
+      facts.push({ type: "tried", at: new Date().toISOString(), by, commit: "", fighter: "holding", configuration, games: { warrior: [8, 0, 2] } },
+        { type: "compute", at: new Date().toISOString(), fighter: "holding", compute: 2, noop: 1, method: COMPUTE_METHOD });
+      return { fighter: "holding", games: { warrior: [8, 0, 2] } };
+    };
     let queue = Promise.resolve();
     const hub = skillWorkflow({
       root, facts: () => facts, record: (fact) => facts.push(fact), now: () => new Date().toISOString(), look, node,
       exported: (module, name) => name === "SEARCHES" ? { "kick/front": {} } : banks,
       commitRecord: (message, paths = []) => { if (paths.length) git("add", "-f", ...paths); git("commit", "-q", "--allow-empty", "-m", message); },
-      run: (job) => { queue = queue.then(job); },
+      run: (job) => { queue = queue.then(job); }, fight,
     });
     const settled = async () => { for (let seen; seen !== queue;) { seen = queue; await queue; } };
     const ok = ({ status, body }) => { assert.equal(status, 200, JSON.stringify(body)); return body; };
@@ -151,8 +161,14 @@ test("an agent alone takes a skill from not written to installed through the hub
     git("checkout", "--", "README");
     assert.match(hub.take(id, agent).body.error, /not measured: README changed/, "its writing is measured once the agent's edit is undone");
     await settled();
-    assert.match(hub.end(id, agent, "closed").body.error, /not installed: fingerprint, inventory, read, brings, table to run/);
-    for (const name of ["read", "brings", "table", "fingerprint", "inventory"]) await install(name);
+    assert.match(hub.end(id, agent, "closed").body.error, /not installed: fingerprint, inventory, read, brings, table, rate to run/);
+    const warrior = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], skills: ["move/move"], mind: "option-tuned" };
+    facts.push({ type: "tried", at: new Date().toISOString(), by: "owner", commit: "", fighter: "warrior", configuration: warrior, games: {} },
+      { type: "compute", at: new Date().toISOString(), fighter: "warrior", compute: 2, noop: 1, method: COMPUTE_METHOD });
+    for (const name of ["read", "brings", "table", "rate", "fingerprint", "inventory"]) await install(name);
+    assert.deepEqual(fought.map((one) => one.skills), [["kick/front", "move/move"], ["kick/front", "move/move"]],
+      "the finish plays the frontier's Warrior holding the skill, then again, a rematch, where it rates above the record");
+    assert.equal(facts.findLast((f) => f.type === "ran" && f.run === "rate").rated.met, true, "it fights better: still above the record after its rematch");
     ok(hub.end(id, agent, "closed"));
     assert.equal(step(), "closed");
     assert.deepEqual(facts.filter((f) => f.type === "ran").map((f) => [f.run, !!f.reference]), [...INSTALL.map((one) => [one.run, !!one.keeps]), ["fingerprint", false], ["inventory", false]],
@@ -161,7 +177,7 @@ test("an agent alone takes a skill from not written to installed through the hub
 
     const said = (f) => [f.type, f.run ?? "", f.of ?? f.by ?? "", f.failed ? "failed" : "", f.kept === undefined ? "" : f.kept, f.did ?? "", f.reverted ? "reverted" : "", f.looks === undefined ? "" : f.looks]
       .filter((x) => x !== "").join(" ");
-    assert.deepEqual(facts.map(said), [
+    assert.deepEqual(facts.filter((f) => f.type !== "tried" && f.type !== "compute").map(said), [
       "skill-task agent",
       "measured baseline failed",
       "changed agent", "measured change", "judged true",
@@ -179,7 +195,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       "ran fingerprint agent", "ran inventory agent", "ran bank agent", "ran fork agent",
       "changed agent", "measured change", "judged true same",
       "ran fit agent", "changed run", "measured change", "judged true same",
-      "ran read agent", "ran brings agent", "ran table agent", "ran fingerprint agent", "ran inventory agent",
+      "ran read agent", "ran brings agent", "ran table agent", "ran rate agent", "ran fingerprint agent", "ran inventory agent",
       "closed agent",
     ]);
     assert.match(facts.find((f) => f.type === "tuned").stopped, new RegExp(`not raised in ${STALL} readings`), "the hub ended the search on its readings");

@@ -39,11 +39,13 @@
  *   on the page, or by a failure, ends `tuned` `failed`; a hub started again resumes one running.
  * - `run` (the recipe's step 5), once tuned, by whoever holds it or the owner: each of the recipe's
  *   install runs (`INSTALL`: the reference fingerprint and inventory, the bank and its forks, the
- *   predictors fitted, read and priced, the table cells, then fingerprint and inventory compared),
- *   in its order, on the hub's queue within a budget; what one writes is a change, measured as any
- *   other, and what one prints is its `ran` fact.
+ *   predictors fitted, read and priced, the table cells, its finish in the ratings (`rate`: whether
+ *   it fights better), then fingerprint and inventory compared), in its order, on the hub's queue
+ *   within a budget; what one writes is a change, measured as any other, and what one prints is its
+ *   `ran` fact.
  * - `stuck` after `STUCK_AFTER` reverts in a row, until it is reopened; `closed` once installed
- *   (every install run run, the last ones on the code it closes on; the owner closes it at will).
+ *   (every install run run, the last ones on the code it closes on; the owner closes it at will),
+ *   with its finish's reading (`met`: whether it fights better).
  *
  * A task is the hub's that opened it (`hub`, its machine's name): another's shows here as its
  * record has it and is worked there. A measurement is of the code (`codeKey`: every committed
@@ -59,7 +61,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { join, relative } from "node:path";
-import { judge, skillStep, skillTasks, STUCK_AFTER } from "../src/app/hub-record.ts";
+import { computeOf, frontierOf, judge, pool, ratingsOf, skillStep, skillTasks, STUCK_AFTER } from "../src/app/hub-record.ts";
 import { lookCode, lookDir } from "../research/look-gate.mjs";
 import { closureOf, CODE, importsOf, RUNTIME } from "../scripts/closure.mjs";
 
@@ -97,6 +99,8 @@ export const INSTALL = Object.freeze([
   { run: "read", after: ["fit"], args: (t) => ["research/skills/predictor-read.mjs", t.entrant] },
   { run: "brings", after: ["fit"], args: (t) => ["research/minds/measure.mjs", t.entrant, "--fits", "brings", "--write"] },
   { run: "table", after: ["brings"], final: true, args: (t) => ["scripts/evaluate.mjs", "table", "--body", t.body, "--skill", t.cell, "--fresh"] },
+  // The finish: whether it fights better, read in the ratings (`rate`), the task's last reading.
+  { run: "rate", after: ["table"], final: true, rates: true },
 ]);
 
 /** The fighter a task's predictor is forked from: the Warrior on its body holding its variation. */
@@ -134,7 +138,9 @@ const instruction = (id) => [
   `   - Tuned (its search ended): installed by the hub's runs (the recipe's step 5), POST /tasks/${id}/run { "by", "run" } for each of ${INSTALL.map((one) => one.run).join(", ")} in that order, `
     + "then fingerprint and inventory again; the code a run needs (its entrant in PREDICTOR_BANKS) is a change like any other. What a run writes comes back as a change, "
     + "and what it prints is its \"ran\" fact: read it there, and put each reading in the next change's note.",
-  `   - Installed (every run run, and the table, fingerprint and inventory on the code as it stands): POST /tasks/${id}/close { "by" }.`,
+  `   - Installed (every run run, and the table, rate, fingerprint and inventory on the code as it stands): POST /tasks/${id}/close { "by" }. `
+    + "It closes with its rate run's reading, whether the skill fights better (\"met\"): a fighter holding it rated above the record after a rematch. "
+    + "Not met, it closes as the plan's finish ends a run: report each fighter's rating and compute, and go no further without the owner.",
   `4. POST /tasks/${id}/result { "by", "commit": <its hash>, "note": <what it changes and why> }.`,
   "5. The hub looks at it and keeps it, or reverts it with a commit of its own. Read which from this task, its numbers as it gives them, never from memory, then go back to 1.",
 ].join("\n");
@@ -158,7 +164,7 @@ const lastJson = (text) => JSON.parse(text.trim().split("\n").reverse().find((li
  * process in `root`) and what a module of the code exports (`exported`) are given in place of the
  * real ones by its test, which plays neither.
  */
-export function skillWorkflow({ root, facts, record, commitRecord, run, now, look = null, node = null, exported = null }) {
+export function skillWorkflow({ root, facts, record, commitRecord, run, now, look = null, node = null, exported = null, fight = null }) {
   const gitRaw = (args) => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 }), git = (args) => gitRaw(args).trim();
   /** The blobs of the tree at `rev`, by path. */
   const blobsOf = (rev) => new Map(git(["ls-tree", "-r", "-z", rev]).split("\0").filter(Boolean)
@@ -472,6 +478,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   async function runInstall(id, step, by, hours) {
     const s = stateOf(id);
     if (!s || !mine(s)) return;
+    if (step.rates) return rate(id, by);
     const { body, variation, cell } = s.task, dir = `.tmp/hub/${id}`, file = `${dir}/${step.run}.json`, kept = existsSync(join(root, file));
     const args = step.args({ entrant: entrantOf(s.task), skill: variation.split("/")[0], body, cell, file, kept });
     holders.set(id, { by: "hub", since: now() });
@@ -493,6 +500,52 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       record({ type: "changed", at: now(), by: "run", task: id, commit, note: `its ${step.run} run's writing (${files.join(", ")}): ${["node", ...args].join(" ")}` });
       commitRecord(`${id}: its ${step.run} run's writing ${commit.slice(0, 9)} to measure`);
       queue(id);
+    } finally { holders.delete(id); }
+  }
+
+  /**
+   * **The finish** (`rate`): whether the skill fights better, read in the ratings. Each fighter of
+   * the frontier of the task's body (`frontierOf`) not holding its variation, the variation added,
+   * is played against the frontier as a proposal is (`fight`), one at a time; each then rated above
+   * the record (the best rating of a fighter not holding it) is played again, a rematch. It is met
+   * where one is still rated above the record. Its `ran` fact holds the reading (`rated`: met, the
+   * record, each fighter's rating and compute), and the task closes with it (`met`).
+   */
+  async function rate(id, by) {
+    const s = stateOf(id);
+    const { body, variation } = s.task, code = codeKey(), commit = git(["rev-parse", "HEAD"]), dir = `.tmp/hub/${id}`;
+    const holds = (configuration) => configuration?.skills.includes(variation);
+    holders.set(id, { by: "hub", since: now() });
+    try {
+      const from = frontierOf(facts()).filter((f) => f.configuration.body === body && !holds(f.configuration));
+      const played = [];
+      for (const f of from) {
+        const configuration = { ...f.configuration, skills: [...f.configuration.skills, variation].sort() };
+        const tried = await fight({ configuration, by: `hub, ${id}'s finish`, commit });
+        played.push({ from: f.fighter, fighter: tried.fighter, configuration, ...(tried.games ? {} : { failed: tried.refused ?? tried.failed ?? "no games" }) });
+      }
+      const best = () => {
+        const fighters = pool(facts()).fighters;
+        const [fighter, rating] = [...ratingsOf(facts())].filter(([one]) => !holds(fighters.get(one))).sort((a, b) => b[1] - a[1])[0] ?? [null, null];
+        return { fighter, rating };
+      };
+      const above = (one, record) => record.rating === null || (ratingsOf(facts()).get(one.fighter) ?? -Infinity) > record.rating;
+      const before = best();
+      for (const one of played.filter((p) => !p.failed && above(p, before))) {
+        const again = await fight({ configuration: one.configuration, by: `hub, ${id}'s finish, a rematch`, commit });
+        one.rematched = !!again.games;
+      }
+      const record_ = best(), ratings = ratingsOf(facts()), computes = computeOf(facts());
+      const fighters = played.map(({ from: was, fighter, failed, rematched }) => ({ from: was, fighter, rating: ratings.get(fighter) ?? null,
+        compute: computes.get(fighter) ?? null, ...(rematched ? { rematched } : {}), ...(failed ? { failed } : {}) }));
+      const met = fighters.some((one) => one.rematched && one.rating !== null && above(one, record_));
+      const said = [`${met ? "met" : "not met"}: the record ${record_.fighter} at ${record_.rating}`,
+        ...fighters.map((one) => `${one.fighter} (${one.from} with ${variation}): ${one.failed ? `failed, ${one.failed}` : `rated ${one.rating}, compute ${one.compute?.toFixed(2) ?? "not read"}${one.rematched ? ", rematched" : ""}`}`)].join("\n");
+      mkdirSync(join(root, dir), { recursive: true });
+      const log = `${dir}/rate-${Date.now().toString(36)}.log`;
+      writeFileSync(join(root, log), `${said}\n`);
+      record({ type: "ran", at: now(), by, task: id, run: "rate", code, args: [], log, said, rated: { met, record: record_, fighters } });
+      commitRecord(`${id}: its rate run done: ${met ? "it fights better" : "it fights no better"} (the record ${record_.rating})`);
     } finally { holders.delete(id); }
   }
 
@@ -684,8 +737,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
         const code = codeKey(), left = INSTALL.filter((one) => !ranOf(s, one.run, one.final ? code : null)).map((one) => one.run);
         if (left.length) return refuse(409, `not installed: ${left.join(", ")} to run${left.some((name) => INSTALL.find((one) => one.run === name).final) ? " (the last ones on the code as it stands)" : ""}`);
       }
-      record({ type, at: now(), by, task: id });
-      commitRecord(`${id} ${type} by ${by}`);
+      const rated = type === "closed" ? s.facts.findLast((f) => f.type === "ran" && f.rated)?.rated : undefined;
+      record({ type, at: now(), by, task: id, ...(rated ? { met: rated.met } : {}) });
+      commitRecord(`${id} ${type} by ${by}${rated ? `: it fights ${rated.met ? "better" : "no better"} (the record ${rated.record.rating})` : ""}`);
       if (type === "reopened") queue(id);
       return answer(200, shown(stateOf(id)));
     },

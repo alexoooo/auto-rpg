@@ -67,11 +67,11 @@ the head's 2×).
   - the task stuck (`STUCK_AFTER` changes reverted in a row) with every authored idea listed under
     step 1 tried: the run ends and reports what each idea read;
   - otherwise it ends at the hub's ratings, with the finish read.
-- **The finish**: proposed to the hub by its instruction (`GET /tasks/ratings`), each frontier
-  Warrior holding the head punch beside its skills, one proposal at a time, read from the hub's
-  numbers (`GET /ratings`, `/compute`, `/frontier`); a proposal plays in minutes. It is met where
-  one is rated above 1143, or above the record when it is read, and stays there after a rematch.
-  Otherwise the run ends and reports each fighter's rating and compute.
+- **The finish**: the task's `rate` run (the recipe's step 5): each frontier Warrior holding the
+  head punch beside its skills, played by the hub one at a time, read from the hub's numbers
+  (`GET /ratings`, `/compute`, `/frontier`); a proposal plays in minutes. It is met where one is
+  rated above the record when it is read (1143 on 2026-12-03, 1115 on 2026-12-04) and stays there
+  after a rematch. Otherwise the run ends and reports each fighter's rating and compute.
 
 ## Steps
 
