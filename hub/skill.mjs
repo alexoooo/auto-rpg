@@ -202,19 +202,25 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   }
 
   /**
-   * A look task state `s` already played on `code`, not played again: its baseline's (a change no look
-   * reads), or a probe's of the working tree since committed whole (`probed`); where it came from in
-   * `from`. Null where none was. Its fight reading comes with it where it read something of whole
-   * banks: one that failed is read again (a probe's, its bank refusing a tree not committed, was
-   * taken as its commit's measure, and the change judged on its drill alone), as is one of a bank
-   * cut short (`short`), which a commit's measure plays on.
+   * A look task state `s` already played on `code`, not played again: its last measure's of that
+   * code (its baseline's where a change moved nothing a look reads; an earlier one's where a change
+   * is reverted to it, so a try that read worse costs its own measure and not a second to take it
+   * out), or a probe's of the working tree since committed whole (`probed`); where it came from in
+   * `from`. Null where none was. Its fight reading comes with it where it read something: one
+   * that failed is read again (a probe's, of a tree not committed, was taken as its commit's
+   * measure, and the change judged on its drill alone).
    */
   function lookedAt(s, code) {
-    const { trials, passed, down, value, fights: fought } = s.baseline ?? {}, current = (f) => f && !f.failed && !f.short && fightsNow(f) ? f : undefined;
-    if (s.baseline?.code === code && s.baseline.look) return { look: s.baseline.look, count: { trials, passed, down, value }, fights: current(fought), from: "its baseline: nothing a look reads moved" };
-    const probe = s.facts.findLast((f) => f.type === "probed" && f.code === code && !f.failed);
-    return probe && existsSync(join(root, probe.look, "look.json"))
-      ? { look: probe.look, count: probe.count, fights: current(probe.fights), from: `its probe at ${probe.at}` } : null;
+    const current = (f) => f && !f.failed && fightsNow(f) ? f : undefined, kept = (f) => existsSync(join(root, f.look, "look.json"));
+    const measure = s.facts.findLast((f) => f.type === "measured" && f.code === code && f.look && kept(f));
+    if (measure) {
+      // What it moved from the code it changed then (`against`) is not this change's.
+      const { trials, passed, down, value, fights: { against: _, ...fought } = {} } = measure;
+      return { look: measure.look, count: { trials, passed, down, value }, fights: current(fought),
+        from: measure.at === s.baseline?.at ? "its baseline: nothing a look reads moved" : `its measure at ${measure.at}: this code was measured then` };
+    }
+    const probe = s.facts.findLast((f) => f.type === "probed" && f.code === code && !f.failed && kept(f));
+    return probe ? { look: probe.look, count: probe.count, fights: current(probe.fights), from: `its probe at ${probe.at}` } : null;
   }
 
   /**
@@ -230,9 +236,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   const fightsFile = (id, code) => `.tmp/hub/${id}/fights-${code}.json`;
   /** Each state's value of a measured fact's fight reading, where it is kept on this machine. */
   const statesOf = (m) => { const file = m?.fights?.read ? join(root, fightsFile(m.task, m.code)) : null; return file && existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null; };
-  /** `task`'s fight reading on `code` (`fights`): its summary, each state's value kept apart (`fightsFile`). Where the tree is not committed (`banking` false) no bank is played on. */
-  async function fightsAt(task, code, banking = true) {
-    const read = await fights(task, { banking });
+  /** `task`'s fight reading on `code` (`fights`): its summary, each state's value kept apart (`fightsFile`). */
+  async function fightsAt(task, code) {
+    const read = await fights(task);
     if (read.failed) return read;
     const { states, ...summary } = read;
     mkdirSync(join(root, ".tmp", "hub", task.task), { recursive: true });
@@ -240,14 +246,14 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     return summary;
   }
 
-  /** Probe task `id`: look at the working tree as it stands, what is not committed among it, and read it in fights, judging nothing (`probed`). */
+  /** Probe task `id`: look at the working tree as it stands, what is not committed among it, and read it in fights where its game is committed (`fightReader`), judging nothing (`probed`). */
   async function probe(id, by) {
     const s = stateOf(id);
     if (!s || !mine(s)) return;
     const { body, variation, cell } = s.task, code = repo.worktreeKey(), files = repo.changed(), seconds = clock();
     await asHub(id, async () => {
-      const looked = s.baseline?.code === code && s.baseline.look ? lookedAt(s, code) : await look(body, variation, cell);
-      const fought = looked.failed ? null : await fightsAt(s.task, code, files.every(notCode));
+      const looked = (s.baseline?.code === code ? lookedAt(s, code) : null) ?? await look(body, variation, cell);
+      const fought = looked.failed ? null : await fightsAt(s.task, code);
       const failed = looked.failed ?? (repo.worktreeKey() !== code ? "the working tree changed while it was looked at" : null);
       record({ type: "probed", at: now(), by, task: id, code, files, seconds: seconds(), ...(failed ? { failed } : { look: looked.look, count: looked.count, fights: fought }) });
       commitRecord(`${id}: probed by ${by}${files.length ? ` (${files.length} files not committed)` : ""}: ${failed ? `failed, ${failed}` : counts({ ...looked.count, fights: fought })}`);

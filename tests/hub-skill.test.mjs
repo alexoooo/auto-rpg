@@ -89,7 +89,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     const fights = async () => {
       const file = join(root, "src/skill.json");
       if (!existsSync(file)) return { failed: "Error: kick/front is not written" };
-      if (unbanked) return { failed: "its bank against foe: Error: a bank is of one commit: commit  M src/skill.json first" };
+      if (unbanked) return { failed: "a fight reading is of committed code: src/skill.json changed and not committed" };
       const { value, fights: traded = value } = JSON.parse(readFileSync(file, "utf8"));
       const states = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`state ${i}`, traded + (i % 2 ? 0.001 : -0.001)]));
       return { horizon: FIGHT_HORIZON, read: 12, value: traded, without: 0, gap: traded, se: error, moved: 1, beats: 1, states, opponents: { foe: { read: 12, gap: traded, se: 0, bank: "" } } };
@@ -150,9 +150,11 @@ test("an agent alone takes a skill from not written to installed through the hub
     await change("src/skill.json", skill(0, 0, 0.05), "a worse one");
     assert.deepEqual([judged(), readFileSync(join(root, "src/skill.json"), "utf8")], [{ kept: true, did: "worse", progress: "worse" }, skill(0, 0, 0.05)],
       "the hub says a worse change is worse, and reverts nothing: what to keep is the agent's");
+    const before = looks;
     await revert("the worse one reverted");
     assert.deepEqual([judged(), step()], [{ kept: true, did: undefined, progress: "same" }, "change"],
       "the agent's revert is better than the code it changed and the same as its best, whose look keeps its verdict");
+    assert.equal(looks, before, "and is of a code measured before, not measured again: a fight reading is of committed code (the head punch's probes read none), so a try is committed to be read and a worse one taken out by a revert");
     ok(hub.take(id, agent));
     writeFileSync(join(root, "src/skill.json"), skill(1, 0, 0.2));
     unbanked = true;
@@ -336,7 +338,7 @@ test("a fighter holding a skill being developed is not rated until its task clos
 });
 
 // The hub was stopped as it banked the head punch's matchup against `carry-0.75` (2026-12-05): started again it found a bank there, of 7 of its 12 bouts, and forked that. And its five banks, 12 bouts each on a machine of 30 lanes, were played one after another: 20 minutes of a first measure, most of the lanes idle.
-// And a probe of a tree not committed asked that bank played on, which a bank refuses ("a bank is of one commit"): the probe read no fights at all.
+// And a probe of a tree not committed found it could read no fights from its bank's refusal ("a bank is of one commit"), then, the bank whole, from its forks' ("each fork names the game it was forked on").
 test("a fight reading banks its matchups not banked whole, at once", async () => {
   const root = mkdtempSync(join(tmpdir(), "hub-banks-")), at = new Date().toISOString();
   try {
@@ -359,16 +361,23 @@ test("a fight reading banks its matchups not banked whole, at once", async () =>
       playing--;
       return { exit: 0, out: "", err: "" };
     };
-    const read = await fightReader({ facts: () => facts, ranNode, bank })({ body: "man", variation: "straight-punch/head", panel: facts.map((f) => f.fighter) });
+    const task = { body: "man", variation: "straight-punch/head", panel: facts.map((f) => f.fighter) };
+    const read = await fightReader({ facts: () => facts, ranNode, bank, changed: () => [] })(task);
     const lanes = Math.floor(defaultLanes() / 2) || 1;
     assert.deepEqual(banks, [["bare", `--every 10 --bouts ${FIGHT_BOUTS} --workers ${lanes}`], ["option-imitator-forked", `--every 10 --bouts ${FIGHT_BOUTS} --workers ${lanes}`]],
       "the bank stopped at 7 of its 12 bouts is played on, as is the one there is none of; the whole one is not; each on its share of the machine's lanes");
     assert.equal(together, 2, "both at once");
     assert.equal(read.read, 30, "and each of its three matchups is forked and read");
+    // The matchup with no bank banked as the whole one was, fight for fight: two Minds that play the same there.
+    mkdirSync(join(root, "option-imitator-forked"));
+    writeFileSync(join(root, "option-imitator-forked", "bank.jsonl"), readFileSync(join(root, "option-outcomes", "bank.jsonl")));
+    const once = await fightReader({ facts: () => facts, ranNode, bank, changed: () => [] })(task);
+    assert.deepEqual([once.read, once.opponents["option-imitator-forked"]], [20, { read: 0, same: "option-outcomes", bank: "option-imitator-forked" }],
+      "two opponents whose banks hold the same fights are one, read once: the head punch's reading counted 61 of its 249 states twice, carry-0.25's and carry-0.75's");
     banks.length = 0;
-    const probed = await fightReader({ facts: () => facts, ranNode, bank })({ body: "man", variation: "straight-punch/head", panel: facts.map((f) => f.fighter) }, { banking: false });
-    assert.deepEqual([banks.map(([opponent]) => opponent), probed.read, probed.short], [["option-imitator-forked"], 30, ["bare"]],
-      "a tree not committed is of no commit: the bank stopped at 7 is forked as it stands and named, and only the matchup with no bank is banked");
+    const dirty = await fightReader({ facts: () => facts, ranNode, bank, changed: () => [" M assets/skill.json"] })(task);
+    assert.deepEqual([banks, dirty.failed.includes("assets/skill.json changed and not committed")], [[], true],
+      "a fight reading is of committed code: where the game is not committed it says so at once, and runs no bank");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

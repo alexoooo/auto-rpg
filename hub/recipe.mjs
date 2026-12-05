@@ -115,7 +115,7 @@ export const notWinning = (fights) => !fights ? "its fights are not read" : figh
 /** What each stage of the recipe but the install runs does, for the hub's page. */
 const DOES = {
   measure: "The hub plays the code as it stands: the skill's look (strips of it on its drill), its drill counted, and a fight reading: its panel's strongest fighter holding it against not holding it, forked at fight states against the panel's others where it is on offer.",
-  change: "An agent commits one change; the hub measures it at once (its strips captured, to be looked at next) and says how it did against the code it changed and against the task's best, and the agent decides to keep it, revert it or change it on. A probe reads the working tree before it is committed.",
+  change: "An agent commits one change; the hub measures it at once (its strips captured, to be looked at next) and says how it did against the code it changed and against the task's best, and the agent decides to keep it, revert it or change it on. A probe looks at the working tree before it is committed.",
   look: "An agent looks at the strips of the code as it stands and says whether they show the motion; a no is the agent's to act on, and only a yes lets it be tuned.",
   tune: "The search tunes the skill's timings and gains on its drill, hours of it, once its trial found it fighting better; its best comes back as a change to look at.",
   close: "The task is closed: done once every install run has run and its finish found it fighting better, or ended before that, recorded not met with why.",
@@ -181,7 +181,7 @@ export function nextOf(id, step, stages, { holder = null, fights, error = null, 
   if (step === "measure") return hub("the hub is measuring the code as it stands, its look and its fights, a quarter to half an hour where its fights are not read yet");
   if (step === "tune") return hub("the hub is tuning it");
   // A probe is the hub's turn at a step that is otherwise an agent's: a wait on it is held as a measure's is (forty asked within a minute, each answered at once).
-  if (probing) return hub("the hub is probing the working tree as it stands, its look and its fights, a quarter to half an hour");
+  if (probing) return hub("the hub is probing the working tree as it stands, its look about a minute, its fights where it is committed a quarter to half an hour");
   if (step === "look") return { who: "you", say: "have one that has made no change to it, a fresh agent given only its strips and how a person does the motion, say whether they show it",
     call: { ...post("verdict"), body: { by: "<its looker's own name>", looks: "<true or false>", note: "<what the frames show>" } } };
   const lost = notWinning(fights);
@@ -206,7 +206,9 @@ export const instruction = (id) => [
   `2. At "look": its look is judged by one that has neither changed the skill nor probed it, the hub refusing a verdict by one that has: give a fresh agent (a sub-agent, its own name) only the images its "strips" name `
     + "(files under research/looks/, never committed: a strip is never added to git) and how a person does the motion, nothing of what you changed or hope for, and have it read them against the motion and "
     + `POST /tasks/${id}/verdict { "by": <its name>, "looks": true or false, "note": <what the frames show> }: its yes is the recipe's look gate (requireLook). A no is yours to act on: revert the change or change it on.`,
-  `   Before a change is committed, POST /tasks/${id}/probe { "by" } has the hub look at the working tree as it stands, not committed, and read it in fights, judging nothing: its look, counts and fights are its "probed" fact. `
+  `   Before a change is committed, POST /tasks/${id}/probe { "by" } has the hub look at the working tree as it stands, not committed, judging nothing: its look and counts are its "probed" fact. `
+    + "A reading in fights is of committed code (each fork names the game it was forked on), so a probe reads fights only where nothing of the game is left uncommitted: to read a try in fights, commit it and report it, "
+    + "and where it reads worse, revert it and report that. A code measured before is not measured again, so the revert costs no measure. "
     + "Probe as often as a change needs; a change committed exactly as probed is measured by that look, not played again, and a commit of nothing a look reads (a document, a test) is not looked at. "
     + `Every reading in fights, a measure's or a probe's, is whole: the ${FIGHT_GATE} states its gate decides at, drawn in the same order for every code, so nothing reads a code at more of them.`,
   `3. At "change": read its facts (each change tried, its note, its counts against the code it changed, what the hub judged of it, and its "fights": `

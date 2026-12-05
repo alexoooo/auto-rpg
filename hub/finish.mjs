@@ -49,14 +49,14 @@ function meanOf(d) {
   return { bouts: n, mean: round(mean), se: se === null ? null : round(se) };
 }
 
-/** The opponents a task's skill does not meet: those its last fight reading found it never on offer against. */
+/** The opponents a task's skill is not read against: those its last fight reading found it never on offer against, or the same fights as another (`same`). */
 const neverOnOffer = (taskFacts) => new Set(Object.entries(taskFacts.findLast((f) => f.type === "measured" && f.fights?.opponents)?.fights.opponents ?? {})
   .filter(([, r]) => r.read === 0).map(([o]) => o));
 
 /** A fighter of the finish in a line. */
 const line = (one, variation) => `${one.fighter} (${one.from} with ${variation}): ${one.failed ? `failed, ${one.failed}`
   : `${one.against.with.join("-")} against its base's ${one.against.without.join("-")} in the same ${one.against.bouts} bouts, ${one.against.mean >= 0 ? "+" : ""}${one.against.mean} ± ${one.against.se} a bout, `
-    + `at ${one.against.opponents.join(", ") || "no opponent"}${one.against.unmet.length ? ` (${one.against.unmet.join(", ")} left out, never on offer)` : ""}; compute ${one.compute?.toFixed(2) ?? "not read"}`}`;
+    + `at ${one.against.opponents.join(", ") || "no opponent"}${one.against.unmet.length ? ` (${one.against.unmet.join(", ")} left out, never on offer or the same fights as another)` : ""}; compute ${one.compute?.toFixed(2) ?? "not read"}`}`;
 
 /**
  * Task `s`'s finish on the record `facts`, its fighters played by `fight` on `commit`, asked as
