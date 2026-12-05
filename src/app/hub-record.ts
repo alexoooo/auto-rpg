@@ -498,7 +498,8 @@ export function skillStep(state: SkillTaskState, code: string): SkillStep {
   if (state.pending) return "measure";
   if (state.tuning || (state.candidate && state.approved)) return "tune";
   if (state.reverts >= STUCK_AFTER) return "stuck";
-  if (state.baseline?.code !== code) return "measure";
+  // A code whose look played and was never read in fights (measured before the reading was) is measured again, its look reused.
+  if (state.baseline?.code !== code || (state.baseline.look !== null && state.baseline.fights === undefined)) return "measure";
   if (state.candidate) return "look";
   return state.baseline.look !== null && !state.verdicts.has(state.baseline.look) ? "look" : "change";
 }
