@@ -281,6 +281,10 @@ export interface Ran {
 /** Whether a skill fights better: each frontier fighter of its body played holding it, and the record it is read against. */
 export interface Rated {
   readonly met: boolean;
+  /** Every fighter's pairs as one (`hub/finish.mjs`'s `pooled`): what it is met on. Absent on a reading before it was. */
+  readonly pooled?: { readonly bouts: number; readonly mean: number; readonly se: number | null };
+  /** The fight reading it was asked on (`fightsOn`): its gap, error and states, so a gap in fights is set beside what it came to in bouts. */
+  readonly fights?: { readonly gap: number; readonly se: number; readonly read: number } | null;
   readonly record: { readonly fighter: string | null; readonly rating: number | null };
   readonly fighters: readonly {
     readonly from: string;

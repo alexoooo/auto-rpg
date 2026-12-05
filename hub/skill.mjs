@@ -399,15 +399,19 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     });
   }
 
-  /** Task `id`'s finish (`finish`) as its run `step` asks, asked by `by`: its reading kept as its `ran` fact (`rated`), its words in its log. */
+  /**
+   * Task `id`'s finish (`finish`) as its run `step` asks, asked by `by`: its reading kept as its `ran` fact (`rated`), its words in its log;
+   * beside it, the fight reading it was asked on (`fightsOn`, its gap, error and states), so what a gap in fights comes to in bouts is read from the record.
+   */
   async function rate(id, step, by) {
     const s = stateOf(id), code = codeKey(), dir = `.tmp/hub/${id}`;
     await asHub(id, async () => {
+      const reading = fightsOn(s), fights = reading && !reading.failed ? { gap: reading.gap, se: reading.se, read: reading.read } : null;
       const { rated, said } = await finish({ s, facts, fight, commit: repo.head(), by: `hub, ${id}'s ${step.run}`, best: !!step.best, notWorse: !!step.notWorse });
       mkdirSync(join(root, dir), { recursive: true });
       const log = `${dir}/${step.run}-${Date.now().toString(36)}.log`;
       writeFileSync(join(root, log), `${said}\n`);
-      record({ type: "ran", at: now(), by, task: id, run: step.run, code, args: [], log, said, rated });
+      record({ type: "ran", at: now(), by, task: id, run: step.run, code, args: [], log, said, rated: { ...rated, fights } });
       commitRecord(`${id}: its ${step.run} run done: ${rated.met ? "it fights better" : "it fights no better"} (the record ${rated.record.rating})`);
     });
   }
