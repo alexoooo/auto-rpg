@@ -70,32 +70,33 @@ sides; neither `52e431` nor `4c8515`, below, is in the record now), by throwaway
 - **It enters as a `straight-punch` variation a fighter holds** (`"straight-punch/head"` in its
   `skills`), so a fighter not holding it plays as before, its Option aimed at the head (`high`).
 - **Its drill is the punch cell's trials it is offered** (`punch`, its high mark).
-- **Its opponents fight back, and stay the same through the task**: the hub fixes a task's panel
-  as it opens, the six highest-rated fighters (`strongest`, `src/app/hub-record.ts`), written on
-  its opening fact. Its fights are read on the strongest of them against the others; its trial
-  and its finish play each of them holding the punch and not, against the others
-  (`subjectsOf`, `hub/fights.mjs`).
+- **Its opponents fight back, do not hold it, and stay the same through the task**: the hub fixes
+  a task's panel as it opens, the six highest-rated fighters that do not hold the variation
+  (`strongest`, `src/app/hub-record.ts`), written on its opening fact. Its fights are read on the
+  strongest of them against the others; its trial and its finish play each of them holding the
+  punch and not, against the others (`subjectsOf`, `hub/fights.mjs`). The owner, 2026-12-05: "if
+  we are testing what a skill adds, how does it make sense to compare it to other opponents who
+  have the exact same skill?" The four highest-rated fighters hold the head punch from the first
+  task: on the panel they would change with every change to the punch, and three of the five
+  opponents its fights are read against would throw it.
 - **What that comes to for this task**, read from the record on 2026-12-05: the panel is
-  `option-tuned-runs-5-04cfa1`, `option-tuned-best-1-9bccc0`, `option-tuned-8a5fe8` and
-  `option-tuned-runs-20-e6d69e`, all four holding the head punch from the first run, then
-  `option-tuned-best-1-6c1142` and `option-tuned-keeps-0.75-9b2e14`, which do not. Its fights are
-  read on `option-tuned-runs-5-9459a0` (the first, without the head punch) against the other
-  five. So the punch is judged against fighters that throw it, and its panel was shaped by the
-  first run's bouts: it is fixed before any bout of the new task, not before any bout of the
-  punch. The fighters the first finish's gains were against (`-initiative-0.5-bbf583`, eighth by
-  rating, `-initiative-0.6-958c63` and `option-tuned-8b7a7d`) are not on it. The sixth and the
-  seventh rate 1082 and 1081: a bout more on the record before the task opens may change the
-  last of them.
+  `option-tuned-best-1-6c1142` (1082), `option-tuned-keeps-0.75-9b2e14` (1082),
+  `option-tuned-rethink-0.05-f995a1` (1081), `option-tuned-initiative-0.5-bbf583` (1079),
+  `option-tuned-carry-0.75-168c46` (1078) and `option-tuned-carry-0.25-6e548e` (1075), the
+  seventh at 1066. Its fights are read on `best-1-6c1142` against the other five. All six are the
+  Tuned Warrior a setting apart, so its opponents are nearer its mirror than the first task's
+  were; `-initiative-0.5-bbf583`, the one opponent the first finish's gains were against, is one
+  of them. Two of the six have a holder rated already (`best-1-9bccc0`, `-initiative-0.5-90dbcc`);
+  the other four holders are new fighters.
 - **Every fight reading is whole**: about 240 states (`FIGHT_GATE`), drawn in the same order for
   every code, about 48 a matchup, read to about ±0.0065; a change beside its baseline at the
   states both read, to about ±0.006 (the three changes set beside their baselines read ±0.007
   to ±0.010 at 84 to 105 states). Its gate is a gap above twice the error, so about 0.013 of a
   bar ahead after 3 s.
-- **What the finish can see**: five pairs of fighters (`best-1-6c1142` and `best-1-9bccc0` are
-  one pair), 24 fighter-and-opponent matchups of 22 bouts, 528 pairs; at the third finish's
-  spread (± 0.095 over 66 pairs, ±0.77 a pair) that reads ± 0.034, a gain above 0.07 a bout,
-  about 50 points of rating. Its trial, the first fighter alone, is 110 pairs, ± 0.073: it says
-  only that the punch is not worse by 0.15.
+- **What the finish can see**: six pairs of fighters, 30 fighter-and-opponent matchups of 22
+  bouts, 660 pairs; at the third finish's spread (± 0.095 over 66 pairs, ±0.77 a pair) that reads
+  ± 0.030, a gain above 0.06 a bout, about 40 points of rating. Its trial, the first fighter
+  alone, is 110 pairs, ± 0.073: it says only that the punch is not worse by 0.15.
 
 ## What each step costs
 
@@ -106,11 +107,11 @@ or `AUTO_RPG_LANES`):
 | Step | What runs | About |
 | --- | --- | --- |
 | A change measured | its look, then about 240 fight states | a quarter to half an hour (60 states in its mirror took 5 min; against the frontier's fighters, up to 8 s a state) |
-| The first measure | each matchup with no bank banked first, 12 bouts | 4 to 5 min each, all five on a machine with no banks |
+| The first measure | each matchup with no bank banked first, 12 bouts | 4 to 5 min each, all five: none of its panel's is banked |
 | Its trial | 220 bouts | 15 to 20 min (132 bouts took 8 to 9) |
 | Tune | the search, ended by the hub on its readings | up to its 4 h budget |
 | Install | bank, fork, fit, read, brings, table, fingerprint, inventory | about 2 h (the bank 45 min; what a run writes is measured as a change) |
-| Its finish | 1056 bouts | about 1.5 h |
+| Its finish | 1320 bouts | about 2 h |
 
 So an hour of the task is two to four changes, each judged. Its tune, its table and its finish
 are spent only on a punch whose fights passed the gate and whose trial was not worse: the hub
@@ -122,22 +123,25 @@ spend, as one lead of step 3.
 
 ### 1. Open a new task, and read the punch as it stands
 
-The old task `man-straight-punch-head-mx8imlgi` was opened before a task's panel was fixed, so it
-reads as closed on every hub that runs this code and stands in no one's way. A new one is opened
-on `man`, `straight-punch/head`, its cell `punch`, on the code as it stands, by an agent that did
-not write the hub, on a hub that runs this code: on 2026-12-05 that is `ao-d2`, its main ahead
-of what `DESKTOP-39FTBUU` has (nothing is pushed without the owner's word), with no banks, so
-its first measure banks its five matchups first. Its measure is the reading: its look, judged by
-an agent that did not make it (the yes an earlier task's agent wrote on this code is no verdict
-of this one's), and its fights at about 240 states against the panel.
+The old task `man-straight-punch-head-mx8imlgi` is closed, not met, with why (the owner,
+2026-12-05). A new one is opened on `man`, `straight-punch/head`, its cell `punch`, on the code
+as it stands, on a hub that runs this code, and is worked on the machine whose hub opened it.
+Whoever keeps the hub opens it and watches its first measure through: it is the fight reading's
+first run since its arguments changed, and a failure there is the hub's to mend, in files the
+skill's agent is refused. From there it is worked by an agent that did not write the hub. Its
+measure is the reading: its look, judged by an agent that did not make it (the yes an earlier
+task's agent wrote on this code is no verdict of this one's), and its fights at about 240 states
+against the panel, each of its five matchups banked first.
 
-The record says to expect a gap near nothing: against `option-tuned-8a5fe8` and
-`option-tuned-best-1-9bccc0`, two of the five it will be read against, it read −0.0004 ± 0.0116
-and −0.0039 ± 0.0117 at 82 and 78 states.
+The record does not say what to expect. Against the strongest then, holding the punch
+themselves, it read −0.0001 ± 0.0066 at 245 states; in its mirror, +0.0233 ± 0.0084 at 113; and
+against `-initiative-0.5-bbf583`, the one of its panel it has been read against, −0.0226 ± 0.02
+at 31 states.
 
 ### 2. Where its fights show it helps, its trial
 
-The gap above twice its error: its trial, the finish on `runs-5-04cfa1` alone. Not worse there,
+The gap above twice its error: its trial, the finish on `best-1-6c1142` alone (its holder
+`best-1-9bccc0`). Not worse there,
 it goes on to step 4. Worse, it is developed again from those bouts (`GET /bouts/<fighter>`).
 
 ### 3. Make it fight better, where it does not
@@ -151,14 +155,20 @@ leads, from the readings below:
   fit it again (`fingerprint`, `inventory`, `bank`, `fork`, `fit`, `read`, `brings`) may be run
   between changes, in the recipe's order, and a punch priced on its code of a change ago may lose for its price.
 - **What it leaves open**: its own upper and middle trunk took more.
-- **It read ahead in its own mirror and not against the strongest**: +0.0233 ± 0.0084 at 113
+- **A blow on the head lands for little**: 0.042 hp a trial where the trunk punch took 0.30 on
+  the same trials. Each of six read met the face, which keeps 0.38 of the blow's energy, and the
+  head, light, moves off the fist; a clean one takes 2.00 to 2.14 times a trunk punch (the
+  readings below, before the punch was written). So how it meets the head (where on it, how
+  square, the fist still driven as it lands) is its motion's lead.
+- **It read ahead in its own mirror and not against the strongest then**: +0.0233 ± 0.0084 at 113
   states against the same Warrior not holding it, and at that same code +0.0125 ± 0.0109 at 83
   states against `option-outcomes-7eab9b`, `option-tuned-8a5fe8` and `best-1-9bccc0`; the two
   codes after it read +0.0062 ± 0.0082 at 148 and −0.0001 ± 0.0066 at 245 against the same
   three. What those three do at the states where it is taken that the
   mirror does not is read from the reading's own words (its `why`, each opponent apart).
-- **Its gains in bouts were against one opponent**, `-initiative-0.5-bbf583`, not on the panel:
-  what that fighter does that the punch answers is read from those bouts.
+- **Its gains in bouts were against one opponent**, `-initiative-0.5-bbf583`, now on its panel:
+  what that fighter does that the punch answers is read from those bouts, and from its fights
+  against it.
 
 The task ends as the hub's instruction says: closed with why where no change moves its fights,
 stopped by the hub after five changes in a row short of its best (worse, held, or kept and its
