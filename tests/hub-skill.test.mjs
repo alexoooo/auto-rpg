@@ -9,7 +9,7 @@ import "./harness/preload-data.mjs"; // the frontier names its fighters from the
 import { notWinning, RUNS, STALL } from "../hub/recipe.mjs";
 import { fightMatchups } from "../hub/fights.mjs";
 import { skillWorkflow } from "../hub/skill.mjs";
-import { COMPUTE_METHOD, FIGHT_HORIZON, skillStep, skillTasks, STUCK_AFTER } from "../src/app/hub-record.ts";
+import { COMPUTE_METHOD, FIGHT_HORIZON, skillStep, skillTasks, STUCK_AFTER, TASK_CHANGES } from "../src/app/hub-record.ts";
 import { characterNamed, modelCharacter } from "../src/core/bodies/models.ts";
 
 /**
@@ -221,7 +221,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       "the best written keeps the verdict on its settings in its own look's verdict.md, where the install's fit reads it");
     await change("src/skill.json", JSON.stringify({ trials: 4, passed: 1, down: 1, value: 0.25, fights: best.value }), "installed: its predictor fitted again, the same in fights");
     await verdict("installed, a kick");
-    assert.match(hub.end(id, agent, "closed").body.error, /not installed: fingerprint, inventory, bank/, "a task is closed only once installed");
+    assert.match(hub.end(id, { by: agent }, "closed").body.error, /not done \(fingerprint, inventory, bank.*say why/, "a task closed before it is installed is not done, and says why");
     ok(hub.take(id, agent));
     assert.match(hub.install(id, { by: agent, run: "bank" }).body.error, /fingerprint, inventory first/, "the runs go in the recipe's order");
     for (const name of ["fingerprint", "inventory", "bank", "fork"]) await install(name);
@@ -240,7 +240,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     git("checkout", "--", "README");
     assert.match(hub.take(id, agent).body.error, /not measured: README changed/, "its writing is measured once the agent's edit is undone");
     await settled();
-    assert.match(hub.end(id, agent, "closed").body.error, /not installed: fingerprint, inventory, read, brings, table, rate to run/);
+    assert.match(hub.end(id, { by: agent }, "closed").body.error, /not done \(fingerprint, inventory, read, brings, table, rate to run\)/);
     for (const name of ["read", "brings", "table", "rate", "fingerprint", "inventory"]) await install(name);
     assert.deepEqual(fought.slice(2).map((one) => one.skills), [["kick/front", "move/move"], ["move/move"]],
       "the finish plays each of the frontier's Warriors holding the skill, then the Warrior itself against the same opponents but itself");
@@ -250,10 +250,16 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.equal(facts.findLast((f) => f.type === "ran" && f.run === "rate").rated.met, true, "it fights better: better than its base in the same bouts by more than twice the standard error");
     const rated = facts.findLast((f) => f.type === "ran" && f.run === "rate");
     facts.push({ ...rated, rated: { ...rated.rated, met: false } });
-    assert.match(hub.end(id, agent, "closed").body.error, /not met/, "a skill that fights no better is not done: an agent's close is refused");
+    assert.match(hub.end(id, { by: agent }, "closed").body.error, /its finish not met/, "a skill that fights no better is not done");
     assert.equal(stages().rate, "failed", "and its finish shows as failed, not done");
-    facts.pop();
-    ok(hub.end(id, agent, "closed"));
+    ok(hub.end(id, { by: agent, note: "its bouts are lost to the same counter whatever the kick" }, "closed"));
+    assert.deepEqual([step(), facts.at(-1).met, facts.at(-1).note], ["closed", false, "its bouts are lost to the same counter whatever the kick"],
+      "but ends where its agent says why, recorded not met: the head punch's could end only met, or by the owner's word for it");
+    ok(hub.end(id, { by: agent }, "reopened"));
+    await settled();
+    facts.splice(facts.indexOf(facts.findLast((f) => f.type === "ran" && f.run === "rate")), 1);
+    ok(hub.end(id, { by: agent }, "closed"));
+    assert.equal(facts.at(-1).met, true, "done: installed and its finish met");
     assert.equal(step(), "closed");
     assert.ok(Object.values(stages()).every((state) => state === "done"), "closed, every stage done");
     assert.deepEqual(facts.filter((f) => f.type === "ran").map((f) => [f.run, !!f.reference]), [...RUNS.map((one) => [one.run, !!one.keeps]), ["fingerprint", false], ["inventory", false]],
@@ -287,7 +293,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       "changed agent", "measured change", "judged true same",
       "ran fit agent", "changed run", "measured change", "judged true same",
       "ran read agent", "ran brings agent", "ran table agent", "ran rate agent", "ran fingerprint agent", "ran inventory agent",
-      "closed agent",
+      "closed agent", "reopened agent", "closed agent",
     ]);
     assert.match(facts.find((f) => f.type === "tuned").stopped, new RegExp(`not raised in ${STALL} readings`), "the hub ended the search on its readings");
   } finally {
@@ -330,4 +336,6 @@ test("a task stops after changes in a row making no progress on its best code", 
   facts.push({ type: "reopened", at: at(200), by: "owner", task });
   tried(201, "better");
   assert.deepEqual([state().unimproved, state().best.code], [0, "c201"], "a change making progress is its best");
+  for (let k = 1; k < TASK_CHANGES; k++) tried(201 + k, k % 4 ? "same" : "better");
+  assert.deepEqual([state().tries, skillStep(state(), state().baseline.code)], [TASK_CHANGES, "stuck"], "and however it progresses, it stops once its changes are spent");
 });

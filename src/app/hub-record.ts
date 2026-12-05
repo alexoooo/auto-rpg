@@ -312,8 +312,10 @@ export interface Ended {
   readonly at: string;
   readonly by: string;
   readonly task: string;
-  /** A close's finish: whether the skill fights better (its `rate` run's `met`). */
+  /** A close's: whether it closes done, its finish met and every install run run (closes before this field said only the finish's `met`). */
   readonly met?: boolean;
+  /** A close not met: why it ends there, said by whoever closed it. */
+  readonly note?: string;
 }
 
 /** A defect of the hub's that whoever held a skill task found, reported on it in place of a change to the referee's files (`REFEREE`, `hub/recipe.mjs`). */
@@ -493,6 +495,13 @@ export function belowFrontier(events: readonly HubEvent[], group = sameBody): Ma
 export const STUCK_AFTER = 5;
 
 /**
+ * **How many changes a skill task is given** each time it is opened or reopened, counted as
+ * `STUCK_AFTER` counts them: past it, it stops as a task stuck does, however it progresses, so a
+ * task left unattended ends rather than running on while each few changes edge its best.
+ */
+export const TASK_CHANGES = 30;
+
+/**
  * **What a change did**, its look `after` against the look of the code it changed `before`, and,
  * where both were read in fights, its fights against its baseline's state by state (`against`,
  * `pairedFights`). The hub says it; the agent decides what to keep. In fights first, what a skill is
@@ -520,8 +529,7 @@ export function judge(before: Count, after: Count, tuned = false, against: { rea
 
 /**
  * Where a skill task is: the hub measuring, a look's verdict awaited, an agent's change awaited,
- * the skill's search running or its best being written, stopped after `STUCK_AFTER` changes in a
- * row making no progress, or closed.
+ * the skill's search running or its best being written, stopped for its changes (`stuck`), or closed.
  */
 export type SkillStep = "measure" | "look" | "change" | "tune" | "stuck" | "closed";
 
@@ -548,6 +556,8 @@ export interface SkillTaskState {
   readonly verdicts: ReadonlyMap<string, Verdict>;
   readonly pending: Changed | null;
   readonly unimproved: number;
+  /** The changes counted toward `TASK_CHANGES` since it was opened or last reopened. */
+  readonly tries: number;
   readonly tuning: Tuning | null;
   readonly candidate: Tuned | null;
   readonly approved: boolean;
@@ -560,11 +570,11 @@ const isSkillEvent = (e: HubEvent): e is SkillEvent => e.type !== "tried" && e.t
 /** Every skill task in the record, the oldest opened first. */
 export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
   const facts = events.filter(isSkillEvent).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-  type Building = { task: SkillTask; facts: SkillEvent[]; kept: Kept[]; verdicts: Map<string, Verdict>; pending: Changed | null; after: Measured | null; best: Measured | null; unimproved: number;
+  type Building = { task: SkillTask; facts: SkillEvent[]; kept: Kept[]; verdicts: Map<string, Verdict>; pending: Changed | null; after: Measured | null; best: Measured | null; unimproved: number; tries: number;
     tuning: Tuning | null; candidate: Tuned | null; approved: boolean; tuned: boolean; closed: boolean };
   const tasks = new Map<string, Building>();
   for (const e of facts) {
-    if (e.type === "skill-task") { tasks.set(e.task, { task: e, facts: [e], kept: [], verdicts: new Map(), pending: null, after: null, best: null, unimproved: 0, tuning: null, candidate: null, approved: false, tuned: false, closed: false }); continue; }
+    if (e.type === "skill-task") { tasks.set(e.task, { task: e, facts: [e], kept: [], verdicts: new Map(), pending: null, after: null, best: null, unimproved: 0, tries: 0, tuning: null, candidate: null, approved: false, tuned: false, closed: false }); continue; }
     const t = tasks.get(e.task);
     if (!t) continue;
     t.facts.push(e);
@@ -587,6 +597,7 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
           const progress = e.progress ?? (!e.kept ? "worse" : e.did ?? "better"), hubs = t.pending?.by === "run" || t.pending?.by === "search";
           if (progress === "better" && e.kept && t.after) t.best = t.after;
           t.unimproved = progress === "better" ? 0 : progress === "same" || hubs ? t.unimproved : t.unimproved + 1;
+          if (!hubs) t.tries++;
         }
         t.pending = null; break;
       case "verdict":
@@ -597,13 +608,16 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
       case "tuning": t.tuning = e; t.candidate = null; t.approved = false; break;
       case "tuned": t.tuning = null; t.candidate = e.kept === "best" && e.look ? e : null; t.approved = false; t.tuned ||= e.failed === undefined; break;
       case "priced": case "probed": case "ran": case "reported": break;
-      case "reopened": t.unimproved = 0; t.closed = false; break;
+      case "reopened": t.unimproved = 0; t.tries = 0; t.closed = false; break;
       case "closed": t.closed = true; break;
       default: { const never: never = e; throw new Error(`no skill fact ${JSON.stringify(never)}`); }
     }
   }
   return [...tasks.values()].map(({ after: _, ...state }) => ({ ...state, baseline: state.kept.at(-1)?.measured ?? null }));
 }
+
+/** Whether a task stops for its changes: `STUCK_AFTER` in a row making no progress on its best, or `TASK_CHANGES` since it was opened or reopened. */
+export const stuck = (state: SkillTaskState): boolean => state.unimproved >= STUCK_AFTER || state.tries >= TASK_CHANGES;
 
 /** A fight reading that read something. */
 export type FightRead = Exclude<FightReading, { readonly failed: string }>;
@@ -621,7 +635,7 @@ export function skillStep(state: SkillTaskState, code: string, current: (fights:
   if (state.closed) return "closed";
   if (state.pending) return "measure";
   if (state.tuning || (state.candidate && state.approved)) return "tune";
-  if (state.unimproved >= STUCK_AFTER) return "stuck";
+  if (stuck(state)) return "stuck";
   const fights = state.baseline?.fights;
   if (state.baseline?.code !== code || (state.baseline.look !== null && (fights === undefined || (!("failed" in fights) && !current(fights))))) return "measure";
   if (state.candidate) return "look";

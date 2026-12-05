@@ -48,10 +48,10 @@
  *   best alone, before it is tuned, and once tuned (the recipe's step 5), or at any time for those that price it, each of the recipe's
  *   install runs (`INSTALL`), in its order, on the hub's queue within a budget; what one writes is a
  *   change, measured as any other, and what one prints is its `ran` fact.
- * - `stuck` after `STUCK_AFTER` changes in a row making no progress on its best code, until it is
- *   reopened; `closed` once installed
- *   (every install run run, the last ones on the code it closes on) and its finish met (`met`: it
- *   fights better); the owner closes it at will.
+ * - `stuck` after `STUCK_AFTER` changes in a row making no progress on its best code, or
+ *   `TASK_CHANGES` since it was opened, until it is reopened; `closed` by whoever may act on it,
+ *   done (`met`) once installed (every install run run, the last ones on the code it closes on) and
+ *   its finish met, else not met with why (`note`): an end that is not a success is said as one.
  *
  * A task is the hub's that opened it (`hub`, its machine's name): another's shows here as its
  * record has it and is worked there. A measurement is of the code (`codeKey`), so the hub's own
@@ -65,7 +65,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { join, relative } from "node:path";
-import { fightsNow, judge, skillStep, skillTasks, STUCK_AFTER } from "../src/app/hub-record.ts";
+import { fightsNow, judge, skillStep, skillTasks, stuck, STUCK_AFTER, TASK_CHANGES } from "../src/app/hub-record.ts";
 import { lookCode, lookDir } from "../research/look-gate.mjs";
 import { notCode, repository } from "./code.mjs";
 import { FIGHTS, fightReader, inFights, pairedFights } from "./fights.mjs";
@@ -175,9 +175,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   const shown = (s, code = codeKey()) => {
     const { task: id, body, variation, cell, hub } = s.task, looked = s.candidate?.look ?? s.baseline?.look ?? null, step = stepOf(s, code);
     return { id, workflow: "skill", step, holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null,
-      input: { instruction: instruction(id), body, variation, cell, hub, stuckAfter: STUCK_AFTER, search: searchOf(variation, code) },
+      input: { instruction: instruction(id), body, variation, cell, hub, stuckAfter: STUCK_AFTER, changes: TASK_CHANGES, search: searchOf(variation, code) },
       facts: s.facts, baseline: s.baseline, candidate: s.candidate, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
-      looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], unimproved: s.unimproved,
+      looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], unimproved: s.unimproved, tries: s.tries,
       stages: stagesOf(s, step, code, running.get(id) ?? null, (kind) => jobs.has(`${kind} ${id}`), !notWinning(fightsOn(s))) };
   };
 
@@ -618,20 +618,25 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       return answer(200, shown(stateOf(id)));
     },
 
-    /** `reopened` a task stuck, or `closed` one. */
-    end(id, by, type) {
+    /**
+     * `reopened` a task stuck or closed, or `closed` one, by anyone but one that holds it not: done
+     * (`met`) where every install run is run and its finish met, else not met, with why (`note`).
+     */
+    end(id, { by, note }, type) {
       const s = stateOf(id);
       if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: ${type} there`);
-      if (type === "reopened" && !s.closed && s.unimproved < STUCK_AFTER) return refuse(409, "it is neither stuck nor closed");
+      const holder = holders.get(id);
+      if (holder && holder.by !== by) return refuse(409, `${holder.by} holds it`);
+      if (type === "reopened" && !s.closed && !stuck(s)) return refuse(409, "it is neither stuck nor closed");
       if (type === "closed" && s.closed) return refuse(409, "it is closed");
-      if (type === "closed" && by !== "owner") {
-        const left = toInstall(s, codeKey());
-        if (left.some((one) => unmetOf(s, one.run))) return refuse(409, "not met: the skill fights no better than the fighters it was made from; develop it, then run the table, rate, fingerprint and inventory again");
-        if (left.length) return refuse(409, `not installed: ${left.map((one) => one.run).join(", ")} to run${left.some((one) => one.final) ? " (the last ones on the code as it stands)" : ""}`);
-      }
+      const left = type === "closed" ? toInstall(s, codeKey()) : [], why = typeof note === "string" ? note.trim() : "";
+      if (type === "closed" && left.length && !why) return refuse(400, `not done (${left.map((one) => one.run).join(", ")} to run${left.some((one) => unmetOf(s, one.run)) ? ", its finish not met" : ""}): `
+        + "closed so, it is recorded not met; say why it ends here: { note }");
       const rated = type === "closed" ? s.facts.findLast((f) => f.type === "ran" && f.run === FINISH && f.rated)?.rated : undefined;
-      record({ type, at: now(), by, task: id, ...(rated ? { met: rated.met } : {}) });
-      commitRecord(`${id} ${type} by ${by}${rated ? `: it fights ${rated.met ? "better" : "no better"} (the record ${rated.record.rating})` : ""}`);
+      const met = type === "closed" ? !left.length : undefined;
+      holders.delete(id);
+      record({ type, at: now(), by, task: id, ...(met === undefined ? {} : { met }), ...(why ? { note: why } : {}) });
+      commitRecord(`${id} ${type} by ${by}${met === undefined ? "" : met ? `: done, it fights better (the record ${rated?.record.rating})` : `, not met: ${why.split("\n")[0]}`}`);
       if (type === "reopened") queue(id);
       return answer(200, shown(stateOf(id)));
     },

@@ -196,6 +196,10 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   rest it scored 0.58 a bout to its base's 0.35. Ratings and compute are read beside it. A skill
   task closed says met or not (`met`); its table cells may not hold it at all (the head punch's
   held only the trunk punch), so its fights are where it is read.
+- **A task ends honestly**: done (`met`) once installed and its finish met, or closed before that
+  by whoever works it, recorded not met with why (`note`), and it is given `TASK_CHANGES` changes
+  each time it is opened, then stops as a task stuck does. The head punch's could end only met or
+  by the owner's word that it was, so a skill that did not help was run on.
 - **Widen one case at a time** (the other hand, loadouts, approaches, moving targets, misses),
   keeping the earlier cases in the mix.
 - **Confirm once on the cells' cases at 120 and 480 Hz.**

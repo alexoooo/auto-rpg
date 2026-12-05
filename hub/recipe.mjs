@@ -3,7 +3,7 @@
  * how long a run the hub starts goes on (`STALL`), what whoever takes a task is asked to do
  * (`instruction`), where a task stands in it (`stagesOf`), and what referees it (`REFEREE`).
  */
-import { STUCK_AFTER } from "../src/app/hub-record.ts";
+import { STUCK_AFTER, TASK_CHANGES } from "../src/app/hub-record.ts";
 import { FIGHT_GATE, FIGHTS } from "./fights.mjs";
 
 /**
@@ -110,7 +110,7 @@ const DOES = {
   change: "An agent commits one change; the hub measures it at once (its strips captured, to be looked at next) and says how it did against the code it changed and against the task's best, and the agent decides to keep it, revert it or change it on. A probe reads the working tree, or reads the code at more states.",
   look: "An agent looks at the strips of the code as it stands and says whether they show the motion; a no is the agent's to act on, and only a yes lets it be tuned.",
   tune: "The search tunes the skill's timings and gains on its drill, hours of it, once its trial found it fighting better; its best comes back as a change to look at.",
-  close: "The task is closed once every install run has run and its finish found it fighting better.",
+  close: "The task is closed: done once every install run has run and its finish found it fighting better, or ended before that, recorded not met with why.",
 };
 
 /** The install runs task state `s` has still to run before it closes on `code`. */
@@ -149,7 +149,7 @@ export function stagesOf(s, step, code, doing = null, queued = () => false, winn
     ...INSTALL.map((one) => run(one, "install", (one.prices || tuned && winning) && one.after.every((before) => ranOf(s, before)))),
   ];
   const installed = stages.every((one) => one.phase !== "install" || one.state === "done"), closed = last((f) => f.type === "closed");
-  const said = closed && "met" in closed ? (closed.met ? "met: it fights better" : "not met: it fights no better") : "";
+  const said = closed && "met" in closed ? (closed.met ? "met: it fights better" : `not met${closed.note ? `: ${closed.note}` : ": it fights no better"}`) : "";
   return [...stages, stage("close", "close", s.closed ? "done" : installed ? "next" : "ahead", s.closed ? closed : null, s.closed ? said : "")];
 }
 
@@ -159,6 +159,8 @@ export const instruction = (id) => [
     + "passing its drill some of the time, tuned, installed; then the task closed. Nobody is asked anything on the way.",
   `1. GET /tasks/${id}. Its step says whose turn it is. At "measure" or "tune" the hub is working (a look about a minute, a search until its readings stop rising or its budget is spent, the hub ending it): GET it again later. `
     + `At "look" or "change", where its holder is null or you, POST /tasks/${id}/take { "by": <your name> }. At "stuck" stop, and report its facts. At "closed" it is done.`,
+  `   Where you see no way on (its fights do not move whatever you change, the motion cannot be made in this body, what it needs is outside the skill), say so and end it: `
+    + `POST /tasks/${id}/close { "by", "note": <why it ends here, from its facts> }, recorded not met. A task ended honestly is worth more than one run on: each is given ${TASK_CHANGES} changes, then stops as stuck does.`,
   `2. At "look": read the images its "strips" name (files under research/looks/, never committed: a strip is never added to git) against how a person does the motion. `
     + `POST /tasks/${id}/verdict { "by", "looks": true or false, "note": <what the frames show> }: its yes is the recipe's look gate (requireLook). A no is yours to act on: revert the change or change it on.`,
   `   Before a change is committed, POST /tasks/${id}/probe { "by" } has the hub look at the working tree as it stands, not committed, and read it in fights, judging nothing: its look, counts and fights are its "probed" fact. `
@@ -168,7 +170,7 @@ export const instruction = (id) => [
   `3. At "change": read its facts (each change tried, its note, its counts against the code it changed, what the hub judged of it, and its "fights": `
     + "how far ahead its side's bar was a few seconds on with the Mind holding it, at fight states where it is on offer against the fighters its finish plays, against with the Mind not holding it, whole and against each opponent, and how a change moved it from the code it changed, state by state). "
     + "The hub judges each change (\"judged\": \"did\", against the code it changed, and \"progress\", against the task's best code; in fights first, worse or better by more than twice the error, else on its drill) and reverts nothing: "
-    + "you decide whether to keep it, revert it (git revert, reported as a change like any other) or change it on; the task stops (\"stuck\") once " + STUCK_AFTER + " changes in a row make no progress on its best. "
+    + "you decide whether to keep it, revert it (git revert, reported as a change like any other) or change it on; the task stops (\"stuck\") once " + STUCK_AFTER + " changes in a row make no progress on its best, or " + TASK_CHANGES + " since it was opened. "
     + "Every commit is judged, one you did not report too (\"moved\"), and counts toward stuck. "
     + `Then make the change its state asks for, one you can say in a sentence, committed on main alone: nothing that measures or judges the skill (${REFEREE.join(", ")}), no look, nothing left uncommitted. `
     + `What is wrong with the hub, its reading or its look is not yours to change: POST /tasks/${id}/report { "by", "note" } says it on the task, and you go on with the skill.`,
@@ -185,8 +187,8 @@ export const instruction = (id) => [
     + "and what it prints is its \"ran\" fact: read it there, and put each reading in the next change's note.",
   `   - Installed (every run run, and the table, rate, fingerprint and inventory on the code as it stands) and its rate run's reading met: POST /tasks/${id}/close { "by" }. `
     + "Met is the skill fighting better: the fighters holding it scoring better than the fighters they were made from over all their bouts, the same bouts, against the opponents the skill meets. "
-    + "Not met, the skill is not done and the task does not close: read the rate's fighters (each one's bouts against its base's, GET /bouts/<fighter> for each bout and the Arena link that plays it again), "
-    + "make the change they ask for, and run the table, rate, fingerprint and inventory again on the code it makes.",
+    + "Not met, the skill is not done: read the rate's fighters (each one's bouts against its base's, GET /bouts/<fighter> for each bout and the Arena link that plays it again), "
+    + "make the change they ask for, and run the table, rate, fingerprint and inventory again on the code it makes; or, seeing no way on, close it with why.",
   `4. POST /tasks/${id}/result { "by", "commit": <its hash>, "note": <what it changes and why> }.`,
   "5. The hub measures it and says how it did. Read that from this task, its numbers as it gives them, never from memory, then go back to 1.",
 ].join("\n");

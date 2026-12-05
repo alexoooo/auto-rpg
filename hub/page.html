@@ -192,7 +192,7 @@ const factText = (f, notes) => ({
   probed: () => f.failed ? `probed: ${firstLine(f.failed)}` : `probed: ${counted(f.count)}`,
   tuning: () => `its search (${f.search}) begun`,
   tuned: () => `its search ended: ${f.failed ? firstLine(f.failed) : `the ${f.kept} kept`}`,
-  closed: () => `closed${"met" in f ? (f.met ? ": it fights better" : ": it fights no better") : ""}`,
+  closed: () => `closed${"met" in f ? (f.met ? ": done, it fights better" : `, not met${f.note ? `: ${firstLine(f.note)}` : ": it fights no better"}`) : ""}`,
   reopened: () => "reopened",
 })[f.type]();
 
@@ -241,16 +241,17 @@ const workflowChart = (task) => {
 
 /** A skill task: what it works on and where it is, its history newest first, the strips of its code as kept, and the owner's buttons. */
 const skillTask = (task) => {
-  const { body, variation, cell, stuckAfter } = task.input, said = el("p", { className: "note error" });
+  const { body, variation, cell, stuckAfter, changes } = task.input, said = el("p", { className: "note error" }), why = el("input", { placeholder: "why it ends here, if not done", style: "width: 18em" });
   const buttons = !task.mine ? null : el("span", {},
     task.step === "stuck" || task.step === "closed" ? el("button", { className: "act", type: "button", textContent: "Reopen", onclick: () => post(`/tasks/${task.id}/reopen`, {}, said) }) : null, " ",
-    task.step !== "closed" ? el("button", { className: "act", type: "button", textContent: "Close", onclick: () => post(`/tasks/${task.id}/close`, {}, said) }) : null);
+    task.step !== "closed" ? el("button", { className: "act", type: "button", textContent: "Close", title: "ends it; not done, it is recorded not met, with why: write it in the box beside",
+      onclick: () => post(`/tasks/${task.id}/close`, { note: why.value }, said) }) : null, " ", task.step !== "closed" ? why : null);
   const progress = task.tuning?.progress, searching = task.step === "tune" && task.tuning ? el("p", { className: "note" },
     `Searching (${task.tuning.search}) since ${timeText(task.tuning.at)}: ${progress ? `generation ${progress.generations}, best score ${progress.best?.toFixed(3) ?? "–"}, ${Math.round(progress.seconds / 60)} min` : "starting"}. `,
     task.mine ? el("button", { className: "act", type: "button", textContent: "Stop", onclick: () => post(`/tasks/${task.id}/stop`, {}, said) }) : null) : null;
   const tune = task.mine && task.step === "change" && task.input.search ? el("button", { className: "act", type: "button", textContent: "Tune", title: `its search (${task.input.search}) to its plateau`,
     onclick: () => post(`/tasks/${task.id}/tune`, {}, said) }) : null;
-  const where = `${task.step}${task.holder ? `, held by ${task.holder.by}` : ""}${task.unimproved ? ` · ${task.unimproved} of ${stuckAfter} changes in a row without progress on its best` : ""}`;
+  const where = `${task.step}${task.holder ? `, held by ${task.holder.by}` : ""}${task.unimproved ? ` · ${task.unimproved} of ${stuckAfter} changes in a row without progress on its best` : ""}${changes ? ` · ${task.tries ?? 0} of its ${changes} changes` : ""}`;
   // At its look, the owner's verdict on the strips beneath: what the frames show, and whether that is the motion.
   const noteBox = el("input", { placeholder: "what the frames show, against how a person does the motion", style: "width: 40em" });
   const verdict = (looks) => () => noteBox.value.trim() ? post(`/tasks/${task.id}/verdict`, { looks, note: noteBox.value }, said) : (said.textContent = "say what the frames show first");
