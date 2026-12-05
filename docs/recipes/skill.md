@@ -99,16 +99,24 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   agent decides what to keep (the owner, 2026-12-05: "shouldn't it be up to the developing agent if
   it should be reverted or otherwise modified?"): a hub that reverted on the drill when fights could
   not tell cut a change off at its first step. A task stops after `STUCK_AFTER` changes in a row
-  making no progress on its best, a change tried and reverted one of them. And a skill is tuned and installed only once it shows the skill
-  helps (`notWinning`): the head punch was tuned and run through every install run, hours of
+  making no progress on its best, a change tried and reverted one of them. And a skill is trialled,
+  tuned and installed only once it shows the skill helps (`notWinning`): the head punch was tuned and run through every install run, hours of
   them, on a reading of +0.006 ± 0.008 against the fighters its rate plays, the Mind taking it at
   95% of the states it was on offer and doing better for it at 53%. Whether it fights better in
-  bouts is its trial and its finish (step 5). The head punch reached install,
+  bouts is its trial (below) and its finish (step 5). The head punch reached install,
   20 of 32 on its pad, with no reading of what it did against a foe: whether a skill works is read
   through its development, not once at its end. Read in its body's Warrior's mirror alone, it
   read +0.026 ± 0.008 through its install, and its rate then found it drew where the same Warrior
   without it beat a body that falls limp (`f54a20aa`): a reading is of the opponents it is read
   against, so it is read against the rate's, each apart.
+- **Then its trial** (`TRIAL`, `hub/recipe.mjs`; `POST /tasks/<id>/run { by, run: "trial" }`): the
+  finish (step 5) on the frontier's best fighter alone, the one its fights are read from, one of
+  the finish's pairs, about 20 minutes; the skill is tuned and installed only once it is met, the
+  hours of a search and the install spent only on a skill shown to win in bouts. A search tunes on
+  the drill, not in fights, so it does not make a skill that loses win (the owner, 2026-12-05:
+  "move the trial before tune"). Its fight reading is a fork's 3 s, at one fighter; the finish is
+  whole bouts, and the one reading taken before a finish (+0.026 ± 0.008, in the mirror alone) was
+  followed by +0 ± 0.095 a bout. The finish plays its pair again only where the game moved since.
 - **One that succeeds on none is not tuned**: search and training on it stay flat (the sword
   thrust, `7cd65504`, `39588333`, `d70fdeeb`; the Rogue's club, `e0bbce4a`; the Skeleton's punch,
   `8ed9abf4`).
@@ -149,18 +157,12 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 
 ### 5. Install and confirm
 
-- **Its runs are the hub's** (`INSTALL`, `hub/recipe.mjs`; `POST /tasks/<id>/run { by, run }`): its
-  trial, the fingerprint and inventory kept as its reference, the bank, its forks, the predictors fitted,
+- **Its runs are the hub's** (`INSTALL`, `hub/recipe.mjs`; `POST /tasks/<id>/run { by, run }`), once
+  tuned: the fingerprint and inventory kept as its reference, the bank, its forks, the predictors fitted,
   read and priced, the table cells, its finish in the ratings (`rate`), then the fingerprint and
   inventory compared, in that order, each within the hub's budget; what a run writes comes back as
   a change, and the task closes only once each has run. An agent's shell is refused the research
   scripts that play the game (`.claude/settings.json`). The bullets below are what those runs are.
-- **Its trial comes first** (`trial`): the finish below on the frontier's best fighter alone, the one
-  its fights are read from, one of the finish's pairs; nothing after it runs until it is
-  met, the hours of the rest spent only on a skill shown to win in bouts. Its fight reading is a
-  fork's 3 s, at one fighter; the finish is whole bouts, and the one reading taken before a finish
-  (+0.026 ± 0.008, in the mirror alone) was followed by +0 ± 0.095 a bout. The finish plays its
-  pair again only where the game moved since.
 - **It closes on whether it fights better** (`rate`): each frontier fighter of its body, the skill
   added, played against the frontier as a proposal is, then the fighter it was made from played
   against the same opponents on the same game, each bout set beside its base's at the same

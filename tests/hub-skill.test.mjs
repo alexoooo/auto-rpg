@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import "./harness/preload-data.mjs"; // the frontier names its fighters from the game's data, as the hub's server loads it
-import { INSTALL, notWinning, STALL } from "../hub/recipe.mjs";
+import { notWinning, RUNS, STALL } from "../hub/recipe.mjs";
 import { fightMatchups } from "../hub/fights.mjs";
 import { skillWorkflow } from "../hub/skill.mjs";
 import { COMPUTE_METHOD, FIGHT_HORIZON, skillStep, skillTasks, STUCK_AFTER } from "../src/app/hub-record.ts";
@@ -180,25 +180,15 @@ test("an agent alone takes a skill from not written to installed through the hub
     await verdict("the same kick, committed with no result");
     ok(hub.take(id, agent));
     assert.match(hub.tune(id, { by: agent }).body.error, /does not fight better yet/, "a skill whose fights do not show it helps is not tuned");
+    assert.match(hub.install(id, { by: agent, run: "trial" }).body.error, /does not fight better yet/, "nor trialled");
     error = 0;
     ok(hub.probe(id, { by: agent }));
     await settled();
     ok(hub.take(id, agent));
-    ok(hub.tune(id, { by: agent }), "a probe of the code as it stands reads it at more states: its reading is the code's");
-    await settled();
-    assert.equal(step(), "look", "the search's best awaits a verdict on its look");
-    await verdict("its best, a kick");
-    assert.equal(readFileSync(join(root, "src/skill.json"), "utf8"), JSON.stringify(best), "the best is written");
-    assert.equal(step(), "change");
-    assert.match(readFileSync(join(root, facts.findLast((f) => f.type === "measured").look, "verdict.md"), "utf8"), /Looks like the motion: yes/,
-      "the best written keeps the verdict on its settings in its own look's verdict.md, where the install's fit reads it");
-    await change("src/skill.json", JSON.stringify({ trials: 4, passed: 1, down: 1, value: 0.25, fights: best.value }), "installed: its predictor fitted again, the same in fights");
-    await verdict("installed, a kick");
-    assert.match(hub.end(id, agent, "closed").body.error, /not installed: trial, fingerprint, inventory, bank/, "a task is closed only once installed");
+    assert.match(hub.tune(id, { by: agent }).body.error, /its trial first/, "a probe of the code as it stands reads it at more states, its reading the code's; and a search's hours wait on its trial");
     const stages = () => Object.fromEntries(ok(hub.get(id)).stages.map((one) => [one.name, one.state]));
     const install = async (name) => { ok(hub.take(id, agent)); ok(hub.install(id, { by: agent, run: name })); await settled(); };
-    ok(hub.take(id, agent));
-    assert.match(hub.install(id, { by: agent, run: "fingerprint" }).body.error, /trial first/, "the runs go in the recipe's order, the trial first");
+    assert.match(hub.install(id, { by: agent, run: "fingerprint" }).body.error, /not tuned/, "nothing is installed before it is tuned");
     const warrior = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], skills: ["move/move"], mind: "option-tuned" };
     facts.push({ type: "tried", at: new Date().toISOString(), by: "owner", commit: "", fighter: "foe", configuration: { ...warrior, body: "woman" }, games: {} },
       { type: "tried", at: new Date().toISOString(), by: "owner", commit: "", fighter: "warrior", configuration: warrior, games: { foe: [2, 0, 8] } },
@@ -209,9 +199,22 @@ test("an agent alone takes a skill from not written to installed through the hub
     const trial = facts.findLast((f) => f.type === "ran" && f.run === "trial");
     facts.push({ ...trial, rated: { ...trial.rated, met: false } });
     ok(hub.take(id, agent));
-    assert.match(hub.install(id, { by: agent, run: "fingerprint" }).body.error, /trial found it fighting no better/, "nothing is installed on a skill its trial found fighting no better");
+    assert.match(hub.tune(id, { by: agent }).body.error, /trial found it fighting no better/, "nothing is tuned on a skill its trial found fighting no better");
     assert.equal(stages().trial, "failed");
     facts.pop();
+    assert.equal(stages().tune, "next");
+    ok(hub.tune(id, { by: agent }));
+    await settled();
+    assert.equal(step(), "look", "the search's best awaits a verdict on its look");
+    await verdict("its best, a kick");
+    assert.equal(readFileSync(join(root, "src/skill.json"), "utf8"), JSON.stringify(best), "the best is written");
+    assert.equal(step(), "change");
+    assert.match(readFileSync(join(root, facts.findLast((f) => f.type === "measured").look, "verdict.md"), "utf8"), /Looks like the motion: yes/,
+      "the best written keeps the verdict on its settings in its own look's verdict.md, where the install's fit reads it");
+    await change("src/skill.json", JSON.stringify({ trials: 4, passed: 1, down: 1, value: 0.25, fights: best.value }), "installed: its predictor fitted again, the same in fights");
+    await verdict("installed, a kick");
+    assert.match(hub.end(id, agent, "closed").body.error, /not installed: fingerprint, inventory, bank/, "a task is closed only once installed");
+    ok(hub.take(id, agent));
     assert.match(hub.install(id, { by: agent, run: "bank" }).body.error, /fingerprint, inventory first/, "the runs go in the recipe's order");
     for (const name of ["fingerprint", "inventory", "bank", "fork"]) await install(name);
     assert.deepEqual(stages(), { measure: "done", change: "done", look: "done", tune: "done", trial: "done", fingerprint: "again", inventory: "again", bank: "done", fork: "done",
@@ -245,7 +248,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     ok(hub.end(id, agent, "closed"));
     assert.equal(step(), "closed");
     assert.ok(Object.values(stages()).every((state) => state === "done"), "closed, every stage done");
-    assert.deepEqual(facts.filter((f) => f.type === "ran").map((f) => [f.run, !!f.reference]), [...INSTALL.map((one) => [one.run, !!one.keeps]), ["fingerprint", false], ["inventory", false]],
+    assert.deepEqual(facts.filter((f) => f.type === "ran").map((f) => [f.run, !!f.reference]), [...RUNS.map((one) => [one.run, !!one.keeps]), ["fingerprint", false], ["inventory", false]],
       "each run ran once in the recipe's order, the first fingerprint and inventory its reference, then each compared with it");
     assert.equal(facts.filter((f) => f.type === "ran" && f.run === "fingerprint").at(-1).moved, true, "the fingerprint's cases moved are its reading, and the task closes on it");
 
@@ -267,12 +270,12 @@ test("an agent alone takes a skill from not written to installed through the hub
       "verdict agent true",
       "changed agent", "measured change", "judged true same",
       "measured baseline", "measured baseline", "verdict agent true", "probed agent",
-      "tuning agent", "priced", "tuned best",
+      "ran trial agent", "tuning agent", "priced", "tuned best",
       "verdict agent true",
       "changed search", "measured change", "judged true",
       "changed agent", "measured change", "judged true held",
       "verdict agent true",
-      "ran trial agent", "ran fingerprint agent", "ran inventory agent", "ran bank agent", "ran fork agent",
+      "ran fingerprint agent", "ran inventory agent", "ran bank agent", "ran fork agent",
       "changed agent", "measured change", "judged true same",
       "ran fit agent", "changed run", "measured change", "judged true same",
       "ran read agent", "ran brings agent", "ran table agent", "ran rate agent", "ran fingerprint agent", "ran inventory agent",

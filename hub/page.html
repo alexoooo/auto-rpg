@@ -149,7 +149,7 @@ const skillRows = (task) => {
 /** Whether a stage is at work or waiting on the hub's queue: what its last run said is not yet what it says. */
 const working = (one) => one.state === "now" || one.state === "queued";
 /** What each phase of the recipe is called on the page; develop goes round, a change measured and looked at each time. */
-const PHASES = { develop: "Develop ↻", tune: "Tune", install: "Install", close: "Close" };
+const PHASES = { develop: "Develop ↻", trial: "Trial", tune: "Tune", install: "Install", close: "Close" };
 const STATES = { now: "now", queued: "queued", done: "done", again: "to run again", failed: "failed", next: "next", ahead: "ahead" };
 /** The colour of each state of a stage, and of a fact that went well, badly, or was a reading. */
 const STATE_COLOR = { now: "#f0c070", queued: "#f0c070", done: "#9fd49a", again: "#e8b07a", failed: "#e59a8a", next: "#e8e1d2", ahead: "#6f6a60" };

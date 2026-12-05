@@ -44,7 +44,8 @@
  *   as a change (`changed` by "search"), measured as any other and carrying that yes; a no leaves the
  *   record as it was. A search stopped on the page, or by a failure, ends `tuned` `failed`; a hub
  *   started again resumes one running.
- * - `run` (the recipe's step 5), once tuned, by whoever holds it or the owner: each of the recipe's
+ * - `run`, by whoever holds it or the owner: its trial (`TRIAL`), the finish on the frontier's
+ *   best alone, before it is tuned, and once tuned (the recipe's step 5) each of the recipe's
  *   install runs (`INSTALL`), in its order, on the hub's queue within a budget; what one writes is a
  *   change, measured as any other, and what one prints is its `ran` fact.
  * - `stuck` after `STUCK_AFTER` changes in a row making no progress on its best code, until it is
@@ -69,7 +70,7 @@ import { lookCode, lookDir } from "../research/look-gate.mjs";
 import { notCode, repository } from "./code.mjs";
 import { FIGHTS, fightReader, inFights, pairedFights } from "./fights.mjs";
 import { finish } from "./finish.mjs";
-import { BUDGET_HOURS, entrantOf, FINISH, INSTALL, instruction, notWinning, ranOf, STALL, stagesOf, toInstall, unmetOf } from "./recipe.mjs";
+import { BUDGET_HOURS, entrantOf, FINISH, INSTALL, instruction, notWinning, ranOf, RUNS, STALL, stagesOf, toInstall, TRIAL, unmetOf } from "./recipe.mjs";
 import { ended, errorLine, lastJson } from "./runs.mjs";
 
 /** This hub's name in the record: its machine's. */
@@ -370,7 +371,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   }
 
   /**
-   * Run task `id`'s install run `step` (`INSTALL`), asked by `by` within `hours`: what it printed
+   * Run task `id`'s run `step` (`RUNS`), asked by `by` within `hours`: what it printed
    * kept as its `ran` fact (its last lines, the whole in its log), and what it wrote committed as a
    * change to measure; what a run that failed or was stopped wrote is put back. What it wrote is what
    * changed under `WRITES`: anything else changed meanwhile is an agent's, left as it is.
@@ -532,6 +533,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (s.verdicts.get(s.baseline.look)?.looks !== true) return refuse(409, "its code does not look like the motion: a search tunes only what does (the recipe's look gate)");
       if (s.baseline.passed < 1) return refuse(409, "it passes none of its trials: one that succeeds on none is not tuned");
       if (notWinning(fightsOn(s))) return refuse(409, notWinning(fightsOn(s)));
+      if (unmetOf(s, TRIAL.run)) return refuse(409, "its trial found it fighting no better than the fighter it was made from: develop it until it does, then run its trial again");
+      if (!ranOf(s, TRIAL.run)) return refuse(409, "its trial first: a search takes hours, spent only on a skill shown to fight better in bouts");
       if (generations !== undefined && !(Number.isInteger(generations) && generations > 0)) return refuse(400, "generations: a count, or none for its plateau");
       if (refusedHours(hours)) return refusedHours(hours);
       const out = `.tmp/hub/${id}/search-${Date.now().toString(36)}.json`;
@@ -542,14 +545,14 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       return answer(200, shown(stateOf(id)));
     },
 
-    /** Run an install run of a task tuned (`INSTALL`), by whoever holds it or the owner, in the recipe's order, within `hours` in place of `BUDGET_HOURS`. */
+    /** Run a task's trial, or an install run of a task tuned (`RUNS`), by whoever holds it or the owner, in the recipe's order, within `hours` in place of `BUDGET_HOURS`. */
     install(id, { by, run: name, hours }) {
-      const s = stateOf(id), step = INSTALL.find((one) => one.run === name), refused = refusedTo(s, by, "installed");
+      const s = stateOf(id), step = RUNS.find((one) => one.run === name), refused = refusedTo(s, by, "installed");
       if (refused) return refused;
-      if (!step) return refuse(400, `run: one of ${INSTALL.map((one) => one.run).join(", ")}`);
+      if (!step) return refuse(400, `run: one of ${RUNS.map((one) => one.run).join(", ")}`);
       const at = stepAt(s, codeKey());
       if (at !== "change") return refuse(409, `it is ${at}: a run is on a code kept and looked at`);
-      if (!s.facts.some((f) => f.type === "tuned")) return refuse(409, "it is not tuned: its search ends before it is installed (the recipe's step 4)");
+      if (step !== TRIAL && !s.facts.some((f) => f.type === "tuned")) return refuse(409, "it is not tuned: its search ends before it is installed (the recipe's step 4)");
       if (notWinning(fightsOn(s))) return refuse(409, notWinning(fightsOn(s)));
       const missing = step.after.filter((before) => !ranOf(s, before)), unmet = missing.filter((before) => unmetOf(s, before));
       if (unmet.length) return refuse(409, `its ${unmet.join(", ")} found it fighting no better than the fighter it was made from: develop it until it does, then run ${unmet.join(", ")} again`);
