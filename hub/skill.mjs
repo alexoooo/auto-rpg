@@ -178,7 +178,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       input: { instruction: instruction(id), body, variation, cell, hub, stuckAfter: STUCK_AFTER, search: searchOf(variation, code) },
       facts: s.facts, baseline: s.baseline, candidate: s.candidate, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
       looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], unimproved: s.unimproved,
-      stages: stagesOf(s, step, code, running.get(id) ?? null, (kind) => jobs.has(`${kind} ${id}`)) };
+      stages: stagesOf(s, step, code, running.get(id) ?? null, (kind) => jobs.has(`${kind} ${id}`), !notWinning(fightsOn(s))) };
   };
 
   /** Look at `body`'s `variation` on its `cell` as the code stands: where it is kept and its counts, or why it failed. */

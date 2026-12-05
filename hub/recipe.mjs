@@ -104,10 +104,11 @@ export const toInstall = (s, code) => INSTALL.filter((one) => !ranOf(s, one.run,
  * changed, each change read at once, its own strips looked at next), its trial, tune, install (each
  * run of `INSTALL`) and close. A stage is `now` (the task's step, or the job running, `doing`), `queued` (a job asked
  * for), `done`, `again` (a `final` run to run on the code as it stands), `failed` (its last run ended
- * without a reading, or a run that rates found the skill fighting no better), `next` (what it waits on is done) or `ahead`; with when its last fact was and
+ * without a reading, or a run that rates found the skill fighting no better), `next` (what it waits on is done: for its trial and
+ * a run that neither prices it nor rates it, its fights `winning` too) or `ahead`; with when its last fact was and
  * the first line of what that said.
  */
-export function stagesOf(s, step, code, doing = null, queued = () => false) {
+export function stagesOf(s, step, code, doing = null, queued = () => false, winning = true) {
   const last = (test) => s.facts.findLast(test);
   const stage = (name, phase, state, fact, said) => ({ name, phase, state, does: DOES[name] ?? RUNS.find((one) => one.run === name)?.does ?? "", at: fact?.at ?? null, said: String(said ?? "").split("\n")[0] });
   const tuned = last((f) => f.type === "tuned"), installing = !!tuned && step === "change";
@@ -125,9 +126,9 @@ export function stagesOf(s, step, code, doing = null, queued = () => false) {
     develop("measure", measured, measured?.failed),
     develop("look", looked, looked?.note),
     develop("change", last((f) => f.type === "judged" && f.kept)),
-    run(TRIAL, "trial", looked),
+    run(TRIAL, "trial", looked && winning),
     stage("tune", "tune", step === "tune" ? "now" : tuned ? "done" : ranOf(s, TRIAL.run) ? "next" : "ahead", tuned, tuned?.failed),
-    ...INSTALL.map((one) => run(one, "install", (one.prices || tuned) && one.after.every((before) => ranOf(s, before)))),
+    ...INSTALL.map((one) => run(one, "install", (one.prices || tuned && winning) && one.after.every((before) => ranOf(s, before)))),
   ];
   const installed = stages.every((one) => one.phase !== "install" || one.state === "done"), closed = last((f) => f.type === "closed");
   const said = closed && "met" in closed ? (closed.met ? "met: it fights better" : "not met: it fights no better") : "";
