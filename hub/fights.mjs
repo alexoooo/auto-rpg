@@ -3,7 +3,8 @@
  * plays (`fightMatchups`), each matchup's bank forked at its share of `FIGHT_STATES` states more,
  * the fight for `FIGHT_HORIZON` s by the Mind holding the skill against by the Mind not holding it
  * (`fight-reading.mjs`), read whole and against each opponent (`combinedFights`), and how a change
- * moved it from its baseline, state by state (`pairedFights`). It judges nothing.
+ * moved it from its baseline, state by state (`pairedFights`): a change is judged on it first
+ * (`judge`), and a skill is tuned and installed only once it shows the skill helps (`notWinning`).
  */
 import { entrantOf, FIGHT_HORIZON, frontierOf } from "../src/app/hub-record.ts";
 import { bankFor } from "../research/minds/record.mjs";

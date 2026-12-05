@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import "./harness/preload-data.mjs"; // the frontier names its fighters from the game's data, as the hub's server loads it
-import { INSTALL, STALL } from "../hub/recipe.mjs";
+import { INSTALL, notWinning, STALL } from "../hub/recipe.mjs";
 import { skillWorkflow } from "../hub/skill.mjs";
 import { COMPUTE_METHOD, FIGHT_HORIZON } from "../src/app/hub-record.ts";
 
@@ -148,7 +148,9 @@ test("an agent alone takes a skill from not written to installed through the hub
     await change("src/skill.json", JSON.stringify({ trials: 4, passed: 1, down: 0, value: 0.2, fights: 0.1 }), "its drill the same, worse in fights");
     const { fights: read } = facts.findLast((f) => f.type === "measured");
     assert.deepEqual([read.value, read.against], [0.1, { states: 12, mean: -0.1, se: 0 }], "each change is read in fights, and how it moved from its baseline there, state by state");
-    assert.equal(facts.findLast((f) => f.type === "judged").kept, true, "a reading in fights judges nothing: what to do with it is the agent's");
+    assert.equal(facts.findLast((f) => f.type === "judged").kept, false, "a change worse in fights by more than twice their error is reverted, its drill the same");
+    await change("src/skill.json", JSON.stringify({ trials: 4, passed: 1, down: 0, value: 0.1, fights: 0.3 }), "its drill worse, better in fights");
+    assert.equal(facts.findLast((f) => f.type === "judged").kept, true, "one better in fights by that much is kept though its drill drop: what a skill is for is winning");
     await verdict("the same kick");
     const unread = looks;
     await change("README", "its search added\n", "a change its drill cannot tell");
@@ -168,7 +170,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.equal(step(), "change");
     assert.match(readFileSync(join(root, facts.findLast((f) => f.type === "measured").look, "verdict.md"), "utf8"), /Looks like the motion: yes/,
       "the best written keeps the verdict on its settings in its own look's verdict.md, where the install's fit reads it");
-    await change("src/skill.json", skill(1, 1, 0.25), "installed: its predictor fitted again");
+    await change("src/skill.json", JSON.stringify({ trials: 4, passed: 1, down: 1, value: 0.25, fights: best.value }), "installed: its predictor fitted again, the same in fights");
     await verdict("installed, a kick");
     assert.match(hub.end(id, agent, "closed").body.error, /not installed: fingerprint, inventory, bank/, "a task is closed only once installed");
     const install = async (name) => { ok(hub.take(id, agent)); ok(hub.install(id, { by: agent, run: name })); await settled(); };
@@ -226,13 +228,14 @@ test("an agent alone takes a skill from not written to installed through the hub
       "probed agent",
       "changed agent", "measured change", "judged true",
       "verdict agent true",
-      "changed agent", "measured change", "judged true same",
+      "changed agent", "measured change", "judged false reverted",
+      "changed agent", "measured change", "judged true",
       "verdict agent true",
       "changed agent", "measured change", "judged true same",
       "measured baseline", "verdict agent true",
       "tuning agent", "priced", "tuned best",
       "verdict agent true",
-      "changed search", "measured change", "judged true held",
+      "changed search", "measured change", "judged true",
       "changed agent", "measured change", "judged true held",
       "verdict agent true",
       "ran fingerprint agent", "ran inventory agent", "ran bank agent", "ran fork agent",
@@ -245,4 +248,11 @@ test("an agent alone takes a skill from not written to installed through the hub
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+// Tuning and installing cost hours: a skill gets them only once its fights show it helps.
+test("a skill is tuned and installed only once its fights show it helps", () => {
+  assert.match(notWinning({ read: 142, gap: 0.0057, se: 0.0079 }), /does not fight better yet/, "the head punch's reading, +0.006 ± 0.008: no");
+  assert.equal(notWinning({ read: 113, gap: 0.0262, se: 0.0081 }), null, "a gap above twice its error: yes");
+  assert.match(notWinning({ failed: "the skill was on offer at none of the states forked" }), /not read/, "a reading that failed: no");
 });

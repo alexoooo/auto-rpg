@@ -15,8 +15,9 @@
  *   a skill or cell not written yet is a look that fails, a baseline counting nothing, and its
  *   first change writes it. Beside its look it reads the skill in fights (`fights`, `fightReader`),
  *   so each change says what it does against a foe as it is made, not once installed, and how it
- *   moved there from its baseline, state by state (`pairedFights`). It judges nothing: what to do
- *   with it is the developing agent's, and whether the skill fights better is its finish (`rate`).
+ *   moved there from its baseline, state by state (`pairedFights`): a change is judged on that first
+ *   (`judge`), and the skill is tuned and installed only once its fights show it helps
+ *   (`notWinning`); whether it fights better in bouts is its finish (`rate`).
  * - `look`: a code whose look played is looked at before it is changed (the skill recipe's step
  *   2): whoever holds the task, or the owner, says whether its strips look like the motion and what
  *   they show (`POST /tasks/<id>/verdict { by, looks, note }`), which the hub writes as the look's
@@ -66,7 +67,7 @@ import { lookCode, lookDir } from "../research/look-gate.mjs";
 import { notCode, repository } from "./code.mjs";
 import { FIGHTS, fightReader, inFights, pairedFights } from "./fights.mjs";
 import { finish } from "./finish.mjs";
-import { BUDGET_HOURS, entrantOf, INSTALL, instruction, metOf, ranOf, STALL, stagesOf, toInstall } from "./recipe.mjs";
+import { BUDGET_HOURS, entrantOf, INSTALL, instruction, metOf, notWinning, ranOf, STALL, stagesOf, toInstall } from "./recipe.mjs";
 import { ended, errorLine, lastJson } from "./runs.mjs";
 
 /** This hub's name in the record: its machine's. */
@@ -264,7 +265,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (!s.verdicts.has(looked.look) && written.includes(`${LOOKS_LINE} yes`)) record({ type: "verdict", at: now(), by: "verdict.md", task: id, look: looked.look, looks: true, note: `its verdict.md, written before: ${looked.look}/verdict.md` });
       return void commitRecord(`${id} measured: ${counts(fact)}`);
     }
-    const was = `${counts(s.baseline)} → ${counts(fact)}`, did = judge(s.baseline, fact, s.tuned);
+    const was = `${counts(s.baseline)} → ${counts(fact)}`, did = judge(s.baseline, fact, s.tuned, against);
     if (did === "worse") {
       const reverted = repo.revert(change.commit, `hub: revert ${change.commit.slice(0, 9)}, ${id}: ${was}`);
       record({ type: "judged", at: now(), task: id, commit: change.commit, kept: false, reverted });
@@ -514,6 +515,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (!search) return refuse(409, `${s.task.variation} has no search: one is added to SEARCHES (research/skills/skill-search.mjs) as a change`);
       if (s.verdicts.get(s.baseline.look)?.looks !== true) return refuse(409, "its code does not look like the motion: a search tunes only what does (the recipe's look gate)");
       if (s.baseline.passed < 1) return refuse(409, "it passes none of its trials: one that succeeds on none is not tuned");
+      if (notWinning(s.baseline.fights)) return refuse(409, notWinning(s.baseline.fights));
       if (generations !== undefined && !(Number.isInteger(generations) && generations > 0)) return refuse(400, "generations: a count, or none for its plateau");
       if (refusedHours(hours)) return refusedHours(hours);
       const out = `.tmp/hub/${id}/search-${Date.now().toString(36)}.json`;
@@ -532,6 +534,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       const at = skillStep(s, codeKey());
       if (at !== "change") return refuse(409, `it is ${at}: a run is on a code kept and looked at`);
       if (!s.facts.some((f) => f.type === "tuned")) return refuse(409, "it is not tuned: its search ends before it is installed (the recipe's step 4)");
+      if (notWinning(s.baseline.fights)) return refuse(409, notWinning(s.baseline.fights));
       const missing = step.after.filter((before) => !ranOf(s, before));
       if (missing.length) return refuse(409, `${missing.join(", ")} first: the recipe's order`);
       const why = step.refuses?.({ entrant: entrantOf(s.task) }, exported);

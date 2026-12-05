@@ -46,6 +46,15 @@ export const entrantOf = (task) => `option-tuned/${task.body}/empty,empty+${task
 export const ranOf = (s, name, code = null) => s.facts.some((f) => f.type === "ran" && f.run === name && !f.failed && !f.stopped
   && (code === null || (f.code === code && !f.reference)));
 
+/**
+ * Why a skill is not tuned or installed yet, its fight reading (`fights`, its code's measure's) not
+ * showing it helps: holding it, the fight's gap ahead of not holding it above twice its error.
+ * Null where it shows so: tuning and installing cost hours, spent only on a skill that wins.
+ */
+export const notWinning = (fights) => !fights ? "its fights are not read" : fights.failed ? `its fights are not read: ${fights.failed}`
+  : fights.gap > 2 * fights.se ? null
+  : `it does not fight better yet: holding it, the fight is ${fights.gap} ± ${fights.se} ahead of not holding it, at ${fights.read} states; develop it until that gap is above twice its error`;
+
 /** Whether task state `s`'s last finish (`rate`) found the skill fights better: a task closes only on it, but by the owner. */
 export const metOf = (s) => s.facts.findLast((f) => f.type === "ran" && f.rated)?.rated.met === true;
 
@@ -95,11 +104,12 @@ export const instruction = (id) => [
   `   Before a change is committed, POST /tasks/${id}/probe { "by" } has the hub look at the working tree as it stands, not committed, judging nothing: its look and counts are its "probed" fact. `
     + "Probe as often as a change needs; a change committed exactly as probed is measured by that look, not played again, and a commit of nothing a look reads (a document, a test) is not looked at.",
   `3. At "change": read its facts (each change tried, its note, its counts against the code it changed, kept or reverted, and its "fights": `
-    + "how far ahead its side's bar was a few seconds on with the Mind holding it, at fight states where it is on offer against the fighters its finish plays, against with the Mind not holding it, whole and against each opponent, and how a change moved it from its baseline, state by state: a reading for you to act on, judging nothing), then make the change its state asks for, "
+    + "how far ahead its side's bar was a few seconds on with the Mind holding it, at fight states where it is on offer against the fighters its finish plays, against with the Mind not holding it, whole and against each opponent, and how a change moved it from its baseline, state by state: a change worse there by more than twice its error is reverted, one better by that much kept while it passes a trial), then make the change its state asks for, "
     + "one you can say in a sentence, committed on main alone: no hub file, no look, nothing left uncommitted.",
   "   - Not written yet (its look failed): the first change writes it, enough for its look to play: the variation, its Option, its table cell (the recipe's step 1).",
   "   - Passing none of its trials, or not looking like the motion: a change by hand (the recipe's step 3).",
-  `   - Looking like the motion and passing a trial: where its "input.search" is null, a change adding it to SEARCHES (research/skills/skill-search.mjs); `
+  "   - Looking like the motion and passing a trial, but not fighting better (its fights' gap not above twice its error): a change that makes it win, read from where it loses (the recipe's step 3); it is not tuned or installed until it does.",
+  `   - Looking like the motion, passing a trial and fighting better: where its "input.search" is null, a change adding it to SEARCHES (research/skills/skill-search.mjs); `
     + `then POST /tasks/${id}/tune { "by" } (the recipe's step 4: timings and gains, never its shape). Its best comes back at "look" as the look of its settings, and a yes writes it as a change.`,
   `   - Tuned (its search ended): installed by the hub's runs (the recipe's step 5), POST /tasks/${id}/run { "by", "run" } for each of ${INSTALL.map((one) => one.run).join(", ")} in that order, `
     + "then fingerprint and inventory again; the code a run needs (its entrant in PREDICTOR_BANKS) is a change like any other. What a run writes comes back as a change, "

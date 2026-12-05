@@ -92,8 +92,13 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   blow after it (710 of the head punch's first 718 forks were such walks); a Mind forced to the
   skill's Option says nothing of whether the Mind is right to take it where it does (it took the
   head punch's own at 48 of 85 states); and the state's own pick is no comparison, a cold Mind
-  seldom having on offer the walk a warm one took (173 of the head punch's 400). It judges nothing: the agent developing the skill reads it and decides what to change, and
-  whether the skill fights better is its finish (`rate`, step 5). The head punch reached install,
+  seldom having on offer the walk a warm one took (173 of the head punch's 400). A change is judged
+  on it first (`judge`): worse there by more than twice its error, reverted; better by that much,
+  kept while it passes a trial. And a skill is tuned and installed only once it shows the skill
+  helps (`notWinning`): the head punch was tuned and run through every install run, hours of
+  them, on a reading of +0.006 ± 0.008 against the fighters its rate plays, the Mind taking it at
+  95% of the states it was on offer and doing better for it at 53%. Whether it fights better in
+  bouts is its finish (`rate`, step 5). The head punch reached install,
   20 of 32 on its pad, with no reading of what it did against a foe: whether a skill works is read
   through its development, not once at its end. Read in its body's Warrior's mirror alone, it
   read +0.026 ± 0.008 through its install, and its rate then found it drew where the same Warrior

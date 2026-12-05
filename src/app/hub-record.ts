@@ -169,7 +169,8 @@ export const FIGHT_HORIZON = 3;
  * it changed the fight (`moved`) and changed it for the better (`beats`); each state's value is kept
  * beside the task's runs, not here. Read against the fighters its finish plays (`hub/fights.mjs`),
  * each opponent's own states, gap, error and bank (`opponents`); one read before, of its body's
- * Warrior's mirror bank alone (`bank`). It judges nothing: it is read by the agent developing the skill.
+ * Warrior's mirror bank alone (`bank`). A change is judged on it (`judge`), and a skill is tuned and
+ * installed only once it shows the skill helps (`notWinning`, `hub/recipe.mjs`).
  */
 export type FightReading =
   | { readonly bank?: string; readonly game: string; readonly horizon: number; readonly read: number; readonly value: number; readonly without: number; readonly gap: number; readonly se: number; readonly moved: number; readonly beats: number;
@@ -468,8 +469,12 @@ export function belowFrontier(events: readonly HubEvent[], group = sameBody): Ma
 export const STUCK_AFTER = 5;
 
 /**
- * **What a change did on its drill**, its look `after` against the look of the code it changed
- * `before`: `better` where nothing played before (a skill not written yet) and it plays, or where
+ * **What a change did**, its look `after` against the look of the code it changed `before`, and,
+ * where both were read in fights, its fights against its baseline's state by state (`against`,
+ * `pairedFights`). In fights first, what a skill is for: `worse` where they are worse by more than
+ * twice their error, reverted, and `better` where they are better by that much and it still passes
+ * a trial (the look gate), kept though its drill drop. Else on its drill: `better` where nothing
+ * played before (a skill not written yet) and it plays, or where
  * as many trials count, no more go down, and more pass or as many at a higher mean value; `same`
  * where every count is as it was (a look is the same each time it is played, so its drill cannot
  * tell the two: a search added, an Option registered), kept; else `worse`, reverted.
@@ -478,7 +483,9 @@ export const STUCK_AFTER = 5;
  * confirmation, and its installing) a change is held to the look gate alone (`requireLook`: a
  * trial passed), not to the drill's counts: one `worse` that still passes a trial is `held`, kept.
  */
-export function judge(before: Count, after: Count, tuned = false): "better" | "same" | "held" | "worse" {
+export function judge(before: Count, after: Count, tuned = false, against: { readonly mean: number; readonly se: number } | null = null): "better" | "same" | "held" | "worse" {
+  if (against && against.mean < -2 * against.se) return "worse";
+  if (against && against.mean > 2 * against.se && after.passed > 0) return "better";
   if (before.trials === after.trials && before.passed === after.passed && before.down === after.down && before.value === after.value) return "same";
   if (before.trials === 0) return after.trials > 0 ? "better" : "worse";
   const better = after.trials >= before.trials && after.down <= before.down
