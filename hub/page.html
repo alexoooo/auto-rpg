@@ -171,9 +171,14 @@ const STATES = { now: "now", queued: "queued", done: "done", again: "to run agai
 const STATE_COLOR = { now: "#f0c070", queued: "#f0c070", done: "#9fd49a", again: "#e8b07a", failed: "#e59a8a", next: "#e8e1d2", ahead: "#6f6a60" };
 const GOOD = "#9fd49a", BAD = "#e59a8a", PLAIN = "#8f897c";
 
-/** The stage a skill task's fact is of (`stagesOf`'s names), or null. */
+/**
+ * The stage a skill task's fact is of (`stagesOf`'s names), or null. A change is its commit reported
+ * (or a probe of a try), and its measure the hub's judgement of it, which says what its measure
+ * read: drawn as a change, a round of the loop showed no measure, and a probe and a change two
+ * changes.
+ */
 const laneOf = (f) => f.type === "ran" ? f.run : f.type === "measured" ? (f.of === "baseline" ? "measure" : null)
-  : f.type === "judged" || f.type === "probed" ? "change" : f.type === "verdict" ? "look"
+  : f.type === "judged" ? "measure" : f.type === "changed" || f.type === "probed" ? "change" : f.type === "verdict" ? "look"
   : f.type === "tuning" || f.type === "tuned" ? "tune" : f.type === "closed" || f.type === "reopened" ? "close" : null;
 /** How a fact went: badly (worse, reverted, failed, stopped, not the motion), well (better, looked right, ran, closed), or a reading. */
 const markOf = (f) => f.failed || f.stopped || f.kept === false || f.did === "worse" || f.looks === false ? BAD
@@ -185,11 +190,12 @@ const judgedText = (f) => f.progress === undefined ? (f.did === "same" ? "kept: 
   : `${DID[f.did ?? "better"]}; ${f.progress === "better" ? "its best now" : "no progress on its best"}`;
 /** A fact in words, `notes` each change's note by its commit. */
 const factText = (f, notes) => ({
-  judged: () => `${f.kept ? judgedText(f) : "reverted"}: ${f.commit.slice(0, 9)}${f.why ? `, ${f.why}` : ""}\n${firstLine(notes.get(f.commit))}`,
+  changed: () => `a change by ${f.by}, to measure: ${f.commit.slice(0, 9)}: ${firstLine(f.note)}`,
+  judged: () => `measured, ${f.kept ? judgedText(f) : "reverted"}:${f.commit.slice(0, 9)}${f.why ? `, ${f.why}` : ""}\n${firstLine(notes.get(f.commit))}`,
   ran: () => `${f.run}: ${firstLine(f.failed ?? f.stopped ?? f.said)}`,
   verdict: () => `${f.looks ? "looks like the motion" : "does not look like the motion"}: ${firstLine(f.note)}`,
   measured: () => f.failed ? `measured: its look failed, ${firstLine(f.failed)}` : `measured: ${counted(f)}`,
-  probed: () => f.failed ? `probed: ${firstLine(f.failed)}` : `probed: ${counted(f.count)}`,
+  probed: () => f.failed ? `a try probed, not committed: ${firstLine(f.failed)}` : `a try probed, not committed: ${counted(f.count)}`,
   tuning: () => `its search (${f.search}) begun`,
   tuned: () => `its search ended: ${f.failed ? firstLine(f.failed) : `the ${f.kept} kept`}`,
   closed: () => `closed${"met" in f ? (f.met ? ": done, it fights better" : `, not met${f.note ? `: ${firstLine(f.note)}` : ": it fights no better"}`) : ""}`,
