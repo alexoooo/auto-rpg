@@ -167,6 +167,19 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const file = join(root, look, "look.json");
     return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")).strips.map((s) => s.strip) : [];
   };
+  /**
+   * What each strip of a look kept is a trial of, in words: how its trial came out, and how many
+   * of the look's trials came out so. A look draws the first trial of each way one came out, so
+   * each failure is seen (`research/look.mjs`), and unsaid that reads as how the skill goes: the
+   * head punch landed 28 of 32, its four strips were one of those and three of the 4 that did
+   * not, and one looker said yes and the next no to the same frames.
+   */
+  const showsOf = (look) => {
+    const file = join(root, look, "look.json");
+    if (!existsSync(file)) return [];
+    const { strips, outcomes = {}, trials } = JSON.parse(readFileSync(file, "utf8"));
+    return strips.map((s) => `${s.strip}: a trial that came out "${s.outcome}", as ${outcomes[s.outcome] ?? "?"} of its ${trials} did`);
+  };
   /** How far a search has gone: its generations played and its best's score, from its file. */
   const progressOf = (out) => {
     const file = join(root, out);
@@ -183,7 +196,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       next: mine(s) ? nextOf(id, step, stages, { holder: holders.get(id) ?? null, fights, error: errors.get(id) ?? null, probing: running.get(id) === "probe" || jobs.has(`probe ${id}`) }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
       input: { instruction: instruction(id), body, variation, cell, hub, panel: s.task.panel ?? null, search: searchOf(variation, code) },
       facts: s.facts, baseline: s.baseline, fights: fights ?? null, candidate: s.candidate, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
-      looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [],
+      looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], shows: looked ? showsOf(looked) : [],
       stages };
   };
 

@@ -275,7 +275,8 @@ const skillTask = (task) => {
       table(["At", "What", "Commit", "By", "Note", "Before: passed · down · value", "After", "Verdict"], skillRows(task))), looking,
     task.strips.length ? el("details", { open: task.step === "look" }, el("summary", { className: "note",
       textContent: `${task.candidate ? "Its search's best" : "The code as kept"}: its look's ${task.strips.length} strips (${task.looked})` }),
-      el("div", { className: "strips" }, ...task.strips.map((strip) => el("img", { src: `/looks/${strip.slice("research/looks/".length)}`, alt: strip, loading: "lazy" })))) : null);
+      el("div", { className: "strips" }, ...task.strips.flatMap((strip, k) => [task.shows?.[k] ? el("p", { className: "note", textContent: task.shows[k] }) : null,
+        el("img", { src: `/looks/${strip.slice("research/looks/".length)}`, alt: strip, loading: "lazy" })]))) : null);
 };
 
 /** The ratings task in a line, each skill task as `skillTask` draws it, and the form that opens one. */
