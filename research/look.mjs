@@ -157,7 +157,7 @@ async function main() {
   const outcomes = {}, outside = {};
   for (const one of played) outcomes[one.outcome ?? "none"] = (outcomes[one.outcome ?? "none"] ?? 0) + 1;
   // A trial never in its window, by the first of its terms it missed as it ended (its drill's last reason, `WindowMiss`): which way to move the window, or the walk to it.
-  for (const one of played) if (one.outcome === "outside") { const miss = one.reading?.reason || "unread"; outside[miss] = (outside[miss] ?? 0) + 1; }
+  for (const one of played) if (one.outcome === "outside") { const miss = one.reason || "unread"; outside[miss] = (outside[miss] ?? 0) + 1; }
   const ends = endsOf(trials[0].skill), rungs = {};
   // Each rung's own counts, a cell reading more than one (the kick's middle and base).
   played.forEach((one, k) => {
