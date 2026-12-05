@@ -76,7 +76,7 @@ export const notWinning = (fights) => !fights ? "its fights are not read" : figh
 /** What each stage of the recipe but the install runs does, for the hub's page. */
 const DOES = {
   measure: "The hub plays the code as it stands: the skill's look (strips of it on its drill), its drill counted, and a fight reading: the Mind holding it against not holding it, forked at fight states where it is on offer.",
-  change: "An agent commits one change; the hub measures it and says how it did against the code it changed and against the task's best, and the agent decides to keep it, revert it or change it on. A probe reads the working tree, or reads the code at more states.",
+  change: "An agent commits one change; the hub measures it at once (its strips captured, to be looked at next) and says how it did against the code it changed and against the task's best, and the agent decides to keep it, revert it or change it on. A probe reads the working tree, or reads the code at more states.",
   look: "An agent looks at the strips of the code as it stands and says whether they show the motion; a no is the agent's to act on, and only a yes lets it be tuned.",
   tune: "The search tunes the skill's timings and gains on its drill, once its fights show it helps; its best comes back as a change to look at.",
   close: "The task is closed once every install run has run and its finish found it fighting better.",
@@ -87,8 +87,9 @@ export const toInstall = (s, code) => INSTALL.filter((one) => !ranOf(s, one.run,
 
 /**
  * **Where task state `s` stands in the recipe**, at `step` on `code`, for the hub's page to draw: a
- * stage each, in order, of develop (measure, change, look), tune, install (each run of `INSTALL`)
- * and close. A stage is `now` (the task's step, or the job running, `doing`), `queued` (a job asked
+ * stage each, in order, of develop (measure, look, change: a code read, its strips looked at, then
+ * changed, each change read at once, its own strips looked at next), tune, install (each run of
+ * `INSTALL`) and close. A stage is `now` (the task's step, or the job running, `doing`), `queued` (a job asked
  * for), `done`, `again` (a `final` run to run on the code as it stands), `failed` (its last run ended
  * without a reading, or a run that rates found the skill fighting no better), `next` (what it waits on is done) or `ahead`; with when its last fact was and
  * the first line of what that said.
@@ -101,8 +102,8 @@ export function stagesOf(s, step, code, doing = null, queued = () => false) {
   const measured = last((f) => f.type === "measured" && f.of === "baseline"), looked = last((f) => f.type === "verdict" && f.looks);
   const stages = [
     develop("measure", measured, measured?.failed),
-    develop("change", last((f) => f.type === "judged" && f.kept)),
     develop("look", looked, looked?.note),
+    develop("change", last((f) => f.type === "judged" && f.kept)),
     stage("tune", "tune", step === "tune" ? "now" : tuned ? "done" : "ahead", tuned, tuned?.failed),
     ...INSTALL.map((one) => {
       const ran = last((f) => f.type === "ran" && f.run === one.run), kind = `run ${one.run}`;
