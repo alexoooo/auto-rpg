@@ -9,6 +9,7 @@ import { traceOf } from "../src/evaluation/trace.ts";
 import { buildBout } from "../src/app/node/evaluation.ts";
 import { BOUT_ENGINE } from "./bout.mjs";
 import { rootSegment } from "../src/core/bodies/read-body.ts";
+import { lifeTaken } from "../src/combat/blows.ts";
 import { rootReading, sideOf } from "./minds/root-reading.mjs";
 
 const other = (side) => side === "left" ? "right" : "left";
@@ -144,7 +145,10 @@ const termsOf = (terms) => terms && {
  * hook (`minds/switch-costs-hook.mjs`) registered before the Mind's code loads. With `tally` (a
  * side), the row also holds each choice that side's Mind began from the fork on (`begun`: when, s,
  * its Option's kind, its name and its target, as `option-fork-hook.mjs` gives its set; one begun
- * afresh where it ran before and was over counts).
+ * afresh where it ran before and was over counts). With `blows`, the row also holds each wound a
+ * blow dealt from the fork on (`blows`: when, s from the fork; the side wounded; the place struck,
+ * its region where the segment states one, else its segment; the place it was struck with, the
+ * other side's; and the life it took, a share of the side's whole, as its bar counts it).
  *
  * The row: the step reached; the poses' digest at the fork (`at`: two forks of one bout at one
  * step agree in it, or one of them is not that bout), the digest of the trace from the fork on,
@@ -155,7 +159,7 @@ const termsOf = (terms) => terms && {
  * `chose` is null where the side made no decision afresh in the fork. Nothing in the row says how
  * the fork was reached.
  */
-export async function rollout({ recipe, tape = [], from, branch = [], steps, nudges = [], save = null, fresh = false, cold = null, option = null, switchCosts = null, tally = null, engine = BOUT_ENGINE }) {
+export async function rollout({ recipe, tape = [], from, branch = [], steps, nudges = [], save = null, fresh = false, cold = null, option = null, switchCosts = null, tally = null, blows = false, engine = BOUT_ENGINE }) {
   if (branch.some((entry) => entry.step < from)) throw new Error("a branch cannot order the past");
   if (option && !globalThis.__optionForkHook) throw new Error("a fork that takes an Option needs research/option-fork-hook.mjs registered before the Mind's code loads");
   const kept = save && !fresh, { world, duel, dispose } = await (kept ? boutOf(recipe, engine, switchCosts) : builtWith(switchCosts, () => buildBout(recipe, { engine })));
@@ -272,7 +276,7 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
         if (side === tally) for (const [i, k, name, on, kind] of running) if (!on) begun.push([time, kind, name, k]);
       };
     }
-    const trace = traceOf(builts);
+    const trace = traceOf(builts), forkedAt = world.time, landed = duel.blows.length;
     while (!duel.verdict && duel.steps < from + steps && !(measure && (ended || chose?.taken === false)) && !(option?.offers && chose)) { world.step(); trace.take(); }
     if (measure && chose?.taken && !ended) finish(duel.verdict ? "verdict" : "cap", null);
     return {
@@ -281,6 +285,8 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
       out: SIDES.filter((side) => !duel.duelists[side].standing),
       centres: SIDES.map((side) => centreOf(duel.duelists[side]).asArray()),
       ...(option ? { chose } : {}), ...(measure ? { predicted, run } : {}), ...(tally ? { begun } : {}),
+      ...(blows ? { blows: duel.blows.slice(landed).flatMap((blow) => blow.sides.flatMap((struck, k) => struck.wound ? [[blow.time - forkedAt, struck.fighter,
+        struck.region ?? struck.segment, blow.sides[1 - k].region ?? blow.sides[1 - k].segment, lifeTaken(struck) / duel.duelists[struck.fighter].pool.total]] : [])) } : {}),
     };
   } finally {
     HOOKED.forEach((name, k) => { globalThis[name] = before[k]; });

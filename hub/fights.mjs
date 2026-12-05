@@ -1,6 +1,6 @@
 /**
  * **A skill read in fights as each change is made** (`fightReader`): in the matchups its finish
- * plays (`fightMatchups`), each matchup's bank forked at its share of `FIGHT_STATES` states more,
+ * plays (`fightMatchups`), its banks forked at `FIGHT_STATES` states more where the skill is on offer,
  * the fight for `FIGHT_HORIZON` s by the Mind holding the skill against by the Mind not holding it
  * (`fight-reading.mjs`), read whole and against each opponent (`combinedFights`), and how a change
  * moved it from its baseline, state by state (`pairedFights`): a change is judged on it first
@@ -14,11 +14,12 @@ import { errorLine } from "./runs.mjs";
 export const FIGHTS = ["research/minds/bank.mjs", "research/minds/fork-bank.mjs", "research/skills/fight-reading.mjs"];
 
 /**
- * How many fight states more a change is forked at, its skill added (`fork-bank.mjs --skill`), shared
- * among its matchups; under how many nudges; and how many of the measuring protocol's bouts a
+ * How many fight states more a change is forked at, its skill added and on offer (`fork-bank.mjs
+ * --skill`), shared among its matchups, each forking its share of what those before it did not (one
+ * where the skill is never on offer, a body that falls limp, forks none); under how many nudges; and how many of the measuring protocol's bouts a
  * matchup with no bank is banked on (`bank.mjs --bouts`), each from both sides.
  */
-export const FIGHT_STATES = 200, FIGHT_NUDGES = 4, FIGHT_BOUTS = 6;
+export const FIGHT_STATES = 60, FIGHT_NUDGES = 4, FIGHT_BOUTS = 6;
 
 const round4 = (x) => Math.round(x * 1e4) / 1e4;
 
@@ -27,7 +28,8 @@ const round4 = (x) => Math.round(x * 1e4) / 1e4;
  * `opponent` named): their means and shares weighted by the states each read (one that read none,
  * the skill never on offer against it, weighs nothing), the gap's standard error of the weighted
  * mean (of those with one), each state's value named by its opponent, and each opponent's own
- * states read, gap and error, so what a change does against one is not lost in the mean.
+ * states read, gap and error, so what a change does against one is not lost in the mean; and why,
+ * their sums added (`whyOf`, `fight-reading.mjs`).
  */
 export function combinedFights(all) {
   const reads = all.filter((r) => r.read > 0), n = reads.reduce((a, r) => a + r.read, 0), mean = (of) => reads.reduce((a, r) => a + r.read * of(r), 0) / n;
@@ -36,7 +38,32 @@ export function combinedFights(all) {
   return { game: reads[0].game, horizon: reads[0].horizon, read: n, value: round4(mean((r) => r.value)), without: round4(mean((r) => r.without)),
     gap: round4(mean((r) => r.gap)), se: round4(Math.sqrt(erred.reduce((a, r) => a + (r.read * r.se) ** 2, 0)) / counted), beats: round4(mean((r) => r.beats)),
     moved: round4(mean((r) => r.moved)), opponents: Object.fromEntries(all.map((r) => [r.opponent, r.read ? { read: r.read, gap: r.gap, se: r.se, bank: r.bank } : { read: 0, forked: r.forked, bank: r.bank }])),
-    states: Object.fromEntries(reads.flatMap((r) => Object.entries(r.states).map(([save, value]) => [`${r.opponent} ${save}`, value]))) };
+    states: Object.fromEntries(reads.flatMap((r) => Object.entries(r.states).map(([save, value]) => [`${r.opponent} ${save}`, value]))),
+    why: addedWhy(all.map((r) => r.why).filter(Boolean)) };
+}
+
+/** Readings' `why`s as one: each sum added, place by place. */
+function addedWhy(whys) {
+  const sum = (key) => round4(whys.reduce((a, w) => a + (w[key] ?? 0), 0));
+  const places = (key) => { const at = {}; for (const w of whys) for (const [place, lives] of Object.entries(w[key] ?? {})) at[place] = (at[place] ?? [0, 0]).map((x, k) => round4(x + lives[k])); return at; };
+  return { forks: sum("forks"), began: sum("began"), gapBegan: sum("gapBegan"), gapNot: sum("gapNot"), dealt: sum("dealt"), taken: sum("taken"), dealtAt: places("dealtAt"), takenAt: places("takenAt") };
+}
+
+const signed = (x, places = 3) => `${x >= 0 ? "+" : ""}${x.toFixed(places)}`;
+
+/**
+ * **Why, in words** (`addedWhy`): how often holding the skill began it and the gap where it did and
+ * did not, the life dealt and taken more for holding it, and the places struck whose life moved
+ * most, each a pair of forks' mean; nothing where no pair kept its wounds.
+ */
+export function whyText(why) {
+  if (!why?.forks) return "";
+  const n = why.forks, began = why.began, not = n - began;
+  const moved = (at) => Object.entries(at).map(([place, [held, without]]) => [place, (held - without) / n]).filter(([, d]) => Math.abs(d) >= 5e-4)
+    .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3).map(([place, d]) => `${place} ${signed(d)}`).join(", ") || "none";
+  return `why, over ${n} pairs of forks: it began the skill in ${Math.round(began / n * 100)}% of them`
+    + `${began ? `, the gap there ${signed(why.gapBegan / began)}` : ""}${not ? ` and ${signed(why.gapNot / not)} where it did not` : ""}; `
+    + `holding it, it dealt ${signed(why.dealt / n)} and took ${signed(why.taken / n)}; dealt more to ${moved(why.dealtAt)}; took more to ${moved(why.takenAt)}`;
 }
 
 /**
@@ -55,7 +82,7 @@ export const inFights = (f) => !f ? "" : f.failed ? `; in fights not read, ${f.f
   : `; in fights, holding it, ${f.value} bar ahead after ${f.horizon} s against ${f.without} without (gap ${f.gap} ± ${f.se}, the fight changed at ${Math.round(f.moved * 100)}% of ${f.read} states, for the better at ${Math.round(f.beats * 100)}%`
     + (f.against ? `; ${f.against.mean >= 0 ? "+" : ""}${f.against.mean} ± ${f.against.se} against its baseline at ${f.against.states} of them` : "")
     + (f.opponents ? `; by opponent, ${Object.entries(f.opponents).map(([o, r]) => r.read ? `${o} ${r.gap >= 0 ? "+" : ""}${r.gap} ± ${r.se ?? "?"} at ${r.read}` : `${o} on offer at none of ${r.forked}`).join(", ")}` : "")
-    + ")";
+    + (whyText(f.why) ? `; ${whyText(f.why)}` : "") + ")";
 
 /**
  * **The matchups `body`'s `variation` is read in fights in**: its finish's first fighter, the
@@ -85,20 +112,23 @@ const banked = (entrants) => { try { bankFor([entrants[0], entrants[1] ?? entran
 /**
  * **What `body`'s `variation` does in fights as the code stands**, its scripts run by `ranNode`: in
  * each of its matchups (`fightMatchups`), banked on `FIGHT_BOUTS` bouts where it has no bank, the
- * bank forked at its share of `FIGHT_STATES` states more, the variation added to its first fighter,
+ * bank forked at its share of the `FIGHT_STATES` states more still wanted, the variation added to its first fighter,
  * then read (`fight-reading.mjs`); the readings as one (`combinedFights`), or why there is none.
  * Its `against` names the opponents it reads against now: a reading against others is not current.
  */
 export const fightReader = ({ facts, opponentsOf, ranNode }) => Object.assign(async (body, variation) => {
-  const matchups = fightMatchups(facts(), opponentsOf, body, variation), states = Math.ceil(FIGHT_STATES / Math.max(1, matchups.length)), reads = [];
+  const matchups = fightMatchups(facts(), opponentsOf, body, variation), reads = [];
   if (!matchups.length) return { failed: "no opponent of its finish's fighter is named as an entrant" };
-  for (const { opponent, entrants } of matchups) {
+  let wanted = FIGHT_STATES;
+  for (const [k, { opponent, entrants }] of matchups.entries()) {
+    const states = Math.ceil(wanted / (matchups.length - k));
     if (!banked(entrants)) {
       const bank = await ranNode(["research/minds/bank.mjs", ...entrants, "--every", "10", "--bouts", String(FIGHT_BOUTS)]);
       if (bank.exit !== 0) return { failed: `its bank against ${opponent}: ${errorLine(bank)}` };
     }
     const forked = await ranNode(["research/minds/fork-bank.mjs", ...entrants, "--skill", variation, "--states", String(states), "--nudges", String(FIGHT_NUDGES), "--horizon", String(FIGHT_HORIZON)]);
     if (forked.exit !== 0) return { failed: `its forks against ${opponent}: ${errorLine(forked)}` };
+    wanted = Math.max(0, wanted - JSON.parse(forked.out.trim().split("\n").at(-1)).forked.read);
     const read = await ranNode(["research/skills/fight-reading.mjs", ...entrants, "--skill", variation, "--horizon", String(FIGHT_HORIZON)]);
     if (read.exit !== 0) return { failed: `its reading against ${opponent}: ${errorLine(read)}` };
     reads.push({ opponent, ...JSON.parse(read.out.trim().split("\n").at(-1)).fights });

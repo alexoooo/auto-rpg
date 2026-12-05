@@ -16,7 +16,8 @@
  * Over the states: those means, the mean gap and its standard error (`gap`, `se`), the share of
  * states where holding the skill did better (`beats`) and where it changed the fight at all
  * (`moved`), and each state's value (`states`), so two codes' readings are compared state by
- * state. Its last line is that reading as JSON (`{ "fights": ... }`). Where states were forked but
+ * state. And why (`why`, `whyOf`), over each nudge's pair of forks that kept their wounds: sums, so
+ * readings against several opponents add up. Its last line is that reading as JSON (`{ "fights": ... }`). Where states were forked but
  * the skill was on offer at none, it reads none (`read` 0): the skill does not come into those
  * fights. It fails where no state was forked at all.
  */
@@ -44,6 +45,31 @@ const lines = readFileSync(file, "utf8").split("\n").filter(Boolean).map((text) 
 
 /** A fork's value: its side's bar at its end less its foe's. */
 const valueOf = (fork) => fork.end.own - fork.end.foe;
+/**
+ * **Why holding the skill did what it did**, over each pair of forks under one nudge, one holding
+ * it and one not, that kept their wounds (`fork-bank.mjs`'s `blows`): how many pairs (`forks`);
+ * at how many the one holding it began the skill (`began`), and the pairs' gap summed where it did
+ * and where it did not (`gapBegan`, `gapNot`); the life dealt and taken more holding it, summed
+ * (`dealt`, `taken`, bars); and the life each place took, struck on the foe (`dealtAt`) and on the
+ * side (`takenAt`), each [holding it, not], summed. Divided by `forks`, each is a pair's mean.
+ */
+function whyOf(lines) {
+  const why = { forks: 0, began: 0, gapBegan: 0, gapNot: 0, dealt: 0, taken: 0, dealtAt: {}, takenAt: {} };
+  const add = (at, place, k, life) => { at[place] ??= [0, 0]; at[place][k] += life; };
+  for (const line of lines) for (const free of line.free) {
+    const without = line.without.find((fork) => fork.trial === free.trial);
+    if (!without || !free.blows || !without.blows) continue;
+    const gap = valueOf(free) - valueOf(without);
+    why.forks++;
+    if (free.began) { why.began++; why.gapBegan += gap; } else why.gapNot += gap;
+    why.dealt += without.end.foe - free.end.foe;
+    why.taken += without.end.own - free.end.own;
+    [free, without].forEach((fork, k) => { for (const [, struck, place, , life] of fork.blows) add(struck === line.side ? why.takenAt : why.dealtAt, place, k, life); });
+  }
+  const round = (x) => Math.round(x * 1e4) / 1e4, rounded = (at) => Object.fromEntries(Object.entries(at).map(([place, lives]) => [place, lives.map(round)]));
+  return { ...why, gapBegan: round(why.gapBegan), gapNot: round(why.gapNot), dealt: round(why.dealt), taken: round(why.taken), dealtAt: rounded(why.dealtAt), takenAt: rounded(why.takenAt) };
+}
+
 /** Each state's forks both ways, the lines of it forked under more nudges joined. */
 const states = new Map();
 for (const line of lines) {
@@ -58,7 +84,7 @@ for (const [save, { free, without }] of states)
 if (!lines.length) throw new Error(`no state of the bank made at ${bank}, on the game at ${game}, was forked for ${horizon} s with ${skill} and without it`);
 if (!read.length) {
   console.log(`${skill} was on offer at none of the ${states.size} fight states forked of the bank made at ${bank}, on the game at ${game}`);
-  console.log(JSON.stringify({ fights: { bank, game, horizon, read: 0, forked: states.size, states: {} } }));
+  console.log(JSON.stringify({ fights: { bank, game, horizon, read: 0, forked: states.size, states: {}, why: whyOf([]) } }));
   process.exit(0);
 }
 
@@ -67,7 +93,7 @@ const fights = {
   bank, game, horizon, read: read.length, value: round(mean(read.map((one) => one.value))), without: round(mean(read.map((one) => one.without))),
   gap: round(mean(gaps)), se: round(Math.sqrt(variance(gaps) / gaps.length)), beats: round(gaps.filter((gap) => gap > 1e-4).length / gaps.length),
   moved: round(gaps.filter((gap) => Math.abs(gap) > 1e-4).length / gaps.length),
-  states: Object.fromEntries(read.map((one) => [one.save, round(one.value)])),
+  states: Object.fromEntries(read.map((one) => [one.save, round(one.value)])), why: whyOf(lines),
 };
 console.log(`${skill} held, at ${fights.read} fight states of the bank made at ${bank} where it is on offer, on the game at ${game}, the fight for ${horizon} s: `
   + `${fights.value} bar ahead, against ${fights.without} not holding it; gap ${fights.gap} ± ${fights.se}; it changed the fight at ${(fights.moved * 100).toFixed(0)}% of them, for the better at ${(fights.beats * 100).toFixed(0)}%`);
