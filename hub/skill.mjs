@@ -45,7 +45,7 @@
  *   record as it was. A search stopped on the page, or by a failure, ends `tuned` `failed`; a hub
  *   started again resumes one running.
  * - `run`, by whoever holds it or the owner: its trial (`TRIAL`), the finish on the frontier's
- *   best alone, before it is tuned, and once tuned (the recipe's step 5) each of the recipe's
+ *   best alone, before it is tuned, and once tuned (the recipe's step 5), or at any time for those that price it, each of the recipe's
  *   install runs (`INSTALL`), in its order, on the hub's queue within a budget; what one writes is a
  *   change, measured as any other, and what one prints is its `ran` fact.
  * - `stuck` after `STUCK_AFTER` changes in a row making no progress on its best code, until it is
@@ -545,15 +545,15 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       return answer(200, shown(stateOf(id)));
     },
 
-    /** Run a task's trial, or an install run of a task tuned (`RUNS`), by whoever holds it or the owner, in the recipe's order, within `hours` in place of `BUDGET_HOURS`. */
+    /** Run a task's trial, or an install run of a task tuned or one that prices it (`RUNS`), by whoever holds it or the owner, in the recipe's order, within `hours` in place of `BUDGET_HOURS`. */
     install(id, { by, run: name, hours }) {
       const s = stateOf(id), step = RUNS.find((one) => one.run === name), refused = refusedTo(s, by, "installed");
       if (refused) return refused;
       if (!step) return refuse(400, `run: one of ${RUNS.map((one) => one.run).join(", ")}`);
       const at = stepAt(s, codeKey());
       if (at !== "change") return refuse(409, `it is ${at}: a run is on a code kept and looked at`);
-      if (step !== TRIAL && !s.facts.some((f) => f.type === "tuned")) return refuse(409, "it is not tuned: its search ends before it is installed (the recipe's step 4)");
-      if (notWinning(fightsOn(s))) return refuse(409, notWinning(fightsOn(s)));
+      if (step !== TRIAL && !step.prices && !s.facts.some((f) => f.type === "tuned")) return refuse(409, "it is not tuned: its search ends before it is installed (the recipe's step 4)");
+      if (!step.prices && notWinning(fightsOn(s))) return refuse(409, notWinning(fightsOn(s)));
       const missing = step.after.filter((before) => !ranOf(s, before)), unmet = missing.filter((before) => unmetOf(s, before));
       if (unmet.length) return refuse(409, `its ${unmet.join(", ")} found it fighting no better than the fighter it was made from: develop it until it does, then run ${unmet.join(", ")} again`);
       if (missing.length) return refuse(409, `${missing.join(", ")} first: the recipe's order`);

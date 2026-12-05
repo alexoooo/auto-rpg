@@ -188,7 +188,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.match(hub.tune(id, { by: agent }).body.error, /its trial first/, "a probe of the code as it stands reads it at more states, its reading the code's; and a search's hours wait on its trial");
     const stages = () => Object.fromEntries(ok(hub.get(id)).stages.map((one) => [one.name, one.state]));
     const install = async (name) => { ok(hub.take(id, agent)); ok(hub.install(id, { by: agent, run: name })); await settled(); };
-    assert.match(hub.install(id, { by: agent, run: "fingerprint" }).body.error, /not tuned/, "nothing is installed before it is tuned");
+    assert.match(hub.install(id, { by: agent, run: "table" }).body.error, /not tuned/, "nothing is installed before it is tuned but what prices it");
     const warrior = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], skills: ["move/move"], mind: "option-tuned" };
     facts.push({ type: "tried", at: new Date().toISOString(), by: "owner", commit: "", fighter: "foe", configuration: { ...warrior, body: "woman" }, games: {} },
       { type: "tried", at: new Date().toISOString(), by: "owner", commit: "", fighter: "warrior", configuration: warrior, games: { foe: [2, 0, 8] } },

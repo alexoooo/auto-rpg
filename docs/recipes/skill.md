@@ -165,7 +165,10 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 ### 5. Install and confirm
 
 - **Its runs are the hub's** (`INSTALL`, `hub/recipe.mjs`; `POST /tasks/<id>/run { by, run }`), once
-  tuned: the fingerprint and inventory kept as its reference, the bank, its forks, the predictors fitted,
+  tuned, and those that price it (`prices`: the bank, its forks, the predictor fitted, read and
+  its brings) at any time it is looked at, its development too: a Mind prices a skill by what its
+  forks did on the code they were forked on, so one fitted only at install prices a skill developed
+  since as it was. In order: the fingerprint and inventory kept as its reference, the bank, its forks, the predictors fitted,
   read and priced, the table cells, its finish in the ratings (`rate`), then the fingerprint and
   inventory compared, in that order, each within the hub's budget; what a run writes comes back as
   a change, and the task closes only once each has run. An agent's shell is refused the research
