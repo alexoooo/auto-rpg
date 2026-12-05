@@ -84,13 +84,13 @@ test("an agent alone takes a skill from not written to installed through the hub
     let banks = [["option-tuned/man/empty,empty"]];
     const facts = [];
     // Its fights: what `skill.json` says it trades in fights (its `fights`, else its drill's value), at the same twelve states each time, against the opponents it reads against now.
-    let opponents = ["its mirror"];
+    let opponents = ["its mirror"], error = 0;
     const fights = Object.assign(async () => {
       const file = join(root, "src/skill.json");
       if (!existsSync(file)) return { failed: "Error: kick/front is not written" };
       const { value, fights: traded = value } = JSON.parse(readFileSync(file, "utf8"));
       const states = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`state ${i}`, traded + (i % 2 ? 0.001 : -0.001)]));
-      return { horizon: FIGHT_HORIZON, read: 12, value: traded, without: 0, gap: traded, se: 0, moved: 1, beats: 1, states,
+      return { horizon: FIGHT_HORIZON, read: 12, value: traded, without: 0, gap: traded, se: error, moved: 1, beats: 1, states,
         opponents: Object.fromEntries(opponents.map((o) => [o, { read: 12, gap: traded, se: 0, bank: "" }])) };
     }, { against: () => opponents });
     // The finish's fight: a fighter holding the skill, played as a proposal is, wins eight of ten bouts against the frontier's Warrior and a foe; its base, the Warrior, loses those same bouts against the foe.
@@ -164,13 +164,19 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.equal(step(), "measure", "a reading against other opponents than its finish's now is read again");
     await settled();
     assert.deepEqual([step(), looks], ["change", unread], "its look reused, its verdict kept");
+    error = 1;
     commit("src/skill.json", JSON.stringify({ passed: 1, trials: 4, down: 0, value: 0.2, fights: 0.1 }), "committed with no result");
     assert.equal(step(), "measure");
     await settled();
     assert.equal(step(), "look", "a commit given no result is measured once its task is read, as its instruction says to wait");
     await verdict("the same kick, committed with no result");
     ok(hub.take(id, agent));
-    ok(hub.tune(id, { by: agent }));
+    assert.match(hub.tune(id, { by: agent }).body.error, /does not fight better yet/, "a skill whose fights do not show it helps is not tuned");
+    error = 0;
+    ok(hub.probe(id, { by: agent }));
+    await settled();
+    ok(hub.take(id, agent));
+    ok(hub.tune(id, { by: agent }), "a probe of the code as it stands reads it at more states: its reading is the code's");
     await settled();
     assert.equal(step(), "look", "the search's best awaits a verdict on its look");
     await verdict("its best, a kick");
@@ -250,7 +256,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       "changed agent", "measured change", "judged true",
       "verdict agent true",
       "changed agent", "measured change", "judged true same",
-      "measured baseline", "measured baseline", "verdict agent true",
+      "measured baseline", "measured baseline", "verdict agent true", "probed agent",
       "tuning agent", "priced", "tuned best",
       "verdict agent true",
       "changed search", "measured change", "judged true",

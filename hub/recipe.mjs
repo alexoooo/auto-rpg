@@ -114,7 +114,8 @@ export const instruction = (id) => [
   `2. At "look": read the images its "strips" name (files under research/looks/, never committed: a strip is never added to git) against how a person does the motion. `
     + `POST /tasks/${id}/verdict { "by", "looks": true or false, "note": <what the frames show> }: its yes is the recipe's look gate (requireLook). A no on a change kept reverts it.`,
   `   Before a change is committed, POST /tasks/${id}/probe { "by" } has the hub look at the working tree as it stands, not committed, and read it in fights, judging nothing: its look, counts and fights are its "probed" fact. `
-    + "Probe as often as a change needs; a change committed exactly as probed is measured by that look, not played again, and a commit of nothing a look reads (a document, a test) is not looked at.",
+    + "Probe as often as a change needs; a change committed exactly as probed is measured by that look, not played again, and a commit of nothing a look reads (a document, a test) is not looked at. "
+    + "A probe of the code as it stands, nothing a look reads changed, reads it in fights at more states, adding to those read before: where its gap is near twice its error, probe again before changing it.",
   `3. At "change": read its facts (each change tried, its note, its counts against the code it changed, kept or reverted, and its "fights": `
     + "how far ahead its side's bar was a few seconds on with the Mind holding it, at fight states where it is on offer against the fighters its finish plays, against with the Mind not holding it, whole and against each opponent, and how a change moved it from its baseline, state by state: a change worse there by more than twice its error is reverted, one better by that much kept while it passes a trial), then make the change its state asks for, "
     + "one you can say in a sentence, committed on main alone: no hub file, no look, nothing left uncommitted.",

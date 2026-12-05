@@ -203,6 +203,17 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       ? { look: probe.look, count: probe.count, fights: current(probe.fights), from: `its probe at ${probe.at}` } : null;
   }
 
+  /**
+   * Task state `s`'s fight reading of the code it stands on: the latest current one, its measure's or
+   * a probe's of a working tree whose code is that code. A code's forks add up (`fork-bank.mjs --states`
+   * forks that many more), so each reading of it reads every state forked before: a probe of the code
+   * as it stands reads it more precisely.
+   */
+  function fightsOn(s) {
+    const readings = [s.baseline, ...s.facts.filter((f) => f.type === "probed" && !f.failed && f.code === s.baseline?.code)];
+    return readings.filter((f) => f?.fights && (f.fights.failed || currentFor(s)(f.fights))).sort((a, b) => a.at.localeCompare(b.at)).at(-1)?.fights ?? s.baseline?.fights;
+  }
+
   /** Where the fight reading of task `id` on `code` keeps each state's value: beside its runs. */
   const fightsFile = (id, code) => `.tmp/hub/${id}/fights-${code}.json`;
   /** Each state's value of a measured fact's fight reading, where it is kept on this machine. */
@@ -523,7 +534,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (!search) return refuse(409, `${s.task.variation} has no search: one is added to SEARCHES (research/skills/skill-search.mjs) as a change`);
       if (s.verdicts.get(s.baseline.look)?.looks !== true) return refuse(409, "its code does not look like the motion: a search tunes only what does (the recipe's look gate)");
       if (s.baseline.passed < 1) return refuse(409, "it passes none of its trials: one that succeeds on none is not tuned");
-      if (notWinning(s.baseline.fights)) return refuse(409, notWinning(s.baseline.fights));
+      if (notWinning(fightsOn(s))) return refuse(409, notWinning(fightsOn(s)));
       if (generations !== undefined && !(Number.isInteger(generations) && generations > 0)) return refuse(400, "generations: a count, or none for its plateau");
       if (refusedHours(hours)) return refusedHours(hours);
       const out = `.tmp/hub/${id}/search-${Date.now().toString(36)}.json`;
@@ -542,7 +553,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       const at = stepAt(s, codeKey());
       if (at !== "change") return refuse(409, `it is ${at}: a run is on a code kept and looked at`);
       if (!s.facts.some((f) => f.type === "tuned")) return refuse(409, "it is not tuned: its search ends before it is installed (the recipe's step 4)");
-      if (notWinning(s.baseline.fights)) return refuse(409, notWinning(s.baseline.fights));
+      if (notWinning(fightsOn(s))) return refuse(409, notWinning(fightsOn(s)));
       const missing = step.after.filter((before) => !ranOf(s, before)), unmet = missing.filter((before) => unmetOf(s, before));
       if (unmet.length) return refuse(409, `its ${unmet.join(", ")} found it fighting no better than the fighter it was made from: develop it until it does, then run ${unmet.join(", ")} again`);
       if (missing.length) return refuse(409, `${missing.join(", ")} first: the recipe's order`);
