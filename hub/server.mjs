@@ -210,9 +210,9 @@ const WAIT_MOST = 600;
  * the one thing it waits on (`next`), its changes counted, its code's look and fight reading, and
  * its last few facts; the head punch's whole task was 133 KB, read each turn.
  */
-const brief = ({ id, step, holder, error, next, unimproved, tries, input: { body, variation, cell, hub, stuckAfter, changes }, looked, strips, baseline, facts: all }) => ({
+const brief = ({ id, step, holder, error, next, unimproved, tries, input: { body, variation, cell, hub, stuckAfter, changes }, looked, strips, fights, facts: all }) => ({
   id, body, variation, cell, hub, step, holder, error, next, changes: { unimproved, stuckAfter, tries, of: changes }, looked, strips,
-  fights: baseline?.fights ?? null, facts: all.slice(-5), more: `GET /tasks/${id}?full: its instruction, its ${all.length} facts and its stages`,
+  fights, facts: all.slice(-5), more: `GET /tasks/${id}?full: its instruction, its ${all.length} facts and its stages`,
 });
 /** What a look's file is served as: its strips and its counts. */
 const LOOK_TYPES = { ".png": "image/png", ".json": "application/json", ".md": "text/markdown; charset=utf-8" };

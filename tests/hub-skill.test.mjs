@@ -137,7 +137,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.equal(step(), "change", "a skill not written yet is a baseline counting nothing, there to be written");
     assert.deepEqual(next(), ["take", "result"], "its next call says so: take it, then report a change");
     await change("src/skill.json", skill(0, 0, 0.1), "write it");
-    assert.match(hub.verdict(id, { by: agent, looks: true, note: "a kick" }).body.error, /agent has changed it/,
+    assert.match(hub.verdict(id, { by: agent, looks: true, note: "a kick" }).body.error, /agent has changed or probed it/,
       "its agent does not judge its own work: every verdict on the head punch was its agent's, and every one yes");
     assert.equal(step(), "look");
     await verdict("a kick");
@@ -262,7 +262,8 @@ test("an agent alone takes a skill from not written to installed through the hub
     ok(hub.end(id, { by: agent, note: "its bouts are lost to the same counter whatever the kick" }, "closed"));
     assert.deepEqual([step(), facts.at(-1).met, facts.at(-1).note], ["closed", false, "its bouts are lost to the same counter whatever the kick"],
       "but ends where its agent says why, recorded not met: the head punch's could end only met, or by the owner's word for it");
-    ok(hub.end(id, { by: agent }, "reopened"));
+    assert.match(hub.end(id, { by: agent }, "reopened").body.error, /reopened by one that has not/, "reopened, a task has its changes to spend again: not its own agent's to give itself");
+    ok(hub.end(id, { by: "owner" }, "reopened"));
     await settled();
     facts.splice(facts.indexOf(facts.findLast((f) => f.type === "ran" && f.run === "rate")), 1);
     assert.deepEqual(next(), ["take", "close"], "installed and met, the next call closes it");
@@ -302,7 +303,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       "changed agent", "measured change", "judged true same",
       "ran fit agent", "changed run", "measured change", "judged true same",
       "ran read agent", "ran brings agent", "ran table agent", "ran rate agent", "ran fingerprint agent", "ran inventory agent",
-      "closed agent", "reopened agent", "closed agent",
+      "closed agent", "reopened owner", "closed agent",
     ]);
     assert.match(facts.find((f) => f.type === "tuned").stopped, new RegExp(`not raised in ${STALL} readings`), "the hub ended the search on its readings");
   } finally {

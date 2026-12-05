@@ -40,8 +40,8 @@ export function repository(root, reads) {
       at = end + 1 + Number(size) + 1;
     }
   };
-  /** A hash of the files of `blobs` a measure reads. */
-  const keyOf = (blobs) => {
+  /** The files of `blobs` a measure reads, in order, each with its blob. */
+  const codeOf = (blobs) => {
     readBlobs(blobs);
     const readOf = (path) => {
       const blob = blobs.get(path);
@@ -52,9 +52,10 @@ export function repository(root, reads) {
       return readings.get(key);
     };
     const entries = reads.filter((path) => blobs.has(path)), read = entries.length ? closureOf(entries, readOf) : new Set();
-    return createHash("sha1").update([...blobs.keys()].filter((path) => read.has(path) || RUNTIME(path)).sort()
-      .map((path) => `${path} ${blobs.get(path)}`).join("\n")).digest("hex").slice(0, 12);
+    return [...blobs.keys()].filter((path) => read.has(path) || RUNTIME(path)).sort().map((path) => [path, blobs.get(path)]);
   };
+  /** A hash of the files of `blobs` a measure reads (`codeOf`). */
+  const keyOf = (blobs) => createHash("sha1").update(codeOf(blobs).map(([path, blob]) => `${path} ${blob}`).join("\n")).digest("hex").slice(0, 12);
   const keys = new Map(), exportedAt = new Map();
   /** The code at `rev` (`keyOf`), worked out once a tree. */
   const codeKey = (rev = "HEAD") => {
@@ -67,6 +68,11 @@ export function repository(root, reads) {
   return {
     git, codeKey, changed,
     head: () => git(["rev-parse", "HEAD"]),
+    /** The files of the code that differ between `from` and `to`: those a measure reads at either (`codeOf`) whose blob is not the same at both. */
+    moved: (from, to) => {
+      const before = new Map(codeOf(blobsOf(from))), after = new Map(codeOf(blobsOf(to)));
+      return [...new Set([...before.keys(), ...after.keys()])].filter((path) => before.get(path) !== after.get(path)).sort();
+    },
     /** The code as the working tree stands, what is not committed among it: the key it has once committed whole. */
     worktreeKey: () => {
       const blobs = blobsOf("HEAD");

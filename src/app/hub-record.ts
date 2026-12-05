@@ -189,6 +189,8 @@ export interface Changed {
   readonly type: "changed";
   readonly at: string;
   readonly by: string;
+  /** Who held the task as its code moved with no change reported (`by` "moved"), where someone did. */
+  readonly held?: string;
   readonly task: string;
   readonly commit: string;
   readonly note: string;

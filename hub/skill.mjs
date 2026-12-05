@@ -85,12 +85,15 @@ const NOTHING = { trials: 0, passed: 0, down: 0, value: null };
 /** The line a verdict says whether the motion looks right by (`requireLook`, `research/look-gate.mjs`). */
 const LOOKS_LINE = "Looks like the motion:";
 
-/** A look's counts in words. */
+/** How many of the files a code move moved its note names; a pull's may be hundreds. */
+const MOVED_NAMED = 12;
+
 /** What `judge` says of a change against the code it changed, in words. */
 const DID = { better: "better than the code it changed", same: "its drill the same", held: "still passing after tuning", worse: "worse than the code it changed" };
 /** Whether lists `a` and `b` hold the same names. */
 const sameSet = (a, b) => a.length === b.length && a.every((one) => b.includes(one));
-const counts = (m) => m.failed ? "its look failed" : `${m.passed}/${m.trials} passed, ${m.down} down, value ${m.value}${inFights(m.fights)}`;
+/** A look's counts in words. */
+const counts =(m) => m.failed ? "its look failed" : `${m.passed}/${m.trials} passed, ${m.down} down, value ${m.value}${inFights(m.fights)}`;
 
 /**
  * The skill workflow over the repository at `root`: the record read by `facts` and added to by
@@ -171,14 +174,14 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     return { generations: read.log?.length ?? 0, best: read.best?.score ?? null, seconds: read.seconds ?? 0 };
   };
 
-  /** Task state `s` as the hub shows it on `code`: its step, who holds it, its input, facts, look and stages. */
+  /** Task state `s` as the hub shows it on `code`: its step, who holds it, its input, facts, look, its code's fight reading (`fightsOn`, the one its gate decides on) and stages. */
   const shown = (s, code = codeKey()) => {
     const { task: id, body, variation, cell, hub } = s.task, looked = s.candidate?.look ?? s.baseline?.look ?? null, step = stepOf(s, code), fights = fightsOn(s);
     const stages = stagesOf(s, step, code, running.get(id) ?? null, (kind) => jobs.has(`${kind} ${id}`), !notWinning(fights));
     return { id, workflow: "skill", step, holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null,
       next: mine(s) ? nextOf(id, step, stages, { holder: holders.get(id) ?? null, fights, error: errors.get(id) ?? null }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
       input: { instruction: instruction(id), body, variation, cell, hub, stuckAfter: STUCK_AFTER, changes: TASK_CHANGES, search: searchOf(variation, code) },
-      facts: s.facts, baseline: s.baseline, candidate: s.candidate, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
+      facts: s.facts, baseline: s.baseline, fights: fights ?? null, candidate: s.candidate, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
       looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], unimproved: s.unimproved, tries: s.tries,
       stages };
   };
@@ -257,8 +260,10 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const dirty = repo.uncommitted();
     if (dirty.length) return void errors.set(id, `not measured: ${dirty.join(", ")} changed and not committed; commit or undo it, then take the task again`);
     errors.delete(id);
+    // Whoever holds it as the hub takes it over: a code moved with no change reported was moved under their hold.
+    const held = holders.get(id)?.by ?? null;
     await asHub(id, async () => {
-      try { await measured(s); }
+      try { await measured(s, held); }
       catch (error) { errors.set(id, String(error.message ?? error)); throw error; }
     });
   }
@@ -266,11 +271,13 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   /**
    * Task state `s` measured on the code as it stands: its baseline, or its change judged against it.
    * A code moved past its baseline with no change reported is judged as one (`by` "moved", the files
-   * it moved its note), as any commit, a pull's too, is: the head punch was measured 27 times as a
-   * baseline no one judged. Where what moved is the referee's (`REFEREE`), the measuring changed: the
-   * code is measured again, the files said (`measuring`), and nothing judged.
+   * of the code it moved its note, and who held the task then, `held`), as any commit, a pull's too,
+   * is: the head punch was measured 27 times as a baseline no one judged. Where every file moved is
+   * the referee's (`REFEREE`), the measuring changed: the code is measured again, the files said
+   * (`measuring`), and nothing judged; a move of the skill's code with the referee's is judged, so a
+   * change is not passed by a referee's file committed beside it.
    */
-  async function measured(s) {
+  async function measured(s, held = null) {
     const { task: id, body, variation, cell } = s.task, code = codeKey(), commit = repo.head();
     let change = s.pending, measuring = null;
     if (change && codeKey(change.commit) !== code) {
@@ -279,10 +286,11 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       return void queue(id);
     }
     if (!change && s.baseline && s.baseline.code !== code) {
-      const files = repo.git(["diff", "--name-only", "-z", s.baseline.commit, commit]).split("\0").filter((path) => path && !notCode(path));
-      measuring = files.filter(refereeing);
-      if (!measuring.length) {
-        change = { type: "changed", at: now(), by: "moved", task: id, commit, note: `the code moved with no change reported: ${files.join(", ") || "none of its files"}` };
+      const files = repo.moved(s.baseline.commit, commit);
+      if (files.every(refereeing)) measuring = files;
+      else {
+        const named = files.length > MOVED_NAMED ? `${files.slice(0, MOVED_NAMED).join(", ")} and ${files.length - MOVED_NAMED} more` : files.join(", ");
+        change = { type: "changed", at: now(), by: "moved", ...(held ? { held } : {}), task: id, commit, note: `the code moved with no change reported: ${named}` };
         record(change);
       }
     }
@@ -443,6 +451,12 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     if (holder && holder.by !== by) return refuse(409, `${holder.by} holds it`);
     return !holder && by !== "owner" ? refuse(409, "take it first") : null;
   };
+  /**
+   * Whether `by` has worked on task state `s`'s skill: reported a change to it, held it as its code
+   * moved with no change reported (`held`), or probed a try at it. One that has neither judges its
+   * look nor reopens it once it has stopped for its changes.
+   */
+  const workedOn = (s, by) => s.facts.some((f) => (f.type === "changed" && (f.by === by || f.held === by)) || (f.type === "probed" && f.by === by));
   /** The refusal of a budget `hours` that is none, or null. */
   const refusedHours = (hours) => hours === undefined || (Number.isFinite(hours) && hours > 0) ? null : refuse(400, "hours: its budget, or none for the hub's");
 
@@ -518,8 +532,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     },
 
     /**
-     * A verdict on the code as kept, or at its look on a search's best, by one that has made no
-     * change to the task (`changed`), held or not: written as its look's `verdict.md` and
+     * A verdict on the code as kept, or at its look on a search's best, by one that has not worked
+     * on the task's skill (`workedOn`), held or not: written as its look's `verdict.md` and
      * committed. A no is the agent's to act on; a yes on a search's best writes it.
      */
     verdict(id, { by, looks, note }) {
@@ -527,7 +541,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (!s) return refuse(404, "no such task");
       if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: looked at there`);
       // Every verdict on the head punch was its own agent's on its own work, and every one was yes.
-      if (s.facts.some((f) => f.type === "changed" && f.by === by)) return refuse(409, `${by} has changed it: its look is judged by one that has not, `
+      if (workedOn(s, by)) return refuse(409, `${by} has changed or probed it: its look is judged by one that has not, `
         + "a fresh agent given only its strips and how a person does the motion, its own name its by");
       const step = stepAt(s, codeKey());
       if (step !== "look" && step !== "change") return refuse(409, `it is ${step}: a verdict is on a code measured and kept`);
@@ -627,6 +641,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     /**
      * `reopened` a task stuck or closed, or `closed` one, by anyone but one that holds it not: done
      * (`met`) where every install run is run and its finish met, else not met, with why (`note`).
+     * It is reopened by one that has not worked on its skill (`workedOn`): reopened, a task has its
+     * changes to spend again, which is not its own agent's to give itself.
      */
     end(id, { by, note }, type) {
       const s = stateOf(id);
@@ -634,6 +650,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       const holder = holders.get(id);
       if (holder && holder.by !== by) return refuse(409, `${holder.by} holds it`);
       if (type === "reopened" && !s.closed && !stuck(s)) return refuse(409, "it is neither stuck nor closed");
+      if (type === "reopened" && workedOn(s, by)) return refuse(409, `${by} has changed or probed it: it is reopened by one that has not, the owner or whoever keeps the hub`);
       if (type === "closed" && s.closed) return refuse(409, "it is closed");
       const left = type === "closed" ? toInstall(s, codeKey()) : [], why = typeof note === "string" ? note.trim() : "";
       if (type === "closed" && left.length && !why) return refuse(400, `not done (${left.map((one) => one.run).join(", ")} to run${left.some((one) => unmetOf(s, one.run)) ? ", its finish not met" : ""}): `

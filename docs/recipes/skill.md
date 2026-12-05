@@ -116,7 +116,8 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   punch's changed the punch five times and the hub and its reading more than forty). And a skill is trialled,
   tuned and installed only once it shows the skill helps (`notWinning`), read whole: at
   `FIGHT_GATE` states, its measure's and its probes', no state forked past them (`fork-bank.mjs
-  --total`), so the gate decides once and is not read again until it passes. The head punch was tuned and run through every install run, hours of
+  --total`), so the gate decides once and is not read again until it passes; a reading not ahead so
+  far is changed on and not read whole (`worthReading`). The head punch was tuned and run through every install run, hours of
   them, on a reading of +0.006 ± 0.008 against the fighters its rate plays, the Mind taking it at
   95% of the states it was on offer and doing better for it at 53%. Whether it fights better in
   bouts is its trial (below) and its finish (step 5). The head punch reached install,
