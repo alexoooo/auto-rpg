@@ -12,7 +12,8 @@
  * - `measure`: the hub looks at the code checked out, and records it (`measured`, a `baseline`);
  *   a skill or cell not written yet is a look that fails, a baseline counting nothing, and its
  *   first change writes it. Beside its look it reads the skill in fights (`fights`: its body's
- *   Warrior's bank forked at `FIGHT_STATES` states more, the skill added, `fight-reading.mjs`), so
+ *   Warrior's bank forked at `FIGHT_STATES` states more, the skill added, the fight for
+ *   `FIGHT_HORIZON` s from its Option, `fight-reading.mjs`), so
  *   each change says what it does against a foe as it is made, not once installed, and how it
  *   moved there from its baseline, state by state (`pairedFights`). It judges nothing: what to do
  *   with it is the developing agent's, and whether the skill fights better is its finish (`rate`).
@@ -65,7 +66,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { join, relative } from "node:path";
-import { computeOf, frontierOf, judge, pool, ratingsOf, skillStep, skillTasks, STUCK_AFTER } from "../src/app/hub-record.ts";
+import { computeOf, FIGHT_HORIZON, frontierOf, judge, pool, ratingsOf, skillStep, skillTasks, STUCK_AFTER } from "../src/app/hub-record.ts";
 import { lookCode, lookDir } from "../research/look-gate.mjs";
 import { closureOf, CODE, importsOf, RUNTIME } from "../scripts/closure.mjs";
 
@@ -134,7 +135,7 @@ const instruction = (id) => [
   `   Before a change is committed, POST /tasks/${id}/probe { "by" } has the hub look at the working tree as it stands, not committed, judging nothing: its look and counts are its "probed" fact. `
     + "Probe as often as a change needs; a change committed exactly as probed is measured by that look, not played again, and a commit of nothing a look reads (a document, a test) is not looked at.",
   `3. At "change": read its facts (each change tried, its note, its counts against the code it changed, kept or reverted, and its "fights": `
-    + "what it traded a second at fight states of its body's bank against what was done there, and how a change moved it from its baseline, state by state: a reading for you to act on, judging nothing), then make the change its state asks for, "
+    + "how far ahead its side's bar was a few seconds after taking it, at fight states of its body's bank, against after what was picked there, and how a change moved it from its baseline, state by state: a reading for you to act on, judging nothing), then make the change its state asks for, "
     + "one you can say in a sentence, committed on main alone: no hub file, no look, nothing left uncommitted.",
   "   - Not written yet (its look failed): the first change writes it, enough for its look to play: the variation, its Option, its table cell (the recipe's step 1).",
   "   - Passing none of its trials, or not looking like the motion: a change by hand (the recipe's step 3).",
@@ -152,7 +153,7 @@ const instruction = (id) => [
 
 /** A look's counts in words. */
 /** A fight reading in words (`fight-reading.mjs`). */
-const inFights = (f) => !f ? "" : f.failed ? `; in fights not read, ${f.failed}` : `; in fights ${f.value} traded a second against ${f.pick} (gap ${f.gap} ± ${f.se}, better at ${Math.round(f.beats * 100)}% of ${f.read} states${f.against ? `; ${f.against.mean >= 0 ? "+" : ""}${f.against.mean} ± ${f.against.se} against its baseline at ${f.against.states} of them` : ""})`;
+const inFights = (f) => !f ? "" : f.failed ? `; in fights not read, ${f.failed}` : `; in fights ${f.value} bar ahead after ${f.horizon} s against ${f.pick} (gap ${f.gap} ± ${f.se}, better at ${Math.round(f.beats * 100)}% of ${f.read} states${f.against ? `; ${f.against.mean >= 0 ? "+" : ""}${f.against.mean} ± ${f.against.se} against its baseline at ${f.against.states} of them` : ""})`;
 const counts = (m) => m.failed ? "its look failed" : `${m.passed}/${m.trials} passed, ${m.down} down, value ${m.value}${inFights(m.fights)}`;
 
 /** How many fight states more a change is forked at, its skill added (`fork-bank.mjs --skill`), and under how many nudges. */
@@ -333,9 +334,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    */
   async function fightsOnce(body, variation) {
     const entrant = fightsEntrant(body);
-    const forked = await ranNode(["research/minds/fork-bank.mjs", entrant, "--skill", variation, "--states", String(FIGHT_STATES), "--nudges", String(FIGHT_NUDGES)]);
+    const forked = await ranNode(["research/minds/fork-bank.mjs", entrant, "--skill", variation, "--states", String(FIGHT_STATES), "--nudges", String(FIGHT_NUDGES), "--horizon", String(FIGHT_HORIZON)]);
     if (forked.exit !== 0) return { failed: `its forks: ${errorOf(forked)}` };
-    const read = await ranNode(["research/skills/fight-reading.mjs", entrant, "--skill", variation]);
+    const read = await ranNode(["research/skills/fight-reading.mjs", entrant, "--skill", variation, "--horizon", String(FIGHT_HORIZON)]);
     if (read.exit !== 0) return { failed: `its reading: ${errorOf(read)}` };
     return JSON.parse(read.out.trim().split("\n").at(-1)).fights;
   }

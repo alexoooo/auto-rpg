@@ -1,61 +1,69 @@
 /**
- * **What a skill does in fights, read from forks**: at fight states of a matchup's bank where the
- * skill, added (`fork-bank.mjs --skill`), was on offer, the life it traded a second held to its
- * end, against what the side did there as the bank played it (its `warm` pick), on one game. It
- * plays nothing: the hub forks the states (`hub/skill.mjs`, each change measured) and reads them
- * here, so a change to a skill is read in fights as it is made, not only once installed.
+ * **What a skill does in fights, read from forks**: at fight states of a matchup's bank, the fight
+ * for a few seconds from the skill's Option, against the fight from what the side picked there
+ * (`fork-bank.mjs --skill <it> --horizon H`, its `fights.jsonl`), on one game. It plays nothing: the
+ * hub forks the states (`hub/skill.mjs`, each change measured) and reads them here, so a change to
+ * a skill is read in fights as it is made, not only once installed.
  *
- *   node research/skills/fight-reading.mjs <entrant> --skill <skill/variation> [--bank <sha>] [--game <sha>] [--cap 6] [--until 3] [--nudge 0.5]
+ *   node research/skills/fight-reading.mjs <entrant> --skill <skill/variation> [--bank <sha>] [--game <sha>] [--horizon 3] [--nudge 0.5]
  *
- * At each state the skill's Options (those whose names hold it) are each read over their nudges as
- * the life traded a second (`traded`: the life dealt less the life taken, over the seconds they
- * ran), the best of them its value there (a Mind picks its better hand); the pick's likewise.
- * Over the states: the skill's mean value (`value`), the pick's (`pick`), the mean gap and its
- * standard error (`gap`, `se`), the share of states where the skill traded better (`beats`), and
- * each state's value (`states`), so two codes' readings are compared state by state. Its last line
- * is that reading as JSON (`{ "fights": ... }`). It fails where no state had the skill on offer.
+ * Each fork is the side's Mind, holding the skill and starting cold, taking one Option at the
+ * state's first decision and deciding as it always does after, for H s; it ends with the two bars
+ * (`end`), and its value is its side's bar less its foe's, so a walk to the skill's window counts
+ * with the blow the Mind throws when it gets there. At a state the skill's Option is the first of
+ * its Options the cold Mind lists (the one it would take: `offered` is best first), its value the
+ * mean over the nudges; the pick's is the state's own pick under the same cold Mind, likewise.
+ * Over the states where both were forked: the skill's mean value (`value`), the pick's (`pick`),
+ * the mean gap and its standard error (`gap`, `se`), the share of states where the skill did better
+ * (`beats`), and each state's value (`states`), so two codes' readings are compared state by state.
+ * Its last line is that reading as JSON (`{ "fights": ... }`). It fails where no state had both.
  */
+import { existsSync, readFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
 
-const USAGE = "usage: node research/skills/fight-reading.mjs <entrant> --skill <skill/variation> [--bank <sha>] [--game <sha>] [--cap 6] [--until 3] [--nudge 0.5]";
+const USAGE = "usage: node research/skills/fight-reading.mjs <entrant> --skill <skill/variation> [--bank <sha>] [--game <sha>] [--horizon 3] [--nudge 0.5]";
 const { values: flags, positionals } = parseArgs({ allowPositionals: true, options: {
   skill: { type: "string" }, bank: { type: "string" }, game: { type: "string" },
-  cap: { type: "string", default: "6" }, until: { type: "string", default: "3" }, nudge: { type: "string", default: "0.5" },
+  horizon: { type: "string", default: "3" }, nudge: { type: "string", default: "0.5" },
 } });
 if (positionals.length !== 1 || !flags.skill) { console.error(USAGE); process.exit(1); }
 
 await import("../../tests/harness/preload-data.mjs");
 const { EVALUATIONS } = await import("../../src/app/node/evaluation.ts");
-const { gameCommit } = await import("../minds/record.mjs");
-const { mean, runsOf, variance } = await import("../minds/runs.mjs");
+const { bankFor, gameCommit, gameOf } = await import("../minds/record.mjs");
+const { mean, variance } = await import("../minds/runs.mjs");
 
-const ids = EVALUATIONS.tournament.subjects(positionals).map((one) => one.id), skill = flags.skill;
-const states = runsOf(ids, { bank: flags.bank, game: flags.game ?? gameCommit(), added: skill },
-  { cap: Number(flags.cap), until: Number(flags.until), nudge: Number(flags.nudge) });
+const id = EVALUATIONS.tournament.subjects(positionals)[0].id, skill = flags.skill, horizon = Number(flags.horizon), nudge = Number(flags.nudge);
+const folder = bankFor([id, id], flags.bank), bank = basename(folder), file = join(folder, "fights.jsonl"), game = flags.game ?? gameCommit();
+if (!existsSync(file)) throw new Error(`no fights forked of the bank made at ${bank}: fork-bank.mjs --skill ${skill} --horizon ${horizon} first`);
+const lines = readFileSync(file, "utf8").split("\n").filter(Boolean).map((text) => JSON.parse(text))
+  .filter((line) => gameOf(line, bank) === game && line.added === skill && line.horizon === horizon && line.nudge === nudge);
 
-/** The life traded a second over `forks` (each a nudge's run): what they dealt less what they took, over the seconds they ran; null where none ran. */
-const traded = (forks) => {
-  const runs = forks.map((fork) => fork.run).filter((run) => run && run.seconds > 0);
-  const seconds = runs.reduce((sum, run) => sum + run.seconds, 0);
-  return seconds > 0 ? runs.reduce((sum, run) => sum + run.dealt - run.taken, 0) / seconds : null;
-};
-/** Forks by their Option's name. */
-const byName = (forks) => Map.groupBy(forks, (fork) => fork.name);
+/** A fork's value: its side's bar at its end less its foe's. */
+const valueOf = (fork) => fork.end.own - fork.end.foe;
+/** Each state's forks together, the lines of it forked under more nudges joined. */
+const states = new Map();
+for (const line of lines) {
+  const state = states.get(line.file) ?? states.set(line.file, { pick: line.pick, forks: [] }).get(line.file);
+  state.forks.push(...line.forks);
+}
 
 const read = [];
-for (const [file, state] of states) {
-  const own = [...byName(state.forks.filter((fork) => fork.name.includes(skill))).values()].map(traded).filter((one) => one !== null);
-  const pick = traded(state.warm);
-  if (own.length && pick !== null) read.push({ file, value: Math.max(...own), pick });
+for (const [save, { pick, forks }] of states) {
+  const own = forks.find((fork) => fork.name.includes(skill))?.name;
+  const of = (name) => forks.filter((fork) => fork.name === name && fork.chose?.taken && fork.end).map(valueOf);
+  const value = own ? of(own) : [], picked = pick ? of(pick[2]) : [];
+  if (value.length && picked.length) read.push({ save, value: mean(value), pick: mean(picked) });
 }
-if (!read.length) throw new Error(`no state of the bank made at ${states.bank}, on the game at ${states.game}, had ${skill} on offer`);
+if (!read.length) throw new Error(`no state of the bank made at ${bank}, on the game at ${game}, had ${skill} and its own pick forked for ${horizon} s`);
 
 const round = (x) => Math.round(x * 1e4) / 1e4, gaps = read.map((one) => one.value - one.pick);
 const fights = {
-  bank: states.bank, game: states.game, read: read.length, value: round(mean(read.map((one) => one.value))), pick: round(mean(read.map((one) => one.pick))),
+  bank, game, horizon, read: read.length, value: round(mean(read.map((one) => one.value))), pick: round(mean(read.map((one) => one.pick))),
   gap: round(mean(gaps)), se: round(Math.sqrt(variance(gaps) / gaps.length)), beats: round(gaps.filter((gap) => gap > 0).length / gaps.length),
-  states: Object.fromEntries(read.map((one) => [one.file, round(one.value)])),
+  states: Object.fromEntries(read.map((one) => [one.save, round(one.value)])),
 };
-console.log(`${skill} at ${fights.read} fight states of the bank made at ${fights.bank}, on the game at ${fights.game}: `
-  + `${fights.value} life traded a second, against ${fights.pick} by what was done there; gap ${fights.gap} ± ${fights.se}, better at ${(fights.beats * 100).toFixed(0)}% of them`);
+console.log(`${skill} at ${fights.read} fight states of the bank made at ${bank}, on the game at ${game}, the fight for ${horizon} s from it: `
+  + `${fights.value} bar ahead, against ${fights.pick} from what was picked there; gap ${fights.gap} ± ${fights.se}, better at ${(fights.beats * 100).toFixed(0)}% of them`);
 console.log(JSON.stringify({ fights }));

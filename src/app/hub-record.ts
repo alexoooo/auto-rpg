@@ -105,14 +105,18 @@ export interface Measured extends Count {
   readonly fights?: FightReading;
 }
 
+/** How many seconds of a fight from a skill's Option its reading reads (`fork-bank.mjs --horizon`). */
+export const FIGHT_HORIZON = 3;
+
 /**
- * A skill read in fights: at `read` fight states of its body's bank, the life it traded a second
- * (`value`) against what was done there (`pick`), their gap and its standard error, and the share
- * of states it traded better at; each state's value is kept beside the task's runs, not here. It
+ * A skill read in fights: at `read` fight states of its body's bank, how far ahead its side's bar
+ * was of its foe's `horizon` s after the skill's Option was taken (`value`), against after the
+ * state's own pick (`pick`), their gap and its standard error, and the share of states it did
+ * better at; each state's value is kept beside the task's runs, not here. It
  * judges nothing: it is read by the agent developing the skill.
  */
 export type FightReading =
-  | { readonly bank: string; readonly game: string; readonly read: number; readonly value: number; readonly pick: number; readonly gap: number; readonly se: number; readonly beats: number;
+  | { readonly bank: string; readonly game: string; readonly horizon: number; readonly read: number; readonly value: number; readonly pick: number; readonly gap: number; readonly se: number; readonly beats: number;
       /** A change's: how the skill's value moved from its baseline's, state by state over the states both read. */
       readonly against?: { readonly states: number; readonly mean: number; readonly se: number } }
   | { readonly failed: string };
@@ -501,8 +505,9 @@ export function skillStep(state: SkillTaskState, code: string): SkillStep {
   if (state.pending) return "measure";
   if (state.tuning || (state.candidate && state.approved)) return "tune";
   if (state.reverts >= STUCK_AFTER) return "stuck";
-  // A code whose look played and was never read in fights (measured before the reading was) is measured again, its look reused.
-  if (state.baseline?.code !== code || (state.baseline.look !== null && state.baseline.fights === undefined)) return "measure";
+  // A code whose look played and was not read in fights as they are read now (`FIGHT_HORIZON`) is measured again, its look reused.
+  const fights = state.baseline?.fights;
+  if (state.baseline?.code !== code || (state.baseline.look !== null && (fights === undefined || (!("failed" in fights) && fights.horizon !== FIGHT_HORIZON)))) return "measure";
   if (state.candidate) return "look";
   return state.baseline.look !== null && !state.verdicts.has(state.baseline.look) ? "look" : "change";
 }

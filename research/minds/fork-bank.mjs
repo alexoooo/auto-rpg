@@ -3,7 +3,7 @@
  * forked once for each Option on offer there, under each of the same nudges, and what each Option
  * did measured to its exit.
  *
- *   node research/minds/fork-bank.mjs <entrant> [<entrant>] [--bank <sha>] [--skill <skill/variation>] [--only <regex>] [--pick] [--before <s>] [--cap 6] [--until 3] [--nudges 4] [--nudge 0.5] [--states N] [--workers N]
+ *   node research/minds/fork-bank.mjs <entrant> [<entrant>] [--bank <sha>] [--skill <skill/variation>] [--only <regex>] [--pick] [--before <s>] [--cap 6] [--until 3] [--nudges 4] [--nudge 0.5] [--states N] [--horizon H] [--workers N]
  *
  * It forks the matchup's newest bank, or the one made at `--bank` (`bankFor`), on the game in
  * hand: each line names the game it was forked on (`gameCommit`), so it refuses with what the game
@@ -49,6 +49,14 @@
  * priced them at, without the selection that lets a choice go when its next look prefers another.
  * Its lines say it (`picked`), and are read beside the rest as `--only`'s are.
  *
+ * With `--horizon` H (with `--skill`), a fork is not its Option's run but the fight from there: the
+ * side's Mind takes the Option at its first decision and decides as it always does after, the foe
+ * as it does, for H s (`rollout` without `measure`), and its fork keeps the two bars at its end
+ * (`end`: its side's and its foe's; the forks of a state start from one save, so their ends
+ * compare). A walk to a strike's window is then read with what the Mind does when it gets there.
+ * Its lines go to `fights.jsonl` beside `runs.jsonl`, whose readers read measured runs, and say it
+ * (`horizon`) in place of the measure, the cap and the hold.
+ *
  * With `--before`, only the states at most that many seconds into their bout are forked: with
  * `--nudge 0 --nudges 1`, a bout's first decision as it stood, both bodies still, where every
  * nudge moves them (the staggered walk from a stand).
@@ -64,35 +72,38 @@ import { rolloutPool } from "../rollout-pool.mjs";
 import { MEASURE, nudgesOf } from "../rollouts.mjs";
 import { bankFor, gameChanged, gameCommit, gameOf } from "./record.mjs";
 
-const USAGE = "usage: node research/minds/fork-bank.mjs <entrant> [<entrant>] [--bank <sha>] [--skill <skill/variation>] [--only <regex>] [--pick] [--before <s>] [--cap 6] [--until 3] [--nudges 4] [--nudge 0.5] [--states N] [--workers N]";
+const USAGE = "usage: node research/minds/fork-bank.mjs <entrant> [<entrant>] [--bank <sha>] [--skill <skill/variation>] [--only <regex>] [--pick] [--before <s>] [--cap 6] [--until 3] [--nudges 4] [--nudge 0.5] [--states N] [--horizon H] [--workers N]";
 const { values: flags, positionals } = parseArgs({ allowPositionals: true, options: {
   cap: { type: "string", default: "6" }, until: { type: "string", default: "3" }, nudges: { type: "string", default: "4" }, nudge: { type: "string", default: "0.5" },
-  bank: { type: "string" }, skill: { type: "string" }, only: { type: "string" }, pick: { type: "boolean", default: false }, before: { type: "string" }, states: { type: "string" }, workers: { type: "string" },
+  bank: { type: "string" }, skill: { type: "string" }, only: { type: "string" }, pick: { type: "boolean", default: false }, before: { type: "string" }, states: { type: "string" }, horizon: { type: "string" }, workers: { type: "string" },
 } });
 if (positionals.length < 1 || positionals.length > 2) { console.error(USAGE); process.exit(1); }
 const cap = Number(flags.cap), until = Number(flags.until), nudges = Number(flags.nudges), nudge = Number(flags.nudge);
+const horizon = flags.horizon === undefined ? null : Number(flags.horizon);
 const lanes = flags.workers ? Number(flags.workers) : defaultLanes(), HZ = 120;
 
 await import("../../tests/harness/preload-data.mjs");
 const { EVALUATIONS } = await import("../../src/app/node/evaluation.ts");
 const { DEFAULT_ENGINE } = await import("../../src/core/physics/engines.ts");
 const { modelSpec } = await import("../../src/core/bodies/models.ts");
+const { SIDES } = await import("../../src/game/arena/duel.ts");
 
 const game = gameCommit(), changed = gameChanged(), at = commitOf();
 if (changed.length) throw new Error(`each fork names the game it was forked on: commit ${changed.join(", ")} first`);
 const tournament = EVALUATIONS.tournament, entrants = positionals.map((id) => tournament.subjects([id])[0].id);
-const folder = bankFor([entrants[0], entrants[1] ?? entrants[0]], flags.bank), commit = basename(folder), index = join(folder, "bank.jsonl"), out = join(folder, "runs.jsonl");
+const folder = bankFor([entrants[0], entrants[1] ?? entrants[0]], flags.bank), commit = basename(folder), index = join(folder, "bank.jsonl"), out = join(folder, horizon === null ? "runs.jsonl" : "fights.jsonl");
 if (!existsSync(index)) throw new Error(`no bank of this matchup at ${commit}: node research/minds/bank.mjs first`);
 const states = readFileSync(index, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)).filter((state) => !state.none);
 const lost = states.filter((state) => !existsSync(join(folder, state.file))).length;
 if (lost) throw new Error(`${lost} of the bank's ${states.length} saves are gone (npm run clean deletes the oldest banks' saves past their budget): bank the matchup again`);
 const added = flags.skill ?? null, only = flags.only ?? null, picked = flags.pick, named = only === null ? () => true : ((pattern) => (name) => pattern.test(name))(new RegExp(only));
 if (picked && added !== null) throw new Error("--pick forks the bank's own Options, not a skill added's");
+if (horizon !== null && (added === null || only !== null)) throw new Error("--horizon reads a skill added in fights: --skill, without --only");
 /** Whether `state`'s Option at place `i` and `target`, named `name`, is forked: one `--only` names, and with `--pick` the one its Mind took. */
 const matches = (name, state, i, target) => named(name) && (!picked || state.pick !== undefined && state.pick !== null && state.pick[0] === i && state.pick[1] === target);
-const settings = { measure: MEASURE, cap, until, nudge, ...added ? { added } : {}, ...only === null ? {} : { only }, ...picked ? { picked } : {} };
+const settings = horizon !== null ? { horizon, nudge, added } : { measure: MEASURE, cap, until, nudge, ...added ? { added } : {}, ...only === null ? {} : { only }, ...picked ? { picked } : {} };
 if (added !== null && !/^[a-z][a-z-]*\/[a-z][a-z-]*$/.test(added)) throw new Error(`--skill ${added}: a skill/variation`);
-const same = (line) => gameOf(line, commit) === game && line.measure === MEASURE && line.cap === cap && line.until === until && line.nudge === nudge && (line.added ?? null) === added && (line.only ?? null) === only && (line.picked ?? false) === picked;
+const same = (line) => horizon !== null ? gameOf(line, commit) === game && line.horizon === horizon && line.nudge === nudge && line.added === added : gameOf(line, commit) === game && line.measure === MEASURE && line.cap === cap && line.until === until && line.nudge === nudge && (line.added ?? null) === added && (line.only ?? null) === only && (line.picked ?? false) === picked;
 const done = new Map();
 if (existsSync(out)) for (const line of readFileSync(out, "utf8").split("\n").filter(Boolean).map((text) => JSON.parse(text))) if (same(line))
   done.set(line.file, Math.max(done.get(line.file) ?? 0, line.trials[1]));
@@ -101,7 +112,7 @@ const drawn = (name) => { let h = 2166136261; for (const c of name) h = Math.imu
 const before = flags.before === undefined ? Infinity : Number(flags.before);
 const todo = states.filter((state) => state.time <= before && (done.get(state.file) ?? 0) < nudges && (added !== null || state.offered.some(([i, target, name]) => matches(name, state, i, target)))).sort((a, b) => drawn(a.file) - drawn(b.file))
   .slice(0, flags.states === undefined ? Infinity : Number(flags.states));
-console.log(`forks of the bank made at ${commit}, on the game at ${game}${added ? `, ${added} added` : ""}: ${states.length} states, ${todo.length} to fork under nudges to ${nudges}; each Option to its exit or ${cap} s, an open one held ${until} s, ${nudge} N s, on ${lanes} workers`);
+console.log(`forks of the bank made at ${commit}, on the game at ${game}${added ? `, ${added} added` : ""}: ${states.length} states, ${todo.length} to fork under nudges to ${nudges}; ${horizon !== null ? `each the fight for ${horizon} s from its Option` : `each Option to its exit or ${cap} s, an open one held ${until} s`}, ${nudge} N s, on ${lanes} workers`);
 
 /** The recipe `state`'s side plays under in its forks: the save's, its character also holding the skill added where one is. */
 function recipeOf(save, state) {
@@ -112,8 +123,8 @@ function recipeOf(save, state) {
 }
 
 /** A fork of `state` from `save` under `recipe` and its `trial`th nudge, taking `option` (`rollout`'s) and measuring its run. */
-const forkOf = (state, save, recipe, trial, option) => ({ recipe, save, fresh: recipe !== save.recipe, from: state.from, steps: Math.round(cap * HZ), engine: EVALUATIONS.tournament.protocols[state.protocol].engine ?? DEFAULT_ENGINE,
-  nudges: nudgesOf(state.from, trial, nudge), option: { side: state.side, ...option, measure: { until } } });
+const forkOf = (state, save, recipe, trial, option) => ({ recipe, save, fresh: recipe !== save.recipe, from: state.from, steps: Math.round((horizon ?? cap) * HZ), engine: EVALUATIONS.tournament.protocols[state.protocol].engine ?? DEFAULT_ENGINE,
+  nudges: nudgesOf(state.from, trial, nudge), option: { side: state.side, ...option, ...horizon === null ? { measure: { until } } : {} } });
 
 /**
  * **The skill added's Options at each of `batch`'s states**: how many Options are on offer at the
@@ -130,8 +141,8 @@ async function addedAt(batch) {
 }
 
 /** A fork's row as a line keeps it: its key (as its Mind's Options placed it), name and nudge, and what became of it. */
-const forkRow = ({ key, name, trial }, row) => ({ key: key ?? row.chose?.key ?? null, name, trial, chose: row.chose, steps: row.steps - row.from,
-  verdict: row.verdict, predicted: row.predicted, run: row.run });
+const forkRow = ({ key, name, trial }, row, side) => ({ key: key ?? row.chose?.key ?? null, name, trial, chose: row.chose, steps: row.steps - row.from,
+  verdict: row.verdict, ...horizon === null ? { predicted: row.predicted, run: row.run } : { end: { own: row.bars[SIDES.indexOf(side)], foe: row.bars[1 - SIDES.indexOf(side)] } } });
 
 const pool = rolloutPool(lanes), began = performance.now();
 let forked = 0, statesForked = 0, failed = 0, taken = 0, refused = 0, cut = 0;
@@ -159,8 +170,8 @@ try {
       for (const { row } of forks) { row.chose?.taken ? taken++ : refused++; if (row.run && !row.run.to) cut++; }
       appendFileSync(out, JSON.stringify({ commit: at, game, key: state.key, side: state.side, t: state.t, time: state.time, from: state.from, file: state.file, pick: state.pick, ...settings,
         trials: [trials[0] ?? nudges, nudges], ...skill ? { offered: skill[s].offered } : {},
-        forks: forks.filter(({ fork }) => !fork.warm).map(({ fork, row }) => forkRow(fork, row)),
-        ...skill ? { warm: forks.filter(({ fork }) => fork.warm).map(({ fork, row }) => forkRow(fork, row)) } : {} }, round) + "\n");
+        forks: forks.filter(({ fork }) => !fork.warm).map(({ fork, row }) => forkRow(fork, row, state.side)),
+        ...skill ? { warm: forks.filter(({ fork }) => fork.warm).map(({ fork, row }) => forkRow(fork, row, state.side)) } : {} }, round) + "\n");
       forked += forks.length; statesForked++;
     });
     if (b === 0) {

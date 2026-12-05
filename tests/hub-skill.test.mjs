@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import "./harness/preload-data.mjs"; // the frontier names its fighters from the game's data, as the hub's server loads it
 import { INSTALL, skillWorkflow, STALL } from "../hub/skill.mjs";
-import { COMPUTE_METHOD } from "../src/app/hub-record.ts";
+import { COMPUTE_METHOD, FIGHT_HORIZON } from "../src/app/hub-record.ts";
 
 /**
  * The hub's skill workflow carried a skill from nothing to closed only in pieces, each piece
@@ -86,7 +86,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       if (!existsSync(file)) return { failed: "Error: kick/front is not written" };
       const { value, fights: traded = value } = JSON.parse(readFileSync(file, "utf8"));
       const states = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`state ${i}`, traded + (i % 2 ? 0.001 : -0.001)]));
-      return { read: 12, value: traded, pick: 0, gap: traded, se: 0, beats: 1, states };
+      return { horizon: FIGHT_HORIZON, read: 12, value: traded, pick: 0, gap: traded, se: 0, beats: 1, states };
     };
     // The finish's fight: a fighter holding the skill, played as a proposal is, beats the frontier's Warrior each time.
     const fought = [];
