@@ -361,7 +361,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    */
   function lookedAt(s, code) {
     const { trials, passed, down, value, fights: fought } = s.baseline ?? {};
-    if (s.baseline?.code === code && s.baseline.look) return { look: s.baseline.look, count: { trials, passed, down, value }, fights: fought, from: "its baseline: nothing a look reads moved" };
+    if (s.baseline?.code === code && s.baseline.look) return { look: s.baseline.look, count: { trials, passed, down, value }, fights: fought?.horizon === FIGHT_HORIZON ? fought : undefined, from: "its baseline: nothing a look reads moved" };
     const probe = s.facts.findLast((f) => f.type === "probed" && f.code === code && !f.failed);
     return probe && existsSync(join(root, probe.look, "look.json")) ? { look: probe.look, count: probe.count, from: `its probe at ${probe.at}` } : null;
   }
