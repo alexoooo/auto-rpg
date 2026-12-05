@@ -52,6 +52,9 @@ Each step's output is the next step's input. A step that fails goes back to step
   change of stage in `research/looks/<body>/<variation>/<code>/`. Read them against how a person
   does the motion and write `verdict.md` beside them. Git keeps the verdict and `look.json`; the
   command redraws the strips (`19f485bf7`).
+- **Judged by one that did not make it**: the hub refuses a verdict by anyone who has changed the
+  task's skill; a fresh agent is given only the strips and how a person does the motion. Every
+  verdict on the head punch was its own agent's on its own work, and every one was yes.
 - **No search, training run or record written without a look at its code as it is now**
   (`requireLook`, `research/look-gate.mjs`, `1f0b04d3e`): its verdict saying "Looks like the
   motion: yes", the frames' judgment, and its count (`look.json`) at least one trial its drill

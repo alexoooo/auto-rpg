@@ -171,7 +171,8 @@ export function nextOf(id, step, stages, { holder = null, fights, error = null }
   if (step === "tune") return hub("the hub is tuning it");
   if (step === "stuck") return { who: "you", say: "it is stuck: its changes made no progress, or were spent. End it with why, from its facts, or leave it to the owner to reopen",
     call: post("close", { note: "<why it ends here>" }) };
-  if (step === "look") return yours({ who: "you", say: "read its strips against how a person does the motion and say whether they show it", call: post("verdict", { looks: "<true or false>", note: "<what the frames show>" }) });
+  if (step === "look") return { who: "you", say: "have one that has made no change to it, a fresh agent given only its strips and how a person does the motion, say whether they show it",
+    call: { ...post("verdict"), body: { by: "<its looker's own name>", looks: "<true or false>", note: "<what the frames show>" } } };
   const lost = notWinning(fights);
   if (lost && fights && !fights.failed && !fights.full) return yours({ who: "you", say: `${lost}`, call: post("probe") });
   const at = stages.find((one) => one.phase !== "develop" && one.state !== "done");
@@ -192,8 +193,9 @@ export const instruction = (id) => [
     + `At "look" or "change", where its holder is null or you, POST /tasks/${id}/take { "by": <your name> }. At "stuck" stop, and report its facts. At "closed" it is done.`,
   `   Where you see no way on (its fights do not move whatever you change, the motion cannot be made in this body, what it needs is outside the skill), say so and end it: `
     + `POST /tasks/${id}/close { "by", "note": <why it ends here, from its facts> }, recorded not met. A task ended honestly is worth more than one run on: each is given ${TASK_CHANGES} changes, then stops as stuck does.`,
-  `2. At "look": read the images its "strips" name (files under research/looks/, never committed: a strip is never added to git) against how a person does the motion. `
-    + `POST /tasks/${id}/verdict { "by", "looks": true or false, "note": <what the frames show> }: its yes is the recipe's look gate (requireLook). A no is yours to act on: revert the change or change it on.`,
+  `2. At "look": its look is judged by one that has made no change to the skill, the hub refusing a verdict by one that has: give a fresh agent (a sub-agent, its own name) only the images its "strips" name `
+    + "(files under research/looks/, never committed: a strip is never added to git) and how a person does the motion, nothing of what you changed or hope for, and have it read them against the motion and "
+    + `POST /tasks/${id}/verdict { "by": <its name>, "looks": true or false, "note": <what the frames show> }: its yes is the recipe's look gate (requireLook). A no is yours to act on: revert the change or change it on.`,
   `   Before a change is committed, POST /tasks/${id}/probe { "by" } has the hub look at the working tree as it stands, not committed, and read it in fights, judging nothing: its look, counts and fights are its "probed" fact. `
     + "Probe as often as a change needs; a change committed exactly as probed is measured by that look, not played again, and a commit of nothing a look reads (a document, a test) is not looked at. "
     + `A probe of the code as it stands, nothing a look reads changed, reads it in fights at more states, adding to those read before, up to the ${FIGHT_GATE} its gate decides at and no more: `

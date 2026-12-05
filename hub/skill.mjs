@@ -518,13 +518,17 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     },
 
     /**
-     * A verdict on the code as kept, or at its look on a search's best, by whoever holds the task
-     * or the owner: written as its look's `verdict.md` and committed. A no is the agent's to act on;
-     * a yes on a search's best writes it.
+     * A verdict on the code as kept, or at its look on a search's best, by one that has made no
+     * change to the task (`changed`), held or not: written as its look's `verdict.md` and
+     * committed. A no is the agent's to act on; a yes on a search's best writes it.
      */
     verdict(id, { by, looks, note }) {
-      const s = stateOf(id), refused = refusedTo(s, by, "looked at");
-      if (refused) return refused;
+      const s = stateOf(id);
+      if (!s) return refuse(404, "no such task");
+      if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: looked at there`);
+      // Every verdict on the head punch was its own agent's on its own work, and every one was yes.
+      if (s.facts.some((f) => f.type === "changed" && f.by === by)) return refuse(409, `${by} has changed it: its look is judged by one that has not, `
+        + "a fresh agent given only its strips and how a person does the motion, its own name its by");
       const step = stepAt(s, codeKey());
       if (step !== "look" && step !== "change") return refuse(409, `it is ${step}: a verdict is on a code measured and kept`);
       if (typeof looks !== "boolean") return refuse(400, "say whether it looks like the motion: { looks: true or false }");

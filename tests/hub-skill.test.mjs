@@ -125,7 +125,8 @@ test("an agent alone takes a skill from not written to installed through the hub
       ok(hub.result(id, { by: agent, commit: commit(file, text, note), note }));
       await settled();
     };
-    const verdict = async (note) => { ok(hub.take(id, agent)); ok(hub.verdict(id, { by: agent, looks: true, note })); await settled(); };
+    // A look is judged by one that has made no change to it: here a looker apart from the agent.
+    const looker = "looker", verdict = async (note) => { ok(hub.verdict(id, { by: looker, looks: true, note })); await settled(); };
     // The agent's own revert of the last change, reported as a change like any other.
     const revert = async (note) => { ok(hub.take(id, agent)); git("revert", "--no-edit", facts.findLast((f) => f.type === "changed").commit); ok(hub.result(id, { by: agent, commit: git("rev-parse", "HEAD"), note })); await settled(); };
     const judged = () => { const { kept, did, progress } = facts.findLast((f) => f.type === "judged"); return { kept, did, progress }; };
@@ -136,6 +137,8 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.equal(step(), "change", "a skill not written yet is a baseline counting nothing, there to be written");
     assert.deepEqual(next(), ["take", "result"], "its next call says so: take it, then report a change");
     await change("src/skill.json", skill(0, 0, 0.1), "write it");
+    assert.match(hub.verdict(id, { by: agent, looks: true, note: "a kick" }).body.error, /agent has changed it/,
+      "its agent does not judge its own work: every verdict on the head punch was its agent's, and every one yes");
     assert.equal(step(), "look");
     await verdict("a kick");
     await change("src/skill.json", skill(0, 0, 0.05), "a worse one");
@@ -278,23 +281,23 @@ test("an agent alone takes a skill from not written to installed through the hub
       "skill-task agent",
       "measured baseline failed",
       "changed agent", "measured change", "judged true",
-      "verdict agent true",
+      "verdict looker true",
       "changed agent", "measured change", "judged true worse",
       "changed agent", "measured change", "judged true",
       "probed agent",
       "changed agent", "measured change", "judged true",
-      "verdict agent true",
+      "verdict looker true",
       "changed agent", "measured change", "judged true worse",
       "changed agent", "measured change", "judged true",
       "changed agent", "measured change", "judged true",
-      "verdict agent true",
+      "verdict looker true",
       "changed agent", "measured change", "judged true same",
-      "measured baseline", "reported agent", "changed moved", "measured change", "judged true worse", "verdict agent true", "probed agent",
+      "measured baseline", "reported agent", "changed moved", "measured change", "judged true worse", "verdict looker true", "probed agent",
       "ran trial agent", "tuning agent", "priced", "tuned best",
-      "verdict agent true",
+      "verdict looker true",
       "changed search", "measured change", "judged true",
       "changed agent", "measured change", "judged true held",
-      "verdict agent true",
+      "verdict looker true",
       "ran fingerprint agent", "ran inventory agent", "ran bank agent", "ran fork agent",
       "changed agent", "measured change", "judged true same",
       "ran fit agent", "changed run", "measured change", "judged true same",
