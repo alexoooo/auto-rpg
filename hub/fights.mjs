@@ -1,33 +1,37 @@
 /**
- * **A skill read in fights as each change is made** (`fightReader`): in the matchups its finish
- * plays (`fightMatchups`), its banks forked at `FIGHT_STATES` states more where the skill is on offer,
- * the fight for `FIGHT_HORIZON` s by the Mind holding the skill against by the Mind not holding it
- * (`fight-reading.mjs`), read whole and against each opponent (`combinedFights`), and how a change
- * moved it from its baseline, state by state (`pairedFights`): a change is judged on it first
- * (`judge`), and a skill is tuned and installed only once it shows the skill helps (`notWinning`).
+ * **A skill read in fights as each change is made** (`fightReader`): the strongest fighter of its
+ * task's panel against the panel's others (`fightMatchups`), their banks forked at `FIGHT_GATE`
+ * states where the skill is on offer, the fight for `FIGHT_HORIZON` s by the Mind holding the skill
+ * against by the Mind not holding it (`fight-reading.mjs`), read as one and against each opponent
+ * (`combinedFights`), and how a change moved it from its baseline, state by state
+ * (`pairedFights`): a change is judged on it first (`judge`), and a skill is tuned and installed
+ * only once it shows the skill helps (`notWinning`).
  */
-import { entrantOf, FIGHT_HORIZON, frontierOf } from "../src/app/hub-record.ts";
+import { entrantOf, FIGHT_HORIZON, pool } from "../src/app/hub-record.ts";
 import { bankFor } from "../research/minds/record.mjs";
+import { fighterId } from "./fighter.mjs";
 import { errorLine } from "./runs.mjs";
 
 /** The scripts a fight reading runs: they are part of the code a measure reads (`repository`). */
 export const FIGHTS = ["research/minds/bank.mjs", "research/minds/fork-bank.mjs", "research/skills/fight-reading.mjs"];
 
 /**
- * How many fight states more a change is forked at, its skill added and on offer (`fork-bank.mjs
- * --skill`), shared among its matchups, each forking its share of what those before it did not (one
- * where the skill is never on offer, a body that falls limp, forks none); under how many nudges; and how many of the measuring protocol's bouts a
+ * Under how many nudges a fight state is forked, and how many of the measuring protocol's bouts a
  * matchup with no bank is banked on (`bank.mjs --bouts`), each from both sides.
  */
-export const FIGHT_STATES = 60, FIGHT_NUDGES = 4, FIGHT_BOUTS = 6;
+export const FIGHT_NUDGES = 4, FIGHT_BOUTS = 6;
 
 /**
- * **How many states the fight gate decides at** (`notWinning`), on a game, shared among its
- * matchups as `FIGHT_STATES` is: a reading forks no state past it (`fork-bank.mjs --total`), so a
- * skill's fights are read until it, by its measure and its probes, then decide once. Read again
- * until it passes, a gate at twice its error passes a skill that does not help many times more
- * often than the one in forty it says. At the head punch's spread, about 0.1 a state, 240 states
- * read a gap to about ±0.0065.
+ * **How many fight states a code is read at**, its skill added and on offer (`fork-bank.mjs
+ * --skill`), shared among its matchups, each forking its share of what those before it did not (one
+ * where the skill is never on offer, a body that falls limp, forks none). Every reading is whole:
+ * a game is forked at about these states once (`fork-bank.mjs --total`, their order drawn once, so
+ * two codes are read at the same states wherever the skill is on offer at them under both, and a
+ * change is set beside its baseline at those), and its gate decides on them (`notWinning`). At
+ * the head punch's spread, about 0.1 a state, 240 states read a gap to about ±0.0065, and a
+ * change against its baseline to about the same.
+ * Read at more states each time it is asked, a gate at twice its error passes a skill that does
+ * not help many times more often than the one in forty it says.
  */
 export const FIGHT_GATE = 240;
 
@@ -94,60 +98,70 @@ export const inFights = (f) => !f ? "" : f.failed ? `; in fights not read, ${f.f
     + (f.opponents ? `; by opponent, ${Object.entries(f.opponents).map(([o, r]) => r.read ? `${o} ${r.gap >= 0 ? "+" : ""}${r.gap} ± ${r.se ?? "?"} at ${r.read}` : `${o} on offer at none of ${r.forked}`).join(", ")}` : "")
     + (whyText(f.why) ? `; ${whyText(f.why)}` : "") + ")";
 
+/** Fighter `configuration` without `variation`, and holding it. */
+const without = (configuration, variation) => ({ ...configuration, skills: configuration.skills.filter((one) => one !== variation) });
+const holding = (configuration, variation) => ({ ...configuration, skills: [...new Set([...configuration.skills, variation])].sort() });
+
 /**
- * **The matchups `body`'s `variation` is read in fights in**: its finish's first fighter, the
- * frontier's best on the body, holding the variation or not, against each fighter the hub plays that
- * fighter against holding it (`opponentsOf`), each as an entrant (`entrantOf`), one no entrant
- * names left out; with no frontier on the body, its Warrior's mirror. The fighter is named without
- * the variation, which its forks add.
+ * **The fighters skill task `task` is read on** (its `skill-task` fact): each fighter of its panel
+ * on its body as a pair, the fighter without its variation (`base`) and holding it (`holder`), a
+ * pair once however many of the panel share it, the strongest first; and each pair's
+ * `opponents`, the panel's other fighters, neither of the pair among them; a pair with none to
+ * fight is left out.
  */
-export function fightMatchups(facts, opponentsOf, body, variation) {
-  const best = bestOn(facts, body);
-  const fighter = best && entrantOf(without(best.configuration, variation));
-  if (!fighter) return [{ opponent: "its mirror", entrants: [`option-tuned/${body}/empty,empty`] }];
-  return opponentsOf(holding(best.configuration, variation))
-    .flatMap((o) => { const named = o.configuration && entrantOf(o.configuration); return named ? [{ opponent: o.id, entrants: [fighter, named] }] : []; });
+export function subjectsOf(facts, task) {
+  const { fighters } = pool(facts), { body, variation, panel } = task, pairs = new Map();
+  for (const id of panel) {
+    const configuration = fighters.get(id);
+    if (configuration?.body !== body) continue;
+    const base = without(configuration, variation), holder = holding(configuration, variation), own = [fighterId(base), fighterId(holder)];
+    if (!pairs.has(own[1])) pairs.set(own[1], { base, holder, opponents: panel.filter((o) => fighters.has(o) && !own.includes(fighterId(fighters.get(o)))) });
+  }
+  return [...pairs.values()].filter((one) => one.opponents.length);
 }
 
-/** The frontier's best fighter on `body`, or none. */
-export const bestOn = (facts, body) => frontierOf(facts).filter((f) => f.configuration.body === body).sort((a, b) => b.rating - a.rating)[0];
-
-/** Fighter `configuration` without `variation`, and holding it. */
-export const without = (configuration, variation) => ({ ...configuration, skills: configuration.skills.filter((one) => one !== variation) });
-export const holding = (configuration, variation) => ({ ...configuration, skills: [...new Set([...configuration.skills, variation])].sort() });
+/**
+ * **The matchups `task`'s variation is read in fights in**: the strongest fighter it is read on
+ * (`subjectsOf`) against each of that fighter's opponents, each as an entrant (`entrantOf`), one
+ * no entrant names left out; where that fighter has no name as an entrant without the variation
+ * (its character's only variation of the skill), its Warrior's mirror. The fighter is named
+ * without the variation, which its forks add.
+ */
+export function fightMatchups(facts, task) {
+  const [first] = subjectsOf(facts, task), fighter = first && entrantOf(first.base), { fighters } = pool(facts);
+  if (!fighter) return [{ opponent: "its mirror", entrants: [`option-tuned/${task.body}/empty,empty`] }];
+  return first.opponents.flatMap((o) => { const named = entrantOf(fighters.get(o)); return named ? [{ opponent: o, entrants: [fighter, named] }] : []; });
+}
 
 /** Whether a matchup has a bank to fork (`bankFor`). */
 const banked = (entrants) => { try { bankFor([entrants[0], entrants[1] ?? entrants[0]]); return true; } catch { return false; } };
 
 /**
- * **What `body`'s `variation` does in fights as the code stands**, its scripts run by `ranNode`: in
- * each of its matchups (`fightMatchups`), banked on `FIGHT_BOUTS` bouts where it has no bank, the
- * bank forked at its share of the `FIGHT_STATES` states more still wanted, the variation added to its first fighter,
- * then read (`fight-reading.mjs`); the readings as one (`combinedFights`), or why there is none.
- * Its `against` names the opponents it reads against now: a reading against others is not current.
+ * **What skill task `task`'s variation does in fights as the code stands**, its scripts run by
+ * `ranNode`: in each of its matchups (`fightMatchups`), banked on `FIGHT_BOUTS` bouts where it has
+ * no bank, the bank forked at its share of the `FIGHT_GATE` states, the variation added to its
+ * first fighter, then read (`fight-reading.mjs`); the readings as one (`combinedFights`), or why
+ * there is none.
  */
-export const fightReader = ({ facts, opponentsOf, ranNode }) => Object.assign(async (body, variation) => {
-  const matchups = fightMatchups(facts(), opponentsOf, body, variation), reads = [];
-  if (!matchups.length) return { failed: "no opponent of its finish's fighter is named as an entrant" };
-  // The states more wanted now, and those the gate decides at in all, each matchup its share of what those before it did not read.
-  let wanted = FIGHT_STATES, gate = FIGHT_GATE, full = true;
+export const fightReader = ({ facts, ranNode }) => async (task) => {
+  const matchups = fightMatchups(facts(), task), reads = [], { variation } = task;
+  if (!matchups.length) return { failed: "no opponent on its panel is named as an entrant" };
+  // The states still to read, each matchup its share of what those before it did not.
+  let gate = FIGHT_GATE;
   for (const [k, { opponent, entrants }] of matchups.entries()) {
-    const states = Math.ceil(wanted / (matchups.length - k)), total = Math.ceil(gate / (matchups.length - k));
+    const total = Math.ceil(gate / (matchups.length - k));
     if (!banked(entrants)) {
       const bank = await ranNode(["research/minds/bank.mjs", ...entrants, "--every", "10", "--bouts", String(FIGHT_BOUTS)]);
       if (bank.exit !== 0) return { failed: `its bank against ${opponent}: ${errorLine(bank)}` };
     }
-    const ran = await ranNode(["research/minds/fork-bank.mjs", ...entrants, "--skill", variation, "--states", String(states), "--total", String(total),
+    const ran = await ranNode(["research/minds/fork-bank.mjs", ...entrants, "--skill", variation, "--total", String(total),
       "--nudges", String(FIGHT_NUDGES), "--horizon", String(FIGHT_HORIZON)]);
     if (ran.exit !== 0) return { failed: `its forks against ${opponent}: ${errorLine(ran)}` };
     const { forked } = JSON.parse(ran.out.trim().split("\n").at(-1));
-    wanted = Math.max(0, wanted - forked.read);
     gate = Math.max(0, gate - forked.total);
-    full &&= forked.exhausted || forked.total >= total;
     const read = await ranNode(["research/skills/fight-reading.mjs", ...entrants, "--skill", variation, "--horizon", String(FIGHT_HORIZON)]);
     if (read.exit !== 0) return { failed: `its reading against ${opponent}: ${errorLine(read)}` };
     reads.push({ opponent, ...JSON.parse(read.out.trim().split("\n").at(-1)).fights });
   }
-  const combined = combinedFights(reads);
-  return combined.failed ? combined : { ...combined, full };
-}, { against: (body, variation) => fightMatchups(facts(), opponentsOf, body, variation).map((one) => one.opponent) });
+  return combinedFights(reads);
+};

@@ -201,7 +201,7 @@ function boutsOf(id) {
 let queue = Promise.resolve();
 const run = (job) => { queue = queue.then(job).catch((error) => console.error(`a job stopped: ${error.stack ?? error}`)); };
 
-const skills = skillWorkflow({ root: ROOT, facts, record, commitRecord: commit, run, now, fight, opponentsOf });
+const skills = skillWorkflow({ root: ROOT, facts, record, commitRecord: commit, run, now, fight });
 
 /** The longest a `GET /tasks/<id>?wait=` is held, in seconds. */
 const WAIT_MOST = 600;

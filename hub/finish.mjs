@@ -1,25 +1,25 @@
 /**
  * **A skill task's finish** (`finish`, the install run `rate`): whether the skill fights better.
- * Each fighter of the frontier of the task's body (`frontierOf`), holding its variation or not, is
- * played holding it against the frontier as a proposal is (`fight`), one at a time; then the same
- * fighter without it (its base) is played against the same opponents, on the same game,
- * but those the skill does not meet: the base itself, and those the task's last fight reading found
- * it never on offer against (a body lying limp, which a head punch has nothing to do with). A bout is
- * fixed by its recipe, so each of the holder's bouts is set beside its base's at the same opponent,
- * gap and side (`paired`), each pair's difference a win one, a draw a half. It is met where the
- * holders score better than their bases over all their pairs by more than twice the standard error
- * of the mean difference (`pooled`): a bout's outcome is chaotic (42 of the head punch's 66 flipped
- * between holder and base), a pair's difference ±0.77, so one fighter's 66 pairs see no gain under
- * 0.19 a bout where the frontier's 330 see 0.085, and its fighters are asked one question, not five
- * with five chances to pass by luck. Each fighter's pairs, rating and compute are read beside it, as
- * the frontier has them. Asked for its `best`, only the frontier's best fighter on the body is
- * played (`bestOn`): the one the skill is read in fights from. Asked whether it is `notWorse`, it is
- * met unless the holders score worse by more than twice its error: a check that what its fights
- * read holds in bouts, which a bout's chaos lets say no more.
+ * Each fighter the task is read on (`subjectsOf`: its panel's fighters of its body, the strongest
+ * rated as it opened) is played holding its variation against the panel's others (`fight`), one
+ * at a time; then the same fighter without it (its base) is played against the same opponents, on
+ * the same game, but those the task's last fight reading found the skill never on offer against (a
+ * body lying limp, which a head punch has nothing to do with). A bout is fixed by its recipe, so
+ * each of the holder's bouts is set beside its base's at the same opponent, gap and side
+ * (`paired`), each pair's difference a win one, a draw a half. It is met where the holders score
+ * better than their bases over all their pairs by more than twice the standard error of the mean
+ * difference (`pooled`): a bout's outcome is chaotic (42 of the head punch's 66 flipped between
+ * holder and base), a pair's difference ±0.77, so one fighter's 66 pairs see no gain under 0.19 a
+ * bout where a panel's 500 see 0.07, and its fighters are asked one question, not five with five
+ * chances to pass by luck. Each fighter's pairs, rating and compute are read beside it. Asked for
+ * its `best`, only the first of them is played: the one the skill is read in fights from
+ * (`fightMatchups`). Asked whether it is `notWorse`, it is met unless the holders score worse by
+ * more than twice its error: a check that what its fights read holds in bouts, which a bout's
+ * chaos lets say no more.
  */
-import { computeOf, frontierOf, pool, ratingsOf } from "../src/app/hub-record.ts";
+import { computeOf, pool, ratingsOf } from "../src/app/hub-record.ts";
 import { fighterId } from "./fighter.mjs";
-import { bestOn, holding, without } from "./fights.mjs";
+import { subjectsOf } from "./fights.mjs";
 
 /**
  * A holder's bouts (`mine`) and its base's (`theirs`) against `opponents`, each of the holder's set
@@ -63,19 +63,14 @@ const line = (one, variation) => `${one.fighter} (${one.from} with ${variation})
  * base's) and what it says.
  */
 export async function finish({ s, facts, fight, commit, by, best: onlyBest = false, notWorse = false }) {
-  const { body, variation } = s.task, holds = (configuration) => configuration?.skills.includes(variation), unmet = neverOnOffer(s.facts), played = [], all = [];
-  // Each frontier fighter's pair, the one without the variation and the one holding it, once however many of the frontier share it.
-  const pairs = new Map((onlyBest ? [bestOn(facts(), body)].filter(Boolean) : frontierOf(facts()).filter((f) => f.configuration.body === body))
-    .map((f) => [without(f.configuration, variation), holding(f.configuration, variation)]).map(([base, holder]) => [fighterId(holder), { base, holder }]));
-  for (const { base, holder } of pairs.values()) {
-    const from = fighterId(base), tried = await fight({ configuration: holder, by, commit });
+  const { variation } = s.task, holds = (configuration) => configuration?.skills.includes(variation), unmet = neverOnOffer(s.facts), played = [], all = [];
+  for (const { base, holder, opponents: panel } of subjectsOf(facts(), s.task).slice(0, onlyBest ? 1 : undefined)) {
+    const from = fighterId(base), tried = await fight({ configuration: holder, by, commit, opponents: panel });
     if (!tried.games) {
       played.push({ from, fighter: tried.fighter, failed: tried.refused ?? tried.failed ?? "no games" });
       continue;
     }
-    // The base is no opponent, whatever the record calls it.
-    const { fighters: known } = pool(facts()), isBase = (o) => o === from || (known.has(o) && fighterId(known.get(o)) === from);
-    const opponents = Object.keys(tried.games).filter((o) => !isBase(o) && !unmet.has(o));
+    const opponents = Object.keys(tried.games).filter((o) => !unmet.has(o));
     const based = opponents.length ? await fight({ configuration: base, by: `${by}, its base`, commit, opponents }) : {};
     played.push({ from, fighter: tried.fighter, against: { ...paired(tried.bouts, based.bouts, opponents), unmet: Object.keys(tried.games).filter((o) => unmet.has(o)) } });
     all.push(...differences(pairsOf(tried.bouts, based.bouts, opponents)));

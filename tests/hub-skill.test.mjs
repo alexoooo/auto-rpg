@@ -83,19 +83,23 @@ test("an agent alone takes a skill from not written to installed through the hub
 
     let banks = [["option-tuned/man/empty,empty"]];
     const facts = [];
-    // Its fights: what `skill.json` says it trades in fights (its `fights`, else its drill's value), at the same twelve states each time, against the opponents it reads against now.
-    let opponents = ["its mirror"], error = 0;
-    const fights = Object.assign(async () => {
+    // Its fights: what `skill.json` says it trades in fights (its `fights`, else its drill's value), at the same twelve states each time.
+    let error = 0;
+    const fights = async () => {
       const file = join(root, "src/skill.json");
       if (!existsSync(file)) return { failed: "Error: kick/front is not written" };
       const { value, fights: traded = value } = JSON.parse(readFileSync(file, "utf8"));
       const states = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`state ${i}`, traded + (i % 2 ? 0.001 : -0.001)]));
-      return { horizon: FIGHT_HORIZON, read: 12, value: traded, without: 0, gap: traded, se: error, moved: 1, beats: 1, states, full: true,
-        opponents: Object.fromEntries(opponents.map((o) => [o, { read: 12, gap: traded, se: 0, bank: "" }])) };
-    }, { against: () => opponents });
-    // The finish's fight: a fighter holding the skill, played as a proposal is, wins eight of ten bouts against the frontier's Warrior and a foe; its base, the Warrior, loses those same bouts against the foe.
+      return { horizon: FIGHT_HORIZON, read: 12, value: traded, without: 0, gap: traded, se: error, moved: 1, beats: 1, states, opponents: { foe: { read: 12, gap: traded, se: 0, bank: "" } } };
+    };
+    // The fighters rated as the task opens, its panel: a Warrior on its body, and a foe on another that beats it.
+    const warrior = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], skills: ["move/move"], mind: "option-tuned" };
+    facts.push({ type: "tried", at: new Date().toISOString(), by: "owner", commit: "", fighter: "foe", configuration: { ...warrior, body: "woman" }, games: {} },
+      { type: "tried", at: new Date().toISOString(), by: "owner", commit: "", fighter: "warrior", configuration: warrior, games: { foe: [2, 0, 8] } },
+      { type: "compute", at: new Date().toISOString(), fighter: "warrior", compute: 2, noop: 1, method: COMPUTE_METHOD });
+    // The finish's fight: a fighter holding the skill wins eight of ten bouts against each opponent it is given; its base, the Warrior, loses those same bouts.
     const fought = [];
-    const fight = async ({ configuration, by, opponents = ["warrior", "foe"] }) => {
+    const fight = async ({ configuration, by, opponents }) => {
       fought.push(configuration);
       const holding = configuration.skills.includes("kick/front"), fighter = holding ? "holding" : "warrior";
       const bouts = opponents.flatMap((opponent) => Array.from({ length: 10 }, (_, i) =>
@@ -174,10 +178,6 @@ test("an agent alone takes a skill from not written to installed through the hub
     await change("README", "its search added\n", "a change its drill cannot tell");
     assert.equal(looks, unread, "a commit of nothing a look reads is not looked at");
     assert.equal(step(), "change", "the same look keeps its verdict");
-    opponents = ["foe"];
-    assert.equal(step(), "measure", "a reading against other opponents than its finish's now is read again");
-    await settled();
-    assert.deepEqual([step(), looks], ["change", unread], "its look reused, its verdict kept");
     ok(hub.take(id, agent));
     const judging = commit("research/look.mjs", readFileSync(join(root, "research/look.mjs"), "utf8") + "// read it kinder\n", "the look read kinder");
     assert.match(hub.result(id, { by: agent, commit: judging, note: "the look read kinder" }).body.error, /REFEREE/,
@@ -200,17 +200,13 @@ test("an agent alone takes a skill from not written to installed through the hub
     await settled();
     ok(hub.take(id, agent));
     assert.deepEqual(next(), ["run", null], "fighting better, held: its trial is the next call");
-    assert.match(hub.tune(id, { by: agent }).body.error, /its trial first/, "a probe of the code as it stands reads it at more states, its reading the code's; and a search's hours wait on its trial");
+    assert.match(hub.tune(id, { by: agent }).body.error, /its trial first/, "a probe of the code as it stands reads it again, its reading the code's; and a search's hours wait on its trial");
     const stages = () => Object.fromEntries(ok(hub.get(id)).stages.map((one) => [one.name, one.state]));
     const install = async (name) => { ok(hub.take(id, agent)); ok(hub.install(id, { by: agent, run: name })); await settled(); };
     assert.match(hub.install(id, { by: agent, run: "table" }).body.error, /not tuned/, "nothing is installed before it is tuned but what prices it");
-    const warrior = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], skills: ["move/move"], mind: "option-tuned" };
-    facts.push({ type: "tried", at: new Date().toISOString(), by: "owner", commit: "", fighter: "foe", configuration: { ...warrior, body: "woman" }, games: {} },
-      { type: "tried", at: new Date().toISOString(), by: "owner", commit: "", fighter: "warrior", configuration: warrior, games: { foe: [2, 0, 8] } },
-      { type: "compute", at: new Date().toISOString(), fighter: "warrior", compute: 2, noop: 1, method: COMPUTE_METHOD });
     await install("trial");
     assert.deepEqual(fought.map((one) => one.skills), [["kick/front", "move/move"], ["move/move"]],
-      "the trial plays the frontier's best Warrior holding the skill, then the Warrior itself against the same opponents but itself");
+      "the trial plays its panel's Warrior holding the skill, then the Warrior itself, against the same opponents");
     const trial = facts.findLast((f) => f.type === "ran" && f.run === "trial");
     facts.push({ ...trial, rated: { ...trial.rated, met: false } });
     ok(hub.take(id, agent));
@@ -250,10 +246,11 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.match(hub.end(id, { by: agent }, "closed").body.error, /not done \(fingerprint, inventory, read, brings, table, rate to run\)/);
     for (const name of ["read", "brings", "table", "rate", "fingerprint", "inventory"]) await install(name);
     assert.deepEqual(fought.slice(2).map((one) => one.skills), [["kick/front", "move/move"], ["move/move"]],
-      "the finish plays each of the frontier's Warriors holding the skill, then the Warrior itself against the same opponents but itself");
+      "the finish plays each of its panel's Warriors holding the skill, then the Warrior itself, against the same opponents");
     assert.deepEqual(facts.findLast((f) => f.type === "ran" && f.run === "rate").rated.fighters[0].against,
       { opponents: ["foe"], bouts: 10, with: [8, 0, 2], without: [2, 0, 8], mean: 0.6, se: 0.267, unmet: [] },
-      "each of its bouts is set beside its base's at the same opponent, gap and side");
+      "each of its bouts is set beside its base's at the same opponent, gap and side; its opponents are its panel's, fixed as it opened: the fighter its trial rated above them all is not one "
+        + "(the head punch's were drawn from the frontier at each reading, and changed under it three times)");
     assert.equal(facts.findLast((f) => f.type === "ran" && f.run === "rate").rated.met, true, "it fights better: better than its base in the same bouts by more than twice the standard error");
     const rated = facts.findLast((f) => f.type === "ran" && f.run === "rate");
     facts.push({ ...rated, rated: { ...rated.rated, met: false } });
@@ -293,7 +290,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       "changed agent", "measured change", "judged true",
       "verdict looker true",
       "changed agent", "measured change", "judged true same",
-      "measured baseline", "reported agent", "changed moved", "measured change", "judged true worse", "verdict looker true", "probed agent",
+      "reported agent", "changed moved", "measured change", "judged true worse", "verdict looker true", "probed agent",
       "ran trial agent", "tuning agent", "priced", "tuned best",
       "verdict looker true",
       "changed search", "measured change", "judged true",
@@ -313,28 +310,26 @@ test("an agent alone takes a skill from not written to installed through the hub
 
 // Tuning and installing cost hours: a skill gets them only once its fights show it helps.
 test("a skill is tuned and installed only once its fights show it helps", () => {
-  assert.match(notWinning({ read: 142, gap: 0.0057, se: 0.0079, full: true }), /does not fight better yet/, "the head punch's reading, +0.006 ± 0.008: no");
-  assert.equal(notWinning({ read: 240, gap: 0.0262, se: 0.0081, full: true }), null, "a gap above twice its error: yes");
-  assert.match(notWinning({ read: 113, gap: 0.0262, se: 0.0081 }), /not yet all/,
-    "but only read whole: a gate read again until it passes passes a skill that does not help (the head punch's instruction said to probe again where near)");
+  assert.match(notWinning({ read: 142, gap: 0.0057, se: 0.0079 }), /does not fight better yet/, "the head punch's reading, +0.006 ± 0.008: no");
+  assert.equal(notWinning({ read: 240, gap: 0.0262, se: 0.0081 }), null, "a gap above twice its error: yes");
   assert.match(notWinning({ failed: "the skill was on offer at none of the states forked" }), /not read/, "a reading that failed: no");
 });
 
-// Once fighters holding a skill take the frontier, its fights are still read against the fighters its finish plays, not its mirror.
-test("a skill is read in fights from the frontier's best, holding it or not", () => {
+// Once fighters holding a skill are the strongest, its fights are still read against its panel, not its mirror.
+test("a skill is read in fights from its panel's strongest, holding it or not", () => {
   const at = new Date().toISOString(), own = characterNamed(modelCharacter("man")).skills;
   const warrior = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], skills: [...own, "straight-punch/head"].sort(), mind: "option-tuned" };
   const facts = [{ type: "tried", at, by: "owner", commit: "", fighter: "holder", configuration: warrior, games: {} },
-    { type: "compute", at, fighter: "holder", compute: 2, noop: 1, method: COMPUTE_METHOD }];
-  const matchups = fightMatchups(facts, () => [{ id: "foe", configuration: { ...warrior, skills: own } }], "man", "straight-punch/head");
-  assert.deepEqual(matchups, [{ opponent: "foe", entrants: ["option-tuned/man/empty,empty", "option-tuned/man/empty,empty"] }]);
+    { type: "tried", at, by: "owner", commit: "", fighter: "foe", configuration: { ...warrior, skills: own, mind: "option-outcomes" }, games: {} }];
+  const matchups = fightMatchups(facts, { body: "man", variation: "straight-punch/head", panel: ["holder", "foe"] });
+  assert.deepEqual(matchups, [{ opponent: "foe", entrants: ["option-tuned/man/empty,empty", "option-outcomes/man/empty,empty"] }]);
 });
 
 // The agent decides what to keep, so the stop on a task going nowhere counts changes making no progress on its best: a change tried and reverted is one, the revert none.
 test("a task stops after changes in a row making no progress on its best code", () => {
   const at = (k) => new Date(Date.UTC(2026, 0, 1, 0, 0, k)).toISOString(), task = "t";
   const measured = (k, of, code) => ({ type: "measured", at: at(k), task, of, commit: code, code, look: `looks/${code}`, trials: 4, passed: 1, down: 0, value: 0.1, fights: { failed: "not read here" } });
-  const facts = [{ type: "skill-task", at: at(0), by: "agent", task, hub: "hub", body: "man", variation: "kick/front", cell: "kick" }, measured(1, "baseline", "best"),
+  const facts = [{ type: "skill-task", at: at(0), by: "agent", task, hub: "hub", body: "man", variation: "kick/front", cell: "kick", panel: [] }, measured(1, "baseline", "best"),
     { type: "verdict", at: at(2), by: "agent", task, look: "looks/best", looks: true, note: "a kick" }];
   const tried = (k, progress) => facts.push({ type: "changed", at: at(k), by: "agent", task, commit: `c${k}`, note: "" }, measured(k + 0.5, "change", `c${k}`),
     { type: "judged", at: at(k + 0.6), task, commit: `c${k}`, kept: true, ...(progress === "better" ? {} : { did: "worse" }), progress });
