@@ -117,6 +117,8 @@ test("an agent alone takes a skill from not written to installed through the hub
     const agent = "agent";
     const id = ok(hub.open({ by: agent, body: "man", variation: "kick/front", cell: "kick" })).id;
     const step = () => ok(hub.get(id)).step;
+    // The one call its state asks for next, and the one after a take.
+    const next = () => { const { call, then } = ok(hub.get(id)).next; return [call?.path.split("/").at(-1) ?? null, then?.path.split("/").at(-1) ?? null]; };
     const commit = (file, text, message) => { writeFileSync(join(root, file), text); git("add", file); git("commit", "-qm", message); return git("rev-parse", "HEAD"); };
     const change = async (file, text, note) => {
       ok(hub.take(id, agent));
@@ -132,6 +134,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     hub.resume();
     await settled();
     assert.equal(step(), "change", "a skill not written yet is a baseline counting nothing, there to be written");
+    assert.deepEqual(next(), ["take", "result"], "its next call says so: take it, then report a change");
     await change("src/skill.json", skill(0, 0, 0.1), "write it");
     assert.equal(step(), "look");
     await verdict("a kick");
@@ -193,6 +196,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     ok(hub.probe(id, { by: agent }));
     await settled();
     ok(hub.take(id, agent));
+    assert.deepEqual(next(), ["run", null], "fighting better, held: its trial is the next call");
     assert.match(hub.tune(id, { by: agent }).body.error, /its trial first/, "a probe of the code as it stands reads it at more states, its reading the code's; and a search's hours wait on its trial");
     const stages = () => Object.fromEntries(ok(hub.get(id)).stages.map((one) => [one.name, one.state]));
     const install = async (name) => { ok(hub.take(id, agent)); ok(hub.install(id, { by: agent, run: name })); await settled(); };
@@ -258,8 +262,10 @@ test("an agent alone takes a skill from not written to installed through the hub
     ok(hub.end(id, { by: agent }, "reopened"));
     await settled();
     facts.splice(facts.indexOf(facts.findLast((f) => f.type === "ran" && f.run === "rate")), 1);
+    assert.deepEqual(next(), ["take", "close"], "installed and met, the next call closes it");
     ok(hub.end(id, { by: agent }, "closed"));
     assert.equal(facts.at(-1).met, true, "done: installed and its finish met");
+    assert.deepEqual(next(), [null, null], "and closed, it asks nothing");
     assert.equal(step(), "closed");
     assert.ok(Object.values(stages()).every((state) => state === "done"), "closed, every stage done");
     assert.deepEqual(facts.filter((f) => f.type === "ran").map((f) => [f.run, !!f.reference]), [...RUNS.map((one) => [one.run, !!one.keeps]), ["fingerprint", false], ["inventory", false]],

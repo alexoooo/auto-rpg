@@ -260,7 +260,8 @@ const skillTask = (task) => {
     el("button", { className: "act", type: "button", textContent: "Looks like the motion", onclick: verdict(true) }), " ",
     el("button", { className: "act", type: "button", textContent: "Does not", onclick: verdict(false) })) : null;
   return el("div", { className: "skill" },
-    el("h3", {}, `${body}'s ${variation} `, machineOf(task), " ", el("small", { className: "note", textContent: `${cell} cell · ${where}` }), " ", buttons, " ", tune), searching,
+    el("h3", {}, `${body}'s ${variation} `, machineOf(task), " ", el("small", { className: "note", textContent: `${cell} cell · ${where}` }), " ", buttons, " ", tune),
+    task.next && task.step !== "closed" ? el("p", { className: "note", textContent: `Next, ${task.next.who === "hub" ? "the hub's" : task.next.who === "you" ? "its agent's" : "no one's"}: ${task.next.say.replace(/: GET \S+ returns once it moves$/, "")}.` }) : null, searching,
     task.error ? el("p", { className: "note error", textContent: task.error }) : null, said,
     el("details", {}, el("summary", { className: "note", textContent: `Its history, ${task.facts.length} facts, newest first` }),
       table(["At", "What", "Commit", "By", "Note", "Before: passed · down · value", "After", "Verdict"], skillRows(task))), looking,

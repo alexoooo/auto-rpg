@@ -153,11 +153,42 @@ export function stagesOf(s, step, code, doing = null, queued = () => false, winn
   return [...stages, stage("close", "close", s.closed ? "done" : installed ? "next" : "ahead", s.closed ? closed : null, s.closed ? said : "")];
 }
 
+/**
+ * **The one thing skill task `id` waits on now**, at `step`, its `stages` (`stagesOf`), its
+ * `holder`, its code's `fights` and the hub's `error` on it: whose turn it is (`who`: the hub, the
+ * one who works it, or none), what to do in a sentence (`say`) and the call that does it (`call`:
+ * its method, path and body, `by` the caller), preceded by a take (`then` the call after it) where
+ * no one holds it. The instruction says why; this says what, so an agent reads one line a turn.
+ */
+export function nextOf(id, step, stages, { holder = null, fights, error = null } = {}) {
+  const post = (action, body = {}) => ({ method: "POST", path: `/tasks/${id}/${action}`, body: { by: "<you>", ...body } });
+  const hub = (say) => ({ who: "hub", say: `${say}: GET /tasks/${id}?wait=600 returns once it moves`, call: null });
+  const change = (why) => ({ who: "you", say: `${why}. Make one change you can say in a sentence, commit it on main, and report it`,
+    call: post("result", { commit: "<its hash>", note: "<what it changes and why>" }) });
+  const yours = (next) => holder ? next : { ...next, say: `take it, then: ${next.say}`, call: post("take"), then: next.call };
+  if (step === "closed") return { who: "none", say: "it is closed", call: null };
+  if (step === "measure") return hub(error ? `the hub's measure of the code as it stands stopped: ${error}; it measures again when the code moves` : "the hub is measuring the code as it stands");
+  if (step === "tune") return hub("the hub is tuning it");
+  if (step === "stuck") return { who: "you", say: "it is stuck: its changes made no progress, or were spent. End it with why, from its facts, or leave it to the owner to reopen",
+    call: post("close", { note: "<why it ends here>" }) };
+  if (step === "look") return yours({ who: "you", say: "read its strips against how a person does the motion and say whether they show it", call: post("verdict", { looks: "<true or false>", note: "<what the frames show>" }) });
+  const lost = notWinning(fights);
+  if (lost && fights && !fights.failed && !fights.full) return yours({ who: "you", say: `${lost}`, call: post("probe") });
+  const at = stages.find((one) => one.phase !== "develop" && one.state !== "done");
+  if (!at || at.state === "ahead") return yours(change(lost ?? "its look said no to the code as it stands"));
+  if (at.state === "now" || at.state === "queued") return hub(`the hub is running its ${at.name}`);
+  if (at.state === "failed" && RUNS.find((one) => one.run === at.name)?.rates) return yours(change(`its ${at.name} found it fighting no better: ${at.said}`));
+  if (at.name === "tune") return yours({ who: "you", say: "its trial is met: tune it, its search run by the hub", call: post("tune") });
+  if (at.name === "close") return yours({ who: "you", say: "installed, its finish met: close it, done", call: post("close") });
+  return yours({ who: "you", say: `${at.state === "failed" ? `its ${at.name} failed (${at.said}); fix what it needs and run it again` : `run its ${at.name}`}`, call: post("run", { run: at.name }) });
+}
+
 /** What whoever takes skill task `id` is asked to do. */
 export const instruction = (id) => [
   "The aim: the skill developed end to end, unattended, by the skill recipe (docs/recipes/skill.md) and its plan in docs/plans/: written, looked at, "
     + "passing its drill some of the time, tuned, installed; then the task closed. Nobody is asked anything on the way.",
-  `1. GET /tasks/${id}. Its step says whose turn it is. At "measure" or "tune" the hub is working (a look about a minute, a search until its readings stop rising or its budget is spent, the hub ending it): GET it again later. `
+  `1. GET /tasks/${id}: the task in brief, its "next" the one thing it waits on (whose turn, what to do, and the call that does it, "<you>" your name), worked out by the hub from its state; this instruction says why. `
+    + `Its step says whose turn it is. At "measure" or "tune" the hub is working (a look about a minute, a search until its readings stop rising or its budget is spent, the hub ending it): GET /tasks/${id}?wait=600 returns once it moves. `
     + `At "look" or "change", where its holder is null or you, POST /tasks/${id}/take { "by": <your name> }. At "stuck" stop, and report its facts. At "closed" it is done.`,
   `   Where you see no way on (its fights do not move whatever you change, the motion cannot be made in this body, what it needs is outside the skill), say so and end it: `
     + `POST /tasks/${id}/close { "by", "note": <why it ends here, from its facts> }, recorded not met. A task ended honestly is worth more than one run on: each is given ${TASK_CHANGES} changes, then stops as stuck does.`,

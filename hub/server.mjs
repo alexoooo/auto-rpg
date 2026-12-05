@@ -202,6 +202,18 @@ let queue = Promise.resolve();
 const run = (job) => { queue = queue.then(job).catch((error) => console.error(`a job stopped: ${error.stack ?? error}`)); };
 
 const skills = skillWorkflow({ root: ROOT, facts, record, commitRecord: commit, run, now, fight, opponentsOf });
+
+/** The longest a `GET /tasks/<id>?wait=` is held, in seconds. */
+const WAIT_MOST = 600;
+/**
+ * **A skill task in brief** (`GET /tasks/<id>`, everything with `?full`): what it is, its step and
+ * the one thing it waits on (`next`), its changes counted, its code's look and fight reading, and
+ * its last few facts; the head punch's whole task was 133 KB, read each turn.
+ */
+const brief = ({ id, step, holder, error, next, unimproved, tries, input: { body, variation, cell, hub, stuckAfter, changes }, looked, strips, baseline, facts: all }) => ({
+  id, body, variation, cell, hub, step, holder, error, next, changes: { unimproved, stuckAfter, tries, of: changes }, looked, strips,
+  fights: baseline?.fights ?? null, facts: all.slice(-5), more: `GET /tasks/${id}?full: its instruction, its ${all.length} facts and its stages`,
+});
 /** What a look's file is served as: its strips and its counts. */
 const LOOK_TYPES = { ".png": "image/png", ".json": "application/json", ".md": "text/markdown; charset=utf-8" };
 
@@ -244,8 +256,15 @@ createServer(async (request, response) => {
     if (first !== "tasks" || (id !== undefined && id !== task.id && !skills.has(id))) return send(response, 404, { error: "not found" });
     if (request.method === "GET" && action === undefined && id !== undefined) {
       if (id === task.id) return send(response, 200, shown());
-      const { status, body } = skills.get(id);
-      return send(response, status, body);
+      const query = new URL(request.url, `http://localhost:${PORT}`).searchParams, first = skills.get(id);
+      // Held while it is the hub's turn, up to `wait` seconds, and answered once its step, facts or next move.
+      let got = first;
+      for (const until = Date.now() + Math.min(Number(query.get("wait")) || 0, WAIT_MOST) * 1000; got.status === 200 && got.body.next.who === "hub" && Date.now() < until;) {
+        await new Promise((done) => setTimeout(done, 2000));
+        got = skills.get(id);
+        if (got.status !== 200 || got.body.step !== first.body.step || got.body.facts.length !== first.body.facts.length || got.body.next.say !== first.body.next.say) break;
+      }
+      return send(response, got.status, got.status !== 200 || query.has("full") ? got.body : brief(got.body));
     }
     if (request.method !== "POST") return send(response, 404, { error: "not found" });
     const body = await bodyOf(request);
