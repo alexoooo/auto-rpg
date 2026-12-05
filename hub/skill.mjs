@@ -531,7 +531,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     /** An agent's change: one commit on the code the hub measured, the code as it stands. */
     result(id, { by, commit, note }) {
       const s = stateOf(id);
-      if (holders.get(id)?.by !== by) return refuse(409, "take it first");
+      // A commit whose measure began before its report arrived (any read of a task whose code moved starts it, `get`), taken as moved: the report is still the change's, who made it and why, and its measure goes on.
+      const measuring = holders.get(id)?.by === "hub" && s.pending?.by === "moved";
+      if (!measuring && holders.get(id)?.by !== by) return refuse(409, "take it first");
       if (typeof note !== "string" || !note.trim()) return refuse(400, "say what the change is and why: { note }");
       let sha;
       try { sha = repo.git(["rev-parse", "--verify", `${commit}^{commit}`]); } catch { return refuse(400, `no commit ${commit}`); }
@@ -545,7 +547,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       const dirty = repo.uncommitted();
       if (dirty.length) return refuse(400, `${dirty.join(", ")} changed and not committed: the hub measures committed code alone`);
       record({ type: "changed", at: now(), by, task: id, commit: sha, note: note.trim() });
-      commitRecord(`${id}: ${by}'s ${sha.slice(0, 9)} to measure`);
+      commitRecord(`${id}: ${by}'s ${sha.slice(0, 9)} ${measuring ? "reported, its measure begun as the code moved" : "to measure"}`);
+      if (measuring) return answer(200, shown(stateOf(id)));
       holders.delete(id);
       queue(id);
       return answer(200, shown(stateOf(id)));
