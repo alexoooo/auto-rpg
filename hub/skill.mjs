@@ -278,6 +278,18 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   /** Where `s` is: here, against the code checked out; another hub's, as its record leaves it. */
   const stepOf = (s, code) => skillStep(s, mine(s) ? code : s.baseline?.code ?? "");
 
+  /**
+   * **A verdict written as `look`'s `verdict.md`**, the line the look gate reads (`LOOKS_LINE`,
+   * `requireLook`): its title, whether it looks like the motion, what its frames show, and who said
+   * so, with what was counted. The files to commit with the record: it and its `look.json`.
+   */
+  const writeVerdict = (s, look, title, { by, looks, note, counted }) => {
+    const file = `${look}/verdict.md`;
+    writeFileSync(join(root, file), [`# ${s.task.body}'s ${s.task.variation} at ${title}`, "", `${LOOKS_LINE} ${looks ? "yes" : "no"}`, "",
+      note.trim(), "", `By ${by}, through the hub's task ${s.task.task} (counted: ${counts(counted)}).`].join("\n") + "\n");
+    return [file, `${look}/look.json`];
+  };
+
   /** The strips of a look kept (`research/looks/...`), by name. */
   const stripsOf = (look) => {
     const file = join(root, look, "look.json");
@@ -436,9 +448,11 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       const did = judge(s.baseline, measured, s.tuned);
       if (did !== "worse") {
         record({ type: "judged", at: now(), task: id, commit: change.commit, kept: true, ...(did === "better" ? {} : { did }) });
-        // A search's best written is the settings already looked at and said to look like the motion.
-        if (change.by === "search" && !s.verdicts.has(measured.look)) record({ type: "verdict", at: now(), by: "search", task: id, look: measured.look, looks: true, note: `its settings, looked at before they were written: ${change.note}` });
-        commitRecord(`${id}: ${change.commit.slice(0, 9)} kept${did === "same" ? ", its drill the same" : did === "held" ? ", still passing after tuning" : ""}, ${was}`);
+        // A search's best written is the settings already looked at and said to look like the motion: its look's verdict.md says so, as the look gate reads it (`requireLook`).
+        const carried = change.by === "search" && !s.verdicts.has(measured.look) ? { by: "search", looks: true, note: `its settings, looked at before they were written: ${change.note}` } : null;
+        if (carried) record({ type: "verdict", at: now(), task: id, look: measured.look, ...carried });
+        commitRecord(`${id}: ${change.commit.slice(0, 9)} kept${did === "same" ? ", its drill the same" : did === "held" ? ", still passing after tuning" : ""}, ${was}`,
+          carried ? writeVerdict(s, measured.look, measured.look.split("/").at(-1), { ...carried, counted: measured }) : []);
       } else {
         const reverted = revert(change.commit, `hub: revert ${change.commit.slice(0, 9)}, ${id}: ${was}`);
         record({ type: "judged", at: now(), task: id, commit: change.commit, kept: false, reverted });
@@ -714,23 +728,20 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (typeof looks !== "boolean") return refuse(400, "say whether it looks like the motion: { looks: true or false }");
       if (typeof note !== "string" || !note.trim()) return refuse(400, "say what the frames show: { note }");
       if (step === "look" && s.candidate) {
-        const { look: looked, lookCode: code, counted } = s.candidate, file = `${looked}/verdict.md`;
-        writeFileSync(join(root, file), [`# ${s.task.body}'s ${s.task.variation} at ${code}, its search's best`, "", `${LOOKS_LINE} ${looks ? "yes" : "no"}`, "",
-          note.trim(), "", `By ${by}, through the hub's task ${id} (counted: ${counts(counted)}).`].join("\n") + "\n");
+        const { look: looked, lookCode: code, counted } = s.candidate, files = writeVerdict(s, looked, `${code}, its search's best`, { by, looks, note, counted });
         record({ type: "verdict", at: now(), by, task: id, look: looked, looks, note: note.trim(), candidate: true });
-        commitRecord(`${id}: its search's best ${looks ? "looks like the motion, to be written" : "does not look like the motion"}`, [file, `${looked}/look.json`]);
+        commitRecord(`${id}: its search's best ${looks ? "looks like the motion, to be written" : "does not look like the motion"}`, files);
         holders.delete(id);
         if (looks) queueJob(id, "write", writeBest);
         return answer(200, shown(stateOf(id)));
       }
       if (!s.baseline?.look) return refuse(409, "its look failed: there is nothing to look at");
-      const { measured, change } = s.kept.at(-1), file = `${measured.look}/verdict.md`;
+      const { measured, change } = s.kept.at(-1);
       // Reverted first: the hub reverts nothing over files staged.
       const reverted = !looks && change ? revert(change, `hub: revert ${change.slice(0, 9)}, ${id}: it does not look like the motion\n\n${note.trim()}`) : undefined;
-      writeFileSync(join(root, file), [`# ${s.task.body}'s ${s.task.variation} at ${measured.look.split("/").at(-1)}`, "", `${LOOKS_LINE} ${looks ? "yes" : "no"}`, "",
-        note.trim(), "", `By ${by}, through the hub's task ${id} (counted: ${counts(measured)}).`].join("\n") + "\n");
+      const files = writeVerdict(s, measured.look, measured.look.split("/").at(-1), { by, looks, note, counted: measured });
       record({ type: "verdict", at: now(), by, task: id, look: measured.look, looks, note: note.trim(), ...(reverted ? { reverted } : {}) });
-      commitRecord(`${id}: ${looks ? "looks like the motion" : reverted ? `does not look like the motion, ${change.slice(0, 9)} reverted` : "does not look like the motion"}`, [file, `${measured.look}/look.json`]);
+      commitRecord(`${id}: ${looks ? "looks like the motion" : reverted ? `does not look like the motion, ${change.slice(0, 9)} reverted` : "does not look like the motion"}`, files);
       holders.delete(id);
       return answer(200, shown(stateOf(id)));
     },

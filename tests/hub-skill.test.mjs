@@ -161,6 +161,8 @@ test("an agent alone takes a skill from not written to installed through the hub
     await verdict("its best, a kick");
     assert.equal(readFileSync(join(root, "src/skill.json"), "utf8"), JSON.stringify(best), "the best is written");
     assert.equal(step(), "change");
+    assert.match(readFileSync(join(root, facts.findLast((f) => f.type === "measured").look, "verdict.md"), "utf8"), /Looks like the motion: yes/,
+      "the best written keeps the verdict on its settings in its own look's verdict.md, where the install's fit reads it");
     await change("src/skill.json", skill(1, 1, 0.25), "installed: its predictor fitted again");
     await verdict("installed, a kick");
     assert.match(hub.end(id, agent, "closed").body.error, /not installed: fingerprint, inventory, bank/, "a task is closed only once installed");
