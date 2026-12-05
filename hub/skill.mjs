@@ -633,7 +633,12 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     /** Every skill task, as this hub sees it. */
     list: () => { const code = codeKey(); return skillTasks(facts()).map((s) => shown(s, code)); },
     has: (id) => stateOf(id) !== null,
-    get: (id) => answer(200, shown(stateOf(id))),
+    /** A task as it stands; read at "measure", the measure it waits on is queued (as `take` does), unless the last one stopped on an error. */
+    get: (id) => {
+      const s = stateOf(id);
+      if (mine(s) && !errors.has(id) && skillStep(s, codeKey()) === "measure") queue(id);
+      return answer(200, shown(s));
+    },
 
     /** Go on with every task of this hub's where the hub has work: on start, so a hub started again goes on where it was. */
     resume: () => {

@@ -149,6 +149,11 @@ test("an agent alone takes a skill from not written to installed through the hub
     await change("README", "its search added\n", "a change its drill cannot tell");
     assert.equal(looks, unread, "a commit of nothing a look reads is not looked at");
     assert.equal(step(), "change", "the same look keeps its verdict");
+    commit("src/skill.json", JSON.stringify({ passed: 1, trials: 4, down: 0, value: 0.2, fights: 0.1 }), "committed with no result");
+    assert.equal(step(), "measure");
+    await settled();
+    assert.equal(step(), "look", "a commit given no result is measured once its task is read, as its instruction says to wait");
+    await verdict("the same kick, committed with no result");
     ok(hub.take(id, agent));
     ok(hub.tune(id, { by: agent }));
     await settled();
@@ -203,6 +208,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       "changed agent", "measured change", "judged true same",
       "verdict agent true",
       "changed agent", "measured change", "judged true same",
+      "measured baseline", "verdict agent true",
       "tuning agent", "priced", "tuned best",
       "verdict agent true",
       "changed search", "measured change", "judged true held",
