@@ -46,8 +46,8 @@
  *   install runs (`INSTALL`), in its order, on the hub's queue within a budget; what one writes is a
  *   change, measured as any other, and what one prints is its `ran` fact.
  * - `stuck` after `STUCK_AFTER` reverts in a row, until it is reopened; `closed` once installed
- *   (every install run run, the last ones on the code it closes on; the owner closes it at will),
- *   with its finish's reading (`met`: whether it fights better).
+ *   (every install run run, the last ones on the code it closes on) and its finish met (`met`: it
+ *   fights better); the owner closes it at will.
  *
  * A task is the hub's that opened it (`hub`, its machine's name): another's shows here as its
  * record has it and is worked there. A measurement is of the code (`codeKey`), so the hub's own
@@ -66,7 +66,7 @@ import { lookCode, lookDir } from "../research/look-gate.mjs";
 import { notCode, repository } from "./code.mjs";
 import { FIGHTS, fightReader, inFights, pairedFights } from "./fights.mjs";
 import { finish } from "./finish.mjs";
-import { BUDGET_HOURS, entrantOf, INSTALL, instruction, ranOf, STALL, stagesOf, toInstall } from "./recipe.mjs";
+import { BUDGET_HOURS, entrantOf, INSTALL, instruction, metOf, ranOf, STALL, stagesOf, toInstall } from "./recipe.mjs";
 import { ended, errorLine, lastJson } from "./runs.mjs";
 
 /** This hub's name in the record: its machine's. */
@@ -573,6 +573,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (type === "closed" && by !== "owner") {
         const left = toInstall(s, codeKey());
         if (left.length) return refuse(409, `not installed: ${left.map((one) => one.run).join(", ")} to run${left.some((one) => one.final) ? " (the last ones on the code as it stands)" : ""}`);
+        if (!metOf(s)) return refuse(409, "not met: the skill fights no better than the fighters it was made from; develop it, then run the table, rate, fingerprint and inventory again");
       }
       const rated = type === "closed" ? s.facts.findLast((f) => f.type === "ran" && f.rated)?.rated : undefined;
       record({ type, at: now(), by, task: id, ...(rated ? { met: rated.met } : {}) });

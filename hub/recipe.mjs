@@ -46,6 +46,9 @@ export const entrantOf = (task) => `option-tuned/${task.body}/empty,empty+${task
 export const ranOf = (s, name, code = null) => s.facts.some((f) => f.type === "ran" && f.run === name && !f.failed && !f.stopped
   && (code === null || (f.code === code && !f.reference)));
 
+/** Whether task state `s`'s last finish (`rate`) found the skill fights better: a task closes only on it, but by the owner. */
+export const metOf = (s) => s.facts.findLast((f) => f.type === "ran" && f.rated)?.rated.met === true;
+
 /** The install runs task state `s` has still to run before it closes on `code`. */
 export const toInstall = (s, code) => INSTALL.filter((one) => !ranOf(s, one.run, one.final ? code : null));
 
@@ -54,7 +57,7 @@ export const toInstall = (s, code) => INSTALL.filter((one) => !ranOf(s, one.run,
  * stage each, in order, of develop (measure, change, look), tune, install (each run of `INSTALL`)
  * and close. A stage is `now` (the task's step, or the job running, `doing`), `queued` (a job asked
  * for), `done`, `again` (a `final` run to run on the code as it stands), `failed` (its last run ended
- * without a reading), `next` (what it waits on is done) or `ahead`; with when its last fact was and
+ * without a reading, or the finish found the skill fights no better), `next` (what it waits on is done) or `ahead`; with when its last fact was and
  * the first line of what that said.
  */
 export function stagesOf(s, step, code, doing = null, queued = () => false) {
@@ -70,7 +73,8 @@ export function stagesOf(s, step, code, doing = null, queued = () => false) {
     stage("tune", "tune", step === "tune" ? "now" : tuned ? "done" : "ahead", tuned, tuned?.failed),
     ...INSTALL.map((one) => {
       const ran = last((f) => f.type === "ran" && f.run === one.run), kind = `run ${one.run}`;
-      const state = doing === kind ? "now" : queued(kind) ? "queued" : ranOf(s, one.run, one.final ? code : null) ? "done" : ranOf(s, one.run) ? "again"
+      const state = doing === kind ? "now" : queued(kind) ? "queued" : one.rates && ran?.rated && !ran.rated.met ? "failed"
+        : ranOf(s, one.run, one.final ? code : null) ? "done" : ranOf(s, one.run) ? "again"
         : ran ? "failed" : tuned && one.after.every((before) => ranOf(s, before)) ? "next" : "ahead";
       return stage(one.run, "install", state, ran, ran?.failed ?? ran?.stopped ?? ran?.said);
     }),
@@ -100,9 +104,10 @@ export const instruction = (id) => [
   `   - Tuned (its search ended): installed by the hub's runs (the recipe's step 5), POST /tasks/${id}/run { "by", "run" } for each of ${INSTALL.map((one) => one.run).join(", ")} in that order, `
     + "then fingerprint and inventory again; the code a run needs (its entrant in PREDICTOR_BANKS) is a change like any other. What a run writes comes back as a change, "
     + "and what it prints is its \"ran\" fact: read it there, and put each reading in the next change's note.",
-  `   - Installed (every run run, and the table, rate, fingerprint and inventory on the code as it stands): POST /tasks/${id}/close { "by" }. `
-    + "It closes with its rate run's reading, whether the skill fights better (\"met\"): a fighter holding it scoring better than the fighter it was made from in the same bouts, against the opponents the skill meets. "
-    + "Not met, it closes as the plan's finish ends a run: report each fighter's rating and compute, and go no further without the owner.",
+  `   - Installed (every run run, and the table, rate, fingerprint and inventory on the code as it stands) and its rate run's reading met: POST /tasks/${id}/close { "by" }. `
+    + "Met is the skill fighting better: a fighter holding it scoring better than the fighter it was made from in the same bouts, against the opponents the skill meets. "
+    + "Not met, the skill is not done and the task does not close: read the rate's fighters (each one's bouts against its base's, GET /bouts/<fighter> for each bout and the Arena link that plays it again), "
+    + "make the change they ask for, and run the table, rate, fingerprint and inventory again on the code it makes.",
   `4. POST /tasks/${id}/result { "by", "commit": <its hash>, "note": <what it changes and why> }.`,
   "5. The hub looks at it and keeps it, or reverts it with a commit of its own. Read which from this task, its numbers as it gives them, never from memory, then go back to 1.",
 ].join("\n");

@@ -203,6 +203,11 @@ test("an agent alone takes a skill from not written to installed through the hub
       { opponents: ["foe"], bouts: 10, with: [8, 0, 2], without: [2, 0, 8], mean: 0.6, se: 0.267, unmet: [] },
       "each of its bouts is set beside its base's at the same opponent, gap and side");
     assert.equal(facts.findLast((f) => f.type === "ran" && f.run === "rate").rated.met, true, "it fights better: better than its base in the same bouts by more than twice the standard error");
+    const rated = facts.findLast((f) => f.type === "ran" && f.run === "rate");
+    facts.push({ ...rated, rated: { ...rated.rated, met: false } });
+    assert.match(hub.end(id, agent, "closed").body.error, /not met/, "a skill that fights no better is not done: an agent's close is refused");
+    assert.equal(stages().rate, "failed", "and its finish shows as failed, not done");
+    facts.pop();
     ok(hub.end(id, agent, "closed"));
     assert.equal(step(), "closed");
     assert.ok(Object.values(stages()).every((state) => state === "done"), "closed, every stage done");
