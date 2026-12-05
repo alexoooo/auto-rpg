@@ -114,7 +114,7 @@ or `AUTO_RPG_LANES`):
 | Step | What runs | About |
 | --- | --- | --- |
 | A change measured | its look, then about 240 fight states | a quarter to half an hour (60 states in its mirror took 5 min; against the frontier's fighters, up to 8 s a state) |
-| The first measure | each matchup with no bank banked first, 12 bouts | 4 to 5 min each, all five: none of its panel's is banked |
+| A task's first measure | before it, each matchup not banked whole banked on 12 bouts, all at once on the machine's lanes | once a task; a bank alone took 4 min on 12 of 30 lanes, and the five one after another 20 |
 | Its trial | 220 bouts | 15 to 20 min (132 bouts took 8 to 9) |
 | Tune | the search, ended by the hub on its readings | up to its 4 h budget |
 | Install | bank, fork, fit, read, brings, table, fingerprint, inventory | about 2 h (the bank 45 min; what a run writes is measured as a change) |
@@ -128,22 +128,30 @@ spend, as one lead of step 3.
 
 ## Steps
 
-### 1. Open a new task, and read the punch as it stands
+### 1. The task is open, and the punch read as it stands (done, 2026-12-05)
 
-The old task `man-straight-punch-head-mx8imlgi` is closed, not met, with why (the owner,
-2026-12-05), as is `-mxavwbyh`, opened an hour before its holders left the ratings, on a panel
-ranked by ratings they had moved, and closed before a measure of it finished. A new one is opened on `man`, `straight-punch/head`, its cell `punch`, on the code
-as it stands, on a hub that runs this code, and is worked on the machine whose hub opened it.
-Whoever keeps the hub opens it and watches its first measure through: it is the fight reading's
-first run since its arguments changed, and a failure there is the hub's to mend, in files the
-skill's agent is refused. From there it is worked by an agent that did not write the hub. Its
-measure is the reading: its look, judged by an agent that did not make it (the yes an earlier
-task's agent wrote on this code is no verdict of this one's), and its fights at about 240 states
-against the panel, each of its five matchups banked first.
+The task is `man-straight-punch-head-mxawgrnp`, on `man`, `straight-punch/head`, its cell
+`punch`, worked on the machine whose hub opened it (`DESKTOP-39FTBUU`), by an agent that did not
+write the hub. The tasks before it are closed, not met, with why: `-mx8imlgi` (the owner,
+2026-12-05) and `-mxavwbyh`, opened an hour before its holders left the ratings and closed
+before a measure of it finished.
 
-The record does not say what to expect. Against the strongest then, holding the punch
-themselves, it read −0.0001 ± 0.0066 at 245 states; in its mirror, +0.0233 ± 0.0084 at 113. It
-has been read against none of this panel's matchups.
+Its first measure ran whole (`813bf2a5f`), the fight reading's first run since its arguments
+changed: 28 of its 32 trials passed, none down; in fights, holding the punch, +0.0051 ± 0.0054
+of a bar ahead after 3 s at 244 states, under its gate of twice the error. By opponent:
+`carry-0.25` −0.0015 ± 0.0114, `carry-0.75` −0.0136 ± 0.011, `best-1` +0.007 ± 0.0108,
+`runs-20` +0.0291 ± 0.0137, `keeps-0.25` +0.0111 ± 0.0141. It began the punch in 94% of the
+forks; holding it, it dealt +0.018 of a bar more and took +0.013 more, most of that to its
+middle trunk (+0.010) and lower trunk (+0.004): it is struck in the body as it punches high,
+the first lead of step 3.
+
+Next is its look: a verdict by an agent that has made no change to it (the yes an earlier
+task's agent wrote on this code is no verdict of this one's).
+
+The bank against `carry-0.75` holds 7 of its 12 bouts: the hub was stopped as it played it, and
+read a bank there as banked. A bank is whole or played on now (`banked`, `hub/fights.mjs`), so
+the next measure plays that bank on, and the first change is set beside its baseline at fewer
+of that matchup's states: at the other four's 194 at least.
 
 ### 2. Where its fights show it helps, its trial
 

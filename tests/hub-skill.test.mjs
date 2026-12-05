@@ -6,8 +6,11 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import "./harness/preload-data.mjs"; // the frontier names its fighters from the game's data, as the hub's server loads it
+import { FIGHT_BOUTS, fightReader } from "../hub/fights.mjs";
 import { notWinning, RUNS, STALL } from "../hub/recipe.mjs";
 import { skillWorkflow } from "../hub/skill.mjs";
+import { defaultLanes } from "../scripts/lanes.mjs";
+import { characterNamed, modelCharacter } from "../src/core/bodies/models.ts";
 import { COMPUTE_METHOD, FIGHT_HORIZON, ratingHistory, skillStep, skillTasks, strongest, STUCK_AFTER, TASK_CHANGES } from "../src/app/hub-record.ts";
 
 /**
@@ -346,4 +349,38 @@ test("a task stops after changes in a row making no progress on its best code", 
   assert.deepEqual([state().unimproved, state().best.code], [0, "c201"], "a change making progress is its best");
   for (let k = 1; k < TASK_CHANGES; k++) tried(201 + k, k % 4 ? "same" : "better");
   assert.deepEqual([state().tries, skillStep(state(), state().baseline.code)], [TASK_CHANGES, "stuck"], "and however it progresses, it stops once its changes are spent");
+});
+
+// The hub was stopped as it banked the head punch's matchup against `carry-0.75` (2026-12-05): started again it found a bank there, of 7 of its 12 bouts, and forked that. And its five banks, 12 bouts each on a machine of 30 lanes, were played one after another: 20 minutes of a first measure, most of the lanes idle.
+test("a fight reading banks its matchups not banked whole, at once", async () => {
+  const root = mkdtempSync(join(tmpdir(), "hub-banks-")), at = new Date().toISOString();
+  try {
+    const warrior = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], skills: characterNamed(modelCharacter("man")).skills };
+    const facts = ["option-tuned", "option-outcomes", "bare", "option-imitator-forked"].map((mind) => ({ type: "tried", at, by: "owner", commit: "", fighter: mind, configuration: { ...warrior, mind }, games: {} }));
+    // A bank of each opponent's matchup, by its Mind: whole, stopped at 7 of its bouts, and none.
+    const bank = ([, opponent]) => join(root, opponent.split("/")[0]);
+    for (const [mind, bouts] of [["option-outcomes", 2 * FIGHT_BOUTS], ["bare", 7]]) {
+      mkdirSync(join(root, mind));
+      writeFileSync(join(root, mind, "bank.jsonl"), Array.from({ length: 3 * bouts }, (_, i) => `${JSON.stringify({ key: `bout ${i % bouts}` })}\n`).join(""));
+    }
+    const banks = [];
+    let playing = 0, together = 0;
+    const ranNode = async ([script, , opponent, ...flags]) => {
+      if (script.endsWith("fork-bank.mjs")) return { exit: 0, out: JSON.stringify({ forked: { total: 10 } }), err: "" };
+      if (script.endsWith("fight-reading.mjs")) return { exit: 0, out: JSON.stringify({ fights: { game: "game", horizon: 3, read: 10, value: 0.1, without: 0, gap: 0.1, se: 0.01, beats: 0.5, moved: 0.9, states: {} } }), err: "" };
+      banks.push([opponent.split("/")[0], flags.join(" ")]);
+      together = Math.max(together, ++playing);
+      await new Promise((done) => setImmediate(done));
+      playing--;
+      return { exit: 0, out: "", err: "" };
+    };
+    const read = await fightReader({ facts: () => facts, ranNode, bank })({ body: "man", variation: "straight-punch/head", panel: facts.map((f) => f.fighter) });
+    const lanes = Math.floor(defaultLanes() / 2) || 1;
+    assert.deepEqual(banks, [["bare", `--every 10 --bouts ${FIGHT_BOUTS} --workers ${lanes}`], ["option-imitator-forked", `--every 10 --bouts ${FIGHT_BOUTS} --workers ${lanes}`]],
+      "the bank stopped at 7 of its 12 bouts is played on, as is the one there is none of; the whole one is not; each on its share of the machine's lanes");
+    assert.equal(together, 2, "both at once");
+    assert.equal(read.read, 30, "and each of its three matchups is forked and read");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

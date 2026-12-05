@@ -7,8 +7,11 @@
  * (`pairedFights`): a change is judged on it first (`judge`), and a skill is tuned and installed
  * only once it shows the skill helps (`notWinning`).
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { entrantOf, FIGHT_HORIZON, pool } from "../src/app/hub-record.ts";
 import { bankFor } from "../research/minds/record.mjs";
+import { defaultLanes } from "../scripts/lanes.mjs";
 import { errorLine } from "./runs.mjs";
 
 /** The scripts a fight reading runs: they are part of the code a measure reads (`repository`). */
@@ -121,27 +124,38 @@ export function fightMatchups(facts, task) {
   return fighter ? first.opponents.flatMap((o) => { const named = entrantOf(fighters.get(o)); return named ? [{ opponent: o, entrants: [fighter, named] }] : []; }) : [];
 }
 
-/** Whether a matchup has a bank to fork (`bankFor`). */
-const banked = (entrants) => { try { bankFor([entrants[0], entrants[1] ?? entrants[0]]); return true; } catch { return false; } };
+/**
+ * Whether a matchup's bank (`bank`: the newest, `bankFor`) holds its `FIGHT_BOUTS` bouts, each
+ * from both sides: one with no bank does not, nor one whose banking was stopped, which holds the
+ * bouts played by then (`bank.mjs` plays those it lacks).
+ */
+const banked = (entrants, bank) => {
+  try {
+    const bouts = new Set(readFileSync(join(bank(entrants), "bank.jsonl"), "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line).key));
+    return bouts.size >= FIGHT_BOUTS * new Set(entrants).size;
+  } catch { return false; }
+};
 
 /**
  * **What skill task `task`'s variation does in fights as the code stands**, its scripts run by
- * `ranNode`: in each of its matchups (`fightMatchups`), banked on `FIGHT_BOUTS` bouts where it has
- * no bank, the bank forked at its share of the `FIGHT_GATE` states, the variation added to its
- * first fighter, then read (`fight-reading.mjs`); the readings as one (`combinedFights`), or why
- * there is none.
+ * `ranNode`: its matchups (`fightMatchups`) not banked yet (`banked`, their banks found by `bank`)
+ * banked on `FIGHT_BOUTS` bouts, all at once, the machine's lanes (`defaultLanes`) shared among
+ * them: one's bouts are fewer than the lanes, and one after another they left most idle. Then each
+ * matchup's bank forked at its share of the `FIGHT_GATE` states, the variation added to its first
+ * fighter, and read (`fight-reading.mjs`); the readings as one (`combinedFights`), or why there
+ * is none.
  */
-export const fightReader = ({ facts, ranNode }) => async (task) => {
+export const fightReader = ({ facts, ranNode, bank = bankFor }) => async (task) => {
   const matchups = fightMatchups(facts(), task), reads = [], { variation } = task;
   if (!matchups.length) return { failed: "its panel's strongest fighter, or every opponent of it, has no name as an entrant" };
+  const toBank = matchups.filter(({ entrants }) => !banked(entrants, bank)), lanes = Math.max(1, Math.floor(defaultLanes() / toBank.length));
+  const banks = await Promise.all(toBank.map(({ entrants }) => ranNode(["research/minds/bank.mjs", ...entrants, "--every", "10", "--bouts", String(FIGHT_BOUTS), "--workers", String(lanes)])));
+  const unbanked = banks.findIndex((ran) => ran.exit !== 0);
+  if (unbanked >= 0) return { failed: `its bank against ${toBank[unbanked].opponent}: ${errorLine(banks[unbanked])}` };
   // The states still to read, each matchup its share of what those before it did not.
   let gate = FIGHT_GATE;
   for (const [k, { opponent, entrants }] of matchups.entries()) {
     const total = Math.ceil(gate / (matchups.length - k));
-    if (!banked(entrants)) {
-      const bank = await ranNode(["research/minds/bank.mjs", ...entrants, "--every", "10", "--bouts", String(FIGHT_BOUTS)]);
-      if (bank.exit !== 0) return { failed: `its bank against ${opponent}: ${errorLine(bank)}` };
-    }
     const ran = await ranNode(["research/minds/fork-bank.mjs", ...entrants, "--skill", variation, "--total", String(total),
       "--nudges", String(FIGHT_NUDGES), "--horizon", String(FIGHT_HORIZON)]);
     if (ran.exit !== 0) return { failed: `its forks against ${opponent}: ${errorLine(ran)}` };

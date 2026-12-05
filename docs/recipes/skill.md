@@ -92,7 +92,7 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   of them stood highest. Its opponents were drawn from the frontier at each reading, which
   always holds its cheapest fighter, a body lying limp, and they changed under it three times.
   The strongest of its body, without the skill, is read against each of the others, each matchup
-  banked once and its banks forked at `FIGHT_GATE` states where the skill is on offer, drawn in
+  banked once (those not banked whole, all at once on the machine's lanes) and its banks forked at `FIGHT_GATE` states where the skill is on offer, drawn in
   the same order for every code, each matchup its share of what those before it did not fork (against a
   body that falls limp the head punch was on offer at none of 100 states, half a reading's budget
   gone to it): the
