@@ -23,6 +23,8 @@
   code { font-size: 12px; color: #e3c690; }
   svg { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
   svg text { fill: var(--dim); font-size: 11px; }
+  svg text.info { fill: #8e7050; font-size: 12px; }
+  svg text.info:hover { fill: var(--head); }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; font-size: 12px; color: var(--dim); }
   .tip { position: fixed; z-index: 1; max-width: 420px; padding: 6px 9px; white-space: pre-line; pointer-events: none; font-size: 12px; color: var(--ink); background: #1e1b1f; border: 1px solid #8e7050; border-radius: 4px; }
   #refresh { font: inherit; padding: 2px 12px; color: var(--ink); background: #1e1b1f; border: 1px solid #8e7050; border-radius: 3px; cursor: pointer; }
@@ -194,8 +196,9 @@ const workflowChart = (task) => {
   });
   for (const one of stages) {
     add("line", { x1: LEFT, x2: width - RIGHT / 2, y1: y(one.name), y2: y(one.name), stroke: "#c9b59618" });
-    add("text", { x: LEFT - 10, y: y(one.name) + 4, "text-anchor": "end", style: `fill: ${STATE_COLOR[one.state]}; font-weight: ${working(one) ? 700 : 400}` },
+    add("text", { x: LEFT - 24, y: y(one.name) + 4, "text-anchor": "end", style: `fill: ${STATE_COLOR[one.state]}; font-weight: ${working(one) ? 700 : 400}` },
       { text: one.name, tip: [`${one.name}: ${STATES[one.state]}`, one.at ? `last ${timeText(one.at)}` : "", one.said].filter(Boolean).join("\n") });
+    add("text", { x: LEFT - 12, y: y(one.name) + 4, "text-anchor": "middle", class: "info" }, { text: "ⓘ", tip: `${one.name}: ${one.does}` });
   }
   add("polyline", { points: facts.map((f, k) => `${x(k)},${y(laneOf(f))}`).join(" "), fill: "none", stroke: "#c9b59655", "stroke-width": 1 });
   facts.forEach((f, k) => add("circle", { cx: x(k), cy: y(laneOf(f)), r: 4.5, fill: markOf(f) }, { tip: `${timeText(f.at)}\n${factText(f, notes)}` }));
@@ -213,7 +216,7 @@ const workflowChart = (task) => {
   const since = current?.state === "now" && task.holder ? `, since ${timeText(task.holder.since)}` : "";
   const where = !current ? "Closed." : `${PHASES[current.phase]}: ${current.name}, ${STATES[current.state]}${since}${current.said && !working(current) ? ` (${current.said})` : ""}`;
   return el("div", {}, el("p", { className: "note where", textContent: `Where it is: ${where}` }),
-    done(note("Each dot a fact of the task, in order: green went well, red was reverted or failed, grey a reading; hover for what it was. A stage's name: amber at work, green done, orange to run again, red failed, white next.")));
+    done(note("Each dot a fact of the task, in order: green went well, red was reverted or failed, grey a reading; hover for what it was. A stage's name: amber at work, green done, orange to run again, red failed, white next; its ⓘ says what it does.")));
 };
 
 /** A skill task: what it works on and where it is, its history newest first, the strips of its code as kept, and the owner's buttons. */
@@ -316,14 +319,14 @@ const pick = (fighter) => {
   for (const node of document.querySelectorAll("[data-fighter]")) {
     const mine = node.dataset.fighter === picked, base = Number(node.dataset.opacity ?? 1);
     if (node.tagName === "TR") node.classList.toggle("picked", mine);
-    else node.style.opacity = String(picked === null || mine ? base : base * 0.12);
+    else node.style.opacity = String(picked === null ? base : mine ? Math.min(1, base * 2.5) : base * 0.12);
   }
 };
 
 /**
  * A chart `width` by `height`: its svg, `add` to draw on it, and `done` to wrap it with what follows it.
  * A mark drawn with a `tip` names itself in a label beside the pointer; one drawn with a `fighter`
- * is picked by a click, and fades with the others when another is picked; `opacity` is its own.
+ * is picked by a click, standing out as the others fade; `opacity` is its own.
  */
 const chart = (width, height) => {
   const SVG = "http://www.w3.org/2000/svg", svg = document.createElementNS(SVG, "svg");
@@ -350,25 +353,28 @@ const chart = (width, height) => {
 };
 const PAD = { left: 48, right: 12, top: 12, bottom: 24 };
 
-/** Each fighter's Elo over time, one line each, and a legend that picks one. */
+/**
+ * Each fighter's Elo, one line each, faint so many read at once, over the ratings' fits in order,
+ * spaced evenly (each time the ratings were fitted a step, whenever it was), and a legend that picks one.
+ */
 const ratingsChart = (ratings, nameOf, colorOf) => {
   if (ratings.length === 0) return note("No ratings yet.");
   const width = 1000, height = 320, { add, done } = chart(width, height);
-  const times = ratings.map((r) => Date.parse(r.at)), elos = ratings.map((r) => r.elo);
-  const [t0, t1] = [Math.min(...times), Math.max(...times)], [e0, e1] = [Math.min(...elos) - 20, Math.max(...elos) + 20];
-  const x = (t) => PAD.left + (t1 === t0 ? 0.5 : (t - t0) / (t1 - t0)) * (width - PAD.left - PAD.right);
+  const steps = [...new Set(ratings.map((r) => r.at))].sort(), step = new Map(steps.map((at, k) => [at, k])), elos = ratings.map((r) => r.elo);
+  const [e0, e1] = [Math.min(...elos) - 20, Math.max(...elos) + 20];
+  const x = (at) => PAD.left + (steps.length < 2 ? 0.5 : step.get(at) / (steps.length - 1)) * (width - PAD.left - PAD.right);
   const y = (e) => height - PAD.bottom - (e - e0) / (e1 - e0) * (height - PAD.top - PAD.bottom);
   for (const e of [e0, (e0 + e1) / 2, e1]) {
     add("line", { x1: PAD.left, x2: width - PAD.right, y1: y(e), y2: y(e), stroke: "#c9b59626" });
     add("text", { x: 4, y: y(e) + 4 }, { text: e.toFixed(0) });
   }
-  add("text", { x: PAD.left, y: height - 6 }, { text: timeText(t0) });
-  add("text", { x: width - PAD.right, y: height - 6, "text-anchor": "end" }, { text: timeText(t1) });
+  add("text", { x: PAD.left, y: height - 6 }, { text: "first" });
+  add("text", { x: width - PAD.right, y: height - 6, "text-anchor": "end" }, { text: `latest, ${steps.length} fits of the ratings in order` });
   const legend = el("div", { className: "legend" });
   for (const fighter of new Set(ratings.map((r) => r.fighter))) {
-    const color = colorOf(fighter), points = ratings.filter((r) => r.fighter === fighter).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-    add("polyline", { points: points.map((r) => `${x(Date.parse(r.at))},${y(r.elo)}`).join(" "), fill: "none", stroke: color, "stroke-width": 3 }, { tip: nameOf(fighter), fighter });
-    for (const r of points) add("circle", { cx: x(Date.parse(r.at)), cy: y(r.elo), r: 5, fill: color }, { tip: `${nameOf(fighter)}\n${r.elo} at ${timeText(r.at)}`, fighter });
+    const color = colorOf(fighter), points = ratings.filter((r) => r.fighter === fighter).sort((a, b) => step.get(a.at) - step.get(b.at));
+    add("polyline", { points: points.map((r) => `${x(r.at)},${y(r.elo)}`).join(" "), fill: "none", stroke: color, "stroke-width": 1.5 }, { tip: nameOf(fighter), fighter, opacity: 0.35 });
+    for (const r of points) add("circle", { cx: x(r.at), cy: y(r.elo), r: 2.5, fill: color }, { tip: `${nameOf(fighter)}\n${r.elo} at ${timeText(r.at)}`, fighter, opacity: 0.6 });
     const swatch = el("span", { className: "swatch" });
     swatch.style.background = color;
     const entry = el("span", { className: "entry" }, swatch, `${nameOf(fighter)} ${points.at(-1).elo.toFixed(0)}`);

@@ -24,23 +24,25 @@ export const STALL = 12, BUDGET_HOURS = 4;
  * it waits on a skill shown to fight better in bouts. A run that `keeps` keeps the task's reference its first time
  * (`--json`) and compares with it after (`--compare`); its `moved` exit says cases moved, its
  * reading (`moved` on its fact), never its failure. A task closes only once every run has run, and
- * each `final` one, compared, on the code it closes on.
+ * each `final` one, compared, on the code it closes on. What each `does` is said on the hub's page.
  */
 export const INSTALL = Object.freeze([
   // The finish on the frontier's best fighter alone: what the rest costs is spent only on a skill shown to fight better in bouts.
-  { run: "trial", after: [], rates: true, best: true },
-  { run: "fingerprint", after: ["trial"], keeps: true, final: true, moved: 2, args: (t) => ["scripts/fingerprint.mjs", t.kept ? "--compare" : "--json", t.file] },
-  { run: "inventory", after: ["trial"], keeps: true, final: true, args: (t) => ["scripts/inventory.mjs", t.kept ? "--compare" : "--json", t.file] },
-  { run: "bank", after: ["fingerprint", "inventory"], args: (t) => ["research/minds/bank.mjs", t.entrant, "--every", "10"] },
-  { run: "fork", after: ["bank"], args: (t) => ["research/minds/fork-bank.mjs", t.entrant, "--only", `^${t.skill} `] },
-  { run: "fit", after: ["fork"], args: () => ["research/skills/predictors.mjs", "--write"],
+  { run: "trial", after: [], rates: true, best: true,
+    does: "The finish on the frontier's best fighter alone: holding the skill against itself without it, in the same bouts. Nothing after it runs until it fights better there." },
+  { run: "fingerprint", after: ["trial"], does: "What the game computes, every fight and table reading: kept as the reference now, compared with it once installed.", keeps: true, final: true, moved: 2, args: (t) => ["scripts/fingerprint.mjs", t.kept ? "--compare" : "--json", t.file] },
+  { run: "inventory", after: ["trial"], does: "What each body's Mind reads to price a fight: kept as the reference now, compared with it once installed.", keeps: true, final: true, args: (t) => ["scripts/inventory.mjs", t.kept ? "--compare" : "--json", t.file] },
+  { run: "bank", after: ["fingerprint", "inventory"], does: "Bouts of the Warrior holding the skill against itself, their states saved to fork from.", args: (t) => ["research/minds/bank.mjs", t.entrant, "--every", "10"] },
+  { run: "fork", after: ["bank"], does: "Each banked state where the skill is on offer played on with it taken: what it brings.", args: (t) => ["research/minds/fork-bank.mjs", t.entrant, "--only", `^${t.skill} `] },
+  { run: "fit", after: ["fork"], does: "The skill's predictor fitted from its forks: the price the Mind gives it.", args: () => ["research/skills/predictors.mjs", "--write"],
     refuses: (t, exported) => exported("research/skills/predictors.mjs", "PREDICTOR_BANKS").some((bank) => bank.includes(t.entrant)) ? null
       : `${t.entrant} is not in PREDICTOR_BANKS (research/skills/predictors.mjs): add it as a change` },
-  { run: "read", after: ["fit"], args: (t) => ["research/skills/predictor-read.mjs", t.entrant] },
-  { run: "brings", after: ["fit"], args: (t) => ["research/minds/measure.mjs", t.entrant, "--fits", "brings", "--write"] },
-  { run: "table", after: ["brings"], final: true, args: (t) => ["scripts/evaluate.mjs", "table", "--body", t.body, "--skill", t.cell, "--fresh"] },
+  { run: "read", after: ["fit"], does: "How well the predictor foretells what the forks did.", args: (t) => ["research/skills/predictor-read.mjs", t.entrant] },
+  { run: "brings", after: ["fit"], does: "What each Option brings, fitted again with the skill among them.", args: (t) => ["research/minds/measure.mjs", t.entrant, "--fits", "brings", "--write"] },
+  { run: "table", after: ["brings"], does: "The skill's table cells played again on the code as it stands.", final: true, args: (t) => ["scripts/evaluate.mjs", "table", "--body", t.body, "--skill", t.cell, "--fresh"] },
   // The finish: whether it fights better, read in the ratings (`hub/finish.mjs`), the task's last reading.
-  { run: "rate", after: ["table"], final: true, rates: true },
+  { run: "rate", after: ["table"], final: true, rates: true,
+    does: "The finish: each frontier fighter holding the skill against itself without it, in the same bouts. Met where one scores better by more than twice its error." },
 ]);
 
 /** The run whose reading a task closes on: its finish on every fighter. */
@@ -70,6 +72,15 @@ export const notWinning = (fights) => !fights ? "its fights are not read" : figh
   : fights.gap > 2 * fights.se ? null
   : `it does not fight better yet: holding it, the fight is ${fights.gap} ± ${fights.se} ahead of not holding it, at ${fights.read} states; develop it until that gap is above twice its error`;
 
+/** What each stage of the recipe but the install runs does, for the hub's page. */
+const DOES = {
+  measure: "The hub plays the code as it stands: the skill's look (strips of it on its drill), its drill counted, and a fight reading: the Mind holding it against not holding it, forked at fight states where it is on offer.",
+  change: "An agent commits one change; the hub measures it and keeps it, or reverts it where it fights worse, fails its look or passes no trial. A probe reads the working tree, or reads the code at more states.",
+  look: "An agent looks at the strips of the code kept and says whether they show the motion; a no reverts the change.",
+  tune: "The search tunes the skill's timings and gains on its drill, once its fights show it helps; its best comes back as a change to look at.",
+  close: "The task is closed once every install run has run and its finish found it fighting better.",
+};
+
 /** The install runs task state `s` has still to run before it closes on `code`. */
 export const toInstall = (s, code) => INSTALL.filter((one) => !ranOf(s, one.run, one.final ? code : null));
 
@@ -83,7 +94,7 @@ export const toInstall = (s, code) => INSTALL.filter((one) => !ranOf(s, one.run,
  */
 export function stagesOf(s, step, code, doing = null, queued = () => false) {
   const last = (test) => s.facts.findLast(test);
-  const stage = (name, phase, state, fact, said) => ({ name, phase, state, at: fact?.at ?? null, said: String(said ?? "").split("\n")[0] });
+  const stage = (name, phase, state, fact, said) => ({ name, phase, state, does: DOES[name] ?? INSTALL.find((one) => one.run === name)?.does ?? "", at: fact?.at ?? null, said: String(said ?? "").split("\n")[0] });
   const tuned = last((f) => f.type === "tuned"), installing = !!tuned && step === "change";
   const develop = (name, fact, said) => stage(name, "develop", step === name && !installing ? "now" : fact || tuned ? "done" : "ahead", fact, said);
   const measured = last((f) => f.type === "measured" && f.of === "baseline"), looked = last((f) => f.type === "verdict" && f.looks);
