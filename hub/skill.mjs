@@ -227,7 +227,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   /**
    * Whether the strips in the look folder of `f`, a measured or probed fact of task state `s`, are
    * of its code. A look's folder is named by the skill's own files (`lookCode`), so a later look of
-   * a change made elsewhere, a probe's or a measure's, draws over them.
+   * a change made elsewhere, a probe's or a measure's, draws over them. A look is taken again from
+   * a fact only while this holds (`lookedAt`), so the last fact to name a folder is of what is in it.
    */
   const drawn = (s, f) => s.facts.findLast((g) => (g.type === "measured" || g.type === "probed") && g.look === f.look)?.code === f.code;
 
@@ -236,12 +237,13 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    * code (its baseline's where a change moved nothing a look reads; an earlier one's where a change
    * is reverted to it, so a try that read worse costs its own measure and not a second to take it
    * out), or a probe's of the working tree since committed whole (`probed`); where it came from in
-   * `from`. Null where none was. Its fight reading comes with it where it read something: one
+   * `from`. Null where none was, or where its strips were drawn over since (`drawn`): a looker
+   * judges the strips its fact names. Its fight reading comes with it where it read something: one
    * that failed is read again (a probe's, of a tree not committed, was taken as its commit's
    * measure, and the change judged on its drill alone).
    */
   function lookedAt(s, code) {
-    const current = (f, at) => f && !f.failed && fightsNow(f) && readNow(s, at) ? f : undefined, kept = (f) => existsSync(join(root, f.look, "look.json"));
+    const current = (f, at) => f && !f.failed && fightsNow(f) && readNow(s, at) ? f : undefined, kept = (f) => existsSync(join(root, f.look, "look.json")) && drawn(s, f);
     const measure = s.facts.findLast((f) => f.type === "measured" && f.code === code && f.look && kept(f));
     if (measure) {
       // What it moved from the code it changed then (`against`) is not this change's.
@@ -279,14 +281,14 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   /**
    * Probe task `id`: look at the working tree as it stands, what is not committed among it, and read
    * it in fights where its game is committed (`fightReader`), judging nothing (`probed`). A tree that
-   * is the code kept is looked at again only where its strips were drawn over (`drawn`).
+   * is the code kept is looked at again only where its strips were drawn over (`lookedAt`).
    */
   async function probe(id, by) {
     const s = stateOf(id);
     if (!s || !mine(s)) return;
     const { body, variation, cell } = s.task, code = repo.worktreeKey(), files = repo.changed(), seconds = clock();
     await asHub(id, async () => {
-      const looked = (s.baseline?.code === code && drawn(s, s.baseline) ? lookedAt(s, code) : null) ?? await look(body, variation, cell);
+      const looked = (s.baseline?.code === code ? lookedAt(s, code) : null) ?? await look(body, variation, cell);
       const fought = looked.failed ? null : await fightsAt(s.task, code);
       const failed = looked.failed ?? (repo.worktreeKey() !== code ? "the working tree changed while it was looked at" : null);
       record({ type: "probed", at: now(), by, task: id, code, files, seconds: seconds(), ...(failed ? { failed } : { look: looked.look, count: looked.count, fights: fought }) });
