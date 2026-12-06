@@ -57,7 +57,11 @@ Each step's output is the next step's input. A step that fails goes back to step
   strike's: a target moving on a rail, a foe stepping, guarding, punching back, the moments of
   fights) and counts each apart (`ladder` in `look.json`, a task's facts and the hub's chart), over up to
   three times its cell's trials (`CLIMB`). A look is a few minutes and a reading in fights a quarter
-  of an hour, so a change is tried on the ladder first; its counts enter no gate, no cell and no verdict, and fights still decide.
+  of an hour, so a change is tried on the ladder first; its counts enter no gate, no cell and no
+  verdict. What the hub says a change did on its drill, and its page's line, read the whole of it,
+  its cell's trials and every rung's (`wholeDrill`, `src/app/hub-record.ts`): the head punch's
+  cell, 28 of 32 passed, read 29 for a change its whole drill had at 87 of 179 against 91 of 180
+  and fights then read 0.003 worse. Fights still decide.
 - **Judged by one that did not make it**: the hub refuses a verdict by anyone who has changed the
   task's skill; a fresh agent is given only the strips and how a person does the motion. Every
   verdict on the head punch was its own agent's on its own work, and every one was yes.

@@ -11,7 +11,7 @@ import { notWinning, RUNS, STALL } from "../hub/recipe.mjs";
 import { skillWorkflow } from "../hub/skill.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { characterNamed, modelCharacter } from "../src/core/bodies/models.ts";
-import { COMPUTE_METHOD, FIGHT_HORIZON, ratingHistory, skillStep, skillTasks, strongest } from "../src/app/hub-record.ts";
+import { COMPUTE_METHOD, FIGHT_HORIZON, judge, ratingHistory, skillStep, skillTasks, strongest, wholeDrill } from "../src/app/hub-record.ts";
 
 /**
  * The hub's skill workflow carried a skill from nothing to closed only in pieces, each piece
@@ -337,6 +337,20 @@ test("an agent alone takes a skill from not written to installed through the hub
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+// The head punch's cell, a still pad it passed 28 of 32 on, read a change to its chamber as better at 29, and fights an hour later as 0.003 worse: the harder rungs its look had played in the same three minutes read it worse, and nothing judged by them.
+test("a change is judged on its whole drill, its harder rungs with its cell", () => {
+  const rung = (name, trials, passed, down, value) => ({ rung: name, trials, passed, down, value });
+  const stood = { trials: 32, passed: 28, down: 0, value: 0.1275, ladder: [rung("moving", 36, 28, 0, 0.153), rung("stepping", 6, 0, 0, 0), rung("guarding", 6, 5, 0, 0.04), rung("punching", 6, 3, 0, -0.937), rung("fights-twin", 94, 27, 2, -0.38)] };
+  const chambered = { trials: 32, passed: 29, down: 0, value: 0.121, ladder: [rung("moving", 36, 28, 1, 0.213), rung("stepping", 6, 0, 0, 0), rung("guarding", 6, 3, 0, 0.036), rung("punching", 6, 3, 0, -1.088), rung("fights-twin", 93, 24, 1, -0.303)] };
+  const counted = ({ trials, passed, down }) => ({ trials, passed, down }), cell = ({ ladder, ...count }) => count;
+  assert.deepEqual([counted(wholeDrill(stood)), counted(wholeDrill(chambered))], [{ trials: 180, passed: 91, down: 2 }, { trials: 179, passed: 87, down: 2 }], "every rung's trials, each weighing the same");
+  assert.equal(judge(cell(stood), cell(chambered)), "better", "by its cell alone, one more of 32");
+  assert.equal(judge(stood, chambered), "worse", "by its whole drill, four fewer");
+  assert.equal(judge(chambered, stood), "better", "and back: a larger share of a rung's trials that counted, one more of them counting");
+  assert.equal(judge(cell(stood), chambered), "better", "a look that climbed no ladder is read by its cell, the trials both played");
+  assert.equal(judge(stood, { ...chambered, ladder: chambered.ladder.map((one) => one.rung === "fights-twin" ? { rung: one.rung, failed: "its bank holds no fights" } : one) }), "better", "as is one a rung of which did not play");
 });
 
 // Its trial and its install runs cost hours of bouts: a skill gets them only once its fights show it helps.

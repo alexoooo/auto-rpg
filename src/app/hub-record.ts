@@ -192,7 +192,7 @@ export interface Rung {
  * the look says (`trades`, `hits`, as a `Rung`'s); where the skill runs a learned actor, these are of its
  * authored part, its actor off, and the same trials with its actor are counted beside them (`actor`),
  * read and judged by nothing; and, where its drill has rungs past its cell's, each of them easiest first
- * (`ladder`), read beside the counts and judged by nothing.
+ * (`ladder`), judged with the counts as one drill (`wholeDrill`).
  */
 export interface Count {
   readonly trials: number;
@@ -203,6 +203,21 @@ export interface Count {
   readonly hits?: ByOutcome;
   readonly ladder?: readonly Rung[];
   readonly actor?: Count;
+}
+
+/**
+ * A look's counts over its **whole drill**: its cell's trials and those of each harder rung it
+ * played (`ladder`), a trial weighing the same on whichever rung it was. What a change is judged
+ * by on its drill (`judge`) and what the hub's page draws: a cell passed nearly whole tells two
+ * codes apart by little and not always the right way (the head punch's, 28 of 32, read 29 for a
+ * change its whole drill had at 87 of 179 against 91 of 180 and fights then read 0.003 worse).
+ */
+export function wholeDrill(count: Count): Pick<Count, "trials" | "passed" | "down" | "value"> {
+  const parts: readonly (Count | Rung)[] = [count, ...(count.ladder ?? []).filter((rung) => !rung.failed && rung.trials)];
+  const sum = (of: (part: Count | Rung) => number) => parts.reduce((total, part) => total + of(part), 0);
+  const valued = (part: Count | Rung) => part.value == null ? 0 : part.trials ?? 0, weight = sum(valued);
+  return { trials: sum((part) => part.trials ?? 0), passed: sum((part) => part.passed ?? 0), down: sum((part) => part.down ?? 0),
+    value: weight === 0 ? null : +(sum((part) => (part.value ?? 0) * valued(part)) / weight).toFixed(4) };
 }
 
 export interface Measured extends Count {
@@ -625,9 +640,10 @@ export function belowFrontier(events: readonly HubEvent[], group = sameBody): Ma
  * `pairedFights`). The hub says it; the agent decides what to keep. In fights first, what a skill is
  * for: `worse` where they are worse by more than twice their error, and `better` where they are
  * better by that much and it still passes
- * a trial (the look gate), kept though its drill drop. Else on its drill: `better` where nothing
- * played before (a skill not written yet) and it plays, or where
- * as many trials count, no more go down, and more pass or as many at a higher mean value; `same`
+ * a trial (the look gate), kept though its drill drop. Else on its drill, the whole of it where
+ * both looks climbed the same rungs (`wholeDrill`) and their cells' trials where not: `better` where nothing
+ * played before (a skill not written yet) and it plays, or where as many of its cell's trials
+ * count, no more go down, and a larger share pass or as large a one at a higher mean value; `same`
  * where every count is as it was (a look is the same each time it is played, so its drill cannot
  * tell the two: a search added, an Option registered), and where both were read in fights, which
  * did not tell them apart, and as many trials counted, passed and went down: the mean value of a
@@ -642,13 +658,17 @@ export function belowFrontier(events: readonly HubEvent[], group = sameBody): Ma
 export function judge(before: Count, after: Count, tuned = false, against: { readonly mean: number; readonly se: number } | null = null): "better" | "same" | "held" | "worse" {
   if (against && against.mean < -2 * against.se) return "worse";
   if (against && against.mean > 2 * against.se && after.passed > 0) return "better";
-  const alike = before.trials === after.trials && before.passed === after.passed && before.down === after.down;
-  if (alike && before.value === after.value) return "same";
+  const climbed = (count: Count) => (count.ladder ?? []).filter((rung) => !rung.failed && rung.trials).map((rung) => rung.rung).join();
+  const [was, now] = climbed(before) === climbed(after) ? [wholeDrill(before), wholeDrill(after)] : [before, after];
+  const alike = was.trials === now.trials && was.passed === now.passed && was.down === now.down;
+  if (alike && was.value === now.value) return "same";
   if (before.trials === 0) return after.trials > 0 ? "better" : "worse";
   // Two codes of the same counts that fights read and did not tell apart are not ranked by their drill's mean value.
   const ranked = !alike || against === null || Math.abs(against.mean) > 2 * against.se;
-  const better = after.trials >= before.trials && after.down <= before.down
-    && (after.passed > before.passed || (ranked && after.passed === before.passed && (after.value ?? -Infinity) > (before.value ?? -Infinity)));
+  // A rung's trials that count change with the code (a fight that never came to its moment counts for nothing), so it is the share passed that is ranked.
+  const share = (count: { readonly trials: number; readonly passed: number }) => count.passed / count.trials;
+  const better = after.trials >= before.trials && now.down <= was.down
+    && (share(now) > share(was) || (ranked && share(now) === share(was) && (now.value ?? -Infinity) > (was.value ?? -Infinity)));
   return better ? "better" : tuned && after.passed > 0 ? "held" : ranked ? "worse" : "same";
 }
 

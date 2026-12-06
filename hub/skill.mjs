@@ -71,7 +71,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { join, relative } from "node:path";
-import { fightsNow, judge, readNow, skillStep, skillTasks, strongest } from "../src/app/hub-record.ts";
+import { fightsNow, judge, readNow, skillStep, skillTasks, strongest, wholeDrill } from "../src/app/hub-record.ts";
 import { hasActor, holdsNetwork, lookCode, lookDir } from "../research/look-gate.mjs";
 import { notCode, repository } from "./code.mjs";
 import { FIGHTS, fightReader, inFights, pairedFights, subjectsOf } from "./fights.mjs";
@@ -99,9 +99,13 @@ const DID = { better: "better than the code it changed", same: "not told apart f
 /** A clock started now: called, the whole seconds since. */
 const clock = () => { const from = Date.now(); return () => Math.round((Date.now() - from) / 1000); };
 /** A look's counts in words. */
-/** A look's ladder in words (`Count.ladder`): each harder rung's trials passed of those that counted, easiest first. */
-const upLadder = (ladder) => ladder?.length ? `; up its drill's ladder, ${ladder.map((r) => r.failed ? `${r.rung} not played` : `${r.rung} ${r.passed}/${r.trials}`).join(", ")}` : "";
-const counts = (m) => m.failed ? "its look failed" : `${m.passed}/${m.trials} passed, ${m.down} down, value ${m.value}${upLadder(m.ladder)}${m.actor ? `; with its actor, ${m.actor.passed}/${m.actor.trials} passed, ${m.actor.down} down, value ${m.actor.value}${upLadder(m.actor.ladder)}` : ""}${inFights(m.fights)}`;
+/** A look's ladder in words (`Count.ladder`): each harder rung's trials passed of those that counted, easiest first, then its whole drill's (`wholeDrill`), what a change is judged on. */
+const upLadder = (m) => {
+  if (!m.ladder?.length) return "";
+  const all = wholeDrill(m);
+  return `; up its drill's ladder, ${m.ladder.map((r) => r.failed ? `${r.rung} not played` : `${r.rung} ${r.passed}/${r.trials}`).join(", ")}; its whole drill, ${all.passed}/${all.trials} passed, ${all.down} down, value ${all.value}`;
+};
+const counts = (m) => m.failed ? "its look failed" : `${m.passed}/${m.trials} passed, ${m.down} down, value ${m.value}${upLadder(m)}${m.actor ? `; with its actor, ${m.actor.passed}/${m.actor.trials} passed, ${m.actor.down} down, value ${m.actor.value}${upLadder(m.actor)}` : ""}${inFights(m.fights)}`;
 
 /**
  * The skill workflow over the repository at `root`: the record read by `facts` and added to by
