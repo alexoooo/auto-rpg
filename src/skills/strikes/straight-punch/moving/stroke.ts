@@ -23,8 +23,8 @@ interface StrokeAt {
   reach(out: (apart: number, along: number) => number, trunk: TrunkAt): StrokeReach;
 }
 
-/** The channels of the limbs `body` bears on, `hand`'s own arm apart: each end's chain from the joint it begins at. */
-const borneOf = (body: Body, hand: Side): ReadonlySet<string> => new Set((body.built.spec.ends ?? []).filter((end) => end.segment !== `hand.${hand}`).flatMap((end) => {
+/** The channels of the limbs `body` bears on, the arms of `hands` apart: each end's chain from the joint it begins at. */
+const borneOf = (body: Body, hands: readonly Side[]): ReadonlySet<string> => new Set((body.built.spec.ends ?? []).filter((end) => !hands.some((hand) => end.segment === `hand.${hand}`)).flatMap((end) => {
   const chain = chainTo(body.built, body.built.segments.get(end.segment)!), from = "from" in end ? chain.findIndex((joint) => joint.spec.name === end.from) : 0;
   return chain.slice(Math.max(0, from)).flatMap((joint) => joint.dofs.map((_dof, k) => channelName(joint, k)));
 }));
@@ -36,11 +36,16 @@ const borneOf = (body: Body, hand: Side): ReadonlySet<string> => new Set((body.b
  * shift of the weight), and begins its stroke `settle` s after it starts, whatever the stance
  * does under it; of the guard it returns to and of its pushes it asks its own arm's and the
  * trunk's channels, and none of a limb the body bears on (`BodySpec.ends`, `borneOf`). It is
- * touched by the body it is thrown at, not by a guard it drives through.
+ * touched by the body it is thrown at, not by a guard it drives through. With `guarded`, it holds
+ * the other hand too, its arm at the guard's posture, so the guard does not cover with it while
+ * the blow runs.
  */
 export const MOVING_THROW: ThrowMaker = ({ body, guard, technique, settings, policy }) => {
-  const sides = { left: [segmentResource("hand.left"), TRUNK_RESOURCE], right: [segmentResource("hand.right"), TRUNK_RESOURCE] };
-  const borne = { left: borneOf(body, "left"), right: borneOf(body, "right") };
+  const guarded = settings.guarded === true;
+  const sides = { left: [segmentResource("hand.left"), TRUNK_RESOURCE, ...(guarded ? [segmentResource("hand.right")] : [])],
+    right: [segmentResource("hand.right"), TRUNK_RESOURCE, ...(guarded ? [segmentResource("hand.left")] : [])] };
+  // An arm the stroke holds is not left to the body's bearing: with `guarded`, neither hand's.
+  const borne = { left: borneOf(body, guarded ? ["left", "right"] : ["left"]), right: borneOf(body, guarded ? ["left", "right"] : ["right"]) };
   const state: StrokeAt["kept"] = { near: null };
   return {
     state,
