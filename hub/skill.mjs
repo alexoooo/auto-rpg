@@ -223,9 +223,11 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const read = JSON.parse(readFileSync(kept, "utf8")), valued = Object.values(read.rungs).filter((r) => r.value !== null);
     // The mean value a trial: each rung's mean, weighed by its trials.
     const value = valued.length ? +(valued.reduce((sum, r) => sum + r.value * r.trials, 0) / valued.reduce((sum, r) => sum + r.trials, 0)).toFixed(4) : null;
-    return { look: relative(root, dir).replaceAll("\\", "/"), code, count: { trials: read.trials, passed: read.passed, down: read.down, value,
+    // What each outcome's trials traded and how their blows met the mark, where the look says: kept in the fact, which is of its code, as the look's folder is not (a probe of code outside the skill's own rewrites the folder of the look before it).
+    const blows = ({ trades, hits }) => ({ ...(trades ? { trades } : {}), ...(hits ? { hits } : {}) });
+    return { look: relative(root, dir).replaceAll("\\", "/"), code, count: { trials: read.trials, passed: read.passed, down: read.down, value, ...blows(read),
       // Its ladder, where its look climbs one: each harder rung's counts, or why it was not played.
-      ...(read.ladder?.length ? { ladder: read.ladder.map(({ rung, trials, passed, down, value, outcomes, outside, met, struck, values, nearest, failed }) => failed ? { rung, failed } : { rung, trials, passed, down, value, outcomes, ...(outside ? { outside } : {}), ...(met ? { met } : {}), ...(struck ? { struck } : {}), ...(values ? { values } : {}), ...(nearest ? { nearest } : {}) }) } : {}) } };
+      ...(read.ladder?.length ? { ladder: read.ladder.map(({ rung, trials, passed, down, value, outcomes, outside, met, struck, values, trades, hits, nearest, failed }) => failed ? { rung, failed } : { rung, trials, passed, down, value, outcomes, ...(outside ? { outside } : {}), ...(met ? { met } : {}), ...(struck ? { struck } : {}), ...(values ? { values } : {}), ...blows({ trades, hits }), ...(nearest ? { nearest } : {}) }) } : {}) } };
   }
 
   /**

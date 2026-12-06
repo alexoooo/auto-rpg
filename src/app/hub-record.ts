@@ -157,12 +157,16 @@ export interface Drawn {
   readonly note?: string;
 }
 
+/** A look's numbers of each way its trials came out, by outcome and then by name. */
+export type ByOutcome = Readonly<Record<string, Readonly<Record<string, number>>>>;
+
 /**
  * A harder rung of a skill's drill, past its cell's: its trials that counted, those passed and down
  * and their mean value, how every trial played there came out (`outcomes`), of those never in
  * their window, the term each missed (`outside`), of those that touched and not as the drill asks, the
  * place each wounded most (`met`), of those that landed, the segment of their target each wounded most
- * (`struck`), each outcome's mean value over its trials that counted (`values`), and of those thrown that touched nothing, the quartiles of how near
+ * (`struck`), each outcome's mean value over its trials that counted (`values`), what those trials traded (`trades`: the life dealt and taken, hp, and the cycle, s) and how
+ * the blows that touched the mark met it (`hits`: how many, and the mean of each number its drill reads at contact), and of those thrown that touched nothing, the quartiles of how near
  * the limb came to its aim (`nearest`, m); or why it was not played.
  */
 export interface Rung {
@@ -176,13 +180,16 @@ export interface Rung {
   readonly met?: Readonly<Record<string, number>>;
   readonly struck?: Readonly<Record<string, number>>;
   readonly values?: Readonly<Record<string, number>>;
+  readonly trades?: ByOutcome;
+  readonly hits?: ByOutcome;
   readonly nearest?: readonly number[];
   readonly failed?: string;
 }
 
 /**
  * What a look counts on a skill's drill: its trials, those passed and those down, and the mean
- * value a trial; and, where its drill has rungs past its cell's, each of them easiest first
+ * value a trial, with what each outcome's trials traded and how their blows met the mark where
+ * the look says (`trades`, `hits`, as a `Rung`'s); and, where its drill has rungs past its cell's, each of them easiest first
  * (`ladder`), read beside the counts and judged by nothing.
  */
 export interface Count {
@@ -190,6 +197,8 @@ export interface Count {
   readonly passed: number;
   readonly down: number;
   readonly value: number | null;
+  readonly trades?: ByOutcome;
+  readonly hits?: ByOutcome;
   readonly ladder?: readonly Rung[];
 }
 
