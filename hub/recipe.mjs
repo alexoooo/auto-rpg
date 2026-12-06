@@ -141,14 +141,15 @@ export const toInstall = (s, code) => INSTALL.filter((one) => !ranOf(s, one.run,
 export function stagesOf(s, step, code, doing = null, queued = () => false, winning = true) {
   const last = (test) => s.facts.findLast(test);
   const stage = (name, phase, state, fact, said) => ({ name, phase, state, does: DOES[name] ?? RUNS.find((one) => one.run === name)?.does ?? "", at: fact?.at ?? null, said: String(said ?? "").split("\n")[0] });
-  const tuned = last((f) => f.type === "tuned"), installing = !!tuned && step === "change";
+  // Tuned by a search that ended: one stopped or failed (`failed`) tuned nothing, and is said beside its stage, which is still to do.
+  const searched = last((f) => f.type === "tuned"), tuned = last((f) => f.type === "tuned" && f.failed === undefined), installing = !!tuned && step === "change";
   const develop = (name, fact, said) => stage(name, "develop", step === name && !installing ? "now" : fact || tuned ? "done" : "ahead", fact, said);
   const measured = last((f) => f.type === "measured" && f.of === "baseline"), looked = last((f) => f.type === "verdict" && f.looks);
   // A run's stage in `phase`, next once `ready`.
   const run = (one, phase, ready) => {
-    const ran = last((f) => f.type === "ran" && f.run === one.run), kind = `run ${one.run}`;
-    // One played against a panel since drawn again is to run again, whatever it found.
-    const state = doing === kind ? "now" : queued(kind) ? "queued" : ran && !played(s, ran) ? "again" : one.rates && ran?.rated && !ran.rated.met ? "failed"
+    // One played against a panel since drawn again is as not run, whatever it found.
+    const ran = last((f) => f.type === "ran" && f.run === one.run && played(s, f)), kind = `run ${one.run}`;
+    const state = doing === kind ? "now" : queued(kind) ? "queued" : one.rates && ran?.rated && !ran.rated.met ? "failed"
       : ranOf(s, one.run, one.final ? code : null) ? "done" : ranOf(s, one.run) ? "again"
       : ran ? "failed" : ready ? "next" : "ahead";
     return stage(one.run, phase, state, ran, ran?.failed ?? ran?.stopped ?? ran?.said);
@@ -158,7 +159,7 @@ export function stagesOf(s, step, code, doing = null, queued = () => false, winn
     develop("look", looked, looked?.note),
     develop("change", last((f) => f.type === "judged" && f.kept)),
     run(TRIAL, "trial", looked && winning),
-    stage("tune", "tune", step === "tune" ? "now" : tuned ? "done" : ranOf(s, TRIAL.run) ? "next" : "ahead", tuned, tuned?.failed),
+    stage("tune", "tune", step === "tune" ? "now" : tuned ? "done" : ranOf(s, TRIAL.run) ? "next" : "ahead", tuned ?? searched, tuned ? "" : searched?.failed),
     ...INSTALL.map((one) => run(one, "install", (one.prices || tuned && winning) && one.after.every((before) => ranOf(s, before)))),
   ];
   const installed = stages.every((one) => one.phase !== "install" || one.state === "done"), closed = last((f) => f.type === "closed");
