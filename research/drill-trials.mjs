@@ -20,6 +20,7 @@ import { isMainThread, parentPort, workerData } from "node:worker_threads";
 import "../tests/harness/preload-data.mjs";
 import { workerPool } from "./cma.mjs";
 import { graded, SHORT } from "../src/evaluation/strike/score.ts";
+import { strikeTrade } from "../src/evaluation/strike/read.ts";
 import { ATTEMPT_CAP } from "../src/evaluation/way-up/read.ts";
 import { isRefused } from "../src/core/refusal.ts";
 import { DEFAULT_ENGINE } from "../src/core/physics/engines.ts";
@@ -213,8 +214,21 @@ export function searchScore(trial, { value, reading, outcome, ended }) {
 /** Whether a trial's `reading` went down: a blow's or a cover's `down`, a move's `fell`, a travel's or a stand's `fellAt`. */
 const wentDown = (reading) => !!(reading?.down || reading?.fell) || (reading?.fellAt ?? null) !== null;
 
-/** A played trial as a worker sends it back: its name, outcome, whether its drill passes it and the gates it fell short of where its drill names them (`short`), why its drill last said it waited or was refused or out of its window (`reason`, `StrikeReading.reason`), value and search score, where its actor ended (`Position`), and whether it went down (`wentDown`). */
-const brief = (trial, played) => ({ name: played.name, outcome: played.outcome, passed: played.passed, short: Array.isArray(played.reading?.short) ? played.reading.short : null, reason: typeof played.reading?.reason === "string" ? played.reading.reason : "", value: played.value, score: searchScore(trial, played), ended: played.ended,
+/** The place of its target a trial's `reading` says its blow wounded most (`StrikeReading.dealt`), or null where it reads none. */
+const metOf = (reading) => Object.entries(reading?.dealt ?? {}).reduce((most, one) => most === null || one[1] > most[1] ? one : most, null)?.[0] ?? null;
+
+/** What a blow's value is made of, from a trial's `reading` (`strikeTrade`): the life it took from its target and the life its striker lost, hp, and its cycle, s; null where the reading holds no blow's trade (another judge's, an action not begun). */
+const tradeOf = (reading) => {
+  const trade = reading?.dealt && typeof reading.taken === "number" && reading.recovers !== undefined ? strikeTrade(reading) : null;
+  return trade ? { dealt: +(trade.net + reading.taken).toFixed(4), taken: +reading.taken.toFixed(4), cycle: +trade.cycle.toFixed(3) } : null;
+};
+
+/** How a trial's blow met its mark, from its `reading`'s hit (`StrikeHit`): the strike point's speed, m/s, the cosine between its travel and the surface's normal (`straight`: 1 square on, less a glance), the cosine between that travel and the line from the shoulder to the strike point (`along`: 1 driven down the arm's line, less a sweep across it; a blow low on `straight` and high on `along` is driven straight at a place whose surface faces away, one low on both swings across), how far the elbow was from straight and the chest from upright, rad (`bend`, `lean`), and the touch's closing speed, m/s, its energy, J, and the effective mass on each side of it, kg (`kg` the limb's, `struck` the target's); null where nothing hit the mark. A number the hit does not read is null. */
+const HIT = ["speed", "straight", "along", "bend", "lean", "closing", "energy", "kg", "struck"];
+const hitOf = (reading) => reading?.hit ? Object.fromEntries(HIT.map((name) => [name, typeof reading.hit[name] === "number" ? +reading.hit[name].toFixed(3) : null])) : null;
+
+/** A played trial as a worker sends it back: its name, outcome, whether its drill passes it and the gates it fell short of where its drill names them (`short`), why its drill last said it waited or was refused or out of its window (`reason`, `StrikeReading.reason`), the place of its target its blow wounded most (`met`, `metOf`) and its limb's nearest approach to its aim (`nearest`, `StrikeReading.nearest`, m), value, what that value is made of (`trade`, `tradeOf`), how its blow met its mark (`hit`, `hitOf`) and search score, where its actor ended (`Position`), and whether it went down (`wentDown`). */
+const brief = (trial, played) => ({ name: played.name, outcome: played.outcome, passed: played.passed, short: Array.isArray(played.reading?.short) ? played.reading.short : null, reason: typeof played.reading?.reason === "string" ? played.reading.reason : "", met: metOf(played.reading), nearest: typeof played.reading?.nearest === "number" ? played.reading.nearest : null, value: played.value, trade: tradeOf(played.reading), hit: hitOf(played.reading), score: searchScore(trial, played), ended: played.ended,
   down: wentDown(played.reading) });
 
 /**

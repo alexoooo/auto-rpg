@@ -421,6 +421,55 @@ though it lands on the mark in few trials. What it found:
   the Mind knocked out within 60 s in 38.9 % (32.6 to 45.5) of its mirror bouts at 3.64 downs a
   bout against 34.7 % and 3.88, and scored 0.483 (0.434 to 0.531) against the Mind before it.
   The set-down is that (`research/runs/falls/`). *Shown.*
+- **A straight punch at the head has no room chest to chest.** The man's head punch
+  (`straight-punch/head`) is aimed at the centre of the foe's head, re-aimed each step of its
+  drive. In the fight forks of game `73cd53002`, near states by the ground distance between the
+  two roots, its hands touched the head within 1 s in 10 % of forks at 0.35 m or less, 11 % to
+  0.59 m and 16 % to 0.87 m, and the chest in 30 %, 31 % and 27 %, against the head in 1 to 2 %
+  without it. On the drill's fight moments, 13 of its 15 blows that touched the body but not the
+  head met the upper trunk. The strips show why: thrown chest to chest, the fist rises to the
+  foe's face with the forearm upright against the chest (look `3c5f699ba5fa` strip 2, and
+  `1e82977a42e9` strip 1). Holding the elbow longer (0.1 s from 0.05) cut the rail's chest touches
+  from 5 to 3 but made fight moments worse, 21 landed of 88 against 28 of 91, the guard met more
+  and misses twice as far off: a later fist meets a foe that has moved. A step in at the fire
+  claimed the legs from the walk that carries a moving throw (its needs are fixed when the skill is
+  built), and the body stood while it punched: the rail's landed fell from 28 to 17 and to 2 of
+  36. *Shown.*
+- **Aimed at the face below the brow, the head punch fought no better: the guard took what the
+  face gave.** The head's centre of mass is where its skull begins, so the centre aim strikes the
+  brow, and in the fight forks of game `73cd53002` 196 of 384 of the head punch's head-region
+  touches at 0.36 to 0.87 m between roots were on the skull, at 0.021 of a life a touch against
+  the face's 0.037. Aimed at the head's centre clear of its skull (the centre aim's `point:
+  "clear"`, 0.049 m lower and 0.035 m forward on the man, `4cfb40f2b`), a drill trial traded
+  0.158 against 0.128 and a landed one 0.24 against 0.19, but fight moments landed 15 of 91
+  against 28, the guard met in 22 against 14. Over 963 fight states the punch read +0.0023 ±
+  0.0027, −0.0025 ± 0.0029 beside the brow at the 760 states both read: at 0.36 to 0.87 m the
+  face touches rose from 188 to 226 and the skull's fell from 196 to 143. Reverted
+  (`924f51d69`); the fights follow the fight-moment rung, not the drill. *Shown.*
+- **The head punch's drive, how long and how far: what fight moments deal, not what the pads do.**
+  A look's trades by outcome (`c47daad8c`) read what each of a rung's trials dealt and took. On
+  the standing head punch (look `3c5f699ba5fa`) a landed trial deals 0.174 hp in the cell and
+  0.207 on the moving rail, but 0.132 in a fight moment, where one that meets the chest instead
+  deals 0.205: a fight moment's head blow is a third softer than a pad's. Each probed alone:
+  `through` 0.2 (the trunk punch's) leaves the pads' landed dealt as it was and lands 20 of 88
+  fight moments against 28 of 91, 0.073 hp a trial against 0.085; `reach` 0.7 (toward
+  `f6d921d00`'s 0.6) deals 0.224 a landed cell trial but 0.188 on the rail, 0.081 a fight-moment
+  trial; neither kept. `longest` 0.35 (the trunk punch's, from 0.456) leaves the pads as they
+  were and deals 0.175 a landed fight moment, 0.097 a trial (+14%): the late, soft landings come
+  out missed or guarded instead (`014ad0b7b`). Over 966 fight states it read +0.0032 ± 0.0027,
+  +0.0002 ± 0.0009 beside the code before: what a fight moment deals a trial does not carry into
+  a fight. *Shown.*
+- **Beyond 1.5 m between roots a 3 s fight reading reads the walk in, not the punch.** At game
+  `73cd53002`, 432 of 966 fight states are past 1.5 m: two thirds of their forks touch nothing
+  within 3 s, held or not (34 % against 35 %, first touch at 2.01 s against 2.12), and they read
+  −0.0021 ± 0.0031, from taken +0.0027 ± 0.0024 and dealt +0.0006. From 0.87 to 1.5 m both touch
+  in 83 % and the head punch reads +0.0032 ± 0.0066; inside 0.87 m it carries the reading
+  (+0.0158 and +0.0154 in the two bands past 0.355 m). Where the Mind holding it opens with a walk
+  to its window at 0.87 to 1.5 m and never touches the head, it still takes 0.072 a fork against
+  the Mind without's 0.085: its way in is safer than the trunk punch's at that range. Split by
+  the first pick (a head Option, or the Mind without's own) the gap reads ±2 errors in that band
+  and reverses in others, chance in a table of fifteen cells. The switch costs
+  (`assets/minds/switch-costs.json`) are 0 for every kind. *Shown.*
 
 ## Guarding
 
@@ -1701,6 +1750,21 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   leaf than the game's Mind's rows of the same bouts, 0.440; one round of fitting to a Mind's own
   play bought nothing); its R² is spent on who is ahead (0.026 to 0.038 across one search's leaves
   against the tail's 0.461). What made it play was the mean backup and initiative. *Shown.*
+- **A second punch raises every walk's worth through the search's later steps, not in 3 s of
+  fight.** At the 253 fight states of game `73cd53002`, each Mind's first decision priced as its
+  search priced it (`offers.jsonl`, `4b3cc5878`): a walk's first step is worth 0.03 to 0.15
+  (4 × dealt − taken) and the same for a walk to the head punch's window or the trunk punch's;
+  the rest of its 1.4 to 1.9 is the line through the steps after it. The Mind holding the head
+  punch prices the same walk to the trunk punch's window higher than the Mind without it, 1.96
+  against 1.76 at 0.35 m or less between roots, 1.69 against 1.54 to 0.59 m and 1.50 against 1.42
+  to 0.87 m, while the fight forks read the punch held +0.0017 ± 0.0058 a state ahead after 3 s.
+  The Mind's surest head-punch states (its best Option over the best other, top quarter) are
+  near ones, 0.93 m against 1.47, and read −0.0092. *Shown.*
+- **A far walk's taken is priced low.** At the same states past 0.87 m between roots, a walk to a
+  strike's window is priced at taken 0.030 on its first step for the head punch and 0.031 for the
+  trunk punch, against 0.059 and 0.049 taken in the forks' 3 s; its own model's taken, 0.023 and
+  0.017, is raised by brings. Dealt is priced near what the forks did (0.018 to 0.054 priced on
+  the first step against 0.06 to 0.10 over 3 s). *Shown.*
 - **Not yet read**: the search spread over steps and the branch kept (each rests on a kept worth
   standing for a situation since moved, as the warm start's does); what the chosen moments hold
   that a start does not (the foe's action and its progress, the seconds since the body's own

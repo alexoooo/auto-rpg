@@ -55,9 +55,13 @@ Each step's output is the next step's input. A step that fails goes back to step
 - **A look climbs its drill's ladder**: past its cell's trials, the floor a skill that works passes
   nearly whole, it plays the drill's harder rungs easiest first (`LADDER`, `research/look.mjs`; a
   strike's: a target moving on a rail, a foe stepping, guarding, punching back, the moments of
-  fights) and counts each apart (`ladder` in `look.json`, a task's facts and the hub's chart). A
-  look is about a minute and a reading in fights a quarter of an hour, so a change is tried on the
-  ladder first; its counts enter no gate, no cell and no verdict, and fights still decide.
+  fights) and counts each apart (`ladder` in `look.json`, a task's facts and the hub's chart), over up to
+  three times its cell's trials (`CLIMB`). A look is a few minutes and a reading in fights a quarter
+  of an hour, so a change is tried on the ladder first; its counts enter no gate, no cell and no
+  verdict. What the hub says a change did on its drill, and its page's line, read the whole of it,
+  its cell's trials and every rung's (`wholeDrill`, `src/app/hub-record.ts`): the head punch's
+  cell, 28 of 32 passed, read 29 for a change its whole drill had at 87 of 179 against 91 of 180
+  and fights then read 0.003 worse. Fights still decide.
 - **Judged by one that did not make it**: the hub refuses a verdict by anyone who has changed the
   task's skill; a fresh agent is given only the strips and how a person does the motion. Every
   verdict on the head punch was its own agent's on its own work, and every one was yes.
@@ -80,8 +84,10 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   A trial that ends elsewhere scores no better than doing nothing (`searchScore`).
 - **Show the reader scoring the visible failure low**, for a physical reason.
 - **A try is a probe**: the hub looks at the working tree as it stands (`POST /tasks/<id>/probe`),
-  judging nothing, so a try is seen before it is committed. A change committed exactly as probed is
-  measured by that look, and a commit of nothing a look reads (a document, a test, the hub) is not
+  judging nothing, so a try is seen before it is committed, its look kept apart from the looks that
+  stand (`probeDir`, `hub/skill.mjs`; a look's folder is named by its skill's own code, and a try of
+  code outside it would be played over the look that stands). A change committed exactly as probed is
+  measured by that probe's fight reading where it read one, and a commit of nothing a look reads (a document, a test, the hub) is not
   looked at (`codeKey`, `hub/code.mjs`). A reading in fights is of committed code (a bank is of
   one commit, and each fork names the game it was forked on), so a probe reads fights only where
   nothing of the game is left uncommitted (`fightReader`): a try is read in fights by committing
@@ -138,12 +144,13 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   best, or 30 in all, which no one had asked for. A skill's
   change touches nothing that measures or judges it (`REFEREE`, `hub/recipe.mjs`): a defect there is
   reported on the task (`report`), since a session that changes its referee judges itself (the head
-  punch's changed the punch five times and the hub and its reading more than forty). And a skill is trialled,
-  tuned and installed only once it shows the skill helps (`notWinning`). Every reading is whole:
+  punch's changed the punch five times and the hub and its reading more than forty). And a skill is trialled
+  and installed only once it shows the skill helps (`notWinning`); its tuning (step 4) waits on neither. Every reading is whole:
   about `FIGHT_GATE` states and none past them (`fork-bank.mjs --total`), so a code's gate decides
   once and is not read again until it passes, and a change is set beside its baseline at the
-  states both read, to about ±0.006 at the head punch's spread, a quarter to half an hour a
-  change (each fact's `seconds` says what it took).
+  states both read, to about ±0.002 at the head punch's spread and the gap itself to about
+  ±0.003, an hour of forks a change to the game (each fact's `seconds` says what it took; a
+  change to what only measures it reads the same forks again).
   The head punch was tuned and run through every install run, hours of
   them, on a reading of +0.006 ± 0.008 against the fighters its rate plays, the Mind taking it at
   95% of the states it was on offer and doing better for it at 53%. Whether it fights better in
@@ -157,9 +164,7 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   finish (step 5) on its panel's strongest fighter alone, the one its fights are read from, one of
   the finish's pairs, about 20 minutes, met unless it fights worse there by more than twice its
   error (`notWorse`): its 110 pairs see no gain under 0.15 a bout, so its fights' reading says whether
-  it helps, and its bouts whether that holds. The skill is tuned and installed only once it is met. A search tunes on
-  the drill, not in fights, so it does not make a skill that loses win (the owner, 2026-12-05:
-  "move the trial before tune"). Its fight reading is a fork's 3 s, at one fighter; the finish is
+  it helps, and its bouts whether that holds. The skill is installed only once it is met. Its fight reading is a fork's 3 s, at one fighter; the finish is
   whole bouts, and the one reading taken before a finish (+0.026 ± 0.008, in the mirror alone) was
   followed by +0 ± 0.095 a bout. The finish plays its pair again only where the game moved since.
 - **One that succeeds on none is not tuned**: search and training on it stay flat (the sword
@@ -179,7 +184,11 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 - **The hub ends it on its readings** (`STALL`, `hub/recipe.mjs`): its first prices it (`priced`,
   on the task), and it is ended once 12 generations have not raised the score its result is
   judged on (its checked best on the worse of its rates) past the start's, or once its budget is
-  spent (4 h, or the tune's `hours`); what it has is then confirmed as at a plateau. The head
+  spent (4 h, or the tune's `hours`); what it has is then confirmed as at a plateau. A variation's
+  searches are `SEARCHES`' names for it in the order they run, its own and then each named under
+  it (`<variation>/<which>`), each a tune of its own (`POST /tasks/<id>/tune { by, search }`); one
+  that trains a learned actor (its entry's `train`) is ended by none of the hub's readings or
+  budgets, running the decisions it asks to their end. The head
   punch's search ran 14 generations, 7.5 h, to a best of 0.117 against its start's 0.067 at 120 Hz
   that scored 0.027 against 0.045 at 480 Hz; its confirmation kept the record.
 - **Its result is the best it keeps on the worse of its rates**: each best that rises is read at
@@ -199,6 +208,15 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   [Training](#training) (the run, `1e4dd787`; the punch, `35b6998e`; the club, `4a2354fe`). It adds
   to the controller's pushes and asks its stance (`0b5af8eb`, `7d9ee206`), from scratch or this
   skill's own earlier actor (`d6154220`, `e0bbce4a`).
+- **No tune waits on the skill's fight reading or its trial**, a search or a training: each is how
+  a movement that works some of the time is made to work, gated by its look alone (the look gate;
+  [Training](#training)). The hub held every tune behind both, and the head punch's authored
+  stroke landed 28 of 32 on its pad and read +0.003 ± 0.003 in fights, each blow taking a third of what the trained trunk punch's took on the
+  same place; given that punch's actor it struck its pad with twice the energy, aimed at the trunk.
+  It could not be given its own behind a gate only that actor could pass. The owner, 2026-12-06:
+  "I have zero opinion about how to get to a working skill. The hub only exists to facilitate the
+  development of working skills. If anything is stopping you from developing a working skill,
+  then you must delete it."
 
 ### 5. Install and confirm
 

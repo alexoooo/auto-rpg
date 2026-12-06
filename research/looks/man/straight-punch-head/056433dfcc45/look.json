@@ -1,0 +1,555 @@
+{
+ "body": "man",
+ "variation": "straight-punch/head",
+ "code": "056433dfcc45",
+ "tuning": null,
+ "alone": false,
+ "cell": "man punch strike/still-twin",
+ "trials": 32,
+ "passed": 29,
+ "landed": 29,
+ "down": 0,
+ "ends": [
+  "standing"
+ ],
+ "endedAsItMust": 32,
+ "outcomes": {
+  "landed": 29,
+  "elsewhere": 3
+ },
+ "met": {
+  "upperTrunk": 3
+ },
+ "struck": {
+  "head": 25,
+  "upperTrunk": 4
+ },
+ "values": {
+  "landed": 0.122,
+  "elsewhere": 0.116
+ },
+ "trades": {
+  "landed": {
+   "dealt": 0.1589,
+   "taken": 0.0229,
+   "cycle": 1.101
+  },
+  "elsewhere": {
+   "dealt": 0.1595,
+   "taken": 0.0251,
+   "cycle": 1.203
+  }
+ },
+ "hits": {
+  "landed": {
+   "n": 29,
+   "speed": 7.244,
+   "straight": 0.594,
+   "along": 0.848,
+   "bend": 0.586,
+   "lean": 0.256,
+   "closing": 3.87,
+   "energy": 9.462,
+   "kg": 1.501,
+   "struck": 7.416
+  }
+ },
+ "rungs": {
+  "still-twin": {
+   "trials": 11,
+   "passed": 9,
+   "landed": 9,
+   "down": 0,
+   "endedAsItMust": 11,
+   "value": 0.161
+  },
+  "walk-twin": {
+   "trials": 21,
+   "passed": 20,
+   "landed": 20,
+   "down": 0,
+   "endedAsItMust": 21,
+   "value": 0.1
+  }
+ },
+ "ladder": [
+  {
+   "rung": "moving",
+   "trials": 36,
+   "passed": 28,
+   "landed": 28,
+   "down": 1,
+   "endedAsItMust": 35,
+   "value": 0.213,
+   "outcomes": {
+    "landed": 28,
+    "missed": 4,
+    "fell": 1,
+    "elsewhere": 3
+   },
+   "met": {
+    "upperTrunk": 3
+   },
+   "struck": {
+    "upperTrunk": 6,
+    "head": 22
+   },
+   "values": {
+    "landed": 0.214,
+    "missed": 0.319,
+    "fell": 0.019,
+    "elsewhere": 0.125
+   },
+   "trades": {
+    "landed": {
+     "dealt": 0.2616,
+     "taken": 0.0286,
+     "cycle": 1.134
+    },
+    "missed": {
+     "dealt": 0.2757,
+     "taken": 0.019,
+     "cycle": 1.206
+    },
+    "fell": {
+     "dealt": 0.3196,
+     "taken": 0.0848,
+     "cycle": 2.4
+    },
+    "elsewhere": {
+     "dealt": 0.1913,
+     "taken": 0.0141,
+     "cycle": 1.422
+    }
+   },
+   "hits": {
+    "landed": {
+     "n": 28,
+     "speed": 7.835,
+     "straight": 0.766,
+     "along": 0.853,
+     "bend": 0.935,
+     "lean": 0.187,
+     "closing": 4.877,
+     "energy": 15.422,
+     "kg": 1.954,
+     "struck": 10.088
+    },
+    "fell": {
+     "n": 1,
+     "speed": 8.13,
+     "straight": 0.685,
+     "along": 0.957,
+     "bend": 1.181,
+     "lean": 0.082,
+     "closing": 4.406,
+     "energy": 7.322,
+     "kg": 0.836,
+     "struck": 7.752
+    }
+   },
+   "nearest": [
+    0.31,
+    0.34,
+    0.343
+   ]
+  },
+  {
+   "rung": "stepping",
+   "trials": 6,
+   "passed": 0,
+   "landed": 0,
+   "down": 0,
+   "endedAsItMust": 6,
+   "value": 0,
+   "outcomes": {
+    "outside": 4,
+    "refused": 2
+   },
+   "outside": {
+    "far": 4
+   },
+   "values": {
+    "outside": 0,
+    "refused": 0
+   }
+  },
+  {
+   "rung": "guarding",
+   "trials": 6,
+   "passed": 3,
+   "landed": 3,
+   "down": 0,
+   "endedAsItMust": 6,
+   "value": 0.036,
+   "outcomes": {
+    "landed": 3,
+    "outside": 1,
+    "guarded": 2
+   },
+   "outside": {
+    "aside": 1
+   },
+   "met": {
+    "forearm.right": 1,
+    "hand.right": 1
+   },
+   "struck": {
+    "upperTrunk": 2,
+    "head": 1
+   },
+   "values": {
+    "landed": 0.076,
+    "outside": 0,
+    "guarded": -0.006
+   },
+   "trades": {
+    "landed": {
+     "dealt": 0.0799,
+     "taken": 0.0137,
+     "cycle": 0.942
+    },
+    "guarded": {
+     "dealt": 0.004,
+     "taken": 0.0127,
+     "cycle": 1.779
+    }
+   },
+   "hits": {
+    "landed": {
+     "n": 3,
+     "speed": 4.683,
+     "straight": 0.534,
+     "along": 0.672,
+     "bend": 0.352,
+     "lean": 0.308,
+     "closing": 2.44,
+     "energy": 3.286,
+     "kg": 1.358,
+     "struck": 10.256
+    }
+   }
+  },
+  {
+   "rung": "punching",
+   "trials": 6,
+   "passed": 3,
+   "landed": 3,
+   "down": 0,
+   "endedAsItMust": 6,
+   "value": -1.088,
+   "outcomes": {
+    "outside": 1,
+    "landed": 3,
+    "guarded": 1,
+    "refused": 1
+   },
+   "outside": {
+    "far": 1
+   },
+   "met": {
+    "hand.right": 1
+   },
+   "struck": {
+    "head": 3
+   },
+   "values": {
+    "outside": 0,
+    "landed": -1.496,
+    "guarded": -2.037,
+    "refused": 0
+   },
+   "trades": {
+    "landed": {
+     "dealt": 0.2079,
+     "taken": 1.9164,
+     "cycle": 1.372
+    },
+    "guarded": {
+     "dealt": 0,
+     "taken": 1.6465,
+     "cycle": 0.808
+    }
+   },
+   "hits": {
+    "landed": {
+     "n": 3,
+     "speed": 6.792,
+     "straight": 0.609,
+     "along": 0.785,
+     "bend": 0.87,
+     "lean": 0.247,
+     "closing": 3.674,
+     "energy": 10.094,
+     "kg": 2.225,
+     "struck": 9.307
+    }
+   }
+  },
+  {
+   "rung": "fights-twin",
+   "trials": 93,
+   "passed": 24,
+   "landed": 24,
+   "down": 1,
+   "endedAsItMust": 92,
+   "value": -0.303,
+   "outcomes": {
+    "landed": 24,
+    "guarded": 21,
+    "missed": 22,
+    "outside": 14,
+    "fell": 1,
+    "elsewhere": 10,
+    "unreached": 3,
+    "unbegun": 1
+   },
+   "outside": {
+    "far": 11,
+    "aside": 2,
+    "near": 1
+   },
+   "met": {
+    "upperArm.right": 3,
+    "thigh.right": 1,
+    "forearm.right": 4,
+    "upperArm.left": 2,
+    "hand.right": 4,
+    "hand.left": 5,
+    "upperTrunk": 7,
+    "middleTrunk": 2,
+    "forearm.left": 3
+   },
+   "struck": {
+    "head": 22,
+    "upperTrunk": 1,
+    "upperArm.left": 1
+   },
+   "values": {
+    "landed": -0.376,
+    "guarded": -0.381,
+    "missed": -0.15,
+    "outside": 0,
+    "fell": 0.001,
+    "elsewhere": -0.785,
+    "unbegun": 0
+   },
+   "trades": {
+    "landed": {
+     "dealt": 0.1637,
+     "taken": 0.7038,
+     "cycle": 1.406
+    },
+    "guarded": {
+     "dealt": 0.0403,
+     "taken": 0.6008,
+     "cycle": 1.757
+    },
+    "missed": {
+     "dealt": 0,
+     "taken": 0.3036,
+     "cycle": 1.683
+    },
+    "fell": {
+     "dealt": 0.0258,
+     "taken": 0.0183,
+     "cycle": 2.392
+    },
+    "elsewhere": {
+     "dealt": 0.4349,
+     "taken": 1.2526,
+     "cycle": 1.483
+    }
+   },
+   "hits": {
+    "landed": {
+     "n": 24,
+     "speed": 6.405,
+     "straight": 0.783,
+     "along": 0.748,
+     "bend": 0.718,
+     "lean": 0.234,
+     "closing": 4.523,
+     "energy": 11.333,
+     "kg": 1.585,
+     "struck": 10.889
+    }
+   },
+   "nearest": [
+    0.201,
+    0.305,
+    0.373
+   ]
+  }
+ ],
+ "strips": [
+  {
+   "strip": "strip-0.png",
+   "trial": "addf6dc7",
+   "rung": "still-twin",
+   "outcome": "landed",
+   "down": false,
+   "frames": [
+    {
+     "time": 0.517,
+     "stage": "straight-punch:admitting"
+    },
+    {
+     "time": 0.525,
+     "stage": "straight-punch:settle"
+    },
+    {
+     "time": 0.558,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 0.658,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 0.758,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 0.858,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 0.917,
+     "stage": "straight-punch:return"
+    },
+    {
+     "time": 1.233,
+     "stage": "standing"
+    }
+   ]
+  },
+  {
+   "strip": "strip-1.png",
+   "trial": "126f066c",
+   "rung": "still-twin",
+   "outcome": "elsewhere",
+   "down": false,
+   "frames": [
+    {
+     "time": 0.517,
+     "stage": "straight-punch:admitting"
+    },
+    {
+     "time": 0.525,
+     "stage": "straight-punch:settle"
+    },
+    {
+     "time": 0.558,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 0.658,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 0.758,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 0.858,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 0.875,
+     "stage": "straight-punch:return"
+    },
+    {
+     "time": 1.183,
+     "stage": "standing"
+    }
+   ]
+  },
+  {
+   "strip": "strip-2.png",
+   "trial": "47755f0c",
+   "rung": "still-twin",
+   "outcome": "landed",
+   "down": false,
+   "frames": [
+    {
+     "time": 0.517,
+     "stage": "straight-punch:admitting"
+    },
+    {
+     "time": 0.525,
+     "stage": "straight-punch:settle"
+    },
+    {
+     "time": 0.558,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 0.658,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 0.758,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 0.858,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 0.883,
+     "stage": "straight-punch:return"
+    },
+    {
+     "time": 1.2,
+     "stage": "standing"
+    },
+    {
+     "time": 1.9,
+     "stage": "standing"
+    }
+   ]
+  },
+  {
+   "strip": "strip-3.png",
+   "trial": "1eeda7f2",
+   "rung": "walk-twin",
+   "outcome": "landed",
+   "down": false,
+   "frames": [
+    {
+     "time": 4.892,
+     "stage": "straight-punch:admitting"
+    },
+    {
+     "time": 4.9,
+     "stage": "straight-punch:settle"
+    },
+    {
+     "time": 4.933,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 5.033,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 5.133,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 5.233,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 5.283,
+     "stage": "straight-punch:return"
+    },
+    {
+     "time": 5.6,
+     "stage": "standing"
+    }
+   ]
+  }
+ ]
+}

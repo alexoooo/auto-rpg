@@ -27,7 +27,7 @@
  *   of) looks like the motion, and what its frames show (`note`), a no left to the agent to act on
  *   (`reverted` on facts from when the hub reverted it); one on a search's best (`candidate`) is on
  *   the look of its settings;
- * - `tuning`: the skill's search (`research/skills/skill-search.mjs`) begun on the code kept, its
+ * - `tuning`: one of the skill's searches (`research/skills/skill-search.mjs`: its settings', or a learned actor's training over them) begun on the code kept, its
  *   progress kept in `out`, run within `hours`; `priced`: what its first reading cost
  *   (`seconds`), and the budget it runs in; `tuned`: how it ended (`stopped` where the hub ended
  *   it on its readings): its best confirmed against the record and looked at (`kept` "best",
@@ -189,10 +189,17 @@ export interface Drawn {
   readonly note?: string;
 }
 
+/** A look's numbers of each way its trials came out, by outcome and then by name. */
+export type ByOutcome = Readonly<Record<string, Readonly<Record<string, number>>>>;
+
 /**
  * A harder rung of a skill's drill, past its cell's: its trials that counted, those passed and down
- * and their mean value, how every trial played there came out (`outcomes`) and, of those never in
- * their window, the term each missed (`outside`); or why it was not played.
+ * and their mean value, how every trial played there came out (`outcomes`), of those never in
+ * their window, the term each missed (`outside`), of those that touched and not as the drill asks, the
+ * place each wounded most (`met`), of those that landed, the segment of their target each wounded most
+ * (`struck`), each outcome's mean value over its trials that counted (`values`), what those trials traded (`trades`: the life dealt and taken, hp, and the cycle, s) and how
+ * the blows that touched the mark met it (`hits`: how many, and the mean of each number its drill reads at contact), and of those thrown that touched nothing, the quartiles of how near
+ * the limb came to its aim (`nearest`, m); or why it was not played.
  */
 export interface Rung {
   readonly rung: string;
@@ -202,20 +209,47 @@ export interface Rung {
   readonly value?: number | null;
   readonly outcomes?: Readonly<Record<string, number>>;
   readonly outside?: Readonly<Record<string, number>>;
+  readonly met?: Readonly<Record<string, number>>;
+  readonly struck?: Readonly<Record<string, number>>;
+  readonly values?: Readonly<Record<string, number>>;
+  readonly trades?: ByOutcome;
+  readonly hits?: ByOutcome;
+  readonly nearest?: readonly number[];
   readonly failed?: string;
 }
 
 /**
  * What a look counts on a skill's drill: its trials, those passed and those down, and the mean
- * value a trial; and, where its drill has rungs past its cell's, each of them easiest first
- * (`ladder`), read beside the counts and judged by nothing.
+ * value a trial, with what each outcome's trials traded and how their blows met the mark where
+ * the look says (`trades`, `hits`, as a `Rung`'s); where the skill runs a learned actor, these are of its
+ * authored part, its actor off, and the same trials with its actor are counted beside them (`actor`),
+ * read and judged by nothing; and, where its drill has rungs past its cell's, each of them easiest first
+ * (`ladder`), judged with the counts as one drill (`wholeDrill`).
  */
 export interface Count {
   readonly trials: number;
   readonly passed: number;
   readonly down: number;
   readonly value: number | null;
+  readonly trades?: ByOutcome;
+  readonly hits?: ByOutcome;
   readonly ladder?: readonly Rung[];
+  readonly actor?: Count;
+}
+
+/**
+ * A look's counts over its **whole drill**: its cell's trials and those of each harder rung it
+ * played (`ladder`), a trial weighing the same on whichever rung it was. What a change is judged
+ * by on its drill (`judge`) and what the hub's page draws: a cell passed nearly whole tells two
+ * codes apart by little and not always the right way (the head punch's, 28 of 32, read 29 for a
+ * change its whole drill had at 87 of 179 against 91 of 180 and fights then read 0.003 worse).
+ */
+export function wholeDrill(count: Count): Pick<Count, "trials" | "passed" | "down" | "value"> {
+  const parts: readonly (Count | Rung)[] = [count, ...(count.ladder ?? []).filter((rung) => !rung.failed && rung.trials)];
+  const sum = (of: (part: Count | Rung) => number) => parts.reduce((total, part) => total + of(part), 0);
+  const valued = (part: Count | Rung) => part.value == null ? 0 : part.trials ?? 0, weight = sum(valued);
+  return { trials: sum((part) => part.trials ?? 0), passed: sum((part) => part.passed ?? 0), down: sum((part) => part.down ?? 0),
+    value: weight === 0 ? null : +(sum((part) => (part.value ?? 0) * valued(part)) / weight).toFixed(4) };
 }
 
 export interface Measured extends Count {
@@ -320,6 +354,8 @@ export interface Tuned {
   readonly type: "tuned";
   readonly at: string;
   readonly task: string;
+  /** Which of its searches ended; none on a fact from when a skill had one. */
+  readonly search?: string;
   readonly out: string;
   readonly kept?: "best" | "record" | "start";
   readonly score?: { readonly best: number; readonly base: number; readonly against: string };
@@ -665,11 +701,16 @@ export function belowFrontier(events: readonly HubEvent[], group = sameBody): Ma
  * `pairedFights`). The hub says it; the agent decides what to keep. In fights first, what a skill is
  * for: `worse` where they are worse by more than twice their error, and `better` where they are
  * better by that much and it still passes
- * a trial (the look gate), kept though its drill drop. Else on its drill: `better` where nothing
- * played before (a skill not written yet) and it plays, or where
- * as many trials count, no more go down, and more pass or as many at a higher mean value; `same`
+ * a trial (the look gate), kept though its drill drop. Else on its drill, the whole of it where
+ * both looks climbed the same rungs (`wholeDrill`) and their cells' trials where not: `better` where nothing
+ * played before (a skill not written yet) and it plays, or where as many of its cell's trials
+ * count, no more go down, and a larger share pass or as large a one at a higher mean value; `same`
  * where every count is as it was (a look is the same each time it is played, so its drill cannot
- * tell the two: a search added, an Option registered); else `worse`.
+ * tell the two: a search added, an Option registered), and where both were read in fights, which
+ * did not tell them apart, and as many trials counted, passed and went down: the mean value of a
+ * drill passed nearly whole ranks nothing fights could not (the head punch's best was named twice
+ * on it, 0.1648 and then 0.2309 over 0.1278 with as many passed, the codes so named 0.0065 and
+ * 0.0019 behind in fights); else `worse`.
  *
  * Once the skill is `tuned` (the recipe's steps 4 and 5: its search's best, judged by its own
  * confirmation, and its installing) a change is held to the look gate alone (`requireLook`: a
@@ -678,11 +719,18 @@ export function belowFrontier(events: readonly HubEvent[], group = sameBody): Ma
 export function judge(before: Count, after: Count, tuned = false, against: { readonly mean: number; readonly se: number } | null = null): "better" | "same" | "held" | "worse" {
   if (against && against.mean < -2 * against.se) return "worse";
   if (against && against.mean > 2 * against.se && after.passed > 0) return "better";
-  if (before.trials === after.trials && before.passed === after.passed && before.down === after.down && before.value === after.value) return "same";
+  const climbed = (count: Count) => (count.ladder ?? []).filter((rung) => !rung.failed && rung.trials).map((rung) => rung.rung).join();
+  const [was, now] = climbed(before) === climbed(after) ? [wholeDrill(before), wholeDrill(after)] : [before, after];
+  const alike = was.trials === now.trials && was.passed === now.passed && was.down === now.down;
+  if (alike && was.value === now.value) return "same";
   if (before.trials === 0) return after.trials > 0 ? "better" : "worse";
-  const better = after.trials >= before.trials && after.down <= before.down
-    && (after.passed > before.passed || (after.passed === before.passed && (after.value ?? -Infinity) > (before.value ?? -Infinity)));
-  return better ? "better" : tuned && after.passed > 0 ? "held" : "worse";
+  // Two codes of the same counts that fights read and did not tell apart are not ranked by their drill's mean value.
+  const ranked = !alike || against === null || Math.abs(against.mean) > 2 * against.se;
+  // A rung's trials that count change with the code (a fight that never came to its moment counts for nothing), so it is the share passed that is ranked.
+  const share = (count: { readonly trials: number; readonly passed: number }) => count.passed / count.trials;
+  const better = after.trials >= before.trials && now.down <= was.down
+    && (share(now) > share(was) || (ranked && share(now) === share(was) && (now.value ?? -Infinity) > (was.value ?? -Infinity)));
+  return better ? "better" : tuned && after.passed > 0 ? "held" : ranked ? "worse" : "same";
 }
 
 /**
@@ -701,7 +749,7 @@ export interface Kept {
 /**
  * **A skill task as its facts leave it**: its facts, oldest first; the codes it kept, the last its
  * code now (`kept`; a revert of the hub's took one off); its best code (`best`: the first, then
- * each a change made progress to); the latest verdict on each code; a change not judged yet; the
+ * each a change made progress to or a run of the hub's wrote); the latest verdict on each code; a change not judged yet; the
  * search running (`tuning`); its best looked at and awaiting a verdict, or said to look right and
  * awaiting its write (`candidate`, `approved`); when its panel was last drawn again (`drawn`,
  * null where it is as it opened; its `task` holds the panel it has now); and whether it is
@@ -725,6 +773,10 @@ export interface SkillTaskState {
 
 const isSkillEvent = (e: HubEvent): e is SkillEvent => e.type !== "tried" && e.type !== "compute" && e.type !== "limp";
 
+/** Whether two measures are of one skill on one game: the same look (the skill's code and records) read in fights forked on the same game. Only what measures it differs between them. */
+const sameSkill = (a: Measured, b: Measured): boolean => a.look !== null && a.look === b.look
+  && !!a.fights && !!b.fights && "game" in a.fights && "game" in b.fights && a.fights.game === b.fights.game;
+
 /** Every skill task in the record, the oldest opened first. */
 export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
   const facts = events.filter(isSkillEvent).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
@@ -739,10 +791,9 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
     switch (e.type) {
       case "measured":
         if (e.of !== "baseline") { t.after = e; break; }
-        // The code first read, or read again (as fights are read again), is the best until a change makes progress on it.
-        // So is the best measured again as the measuring changed (`measuring`): nothing was judged, so it is the best still.
-        if (!t.best || t.best.code === e.code || e.measuring && t.best === t.kept.at(-1)?.measured) t.best = e;
         t.kept.push({ measured: e, change: null });
+        // The code first read, or read again (as fights are read again, or as what measures it changed), is the best until a change makes progress on it.
+        if (!t.best || t.best.code === e.code || sameSkill(t.best, e)) t.best = e;
         break;
       case "changed":
         t.pending = e; t.after = null;
@@ -751,7 +802,10 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
       case "judged":
         if (e.kept && t.after) t.kept.push({ measured: t.after, change: e.commit });
         // A change making progress on the best is the best. Facts before `progress` were judged against the code they changed.
-        if ((e.progress ?? (!e.kept ? "worse" : e.did ?? "better")) === "better" && e.kept && t.after) t.best = t.after;
+        // A run's writing (a price fitted again, what each Option brings) is the hub's own and no try to take back: every fighter's Mind reads it,
+        // so no reading before it is of the game it leaves, and its measure is what the task makes progress on from there.
+        // And a code kept that is the best's skill on the best's game (`sameSkill`) is the best measured as it is measured now: nothing of it is to go back to.
+        if (e.kept && t.after && (t.pending?.by === "run" || (e.progress ?? e.did ?? "better") === "better" || (t.best !== null && sameSkill(t.best, t.after)))) t.best = t.after;
         t.pending = null; break;
       case "verdict":
         t.verdicts.set(e.look, e);

@@ -96,11 +96,12 @@ sides; neither `52e431` nor `4c8515`, below, is in the record now), by throwaway
   at 1099 and the ninth at 1095: which six of those nine is within the ratings' noise. Its fights
   are read on `-initiative-0.5-bbf583` against the other five. All six are the Tuned Warrior a
   setting apart, so its opponents are nearer its mirror than the first task's were.
-- **Every fight reading is whole**: about 240 states (`FIGHT_GATE`), drawn in the same order for
-  every code, about 48 a matchup, read to about ±0.0065; a change beside its baseline at the
-  states both read, to about ±0.006 (the three changes set beside their baselines read ±0.007
-  to ±0.010 at 84 to 105 states). Its gate is a gap above twice the error, so about 0.013 of a
-  bar ahead after 3 s.
+- **Every fight reading is whole**: about 960 states (`FIGHT_GATE`), drawn in the same order for
+  every code, about 240 a matchup, read to about ±0.003; a change beside its baseline at the
+  states both read, to about ±0.002. Its gate is a gap above twice the error, so about 0.006 of a
+  bar ahead after 3 s. Until 2026-12-06 it was 240 states, read to ±0.0055 and its gate about
+  0.011: against the frontier's panel the punch read +0.0067, +0.0057, +0.0065, +0.0063 and
+  +0.0017 on five games running, each within its error of nothing and of passing.
 - **What the finish can see**: six pairs of fighters, 30 fighter-and-opponent matchups of 22
   bouts, 660 pairs; at the third finish's spread (± 0.095 over 66 pairs, ±0.77 a pair) that reads
   ± 0.030, a gain above 0.06 a bout, about 40 points of rating. Its trial, the first fighter
@@ -114,14 +115,15 @@ or `AUTO_RPG_LANES`):
 
 | Step | What runs | About |
 | --- | --- | --- |
-| A change measured | its look, then about 240 fight states | a quarter to half an hour (60 states in its mirror took 5 min; against the frontier's fighters, up to 8 s a state) |
+| A change measured | its look, then about 960 fight states | about an hour where it changes the game (253 states against the frontier's fighters took 15 min); a change to what only measures it, 3 to 5 min, its forks read again |
 | A task's first measure | before it, each matchup not banked whole banked on 12 bouts, all at once on the machine's lanes | once a task; a bank alone took 4 min on 12 of 30 lanes, and the five one after another 20 |
 | Its trial | 220 bouts | 15 to 20 min (132 bouts took 8 to 9) |
 | Tune | the search, ended by the hub on its readings | up to its 4 h budget |
 | Install | bank, fork, fit, read, brings, table, fingerprint, inventory | about 2 h (the bank 45 min; what a run writes is measured as a change) |
 | Its finish | 1320 bouts | about 2 h |
 
-So an hour of the task is two to four changes, each judged. Its tune, its table and its finish
+So an hour of the task is one change to the game, judged; a change is probed first, its look
+and its drill's ladder read in three minutes, and committed where those say it is one. Its tune, its table and its finish
 are spent only on a punch whose fights passed the gate and whose trial was not worse: the hub
 refuses them otherwise. The install runs that price it (all but its table) are not gated, a
 price being part of what its fights read: they are an hour and a half the agent chooses to
@@ -213,6 +215,51 @@ next lead.
 
 The task's Tune, then the hub's install runs and its finish, in the recipe's order
 ([install and confirm](../recipes/skill.md#5-install-and-confirm)).
+
+**Where it stands (2026-12-06).** Read whole at 966 states since `FIGHT_GATE` rose, its fights
+are +0.0032 ± 0.0027 (`014ad0b7b`), under twice the error: the hub holds it at change. A
+fight-moment head blow is soft, not rare: a throw of the head punch in fights deals 0.019 to
+the trunk punch's 0.037, and its landed blows meet the head glancing (the look's `hits`: straight
+0.549 on the still pad, 0.649 in fight moments, along the arm 0.785 and 0.738), closing at 3.8 and
+4.3 m/s, 7.9 and 11.4 J.
+
+**The authored ideas tried** on that stroke, each a probe beside the standing code (landed on
+the still pad, walking in and in fight moments; what a fight moment deals a trial):
+
+| Change | Pad | Walking in | Fight moments | A trial | Kept |
+| --- | --- | --- | --- | --- | --- |
+| standing (`014ad0b7b`) | 28/32 | 28/36 | 27/94 | 0.097 | |
+| `longest` 0.35 | 28/32 | 28/36 | 27/94 | 0.097 | yes: fights +0.0002 ± 0.0009 paired |
+| `through` 0.2 | – | – | 20/88 | 0.073 | no |
+| `reach` 0.7 | – | – | – | 0.081 | no |
+| `elbow` 0 | 17/32 | 1/36 | 15/93 | 0.080 | no: squarer on the pad, no reach walking in |
+| `elbow` 0.025 | 25/32 | 24/36 | 17/89 | 0.060 | no |
+| `rise` 0 | 25/32 | 25/36 | 16/95 | 0.054 | no |
+| `chamber` 0.05, `settle` 0.04 | 29/32 | 28/36 | 24/93 | 0.098 | measured: −0.0031 ± 0.0013 paired, −0.0188 chest to chest; taken back |
+| `chamber` 0.1, 0.15 | 29/32 | 27/36, 31/36 | 27/90, 23/90 | 0.107, 0.077 | no: down on the still pad |
+| `above` 0.3 | 22/32 | 0/36 | 20/93 | 0.093 | no: refused walking in |
+| the face aim, and halfway to it | 22/32, 24/32 | 27/36 | 14/92, 18/95 | 0.070, 0.075 | no: squarer, lands under the head |
+| `NEARER` 0.2 (the trunk first) | 28/32 | 26/36 | 19/92 | 0.075 | no |
+
+`lead` and `fire` are not read by its stroke (`MOVING_THROW`). Of what the stroke reads none
+is left untried, so training is next by the recipe's rule (none left, and alone it passes 28 of
+32, past two-thirds of the seed's 24).
+
+**Its learned actor**, at tune, after the settings search, over its settings held fixed
+([training](../recipes/skill.md#training)):
+
+- **The value** is its drill's, the cell's (`punch`, the head mark), and its development cases
+  are the cell's still and walking cases on the man, 8 or more a phase, none a training start.
+- **The seed** is the trunk punch's actor (`moving.json`'s man `network`, 74 inputs, 10 actions,
+  `moving.layout.json`; run 10d at 15.21 M, `6a3051548`), started by `--start` with that layout.
+  **Its baseline** on the head punch's cases is the probe at code `cd482cb261bb`, played with it
+  (`actor` on the hub's fact): pad 24/32, value 0.260, landed straight 0.749 and 17.2 J (twice the
+  authored blow's energy); walking in 13/36, 16 elsewhere, 0.347 dealt a trial; fight moments
+  20/91, 0.098 a trial, 4 down. It hits as the trunk punch does and aims where it was trained,
+  at the trunk: a changed target makes a seed, retrained 2 to 5 M decisions.
+- **The environment** is the trunk punch's (`research/skills/strikes/straight-punch/environments/moving.json`)
+  with the head punch's variation and look; its `punch.json`, which `research/runs/punch-ppo14/`
+  names, is gone, and that run's checkpoints are the earlier 59-input actor.
 
 ## Readings
 

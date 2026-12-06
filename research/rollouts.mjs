@@ -110,7 +110,10 @@ const termsOf = (terms) => terms && {
  * (a skill added); `chose` then says its key, and none is taken where none of that name is on
  * offer. With `offers` (`{ side, offers: true }`) none is taken: the fork stops at that decision,
  * and `chose` says what was on offer there (`offered`, each choice whose claims are free as
- * [its place, its target, its name], the best first). That needs the option fork's hook
+ * [its place, its target, its name], the best first; `worths`, each one's value as the selection
+ * compared them; `terms`, each one's first step as that decision's search priced it: whether it is
+ * open, its seconds, the life it deals and takes, and its own model's where `brings` corrected them
+ * (`own`), null where that search did not run or did not price it). That needs the option fork's hook
  * (`option-fork-hook.mjs`) registered before the Mind's code loads.
  *
  * With `measure` (`{ side, key, measure: { until } }`) the Option is held, an open one for `until` s,
@@ -195,8 +198,8 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
       ended = true;
       run = { seconds: duel.clock - choseAt, ended: how, dealt: lives[1] - bar(foe), taken: lives[0] - bar(option.side), from: start, to: now && placeOf(now), exit, why, offered };
     };
-    if (measure) {
-      if (!globalThis.__moveLinesHook) throw new Error("a fork that measures needs research/minds/move-prior-hook.mjs registered before the Mind's code loads");
+    if (measure || option?.offers) {
+      if (measure && !globalThis.__moveLinesHook) throw new Error("a fork that measures needs research/minds/move-prior-hook.mjs registered before the Mind's code loads");
       globalThis.__searchLines = (root, space) => {
         if (!root.focus || sideOf(root) !== option.side) return;
         if (searches[0]?.root.time !== root.time) searches.length = 0;
@@ -219,7 +222,15 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
         }
         choseAt = duel.clock;
         const picked = decision.pick && `${decision.pick[0]}:${decision.pick[1]}`;
-        if (option.offers) { chose = { time: decision.time, own: picked, taken: false, offered: decision.offered }; return; }
+        if (option.offers) {
+          const own = searches[0]?.root.time === decision.time ? searches[0] : null;
+          const terms = decision.offered.map(([i, k]) => {
+            const choice = decision.choice(i), pair = own && choice ? own.space.pairAt(choice, k) : null, priced = pair && own.space.modelAt(pair, own.root) ? own.space.termsOf(pair, own.root, 0) : null;
+            return priced && { open: choice.open === true, duration: priced.duration, dealt: priced.dealt, taken: priced.taken, ...(priced.own ? { own: { dealt: priced.own.dealt, taken: priced.own.taken } } : {}) };
+          });
+          chose = { time: decision.time, own: picked, taken: false, offered: decision.offered, worths: decision.worths, terms };
+          return;
+        }
         if (option.name !== undefined) {
           const named = decision.offered.find((one) => one[2] === option.name);
           if (!named) { chose = { time: decision.time, own: picked, key: null, taken: false }; return; }

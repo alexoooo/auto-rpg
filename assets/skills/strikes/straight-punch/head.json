@@ -16,7 +16,7 @@
       "elbow": 0.05,
       "brake": 0.035364668418451956,
       "follow": 0.08,
-      "longest": 0.456,
+      "longest": 0.35,
       "recover": 0.376,
       "aside": 0.17,
       "squared": true,

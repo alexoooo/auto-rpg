@@ -11,7 +11,7 @@ import { notWinning, RUNS, STALL } from "../hub/recipe.mjs";
 import { skillWorkflow } from "../hub/skill.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { characterNamed, modelCharacter } from "../src/core/bodies/models.ts";
-import { COMPUTE_METHOD, FIGHT_HORIZON, ratingHistory, skillStep, skillTasks, strongest } from "../src/app/hub-record.ts";
+import { COMPUTE_METHOD, FIGHT_HORIZON, judge, ratingHistory, skillStep, skillTasks, strongest, wholeDrill } from "../src/app/hub-record.ts";
 
 /**
  * The hub's skill workflow carried a skill from nothing to closed only in pieces, each piece
@@ -47,12 +47,12 @@ test("an agent alone takes a skill from not written to installed through the hub
 
     // The look: what `skill.json` (or the settings looked at) counts, in a folder of its counts, its verdict a template's no.
     let looks = 0;
-    const look = async (body, variation, cell, tuning = null) => {
+    const look = async (body, variation, cell, tuning = null, into = null) => {
       looks++;
       const file = join(root, "src/skill.json");
       if (!tuning && !existsSync(file)) return { failed: "Error: kick/front is not written" };
       const count = tuning ?? JSON.parse(readFileSync(file, "utf8")), code = createHash("sha1").update(JSON.stringify(count)).digest("hex").slice(0, 12);
-      const dir = `research/looks/${body}/${variation.replace("/", "-")}/${code}`;
+      const dir = into ?? `research/looks/${body}/${variation.replace("/", "-")}/${code}`;
       mkdirSync(join(root, dir), { recursive: true });
       writeFileSync(join(root, dir, "look.json"), JSON.stringify({ ...count, strips: [] }));
       if (!existsSync(join(root, dir, "verdict.md"))) writeFileSync(join(root, dir, "verdict.md"), "Looks like the motion: no\n");
@@ -77,7 +77,8 @@ test("an agent alone takes a skill from not written to installed through the hub
         const file = join(root, args[args.indexOf("--out") + 1]);
         mkdirSync(dirname(file), { recursive: true });
         writeFileSync(file, JSON.stringify({ log: [{}], best: { score: 0.3, settings: best } }));
-        return spawn(process.execPath, ["-e", `process.stderr.write(${JSON.stringify(stalled)}); setInterval(() => {}, 1000)`]);
+        // A training's readings rise no more than the search's, and it ends of itself, its decisions done.
+        return spawn(process.execPath, ["-e", `process.stderr.write(${JSON.stringify(stalled)}); ${args[1].endsWith("/actor") ? "" : "setInterval(() => {}, 1000)"}`]);
       }
       return spawn(process.execPath, ["-e", `process.stdout.write(${JSON.stringify(out)})`]);
     };
@@ -85,8 +86,10 @@ test("an agent alone takes a skill from not written to installed through the hub
     let banks = [["option-tuned/man/empty,empty"]];
     const facts = [];
     // Its fights: what `skill.json` says it trades in fights (its `fights`, else its drill's value), at the same twelve states each time.
-    let error = 0, unbanked = false;
+    let error = 0, unbanked = false, scribbled = false;
     const fights = async () => {
+      if (scribbled) writeFileSync(join(root, "README"), "an agent's edit while it is measured\n");
+      scribbled = false;
       const file = join(root, "src/skill.json");
       if (!existsSync(file)) return { failed: "Error: kick/front is not written" };
       if (unbanked) return { failed: "a fight reading is of committed code: src/skill.json changed and not committed" };
@@ -115,7 +118,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     let queue = Promise.resolve();
     const hub = skillWorkflow({
       root, facts: () => facts, record: (fact) => facts.push(fact), now: () => new Date().toISOString(), look, node,
-      exported: (module, name) => name === "SEARCHES" ? { "kick/front": {} } : banks,
+      exported: (module, name) => name === "SEARCHES" ? { "kick/front": {}, "kick/front/actor": { train: {} }, "kick/low": {} } : banks,
       commitRecord: (message, paths = []) => { if (paths.length) git("add", "-f", ...paths); git("commit", "-q", "--allow-empty", "-m", message); },
       run: (job) => { queue = queue.then(job); }, fight, fights,
     });
@@ -156,6 +159,13 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.deepEqual([judged(), step()], [{ kept: true, did: undefined, progress: "same" }, "change"],
       "the agent's revert is better than the code it changed and the same as its best, whose look keeps its verdict");
     assert.equal(looks, before, "and is of a code measured before, not measured again: a fight reading is of committed code (the head punch's probes read none), so a try is committed to be read and a worse one taken out by a revert");
+    // A look's folder is named by its skill's own code, so a change outside it plays into the folder of the look before it (here the same skill, written otherwise): the head punch's standing look held a later play's counts, read by its training's gate as the code's that stood.
+    await change("src/skill.json", `${readFileSync(join(root, "src/skill.json"), "utf8")} `, "the same skill, written otherwise");
+    const [played, forked] = [looks, facts.filter((f) => f.type === "measured" && !f.from).length];
+    await revert("written as it was");
+    assert.deepEqual([looks, facts.filter((f) => f.type === "measured" && !f.from).length], [played + 1, forked],
+      "a code measured before whose look's folder another has played into since is looked at again, and its fights, an hour of them, are not read again");
+    assert.equal(git("status", "--porcelain", "--", "research"), "", "and the hub leaves none of a look's files uncommitted for want of a verdict: the head punch's tree held 36 such looks");
     ok(hub.take(id, agent));
     writeFileSync(join(root, "src/skill.json"), skill(1, 0, 0.2));
     unbanked = true;
@@ -163,7 +173,9 @@ test("an agent alone takes a skill from not written to installed through the hub
     await settled();
     unbanked = false;
     assert.equal(facts.at(-1).count.passed, 1, "a probe counts the working tree as it stands");
-    const played = looks;
+    assert.equal(git("status", "--porcelain", "--", "src", "research"), "M src/skill.json",
+      "and plays it apart from the looks kept, in a folder of its own that Git does not see: 32 of the 36 looks the head punch's tree held uncommitted were its probes', and one played into the folder of the look that stood");
+    const probed = looks;
     ok(hub.take(id, agent));
     const landing = commit("src/skill.json", skill(1, 0, 0.2), "it lands");
     writeFileSync(join(root, "README"), "left changed\n");
@@ -171,11 +183,22 @@ test("an agent alone takes a skill from not written to installed through the hub
     git("checkout", "--", "README");
     ok(hub.result(id, { by: agent, commit: landing, note: "it lands" }));
     await settled();
-    assert.equal(looks, played, "a change committed exactly as probed is measured by the probe's look, not played again");
+    assert.equal(looks, probed + 1, "a change committed exactly as probed is looked at where its look is kept, a probe's being of a tree not committed and kept apart: three minutes of a measure's hour");
     assert.equal(facts.findLast((f) => f.type === "measured").fights.read, 12,
       "and its fights, which its probe could not read, are read by its measure: the head punch's reach change was measured by its probe's failed reading and judged worse on its drill alone");
     await verdict("a kick that lands");
+    scribbled = true;
+    const counted = facts.filter((f) => f.type === "measured").length;
     await change("src/skill.json", JSON.stringify({ trials: 4, passed: 1, down: 0, value: 0.2, fights: 0.1 }), "its drill the same, worse in fights");
+    assert.deepEqual([facts.filter((f) => f.type === "measured").length - counted, /README changed and not committed while it was measured/.test(ok(hub.get(id)).error)], [0, true],
+      "a file changed while a measure played leaves nothing measured: what was played may not be the committed code");
+    await settled();
+    assert.match(ok(hub.get(id)).error, /not measured: README changed/, "read while the edit stands, it is tried and stopped again");
+    git("checkout", "--", "README");
+    ok(hub.get(id));
+    await settled();
+    assert.deepEqual([facts.filter((f) => f.type === "measured").length - counted, ok(hub.get(id)).error], [1, null],
+      "and it is measured once the edit is undone and the task read, with no take: the head punch's measure, refused under its agent's probe, stood so with the tree clean until its agent was told to take it");
     const { fights: read } = facts.findLast((f) => f.type === "measured");
     assert.deepEqual([read.value, read.against], [0.1, { states: 12, mean: -0.1, se: 0 }], "each change is read in fights, and how it moved from its baseline there, state by state");
     assert.deepEqual(judged(), { kept: true, did: "worse", progress: "worse" }, "a change worse in fights by more than twice their error is worse, its drill the same");
@@ -202,14 +225,14 @@ test("an agent alone takes a skill from not written to installed through the hub
       "and judged as a change is, no one having said it was one: the head punch's code was measured 27 times as a baseline no one judged");
     await verdict("the same kick, committed with no result");
     ok(hub.take(id, agent));
-    assert.match(hub.tune(id, { by: agent }).body.error, /does not fight better yet/, "a skill whose fights do not show it helps is not tuned");
-    assert.match(hub.install(id, { by: agent, run: "trial" }).body.error, /does not fight better yet/, "nor trialled");
+    // The head punch's stroke read +0.0032 ± 0.0027 in fights, under its gate, and what it lacked was an actor: a tune of any kind was refused on the fight reading only its tuning could raise.
+    assert.match(hub.tune(id, { by: agent, generations: 0 }).body.error, /generations: a count/, "a tune waits on no fight reading and no trial: one asked wrongly is refused for that alone");
+    assert.match(hub.install(id, { by: agent, run: "trial" }).body.error, /does not fight better yet/, "a skill whose fights do not show it helps is not trialled");
     error = 0;
     ok(hub.probe(id, { by: agent }));
     await settled();
     ok(hub.take(id, agent));
     assert.deepEqual(next(), ["run", null], "fighting better, held: its trial is the next call");
-    assert.match(hub.tune(id, { by: agent }).body.error, /its trial first/, "a probe of the code as it stands reads it again, its reading the code's; and a search's hours wait on its trial");
     const stages = () => Object.fromEntries(ok(hub.get(id)).stages.map((one) => [one.name, one.state]));
     const install = async (name) => { ok(hub.take(id, agent)); ok(hub.install(id, { by: agent, run: name })); await settled(); };
     assert.match(hub.install(id, { by: agent, run: "table" }).body.error, /not tuned/, "nothing is installed before it is tuned but what prices it");
@@ -219,7 +242,6 @@ test("an agent alone takes a skill from not written to installed through the hub
     const trial = facts.findLast((f) => f.type === "ran" && f.run === "trial");
     facts.push({ ...trial, rated: { ...trial.rated, met: false } });
     ok(hub.take(id, agent));
-    assert.match(hub.tune(id, { by: agent }).body.error, /trial found it fighting no better/, "nothing is tuned on a skill its trial found fighting no better");
     assert.equal(stages().trial, "failed");
     facts.pop();
     assert.equal(stages().tune, "next");
@@ -231,6 +253,15 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.equal(step(), "change");
     assert.match(readFileSync(join(root, facts.findLast((f) => f.type === "measured").look, "verdict.md"), "utf8"), /Looks like the motion: yes/,
       "the best written keeps the verdict on its settings in its own look's verdict.md, where the install's fit reads it");
+    // Its second search, a learned actor's training over the settings written: a tune of its own by name, run to its own end, its best not written on a no.
+    assert.deepEqual(ok(hub.get(id)).input.searches, ["kick/front", "kick/front/actor"], "a variation's searches are its own and those named under it, in the order they run");
+    assert.match(hub.tune(id, { by: "owner", search: "kick/low" }).body.error, /search: one of kick\/front's \(kick\/front, kick\/front\/actor\)/, "a tune runs no other variation's search");
+    ok(hub.tune(id, { by: "owner", search: "kick/front/actor" }));
+    await settled();
+    assert.deepEqual(facts.filter((f) => f.type === "tuned").map((f) => f.search), ["kick/front", "kick/front/actor"], "each search's end names it");
+    assert.equal(facts.findLast((f) => f.type === "tuned").stopped, undefined, "a training is ended by none of the hub's readings: it runs to the end of its decisions");
+    ok(hub.verdict(id, { by: "looker", looks: false, note: "its best with its actor, not a kick" }));
+    assert.deepEqual([step(), readFileSync(join(root, "src/skill.json"), "utf8")], ["change", JSON.stringify(best)], "a no leaves the record as it was");
     await change("src/skill.json", JSON.stringify({ trials: 4, passed: 1, down: 1, value: 0.25, fights: best.value }), "installed: its predictor fitted again, the same in fights");
     await verdict("installed, a kick");
     assert.match(hub.end(id, { by: agent }, "closed").body.error, /not done \(fingerprint, inventory, bank.*say why/, "a task closed before it is installed is not done, and says why");
@@ -290,6 +321,8 @@ test("an agent alone takes a skill from not written to installed through the hub
       "verdict looker true",
       "changed agent", "measured change", "judged true worse",
       "changed agent", "measured change", "judged true",
+      "changed agent", "measured change", "judged true same",
+      "changed agent", "measured change", "judged true same",
       "probed agent",
       "changed agent", "measured change", "judged true",
       "verdict looker true",
@@ -302,6 +335,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       "ran trial agent", "tuning agent", "priced", "tuned best",
       "verdict looker true",
       "changed search", "measured change", "judged true",
+      "tuning owner", "tuned best", "verdict looker false",
       "changed agent", "measured change", "judged true held",
       "verdict looker true",
       "ran fingerprint agent", "ran inventory agent", "ran bank agent", "ran fork agent",
@@ -316,8 +350,22 @@ test("an agent alone takes a skill from not written to installed through the hub
   }
 });
 
-// Tuning and installing cost hours: a skill gets them only once its fights show it helps.
-test("a skill is tuned and installed only once its fights show it helps", () => {
+// The head punch's cell, a still pad it passed 28 of 32 on, read a change to its chamber as better at 29, and fights an hour later as 0.003 worse: the harder rungs its look had played in the same three minutes read it worse, and nothing judged by them.
+test("a change is judged on its whole drill, its harder rungs with its cell", () => {
+  const rung = (name, trials, passed, down, value) => ({ rung: name, trials, passed, down, value });
+  const stood = { trials: 32, passed: 28, down: 0, value: 0.1275, ladder: [rung("moving", 36, 28, 0, 0.153), rung("stepping", 6, 0, 0, 0), rung("guarding", 6, 5, 0, 0.04), rung("punching", 6, 3, 0, -0.937), rung("fights-twin", 94, 27, 2, -0.38)] };
+  const chambered = { trials: 32, passed: 29, down: 0, value: 0.121, ladder: [rung("moving", 36, 28, 1, 0.213), rung("stepping", 6, 0, 0, 0), rung("guarding", 6, 3, 0, 0.036), rung("punching", 6, 3, 0, -1.088), rung("fights-twin", 93, 24, 1, -0.303)] };
+  const counted = ({ trials, passed, down }) => ({ trials, passed, down }), cell = ({ ladder, ...count }) => count;
+  assert.deepEqual([counted(wholeDrill(stood)), counted(wholeDrill(chambered))], [{ trials: 180, passed: 91, down: 2 }, { trials: 179, passed: 87, down: 2 }], "every rung's trials, each weighing the same");
+  assert.equal(judge(cell(stood), cell(chambered)), "better", "by its cell alone, one more of 32");
+  assert.equal(judge(stood, chambered), "worse", "by its whole drill, four fewer");
+  assert.equal(judge(chambered, stood), "better", "and back: a larger share of a rung's trials that counted, one more of them counting");
+  assert.equal(judge(cell(stood), chambered), "better", "a look that climbed no ladder is read by its cell, the trials both played");
+  assert.equal(judge(stood, { ...chambered, ladder: chambered.ladder.map((one) => one.rung === "fights-twin" ? { rung: one.rung, failed: "its bank holds no fights" } : one) }), "better", "as is one a rung of which did not play");
+});
+
+// Its trial and its install runs cost hours of bouts: a skill gets them only once its fights show it helps.
+test("a skill is trialled and installed only once its fights show it helps", () => {
   assert.match(notWinning({ read: 142, gap: 0.0057, se: 0.0079 }), /does not fight better yet/, "the head punch's reading, +0.006 ± 0.008: no");
   assert.equal(notWinning({ read: 240, gap: 0.0262, se: 0.0081 }), null, "a gap above twice its error: yes");
   assert.match(notWinning({ failed: "the skill was on offer at none of the states forked" }), /not read/, "a reading that failed: no");

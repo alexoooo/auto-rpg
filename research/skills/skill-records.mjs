@@ -66,16 +66,18 @@ function writeRecords(skill, records) {
  * Write `body`'s record of `skill`: its `settings`, whole, and how they were `made`; only on a look
  * at those settings (`requireLook`, the look a search of the skill names: `lookedOf`), and where
  * they hold a learned actor, on its install's check, its pass shares said in `made` (`installShares`).
+ * A `network` among them, the actor a research tuning names, is the record's own `network`, as the
+ * game reads a record's actor (`tunedNetwork`), not one of its settings.
  */
 export function writeRecord(skill, body, made, settings) {
-  const valid = SKILLS[skill];
+  const valid = SKILLS[skill], { network, ...own } = settings ?? {};
   if (!valid) throw new Error(`${skill} is no skill tuned per body: one of ${Object.keys(SKILLS).join(", ")}`);
   if (!made) throw new Error("a record says how it was made");
-  if (!valid(settings)) throw new Error(`${body}'s ${skill}: its settings are not the skill's whole and valid`);
+  if (!valid(own)) throw new Error(`${body}'s ${skill}: its settings are not the skill's whole and valid`);
   // A learned actor installed says what its authored part alone passes beside it (`installShares`).
   const looked = { body, variation: lookedOf(skill), tuning: settings };
   const said = holdsNetwork(settings) ? made + sharesMade(installShares(looked)) : (requireLook(looked), made);
-  writeRecords(skill, { ...recordsOf(skill), [body]: { made: said, settings } });
+  writeRecords(skill, { ...recordsOf(skill), [body]: { made: said, settings: own, ...(network ? { network } : {}) } });
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

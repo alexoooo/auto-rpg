@@ -74,19 +74,27 @@ export const lookDir = (body, variation, code) => join(LOOKS, body, variation.re
  * judgment, and a count (`look.json`) of at least one trial its drill passes (`passed`, the
  * evaluation's own success: a strike landed, a travel case met, a rise done): it works some of
  * the time. Where the skill runs a learned actor (`hasActor`) or is to be trained
- * (`training`), the look is of it alone, its actor off (`alone`): what its authored part does; and
- * it passes at least `ALONE_FLOOR` of its trials so, authored work first.
+ * (`training`), the look is of what its authored part does (`readAlone`), and it passes at least
+ * `ALONE_FLOOR` of its trials so, authored work first.
  * Every search calls it before it plays a candidate, every training run before it serves a
  * decision, every write of a skill's record or policy before it writes, and every write of a
  * table of predictors (`requireLooks`).
  */
+/**
+ * Whether `look` is of the skill's authored part: one played with its actor off (`alone`), or any
+ * look of a skill that holds no learned actor (`learned`), which has nothing else to play. The gate
+ * asked a skill's first training for a look that says `alone`, which a look says only of a skill
+ * that holds an actor, so no skill without one could be given its first.
+ */
+export const readAlone = (look, learned) => !learned || look.alone === true;
+
 export function requireLook({ body, variation, tuning = null, training = false }) {
   const dir = lookDir(body, variation, lookCode(variation, tuning)), verdict = join(dir, "verdict.md"), counts = join(dir, "look.json");
   const how = `npm run look -- ${body} ${variation}${tuning ? " --tuning <its settings>" : ""}, read the strips, and write ${relative(ROOT, verdict)}`;
   if (!existsSync(verdict) || !existsSync(counts)) throw new Error(`no look at ${body}'s ${variation} as its code is now: look at it first (${how})`);
   const look = JSON.parse(readFileSync(counts, "utf8"));
   const learned = hasActor(body, variation) || holdsNetwork(tuning);
-  if ((training || learned) && look.alone !== true)
+  if (!readAlone(look, learned))
     throw new Error(`the look at ${body}'s ${variation} (${relative(ROOT, dir)}) is not of it alone, its actor off: look at it again (${how}); the look plays a skill that holds a learned actor alone`);
   if (!/^Looks like the motion: yes\b/m.test(readFileSync(verdict, "utf8")))
     throw new Error(`the look at ${body}'s ${variation} (${relative(ROOT, verdict)}) does not say it looks like the motion: author its code until its frames do (the skill recipe's step 1), then look again`);

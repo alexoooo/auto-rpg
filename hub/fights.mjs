@@ -11,31 +11,18 @@ import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { entrantOf, FIGHT_HORIZON, pool } from "../src/app/hub-record.ts";
 import { bankFor, gameChanged } from "../research/minds/record.mjs";
+import { FIGHT_BOUTS, FIGHT_GATE, FIGHT_NUDGES } from "../research/skills/fight-gate.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { errorLine } from "./runs.mjs";
 
-/** The scripts a fight reading runs: they are part of the code a measure reads (`repository`). */
-export const FIGHTS = ["research/minds/bank.mjs", "research/minds/fork-bank.mjs", "research/skills/fight-reading.mjs"];
-
 /**
- * Under how many nudges a fight state is forked, and how many of the measuring protocol's bouts a
- * matchup with no bank is banked on (`bank.mjs --bouts`), each from both sides.
+ * The scripts a fight reading runs and the numbers it runs them at (`fight-gate.mjs`): they are
+ * part of the code a measure reads (`repository`), so a reading at other numbers is another
+ * measure and the code as it stands is read again.
  */
-export const FIGHT_NUDGES = 4, FIGHT_BOUTS = 6;
+export const FIGHTS = ["research/minds/bank.mjs", "research/minds/fork-bank.mjs", "research/skills/fight-reading.mjs", "research/skills/fight-gate.mjs"];
 
-/**
- * **How many fight states a code is read at**, its skill added and on offer (`fork-bank.mjs
- * --skill`), shared among its matchups, each forking its share of what those before it did not (one
- * where the skill is never on offer, a body that falls limp, forks none). Every reading is whole:
- * a game is forked at about these states once (`fork-bank.mjs --total`, their order drawn once, so
- * two codes are read at the same states wherever the skill is on offer at them under both, and a
- * change is set beside its baseline at those), and its gate decides on them (`notWinning`). At
- * the head punch's spread, about 0.1 a state, 240 states read a gap to about ±0.0065, and a
- * change against its baseline to about the same.
- * Read at more states each time it is asked, a gate at twice its error passes a skill that does
- * not help many times more often than the one in forty it says.
- */
-export const FIGHT_GATE = 240;
+export { FIGHT_BOUTS, FIGHT_GATE, FIGHT_NUDGES };
 
 const round4 = (x) => Math.round(x * 1e4) / 1e4;
 
