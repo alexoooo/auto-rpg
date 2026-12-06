@@ -40,6 +40,7 @@ import { hasActor, holdsNetwork, lookCode, lookDir } from "./look-gate.mjs";
 import { stockGaits } from "../src/skills/locomotion/move/gaits.ts";
 import { moveValue } from "./skills/locomotion/move-drill.mjs";
 import { partLookup } from "../src/app/catalog.ts";
+import { unitOf } from "../src/evaluation/table/judge.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 /** The most panels a strip has; a strip with more keeps each change of stage and spaces the rest. */
@@ -55,7 +56,8 @@ const EVERY = 0.1, AFTER = [0.3, 1];
  * skill is offered trials at (`ladderTrials`) and counts it apart (`ladder` in `look.json`): the
  * cell's rungs are a floor a skill that works passes nearly whole, and so cannot tell two such
  * apart; the rungs above are far from passed whole, and say how far up it works. They are read
- * beside the cell's counts and enter none of them, nor a strip.
+ * beside the cell's counts and enter none of them, nor a strip. Every rung keeps each trial's value
+ * by its name (`each`), and the look which way a value is better (`better`, `unitOf`).
  */
 const LADDER = Object.freeze({ strike: ["moving", "stepping", "guarding", "punching", "fights-twin"] });
 /** A rung plays up to this many times its cell's trials: a share far from whole is told from another only over more of them than a floor nearly passed. */
@@ -201,13 +203,14 @@ async function main() {
   };
   const came = cameOut(played), { outcomes } = came;
   const ends = endsOf(trials[0].skill);
-  // Each rung's own counts over the trials that count, a cell reading more than one (the kick's middle and base), and its mean value as its cell values a trial (`trialValue`).
+  // Each rung's own counts over the trials that count, a cell reading more than one (the kick's middle and base), its mean value as its cell values a trial (`trialValue`),
+  // and each of those trials' value by its name (`each`): two codes' looks are set side by side trial by trial (the hub's `drillSaid`), which tells a change a count of those passed cannot.
   const rungsOf = (those, results) => {
     const rungs = {};
     results.forEach((one, k) => {
       if (one.value === null) return;
-      const rung = rungs[those[k].protocol] ??= { trials: 0, passed: 0, landed: 0, down: 0, endedAsItMust: 0, value: 0 };
-      rung.trials++; rung.value += one.value; rung.passed += one.passed ? 1 : 0; rung.landed += reached(one) ? 1 : 0; rung.down += one.down ? 1 : 0; rung.endedAsItMust += ends.includes(one.ended) ? 1 : 0;
+      const rung = rungs[those[k].protocol] ??= { trials: 0, passed: 0, landed: 0, down: 0, endedAsItMust: 0, value: 0, each: {} };
+      rung.trials++; rung.value += one.value; rung.passed += one.passed ? 1 : 0; rung.landed += reached(one) ? 1 : 0; rung.down += one.down ? 1 : 0; rung.endedAsItMust += ends.includes(one.ended) ? 1 : 0; rung.each[those[k].name] = +one.value.toFixed(4);
     });
     for (const rung of Object.values(rungs)) rung.value = +(rung.value / rung.trials).toFixed(3);
     return rungs;
@@ -220,7 +223,7 @@ async function main() {
   // What gates its drill names (a travel case's `short`), each with how many trials fell short of it: which phase to work next.
   const shortOf = {};
   for (const one of struck) for (const gate of one.short ?? []) shortOf[gate] = (shortOf[gate] ?? 0) + 1;
-  const look = { body, variation, code, tuning, alone, cell: `${cell.body} ${cell.skill} ${trials[0].drill}/${trials[0].protocol}`, trials: struck.length,
+  const look = { body, variation, code, tuning, alone, better: unitOf(trials[0].judge.judge).better, cell: `${cell.body} ${cell.skill} ${trials[0].drill}/${trials[0].protocol}`, trials: struck.length,
     passed: struck.filter((one) => one.passed).length, landed: struck.filter(reached).length, down: struck.filter((one) => one.down).length,
     ends, endedAsItMust: struck.filter((one) => ends.includes(one.ended)).length, ...came, ...(Object.keys(shortOf).length ? { short: shortOf } : {}), rungs, ...(ladder.length ? { ladder } : {}), strips: shown };
   writeFileSync(join(dir, withActor ? "actor.json" : "look.json"), JSON.stringify(look, null, 1) + "\n");

@@ -4,7 +4,7 @@
  * states where the skill is on offer, the fight for `FIGHT_HORIZON` s by the Mind holding the skill
  * against by the Mind not holding it (`fight-reading.mjs`), read as one and against each opponent
  * (`combinedFights`), and how a change moved it from its baseline, state by state
- * (`pairedFights`): a change is judged on it first (`judge`), and a skill is tuned and installed
+ * (`pairedOver`): a change is judged on it first (`judge`), and a skill is tuned and installed
  * only once it shows the skill helps (`notWinning`).
  */
 import { readFileSync } from "node:fs";
@@ -71,10 +71,11 @@ export function whyText(why) {
 }
 
 /**
- * **A change's fights against its baseline's**, state by state over the states both read: the mean
- * change of the skill's value and its standard error, or null where they share too few.
+ * **A change's reading against its baseline's**, each a value by name (a fight state's, a drill
+ * trial's), over the names both read: the mean change and its standard error, or null where they
+ * share too few.
  */
-export function pairedFights(before, after) {
+export function pairedOver(before, after) {
   const diffs = Object.keys(before ?? {}).filter((file) => file in (after ?? {})).map((file) => after[file] - before[file]);
   if (diffs.length < 10) return null;
   const mean = diffs.reduce((a, b) => a + b, 0) / diffs.length, spread = diffs.reduce((a, d) => a + (d - mean) ** 2, 0) / (diffs.length - 1);

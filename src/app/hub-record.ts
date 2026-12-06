@@ -234,6 +234,8 @@ export interface Measured extends Count {
   readonly seconds?: number;
   /** What the skill does in fights as the code stands (`research/skills/fight-reading.mjs`), or why it was not read. */
   readonly fights?: FightReading;
+  /** A change's: how each level of its drill moved from its baseline's, trial by trial over the trials both looks played (`drillSaid`, `hub/skill.mjs`), where both kept each trial's value. */
+  readonly drill?: readonly Said[];
   /** A baseline measured again as the referee's files it moved past (`REFEREE`): the measuring changed, nothing judged. */
   readonly measuring?: readonly string[];
 }
@@ -338,6 +340,8 @@ export interface Probed {
   readonly files: readonly string[];
   readonly look?: string;
   readonly count?: Count;
+  /** How each level of its drill moved from the baseline's it was probed on, trial by trial (`Measured.drill`). */
+  readonly drill?: readonly Said[];
   readonly failed?: string;
   /** How many seconds the hub took to look at it, where it timed it. */
   readonly seconds?: number;
@@ -637,7 +641,7 @@ export function belowFrontier(events: readonly HubEvent[], group = sameBody): Ma
 /**
  * **What a change did**, its look `after` against the look of the code it changed `before`, and,
  * where both were read in fights, its fights against its baseline's state by state (`against`,
- * `pairedFights`). The hub says it; the agent decides what to keep. In fights first, what a skill is
+ * `pairedOver`). The hub says it; the agent decides what to keep. In fights first, what a skill is
  * for: `worse` where they are worse by more than twice their error, and `better` where they are
  * better by that much and it still passes
  * a trial (the look gate), kept though its drill drop. Else on its drill, the whole of it where
@@ -680,6 +684,8 @@ export interface Said {
   readonly level: string;
   readonly moved: number;
   readonly se: number;
+  /** Over how many trials both codes played, where it was read trial by trial. */
+  readonly trials?: number;
 }
 
 /** Which way a reading tells a change went: up (1) or down (-1) where it moved past twice its error, else neither (0). */
@@ -692,18 +698,21 @@ export const DEAREST = "its fights";
  * **What each reading of a skill said of a change**, the cheapest first, of the skill as it
  * fights (with its learned actor where it runs one, `Count.actor`): the share of its trials passed
  * on its cell, on each harder rung both looks played and on its whole drill (`wholeDrill`), each
- * with the error of two shares of that many trials; and last, where both were read in fights, its
+ * with the error of two shares of that many trials, or, where the hub set the two looks side by
+ * side trial by trial (the fact's `drill`), the mean change of a trial's value and its error, which
+ * tells a change a share of 32 cannot; and last, where both were read in fights, its
  * fights against its baseline's state by state (`DEAREST`, the fact's `against`). A reading is
  * cheap so that a change can be tried on it in place of an hour of fights, which it is worth only
  * as far as it says what the fights then say (`foretold`).
  */
-export function saidOf(before: Count, after: Count & { readonly fights?: FightReading }): Said[] {
+export function saidOf(before: Count, after: Count & { readonly fights?: FightReading; readonly drill?: readonly Said[] }): Said[] {
   type Share = { readonly trials?: number; readonly passed?: number };
   const shares = (count: Count): [string, Share][] => [["its cell", count], ...(count.ladder ?? []).filter((rung) => !rung.failed).map((rung): [string, Share] => [rung.rung, rung]),
     ...(count.ladder?.length ? [["its whole drill", wholeDrill(count)] as [string, Share]] : [])];
-  const was = new Map(shares(before.actor ?? before));
+  const was = new Map(shares(before.actor ?? before)), byTrial = new Map((after.drill ?? []).map((one) => [one.level, one]));
   const drill = shares(after.actor ?? after).flatMap(([level, { trials: n = 0, passed = 0 }]): Said[] => {
-    const { trials: m = 0, passed: had = 0 } = was.get(level) ?? {};
+    const { trials: m = 0, passed: had = 0 } = was.get(level) ?? {}, kept = byTrial.get(level);
+    if (kept) return [kept];
     if (!n || !m) return [];
     const p = passed / n, q = had / m;
     return [{ level, moved: +(p - q).toFixed(4), se: +Math.sqrt(p * (1 - p) / n + q * (1 - q) / m).toFixed(4) }];

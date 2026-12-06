@@ -56,7 +56,8 @@ test("an agent alone takes a skill from not written to installed through the hub
       mkdirSync(join(root, dir), { recursive: true });
       writeFileSync(join(root, dir, "look.json"), JSON.stringify({ ...count, strips: [] }));
       if (!existsSync(join(root, dir, "verdict.md"))) writeFileSync(join(root, dir, "verdict.md"), "Looks like the motion: no\n");
-      return { look: dir, code, count };
+      // Each trial's value, as a look keeps it: twelve of them, each the skill's value and a little of its own.
+      return { look: dir, code, count, each: { "its cell": Object.fromEntries(Array.from({ length: 12 }, (_, k) => [`trial ${k}`, (count.value ?? 0) + k / 100])) } };
     };
     // The search: its best one trial more down than the code it tunes (its drill worse, its own confirmation better), written where asked; its readings never rising, and it never ending of itself.
     const best = { trials: 4, passed: 1, down: 1, value: 0.3 };
@@ -173,6 +174,9 @@ test("an agent alone takes a skill from not written to installed through the hub
     await settled();
     unbanked = false;
     assert.equal(facts.at(-1).count.passed, 1, "a probe counts the working tree as it stands");
+    // The head punch's cell passed 28 of 32 or 29 at every change, and its harder rungs a few of six: counts that told none of the changes its fights told. The same trials' values, set side by side, are read as its fights are.
+    const stood = skillTasks(facts).find((s) => s.task.task === id).baseline.value, moved = { level: "its cell", moved: +(0.2 - stood).toFixed(4), se: 0, trials: 12 };
+    assert.deepEqual(facts.at(-1).drill, [moved], "and sets its trials beside its baseline's, each by its name: how far a trial's value moved, and its error");
     assert.equal(git("status", "--porcelain", "--", "src", "research"), "M src/skill.json",
       "and plays it apart from the looks kept, in a folder of its own that Git does not see: 32 of the 36 looks the head punch's tree held uncommitted were its probes', and one played into the folder of the look that stood");
     const probed = looks;
@@ -184,6 +188,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     ok(hub.result(id, { by: agent, commit: landing, note: "it lands" }));
     await settled();
     assert.equal(looks, probed + 1, "a change committed exactly as probed is looked at where its look is kept, a probe's being of a tree not committed and kept apart: three minutes of a measure's hour");
+    assert.deepEqual(facts.findLast((f) => f.type === "measured").drill, [moved], "a change measured is set beside its baseline trial by trial as its probe was");
     assert.equal(facts.findLast((f) => f.type === "measured").fights.read, 12,
       "and its fights, which its probe could not read, are read by its measure: the head punch's reach change was measured by its probe's failed reading and judged worse on its drill alone");
     await verdict("a kick that lands");
@@ -382,6 +387,9 @@ test("each cheaper reading of a change is held to what its fights said of it", (
   assert.deepEqual(saidOf({ ...stood, actor: trained }, { ...stood, actor: stood }).find((one) => one.level === "fights-twin"), saidOf(trained, stood).find((one) => one.level === "fights-twin"),
     "a skill that runs a learned actor is read as it fights, with its actor");
   assert.deepEqual(saidOf(stood, { trials: 0, passed: 0, down: 0, value: null }), [], "a look that did not play says nothing");
+  const byTrial = { level: "fights-twin", moved: 0.012, se: 0.004, trials: 91 };
+  assert.deepEqual(saidOf(stood, { ...chambered, drill: [byTrial] }).map((one) => one.level === "fights-twin" ? one : one.level), ["its cell", "moving", byTrial, "its whole drill"],
+    "a level the hub read trial by trial is read so, in place of its share's move: 24 of 93 against 27 of 94 tells nothing, the same trials side by side do");
 });
 
 // Its trial and its install runs cost hours of bouts: a skill gets them only once its fights show it helps.

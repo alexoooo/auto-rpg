@@ -66,6 +66,10 @@ Each step's output is the next step's input. A step that fails goes back to step
   whole drill told the change the way its fights then did, told it the other way, or told nothing
   where the fights did (`foretold`, `src/app/hub-record.ts`; a reading tells a change where it
   moved past twice its error). A reading is one to try changes on only as far as it agrees.
+  A look keeps each trial's value by its name (`each` in `look.json`), and the hub sets a change's
+  look beside its baseline's trial by trial, a probe's too (`drillSaid`, `hub/skill.mjs`; the
+  fact's `drill`): the mean change of a trial's value on each level and its error, as its fights
+  are read state by state. A count of trials passed tells two codes apart by whole trials of 32.
 - **Judged by one that did not make it**: the hub refuses a verdict by anyone who has changed the
   task's skill; a fresh agent is given only the strips and how a person does the motion. Every
   verdict on the head punch was its own agent's on its own work, and every one was yes.
