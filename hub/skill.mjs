@@ -195,7 +195,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const { task: id, body, variation, cell, hub } = s.task, looked = s.candidate?.look ?? s.baseline?.look ?? null, step = stepOf(s, code), fights = fightsOn(s);
     const stages = stagesOf(s, step, code, running.get(id) ?? null, (kind) => jobs.has(`${kind} ${id}`), !notWinning(fights));
     return { id, workflow: "skill", step, holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null,
-      next: mine(s) ? nextOf(id, step, stages, { holder: holders.get(id) ?? null, fights, error: errors.get(id) ?? null, probing: running.get(id) === "probe" || jobs.has(`probe ${id}`) }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
+      next: mine(s) ? nextOf(id, step, stages, { holder: holders.get(id) ?? null, fights, error: errors.get(id) ?? null, probing: running.get(id) === "probe" || jobs.has(`probe ${id}`), best: s.best && s.best.code !== s.baseline?.code && readNow(s, s.best.at) ? s.best : null }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
       input: { instruction: instruction(id), body, variation, cell, hub, panel: s.task.panel ?? null, search: searchOf(variation, code) },
       facts: s.facts, baseline: s.baseline, fights: fights ?? null, candidate: s.candidate, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
       looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], shows: looked ? showsOf(looked) : [],

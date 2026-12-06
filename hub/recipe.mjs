@@ -169,15 +169,18 @@ export function stagesOf(s, step, code, doing = null, queued = () => false, winn
 
 /**
  * **The one thing skill task `id` waits on now**, at `step`, its `stages` (`stagesOf`), its
- * `holder`, its code's `fights`, whether the hub is `probing` it and the hub's `error` on it: whose turn it is (`who`: the hub, the
+ * `holder`, its code's `fights`, whether the hub is `probing` it, the hub's `error` on it and its `best` code where the code as it stands is not it: whose turn it is (`who`: the hub, the
  * one who works it, or none), what to do in a sentence (`say`) and the call that does it (`call`:
  * its method, path and body, `by` the caller), preceded by a take (`then` the call after it) where
  * no one holds it. The instruction says why; this says what, so an agent reads one line a turn.
  */
-export function nextOf(id, step, stages, { holder = null, fights, error = null, probing = false } = {}) {
+export function nextOf(id, step, stages, { holder = null, fights, error = null, probing = false, best = null } = {}) {
   const post = (action, body = {}) => ({ method: "POST", path: `/tasks/${id}/${action}`, body: { by: "<you>", ...body } });
   const hub = (say) => ({ who: "hub", say: `${say}: GET /tasks/${id}?wait=${WAIT} returns once it moves`, call: null });
-  const change = (why) => ({ who: "you", say: `${why}. Make one change you can say in a sentence, commit it on main, and report it`,
+  // The hub stops no task and reverts nothing, so a run of changes short of the best is said here, where the next one is chosen.
+  const back = best ? `. The code as it stands made no progress on the task's best, ${best.commit.slice(0, 9)}${best.fights?.gap === undefined ? "" : ` (${best.fights.gap >= 0 ? "+" : ""}${best.fights.gap} ± ${best.fights.se} in fights)`}: `
+    + "go back to that code first (git revert, reported as a change; a code measured before is not measured again), unless the change you make next needs this one under it, and then say in its note why" : "";
+  const change = (why) => ({ who: "you", say: `${why}${back}. Make one change you can say in a sentence, commit it on main, and report it`,
     call: post("result", { commit: "<its hash>", note: "<what it changes and why>" }) });
   const yours = (next) => holder ? next : { ...next, say: `take it, then: ${next.say}`, call: post("take"), then: next.call };
   if (step === "closed") return { who: "none", say: "it is closed", call: null };
