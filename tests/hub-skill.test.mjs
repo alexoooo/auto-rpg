@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import "./harness/preload-data.mjs"; // the frontier names its fighters from the game's data, as the hub's server loads it
 import { FIGHT_BOUTS, fightReader } from "../hub/fights.mjs";
-import { notWinning, RUNS, STALL, TRAIN_STALL } from "../hub/recipe.mjs";
+import { notWinning, RUNS, STALL, TRAIN_STALL, tuneWaits } from "../hub/recipe.mjs";
 import { skillWorkflow } from "../hub/skill.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { characterNamed, modelCharacter } from "../src/core/bodies/models.ts";
@@ -344,6 +344,14 @@ test("a skill is tuned and installed only once its fights show it helps", () => 
   assert.match(notWinning({ read: 142, gap: 0.0057, se: 0.0079 }), /does not fight better yet/, "the head punch's reading, +0.006 ± 0.008: no");
   assert.equal(notWinning({ read: 240, gap: 0.0262, se: 0.0081 }), null, "a gap above twice its error: yes");
   assert.match(notWinning({ failed: "the skill was on offer at none of the states forked" }), /not read/, "a reading that failed: no");
+});
+
+// The head punch's authored stroke read +0.0032 ± 0.0027 in fights, under its gate, each blow taking a third of what the trained trunk punch's took: what it lacked was an actor, and a tune of any kind waited on the fight reading only an actor could reach.
+test("a learned actor's training waits on no fight reading, as a search of settings does", () => {
+  const untried = { facts: [] }, short = { read: 966, gap: 0.0032, se: 0.0027 };
+  assert.match(tuneWaits(untried, short, false), /does not fight better yet/, "a search does not make a skill that loses win");
+  assert.match(tuneWaits(untried, { read: 240, gap: 0.0262, se: 0.0081 }, false), /its trial first/, "and its hours wait on the trial");
+  assert.equal(tuneWaits(untried, short, true), null, "a training is how it is made to win");
 });
 
 // The head punch's first task rated the fighters its finishes gave the punch to, ten of them, four the highest-rated (the record, 2026-12-05): the task opened after it was to be judged against fighters throwing the punch it was to develop.

@@ -184,7 +184,8 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   searches are `SEARCHES`' names for it in the order they run, its own and then each named under
   it (`<variation>/<which>`), each a tune of its own (`POST /tasks/<id>/tune { by, search }`); one
   that trains a learned actor (its entry's `train`) reads once a kept checkpoint and is ended once
-  5 have not raised it (`TRAIN_STALL`), [Training](#training)'s plateau. The head
+  5 have not raised it (`TRAIN_STALL`), [Training](#training)'s plateau, and waits on no fight
+  reading and no trial (`tuneWaits`, below). The head
   punch's search ran 14 generations, 7.5 h, to a best of 0.117 against its start's 0.067 at 120 Hz
   that scored 0.027 against 0.045 at 480 Hz; its confirmation kept the record.
 - **Its result is the best it keeps on the worse of its rates**: each best that rises is read at
@@ -203,7 +204,14 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   of its searched distance, `166c1e54`): one PPO actor correcting the controller, by
   [Training](#training) (the run, `1e4dd787`; the punch, `35b6998e`; the club, `4a2354fe`). It adds
   to the controller's pushes and asks its stance (`0b5af8eb`, `7d9ee206`), from scratch or this
-  skill's own earlier actor (`d6154220`, `e0bbce4a`).
+  skill's own earlier actor (`d6154220`, `e0bbce4a`). Its training is not held behind the skill's
+  fight reading or its trial (`tuneWaits`, `hub/recipe.mjs`), as its settings' search is: an actor
+  is how a movement that works some of the time is made to work, gated by its look alone
+  ([Training](#training)). The head punch's authored stroke landed 28 of 32 on its pad and read
+  +0.003 ± 0.003 in fights, each blow taking a third of what the trained trunk punch's took on the
+  same place; given that punch's actor it struck its pad with twice the energy, aimed at the trunk.
+  The owner, 2026-12-06, asked whether its own may be trained before its fights show it helps:
+  "What I want is a high punch that works".
 
 ### 5. Install and confirm
 

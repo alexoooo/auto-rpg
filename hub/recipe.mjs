@@ -119,12 +119,25 @@ export const notWinning = (fights) => !fights ? "its fights are not read" : figh
   : fights.gap > 2 * fights.se ? null
   : `it does not fight better yet: holding it, the fight is ${fights.gap} ± ${fights.se} ahead of not holding it, at ${fights.read} states; develop it until that gap is above twice its error`;
 
+/**
+ * Why a tune of task state `s` waits, its code's fight reading `fights` (null where it does not). A
+ * search of its settings waits on that reading showing the skill helps and on its trial met: it
+ * tunes on the drill, not in fights, so it does not make a skill that loses win. A learned actor's
+ * training (`training`) waits on neither: it is how a movement that works some of the time is made
+ * to work, and the head punch, whose authored stroke landed 28 of 32 on its pad and whose blow took a
+ * third of what the trained trunk punch's took, could not have been given its actor behind a gate
+ * only that actor could pass. Its own gate is its look alone (`requireLook`, as training reads it).
+ */
+export const tuneWaits = (s, fights, training) => training ? null : notWinning(fights)
+  ?? (unmetOf(s, TRIAL.run) ? "its trial found it fighting no better than the fighter it was made from: develop it until it does, then run its trial again"
+    : !ranOf(s, TRIAL.run) ? "its trial first: a search takes hours, spent only on a skill shown to fight better in bouts" : null);
+
 /** What each stage of the recipe but the install runs does, for the hub's page. */
 const DOES = {
   measure: "The hub plays the code as it stands: the skill's look (strips of it on its drill), its drill counted, and a fight reading: its panel's strongest fighter holding it against not holding it, forked at fight states against the panel's others where it is on offer.",
   change: "An agent commits one change; the hub measures it at once (its strips captured, to be looked at next) and says how it did against the code it changed and against the task's best, and the agent decides to keep it, revert it or change it on. A probe looks at the working tree before it is committed.",
   look: "An agent looks at the strips of the code as it stands and says whether they show the motion; a no is the agent's to act on, and only a yes lets it be tuned.",
-  tune: "The search tunes the skill's timings and gains on its drill, hours of it, once its trial found it fighting better; its best comes back as a change to look at.",
+  tune: "The search tunes the skill's timings and gains on its drill, hours of it, once its trial found it fighting better; a learned actor's training over them waits on neither; each one's best comes back as a change to look at.",
   close: "The task is closed: done once every install run has run and its finish found it fighting better, or ended before that, recorded not met with why.",
 };
 
@@ -239,7 +252,8 @@ export const instruction = (id) => [
     + "Not met, the skill is developed again from its bouts (GET /bouts/<fighter>) and trialled again; nothing is tuned or installed until it is met.",
   `   - Its trial met: where its "input.search" is null, a change adding it to SEARCHES (research/skills/skill-search.mjs); `
     + `then POST /tasks/${id}/tune { "by" } (the recipe's step 4: timings and gains, never its shape). Its best comes back at "look" as the look of its settings, and a yes writes it as a change. `
-    + `Where it has more than one ("input.searches": its settings' search, then a learned actor's training over them, named "<its variation>/<which>"), each is a tune of its own, in that order: { "by", "search": "<its name>" }.`,
+    + `Where it has more than one ("input.searches": its settings' search, then a learned actor's training over them, named "<its variation>/<which>"), each is a tune of its own: { "by", "search": "<its name>" }. `
+    + "A training waits on no fight reading and no trial: where the authored movement passes half its drill and no authored idea is left, training its actor is the change that makes it win.",
   `   - Tuned (its search ended): installed by the hub's runs (the recipe's step 5), POST /tasks/${id}/run { "by", "run" } for each of ${INSTALL.map((one) => one.run).join(", ")} in that order, `
     + "then fingerprint and inventory again; the code a run needs (its entrant in PREDICTOR_BANKS) is a change like any other. What a run writes comes back as a change, "
     + "and what it prints is its \"ran\" fact: read it there, and put each reading in the next change's note.",
