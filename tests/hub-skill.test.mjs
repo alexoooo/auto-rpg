@@ -94,11 +94,12 @@ test("an agent alone takes a skill from not written to installed through the hub
       const states = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`state ${i}`, traded + (i % 2 ? 0.001 : -0.001)]));
       return { horizon: FIGHT_HORIZON, read: 12, value: traded, without: 0, gap: traded, se: error, moved: 1, beats: 1, states, opponents: { foe: { read: 12, gap: traded, se: 0, bank: "" } } };
     };
-    // The fighters rated as the task opens, its panel: a Warrior on its body, and a foe on another that beats it.
+    // The fighters on the frontier as the task opens (each rated, its compute read), its panel: a Warrior on its body, and a foe on another that beats it.
     const warrior = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], skills: ["move/move"], mind: "option-tuned" };
     facts.push({ type: "tried", at: new Date().toISOString(), by: "owner", commit: "", fighter: "foe", configuration: { ...warrior, body: "woman" }, games: {} },
       { type: "tried", at: new Date().toISOString(), by: "owner", commit: "", fighter: "warrior", configuration: warrior, games: { foe: [2, 0, 8] } },
-      { type: "compute", at: new Date().toISOString(), fighter: "warrior", compute: 2, noop: 1, method: COMPUTE_METHOD });
+      { type: "compute", at: new Date().toISOString(), fighter: "warrior", compute: 2, noop: 1, method: COMPUTE_METHOD },
+      { type: "compute", at: new Date().toISOString(), fighter: "foe", compute: 2, noop: 1, method: COMPUTE_METHOD });
     // The finish's fight: a fighter holding the skill wins eight of ten bouts against each opponent it is given; its base, the Warrior, loses those same bouts.
     const fought = [];
     const fight = async ({ configuration, by, opponents }) => {
@@ -326,8 +327,9 @@ test("a skill is tuned and installed only once its fights show it helps", () => 
 test("a fighter holding a skill being developed is not rated until its task closes done", () => {
   const at = new Date().toISOString(), warrior = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], mind: "option-tuned" };
   const tried = (fighter, skills, games) => ({ type: "tried", at, by: "owner", commit: "", fighter, configuration: { ...warrior, skills }, games });
+  const read = (fighter, compute) => ({ type: "compute", at, fighter, compute, noop: 1, method: COMPUTE_METHOD });
   const plays = [tried("foe", ["move/move"], {}), tried("plain", ["move/move"], { foe: [8, 0, 2] }),
-    tried("holder", ["move/move", "straight-punch/head"], { foe: [9, 0, 1], plain: [9, 0, 1] })];
+    tried("holder", ["move/move", "straight-punch/head"], { foe: [9, 0, 1], plain: [9, 0, 1] }), read("foe", 1), read("plain", 2), read("holder", 3)];
   const opened = { type: "skill-task", at, by: "agent", task: "t", hub: "hub", body: "man", variation: "straight-punch/head", cell: "punch", panel: ["plain", "foe"] };
   const closed = (met) => ({ type: "closed", at, by: "agent", task: "t", met });
   assert.deepEqual(strongest(plays, "man"), ["holder", "plain", "foe"], "no task on its skill: a fighter like any other");

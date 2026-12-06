@@ -87,14 +87,20 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   `0b866060`, `046bb933`).
 - **Its drill is at a target that lets it happen**, as a punch on a pad: whether it does the motion.
 - **Each change is read in fights too, as it is made** (`fightReader`, `hub/fights.mjs`), on and
-  against its task's panel: the strongest fighters rated as the task opened (`strongest`,
+  against its task's panel: the frontier's strongest fighters as the task opened (`strongest`,
   `src/app/hub-record.ts`, as many as `PANEL_SIZE`), written on its opening fact and the same
-  until it closes. None holds the skill: a fighter holding a variation being developed, one whose
+  until it closes, unless the owner has it drawn again (`POST /tasks/<id>/panel`, by the owner
+  alone: its code is measured again against it, its trial and finish run again). The frontier,
+  because its fighters differ in kind: the highest-rated of every fighter were six of one Mind a
+  setting apart, two of them the same fights, and the head punch was read in its own mirror. Its
+  strongest, because the frontier always holds its cheapest fighter, a body lying limp, its
+  lowest-rated; where that one is on a panel, a skill never on offer against it is not read
+  against it. None holds the skill: a fighter holding a variation being developed, one whose
   task has not closed done, is that task's reading and is not rated (`developing`), so a skill is
   developed against the fighters there were before it and its holders join the ratings once it
   works. The head punch's first task rated the fighters its finishes gave the punch to, and four
-  of them stood highest. Its opponents were drawn from the frontier at each reading, which
-  always holds its cheapest fighter, a body lying limp, and they changed under it three times.
+  of them stood highest. Its opponents were drawn from the frontier at each reading, and they
+  changed under it three times.
   The strongest of its body, without the skill, is read against each of the others, each matchup
   banked once (those not banked whole, all at once on the machine's lanes) and its banks forked at `FIGHT_GATE` states where the skill is on offer, drawn in
   the same order for every code, each matchup its share of what those before it did not fork (against a

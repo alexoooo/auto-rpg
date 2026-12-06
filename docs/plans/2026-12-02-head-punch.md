@@ -85,7 +85,8 @@ sides; neither `52e431` nor `4c8515`, below, is in the record now), by throwaway
   the highest-rated: a task opened after would have been judged against fighters throwing the
   punch it was to develop. They are unrated now, their bouts still in the record.
 - **Its opponents fight back and stay the same through the task**: the hub fixes a task's panel
-  as it opens, the six highest-rated fighters (`strongest`), written on its opening fact. Its
+  as it opens, the six highest-rated fighters of the frontier (`strongest`; of every fighter
+  until 2026-12-06, when the owner had it the frontier's), written on its opening fact. Its
   fights are read on the strongest of them against the others; its trial and its finish play each
   of them given the punch and as it is, against the others (`subjectsOf`, `hub/fights.mjs`).
 - **What that comes to for this task**, read from the record on 2026-12-05: the panel is

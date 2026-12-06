@@ -3,6 +3,7 @@
  * how long a run the hub starts goes on (`STALL`), what whoever takes a task is asked to do
  * (`instruction`), where a task stands in it (`stagesOf`), and what referees it (`REFEREE`).
  */
+import { readNow } from "../src/app/hub-record.ts";
 import { FIGHT_GATE, FIGHTS } from "./fights.mjs";
 
 /**
@@ -90,17 +91,20 @@ export const FINISH = INSTALL.find((one) => one.rates && one.final).run;
 /** The fighter a task's predictor is forked from: the Warrior on its body holding its variation. */
 export const entrantOf = (task) => `option-tuned/${task.body}/empty,empty+${task.variation}`;
 
+/** Whether run fact `f` of task state `s` stands: one that rates the skill on its panel (a trial, a finish) only where it was played against the panel the task has now (`readNow`). */
+const played = (s, f) => !f.rated || readNow(s, f.at);
+
 /**
  * Whether task state `s` ran `name` to its end (on `code`, compared, where asked: a `final` run as
  * it closes), its last such run met where it rates.
  */
 export const ranOf = (s, name, code = null) => {
-  const last = s.facts.findLast((f) => f.type === "ran" && f.run === name && !f.failed && !f.stopped && (code === null || (f.code === code && !f.reference)));
+  const last = s.facts.findLast((f) => f.type === "ran" && f.run === name && !f.failed && !f.stopped && played(s, f) && (code === null || (f.code === code && !f.reference)));
   return !!last && (!last.rated || last.rated.met);
 };
 
 /** Whether task state `s`'s last run `name` that rates found the skill fighting no better. */
-export const unmetOf = (s, name) => s.facts.findLast((f) => f.type === "ran" && f.run === name && f.rated)?.rated.met === false;
+export const unmetOf = (s, name) => s.facts.findLast((f) => f.type === "ran" && f.run === name && f.rated && played(s, f))?.rated.met === false;
 
 /**
  * Why a skill is not tuned or installed yet, its fight reading (`fights`, its code's measure's,
@@ -143,7 +147,8 @@ export function stagesOf(s, step, code, doing = null, queued = () => false, winn
   // A run's stage in `phase`, next once `ready`.
   const run = (one, phase, ready) => {
     const ran = last((f) => f.type === "ran" && f.run === one.run), kind = `run ${one.run}`;
-    const state = doing === kind ? "now" : queued(kind) ? "queued" : one.rates && ran?.rated && !ran.rated.met ? "failed"
+    // One played against a panel since drawn again is to run again, whatever it found.
+    const state = doing === kind ? "now" : queued(kind) ? "queued" : ran && !played(s, ran) ? "again" : one.rates && ran?.rated && !ran.rated.met ? "failed"
       : ranOf(s, one.run, one.final ? code : null) ? "done" : ranOf(s, one.run) ? "again"
       : ran ? "failed" : ready ? "next" : "ahead";
     return stage(one.run, phase, state, ran, ran?.failed ?? ran?.stopped ?? ran?.said);
@@ -213,7 +218,7 @@ export const instruction = (id) => [
     + "Probe as often as a change needs; a change committed exactly as probed is measured by that look, not played again, and a commit of nothing a look reads (a document, a test) is not looked at. "
     + `Every reading in fights, a measure's or a probe's, is whole: the ${FIGHT_GATE} states its gate decides at, drawn in the same order for every code, so nothing reads a code at more of them.`,
   `3. At "change": read its facts (each change tried, its note, its counts against the code it changed, what the hub judged of it, and its "fights": `
-    + "how far ahead its side's bar was a few seconds on with the Mind holding it, at fight states where it is on offer against its panel (its \"input.panel\": the strongest fighters rated as it opened, none holding it: a fighter holding a skill being developed is not rated until its task closes done, the same until it closes; it is read on the strongest of its body, without the skill), against with the Mind not holding it, whole and against each opponent, and how a change moved it from the code it changed, state by state). "
+    + "how far ahead its side's bar was a few seconds on with the Mind holding it, at fight states where it is on offer against its panel (its \"input.panel\": the frontier's strongest fighters as it opened, none holding it: a fighter holding a skill being developed is not rated until its task closes done, the same until it closes unless the owner has it drawn again; it is read on the strongest of its body, without the skill), against with the Mind not holding it, whole and against each opponent, and how a change moved it from the code it changed, state by state). "
     + "The hub judges each change (\"judged\": \"did\", against the code it changed, and \"progress\", against the task's best code; in fights first, worse or better by more than twice the error, else on its drill) and reverts nothing: "
     + "you decide whether to keep it, revert it (git revert, reported as a change like any other) or change it on. "
     + "Every commit is judged, one you did not report too (\"moved\", yours where you held the task as it moved). "
