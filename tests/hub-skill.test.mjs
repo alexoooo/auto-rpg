@@ -9,9 +9,10 @@ import "./harness/preload-data.mjs"; // the frontier names its fighters from the
 import { FIGHT_BOUTS, fightReader } from "../hub/fights.mjs";
 import { notWinning, RUNS, STALL } from "../hub/recipe.mjs";
 import { skillWorkflow } from "../hub/skill.mjs";
+import { addedRuns, runsOf, runsText } from "../research/skills/fight-runs.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { characterNamed, modelCharacter } from "../src/core/bodies/models.ts";
-import { COMPUTE_METHOD, FIGHT_HORIZON, judge, ratingHistory, skillStep, skillTasks, strongest, wholeDrill } from "../src/app/hub-record.ts";
+import { COMPUTE_METHOD, FIGHT_HORIZON, foretold, judge, ratingHistory, saidOf, skillStep, skillTasks, strongest, wholeDrill } from "../src/app/hub-record.ts";
 
 /**
  * The hub's skill workflow carried a skill from nothing to closed only in pieces, each piece
@@ -43,6 +44,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     mkdirSync(join(root, "src")); mkdirSync(join(root, "research"));
     // The look reads its skill as the game does a data asset, so the hub's key follows it there.
     writeFileSync(join(root, "research/look.mjs"), 'export const skill = new URL("../src/skill.json", import.meta.url);\n');
+    writeFileSync(join(root, ".gitignore"), "strip-*.png\n");
     git("add", "-A"); git("commit", "-qm", "start");
 
     // The look: what `skill.json` (or the settings looked at) counts, in a folder of its counts, its verdict a template's no.
@@ -54,12 +56,16 @@ test("an agent alone takes a skill from not written to installed through the hub
       const count = tuning ?? JSON.parse(readFileSync(file, "utf8")), code = createHash("sha1").update(JSON.stringify(count)).digest("hex").slice(0, 12);
       const dir = into ?? `research/looks/${body}/${variation.replace("/", "-")}/${code}`;
       mkdirSync(join(root, dir), { recursive: true });
-      writeFileSync(join(root, dir, "look.json"), JSON.stringify({ ...count, strips: [] }));
+      // Its one strip draws what it counts with its actor off: a learned actor moves no frame of it.
+      const { actor: _, ...drawn } = count;
+      writeFileSync(join(root, dir, "strip-0.png"), JSON.stringify(drawn));
+      writeFileSync(join(root, dir, "look.json"), JSON.stringify({ ...count, strips: [{ strip: "strip-0.png" }] }));
       if (!existsSync(join(root, dir, "verdict.md"))) writeFileSync(join(root, dir, "verdict.md"), "Looks like the motion: no\n");
-      return { look: dir, code, count };
+      // Each trial's value, as a look keeps it: twelve of them, each the skill's value and a little of its own.
+      return { look: dir, code, count, each: { "its cell": Object.fromEntries(Array.from({ length: 12 }, (_, k) => [`trial ${k}`, (count.value ?? 0) + k / 100])) } };
     };
     // The search: its best one trial more down than the code it tunes (its drill worse, its own confirmation better), written where asked; its readings never rising, and it never ending of itself.
-    const best = { trials: 4, passed: 1, down: 1, value: 0.3 };
+    const best = { trials: 4, passed: 1, down: 1, value: 0.3 }, trained = { ...best, actor: "trained" }, found = (args) => args[1].endsWith("/actor") ? trained : best;
     const stalled = Array.from({ length: STALL + 1 }, (_, i) => JSON.stringify({ reading: { judged: null, against: 0.2, seconds: i } }) + "\n").join("");
     // The install runs: each says what it ran, the fit writes the predictors (an asset), and a reference is kept where asked.
     const node = (args) => {
@@ -71,12 +77,12 @@ test("an agent alone takes a skill from not written to installed through the hub
         const exit = args[0].endsWith("fingerprint.mjs") && args.includes("--compare") ? 2 : 0;
         return spawn(process.execPath, ["-e", `process.stdout.write(${JSON.stringify(`ran ${args[0]}`)}); process.exitCode = ${exit}`]);
       }
-      if (args.includes("--write")) writeFileSync(join(root, "src/skill.json"), JSON.stringify(best));
+      if (args.includes("--write")) writeFileSync(join(root, "src/skill.json"), JSON.stringify(found(args)));
       else if (args.includes("--confirm")) out = JSON.stringify({ kept: "best", best: { score: 0.3 }, base: { score: 0.2 }, against: "record" });
       else {
         const file = join(root, args[args.indexOf("--out") + 1]);
         mkdirSync(dirname(file), { recursive: true });
-        writeFileSync(file, JSON.stringify({ log: [{}], best: { score: 0.3, settings: best } }));
+        writeFileSync(file, JSON.stringify({ log: [{}], best: { score: 0.3, settings: found(args) } }));
         // A training's readings rise no more than the search's, and it ends of itself, its decisions done.
         return spawn(process.execPath, ["-e", `process.stderr.write(${JSON.stringify(stalled)}); ${args[1].endsWith("/actor") ? "" : "setInterval(() => {}, 1000)"}`]);
       }
@@ -173,6 +179,9 @@ test("an agent alone takes a skill from not written to installed through the hub
     await settled();
     unbanked = false;
     assert.equal(facts.at(-1).count.passed, 1, "a probe counts the working tree as it stands");
+    // The head punch's cell passed 28 of 32 or 29 at every change, and its harder rungs a few of six: counts that told none of the changes its fights told. The same trials' values, set side by side, are read as its fights are.
+    const stood = skillTasks(facts).find((s) => s.task.task === id).baseline.value, moved = { level: "its cell", moved: +(0.2 - stood).toFixed(4), se: 0, trials: 12 };
+    assert.deepEqual(facts.at(-1).drill, [moved], "and sets its trials beside its baseline's, each by its name: how far a trial's value moved, and its error");
     assert.equal(git("status", "--porcelain", "--", "src", "research"), "M src/skill.json",
       "and plays it apart from the looks kept, in a folder of its own that Git does not see: 32 of the 36 looks the head punch's tree held uncommitted were its probes', and one played into the folder of the look that stood");
     const probed = looks;
@@ -184,6 +193,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     ok(hub.result(id, { by: agent, commit: landing, note: "it lands" }));
     await settled();
     assert.equal(looks, probed + 1, "a change committed exactly as probed is looked at where its look is kept, a probe's being of a tree not committed and kept apart: three minutes of a measure's hour");
+    assert.deepEqual(facts.findLast((f) => f.type === "measured").drill, [moved], "a change measured is set beside its baseline trial by trial as its probe was");
     assert.equal(facts.findLast((f) => f.type === "measured").fights.read, 12,
       "and its fights, which its probe could not read, are read by its measure: the head punch's reach change was measured by its probe's failed reading and judged worse on its drill alone");
     await verdict("a kick that lands");
@@ -248,20 +258,34 @@ test("an agent alone takes a skill from not written to installed through the hub
     ok(hub.tune(id, { by: agent }));
     await settled();
     assert.equal(step(), "look", "the search's best awaits a verdict on its look");
+    const untuned = readFileSync(join(root, "src/skill.json"), "utf8");
+    ok(hub.verdict(id, { by: looker, looks: false, note: "its best, not a kick" }));
+    assert.deepEqual([step(), readFileSync(join(root, "src/skill.json"), "utf8")], ["change", untuned], "a no leaves the record as it was");
+    ok(hub.tune(id, { by: "owner" }));
+    await settled();
+    assert.equal(step(), "look", "and its search is run again as any other");
     await verdict("its best, a kick");
     assert.equal(readFileSync(join(root, "src/skill.json"), "utf8"), JSON.stringify(best), "the best is written");
     assert.equal(step(), "change");
     assert.match(readFileSync(join(root, facts.findLast((f) => f.type === "measured").look, "verdict.md"), "utf8"), /Looks like the motion: yes/,
       "the best written keeps the verdict on its settings in its own look's verdict.md, where the install's fit reads it");
-    // Its second search, a learned actor's training over the settings written: a tune of its own by name, run to its own end, its best not written on a no.
+    // Its second search, a learned actor's training over the settings written: a tune of its own by name, run to its own end, its best judged as the look that stands.
     assert.deepEqual(ok(hub.get(id)).input.searches, ["kick/front", "kick/front/actor"], "a variation's searches are its own and those named under it, in the order they run");
     assert.match(hub.tune(id, { by: "owner", search: "kick/low" }).body.error, /search: one of kick\/front's \(kick\/front, kick\/front\/actor\)/, "a tune runs no other variation's search");
     ok(hub.tune(id, { by: "owner", search: "kick/front/actor" }));
     await settled();
-    assert.deepEqual(facts.filter((f) => f.type === "tuned").map((f) => f.search), ["kick/front", "kick/front/actor"], "each search's end names it");
+    assert.deepEqual(facts.filter((f) => f.type === "tuned").map((f) => f.search), ["kick/front", "kick/front", "kick/front/actor"], "each search's end names it");
     assert.equal(facts.findLast((f) => f.type === "tuned").stopped, undefined, "a training is ended by none of the hub's readings: it runs to the end of its decisions");
-    ok(hub.verdict(id, { by: "looker", looks: false, note: "its best with its actor, not a kick" }));
-    assert.deepEqual([step(), readFileSync(join(root, "src/skill.json"), "utf8")], ["change", JSON.stringify(best)], "a no leaves the record as it was");
+    assert.deepEqual([step(), readFileSync(join(root, "src/skill.json"), "utf8")], ["change", JSON.stringify(trained)],
+      "a best that shows the strips of the look that stands is judged as that look was and written, no looker asked: the head punch's training's best, its strips byte for byte "
+        + "those said to look like the motion (a look draws its skill with its actor off), was shown to a fresh looker, refused, and never written, so its fights were never read");
+    assert.deepEqual([facts.findLast((f) => f.type === "verdict" && f.candidate).by, facts.findLast((f) => f.type === "changed").by], ["hub", "search"], "the hub says so, and its write is its search's change");
+    // A change that moves no frame of its look is judged as those frames were, and no looker is asked: the head punch's hold (06bdea465) drew the four strips said to look like the motion, the hub asked
+    // a fresh looker of them, who said they do not (c5f6fa2f8), and a code whose look is a no is refused its next training.
+    await change("src/skill.json", JSON.stringify({ ...trained, actor: "posed" }), "its other arm posed: no frame of its look moved");
+    assert.deepEqual([step(), ...(({ by, looks, look }) => [by, looks, look === facts.findLast((f) => f.type === "measured").look])(facts.findLast((f) => f.type === "verdict"))], ["change", "hub", true, true],
+      "a look kept that shows the strips already judged is given the verdict that stands on them, by the hub");
+    assert.match(hub.tune(id, { by: "owner", search: "kick/low" }).body.error, /search: one of/, "and its code is one a search may tune: refused for its search's name, not for its look");
     await change("src/skill.json", JSON.stringify({ trials: 4, passed: 1, down: 1, value: 0.25, fights: best.value }), "installed: its predictor fitted again, the same in fights");
     await verdict("installed, a kick");
     assert.match(hub.end(id, { by: agent }, "closed").body.error, /not done \(fingerprint, inventory, bank.*say why/, "a task closed before it is installed is not done, and says why");
@@ -332,10 +356,12 @@ test("an agent alone takes a skill from not written to installed through the hub
       "verdict looker true",
       "changed agent", "measured change", "judged true same",
       "reported agent", "changed moved", "measured change", "judged true worse", "verdict looker true", "probed agent",
-      "ran trial agent", "tuning agent", "priced", "tuned best",
+      "ran trial agent", "tuning agent", "priced", "tuned best", "verdict looker false", "tuning owner", "priced", "tuned best",
       "verdict looker true",
       "changed search", "measured change", "judged true",
-      "tuning owner", "tuned best", "verdict looker false",
+      "tuning owner", "tuned best", "verdict hub true",
+      "changed search", "measured change", "judged true same",
+      "changed agent", "measured change", "judged true same", "verdict hub true",
       "changed agent", "measured change", "judged true held",
       "verdict looker true",
       "ran fingerprint agent", "ran inventory agent", "ran bank agent", "ran fork agent",
@@ -362,6 +388,29 @@ test("a change is judged on its whole drill, its harder rungs with its cell", ()
   assert.equal(judge(chambered, stood), "better", "and back: a larger share of a rung's trials that counted, one more of them counting");
   assert.equal(judge(cell(stood), chambered), "better", "a look that climbed no ladder is read by its cell, the trials both played");
   assert.equal(judge(stood, { ...chambered, ladder: chambered.ladder.map((one) => one.rung === "fights-twin" ? { rung: one.rung, failed: "its bank holds no fights" } : one) }), "better", "as is one a rung of which did not play");
+});
+
+// The head punch's drill was read at every change for days, its cell, five harder rungs and the whole of them, and nothing said whether any of them went the way its fights then did: a change was tried on readings no one had held to the fights.
+test("each cheaper reading of a change is held to what its fights said of it", () => {
+  const rung = (name, trials, passed) => ({ rung: name, trials, passed, down: 0, value: 0 }), fights = (mean, se) => ({ fights: { against: { states: 966, mean, se } } });
+  const stood = { trials: 32, passed: 28, down: 0, value: 0.1275, ladder: [rung("moving", 36, 28), rung("fights-twin", 94, 27)] };
+  const chambered = { trials: 32, passed: 29, down: 0, value: 0.121, ladder: [rung("moving", 36, 28), rung("fights-twin", 93, 24)] };
+  const said = saidOf(stood, { ...chambered, ...fights(-0.0031, 0.0013) });
+  assert.deepEqual(said.map((one) => one.level), ["its cell", "moving", "fights-twin", "its whole drill", "its fights"], "each reading both looks played, the cheapest first, its fights last");
+  assert.deepEqual(said.at(-1), { level: "its fights", moved: -0.0031, se: 0.0013 }, "its fights against its baseline's, state by state");
+  assert.deepEqual(said[0], { level: "its cell", moved: 0.0313, se: 0.0779 }, "a share's move and the error of two shares of 32 trials: one trial more of 32 tells nothing");
+  // A change its fights told worse and no rung told; one a rung told as its fights did; one a rung told the other way; one a rung told alone.
+  const trained = { trials: 32, passed: 28, down: 0, value: 0.2, ladder: [rung("moving", 36, 28), rung("fights-twin", 94, 60)] };
+  const changes = [said, saidOf(stood, { ...trained, ...fights(0.012, 0.003) }), saidOf(trained, { ...stood, ...fights(0.012, 0.003) }), saidOf(stood, { ...trained, ...fights(0.001, 0.003) }), saidOf(stood, trained)];
+  assert.deepEqual(foretold(changes).find((row) => row.level === "fights-twin"), { level: "fights-twin", read: 4, agreed: 1, opposed: 1, missed: 1, alone: 1 },
+    "over the changes read on it and in fights, one not read in fights counting for nothing");
+  assert.deepEqual(foretold(changes).find((row) => row.level === "its cell"), { level: "its cell", read: 4, agreed: 0, opposed: 0, missed: 3, alone: 0 }, "a cell passed nearly whole tells nothing where its fights tell");
+  assert.deepEqual(saidOf({ ...stood, actor: trained }, { ...stood, actor: stood }).find((one) => one.level === "fights-twin"), saidOf(trained, stood).find((one) => one.level === "fights-twin"),
+    "a skill that runs a learned actor is read as it fights, with its actor");
+  assert.deepEqual(saidOf(stood, { trials: 0, passed: 0, down: 0, value: null }), [], "a look that did not play says nothing");
+  const byTrial = { level: "fights-twin", moved: 0.012, se: 0.004, trials: 91 };
+  assert.deepEqual(saidOf(stood, { ...chambered, drill: [byTrial] }).map((one) => one.level === "fights-twin" ? one : one.level), ["its cell", "moving", byTrial, "its whole drill"],
+    "a level the hub read trial by trial is read so, in place of its share's move: 24 of 93 against 27 of 94 tells nothing, the same trials side by side do");
 });
 
 // Its trial and its install runs cost hours of bouts: a skill gets them only once its fights show it helps.
@@ -431,4 +480,21 @@ test("a fight reading banks its matchups not banked whole, at once", async () =>
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+// The head punch's fight reading said it "began the skill in 89%" of its forks and found a gap of 0.004 of a bar (2026-12-06, a2f989574), read as a punch thrown nine times in ten to no effect: the 89% counted
+// each walk to its window, the punch was thrown in 36%, and what a throw did lay in the forks unread (0.036 of a bar dealt, against 0.050 by the trunk punch thrown beside it). Three hours of training were
+// read on that gap, which a change to the throw moves by a third of its error. No drill shows it: it is of the fights' own forks.
+test("a fight reading says what each run of the skill traded, beside the runs it stands in for", () => {
+  const fork = (picks, blows) => ({ trial: 0, picks, blows, end: { own: 1, foe: 1 } });
+  const line = { side: "left",
+    free: [fork([[0, "walk", "run to kick/front foot.right's window"], [0.5, "strike", "kick/front foot.right (stance)"], [2.5, "strike", "kick/front foot.left (stance)"]],
+      [[0.2, "right", "thigh", "foot.left", 0.5], [0.9, "right", "head", "foot.right", 0.1], [1, "left", "upperTrunk", "hand.right", 0.04], [1.2, "right", "skull", "foot.right", 0.02], [1.6, "right", "head", "foot.right", 0.3]])],
+    without: [fork([[0.5, "strike", "punch hand.left (stance)"]], [[0.8, "right", "upperTrunk", "hand.left", 0.2]])] };
+  const runs = runsOf([line], "kick/front", 3);
+  assert.deepEqual(runs.held, { "kick/front": { begun: 2, whole: 1, dealt: 0.12, taken: 0.04, dealt2: 0.0144, net2: 0.0064, first: { head: [1, 0.12] } } },
+    "a run is the skill's own Option, not a walk to its window; read over a third of the fork from its pick, the blows of the limb it names and what its side took; one begun later than that from the end is begun, not read");
+  assert.deepEqual(runs.without, { punch: { begun: 1, whole: 1, dealt: 0.2, taken: 0, dealt2: 0.04, net2: 0.04, first: { upperTrunk: [1, 0.2] } } }, "and the runs of its kind the Mind makes without it, the bar it has to clear");
+  assert.ok(runsText(addedRuns([runs, runs])).includes("holding it, kick/front, 2 of 4 begun: dealt 0.1200 ± 0.0000, took 0.0400, net +0.0800 ± 0.0000, first on head 100% (0.120); without it, punch, 2 of 2 begun: dealt 0.2000"),
+    "readings against several opponents add up, and are said in bars a run");
 });

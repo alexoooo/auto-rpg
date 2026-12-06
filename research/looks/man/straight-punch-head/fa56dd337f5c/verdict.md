@@ -1,0 +1,7 @@
+# man's straight-punch/head at fa56dd337f5c
+
+Looks like the motion: yes
+
+its settings, looked at before they were written: its search's best (.tmp/hub/man-straight-punch-head-mxawgrnp/search-mxbxgg6i.json), 0.14664597629400697 against the record's 0.03797858986450222 on fresh trials; its look research/looks/man/straight-punch-head/10c71c2ba575
+
+By search, through the hub's task man-straight-punch-head-mxawgrnp (counted: 28/32 passed, 0 down, value 0.1275; up its drill's ladder, moving 28/36, stepping 0/6, guarding 5/6, punching 3/6, fights-twin 27/91; its whole drill, 91/177 passed, 4 down, value -0.2451; with its actor, 18/32 passed, 0 down, value 0.3757; up its drill's ladder, moving 16/36, stepping 0/6, guarding 2/6, punching 1/6, fights-twin 15/90; its whole drill, 52/176 passed, 3 down, value -0.005; in fights, holding it, 0.0178 bar ahead after 3 s against 0.0139 without (gap 0.0039 ± 0.0028, the fight changed at 74% of 968 states, for the better at 40%; +0.0008 ± 0.0014 against its baseline at 968 of them; by opponent, option-tuned-best-1-6c1142 +0.0006 ± 0.0065 at 211, option-tuned-initiative-0.6-958c63 +0.001 ± 0.006 at 252, option-tuned-8b7a7d +0.0136 ± 0.0066 at 215, option-outcomes-50482e +0.0015 ± 0.0033 at 290; why, over 3872 pairs of forks: it began the skill in 89% of them, the gap there +0.004 and +0.002 where it did not; holding it, it dealt +0.005 and took +0.001; dealt more to head +0.006, middleTrunk -0.004, skull +0.002; took more to middleTrunk +0.001)).

@@ -71,7 +71,9 @@ const turnSense = (hand: Side): 1 | -1 => hand === "right" ? -1 : 1;
  * past its spot toward the target while its blow is live (`Window.through`), so the body travels
  * into the blow. With `inside`, its window keeps the two trunks clear and lets the hands meet
  * (`trunksClear`), so it may be thrown from inside the guards; else every segment of either body
- * (`bodiesClear`).
+ * (`bodiesClear`). With `guarded`, its throw holds the other hand too (where its throw does:
+ * `ThrowMaker`) and drives that arm to its guard pose through the blow, so the trunk's turn does
+ * not fling it back; else the guard has it.
  */
 export interface StraightDrive {
   readonly pace: number;
@@ -99,6 +101,7 @@ export interface StraightDrive {
   readonly deeper?: number;
   readonly inside?: boolean;
   readonly steered?: boolean;
+  readonly guarded?: boolean;
   readonly timed?: { readonly left: readonly TimedPush[]; readonly right: readonly TimedPush[] };
 }
 
@@ -107,7 +110,7 @@ const REQUIRED = ["pace", "reach", "band", "settle", "through", "hips", "turn", 
 
 /** Every setting a straight drive may name (`StraightDrive`). */
 export const STRAIGHT_DRIVE_KEYS: readonly (keyof StraightDrive)[] = Object.freeze([...REQUIRED, "aside", "squared", "poised", "above", "rise", "halts",
-  "fire", "deeper", "inside", "steered", "timed"]);
+  "fire", "deeper", "inside", "steered", "guarded", "timed"]);
 
 /**
  * Whether `settings`, some of a straight drive's, are each valid: finite and not negative but the
@@ -118,7 +121,7 @@ export function validStraightDrivePart(settings: Partial<StraightDrive>): boolea
   const flag = (value: unknown) => value === undefined || typeof value === "boolean";
   return REQUIRED.every((key) => settings[key] === undefined || Number.isFinite(settings[key]) && (settings[key] >= 0 || key === "chamber"))
     && (["pace", "reach", "band", "longest"] as const).every((key) => settings[key] === undefined || settings[key] > 0)
-    && flag(settings.halts) && flag(settings.squared) && flag(settings.poised) && flag(settings.steered) && flag(settings.inside)
+    && flag(settings.halts) && flag(settings.squared) && flag(settings.poised) && flag(settings.steered) && flag(settings.inside) && flag(settings.guarded)
     && (settings.fire === undefined || Number.isFinite(settings.fire) && settings.fire >= 0)
     && (settings.deeper === undefined || Number.isFinite(settings.deeper) && settings.deeper >= 0)
     && (settings.aside === undefined || Number.isFinite(settings.aside) && settings.aside > 0)
@@ -624,8 +627,11 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
   const release = (ending: ActionEnding) => {
     const live = state.live!; live.phase = "release"; live.stage = "return"; live.time = 0; live.ending = ending; technique.enter("return");
   };
+  // The other arm's channels are the drive's to write only where its throw holds that hand (`StraightDrive.guarded`).
+  const holdsOther = (hand: Side) => sides[hand].some((resource) => resource.kind === "segment" && resource.name === `hand.${otherSide(hand)}`);
+  const others = { left: holdsOther("left"), right: holdsOther("right") } as const;
   const sparse = (posture: Pose, hand: Side): Pose => Object.fromEntries(Object.entries(posture)
-    .filter(([channel]) => !channel.includes(`.${otherSide(hand)} `) && !throws.leaves(hand).has(channel)));
+    .filter(([channel]) => (others[hand] || !channel.includes(`.${otherSide(hand)} `)) && !throws.leaves(hand).has(channel)));
   return {
     state,
     needs(_action, effector) { return sides[sideOf(effector)]; },

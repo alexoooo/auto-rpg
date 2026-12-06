@@ -62,7 +62,15 @@ Each step's output is the next step's input. A step that fails goes back to step
   verdict. What the hub says a change did on its drill, and its page's line, read the whole of it,
   its cell's trials and every rung's (`wholeDrill`, `src/app/hub-record.ts`): the head punch's
   cell, 28 of 32 passed, read 29 for a change its whole drill had at 87 of 179 against 91 of 180
-  and fights then read 0.003 worse. Fights still decide.
+  and fights then read 0.003 worse. Fights still decide, and each cheaper reading is held to
+  them: over every change measured, the task's page says how often its cell, each rung and its
+  whole drill told the change the way its fights then did, told it the other way, or told nothing
+  where the fights did (`foretold`, `src/app/hub-record.ts`; a reading tells a change where it
+  moved past twice its error). A reading is one to try changes on only as far as it agrees.
+  A look keeps each trial's value by its name (`each` in `look.json`), and the hub sets a change's
+  look beside its baseline's trial by trial, a probe's too (`drillSaid`, `hub/skill.mjs`; the
+  fact's `drill`): the mean change of a trial's value on each level and its error, as its fights
+  are read state by state. A count of trials passed tells two codes apart by whole trials of 32.
 - **Judged by one that did not make it**: the hub refuses a verdict by anyone who has changed the
   task's skill; a fresh agent is given only the strips and how a person does the motion. Every
   verdict on the head punch was its own agent's on its own work, and every one was yes.
@@ -81,6 +89,17 @@ Each step's output is the next step's input. A step that fails goes back to step
 
 By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 
+- **Where it is made to work, it does more than what the Mind would run in its place**, read before
+  anything else is read of it and again whenever a reading says "no difference": the two side by
+  side on the same code, in its best case (a strike's life and energy a landed blow, a look's
+  `trades` and `hits`; in fights, what a run of each deals where its limb first lands on its mark,
+  `runsText`). A count of landings says it touches, not that it is worth running. The head punch
+  landed 28 of 32 on its pad, was trained for three hours and had some thirty changes read in
+  fights, none of which moved, while a clean hit of it on the head dealt 0.089 of a bar against
+  the trunk punch's 0.133 on the trunk, at 7.9 J, under a rule that doubles a blow on the head
+  (the owner, 2026-12-06: "if it doesn't work at all, I'm not surprised that it doesn't win
+  fights"). One that does less is developed on that figure first: a search, a training and a
+  fight reading of it can only say "no difference".
 - **It lands, or reaches what its drill asks, on some trials, and ends where it says** (`AsSkill.ends`).
   A trial that ends elsewhere scores no better than doing nothing (`searchScore`).
 - **Show the reader scoring the visible failure low**, for a physical reason.
@@ -125,9 +144,14 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   `research/skills/fight-reading.mjs`): how far ahead the bar is each way, the gap, the share of
   states where holding it changed the fight and changed it for the better, and how a change moved
   it from its baseline, state by state. And why, so a change is read from where the skill loses and
-  not guessed: how often holding it began it and the gap where it did and where it did not, the
-  life dealt and taken more for holding it, and the places struck whose life moved most (`whyText`,
-  each fork's wounds, `rollout`'s `blows`). That is the rating's question, a state at a time.
+  not guessed: how often holding it took it up and ran it, the gap where it did and where it did
+  not, the life dealt and taken more for holding it, and the places struck whose life moved most
+  (`whyText`, each fork's wounds, `rollout`'s `blows`). And what each run of it traded, beside the
+  runs the Mind makes in its place (`runsOf`, `research/skills/fight-runs.mjs`): what its limb
+  dealt and its side took in a third of the fork from its pick, and where the limb first struck.
+  The gap is over whole forks and a skill run once in a third of them moves it little; its runs
+  say whether the skill is a better run than the one it replaces, the bar it has to clear.
+  That is the rating's question, a state at a time.
   Most of a reading's error is between its nudges, not its states (the head punch's: 60 to 100% of
   it), so more states and not more nudges make it finer. What it
   replaced read less: a fork held to its Option's end reads a walk to the skill's window and not the
@@ -198,7 +222,13 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   120 Hz while it fell at 480 Hz (0.217 and 0.135 at its 18th generation, 0.255 and 0.104 at its
   29th); a search that returned its last best would lose the peak its confirmation keeps.
 - **Its best is looked at again before it is written** (`npm run look -- <body> <variation>
-  --tuning <its settings>`; `--write` refuses without that verdict).
+  --tuning <its settings>`; `--write` refuses without that verdict). A best whose strips are byte
+  for byte those of the look that stands is judged as that look was, and no looker is asked
+  (`carryLook`, `hub/skill.mjs`), and so is the look of any code measured (`carryKept`): a verdict
+  is of what was shown, and the one standing where those frames were first judged stands for every
+  look that shows them, a no as a yes, until the frames change. A training's best always is one,
+  a look drawing its skill with its actor off; what its actor does is read in its counts
+  (`actor.json`) and its fights.
 - **It ends better** (installed), **flat** (the record kept: this search stopped finding gains,
   never "nothing better exists") **or unfinished** (copied to `research/runs/<skill>-search/` with
   a README and resumed by `--resume`). Its report says which.

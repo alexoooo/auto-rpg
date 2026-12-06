@@ -4,7 +4,7 @@
  * states where the skill is on offer, the fight for `FIGHT_HORIZON` s by the Mind holding the skill
  * against by the Mind not holding it (`fight-reading.mjs`), read as one and against each opponent
  * (`combinedFights`), and how a change moved it from its baseline, state by state
- * (`pairedFights`): a change is judged on it first (`judge`), and a skill is tuned and installed
+ * (`pairedOver`): a change is judged on it first (`judge`), and a skill is tuned and installed
  * only once it shows the skill helps (`notWinning`).
  */
 import { readFileSync } from "node:fs";
@@ -12,6 +12,7 @@ import { basename, join } from "node:path";
 import { entrantOf, FIGHT_HORIZON, pool } from "../src/app/hub-record.ts";
 import { bankFor, gameChanged } from "../research/minds/record.mjs";
 import { FIGHT_BOUTS, FIGHT_GATE, FIGHT_NUDGES } from "../research/skills/fight-gate.mjs";
+import { addedRuns, runsText } from "../research/skills/fight-runs.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { errorLine } from "./runs.mjs";
 
@@ -20,7 +21,7 @@ import { errorLine } from "./runs.mjs";
  * part of the code a measure reads (`repository`), so a reading at other numbers is another
  * measure and the code as it stands is read again.
  */
-export const FIGHTS = ["research/minds/bank.mjs", "research/minds/fork-bank.mjs", "research/skills/fight-reading.mjs", "research/skills/fight-gate.mjs"];
+export const FIGHTS = ["research/minds/bank.mjs", "research/minds/fork-bank.mjs", "research/skills/fight-reading.mjs", "research/skills/fight-runs.mjs", "research/skills/fight-gate.mjs"];
 
 export { FIGHT_BOUTS, FIGHT_GATE, FIGHT_NUDGES };
 
@@ -46,35 +47,41 @@ export function combinedFights(all) {
     why: addedWhy(all.map((r) => r.why).filter(Boolean)) };
 }
 
-/** Readings' `why`s as one: each sum added, place by place. */
+/** Readings' `why`s as one: each sum added, place by place, and run by run (`addedRuns`). */
 function addedWhy(whys) {
   const sum = (key) => round4(whys.reduce((a, w) => a + (w[key] ?? 0), 0));
   const places = (key) => { const at = {}; for (const w of whys) for (const [place, lives] of Object.entries(w[key] ?? {})) at[place] = (at[place] ?? [0, 0]).map((x, k) => round4(x + lives[k])); return at; };
-  return { forks: sum("forks"), began: sum("began"), gapBegan: sum("gapBegan"), gapNot: sum("gapNot"), dealt: sum("dealt"), taken: sum("taken"), dealtAt: places("dealtAt"), takenAt: places("takenAt") };
+  const ran = whys.some((w) => w.ran !== undefined) ? { ran: sum("ran") } : {}, runs = addedRuns(whys.map((w) => w.runs).filter(Boolean));
+  return { forks: sum("forks"), began: sum("began"), ...ran, gapBegan: sum("gapBegan"), gapNot: sum("gapNot"), dealt: sum("dealt"), taken: sum("taken"), dealtAt: places("dealtAt"), takenAt: places("takenAt"), ...(runs ? { runs } : {}) };
 }
 
 const signed = (x, places = 3) => `${x >= 0 ? "+" : ""}${x.toFixed(places)}`;
 
 /**
- * **Why, in words** (`addedWhy`): how often holding the skill began it and the gap where it did and
- * did not, the life dealt and taken more for holding it, and the places struck whose life moved
- * most, each a pair of forks' mean; nothing where no pair kept its wounds.
+ * **Why, in words** (`addedWhy`): how often holding the skill took it up (and ran it itself: an
+ * Option naming it is begun for a walk to its window too, and the head punch's 89% begun was 36%
+ * thrown) and the gap where it did and
+ * did not, the life dealt and taken more for holding it, the places struck whose life moved
+ * most, each a pair of forks' mean, and what each run of the skill traded beside the runs it stands
+ * in for (`runsText`); nothing where no pair kept its wounds.
  */
 export function whyText(why) {
   if (!why?.forks) return "";
   const n = why.forks, began = why.began, not = n - began;
   const moved = (at) => Object.entries(at).map(([place, [held, without]]) => [place, (held - without) / n]).filter(([, d]) => Math.abs(d) >= 5e-4)
     .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3).map(([place, d]) => `${place} ${signed(d)}`).join(", ") || "none";
-  return `why, over ${n} pairs of forks: it began the skill in ${Math.round(began / n * 100)}% of them`
+  const runs = runsText(why.runs);
+  return `why, over ${n} pairs of forks: it took the skill up in ${Math.round(began / n * 100)}% of them${why.ran === undefined ? "" : ` and ran it in ${Math.round(why.ran / n * 100)}%`}`
     + `${began ? `, the gap there ${signed(why.gapBegan / began)}` : ""}${not ? ` and ${signed(why.gapNot / not)} where it did not` : ""}; `
-    + `holding it, it dealt ${signed(why.dealt / n)} and took ${signed(why.taken / n)}; dealt more to ${moved(why.dealtAt)}; took more to ${moved(why.takenAt)}`;
+    + `holding it, it dealt ${signed(why.dealt / n)} and took ${signed(why.taken / n)}; dealt more to ${moved(why.dealtAt)}; took more to ${moved(why.takenAt)}${runs ? `; ${runs}` : ""}`;
 }
 
 /**
- * **A change's fights against its baseline's**, state by state over the states both read: the mean
- * change of the skill's value and its standard error, or null where they share too few.
+ * **A change's reading against its baseline's**, each a value by name (a fight state's, a drill
+ * trial's), over the names both read: the mean change and its standard error, or null where they
+ * share too few.
  */
-export function pairedFights(before, after) {
+export function pairedOver(before, after) {
   const diffs = Object.keys(before ?? {}).filter((file) => file in (after ?? {})).map((file) => after[file] - before[file]);
   if (diffs.length < 10) return null;
   const mean = diffs.reduce((a, b) => a + b, 0) / diffs.length, spread = diffs.reduce((a, d) => a + (d - mean) ** 2, 0) / (diffs.length - 1);

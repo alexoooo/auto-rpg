@@ -97,7 +97,7 @@ const byMachine = (tasks, draw) => {
 const inFlight = (tasks) => {
   const open = tasks.filter((task) => task.workflow === "skill" && task.step !== "closed"), held = tasks.filter((task) => task.holder !== null);
   return el("div", {}, open.some((task) => task.mine) ? null : note("No skill task open on this machine."),
-    ...byMachine(open, (task) => el("div", { className: "skill" }, el("h3", {}, `${task.input.body}'s ${task.input.variation}`, machineOf(task)), workflowChart(task), progressChart(task))),
+    ...byMachine(open, (task) => el("div", { className: "skill" }, el("h3", {}, `${task.input.body}'s ${task.input.variation}`, machineOf(task)), workflowChart(task), progressChart(task), foretoldTable(task))),
     held.length === 0 ? note("Nothing is held.") : table(["Task", "Step", "Held by", "Since", "On"], held.map((task) => {
       const c = task.step === "play" ? task.proposal?.configuration : null, on = task.workflow === "skill" ? `${task.input.body}'s ${task.input.variation}` : c ? configurationText(c) : "";
       return [el("code", { textContent: task.id }), task.step, task.holder.by, timeText(task.holder.since), on];
@@ -339,6 +339,17 @@ ${said}` });
   add("text", { x: width - RIGHT, y: height - 4, "text-anchor": "end" }, { text: `${timeText(columns.at(-1).at)}, ${measures.length} measures and ${columns.length - measures.length} probes in order` });
   return done(note("Each column a code the hub measured, and, fainter and smaller, each probe between them: a look at the tree before it was committed, read on its drill in a few minutes and in fights only where nothing of the game was left uncommitted. Above: what holding the skill is worth in fights, a dot with twice its error either side; green is past the gate (the whole whisker above 0), red is worse than not holding it, grey is not told apart, × not read; a dashed line is its panel drawn again. Below: the share of its whole drill it passed, every rung's trials together, what a change is judged on; the dot green where its look was judged like the motion, red where not; ▾ the trials it fell in. Rung by rung, where its look climbed its ladder: its cell, the trials a working skill passes nearly whole, then the drill's harder rungs, the hardest lowest, each square the greener the more of its trials there it passed. Hover for the numbers."));
 };
+
+/**
+ * **Whether a skill task's cheaper readings say what its fights then say** (`foretold`,
+ * src/app/hub-record.ts): a row for each reading of its drill, over the changes measured on it and
+ * in fights. A change is tried on a reading that costs minutes only as far as that reading goes
+ * the way the fights do.
+ */
+const foretoldTable = (task) => !task.foretold?.length ? null : el("div", {},
+  table(["Reading", "Changes read on it and in fights", "Told as its fights told", "Told the other way", "Told nothing where its fights told", "Told where its fights told nothing"],
+    task.foretold.map((row) => [row.level, row.read, row.agreed, row.opposed, row.missed, row.alone])),
+  note("Whether each cheaper reading of the skill says what its fights then say, over every change measured: a reading tells a change where it moved past twice its error. One that tells as the fights told is a reading to try changes on in minutes; one that tells nothing where the fights told, or the other way, is not."));
 
 /** A skill task: what it works on and where it is, its history newest first, the strips of its code as kept, and the owner's buttons. */
 const skillTask = (task) => {
