@@ -675,6 +675,10 @@ export interface SkillTaskState {
 
 const isSkillEvent = (e: HubEvent): e is SkillEvent => e.type !== "tried" && e.type !== "compute" && e.type !== "limp";
 
+/** Whether two measures are of one skill on one game: the same look (the skill's code and records) read in fights forked on the same game. Only what measures it differs between them. */
+const sameSkill = (a: Measured, b: Measured): boolean => a.look !== null && a.look === b.look
+  && !!a.fights && !!b.fights && "game" in a.fights && "game" in b.fights && a.fights.game === b.fights.game;
+
 /** Every skill task in the record, the oldest opened first. */
 export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
   const facts = events.filter(isSkillEvent).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
@@ -690,8 +694,8 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
       case "measured":
         if (e.of !== "baseline") { t.after = e; break; }
         t.kept.push({ measured: e, change: null });
-        // The code first read, or read again (as fights are read again), is the best until a change makes progress on it.
-        if (!t.best || t.best.code === e.code) t.best = e;
+        // The code first read, or read again (as fights are read again, or as what measures it changed), is the best until a change makes progress on it.
+        if (!t.best || t.best.code === e.code || sameSkill(t.best, e)) t.best = e;
         break;
       case "changed":
         t.pending = e; t.after = null;
@@ -702,7 +706,8 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
         // A change making progress on the best is the best. Facts before `progress` were judged against the code they changed.
         // A run's writing (a price fitted again, what each Option brings) is the hub's own and no try to take back: every fighter's Mind reads it,
         // so no reading before it is of the game it leaves, and its measure is what the task makes progress on from there.
-        if (e.kept && t.after && (t.pending?.by === "run" || (e.progress ?? e.did ?? "better") === "better")) t.best = t.after;
+        // And a code kept that is the best's skill on the best's game (`sameSkill`) is the best measured as it is measured now: nothing of it is to go back to.
+        if (e.kept && t.after && (t.pending?.by === "run" || (e.progress ?? e.did ?? "better") === "better" || (t.best !== null && sameSkill(t.best, t.after)))) t.best = t.after;
         t.pending = null; break;
       case "verdict":
         t.verdicts.set(e.look, e);
