@@ -76,7 +76,7 @@ import { hasActor, holdsNetwork, lookCode, lookDir } from "../research/look-gate
 import { notCode, repository } from "./code.mjs";
 import { FIGHTS, fightReader, inFights, pairedFights, subjectsOf } from "./fights.mjs";
 import { finish } from "./finish.mjs";
-import { BUDGET_HOURS, entrantOf, FINISH, INSTALL, instruction, nextOf, notWinning, ranOf, refereeing, RUNS, STALL, stagesOf, toInstall, TRIAL, unmetOf } from "./recipe.mjs";
+import { BUDGET_HOURS, entrantOf, FINISH, INSTALL, instruction, nextOf, notWinning, ranOf, refereeing, RUNS, STALL, stagesOf, toInstall, TRAIN_STALL, TRIAL, unmetOf } from "./recipe.mjs";
 import { ended, errorLine, lastJson } from "./runs.mjs";
 
 /** This hub's name in the record: its machine's. */
@@ -127,11 +127,20 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   const stepAt = skillStep;
   /** Where `s` is: here, against the code checked out; another hub's, as its record leaves it. */
   const stepOf = (s, code) => stepAt(s, mine(s) ? code : s.baseline?.code ?? "");
-  /** The search of `variation` at `code` (`SEARCHES`' name for it: the variation's own, or its skill's), or null where it has none. */
-  const searchOf = (variation, code = codeKey()) => {
-    const named = Object.keys(exported("research/skills/skill-search.mjs", "SEARCHES", code));
-    return [variation, variation.split("/")[0]].find((name) => named.includes(name)) ?? null;
+  /** `SEARCHES` at `code` (`research/skills/skill-search.mjs`): each search by its name, what of it is data. */
+  const searchesAt = (code = codeKey()) => exported("research/skills/skill-search.mjs", "SEARCHES", code);
+  /**
+   * The searches of `variation` at `code`, by `SEARCHES`' names for them, in the order they are run: its own or, where it has
+   * none, its skill's (its settings' search), then each named under it (`<variation>/<which>`: a learned actor's training over those settings).
+   */
+  const searchesOf = (variation, code = codeKey()) => {
+    const named = Object.keys(searchesAt(code)), own = [variation, variation.split("/")[0]].find((name) => named.includes(name));
+    return [...(own ? [own] : []), ...named.filter((name) => name.startsWith(`${variation}/`))];
   };
+  /** The search of `variation` at `code` a tune runs where none is named: its first, or null where it has none. */
+  const searchOf = (variation, code = codeKey()) => searchesOf(variation, code)[0] ?? null;
+  /** How many readings in a row not raised end `search` (`STALL`; `TRAIN_STALL` where it trains an actor, a reading a kept checkpoint). */
+  const stallOf = (search) => searchesAt()[search]?.train ? TRAIN_STALL : STALL;
   /** Do `work` with the hub holding task `id`, let go when it ends. */
   const asHub = async (id, work) => {
     holders.set(id, { by: "hub", since: now() });
@@ -206,7 +215,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const stages = stagesOf(s, step, code, running.get(id) ?? null, (kind) => jobs.has(`${kind} ${id}`), !notWinning(fights));
     return { id, workflow: "skill", step, holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null,
       next: mine(s) ? nextOf(id, step, stages, { holder: holders.get(id) ?? null, fights, error: errors.get(id) ?? null, probing: running.get(id) === "probe" || jobs.has(`probe ${id}`), best: backTo(s, fights) }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
-      input: { instruction: instruction(id), body, variation, cell, hub, panel: s.task.panel ?? null, search: searchOf(variation, code) },
+      input: { instruction: instruction(id), body, variation, cell, hub, panel: s.task.panel ?? null, search: searchOf(variation, code), searches: searchesOf(variation, code) },
       facts: s.facts, baseline: s.baseline, fights: fights ?? null, candidate: s.candidate, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
       looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], shows: looked ? showsOf(looked) : [],
       stages };
@@ -390,10 +399,10 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
 
   /**
    * Run a script of the repository's to its end, task `id`'s to stop while it runs: its exit, what
-   * it printed, and why it failed. Given `hours`, its readings are watched (`STALL`): its first
-   * prices it (`priced`), and the hub ends it where they say so (`stopped`, why).
+   * it printed, and why it failed. Given `hours`, its readings are watched: its first
+   * prices it (`priced`), and the hub ends it where they say so (`stopped`, why: `stall` in a row not raised, or its budget spent).
    */
-  async function script(id, args, hours = null) {
+  async function script(id, args, hours = null, stall = STALL) {
     const child = node(args);
     searching.set(id, child);
     let readings = 0, mark = -Infinity, since = 0, stopped = null;
@@ -406,7 +415,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       }
       const level = Math.max(judged ?? -Infinity, against ?? -Infinity);
       if (level > mark) { mark = level; since = 0; } else since++;
-      stopped = since >= STALL ? `its judged score ${mark.toFixed(4)} not raised in ${STALL} readings`
+      stopped = since >= stall ? `its judged score ${mark.toFixed(4)} not raised in ${stall} readings`
         : seconds >= hours * 3600 ? `its budget of ${hours} h spent` : null;
       if (stopped) child.kill();
     };
@@ -416,7 +425,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   }
 
   /** End task `id`'s search with `fact` (`tuned`), committed. */
-  const tuned = (id, out, fact, said) => { stopping.delete(id); record({ type: "tuned", at: now(), task: id, out, ...fact }); commitRecord(`${id}: its search ${said}`); };
+  const tuned = (id, out, fact, said) => { stopping.delete(id); record({ type: "tuned", at: now(), task: id, search: searchRun(stateOf(id)), out, ...fact }); commitRecord(`${id}: its search ${said}`); };
+  /** The search task state `s` is running, or whose best it holds: the one its tune named (a best held from before a tune named one is its variation's first). */
+  const searchRun = (s) => s.tuning?.search ?? s.candidate?.search ?? searchOf(s.task.variation);
 
   /** Run task `id`'s search (resumed where its file is), confirm its best against the record, and look at the best where it is kept. */
   async function runSearch(id) {
@@ -425,7 +436,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const { body, variation, cell } = s.task, { out, search, generations, hours = BUDGET_HOURS } = s.tuning;
     await asHub(id, async () => {
       const searched = await script(id, ["research/skills/skill-search.mjs", search, body, "--out", out,
-        ...(generations ? ["--generations", String(generations)] : ["--patience", "30"]), ...(existsSync(join(root, out)) ? ["--resume"] : [])], hours);
+        ...(generations ? ["--generations", String(generations)] : ["--patience", "30"]), ...(existsSync(join(root, out)) ? ["--resume"] : [])], hours, stallOf(search));
       // Ended by the hub on its readings, a search is confirmed as one ended on its plateau.
       const stopped = searched.stopped ? { stopped: searched.stopped } : {};
       if (searched.failed) return void tuned(id, out, { failed: searched.failed }, `failed: ${searched.failed}`);
@@ -451,7 +462,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   async function writeBest(id) {
     const s = stateOf(id);
     if (!s?.candidate || !s.approved || !mine(s)) return;
-    const { body } = s.task, { out, score, look: looked } = s.candidate, search = searchOf(s.task.variation);
+    const { body } = s.task, { out, score, look: looked } = s.candidate, search = searchRun(s);
     await asHub(id, async () => {
       const written = await script(id, ["research/skills/skill-search.mjs", search, body, "--confirm", out, "--write"]), files = repo.uncommitted();
       if (written.failed || !files.length) return void tuned(id, out, { failed: written.failed ?? "its confirmation kept the record: nothing written" }, "wrote nothing");
@@ -635,13 +646,14 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       return answer(200, shown(stateOf(id)));
     },
 
-    /** Tune the skill: its search begun on the code kept, by the owner or whoever holds it (`generations` a count in place of its plateau, `hours` its budget in place of `BUDGET_HOURS`). */
-    tune(id, { by, generations, hours }) {
-      const s = stateOf(id), search = searchOf(s.task.variation), refused = refusedTo(s, by, "tuned");
+    /** Tune the skill: its search begun on the code kept (`search` one of its variation's by name, its first where none is named), by the owner or whoever holds it (`generations` a count in place of its plateau, `hours` its budget in place of `BUDGET_HOURS`). */
+    tune(id, { by, search: named, generations, hours }) {
+      const s = stateOf(id), searches = searchesOf(s.task.variation), search = named ?? searches[0] ?? null, refused = refusedTo(s, by, "tuned");
       if (refused) return refused;
       const step = stepAt(s, codeKey());
       if (step !== "change") return refuse(409, `it is ${step}: a search begins on a code kept and looked at`);
       if (!search) return refuse(409, `${s.task.variation} has no search: one is added to SEARCHES (research/skills/skill-search.mjs) as a change`);
+      if (!searches.includes(search)) return refuse(400, `search: one of ${s.task.variation}'s (${searches.join(", ")}), or none for its first`);
       if (s.verdicts.get(s.baseline.look)?.looks !== true) return refuse(409, "its code does not look like the motion: a search tunes only what does (the recipe's look gate)");
       if (s.baseline.passed < 1) return refuse(409, "it passes none of its trials: one that succeeds on none is not tuned");
       if (notWinning(fightsOn(s))) return refuse(409, notWinning(fightsOn(s)));

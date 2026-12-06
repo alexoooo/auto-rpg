@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import "./harness/preload-data.mjs"; // the frontier names its fighters from the game's data, as the hub's server loads it
 import { FIGHT_BOUTS, fightReader } from "../hub/fights.mjs";
-import { notWinning, RUNS, STALL } from "../hub/recipe.mjs";
+import { notWinning, RUNS, STALL, TRAIN_STALL } from "../hub/recipe.mjs";
 import { skillWorkflow } from "../hub/skill.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { characterNamed, modelCharacter } from "../src/core/bodies/models.ts";
@@ -117,7 +117,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     let queue = Promise.resolve();
     const hub = skillWorkflow({
       root, facts: () => facts, record: (fact) => facts.push(fact), now: () => new Date().toISOString(), look, node,
-      exported: (module, name) => name === "SEARCHES" ? { "kick/front": {} } : banks,
+      exported: (module, name) => name === "SEARCHES" ? { "kick/front": {}, "kick/front/actor": { train: {} }, "kick/low": {} } : banks,
       commitRecord: (message, paths = []) => { if (paths.length) git("add", "-f", ...paths); git("commit", "-q", "--allow-empty", "-m", message); },
       run: (job) => { queue = queue.then(job); }, fight, fights,
     });
@@ -244,6 +244,15 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.equal(step(), "change");
     assert.match(readFileSync(join(root, facts.findLast((f) => f.type === "measured").look, "verdict.md"), "utf8"), /Looks like the motion: yes/,
       "the best written keeps the verdict on its settings in its own look's verdict.md, where the install's fit reads it");
+    // Its second search, a learned actor's training over the settings written: a tune of its own by name, ended on a training's plateau, its best not written on a no.
+    assert.deepEqual(ok(hub.get(id)).input.searches, ["kick/front", "kick/front/actor"], "a variation's searches are its own and those named under it, in the order they run");
+    assert.match(hub.tune(id, { by: "owner", search: "kick/low" }).body.error, /search: one of kick\/front's \(kick\/front, kick\/front\/actor\)/, "a tune runs no other variation's search");
+    ok(hub.tune(id, { by: "owner", search: "kick/front/actor" }));
+    await settled();
+    assert.deepEqual(facts.filter((f) => f.type === "tuned").map((f) => f.search), ["kick/front", "kick/front/actor"], "each search's end names it");
+    assert.match(facts.findLast((f) => f.type === "tuned").stopped, new RegExp(`not raised in ${TRAIN_STALL} readings`), "a training reads once a kept checkpoint, so it is ended on fewer readings than a search");
+    ok(hub.verdict(id, { by: "looker", looks: false, note: "its best with its actor, not a kick" }));
+    assert.deepEqual([step(), readFileSync(join(root, "src/skill.json"), "utf8")], ["change", JSON.stringify(best)], "a no leaves the record as it was");
     await change("src/skill.json", JSON.stringify({ trials: 4, passed: 1, down: 1, value: 0.25, fights: best.value }), "installed: its predictor fitted again, the same in fights");
     await verdict("installed, a kick");
     assert.match(hub.end(id, { by: agent }, "closed").body.error, /not done \(fingerprint, inventory, bank.*say why/, "a task closed before it is installed is not done, and says why");
@@ -315,6 +324,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       "ran trial agent", "tuning agent", "priced", "tuned best",
       "verdict looker true",
       "changed search", "measured change", "judged true",
+      "tuning owner", "priced", "tuned best", "verdict looker false",
       "changed agent", "measured change", "judged true held",
       "verdict looker true",
       "ran fingerprint agent", "ran inventory agent", "ran bank agent", "ran fork agent",

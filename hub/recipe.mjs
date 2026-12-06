@@ -36,9 +36,12 @@ export const WAIT = 100;
  * `{"reading": { judged, against, seconds }}` on its stderr: the score its result is judged on so
  * far, null before one is read; what that score must beat; its seconds in all) is ended once
  * `STALL` readings in a row have not raised the higher of the two, or once its seconds pass its
- * budget (`BUDGET_HOURS` where none is asked). Its first reading prices it (`priced`).
+ * budget (`BUDGET_HOURS` where none is asked). Its first reading prices it (`priced`). A search that
+ * trains a learned actor (its `SEARCHES` entry's `train`) reads once a kept checkpoint, a million
+ * decisions, where one that tunes settings reads once a generation, so it is ended at `TRAIN_STALL`:
+ * the recipe's plateau, 5 M decisions without a kept gain, which is never before its 2 M.
  */
-export const STALL = 12, BUDGET_HOURS = 4;
+export const STALL = 12, TRAIN_STALL = 5, BUDGET_HOURS = 4;
 
 /**
  * **The recipe's install runs** (its step 5), in its order: each a script the hub runs for a task
@@ -235,7 +238,8 @@ export const instruction = (id) => [
   `   - Looking like the motion, passing a trial and fighting better in its fight reading: POST /tasks/${id}/run { "by", "run": "trial" }, its trial: the finish on its panel's strongest fighter alone, holding the skill against itself not holding it in the same bouts against the panel's others, met unless it fights worse there. `
     + "Not met, the skill is developed again from its bouts (GET /bouts/<fighter>) and trialled again; nothing is tuned or installed until it is met.",
   `   - Its trial met: where its "input.search" is null, a change adding it to SEARCHES (research/skills/skill-search.mjs); `
-    + `then POST /tasks/${id}/tune { "by" } (the recipe's step 4: timings and gains, never its shape). Its best comes back at "look" as the look of its settings, and a yes writes it as a change.`,
+    + `then POST /tasks/${id}/tune { "by" } (the recipe's step 4: timings and gains, never its shape). Its best comes back at "look" as the look of its settings, and a yes writes it as a change. `
+    + `Where it has more than one ("input.searches": its settings' search, then a learned actor's training over them, named "<its variation>/<which>"), each is a tune of its own, in that order: { "by", "search": "<its name>" }.`,
   `   - Tuned (its search ended): installed by the hub's runs (the recipe's step 5), POST /tasks/${id}/run { "by", "run" } for each of ${INSTALL.map((one) => one.run).join(", ")} in that order, `
     + "then fingerprint and inventory again; the code a run needs (its entrant in PREDICTOR_BANKS) is a change like any other. What a run writes comes back as a change, "
     + "and what it prints is its \"ran\" fact: read it there, and put each reading in the next change's note.",

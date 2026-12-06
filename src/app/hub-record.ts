@@ -26,7 +26,7 @@
  *   of) looks like the motion, and what its frames show (`note`), a no left to the agent to act on
  *   (`reverted` on facts from when the hub reverted it); one on a search's best (`candidate`) is on
  *   the look of its settings;
- * - `tuning`: the skill's search (`research/skills/skill-search.mjs`) begun on the code kept, its
+ * - `tuning`: one of the skill's searches (`research/skills/skill-search.mjs`: its settings', or a learned actor's training over them) begun on the code kept, its
  *   progress kept in `out`, run within `hours`; `priced`: what its first reading cost
  *   (`seconds`), and the budget it runs in; `tuned`: how it ended (`stopped` where the hub ended
  *   it on its readings): its best confirmed against the record and looked at (`kept` "best",
@@ -302,6 +302,8 @@ export interface Tuned {
   readonly type: "tuned";
   readonly at: string;
   readonly task: string;
+  /** Which of its searches ended; none on a fact from when a skill had one. */
+  readonly search?: string;
   readonly out: string;
   readonly kept?: "best" | "record" | "start";
   readonly score?: { readonly best: number; readonly base: number; readonly against: string };

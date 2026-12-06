@@ -180,7 +180,11 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 - **The hub ends it on its readings** (`STALL`, `hub/recipe.mjs`): its first prices it (`priced`,
   on the task), and it is ended once 12 generations have not raised the score its result is
   judged on (its checked best on the worse of its rates) past the start's, or once its budget is
-  spent (4 h, or the tune's `hours`); what it has is then confirmed as at a plateau. The head
+  spent (4 h, or the tune's `hours`); what it has is then confirmed as at a plateau. A variation's
+  searches are `SEARCHES`' names for it in the order they run, its own and then each named under
+  it (`<variation>/<which>`), each a tune of its own (`POST /tasks/<id>/tune { by, search }`); one
+  that trains a learned actor (its entry's `train`) reads once a kept checkpoint and is ended once
+  5 have not raised it (`TRAIN_STALL`), [Training](#training)'s plateau. The head
   punch's search ran 14 generations, 7.5 h, to a best of 0.117 against its start's 0.067 at 120 Hz
   that scored 0.027 against 0.045 at 480 Hz; its confirmation kept the record.
 - **Its result is the best it keeps on the worse of its rates**: each best that rises is read at

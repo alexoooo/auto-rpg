@@ -338,8 +338,10 @@ const skillTask = (task) => {
   const progress = task.tuning?.progress, searching = task.step === "tune" && task.tuning ? el("p", { className: "note" },
     `Searching (${task.tuning.search}) since ${timeText(task.tuning.at)}: ${progress ? `generation ${progress.generations}, best score ${progress.best?.toFixed(3) ?? "–"}, ${Math.round(progress.seconds / 60)} min` : "starting"}. `,
     task.mine ? el("button", { className: "act", type: "button", textContent: "Stop", onclick: () => post(`/tasks/${task.id}/stop`, {}, said) }) : null) : null;
-  const tune = task.mine && task.step === "change" && task.input.search ? el("button", { className: "act", type: "button", textContent: "Tune", title: `its search (${task.input.search}) to its plateau`,
-    onclick: () => post(`/tasks/${task.id}/tune`, {}, said) }) : null;
+  // Each of its searches a tune of its own: its settings' search, then a learned actor's training over them.
+  const searches = task.input.searches ?? (task.input.search ? [task.input.search] : []);
+  const tune = task.mine && task.step === "change" && searches.length ? el("span", {}, ...searches.flatMap((search) => [el("button", { className: "act", type: "button", textContent: searches.length > 1 ? `Tune ${search}` : "Tune", title: `its search (${search}) to its plateau`,
+    onclick: () => post(`/tasks/${task.id}/tune`, { search }, said) }), " "])) : null;
   const where = `${task.step}${task.holder ? `, held by ${task.holder.by}` : ""}`;
   // At its look, the owner's verdict on the strips beneath: what the frames show, and whether that is the motion.
   const noteBox = el("input", { placeholder: "what the frames show, against how a person does the motion", style: "width: 40em" });
