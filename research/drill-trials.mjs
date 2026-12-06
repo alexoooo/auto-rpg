@@ -213,8 +213,11 @@ export function searchScore(trial, { value, reading, outcome, ended }) {
 /** Whether a trial's `reading` went down: a blow's or a cover's `down`, a move's `fell`, a travel's or a stand's `fellAt`. */
 const wentDown = (reading) => !!(reading?.down || reading?.fell) || (reading?.fellAt ?? null) !== null;
 
-/** A played trial as a worker sends it back: its name, outcome, whether its drill passes it and the gates it fell short of where its drill names them (`short`), why its drill last said it waited or was refused or out of its window (`reason`, `StrikeReading.reason`), value and search score, where its actor ended (`Position`), and whether it went down (`wentDown`). */
-const brief = (trial, played) => ({ name: played.name, outcome: played.outcome, passed: played.passed, short: Array.isArray(played.reading?.short) ? played.reading.short : null, reason: typeof played.reading?.reason === "string" ? played.reading.reason : "", value: played.value, score: searchScore(trial, played), ended: played.ended,
+/** The place of its target a trial's `reading` says its blow wounded most (`StrikeReading.dealt`), or null where it reads none. */
+const metOf = (reading) => Object.entries(reading?.dealt ?? {}).reduce((most, one) => most === null || one[1] > most[1] ? one : most, null)?.[0] ?? null;
+
+/** A played trial as a worker sends it back: its name, outcome, whether its drill passes it and the gates it fell short of where its drill names them (`short`), why its drill last said it waited or was refused or out of its window (`reason`, `StrikeReading.reason`), the place of its target its blow wounded most (`met`, `metOf`) and its limb's nearest approach to its aim (`nearest`, `StrikeReading.nearest`, m), value and search score, where its actor ended (`Position`), and whether it went down (`wentDown`). */
+const brief = (trial, played) => ({ name: played.name, outcome: played.outcome, passed: played.passed, short: Array.isArray(played.reading?.short) ? played.reading.short : null, reason: typeof played.reading?.reason === "string" ? played.reading.reason : "", met: metOf(played.reading), nearest: typeof played.reading?.nearest === "number" ? played.reading.nearest : null, value: played.value, score: searchScore(trial, played), ended: played.ended,
   down: wentDown(played.reading) });
 
 /**

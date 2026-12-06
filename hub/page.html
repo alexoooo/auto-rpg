@@ -310,7 +310,9 @@ const progressChart = (task) => {
       const tally = (counts) => Object.entries(counts).map(([name, n]) => `${n} ${name}`).join(", ");
       const said = r.failed ? `${r.rung}: not played, ${r.failed}` : `${r.rung}: ${r.passed}/${r.trials} passed, ${r.down} down, value ${r.value ?? "–"}${r.outcomes ? `
 its trials came out: ${tally(r.outcomes)}` : ""}${r.outside ? `
-never in its window, by the term missed: ${tally(r.outside)}` : ""}`;
+never in its window, by the term missed: ${tally(r.outside)}` : ""}${r.met ? `
+touching elsewhere or a guard, by the place met: ${tally(r.met)}` : ""}${r.nearest ? `
+missing, as near its aim as ${r.nearest.join(" / ")} m (quartiles)` : ""}`;
       add("rect", { x: x(k) - half, y, width: 2 * half, height: ROW - 4, rx: 2, fill: r.failed || !r.trials ? "none" : GOOD, "fill-opacity": 0.12 + 0.88 * share, stroke: r.failed ? BAD : "#c9b59640" }, { tip: `${timeText(m.at)}, ${which}
 ${said}` });
       if (wide && !m.probe && !r.failed) add("text", { x: x(k) + 11, y: y + 11 }, { text: `${r.passed}/${r.trials}` });

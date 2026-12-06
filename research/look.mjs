@@ -10,7 +10,8 @@
  * actor and its foe in a bout, the riser alone on a fall; a trial never in its window, where the
  * skill never acts, drawn whole, its approach. Such trials are counted by the first term of their
  * window they missed as they ended (`outside`: `near`, `far`, `aside`, `facing`, `fast`; the
- * drill's last reason, `WindowMiss`). A trial counts where its cell values it (`trialValue`: a strike offered, a fall with an
+ * drill's last reason, `WindowMiss`); those whose limb touched and not as its drill asks (`elsewhere`, `guarded`) by the place of
+ * the target it wounded most (`met`), and those thrown that touched nothing (`missed`) by how near the limb came to its aim (`nearest`, its quartiles, m). A trial counts where its cell values it (`trialValue`: a strike offered, a fall with an
  * attempt at its way up). It is kept in `research/looks/<body>/<variation>/<code>/`,
  * `<code>` the hash of the skill's code and records (`lookCode`, `look-gate.mjs`): `look.json` (the counts and each
  * strip's frames, their time and stage, and where its drill names its gates, how many trials fell short of each: `short`) and `strip-<k>.png`, which Git does not keep: this redraws it. Beside them, `verdict.md`, written by
@@ -180,14 +181,18 @@ async function main() {
     writeFileSync(join(dir, name), stripPng(frames.map((f) => f.drawn)));
     shown.push({ strip: name, trial: trials[at].name, rung: trials[at].protocol, outcome: played[at].outcome, down: played[at].down, frames: frames.map(({ time, stage }) => ({ time, stage })) });
   }
-  // How `results` came out, by outcome; and those never in their window, by the first of its terms they missed as they ended (their drill's last reason, `WindowMiss`): which way to move the window, or the walk to it.
+  // How `results` came out, by outcome; those never in their window, by the first of its terms they missed as they ended (their drill's last reason, `WindowMiss`): which way to move the window, or the walk to it;
+  // those whose limb touched and not as its drill asks, by the place it wounded most (`met`): what stood in the blow's line; and those thrown that touched nothing, the quartiles of how near the limb came to its aim (`nearest`, m).
   const cameOut = (results) => {
-    const outcomes = {}, outside = {};
+    const outcomes = {}, outside = {}, met = {};
     for (const one of results) outcomes[one.outcome ?? "none"] = (outcomes[one.outcome ?? "none"] ?? 0) + 1;
     for (const one of results) if (one.outcome === "outside") { const miss = one.reason || "unread"; outside[miss] = (outside[miss] ?? 0) + 1; }
-    return { outcomes, outside };
+    for (const one of results) if ((one.outcome === "elsewhere" || one.outcome === "guarded") && one.met) met[one.met] = (met[one.met] ?? 0) + 1;
+    const short = results.filter((one) => one.outcome === "missed" && typeof one.nearest === "number").map((one) => one.nearest).sort((a, b) => a - b);
+    return { outcomes, ...(Object.keys(outside).length ? { outside } : {}), ...(Object.keys(met).length ? { met } : {}),
+      ...(short.length ? { nearest: [.25, .5, .75].map((q) => +short[Math.min(short.length - 1, Math.floor(q * short.length))].toFixed(3)) } : {}) };
   };
-  const { outcomes, outside } = cameOut(played);
+  const came = cameOut(played), { outcomes } = came;
   const ends = endsOf(trials[0].skill);
   // Each rung's own counts over the trials that count, a cell reading more than one (the kick's middle and base), and its mean value as its cell values a trial (`trialValue`).
   const rungsOf = (those, results) => {
@@ -203,19 +208,19 @@ async function main() {
   const rungs = rungsOf(trials, played);
   // Its ladder, easiest first: each rung's counts, none where no trial of it counted (a fight that never came to its moment), and how every trial played there came out, the reason a rung reads low.
   const ladder = climbed.map((one, k) => ({ rung: one.rung, ...(climbs[k].failed ? { failed: climbs[k].failed }
-    : { ...(rungsOf(one.trials, climbs[k])[one.rung] ?? { trials: 0, passed: 0, landed: 0, down: 0, endedAsItMust: 0, value: null }), ...(({ outcomes, outside }) => ({ outcomes, ...(Object.keys(outside).length ? { outside } : {}) }))(cameOut(climbs[k])) }) }));
+    : { ...(rungsOf(one.trials, climbs[k])[one.rung] ?? { trials: 0, passed: 0, landed: 0, down: 0, endedAsItMust: 0, value: null }), ...cameOut(climbs[k]) }) }));
   const struck = played.filter((_, k) => counted[k]);
   // What gates its drill names (a travel case's `short`), each with how many trials fell short of it: which phase to work next.
   const shortOf = {};
   for (const one of struck) for (const gate of one.short ?? []) shortOf[gate] = (shortOf[gate] ?? 0) + 1;
   const look = { body, variation, code, tuning, alone, cell: `${cell.body} ${cell.skill} ${trials[0].drill}/${trials[0].protocol}`, trials: struck.length,
     passed: struck.filter((one) => one.passed).length, landed: struck.filter(reached).length, down: struck.filter((one) => one.down).length,
-    ends, endedAsItMust: struck.filter((one) => ends.includes(one.ended)).length, outcomes, ...(Object.keys(outside).length ? { outside } : {}), ...(Object.keys(shortOf).length ? { short: shortOf } : {}), rungs, ...(ladder.length ? { ladder } : {}), strips: shown };
+    ends, endedAsItMust: struck.filter((one) => ends.includes(one.ended)).length, ...came, ...(Object.keys(shortOf).length ? { short: shortOf } : {}), rungs, ...(ladder.length ? { ladder } : {}), strips: shown };
   writeFileSync(join(dir, withActor ? "actor.json" : "look.json"), JSON.stringify(look, null, 1) + "\n");
   const verdict = join(dir, "verdict.md");
   if (!withActor && !existsSync(verdict)) writeFileSync(verdict, [`# ${body}'s ${variation} at ${code}${alone ? ", its actor off" : ""}`, "", "Looks like the motion: no", "",
     "What the strips show, against how a person does it:", ""].join("\n") + "\n");
-  console.log(`${relative(ROOT, dir)}: passed ${look.passed}/${look.trials} (its drill's own success), landed ${look.landed}/${look.trials}, down ${look.down}/${look.trials}, ended ${ends.join(" or ")} ${look.endedAsItMust}/${look.trials}, ${JSON.stringify(outcomes)}${look.outside ? `, outside by the term it missed ${JSON.stringify(look.outside)}` : ""}${look.short ? `, short of ${JSON.stringify(look.short)}` : ""}, by rung ${JSON.stringify(rungs)}${ladder.length ? `; up its ladder ${ladder.map((one) => `${one.rung} ${one.failed ? `not played (${one.failed})` : `${one.passed}/${one.trials}`}`).join(", ")}` : ""}; strips ${shown.map((s) => s.strip).join(", ")}; its verdict ${relative(ROOT, verdict)}`);
+  console.log(`${relative(ROOT, dir)}: passed ${look.passed}/${look.trials} (its drill's own success), landed ${look.landed}/${look.trials}, down ${look.down}/${look.trials}, ended ${ends.join(" or ")} ${look.endedAsItMust}/${look.trials}, ${JSON.stringify(outcomes)}${look.outside ? `, outside by the term it missed ${JSON.stringify(look.outside)}` : ""}${look.met ? `, touching elsewhere or a guard, by the place met ${JSON.stringify(look.met)}` : ""}${look.nearest ? `, missing, as near its aim as ${look.nearest.join(" / ")} m (quartiles)` : ""}${look.short ? `, short of ${JSON.stringify(look.short)}` : ""}, by rung ${JSON.stringify(rungs)}${ladder.length ? `; up its ladder ${ladder.map((one) => `${one.rung} ${one.failed ? `not played (${one.failed})` : `${one.passed}/${one.trials}`}`).join(", ")}` : ""}; strips ${shown.map((s) => s.strip).join(", ")}; its verdict ${relative(ROOT, verdict)}`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await main();
