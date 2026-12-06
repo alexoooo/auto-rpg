@@ -161,8 +161,8 @@ export interface Drawn {
  * A harder rung of a skill's drill, past its cell's: its trials that counted, those passed and down
  * and their mean value, how every trial played there came out (`outcomes`), of those never in
  * their window, the term each missed (`outside`), of those that touched and not as the drill asks, the
- * place each wounded most (`met`), of those that landed, the place of their target each wounded most
- * (`struck`), and of those thrown that touched nothing, the quartiles of how near
+ * place each wounded most (`met`), of those that landed, the segment of their target each wounded most
+ * (`struck`), each outcome's mean value over its trials that counted (`values`), and of those thrown that touched nothing, the quartiles of how near
  * the limb came to its aim (`nearest`, m); or why it was not played.
  */
 export interface Rung {
@@ -175,6 +175,7 @@ export interface Rung {
   readonly outside?: Readonly<Record<string, number>>;
   readonly met?: Readonly<Record<string, number>>;
   readonly struck?: Readonly<Record<string, number>>;
+  readonly values?: Readonly<Record<string, number>>;
   readonly nearest?: readonly number[];
   readonly failed?: string;
 }

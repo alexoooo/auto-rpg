@@ -312,7 +312,8 @@ const progressChart = (task) => {
 its trials came out: ${tally(r.outcomes)}` : ""}${r.outside ? `
 never in its window, by the term missed: ${tally(r.outside)}` : ""}${r.met ? `
 touching elsewhere or a guard, by the place met: ${tally(r.met)}` : ""}${r.struck ? `
-landing, by the place struck: ${tally(r.struck)}` : ""}${r.nearest ? `
+landing, by the place struck: ${tally(r.struck)}` : ""}${r.values ? `
+each outcome's mean value: ${Object.entries(r.values).map(([name, value]) => `${name} ${value}`).join(", ")}` : ""}${r.nearest ? `
 missing, as near its aim as ${r.nearest.join(" / ")} m (quartiles)` : ""}`;
       add("rect", { x: x(k) - half, y, width: 2 * half, height: ROW - 4, rx: 2, fill: r.failed || !r.trials ? "none" : GOOD, "fill-opacity": 0.12 + 0.88 * share, stroke: r.failed ? BAD : "#c9b59640" }, { tip: `${timeText(m.at)}, ${which}
 ${said}` });
