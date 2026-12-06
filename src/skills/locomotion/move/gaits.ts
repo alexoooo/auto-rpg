@@ -22,7 +22,8 @@ export const gaitChoices = (parts: PartLookup): readonly [GaitName, string][] =>
  * mass, `MeasuredBody`) and the gait's legs (`kind/variation`): the mean over the trials of a
  * Warrior sparring a Warrior, each square or staggered, 5,287 and 5,269 bodies (sd 0.10 m
  * stagger, 0.11 width, 0.015 and 0.020 height). What a walk by it leaves the body standing at in a
- * search (`Leaves.stance`); a body near none measured, or a gait none was measured walking by, has none.
+ * search (`Leaves.stance`); a body reads those of the measured body nearest it, however far, and a gait none was measured
+ * walking by has none.
  */
 const GAIT_STANCES: readonly (MeasuredBody & { readonly gaits: Readonly<Record<string, StanceNumbers>> })[] = deepFreeze([
   { stature: 1.77, mass: 79, gaits: {
@@ -31,7 +32,7 @@ const GAIT_STANCES: readonly (MeasuredBody & { readonly gaits: Readonly<Record<s
   } },
 ]);
 
-/** The gaits' stances a body of `spec` stands by (`GAIT_STANCES`): those measured on the body nearest it in its numbers, what it holds aside (a stance is its legs'); null where none is near. */
+/** The gaits' stances a body of `spec` stands by (`GAIT_STANCES`): those measured on the body nearest it in its numbers, however far, what it holds aside (a stance is its legs'); null where none was measured. */
 const stancesFor = (spec: BodySpec) => nearestBody(GAIT_STANCES, spec, false)?.gaits ?? null;
 
 /** How a body of `spec` walking on `legs` stands (`GAIT_STANCES`); null where none was measured. */

@@ -148,7 +148,7 @@ export interface FittedValue {
   readonly origin: string;
   /** The Minds that played the bouts it was fitted to (`Origin.minds`), where its tool wrote them. */
   readonly from?: Origin;
-  /** The bodies its bouts played, each as numbers (`MeasuredBody`): it reads a state between two bodies near them alone (`fittedOn`). */
+  /** The bodies its bouts played, each as numbers (`MeasuredBody`): each body a state is between is read as the nearest of them (`fittedOn`). */
   readonly bodies: readonly MeasuredBody[];
   readonly features: readonly string[];
   readonly horizons: readonly number[];
@@ -157,8 +157,8 @@ export interface FittedValue {
 
 /**
  * **Whether a model fitted on `bodies`' bouts reads a search** for a body of `own` against
- * `focus`: each near one of the bodies it was fitted on (`nearestBody`). Elsewhere what it reads
- * was never seen.
+ * `focus`: each read as the body it was fitted on nearest it, however far (`nearestBody`). A body
+ * holding what none of them held is read as none of them, and the model reads nothing of it.
  */
 export const fittedOn = (bodies: readonly MeasuredBody[], own: BodySpec, focus: Situation["focus"]): boolean =>
   !!focus && nearestBody(bodies, own) !== null && nearestBody(bodies, focus.spec) !== null;

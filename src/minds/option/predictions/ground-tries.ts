@@ -34,8 +34,8 @@ export const validGroundTries = (value: unknown): value is GroundTries => {
 
 /**
  * **Ground tries as a ground Option asks them** (`MeasuredTries`), for the body `body`
- * (found by its numbers, `nearestBody`), none for a body they were not fitted on: read where its focus is a body they were
- * fitted on too (`fittedOn`) and its Option was measured begun where the body lies; done in the
+ * (found by its numbers, `nearestBody`), none where no body they were fitted on holds what this one holds: read where its focus is read
+ * as a body they were fitted on too (`fittedOn`) and its Option was measured begun where the body lies; done in the
  * share that ended where it goes, the rest ending where they did.
  */
 export function groundTries(value: GroundTries, body: BodySpec): MeasuredTries | null {

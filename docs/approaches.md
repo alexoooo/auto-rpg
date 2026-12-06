@@ -1514,8 +1514,9 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
 - **The pressure is one model of both bodies, not a table a pairing**: what a foe's fighting
   took from a body in bouts is boosted trees a phase of the foe and a horizon (`PressureModel`,
   `research/minds/pressure-fit.mjs`) reading the range and both bodies' stature and mass, fitted
-  on every bout recorded; a pairing reads it where each body is near one it was fitted on
-  (`pairPressure`, `nearestBody`), else is priced by its strikes' rate, as is a phase of fewer
+  on every bout recorded; a pairing reads each body as the one it was fitted on nearest it, however far
+  (`pairPressure`, `nearestBody`; within a tenth of a metre and 10 kg until 2026-12-06), and is
+  priced by its strikes' rate where a body holds what none of them held, as is a phase of fewer
   than 200 moments (rising, 56). So a new body needs bouts against its mirror and one other, never
   against every body. Fitted on 13 bouts of man on man and 26 of rat against man, its held-out
   error a horizon over that of tables made the old way from the same bouts: man on man 0.94 to

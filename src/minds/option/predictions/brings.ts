@@ -84,7 +84,7 @@ export const validBrings = (value: unknown): value is Brings => {
  * **What a body's Options bring, as `value` measured it** (`MeasuredBrings`), for the body `body`
  * (found by its numbers, `nearestBody`): against a foe it was fitted on (`fittedSource`), standing, or lying where it was
  * fitted lying, the Option's price and what its trees read a second of the state and that price
- * over the Option's seconds, none less than none. Null for a body it was not fitted on.
+ * over the Option's seconds, none less than none. Null where no body it was fitted on holds what this one holds.
  */
 export function measuredBrings(value: Brings, body: BodySpec): MeasuredBrings | null {
   if (!nearestBody(value.bodies, body)) return null;

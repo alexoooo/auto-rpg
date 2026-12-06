@@ -80,7 +80,7 @@ const fallReader = remembered((rate: Trees) => moveTrees([rate], FALL_STATE_SIZE
  * `body` (found by its numbers, `nearestBody`): against a foe it was fitted on (`fittedSource`), one less the chance of none
  * over the seconds, falls coming at the rate its trees read, and each fall lying as its falls came
  * to rest (its shares made to sum to one); against any other, and with no focus, as the clinch and the guess say (`CLINCHED`).
- * Null for a body it was not fitted on.
+ * Null where no body it was fitted on holds what this one holds.
  */
 export function falling(value: Falls, body: BodySpec): Falling | null {
   if (!nearestBody(value.bodies, body)) return null;

@@ -58,8 +58,8 @@ export function walkFeatures(where: GroundPoint, velocity: GroundPoint, foe: Gro
 }
 
 /**
- * **Walk times as a walk asks them** (`Arrivals`), for the body `body` (found by its numbers, `nearestBody`), none for a body
- * they were not fitted on: read where its focus is a body they were fitted on too (`fittedOn`), its
+ * **Walk times as a walk asks them** (`Arrivals`), for the body `body` (found by its numbers, `nearestBody`), none where no body
+ * they were fitted on holds what this one holds: read where its focus is read as a body they were fitted on too (`fittedOn`), its
  * gait was fitted and the state is within the span its states cover (`over`), the seconds and
  * speed no less than none.
  */

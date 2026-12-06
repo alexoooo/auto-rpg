@@ -39,7 +39,7 @@ export const validSwitchCosts = (value: unknown): value is SwitchCosts => {
   return !!v && typeof v === "object" && validBodies(v.bodies) && validKinds(v.kinds) && (v.samePlace === undefined || validKinds(v.samePlace?.kinds));
 };
 
-/** **Switch costs as the selection asks them** (`LetGo`), for the body `body`: none for a body they were not fitted on; null for a kind they did not measure for that rival. */
+/** **Switch costs as the selection asks them** (`LetGo`), for the body `body`: none where no body they were fitted on holds what this one holds; null for a kind they did not measure for that rival. */
 export function switchCosts(value: SwitchCosts, body: BodySpec): LetGo | null {
   if (!nearestBody(value.bodies, body)) return null;
   return (kind, ran, rival) => {

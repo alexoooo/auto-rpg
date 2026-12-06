@@ -43,16 +43,16 @@ export const bodiesApart = (a: MeasuredBody, b: MeasuredBody): number => holdsAl
   ? Math.max(Math.abs(a.stature - b.stature) / STRUCK_SPANS.stature, Math.abs(a.mass - b.mass) / STRUCK_SPANS.mass) : Infinity;
 
 /**
- * **Of the bodies `measured`, the one a body of `spec` reads**: the nearest it within a span
- * (`bodiesApart`), the first of those as near; null where none is that near. Where `holding` is
- * false, what the body holds is set aside, for a reading of what holding does not change.
+ * **Of the bodies `measured`, the one a body of `spec` reads**: the nearest it (`bodiesApart`),
+ * however far, the first of those as near; null where none holds what it holds. Where `holding`
+ * is false, what the body holds is set aside, for a reading of what holding does not change.
  */
 export function nearestBody<B extends MeasuredBody>(measured: readonly B[], spec: BodySpec, holding = true): B | null {
   const { held: _held, ...bare } = measuredBody(spec), asked = holding ? measuredBody(spec) : bare;
-  let found: B | null = null, least = 1;
+  let found: B | null = null, least = Infinity;
   for (const body of measured) {
     const far = bodiesApart(body, asked);
-    if (far <= least && (!found || far < least)) { found = body; least = far; }
+    if (far < least) { found = body; least = far; }
   }
   return found;
 }

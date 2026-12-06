@@ -63,8 +63,8 @@ export const validGoes = (value: unknown): value is Goes => {
  * **Where the foe goes, as `value` measured it** (`MeasuredGoes`), for the body `body` (found by its numbers, `nearestBody`):
  * against a foe it was fitted on (`fittedSource`), how far its trees read him moved at each of
  * its horizons, along the line from the body to him and across it, read off at the seconds asked
- * along straight lines between them (from none at none), and as far as the last past it. Null for
- * a body it was not fitted on.
+ * along straight lines between them (from none at none), and as far as the last past it. Null where
+ * no body it was fitted on holds what this one holds.
  */
 export function measuredGoes(value: Goes, body: BodySpec): MeasuredGoes | null {
   if (!nearestBody(value.bodies, body)) return null;

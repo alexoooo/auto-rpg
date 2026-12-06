@@ -130,7 +130,7 @@ export class ProfilePressure implements Pressure {
    * At the range centre to centre the span's `apart` leaves: what bouts measured there
    * (`measured`) from `from` to `from + seconds` s after a moment, the focus doing as now where
    * `now` is the body's own and as any where it is a state an Option leaves (`Situation.grace`),
-   * later than what it does now; else, or where they measured none near, its strikes' rate there
+   * later than what it does now; else, or where they measured none of these bodies, its strikes' rate there
    * for the span's seconds (`rateAt`).
    */
   dealt(now: Situation, { apart, velocity, seconds, from }: Span): number {

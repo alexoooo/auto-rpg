@@ -23,8 +23,8 @@ export const PRESSURE_FEATURES = deepFreeze(["range", "strikerStature", "striker
  * features (`pressureFeatures`): how far apart the two stood centre to centre, and both bodies'
  * stature and mass. A phase is a model of its own, as a body down deals next to nothing however
  * near. So a pair of bodies never fought together is read from bouts each fought, and a new body
- * needs bouts against its mirror and one other, never against every body. It is read only for
- * bodies near those it was fitted on (`bodies`, `nearestBody`), in a phase the bouts held enough
+ * needs bouts against its mirror and one other, never against every body. Each body is read as
+ * the one it was fitted on nearest it, however far (`bodies`, `nearestBody`), in a phase the bouts held enough
  * moments of to fit, within the ranges they held it at (`ranges`, m).
  */
 export interface PressureModel {
@@ -70,7 +70,7 @@ const CURVE_GRAIN = handSet({
 
 /**
  * **A measured pressure as one pairing reads it**: the model, the two bodies' numbers, where the
- * reading comes from (`source`: bouts of bodies near these, `measuredFrom`), and the curves read
+ * reading comes from (`source`: bouts of the bodies nearest these, and how far each is, `measuredFrom`), and the curves read
  * so far (a cache: the model never changes).
  */
 export interface PairPressure {
@@ -83,8 +83,8 @@ export interface PairPressure {
 
 /**
  * **`model` as `striker` fighting `struck` reads it**, made once a model and each of the two specs;
- * null where either body is near none the model was fitted on (`nearestBody`), and the pairing is
- * priced by its strikes' rate.
+ * null where either body holds what none the model was fitted on held (`nearestBody`), and the
+ * pairing is priced by its strikes' rate.
  */
 export const pairPressure = remembered((model: PressureModel) => remembered((striker: BodySpec) => remembered((struck: BodySpec): PairPressure | null => {
   const mine = nearestBody(model.bodies, striker), theirs = nearestBody(model.bodies, struck);
