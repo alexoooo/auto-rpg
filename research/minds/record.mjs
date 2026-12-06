@@ -129,13 +129,8 @@ let gameFiles = null;
 const gameFilesNow = () => gameFiles ??= new Set([...closureOf(BANK_RUNS, filesAt(ROOT)),
   ...git("ls-files", "--", "vendor/rapier", "package.json", "package-lock.json").split("\n").filter(Boolean)].filter(inGame));
 
-/**
- * **The last commit that changed what the game computes** (`gameFilesNow`): a bank is made at it
- * and a fork names it, whatever commits came after that did not. Read along the first parents, a
- * merge as what it brought, from the newest back; from `at` where it is given, as of that commit
- * (what the game computes from now, read back from there).
- */
-export const gameCommit = (at = "HEAD") => {
+/** The last commit that changed what the game computes (`gameFilesNow`) as of `at`, along the first parents, a merge as what it brought; none, the empty string. */
+const lastGameChange = (at) => {
   const files = gameFilesNow();
   for (let skip = 0; ; skip += 200) {
     const page = git("log", at, "--first-parent", "--diff-merges=first-parent", "--format=%x00%H", "--name-only", "-n", "200", "--skip", String(skip), "--", ...GAME);
@@ -143,6 +138,39 @@ export const gameCommit = (at = "HEAD") => {
     for (const [commit, ...names] of page.split("\0").filter(Boolean).map((entry) => entry.trim().split("\n").filter(Boolean)))
       if (names.some((name) => files.has(name))) return commit;
   }
+};
+
+/** How many commits that changed the game's folders `gameCommit` reads back through, from the last that changed the game, for an older one of the same game. */
+const GAME_BACK = 200;
+
+/**
+ * **The commit the game is named by**: a bank is made at it and a fork names it. It is the last
+ * commit that changed what the game computes (`gameFilesNow`), whatever commits came after that did
+ * not; or, where an older commit left every one of those files as that one does (a change taken
+ * back: a revert is the game it restores, not a new one), the oldest such among the `GAME_BACK`
+ * before it, so what was forked on a game is read again when the game comes back to it. Read along
+ * the first parents, a merge as what it brought, from the newest back; from `at` where it is given,
+ * as of that commit (what the game computes from now, read back from there).
+ */
+export const gameCommit = (at = "HEAD") => {
+  const last = lastGameChange(at), files = gameFilesNow();
+  if (!last) return "";
+  // Each commit's changes to the game's files, newest first: its path, the blob before and the blob after.
+  const commits = git("log", last, "--first-parent", "--diff-merges=first-parent", "--no-renames", "--raw", "--no-abbrev", "--format=%x00%H", "-n", String(GAME_BACK), "--", ...GAME)
+    .split("\0").filter(Boolean).map((entry) => entry.trim().split("\n").filter(Boolean))
+    .map(([commit, ...rows]) => ({ commit, changes: rows.map((row) => { const [meta, path] = row.split("\t"), [, , before, after] = meta.split(" "); return [path, before, after]; }).filter(([path]) => files.has(path)) }))
+    .filter(({ changes }) => changes.length);
+  // Stepping back past each commit, the files that differ from the last's: none, and the commit before it is the same game.
+  const newest = new Map(), differs = new Set();
+  let named = last;
+  commits.forEach(({ changes }, k) => {
+    for (const [path, before, after] of changes) {
+      if (!newest.has(path)) newest.set(path, after);
+      if (before === newest.get(path)) differs.delete(path); else differs.add(path);
+    }
+    if (differs.size === 0 && commits[k + 1]) named = commits[k + 1].commit;
+  });
+  return named;
 };
 
 /** The game a line of a bank's runs (`fork-bank.mjs`) was forked on: its own, or, before lines named it, the bank's (`commit`), the only one forked then. */
