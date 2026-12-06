@@ -26,43 +26,57 @@ export interface Mind {
   interrupt(): void;
 }
 
-/** Construction metadata and resources, separate from the computation. */
+/**
+ * A mind together with what was built around it. A mind's maker returns one of these when it
+ * takes its body (`BodyHost.take`). The `Mind` only decides. The rest is here: its name, who has
+ * the body now, and how to let go of it all.
+ */
 export interface MindConstruction<M extends Mind = Mind> {
+  /** The mind itself, which the body steps (`act`, then `think`). */
   readonly mind: M;
+  /** This mind's label as the owner of its body's commands, such as `"bare"` or the command layers' name. */
   readonly name: string;
+  /** The name of whoever has the body right now. It is `name`, unless the mind has handed the body to a sub-mind or to nobody. */
   has(): string;
+  /** Lets go of everything built with the mind, such as its command layers and sub-minds. Called when the body is no longer driven by this mind. */
   dispose(): void;
 }
 
 /**
- * **All a mind's maker is given** (`Controller.create`), in place of the world and the built
- * body: the body's description, the world's clock, the parts its config may name (`parts`), the
- * seed of its chances (`seed`: the only source a mind draws from), the rules the fight is played
- * by (`rules`, whose arithmetic prices a blow), its orders (`orders`), an experiment's settings
- * (`experiment`), and the one way to take the body (`take`), which it uses once.
+ * Everything a mind's maker is given (`Controller.create`). The maker never sees the world or
+ * the built body. It reads what it needs from here, and it gets the body by calling `take`.
  */
 export interface BodyHost {
+  /** The body's description. */
   readonly spec: BodySpec;
+  /** The world's clock. */
   readonly clock: Clock;
+  /** Where the parts its config names are looked up. */
   readonly parts: PartLookup;
-  /** A 32-bit word, the fight's for this body (`seedOf`); 0 unless the fight gives one. A mind draws from it alone (`randomStream`), its stream's word in its `state`. */
+  /**
+   * The seed for this mind's random choices: a 32-bit number the fight gives this body (`seedOf`),
+   * or 0 when it gives none. A mind draws its chances from this alone (`randomStream`), and keeps
+   * where its stream has got to in its `state`.
+   */
   readonly seed: number;
   /**
-   * Where in each period its periodic work falls, a fraction in [0, 1): the fight's for this body
-   * (`phaseOf`); 0 unless the fight gives one. A decision made every so often is made on its
-   * phase's steps (`Pace`), so bodies built together do not all decide on one step.
+   * Where in each period this mind's periodic work falls, as a fraction from 0 up to but not
+   * including 1. The fight gives each body its own (`phaseOf`), or it is 0. A decision made every
+   * so many steps is made on the steps its phase picks (`Pace`), so bodies built together do not
+   * all decide on the same step.
    */
   readonly phase: number;
-  /** The rules the fight is played by (`Rulebook`), as the fight gives them. */
+  /** The rules the fight is played by (`Rulebook`). A mind uses their arithmetic to price a blow. */
   readonly rules: Rulebook;
-  /** Its orders this step (a person's, or its Commander's), or null when it is left to itself. `senses` are its own, this step's. */
+  /** Its orders this step, from a person or its Commander, or null when it is left to itself. `senses` are its own, from this step. */
   orders(senses: Senses): Orders | null;
-  /** Research settings for the command layers a mind builds on its body; none unless an experiment gives them. */
+  /** An experiment's settings for the command layers a mind builds on its body. Absent unless an experiment gives them. */
   readonly experiment?: Experiment;
   /**
-   * Take the body under the mind `make` makes of it (`OwnBody`: the body as the fight grants it,
-   * its senses, assist and contact labels among it), once; returns that mind. Whatever the mind
-   * builds on its body (the command layers, sub-minds, a policy) is its own.
+   * Takes the body. `make` is given the body as the fight grants it (`OwnBody`: its readings,
+   * senses, assist and contact labels) and returns the mind it makes on it, which `take` hands
+   * back. A maker calls this exactly once; a second call throws. Whatever the mind builds on its
+   * body (command layers, sub-minds, a policy) belongs to the mind.
    */
   take<M extends MindConstruction>(make: (own: OwnBody) => M): M;
 }
