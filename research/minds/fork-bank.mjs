@@ -58,9 +58,11 @@
  * (`without`), each decide as they always do, the foe as it does, for H s (`rollout` without an
  * Option), both starting fresh from the save (`cold`), under the same nudges; each fork keeps the
  * two bars at its end (`end`: its side's and its foe's; the forks of a state start from one save,
- * so their ends compare), each wound dealt meanwhile (`rollout`'s `blows`), and the one holding it
- * how often it began the skill's Options (`began`), what a reading says of why it wins or loses
- * (`fight-reading.mjs`). Where the Mind holding the skill does not take it, the two play alike. A
+ * so their ends compare), each wound dealt meanwhile (`rollout`'s `blows`), each choice its side's
+ * Mind began (`picks`: when, s from the fork, its Option's kind and its name, `rollout`'s tally: what
+ * the two Minds did after a first decision they share, and how often each began again), and the one
+ * holding it how often it began the skill's Options (`began`), what a reading says of why it wins
+ * or loses (`fight-reading.mjs`). Where the Mind holding the skill does not take it, the two play alike. A
  * fork held to its Option's end would read a walk to a strike's window and not the blow after it;
  * a Mind forced to the skill's Option says nothing of whether the Mind is right to take it where it
  * does (it took the head punch's own at 48 of 85 states); and the state's own pick is no
@@ -178,9 +180,10 @@ async function addedAt(batch) {
 }
 
 /** A fork's row as a line keeps it: its key (as its Mind's Options placed it), name and nudge, and what became of it. */
-const forkRow = ({ key, name, trial }, row, side) => ({ key: key ?? row.chose?.key ?? null, name, trial, chose: row.chose, steps: row.steps - row.from,
+const forkRow = ({ key, name, trial, without = false }, row, side) => ({ key: key ?? row.chose?.key ?? null, name, trial, chose: row.chose, steps: row.steps - row.from,
   verdict: row.verdict, ...horizon === null ? { predicted: row.predicted, run: row.run } : { end: { own: row.bars[SIDES.indexOf(side)], foe: row.bars[1 - SIDES.indexOf(side)] },
-    ...row.begun ? { began: row.begun.filter(([, , name]) => name.includes(added)).length } : {}, blows: row.blows } });
+    ...row.begun ? { picks: row.begun.map(([time, kind, name]) => [+(time - row.from / HZ).toFixed(2), kind, name]) } : {},
+    ...row.begun && !without ? { began: row.begun.filter(([, , name]) => name.includes(added)).length } : {}, blows: row.blows } });
 
 const pool = rolloutPool(lanes), began = performance.now();
 let forked = 0, statesForked = 0, read = 0, failed = 0, taken = 0, refused = 0, cut = 0;
@@ -198,7 +201,7 @@ try {
       if (!skill) return state.offered.filter(([i, target, name]) => matches(name, state, i, target)).map(([i, target, name]) => ({ s, trial, name, key: `${i}:${target}`, job: forkOf(state, save, recipe, trial, { key: `${i}:${target}` }) }));
       const own = skill[s].names.map((name) => ({ s, trial, name, job: forkOf(state, save, recipe, trial, { name }) }));
       if (horizon !== null) return own.length ? [{ s, trial, name: null, free: true, job: { ...forkOf(state, save, recipe, trial, {}), option: null, tally: state.side, blows: true } },
-        { s, trial, name: null, without: true, job: { ...forkOf(state, save, save.recipe, trial, {}), option: null, fresh: true, cold: state.side, blows: true } }] : [];
+        { s, trial, name: null, without: true, job: { ...forkOf(state, save, save.recipe, trial, {}), option: null, fresh: true, cold: state.side, tally: state.side, blows: true } }] : [];
       const pick = state.pick && !state.pick[2].includes(kin) ? state.pick : null, key = pick && `${pick[0]}:${pick[1]}`;
       return [...own,
         ...pick ? [{ s, trial, name: pick[2], job: forkOf(state, save, recipe, trial, { name: pick[2] }) },
