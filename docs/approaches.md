@@ -425,6 +425,30 @@ though it lands on the mark in few trials. What it found:
   0.0027, −0.0025 ± 0.0029 beside the brow at the 760 states both read: at 0.36 to 0.87 m the
   face touches rose from 188 to 226 and the skull's fell from 196 to 143. Reverted
   (`924f51d69`); the fights follow the fight-moment rung, not the drill. *Shown.*
+- **The head punch's drive, how long and how far: what fight moments deal, not what the pads do.**
+  A look's trades by outcome (`c47daad8c`) read what each of a rung's trials dealt and took. On
+  the standing head punch (look `3c5f699ba5fa`) a landed trial deals 0.174 hp in the cell and
+  0.207 on the moving rail, but 0.132 in a fight moment, where one that meets the chest instead
+  deals 0.205: a fight moment's head blow is a third softer than a pad's. Each probed alone:
+  `through` 0.2 (the trunk punch's) leaves the pads' landed dealt as it was and lands 20 of 88
+  fight moments against 28 of 91, 0.073 hp a trial against 0.085; `reach` 0.7 (toward
+  `f6d921d00`'s 0.6) deals 0.224 a landed cell trial but 0.188 on the rail, 0.081 a fight-moment
+  trial; neither kept. `longest` 0.35 (the trunk punch's, from 0.456) leaves the pads as they
+  were and deals 0.175 a landed fight moment, 0.097 a trial (+14%): the late, soft landings come
+  out missed or guarded instead (`014ad0b7b`). Over 966 fight states it read +0.0032 ± 0.0027,
+  +0.0002 ± 0.0009 beside the code before: what a fight moment deals a trial does not carry into
+  a fight. *Shown.*
+- **Beyond 1.5 m between roots a 3 s fight reading reads the walk in, not the punch.** At game
+  `73cd53002`, 432 of 966 fight states are past 1.5 m: two thirds of their forks touch nothing
+  within 3 s, held or not (34 % against 35 %, first touch at 2.01 s against 2.12), and they read
+  −0.0021 ± 0.0031, from taken +0.0027 ± 0.0024 and dealt +0.0006. From 0.87 to 1.5 m both touch
+  in 83 % and the head punch reads +0.0032 ± 0.0066; inside 0.87 m it carries the reading
+  (+0.0158 and +0.0154 in the two bands past 0.355 m). Where the Mind holding it opens with a walk
+  to its window at 0.87 to 1.5 m and never touches the head, it still takes 0.072 a fork against
+  the Mind without's 0.085: its way in is safer than the trunk punch's at that range. Split by
+  the first pick (a head Option, or the Mind without's own) the gap reads ±2 errors in that band
+  and reverses in others, chance in a table of fifteen cells. The switch costs
+  (`assets/minds/switch-costs.json`) are 0 for every kind. *Shown.*
 
 ## Guarding
 
