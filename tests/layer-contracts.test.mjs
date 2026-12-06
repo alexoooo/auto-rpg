@@ -171,12 +171,12 @@ test("command layers deliver changed tracking, bracing and moving-frame goals", 
   } };
   const embodied = embody(stand.built, stand.world, own => commandedMind(own, { servoSeconds: SERVO_SECONDS, motor }, stand.world));
   try {
-    const body = embodied.construction.body, segment = "hand.right", [point, at] = Object.entries(body.view.effectors[segment].points)[0];
+    const body = embodied.made.body, segment = "hand.right", [point, at] = Object.entries(body.view.effectors[segment].points)[0];
     let goal = { places: [{ point, position: [at.x, at.y, at.z] }], seconds: .2 };
     const changes = [{}, { response: .1 }, { firm: true }, { unbend: true }, { origin: [.01, 0, 0] }, { drift: [.1, 0, 0] }];
     let index = 0;
     const goals = changes.map(change => Object.assign(goal = { ...goal }, change));
-    embodied.construction.drive(() => ({ posture: {}, pushes: [], stance: null, effectors: { [segment]: goals[Math.min(index++, goals.length - 1)] } }));
+    embodied.made.drive(() => ({ posture: {}, pushes: [], stance: null, effectors: { [segment]: goals[Math.min(index++, goals.length - 1)] } }));
     stand.step(goals.length + body.delay);
     assert.deepEqual(received, goals);
   } finally { embodied.dispose(); stand.dispose(); }

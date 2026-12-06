@@ -140,8 +140,8 @@ test("a commanded Mind restores its driver's memory from its own state", async (
   const make = async () => {
     const stand = await coreStand(modelSpec("man"));
     const embodied = embody(stand.built, stand.world, own => commandedMind(own, { servoSeconds: SERVO_SECONDS, motor: stockMotor() }, stand.world));
-    const memory = { decisions: 0 }, skills = standingSkills(embodied.construction.body);
-    embodied.construction.drive({ state: { memory, skills: skills.state },
+    const memory = { decisions: 0 }, skills = standingSkills(embodied.made.body);
+    embodied.made.drive({ state: { memory, skills: skills.state },
       decide() { memory.decisions++; return standIntent(0); },
       carry: (view, intent, dt) => skills.command(view, intent, dt) }, skills.release);
     return { stand, embodied, memory, dispose() { embodied.dispose(); stand.dispose(); } };
@@ -150,8 +150,8 @@ test("a commanded Mind restores its driver's memory from its own state", async (
   try {
     original.stand.step(3);
     assert.equal(original.memory.decisions, 3, "the driver must decide before its state is saved");
-    const saved = saveState(original.embodied.construction.mind.state);
-    loadState(fork.embodied.construction.mind.state, saved);
+    const saved = saveState(original.embodied.made.mind.state);
+    loadState(fork.embodied.made.mind.state, saved);
     assert.deepEqual(fork.memory, original.memory);
     original.stand.step(); fork.stand.step();
     assert.deepEqual(fork.memory, original.memory);

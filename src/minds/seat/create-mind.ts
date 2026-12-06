@@ -1,4 +1,4 @@
-import type { MindMade, MindWiring } from "../catalog/controller.ts";
+import type { MindSurface, MindWiring } from "../catalog/controller.ts";
 import { constructionScope } from "../../core/construction.ts";
 import type { BuiltBody } from "../../core/bodies/build/build-body.ts";
 import { poseAngles } from "../../control/kinematics.ts";
@@ -22,7 +22,7 @@ import { skillOwners, type SkillOwners } from "../../skills/framework/skills.ts"
  * memory, and never which kind it is: `kind` is its config's (`MindConfig.kind`), or `replay`
  * for a body played from its order sheets with no mind (`replayedBody`), for a screen to name.
  */
-export interface Minded extends MindMade {
+export interface Minded extends MindSurface {
   readonly kind: string;
   readonly body: PhysicalBody;
   /** Read the live skill owners for an inspector. */
@@ -48,7 +48,7 @@ export function createMind(catalog: Catalog, built: BuiltBody, world: World, con
   return world.minds ? mindApart(catalog, built, world, world.minds, config, wiring, log) : mindHere(catalog, built, world, config, wiring, log);
 }
 
-/** **The memory of a mind that reports**, as its fight saves it: the mind's own (`MindMade.state`), and what it last said, so that a saved or forked body says the same. */
+/** **The memory of a mind that reports**, as its fight saves it: the mind's own (`MindSurface.state`), and what it last said, so that a saved or forked body says the same. */
 interface SaidState {
   mind: object | null;
   said: SaidReport | null;
@@ -57,7 +57,7 @@ interface SaidState {
 /**
  * **A mind made on its body**: by its controller in `catalog` (`Controller.create`), through a
  * host of the body (`bodyHost`) that finds only the parts its tree names (`treeLookup`). What it
- * makes is passed on as it is (`MindMade`), with its kind and the body as the fight holds it
+ * makes is passed on as it is (`MindSurface`), with its kind and the body as the fight holds it
  * (`PhysicalBody`).
  * Where it reports, the fight reads what it last said (`saidReport`), and its memory holds that
  * beside the mind's own (`SaidState`).
@@ -67,12 +67,12 @@ function mindHere(catalog: Catalog, built: BuiltBody, world: World, config: Mind
   let report: MindReport | undefined;
   const { host, taken, dispose } = bodyHost(built, world, wiring, catalog.treeLookup(config), { log, answered: () => { if (report) kept.said = saidNow(report, kept.said); } });
   try {
-    const made = catalog.controllerOf(config).create(host, config);
-    report = made.report;
-    kept.mind = made.state;
+    const surface = catalog.controllerOf(config).create(host, config);
+    report = surface.report;
+    kept.mind = surface.state;
     kept.said = report ? saidNow(report, null) : null;
     const said = report ? { state: kept, report: saidReport(() => kept.said!, report) } : {};
-    return { ...made, ...said, owners: () => skillOwners(made.skills), kind: config.kind, body: taken() };
+    return { ...surface, ...said, owners: () => skillOwners(surface.skills), kind: config.kind, body: taken() };
   } catch (error) {
     dispose();
     throw error;
@@ -108,7 +108,7 @@ const MIND_APART: object = Object.freeze(new MemoryApart());
 interface EmbodiedApart {
   owners(): SkillOwners | null;
   readonly held: HeldReading;
-  /** Who has the body, as its mind last said (`MindConstruction.has`). */
+  /** Who has the body, as its mind last said (`MadeMind.has`). */
   has(): string;
   /** What its mind publishes, as it said it with its last answer, its menu asked for when read (`MindReport`). */
   readonly report?: MindReport;

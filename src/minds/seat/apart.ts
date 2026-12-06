@@ -1,5 +1,5 @@
 import type { Mirror } from "../mirror.ts";
-import type { MindMade } from "../catalog/controller.ts";
+import type { MindSurface } from "../catalog/controller.ts";
 import type { BodyHost } from "../mind.ts";
 import type { Orders } from "../orders.ts";
 import type { Catalog } from "../catalog/catalog.ts";
@@ -7,7 +7,7 @@ import type { Rulebook } from "../../combat/rulebook.ts";
 import type { MenuEntry } from "../../skills/framework/menu.ts";
 import type { MindConfig } from "../catalog/config.ts";
 import { skillOwners, type SkillOwners } from "../../skills/framework/skills.ts";
-import type { Mind, MindConstruction } from "../mind.ts";
+import type { Mind, MadeMind } from "../mind.ts";
 import type { Experiment } from "../../control/body.ts";
 import type { OwnBody } from "../../core/bodies/own-body.ts";
 import { mirrorBody, type MirrorChannel, type MirrorStatics } from "./mirror-channel.ts";
@@ -48,7 +48,7 @@ export interface At { readonly steps: number; readonly time: number }
  * **What the world asks a seat**, in order: to make its mind from its recipe; to step on the numbers
  * the world has just written, with its orders where they have changed since the last step's, its
  * observers of the physics (`CommandLayers.observe`) first shown the completed interval those
- * numbers hold; to go idle (`Mind.interrupt`); for its menu or skill owners; and to go (`MindConstruction.dispose`).
+ * numbers hold; to go idle (`Mind.interrupt`); for its menu or skill owners; and to go (`MadeMind.dispose`).
  */
 export type SeatAsk =
   | { readonly kind: "make"; readonly recipe: MindRecipe; readonly at: At }
@@ -62,7 +62,7 @@ export type SeatAsk =
 export type ReportNow = Omit<MindReport, "menu">;
 
 /**
- * **What a seat's mind says of itself**: who has its body (`MindConstruction.has`) and its report, as it was
+ * **What a seat's mind says of itself**: who has its body (`MadeMind.has`) and its report, as it was
  * made and then with each answer (`answer`), before the step's decision, so that what the world
  * reads of it never waits on a decision. The HUD phase travels with changed fields. The full engagement is fetched on demand.
  */
@@ -109,15 +109,15 @@ export interface Seat {
   owners(): SkillOwners | null;
 }
 
-/** One mind seated where it runs: its mirror, its clock, its orders, its observers, the mind and what it made. */
+/** One mind seated where it runs: its mirror, its clock, its orders, its observers, the mind, what its maker made (`made`) and what its controller gives the fight (`surface`). */
 interface Seated {
   readonly recipe: MindRecipe;
   readonly mirror: Mirror;
   readonly clock: { dt: number; steps: number; time: number };
   readonly orders: { now: Orders | null };
   readonly mind: Mind;
-  readonly construction: MindConstruction;
-  readonly made: MindMade;
+  readonly made: MadeMind;
+  readonly surface: MindSurface;
   menu?: readonly MenuEntry[] | null;
   /** Whether its last step's decision is still to come (`think`). */
   deciding: boolean;
@@ -162,7 +162,7 @@ export function seatHost(catalogs: Readonly<Record<string, Catalog>>): SeatHost 
     const { config, statics } = recipe, spec = statics.spec;
     const mirror = mirrorBody(statics, channel);
     const clock = { dt: recipe.dt, steps: at.steps, time: at.time }, orders = { now: null as Orders | null };
-    const taking: { made: MindConstruction | null } = { made: null };
+    const taking: { made: MadeMind | null } = { made: null };
     const own: OwnBody = {
       spec, dt: recipe.dt, delay: statics.delay, built: mirror.read, muscles: mirror.muscles, assist: mirror.assist,
       first: mirror.senses,
@@ -172,7 +172,7 @@ export function seatHost(catalogs: Readonly<Record<string, Catalog>>): SeatHost 
       spec, parts: catalog.treeLookup(config), seed: recipe.seed, phase: recipe.phase, rules: recipe.rules,
       orders: () => orders.now, ...(recipe.experiment ? { experiment: recipe.experiment } : {}),
       clock: Object.freeze({ dt: clock.dt, get steps() { return clock.steps; }, get time() { return clock.time; } }),
-      take<M extends MindConstruction>(maker: (body: OwnBody) => M): M {
+      take<M extends MadeMind>(maker: (body: OwnBody) => M): M {
         if (taking.made) throw new Error("a mind takes its body once");
         const taken = maker(own);
         taking.made = taken;
@@ -181,10 +181,10 @@ export function seatHost(catalogs: Readonly<Record<string, Catalog>>): SeatHost 
     });
     let complete = false;
     try {
-      const made = catalog.controllerOf(config).create(host, config);
+      const surface = catalog.controllerOf(config).create(host, config);
       if (!taking.made) throw new Error("the mind took no body");
       complete = true;
-      return { recipe, mirror, clock, orders, mind: taking.made.mind, construction: taking.made, made, deciding: false };
+      return { recipe, mirror, clock, orders, mind: taking.made.mind, made: taking.made, surface, deciding: false };
     } finally { if (!complete) taking.made?.dispose(); }
   };
   const decide = (seated: Seated | undefined): void => {
@@ -219,22 +219,22 @@ export function seatHost(catalogs: Readonly<Record<string, Catalog>>): SeatHost 
         case "menu": {
           const seated = seatOf(seat);
           tick(seated, ask.at);
-          seated.menu = seated.made.report?.menu ?? null;
+          seated.menu = seated.surface.report?.menu ?? null;
           return;
         }
         case "owners": return;
         case "dispose":
-          seatOf(seat).construction.dispose();
+          seatOf(seat).made.dispose();
           seats.delete(seat);
           return;
         default: { const never: never = ask; throw new Error(`no ask ${JSON.stringify(never)}`); }
       }
     },
     says(seat) {
-      const { construction, made } = seatOf(seat), report = made.report;
-      return { has: construction.has(), report: report ? reportNow(report) : null };
+      const { made, surface } = seatOf(seat), report = surface.report;
+      return { has: made.has(), report: report ? reportNow(report) : null };
     },
-    owners: (seat) => skillOwners(seatOf(seat).made.skills),
+    owners: (seat) => skillOwners(seatOf(seat).surface.skills),
     menu(seat) {
       const seated = seatOf(seat);
       decide(seated);

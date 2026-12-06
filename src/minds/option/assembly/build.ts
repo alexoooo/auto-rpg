@@ -5,7 +5,7 @@ import { motorLayerOptions, makeSkills } from "../../../skills/assembly/assembly
 import { filledOf, motorAndGuardOf } from "../../../skills/assembly/filled.ts";
 import type { SkillParts } from "../../../skills/config.ts";
 import { groundSkills } from "../../../skills/recovery/shared/skills.ts";
-import type { MindMade } from "../../catalog/controller.ts";
+import type { MindSurface } from "../../catalog/controller.ts";
 import type { BodyHost } from "../../mind.ts";
 import { commandLayers } from "../../motor-layers.ts";
 import { skillsReport } from "../../report.ts";
@@ -29,7 +29,7 @@ import type { Intent } from "../../../skills/framework/intent.ts";
  * `config` has its defaults (`resolveConfig`) and has passed its checks (`optionMindFaults`, the
  * controller's `fits`).
  */
-export function buildOptionMind(host: BodyHost, config: ResolvedConfig): MindMade {
+export function buildOptionMind(host: BodyHost, config: ResolvedConfig): MindSurface {
   const { parts, spec, clock } = host;
 
   // The parts under its skills: the one an experiment passes in, else the one the body fits.

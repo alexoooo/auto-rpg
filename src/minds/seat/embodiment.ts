@@ -11,24 +11,24 @@ import type { World } from "../../core/world/world.ts";
 import { clockSenses } from "../../core/world/senses.ts";
 import { heldSteps } from "../../core/bodies/command-delay.ts";
 import type { Senses } from "../../core/bodies/senses.ts";
-import type { MindConstruction } from "../mind.ts";
+import type { MadeMind } from "../mind.ts";
 import { answer, think } from "../execution.ts";
 import { mirrorBody, mirrorStatics, mirrorWriter, type MirrorStatics, type MirrorWriter } from "./mirror-channel.ts";
 import type { BodyMemory, HeldReading } from "./physical-body.ts";
 import type { SheetLog } from "./sheets.ts";
 
-type MindMaker<M extends MindConstruction = MindConstruction> = (own: OwnBody) => M;
+type MindMaker<M extends MadeMind = MadeMind> = (own: OwnBody) => M;
 
-interface Embodied<M extends MindConstruction = MindConstruction> {
+interface Embodied<M extends MadeMind = MadeMind> {
   /** The mirror its mind reads. */
   readonly own: OwnBody;
   /** The body as its fight holds it: its muscles, its assist and its senses, the world's own whatever its mind reads. */
   readonly held: HeldReading;
   /** What its maker made of it: the `Mind`, its name, who has the body and its disposal. */
-  readonly construction: M;
+  readonly made: M;
   /** The body's memory under this mind (`src/core/state.ts`): its muscles', its assist's, the mind's own, what its mind has asked and not yet answered (`Mirror.command`) and what its senses last showed it (`Mirror.seen`). */
   readonly state: BodyMemory;
-  /** Stop driving: the mind lets go (`MindConstruction.dispose`), its observers stop, and the motors are released. */
+  /** Stop driving: the mind lets go (`MadeMind.dispose`), its observers stop, and the motors are released. */
   dispose(): void;
 }
 
@@ -52,7 +52,7 @@ export interface Embodying {
  * the muscles, assist and configuration rings before physics. A load refreshes the mirror and recalls
  * the senses held by the last decision.
  */
-export function embody<M extends MindConstruction>(built: BuiltBody, world: World, make: MindMaker<M>,
+export function embody<M extends MadeMind>(built: BuiltBody, world: World, make: MindMaker<M>,
   { senses: sense = clockSenses(world), assist: ceiling = NO_ASSIST, contactIdentity, log, answered }: Embodying = {}): Embodied<M> {
   let made: M, mirror: ReturnType<typeof mirrorBody>;
   const driven = mirrorDriven(built, world, length => new Float64Array(length), {
@@ -79,7 +79,7 @@ export function embody<M extends MindConstruction>(built: BuiltBody, world: Worl
   scope.own(thinking);
   scope.own(world.onLoad(() => { writer.write(); mirror.refresh({ dynamics: false }); mirror.recall(); }));
   complete = true;
-  return { own, held: { muscles, assist: help.assist, senses: sense }, construction: made,
+  return { own, held: { muscles, assist: help.assist, senses: sense }, made,
     state: { muscles: muscles.state, assist: help.state, configurations: built.configurations.state, posed, toes: built.toes, strength: built.strength,
       mind: made.mind.state, asked: mirror.command, seen: mirror.seen },
     dispose: scope.dispose,

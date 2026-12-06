@@ -1,4 +1,4 @@
-import type { MindMade, MindWiring } from "../../minds/catalog/controller.ts";
+import type { MindSurface, MindWiring } from "../../minds/catalog/controller.ts";
 import type { Refused } from "../../core/refusal.ts";
 import type { Rulebook } from "../../combat/rulebook.ts";
 import type { CommandedBody } from "../../minds/seat/hosted-body.ts";
@@ -20,7 +20,7 @@ import { cos, hypot, sin } from "../../core/math/real.ts";
 type Watch = (sight: Sight, dt: number) => void;
 
 /** A mind the Lab drives: its skills, for their report, its memory and what it reports doing. */
-type LabMind = Required<MindMade>;
+type LabMind = Required<MindSurface>;
 
 /** A mode's orders and senses, or its script, and optional instruments. */
 interface Driving {

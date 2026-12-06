@@ -49,7 +49,7 @@ export interface Controller<C extends MindConfig = MindConfig> extends Part<C> {
    * guard's (`GuardPart.posture`), which `parts` finds. `NO_POSTURE` builds the spec's reference pose.
    */
   builtIn(spec: BodySpec, config: C, parts: PartLookup): Pose;
-  create(host: BodyHost, config: C): MindMade;
+  create(host: BodyHost, config: C): MindSurface;
   /** Configured execution capabilities and their actual component paths, where published. */
   describe?(spec: BodySpec, config: C, parts: PartLookup): MindDescription;
   /**
@@ -107,8 +107,13 @@ export interface MindWiring {
   orders(senses: Senses): Orders | null;
 }
 
-/** **A mind as its controller makes it** (`Controller.create`): what every kind gives the fight that made it, but the body, which the fight holds from its host (`bodyHost`). */
-export interface MindMade {
+/**
+ * What a fight can reach of a mind: its memory, its skills and its report. A controller returns
+ * this when it makes a mind (`Controller.create`), and every kind of mind gives the same. The mind
+ * itself is not here: it went to the body when the maker took it (`BodyHost.take`, `MadeMind`).
+ * The body is not here either: the fight holds it from the host (`bodyHost`).
+ */
+export interface MindSurface {
   /** The mind's memory above its body's (`src/core/state.ts`), saved and loaded with it. */
   readonly state: object;
   /**

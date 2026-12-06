@@ -4,7 +4,7 @@ import type { BodySpec } from "../../core/bodies/index.ts";
 import { deepFreeze } from "../../core/state.ts";
 import { controller, NO_POSTURE, type Controller, type MindPreset } from "../../minds/index.ts";
 import type { BodyHost } from "../../minds/index.ts";
-import type { MindConstruction } from "../../minds/index.ts";
+import type { MadeMind } from "../../minds/index.ts";
 import type { OwnBody } from "../../core/bodies/index.ts";
 import type { Senses } from "../../core/bodies/index.ts";
 import { act, ask, learnerOf, type Learner } from "../../core/math/index.ts";
@@ -140,7 +140,7 @@ export const BARE_MIND: Controller = controller<BareConfig>({
           if (ask(learner, own.dt)) read(learner.inputs, senses);
         },
         interrupt() { state.keptPulls.fill(0); },
-      } } satisfies MindConstruction;
+      } } satisfies MadeMind;
     });
     return { state };
   },

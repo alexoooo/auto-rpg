@@ -27,14 +27,14 @@ export interface Mind {
 }
 
 /**
- * A mind together with what was built around it. A mind's maker returns one of these when it
- * takes its body (`BodyHost.take`). The `Mind` only decides. The rest is here: its name, who has
- * the body now, and how to let go of it all.
+ * A mind as its maker made it, together with what was made around it. A mind's maker returns
+ * one of these when it takes its body (`BodyHost.take`). The `Mind` only decides. The rest is
+ * here: its name, who has the body now, and how to let go of it all.
  */
-export interface MindConstruction<M extends Mind = Mind> {
+export interface MadeMind<M extends Mind = Mind> {
   /** The mind itself, which the body steps (`act`, then `think`). */
   readonly mind: M;
-  /** This mind's label as the owner of its body's commands, such as `"bare"` or the command layers' name. */
+  /** The label its body's commands are owned under, such as `"bare"` or the command layers' name. */
   readonly name: string;
   /** The name of whoever has the body right now. It is `name`, unless the mind has handed the body to a sub-mind or to nobody. */
   has(): string;
@@ -78,5 +78,5 @@ export interface BodyHost {
    * back. A maker calls this exactly once; a second call throws. Whatever the mind builds on its
    * body (command layers, sub-minds, a policy) belongs to the mind.
    */
-  take<M extends MindConstruction>(make: (own: OwnBody) => M): M;
+  take<M extends MadeMind>(make: (own: OwnBody) => M): M;
 }

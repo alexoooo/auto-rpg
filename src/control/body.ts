@@ -55,7 +55,7 @@ export interface Body {
   afterPhysics(listener: (step: number, time: number) => void): () => void;
 }
 
-/** The command layers' ownership label (`MindConstruction.name`), shared by them and their readers (`commandsBody`). */
+/** The command layers' ownership label (`MadeMind.name`), shared by them and their readers (`commandsBody`). */
 export const COMMAND = "command";
 
 /** Whether the command layers currently drive this body, rather than a sub-mind or nobody. */

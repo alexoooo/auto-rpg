@@ -22,9 +22,9 @@ test("a stance's named bearing end excludes another controller of its segment", 
     const embodied = embody(stand.built, stand.world,
       own => commandedMind(own, { servoSeconds: SERVO_SECONDS, motor: stockMotor() }, stand.world));
     try {
-      const body = embodied.construction.body;
+      const body = embodied.made.body;
       let carried = 0;
-      embodied.construction.drive(() => { carried++; return { posture: {}, pushes: [],
+      embodied.made.drive(() => { carried++; return { posture: {}, pushes: [],
         stance: { feet: [end.name], centre: null, height: body.view.standing, heading: 0 },
         ...(owns === "effectors"
           ? { effectors: { [end.segment]: { places: [{ point, position: [0, 0, 0] }], seconds: 1 } } }

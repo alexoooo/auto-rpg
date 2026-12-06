@@ -16,7 +16,7 @@ export interface Prospect {
 }
 
 /**
- * **What a mind publishes of itself** (`MindMade.report`), for a screen and its Commander, never
+ * **What a mind publishes of itself** (`MindSurface.report`), for a screen and its Commander, never
  * for the rules: what it reports doing (`Engagement`), what it expects of each foe it has priced
  * (`Prospect`), and where it walks, its heading, each of its gaits' limits (`GaitLimits`) and its
  * navigation's report; the skills always on that run now (`Running`); the actions its body has (`KitEntry`), those under way and those ended, and
