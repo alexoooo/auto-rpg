@@ -24,6 +24,7 @@
       "extendSeconds": 0.1289,
       "through": 0.15,
       "retractSeconds": 0.0943,
+      "retractLift": 0.2,
       "counter": 0,
       "pathSeconds": 0.0181
     }

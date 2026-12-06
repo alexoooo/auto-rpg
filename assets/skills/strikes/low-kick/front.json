@@ -1,6 +1,6 @@
 {
   "man": {
-    "made": "Authored: the front kick's record (`kick/front`) with no lean, its window's along band where a lying body's trunk is, and its chamber lifted 0.5 rad past its aim so the foot comes down on a body on the ground.",
+    "made": "Authored: the front kick's record (`kick/front`) with no lean, its window's along band where a lying body's trunk is, its chamber lifted 0.5 rad past its aim so the foot comes down on a body on the ground, and its retraction with no lift, so the leg is folded where it was driven and set down.",
     "settings": {
       "transferLimit": 2,
       "setLimit": 3,
@@ -24,6 +24,7 @@
       "extendSeconds": 0.1479,
       "through": 0.15,
       "retractSeconds": 0.08,
+      "retractLift": 0,
       "counter": 0,
       "pathSeconds": 0.0172
     }

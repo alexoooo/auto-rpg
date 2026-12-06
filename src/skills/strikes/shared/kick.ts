@@ -78,14 +78,16 @@ const KICK_STAGES = Object.freeze({
  * level at its height, the knee straight, over `extendSeconds`, its paths followed firm
  * (`FreedomPath.firm`), so the foot meets the target at speed with the leg held behind it, not
  * met limp where its path asks little torque, until `follow` s after the foot touches or after
- * the extension; retract: back to the chamber over `retractSeconds`. Throughout, the trunk counters the
- * leg: the lumbar extended by `counter` of the hip's flexion. Each path is followed at
- * `pathSeconds`' response: at the motor's own, the stance's solve holds a leg reaching forward short
- * of its path.
+ * the extension; retract: the knee folded to `chamberKnee` again and the hip flexed `retractLift`
+ * past where it points the leg at the target, over `retractSeconds`. With the chamber's own lift
+ * the leg goes back to its chamber. With no lift the leg is folded where it was driven, and is set
+ * down from there. Throughout, the trunk counters the leg: the lumbar extended by `counter` of the
+ * hip's flexion. Each path is followed at `pathSeconds`' response: at the motor's own, the stance's
+ * solve holds a leg reaching forward short of its path.
  */
 export const FRONT_KICK_PATH = Object.freeze({
   ...KICK_STAGES,
-  chamberSeconds: .2, chamberLift: .2, chamberKnee: 2.1, extendSeconds: .12, through: .15, retractSeconds: .15, counter: .1, pathSeconds: .03,
+  chamberSeconds: .2, chamberLift: .2, chamberKnee: 2.1, extendSeconds: .12, through: .15, retractSeconds: .15, retractLift: .2, counter: .1, pathSeconds: .03,
 });
 
 type StageTuning = { readonly [K in keyof typeof KICK_STAGES]: number };
@@ -223,7 +225,7 @@ export function frontKickExecutor(body: Body, actions: readonly string[], path: 
   /**
    * The next stage: its goals (`Motion.goals`), and each path starting from where
    * its freedom is, at the rate the last step's path had it moving. The chamber and the retraction:
-   * the hip flexed `chamberLift` past where it points the leg at the target, the knee folded to
+   * the hip flexed `chamberLift` or `retractLift` past where it points the leg at the target, the knee folded to
    * `chamberKnee`, the leg's other freedoms where the drive found them; the extension: the leg's
    * drive through (`solveThrough`). The lumbar counters the hip's flexion in each.
    */
@@ -240,7 +242,7 @@ export function frontKickExecutor(body: Body, actions: readonly string[], path: 
       for (const f of leg.free) goals[f.name] = leg.angles[f.joint]![f.k]!;
     } else {
       for (const f of leg.free) goals[f.name] = live.posture[f.name] ?? view.angles[f.name] ?? 0;
-      goals[hipFlexion] = Math.min(live.aimHip + path.chamberLift, hipsMost[foot]);
+      goals[hipFlexion] = Math.min(live.aimHip + (next === "chamber" ? path.chamberLift : path.retractLift), hipsMost[foot]);
       goals[`knee.${foot} flexion`] = path.chamberKnee;
     }
     goals[lumbar] = (live.posture[lumbar] ?? 0) - path.counter * goals[hipFlexion]!;
