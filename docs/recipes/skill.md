@@ -88,6 +88,17 @@ Each step's output is the next step's input. A step that fails goes back to step
 
 By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 
+- **Where it is made to work, it does more than what the Mind would run in its place**, read before
+  anything else is read of it and again whenever a reading says "no difference": the two side by
+  side on the same code, in its best case (a strike's life and energy a landed blow, a look's
+  `trades` and `hits`; in fights, what a run of each deals where its limb first lands on its mark,
+  `runsText`). A count of landings says it touches, not that it is worth running. The head punch
+  landed 28 of 32 on its pad, was trained for three hours and had some thirty changes read in
+  fights, none of which moved, while a clean hit of it on the head dealt 0.089 of a bar against
+  the trunk punch's 0.133 on the trunk, at 7.9 J, under a rule that doubles a blow on the head
+  (the owner, 2026-12-06: "if it doesn't work at all, I'm not surprised that it doesn't win
+  fights"). One that does less is developed on that figure first: a search, a training and a
+  fight reading of it can only say "no difference".
 - **It lands, or reaches what its drill asks, on some trials, and ends where it says** (`AsSkill.ends`).
   A trial that ends elsewhere scores no better than doing nothing (`searchScore`).
 - **Show the reader scoring the visible failure low**, for a physical reason.
