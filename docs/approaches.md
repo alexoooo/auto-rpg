@@ -449,6 +449,56 @@ though it lands on the mark in few trials. What it found:
   the first pick (a head Option, or the Mind without's own) the gap reads ±2 errors in that band
   and reverses in others, chance in a table of fifteen cells. The switch costs
   (`assets/minds/switch-costs.json`) are 0 for every kind. *Shown.*
+- **Why the head, and the stroke that first fought no worse.** Over 22 bouts of the two
+  highest-rated fighters at `c269aae7b`, every blow that decided a fight was a straight punch on
+  the trunk (0.3 to 0.56 of a bar), none landed on the head, and the head takes twice a blow's
+  damage (`Rulebook.life.vital`); at 275 of 359 trunk punches over 0.1 hp the line from the
+  shoulder to the head passed more than 6 cm from the foe's arms. The head punch's stroke was then
+  shaped, each change measured whole: thrown from the trunk punch's range (`990db8cae`, `reach`
+  0.8 and `band` 0.15, from 0.6 and 0.098); its chest no longer held risen (`2b222ff40`, reverted
+  by `c467e9b09`: 4 of 32 landed, the fist at the shoulder); the elbow opened `elbow` s after the
+  upper arm lifts (`2a4418096`, `0b7a4d317`: the moving stroke had never read it, and 0.05 s put
+  the fist on the head); `rise` 0.07 (`32b113f04`, from 0.15; 0 let two of 32 fall), +0.0077 ±
+  0.0052; driven 0.1 m through (`30eea3202`). Each authored idea on that stroke after it, probed
+  alone, landed fewer fight moments or dealt less a trial than the standing 27 of 94 at 0.097:
+  `elbow` 0 and 0.025, `rise` 0, `chamber` 0.05 to 0.15 (0.05 measured −0.0031 ± 0.0013 paired,
+  taken back by `072fe9d9d`), `above` 0.3 (refused walking in), the face aim and halfway to it
+  (squarer, under the head), and `NEARER` 0.2; the moving stroke does not read `lead` or `fire`.
+  *Shown.*
+- **The head punch fights better with its other arm driven to the guard through the blow.**
+  The off arm was the guard's while the punch ran, held by the guard's posture alone against a
+  trunk driven flat out to its turn stop, and three of five lookers named it flung back behind the
+  body. With `guarded` (`4dc1336ac`, a straight drive's option the head punch's record names) the
+  moving throw holds the other hand and drives that arm to its guard pose through the blow, and an
+  arm it holds is not left as one the body bears on (the man's hands are among his `ends`). The
+  bare stroke's landed blows on its cell rose from 7.9 J at 5.97 m/s to 13.6 J at 7.98 (moving in,
+  12.9 to 20.1 J), 27 of 32 with one down: a walking target it pitches into a second after the
+  blow. In fights, held against not, 0.0039 ± 0.0028 became 0.0068 ± 0.0029 at 968 states
+  (+0.0029 ± 0.0014 beside the code before); a throw with a third of its fork left dealt 0.0394
+  (from 0.0362), took 0.0447 (from 0.0473), net −0.0053 ± 0.0024 (from −0.0111 ± 0.0025), level
+  with a punch thrown without it. In bouts, 60-28 against its base's 53-35 over the same 88, and
+  each of five holders ahead of its base, +0.089 ± 0.033 a bout over 440 pairs; the task closed met
+  at `b912015fc`. *Shown.*
+- **What did nothing for the head punch: the hand held without its pushes, `through`, and its
+  actor trained again.** The other hand held at the guard's posture, not driven (`06bdea465`),
+  read +0 ± 0 at 968 fight states and its throws to the digit, its strips byte for byte the
+  standing look's: the posture is the one the guard already gives it. It was reverted
+  (`de729211c`). Its first probe, the arm's posture stripped as borne, left the arm limp and read
+  +0.1722 ± 0.0755 on fights-twin: a forced throw with no guard of its own side running, so on a
+  limb the throw does not use fights-twin is not the fight. `through` 0.2 left the bare blow as it
+  was (8.0 J at 6.01 m/s) and the drill with its actor worse (−0.069 ± 0.042): the stroke steers the
+  fist to the nearer of the target plus `through` and 0.2 m ahead of where it is, so near contact
+  `through` does not bind. Its actor, seeded with the trunk punch's and trained 5.2 M decisions on
+  the head punch's cases (`fb5b0ace8`, `c17391193`, written at `cb316c440`), read every level of
+  its drill better trial by trial (its whole drill +0.2131 ± 0.0574) and its fights +0.0008 ±
+  0.0014 beside the code before (`a2f989574`): a throw dealt 36.2 against 31.5 thousandths of a
+  bar, at half a throw a fork too little to see, and on the drill it drifted to the trunk the seed
+  was trained on (head struck 22 to 10 of 32). *Shown.*
+- **Open on the head punch**: on the same place, the upper trunk, it deals 0.050 a throw against
+  the trunk punch's 0.131, and a clean head blow 0.101; its hand first meets the foe's hand in 30 %
+  of throws and the head or skull in 17 %; and its lookers fault no shoulder or hip turn into the
+  blow and the body folding forward on the return in place of a retraction, the same pitch that is
+  its one fall of 32.
 
 ## Guarding
 
