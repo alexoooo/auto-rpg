@@ -217,7 +217,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const value = valued.length ? +(valued.reduce((sum, r) => sum + r.value * r.trials, 0) / valued.reduce((sum, r) => sum + r.trials, 0)).toFixed(4) : null;
     return { look: relative(root, dir).replaceAll("\\", "/"), code, count: { trials: read.trials, passed: read.passed, down: read.down, value,
       // Its ladder, where its look climbs one: each harder rung's counts, or why it was not played.
-      ...(read.ladder?.length ? { ladder: read.ladder.map(({ rung, trials, passed, down, value, failed }) => failed ? { rung, failed } : { rung, trials, passed, down, value }) } : {}) } };
+      ...(read.ladder?.length ? { ladder: read.ladder.map(({ rung, trials, passed, down, value, outcomes, outside, failed }) => failed ? { rung, failed } : { rung, trials, passed, down, value, outcomes, ...(outside ? { outside } : {}) }) } : {}) } };
   }
 
   /**
