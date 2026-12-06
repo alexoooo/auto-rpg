@@ -96,11 +96,12 @@ sides; neither `52e431` nor `4c8515`, below, is in the record now), by throwaway
   at 1099 and the ninth at 1095: which six of those nine is within the ratings' noise. Its fights
   are read on `-initiative-0.5-bbf583` against the other five. All six are the Tuned Warrior a
   setting apart, so its opponents are nearer its mirror than the first task's were.
-- **Every fight reading is whole**: about 240 states (`FIGHT_GATE`), drawn in the same order for
-  every code, about 48 a matchup, read to about ±0.0065; a change beside its baseline at the
-  states both read, to about ±0.006 (the three changes set beside their baselines read ±0.007
-  to ±0.010 at 84 to 105 states). Its gate is a gap above twice the error, so about 0.013 of a
-  bar ahead after 3 s.
+- **Every fight reading is whole**: about 960 states (`FIGHT_GATE`), drawn in the same order for
+  every code, about 240 a matchup, read to about ±0.003; a change beside its baseline at the
+  states both read, to about ±0.002. Its gate is a gap above twice the error, so about 0.006 of a
+  bar ahead after 3 s. Until 2026-12-06 it was 240 states, read to ±0.0055 and its gate about
+  0.011: against the frontier's panel the punch read +0.0067, +0.0057, +0.0065, +0.0063 and
+  +0.0017 on five games running, each within its error of nothing and of passing.
 - **What the finish can see**: six pairs of fighters, 30 fighter-and-opponent matchups of 22
   bouts, 660 pairs; at the third finish's spread (± 0.095 over 66 pairs, ±0.77 a pair) that reads
   ± 0.030, a gain above 0.06 a bout, about 40 points of rating. Its trial, the first fighter
@@ -114,14 +115,15 @@ or `AUTO_RPG_LANES`):
 
 | Step | What runs | About |
 | --- | --- | --- |
-| A change measured | its look, then about 240 fight states | a quarter to half an hour (60 states in its mirror took 5 min; against the frontier's fighters, up to 8 s a state) |
+| A change measured | its look, then about 960 fight states | about an hour where it changes the game (253 states against the frontier's fighters took 15 min); a change to what only measures it, 3 to 5 min, its forks read again |
 | A task's first measure | before it, each matchup not banked whole banked on 12 bouts, all at once on the machine's lanes | once a task; a bank alone took 4 min on 12 of 30 lanes, and the five one after another 20 |
 | Its trial | 220 bouts | 15 to 20 min (132 bouts took 8 to 9) |
 | Tune | the search, ended by the hub on its readings | up to its 4 h budget |
 | Install | bank, fork, fit, read, brings, table, fingerprint, inventory | about 2 h (the bank 45 min; what a run writes is measured as a change) |
 | Its finish | 1320 bouts | about 2 h |
 
-So an hour of the task is two to four changes, each judged. Its tune, its table and its finish
+So an hour of the task is one change to the game, judged; a change is probed first, its look
+and its drill's ladder read in three minutes, and committed where those say it is one. Its tune, its table and its finish
 are spent only on a punch whose fights passed the gate and whose trial was not worse: the hub
 refuses them otherwise. The install runs that price it (all but its table) are not gated, a
 price being part of what its fights read: they are an hour and a half the agent chooses to

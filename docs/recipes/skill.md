@@ -142,8 +142,9 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   tuned and installed only once it shows the skill helps (`notWinning`). Every reading is whole:
   about `FIGHT_GATE` states and none past them (`fork-bank.mjs --total`), so a code's gate decides
   once and is not read again until it passes, and a change is set beside its baseline at the
-  states both read, to about ±0.006 at the head punch's spread, a quarter to half an hour a
-  change (each fact's `seconds` says what it took).
+  states both read, to about ±0.002 at the head punch's spread and the gap itself to about
+  ±0.003, an hour of forks a change to the game (each fact's `seconds` says what it took; a
+  change to what only measures it reads the same forks again).
   The head punch was tuned and run through every install run, hours of
   them, on a reading of +0.006 ± 0.008 against the fighters its rate plays, the Mind taking it at
   95% of the states it was on offer and doing better for it at 53%. Whether it fights better in
