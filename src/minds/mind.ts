@@ -11,11 +11,18 @@ import type { Orders } from "./orders.ts";
 /** Plain saved memory: all values a mind carries from one step to the next. */
 export type MindState = object;
 
-/** A computation whose fast action precedes its next decision. */
+/**
+ * What decides for one body. On each control step the body calls `act` and then `think`
+ * (`execution.ts`), so a command decided on one step is sent on the next.
+ */
 export interface Mind {
+  /** Everything the mind remembers between steps, as plain data. A save copies it and a load puts it back. */
   readonly state: MindState;
+  /** Called first on each step. Writes the command the last `think` decided into `control`. It decides nothing new. */
   act(control: BodyControl): void;
+  /** Called second on each step, with the senses just read. Decides the next command and keeps it for the next `act`. */
   think(senses: Senses): void;
+  /** Called when the body stops being driven (it goes limp or is held). The mind drops what it was doing, so nothing stale is sent when it is driven again. */
   interrupt(): void;
 }
 
