@@ -414,6 +414,17 @@ though it lands on the mark in few trials. What it found:
   claimed the legs from the walk that carries a moving throw (its needs are fixed when the skill is
   built), and the body stood while it punched: the rail's landed fell from 28 to 17 and to 2 of
   36. *Shown.*
+- **Aimed at the face below the brow, the head punch fought no better: the guard took what the
+  face gave.** The head's centre of mass is where its skull begins, so the centre aim strikes the
+  brow, and in the fight forks of game `73cd53002` 196 of 384 of the head punch's head-region
+  touches at 0.36 to 0.87 m between roots were on the skull, at 0.021 of a life a touch against
+  the face's 0.037. Aimed at the head's centre clear of its skull (the centre aim's `point:
+  "clear"`, 0.049 m lower and 0.035 m forward on the man, `4cfb40f2b`), a drill trial traded
+  0.158 against 0.128 and a landed one 0.24 against 0.19, but fight moments landed 15 of 91
+  against 28, the guard met in 22 against 14. Over 963 fight states the punch read +0.0023 ±
+  0.0027, −0.0025 ± 0.0029 beside the brow at the 760 states both read: at 0.36 to 0.87 m the
+  face touches rose from 188 to 226 and the skull's fell from 196 to 143. Reverted
+  (`924f51d69`); the fights follow the fight-moment rung, not the drill. *Shown.*
 
 ## Guarding
 
