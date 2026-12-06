@@ -84,8 +84,10 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   A trial that ends elsewhere scores no better than doing nothing (`searchScore`).
 - **Show the reader scoring the visible failure low**, for a physical reason.
 - **A try is a probe**: the hub looks at the working tree as it stands (`POST /tasks/<id>/probe`),
-  judging nothing, so a try is seen before it is committed. A change committed exactly as probed is
-  measured by that look, and a commit of nothing a look reads (a document, a test, the hub) is not
+  judging nothing, so a try is seen before it is committed, its look kept apart from the looks that
+  stand (`probeDir`, `hub/skill.mjs`; a look's folder is named by its skill's own code, and a try of
+  code outside it would be played over the look that stands). A change committed exactly as probed is
+  measured by that probe's fight reading where it read one, and a commit of nothing a look reads (a document, a test, the hub) is not
   looked at (`codeKey`, `hub/code.mjs`). A reading in fights is of committed code (a bank is of
   one commit, and each fork names the game it was forked on), so a probe reads fights only where
   nothing of the game is left uncommitted (`fightReader`): a try is read in fights by committing

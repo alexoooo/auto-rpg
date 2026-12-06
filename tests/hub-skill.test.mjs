@@ -47,12 +47,12 @@ test("an agent alone takes a skill from not written to installed through the hub
 
     // The look: what `skill.json` (or the settings looked at) counts, in a folder of its counts, its verdict a template's no.
     let looks = 0;
-    const look = async (body, variation, cell, tuning = null) => {
+    const look = async (body, variation, cell, tuning = null, into = null) => {
       looks++;
       const file = join(root, "src/skill.json");
       if (!tuning && !existsSync(file)) return { failed: "Error: kick/front is not written" };
       const count = tuning ?? JSON.parse(readFileSync(file, "utf8")), code = createHash("sha1").update(JSON.stringify(count)).digest("hex").slice(0, 12);
-      const dir = `research/looks/${body}/${variation.replace("/", "-")}/${code}`;
+      const dir = into ?? `research/looks/${body}/${variation.replace("/", "-")}/${code}`;
       mkdirSync(join(root, dir), { recursive: true });
       writeFileSync(join(root, dir, "look.json"), JSON.stringify({ ...count, strips: [] }));
       if (!existsSync(join(root, dir, "verdict.md"))) writeFileSync(join(root, dir, "verdict.md"), "Looks like the motion: no\n");
@@ -159,6 +159,13 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.deepEqual([judged(), step()], [{ kept: true, did: undefined, progress: "same" }, "change"],
       "the agent's revert is better than the code it changed and the same as its best, whose look keeps its verdict");
     assert.equal(looks, before, "and is of a code measured before, not measured again: a fight reading is of committed code (the head punch's probes read none), so a try is committed to be read and a worse one taken out by a revert");
+    // A look's folder is named by its skill's own code, so a change outside it plays into the folder of the look before it (here the same skill, written otherwise): the head punch's standing look held a later play's counts, read by its training's gate as the code's that stood.
+    await change("src/skill.json", `${readFileSync(join(root, "src/skill.json"), "utf8")} `, "the same skill, written otherwise");
+    const [played, forked] = [looks, facts.filter((f) => f.type === "measured" && !f.from).length];
+    await revert("written as it was");
+    assert.deepEqual([looks, facts.filter((f) => f.type === "measured" && !f.from).length], [played + 1, forked],
+      "a code measured before whose look's folder another has played into since is looked at again, and its fights, an hour of them, are not read again");
+    assert.equal(git("status", "--porcelain", "--", "research"), "", "and the hub leaves none of a look's files uncommitted for want of a verdict: the head punch's tree held 36 such looks");
     ok(hub.take(id, agent));
     writeFileSync(join(root, "src/skill.json"), skill(1, 0, 0.2));
     unbanked = true;
@@ -166,7 +173,9 @@ test("an agent alone takes a skill from not written to installed through the hub
     await settled();
     unbanked = false;
     assert.equal(facts.at(-1).count.passed, 1, "a probe counts the working tree as it stands");
-    const played = looks;
+    assert.equal(git("status", "--porcelain", "--", "src", "research"), "M src/skill.json",
+      "and plays it apart from the looks kept, in a folder of its own that Git does not see: 32 of the 36 looks the head punch's tree held uncommitted were its probes', and one played into the folder of the look that stood");
+    const probed = looks;
     ok(hub.take(id, agent));
     const landing = commit("src/skill.json", skill(1, 0, 0.2), "it lands");
     writeFileSync(join(root, "README"), "left changed\n");
@@ -174,7 +183,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     git("checkout", "--", "README");
     ok(hub.result(id, { by: agent, commit: landing, note: "it lands" }));
     await settled();
-    assert.equal(looks, played, "a change committed exactly as probed is measured by the probe's look, not played again");
+    assert.equal(looks, probed + 1, "a change committed exactly as probed is looked at where its look is kept, a probe's being of a tree not committed and kept apart: three minutes of a measure's hour");
     assert.equal(facts.findLast((f) => f.type === "measured").fights.read, 12,
       "and its fights, which its probe could not read, are read by its measure: the head punch's reach change was measured by its probe's failed reading and judged worse on its drill alone");
     await verdict("a kick that lands");
@@ -312,6 +321,8 @@ test("an agent alone takes a skill from not written to installed through the hub
       "verdict looker true",
       "changed agent", "measured change", "judged true worse",
       "changed agent", "measured change", "judged true",
+      "changed agent", "measured change", "judged true same",
+      "changed agent", "measured change", "judged true same",
       "probed agent",
       "changed agent", "measured change", "judged true",
       "verdict looker true",

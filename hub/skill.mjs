@@ -33,7 +33,8 @@
  * - `probe`: whoever holds it, or the owner, has the hub look at the working tree as it stands,
  *   not committed, and reads it in fights, judging nothing (`probed`): what an authored change does,
  *   seen before it is made. A commit of nothing a look reads (`codeKey`) is not looked at again, and a change
- *   committed exactly as probed is measured by the probe's look (`lookedAt`).
+ *   committed exactly as probed is measured by the probe's fight reading where it read one (`lookedAt`). Its look is kept apart from
+ *   the looks that stand, in a folder of its own Git does not see (`probeDir`).
  * - `change`: an agent takes it, makes one change, commits it on main and reports
  *   `{ commit, note }` (`changed`). The hub looks again (`measured`, of the `change`) and judges it
  *   (`judge`, `judged`) against the code it changed and against the task's best code (`progress`),
@@ -178,8 +179,10 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const file = `${look}/verdict.md`;
     writeFileSync(join(root, file), [`# ${s.task.body}'s ${s.task.variation} at ${title}`, "", `${LOOKS_LINE} ${looks ? "yes" : "no"}`, "",
       note.trim(), "", `By ${by}, through the hub's task ${s.task.task} (counted: ${counts(counted)}).`].join("\n") + "\n");
-    return [file, `${look}/look.json`];
+    return lookFiles(look);
   };
+  /** The files of a look Git keeps (its strips it does not: `research/look.mjs` redraws them), committed with the fact the look was made for, so the hub leaves none behind for want of a verdict. */
+  const lookFiles = (look) => look ? ["look.json", "actor.json", "verdict.md"].map((name) => `${look}/${name}`).filter((file) => existsSync(join(root, file))) : [];
   /** The strips of a look kept (`research/looks/...`), by name. */
   const stripsOf = (look) => {
     const file = join(root, look, "look.json");
@@ -230,7 +233,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const valued = Object.values(read.rungs).filter((r) => r.value !== null);
     // The mean value a trial: each rung's mean, weighed by its trials.
     const value = valued.length ? +(valued.reduce((sum, r) => sum + r.value * r.trials, 0) / valued.reduce((sum, r) => sum + r.trials, 0)).toFixed(4) : null;
-    // What each outcome's trials traded and how their blows met the mark, where the look says: kept in the fact, which is of its code, as the look's folder is not (a probe of code outside the skill's own rewrites the folder of the look before it).
+    // What each outcome's trials traded and how their blows met the mark, where the look says: kept in the fact, which is of its code, as the look's folder is not (a measure of code outside the skill's own plays into the folder of the look before it).
     const blows = ({ trades, hits }) => ({ ...(trades ? { trades } : {}), ...(hits ? { hits } : {}) });
     return { trials: read.trials, passed: read.passed, down: read.down, value, ...blows(read),
       // Its ladder, where its look climbs one: each harder rung's counts, or why it was not played.
@@ -238,19 +241,19 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   };
 
   /**
-   * Look at `body`'s `variation` on its `cell` as the code stands: where it is kept and its counts, or why it failed.
+   * Look at `body`'s `variation` on its `cell` as the code stands: where it is kept (`into`, where it is not the skill's own look folder) and its counts, or why it failed.
    * A skill that runs a learned actor is looked at with its actor off, what its authored part does
    * (`research/look.mjs`), and that is what is counted and judged; the same trials are then played
    * with its actor and counted beside them (`actor`), what it does as it fights. The head punch's
    * record given a network probed the same to the digit as without one, the network never run.
    */
-  async function lookOnce(body, variation, cell, tuning = null) {
+  async function lookOnce(body, variation, cell, tuning = null, into = null) {
     const file = tuning === null ? null : join(root, ".tmp", "hub", `look-${Date.now()}.json`);
     if (file) { mkdirSync(join(root, ".tmp", "hub"), { recursive: true }); writeFileSync(file, JSON.stringify(tuning)); }
-    const args = ["research/look.mjs", body, variation, "--cell", cell, ...(file ? ["--tuning", file] : [])];
+    const args = ["research/look.mjs", body, variation, "--cell", cell, ...(file ? ["--tuning", file] : []), ...(into ? ["--dir", into] : [])];
     const ran = await ranNode(args);
     if (ran.exit !== 0) return { failed: errorLine(ran) };
-    const code = lookCode(variation, tuning), dir = lookDir(body, variation, code), kept = join(dir, "look.json"), acted = join(dir, "actor.json");
+    const code = lookCode(variation, tuning), dir = into ? join(root, into) : lookDir(body, variation, code), kept = join(dir, "look.json"), acted = join(dir, "actor.json");
     if (!existsSync(kept)) return { failed: `no look.json in ${relative(root, dir)}` };
     const count = countOf(JSON.parse(readFileSync(kept, "utf8")));
     if (!(tuning === null ? hasActor(body, variation) : holdsNetwork(tuning))) return { look: relative(root, dir).replaceAll("\\", "/"), code, count };
@@ -261,26 +264,36 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   }
 
   /**
-   * A look task state `s` already played on `code`, not played again: its last measure's of that
-   * code (its baseline's where a change moved nothing a look reads; an earlier one's where a change
-   * is reverted to it, so a try that read worse costs its own measure and not a second to take it
-   * out), or a probe's of the working tree since committed whole (`probed`); where it came from in
-   * `from`. Null where none was. Its fight reading comes with it where it read something: one
-   * that failed is read again (a probe's, of a tree not committed, was taken as its commit's
-   * measure, and the change judged on its drill alone).
+   * What task state `s` already read of `code`, not read again: its last measure's of that code
+   * (its baseline's where a change moved nothing a look reads; an earlier one's where a change is
+   * reverted to it, so a try that read worse costs its own measure and not a second to take it
+   * out), or the fight reading of a probe of the working tree since committed whole (`probed`);
+   * where it came from in `from`. Null where nothing was. Its look and counts come with it only
+   * where its folder still holds that code's play: a folder is named by the skill's own code
+   * (`lookCode`), so a measure of code outside it plays into the folder of the look before it,
+   * and the head punch's standing look held a later play's counts, read as the code's that stood.
+   * A probe's look is of a tree not committed and is kept apart (`probeDir`), so it is no look to
+   * stand. Its fight reading comes where it read something: one that failed is read again (a
+   * probe's, of a tree not committed, was taken as its commit's measure, and the change judged on
+   * its drill alone).
    */
   function lookedAt(s, code) {
-    const current = (f, at) => f && !f.failed && fightsNow(f) && readNow(s, at) ? f : undefined, kept = (f) => existsSync(join(root, f.look, "look.json"));
-    const measure = s.facts.findLast((f) => f.type === "measured" && f.code === code && f.look && kept(f));
+    const current = (f, at) => f && !f.failed && fightsNow(f) && readNow(s, at) ? f : undefined;
+    // The code whose play a look's folder holds: that of the last fact that played into it.
+    const holds = (look) => s.facts.findLast((f) => (f.type === "measured" || f.type === "probed") && !f.failed && f.look === look)?.code;
+    const measure = s.facts.findLast((f) => f.type === "measured" && f.code === code && f.look);
     if (measure) {
       // What it moved from the code it changed then (`against`) is not this change's.
       const { trials, passed, down, value, ladder, fights: { against: _, ...fought } = {} } = measure;
-      return { look: measure.look, count: { trials, passed, down, value, ...(ladder ? { ladder } : {}) }, fights: current(fought, measure.at),
+      const stands = existsSync(join(root, measure.look, "look.json")) && holds(measure.look) === code;
+      return { ...(stands ? { look: measure.look, count: { trials, passed, down, value, ...(ladder ? { ladder } : {}) } } : {}), fights: current(fought, measure.at),
         from: measure.at === s.baseline?.at ? "its baseline: nothing a look reads moved" : `its measure at ${measure.at}: this code was measured then` };
     }
-    const probe = s.facts.findLast((f) => f.type === "probed" && f.code === code && !f.failed && kept(f));
-    return probe ? { look: probe.look, count: probe.count, fights: current(probe.fights, probe.at), from: `its probe at ${probe.at}` } : null;
+    const probe = s.facts.findLast((f) => f.type === "probed" && f.code === code && !f.failed), fought = current(probe?.fights, probe?.at);
+    return fought ? { fights: fought, from: `its fights, its probe's at ${probe.at}` } : null;
   }
+  /** Where a probe of task `id` on `code` keeps its look: beside its runs, a folder of its own, so no look that stands is played over and Git sees none of it. */
+  const probeDir = (id, code) => `.tmp/hub/${id}/probe-${code}`;
 
   /**
    * Task state `s`'s fight reading of the code it stands on: the latest current one, its measure's or
@@ -311,7 +324,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     if (!s || !mine(s)) return;
     const { body, variation, cell } = s.task, code = repo.worktreeKey(), files = repo.changed(), seconds = clock();
     await asHub(id, async () => {
-      const looked = (s.baseline?.code === code ? lookedAt(s, code) : null) ?? await look(body, variation, cell);
+      const stands = s.baseline?.code === code ? lookedAt(s, code) : null, looked = stands?.look ? stands : await look(body, variation, cell, null, probeDir(id, code));
       const fought = looked.failed ? null : await fightsAt(s.task, code);
       const failed = looked.failed ?? (repo.worktreeKey() !== code ? "the working tree changed while it was looked at" : null);
       record({ type: "probed", at: now(), by, task: id, code, files, seconds: seconds(), ...(failed ? { failed } : { look: looked.look, count: looked.count, fights: fought }) });
@@ -375,7 +388,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
         record(change);
       }
     }
-    const looked = lookedAt(s, code) ?? await look(body, variation, cell);
+    const read = lookedAt(s, code), looked = read?.look ? read : { ...await look(body, variation, cell), ...(read?.fights ? { fights: read.fights, from: read.from } : {}) };
     if (looked.failed && !change) {
       record({ type: "measured", at: now(), task: id, of: "baseline", commit, code, look: null, failed: looked.failed, seconds: seconds(), ...NOTHING });
       return void commitRecord(`${id} measured: its look failed, ${looked.failed}`);
@@ -389,7 +402,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       : { type: "measured", at: now(), task: id, of: change ? "change" : "baseline", commit, code, look: looked.look, ...looked.count, fights: against ? { ...fought, against } : fought, ...(looked.from ? { from: looked.from } : {}), seconds: seconds(),
         ...(measuring?.length ? { measuring } : {}) };
     record(fact);
-    if (!change) return void commitRecord(`${id} measured${measuring?.length ? ` again, the measuring changed (${measuring.join(", ")})` : ""}: ${counts(fact)}`);
+    if (!change) return void commitRecord(`${id} measured${measuring?.length ? ` again, the measuring changed (${measuring.join(", ")})` : ""}: ${counts(fact)}`, lookFiles(fact.look));
     // What the hub says of it, against the code it changed and against the task's best code; the agent decides what to keep.
     const was = `${counts(s.baseline)} → ${counts(fact)}`, did = judge(s.baseline, fact, s.tuned, against);
     const best = s.best ?? s.baseline, progress = best === s.baseline ? did : judge(best, fact, s.tuned, pairedWith(best));
@@ -398,7 +411,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const carried = change.by === "search" && !s.verdicts.has(fact.look) ? { by: "search", looks: true, note: `its settings, looked at before they were written: ${change.note}` } : null;
     if (carried) record({ type: "verdict", at: now(), task: id, look: fact.look, ...carried });
     commitRecord(`${id}: ${change.commit.slice(0, 9)} measured, ${DID[did]}, ${progress === "better" ? "its best now" : "no progress on its best"}: ${was}`,
-      carried ? writeVerdict(s, fact.look, fact.look.split("/").at(-1), { ...carried, counted: fact }) : []);
+      carried ? writeVerdict(s, fact.look, fact.look.split("/").at(-1), { ...carried, counted: fact }) : lookFiles(fact.look));
   }
 
   /**
@@ -429,7 +442,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   }
 
   /** End task `id`'s search with `fact` (`tuned`), committed. */
-  const tuned = (id, out, fact, said) => { stopping.delete(id); record({ type: "tuned", at: now(), task: id, search: searchRun(stateOf(id)), out, ...fact }); commitRecord(`${id}: its search ${said}`); };
+  const tuned = (id, out, fact, said) => { stopping.delete(id); record({ type: "tuned", at: now(), task: id, search: searchRun(stateOf(id)), out, ...fact }); commitRecord(`${id}: its search ${said}`, lookFiles(fact.look)); };
   /** The search task state `s` is running, or whose best it holds: the one its tune named (a best held from before a tune named one is its variation's first). */
   const searchRun = (s) => s.tuning?.search ?? s.candidate?.search ?? searchOf(s.task.variation);
 

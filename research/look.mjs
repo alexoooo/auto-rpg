@@ -21,7 +21,7 @@
  * `look.json`), so both say what its authored part does; `--actor` plays the same trials with its
  * actor and writes their counts beside them (`actor.json`), which an install reads
  * (`installShares`). A search or a training run reads them before it starts
- * (`requireLook`), and a change to the skill's code is a new `<code>` with no verdict. `--tuning` gives a strike's settings over its record (its `network`, an actor not yet written), or a move drill's
+ * (`requireLook`), and a change to the skill's code is a new `<code>` with no verdict. `--dir` keeps it in another folder: a look of a working tree not committed (the hub's probes), which is no look of the code that stands, `<code>` naming only the skill's own code. `--tuning` gives a strike's settings over its record (its `network`, an actor not yet written), or a move drill's
  * the move's (`moveValue`: its legs, its gaits' tuning, its stance), or, naming none of those, the
  * skill's own settings on each of its gaits (a record being written). `--hz` plays it at another rate than the game's, a look of its own
  * (its code names the rate) that no search reads; `--down` draws the strips of trials that went
@@ -31,7 +31,7 @@
  */
 import "../tests/harness/preload-data.mjs";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cellOf, drillTrials, endsOf, offered, playTrial, subjectOf, trialPool, withTuning } from "./drill-trials.mjs";
 import { bodyShape, drawBodies, stripPng } from "./look-image.mjs";
@@ -141,7 +141,7 @@ async function strip(trial, value, names, hz, whole) {
 async function main() {
   const args = process.argv.slice(2), flag = (name, fallback) => { const at = args.indexOf(`--${name}`); return at < 0 ? fallback : args[at + 1]; };
   const [body, variation] = args.filter((a, k) => !a.startsWith("--") && !args[k - 1]?.startsWith("--"));
-  if (!body || !variation?.includes("/")) throw new Error("npm run look -- <body> <skill/variation> [--cell <the table's skill>] [--loadout left,right] [--tuning settings.json] [--trials 32] [--strips 4] [--hz 480] [--down]");
+  if (!body || !variation?.includes("/")) throw new Error("npm run look -- <body> <skill/variation> [--cell <the table's skill>] [--loadout left,right] [--tuning settings.json] [--trials 32] [--strips 4] [--hz 480] [--down] [--dir <folder>]");
   belowNormal();
   const tuningPath = flag("tuning", null), tuning = tuningPath ? JSON.parse(readFileSync(tuningPath, "utf8")) : null;
   const cell = cellOf({ body, skill: flag("cell", variation.split("/")[0]), loadout: flag("loadout", "empty,empty") });
@@ -159,7 +159,7 @@ async function main() {
     return spread(its.map((trial) => heldBy(trial, variation)).filter((trial) => offered(trial, valueOf(trial, variation, tuning, learned))), CLIMB * Number(flag("trials", 32)));
   };
   const climbed = (LADDER[cell.readings[0].drill] ?? []).map((rung) => ({ rung, trials: ladderTrials(rung) })).filter((one) => one.trials.length > 0);
-  const hz = flag("hz", null) === null ? undefined : Number(flag("hz")), code = lookCode(variation, tuning, hz), dir = lookDir(body, variation, code);
+  const hz = flag("hz", null) === null ? undefined : Number(flag("hz")), code = lookCode(variation, tuning, hz), dir = flag("dir", null) === null ? lookDir(body, variation, code) : resolve(flag("dir"));
   mkdirSync(dir, { recursive: true });
   const pool = trialPool(Math.min(defaultLanes(), trials.length + climbed.reduce((sum, one) => sum + one.trials.length, 0)));
   const playAll = (those) => Promise.all(those.map((trial) => pool.play(trial, valueOf(trial, variation, tuning, alone), { hz })));
