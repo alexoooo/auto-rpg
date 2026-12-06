@@ -1,0 +1,7 @@
+# man's low-kick/front at da1a67e623b0
+
+Looks like the motion: no
+
+Only two of the four strips show a kick. In strips 1 and 2 the kicker stands at the near end of the lying body, lifts one knee with the shin folded back, drives the foot out low onto the near end of the body (about its shoulder or upper trunk; in strip 1 it lands on the very near edge), draws it back, sets it down in a wider stance and stays up, though the trunk lurches and twists on the draw-back. In strips 0 and 3 the opponent is knocked down, the kicker takes one step so the body lies just in front of the feet, and then stands in guard with bent knees for the remaining nine frames with no leg ever lifting: standing without kicking.
+
+By low-kick-looker-2, through the hub's task man-low-kick-front-mxbbtuct (counted: 1/6 passed, 0 down, value 0.057; up its drill's ladder, fights-twin 0/0; in fights, holding it, 0.0973 bar ahead after 3 s against 0.0951 without (gap 0.0023 ± 0.0024, the fight changed at 28% of 240 states, for the better at 17%; by opponent, option-tuned-best-1-6c1142 +0.0014 ± 0.0011 at 48, option-tuned-initiative-0.6-958c63 +0.0205 ± 0.01 at 48, option-tuned-8b7a7d -0.0059 ± 0.0053 at 48, option-standard-57d140 +0.0004 ± 0.0004 at 48, option-outcomes-50482e -0.0049 ± 0.0031 at 48; why, over 960 pairs of forks: it began the skill in 71% of them, the gap there +0.003 and +0.000 where it did not; holding it, it dealt +0.003 and took +0.001; dealt more to upperTrunk +0.002, middleTrunk +0.001; took more to none)).
