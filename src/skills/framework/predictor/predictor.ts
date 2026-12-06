@@ -110,6 +110,13 @@ export function bodyOf(spec: BodySpec): MeasuredBody {
   return held ? { stature, mass, held } : { stature, mass };
 }
 
+/**
+ * **Whether `predictor`'s skill was measured begun by a body in posture `own`**: a trial of it
+ * began so. Its columns hold a level only for what its trials varied, so asked of a posture none
+ * began in it answers as of those that did; a caller for whom that is no answer asks this first.
+ */
+export const begunIn = (predictor: Predictor, own: string): boolean => predictor.postures.some(([began]) => began === own);
+
 /** One factor of a column: a varying number of the start (`VARYING`), a number of the inputs (`NUMBERS`), or a category's level. */
 type Factor = { readonly kind: "varying"; readonly at: number } | { readonly kind: "number"; readonly name: typeof NUMBERS[number] } | { readonly kind: "level"; readonly category: Category; readonly level: string };
 

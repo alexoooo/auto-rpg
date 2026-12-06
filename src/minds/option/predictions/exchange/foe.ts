@@ -11,7 +11,7 @@ import type { Settings } from "../../../../skills/framework/profile/lookup.ts";
 import { EXIT_KEYS, type BodyHeld, type Exit, type Postures } from "../../../../skills/framework/profile/profile.ts";
 import type { Expected, ProfileReading } from "../../../../skills/framework/profile/reading.ts";
 import { staler, weaker, type Read, type Source } from "../../../../skills/framework/profile/source.ts";
-import { bodyOf, type Predictor } from "../../../../skills/framework/predictor/predictor.ts";
+import { begunIn, bodyOf, type Predictor } from "../../../../skills/framework/predictor/predictor.ts";
 import { nearestOf, predictedReading } from "../../../../skills/framework/predictor/reading.ts";
 import type { Guesses } from "../../contract/predictors.ts";
 import type { Seen } from "../../contract/situation.ts";
@@ -65,7 +65,9 @@ function thrownBy(predictors: readonly Predictor[], foe: BodySpec): readonly Thr
 }
 
 /**
- * **A foe read by the skills' predictors**: each strike it is read throwing (`thrownBy`), read by
+ * **A foe read by the skills' predictors**: each strike it is read throwing (`thrownBy`) that some
+ * trial began in the posture it is in (`begunIn`: a strike measured standing says nothing of a
+ * striker lying, so a foe on the ground is read to throw none of them), read by
  * its predictor against this body at the foe's settings (`foeSettings`), its source saying what
  * changed since it was fitted (`Predictor.settings`); each other limb the foe strikes with, left
  * to its guess (`standIn`). Read as one, their mean (`meanReading`), for the reason the profiles'
@@ -76,7 +78,7 @@ export function predictedFoe(predictors: readonly Predictor[], guesses: Guesses)
   const thrown = remembered((foe: BodySpec) => thrownBy(predictors, foe));
   const readings = remembered((foe: BodySpec) => remembered((struck: BodySpec) => remembered((own: string) => remembered((target: string) => remembered((settings: string) => {
     const at = JSON.parse(settings) as Settings;
-    return thrown(foe).map(({ predictor, limb }) => {
+    return thrown(foe).filter(({ predictor }) => begunIn(predictor, own)).map(({ predictor, limb }) => {
       const reading = predictedReading(predictor, foe, struck, { own, target }, at, limb), source = staler(reading.source(struck), reading.stale(at));
       return { limbs: limb === null ? [] : [limb], reading, source, what: limb === null ? predictor.skill : `${predictor.skill} ${limb}` };
     });

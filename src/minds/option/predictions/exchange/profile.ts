@@ -156,8 +156,9 @@ export class ProfileExchange implements ExchangePredictor {
    * **What a second costs the body down in `posture`**, own life, against a foe of `foe` as it is
    * (`sensedPosture`; standing with no focus), as the foe's pressure reads it: the blows of the foe
    * over it (`PressureFields.peak`: the foe's strikes read at its posture and a target lying in that
-   * posture, in the phase down; a foe lying deals none by a guess, `placingAt`). What a second on its
-   * feet brings is priced by the Options that begin there, as the search reaches them.
+   * posture, in the phase down; a foe lying deals none, by a strike measured standing or by a guess,
+   * `predictedFoe`, `placingAt`). What a second on its feet brings is priced by the Options that
+   * begin there, as the search reaches them.
    */
   private downCostOf(seen: Seen, foe: BodySpec, posture: Position): DownCost {
     const foeAt = seen.focus ? sensedPosture(seen.focus) : "standing", postures = { own: foeAt, target: posture };
