@@ -37,11 +37,10 @@ export const WAIT = 100;
  * far, null before one is read; what that score must beat; its seconds in all) is ended once
  * `STALL` readings in a row have not raised the higher of the two, or once its seconds pass its
  * budget (`BUDGET_HOURS` where none is asked). Its first reading prices it (`priced`). A search that
- * trains a learned actor (its `SEARCHES` entry's `train`) reads once a kept checkpoint, a million
- * decisions, where one that tunes settings reads once a generation, so it is ended at `TRAIN_STALL`:
- * the recipe's plateau, 5 M decisions without a kept gain, which is never before its 2 M.
+ * trains a learned actor (its `SEARCHES` entry's `train`) is ended by neither: it runs the
+ * decisions its entry asks, to their end, and is stopped only by whoever asks (`stop`).
  */
-export const STALL = 12, TRAIN_STALL = 5, BUDGET_HOURS = 4;
+export const STALL = 12, BUDGET_HOURS = 4;
 
 /**
  * **The recipe's install runs** (its step 5), in its order: each a script the hub runs for a task

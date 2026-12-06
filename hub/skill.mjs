@@ -76,7 +76,7 @@ import { hasActor, holdsNetwork, lookCode, lookDir } from "../research/look-gate
 import { notCode, repository } from "./code.mjs";
 import { FIGHTS, fightReader, inFights, pairedFights, subjectsOf } from "./fights.mjs";
 import { finish } from "./finish.mjs";
-import { BUDGET_HOURS, entrantOf, FINISH, INSTALL, instruction, nextOf, notWinning, ranOf, refereeing, RUNS, STALL, stagesOf, toInstall, TRAIN_STALL, TRIAL, tuneWaits, unmetOf } from "./recipe.mjs";
+import { BUDGET_HOURS, entrantOf, FINISH, INSTALL, instruction, nextOf, notWinning, ranOf, refereeing, RUNS, STALL, stagesOf, toInstall, TRIAL, tuneWaits, unmetOf } from "./recipe.mjs";
 import { ended, errorLine, lastJson } from "./runs.mjs";
 
 /** This hub's name in the record: its machine's. */
@@ -139,8 +139,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   };
   /** The search of `variation` at `code` a tune runs where none is named: its first, or null where it has none. */
   const searchOf = (variation, code = codeKey()) => searchesOf(variation, code)[0] ?? null;
-  /** How many readings in a row not raised end `search` (`STALL`; `TRAIN_STALL` where it trains an actor, a reading a kept checkpoint). */
-  const stallOf = (search) => searchesAt()[search]?.train ? TRAIN_STALL : STALL;
+  /** Whether `search` trains a learned actor (its `SEARCHES` entry holds `train`), where it tunes settings else. */
+  const trains = (search) => !!searchesAt()[search]?.train;
   /** Do `work` with the hub holding task `id`, let go when it ends. */
   const asHub = async (id, work) => {
     holders.set(id, { by: "hub", since: now() });
@@ -400,9 +400,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   /**
    * Run a script of the repository's to its end, task `id`'s to stop while it runs: its exit, what
    * it printed, and why it failed. Given `hours`, its readings are watched: its first
-   * prices it (`priced`), and the hub ends it where they say so (`stopped`, why: `stall` in a row not raised, or its budget spent).
+   * prices it (`priced`), and the hub ends it where they say so (`stopped`, why: `STALL` in a row not raised, or its budget spent).
    */
-  async function script(id, args, hours = null, stall = STALL) {
+  async function script(id, args, hours = null) {
     const child = node(args);
     searching.set(id, child);
     let readings = 0, mark = -Infinity, since = 0, stopped = null;
@@ -415,7 +415,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       }
       const level = Math.max(judged ?? -Infinity, against ?? -Infinity);
       if (level > mark) { mark = level; since = 0; } else since++;
-      stopped = since >= stall ? `its judged score ${mark.toFixed(4)} not raised in ${stall} readings`
+      stopped = since >= STALL ? `its judged score ${mark.toFixed(4)} not raised in ${STALL} readings`
         : seconds >= hours * 3600 ? `its budget of ${hours} h spent` : null;
       if (stopped) child.kill();
     };
@@ -436,8 +436,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const { body, variation, cell } = s.task, { out, search, generations, hours = BUDGET_HOURS } = s.tuning;
     await asHub(id, async () => {
       const searched = await script(id, ["research/skills/skill-search.mjs", search, body, "--out", out,
-        ...(generations ? ["--generations", String(generations)] : ["--patience", "30"]), ...(existsSync(join(root, out)) ? ["--resume"] : [])], hours, stallOf(search));
-      // Ended by the hub on its readings, a search is confirmed as one ended on its plateau.
+        ...(generations ? ["--generations", String(generations)] : ["--patience", "30"]), ...(existsSync(join(root, out)) ? ["--resume"] : [])], trains(search) ? null : hours);
+      // Ended by the hub on its readings, a search is confirmed as one ended on its plateau; a training is ended by none of them, and runs the decisions it asks.
+      // (`hours` null: its readings are not watched.)
       const stopped = searched.stopped ? { stopped: searched.stopped } : {};
       if (searched.failed) return void tuned(id, out, { failed: searched.failed }, `failed: ${searched.failed}`);
       const confirmed = await script(id, ["research/skills/skill-search.mjs", search, body, "--confirm", out]), report = confirmed.failed ? null : lastJson(confirmed.out);
@@ -656,13 +657,13 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (!searches.includes(search)) return refuse(400, `search: one of ${s.task.variation}'s (${searches.join(", ")}), or none for its first`);
       if (s.verdicts.get(s.baseline.look)?.looks !== true) return refuse(409, "its code does not look like the motion: a search tunes only what does (the recipe's look gate)");
       if (s.baseline.passed < 1) return refuse(409, "it passes none of its trials: one that succeeds on none is not tuned");
-      const waits = tuneWaits(s, fightsOn(s), !!searchesAt()[search]?.train);
+      const waits = tuneWaits(s, fightsOn(s), trains(search));
       if (waits) return refuse(409, waits);
       if (generations !== undefined && !(Number.isInteger(generations) && generations > 0)) return refuse(400, "generations: a count, or none for its plateau");
       if (refusedHours(hours)) return refusedHours(hours);
       const out = `.tmp/hub/${id}/search-${Date.now().toString(36)}.json`;
       record({ type: "tuning", at: now(), by, task: id, code: s.baseline.code, search, out, ...(generations ? { generations } : {}), ...(hours ? { hours } : {}) });
-      commitRecord(`${id}: its search begun by ${by}${generations ? `, ${generations} generations` : ", to its plateau"}, within ${hours ?? BUDGET_HOURS} h`);
+      commitRecord(`${id}: its search (${search}) begun by ${by}${trains(search) ? ", a training, to the end of its decisions" : `${generations ? `, ${generations} generations` : ", to its plateau"}, within ${hours ?? BUDGET_HOURS} h`}`);
       holders.delete(id);
       queueJob(id, "search", runSearch);
       return answer(200, shown(stateOf(id)));
