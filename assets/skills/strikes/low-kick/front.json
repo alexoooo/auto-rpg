@@ -1,6 +1,6 @@
 {
   "man": {
-    "made": "Authored: the front kick's record (`kick/front`), its window where the low kick's (`stomp/kick`) is, its height band 0 to 0.45 of the leg's reach, a lying body's trunk, and its along band.",
+    "made": "Authored: the front kick's record (`kick/front`) with no lean, its window's along band where a lying body's trunk is, and its chamber lifted 0.5 rad past its aim so the foot comes down on a body on the ground.",
     "settings": {
       "transferLimit": 2,
       "setLimit": 3,
@@ -19,7 +19,7 @@
       "facing": 0.5,
       "admitSpeed": 0.6,
       "chamberSeconds": 0.35,
-      "chamberLift": 0.2,
+      "chamberLift": 0.5,
       "chamberKnee": 2.1,
       "extendSeconds": 0.1479,
       "through": 0.15,
