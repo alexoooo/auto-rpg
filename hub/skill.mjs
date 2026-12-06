@@ -225,6 +225,13 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   }
 
   /**
+   * Whether the strips in the look folder of `f`, a measured or probed fact of task state `s`, are
+   * of its code. A look's folder is named by the skill's own files (`lookCode`), so a later look of
+   * a change made elsewhere, a probe's or a measure's, draws over them.
+   */
+  const drawn = (s, f) => s.facts.findLast((g) => (g.type === "measured" || g.type === "probed") && g.look === f.look)?.code === f.code;
+
+  /**
    * A look task state `s` already played on `code`, not played again: its last measure's of that
    * code (its baseline's where a change moved nothing a look reads; an earlier one's where a change
    * is reverted to it, so a try that read worse costs its own measure and not a second to take it
@@ -269,13 +276,17 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     return summary;
   }
 
-  /** Probe task `id`: look at the working tree as it stands, what is not committed among it, and read it in fights where its game is committed (`fightReader`), judging nothing (`probed`). */
+  /**
+   * Probe task `id`: look at the working tree as it stands, what is not committed among it, and read
+   * it in fights where its game is committed (`fightReader`), judging nothing (`probed`). A tree that
+   * is the code kept is looked at again only where its strips were drawn over (`drawn`).
+   */
   async function probe(id, by) {
     const s = stateOf(id);
     if (!s || !mine(s)) return;
     const { body, variation, cell } = s.task, code = repo.worktreeKey(), files = repo.changed(), seconds = clock();
     await asHub(id, async () => {
-      const looked = (s.baseline?.code === code ? lookedAt(s, code) : null) ?? await look(body, variation, cell);
+      const looked = (s.baseline?.code === code && drawn(s, s.baseline) ? lookedAt(s, code) : null) ?? await look(body, variation, cell);
       const fought = looked.failed ? null : await fightsAt(s.task, code);
       const failed = looked.failed ?? (repo.worktreeKey() !== code ? "the working tree changed while it was looked at" : null);
       record({ type: "probed", at: now(), by, task: id, code, files, seconds: seconds(), ...(failed ? { failed } : { look: looked.look, count: looked.count, fights: fought }) });
@@ -602,6 +613,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       }
       if (!s.baseline?.look) return refuse(409, "its look failed: there is nothing to look at");
       const { measured } = s.kept.at(-1);
+      if (!drawn(s, measured)) return refuse(409, "its strips were drawn over by a look of other code, a probe's: probe the code as it stands to draw them again (POST /tasks/<id>/probe), then judge them");
       const files = writeVerdict(s, measured.look, measured.look.split("/").at(-1), { by, looks, note, counted: measured });
       record({ type: "verdict", at: now(), by, task: id, look: measured.look, looks, note: note.trim() });
       commitRecord(`${id}: ${looks ? "looks like the motion" : "does not look like the motion"}`, files);
