@@ -137,16 +137,47 @@ export interface SkillTask {
   readonly body: string;
   readonly variation: string;
   readonly cell: string;
-  /** The fighters it is judged on and against, fixed as it opened (`strongest`), the strongest first. One opened before a task had them has none: it has nothing to be read against, and is as closed (`skillTasks`). */
+  /** The fighters it is judged on and against, fixed as it opened (`strongest`), the strongest first; drawn again since (`Drawn`), those. One opened before a task had them has none: it has nothing to be read against, and is as closed (`skillTasks`). */
   readonly panel?: readonly string[];
 }
 
-/** What a look counts on a skill's drill: its trials, those passed and those down, and the mean value a trial. */
+/**
+ * A skill task's panel drawn again, as a task opened then would have it (`strongest`), at the
+ * owner's word: what it was read against before (`was`) is not what it is read against after, so
+ * its code is measured again and its trial and finish run again (`readNow`).
+ */
+export interface Drawn {
+  readonly type: "panel";
+  readonly at: string;
+  readonly by: string;
+  readonly task: string;
+  readonly panel: readonly string[];
+  readonly was: readonly string[];
+  /** Who asked it and on whose word, in their words, where it was not asked on the page. */
+  readonly note?: string;
+}
+
+/** A harder rung of a skill's drill, past its cell's: its trials that counted, those passed and down and their mean value, or why it was not played. */
+export interface Rung {
+  readonly rung: string;
+  readonly trials?: number;
+  readonly passed?: number;
+  readonly down?: number;
+  readonly value?: number | null;
+  readonly failed?: string;
+}
+
+/**
+ * What a look counts on a skill's drill: its trials, those passed and those down, and the mean
+ * value a trial; and, where its drill has rungs past its cell's, each of them easiest first
+ * (`ladder`), read beside the counts and judged by nothing.
+ */
 export interface Count {
   readonly trials: number;
   readonly passed: number;
   readonly down: number;
   readonly value: number | null;
+  readonly ladder?: readonly Rung[];
 }
 
 export interface Measured extends Count {
@@ -336,8 +367,22 @@ export interface Reported {
   readonly note: string;
 }
 
-export type SkillEvent = SkillTask | Measured | Changed | Judged | Verdict | Tuning | Priced | Tuned | Probed | Ran | Ended | Reported;
-export type HubEvent = Tried | ComputeReading | SkillEvent;
+export type SkillEvent = SkillTask | Drawn | Measured | Changed | Judged | Verdict | Tuning | Priced | Tuned | Probed | Ran | Ended | Reported;
+/**
+ * A fighter said not to fight back, by the one whose word draws a panel: on no panel drawn after
+ * (`strongest`). The game cannot say it: it admits a body whose Mind pulls nothing to a fight
+ * (Bare with no network names every effector as what it strikes with), and its rating, the
+ * frontier's lowest, is beside those of fighters that do fight. It stays rated and on the frontier.
+ */
+export interface Limp {
+  readonly type: "limp";
+  readonly at: string;
+  readonly by: string;
+  readonly fighter: string;
+  readonly note?: string;
+}
+
+export type HubEvent = Tried | ComputeReading | Limp | SkillEvent;
 
 /** How compute is read now (`hub/play.mjs`): only readings by it count. */
 export const COMPUTE_METHOD = "mirror-over-noop";
@@ -499,19 +544,27 @@ export const PANEL_SIZE = 6;
 
 /**
  * **The fighters a skill task on `body` is judged on and against**, fixed as it opens: the
- * `size` highest-rated of every body, the strongest first, the last of them giving its place to
- * `body`'s own highest-rated where none of them is of that body, so the skill has a fighter to be
- * read on. None holds the task's variation: a fighter holding a variation being developed is not
- * rated (`developing`), so what a skill adds is read on a fighter given it, against opponents that
- * stay as they are while it changes. They are opponents that fight back, which a panel drawn
- * from the frontier is not: the frontier always holds its cheapest fighter, a body lying limp.
- * Fixed, because every trial and
- * finish adds bouts the ratings are fitted to again: read from them each time, a task's opponents
- * would change under it, and a change could not be set beside the code it changed.
+ * `size` highest-rated of the frontier (`frontierOf`, every body's), the strongest first, the
+ * last of them giving its place to `body`'s own highest-rated there where none of them is of that
+ * body, so the skill has a fighter to be read on. The frontier, because its fighters differ in
+ * kind, each the strongest at what it costs: the highest-rated of every fighter were six of one
+ * Mind a setting apart (the head punch's, 1100 to 1109, two of them the same fights), a skill
+ * read in its own mirror. The strongest of it, because the frontier always holds its cheapest
+ * fighter, a body lying limp, its lowest-rated, and none said not to fight back (`Limp`): a skill
+ * that hits a body lying still reads as helping. Only those the game plays now: the record keeps
+ * a fighter whose Mind preset has since left the game, rated and on the frontier, and a fight
+ * reading that names one fails whole (the head punch's, on `option-imitator-forked`). None holds
+ * the task's variation: a fighter holding a variation being developed is not rated
+ * (`developing`), so what a skill adds is read on a fighter given it, against opponents that
+ * stay as they are while it changes. Fixed, because
+ * every trial and finish adds bouts the ratings are fitted to again: read from them each time, a
+ * task's opponents would change under it, and a change could not be set beside the code it
+ * changed.
  */
 export function strongest(events: readonly HubEvent[], body: string, size = PANEL_SIZE): string[] {
-  const { fighters } = pool(events), ranked = [...ratingsOf(events)].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([id]) => id);
-  const top = ranked.slice(0, size), own = ranked.find((id) => fighters.get(id)!.body === body);
+  const limp = new Set(events.filter((e): e is Limp => e.type === "limp").map((e) => e.fighter));
+  const front = frontierOf(events).filter((e) => MINDS[e.configuration.mind] && !limp.has(e.fighter)).sort((a, b) => b.rating - a.rating || a.fighter.localeCompare(b.fighter)), ranked = front.map((e) => e.fighter);
+  const top = ranked.slice(0, size), own = front.find((e) => e.configuration.body === body)?.fighter;
   return own === undefined || top.includes(own) ? top : [...top.slice(0, size - 1), own];
 }
 
@@ -583,7 +636,9 @@ export interface Kept {
  * code now (`kept`; a revert of the hub's took one off); its best code (`best`: the first, then
  * each a change made progress to); the latest verdict on each code; a change not judged yet; the
  * search running (`tuning`); its best looked at and awaiting a verdict, or said to look right and
- * awaiting its write (`candidate`, `approved`); and whether it is closed, as one with no panel is.
+ * awaiting its write (`candidate`, `approved`); when its panel was last drawn again (`drawn`,
+ * null where it is as it opened; its `task` holds the panel it has now); and whether it is
+ * closed, as one with no panel is.
  */
 export interface SkillTaskState {
   readonly task: SkillTask;
@@ -597,19 +652,20 @@ export interface SkillTaskState {
   readonly candidate: Tuned | null;
   readonly approved: boolean;
   readonly tuned: boolean;
+  readonly drawn: string | null;
   readonly closed: boolean;
 }
 
-const isSkillEvent = (e: HubEvent): e is SkillEvent => e.type !== "tried" && e.type !== "compute";
+const isSkillEvent = (e: HubEvent): e is SkillEvent => e.type !== "tried" && e.type !== "compute" && e.type !== "limp";
 
 /** Every skill task in the record, the oldest opened first. */
 export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
   const facts = events.filter(isSkillEvent).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   type Building = { task: SkillTask; facts: SkillEvent[]; kept: Kept[]; verdicts: Map<string, Verdict>; pending: Changed | null; after: Measured | null; best: Measured | null;
-    tuning: Tuning | null; candidate: Tuned | null; approved: boolean; tuned: boolean; closed: boolean };
+    tuning: Tuning | null; candidate: Tuned | null; approved: boolean; tuned: boolean; drawn: string | null; closed: boolean };
   const tasks = new Map<string, Building>();
   for (const e of facts) {
-    if (e.type === "skill-task") { tasks.set(e.task, { task: e, facts: [e], kept: [], verdicts: new Map(), pending: null, after: null, best: null, tuning: null, candidate: null, approved: false, tuned: false, closed: false }); continue; }
+    if (e.type === "skill-task") { tasks.set(e.task, { task: e, facts: [e], kept: [], verdicts: new Map(), pending: null, after: null, best: null, tuning: null, candidate: null, approved: false, tuned: false, drawn: null, closed: false }); continue; }
     const t = tasks.get(e.task);
     if (!t) continue;
     t.facts.push(e);
@@ -636,6 +692,7 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
         break;
       case "tuning": t.tuning = e; t.candidate = null; t.approved = false; break;
       case "tuned": t.tuning = null; t.candidate = e.kept === "best" && e.look ? e : null; t.approved = false; t.tuned ||= e.failed === undefined; break;
+      case "panel": t.task = { ...t.task, panel: e.panel }; t.drawn = e.at; break;
       case "priced": case "probed": case "ran": case "reported": break;
       case "reopened": t.closed = false; break;
       case "closed": t.closed = true; break;
@@ -651,18 +708,21 @@ export type FightRead = Exclude<FightReading, { readonly failed: string }>;
 /** Whether a fight reading is read as they are read now: at `FIGHT_HORIZON`. */
 export const fightsNow = (fights: FightRead): boolean => fights.horizon === FIGHT_HORIZON;
 
+/** Whether a reading of `state`'s task made at `at` (a measure's, a probe's, a trial's or finish's) is against the panel it has now: not one from before its panel was drawn again. */
+export const readNow = (state: Pick<SkillTaskState, "drawn">, at: string): boolean => state.drawn === null || at >= state.drawn;
+
 /**
  * Where `state` is, the code checked out now being `code` (`codeKey`, the hub's): a code the task
  * has not read is measured first, and a code whose look played is looked at before it is changed.
- * A code whose look played and whose fights were not read as they are read now (`fightsNow`) is
- * measured again, its look reused.
+ * A code whose look played and whose fights were not read as they are read now (`fightsNow`), or
+ * against the panel it has now (`readNow`), is measured again, its look reused.
  */
 export function skillStep(state: SkillTaskState, code: string): SkillStep {
   if (state.closed) return "closed";
   if (state.pending) return "measure";
   if (state.tuning || (state.candidate && state.approved)) return "tune";
   const fights = state.baseline?.fights;
-  if (state.baseline?.code !== code || (state.baseline.look !== null && (fights === undefined || (!("failed" in fights) && !fightsNow(fights))))) return "measure";
+  if (state.baseline?.code !== code || (state.baseline.look !== null && (fights === undefined || !readNow(state, state.baseline.at) || (!("failed" in fights) && !fightsNow(fights))))) return "measure";
   if (state.candidate) return "look";
   return state.baseline.look !== null && !state.verdicts.has(state.baseline.look) ? "look" : "change";
 }

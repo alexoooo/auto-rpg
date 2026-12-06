@@ -17,6 +17,8 @@ interface StrokeAt {
   readonly kept: { near: boolean | null };
   /** How far past the target the fist is steered toward, m (`StraightDrive.through`, its record's). */
   readonly through: number;
+  /** How long after the arm is thrown its elbow is, s (`StraightDrive.elbow`, its record's). */
+  readonly elbow: number;
   /** The arm's pose with its striking point `out(apart, along)` m from the shoulder on the line to the target, the `trunk` as it stands or turned (`StraightTechnique`'s `reach`). */
   reach(out: (apart: number, along: number) => number, trunk: TrunkAt): StrokeReach;
 }
@@ -47,7 +49,7 @@ export const MOVING_THROW: ThrowMaker = ({ body, guard, technique, settings, pol
     begin() { state.near = null; },
     touches: (met) => !(met?.kind === "body" && met.guard),
     drive(view, hand, since, touched, pushes) {
-      const posture = drive({ view, since, touched, guard, kept: state, through: settings.through, reach: (out, trunk) => technique.reach(view, hand, { out, trunk }) }, pushes);
+      const posture = drive({ view, since, touched, guard, kept: state, through: settings.through, elbow: settings.elbow, reach: (out, trunk) => technique.reach(view, hand, { out, trunk }) }, pushes);
       if (settings.steered) technique.steer(view, hand, since, pushes, policy);
       return posture;
     },
@@ -85,7 +87,10 @@ const NEAR = 0.02;
  *   arm's pose is solved for the fist `SPEED` × `AHEAD` m further along that line than it stands
  *   (no further than its record's `through` m past the target), with the trunk as it stands, and each of the
  *   arm's freedoms is pushed at full level toward the speed that would reach that pose in `AHEAD`
- *   s (no faster than `ARM_SPEED`), the elbow flat out toward its pose, never braked short of it.
+ *   s (no faster than `ARM_SPEED`), the elbow flat out toward its pose, never braked short of it,
+ *   from its record's `elbow` s after the arm is thrown and held where it is until then: so the
+ *   upper arm lifts the fist to a line that rises before the forearm opens along it, where an
+ *   elbow opened first swings the fist forward at the height of the elbow.
  * - **Held**: from the fist's first touch of the body (a guard it drives through), the arm is held
  *   where it is at full strength, speed nought, for its record's `follow` s, a strut with the
  *   turning trunk behind it.
@@ -125,8 +130,10 @@ function drive(at: StrokeAt, pushes: MusclePush[]): Pose {
     for (const goal of pose) held(goal.channel);
     return posture;
   }
+  const opened = at.since >= (kept.near ? 0 : TRUNK_FIRST) + at.elbow;
   for (const goal of pose) {
-    if (reached.elbow.has(goal.channel)) {
+    if (reached.elbow.has(goal.channel) && !opened) held(goal.channel);
+    else if (reached.elbow.has(goal.channel)) {
       const sense = goal.angle >= (view.angles[goal.channel] ?? 0) ? 1 : -1;
       pushes.push({ channel: goal.channel, sense, level: 1, speed: sense * ARM_SPEED });
     } else toward(goal, ARM_SPEED);

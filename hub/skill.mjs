@@ -12,9 +12,11 @@
  * - An agent or the owner opens a task (`POST /tasks { by, workflow: "skill", body, variation, cell }`) on a
  *   skill that is written or one that is not yet; one task a body's variation is open at a time,
  *   across every hub whose record is pulled. Its panel is fixed then (`strongest`, written on its
- *   opening fact): the strongest fighters, none holding its variation (one
+ *   opening fact): the frontier's strongest fighters, none holding its variation (one
  *   holding a variation being developed is not rated, `developing`), which it is read on and
- *   against, in fights and in bouts, until it closes.
+ *   against, in fights and in bouts, until it closes; or until the owner has it drawn again
+ *   (`POST /tasks/<id>/panel { by: "owner" }`, a `panel` fact), as a task opened then would have
+ *   it: its code is measured again against it, and its trial and finish run again.
  * - `measure`: the hub looks at the code checked out, and records it (`measured`, a `baseline`);
  *   a skill or cell not written yet is a look that fails, a baseline counting nothing, and its
  *   first change writes it. Beside its look it reads the skill in fights (`fights`, `fightReader`),
@@ -68,7 +70,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { join, relative } from "node:path";
-import { fightsNow, judge, skillStep, skillTasks, strongest } from "../src/app/hub-record.ts";
+import { fightsNow, judge, readNow, skillStep, skillTasks, strongest } from "../src/app/hub-record.ts";
 import { lookCode, lookDir } from "../research/look-gate.mjs";
 import { notCode, repository } from "./code.mjs";
 import { FIGHTS, fightReader, inFights, pairedFights, subjectsOf } from "./fights.mjs";
@@ -96,7 +98,9 @@ const DID = { better: "better than the code it changed", same: "its drill the sa
 /** A clock started now: called, the whole seconds since. */
 const clock = () => { const from = Date.now(); return () => Math.round((Date.now() - from) / 1000); };
 /** A look's counts in words. */
-const counts =(m) => m.failed ? "its look failed" : `${m.passed}/${m.trials} passed, ${m.down} down, value ${m.value}${inFights(m.fights)}`;
+/** A look's ladder in words (`Count.ladder`): each harder rung's trials passed of those that counted, easiest first. */
+const upLadder = (ladder) => ladder?.length ? `; up its drill's ladder, ${ladder.map((r) => r.failed ? `${r.rung} not played` : `${r.rung} ${r.passed}/${r.trials}`).join(", ")}` : "";
+const counts = (m) => m.failed ? "its look failed" : `${m.passed}/${m.trials} passed, ${m.down} down, value ${m.value}${upLadder(m.ladder)}${inFights(m.fights)}`;
 
 /**
  * The skill workflow over the repository at `root`: the record read by `facts` and added to by
@@ -167,6 +171,19 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const file = join(root, look, "look.json");
     return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")).strips.map((s) => s.strip) : [];
   };
+  /**
+   * What each strip of a look kept is a trial of, in words: how its trial came out, and how many
+   * of the look's trials came out so. A look draws the first trial of each way one came out, so
+   * each failure is seen (`research/look.mjs`), and unsaid that reads as how the skill goes: the
+   * head punch landed 28 of 32, its four strips were one of those and three of the 4 that did
+   * not, and one looker said yes and the next no to the same frames.
+   */
+  const showsOf = (look) => {
+    const file = join(root, look, "look.json");
+    if (!existsSync(file)) return [];
+    const { strips, outcomes = {}, trials } = JSON.parse(readFileSync(file, "utf8"));
+    return strips.map((s) => `${s.strip}: a trial that came out "${s.outcome}", as ${outcomes[s.outcome] ?? "?"} of its ${trials} did`);
+  };
   /** How far a search has gone: its generations played and its best's score, from its file. */
   const progressOf = (out) => {
     const file = join(root, out);
@@ -180,10 +197,10 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const { task: id, body, variation, cell, hub } = s.task, looked = s.candidate?.look ?? s.baseline?.look ?? null, step = stepOf(s, code), fights = fightsOn(s);
     const stages = stagesOf(s, step, code, running.get(id) ?? null, (kind) => jobs.has(`${kind} ${id}`), !notWinning(fights));
     return { id, workflow: "skill", step, holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null,
-      next: mine(s) ? nextOf(id, step, stages, { holder: holders.get(id) ?? null, fights, error: errors.get(id) ?? null, probing: running.get(id) === "probe" || jobs.has(`probe ${id}`) }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
+      next: mine(s) ? nextOf(id, step, stages, { holder: holders.get(id) ?? null, fights, error: errors.get(id) ?? null, probing: running.get(id) === "probe" || jobs.has(`probe ${id}`), best: s.best && s.best.code !== s.baseline?.code && readNow(s, s.best.at) ? s.best : null }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
       input: { instruction: instruction(id), body, variation, cell, hub, panel: s.task.panel ?? null, search: searchOf(variation, code) },
       facts: s.facts, baseline: s.baseline, fights: fights ?? null, candidate: s.candidate, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
-      looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [],
+      looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], shows: looked ? showsOf(looked) : [],
       stages };
   };
 
@@ -198,7 +215,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const read = JSON.parse(readFileSync(kept, "utf8")), valued = Object.values(read.rungs).filter((r) => r.value !== null);
     // The mean value a trial: each rung's mean, weighed by its trials.
     const value = valued.length ? +(valued.reduce((sum, r) => sum + r.value * r.trials, 0) / valued.reduce((sum, r) => sum + r.trials, 0)).toFixed(4) : null;
-    return { look: relative(root, dir).replaceAll("\\", "/"), code, count: { trials: read.trials, passed: read.passed, down: read.down, value } };
+    return { look: relative(root, dir).replaceAll("\\", "/"), code, count: { trials: read.trials, passed: read.passed, down: read.down, value,
+      // Its ladder, where its look climbs one: each harder rung's counts, or why it was not played.
+      ...(read.ladder?.length ? { ladder: read.ladder.map(({ rung, trials, passed, down, value, failed }) => failed ? { rung, failed } : { rung, trials, passed, down, value }) } : {}) } };
   }
 
   /**
@@ -211,16 +230,16 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    * measure, and the change judged on its drill alone).
    */
   function lookedAt(s, code) {
-    const current = (f) => f && !f.failed && fightsNow(f) ? f : undefined, kept = (f) => existsSync(join(root, f.look, "look.json"));
+    const current = (f, at) => f && !f.failed && fightsNow(f) && readNow(s, at) ? f : undefined, kept = (f) => existsSync(join(root, f.look, "look.json"));
     const measure = s.facts.findLast((f) => f.type === "measured" && f.code === code && f.look && kept(f));
     if (measure) {
       // What it moved from the code it changed then (`against`) is not this change's.
-      const { trials, passed, down, value, fights: { against: _, ...fought } = {} } = measure;
-      return { look: measure.look, count: { trials, passed, down, value }, fights: current(fought),
+      const { trials, passed, down, value, ladder, fights: { against: _, ...fought } = {} } = measure;
+      return { look: measure.look, count: { trials, passed, down, value, ...(ladder ? { ladder } : {}) }, fights: current(fought, measure.at),
         from: measure.at === s.baseline?.at ? "its baseline: nothing a look reads moved" : `its measure at ${measure.at}: this code was measured then` };
     }
     const probe = s.facts.findLast((f) => f.type === "probed" && f.code === code && !f.failed && kept(f));
-    return probe ? { look: probe.look, count: probe.count, fights: current(probe.fights), from: `its probe at ${probe.at}` } : null;
+    return probe ? { look: probe.look, count: probe.count, fights: current(probe.fights, probe.at), from: `its probe at ${probe.at}` } : null;
   }
 
   /**
@@ -229,7 +248,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    */
   function fightsOn(s) {
     const readings = [s.baseline, ...s.facts.filter((f) => f.type === "probed" && !f.failed && f.code === s.baseline?.code)];
-    return readings.filter((f) => f?.fights && (f.fights.failed || fightsNow(f.fights))).sort((a, b) => a.at.localeCompare(b.at)).at(-1)?.fights ?? s.baseline?.fights;
+    return readings.filter((f) => f?.fights && readNow(s, f.at) && (f.fights.failed || fightsNow(f.fights))).sort((a, b) => a.at.localeCompare(b.at)).at(-1)?.fights ?? s.baseline?.fights;
   }
 
   /** Where the fight reading of task `id` on `code` keeps each state's value: beside its runs. */
@@ -496,7 +515,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       // Its panel is read with it open: from here a fighter holding its variation is not rated (`developing`).
       const opening = { type: "skill-task", at: now(), by, task: id, hub: HUB, body, variation, cell }, panel = strongest([...facts(), opening], body);
       if (!subjectsOf(facts(), { body, variation, panel }).length)
-        return refuse(409, `no fighter on ${body} not holding ${variation} is rated beside another to fight: a skill is read on one given it, against the strongest; propose them in the ratings task first`);
+        return refuse(409, `no fighter on ${body} not holding ${variation} is on the frontier beside another to fight: a skill is read on one given it, against the frontier's strongest; propose them in the ratings task first`);
       record({ ...opening, panel });
       commitRecord(`${id} opened: ${body}'s ${variation} on its ${cell} cell, judged on and against ${panel.join(", ")}`);
       queue(id);
@@ -518,7 +537,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     /** An agent's change: one commit on the code the hub measured, the code as it stands. */
     result(id, { by, commit, note }) {
       const s = stateOf(id);
-      if (holders.get(id)?.by !== by) return refuse(409, "take it first");
+      // A commit whose measure began before its report arrived (any read of a task whose code moved starts it, `get`), taken as moved: the report is still the change's, who made it and why, and its measure goes on.
+      const measuring = holders.get(id)?.by === "hub" && s.pending?.by === "moved";
+      if (!measuring && holders.get(id)?.by !== by) return refuse(409, "take it first");
       if (typeof note !== "string" || !note.trim()) return refuse(400, "say what the change is and why: { note }");
       let sha;
       try { sha = repo.git(["rev-parse", "--verify", `${commit}^{commit}`]); } catch { return refuse(400, `no commit ${commit}`); }
@@ -532,7 +553,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       const dirty = repo.uncommitted();
       if (dirty.length) return refuse(400, `${dirty.join(", ")} changed and not committed: the hub measures committed code alone`);
       record({ type: "changed", at: now(), by, task: id, commit: sha, note: note.trim() });
-      commitRecord(`${id}: ${by}'s ${sha.slice(0, 9)} to measure`);
+      commitRecord(`${id}: ${by}'s ${sha.slice(0, 9)} ${measuring ? "reported, its measure begun as the code moved" : "to measure"}`);
+      if (measuring) return answer(200, shown(stateOf(id)));
       holders.delete(id);
       queue(id);
       return answer(200, shown(stateOf(id)));
@@ -642,6 +664,33 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (typeof note !== "string" || !note.trim()) return refuse(400, "say what is wrong and where: { note }");
       record({ type: "reported", at: now(), by, task: id, note: note.trim() });
       commitRecord(`${id}: ${by} reports a defect of the hub: ${note.trim().split("\n")[0]}`);
+      return answer(200, shown(stateOf(id)));
+    },
+
+    /**
+     * Task `id`'s panel drawn again as a task opened now would have it (`strongest`), at the owner's
+     * word alone: a panel is fixed so that a change can be set beside the code it changed, and one
+     * drawn again at will would be chosen. Its code is then measured again against it. Fighters
+     * named with it (`limp`) are recorded as not fighting back, on no panel from then on.
+     */
+    redraw(id, { by, note, limp = [] }) {
+      const s = stateOf(id);
+      if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: drawn there`);
+      if (by !== "owner") return refuse(409, "a task's panel is drawn again at the owner's word alone: it is fixed as the task opens");
+      if (s.closed) return refuse(409, "it is closed");
+      if (holders.get(id)?.by === "hub" || queued.has(id) || [...jobs].some((key) => key.endsWith(` ${id}`)) || s.pending || s.tuning) return refuse(409, "the hub is working on it: once it is done");
+      // Those said with it not to fight back (`limp`) are on no panel from here on, this one's first.
+      const said = typeof note === "string" && note.trim() ? { note: note.trim() } : {}, at = now();
+      if (!Array.isArray(limp) || limp.some((fighter) => !facts().some((e) => e.type === "tried" && e.fighter === fighter))) return refuse(400, "limp: the fighters of the record that do not fight back, or none");
+      const marked = limp.map((fighter) => ({ type: "limp", at, by, fighter, ...said })), known = [...facts(), ...marked];
+      const { body, variation } = s.task, panel = strongest(known, body);
+      if (panel.join() === s.task.panel.join()) return refuse(409, "its panel is as a task opened now would have it");
+      if (!subjectsOf(known, { body, variation, panel }).length) return refuse(409, `no fighter of ${body} on the frontier with another to fight`);
+      for (const fact of marked) record(fact);
+      record({ type: "panel", at, by, task: id, panel, was: s.task.panel, ...said });
+      commitRecord(`${id}: its panel drawn again, judged on and against ${panel.join(", ")} (was ${s.task.panel.join(", ")})${limp.length ? `; said not to fight back, on no panel from here on, ${limp.join(", ")}` : ""}`);
+      holders.delete(id);
+      queue(id);
       return answer(200, shown(stateOf(id)));
     },
 
