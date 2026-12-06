@@ -673,6 +673,87 @@ export function judge(before: Count, after: Count, tuned = false, against: { rea
 }
 
 /**
+ * **What one reading of a skill said of a change**: how far it moved from the code changed to the
+ * change (`moved`, higher the better) and that move's error (`se`).
+ */
+export interface Said {
+  readonly level: string;
+  readonly moved: number;
+  readonly se: number;
+}
+
+/** Which way a reading tells a change went: up (1) or down (-1) where it moved past twice its error, else neither (0). */
+export const told = (said: Said): -1 | 0 | 1 => Math.abs(said.moved) > 2 * said.se ? (said.moved > 0 ? 1 : -1) : 0;
+
+/** The dearest reading a change is given, which every cheaper one is held to (`foretold`). */
+export const DEAREST = "its fights";
+
+/**
+ * **What each reading of a skill said of a change**, the cheapest first, of the skill as it
+ * fights (with its learned actor where it runs one, `Count.actor`): the share of its trials passed
+ * on its cell, on each harder rung both looks played and on its whole drill (`wholeDrill`), each
+ * with the error of two shares of that many trials; and last, where both were read in fights, its
+ * fights against its baseline's state by state (`DEAREST`, the fact's `against`). A reading is
+ * cheap so that a change can be tried on it in place of an hour of fights, which it is worth only
+ * as far as it says what the fights then say (`foretold`).
+ */
+export function saidOf(before: Count, after: Count & { readonly fights?: FightReading }): Said[] {
+  type Share = { readonly trials?: number; readonly passed?: number };
+  const shares = (count: Count): [string, Share][] => [["its cell", count], ...(count.ladder ?? []).filter((rung) => !rung.failed).map((rung): [string, Share] => [rung.rung, rung]),
+    ...(count.ladder?.length ? [["its whole drill", wholeDrill(count)] as [string, Share]] : [])];
+  const was = new Map(shares(before.actor ?? before));
+  const drill = shares(after.actor ?? after).flatMap(([level, { trials: n = 0, passed = 0 }]): Said[] => {
+    const { trials: m = 0, passed: had = 0 } = was.get(level) ?? {};
+    if (!n || !m) return [];
+    const p = passed / n, q = had / m;
+    return [{ level, moved: +(p - q).toFixed(4), se: +Math.sqrt(p * (1 - p) / n + q * (1 - q) / m).toFixed(4) }];
+  });
+  const against = after.fights && "against" in after.fights ? after.fights.against : undefined;
+  return [...drill, ...(against ? [{ level: DEAREST, moved: against.mean, se: against.se }] : [])];
+}
+
+/**
+ * How one cheaper reading foretold a skill's fights, over the changes both read (`read`): at how
+ * many both told the change the same way (`agreed`) and opposite ways (`opposed`), at how many
+ * the fights told it and the reading did not (`missed`), and the reading did and the fights did
+ * not (`alone`); at the rest neither told it.
+ */
+export interface Foretold {
+  readonly level: string;
+  readonly read: number;
+  readonly agreed: number;
+  readonly opposed: number;
+  readonly missed: number;
+  readonly alone: number;
+}
+
+/**
+ * **How each cheaper reading of a skill foretold its fights**, over `changes`, each what its
+ * readings said of it (`saidOf`), in the order they are first read: a reading that agrees with
+ * the fights where both tell a change is one to try changes on; one that tells nothing where
+ * fights do, or the other way, is not, and a change tried on it is tried on noise. The head
+ * punch's cell and rungs were read at every change for days and nothing said whether they went
+ * the way its fights did.
+ */
+export function foretold(changes: readonly (readonly Said[])[]): Foretold[] {
+  const levels = new Map<string, { read: number; agreed: number; opposed: number; missed: number; alone: number }>();
+  for (const said of changes) {
+    const dearest = said.find((one) => one.level === DEAREST);
+    if (!dearest) continue;
+    for (const one of said) {
+      if (one === dearest) continue;
+      const row = levels.get(one.level) ?? levels.set(one.level, { read: 0, agreed: 0, opposed: 0, missed: 0, alone: 0 }).get(one.level)!;
+      const cheap = told(one), fights = told(dearest);
+      row.read++;
+      if (cheap && fights) row[cheap === fights ? "agreed" : "opposed"]++;
+      else if (fights) row.missed++;
+      else if (cheap) row.alone++;
+    }
+  }
+  return [...levels].map(([level, row]) => ({ level, ...row }));
+}
+
+/**
  * Where a skill task is: the hub measuring, a look's verdict awaited, an agent's change awaited,
  * the skill's search running or its best being written, or closed. No task is stopped for its
  * changes: it is worked until its skill is done.
@@ -683,6 +764,12 @@ export type SkillStep = "measure" | "look" | "change" | "tune" | "closed";
 export interface Kept {
   readonly measured: Measured;
   readonly change: string | null;
+}
+
+/** A change measured: its measure and that of the code it changed. */
+export interface Change {
+  readonly before: Measured;
+  readonly after: Measured;
 }
 
 /**
@@ -698,6 +785,8 @@ export interface SkillTaskState {
   readonly task: SkillTask;
   readonly facts: readonly SkillEvent[];
   readonly kept: readonly Kept[];
+  /** Each change measured, in order, with the code it changed (`foretold`). */
+  readonly changes: readonly Change[];
   readonly baseline: Measured | null;
   readonly best: Measured | null;
   readonly verdicts: ReadonlyMap<string, Verdict>;
@@ -719,11 +808,11 @@ const sameSkill = (a: Measured, b: Measured): boolean => a.look !== null && a.lo
 /** Every skill task in the record, the oldest opened first. */
 export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
   const facts = events.filter(isSkillEvent).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-  type Building = { task: SkillTask; facts: SkillEvent[]; kept: Kept[]; verdicts: Map<string, Verdict>; pending: Changed | null; after: Measured | null; best: Measured | null;
+  type Building = { task: SkillTask; facts: SkillEvent[]; kept: Kept[]; changes: Change[]; verdicts: Map<string, Verdict>; pending: Changed | null; after: Measured | null; best: Measured | null;
     tuning: Tuning | null; candidate: Tuned | null; approved: boolean; tuned: boolean; drawn: string | null; closed: boolean };
   const tasks = new Map<string, Building>();
   for (const e of facts) {
-    if (e.type === "skill-task") { tasks.set(e.task, { task: e, facts: [e], kept: [], verdicts: new Map(), pending: null, after: null, best: null, tuning: null, candidate: null, approved: false, tuned: false, drawn: null, closed: false }); continue; }
+    if (e.type === "skill-task") { tasks.set(e.task, { task: e, facts: [e], kept: [], changes: [], verdicts: new Map(), pending: null, after: null, best: null, tuning: null, candidate: null, approved: false, tuned: false, drawn: null, closed: false }); continue; }
     const t = tasks.get(e.task);
     if (!t) continue;
     t.facts.push(e);
@@ -739,6 +828,7 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
         if (e.by === "search") { t.candidate = null; t.approved = false; }
         break;
       case "judged":
+        if (t.after && t.kept.length) t.changes.push({ before: t.kept.at(-1)!.measured, after: t.after });
         if (e.kept && t.after) t.kept.push({ measured: t.after, change: e.commit });
         // A change making progress on the best is the best. Facts before `progress` were judged against the code they changed.
         // A run's writing (a price fitted again, what each Option brings) is the hub's own and no try to take back: every fighter's Mind reads it,

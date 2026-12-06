@@ -11,7 +11,7 @@ import { notWinning, RUNS, STALL } from "../hub/recipe.mjs";
 import { skillWorkflow } from "../hub/skill.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { characterNamed, modelCharacter } from "../src/core/bodies/models.ts";
-import { COMPUTE_METHOD, FIGHT_HORIZON, judge, ratingHistory, skillStep, skillTasks, strongest, wholeDrill } from "../src/app/hub-record.ts";
+import { COMPUTE_METHOD, FIGHT_HORIZON, foretold, judge, ratingHistory, saidOf, skillStep, skillTasks, strongest, wholeDrill } from "../src/app/hub-record.ts";
 
 /**
  * The hub's skill workflow carried a skill from nothing to closed only in pieces, each piece
@@ -362,6 +362,26 @@ test("a change is judged on its whole drill, its harder rungs with its cell", ()
   assert.equal(judge(chambered, stood), "better", "and back: a larger share of a rung's trials that counted, one more of them counting");
   assert.equal(judge(cell(stood), chambered), "better", "a look that climbed no ladder is read by its cell, the trials both played");
   assert.equal(judge(stood, { ...chambered, ladder: chambered.ladder.map((one) => one.rung === "fights-twin" ? { rung: one.rung, failed: "its bank holds no fights" } : one) }), "better", "as is one a rung of which did not play");
+});
+
+// The head punch's drill was read at every change for days, its cell, five harder rungs and the whole of them, and nothing said whether any of them went the way its fights then did: a change was tried on readings no one had held to the fights.
+test("each cheaper reading of a change is held to what its fights said of it", () => {
+  const rung = (name, trials, passed) => ({ rung: name, trials, passed, down: 0, value: 0 }), fights = (mean, se) => ({ fights: { against: { states: 966, mean, se } } });
+  const stood = { trials: 32, passed: 28, down: 0, value: 0.1275, ladder: [rung("moving", 36, 28), rung("fights-twin", 94, 27)] };
+  const chambered = { trials: 32, passed: 29, down: 0, value: 0.121, ladder: [rung("moving", 36, 28), rung("fights-twin", 93, 24)] };
+  const said = saidOf(stood, { ...chambered, ...fights(-0.0031, 0.0013) });
+  assert.deepEqual(said.map((one) => one.level), ["its cell", "moving", "fights-twin", "its whole drill", "its fights"], "each reading both looks played, the cheapest first, its fights last");
+  assert.deepEqual(said.at(-1), { level: "its fights", moved: -0.0031, se: 0.0013 }, "its fights against its baseline's, state by state");
+  assert.deepEqual(said[0], { level: "its cell", moved: 0.0313, se: 0.0779 }, "a share's move and the error of two shares of 32 trials: one trial more of 32 tells nothing");
+  // A change its fights told worse and no rung told; one a rung told as its fights did; one a rung told the other way; one a rung told alone.
+  const trained = { trials: 32, passed: 28, down: 0, value: 0.2, ladder: [rung("moving", 36, 28), rung("fights-twin", 94, 60)] };
+  const changes = [said, saidOf(stood, { ...trained, ...fights(0.012, 0.003) }), saidOf(trained, { ...stood, ...fights(0.012, 0.003) }), saidOf(stood, { ...trained, ...fights(0.001, 0.003) }), saidOf(stood, trained)];
+  assert.deepEqual(foretold(changes).find((row) => row.level === "fights-twin"), { level: "fights-twin", read: 4, agreed: 1, opposed: 1, missed: 1, alone: 1 },
+    "over the changes read on it and in fights, one not read in fights counting for nothing");
+  assert.deepEqual(foretold(changes).find((row) => row.level === "its cell"), { level: "its cell", read: 4, agreed: 0, opposed: 0, missed: 3, alone: 0 }, "a cell passed nearly whole tells nothing where its fights tell");
+  assert.deepEqual(saidOf({ ...stood, actor: trained }, { ...stood, actor: stood }).find((one) => one.level === "fights-twin"), saidOf(trained, stood).find((one) => one.level === "fights-twin"),
+    "a skill that runs a learned actor is read as it fights, with its actor");
+  assert.deepEqual(saidOf(stood, { trials: 0, passed: 0, down: 0, value: null }), [], "a look that did not play says nothing");
 });
 
 // Its trial and its install runs cost hours of bouts: a skill gets them only once its fights show it helps.

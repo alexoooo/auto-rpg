@@ -72,7 +72,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { join, relative } from "node:path";
-import { fightsNow, judge, readNow, skillStep, skillTasks, strongest, wholeDrill } from "../src/app/hub-record.ts";
+import { fightsNow, foretold, judge, readNow, saidOf, skillStep, skillTasks, strongest, wholeDrill } from "../src/app/hub-record.ts";
 import { hasActor, holdsNetwork, lookCode, lookDir } from "../research/look-gate.mjs";
 import { notCode, repository } from "./code.mjs";
 import { FIGHTS, fightReader, inFights, pairedFights, subjectsOf } from "./fights.mjs";
@@ -216,14 +216,14 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    */
   const backTo = (s, fights) => s.best && s.best.code !== s.baseline?.code && readNow(s, s.best.at) && !(fights?.gap > s.best.fights?.gap) ? s.best : null;
 
-  /** Task state `s` as the hub shows it on `code`: its step, who holds it, its input, facts, look, its code's fight reading (`fightsOn`, the one its gate decides on) and stages. */
+  /** Task state `s` as the hub shows it on `code`: its step, who holds it, its input, facts, look, its code's fight reading (`fightsOn`, the one its gate decides on), how each cheaper reading of its changes foretold their fights (`foretold`) and stages. */
   const shown = (s, code = codeKey()) => {
     const { task: id, body, variation, cell, hub } = s.task, looked = s.candidate?.look ?? s.baseline?.look ?? null, step = stepOf(s, code), fights = fightsOn(s);
     const stages = stagesOf(s, step, code, running.get(id) ?? null, (kind) => jobs.has(`${kind} ${id}`), !notWinning(fights));
     return { id, workflow: "skill", step, holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null,
       next: mine(s) ? nextOf(id, step, stages, { holder: holders.get(id) ?? null, fights, error: errors.get(id) ?? null, probing: running.get(id) === "probe" || jobs.has(`probe ${id}`), best: backTo(s, fights) }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
       input: { instruction: instruction(id), body, variation, cell, hub, panel: s.task.panel ?? null, search: searchOf(variation, code), searches: searchesOf(variation, code) },
-      facts: s.facts, baseline: s.baseline, fights: fights ?? null, candidate: s.candidate, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
+      facts: s.facts, baseline: s.baseline, fights: fights ?? null, foretold: foretold(s.changes.map(({ before, after }) => saidOf(before, after))), candidate: s.candidate, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
       looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], shows: looked ? showsOf(looked) : [],
       stages };
   };

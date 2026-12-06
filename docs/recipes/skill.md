@@ -61,7 +61,11 @@ Each step's output is the next step's input. A step that fails goes back to step
   verdict. What the hub says a change did on its drill, and its page's line, read the whole of it,
   its cell's trials and every rung's (`wholeDrill`, `src/app/hub-record.ts`): the head punch's
   cell, 28 of 32 passed, read 29 for a change its whole drill had at 87 of 179 against 91 of 180
-  and fights then read 0.003 worse. Fights still decide.
+  and fights then read 0.003 worse. Fights still decide, and each cheaper reading is held to
+  them: over every change measured, the task's page says how often its cell, each rung and its
+  whole drill told the change the way its fights then did, told it the other way, or told nothing
+  where the fights did (`foretold`, `src/app/hub-record.ts`; a reading tells a change where it
+  moved past twice its error). A reading is one to try changes on only as far as it agrees.
 - **Judged by one that did not make it**: the hub refuses a verdict by anyone who has changed the
   task's skill; a fresh agent is given only the strips and how a person does the motion. Every
   verdict on the head punch was its own agent's on its own work, and every one was yes.
