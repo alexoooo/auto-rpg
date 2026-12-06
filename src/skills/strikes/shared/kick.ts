@@ -9,7 +9,7 @@ import { channelName } from "../../../core/bodies/muscle/driver.ts";
 import { supportReadiness, plantedSupport } from "./support-readiness.ts";
 import { scalarPathToRef } from "../../../control/point-path.ts";
 import type { FreedomPath } from "../../../control/motor.ts";
-import { atan2, cos, hypot, sin } from "../../../core/math/real.ts";
+import { atan2, cos, exp, hypot, sin } from "../../../core/math/real.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
 import { segmentOf, type BearingEnd, type BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { Pose } from "../../../core/bodies/spec/pose.ts";
@@ -22,7 +22,9 @@ import { SIDES, type Side, otherSide } from "../../../core/bodies/bilateral.ts";
 /**
  * **A kick's stages' settings** (`FRONT_KICK_PATH`). Control data, not anatomy; seconds, metres,
  * radians and m/s. A kick runs in stages: transfer moves the centre over the standing foot, both
- * feet bearing, until the place it is going (`capture`) is over that foot and it is quiet; then it
+ * feet bearing, until the place it is going (`capture`) is over that foot, or as near it as a
+ * stance too wide to bring it there lets the kicking foot catch once it is set down again, and it
+ * is quiet; then it
  * stands on that foot alone, anchored where it stands, as its drive carries the leg at the target,
  * each freedom neither moves held where the drive found it; set-down is the stance's standing,
  * which steps the kicking foot down where it catches what the drive left moving, until the foot
@@ -323,9 +325,14 @@ export function frontKickExecutor(body: Body, actions: readonly string[], path: 
       const foot = live.foot, other = otherSide(foot), centre = view.stance.centre;
       // The place the transfer waits to have over the standing sole: the centre, led toward its capture point by `capture`.
       const standing = feet.find((one) => one.side === other)!, velocity = view.stance.velocity;
-      const lead = tuning.capture / pendulumRate(-body.built.physics.gravity[1], centre.y - standing.middle.y);
+      const rate = pendulumRate(-body.built.physics.gravity[1], centre.y - standing.middle.y), lead = tuning.capture / rate;
       const px = centre.x + velocity.x * lead, pz = centre.z + velocity.z * lead, inside = withinSupport([standing], px, pz);
-      const bearingReady = support.state.loads[other] > 0 && !support.state.otherSupport && inside[0] === px && inside[1] === pz;
+      // Off the standing sole, the body falls about the sole's nearest point, and that place runs from the point e^(rate t) as far
+      // in t s (the pendulum's). It is near enough where, in the time the kicking foot is in the air, it does not run past where
+      // that foot stands now: the foot set down again then catches the body. Over the sole it does not run at all.
+      const kicking = feet.find((one) => one.side === foot)!, air = path.chamberSeconds + path.extendSeconds + tuning.follow + path.retractSeconds;
+      const caught = hypot(px - inside[0], pz - inside[1]) * exp(rate * air) <= hypot(kicking.middle.x - inside[0], kicking.middle.z - inside[1]);
+      const bearingReady = support.state.loads[other] > 0 && !support.state.otherSupport && caught;
       switch (live.stage) {
         case "transfer": {
           live.held = bearingReady && support.state.speed <= tuning.transferSlow ? live.held + dt : 0;
