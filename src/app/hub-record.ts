@@ -153,7 +153,7 @@ export interface Drawn {
   readonly task: string;
   readonly panel: readonly string[];
   readonly was: readonly string[];
-  /** Who asked it at the owner's word, and the word, where the owner did not ask it on the page. */
+  /** Who asked it and on whose word, in their words, where it was not asked on the page. */
   readonly note?: string;
 }
 
@@ -523,7 +523,9 @@ export const PANEL_SIZE = 6;
  * read in its own mirror. The strongest of it, because the frontier always holds its cheapest
  * fighter, a body lying limp, its lowest-rated: with more than `size` on it that one is left out,
  * and on a panel it is not read against where the skill is never on offer against it (a fight
- * reading's opponents, the finish's). None holds the task's variation: a fighter holding a
+ * reading's opponents, the finish's). Only those the game plays now: the record keeps a fighter
+ * whose Mind preset has since left the game, rated and on the frontier, and a fight reading that
+ * names one fails whole (the head punch's, on `option-imitator-forked`). None holds the task's variation: a fighter holding a
  * variation being developed is not rated (`developing`), so what a skill adds is read on a
  * fighter given it, against opponents that stay as they are while it changes. Fixed, because
  * every trial and finish adds bouts the ratings are fitted to again: read from them each time, a
@@ -531,7 +533,7 @@ export const PANEL_SIZE = 6;
  * changed.
  */
 export function strongest(events: readonly HubEvent[], body: string, size = PANEL_SIZE): string[] {
-  const front = frontierOf(events).sort((a, b) => b.rating - a.rating || a.fighter.localeCompare(b.fighter)), ranked = front.map((e) => e.fighter);
+  const front = frontierOf(events).filter((e) => MINDS[e.configuration.mind]).sort((a, b) => b.rating - a.rating || a.fighter.localeCompare(b.fighter)), ranked = front.map((e) => e.fighter);
   const top = ranked.slice(0, size), own = front.find((e) => e.configuration.body === body)?.fighter;
   return own === undefined || top.includes(own) ? top : [...top.slice(0, size - 1), own];
 }
