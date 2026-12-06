@@ -4,7 +4,7 @@
  * training twin; `--cell` names the table's skill where it is not the skill's own, `punch` for
  * `straight-punch`), how many landed (or reached what the drill asks), went down, and ended where the
  * skill says it leaves its body (`AsSkill.ends`), each rung's apart with its mean value, the
- * harder rungs of its drill counted beside them (`LADDER`), and a
+ * skill's harder rungs counted beside them (`LADDER`), and a
  * strip of frames of a few of them, the first of each way a trial came out among them, drawn from
  * the side at each change of the skill's stage and every 0.1 s while it acts (`look-image.mjs`): the
  * actor and its foe in a bout, the riser alone on a fall; a trial never in its window, where the
@@ -48,16 +48,25 @@ const PANELS = 14;
 const EVERY = 0.1, AFTER = [0.3, 1];
 
 /**
- * **A drill's ladder**: its rungs past a cell's own, easiest first, each asking more of the skill
- * than the one before. A strike's cell reads it at a target that lets it happen (still and walked
- * to); up the ladder the target moves on a rail, steps in and out, guards, punches back, and last
- * fights, the blow ordered at a moment of the subject's own fight. A look plays each rung the
- * skill is offered trials at (`ladderTrials`) and counts it apart (`ladder` in `look.json`): the
- * cell's rungs are a floor a skill that works passes nearly whole, and so cannot tell two such
- * apart; the rungs above are far from passed whole, and say how far up it works. They are read
- * beside the cell's counts and enter none of them, nor a strip.
+ * **Each skill's ladder**: the rungs past its cell's own, easiest first. Each one asks more of the
+ * skill than the one before. It is keyed by the table's skill, as the cell's own rungs are.
+ *
+ * A blow at a standing target is read on its cell at a target that lets it happen (still and
+ * walked to). Up its ladder the target moves on a rail, steps in and out, guards, punches back, and
+ * last fights: the blow is ordered at a moment of the subject's own fight.
+ *
+ * The low kick is read on its cell at a man lying still. Up its ladder he lies where a start drawn
+ * at random puts him, then each of the game's foes is laid down and fights back as it rises, and
+ * last the subject's own fights.
+ *
+ * A look plays each rung the skill is offered trials at (`ladderTrials`) and counts it apart
+ * (`ladder` in `look.json`). The cell's rungs are a floor that a skill that works passes nearly
+ * whole, so they cannot tell two such skills apart. The rungs above are far from passed whole, and
+ * say how far up it works. They are read beside the cell's counts and enter none of them, nor a strip.
  */
-const LADDER = Object.freeze({ strike: ["moving", "stepping", "guarding", "punching", "fights-twin"] });
+const BLOW = ["moving", "stepping", "guarding", "punching", "fights-twin"];
+const LADDER = Object.freeze({ punch: BLOW, thrust: BLOW, kick: BLOW, bonk: BLOW, bite: BLOW,
+  "low-kick": ["lying-sampled", "sparring-laid-twin", "fights-twin"] });
 /** A rung plays up to this many times its cell's trials: a share far from whole is told from another only over more of them than a floor nearly passed. */
 const CLIMB = 3;
 
@@ -158,7 +167,7 @@ async function main() {
     try { its = drillTrials({ ...cell, readings: cell.readings.slice(0, 1).map((reading) => ({ ...reading, protocol: rung })) }, "cell", variation); } catch { return []; }
     return spread(its.map((trial) => heldBy(trial, variation)).filter((trial) => offered(trial, valueOf(trial, variation, tuning, learned))), CLIMB * Number(flag("trials", 32)));
   };
-  const climbed = (LADDER[cell.readings[0].drill] ?? []).map((rung) => ({ rung, trials: ladderTrials(rung) })).filter((one) => one.trials.length > 0);
+  const climbed = (LADDER[cell.skill] ?? []).map((rung) => ({ rung, trials: ladderTrials(rung) })).filter((one) => one.trials.length > 0);
   const hz = flag("hz", null) === null ? undefined : Number(flag("hz")), code = lookCode(variation, tuning, hz), dir = flag("dir", null) === null ? lookDir(body, variation, code) : resolve(flag("dir"));
   mkdirSync(dir, { recursive: true });
   const pool = trialPool(Math.min(defaultLanes(), trials.length + climbed.reduce((sum, one) => sum + one.trials.length, 0)));
