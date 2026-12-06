@@ -222,8 +222,6 @@ export type Exit = { readonly [K in typeof EXIT_KEYS[number]]?: number };
 export const startedAt = (start: Pick<Start, "postures">, postures: Postures): boolean =>
   (start.postures ?? STANDING).own === postures.own && (start.postures ?? STANDING).target === postures.target;
 
-/** **Whether `profile` measured its skill with the bodies standing as `postures` say**: a trial of it began so; one that did not says nothing of them. */
-export const measuredAt = (profile: Profile, postures: Postures): boolean => profile.trials.some((trial) => startedAt(trial.start, postures));
 
 export interface Profile {
   readonly measured: Measured;

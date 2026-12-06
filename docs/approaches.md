@@ -952,14 +952,21 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   (0.528 to 0.694) over 72 of `warrior`, margin 0.065, where reading a standing body alone read
   0.581 and 0.576. One set of trees for both instead read 0.508 and 0.542, though no less true
   held out on a standing body: its standing trees were another draw. *Installed.*
-- **A foe's strike measured only at other postures, taken as not thrown at these, plays even and
-  drops a guess**: the foe's stomps were measured only at a lying target, so at a standing one his
-  feet were guessed (`RATE`, `PRIOR`, `BLOW_SPEED`): a reach of 0.97 m and a blow a second, short
-  of the measured strikes' 1.21 m and 0.21 s, so they set neither his reach nor his latency, but
-  they set the rate near him that a price's take reads. Read as fights throw a strike, only where
-  it was measured (`modelOf`), with a guess only for one no fight measured, the game's Mind scored
-  0.566 (0.503 to 0.628) against `option-tuned` as at `6914f12a7` over 144 units of
-  `warrior-drawn`, where it read 0.567 before. *Installed.*
+- **A foe is read to throw a strike only from a posture a trial of it began in** (`begunIn`,
+  `predictedFoe`; `20c0c27b8`). A predictor holds a level only for what its trials varied, and
+  no strike's trials began with its striker down, so asked of a foe on its back it answered as
+  of one standing: the Warrior's Mind read a Skeleton lying braced as dealing 0.06 to 0.13 of a
+  life a second anywhere within 2.4 m, and stood and held at 57 of 59 of his decisions from 80 to
+  100 s of the hub's bank of that matchup. With the rule a foe on the ground is read to throw
+  none, every body and every strike alike. On the low kick's task the Mind holding the kick then
+  began one of its Options in 188 of 196 forks against the Skeleton, where it began one in 5 of
+  192, and its fights read the same: holding the kick 0.0022 ± 0.0021 ahead at 240 states,
+  -0.0002 ± 0.003 against the code before at the 181 both read. The target's posture is not
+  held to that rule: a predictor is read along its levels at whatever posture the target is in,
+  and where no trial began at it the predictor answers as of the postures its trials did begin
+  at. Under the profiles a strike was read only at the pair of postures it was measured at, and
+  that played even: 0.566 (0.503 to 0.628) against `option-tuned` as at `6914f12a7` over 144
+  units of `warrior-drawn`, where a guess in its place read 0.567. *Shown.*
 - **The game's Mind against itself before its rebuild by measurement** (`option-premeasured`: the fitted
   leaf, the foe carried on, ten looks a second, nothing the rebuild measured), both on the game and
   the assets at `c3b4f64cf`, so its code and its assets are today's: `option-tuned` scored 0.847

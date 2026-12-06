@@ -13,8 +13,8 @@ import { within } from "../../situation/reach-memory.ts";
 
 /**
  * **What makes the pressure** (`PressureFields`) of strikes `model` by a body of `striker` on a body of `struck` in
- * `phase`: each measured, and, where the Mind has `guesses`, the guess of each limb its model
- * has no profile of (`Model.unmeasured`, `Guesses.limb`), placed by `placing`: null where the two
+ * `phase`: each measured, and, where the Mind has `guesses`, the guess of each limb no strike
+ * it reads is thrown with (`Model.unmeasured`, `Guesses.limb`), placed by `placing`: null where the two
  * stand so that no guess is of it (a body lying, or struck lying, deals none by a guess), and
  * such a limb's reading says it is not priced (`NO_GUESS`). Its latency takes the striker's mind for one rethinking every `RETHINK` s, its config not
  * being seen, with this body's command delay (`Seen.delay`), and adds its fastest blow's run (`ProfileReading.fastest`).
@@ -33,7 +33,7 @@ export const weakestOf = (reads: readonly Read[]): Source => weakest(reads) ?? N
 const NOTHING_READ = notPriced("nothing is read of the foe's strikes");
 
 /** Where a limb's reading comes from where the two stand so that no guess is of it: nothing. */
-const NO_GUESS = notPriced("no strike measured it, and as the two lie no guess is of it");
+const NO_GUESS = notPriced("no strike was measured thrown with it from the posture it is in, and as the two lie no guess is of it");
 
 /**
  * **What a `ProfilePressure` is made of**: the strikes it is modelled by (`model`, each read

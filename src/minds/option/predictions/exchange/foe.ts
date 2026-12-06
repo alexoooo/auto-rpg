@@ -65,14 +65,20 @@ function thrownBy(predictors: readonly Predictor[], foe: BodySpec): readonly Thr
 }
 
 /**
- * **A foe read by the skills' predictors**: each strike it is read throwing (`thrownBy`) that some
- * trial began in the posture it is in (`begunIn`: a strike measured standing says nothing of a
- * striker lying, so a foe on the ground is read to throw none of them), read by
- * its predictor against this body at the foe's settings (`foeSettings`), its source saying what
- * changed since it was fitted (`Predictor.settings`); each other limb the foe strikes with, left
- * to its guess (`standIn`). Read as one, their mean (`meanReading`), for the reason the profiles'
- * trials were pooled: the most of several noisy readings is too high. Each reading is made once
- * for its bodies, postures and settings.
+ * **A foe read by the skills' predictors.**
+ *
+ * The foe is read to throw each strike of a body like it (`thrownBy`), but only a strike that
+ * some trial began in the posture the foe is in (`begunIn`). A strike measured only from a
+ * stand says nothing of a striker lying, so a foe on the ground is read to throw none of them.
+ *
+ * Each strike kept is read by its predictor against this body, at the foe's settings
+ * (`foeSettings`). Its source says what changed since the predictor was fitted
+ * (`Predictor.settings`). A limb the foe strikes with that no kept strike is thrown with is
+ * left to its guess (`standIn`).
+ *
+ * Read as one (`pooled`), the strikes are their mean (`meanReading`), because the most of
+ * several noisy readings is too high. Each reading is made once for its bodies, postures and
+ * settings.
  */
 export function predictedFoe(predictors: readonly Predictor[], guesses: Guesses): FoeReader {
   const thrown = remembered((foe: BodySpec) => thrownBy(predictors, foe));
@@ -86,7 +92,7 @@ export function predictedFoe(predictors: readonly Predictor[], guesses: Guesses)
   const model = remembered((foe: BodySpec) => remembered((struck: BodySpec) => remembered((own: string) => remembered((target: string) => remembered((settings: string): Model => {
     const read = readings(foe)(struck)(own)(target)(settings), thrownWith = new Set(read.flatMap((one) => one.limbs));
     const unmeasured = defaultStrikeLimbs(foe).filter((limb) => !thrownWith.has(limb));
-    const reads: Read[] = [...read.map((one) => ({ what: one.what, source: one.source })), ...unmeasured.map((limb) => ({ what: limb, source: standIn(guesses, "limb", "no skill's predictor of a body like it throws with it") }))];
+    const reads: Read[] = [...read.map((one) => ({ what: one.what, source: one.source })), ...unmeasured.map((limb) => ({ what: limb, source: standIn(guesses, "limb", "no strike of a body like it was measured thrown with it from the posture it is in") }))];
     return { measured: read.map(({ limbs, reading, source }) => ({ limbs, reading, source })), unmeasured, reads };
   })))));
   const pooledOf = remembered((read: Model): Model => {

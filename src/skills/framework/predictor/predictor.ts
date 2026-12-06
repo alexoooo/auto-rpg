@@ -111,9 +111,9 @@ export function bodyOf(spec: BodySpec): MeasuredBody {
 }
 
 /**
- * **Whether `predictor`'s skill was measured begun by a body in posture `own`**: a trial of it
- * began so. Its columns hold a level only for what its trials varied, so asked of a posture none
- * began in it answers as of those that did; a caller for whom that is no answer asks this first.
+ * **Whether a trial of `predictor`'s skill began with its striker in posture `own`.** A predictor
+ * answers for any posture it is asked. For a posture no trial began in, it gives the answer of
+ * the postures its trials did begin in. A caller that must not take that answer asks this first.
  */
 export const begunIn = (predictor: Predictor, own: string): boolean => predictor.postures.some(([began]) => began === own);
 
@@ -170,13 +170,19 @@ export function formOf(predictor: Predictor, inputs: Inputs, phase: string): For
 const finite = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 const texts = (x: unknown): boolean => Array.isArray(x) && x.every((one) => typeof one === "string");
 const body = (x: unknown): boolean => { const b = x as MeasuredBody | null; return !!b && finite(b.stature) && finite(b.mass); };
+/** Whether `x` is the postures a predictor's trials began at (`Predictor.postures`): at least one entry, each the striker's posture, the target's, and how many trials began so. */
+const begun = (x: unknown): boolean => Array.isArray(x) && x.length > 0 && x.every((one: unknown) => {
+  if (!Array.isArray(one)) return false;
+  const [own, target, count, ...more] = one as readonly unknown[];
+  return typeof own === "string" && typeof target === "string" && finite(count) && more.length === 0;
+});
 
-/** Whether `value` is a table's predictors (`Predictors.predictors`), each of whose columns names factors a reading knows and whose weights are one a column. */
+/** Whether `value` is a table's predictors (`Predictors.predictors`), each of whose columns names factors a reading knows, whose weights are one a column, and whose trials began at one pair of postures or more (`begunIn` reads them). */
 export function validPredictors(value: unknown): value is readonly Predictor[] {
   return Array.isArray(value) && value.every((p: Predictor) => !!p && typeof p.skill === "string"
     && (p.table === "strikes" || p.table === "edges" || p.table === "steps") && texts(p.limbs) && texts(p.columns)
     && Array.isArray(p.bodies) && p.bodies.every(body) && Array.isArray(p.struck) && p.struck.every(body) && Array.isArray(p.settings)
-    && Array.isArray(p.postures) && !!p.span && [p.span.rho, p.span.closing, p.span.across, p.span.mean].every((pair) => Array.isArray(pair) && pair.length === 2 && pair.every(finite))
+    && begun(p.postures) && !!p.span && [p.span.rho, p.span.closing, p.span.across, p.span.mean].every((pair) => Array.isArray(pair) && pair.length === 2 && pair.every(finite))
     && p.columns.every((column: string) => column === "" || column.split(" ").every((name: string) => factorOf(name) !== null))
     && !!p.weights && Object.values(p.weights).every((w) => Array.isArray(w) && w.length === p.columns.length && w.every(finite)));
 }
