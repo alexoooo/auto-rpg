@@ -5,7 +5,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cmaSearch } from "../research/cma.mjs";
-import { requireLooks, shareFault } from "../research/look-gate.mjs";
+import { readAlone, requireLooks, shareFault } from "../research/look-gate.mjs";
 
 /** A look no one has made: the run at settings never looked at, so its look's code has no verdict. */
 const UNLOOKED = Object.freeze({ body: "man", variation: "walk-run/walk-run", tuning: { "never looked at": true } });
@@ -62,4 +62,16 @@ test("an actor is installed only beside what its authored part passes alone", ()
  */
 test("a skill's predictor is written only on a look at it", () => {
   assert.throws(() => requireLooks([{ body: "man", skill: "low-kick/never-looked-at" }]), /no look at man's low-kick\/never-looked-at as its code is now/);
+});
+
+/**
+ * The head punch, which holds no learned actor, could not be given its first: the training gate
+ * asked for a look played with the actor off, and a look says that only of a skill that holds one.
+ * A look of a skill with no actor is of its authored part; one of a skill that holds an actor is
+ * only where it was played alone.
+ */
+test("a skill that holds no actor is read alone by any look of it", () => {
+  assert.equal(readAlone({ alone: false }, false), true);
+  assert.equal(readAlone({ alone: false }, true), false);
+  assert.equal(readAlone({ alone: true }, true), true);
 });
