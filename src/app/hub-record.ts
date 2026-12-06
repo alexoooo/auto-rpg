@@ -293,6 +293,8 @@ export interface Verdict {
   readonly note: string;
   readonly reverted?: string;
   readonly candidate?: true;
+  /** What was shown: its look's strips as one hash (`framesOf`, `hub/skill.mjs`), kept so the verdict stands on those frames where the strips are gone. */
+  readonly frames?: string;
 }
 
 export interface Tuning {

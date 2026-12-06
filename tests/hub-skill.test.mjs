@@ -280,6 +280,12 @@ test("an agent alone takes a skill from not written to installed through the hub
       "a best that shows the strips of the look that stands is judged as that look was and written, no looker asked: the head punch's training's best, its strips byte for byte "
         + "those said to look like the motion (a look draws its skill with its actor off), was shown to a fresh looker, refused, and never written, so its fights were never read");
     assert.deepEqual([facts.findLast((f) => f.type === "verdict" && f.candidate).by, facts.findLast((f) => f.type === "changed").by], ["hub", "search"], "the hub says so, and its write is its search's change");
+    // A change that moves no frame of its look is judged as those frames were, and no looker is asked: the head punch's hold (06bdea465) drew the four strips said to look like the motion, the hub asked
+    // a fresh looker of them, who said they do not (c5f6fa2f8), and a code whose look is a no is refused its next training.
+    await change("src/skill.json", JSON.stringify({ ...trained, actor: "posed" }), "its other arm posed: no frame of its look moved");
+    assert.deepEqual([step(), ...(({ by, looks, look }) => [by, looks, look === facts.findLast((f) => f.type === "measured").look])(facts.findLast((f) => f.type === "verdict"))], ["change", "hub", true, true],
+      "a look kept that shows the strips already judged is given the verdict that stands on them, by the hub");
+    assert.match(hub.tune(id, { by: "owner", search: "kick/low" }).body.error, /search: one of/, "and its code is one a search may tune: refused for its search's name, not for its look");
     await change("src/skill.json", JSON.stringify({ trials: 4, passed: 1, down: 1, value: 0.25, fights: best.value }), "installed: its predictor fitted again, the same in fights");
     await verdict("installed, a kick");
     assert.match(hub.end(id, { by: agent }, "closed").body.error, /not done \(fingerprint, inventory, bank.*say why/, "a task closed before it is installed is not done, and says why");
@@ -355,6 +361,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       "changed search", "measured change", "judged true",
       "tuning owner", "tuned best", "verdict hub true",
       "changed search", "measured change", "judged true same",
+      "changed agent", "measured change", "judged true same", "verdict hub true",
       "changed agent", "measured change", "judged true held",
       "verdict looker true",
       "ran fingerprint agent", "ran inventory agent", "ran bank agent", "ran fork agent",

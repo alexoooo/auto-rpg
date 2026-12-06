@@ -212,7 +212,9 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 - **Its best is looked at again before it is written** (`npm run look -- <body> <variation>
   --tuning <its settings>`; `--write` refuses without that verdict). A best whose strips are byte
   for byte those of the look that stands is judged as that look was, and no looker is asked
-  (`carryLook`, `hub/skill.mjs`): a verdict is of what was shown. A training's best always is one,
+  (`carryLook`, `hub/skill.mjs`), and so is the look of any code measured (`carryKept`): a verdict
+  is of what was shown, and the one standing where those frames were first judged stands for every
+  look that shows them, a no as a yes, until the frames change. A training's best always is one,
   a look drawing its skill with its actor off; what its actor does is read in its counts
   (`actor.json`) and its fights.
 - **It ends better** (installed), **flat** (the record kept: this search stopped finding gains,
