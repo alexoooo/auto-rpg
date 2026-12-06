@@ -105,11 +105,12 @@ export const inFights = (f) => !f ? "" : f.failed ? `; in fights not read, ${f.f
  * **The fighters skill task `task` is read on** (its `skill-task` fact): each fighter of its panel
  * on its body as a pair, the fighter as it is (`base`; none of a panel holds its variation,
  * `strongest`) and given it (`holder`), the strongest first; and each pair's `opponents`, the
- * panel's other fighters; a pair with none to fight is left out.
+ * panel's other fighters; a pair with none to fight is left out. The opponent of the task's bar
+ * (`Bar`) is fought and never read on, whatever its body: the bar is read on bouts against it.
  */
 export function subjectsOf(facts, task) {
-  const { fighters } = pool(facts), { body, variation, panel } = task;
-  return panel.filter((id) => fighters.get(id)?.body === body).map((id) => ({ base: fighters.get(id),
+  const { fighters } = pool(facts), { body, variation, panel, bar } = task;
+  return panel.filter((id) => id !== bar?.against && fighters.get(id)?.body === body).map((id) => ({ base: fighters.get(id),
     holder: { ...fighters.get(id), skills: [...fighters.get(id).skills, variation].sort() }, opponents: panel.filter((o) => o !== id && fighters.has(o)) }))
     .filter((one) => one.opponents.length);
 }

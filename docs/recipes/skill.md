@@ -229,6 +229,18 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   once it closes done. A skill
   task closed says met or not (`met`); its table cells may not hold it at all (the head punch's
   held only the trunk punch), so its fights are where it is read.
+- **A bar the owner sets is its task's, read on its finish's bouts** (`Bar`,
+  `src/app/hub-record.ts`; `barOf`, `hub/finish.mjs`). A task opened with one (`bar: { against,
+  within, share }`, its `note` the owner's words for it) asks that its fighters holding the skill
+  beat that fighter of the record within so many seconds of the bout, in at least that share of
+  their bouts against it. The bar's opponent is a fighter proposed in the ratings task like any
+  other, one a panel could hold but for its place on the frontier (`barRefusal`), and has a place
+  on the task's panel (`strongest`): each change is read in fights against it, and its trial and
+  finish play it. It is fought and never read on, whatever its body (`subjectsOf`). The finish is met only where the bar is too; a trial reads
+  it and is not held to it. An Arena bout drains every life from its first minute
+  (`src/game/arena/ends/drain.ts`), so a win within 60 s is a knockout. The low kick's (the
+  owner, 2026-12-05): "i want it to work well enough for the empty-handed warrior to defeat the
+  empty-handed skeleton within 60s 75% of the time".
 - **A task is worked until it is done** (`met`): installed, and its finish met. The owner,
   2026-12-05: "if the skill development fails, that's not good, i want it to succeed -- why would
   we want to stop it if the goal is to finish it?" One closed before that is recorded not met

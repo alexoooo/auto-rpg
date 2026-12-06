@@ -68,7 +68,7 @@ export const INSTALL = Object.freeze([
   { run: "table", after: ["brings"], does: "The skill's table cells played again on the code as it stands.", final: true, args: (t) => ["scripts/evaluate.mjs", "table", "--body", t.body, "--skill", t.cell, "--fresh"] },
   // The finish: whether it fights better, read in the ratings (`hub/finish.mjs`), the task's last reading.
   { run: "rate", after: ["table"], final: true, rates: true,
-    does: "The finish: each of its panel's fighters holding the skill against itself without it, in the same bouts against the panel's others. Met where they score better over all their bouts by more than twice its error." },
+    does: "The finish: each of its panel's fighters holding the skill against itself without it, in the same bouts against the panel's others. Met where they score better over all their bouts by more than twice its error, and, where the task has a bar, where those bouts meet it." },
 ]);
 
 /**
@@ -199,16 +199,19 @@ export function nextOf(id, step, stages, { holder = null, fights, error = null, 
   const at = open.find((one) => one.state !== "again" && one.phase !== "close") ?? open[0];
   if (!at || at.state === "ahead") return yours(change(lost ?? "its look said no to the code as it stands"));
   if (at.state === "now" || at.state === "queued") return hub(`the hub is running its ${at.name}`);
-  if (at.state === "failed" && RUNS.find((one) => one.run === at.name)?.rates) return yours(change(`its ${at.name} found it fighting no better: ${at.said}`));
+  if (at.state === "failed" && RUNS.find((one) => one.run === at.name)?.rates) return yours(change(`its ${at.name} says ${at.said}`));
   if (at.name === "tune") return yours({ who: "you", say: "its trial is met: tune it, its search run by the hub", call: post("tune") });
   if (at.name === "close") return yours({ who: "you", say: "installed, its finish met: close it, done", call: post("close") });
   return yours({ who: "you", say: `${at.state === "failed" ? `its ${at.name} failed (${at.said}); fix what it needs and run it again` : `run its ${at.name}`}`, call: post("run", { run: at.name }) });
 }
 
-/** What whoever takes skill task `id` is asked to do. */
-export const instruction = (id) => [
+/** What whoever takes skill task `id` is asked to do, held to `bar` where it was opened with one (`Bar`). */
+export const instruction = (id, bar = null) => [
   "The aim: the skill developed end to end, unattended, by the skill recipe (docs/recipes/skill.md) and its plan in docs/plans/: written, looked at, "
     + "passing its drill some of the time, tuned, installed; then the task closed. Nobody is asked anything on the way.",
+  ...(bar ? [`Its bar, the owner's: its fighters holding the skill beat ${bar.against} within ${bar.within} s of the bout in at least ${Math.round(bar.share * 100)}% of their bouts against it. `
+    + `${bar.against} is on its panel, so every measure reads the skill in fights against it apart (its "fights.opponents"), its trial says the bar's share on its strongest fighter's bouts, and its finish (rate) is met only where the bar is. `
+    + `What is between the skill and its bar is read from those bouts (GET /bouts/<fighter>), each with the Arena link that plays it again.`] : []),
   `1. GET /tasks/${id}: the task in brief, its "next" the one thing it waits on (whose turn, what to do, and the call that does it, "<you>" your name), worked out by the hub from its state; this instruction says why. `
     + `Its step says whose turn it is. At "measure" or "tune", and while it probes or runs a run, the hub is working (a look about a minute, its fights a quarter to half an hour, each fact's \"seconds\" what it took; a search until its readings stop rising or its budget is spent, the hub ending it): GET /tasks/${id}?wait=${WAIT} returns once it moves, or after that many seconds, to be asked again. `
     + `At "look" or "change", where its holder is null or you, POST /tasks/${id}/take { "by": <your name> }. At "closed" it is done. The hub stops no task for its changes: it is worked until its skill fights better and is installed.`,
@@ -240,7 +243,7 @@ export const instruction = (id) => [
     + "then fingerprint and inventory again; the code a run needs (its entrant in PREDICTOR_BANKS) is a change like any other. What a run writes comes back as a change, "
     + "and what it prints is its \"ran\" fact: read it there, and put each reading in the next change's note.",
   `   - Installed (every run run, and the table, rate, fingerprint and inventory on the code as it stands) and its rate run's reading met: POST /tasks/${id}/close { "by" }. `
-    + "Met is the skill fighting better: the fighters holding it scoring better than the fighters they were made from over all their bouts, the same bouts, against the opponents the skill meets. "
+    + "Met is the skill fighting better: the fighters holding it scoring better than the fighters they were made from over all their bouts, the same bouts, against the opponents the skill meets; and, where the task has a bar, the bar met on those bouts. "
     + "Not met, the skill is not done: read the rate's fighters (each one's bouts against its base's, GET /bouts/<fighter> for each bout and the Arena link that plays it again), "
     + "make the change they ask for, and run the table, rate, fingerprint and inventory again on the code it makes.",
   `4. POST /tasks/${id}/result { "by", "commit": <its hash>, "note": <what it changes and why> }.`,

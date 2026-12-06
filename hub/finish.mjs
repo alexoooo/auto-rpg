@@ -20,6 +20,12 @@
  * (`fightMatchups`). Asked whether it is `notWorse`, it is met unless the holders score worse by
  * more than twice its error: a check that what its fights read holds in bouts, which a bout's
  * chaos lets say no more.
+ *
+ * Where the task was opened with a bar (`Bar`, the owner's words: its fighters holding the skill
+ * beat a fighter within so many seconds in so many of their bouts), the bar is read on the same
+ * bouts (`barOf`): its opponent is on the task's panel, so the finish plays it as it plays the
+ * others. The finish is met only where the bar is too; a trial reads it and is not held to it,
+ * its question being whether the skill is worth tuning.
  */
 import { computeOf, ratingsOf } from "../src/app/hub-record.ts";
 import { fighterId } from "./fighter.mjs";
@@ -52,6 +58,21 @@ function meanOf(d) {
   return { bouts: n, mean: round(mean), se: se === null ? null : round(se) };
 }
 
+/**
+ * **A task's bar read on a finish's bouts** (`BarReading`): of the bouts its fighters holding the
+ * skill played against the bar's opponent (`held`), those won within its seconds, their bases'
+ * (`based`) beside them, and whether the holders' share meets it; with no bout against it, not met.
+ */
+export function barOf(bar, held, based) {
+  const against = (bouts) => bouts.filter((b) => b.opponent === bar.against), beat = (bouts) => bouts.filter((b) => b.outcome === "won" && b.time <= bar.within).length;
+  const mine = against(held), theirs = against(based), won = beat(mine);
+  return { ...bar, bouts: mine.length, won, baseBouts: theirs.length, baseWon: beat(theirs), met: mine.length > 0 && won / mine.length >= bar.share };
+}
+
+/** A bar's reading in words. */
+const barLine = (b) => `its bar, ${b.against} beaten within ${b.within} s in ${Math.round(b.share * 100)}% of its bouts against it: ${b.met ? "met" : "not met"}, `
+  + `${b.won} of ${b.bouts}${b.bouts ? ` (${Math.floor(b.won * 1000 / b.bouts) / 10}%)` : ""} holding the skill, ${b.baseWon} of ${b.baseBouts} without`;
+
 /** Each opponent of a task's last fight reading, by id. */
 const lastRead = (taskFacts) => Object.entries(taskFacts.findLast((f) => f.type === "measured" && f.fights?.opponents)?.fights.opponents ?? {});
 
@@ -72,7 +93,7 @@ const line = (one, variation) => `${one.fighter} (${one.from} with ${variation})
  * and what it says.
  */
 export async function finish({ s, facts, fight, commit, by, best: onlyBest = false, notWorse = false }) {
-  const { variation } = s.task, unmet = neverOnOffer(s.facts), twin = twins(s.facts), played = [], all = [];
+  const { variation, bar } = s.task, unmet = neverOnOffer(s.facts), twin = twins(s.facts), played = [], all = [], held = [], bases = [];
   for (const { base, holder, opponents: panel } of subjectsOf(facts(), s.task).slice(0, onlyBest ? 1 : undefined)) {
     const from = fighterId(base);
     if (twin.has(from)) { played.push({ from, fighter: fighterId(holder), same: twin.get(from) }); continue; }
@@ -85,11 +106,16 @@ export async function finish({ s, facts, fight, commit, by, best: onlyBest = fal
     const based = opponents.length ? await fight({ configuration: base, by: `${by}, its base`, commit, opponents }) : {};
     played.push({ from, fighter: tried.fighter, against: { ...paired(tried.bouts, based.bouts, opponents), unmet: Object.keys(tried.games).filter((o) => unmet.has(o)) } });
     all.push(...differences(pairsOf(tried.bouts, based.bouts, opponents)));
+    held.push(...tried.bouts);
+    bases.push(...based.bouts ?? []);
   }
   const computes = computeOf(facts()), [best, rating] = [...ratingsOf(facts())].sort((a, b) => b[1] - a[1])[0] ?? [null, null];
   const fighters = played.map((one) => ({ ...one, compute: computes.get(one.fighter) ?? null }));
-  const pooled = meanOf(all), met = pooled.se !== null && (notWorse ? pooled.mean >= -2 * pooled.se : pooled.mean > 2 * pooled.se);
+  const pooled = meanOf(all), better = pooled.se !== null && (notWorse ? pooled.mean >= -2 * pooled.se : pooled.mean > 2 * pooled.se);
+  // A run asked only that the skill be no worse (`notWorse`, a trial) reads the bar and is not held to it: the bar asks more than that.
+  const barred = bar ? barOf(bar, held, bases) : null, met = better && (notWorse || !barred || barred.met);
   const said = [`${met ? "met" : "not met"}: ${pooled.mean >= 0 ? "+" : ""}${pooled.mean} ± ${pooled.se} a bout over ${pooled.bouts} pairs of ${played.filter((one) => one.against).length} fighters, `
-    + `met ${notWorse ? "unless worse" : "where better"} by more than twice its error; the record ${best} at ${rating}`, ...fighters.map((one) => line(one, variation))].join("\n");
-  return { rated: { met, pooled, record: { fighter: best, rating }, fighters }, said };
+    + `met ${notWorse ? "unless worse" : "where better"} by more than twice its error${barred ? `; ${barLine(barred)}${notWorse ? " (read here, asked of its finish)" : ""}` : ""}; the record ${best} at ${rating}`,
+    ...fighters.map((one) => line(one, variation))].join("\n");
+  return { rated: { met, ...(barred ? { bar: barred } : {}), pooled, record: { fighter: best, rating }, fighters }, said };
 }

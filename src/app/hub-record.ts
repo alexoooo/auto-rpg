@@ -14,7 +14,8 @@
  *
  * The skill workflow's facts, each of one task (`task`), its every fact written by the hub that
  * opened it (`hub`), so their times are one clock's:
- * - `skill-task`: a body's skill variation opened to be worked on, read on its table cell;
+ * - `skill-task`: a body's skill variation opened to be worked on, read on its table cell, and
+ *   the bar it is held to where it was opened with one (`Bar`);
  * - `measured`: its look (`research/look.mjs`) at a commit, the code read (`code`, `codeKey`), as a
  *   `baseline` (the code as it stands) or of an agent's `change`; a look that could not play (a
  *   skill or cell not written yet) is `failed`, counting nothing;
@@ -128,6 +129,33 @@ export interface ComputeReading {
   readonly method: string;
 }
 
+/**
+ * **A bar a skill task is held to**, fixed as it opens, in the words of the one who set it
+ * (`SkillTask.note`): its fighters holding the skill beat `against`, a fighter of the record, within `within` s of
+ * the bout in at least `share` of their bouts against it. Its opponent is on the task's panel
+ * (`strongest`), so each change is read in fights against it and its finish plays it; the finish
+ * reads the bar from those bouts (`BarReading`) and is met only where it is.
+ */
+export interface Bar {
+  readonly against: string;
+  readonly within: number;
+  readonly share: number;
+}
+
+/**
+ * **A bar read on a finish's bouts**: of its fighters' `bouts` against the bar's opponent holding
+ * the skill, those `won` within its seconds; their bases' beside them (`baseBouts`, `baseWon`:
+ * the same fighters without it, none where they were not played against it); and whether the
+ * holders' share meets it.
+ */
+export interface BarReading extends Bar {
+  readonly bouts: number;
+  readonly won: number;
+  readonly baseBouts: number;
+  readonly baseWon: number;
+  readonly met: boolean;
+}
+
 export interface SkillTask {
   readonly type: "skill-task";
   readonly at: string;
@@ -139,6 +167,10 @@ export interface SkillTask {
   readonly cell: string;
   /** The fighters it is judged on and against, fixed as it opened (`strongest`), the strongest first; drawn again since (`Drawn`), those. One opened before a task had them has none: it has nothing to be read against, and is as closed (`skillTasks`). */
   readonly panel?: readonly string[];
+  /** The bar it is held to, fixed as it opened, where it was opened with one. */
+  readonly bar?: Bar;
+  /** Who asked its bar and on whose word, in their words. */
+  readonly note?: string;
 }
 
 /**
@@ -330,6 +362,8 @@ export interface Ran {
 /** Whether a skill fights better: each frontier fighter of its body played holding it, and the record it is read against. */
 export interface Rated {
   readonly met: boolean;
+  /** Its task's bar read on its bouts, where the task has one: a finish is met only where it is, and a trial reads it and is not held to it. */
+  readonly bar?: BarReading;
   /** Every fighter's pairs as one (`hub/finish.mjs`'s `pooled`): what it is met on. Absent on a reading before it was. */
   readonly pooled?: { readonly bouts: number; readonly mean: number; readonly se: number | null };
   /** The fight reading it was asked on (`fightsOn`): its gap, error and states, so a gap in fights is set beside what it came to in bouts. */
@@ -550,9 +584,13 @@ export const PANEL_SIZE = 6;
 
 /**
  * **The fighters a skill task on `body` is judged on and against**, fixed as it opens: the
- * `size` highest-rated of the frontier (`frontierOf`, every body's), the strongest first, the
- * last of them giving its place to `body`'s own highest-rated there where none of them is of that
- * body, so the skill has a fighter to be read on. The frontier, because its fighters differ in
+ * `size` highest-rated of the frontier (`frontierOf`, every body's), the strongest first. Two
+ * have a place among them whatever their rating, the last of the others giving theirs: `body`'s
+ * own highest-rated of the frontier, so the skill has a fighter to be read on, and the opponent
+ * of the task's bar (`against`, `Bar`), so a skill held to a bar is read against the fighter the
+ * bar names from its first measure. The bar's opponent is fought and never read on, so it is not
+ * the body's own; it is the one fighter here the rules below do not choose (`barRefusal` checks
+ * it as the task opens), and it comes last where it is not of the frontier. The frontier, because its fighters differ in
  * kind, each the strongest at what it costs: the highest-rated of every fighter were six of one
  * Mind a setting apart (the head punch's, 1100 to 1109, two of them the same fights), a skill
  * read in its own mirror. The strongest of it, because the frontier always holds its cheapest
@@ -567,11 +605,29 @@ export const PANEL_SIZE = 6;
  * task's opponents would change under it, and a change could not be set beside the code it
  * changed.
  */
-export function strongest(events: readonly HubEvent[], body: string, size = PANEL_SIZE): string[] {
+export function strongest(events: readonly HubEvent[], body: string, against: string | null = null, size = PANEL_SIZE): string[] {
   const limp = new Set(events.filter((e): e is Limp => e.type === "limp").map((e) => e.fighter));
   const front = frontierOf(events).filter((e) => MINDS[e.configuration.mind] && !limp.has(e.fighter)).sort((a, b) => b.rating - a.rating || a.fighter.localeCompare(b.fighter)), ranked = front.map((e) => e.fighter);
-  const top = ranked.slice(0, size), own = front.find((e) => e.configuration.body === body)?.fighter;
-  return own === undefined || top.includes(own) ? top : [...top.slice(0, size - 1), own];
+  const own = front.find((e) => e.configuration.body === body && e.fighter !== against)?.fighter;
+  const seated = [against, own].filter((one): one is string => typeof one === "string");
+  const others = ranked.filter((id) => !seated.includes(id)).slice(0, Math.max(0, size - seated.length));
+  return [...ranked.filter((id) => others.includes(id) || seated.includes(id)), ...seated.filter((id) => !ranked.includes(id))];
+}
+
+/**
+ * **Why `against` cannot be the opponent of a bar** on a task on `variation`, or null where it
+ * can. It is asked what a panel's fighters are (`strongest`), all but a place on the frontier: a
+ * fighter of the record, of a Mind the game plays now, not said not to fight back, not holding
+ * the variation, and with an entrant's name (`entrantOf`), so the task's fights are read against it.
+ */
+export function barRefusal(events: readonly HubEvent[], against: string, variation: string): string | null {
+  const foe = pool(events).fighters.get(against);
+  if (!foe) return `${against} is no fighter of the record: propose it in the ratings task first`;
+  if (!MINDS[foe.mind]) return `${against} is of a Mind the game no longer plays (${foe.mind})`;
+  if (events.some((e) => e.type === "limp" && e.fighter === against)) return `${against} is said not to fight back`;
+  if (foe.skills.includes(variation)) return `${against} holds ${variation}: a skill is read against fighters that stay as they are while it changes`;
+  if (!entrantOf(foe)) return `${against} has no entrant's name, so no fight could be read against it`;
+  return null;
 }
 
 /**

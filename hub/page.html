@@ -183,11 +183,17 @@ const laneOf = (f) => f.type === "ran" ? f.run : f.type === "measured" ? (f.of =
 /** How a fact went: badly (worse, reverted, failed, stopped, not the motion), well (better, looked right, ran, closed), or a reading. */
 const markOf = (f) => f.failed || f.stopped || f.kept === false || f.did === "worse" || f.looks === false ? BAD
   : ["judged", "verdict", "ran", "tuned", "closed"].includes(f.type) ? GOOD : PLAIN;
-const firstLine = (text) => String(text ?? "").split("\n")[0].slice(0, 240);
+const firstLine = (text) => String(text ?? "").split("\n")[0].slice(0, 400);
 /** What the hub judged of a change it measured: against the code it changed, and against the task's best (facts before `progress` were kept by the hub). */
 const DID = { better: "better than the code it changed", same: "its drill the same", held: "still passing, after tuning", worse: "worse than the code it changed" };
 const judgedText = (f) => f.progress === undefined ? (f.did === "same" ? "kept: its drill the same" : f.did === "held" ? "kept: still passing, after tuning" : "kept")
   : `${DID[f.did ?? "better"]}; ${f.progress === "better" ? "its best now" : "no progress on its best"}`;
+/** A task's bar in words (the owner's, and on whose word it was asked), with its last reading where a trial or a finish read it. */
+const barText = (task) => {
+  const { against, within, share } = task.input.bar, opened = task.facts.find((f) => f.type === "skill-task"), read = task.facts.findLast((f) => f.type === "ran" && f.rated?.bar);
+  return `Its bar: its fighters holding it beat ${against} within ${within} s in ${Math.round(share * 100)}% of their bouts against it${opened?.note ? ` (${firstLine(opened.note)})` : ""}. `
+    + (read ? `Read last by its ${read.run}: ${read.rated.bar.won} of ${read.rated.bar.bouts} holding it, ${read.rated.bar.baseWon} of ${read.rated.bar.baseBouts} without.` : "Not read in bouts yet.");
+};
 /** A fact in words, `notes` each change's note by its commit. */
 const factText = (f, notes) => ({
   panel: () => `its panel drawn again by ${f.by}${f.note ? ` (${firstLine(f.note)})` : ""}: ${f.panel.join(", ")}`,
@@ -346,8 +352,9 @@ const skillTask = (task) => {
   return el("div", { className: "skill" },
     el("h3", {}, `${body}'s ${variation} `, machineOf(task), " ", el("small", { className: "note", textContent: `${cell} cell · ${where}` }), " ", buttons, " ", tune),
     task.next && task.step !== "closed" ? el("p", { className: "note", textContent: `Next, ${task.next.who === "hub" ? "the hub's" : task.next.who === "you" ? "its agent's" : "no one's"}: ${task.next.say.replace(/: GET \S+ returns once it moves$/, "")}.` }) : null, searching,
-    task.input.panel ? el("p", { className: "note", textContent: `Judged on and against the frontier's strongest fighters as it opened${task.facts.some((f) => f.type === "panel") ? ", drawn again since" : ""}, none holding it: ${task.input.panel.join(", ")}.` })
+    task.input.panel ? el("p", { className: "note", textContent: `Judged on and against the frontier's strongest fighters as it opened${task.facts.some((f) => f.type === "panel") ? ", drawn again since" : ""}, none holding it${task.input.bar ? ", its bar's opponent among them" : ""}: ${task.input.panel.join(", ")}.` })
       : el("p", { className: "note", textContent: "Opened before a task's opponents were fixed as it opens, so as closed: a new task on its variation has them." }),
+    task.input.bar ? el("p", { className: "note", textContent: barText(task) }) : null,
     task.error ? el("p", { className: "note error", textContent: task.error }) : null, said,
     el("details", {}, el("summary", { className: "note", textContent: `Its history, ${task.facts.length} facts, newest first` }),
       table(["At", "What", "Commit", "By", "Note", "Before: passed · down · value", "After", "Verdict"], skillRows(task))), looking,
@@ -357,12 +364,17 @@ const skillTask = (task) => {
         el("img", { src: `/looks/${strip.slice("research/looks/".length)}`, alt: strip, loading: "lazy" })]))) : null);
 };
 
-/** The ratings task in a line, each skill task as `skillTask` draws it, and the form that opens one. */
+/** The ratings task in a line, each skill task as `skillTask` draws it, and the form that opens one, held to a bar where its opponent is named. */
 const allTasks = (tasks) => {
-  const said = el("span", { className: "error" }), field = (name, value, hint) => el("input", { name, value, placeholder: hint, required: true });
+  const said = el("span", { className: "error" }), field = (name, value, hint) => el("input", { name, value, placeholder: hint, required: true }), bar = (name, hint) => el("input", { name, placeholder: hint });
   const form = el("form", { className: "open" }, "Open a skill task:", field("body", "man", "body"), field("variation", "", "skill/variation"), field("cell", "", "its table cell"),
+    " held to a bar, or none: it beats", bar("against", "a fighter of the record"), "within", bar("within", "seconds"), "in", bar("share", "share of its bouts, 0 to 1"), bar("note", "the bar in your words"),
     el("button", { type: "submit", textContent: "Open" }), said);
-  form.addEventListener("submit", (event) => { event.preventDefault(); post("/tasks", { workflow: "skill", ...Object.fromEntries(new FormData(form)) }, said); });
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const { against, within, share, note, ...task } = Object.fromEntries(new FormData(form));
+    post("/tasks", { workflow: "skill", ...task, ...(against || within || share || note ? { bar: { against, within: Number(within), share: Number(share) }, note } : {}) }, said);
+  });
   const ratings = tasks.filter((task) => task.workflow === "ratings"), skills = tasks.filter((task) => task.workflow === "skill");
   return el("div", {}, table(["Task", "Workflow", "Step", "Held by"], ratings.map((task) => [el("code", { textContent: task.id }), task.workflow, task.step, task.holder?.by ?? ""])),
     ...byMachine(skills, skillTask), form);
