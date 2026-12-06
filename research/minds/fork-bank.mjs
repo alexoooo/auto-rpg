@@ -117,6 +117,18 @@ if (lost) throw new Error(`${lost} of the bank's ${states.length} saves are gone
 const deciderOf = (state) => state.key.split("/").slice(2).join("/").replace(/ exploring d+$/, "").split(" v ")[state.side === "left" ? 0 : 1];
 const added = flags.skill ?? null, only = flags.only ?? null, picked = flags.pick, named = only === null ? () => true : ((pattern) => (name) => pattern.test(name))(new RegExp(only));
 if (picked && added !== null) throw new Error("--pick forks the bank's own Options, not a skill added's");
+/**
+ * Whether an Option's `name` says `skill`, as a whole word and no other variation of it. An
+ * Option says its skill with its variation; a strike of a body holding one variation of its
+ * skill says the skill alone (`strikeSkills`, `src/minds/option/options/strike-kinds.ts`), and
+ * the walk to its window says it the same way. So the low kick's Options, on a body holding
+ * `low-kick/front` alone, are "low-kick foot.right" and "run to low-kick foot.right's window":
+ * none says "low-kick/front". And "kick" is not said by "low-kick foot.right", nor
+ * "straight-punch/head" by "straight-punch/moving hand.left".
+ */
+const says = (skill, variation) => ((word) => (name) => word.test(name))(new RegExp(`(?<![a-z/-])${skill}(?:/${variation})?(?![a-z/-])`));
+/** Whether an Option is the skill added's, by its name (`says`), and whether it is of the added skill at all, whatever its variation. */
+const [ofAdded, ofKin] = added === null ? [() => false, () => false] : [says(...added.split("/")), says(added.split("/")[0], "[a-z-]+")];
 if (horizon !== null && (added === null || only !== null)) throw new Error("--horizon reads a skill added in fights: --skill, without --only");
 /** Whether `state`'s Option at place `i` and `target`, named `name`, is forked: one `--only` names, and with `--pick` the one its Mind took. */
 const matches = (name, state, i, target) => named(name) && (!picked || state.pick !== undefined && state.pick !== null && state.pick[0] === i && state.pick[1] === target);
@@ -159,14 +171,14 @@ async function addedAt(batch) {
     engine: EVALUATIONS.tournament.protocols[state.protocol].engine ?? DEFAULT_ENGINE, option: { side: state.side, offers: true } })));
   return rows.map((row) => {
     const offered = row.chose?.offered ?? [];
-    return { offered: offered.length, names: offered.filter(([, , name]) => name.includes(added) && named(name)).map(([, , name]) => name) };
+    return { offered: offered.length, names: offered.filter(([, , name]) => ofAdded(name) && named(name)).map(([, , name]) => name) };
   });
 }
 
 /** A fork's row as a line keeps it: its key (as its Mind's Options placed it), name and nudge, and what became of it. */
 const forkRow = ({ key, name, trial }, row, side) => ({ key: key ?? row.chose?.key ?? null, name, trial, chose: row.chose, steps: row.steps - row.from,
   verdict: row.verdict, ...horizon === null ? { predicted: row.predicted, run: row.run } : { end: { own: row.bars[SIDES.indexOf(side)], foe: row.bars[1 - SIDES.indexOf(side)] },
-    ...row.begun ? { began: row.begun.filter(([, , name]) => name.includes(added)).length } : {}, blows: row.blows } });
+    ...row.begun ? { began: row.begun.filter(([, , name]) => ofAdded(name)).length } : {}, blows: row.blows } });
 
 const pool = rolloutPool(lanes), began = performance.now();
 let forked = 0, statesForked = 0, read = 0, failed = 0, taken = 0, refused = 0, cut = 0;
@@ -177,14 +189,14 @@ try {
       const save = deserialize(gunzipSync(readFileSync(join(folder, state.file)))), first = done.get(state.file) ?? 0;
       return { state, save, recipe: recipeOf(save, state), trials: Array.from({ length: nudges - first }, (_, k) => first + k) };
     }), from = performance.now();
-    const skill = added ? await addedAt(batch) : null, kin = added?.slice(0, added.indexOf("/") + 1);
+    const skill = added ? await addedAt(batch) : null;
     // Each fork: its state's place in the batch, its nudge, its name, its key where known, whether it is the warm pick, and its job.
     const jobs = batch.flatMap(({ state, save, recipe, trials }, s) => trials.flatMap((trial) => {
       if (!skill) return state.offered.filter(([i, target, name]) => matches(name, state, i, target)).map(([i, target, name]) => ({ s, trial, name, key: `${i}:${target}`, job: forkOf(state, save, recipe, trial, { key: `${i}:${target}` }) }));
       const own = skill[s].names.map((name) => ({ s, trial, name, job: forkOf(state, save, recipe, trial, { name }) }));
       if (horizon !== null) return own.length ? [{ s, trial, name: null, free: true, job: { ...forkOf(state, save, recipe, trial, {}), option: null, tally: state.side, blows: true } },
         { s, trial, name: null, without: true, job: { ...forkOf(state, save, save.recipe, trial, {}), option: null, fresh: true, cold: state.side, blows: true } }] : [];
-      const pick = state.pick && !state.pick[2].includes(kin) ? state.pick : null, key = pick && `${pick[0]}:${pick[1]}`;
+      const pick = state.pick && !ofKin(state.pick[2]) ? state.pick : null, key = pick && `${pick[0]}:${pick[1]}`;
       return [...own,
         ...pick ? [{ s, trial, name: pick[2], job: forkOf(state, save, recipe, trial, { name: pick[2] }) },
           { s, trial, name: pick[2], key, warm: true, job: forkOf(state, save, save.recipe, trial, { key }) }] : []];
