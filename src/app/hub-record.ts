@@ -353,7 +353,21 @@ export interface Reported {
 }
 
 export type SkillEvent = SkillTask | Drawn | Measured | Changed | Judged | Verdict | Tuning | Priced | Tuned | Probed | Ran | Ended | Reported;
-export type HubEvent = Tried | ComputeReading | SkillEvent;
+/**
+ * A fighter said not to fight back, by the one whose word draws a panel: on no panel drawn after
+ * (`strongest`). The game cannot say it: it admits a body whose Mind pulls nothing to a fight
+ * (Bare with no network names every effector as what it strikes with), and its rating, the
+ * frontier's lowest, is beside those of fighters that do fight. It stays rated and on the frontier.
+ */
+export interface Limp {
+  readonly type: "limp";
+  readonly at: string;
+  readonly by: string;
+  readonly fighter: string;
+  readonly note?: string;
+}
+
+export type HubEvent = Tried | ComputeReading | Limp | SkillEvent;
 
 /** How compute is read now (`hub/play.mjs`): only readings by it count. */
 export const COMPUTE_METHOD = "mirror-over-noop";
@@ -521,19 +535,20 @@ export const PANEL_SIZE = 6;
  * kind, each the strongest at what it costs: the highest-rated of every fighter were six of one
  * Mind a setting apart (the head punch's, 1100 to 1109, two of them the same fights), a skill
  * read in its own mirror. The strongest of it, because the frontier always holds its cheapest
- * fighter, a body lying limp, its lowest-rated: with more than `size` on it that one is left out,
- * and on a panel it is not read against where the skill is never on offer against it (a fight
- * reading's opponents, the finish's). Only those the game plays now: the record keeps a fighter
- * whose Mind preset has since left the game, rated and on the frontier, and a fight reading that
- * names one fails whole (the head punch's, on `option-imitator-forked`). None holds the task's variation: a fighter holding a
- * variation being developed is not rated (`developing`), so what a skill adds is read on a
- * fighter given it, against opponents that stay as they are while it changes. Fixed, because
+ * fighter, a body lying limp, its lowest-rated, and none said not to fight back (`Limp`): a skill
+ * that hits a body lying still reads as helping. Only those the game plays now: the record keeps
+ * a fighter whose Mind preset has since left the game, rated and on the frontier, and a fight
+ * reading that names one fails whole (the head punch's, on `option-imitator-forked`). None holds
+ * the task's variation: a fighter holding a variation being developed is not rated
+ * (`developing`), so what a skill adds is read on a fighter given it, against opponents that
+ * stay as they are while it changes. Fixed, because
  * every trial and finish adds bouts the ratings are fitted to again: read from them each time, a
  * task's opponents would change under it, and a change could not be set beside the code it
  * changed.
  */
 export function strongest(events: readonly HubEvent[], body: string, size = PANEL_SIZE): string[] {
-  const front = frontierOf(events).filter((e) => MINDS[e.configuration.mind]).sort((a, b) => b.rating - a.rating || a.fighter.localeCompare(b.fighter)), ranked = front.map((e) => e.fighter);
+  const limp = new Set(events.filter((e): e is Limp => e.type === "limp").map((e) => e.fighter));
+  const front = frontierOf(events).filter((e) => MINDS[e.configuration.mind] && !limp.has(e.fighter)).sort((a, b) => b.rating - a.rating || a.fighter.localeCompare(b.fighter)), ranked = front.map((e) => e.fighter);
   const top = ranked.slice(0, size), own = front.find((e) => e.configuration.body === body)?.fighter;
   return own === undefined || top.includes(own) ? top : [...top.slice(0, size - 1), own];
 }
@@ -626,7 +641,7 @@ export interface SkillTaskState {
   readonly closed: boolean;
 }
 
-const isSkillEvent = (e: HubEvent): e is SkillEvent => e.type !== "tried" && e.type !== "compute";
+const isSkillEvent = (e: HubEvent): e is SkillEvent => e.type !== "tried" && e.type !== "compute" && e.type !== "limp";
 
 /** Every skill task in the record, the oldest opened first. */
 export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {

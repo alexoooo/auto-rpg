@@ -666,19 +666,25 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     /**
      * Task `id`'s panel drawn again as a task opened now would have it (`strongest`), at the owner's
      * word alone: a panel is fixed so that a change can be set beside the code it changed, and one
-     * drawn again at will would be chosen. Its code is then measured again against it.
+     * drawn again at will would be chosen. Its code is then measured again against it. Fighters
+     * named with it (`limp`) are recorded as not fighting back, on no panel from then on.
      */
-    redraw(id, { by, note }) {
+    redraw(id, { by, note, limp = [] }) {
       const s = stateOf(id);
       if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: drawn there`);
       if (by !== "owner") return refuse(409, "a task's panel is drawn again at the owner's word alone: it is fixed as the task opens");
       if (s.closed) return refuse(409, "it is closed");
       if (holders.get(id)?.by === "hub" || queued.has(id) || [...jobs].some((key) => key.endsWith(` ${id}`)) || s.pending || s.tuning) return refuse(409, "the hub is working on it: once it is done");
-      const { body, variation } = s.task, panel = strongest(facts(), body);
+      // Those said with it not to fight back (`limp`) are on no panel from here on, this one's first.
+      const said = typeof note === "string" && note.trim() ? { note: note.trim() } : {}, at = now();
+      if (!Array.isArray(limp) || limp.some((fighter) => !facts().some((e) => e.type === "tried" && e.fighter === fighter))) return refuse(400, "limp: the fighters of the record that do not fight back, or none");
+      const marked = limp.map((fighter) => ({ type: "limp", at, by, fighter, ...said })), known = [...facts(), ...marked];
+      const { body, variation } = s.task, panel = strongest(known, body);
       if (panel.join() === s.task.panel.join()) return refuse(409, "its panel is as a task opened now would have it");
-      if (!subjectsOf(facts(), { body, variation, panel }).length) return refuse(409, `no fighter of ${body} on the frontier with another to fight`);
-      record({ type: "panel", at: now(), by, task: id, panel, was: s.task.panel, ...(typeof note === "string" && note.trim() ? { note: note.trim() } : {}) });
-      commitRecord(`${id}: its panel drawn again, judged on and against ${panel.join(", ")} (was ${s.task.panel.join(", ")})`);
+      if (!subjectsOf(known, { body, variation, panel }).length) return refuse(409, `no fighter of ${body} on the frontier with another to fight`);
+      for (const fact of marked) record(fact);
+      record({ type: "panel", at, by, task: id, panel, was: s.task.panel, ...said });
+      commitRecord(`${id}: its panel drawn again, judged on and against ${panel.join(", ")} (was ${s.task.panel.join(", ")})${limp.length ? `; said not to fight back, on no panel from here on, ${limp.join(", ")}` : ""}`);
       holders.delete(id);
       queue(id);
       return answer(200, shown(stateOf(id)));
