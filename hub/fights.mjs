@@ -44,8 +44,9 @@ const round4 = (x) => Math.round(x * 1e4) / 1e4;
  * `opponent` named): their means and shares weighted by the states each read (one that read none,
  * the skill never on offer against it, weighs nothing), the gap's standard error of the weighted
  * mean (of those with one), each state's value named by its opponent, and each opponent's own
- * states read, gap and error, so what a change does against one is not lost in the mean; and why,
- * their sums added (`whyOf`, `fight-reading.mjs`).
+ * states read, gap, error and why, so what a change does against one is not lost in the mean (the
+ * head punch read ahead against three of a panel and behind against the fourth, and the sums could
+ * not say what differed there); and why, their sums added (`whyOf`, `fight-reading.mjs`).
  */
 export function combinedFights(all) {
   const reads = all.filter((r) => r.read > 0), n = reads.reduce((a, r) => a + r.read, 0), mean = (of) => reads.reduce((a, r) => a + r.read * of(r), 0) / n;
@@ -53,7 +54,7 @@ export function combinedFights(all) {
   const erred = reads.filter((r) => Number.isFinite(r.se)), counted = erred.reduce((a, r) => a + r.read, 0);
   return { game: reads[0].game, horizon: reads[0].horizon, read: n, value: round4(mean((r) => r.value)), without: round4(mean((r) => r.without)),
     gap: round4(mean((r) => r.gap)), se: round4(Math.sqrt(erred.reduce((a, r) => a + (r.read * r.se) ** 2, 0)) / counted), beats: round4(mean((r) => r.beats)),
-    moved: round4(mean((r) => r.moved)), opponents: Object.fromEntries(all.map((r) => [r.opponent, r.read ? { read: r.read, gap: r.gap, se: r.se, bank: r.bank } : r.same ? { read: 0, same: r.same, bank: r.bank } : { read: 0, forked: r.forked, bank: r.bank }])),
+    moved: round4(mean((r) => r.moved)), opponents: Object.fromEntries(all.map((r) => [r.opponent, r.read ? { read: r.read, gap: r.gap, se: r.se, bank: r.bank, why: r.why } : r.same ? { read: 0, same: r.same, bank: r.bank } : { read: 0, forked: r.forked, bank: r.bank }])),
     states: Object.fromEntries(reads.flatMap((r) => Object.entries(r.states).map(([save, value]) => [`${r.opponent} ${save}`, value]))),
     why: addedWhy(all.map((r) => r.why).filter(Boolean)) };
 }
