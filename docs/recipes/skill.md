@@ -205,7 +205,11 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   120 Hz while it fell at 480 Hz (0.217 and 0.135 at its 18th generation, 0.255 and 0.104 at its
   29th); a search that returned its last best would lose the peak its confirmation keeps.
 - **Its best is looked at again before it is written** (`npm run look -- <body> <variation>
-  --tuning <its settings>`; `--write` refuses without that verdict).
+  --tuning <its settings>`; `--write` refuses without that verdict). A best whose strips are byte
+  for byte those of the look that stands is judged as that look was, and no looker is asked
+  (`carryLook`, `hub/skill.mjs`): a verdict is of what was shown. A training's best always is one,
+  a look drawing its skill with its actor off; what its actor does is read in its counts
+  (`actor.json`) and its fights.
 - **It ends better** (installed), **flat** (the record kept: this search stopped finding gains,
   never "nothing better exists") **or unfinished** (copied to `research/runs/<skill>-search/` with
   a README and resumed by `--resume`). Its report says which.

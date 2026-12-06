@@ -43,6 +43,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     mkdirSync(join(root, "src")); mkdirSync(join(root, "research"));
     // The look reads its skill as the game does a data asset, so the hub's key follows it there.
     writeFileSync(join(root, "research/look.mjs"), 'export const skill = new URL("../src/skill.json", import.meta.url);\n');
+    writeFileSync(join(root, ".gitignore"), "strip-*.png\n");
     git("add", "-A"); git("commit", "-qm", "start");
 
     // The look: what `skill.json` (or the settings looked at) counts, in a folder of its counts, its verdict a template's no.
@@ -54,13 +55,16 @@ test("an agent alone takes a skill from not written to installed through the hub
       const count = tuning ?? JSON.parse(readFileSync(file, "utf8")), code = createHash("sha1").update(JSON.stringify(count)).digest("hex").slice(0, 12);
       const dir = into ?? `research/looks/${body}/${variation.replace("/", "-")}/${code}`;
       mkdirSync(join(root, dir), { recursive: true });
-      writeFileSync(join(root, dir, "look.json"), JSON.stringify({ ...count, strips: [] }));
+      // Its one strip draws what it counts with its actor off: a learned actor moves no frame of it.
+      const { actor: _, ...drawn } = count;
+      writeFileSync(join(root, dir, "strip-0.png"), JSON.stringify(drawn));
+      writeFileSync(join(root, dir, "look.json"), JSON.stringify({ ...count, strips: [{ strip: "strip-0.png" }] }));
       if (!existsSync(join(root, dir, "verdict.md"))) writeFileSync(join(root, dir, "verdict.md"), "Looks like the motion: no\n");
       // Each trial's value, as a look keeps it: twelve of them, each the skill's value and a little of its own.
       return { look: dir, code, count, each: { "its cell": Object.fromEntries(Array.from({ length: 12 }, (_, k) => [`trial ${k}`, (count.value ?? 0) + k / 100])) } };
     };
     // The search: its best one trial more down than the code it tunes (its drill worse, its own confirmation better), written where asked; its readings never rising, and it never ending of itself.
-    const best = { trials: 4, passed: 1, down: 1, value: 0.3 };
+    const best = { trials: 4, passed: 1, down: 1, value: 0.3 }, trained = { ...best, actor: "trained" }, found = (args) => args[1].endsWith("/actor") ? trained : best;
     const stalled = Array.from({ length: STALL + 1 }, (_, i) => JSON.stringify({ reading: { judged: null, against: 0.2, seconds: i } }) + "\n").join("");
     // The install runs: each says what it ran, the fit writes the predictors (an asset), and a reference is kept where asked.
     const node = (args) => {
@@ -72,12 +76,12 @@ test("an agent alone takes a skill from not written to installed through the hub
         const exit = args[0].endsWith("fingerprint.mjs") && args.includes("--compare") ? 2 : 0;
         return spawn(process.execPath, ["-e", `process.stdout.write(${JSON.stringify(`ran ${args[0]}`)}); process.exitCode = ${exit}`]);
       }
-      if (args.includes("--write")) writeFileSync(join(root, "src/skill.json"), JSON.stringify(best));
+      if (args.includes("--write")) writeFileSync(join(root, "src/skill.json"), JSON.stringify(found(args)));
       else if (args.includes("--confirm")) out = JSON.stringify({ kept: "best", best: { score: 0.3 }, base: { score: 0.2 }, against: "record" });
       else {
         const file = join(root, args[args.indexOf("--out") + 1]);
         mkdirSync(dirname(file), { recursive: true });
-        writeFileSync(file, JSON.stringify({ log: [{}], best: { score: 0.3, settings: best } }));
+        writeFileSync(file, JSON.stringify({ log: [{}], best: { score: 0.3, settings: found(args) } }));
         // A training's readings rise no more than the search's, and it ends of itself, its decisions done.
         return spawn(process.execPath, ["-e", `process.stderr.write(${JSON.stringify(stalled)}); ${args[1].endsWith("/actor") ? "" : "setInterval(() => {}, 1000)"}`]);
       }
@@ -253,20 +257,28 @@ test("an agent alone takes a skill from not written to installed through the hub
     ok(hub.tune(id, { by: agent }));
     await settled();
     assert.equal(step(), "look", "the search's best awaits a verdict on its look");
+    const untuned = readFileSync(join(root, "src/skill.json"), "utf8");
+    ok(hub.verdict(id, { by: looker, looks: false, note: "its best, not a kick" }));
+    assert.deepEqual([step(), readFileSync(join(root, "src/skill.json"), "utf8")], ["change", untuned], "a no leaves the record as it was");
+    ok(hub.tune(id, { by: "owner" }));
+    await settled();
+    assert.equal(step(), "look", "and its search is run again as any other");
     await verdict("its best, a kick");
     assert.equal(readFileSync(join(root, "src/skill.json"), "utf8"), JSON.stringify(best), "the best is written");
     assert.equal(step(), "change");
     assert.match(readFileSync(join(root, facts.findLast((f) => f.type === "measured").look, "verdict.md"), "utf8"), /Looks like the motion: yes/,
       "the best written keeps the verdict on its settings in its own look's verdict.md, where the install's fit reads it");
-    // Its second search, a learned actor's training over the settings written: a tune of its own by name, run to its own end, its best not written on a no.
+    // Its second search, a learned actor's training over the settings written: a tune of its own by name, run to its own end, its best judged as the look that stands.
     assert.deepEqual(ok(hub.get(id)).input.searches, ["kick/front", "kick/front/actor"], "a variation's searches are its own and those named under it, in the order they run");
     assert.match(hub.tune(id, { by: "owner", search: "kick/low" }).body.error, /search: one of kick\/front's \(kick\/front, kick\/front\/actor\)/, "a tune runs no other variation's search");
     ok(hub.tune(id, { by: "owner", search: "kick/front/actor" }));
     await settled();
-    assert.deepEqual(facts.filter((f) => f.type === "tuned").map((f) => f.search), ["kick/front", "kick/front/actor"], "each search's end names it");
+    assert.deepEqual(facts.filter((f) => f.type === "tuned").map((f) => f.search), ["kick/front", "kick/front", "kick/front/actor"], "each search's end names it");
     assert.equal(facts.findLast((f) => f.type === "tuned").stopped, undefined, "a training is ended by none of the hub's readings: it runs to the end of its decisions");
-    ok(hub.verdict(id, { by: "looker", looks: false, note: "its best with its actor, not a kick" }));
-    assert.deepEqual([step(), readFileSync(join(root, "src/skill.json"), "utf8")], ["change", JSON.stringify(best)], "a no leaves the record as it was");
+    assert.deepEqual([step(), readFileSync(join(root, "src/skill.json"), "utf8")], ["change", JSON.stringify(trained)],
+      "a best that shows the strips of the look that stands is judged as that look was and written, no looker asked: the head punch's training's best, its strips byte for byte "
+        + "those said to look like the motion (a look draws its skill with its actor off), was shown to a fresh looker, refused, and never written, so its fights were never read");
+    assert.deepEqual([facts.findLast((f) => f.type === "verdict" && f.candidate).by, facts.findLast((f) => f.type === "changed").by], ["hub", "search"], "the hub says so, and its write is its search's change");
     await change("src/skill.json", JSON.stringify({ trials: 4, passed: 1, down: 1, value: 0.25, fights: best.value }), "installed: its predictor fitted again, the same in fights");
     await verdict("installed, a kick");
     assert.match(hub.end(id, { by: agent }, "closed").body.error, /not done \(fingerprint, inventory, bank.*say why/, "a task closed before it is installed is not done, and says why");
@@ -337,10 +349,11 @@ test("an agent alone takes a skill from not written to installed through the hub
       "verdict looker true",
       "changed agent", "measured change", "judged true same",
       "reported agent", "changed moved", "measured change", "judged true worse", "verdict looker true", "probed agent",
-      "ran trial agent", "tuning agent", "priced", "tuned best",
+      "ran trial agent", "tuning agent", "priced", "tuned best", "verdict looker false", "tuning owner", "priced", "tuned best",
       "verdict looker true",
       "changed search", "measured change", "judged true",
-      "tuning owner", "tuned best", "verdict looker false",
+      "tuning owner", "tuned best", "verdict hub true",
+      "changed search", "measured change", "judged true same",
       "changed agent", "measured change", "judged true held",
       "verdict looker true",
       "ran fingerprint agent", "ran inventory agent", "ran bank agent", "ran fork agent",

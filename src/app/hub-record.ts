@@ -785,8 +785,8 @@ export interface Change {
  * **A skill task as its facts leave it**: its facts, oldest first; the codes it kept, the last its
  * code now (`kept`; a revert of the hub's took one off); its best code (`best`: the first, then
  * each a change made progress to or a run of the hub's wrote); the latest verdict on each code; a change not judged yet; the
- * search running (`tuning`); its best looked at and awaiting a verdict, or said to look right and
- * awaiting its write (`candidate`, `approved`); when its panel was last drawn again (`drawn`,
+ * search running (`tuning`); its best looked at and awaiting a verdict, said to look right and
+ * awaiting its write, or refused and left unwritten (`candidate`, `approved`); when its panel was last drawn again (`drawn`,
  * null where it is as it opened; its `task` holds the panel it has now); and whether it is
  * closed, as one with no panel is.
  */
@@ -802,7 +802,8 @@ export interface SkillTaskState {
   readonly pending: Changed | null;
   readonly tuning: Tuning | null;
   readonly candidate: Tuned | null;
-  readonly approved: boolean;
+  /** What was said of its search's best's look: null where nothing yet, false where it was refused (it stays the task's, not written, until a change or another search). */
+  readonly approved: boolean | null;
   readonly tuned: boolean;
   readonly drawn: string | null;
   readonly closed: boolean;
@@ -818,10 +819,10 @@ const sameSkill = (a: Measured, b: Measured): boolean => a.look !== null && a.lo
 export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
   const facts = events.filter(isSkillEvent).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   type Building = { task: SkillTask; facts: SkillEvent[]; kept: Kept[]; changes: Change[]; verdicts: Map<string, Verdict>; pending: Changed | null; after: Measured | null; best: Measured | null;
-    tuning: Tuning | null; candidate: Tuned | null; approved: boolean; tuned: boolean; drawn: string | null; closed: boolean };
+    tuning: Tuning | null; candidate: Tuned | null; approved: boolean | null; tuned: boolean; drawn: string | null; closed: boolean };
   const tasks = new Map<string, Building>();
   for (const e of facts) {
-    if (e.type === "skill-task") { tasks.set(e.task, { task: e, facts: [e], kept: [], changes: [], verdicts: new Map(), pending: null, after: null, best: null, tuning: null, candidate: null, approved: false, tuned: false, drawn: null, closed: false }); continue; }
+    if (e.type === "skill-task") { tasks.set(e.task, { task: e, facts: [e], kept: [], changes: [], verdicts: new Map(), pending: null, after: null, best: null, tuning: null, candidate: null, approved: null, tuned: false, drawn: null, closed: false }); continue; }
     const t = tasks.get(e.task);
     if (!t) continue;
     t.facts.push(e);
@@ -834,7 +835,8 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
         break;
       case "changed":
         t.pending = e; t.after = null;
-        if (e.by === "search") { t.candidate = null; t.approved = false; }
+        // A search's best is of the code it was searched on: written, or the code changed, it is no longer the task's.
+        t.candidate = null; t.approved = null;
         break;
       case "judged":
         if (t.after && t.kept.length) t.changes.push({ before: t.kept.at(-1)!.measured, after: t.after });
@@ -847,11 +849,11 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
         t.pending = null; break;
       case "verdict":
         t.verdicts.set(e.look, e);
-        if (e.candidate) { if (e.looks) t.approved = true; else t.candidate = null; }
+        if (e.candidate && t.candidate) t.approved = e.looks;
         if (e.reverted) t.kept.pop();
         break;
-      case "tuning": t.tuning = e; t.candidate = null; t.approved = false; break;
-      case "tuned": t.tuning = null; t.candidate = e.kept === "best" && e.look ? e : null; t.approved = false; t.tuned ||= e.failed === undefined; break;
+      case "tuning": t.tuning = e; t.candidate = null; t.approved = null; break;
+      case "tuned": t.tuning = null; t.candidate = e.kept === "best" && e.look ? e : null; t.approved = null; t.tuned ||= e.failed === undefined; break;
       case "panel": t.task = { ...t.task, panel: e.panel }; t.drawn = e.at; break;
       case "priced": case "probed": case "ran": case "reported": break;
       case "reopened": t.closed = false; break;
@@ -883,6 +885,6 @@ export function skillStep(state: SkillTaskState, code: string): SkillStep {
   if (state.tuning || (state.candidate && state.approved)) return "tune";
   const fights = state.baseline?.fights;
   if (state.baseline?.code !== code || (state.baseline.look !== null && (fights === undefined || !readNow(state, state.baseline.at) || (!("failed" in fights) && !fightsNow(fights))))) return "measure";
-  if (state.candidate) return "look";
+  if (state.candidate && state.approved === null) return "look";
   return state.baseline.look !== null && !state.verdicts.has(state.baseline.look) ? "look" : "change";
 }
