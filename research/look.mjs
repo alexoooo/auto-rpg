@@ -3,7 +3,8 @@
  * body's skill, as one of its variations, played on its table cell's research trials (its drill's
  * training twin; `--cell` names the table's skill where it is not the skill's own, `punch` for
  * `straight-punch`), how many landed (or reached what the drill asks), went down, and ended where the
- * skill says it leaves its body (`AsSkill.ends`), each rung's apart with its mean value, and a
+ * skill says it leaves its body (`AsSkill.ends`), each rung's apart with its mean value, the
+ * harder rungs of its drill counted beside them (`LADDER`), and a
  * strip of frames of a few of them, the first of each way a trial came out among them, drawn from
  * the side at each change of the skill's stage and every 0.1 s while it acts (`look-image.mjs`): the
  * actor and its foe in a bout, the riser alone on a fall; a trial never in its window, where the
@@ -44,6 +45,18 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const PANELS = 14;
 /** How often a frame is drawn while the skill acts, s, and after it ends. */
 const EVERY = 0.1, AFTER = [0.3, 1];
+
+/**
+ * **A drill's ladder**: its rungs past a cell's own, easiest first, each asking more of the skill
+ * than the one before. A strike's cell reads it at a target that lets it happen (still and walked
+ * to); up the ladder the target moves on a rail, steps in and out, guards, punches back, and last
+ * fights, the blow ordered at a moment of the subject's own fight. A look plays each rung the
+ * skill is offered trials at (`ladderTrials`) and counts it apart (`ladder` in `look.json`): the
+ * cell's rungs are a floor a skill that works passes nearly whole, and so cannot tell two such
+ * apart; the rungs above are far from passed whole, and say how far up it works. They are read
+ * beside the cell's counts and enter none of them, nor a strip.
+ */
+const LADDER = Object.freeze({ strike: ["moving", "stepping", "guarding", "punching", "fights-twin"] });
 
 /**
  * The subject's value of `trial` as `variation` (a move drill's, its bodies holding it: `heldBy`),
@@ -133,19 +146,30 @@ async function main() {
   const learned = hasActor(body, variation) || holdsNetwork(tuning), withActor = args.includes("--actor"), alone = learned && !withActor;
   if (withActor && !learned) throw new Error(`${body}'s ${variation} runs no learned actor${tuning ? " at these settings" : ""}: --actor plays one`);
   const all = drillTrials(cell, "twin", variation).map((trial) => heldBy(trial, variation)).filter((trial) => offered(trial, valueOf(trial, variation, tuning, learned))), count = Math.min(all.length, Number(flag("trials", 32)));
-  const trials = Array.from({ length: count }, (_, k) => all[Math.floor(k * all.length / count)]);
+  /** At most `most` of `from`, spread evenly over it. */
+  const spread = (from, most) => { const length = Math.min(from.length, most); return Array.from({ length }, (_, k) => from[Math.floor(k * from.length / length)]); };
+  const trials = spread(all, count);
+  // Its ladder (`LADDER`): each harder rung's trials it is offered, as many as its cell's at most, spread over them; a rung that asks nothing the skill offers (its schedule refused) is no rung of it.
+  const ladderTrials = (rung) => {
+    let its;
+    try { its = drillTrials({ ...cell, readings: cell.readings.slice(0, 1).map((reading) => ({ ...reading, protocol: rung })) }, "cell", variation); } catch { return []; }
+    return spread(its.map((trial) => heldBy(trial, variation)).filter((trial) => offered(trial, valueOf(trial, variation, tuning, learned))), Number(flag("trials", 32)));
+  };
+  const climbed = (LADDER[cell.readings[0].drill] ?? []).map((rung) => ({ rung, trials: ladderTrials(rung) })).filter((one) => one.trials.length > 0);
   const hz = flag("hz", null) === null ? undefined : Number(flag("hz")), code = lookCode(variation, tuning, hz), dir = lookDir(body, variation, code);
   mkdirSync(dir, { recursive: true });
-  const pool = trialPool(Math.min(defaultLanes(), trials.length));
-  let played;
-  try { played = await Promise.all(trials.map((trial) => pool.play(trial, valueOf(trial, variation, tuning, alone), { hz }))); }
+  const pool = trialPool(Math.min(defaultLanes(), trials.length + climbed.reduce((sum, one) => sum + one.trials.length, 0)));
+  const playAll = (those) => Promise.all(those.map((trial) => pool.play(trial, valueOf(trial, variation, tuning, alone), { hz })));
+  let played, climbs;
+  // A rung of its ladder that cannot be played says why in its place (`failed`): the cell's counts never wait on a rung above them.
+  try { [played, climbs] = await Promise.all([playAll(trials), Promise.all(climbed.map((one) => playAll(one.trials).catch((error) => ({ failed: String(error?.message ?? error).split("\n")[0] }))))]); }
   finally { await pool.terminate().catch(() => {}); }
   // Its counts and strips are of the trials its cell values (`trialValue`): a target outside what a strike strikes, a fall with no attempt at the way up, is no trial of it.
   const whole = partLookup.any({ kind: variation.split("/")[0] })?.role === "gait", names = [variation.split("/")[0], cell.skill], counted = played.map((one) => one.value !== null), shownOf = played.map((_, k) => k).filter((k) => counted[k] && (!args.includes("--down") || played[k].down));
   // Its strips: the first trial of each way a trial came out, so each failure is seen, then spread over the rest; a trial its skill never acted in (a target never in its window) is drawn whole, its approach.
   const firsts = [...new Map(shownOf.map((at) => [played[at].outcome, at]).reverse()).values()];
   const strips = withActor ? 0 : Math.min(shownOf.length, Math.max(firsts.length, Number(flag("strips", 4)))), shown = [];
-  const spread = Array.from({ length: strips }, (_, k) => shownOf[Math.floor(k * shownOf.length / strips)]), order = [...new Set([...firsts, ...spread, ...shownOf])];
+  const order = [...new Set([...firsts, ...spread(shownOf, strips), ...shownOf])];
   for (const at of order) {
     if (shown.length === strips) break;
     const frames = await strip(trials[at], valueOf(trials[at], variation, tuning, alone), names, hz, whole || played[at].outcome === "outside");
@@ -158,27 +182,34 @@ async function main() {
   for (const one of played) outcomes[one.outcome ?? "none"] = (outcomes[one.outcome ?? "none"] ?? 0) + 1;
   // A trial never in its window, by the first of its terms it missed as it ended (its drill's last reason, `WindowMiss`): which way to move the window, or the walk to it.
   for (const one of played) if (one.outcome === "outside") { const miss = one.reason || "unread"; outside[miss] = (outside[miss] ?? 0) + 1; }
-  const ends = endsOf(trials[0].skill), rungs = {};
-  // Each rung's own counts, a cell reading more than one (the kick's middle and base).
-  played.forEach((one, k) => {
-    if (!counted[k]) return;
-    const rung = rungs[trials[k].protocol] ??= { trials: 0, passed: 0, landed: 0, down: 0, endedAsItMust: 0, value: 0, counted: 0 };
-    rung.trials++; if (one.value !== null) { rung.value += one.value; rung.counted++; } rung.passed += one.passed ? 1 : 0; rung.landed += reached(one) ? 1 : 0; rung.down += one.down ? 1 : 0; rung.endedAsItMust += ends.includes(one.ended) ? 1 : 0;
-  });
-  // Each rung's mean value as its cell values a trial (`trialValue`), over the trials that count.
-  for (const rung of Object.values(rungs)) { rung.value = rung.counted ? +(rung.value / rung.counted).toFixed(3) : null; delete rung.counted; }
+  const ends = endsOf(trials[0].skill);
+  // Each rung's own counts over the trials that count, a cell reading more than one (the kick's middle and base), and its mean value as its cell values a trial (`trialValue`).
+  const rungsOf = (those, results) => {
+    const rungs = {};
+    results.forEach((one, k) => {
+      if (one.value === null) return;
+      const rung = rungs[those[k].protocol] ??= { trials: 0, passed: 0, landed: 0, down: 0, endedAsItMust: 0, value: 0 };
+      rung.trials++; rung.value += one.value; rung.passed += one.passed ? 1 : 0; rung.landed += reached(one) ? 1 : 0; rung.down += one.down ? 1 : 0; rung.endedAsItMust += ends.includes(one.ended) ? 1 : 0;
+    });
+    for (const rung of Object.values(rungs)) rung.value = +(rung.value / rung.trials).toFixed(3);
+    return rungs;
+  };
+  const rungs = rungsOf(trials, played);
+  // Its ladder, easiest first: each rung's counts, none where no trial of it counted (a fight that never came to its moment).
+  const ladder = climbed.map((one, k) => ({ rung: one.rung, ...(climbs[k].failed ? { failed: climbs[k].failed }
+    : rungsOf(one.trials, climbs[k])[one.rung] ?? { trials: 0, passed: 0, landed: 0, down: 0, endedAsItMust: 0, value: null }) }));
   const struck = played.filter((_, k) => counted[k]);
   // What gates its drill names (a travel case's `short`), each with how many trials fell short of it: which phase to work next.
   const shortOf = {};
   for (const one of struck) for (const gate of one.short ?? []) shortOf[gate] = (shortOf[gate] ?? 0) + 1;
   const look = { body, variation, code, tuning, alone, cell: `${cell.body} ${cell.skill} ${trials[0].drill}/${trials[0].protocol}`, trials: struck.length,
     passed: struck.filter((one) => one.passed).length, landed: struck.filter(reached).length, down: struck.filter((one) => one.down).length,
-    ends, endedAsItMust: struck.filter((one) => ends.includes(one.ended)).length, outcomes, ...(Object.keys(outside).length ? { outside } : {}), ...(Object.keys(shortOf).length ? { short: shortOf } : {}), rungs, strips: shown };
+    ends, endedAsItMust: struck.filter((one) => ends.includes(one.ended)).length, outcomes, ...(Object.keys(outside).length ? { outside } : {}), ...(Object.keys(shortOf).length ? { short: shortOf } : {}), rungs, ...(ladder.length ? { ladder } : {}), strips: shown };
   writeFileSync(join(dir, withActor ? "actor.json" : "look.json"), JSON.stringify(look, null, 1) + "\n");
   const verdict = join(dir, "verdict.md");
   if (!withActor && !existsSync(verdict)) writeFileSync(verdict, [`# ${body}'s ${variation} at ${code}${alone ? ", its actor off" : ""}`, "", "Looks like the motion: no", "",
     "What the strips show, against how a person does it:", ""].join("\n") + "\n");
-  console.log(`${relative(ROOT, dir)}: passed ${look.passed}/${look.trials} (its drill's own success), landed ${look.landed}/${look.trials}, down ${look.down}/${look.trials}, ended ${ends.join(" or ")} ${look.endedAsItMust}/${look.trials}, ${JSON.stringify(outcomes)}${look.outside ? `, outside by the term it missed ${JSON.stringify(look.outside)}` : ""}${look.short ? `, short of ${JSON.stringify(look.short)}` : ""}, by rung ${JSON.stringify(rungs)}; strips ${shown.map((s) => s.strip).join(", ")}; its verdict ${relative(ROOT, verdict)}`);
+  console.log(`${relative(ROOT, dir)}: passed ${look.passed}/${look.trials} (its drill's own success), landed ${look.landed}/${look.trials}, down ${look.down}/${look.trials}, ended ${ends.join(" or ")} ${look.endedAsItMust}/${look.trials}, ${JSON.stringify(outcomes)}${look.outside ? `, outside by the term it missed ${JSON.stringify(look.outside)}` : ""}${look.short ? `, short of ${JSON.stringify(look.short)}` : ""}, by rung ${JSON.stringify(rungs)}${ladder.length ? `; up its ladder ${ladder.map((one) => `${one.rung} ${one.failed ? `not played (${one.failed})` : `${one.passed}/${one.trials}`}`).join(", ")}` : ""}; strips ${shown.map((s) => s.strip).join(", ")}; its verdict ${relative(ROOT, verdict)}`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await main();

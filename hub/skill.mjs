@@ -98,7 +98,9 @@ const DID = { better: "better than the code it changed", same: "its drill the sa
 /** A clock started now: called, the whole seconds since. */
 const clock = () => { const from = Date.now(); return () => Math.round((Date.now() - from) / 1000); };
 /** A look's counts in words. */
-const counts =(m) => m.failed ? "its look failed" : `${m.passed}/${m.trials} passed, ${m.down} down, value ${m.value}${inFights(m.fights)}`;
+/** A look's ladder in words (`Count.ladder`): each harder rung's trials passed of those that counted, easiest first. */
+const upLadder = (ladder) => ladder?.length ? `; up its drill's ladder, ${ladder.map((r) => r.failed ? `${r.rung} not played` : `${r.rung} ${r.passed}/${r.trials}`).join(", ")}` : "";
+const counts = (m) => m.failed ? "its look failed" : `${m.passed}/${m.trials} passed, ${m.down} down, value ${m.value}${upLadder(m.ladder)}${inFights(m.fights)}`;
 
 /**
  * The skill workflow over the repository at `root`: the record read by `facts` and added to by
@@ -213,7 +215,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const read = JSON.parse(readFileSync(kept, "utf8")), valued = Object.values(read.rungs).filter((r) => r.value !== null);
     // The mean value a trial: each rung's mean, weighed by its trials.
     const value = valued.length ? +(valued.reduce((sum, r) => sum + r.value * r.trials, 0) / valued.reduce((sum, r) => sum + r.trials, 0)).toFixed(4) : null;
-    return { look: relative(root, dir).replaceAll("\\", "/"), code, count: { trials: read.trials, passed: read.passed, down: read.down, value } };
+    return { look: relative(root, dir).replaceAll("\\", "/"), code, count: { trials: read.trials, passed: read.passed, down: read.down, value,
+      // Its ladder, where its look climbs one: each harder rung's counts, or why it was not played.
+      ...(read.ladder?.length ? { ladder: read.ladder.map(({ rung, trials, passed, down, value, failed }) => failed ? { rung, failed } : { rung, trials, passed, down, value }) } : {}) } };
   }
 
   /**
@@ -230,8 +234,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const measure = s.facts.findLast((f) => f.type === "measured" && f.code === code && f.look && kept(f));
     if (measure) {
       // What it moved from the code it changed then (`against`) is not this change's.
-      const { trials, passed, down, value, fights: { against: _, ...fought } = {} } = measure;
-      return { look: measure.look, count: { trials, passed, down, value }, fights: current(fought, measure.at),
+      const { trials, passed, down, value, ladder, fights: { against: _, ...fought } = {} } = measure;
+      return { look: measure.look, count: { trials, passed, down, value, ...(ladder ? { ladder } : {}) }, fights: current(fought, measure.at),
         from: measure.at === s.baseline?.at ? "its baseline: nothing a look reads moved" : `its measure at ${measure.at}: this code was measured then` };
     }
     const probe = s.facts.findLast((f) => f.type === "probed" && f.code === code && !f.failed && kept(f));

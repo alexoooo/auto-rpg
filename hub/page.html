@@ -253,15 +253,19 @@ const workflowChart = (task) => {
  * installed past), red where it is all below, a cross where its fights were not read; a dashed
  * line where its panel was drawn again, readings either side of it against different opponents.
  * Below, the share of its drill's trials it passed, the dot green or red by the verdict on that
- * code's look, a red mark beneath where it fell in some. The workflow chart says where the task
- * is; this says whether its skill is getting better.
+ * code's look, a red mark beneath where it fell in some; under it, where its look climbed its
+ * drill's ladder, a row for each harder rung, the hardest lowest, a square the greener the more of
+ * its trials there it passed. The workflow chart says where the task is; this says whether its
+ * skill is getting better.
  */
 const progressChart = (task) => {
   const measures = task.facts.filter((f) => f.type === "measured" && !f.failed), notes = new Map(task.facts.filter((f) => f.type === "changed").map((f) => [f.commit, f.note]));
   if (measures.length === 0) return null;
   const verdicts = new Map(task.facts.filter((f) => f.type === "verdict").map((f) => [f.look, f.looks]));
-  const LEFT = 150, RIGHT = 40, width = 1000, TOP = 14, FIGHTS = 130, GAP = 22, DRILL = 80, height = TOP + FIGHTS + GAP + DRILL + 22, { add, done } = chart(width, height);
+  const climbs = [...new Set(measures.flatMap((m) => (m.ladder ?? []).map((r) => r.rung)))], ROW = 18;
+  const LEFT = 150, RIGHT = 40, width = 1000, TOP = 14, FIGHTS = 130, GAP = 22, DRILL = 80, LADDER = climbs.length ? climbs.length * ROW + GAP : 0, height = TOP + FIGHTS + GAP + DRILL + LADDER + 22, { add, done } = chart(width, height);
   const x = (k) => LEFT + (measures.length < 2 ? 0.5 : k / (measures.length - 1)) * (width - LEFT - RIGHT);
+  const wide = measures.length < 2 || (width - LEFT - RIGHT) / (measures.length - 1) >= 48;
   const read = measures.map((m) => m.fights?.gap === undefined ? null : m.fights), signed = (v) => `${v >= 0 ? "+" : ""}${v}`;
   const span = Math.max(0.01, ...read.filter(Boolean).map((f) => Math.abs(f.gap) + 2 * f.se)) * 1.1;
   const yGap = (v) => TOP + FIGHTS / 2 - v / span * (FIGHTS / 2), drillTop = TOP + FIGHTS + GAP, yDrill = (share) => drillTop + DRILL - share * DRILL;
@@ -281,7 +285,7 @@ const progressChart = (task) => {
     const after = measures.findIndex((m) => m.at > drawn.at);
     if (after < 0) continue;
     const at = after === 0 ? x(0) - 12 : (x(after - 1) + x(after)) / 2;
-    add("line", { x1: at, x2: at, y1: TOP - 6, y2: drillTop + DRILL, stroke: "#e8b07a", "stroke-dasharray": "3 3" },
+    add("line", { x1: at, x2: at, y1: TOP - 6, y2: drillTop + DRILL + LADDER, stroke: "#e8b07a", "stroke-dasharray": "3 3" },
       { tip: `${timeText(drawn.at)}\nits panel drawn again: readings to the left were against other opponents\nnow ${drawn.panel.join(", ")}` });
   }
   add("polyline", { points: measures.map((m, k) => `${x(k)},${yDrill(m.passed / m.trials)}`).join(" "), fill: "none", stroke: "#c9b59655", "stroke-width": 1 });
@@ -297,10 +301,19 @@ const progressChart = (task) => {
     } else add("text", { x: x(k), y: yGap(0) + 4, "text-anchor": "middle", style: `fill: ${PLAIN}; font-size: 15px` }, { text: "×", tip });
     add("circle", { cx: x(k), cy: yDrill(m.passed / m.trials), r: 4.5, fill: looks === undefined ? PLAIN : looks ? GOOD : BAD }, { tip });
     if (m.down > 0) add("text", { x: x(k), y: yDrill(m.passed / m.trials) + 16, "text-anchor": "middle", style: `fill: ${BAD}` }, { text: `▾${m.down}`, tip });
+    for (const r of m.ladder ?? []) {
+      const y = drillTop + DRILL + GAP + climbs.indexOf(r.rung) * ROW, share = r.trials ? r.passed / r.trials : 0;
+      const said = r.failed ? `${r.rung}: not played, ${r.failed}` : `${r.rung}: ${r.passed}/${r.trials} passed, ${r.down} down, value ${r.value ?? "–"}`;
+      add("rect", { x: x(k) - 7, y, width: 14, height: ROW - 4, rx: 2, fill: r.failed || !r.trials ? "none" : GOOD, "fill-opacity": 0.12 + 0.88 * share, stroke: r.failed ? BAD : "#c9b59640" }, { tip: `${timeText(m.at)}, ${m.commit.slice(0, 9)}
+${said}` });
+      if (wide && !r.failed) add("text", { x: x(k) + 11, y: y + 11 }, { text: `${r.passed}/${r.trials}` });
+    }
   });
+  climbs.forEach((rung, k) => add("text", { x: LEFT - 16, y: drillTop + DRILL + GAP + k * ROW + 11, "text-anchor": "end" }, { text: rung }));
+  if (climbs.length) add("text", { x: 8, y: drillTop + DRILL + GAP + 11 }, { text: "Its ladder" });
   add("text", { x: LEFT, y: height - 4 }, { text: timeText(measures[0].at) });
   add("text", { x: width - RIGHT, y: height - 4, "text-anchor": "end" }, { text: `${timeText(measures.at(-1).at)}, ${measures.length} measures in order` });
-  return done(note("Each column a code the hub measured. Above: what holding the skill is worth in fights, a dot with twice its error either side; green is past the gate (the whole whisker above 0), red is worse than not holding it, grey is not told apart, × not read; a dashed line is its panel drawn again. Below: the share of its drill it passed; the dot green where its look was judged like the motion, red where not; ▾ the trials it fell in. Hover for the numbers."));
+  return done(note("Each column a code the hub measured. Above: what holding the skill is worth in fights, a dot with twice its error either side; green is past the gate (the whole whisker above 0), red is worse than not holding it, grey is not told apart, × not read; a dashed line is its panel drawn again. Below: the share of its drill it passed; the dot green where its look was judged like the motion, red where not; ▾ the trials it fell in. Its ladder, where its look climbed it: the drill's harder rungs, the hardest lowest, each square the greener the more of its trials there it passed. Hover for the numbers."));
 };
 
 /** A skill task: what it works on and where it is, its history newest first, the strips of its code as kept, and the owner's buttons. */

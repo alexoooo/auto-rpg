@@ -157,12 +157,27 @@ export interface Drawn {
   readonly note?: string;
 }
 
-/** What a look counts on a skill's drill: its trials, those passed and those down, and the mean value a trial. */
+/** A harder rung of a skill's drill, past its cell's: its trials that counted, those passed and down and their mean value, or why it was not played. */
+export interface Rung {
+  readonly rung: string;
+  readonly trials?: number;
+  readonly passed?: number;
+  readonly down?: number;
+  readonly value?: number | null;
+  readonly failed?: string;
+}
+
+/**
+ * What a look counts on a skill's drill: its trials, those passed and those down, and the mean
+ * value a trial; and, where its drill has rungs past its cell's, each of them easiest first
+ * (`ladder`), read beside the counts and judged by nothing.
+ */
 export interface Count {
   readonly trials: number;
   readonly passed: number;
   readonly down: number;
   readonly value: number | null;
+  readonly ladder?: readonly Rung[];
 }
 
 export interface Measured extends Count {
