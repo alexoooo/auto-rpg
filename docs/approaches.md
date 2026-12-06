@@ -385,6 +385,27 @@ though it lands on the mark in few trials. What it found:
   limbs or head (an "open centre" aim, not kept), more of those that drove met the trunk first and a
   kick took 0.051, but it began 32 against 75 and took 1.64 lives in all against 2.63: the segment
   it takes flips as the arms move, and the window's target with it. *Shown.*
+- **A kick's transfer from a stance wider than the body's own does not end, and one that ends
+  where the kicking foot catches the body does**: the transfer waited for the place the centre is
+  going to be over the standing sole exactly. A walk round a lying body is made sideways and ends
+  with the soles 0.40 to 0.54 m apart (the man's own stance is 0.31); from 0.46 m, both feet
+  planted, the centre stopped with that place 0.027 m outside the sole, still, for the transfer's
+  whole 2 s, and the kick was let go (a trace of the low kick's drill at `c88c4ce4a`, each trial
+  told apart). Ended also where that place is off the sole by so little that, falling about the
+  sole's nearest point for as long as the kicking foot is in the air, it does not pass where that
+  foot stands (`715de39e1`, no new number, every kick's), the drill read 2/6, 0 down, value 0.142
+  against 0.128, and in fights the Mind holding the low kick was 0.0049 ± 0.0021 of a bar ahead
+  of the one without against 0.0015 ± 0.002. *Shown.*
+- **A way round a lying body by the corners of one box about it has no way to a clear place
+  inside the box**: a place beside the trunk on a flank the limbs do not reach was clear from the
+  walk's first second and never offered, since no corner saw it along both feet's lines, and the
+  corners stood the foot's radius out while the feet are swept their spread either side, so the
+  nearer foot of a walk along the box's side passed inside that radius of the collider that makes
+  the side. With a point where the line straight back from such a place leaves the box, and the
+  box grown by the spread (`cb40e4829`), the low kick's drill read 4/6, 0 down, value 0.212
+  against 2/6 and 0.142. It needs the transfer's rule under it: without, five kicks were begun,
+  two were let go in the transfer and one kicker fell (2/6, 1 down, value 0.058). In fights the
+  gap fell to 0.0024 ± 0.002, by about its error, and which forks lost is not read. *Shown.*
 - **The drill's falls are not the fights', and the set-down is the stance's own catch**: the owner,
   "reducing falls of the kicker should be the main priority now they basically work". On the
   drill's middle rung every push kick throws the pelvis back as the hip drives (its forward
