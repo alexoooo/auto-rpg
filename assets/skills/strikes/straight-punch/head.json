@@ -78,6 +78,7 @@
         ]
       },
       "steered": true,
+      "guarded": true,
       "inside": true,
       "deeper": 0.3
     },
