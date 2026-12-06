@@ -57,6 +57,8 @@ const EVERY = 0.1, AFTER = [0.3, 1];
  * beside the cell's counts and enter none of them, nor a strip.
  */
 const LADDER = Object.freeze({ strike: ["moving", "stepping", "guarding", "punching", "fights-twin"] });
+/** A rung plays up to this many times its cell's trials: a share far from whole is told from another only over more of them than a floor nearly passed. */
+const CLIMB = 3;
 
 /**
  * The subject's value of `trial` as `variation` (a move drill's, its bodies holding it: `heldBy`),
@@ -153,7 +155,7 @@ async function main() {
   const ladderTrials = (rung) => {
     let its;
     try { its = drillTrials({ ...cell, readings: cell.readings.slice(0, 1).map((reading) => ({ ...reading, protocol: rung })) }, "cell", variation); } catch { return []; }
-    return spread(its.map((trial) => heldBy(trial, variation)).filter((trial) => offered(trial, valueOf(trial, variation, tuning, learned))), Number(flag("trials", 32)));
+    return spread(its.map((trial) => heldBy(trial, variation)).filter((trial) => offered(trial, valueOf(trial, variation, tuning, learned))), CLIMB * Number(flag("trials", 32)));
   };
   const climbed = (LADDER[cell.readings[0].drill] ?? []).map((rung) => ({ rung, trials: ladderTrials(rung) })).filter((one) => one.trials.length > 0);
   const hz = flag("hz", null) === null ? undefined : Number(flag("hz")), code = lookCode(variation, tuning, hz), dir = lookDir(body, variation, code);
