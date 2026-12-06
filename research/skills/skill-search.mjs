@@ -26,6 +26,11 @@
  * - The head punch (`straight-punch/head`): the same way, on the cells of the body's punch row, the
  *   trials it is offered (its high mark), played with the body running it; its window, its drive
  *   past the head and its timings alone, its stroke and its trunk authored.
+ * - The head punch's actor (`straight-punch/head/actor`): not a search but a training over its
+ *   record held fixed (`trainActor`), run, read, resumed, confirmed and written as a search is: the
+ *   trunk punch's actor retrained on its environment's half of the same twins, each policy kept
+ *   played on the other half, its best confirmed against the record on its cells' own cases, and
+ *   written as the record's network (its install's check said in `made`).
  * - The low front kick (`low-kick/front`): the same way, on the cells of the body's low kick row, the
  *   trials it is offered, played as the bite is on a profile's rung, `sparring-laid` (a foe laid
  *   down fighting back, which sits up as it would), its twin searched and its own cases confirmed;
@@ -70,17 +75,18 @@
  *   ... --loadout <left,right>: one loadout's cells of its row, for a search, a --try or a --confirm
  *   ... --target <model>: of a strike's trials, those at that body alone (its condition's `target`), for a search, a --try or a --confirm
  *   node research/skills/skill-search.mjs <skill> <model> --confirm <file.json> [--write [--from "<what the search started from>"]]
+ *   node research/skills/skill-search.mjs straight-punch/head/actor <model> --out <file.json> [--resume]: a training, its run in <file.json>.run/
  *
  * Harness: Node on Rapier (`DEFAULT_ENGINE`), each command one step late. A strike: the bout
  * world (`playCase`); the sit-back and the roll: the fall bed (`buildFall`); each searched at
  * 120 Hz, its best checked at 480 Hz as it rises (`cmaSearch`'s `check`), its confirmation 120 and
  * 480 Hz.
  */
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { execSync } from "node:child_process";
+import { execSync, spawn } from "node:child_process";
 import { isMainThread, parentPort, workerData } from "node:worker_threads";
 import "../../tests/harness/preload-data.mjs";
 import { ATTEMPT_CAP } from "../../src/evaluation/way-up/read.ts";
@@ -91,6 +97,7 @@ import { CONFIRM_RATES, drillTrials, offered, playTrial, rowOf, searchScore, sub
 import { RECORD_WAYS, stagedValue, tuningOn, wayCells } from "./recovery/way-up-trials.mjs";
 import { recordsOf, writeRecord } from "./skill-records.mjs";
 import { lookedOf, requireLook } from "../look-gate.mjs";
+import { heldOut } from "../case-learning-environment.mjs";
 import { defaultLanes } from "../../scripts/lanes.mjs";
 
 /** The cell's subject of `trial`, its body running `variation` of its skill where given (`skill/variation`) over its own. */
@@ -190,7 +197,10 @@ const wayUpSaid = (held) => held === "twin" ? "on their cells' training twins (t
  * counting (`rates`; it searches at the game's, 120 Hz);
  * its settings that are lengths of the body (`lengths`, m), scaled to a body that starts from
  * another's, and heights over the ground toward the target (`heights`, m), kept; and the skill
- * whose record its settings are (`record`), where they are not a record of their own.
+ * whose record its settings are (`record`), where they are not a record of their own. One that
+ * names `train` trains a learned actor over that record in place of a search (`trainActor`): its
+ * environment, the network it starts from and the layout it steers by, the decisions its critic
+ * trains alone, in all and between the policies kept.
  */
 export const SEARCHES = {
   bite: { dims: [["open", .4, .7], ["contactAt", .3, .9], ["biteAlign", .005, .04], ["biteShift", .02, .09], ["biteEntry", .002, .02],
@@ -223,6 +233,14 @@ export const SEARCHES = {
     trials: strikeTrials("punch", { variation: "straight-punch/head" }), search: "twin", confirm: "cell",
     said: (held) => held === "twin" ? "on its cells' training twins at 120 Hz" : "on its cells' own cases at 120 and 480 Hz, the worse counting",
     trial: strikeTrialOf("straight-punch/head"), error: -3, lost: "falls", rates: CONFIRM_RATES, lengths: ["band", "through"], heights: [],
+    task: "the punch's row on the Strike drill, the trials the head punch is offered (its high mark)" },
+  // The head punch's learned actor over its settings, held fixed: trained from the trunk punch's (`moving`'s, which steers by the same layout) on its environment's half of its cells' twins, each checkpoint played on the other half.
+  "straight-punch/head/actor": { record: "straight-punch/head", dims: [],
+    train: { environment: "research/skills/strikes/straight-punch/environments/head.json", start: "assets/skills/strikes/straight-punch/moving.json",
+      layout: "assets/skills/strikes/straight-punch/moving.layout.json", criticFirst: 250_000, steps: 5_000_000, keep: 1_000_000 },
+    trials: strikeTrials("punch", { variation: "straight-punch/head" }), search: "twin", confirm: "cell",
+    said: (held) => held === "twin" ? "on its cells' training twins held out of its training at 120 Hz" : "on its cells' own cases at 120 and 480 Hz, the worse counting",
+    trial: strikeTrialOf("straight-punch/head"), error: -3, lost: "falls", rates: CONFIRM_RATES, lengths: [], heights: [],
     task: "the punch's row on the Strike drill, the trials the head punch is offered (its high mark)" },
   // Its three stages' times; their postures are authored (the recipe's step 4: timings and gains, never shape).
   "sit-back": { dims: [["plant: scale", .5, 1.5], ["sit back: scale", .5, 1.5], ["up: scale", .5, 1.5]],
@@ -319,6 +337,88 @@ async function confirmed(pool, settings, trials, rates) {
     ...(byRate.find((one) => one.error) ? { error: byRate.find((one) => one.error).error } : {}) };
 }
 
+/** The trainer's Python (`research/run-train.py`'s venv). */
+const PYTHON = process.platform === "win32" ? ".tools/ai-lab-venv/Scripts/python.exe" : ".tools/ai-lab-venv/bin/python";
+
+/** The network as the core reads it (`Network`) from a policy the trainer writes, or a record's: the actor, with its observation transform and action clamp where it has them. */
+const networkOf = ({ actions, layers, normalization, actionLimit }) =>
+  ({ actions, layers, ...(normalization ? { normalization } : {}), ...(actionLimit === undefined ? {} : { actionLimit }) });
+
+/** Each policy the trainer has kept in `dir` (`policy-<decisions>.json`), by its decisions, fewest first. */
+const keptPolicies = (dir) => existsSync(dir) ? readdirSync(dir).map((name) => /^policy-(\d+)\.json$/.exec(name)).filter(Boolean)
+  .map((match) => ({ decisions: Number(match[1]), file: join(dir, match[0]) })).sort((a, b) => a.decisions - b.decisions) : [];
+
+/** Kill `pid` and every process under it. */
+const killTree = (pid) => { try { if (process.platform === "win32") execSync(`taskkill /PID ${pid} /T /F`, { stdio: "ignore" }); else process.kill(-pid, "SIGKILL"); } catch { /* already ended */ } };
+
+/**
+ * **A skill's learned actor trained on one body** (`search.train`), as a search runs: the trainer
+ * (`research/run-train.py`, PPO) on its environment (`train.environment`, the half of its cells'
+ * twins it keeps by `heldOut`), from `train.start`'s network on the body steered by `train.layout`,
+ * its critic trained alone `train.criticFirst` decisions, for `train.steps` decisions in all, a
+ * policy kept every `train.keep` (the recipe's training); its run in `<out>.run/` beside the file,
+ * from which `resume` goes on. Each policy kept is played on the other half of those twins (the
+ * development cases, none a training episode's start) with the body's record's settings, steered
+ * by it, valued as the cells value them; the best is ranked as a search's (within the start's
+ * falls by the value, past them the fewer falls first) and held as `best.settings`, the record's
+ * settings with its network, and each is read on stderr as a search's (`judged` the best's value,
+ * `against` the start's on the same cases). A trainer left running when this process is ended is
+ * ended with it (a watcher of its stdin, in its own process).
+ */
+async function trainActor({ search, skill, model, body, recordName, out, resume, pool, started }) {
+  const train = search.train, dir = `${out}.run`, record = recordsOf(recordName)[body];
+  if (!record) throw new Error(`${body} has no ${recordName} record to train an actor over`);
+  const saved = resume && existsSync(out) ? JSON.parse(readFileSync(out, "utf8")) : null, before = saved?.seconds ?? 0;
+  if (saved && (saved.skill !== skill || saved.body !== body)) throw new Error(`${out} is a training of ${saved.skill} on ${saved.body}, not of ${skill} on ${body}`);
+  const trials = search.trials(model, search.search).filter((trial) => heldOut(trial.condition));
+  if (trials.length < 8) throw new Error(`${skill} on ${body}: ${trials.length} development cases held out of its training, under the 8 a phase the recipe asks`);
+  const start = saved?.start ?? record.settings, steeredBy = (network) => ({ ...start, steered: true, network });
+  const seed = networkOf(JSON.parse(readFileSync(train.start, "utf8"))[body]?.network ?? {});
+  if (!seed.layers) throw new Error(`${train.start} holds no network on ${body} to start from`);
+  const valued = async (settings) => { const r = await scored(pool, settings, trials); return { ...r, score: r.value ?? r.score ?? search.error }; };
+  const begun = saved ? null : await valued(steeredBy(seed)), against = saved?.against ?? begun.score, allowed = saved?.allowed ?? begun.falls;
+  const rank = (a, b) => Math.max(a.falls, allowed) - Math.max(b.falls, allowed) || b.score - a.score;
+  const log = saved?.log ?? [];
+  let best = saved?.best ?? { score: begun.score, falls: begun.falls, decisions: 0, settings: steeredBy(seed), each: begun.each };
+  const from = `${train.start}'s network on the ${body}`;
+  const saveRun = (ended) => save(out, JSON.stringify({ skill, body, from, start, against, allowed, trials: trials.length, train, log, seconds: before + Math.round((Date.now() - started) / 1000), ...(ended ? { ended } : {}), best }));
+  saveRun(null);
+  mkdirSync(dir, { recursive: true });
+  const config = join(dir, "config.json"), done = keptPolicies(dir).at(-1)?.decisions ?? 0;
+  writeFileSync(config, JSON.stringify({ environment: train.environment, workers: defaultLanes(), each: 4, seed: 1 }));
+  const resuming = existsSync(join(dir, "model.zip"));
+  const args = ["research/run-train.py", "--config", config, "--output", dir, "--keep", String(train.keep), "--steps", String(Math.max(train.keep, train.steps - done)),
+    ...(resuming ? ["--resume"] : ["--start", train.start, "--start-layout", train.layout, "--critic-first", String(train.criticFirst)])];
+  console.error(`${skill} on ${body}: ${trials.length} development cases a policy, ${resuming ? `resumed at ${done}` : `from ${from}`}, ${train.steps} decisions, a policy kept every ${train.keep}, the start valued ${against.toFixed(4)} losing ${allowed}`);
+  const trainer = spawn(PYTHON, args, { stdio: ["ignore", 2, 2], detached: process.platform !== "win32" });
+  // Its watcher: its stdin closes as this process ends, however it is ended, and it ends the trainer's tree.
+  const watcher = spawn(process.execPath, ["-e", `process.stdin.resume(); process.stdin.on("end", () => { try { require("child_process").execSync(process.platform === "win32" ? "taskkill /PID ${trainer.pid} /T /F" : "kill -9 -${trainer.pid}", { stdio: "ignore" }); } catch {} process.exit(0); });`],
+    { stdio: ["pipe", "ignore", "ignore"], detached: true });
+  watcher.unref();
+  let exited = null;
+  trainer.on("exit", (code) => { exited = code ?? 1; });
+  const read = new Set(log.map((one) => one.decisions));
+  /** Each policy kept and not yet played, played and logged; the best kept so far, saved and read. */
+  const playKept = async () => {
+    for (const { decisions, file } of keptPolicies(dir)) {
+      if (read.has(decisions)) continue;
+      let policy; try { policy = JSON.parse(readFileSync(file, "utf8")); } catch { return; }
+      const settings = steeredBy(networkOf(policy)), r = await valued(settings);
+      read.add(decisions); log.push({ decisions, score: r.score, falls: r.falls });
+      if (rank({ score: r.score, falls: r.falls }, best) < 0) best = { score: r.score, falls: r.falls, decisions, settings, each: r.each };
+      console.error(JSON.stringify({ decisions, score: +r.score.toFixed(4), falls: r.falls, best: { decisions: best.decisions, score: +best.score.toFixed(4), falls: best.falls } }));
+      console.error(JSON.stringify({ reading: { judged: best.score, against, seconds: before + Math.round((Date.now() - started) / 1000) } }));
+      saveRun(null);
+    }
+  };
+  while (exited === null) { await playKept(); await new Promise((done) => setTimeout(done, 30_000)); }
+  await playKept();
+  killTree(trainer.pid); watcher.stdin.end();
+  if (exited !== 0) throw new Error(`the trainer ended with ${exited}: ${dir}/train.log`);
+  saveRun("steps");
+  console.log(JSON.stringify({ skill, body, ended: "steps", best: { score: best.score, falls: best.falls, decisions: best.decisions }, against, seconds: before + Math.round((Date.now() - started) / 1000) }));
+}
+
 if (!isMainThread && workerData?.search) {
   const search = SEARCHES[workerData.skill];
   parentPort.on("message", async ({ id, x }) => {
@@ -364,8 +464,11 @@ if (!isMainThread && workerData?.search) {
       // A best is written only once its look says it still looks like the motion (`npm run look -- <body> <variation> --tuning <its settings>`).
       if (kept === "best") { try { requireLook({ body, variation: looked, tuning: settings }); } catch (error) { await pool.terminate(); throw error; } }
       const fmt = (x) => x.toFixed(3);
-      const made = `Searched on the ${body} at ${commit} (research/skills/skill-search.mjs): CMA over ${search.dims.map(([key]) => key).join(", ")} from ${values.from ?? found.from}, `
-        + `${found.checkpoint?.generation ?? found.log.length} generations of ${found.lambda}, on ${search.task} ${search.said(search.search)}, ${found.trials} trials a candidate, ${found.seconds} s; `
+      const made = (search.train
+        ? `Trained on the ${body} at ${commit} (research/skills/skill-search.mjs, research/run-train.py): its actor from ${found.from}, on ${search.train.environment}, `
+          + `${found.log.at(-1)?.decisions ?? 0} decisions, each policy kept played on ${search.task} ${search.said(search.search)}, ${found.trials} cases, the best at ${found.best.decisions} decisions, ${found.seconds} s; `
+        : `Searched on the ${body} at ${commit} (research/skills/skill-search.mjs): CMA over ${search.dims.map(([key]) => key).join(", ")} from ${values.from ?? found.from}, `
+          + `${found.checkpoint?.generation ?? found.log.length} generations of ${found.lambda}, on ${search.task} ${search.said(search.search)}, ${found.trials} trials a candidate, ${found.seconds} s; `)
         + `on fresh trials ${search.said(search.confirm)} the search's best scored ${fmt(best.score)} (${best.falls} ${search.lost}) and ${record ? "the record it replaces" : "its start"} ${fmt(base.score)} (${base.falls} ${search.lost}): `
         + (kept === "best" ? "the best is kept." : "the start is kept.");
       // A search of part of a record keeps how the rest of it was made.
@@ -377,6 +480,12 @@ if (!isMainThread && workerData?.search) {
   }
   if (!values.out) throw new Error("--out <file.json>");
   mkdirSync(dirname(values.out), { recursive: true });
+  if (search.train) {
+    // A training is no CMA: `--generations`, `--patience` and the rest of a search's flags are not its.
+    await trainActor({ search, skill, model, body, recordName, out: values.out, resume: values.resume, pool, started });
+    await pool.terminate();
+    process.exit(0);
+  }
   const set = values.set ? JSON.parse(values.set) : null;
   const saved = values.resume && existsSync(values.out) ? JSON.parse(readFileSync(values.out, "utf8")) : null, resume = saved?.checkpoint, before = saved?.seconds ?? 0;
   if (saved && (saved.skill !== skill || saved.body !== body)) throw new Error(`${values.out} is a search of ${saved.skill} on ${saved.body}, not of ${skill} on ${body}`);
