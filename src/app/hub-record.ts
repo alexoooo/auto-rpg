@@ -157,13 +157,19 @@ export interface Drawn {
   readonly note?: string;
 }
 
-/** A harder rung of a skill's drill, past its cell's: its trials that counted, those passed and down and their mean value, or why it was not played. */
+/**
+ * A harder rung of a skill's drill, past its cell's: its trials that counted, those passed and down
+ * and their mean value, how every trial played there came out (`outcomes`) and, of those never in
+ * their window, the term each missed (`outside`); or why it was not played.
+ */
 export interface Rung {
   readonly rung: string;
   readonly trials?: number;
   readonly passed?: number;
   readonly down?: number;
   readonly value?: number | null;
+  readonly outcomes?: Readonly<Record<string, number>>;
+  readonly outside?: Readonly<Record<string, number>>;
   readonly failed?: string;
 }
 

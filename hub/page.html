@@ -307,7 +307,10 @@ const progressChart = (task) => {
     if (m.down > 0) add("text", { x: x(k), y: yDrill(m.passed / m.trials) + 16, "text-anchor": "middle", style: `fill: ${BAD}` }, { text: `▾${m.down}`, tip });
     for (const r of m.ladder ?? []) {
       const y = drillTop + DRILL + GAP + climbs.indexOf(r.rung) * ROW, share = r.trials ? r.passed / r.trials : 0, half = m.probe ? 4 : 7;
-      const said = r.failed ? `${r.rung}: not played, ${r.failed}` : `${r.rung}: ${r.passed}/${r.trials} passed, ${r.down} down, value ${r.value ?? "–"}`;
+      const tally = (counts) => Object.entries(counts).map(([name, n]) => `${n} ${name}`).join(", ");
+      const said = r.failed ? `${r.rung}: not played, ${r.failed}` : `${r.rung}: ${r.passed}/${r.trials} passed, ${r.down} down, value ${r.value ?? "–"}${r.outcomes ? `
+its trials came out: ${tally(r.outcomes)}` : ""}${r.outside ? `
+never in its window, by the term missed: ${tally(r.outside)}` : ""}`;
       add("rect", { x: x(k) - half, y, width: 2 * half, height: ROW - 4, rx: 2, fill: r.failed || !r.trials ? "none" : GOOD, "fill-opacity": 0.12 + 0.88 * share, stroke: r.failed ? BAD : "#c9b59640" }, { tip: `${timeText(m.at)}, ${which}
 ${said}` });
       if (wide && !m.probe && !r.failed) add("text", { x: x(k) + 11, y: y + 11 }, { text: `${r.passed}/${r.trials}` });

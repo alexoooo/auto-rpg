@@ -178,10 +178,14 @@ async function main() {
     writeFileSync(join(dir, name), stripPng(frames.map((f) => f.drawn)));
     shown.push({ strip: name, trial: trials[at].name, rung: trials[at].protocol, outcome: played[at].outcome, down: played[at].down, frames: frames.map(({ time, stage }) => ({ time, stage })) });
   }
-  const outcomes = {}, outside = {};
-  for (const one of played) outcomes[one.outcome ?? "none"] = (outcomes[one.outcome ?? "none"] ?? 0) + 1;
-  // A trial never in its window, by the first of its terms it missed as it ended (its drill's last reason, `WindowMiss`): which way to move the window, or the walk to it.
-  for (const one of played) if (one.outcome === "outside") { const miss = one.reason || "unread"; outside[miss] = (outside[miss] ?? 0) + 1; }
+  // How `results` came out, by outcome; and those never in their window, by the first of its terms they missed as they ended (their drill's last reason, `WindowMiss`): which way to move the window, or the walk to it.
+  const cameOut = (results) => {
+    const outcomes = {}, outside = {};
+    for (const one of results) outcomes[one.outcome ?? "none"] = (outcomes[one.outcome ?? "none"] ?? 0) + 1;
+    for (const one of results) if (one.outcome === "outside") { const miss = one.reason || "unread"; outside[miss] = (outside[miss] ?? 0) + 1; }
+    return { outcomes, outside };
+  };
+  const { outcomes, outside } = cameOut(played);
   const ends = endsOf(trials[0].skill);
   // Each rung's own counts over the trials that count, a cell reading more than one (the kick's middle and base), and its mean value as its cell values a trial (`trialValue`).
   const rungsOf = (those, results) => {
@@ -195,9 +199,9 @@ async function main() {
     return rungs;
   };
   const rungs = rungsOf(trials, played);
-  // Its ladder, easiest first: each rung's counts, none where no trial of it counted (a fight that never came to its moment).
+  // Its ladder, easiest first: each rung's counts, none where no trial of it counted (a fight that never came to its moment), and how every trial played there came out, the reason a rung reads low.
   const ladder = climbed.map((one, k) => ({ rung: one.rung, ...(climbs[k].failed ? { failed: climbs[k].failed }
-    : rungsOf(one.trials, climbs[k])[one.rung] ?? { trials: 0, passed: 0, landed: 0, down: 0, endedAsItMust: 0, value: null }) }));
+    : { ...(rungsOf(one.trials, climbs[k])[one.rung] ?? { trials: 0, passed: 0, landed: 0, down: 0, endedAsItMust: 0, value: null }), ...(({ outcomes, outside }) => ({ outcomes, ...(Object.keys(outside).length ? { outside } : {}) }))(cameOut(climbs[k])) }) }));
   const struck = played.filter((_, k) => counted[k]);
   // What gates its drill names (a travel case's `short`), each with how many trials fell short of it: which phase to work next.
   const shortOf = {};
