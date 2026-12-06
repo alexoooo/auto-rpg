@@ -189,7 +189,9 @@ export interface Rung {
 /**
  * What a look counts on a skill's drill: its trials, those passed and those down, and the mean
  * value a trial, with what each outcome's trials traded and how their blows met the mark where
- * the look says (`trades`, `hits`, as a `Rung`'s); and, where its drill has rungs past its cell's, each of them easiest first
+ * the look says (`trades`, `hits`, as a `Rung`'s); where the skill runs a learned actor, these are of its
+ * authored part, its actor off, and the same trials with its actor are counted beside them (`actor`),
+ * read and judged by nothing; and, where its drill has rungs past its cell's, each of them easiest first
  * (`ladder`), read beside the counts and judged by nothing.
  */
 export interface Count {
@@ -200,6 +202,7 @@ export interface Count {
   readonly trades?: ByOutcome;
   readonly hits?: ByOutcome;
   readonly ladder?: readonly Rung[];
+  readonly actor?: Count;
 }
 
 export interface Measured extends Count {

@@ -72,7 +72,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { join, relative } from "node:path";
 import { fightsNow, judge, readNow, skillStep, skillTasks, strongest } from "../src/app/hub-record.ts";
-import { lookCode, lookDir } from "../research/look-gate.mjs";
+import { hasActor, holdsNetwork, lookCode, lookDir } from "../research/look-gate.mjs";
 import { notCode, repository } from "./code.mjs";
 import { FIGHTS, fightReader, inFights, pairedFights, subjectsOf } from "./fights.mjs";
 import { finish } from "./finish.mjs";
@@ -101,7 +101,7 @@ const clock = () => { const from = Date.now(); return () => Math.round((Date.now
 /** A look's counts in words. */
 /** A look's ladder in words (`Count.ladder`): each harder rung's trials passed of those that counted, easiest first. */
 const upLadder = (ladder) => ladder?.length ? `; up its drill's ladder, ${ladder.map((r) => r.failed ? `${r.rung} not played` : `${r.rung} ${r.passed}/${r.trials}`).join(", ")}` : "";
-const counts = (m) => m.failed ? "its look failed" : `${m.passed}/${m.trials} passed, ${m.down} down, value ${m.value}${upLadder(m.ladder)}${inFights(m.fights)}`;
+const counts = (m) => m.failed ? "its look failed" : `${m.passed}/${m.trials} passed, ${m.down} down, value ${m.value}${upLadder(m.ladder)}${m.actor ? `; with its actor, ${m.actor.passed}/${m.actor.trials} passed, ${m.actor.down} down, value ${m.actor.value}${upLadder(m.actor.ladder)}` : ""}${inFights(m.fights)}`;
 
 /**
  * The skill workflow over the repository at `root`: the record read by `facts` and added to by
@@ -212,22 +212,39 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       stages };
   };
 
-  /** Look at `body`'s `variation` on its `cell` as the code stands: where it is kept and its counts, or why it failed. */
-  async function lookOnce(body, variation, cell, tuning = null) {
-    const file = tuning === null ? null : join(root, ".tmp", "hub", `look-${Date.now()}.json`);
-    if (file) { mkdirSync(join(root, ".tmp", "hub"), { recursive: true }); writeFileSync(file, JSON.stringify(tuning)); }
-    const ran = await ranNode(["research/look.mjs", body, variation, "--cell", cell, ...(file ? ["--tuning", file] : [])]);
-    if (ran.exit !== 0) return { failed: errorLine(ran) };
-    const code = lookCode(variation, tuning), dir = lookDir(body, variation, code), kept = join(dir, "look.json");
-    if (!existsSync(kept)) return { failed: `no look.json in ${relative(root, dir)}` };
-    const read = JSON.parse(readFileSync(kept, "utf8")), valued = Object.values(read.rungs).filter((r) => r.value !== null);
+  /** What a look kept (`look.json`, or `actor.json`: the same trials with the skill's learned actor) counts: its trials, those passed and down, and their mean value, with what they traded and how their blows met the mark, and its ladder. */
+  const countOf = (read) => {
+    const valued = Object.values(read.rungs).filter((r) => r.value !== null);
     // The mean value a trial: each rung's mean, weighed by its trials.
     const value = valued.length ? +(valued.reduce((sum, r) => sum + r.value * r.trials, 0) / valued.reduce((sum, r) => sum + r.trials, 0)).toFixed(4) : null;
     // What each outcome's trials traded and how their blows met the mark, where the look says: kept in the fact, which is of its code, as the look's folder is not (a probe of code outside the skill's own rewrites the folder of the look before it).
     const blows = ({ trades, hits }) => ({ ...(trades ? { trades } : {}), ...(hits ? { hits } : {}) });
-    return { look: relative(root, dir).replaceAll("\\", "/"), code, count: { trials: read.trials, passed: read.passed, down: read.down, value, ...blows(read),
+    return { trials: read.trials, passed: read.passed, down: read.down, value, ...blows(read),
       // Its ladder, where its look climbs one: each harder rung's counts, or why it was not played.
-      ...(read.ladder?.length ? { ladder: read.ladder.map(({ rung, trials, passed, down, value, outcomes, outside, met, struck, values, trades, hits, nearest, failed }) => failed ? { rung, failed } : { rung, trials, passed, down, value, outcomes, ...(outside ? { outside } : {}), ...(met ? { met } : {}), ...(struck ? { struck } : {}), ...(values ? { values } : {}), ...blows({ trades, hits }), ...(nearest ? { nearest } : {}) }) } : {}) } };
+      ...(read.ladder?.length ? { ladder: read.ladder.map(({ rung, trials, passed, down, value, outcomes, outside, met, struck, values, trades, hits, nearest, failed }) => failed ? { rung, failed } : { rung, trials, passed, down, value, outcomes, ...(outside ? { outside } : {}), ...(met ? { met } : {}), ...(struck ? { struck } : {}), ...(values ? { values } : {}), ...blows({ trades, hits }), ...(nearest ? { nearest } : {}) }) } : {}) };
+  };
+
+  /**
+   * Look at `body`'s `variation` on its `cell` as the code stands: where it is kept and its counts, or why it failed.
+   * A skill that runs a learned actor is looked at with its actor off, what its authored part does
+   * (`research/look.mjs`), and that is what is counted and judged; the same trials are then played
+   * with its actor and counted beside them (`actor`), what it does as it fights. The head punch's
+   * record given a network probed the same to the digit as without one, the network never run.
+   */
+  async function lookOnce(body, variation, cell, tuning = null) {
+    const file = tuning === null ? null : join(root, ".tmp", "hub", `look-${Date.now()}.json`);
+    if (file) { mkdirSync(join(root, ".tmp", "hub"), { recursive: true }); writeFileSync(file, JSON.stringify(tuning)); }
+    const args = ["research/look.mjs", body, variation, "--cell", cell, ...(file ? ["--tuning", file] : [])];
+    const ran = await ranNode(args);
+    if (ran.exit !== 0) return { failed: errorLine(ran) };
+    const code = lookCode(variation, tuning), dir = lookDir(body, variation, code), kept = join(dir, "look.json"), acted = join(dir, "actor.json");
+    if (!existsSync(kept)) return { failed: `no look.json in ${relative(root, dir)}` };
+    const count = countOf(JSON.parse(readFileSync(kept, "utf8")));
+    if (!(tuning === null ? hasActor(body, variation) : holdsNetwork(tuning))) return { look: relative(root, dir).replaceAll("\\", "/"), code, count };
+    const steered = await ranNode([...args, "--actor"]);
+    if (steered.exit !== 0) return { failed: `with its actor, ${errorLine(steered)}` };
+    if (!existsSync(acted)) return { failed: `no actor.json in ${relative(root, dir)}` };
+    return { look: relative(root, dir).replaceAll("\\", "/"), code, count: { ...count, actor: countOf(JSON.parse(readFileSync(acted, "utf8"))) } };
   }
 
   /**
