@@ -113,7 +113,7 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   the same order for every code, each matchup its share of what those before it did not fork (against a
   body that falls limp the head punch was on offer at none of 100 states, half a reading's budget
   gone to it): the
-  fight for 3 s by the Mind holding the skill against by the Mind not holding it, each deciding as
+  fight for 6 s (`FIGHT_HORIZON`: a walk to its window and the blow after it) by the Mind holding the skill against by the Mind not holding it, each deciding as
   it always does, both starting cold, under the same 4 nudges (`fork-bank.mjs --horizon`,
   `research/skills/fight-reading.mjs`): how far ahead the bar is each way, the gap, the share of
   states where holding it changed the fight and changed it for the better, and how a change moved

@@ -236,8 +236,13 @@ export interface Measured extends Count {
   readonly measuring?: readonly string[];
 }
 
-/** How many seconds of a fight from a skill's Option its reading reads (`fork-bank.mjs --horizon`). */
-export const FIGHT_HORIZON = 3;
+/**
+ * How many seconds of a fight from a skill's Option its reading reads (`fork-bank.mjs --horizon`).
+ * It must be long enough for a walk to the skill's window and the blow after it. At 3 s the low
+ * kick's forks that began it saw its foot land in 57 of 853 against five fighters, and in none of
+ * 165 against one, so the reading judged walks, not kicks.
+ */
+export const FIGHT_HORIZON = 6;
 
 /**
  * A skill read in fights: at `read` fight states where it is on offer, how far ahead its side's bar

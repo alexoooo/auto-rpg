@@ -356,7 +356,7 @@ test("a fight reading banks its matchups not banked whole, at once", async () =>
     let playing = 0, together = 0;
     const ranNode = async ([script, , opponent, ...flags]) => {
       if (script.endsWith("fork-bank.mjs")) return { exit: 0, out: JSON.stringify({ forked: { total: 10 } }), err: "" };
-      if (script.endsWith("fight-reading.mjs")) return { exit: 0, out: JSON.stringify({ fights: { game: "game", horizon: 3, read: 10, value: 0.1, without: 0, gap: 0.1, se: 0.01, beats: 0.5, moved: 0.9, states: {} } }), err: "" };
+      if (script.endsWith("fight-reading.mjs")) return { exit: 0, out: JSON.stringify({ fights: { game: "game", horizon: FIGHT_HORIZON, read: 10, value: 0.1, without: 0, gap: 0.1, se: 0.01, beats: 0.5, moved: 0.9, states: {} } }), err: "" };
       banks.push([opponent.split("/")[0], flags.join(" ")]);
       together = Math.max(together, ++playing);
       await new Promise((done) => setImmediate(done));
