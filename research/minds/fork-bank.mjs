@@ -76,7 +76,9 @@
  * Beside them, why the two fights part: a line a state forked on the game in hand in the bank's
  * `offers.jsonl`, written once a game, of the first decision each Mind makes from the save as it
  * stood (no nudge), starting as its forks do: what the Mind holding the skill had on offer, each
- * Option's name and its worth as the selection compared them, the best first, and the one it took
+ * Option's name, its worth as the selection compared them and its first step as the search priced
+ * it (`rollout`'s `terms`: open, seconds, dealt, taken, and its own model's where `brings`
+ * corrected them), the best first, and the one it took
  * (`held`: `offered`, `took`), and the same of the Mind not holding it (`without`).
  *
  * With `--before`, only the states at most that many seconds into their bout are forked: with
@@ -158,9 +160,9 @@ const forkOf = (state, save, recipe, trial, option) => ({ recipe, save, fresh: r
 const offersOf = (state, save, recipe, cold) => ({ recipe, save, fresh: true, ...cold === null ? {} : { cold }, from: state.from, steps: Math.round(cap * HZ),
   engine: EVALUATIONS.tournament.protocols[state.protocol].engine ?? DEFAULT_ENGINE, option: { side: state.side, offers: true } });
 
-/** What a Mind had on offer at the decision `row` stopped at (`offersOf`): each Option's name and worth, the best first, and the one it took; null where it made none. */
+/** What a Mind had on offer at the decision `row` stopped at (`offersOf`): each Option's name, worth and terms (`rollout`'s), the best first, and the one it took; null where it made none. */
 const pricedOf = (row) => row.chose && { took: row.chose.offered.find(([i, target]) => `${i}:${target}` === row.chose.own)?.[2] ?? null,
-  offered: row.chose.offered.map(([, , name], k) => [name, row.chose.worths[k]]) };
+  offered: row.chose.offered.map(([, , name], k) => [name, row.chose.worths[k], row.chose.terms[k]]) };
 
 /**
  * **The skill added's Options at each of `batch`'s states**: how many Options are on offer at the
