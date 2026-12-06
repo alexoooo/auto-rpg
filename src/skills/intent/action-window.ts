@@ -214,7 +214,7 @@ export const SIDES: readonly Side[] = Object.freeze([1, -1]);
  * and where none in the window clears, the nearest clear one stands outside it), on `side` of that
  * body's length (`Side`; on either with none, where one there clears on the side `going`, a walk
  * under way to a place beside that body, goes to), the one whose way
- * round that body over the column, along the lines its feet walk (`feetClearance`), from where the body's motion carries it `LYING.lead` s on, and turn from
+ * round that body over the column, along the lines its feet walk (`feetClearance`) and in to it the way it faces (`groundRoute`), from where the body's motion carries it `LYING.lead` s on, and turn from
  * `heading` to its facing cost least (a walk along its way, turning to it, keeps it the cheapest);
  * null where none is. With `kept`, the place it holds while it holds (`HeldBeside`).
  */
@@ -271,7 +271,7 @@ function besideLying(view: BodyView, window: Window, lying: BodySense, heading: 
       const at: Offset = { x: middle.x - back * sin(face), z: middle.z - back * cos(face), face };
       const x = centre.x + at.x, z = centre.z + at.z;
       if (sided && across(x, z) * wanted < 0 || !feetClear(x, z, face)) continue;
-      const route = groundRoute(obstacle, from, [x, y, z], LYING.footRadius, LYING.column, spread);
+      const route = groundRoute(obstacle, from, [x, y, z], face, LYING.footRadius, LYING.column, spread);
       if (!route) continue;
       let walked = 0, past = from;
       for (const point of route) { walked += hypot(point[0] - past[0], point[2] - past[2]); past = point; }
