@@ -647,7 +647,7 @@ export interface Kept {
 /**
  * **A skill task as its facts leave it**: its facts, oldest first; the codes it kept, the last its
  * code now (`kept`; a revert of the hub's took one off); its best code (`best`: the first, then
- * each a change made progress to); the latest verdict on each code; a change not judged yet; the
+ * each a change made progress to or a run of the hub's wrote); the latest verdict on each code; a change not judged yet; the
  * search running (`tuning`); its best looked at and awaiting a verdict, or said to look right and
  * awaiting its write (`candidate`, `approved`); when its panel was last drawn again (`drawn`,
  * null where it is as it opened; its `task` holds the panel it has now); and whether it is
@@ -696,7 +696,9 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
       case "judged":
         if (e.kept && t.after) t.kept.push({ measured: t.after, change: e.commit });
         // A change making progress on the best is the best. Facts before `progress` were judged against the code they changed.
-        if ((e.progress ?? (!e.kept ? "worse" : e.did ?? "better")) === "better" && e.kept && t.after) t.best = t.after;
+        // A run's writing (a price fitted again, what each Option brings) is the hub's own and no try to take back: every fighter's Mind reads it,
+        // so no reading before it is of the game it leaves, and its measure is what the task makes progress on from there.
+        if (e.kept && t.after && (t.pending?.by === "run" || (e.progress ?? e.did ?? "better") === "better")) t.best = t.after;
         t.pending = null; break;
       case "verdict":
         t.verdicts.set(e.look, e);
