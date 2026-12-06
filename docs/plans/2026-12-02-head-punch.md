@@ -145,23 +145,42 @@ forks; holding it, it dealt +0.018 of a bar more and took +0.013 more, most of t
 middle trunk (+0.010) and lower trunk (+0.004): it is struck in the body as it punches high,
 the first lead of step 3.
 
-Next is its look: a verdict by an agent that has made no change to it (the yes an earlier
-task's agent wrote on this code is no verdict of this one's).
+### 2. Its fights pass, and its trial is met (done, 2026-12-05)
 
-The bank against `carry-0.75` holds 7 of its 12 bouts: the hub was stopped as it played it, and
-read a bank there as banked. A bank is whole or played on now (`banked`, `hub/fights.mjs`), so
-the next measure plays that bank on, and the first change is set beside its baseline at fewer
-of that matchup's states: at the other four's 194 at least.
+At `30eea3202` its fights read +0.0126 ± 0.0050 at 256 states, above twice the error, and
++0.0049 ± 0.0016 beside the code it changed at the same states; every opponent read ahead
+(`carry-0.25` +0.008, `best-1` +0.015, `runs-20` +0.014, `keeps-0.25` +0.013). Over 1024 fork
+pairs, holding it, it dealt +9.7 (thousandths of a bar) and took −3.2. Its trial was met:
+`-initiative-0.5-90dbcc` went 48-0-40 against its base's 48-1-39 in the same 88 bouts, −0.006 ±
+0.086 a bout. Its tune is next (step 4).
 
-### 2. Where its fights show it helps, its trial
+### 3. What made it fight better (done, 2026-12-05)
 
-The gap above twice its error: its trial, the finish on `-initiative-0.5-bbf583` alone (given
-the punch, `-initiative-0.5-90dbcc`). Not worse there, it goes on to step 4. Worse, it is developed again from those bouts (`GET /bouts/<fighter>`).
+Six changes, each measured whole and looked at by an agent that made none. In order:
 
-### 3. Make it fight better, where it does not
+- **Thrown from the trunk punch's range** (`990db8cae`, reach 0.8 and band 0.15, from 0.60 and
+  0.098). The baseline took more than it would have only to the belly (middle trunk +9.7, lower
+  +3.6), and at 0.6 it closed nearer than the trunk punch to throw. Its fights at `c467e9b09`:
+  −0.0005 ± 0.0053; the belly's excess halved, the head dealt more, the trunk blows it replaced
+  dealt less. Two lookers passed and refused the same frames.
+- **Its chest no longer held risen** (`2b222ff40`, reverted by `c467e9b09`): 4 of 32 landed and
+  its look was refused, the fist at the shoulder; the belly did not move.
+- **The elbow opens after the upper arm lifts** (`2a4418096`, `0b7a4d317`). The moving stroke
+  drove the elbow flat out from the throw (`moving/stroke.ts`) and never read the record's
+  `elbow`; from the guard the elbow sits low, so the fist swung forward at its height and only
+  the back arching lifted it. The stroke now holds the elbow `elbow` s after the throw (every
+  record 0, the fingerprint unmoved); the head punch's 0.05 s put the fist on the head (head and
+  skull dealt +11.4, the most yet), the trunk still bowed back.
+- **The rise down to 0.07** (`32b113f04`, from 0.15; 0 let two of 32 fall): +0.0077 ± 0.0052,
+  the belly's excess +7.4 from +12.7, the first change the hub called progress.
+- **Driven 0.1 m through, from 0.2** (`30eea3202`): the gate passed, above.
 
-The task's changes, each one commit, each read whole and set beside the code it changed. The
-leads, from the readings below:
+What its lookers still fault: the rear arm flung back behind the body, and the trunk swaying
+(back as the punch starts, forward at extension), recovery unsteady. The off arm is held only
+by the guard's posture (`arbiter.ts`) against a trunk driven flat out to its turn stop. That is
+the next motion lead where its finish reads short.
+
+The leads it began with, from the readings below:
 
 - **When it is chosen and what it is priced at come before its motion.** The Mind takes it nearly
   everywhere it is offered and trades blows doing so (it dealt 0.007 more and took 0.013 more at
