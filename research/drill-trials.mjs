@@ -20,6 +20,7 @@ import { isMainThread, parentPort, workerData } from "node:worker_threads";
 import "../tests/harness/preload-data.mjs";
 import { workerPool } from "./cma.mjs";
 import { graded, SHORT } from "../src/evaluation/strike/score.ts";
+import { strikeTrade } from "../src/evaluation/strike/read.ts";
 import { ATTEMPT_CAP } from "../src/evaluation/way-up/read.ts";
 import { isRefused } from "../src/core/refusal.ts";
 import { DEFAULT_ENGINE } from "../src/core/physics/engines.ts";
@@ -216,8 +217,14 @@ const wentDown = (reading) => !!(reading?.down || reading?.fell) || (reading?.fe
 /** The place of its target a trial's `reading` says its blow wounded most (`StrikeReading.dealt`), or null where it reads none. */
 const metOf = (reading) => Object.entries(reading?.dealt ?? {}).reduce((most, one) => most === null || one[1] > most[1] ? one : most, null)?.[0] ?? null;
 
-/** A played trial as a worker sends it back: its name, outcome, whether its drill passes it and the gates it fell short of where its drill names them (`short`), why its drill last said it waited or was refused or out of its window (`reason`, `StrikeReading.reason`), the place of its target its blow wounded most (`met`, `metOf`) and its limb's nearest approach to its aim (`nearest`, `StrikeReading.nearest`, m), value and search score, where its actor ended (`Position`), and whether it went down (`wentDown`). */
-const brief = (trial, played) => ({ name: played.name, outcome: played.outcome, passed: played.passed, short: Array.isArray(played.reading?.short) ? played.reading.short : null, reason: typeof played.reading?.reason === "string" ? played.reading.reason : "", met: metOf(played.reading), nearest: typeof played.reading?.nearest === "number" ? played.reading.nearest : null, value: played.value, score: searchScore(trial, played), ended: played.ended,
+/** What a blow's value is made of, from a trial's `reading` (`strikeTrade`): the life it took from its target and the life its striker lost, hp, and its cycle, s; null where the reading holds no blow's trade (another judge's, an action not begun). */
+const tradeOf = (reading) => {
+  const trade = reading?.dealt && typeof reading.taken === "number" && reading.recovers !== undefined ? strikeTrade(reading) : null;
+  return trade ? { dealt: +(trade.net + reading.taken).toFixed(4), taken: +reading.taken.toFixed(4), cycle: +trade.cycle.toFixed(3) } : null;
+};
+
+/** A played trial as a worker sends it back: its name, outcome, whether its drill passes it and the gates it fell short of where its drill names them (`short`), why its drill last said it waited or was refused or out of its window (`reason`, `StrikeReading.reason`), the place of its target its blow wounded most (`met`, `metOf`) and its limb's nearest approach to its aim (`nearest`, `StrikeReading.nearest`, m), value, what that value is made of (`trade`, `tradeOf`) and search score, where its actor ended (`Position`), and whether it went down (`wentDown`). */
+const brief = (trial, played) => ({ name: played.name, outcome: played.outcome, passed: played.passed, short: Array.isArray(played.reading?.short) ? played.reading.short : null, reason: typeof played.reading?.reason === "string" ? played.reading.reason : "", met: metOf(played.reading), nearest: typeof played.reading?.nearest === "number" ? played.reading.nearest : null, value: played.value, trade: tradeOf(played.reading), score: searchScore(trial, played), ended: played.ended,
   down: wentDown(played.reading) });
 
 /**
