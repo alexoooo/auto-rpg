@@ -97,7 +97,7 @@ const byMachine = (tasks, draw) => {
 const inFlight = (tasks) => {
   const open = tasks.filter((task) => task.workflow === "skill" && task.step !== "closed"), held = tasks.filter((task) => task.holder !== null);
   return el("div", {}, open.some((task) => task.mine) ? null : note("No skill task open on this machine."),
-    ...byMachine(open, (task) => el("div", { className: "skill" }, el("h3", {}, `${task.input.body}'s ${task.input.variation}`, machineOf(task)), workflowChart(task))),
+    ...byMachine(open, (task) => el("div", { className: "skill" }, el("h3", {}, `${task.input.body}'s ${task.input.variation}`, machineOf(task)), workflowChart(task), progressChart(task))),
     held.length === 0 ? note("Nothing is held.") : table(["Task", "Step", "Held by", "Since", "On"], held.map((task) => {
       const c = task.step === "play" ? task.proposal?.configuration : null, on = task.workflow === "skill" ? `${task.input.body}'s ${task.input.variation}` : c ? configurationText(c) : "";
       return [el("code", { textContent: task.id }), task.step, task.holder.by, timeText(task.holder.since), on];
@@ -244,6 +244,63 @@ const workflowChart = (task) => {
   const where = !current ? "Closed." : `${PHASES[current.phase]}: ${current.name}, ${STATES[current.state]}${since}${current.said && !working(current) ? ` (${current.said})` : ""}`;
   return el("div", {}, el("p", { className: "note where", textContent: `Where it is: ${where}` }),
     done(note("Each dot a fact of the task, in order: green went well, red went worse, was reverted or failed, grey a reading; hover for what it was. A stage's name: amber at work, green done, orange to run again, red failed, white next; its ⓘ says what it does.")));
+};
+
+/**
+ * **How a skill task's skill has done, measure by measure**: each code the hub measured a column,
+ * in order. Above, what holding it is worth in fights: the gap's dot and a whisker of twice its
+ * error either side, green where the whole whisker is above nothing (the gate a skill is tuned and
+ * installed past), red where it is all below, a cross where its fights were not read; a dashed
+ * line where its panel was drawn again, readings either side of it against different opponents.
+ * Below, the share of its drill's trials it passed, the dot green or red by the verdict on that
+ * code's look, a red mark beneath where it fell in some. The workflow chart says where the task
+ * is; this says whether its skill is getting better.
+ */
+const progressChart = (task) => {
+  const measures = task.facts.filter((f) => f.type === "measured" && !f.failed), notes = new Map(task.facts.filter((f) => f.type === "changed").map((f) => [f.commit, f.note]));
+  if (measures.length === 0) return null;
+  const verdicts = new Map(task.facts.filter((f) => f.type === "verdict").map((f) => [f.look, f.looks]));
+  const LEFT = 150, RIGHT = 40, width = 1000, TOP = 14, FIGHTS = 130, GAP = 22, DRILL = 80, height = TOP + FIGHTS + GAP + DRILL + 22, { add, done } = chart(width, height);
+  const x = (k) => LEFT + (measures.length < 2 ? 0.5 : k / (measures.length - 1)) * (width - LEFT - RIGHT);
+  const read = measures.map((m) => m.fights?.gap === undefined ? null : m.fights), signed = (v) => `${v >= 0 ? "+" : ""}${v}`;
+  const span = Math.max(0.01, ...read.filter(Boolean).map((f) => Math.abs(f.gap) + 2 * f.se)) * 1.1;
+  const yGap = (v) => TOP + FIGHTS / 2 - v / span * (FIGHTS / 2), drillTop = TOP + FIGHTS + GAP, yDrill = (share) => drillTop + DRILL - share * DRILL;
+  add("rect", { x: 0, y: TOP - 6, width, height: FIGHTS + 12, fill: "#ffffff08" });
+  add("text", { x: 8, y: TOP + 32 }, { text: "In fights: holding it" });
+  add("text", { x: 8, y: TOP + 46 }, { text: "against not" });
+  add("text", { x: 8, y: drillTop + 24 }, { text: "Its drill: passed" });
+  for (const v of [span / 1.1, 0, -span / 1.1]) {
+    add("line", { x1: LEFT - 6, x2: width - RIGHT / 2, y1: yGap(v), y2: yGap(v), stroke: v === 0 ? "#c9b59680" : "#c9b59618" });
+    add("text", { x: LEFT - 10, y: yGap(v) + 4, "text-anchor": "end" }, { text: v === 0 ? "0" : signed(Number(v.toFixed(3))) });
+  }
+  for (const share of [0, 0.5, 1]) {
+    add("line", { x1: LEFT - 6, x2: width - RIGHT / 2, y1: yDrill(share), y2: yDrill(share), stroke: "#c9b59618" });
+    add("text", { x: LEFT - 10, y: yDrill(share) + 4, "text-anchor": "end" }, { text: `${share * 100}%` });
+  }
+  for (const drawn of task.facts.filter((f) => f.type === "panel")) {
+    const after = measures.findIndex((m) => m.at > drawn.at);
+    if (after < 0) continue;
+    const at = after === 0 ? x(0) - 12 : (x(after - 1) + x(after)) / 2;
+    add("line", { x1: at, x2: at, y1: TOP - 6, y2: drillTop + DRILL, stroke: "#e8b07a", "stroke-dasharray": "3 3" },
+      { tip: `${timeText(drawn.at)}\nits panel drawn again: readings to the left were against other opponents\nnow ${drawn.panel.join(", ")}` });
+  }
+  add("polyline", { points: measures.map((m, k) => `${x(k)},${yDrill(m.passed / m.trials)}`).join(" "), fill: "none", stroke: "#c9b59655", "stroke-width": 1 });
+  measures.forEach((m, k) => {
+    const f = read[k], looks = verdicts.get(m.look), by = Object.entries(f?.opponents ?? {}).filter(([, r]) => r.read).map(([o, r]) => `  ${o} ${signed(r.gap)} ± ${r.se} at ${r.read}`);
+    const tip = [`${timeText(m.at)}, ${m.commit.slice(0, 9)}${m.of === "baseline" ? ", measured as it stood" : ""}`, firstLine(notes.get(m.commit)),
+      `drill ${m.passed}/${m.trials} passed, ${m.down} down, value ${m.value ?? "–"}; its look ${looks === undefined ? "not judged" : looks ? "like the motion" : "not like the motion"}`,
+      f ? `fights ${signed(f.gap)} ± ${f.se} at ${f.read} states${f.gap > 2 * f.se ? ": past its gate" : ""}` : `fights not read${m.fights?.failed ? `: ${firstLine(m.fights.failed).slice(0, 120)}` : ""}`, ...by].filter(Boolean).join("\n");
+    if (f) {
+      const color = f.gap - 2 * f.se > 0 ? GOOD : f.gap + 2 * f.se < 0 ? BAD : PLAIN;
+      add("line", { x1: x(k), x2: x(k), y1: yGap(f.gap + 2 * f.se), y2: yGap(f.gap - 2 * f.se), stroke: color, "stroke-width": 2 }, { tip });
+      add("circle", { cx: x(k), cy: yGap(f.gap), r: 4.5, fill: color }, { tip });
+    } else add("text", { x: x(k), y: yGap(0) + 4, "text-anchor": "middle", style: `fill: ${PLAIN}; font-size: 15px` }, { text: "×", tip });
+    add("circle", { cx: x(k), cy: yDrill(m.passed / m.trials), r: 4.5, fill: looks === undefined ? PLAIN : looks ? GOOD : BAD }, { tip });
+    if (m.down > 0) add("text", { x: x(k), y: yDrill(m.passed / m.trials) + 16, "text-anchor": "middle", style: `fill: ${BAD}` }, { text: `▾${m.down}`, tip });
+  });
+  add("text", { x: LEFT, y: height - 4 }, { text: timeText(measures[0].at) });
+  add("text", { x: width - RIGHT, y: height - 4, "text-anchor": "end" }, { text: `${timeText(measures.at(-1).at)}, ${measures.length} measures in order` });
+  return done(note("Each column a code the hub measured. Above: what holding the skill is worth in fights, a dot with twice its error either side; green is past the gate (the whole whisker above 0), red is worse than not holding it, grey is not told apart, × not read; a dashed line is its panel drawn again. Below: the share of its drill it passed; the dot green where its look was judged like the motion, red where not; ▾ the trials it fell in. Hover for the numbers."));
 };
 
 /** A skill task: what it works on and where it is, its history newest first, the strips of its code as kept, and the owner's buttons. */
