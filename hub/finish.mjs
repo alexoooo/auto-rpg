@@ -4,7 +4,10 @@
  * rated as it opened) is played holding its variation against the panel's others (`fight`), one
  * at a time; then the same fighter without it (its base) is played against the same opponents, on
  * the same game, but those the task's last fight reading found the skill never on offer against (a
- * body lying limp, which a head punch has nothing to do with). A bout is fixed by its recipe, so
+ * body lying limp, which a head punch has nothing to do with). A fighter that reading found to play
+ * the same fights as another of the panel (`same`) is not played holding it either: a bout is fixed
+ * by its recipe, so its pairs would be the other's again, the one difference counted twice and the
+ * error read too small. A bout is fixed by its recipe, so
  * each of the holder's bouts is set beside its base's at the same opponent, gap and side
  * (`paired`), each pair's difference a win one, a draw a half. It is met where the holders score
  * better than their bases over all their pairs by more than twice the standard error of the mean
@@ -49,12 +52,17 @@ function meanOf(d) {
   return { bouts: n, mean: round(mean), se: se === null ? null : round(se) };
 }
 
+/** Each opponent of a task's last fight reading, by id. */
+const lastRead = (taskFacts) => Object.entries(taskFacts.findLast((f) => f.type === "measured" && f.fights?.opponents)?.fights.opponents ?? {});
+
 /** The opponents a task's skill is not read against: those its last fight reading found it never on offer against, or the same fights as another (`same`). */
-const neverOnOffer = (taskFacts) => new Set(Object.entries(taskFacts.findLast((f) => f.type === "measured" && f.fights?.opponents)?.fights.opponents ?? {})
-  .filter(([, r]) => r.read === 0).map(([o]) => o));
+const neverOnOffer = (taskFacts) => new Set(lastRead(taskFacts).filter(([, r]) => r.read === 0).map(([o]) => o));
+
+/** The fighters of a task's panel that play the same fights as another of it, each with that other (`same`, its last fight reading's). */
+const twins = (taskFacts) => new Map(lastRead(taskFacts).filter(([, r]) => r.same).map(([o, r]) => [o, r.same]));
 
 /** A fighter of the finish in a line. */
-const line = (one, variation) => `${one.fighter} (${one.from} with ${variation}): ${one.failed ? `failed, ${one.failed}`
+const line = (one, variation) => `${one.fighter} (${one.from} with ${variation}): ${one.same ? `not played, the same fights as ${one.same}` : one.failed ? `failed, ${one.failed}`
   : `${one.against.with.join("-")} against its base's ${one.against.without.join("-")} in the same ${one.against.bouts} bouts, ${one.against.mean >= 0 ? "+" : ""}${one.against.mean} ± ${one.against.se} a bout, `
     + `at ${one.against.opponents.join(", ") || "no opponent"}${one.against.unmet.length ? ` (${one.against.unmet.join(", ")} left out, never on offer or the same fights as another)` : ""}; compute ${one.compute?.toFixed(2) ?? "not read"}`}`;
 
@@ -64,9 +72,11 @@ const line = (one, variation) => `${one.fighter} (${one.from} with ${variation})
  * and what it says.
  */
 export async function finish({ s, facts, fight, commit, by, best: onlyBest = false, notWorse = false }) {
-  const { variation } = s.task, unmet = neverOnOffer(s.facts), played = [], all = [];
+  const { variation } = s.task, unmet = neverOnOffer(s.facts), twin = twins(s.facts), played = [], all = [];
   for (const { base, holder, opponents: panel } of subjectsOf(facts(), s.task).slice(0, onlyBest ? 1 : undefined)) {
-    const from = fighterId(base), tried = await fight({ configuration: holder, by, commit, opponents: panel });
+    const from = fighterId(base);
+    if (twin.has(from)) { played.push({ from, fighter: fighterId(holder), same: twin.get(from) }); continue; }
+    const tried = await fight({ configuration: holder, by, commit, opponents: panel });
     if (!tried.games) {
       played.push({ from, fighter: tried.fighter, failed: tried.refused ?? tried.failed ?? "no games" });
       continue;
