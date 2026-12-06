@@ -184,13 +184,13 @@ export function nextOf(id, step, stages, { holder = null, fights, error = null, 
     call: post("result", { commit: "<its hash>", note: "<what it changes and why>" }) });
   const yours = (next) => holder ? next : { ...next, say: `take it, then: ${next.say}`, call: post("take"), then: next.call };
   if (step === "closed") return { who: "none", say: "it is closed", call: null };
-  // A measure stopped is not waited on: it goes on only once what stopped it is mended and the task taken, which has the hub measure again.
-  if (step === "measure" && error) return { who: "you", say: `the hub's measure of the code as it stands stopped: ${error}. Mend what it names where that is yours (a file changed and not committed), `
+  // A measure stopped is not waited on: it goes on only once what stopped it is mended and the task taken, which has the hub measure again (one stopped on a file not committed, once the task is read with none).
+  if (step === "measure" && error) return { who: "you", say: `the hub's measure of the code as it stands stopped: ${error}. Mend what it names where that is yours (a file changed and not committed: the hub then measures as the task is read), `
     + "report it where it is the hub's, then take the task: its answer says the hub is measuring it, which it then is", call: post("take") };
-  if (step === "measure") return hub("the hub is measuring the code as it stands, its look and its fights, a quarter to half an hour where its fights are not read yet");
+  if (step === "measure") return hub("the hub is measuring the code as it stands, its look and its fights, about an hour where its fights are not read yet");
   if (step === "tune") return hub("the hub is tuning it");
   // A probe is the hub's turn at a step that is otherwise an agent's: a wait on it is held as a measure's is (forty asked within a minute, each answered at once).
-  if (probing) return hub("the hub is probing the working tree as it stands, its look a few minutes, its fights where it is committed a quarter to half an hour");
+  if (probing) return hub("the hub is probing the working tree as it stands, its look a few minutes, its fights where it is committed about an hour");
   if (step === "look") return { who: "you", say: "have one that has made no change to it, a fresh agent given only its strips and how a person does the motion, say whether they show it",
     call: { ...post("verdict"), body: { by: "<its looker's own name>", looks: "<true or false>", note: "<what the frames show>" } } };
   const lost = notWinning(fights);
@@ -210,7 +210,7 @@ export const instruction = (id) => [
   "The aim: the skill developed end to end, unattended, by the skill recipe (docs/recipes/skill.md) and its plan in docs/plans/: written, looked at, "
     + "passing its drill some of the time, tuned, installed; then the task closed. Nobody is asked anything on the way.",
   `1. GET /tasks/${id}: the task in brief, its "next" the one thing it waits on (whose turn, what to do, and the call that does it, "<you>" your name), worked out by the hub from its state; this instruction says why. `
-    + `Its step says whose turn it is. At "measure" or "tune", and while it probes or runs a run, the hub is working (a look a few minutes, its fights a quarter to half an hour, each fact's \"seconds\" what it took; a search until its readings stop rising or its budget is spent, the hub ending it): GET /tasks/${id}?wait=${WAIT} returns once it moves, or after that many seconds, to be asked again. `
+    + `Its step says whose turn it is. At "measure" or "tune", and while it probes or runs a run, the hub is working (a look a few minutes, its fights about an hour, each fact's \"seconds\" what it took; a search until its readings stop rising or its budget is spent, the hub ending it): GET /tasks/${id}?wait=${WAIT} returns once it moves, or after that many seconds, to be asked again. `
     + `At "look" or "change", where its holder is null or you, POST /tasks/${id}/take { "by": <your name> }. At "closed" it is done. The hub stops no task for its changes: it is worked until its skill fights better and is installed.`,
   `2. At "look": its look is judged by one that has neither changed the skill nor probed it, the hub refusing a verdict by one that has: give a fresh agent (a sub-agent, its own name) only the images its "strips" name `
     + "(files under research/looks/, never committed: a strip is never added to git), what each is a trial of (its \"shows\", word for word: a look draws the first trial of each way one came out, so each failure is seen, "

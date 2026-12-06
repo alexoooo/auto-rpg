@@ -85,8 +85,10 @@ test("an agent alone takes a skill from not written to installed through the hub
     let banks = [["option-tuned/man/empty,empty"]];
     const facts = [];
     // Its fights: what `skill.json` says it trades in fights (its `fights`, else its drill's value), at the same twelve states each time.
-    let error = 0, unbanked = false;
+    let error = 0, unbanked = false, scribbled = false;
     const fights = async () => {
+      if (scribbled) writeFileSync(join(root, "README"), "an agent's edit while it is measured\n");
+      scribbled = false;
       const file = join(root, "src/skill.json");
       if (!existsSync(file)) return { failed: "Error: kick/front is not written" };
       if (unbanked) return { failed: "a fight reading is of committed code: src/skill.json changed and not committed" };
@@ -175,7 +177,18 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.equal(facts.findLast((f) => f.type === "measured").fights.read, 12,
       "and its fights, which its probe could not read, are read by its measure: the head punch's reach change was measured by its probe's failed reading and judged worse on its drill alone");
     await verdict("a kick that lands");
+    scribbled = true;
+    const counted = facts.filter((f) => f.type === "measured").length;
     await change("src/skill.json", JSON.stringify({ trials: 4, passed: 1, down: 0, value: 0.2, fights: 0.1 }), "its drill the same, worse in fights");
+    assert.deepEqual([facts.filter((f) => f.type === "measured").length - counted, /README changed and not committed while it was measured/.test(ok(hub.get(id)).error)], [0, true],
+      "a file changed while a measure played leaves nothing measured: what was played may not be the committed code");
+    await settled();
+    assert.match(ok(hub.get(id)).error, /not measured: README changed/, "read while the edit stands, it is tried and stopped again");
+    git("checkout", "--", "README");
+    ok(hub.get(id));
+    await settled();
+    assert.deepEqual([facts.filter((f) => f.type === "measured").length - counted, ok(hub.get(id)).error], [1, null],
+      "and it is measured once the edit is undone and the task read, with no take: the head punch's measure, refused under its agent's probe, stood so with the tree clean until its agent was told to take it");
     const { fights: read } = facts.findLast((f) => f.type === "measured");
     assert.deepEqual([read.value, read.against], [0.1, { states: 12, mean: -0.1, se: 0 }], "each change is read in fights, and how it moved from its baseline there, state by state");
     assert.deepEqual(judged(), { kept: true, did: "worse", progress: "worse" }, "a change worse in fights by more than twice their error is worse, its drill the same");

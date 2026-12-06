@@ -62,7 +62,8 @@
  * record has it and is worked there. A measurement is of the code (`codeKey`), so the hub's own
  * commits of its record move nothing; a code the task has not read (a pull, another task's change)
  * is measured before a change is taken, and its counts beside the last show what the move did. Only
- * committed code is measured: the hub refuses while a file is changed and not committed. What is in
+ * committed code is measured: the hub refuses while a file is changed and not committed, as a
+ * measure begins and as it ends (`unclean`), and measures once the task is read with none. What is in
  * flight (who holds a task, an error, the job running) is this hub's alone; a task's step is worked
  * out from the record, so a hub started again goes on where it was.
  */
@@ -119,7 +120,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   fights ??= fightReader({ facts, ranNode });
 
   /** What is in flight here: who holds each task (an agent, or the hub at work), what last stopped its measure, its measure queued, the jobs queued (`kind id`) and the kind running, each search's process and who asked it stopped. */
-  const holders = new Map(), errors = new Map(), queued = new Set(), jobs = new Set(), running = new Map(), searching = new Map(), stopping = new Map();
+  const holders = new Map(), errors = new Map(), waiting = new Set(), queued = new Set(), jobs = new Set(), running = new Map(), searching = new Map(), stopping = new Map();
   const stateOf = (id) => skillTasks(facts()).find((s) => s.task.task === id) ?? null;
   const mine = (s) => s.task.hub === HUB;
   /** Where `s` is on `code`. */
@@ -286,13 +287,27 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     });
   }
 
+  /**
+   * Whether task `id`'s measure is not of committed code: a file a look would read is changed and
+   * not committed, as it begins or (`played`) as it ends, what was played then read from a tree no
+   * commit names. Said as its error, and what it waits on is that file alone: the task read with
+   * none measures it (`get`), as a take does. The head punch's measure, refused under an agent's
+   * probe, stood so with the tree clean until its agent was told to take it.
+   */
+  const unclean = (id, played = false) => {
+    const dirty = repo.uncommitted();
+    if (!dirty.length) return void waiting.delete(id) ?? false;
+    waiting.add(id);
+    errors.set(id, `not measured: ${dirty.join(", ")} changed and not committed${played ? " while it was measured, so what was played is not the committed code" : ""}; commit or undo it: the hub measures it when the task is next read`);
+    return true;
+  };
+
   /** Measure task `id` where it is at `measure`, and judge a change waiting. */
   async function measure(id) {
     queued.delete(id);
     const s = stateOf(id);
     if (!s || !mine(s) || stepAt(s, codeKey()) !== "measure") return;
-    const dirty = repo.uncommitted();
-    if (dirty.length) return void errors.set(id, `not measured: ${dirty.join(", ")} changed and not committed; commit or undo it, then take the task again`);
+    if (unclean(id)) return;
     errors.delete(id);
     // Whoever holds it as the hub takes it over: a code moved with no change reported was moved under their hold.
     const held = holders.get(id)?.by ?? null;
@@ -334,6 +349,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       return void commitRecord(`${id} measured: its look failed, ${looked.failed}`);
     }
     const fought = looked.failed ? undefined : looked.fights ?? await fightsAt(s.task, code);
+    if (unclean(id, true)) return;
     // Its fights against another code's, state by state, where both were read.
     const pairedWith = (other) => fought && !fought.failed ? pairedFights(statesOf(other), statesOf({ task: id, code, fights: fought })) : null;
     const against = change ? pairedWith(s.baseline) : null;
@@ -493,10 +509,10 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     /** Every skill task, as this hub sees it. */
     list: () => { const code = codeKey(); return skillTasks(facts()).map((s) => shown(s, code)); },
     has: (id) => stateOf(id) !== null,
-    /** A task as it stands; read at "measure", the measure it waits on is queued (as `take` does), unless the last one stopped on an error. */
+    /** A task as it stands; read at "measure", the measure it waits on is queued (as `take` does), unless the last one stopped on an error other than a file not committed (`unclean`). */
     get: (id) => {
       const s = stateOf(id);
-      if (mine(s) && !errors.has(id) && stepAt(s, codeKey()) === "measure") queue(id);
+      if (mine(s) && (!errors.has(id) || waiting.has(id)) && stepAt(s, codeKey()) === "measure") queue(id);
       return answer(200, shown(s));
     },
 
