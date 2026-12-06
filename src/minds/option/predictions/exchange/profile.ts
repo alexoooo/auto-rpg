@@ -2,7 +2,6 @@ import { turnAt } from "../../../../control/stance/stance-envelope.ts";
 import { stanceEnvelopeOf } from "../../../../skills/locomotion/shared/stance/envelope.ts";
 import { hypot } from "../../../../core/math/real.ts";
 import type { BodySpec } from "../../../../core/bodies/spec/body.ts";
-import { STANDING } from "../../../../skills/framework/profile/profile.ts";
 import { startVelocity } from "../../../../skills/framework/profile/numbers.ts";
 import type { BodySense } from "../../../../core/bodies/senses.ts";
 import { foePhase, sensedPosture } from "../../../../skills/perception/threat.ts";
@@ -129,7 +128,8 @@ export class ProfileExchange implements ExchangePredictor {
 
   /**
    * **The own life `blow` is expected to take** (`Coming`): the most its striker's measured strikes
-   * thrown with its limb (`FoeReader.model`) are expected to take at the striker's range, the two bodies'
+   * thrown with its limb from the posture the striker is in (`FoeReader.model`, `sensedPosture`) are
+   * expected to take at the striker's range, the two bodies'
    * velocities (`startVelocity`) and this body's phase, to their reach (a blow predicted to reach
    * the head is in reach), from the source of the strike that takes the most, the first of them
    * where none takes any; with none, its guess where the Mind has guesses (`Guesses.blow`). No
@@ -139,7 +139,7 @@ export class ProfileExchange implements ExchangePredictor {
     const { spec, sight } = seen;
     const centre = sight.view.stance.centre, foe = blow.foe, range = hypot(foe.centre.x - centre.x, foe.centre.z - centre.z), phase = ownPhase(seen);
     const own = sight.view.stance.velocity, velocity = startVelocity({ x: foe.centre.x - centre.x, z: foe.centre.z - centre.z }, { x: own.x - foe.velocity.x, z: own.z - foe.velocity.z });
-    const measured = this.tables.foe.model(seen, blow.foe.spec, STANDING).measured.filter((one) => one.limbs.includes(blow.limb));
+    const measured = this.tables.foe.model(seen, blow.foe.spec, { own: sensedPosture(blow.foe), target: "standing" }).measured.filter((one) => one.limbs.includes(blow.limb));
     const guessed = measured.length ? null : this.guesses.blow(seen, blow, range) ?? null, model = guessed ? [{ reading: guessed, source: guessed.source(spec) }] : measured;
     if (!model.length) return BLOW_UNREAD;
     let life = 0, source = model[0]!.source;
