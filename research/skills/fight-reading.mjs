@@ -16,7 +16,8 @@
  * Over the states: those means, the mean gap and its standard error (`gap`, `se`), the share of
  * states where holding the skill did better (`beats`) and where it changed the fight at all
  * (`moved`), and each state's value (`states`), so two codes' readings are compared state by
- * state. And why (`why`, `whyOf`), over each nudge's pair of forks that kept their wounds: sums, so
+ * state. And why (`why`, `whyOf`), over each nudge's pair of forks that kept their wounds, with what
+ * each run of the skill traded beside the runs it stands in for (`runs`, `fight-runs.mjs`): sums, so
  * readings against several opponents add up. Its last line is that reading as JSON (`{ "fights": ... }`). Where states were forked but
  * the skill was on offer at none, it reads none (`read` 0): the skill does not come into those
  * fights. It fails where no state was forked at all.
@@ -36,6 +37,7 @@ await import("../../tests/harness/preload-data.mjs");
 const { EVALUATIONS } = await import("../../src/app/node/evaluation.ts");
 const { bankFor, gameCommit, gameOf } = await import("../minds/record.mjs");
 const { mean, variance } = await import("../minds/runs.mjs");
+const { ownRun, runsOf } = await import("./fight-runs.mjs");
 
 const ids = positionals.map((one) => EVALUATIONS.tournament.subjects([one])[0].id), skill = flags.skill, horizon = Number(flags.horizon), nudge = Number(flags.nudge);
 const folder = bankFor([ids[0], ids[1] ?? ids[0]], flags.bank), bank = basename(folder), file = join(folder, "fights.jsonl"), game = flags.game ?? gameCommit();
@@ -48,13 +50,15 @@ const valueOf = (fork) => fork.end.own - fork.end.foe;
 /**
  * **Why holding the skill did what it did**, over each pair of forks under one nudge, one holding
  * it and one not, that kept their wounds (`fork-bank.mjs`'s `blows`): how many pairs (`forks`);
- * at how many the one holding it began the skill (`began`), and the pairs' gap summed where it did
+ * at how many the one holding it took the skill up (`began`: an Option naming it begun, a walk to
+ * its window too) and at how many it ran the skill itself (`ran`), and the pairs' gap summed where it did
  * and where it did not (`gapBegan`, `gapNot`); the life dealt and taken more holding it, summed
  * (`dealt`, `taken`, bars); and the life each place took, struck on the foe (`dealtAt`) and on the
  * side (`takenAt`), each [holding it, not], summed. Divided by `forks`, each is a pair's mean.
+ * And each run of the skill's kind, holding it and not (`runs`, `runsOf`).
  */
 function whyOf(lines) {
-  const why = { forks: 0, began: 0, gapBegan: 0, gapNot: 0, dealt: 0, taken: 0, dealtAt: {}, takenAt: {} };
+  const why = { forks: 0, began: 0, ran: 0, gapBegan: 0, gapNot: 0, dealt: 0, taken: 0, dealtAt: {}, takenAt: {} };
   const add = (at, place, k, life) => { at[place] ??= [0, 0]; at[place][k] += life; };
   for (const line of lines) for (const free of line.free) {
     const without = line.without.find((fork) => fork.trial === free.trial);
@@ -62,12 +66,13 @@ function whyOf(lines) {
     const gap = valueOf(free) - valueOf(without);
     why.forks++;
     if (free.began) { why.began++; why.gapBegan += gap; } else why.gapNot += gap;
+    if (free.picks?.some(([, , name]) => ownRun(skill, name))) why.ran++;
     why.dealt += without.end.foe - free.end.foe;
     why.taken += without.end.own - free.end.own;
     [free, without].forEach((fork, k) => { for (const [, struck, place, , life] of fork.blows) add(struck === line.side ? why.takenAt : why.dealtAt, place, k, life); });
   }
   const round = (x) => Math.round(x * 1e4) / 1e4, rounded = (at) => Object.fromEntries(Object.entries(at).map(([place, lives]) => [place, lives.map(round)]));
-  return { ...why, gapBegan: round(why.gapBegan), gapNot: round(why.gapNot), dealt: round(why.dealt), taken: round(why.taken), dealtAt: rounded(why.dealtAt), takenAt: rounded(why.takenAt) };
+  return { ...why, gapBegan: round(why.gapBegan), gapNot: round(why.gapNot), dealt: round(why.dealt), taken: round(why.taken), dealtAt: rounded(why.dealtAt), takenAt: rounded(why.takenAt), runs: runsOf(lines, skill, horizon) };
 }
 
 /** Each state's forks both ways, the lines of it forked under more nudges joined. */

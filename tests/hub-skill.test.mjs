@@ -9,6 +9,7 @@ import "./harness/preload-data.mjs"; // the frontier names its fighters from the
 import { FIGHT_BOUTS, fightReader } from "../hub/fights.mjs";
 import { notWinning, RUNS, STALL } from "../hub/recipe.mjs";
 import { skillWorkflow } from "../hub/skill.mjs";
+import { addedRuns, runsOf, runsText } from "../research/skills/fight-runs.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { characterNamed, modelCharacter } from "../src/core/bodies/models.ts";
 import { COMPUTE_METHOD, FIGHT_HORIZON, foretold, judge, ratingHistory, saidOf, skillStep, skillTasks, strongest, wholeDrill } from "../src/app/hub-record.ts";
@@ -472,4 +473,21 @@ test("a fight reading banks its matchups not banked whole, at once", async () =>
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+// The head punch's fight reading said it "began the skill in 89%" of its forks and found a gap of 0.004 of a bar (2026-12-06, a2f989574), read as a punch thrown nine times in ten to no effect: the 89% counted
+// each walk to its window, the punch was thrown in 36%, and what a throw did lay in the forks unread (0.036 of a bar dealt, against 0.050 by the trunk punch thrown beside it). Three hours of training were
+// read on that gap, which a change to the throw moves by a third of its error. No drill shows it: it is of the fights' own forks.
+test("a fight reading says what each run of the skill traded, beside the runs it stands in for", () => {
+  const fork = (picks, blows) => ({ trial: 0, picks, blows, end: { own: 1, foe: 1 } });
+  const line = { side: "left",
+    free: [fork([[0, "walk", "run to kick/front foot.right's window"], [0.5, "strike", "kick/front foot.right (stance)"], [2.5, "strike", "kick/front foot.left (stance)"]],
+      [[0.2, "right", "thigh", "foot.left", 0.5], [0.9, "right", "head", "foot.right", 0.1], [1, "left", "upperTrunk", "hand.right", 0.04], [1.2, "right", "skull", "foot.right", 0.02], [1.6, "right", "head", "foot.right", 0.3]])],
+    without: [fork([[0.5, "strike", "punch hand.left (stance)"]], [[0.8, "right", "upperTrunk", "hand.left", 0.2]])] };
+  const runs = runsOf([line], "kick/front", 3);
+  assert.deepEqual(runs.held, { "kick/front": { begun: 2, whole: 1, dealt: 0.12, taken: 0.04, dealt2: 0.0144, net2: 0.0064, first: { head: [1, 0.12] } } },
+    "a run is the skill's own Option, not a walk to its window; read over a third of the fork from its pick, the blows of the limb it names and what its side took; one begun later than that from the end is begun, not read");
+  assert.deepEqual(runs.without, { punch: { begun: 1, whole: 1, dealt: 0.2, taken: 0, dealt2: 0.04, net2: 0.04, first: { upperTrunk: [1, 0.2] } } }, "and the runs of its kind the Mind makes without it, the bar it has to clear");
+  assert.ok(runsText(addedRuns([runs, runs])).includes("holding it, kick/front, 2 of 4 begun: dealt 0.1200 ± 0.0000, took 0.0400, net +0.0800 ± 0.0000, first on head 100% (0.120); without it, punch, 2 of 2 begun: dealt 0.2000"),
+    "readings against several opponents add up, and are said in bars a run");
 });

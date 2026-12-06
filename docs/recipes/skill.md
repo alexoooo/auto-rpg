@@ -132,9 +132,14 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   `research/skills/fight-reading.mjs`): how far ahead the bar is each way, the gap, the share of
   states where holding it changed the fight and changed it for the better, and how a change moved
   it from its baseline, state by state. And why, so a change is read from where the skill loses and
-  not guessed: how often holding it began it and the gap where it did and where it did not, the
-  life dealt and taken more for holding it, and the places struck whose life moved most (`whyText`,
-  each fork's wounds, `rollout`'s `blows`). That is the rating's question, a state at a time.
+  not guessed: how often holding it took it up and ran it, the gap where it did and where it did
+  not, the life dealt and taken more for holding it, and the places struck whose life moved most
+  (`whyText`, each fork's wounds, `rollout`'s `blows`). And what each run of it traded, beside the
+  runs the Mind makes in its place (`runsOf`, `research/skills/fight-runs.mjs`): what its limb
+  dealt and its side took in a third of the fork from its pick, and where the limb first struck.
+  The gap is over whole forks and a skill run once in a third of them moves it little; its runs
+  say whether the skill is a better run than the one it replaces, the bar it has to clear.
+  That is the rating's question, a state at a time.
   Most of a reading's error is between its nudges, not its states (the head punch's: 60 to 100% of
   it), so more states and not more nudges make it finer. What it
   replaced read less: a fork held to its Option's end reads a walk to the skill's window and not the
