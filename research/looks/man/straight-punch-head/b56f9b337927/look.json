@@ -1,0 +1,193 @@
+{
+ "body": "man",
+ "variation": "straight-punch/head",
+ "code": "b56f9b337927",
+ "tuning": null,
+ "alone": false,
+ "cell": "man punch strike/still-twin",
+ "trials": 32,
+ "passed": 29,
+ "landed": 29,
+ "down": 0,
+ "ends": [
+  "standing"
+ ],
+ "endedAsItMust": 32,
+ "outcomes": {
+  "elsewhere": 2,
+  "landed": 29,
+  "missed": 1
+ },
+ "rungs": {
+  "still-twin": {
+   "trials": 11,
+   "passed": 8,
+   "landed": 8,
+   "down": 0,
+   "endedAsItMust": 11,
+   "value": 0.134
+  },
+  "walk-twin": {
+   "trials": 21,
+   "passed": 21,
+   "landed": 21,
+   "down": 0,
+   "endedAsItMust": 21,
+   "value": 0.181
+  }
+ },
+ "strips": [
+  {
+   "strip": "strip-0.png",
+   "trial": "4020844e",
+   "rung": "still-twin",
+   "outcome": "landed",
+   "down": false,
+   "frames": [
+    {
+     "time": 4.533,
+     "stage": "straight-punch:admitting"
+    },
+    {
+     "time": 4.542,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 4.642,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 4.742,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 4.842,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 4.942,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 4.967,
+     "stage": "straight-punch:return"
+    },
+    {
+     "time": 5.283,
+     "stage": "standing"
+    }
+   ]
+  },
+  {
+   "strip": "strip-1.png",
+   "trial": "b4d4d922",
+   "rung": "still-twin",
+   "outcome": "missed",
+   "down": false,
+   "frames": [
+    {
+     "time": 4.525,
+     "stage": "straight-punch:admitting"
+    },
+    {
+     "time": 4.533,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 4.633,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 4.733,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 4.833,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 4.933,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 4.992,
+     "stage": "straight-punch:return"
+    },
+    {
+     "time": 5.3,
+     "stage": "standing"
+    }
+   ]
+  },
+  {
+   "strip": "strip-2.png",
+   "trial": "addf6dc7",
+   "rung": "still-twin",
+   "outcome": "elsewhere",
+   "down": false,
+   "frames": [
+    {
+     "time": 0.517,
+     "stage": "straight-punch:admitting"
+    },
+    {
+     "time": 0.525,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 0.625,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 0.692,
+     "stage": "straight-punch:return"
+    },
+    {
+     "time": 1,
+     "stage": "standing"
+    }
+   ]
+  },
+  {
+   "strip": "strip-3.png",
+   "trial": "47755f0c",
+   "rung": "still-twin",
+   "outcome": "landed",
+   "down": false,
+   "frames": [
+    {
+     "time": 0.517,
+     "stage": "straight-punch:admitting"
+    },
+    {
+     "time": 0.525,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 0.625,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 0.725,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 0.825,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 0.925,
+     "stage": "straight-punch:return"
+    },
+    {
+     "time": 1.233,
+     "stage": "standing"
+    },
+    {
+     "time": 1.933,
+     "stage": "standing"
+    }
+   ]
+  }
+ ]
+}
