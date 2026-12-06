@@ -244,6 +244,9 @@ const MIDDLE: readonly Region[] = deepFreeze([{ kind: "mark", mark: "middle" }])
 /** A strike aimed at its region's centre. */
 const CENTRE: ConfigFor<"aim"> = deepFreeze({ kind: "centre", lead: 0 });
 
+/** A strike aimed at its region's centre clear of its harder places: a head's face, not its skull. */
+const CLEAR_CENTRE: ConfigFor<"aim"> = deepFreeze({ kind: "centre", lead: 0, point: "clear" });
+
 /** Aimed at the trunk's opening as the learned puncher aims. */
 const TRUNK_OPENING = handSet<ConfigFor<"aim">>({
   name: "TRUNK_OPENING", sort: "guess",
@@ -264,10 +267,10 @@ export const STRAIGHT_PUNCH_OPTION = strikeKind("straight-punch", "Straight punc
 /**
  * **The head punch** (`strike-head-punch`, `straight-punch/head`, `assets/skills/strikes/straight-punch/head.json`):
  * the straight punch's variation at the head, offered only to a body holding it, with either hand
- * at the head (the `high` mark), aimed at its centre, from its low support. The straight punch's
+ * at the head (the `high` mark), aimed at its face (`CLEAR_CENTRE`), from its low support. The straight punch's
  * own Option leaves that variation to it.
  */
-export const HEAD_PUNCH_OPTION = strikeKind("straight-punch", "Head punch", { limbs: "either-hand", regions: [{ kind: "mark", mark: "high" }], aim: CENTRE, support: SUPPORT_FOLD },
+export const HEAD_PUNCH_OPTION = strikeKind("straight-punch", "Head punch", { limbs: "either-hand", regions: [{ kind: "mark", mark: "high" }], aim: CLEAR_CENTRE, support: SUPPORT_FOLD },
   { name: "head-punch", variation: "head" });
 
 /** **The club's blow** (`club-blow`), with the hand that holds the club, at the trunk's middle. */
