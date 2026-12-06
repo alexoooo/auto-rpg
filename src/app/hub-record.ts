@@ -734,9 +734,10 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
     switch (e.type) {
       case "measured":
         if (e.of !== "baseline") { t.after = e; break; }
-        t.kept.push({ measured: e, change: null });
         // The code first read, or read again (as fights are read again), is the best until a change makes progress on it.
-        if (!t.best || t.best.code === e.code) t.best = e;
+        // So is the best measured again as the measuring changed (`measuring`): nothing was judged, so it is the best still.
+        if (!t.best || t.best.code === e.code || e.measuring && t.best === t.kept.at(-1)?.measured) t.best = e;
+        t.kept.push({ measured: e, change: null });
         break;
       case "changed":
         t.pending = e; t.after = null;
