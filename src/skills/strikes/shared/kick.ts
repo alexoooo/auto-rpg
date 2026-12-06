@@ -128,13 +128,23 @@ export function kickRefusal(spec: BodySpec): string | null {
   return null;
 }
 
+/**
+ * **The step a kick takes first where its weight stands far to the side of its standing foot**:
+ * further than half the body's own stance, the standing foot steps in toward the weight. Its time,
+ * s, its lift, m, and the most it is waited for, s, before the kick goes on without it. A body can
+ * bring its weight that far across onto one foot only by a lurch, which the stance catches with a
+ * step of its own.
+ */
+const GATHER = Object.freeze({ seconds: .3, lift: .05, most: 1 });
+
 /** The stages a kick stands on its one foot through. */
 const ONE_FOOT: ReadonlySet<string> = new Set(["chamber", "extend", "retract"]);
 
 /**
  * **The front kick**: a drive of either foot ahead at a target its leg reaches, from where the body
  * stands, with no step to square up, on `path` (`FRONT_KICK_PATH`). Its weight goes onto the other
- * foot; the kicking leg is carried along authored paths through a chamber, an extension at the
+ * foot, which first steps in where the weight stands further to its side than half the body's own
+ * stance (`GATHER`); the kicking leg is carried along authored paths through a chamber, an extension at the
  * target and a retraction, each its own stage; the stance then steps it down. Its stroke ends (`release`) once
  * that foot is set down: until then the leg it kicks with bears nothing, and what holds the legs
  * next would take them with a foot in the air. A transfer, a set-down or a recentre past its
@@ -156,6 +166,8 @@ export function frontKickExecutor(body: Body, actions: readonly string[], path: 
     return hypot(hip[0] - sole[0], hip[1] - sole[1], hip[2] - sole[2]);
   };
   const reaches = { left: reachOf("left"), right: reachOf("right") };
+  /** How far apart the soles' middles stand side to side as the body was built, m: the body's own stance. */
+  const ownWidth = Math.abs(segmentOf(body.built.spec, "foot.left")!.points!.sole!.value[0] - segmentOf(body.built.spec, "foot.right")!.points!.sole!.value[0]);
   const sideOf = (name: string): Side => {
     if (name === "foot.left") return "left";
     if (name === "foot.right") return "right";
@@ -260,9 +272,11 @@ export function frontKickExecutor(body: Body, actions: readonly string[], path: 
     view.root.rotation.multiplyToRef(effector.rotation, turn).normalize();
     return { sole: [world.x, world.y, world.z] as Vec3, rotation: [turn.x, turn.y, turn.z, turn.w] as const };
   };
-  type Motion = { request: ActionRequest; foot: Side; stage: "transfer" | "chamber" | "extend" | "retract" | "set" | "recenter"; phase: "prepare" | "commit" | "release";
+  type Motion = { request: ActionRequest; foot: Side; stage: "gather" | "transfer" | "chamber" | "extend" | "retract" | "set" | "recenter"; phase: "prepare" | "commit" | "release";
     time: number; step: number; held: number; heading: number; height: number; bearing: ReturnType<typeof footing>; posture: Pose; aim: Vec3;
     touched: number | null; withdrawn: boolean; ending: ActionEnding;
+    /** Where the standing foot steps in to first (`GATHER`), world x and z, m, and whether it has lifted; null where the feet stand no wider than the body's own stance. */
+    gather: { readonly to: readonly [number, number]; lifted: boolean } | null;
     /**
      * Each freedom's goal in its stage; where each path of its stage began,
      * angle and rate; the paths of the last step; the hip's flexion that points the leg at the target.
@@ -305,10 +319,17 @@ export function frontKickExecutor(body: Body, actions: readonly string[], path: 
     resume() { state.live = null; },
     start(view, request, around) {
       if (state.live) throw new Error("kick executor already owns an instance");
-      const foot = sideOf(request.effector);
-      state.live = { request: { ...request }, foot, stage: "transfer", phase: "prepare", time: 0, step: 0, held: 0, heading: around.heading,
+      const foot = sideOf(request.effector), heading = around.heading;
+      // How far the standing sole stands to one side of the centre, across the heading. Further than half the body's own
+      // stance, the standing foot first steps in to that, where it stands along the heading: the weight then has no further
+      // to go across onto it than from the middle of the body's own stance.
+      const standing = view.stance.ends[nameOf(otherSide(foot))]!.middle, centre = view.stance.centre;
+      const rx = cos(heading), rz = -sin(heading), across = (standing.x - centre.x) * rx + (standing.z - centre.z) * rz;
+      const inward = Math.abs(across) > ownWidth / 2 ? across - Math.sign(across) * ownWidth / 2 : 0;
+      state.live = { request: { ...request }, foot, stage: inward ? "gather" : "transfer", phase: "prepare", time: 0, step: 0, held: 0, heading,
         height: supportHeight(view) - around.lower - tuning.lower, bearing: footing(view, otherSide(foot)), posture: {}, aim: [0, 0, 0],
-        touched: null, withdrawn: false, ending: { kind: "completed" }, goals: {}, from: {}, paths: {}, aimHip: 0 };
+        touched: null, withdrawn: false, ending: { kind: "completed" }, gather: inward ? { to: [standing.x - inward * rx, standing.z - inward * rz], lifted: false } : null,
+        goals: {}, from: {}, paths: {}, aimHip: 0 };
     },
     update(view, continued, _around, dt) {
       const live = state.live;
@@ -334,6 +355,14 @@ export function frontKickExecutor(body: Body, actions: readonly string[], path: 
       const caught = hypot(px - inside[0], pz - inside[1]) * exp(rate * air) <= hypot(kicking.middle.x - inside[0], kicking.middle.z - inside[1]);
       const bearingReady = support.state.loads[other] > 0 && !support.state.otherSupport && caught;
       switch (live.stage) {
+        case "gather": {
+          // The step in is over once its foot has swung and the stance stands again, or after `GATHER.most` s; the transfer
+          // then reads the standing sole where it landed.
+          const step = live.gather!;
+          if (view.stance.phase === "swing" && (view.stance.own?.foot ?? nameOf(other)) === nameOf(other)) step.lifted = true;
+          if (step.lifted && view.stance.phase === "stand" || live.time >= GATHER.most) { live.bearing = footing(view, other); stage("transfer"); }
+          break;
+        }
         case "transfer": {
           live.held = bearingReady && support.state.speed <= tuning.transferSlow ? live.held + dt : 0;
           // A centre carried out over neither foot (a blow, as a rule) is caught by the stance's own standing, which steps.
@@ -378,6 +407,9 @@ export function frontKickExecutor(body: Body, actions: readonly string[], path: 
       const live = state.live;
       if (!live || live.request.id !== id) throw new Error(`kick executor has no instance ${id}`);
       const foot = live.foot, other = otherSide(foot), both = !ONE_FOOT.has(live.stage), own = live.stage === "set" || live.stage === "recenter";
+      // The step in: the weight on the kicking foot, the standing one swung to its place.
+      if (live.stage === "gather") return { legs: { walk: null, feet: [nameOf(foot)], centre: null, height: live.height, heading: live.heading,
+        swing: { foot: nameOf(other), to: live.gather!.to, seconds: GATHER.seconds, lift: GATHER.lift } } };
       const standing: LegsGoal = { walk: null, feet: both ? [nameOf("left"), nameOf("right")] : [nameOf(other)], centre: own ? null : [live.bearing.sole[0] + tuning.ahead * sin(live.heading), live.bearing.sole[2] + tuning.ahead * cos(live.heading)],
         height: live.height, heading: live.heading,
         // The set-down and the recentre are the stance's own standing, which steps the kicking foot down where it catches
