@@ -9,10 +9,10 @@ import "./harness/preload-data.mjs"; // the frontier names its fighters from the
 import { FIGHT_BOUTS, fightReader } from "../hub/fights.mjs";
 import { notWinning, RUNS, STALL } from "../hub/recipe.mjs";
 import { skillWorkflow } from "../hub/skill.mjs";
-import { addedRuns, runsOf, runsText } from "../research/skills/fight-runs.mjs";
+import { addedRuns, firstRunsOf, runsOf, runsText } from "../research/skills/fight-runs.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { characterNamed, modelCharacter } from "../src/core/bodies/models.ts";
-import { COMPUTE_METHOD, FIGHT_HORIZON, foretold, judge, ratingHistory, saidOf, skillStep, skillTasks, strongest, wholeDrill } from "../src/app/hub-record.ts";
+import { COMPUTE_METHOD, FIGHT_HORIZON, FIRST_RUNS, foretold, judge, ratingHistory, saidOf, skillStep, skillTasks, strongest, wholeDrill } from "../src/app/hub-record.ts";
 
 /**
  * The hub's skill workflow carried a skill from nothing to closed only in pieces, each piece
@@ -101,7 +101,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       if (unbanked) return { failed: "a fight reading is of committed code: src/skill.json changed and not committed" };
       const { value, fights: traded = value } = JSON.parse(readFileSync(file, "utf8"));
       const states = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`state ${i}`, traded + (i % 2 ? 0.001 : -0.001)]));
-      return { horizon: FIGHT_HORIZON, read: 12, value: traded, without: 0, gap: traded, se: error, moved: 1, beats: 1, states, opponents: { foe: { read: 12, gap: traded, se: 0, bank: "" } } };
+      return { horizon: FIGHT_HORIZON, read: 12, value: traded, without: 0, gap: traded, se: error, moved: 1, beats: 1, states, firstRuns: Object.fromEntries(Object.keys(states).map((name) => [name, traded])), opponents: { foe: { read: 12, gap: traded, se: 0, bank: "" } } };
     };
     // The fighters on the frontier as the task opens (each rated, its compute read), its panel: a Warrior on its body, and a foe on another that beats it.
     const warrior = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], skills: ["move/move"], mind: "option-tuned" };
@@ -193,7 +193,8 @@ test("an agent alone takes a skill from not written to installed through the hub
     ok(hub.result(id, { by: agent, commit: landing, note: "it lands" }));
     await settled();
     assert.equal(looks, probed + 1, "a change committed exactly as probed is looked at where its look is kept, a probe's being of a tree not committed and kept apart: three minutes of a measure's hour");
-    assert.deepEqual(facts.findLast((f) => f.type === "measured").drill, [moved], "a change measured is set beside its baseline trial by trial as its probe was");
+    assert.deepEqual(facts.findLast((f) => f.type === "measured").drill, [moved, { ...moved, level: FIRST_RUNS }],
+      "a change measured is set beside its baseline trial by trial as its probe was, and so is each moment of its fights where the skill first ran, a level of its drill its fights played");
     assert.equal(facts.findLast((f) => f.type === "measured").fights.read, 12,
       "and its fights, which its probe could not read, are read by its measure: the head punch's reach change was measured by its probe's failed reading and judged worse on its drill alone");
     await verdict("a kick that lands");
@@ -411,6 +412,9 @@ test("each cheaper reading of a change is held to what its fights said of it", (
   const byTrial = { level: "fights-twin", moved: 0.012, se: 0.004, trials: 91 };
   assert.deepEqual(saidOf(stood, { ...chambered, drill: [byTrial] }).map((one) => one.level === "fights-twin" ? one : one.level), ["its cell", "moving", byTrial, "its whole drill"],
     "a level the hub read trial by trial is read so, in place of its share's move: 24 of 93 against 27 of 94 tells nothing, the same trials side by side do");
+  const ran = { level: FIRST_RUNS, moved: 0.0076, se: 0.003, trials: 1023 };
+  assert.deepEqual(saidOf(stood, { ...chambered, drill: [ran], ...fights(0.0029, 0.0013) }).slice(-2), [ran, { level: "its fights", moved: 0.0029, se: 0.0013 }],
+    "and a level no look counts, its fights' first runs, is a reading of the change too, held to its fights as the rest are");
 });
 
 // Its trial and its install runs cost hours of bouts: a skill gets them only once its fights show it helps.
@@ -495,6 +499,17 @@ test("a fight reading says what each run of the skill traded, beside the runs it
   assert.deepEqual(runs.held, { "kick/front": { begun: 2, whole: 1, dealt: 0.12, taken: 0.04, dealt2: 0.0144, net2: 0.0064, first: { head: [1, 0.12] } } },
     "a run is the skill's own Option, not a walk to its window; read over a third of the fork from its pick, the blows of the limb it names and what its side took; one begun later than that from the end is begun, not read");
   assert.deepEqual(runs.without, { punch: { begun: 1, whole: 1, dealt: 0.2, taken: 0, dealt2: 0.04, net2: 0.04, first: { upperTrunk: [1, 0.2] } } }, "and the runs of its kind the Mind makes without it, the bar it has to clear");
+  // The head punch ran in 1384 of its 3872 forks, and the arm that won it moved the 2488 others by nothing: each first run is the same moment of a real fight under both codes, by its name.
+  const later = { ...line, file: "b", free: [fork([[2.5, "strike", "kick/front foot.left (stance)"]], [[2.6, "right", "head", "foot.left", 0.3]]), fork([[0, "walk", "run to kick/front foot.right's window"]], [])] };
+  const first = firstRunsOf([{ ...line, file: "a" }, later], "kick/front", 3), [name] = Object.keys(first);
+  assert.deepEqual([Object.keys(first).length, name.startsWith("a 0 "), first[name]], [1, true, 0.08],
+    "each fork's first run of the skill with a third of the fork left, what its side dealt less what it took in that third: by its state, its trial and the picks up to it; a fork that ran none, or ran it too late, has none");
+  const moved = { ...line, file: "a", free: [{ ...line.free[0], picks: [[0, "walk", "another walk"], ...line.free[0].picks.slice(1)] }] };
+  assert.deepEqual([name in firstRunsOf([{ ...line, file: "a" }], "kick/front", 3), name in firstRunsOf([moved], "kick/front", 3)], [true, false], "the same picks up to it are the same moment and the same name; a fight that went another way before it is another");
+  // The low kick's Options are "low-kick foot.right" on a body holding low-kick/front alone, and every reading of its runs read none (2026-12-06).
+  const alone = { side: "left", file: "c", free: [fork([[0, "walk", "run to low-kick foot.right's window"], [0.5, "strike", "low-kick foot.right (stance)"]], [[0.9, "right", "thigh", "foot.right", 0.1]])], without: [] };
+  assert.deepEqual([runsOf([alone], "low-kick/front", 3).held["low-kick"].whole, Object.values(firstRunsOf([alone], "low-kick/front", 3)), runsText(runsOf([alone], "low-kick/front", 3)).includes("holding it, low-kick, 1 of 1 begun")], [1, [0.1], true],
+    "a skill said alone, as a body holding one variation of it says it, is its own run");
   assert.ok(runsText(addedRuns([runs, runs])).includes("holding it, kick/front, 2 of 4 begun: dealt 0.1200 ± 0.0000, took 0.0400, net +0.0800 ± 0.0000, first on head 100% (0.120); without it, punch, 2 of 2 begun: dealt 0.2000"),
     "readings against several opponents add up, and are said in bars a run");
 });

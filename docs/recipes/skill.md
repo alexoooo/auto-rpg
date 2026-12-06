@@ -71,6 +71,13 @@ Each step's output is the next step's input. A step that fails goes back to step
   look beside its baseline's trial by trial, a probe's too (`drillSaid`, `hub/skill.mjs`; the
   fact's `drill`): the mean change of a trial's value on each level and its error, as its fights
   are read state by state. A count of trials passed tells two codes apart by whole trials of 32.
+  One level of it is of the fights themselves (`FIRST_RUNS`, `firstRunsOf`,
+  `research/skills/fight-runs.mjs`): each moment of a real fight where the Mind first ran the
+  skill, the same fight under both codes until then, what its side dealt less what it took in
+  the third of the fork after it. It costs no play, being of forks its fights played, and is held
+  to the fights as every level is: over the head punch's saved forks it read the arm that won, the
+  training that did nothing and an earlier gain as the whole reading did, from the 36% of forks
+  the punch ran in. Where that holds, those moments alone are the drill that reflects fights.
 - **Judged by one that did not make it**: the hub refuses a verdict by anyone who has changed the
   task's skill; a fresh agent is given only the strips and how a person does the motion. Every
   verdict on the head punch was its own agent's on its own work, and every one was yes.

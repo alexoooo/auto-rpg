@@ -78,7 +78,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { join, relative } from "node:path";
-import { barRefusal, fightsNow, foretold, judge, readNow, saidOf, skillStep, skillTasks, strongest, told, wholeDrill } from "../src/app/hub-record.ts";
+import { barRefusal, fightsNow, FIRST_RUNS, foretold, judge, readNow, saidOf, skillStep, skillTasks, strongest, told, wholeDrill } from "../src/app/hub-record.ts";
 import { hasActor, holdsNetwork, lookCode, lookDir } from "../research/look-gate.mjs";
 import { notCode, repository } from "./code.mjs";
 import { FIGHTS, fightReader, inFights, pairedOver, subjectsOf } from "./fights.mjs";
@@ -333,30 +333,37 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   const fightsFile = (id, code) => `.tmp/hub/${id}/fights-${code}.json`;
   /** Each state's value of a measured fact's fight reading, where it is kept on this machine. */
   const statesOf = (m) => { const file = m?.fights?.read ? join(root, fightsFile(m.task, m.code)) : null; return file && existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null; };
-  /** `task`'s fight reading on `code` (`fights`): its summary, each state's value kept apart (`fightsFile`). */
+  /** `task`'s fight reading on `code` (`fights`): its summary, each state's value kept apart (`fightsFile`) and each first run's as a level of its drill (`FIRST_RUNS`, `keepEach`). */
   async function fightsAt(task, code) {
     const read = await fights(task);
     if (read.failed) return read;
-    const { states, ...summary } = read;
+    const { states, firstRuns, ...summary } = read;
     mkdirSync(join(root, ".tmp", "hub", task.task), { recursive: true });
     writeFileSync(join(root, fightsFile(task.task, code)), JSON.stringify(states));
+    if (Object.keys(firstRuns ?? {}).length) keepEach(task.task, code, { [FIRST_RUNS]: firstRuns });
     return summary;
   }
 
-  /** Where task `id`'s look on `code` keeps each trial's value, level by level (`eachOf`): beside its runs, as its fights' states are (`fightsFile`). */
+  /** Where task `id`'s `code` keeps each trial's value, level by level: its look's (`eachOf`) and its fights' first runs (`FIRST_RUNS`), beside its runs, as its fights' states are (`fightsFile`). */
   const drillFile = (id, code) => `.tmp/hub/${id}/drill-${code}.json`;
+  /** The levels task `id`'s `code` keeps (`drillFile`), or null. */
+  const keptEach = (id, code) => { const file = join(root, drillFile(id, code)); return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null; };
+  /** Task `id`'s `code` keeps `levels`, each trial's value by its name, with the levels it holds. */
+  function keepEach(id, code, levels) {
+    mkdirSync(join(root, ".tmp", "hub", id), { recursive: true });
+    writeFileSync(join(root, drillFile(id, code)), JSON.stringify({ ...keptEach(id, code), ...levels }));
+  }
   /**
    * **What each level of its drill says of task `id`'s `code` against `before`'s** (a measured
    * fact; none, nothing), trial by trial over the trials both looks played (`pairedOver`): the mean
    * change of a trial's value, higher the better, and its error. What a look just played (`looked`)
-   * is kept first (`drillFile`). A count of trials passed tells two codes apart only by whole
+   * is kept first (`keepEach`), with what its fights kept (`fightsAt`), read the same way. A count of trials passed tells two codes apart only by whole
    * trials of 32; the same trials set side by side tell a change a tenth of that. None where
    * either look kept no trial's value.
    */
   function drillSaid(id, code, looked, before) {
-    const kept = (code) => { const file = join(root, drillFile(id, code)); return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null; };
-    if (looked.each) { mkdirSync(join(root, ".tmp", "hub", id), { recursive: true }); writeFileSync(join(root, drillFile(id, code)), JSON.stringify(looked.each)); }
-    const was = before && before.code !== code ? kept(before.code) : null, now = kept(code);
+    if (looked.each) keepEach(id, code, looked.each);
+    const was = before && before.code !== code ? keptEach(id, before.code) : null, now = keptEach(id, code);
     return !was || !now ? [] : Object.keys(now).flatMap((level) => { const paired = pairedOver(was[level], now[level]); return paired ? [{ level, moved: paired.mean, se: paired.se, trials: paired.states }] : []; });
   }
 

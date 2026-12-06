@@ -37,7 +37,7 @@ await import("../../tests/harness/preload-data.mjs");
 const { EVALUATIONS } = await import("../../src/app/node/evaluation.ts");
 const { bankFor, gameCommit, gameOf } = await import("../minds/record.mjs");
 const { mean, variance } = await import("../minds/runs.mjs");
-const { ownRun, runsOf } = await import("./fight-runs.mjs");
+const { firstRunsOf, ownRun, runsOf } = await import("./fight-runs.mjs");
 
 const ids = positionals.map((one) => EVALUATIONS.tournament.subjects([one])[0].id), skill = flags.skill, horizon = Number(flags.horizon), nudge = Number(flags.nudge);
 const folder = bankFor([ids[0], ids[1] ?? ids[0]], flags.bank), bank = basename(folder), file = join(folder, "fights.jsonl"), game = flags.game ?? gameCommit();
@@ -98,7 +98,7 @@ const fights = {
   bank, game, horizon, read: read.length, value: round(mean(read.map((one) => one.value))), without: round(mean(read.map((one) => one.without))),
   gap: round(mean(gaps)), se: round(Math.sqrt(variance(gaps) / gaps.length)), beats: round(gaps.filter((gap) => gap > 1e-4).length / gaps.length),
   moved: round(gaps.filter((gap) => Math.abs(gap) > 1e-4).length / gaps.length),
-  states: Object.fromEntries(read.map((one) => [one.save, round(one.value)])), why: whyOf(lines),
+  states: Object.fromEntries(read.map((one) => [one.save, round(one.value)])), firstRuns: firstRunsOf(lines, skill, horizon), why: whyOf(lines),
 };
 console.log(`${skill} held, at ${fights.read} fight states of the bank made at ${bank} where it is on offer, on the game at ${game}, the fight for ${horizon} s: `
   + `${fights.value} bar ahead, against ${fights.without} not holding it; gap ${fights.gap} ± ${fights.se}; it changed the fight at ${(fights.moved * 100).toFixed(0)}% of them, for the better at ${(fights.beats * 100).toFixed(0)}%`);
