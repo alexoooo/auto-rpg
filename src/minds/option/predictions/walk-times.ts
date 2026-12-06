@@ -59,7 +59,8 @@ export function walkFeatures(where: GroundPoint, velocity: GroundPoint, foe: Gro
 
 /**
  * **Walk times as a walk asks them** (`Arrivals`), for the body `body` (found by its numbers, `nearestBody`), none where no body
- * they were fitted on holds what this one holds: read where its focus is read as a body they were fitted on too (`fittedOn`), its
+ * they were fitted on holds what this one holds: read where both bodies stand, as in every walk
+ * they were fitted on, where its focus is read as a body they were fitted on too (`fittedOn`), its
  * gait was fitted and the state is within the span its states cover (`over`), the seconds and
  * speed no less than none.
  */
@@ -69,6 +70,9 @@ export function walkArrivals(value: WalkTimes, body: BodySpec): Arrivals | null 
   return (at, gait, spot) => {
     const focus = at.focus, model = value.gaits[gait], source = model ? sourceOf(focus) : null;
     if (!focus || !model || !source) return null;
+    // The walks were measured with both bodies standing. A walk where either is not, such as one
+    // round a foe lying, is timed by its gait along its own way instead.
+    if (at.posture !== "standing" || at.foePosture !== "standing") return null;
     const { x } = walkFeatures(at.where, at.velocity, focus.velocity, spot);
     if (!x.every((read, f) => read >= model.over[f]![0] && read <= model.over[f]![1])) return null;
     const [seconds, speed] = arrivalOf(model)(x);
