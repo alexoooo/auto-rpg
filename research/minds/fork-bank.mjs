@@ -73,6 +73,11 @@
  * in hand, those forked before among them: a reading that decides once at that many is not read
  * again until it passes. Its last line says how many it forked (`{ forked }`: the states looked at,
  * those forked, those read in all, and whether it looked at every state it could, `exhausted`).
+ * Beside them, why the two fights part: a line a state forked on the game in hand in the bank's
+ * `offers.jsonl`, written once a game, of the first decision each Mind makes from the save as it
+ * stood (no nudge), starting as its forks do: what the Mind holding the skill had on offer, each
+ * Option's name and its worth as the selection compared them, the best first, and the one it took
+ * (`held`: `offered`, `took`), and the same of the Mind not holding it (`without`).
  *
  * With `--before`, only the states at most that many seconds into their bout are forked: with
  * `--nudge 0 --nudges 1`, a bout's first decision as it stood, both bodies still, where every
@@ -149,14 +154,21 @@ function recipeOf(save, state) {
 const forkOf = (state, save, recipe, trial, option) => ({ recipe, save, fresh: recipe !== save.recipe, from: state.from, steps: Math.round((horizon ?? cap) * HZ), engine: EVALUATIONS.tournament.protocols[state.protocol].engine ?? DEFAULT_ENGINE,
   nudges: nudgesOf(state.from, trial, nudge), option: { side: state.side, ...option, ...horizon === null ? { measure: { until } } : {} } });
 
+/** A fork of `state` from `save` under `recipe` to the first decision its side makes, none taken (`rollout`'s `option.offers`): its Mind fresh from the save, as a fight fork's is (`cold`, the side, where the recipe is the save's own). */
+const offersOf = (state, save, recipe, cold) => ({ recipe, save, fresh: true, ...cold === null ? {} : { cold }, from: state.from, steps: Math.round(cap * HZ),
+  engine: EVALUATIONS.tournament.protocols[state.protocol].engine ?? DEFAULT_ENGINE, option: { side: state.side, offers: true } });
+
+/** What a Mind had on offer at the decision `row` stopped at (`offersOf`): each Option's name and worth, the best first, and the one it took; null where it made none. */
+const pricedOf = (row) => row.chose && { took: row.chose.offered.find(([i, target]) => `${i}:${target}` === row.chose.own)?.[2] ?? null,
+  offered: row.chose.offered.map(([, , name], k) => [name, row.chose.worths[k]]) };
+
 /**
  * **The skill added's Options at each of `batch`'s states**: how many Options are on offer at the
  * state's first decision, the Mind holding the skill, and the names of the skill's among them
  * (`rollout`'s `option.offers`).
  */
 async function addedAt(batch) {
-  const rows = await pool.run(batch.map(({ state, save, recipe }) => ({ recipe, save, fresh: true, from: state.from, steps: Math.round(cap * HZ),
-    engine: EVALUATIONS.tournament.protocols[state.protocol].engine ?? DEFAULT_ENGINE, option: { side: state.side, offers: true } })));
+  const rows = await pool.run(batch.map(({ state, save, recipe }) => offersOf(state, save, recipe, null)));
   return rows.map((row) => {
     const offered = row.chose?.offered ?? [];
     return { offered: offered.length, names: offered.filter(([, , name]) => name.includes(added) && named(name)).map(([, , name]) => name) };
@@ -170,6 +182,7 @@ const forkRow = ({ key, name, trial }, row, side) => ({ key: key ?? row.chose?.k
 
 const pool = rolloutPool(lanes), began = performance.now();
 let forked = 0, statesForked = 0, read = 0, failed = 0, taken = 0, refused = 0, cut = 0;
+const now = new Set();
 try {
   // Batches of states, so a state's line is written whole and the price is said early.
   for (let b = 0; b < todo.length && read < wanted; b += lanes) {
@@ -201,7 +214,7 @@ try {
         ...horizon !== null ? { free: forks.filter(({ fork }) => fork.free).map(({ fork, row }) => forkRow(fork, row, state.side)),
           without: forks.filter(({ fork }) => fork.without).map(({ fork, row }) => forkRow(fork, row, state.side)) } : {},
         ...skill ? { warm: forks.filter(({ fork }) => fork.warm).map(({ fork, row }) => forkRow(fork, row, state.side)) } : {} }, round) + "\n");
-      forked += forks.length; statesForked++; if (horizon !== null && forks.length) read++;
+      forked += forks.length; statesForked++; if (horizon !== null && forks.length) { read++; now.add(state.file); }
     });
     if (b === 0) {
       // The states still to look at: under `--horizon`, as many as it takes to fork those wanted, at the share of the first batch the skill was on offer at.
@@ -211,6 +224,19 @@ try {
       console.log(`the price, from the first ${batch.length} states: ${(jobs.length / batch.length).toFixed(1)} forks a state${share}, ${perFork.toFixed(2)} worker-seconds a fork, ${perState.toFixed(0)} a state; `
         + `${Math.floor(8 * 3600 * lanes / perState)} states a night on ${lanes} workers; about ${(more * perState / lanes / 3600).toFixed(1)} h more for the other ${Math.round(more)}`);
     } else console.log(`${statesForked} of ${todo.length} states${horizon === null ? "" : `, ${read} of ${wanted} with the skill on offer`}, ${forked} forks, ${((performance.now() - began) / 60000).toFixed(1)} min`);
+  }
+  // What each Mind priced its Options at, at each state forked on this game that has no line of it yet (`offers.jsonl`).
+  if (horizon !== null) {
+    const offers = join(folder, "offers.jsonl"), priced = new Set();
+    if (existsSync(offers)) for (const line of readFileSync(offers, "utf8").split("\n").filter(Boolean).map((text) => JSON.parse(text))) if (gameOf(line, commit) === game && line.added === added) priced.add(line.file);
+    const owed = states.filter((state) => (had.has(state.file) || now.has(state.file)) && !priced.has(state.file));
+    for (let b = 0; b < owed.length; b += lanes) {
+      const batch = owed.slice(b, b + lanes).map((state) => ({ state, save: deserialize(gunzipSync(readFileSync(join(folder, state.file)))) }));
+      const rows = await pool.run(batch.flatMap(({ state, save }) => [offersOf(state, save, recipeOf(save, state), null), offersOf(state, save, save.recipe, state.side)]));
+      batch.forEach(({ state }, s) => appendFileSync(offers, JSON.stringify({ commit: at, game, key: state.key, side: state.side, t: state.t, file: state.file, added, pick: state.pick,
+        held: pricedOf(rows[2 * s]), without: pricedOf(rows[2 * s + 1]) }, round) + "\n"));
+    }
+    if (owed.length) console.log(`what each Mind had on offer and took at ${owed.length} states forked: ${offers}`);
   }
 } finally { await pool.close(); }
 console.log(`forked ${statesForked} states${horizon === null ? "" : `, ${read} with the skill on offer`}, ${forked} forks (${taken} taken, ${refused} refused, ${cut} cut at ${cap} s or the verdict) in ${((performance.now() - began) / 60000).toFixed(1)} min; ${failed} states astray`);

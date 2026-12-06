@@ -110,7 +110,8 @@ const termsOf = (terms) => terms && {
  * (a skill added); `chose` then says its key, and none is taken where none of that name is on
  * offer. With `offers` (`{ side, offers: true }`) none is taken: the fork stops at that decision,
  * and `chose` says what was on offer there (`offered`, each choice whose claims are free as
- * [its place, its target, its name], the best first). That needs the option fork's hook
+ * [its place, its target, its name], the best first; `worths`, each one's value as the selection
+ * compared them). That needs the option fork's hook
  * (`option-fork-hook.mjs`) registered before the Mind's code loads.
  *
  * With `measure` (`{ side, key, measure: { until } }`) the Option is held, an open one for `until` s,
@@ -219,7 +220,7 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
         }
         choseAt = duel.clock;
         const picked = decision.pick && `${decision.pick[0]}:${decision.pick[1]}`;
-        if (option.offers) { chose = { time: decision.time, own: picked, taken: false, offered: decision.offered }; return; }
+        if (option.offers) { chose = { time: decision.time, own: picked, taken: false, offered: decision.offered, worths: decision.worths }; return; }
         if (option.name !== undefined) {
           const named = decision.offered.find((one) => one[2] === option.name);
           if (!named) { chose = { time: decision.time, own: picked, key: null, taken: false }; return; }
