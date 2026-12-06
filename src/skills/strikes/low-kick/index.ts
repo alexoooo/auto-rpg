@@ -51,11 +51,13 @@ function variation<S>(key: LowKickRecordKey, bodies: readonly string[], executor
 
 /**
  * The low kick's variations, each by its own record: the low front kick (`low-kick/front`), the front
- * kick (`frontKickExecutor`) with its height band low, its leg chambered and carried straight
- * through a body lying.
+ * kick driven down (`frontKickExecutor`'s `down`), its leg chambered and carried straight through a
+ * body lying. It strikes a target no higher than its kicking hip: a body lying, sitting or on all
+ * fours, never the trunk of one standing as tall.
  */
 const VARIATIONS: Variations<LowKickVariation> = {
-  front: variation("low-kick/front", deepFreeze(frontMeta.bodies), frontKickExecutor, validFrontKickPart, wholeFrontKick, validFrontKickTuning),
+  front: variation("low-kick/front", deepFreeze(frontMeta.bodies), (body: Body, actions: readonly string[], settings: FrontKickTuning, resolve: TargetResolver) => frontKickExecutor(body, actions, settings, resolve, true),
+    validFrontKickPart, wholeFrontKick, validFrontKickTuning),
 };
 
 /** The variation of the low kick a body of `spec` runs as `config` names it (`chosenVariation`), or null where it runs no one. */

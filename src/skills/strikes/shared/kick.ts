@@ -135,8 +135,12 @@ const ONE_FOOT: ReadonlySet<string> = new Set(["chamber", "extend", "retract"]);
  * that foot is set down: until then the leg it kicks with bears nothing, and what holds the legs
  * next would take them with a foot in the air. A transfer, a set-down or a recentre past its
  * deadline ends it `stalled`; the body down ends it `interrupted`.
+ *
+ * With `down` it is a kick driven down, the low kick: it strikes only a target no higher than its
+ * kicking hip. A target above the hip is not its to strike (`Readiness`' `beyond`), and is left to
+ * a kick that drives level.
  */
-export function frontKickExecutor(body: Body, actions: readonly string[], path: FrontKickTuning, resolve: TargetResolver): Executor {
+export function frontKickExecutor(body: Body, actions: readonly string[], path: FrontKickTuning, resolve: TargetResolver, down = false): Executor {
   if (!validFrontKickTuning(path)) throw new Error("invalid front kick executor settings");
   const tuning: StageTuning = path;
   const feet = footStatesOf(body.built), support = supportReadiness(body.built), middle = new Vector3();
@@ -286,6 +290,8 @@ export function frontKickExecutor(body: Body, actions: readonly string[], path: 
       hipAt.set(...legs[side].hip).applyRotationQuaternionToRef(view.root.rotation, hipAt).addInPlace(view.root.position);
       const reach = reaches[side], rise = at[1] - hipAt.y, level = reach * reach - rise * rise;
       if (at[1] < sole || !(level > 0)) return { kind: "beyond", reason: "target is out of the leg's reach" };
+      // A kick driven down does not strike a target above its kicking hip.
+      if (down && rise > 0) return { kind: "beyond", reason: "target is above the kicking hip" };
       const of = Math.min(reach, Math.sqrt(level) / tuning.alongFar);
       const window = { at, along: [tuning.alongNear * of, tuning.alongFar * of] as const, across: [-tuning.across * of, tuning.across * of] as const,
         facing: tuning.facing, speed: tuning.admitSpeed, ...(target.kind === "body" ? { on: target.body } : {}) };
