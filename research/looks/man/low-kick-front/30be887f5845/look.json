@@ -65,6 +65,204 @@
  },
  "ladder": [
   {
+   "rung": "lying-sampled",
+   "trials": 80,
+   "passed": 45,
+   "landed": 45,
+   "down": 8,
+   "endedAsItMust": 76,
+   "value": 0.194,
+   "outcomes": {
+    "landed": 45,
+    "abandoned": 13,
+    "outside": 12,
+    "fell": 8,
+    "missed": 1,
+    "elsewhere": 1
+   },
+   "outside": {
+    "far": 8,
+    "near": 3,
+    "aside": 1
+   },
+   "met": {
+    "lowerTrunk": 1
+   },
+   "struck": {
+    "lowerTrunk": 2,
+    "head": 1,
+    "upperTrunk": 16,
+    "middleTrunk": 24,
+    "upperArm.left": 2
+   },
+   "values": {
+    "landed": 0.339,
+    "abandoned": 0,
+    "outside": 0,
+    "fell": 0.02,
+    "missed": 0,
+    "elsewhere": 0.142
+   },
+   "trades": {
+    "landed": {
+     "dealt": 1.1942,
+     "taken": 0.0021,
+     "cycle": 3.563
+    },
+    "abandoned": {
+     "dealt": 0,
+     "taken": 0,
+     "cycle": 4.824
+    },
+    "missed": {
+     "dealt": 0,
+     "taken": 0,
+     "cycle": 3.608
+    },
+    "fell": {
+     "dealt": 0.7475,
+     "taken": 0.023,
+     "cycle": 3.684
+    },
+    "elsewhere": {
+     "dealt": 0.5066,
+     "taken": 0,
+     "cycle": 3.575
+    }
+   },
+   "hits": {
+    "landed": {
+     "n": 45,
+     "speed": 9.108,
+     "straight": 0.864,
+     "closing": 8.091,
+     "energy": 88.081,
+     "kg": 3.679,
+     "struck": 18.094
+    },
+    "fell": {
+     "n": 1,
+     "speed": 9.768,
+     "straight": 0.979,
+     "closing": 9.22,
+     "energy": 195.465,
+     "kg": 5.906,
+     "struck": 20.785
+    }
+   },
+   "nearest": [
+    0.44,
+    0.44,
+    0.44
+   ]
+  },
+  {
+   "rung": "sparring-laid-twin",
+   "trials": 57,
+   "passed": 9,
+   "landed": 9,
+   "down": 19,
+   "endedAsItMust": 40,
+   "value": 0.064,
+   "outcomes": {
+    "beyond": 39,
+    "fell": 19,
+    "outside": 9,
+    "elsewhere": 7,
+    "landed": 9,
+    "abandoned": 5,
+    "missed": 4,
+    "guarded": 3,
+    "refused": 1
+   },
+   "outside": {
+    "far": 5,
+    "near": 2,
+    "fast": 1,
+    "aside": 1
+   },
+   "met": {
+    "lowerTrunk": 4,
+    "head": 2,
+    "thigh.left": 1,
+    "forearm.right": 2,
+    "hand.right": 1
+   },
+   "struck": {
+    "lowerTrunk": 2,
+    "upperTrunk": 5,
+    "middleTrunk": 1,
+    "thigh.right": 1
+   },
+   "values": {
+    "fell": 0.008,
+    "outside": 0,
+    "elsewhere": 0.101,
+    "landed": 0.322,
+    "abandoned": -0.007,
+    "missed": 0,
+    "guarded": -0.016,
+    "refused": 0
+   },
+   "trades": {
+    "elsewhere": {
+     "dealt": 0.4725,
+     "taken": 0.0756,
+     "cycle": 4.324
+    },
+    "fell": {
+     "dealt": 0.4442,
+     "taken": 0.1878,
+     "cycle": 4.032
+    },
+    "landed": {
+     "dealt": 1.2486,
+     "taken": 0.05,
+     "cycle": 3.675
+    },
+    "abandoned": {
+     "dealt": 0,
+     "taken": 0.021,
+     "cycle": 3.792
+    },
+    "missed": {
+     "dealt": 0,
+     "taken": 0,
+     "cycle": 3.908
+    },
+    "guarded": {
+     "dealt": 0.0109,
+     "taken": 0.0814,
+     "cycle": 4.447
+    }
+   },
+   "hits": {
+    "fell": {
+     "n": 2,
+     "speed": 8.861,
+     "straight": 0.853,
+     "closing": 7.76,
+     "energy": 119.321,
+     "kg": 4.365,
+     "struck": 39.27
+    },
+    "landed": {
+     "n": 9,
+     "speed": 8.177,
+     "straight": 0.711,
+     "closing": 6.137,
+     "energy": 79.072,
+     "kg": 5.075,
+     "struck": 34.364
+    }
+   },
+   "nearest": [
+    0.31,
+    0.311,
+    0.318
+   ]
+  },
+  {
    "rung": "fights-twin",
    "trials": 1,
    "passed": 1,
