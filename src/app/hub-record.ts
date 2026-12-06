@@ -608,7 +608,11 @@ export function belowFrontier(events: readonly HubEvent[], group = sameBody): Ma
  * played before (a skill not written yet) and it plays, or where
  * as many trials count, no more go down, and more pass or as many at a higher mean value; `same`
  * where every count is as it was (a look is the same each time it is played, so its drill cannot
- * tell the two: a search added, an Option registered); else `worse`.
+ * tell the two: a search added, an Option registered), and where both were read in fights, which
+ * did not tell them apart, and as many trials counted, passed and went down: the mean value of a
+ * drill passed nearly whole ranks nothing fights could not (the head punch's best was named twice
+ * on it, 0.1648 and then 0.2309 over 0.1278 with as many passed, the codes so named 0.0065 and
+ * 0.0019 behind in fights); else `worse`.
  *
  * Once the skill is `tuned` (the recipe's steps 4 and 5: its search's best, judged by its own
  * confirmation, and its installing) a change is held to the look gate alone (`requireLook`: a
@@ -617,11 +621,14 @@ export function belowFrontier(events: readonly HubEvent[], group = sameBody): Ma
 export function judge(before: Count, after: Count, tuned = false, against: { readonly mean: number; readonly se: number } | null = null): "better" | "same" | "held" | "worse" {
   if (against && against.mean < -2 * against.se) return "worse";
   if (against && against.mean > 2 * against.se && after.passed > 0) return "better";
-  if (before.trials === after.trials && before.passed === after.passed && before.down === after.down && before.value === after.value) return "same";
+  const alike = before.trials === after.trials && before.passed === after.passed && before.down === after.down;
+  if (alike && before.value === after.value) return "same";
   if (before.trials === 0) return after.trials > 0 ? "better" : "worse";
+  // Two codes of the same counts that fights read and did not tell apart are not ranked by their drill's mean value.
+  const ranked = !alike || against === null || Math.abs(against.mean) > 2 * against.se;
   const better = after.trials >= before.trials && after.down <= before.down
-    && (after.passed > before.passed || (after.passed === before.passed && (after.value ?? -Infinity) > (before.value ?? -Infinity)));
-  return better ? "better" : tuned && after.passed > 0 ? "held" : "worse";
+    && (after.passed > before.passed || (ranked && after.passed === before.passed && (after.value ?? -Infinity) > (before.value ?? -Infinity)));
+  return better ? "better" : tuned && after.passed > 0 ? "held" : ranked ? "worse" : "same";
 }
 
 /**

@@ -185,8 +185,8 @@ const markOf = (f) => f.failed || f.stopped || f.kept === false || f.did === "wo
   : ["judged", "verdict", "ran", "tuned", "closed"].includes(f.type) ? GOOD : PLAIN;
 const firstLine = (text) => String(text ?? "").split("\n")[0].slice(0, 240);
 /** What the hub judged of a change it measured: against the code it changed, and against the task's best (facts before `progress` were kept by the hub). */
-const DID = { better: "better than the code it changed", same: "its drill the same", held: "still passing, after tuning", worse: "worse than the code it changed" };
-const judgedText = (f) => f.progress === undefined ? (f.did === "same" ? "kept: its drill the same" : f.did === "held" ? "kept: still passing, after tuning" : "kept")
+const DID = { better: "better than the code it changed", same: "not told apart from the code it changed", held: "still passing, after tuning", worse: "worse than the code it changed" };
+const judgedText = (f) => f.progress === undefined ? (f.did === "same" ? "kept: not told apart from the code it changed" : f.did === "held" ? "kept: still passing, after tuning" : "kept")
   : `${DID[f.did ?? "better"]}; ${f.progress === "better" ? "its best now" : "no progress on its best"}`;
 /** A fact in words, `notes` each change's note by its commit. */
 const factText = (f, notes) => ({

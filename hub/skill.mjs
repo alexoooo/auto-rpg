@@ -94,7 +94,7 @@ const LOOKS_LINE = "Looks like the motion:";
 const MOVED_NAMED = 12;
 
 /** What `judge` says of a change against the code it changed, in words. */
-const DID = { better: "better than the code it changed", same: "its drill the same", held: "still passing after tuning", worse: "worse than the code it changed" };
+const DID = { better: "better than the code it changed", same: "not told apart from the code it changed", held: "still passing after tuning", worse: "worse than the code it changed" };
 /** A clock started now: called, the whole seconds since. */
 const clock = () => { const from = Date.now(); return () => Math.round((Date.now() - from) / 1000); };
 /** A look's counts in words. */
