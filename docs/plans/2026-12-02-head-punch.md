@@ -216,6 +216,51 @@ next lead.
 The task's Tune, then the hub's install runs and its finish, in the recipe's order
 ([install and confirm](../recipes/skill.md#5-install-and-confirm)).
 
+**Where it stands (2026-12-06).** Read whole at 966 states since `FIGHT_GATE` rose, its fights
+are +0.0032 ± 0.0027 (`014ad0b7b`), under twice the error: the hub holds it at change. A
+fight-moment head blow is soft, not rare: a throw of the head punch in fights deals 0.019 to
+the trunk punch's 0.037, and its landed blows meet the head glancing (the look's `hits`: straight
+0.549 on the still pad, 0.649 in fight moments, along the arm 0.785 and 0.738), closing at 3.8 and
+4.3 m/s, 7.9 and 11.4 J.
+
+**The authored ideas tried** on that stroke, each a probe beside the standing code (landed on
+the still pad, walking in and in fight moments; what a fight moment deals a trial):
+
+| Change | Pad | Walking in | Fight moments | A trial | Kept |
+| --- | --- | --- | --- | --- | --- |
+| standing (`014ad0b7b`) | 28/32 | 28/36 | 27/94 | 0.097 | |
+| `longest` 0.35 | 28/32 | 28/36 | 27/94 | 0.097 | yes: fights +0.0002 ± 0.0009 paired |
+| `through` 0.2 | – | – | 20/88 | 0.073 | no |
+| `reach` 0.7 | – | – | – | 0.081 | no |
+| `elbow` 0 | 17/32 | 1/36 | 15/93 | 0.080 | no: squarer on the pad, no reach walking in |
+| `elbow` 0.025 | 25/32 | 24/36 | 17/89 | 0.060 | no |
+| `rise` 0 | 25/32 | 25/36 | 16/95 | 0.054 | no |
+| `chamber` 0.05, `settle` 0.04 | 29/32 | 28/36 | 24/93 | 0.098 | measured: −0.0031 ± 0.0013 paired, −0.0188 chest to chest; taken back |
+| `chamber` 0.1, 0.15 | 29/32 | 27/36, 31/36 | 27/90, 23/90 | 0.107, 0.077 | no: down on the still pad |
+| `above` 0.3 | 22/32 | 0/36 | 20/93 | 0.093 | no: refused walking in |
+| the face aim, and halfway to it | 22/32, 24/32 | 27/36 | 14/92, 18/95 | 0.070, 0.075 | no: squarer, lands under the head |
+| `NEARER` 0.2 (the trunk first) | 28/32 | 26/36 | 19/92 | 0.075 | no |
+
+`lead` and `fire` are not read by its stroke (`MOVING_THROW`). Of what the stroke reads none
+is left untried, so training is next by the recipe's rule (none left, and alone it passes 28 of
+32, past two-thirds of the seed's 24).
+
+**Its learned actor**, at tune, after the settings search, over its settings held fixed
+([training](../recipes/skill.md#training)):
+
+- **The value** is its drill's, the cell's (`punch`, the head mark), and its development cases
+  are the cell's still and walking cases on the man, 8 or more a phase, none a training start.
+- **The seed** is the trunk punch's actor (`moving.json`'s man `network`, 74 inputs, 10 actions,
+  `moving.layout.json`; run 10d at 15.21 M, `6a3051548`), started by `--start` with that layout.
+  **Its baseline** on the head punch's cases is the probe at code `cd482cb261bb`, played with it
+  (`actor` on the hub's fact): pad 24/32, value 0.260, landed straight 0.749 and 17.2 J (twice the
+  authored blow's energy); walking in 13/36, 16 elsewhere, 0.347 dealt a trial; fight moments
+  20/91, 0.098 a trial, 4 down. It hits as the trunk punch does and aims where it was trained,
+  at the trunk: a changed target makes a seed, retrained 2 to 5 M decisions.
+- **The environment** is the trunk punch's (`research/skills/strikes/straight-punch/environments/moving.json`)
+  with the head punch's variation and look; its `punch.json`, which `research/runs/punch-ppo14/`
+  names, is gone, and that run's checkpoints are the earlier 59-input actor.
+
 ## Readings
 
 **Before the punch was written, on 2026-12-02 at `8eda96b7a`**, by throwaway scripts on
