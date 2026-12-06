@@ -200,7 +200,8 @@ const wayUpSaid = (held) => held === "twin" ? "on their cells' training twins (t
  * whose record its settings are (`record`), where they are not a record of their own. One that
  * names `train` trains a learned actor over that record in place of a search (`trainActor`): its
  * environment, the network it starts from and the layout it steers by, the decisions its critic
- * trains alone, in all and between the policies kept.
+ * trains alone, in all and between the policies kept, and the episode infos its train.log averages
+ * (`keywords`: each must end every episode, as the trainer's monitor reads it, or it throws).
  */
 export const SEARCHES = {
   bite: { dims: [["open", .4, .7], ["contactAt", .3, .9], ["biteAlign", .005, .04], ["biteShift", .02, .09], ["biteEntry", .002, .02],
@@ -237,7 +238,7 @@ export const SEARCHES = {
   // The head punch's learned actor over its settings, held fixed: trained from the trunk punch's (`moving`'s, which steers by the same layout) on its environment's half of its cells' twins, each checkpoint played on the other half.
   "straight-punch/head/actor": { record: "straight-punch/head", dims: [],
     train: { environment: "research/skills/strikes/straight-punch/environments/head.json", start: "assets/skills/strikes/straight-punch/moving.json",
-      layout: "assets/skills/strikes/straight-punch/moving.layout.json", criticFirst: 250_000, steps: 5_000_000, keep: 1_000_000 },
+      layout: "assets/skills/strikes/straight-punch/moving.layout.json", criticFirst: 250_000, steps: 5_000_000, keep: 1_000_000, keywords: "decisions" },
     trials: strikeTrials("punch", { variation: "straight-punch/head" }), search: "twin", confirm: "cell",
     said: (held) => held === "twin" ? "on its cells' training twins held out of its training at 120 Hz" : "on its cells' own cases at 120 and 480 Hz, the worse counting",
     trial: strikeTrialOf("straight-punch/head"), error: -3, lost: "falls", rates: CONFIRM_RATES, lengths: [], heights: [],
@@ -387,7 +388,7 @@ async function trainActor({ search, skill, model, body, recordName, out, resume,
   const config = join(dir, "config.json"), done = keptPolicies(dir).at(-1)?.decisions ?? 0;
   writeFileSync(config, JSON.stringify({ environment: train.environment, workers: defaultLanes(), each: 4, seed: 1 }));
   const resuming = existsSync(join(dir, "model.zip"));
-  const args = ["research/run-train.py", "--config", config, "--output", dir, "--keep", String(train.keep), "--steps", String(Math.max(train.keep, train.steps - done)),
+  const args = ["research/run-train.py", "--config", config, "--output", dir, "--keep", String(train.keep), "--steps", String(Math.max(train.keep, train.steps - done)), "--keywords", train.keywords,
     ...(resuming ? ["--resume"] : ["--start", train.start, "--start-layout", train.layout, "--critic-first", String(train.criticFirst)])];
   console.error(`${skill} on ${body}: ${trials.length} development cases a policy, ${resuming ? `resumed at ${done}` : `from ${from}`}, ${train.steps} decisions, a policy kept every ${train.keep}, the start valued ${against.toFixed(4)} losing ${allowed}`);
   const trainer = spawn(PYTHON, args, { stdio: ["ignore", 2, 2], detached: process.platform !== "win32" });
