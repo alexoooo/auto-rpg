@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import "./harness/preload-data.mjs"; // the frontier names its fighters from the game's data, as the hub's server loads it
 import { FIGHT_BOUTS, fightReader } from "../hub/fights.mjs";
-import { notWinning, RUNS, STALL, tuneWaits } from "../hub/recipe.mjs";
+import { notWinning, RUNS, STALL } from "../hub/recipe.mjs";
 import { skillWorkflow } from "../hub/skill.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { characterNamed, modelCharacter } from "../src/core/bodies/models.ts";
@@ -216,14 +216,14 @@ test("an agent alone takes a skill from not written to installed through the hub
       "and judged as a change is, no one having said it was one: the head punch's code was measured 27 times as a baseline no one judged");
     await verdict("the same kick, committed with no result");
     ok(hub.take(id, agent));
-    assert.match(hub.tune(id, { by: agent }).body.error, /does not fight better yet/, "a skill whose fights do not show it helps is not tuned");
-    assert.match(hub.install(id, { by: agent, run: "trial" }).body.error, /does not fight better yet/, "nor trialled");
+    // The head punch's stroke read +0.0032 ± 0.0027 in fights, under its gate, and what it lacked was an actor: a tune of any kind was refused on the fight reading only its tuning could raise.
+    assert.match(hub.tune(id, { by: agent, generations: 0 }).body.error, /generations: a count/, "a tune waits on no fight reading and no trial: one asked wrongly is refused for that alone");
+    assert.match(hub.install(id, { by: agent, run: "trial" }).body.error, /does not fight better yet/, "a skill whose fights do not show it helps is not trialled");
     error = 0;
     ok(hub.probe(id, { by: agent }));
     await settled();
     ok(hub.take(id, agent));
     assert.deepEqual(next(), ["run", null], "fighting better, held: its trial is the next call");
-    assert.match(hub.tune(id, { by: agent }).body.error, /its trial first/, "a probe of the code as it stands reads it again, its reading the code's; and a search's hours wait on its trial");
     const stages = () => Object.fromEntries(ok(hub.get(id)).stages.map((one) => [one.name, one.state]));
     const install = async (name) => { ok(hub.take(id, agent)); ok(hub.install(id, { by: agent, run: name })); await settled(); };
     assert.match(hub.install(id, { by: agent, run: "table" }).body.error, /not tuned/, "nothing is installed before it is tuned but what prices it");
@@ -233,7 +233,6 @@ test("an agent alone takes a skill from not written to installed through the hub
     const trial = facts.findLast((f) => f.type === "ran" && f.run === "trial");
     facts.push({ ...trial, rated: { ...trial.rated, met: false } });
     ok(hub.take(id, agent));
-    assert.match(hub.tune(id, { by: agent }).body.error, /trial found it fighting no better/, "nothing is tuned on a skill its trial found fighting no better");
     assert.equal(stages().trial, "failed");
     facts.pop();
     assert.equal(stages().tune, "next");
@@ -340,19 +339,11 @@ test("an agent alone takes a skill from not written to installed through the hub
   }
 });
 
-// Tuning and installing cost hours: a skill gets them only once its fights show it helps.
-test("a skill is tuned and installed only once its fights show it helps", () => {
+// Its trial and its install runs cost hours of bouts: a skill gets them only once its fights show it helps.
+test("a skill is trialled and installed only once its fights show it helps", () => {
   assert.match(notWinning({ read: 142, gap: 0.0057, se: 0.0079 }), /does not fight better yet/, "the head punch's reading, +0.006 ± 0.008: no");
   assert.equal(notWinning({ read: 240, gap: 0.0262, se: 0.0081 }), null, "a gap above twice its error: yes");
   assert.match(notWinning({ failed: "the skill was on offer at none of the states forked" }), /not read/, "a reading that failed: no");
-});
-
-// The head punch's authored stroke read +0.0032 ± 0.0027 in fights, under its gate, each blow taking a third of what the trained trunk punch's took: what it lacked was an actor, and a tune of any kind waited on the fight reading only an actor could reach.
-test("a learned actor's training waits on no fight reading, as a search of settings does", () => {
-  const untried = { facts: [] }, short = { read: 966, gap: 0.0032, se: 0.0027 };
-  assert.match(tuneWaits(untried, short, false), /does not fight better yet/, "a search does not make a skill that loses win");
-  assert.match(tuneWaits(untried, { read: 240, gap: 0.0262, se: 0.0081 }, false), /its trial first/, "and its hours wait on the trial");
-  assert.equal(tuneWaits(untried, short, true), null, "a training is how it is made to win");
 });
 
 // The head punch's first task rated the fighters its finishes gave the punch to, ten of them, four the highest-rated (the record, 2026-12-05): the task opened after it was to be judged against fighters throwing the punch it was to develop.

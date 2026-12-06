@@ -138,8 +138,8 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   best, or 30 in all, which no one had asked for. A skill's
   change touches nothing that measures or judges it (`REFEREE`, `hub/recipe.mjs`): a defect there is
   reported on the task (`report`), since a session that changes its referee judges itself (the head
-  punch's changed the punch five times and the hub and its reading more than forty). And a skill is trialled,
-  tuned and installed only once it shows the skill helps (`notWinning`). Every reading is whole:
+  punch's changed the punch five times and the hub and its reading more than forty). And a skill is trialled
+  and installed only once it shows the skill helps (`notWinning`); its tuning (step 4) waits on neither. Every reading is whole:
   about `FIGHT_GATE` states and none past them (`fork-bank.mjs --total`), so a code's gate decides
   once and is not read again until it passes, and a change is set beside its baseline at the
   states both read, to about ±0.002 at the head punch's spread and the gap itself to about
@@ -158,9 +158,7 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   finish (step 5) on its panel's strongest fighter alone, the one its fights are read from, one of
   the finish's pairs, about 20 minutes, met unless it fights worse there by more than twice its
   error (`notWorse`): its 110 pairs see no gain under 0.15 a bout, so its fights' reading says whether
-  it helps, and its bouts whether that holds. The skill is tuned and installed only once it is met. A search tunes on
-  the drill, not in fights, so it does not make a skill that loses win (the owner, 2026-12-05:
-  "move the trial before tune"). Its fight reading is a fork's 3 s, at one fighter; the finish is
+  it helps, and its bouts whether that holds. The skill is installed only once it is met. Its fight reading is a fork's 3 s, at one fighter; the finish is
   whole bouts, and the one reading taken before a finish (+0.026 ± 0.008, in the mirror alone) was
   followed by +0 ± 0.095 a bout. The finish plays its pair again only where the game moved since.
 - **One that succeeds on none is not tuned**: search and training on it stay flat (the sword
@@ -184,8 +182,7 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   searches are `SEARCHES`' names for it in the order they run, its own and then each named under
   it (`<variation>/<which>`), each a tune of its own (`POST /tasks/<id>/tune { by, search }`); one
   that trains a learned actor (its entry's `train`) is ended by none of the hub's readings or
-  budgets, running the decisions it asks to their end, and waits on no fight reading and no trial
-  (`tuneWaits`, below). The head
+  budgets, running the decisions it asks to their end. The head
   punch's search ran 14 generations, 7.5 h, to a best of 0.117 against its start's 0.067 at 120 Hz
   that scored 0.027 against 0.045 at 480 Hz; its confirmation kept the record.
 - **Its result is the best it keeps on the worse of its rates**: each best that rises is read at
@@ -204,14 +201,16 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   of its searched distance, `166c1e54`): one PPO actor correcting the controller, by
   [Training](#training) (the run, `1e4dd787`; the punch, `35b6998e`; the club, `4a2354fe`). It adds
   to the controller's pushes and asks its stance (`0b5af8eb`, `7d9ee206`), from scratch or this
-  skill's own earlier actor (`d6154220`, `e0bbce4a`). Its training is not held behind the skill's
-  fight reading or its trial (`tuneWaits`, `hub/recipe.mjs`), as its settings' search is: an actor
-  is how a movement that works some of the time is made to work, gated by its look alone
-  ([Training](#training)). The head punch's authored stroke landed 28 of 32 on its pad and read
-  +0.003 ± 0.003 in fights, each blow taking a third of what the trained trunk punch's took on the
+  skill's own earlier actor (`d6154220`, `e0bbce4a`).
+- **No tune waits on the skill's fight reading or its trial**, a search or a training: each is how
+  a movement that works some of the time is made to work, gated by its look alone (the look gate;
+  [Training](#training)). The hub held every tune behind both, and the head punch's authored
+  stroke landed 28 of 32 on its pad and read +0.003 ± 0.003 in fights, each blow taking a third of what the trained trunk punch's took on the
   same place; given that punch's actor it struck its pad with twice the energy, aimed at the trunk.
-  The owner, 2026-12-06, asked whether its own may be trained before its fights show it helps:
-  "What I want is a high punch that works".
+  It could not be given its own behind a gate only that actor could pass. The owner, 2026-12-06:
+  "I have zero opinion about how to get to a working skill. The hub only exists to facilitate the
+  development of working skills. If anything is stopping you from developing a working skill,
+  then you must delete it."
 
 ### 5. Install and confirm
 

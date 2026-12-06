@@ -22,8 +22,8 @@
  *   first change writes it. Beside its look it reads the skill in fights (`fights`, `fightReader`),
  *   so each change says what it does against a foe as it is made, not once installed, and how it
  *   moved there from its baseline, state by state (`pairedFights`): a change is judged on that first
- *   (`judge`), and its settings are searched and the skill installed only once its fights show it helps
- *   (`notWinning`, `tuneWaits`); whether it fights better in bouts is its finish (`rate`).
+ *   (`judge`), and the skill is trialled and installed only once its fights show it helps
+ *   (`notWinning`); whether it fights better in bouts is its finish (`rate`).
  * - `look`: a code whose look played is looked at before it is changed (the skill recipe's step
  *   2): whoever holds the task, or the owner, says whether its strips look like the motion and what
  *   they show (`POST /tasks/<id>/verdict { by, looks, note }`), which the hub writes as the look's
@@ -39,8 +39,8 @@
  *   (`judge`, `judged`) against the code it changed and against the task's best code (`progress`),
  *   and so to `look`. It reverts nothing: the agent reads the judgement and keeps the change, reverts
  *   it (a commit of its own) or changes it on. What a change does not get past is the gates: a skill
- *   is run through its trial, its settings searched and it installed only once its fights show it helps, and closed
- *   only once its finish is met. A learned actor's training waits on neither (`tuneWaits`).
+ *   is run through its trial and installed only once its fights show it helps, and closed
+ *   only once its finish is met. Its tuning, a search of its settings or a learned actor's training, waits on neither.
  * - `tune` (the recipe's step 4), begun by the owner or whoever holds it on a code that looks like
  *   the motion and passes a trial, where the skill has a search (`SEARCHES`,
  *   `research/skills/skill-search.mjs`): the hub runs it to its plateau (`--patience 30`, or
@@ -76,7 +76,7 @@ import { hasActor, holdsNetwork, lookCode, lookDir } from "../research/look-gate
 import { notCode, repository } from "./code.mjs";
 import { FIGHTS, fightReader, inFights, pairedFights, subjectsOf } from "./fights.mjs";
 import { finish } from "./finish.mjs";
-import { BUDGET_HOURS, entrantOf, FINISH, INSTALL, instruction, nextOf, notWinning, ranOf, refereeing, RUNS, STALL, stagesOf, toInstall, TRIAL, tuneWaits, unmetOf } from "./recipe.mjs";
+import { BUDGET_HOURS, entrantOf, FINISH, INSTALL, instruction, nextOf, notWinning, ranOf, refereeing, RUNS, STALL, stagesOf, toInstall, TRIAL, unmetOf } from "./recipe.mjs";
 import { ended, errorLine, lastJson } from "./runs.mjs";
 
 /** This hub's name in the record: its machine's. */
@@ -657,8 +657,6 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (!searches.includes(search)) return refuse(400, `search: one of ${s.task.variation}'s (${searches.join(", ")}), or none for its first`);
       if (s.verdicts.get(s.baseline.look)?.looks !== true) return refuse(409, "its code does not look like the motion: a search tunes only what does (the recipe's look gate)");
       if (s.baseline.passed < 1) return refuse(409, "it passes none of its trials: one that succeeds on none is not tuned");
-      const waits = tuneWaits(s, fightsOn(s), trains(search));
-      if (waits) return refuse(409, waits);
       if (generations !== undefined && !(Number.isInteger(generations) && generations > 0)) return refuse(400, "generations: a count, or none for its plateau");
       if (refusedHours(hours)) return refusedHours(hours);
       const out = `.tmp/hub/${id}/search-${Date.now().toString(36)}.json`;

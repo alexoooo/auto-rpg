@@ -74,15 +74,17 @@ export const INSTALL = Object.freeze([
 ]);
 
 /**
- * **The trial**, run as an install run is but before the skill is tuned, once its fight reading
+ * **The trial**, run as an install run is, once its fight reading
  * shows it helps: the finish on its panel's strongest fighter alone, holding the skill against itself
  * without it in the same bouts (about 20 minutes, where a search takes hours), met unless it fights
  * worse there (`notWorse`): its 110 pairs see no gain under 0.15 a bout, so its fights' reading says
- * whether it helps and its bouts whether that holds. The skill is tuned and installed only once it is
- * met: a search tunes it on its drill, not in fights, so it does not make a skill that loses win.
+ * whether it helps and its bouts whether that holds. The skill is installed only once it is met. Its
+ * tuning waits on neither: a search of its settings and a learned actor's training are how a
+ * skill is made to work, and the head punch could not be given its actor behind a gate only that
+ * actor could pass.
  */
 export const TRIAL = Object.freeze({ run: "trial", after: [], rates: true, best: true, notWorse: true,
-  does: "The finish on its panel's strongest fighter alone: holding the skill against itself without it, in the same bouts, met unless it fights worse there. The skill is tuned and installed only once it is met." });
+  does: "The finish on its panel's strongest fighter alone: holding the skill against itself without it, in the same bouts, met unless it fights worse there. The skill is installed only once it is met." });
 
 /** The runs the hub runs for a task (`POST /tasks/<id>/run`): its trial, then its install runs. */
 export const RUNS = Object.freeze([TRIAL, ...INSTALL]);
@@ -118,25 +120,12 @@ export const notWinning = (fights) => !fights ? "its fights are not read" : figh
   : fights.gap > 2 * fights.se ? null
   : `it does not fight better yet: holding it, the fight is ${fights.gap} ± ${fights.se} ahead of not holding it, at ${fights.read} states; develop it until that gap is above twice its error`;
 
-/**
- * Why a tune of task state `s` waits, its code's fight reading `fights` (null where it does not). A
- * search of its settings waits on that reading showing the skill helps and on its trial met: it
- * tunes on the drill, not in fights, so it does not make a skill that loses win. A learned actor's
- * training (`training`) waits on neither: it is how a movement that works some of the time is made
- * to work, and the head punch, whose authored stroke landed 28 of 32 on its pad and whose blow took a
- * third of what the trained trunk punch's took, could not have been given its actor behind a gate
- * only that actor could pass. Its own gate is its look alone (`requireLook`, as training reads it).
- */
-export const tuneWaits = (s, fights, training) => training ? null : notWinning(fights)
-  ?? (unmetOf(s, TRIAL.run) ? "its trial found it fighting no better than the fighter it was made from: develop it until it does, then run its trial again"
-    : !ranOf(s, TRIAL.run) ? "its trial first: a search takes hours, spent only on a skill shown to fight better in bouts" : null);
-
 /** What each stage of the recipe but the install runs does, for the hub's page. */
 const DOES = {
   measure: "The hub plays the code as it stands: the skill's look (strips of it on its drill), its drill counted, and a fight reading: its panel's strongest fighter holding it against not holding it, forked at fight states against the panel's others where it is on offer.",
   change: "An agent commits one change; the hub measures it at once (its strips captured, to be looked at next) and says how it did against the code it changed and against the task's best, and the agent decides to keep it, revert it or change it on. A probe looks at the working tree before it is committed.",
   look: "An agent looks at the strips of the code as it stands and says whether they show the motion; a no is the agent's to act on, and only a yes lets it be tuned.",
-  tune: "The search tunes the skill's timings and gains on its drill, hours of it, once its trial found it fighting better; a learned actor's training over them waits on neither; each one's best comes back as a change to look at.",
+  tune: "A search tunes the skill's timings and gains on its drill, and a training gives it a learned actor over them, hours of either, at any time its code looks like the motion and passes a trial; each one's best comes back as a change to look at.",
   close: "The task is closed: done once every install run has run and its finish found it fighting better, or ended before that, recorded not met with why.",
 };
 
@@ -174,7 +163,7 @@ export function stagesOf(s, step, code, doing = null, queued = () => false, winn
     develop("look", looked, looked?.note),
     develop("change", last((f) => f.type === "judged" && f.kept)),
     run(TRIAL, "trial", looked && winning),
-    stage("tune", "tune", step === "tune" ? "now" : tuned ? "done" : ranOf(s, TRIAL.run) ? "next" : "ahead", tuned ?? searched, tuned ? "" : searched?.failed),
+    stage("tune", "tune", step === "tune" ? "now" : tuned ? "done" : looked ? "next" : "ahead", tuned ?? searched, tuned ? "" : searched?.failed),
     ...INSTALL.map((one) => run(one, "install", (one.prices || tuned && winning) && one.after.every((before) => ranOf(s, before)))),
   ];
   const installed = stages.every((one) => one.phase !== "install" || one.state === "done"), closed = last((f) => f.type === "closed");
@@ -215,7 +204,7 @@ export function nextOf(id, step, stages, { holder = null, fights, error = null, 
   if (!at || at.state === "ahead") return yours(change(lost ?? "its look said no to the code as it stands"));
   if (at.state === "now" || at.state === "queued") return hub(`the hub is running its ${at.name}`);
   if (at.state === "failed" && RUNS.find((one) => one.run === at.name)?.rates) return yours(change(`its ${at.name} found it fighting no better: ${at.said}`));
-  if (at.name === "tune") return yours({ who: "you", say: "its trial is met: tune it, its search run by the hub", call: post("tune") });
+  if (at.name === "tune") return yours({ who: "you", say: "tune it, its search run by the hub", call: post("tune") });
   if (at.name === "close") return yours({ who: "you", say: "installed, its finish met: close it, done", call: post("close") });
   return yours({ who: "you", say: `${at.state === "failed" ? `its ${at.name} failed (${at.said}); fix what it needs and run it again` : `run its ${at.name}`}`, call: post("run", { run: at.name }) });
 }
@@ -245,14 +234,14 @@ export const instruction = (id) => [
     + `What is wrong with the hub, its reading or its look is not yours to change: POST /tasks/${id}/report { "by", "note" } says it on the task, and you go on with the skill.`,
   "   - Not written yet (its look failed): the first change writes it, enough for its look to play: the variation, its Option, its table cell (the recipe's step 1).",
   "   - Passing none of its trials, or not looking like the motion: a change by hand (the recipe's step 3).",
-  "   - Looking like the motion and passing a trial, but not fighting better (its fights' gap not above twice its error): a change that makes it win, read from where it loses, its fights' why (the recipe's step 3); it is not trialled, tuned or installed until it does. "
+  "   - Looking like the motion and passing a trial, but not fighting better (its fights' gap not above twice its error): a change that makes it win, read from where it loses, its fights' why (the recipe's step 3), or its tuning as below, which waits on nothing; it is not trialled or installed until it does. "
     + `Where its why says the Mind begins it where it loses (its gap where it began below where it did not), its price may be its code of a change ago: the runs that price it (${INSTALL.filter((one) => one.prices).map((one) => one.run).join(", ")}) fit it again on the code as it stands, each when you choose, as below.`,
   `   - Looking like the motion, passing a trial and fighting better in its fight reading: POST /tasks/${id}/run { "by", "run": "trial" }, its trial: the finish on its panel's strongest fighter alone, holding the skill against itself not holding it in the same bouts against the panel's others, met unless it fights worse there. `
-    + "Not met, the skill is developed again from its bouts (GET /bouts/<fighter>) and trialled again; nothing is tuned or installed until it is met.",
-  `   - Its trial met: where its "input.search" is null, a change adding it to SEARCHES (research/skills/skill-search.mjs); `
+    + "Not met, the skill is developed again from its bouts (GET /bouts/<fighter>) and trialled again; nothing is installed until it is met.",
+  `   - To tune it, at any time its code looks like the motion and passes a trial: where its "input.search" is null, a change adding it to SEARCHES (research/skills/skill-search.mjs); `
     + `then POST /tasks/${id}/tune { "by" } (the recipe's step 4: timings and gains, never its shape). Its best comes back at "look" as the look of its settings, and a yes writes it as a change. `
     + `Where it has more than one ("input.searches": its settings' search, then a learned actor's training over them, named "<its variation>/<which>"), each is a tune of its own: { "by", "search": "<its name>" }. `
-    + "A training waits on no fight reading and no trial: where the authored movement passes half its drill and no authored idea is left, training its actor is the change that makes it win.",
+    + "Where the authored movement passes half its drill and no authored idea is left, training its actor is the change that makes it win.",
   `   - Tuned (its search ended): installed by the hub's runs (the recipe's step 5), POST /tasks/${id}/run { "by", "run" } for each of ${INSTALL.map((one) => one.run).join(", ")} in that order, `
     + "then fingerprint and inventory again; the code a run needs (its entrant in PREDICTOR_BANKS) is a change like any other. What a run writes comes back as a change, "
     + "and what it prints is its \"ran\" fact: read it there, and put each reading in the next change's note.",
