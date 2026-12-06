@@ -192,12 +192,19 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     return { generations: read.log?.length ?? 0, best: read.best?.score ?? null, seconds: read.seconds ?? 0 };
   };
 
+  /**
+   * The task's best code where its agent is told to go back to it: another than the code as it stands, read against the panel the task has now, and not behind
+   * it in fights (`fights`, the standing code's reading). A best named on its drill that reads behind the code as it stands in what the skill
+   * is for is nothing to go back to.
+   */
+  const backTo = (s, fights) => s.best && s.best.code !== s.baseline?.code && readNow(s, s.best.at) && !(fights?.gap > s.best.fights?.gap) ? s.best : null;
+
   /** Task state `s` as the hub shows it on `code`: its step, who holds it, its input, facts, look, its code's fight reading (`fightsOn`, the one its gate decides on) and stages. */
   const shown = (s, code = codeKey()) => {
     const { task: id, body, variation, cell, hub } = s.task, looked = s.candidate?.look ?? s.baseline?.look ?? null, step = stepOf(s, code), fights = fightsOn(s);
     const stages = stagesOf(s, step, code, running.get(id) ?? null, (kind) => jobs.has(`${kind} ${id}`), !notWinning(fights));
     return { id, workflow: "skill", step, holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null,
-      next: mine(s) ? nextOf(id, step, stages, { holder: holders.get(id) ?? null, fights, error: errors.get(id) ?? null, probing: running.get(id) === "probe" || jobs.has(`probe ${id}`), best: s.best && s.best.code !== s.baseline?.code && readNow(s, s.best.at) ? s.best : null }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
+      next: mine(s) ? nextOf(id, step, stages, { holder: holders.get(id) ?? null, fights, error: errors.get(id) ?? null, probing: running.get(id) === "probe" || jobs.has(`probe ${id}`), best: backTo(s, fights) }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
       input: { instruction: instruction(id), body, variation, cell, hub, panel: s.task.panel ?? null, search: searchOf(variation, code) },
       facts: s.facts, baseline: s.baseline, fights: fights ?? null, candidate: s.candidate, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
       looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], shows: looked ? showsOf(looked) : [],
