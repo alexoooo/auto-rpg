@@ -207,15 +207,41 @@ This machine's hub runs main (2026-12-07); main is pushed as far as `57d77ac19`.
   from the one playing (`hub/design.mjs`): on made-up moments of the punch's spread, 25 settings
   each at ± 0.0035 in the quarter of an hour one took. The stroke's own timing and speeds, fixed
   numbers until now, are its record's to set (`nearer`, `turning`, `speed`, `ahead`,
-  `armSpeed`, `trunkSpeed`), so a design steps them on the head punch alone. Its checks, its
-  first two playings: settings the punch does not read (`pace`, `recover`) must leave every
-  moment its baseline's own, exactly, through the config path a point takes; and its aim's
-  `below` from 0 to 0.05 was measured at +0.006 ± 0.002. Then a screening of 26 settings.
+  `armSpeed`, `trunkSpeed`), so a design steps them on the head punch alone (`55bed1dc9`, a
+  refactor: its cell, first runs and fights read as its baseline's, each moment the same). Its
+  check, played (`pace` 0.9 or 1.1, `recover` 0.3 or 0.45, its aim's `below` 0 or 0.05; 872 s):
+  with `below` where it stands, 1341 of 1350 moments were its baseline's own, exactly, so the
+  config path a point takes is faithful; the other 9 are `pace`, which is the speed its
+  admission allows (7 of them at 0.9, under the 1.021 it stands at), so that setting is not dead
+  beneath where it stands. `below` read +0.0019 ± 0.0027 where its paired probe had +0.006 ±
+  0.002: the same way, and not a confirmation. The screening, played (26 settings, 64 points,
+  2775 moments, 1564 s beside a test run and a fingerprint, each setting's high over its low at
+  ± 0.0035): `elbow` 0 to 0.1 -0.0075
+  and `turning` 0.08 to 0.2 -0.0074, both saying the arm let go sooner is worth more; nothing
+  else past 1.2 errors (`turn` +0.004, `band` -0.0039, `pace` -0.0036 the largest), `lean`,
+  `rise` and `trunkSpeed` among them. Two of 26 past twice their error is what chance gives:
+  the two together go to one paired probe before they are believed. The points' mean was -0.0066
+  ± 0.0023 under the baseline (on nothing 33% against 27%, the head 10% against 15%): its
+  settings thrown about are worse than where they stand. **Its limit**: at 26 settings a
+  playing tells only a setting worth more than about 0.007 between its ends, and the largest
+  gain measured on this punch is 0.006; a paired probe of settings read after the pick tells
+  0.002 to 0.003 (± 0.0007 to 0.0015). So a design finds what to probe, and a probe decides.
 - [ ] **Where the throws on nothing go.** 23% of the head punch's first runs touch nothing, and
   a run that touches nothing leaves no blow to say how near it came. A fork now keeps each run's
   nearest pass of its limb to the foe's head (`passes`), and a probe's landing line says, of the
   runs on nothing and on the places most were on, how far off the head and whether short of it,
-  past it, wide, high or low (`near`). Not yet played.
+  past it, wide, high or low (`near`). Its first probe held none: the limb was read from the
+  last word of a run's name, which ends in its support, so every pass was null. Mended and not
+  landed (it moves the code its fights are keyed on, so it lands with the next change that goes
+  to them); with it a probe keeps each moment's pass beside its value, to read whether how near
+  a limb came foretells what the run was worth before anything is scored on it.
+- [ ] **What a fresh looker saw** (look `bebe6e24e88f`: 22 landed, 9 elsewhere, 1 missed of 32;
+  "looks true, with faults"), and what each takes: the trunk leaning back, within the settings'
+  reach (`lean`, `rise`, `turning`, `trunkSpeed`; the screening read none of them); no hip
+  turn into the blow, code (the moving throw gives the legs no goal, so `hips` is dead for it);
+  the rear hand dropping to the belly, code (it is held already, `guarded`: which frames it
+  drops in is read first); a throw begun inside its range shoving a bent arm into the chest (the
+  9 elsewhere), the admission's inner bound, a fixed number to be made its record's setting.
 - [ ] **A bar read from it**: whether a skill can reach its bar, read from this level before its
   fights are.
 
