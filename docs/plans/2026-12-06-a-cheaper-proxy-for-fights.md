@@ -147,6 +147,16 @@ Main is pushed and this machine's hub runs it (2026-12-07).
   when it is thrown and went to its fights with no probe): its first runs +0.0029 ± 0.0025 at
   2025, its fights +0.002 ± 0.0048 beside its baseline's at 743 states, in 3321 s. They agree and
   neither tells: nothing moved. The level's error is half the fights', at a quarter of the time.
+  The second (`bb3654f6f`: its aim at the face, 0.05 m beneath the head's centre), the first the
+  level called better: its first runs +0.006 ± 0.002 at 2775 on its probe (861 s) and +0.0061 ±
+  0.0021 at 2650 on its measure, its fights +0.0022 ± 0.0041 beside its baseline's at 816 states
+  (its gap 0.0229 ± 0.0045 from 0.0185 ± 0.0046, a run's net -0.0058 ± 0.0011 from -0.0081), in
+  3332 s. The same way, and the fights do not tell it: a gain of this size is under what a fight
+  reading can confirm, so a change its fights do not tell is judged on this level (`judge`). Its
+  probe's landing line said why: a run dealt 0.0332 against 0.0297 and took the same, most on
+  the skull 6% against 9%, on nothing 26% against 28%, on the upper trunk 24% against 21%, on
+  the head 11% against 12%. `pace` and `recover` read +0 ± 0 at every moment: settings this punch
+  never plays.
 - [ ] **Search and train on it.** A search and a training run name a level of the curriculum,
   where each now names a rung of its own
   ([`skill-search.mjs`](../../research/skills/skill-search.mjs)).
