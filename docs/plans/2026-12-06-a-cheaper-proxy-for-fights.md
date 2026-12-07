@@ -156,7 +156,13 @@ Main is pushed and this machine's hub runs it (2026-12-07).
   probe's landing line said why: a run dealt 0.0332 against 0.0297 and took the same, most on
   the skull 6% against 9%, on nothing 26% against 28%, on the upper trunk 24% against 21%, on
   the head 11% against 12%. `pace` and `recover` read +0 ± 0 at every moment: settings this punch
-  never plays.
+  never plays. The third (`e101ea955`: its price fitted again, on 5283 forks of a bank played on
+  the face aim): its first runs -0.0028 ± 0.0017 at 2683, its fights -0.004 ± 0.0038 at 833
+  states (its gap 0.0184 ± 0.0045 from 0.0229), in 3230 s. The same way a third time, neither
+  telling. On those forks no fact a fork line holds at the pick foretells a throw's net (trees
+  held out by state: below none; its dealt 0.11 of its variance by the price as played, 0.12 by
+  trees on what the predictor reads, 0.10 on every fact), so the price is not where its gain is:
+  the stroke is, which this level reads.
 - [ ] **Search and train on it.** A search and a training run name a level of the curriculum,
   where each now names a rung of its own
   ([`skill-search.mjs`](../../research/skills/skill-search.mjs)).
