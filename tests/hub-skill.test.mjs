@@ -316,7 +316,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     // A variation with no search is installed with no tune: the head punch's task said "tune it" and held its table and its finish behind a search scored on a drill that told none of its 31 changes the way its fights did (2026-12-07).
     const searched = searches;
     searches = {};
-    assert.deepEqual([ok(hub.get(id)).input.search, "tune" in stages(), /\btun/.test(ok(hub.get(id)).input.instruction), ok(hub.get(id)).next.say, hub.install(id, { by: agent, run: "table" }).body.error],
+    assert.deepEqual([ok(hub.get(id)).input.search, "tune" in stages(), /\btune[ds]?\b/.test(ok(hub.get(id)).input.instruction), ok(hub.get(id)).next.say, hub.install(id, { by: agent, run: "table" }).body.error],
       [null, false, false, "run its fingerprint", "brings first: the recipe's order"], "its trial met, its install runs are next and wait on no tune, and nothing asks for one");
     searches = searched;
     ok(hub.tune(id, { by: agent }));

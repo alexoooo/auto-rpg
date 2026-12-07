@@ -333,6 +333,14 @@ export interface Tuned {
   readonly failed?: string;
 }
 
+/**
+ * Many settings read from one playing of a skill's moments (`hub/design.mjs`): each setting's
+ * place in the skill's Option with the low and the high it was played at (`dims`), what its high
+ * is worth over its low with its error (`worth`, in their order), what the design's moments are
+ * worth over the baseline's (`mean`), the moments read (`n`) and the file that keeps each
+ * moment's point and value (`kept`).
+ */
+interface Design { readonly dims: readonly (readonly [string, number, number])[]; readonly n: number; readonly mean: { readonly value: number; readonly se: number }; readonly worth: readonly { readonly value: number; readonly se: number }[]; readonly kept: string }
 /** What first runs traded, summed (`landedOf`): the life their limbs dealt, the life their sides took, and by the place that took most of a run's, how many runs and the life dealt in them. */
 interface Landed { readonly dealt: number; readonly taken: number; readonly most: Readonly<Record<string, readonly [number, number]>> }
 
@@ -346,7 +354,7 @@ export interface Probed {
   /** The level it was probed to, where not its fights: its cell (`CELL`: its look alone) or its first runs in fights (`FIRST_RUNS`: its look and those moments); no fights were read. */
   readonly to?: string;
   /** Probed to its first runs in fights (`FIRST_RUNS`): how many forks of its baseline's fights were played to a span past the skill's first run, in how many the skill ran, how many the code came to by its baseline's picks, and where the runs begun at the baseline's moment landed beside the baseline's own (`landedOf`, `research/skills/fight-runs.mjs`). */
-  readonly moments?: { readonly asked: number; readonly read: number; readonly same?: number; readonly landed?: { readonly runs: number; readonly own: Landed; readonly beside: Landed } };
+  readonly moments?: { readonly asked: number; readonly read: number; readonly same?: number; readonly landed?: { readonly runs: number; readonly own: Landed; readonly beside: Landed }; readonly design?: Design };
   readonly look?: string;
   readonly count?: Count;
   /** How each level of its drill moved from the baseline's it was probed on, trial by trial (`Measured.drill`). */

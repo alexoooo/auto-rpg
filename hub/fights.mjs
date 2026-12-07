@@ -100,24 +100,32 @@ export function pairedOver(before, after) {
  * (`read`), and in how many the code came to that run by the reading's own picks (`same`: in the
  * others it ran the skill at another time, or not), and where the runs begun at the reading's
  * moment landed beside the reading's own (`landed`, `landedOf`); or why there is none. It plays a tree not committed: it
- * writes nothing into a bank.
+ * writes nothing into a bank. Given a file of `points` (`fork-bank.mjs --points`), each moment is
+ * played with the skill's Option set by one of them, and which is named as its value is (`points`).
  */
-export const momentsReader = ({ facts, ranNode }) => async (task, of) => {
+export const momentsReader = ({ facts, ranNode }) => async (task, of, points = null) => {
   const reads = [];
   for (const { opponent, entrants } of fightMatchups(facts(), task)) {
     const was = of?.opponents?.[opponent];
     if (!was?.read) continue;
-    const ran = await ranNode(["research/minds/fork-bank.mjs", ...entrants, "--skill", task.variation, "--bank", was.bank, "--horizon", String(of.horizon), "--moments", of.game]);
+    const ran = await ranNode(["research/minds/fork-bank.mjs", ...entrants, "--skill", task.variation, "--bank", was.bank, "--horizon", String(of.horizon), "--moments", of.game, ...(points ? ["--points", points] : [])]);
     if (ran.exit !== 0) return { failed: `its moments against ${opponent}: ${errorLine(ran)}` };
     reads.push({ opponent, ...JSON.parse(ran.out.trim().split("\n").at(-1)).moments });
   }
   if (!reads.length) return { failed: "its baseline read no fights to take moments of" };
   const sum = (key) => reads.reduce((a, r) => a + r[key], 0), landed = addedRuns(reads.map((r) => r.landed).filter(Boolean));
-  return { asked: sum("asked"), read: sum("read"), same: sum("same"), ...(landed ? { landed } : {}), firstRuns: named(reads, "firstRuns") };
+  return { asked: sum("asked"), read: sum("read"), same: sum("same"), ...(landed ? { landed } : {}), firstRuns: named(reads, "firstRuns"), ...(points ? { points: named(reads, "points") } : {}) };
 };
 
 /** A probe's moments in words (`momentsReader`): how many were played and come to by its baseline's picks, and where its runs landed (`landedText`). */
-export const inMoments = (m) => !m || m.failed ? "" : `; of its baseline's ${m.asked} moments, ${m.same} come to by its picks${landedText(m.landed) ? `; ${landedText(m.landed)}` : ""}`;
+export const inMoments = (m) => !m || m.failed ? "" : `; of its baseline's ${m.asked} moments, ${m.same} come to by its picks${landedText(m.landed) ? `; ${landedText(m.landed)}` : ""}${designText(m.design)}`;
+
+/** A design's reading in words (`hub/design.mjs`): its mean over the baseline, and each setting's high over its low, the furthest past its error first. */
+const designText = (design) => {
+  if (!design?.worth) return "";
+  const signed = (x) => `${x.value >= 0 ? "+" : ""}${x.value} ± ${x.se}`, by = design.dims.map(([path, low, high], j) => ({ path, low, high, ...design.worth[j] })).sort((a, b) => Math.abs(b.value / (b.se || 1)) - Math.abs(a.value / (a.se || 1)));
+  return `; its design of ${design.dims.length} settings at ${design.n} moments, its mean ${signed(design.mean)} over its baseline; each setting's high over its low: ${by.map((one) => `${one.path.split(".").at(-1)} ${one.low} to ${one.high} ${signed(one)}`).join(", ")}`;
+};
 
 /** A fight reading in words. */
 export const inFights = (f) => !f ? "" : f.failed ? `; in fights not read, ${f.failed}`

@@ -69,7 +69,14 @@ Each step's output is the next step's input. A step that fails goes back to step
   the baseline's, fork by fork. The window is the baseline's, so a change to when the Mind takes the skill is
   read too, over the moments the baseline chose (the fact's `moments.same`: the forks the tree
   came to that run in by the baseline's own picks); what the skill brings where the tree runs it
-  and the baseline did not is read by its fights. Of the runs begun at the baseline's moment its
+  and the baseline did not is read by its fights. Given a design (`{ design: [[place, low,
+  high], ...] }`, each a place in the skill's Option: `skill.tuning.<setting>`, `aim.<setting>`),
+  each moment is played with every setting named at its low or its high, the points a balanced
+  design's (`designOf`, `hub/design.mjs`; `fork-bank.mjs --points`), and what each setting's
+  high is worth over its low is read from the one playing (`moments.design`, `effectsOf`): a
+  moment's value is nearly its own draw whatever is changed, so twenty settings are read in the
+  minutes one took, each at half again the error one probed alone is read at. One that reads past twice its
+  error among many is read again before it is believed. Of the runs begun at the baseline's moment its
   fact says too where they landed beside the baseline's (`moments.landed`, `landedOf`): the
   life a run's limb dealt and its side took, and the place most of it went, which tells a change
   of aim well inside the error of a moment's value.
