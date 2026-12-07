@@ -36,7 +36,7 @@ import { requireLook } from './look-gate.mjs';
 /**
  * Each kind of environment's maker, by the `kind` its file names: an episode's shape, which its
  * settings fill in. `cases`: any learnable part of a mind played in an evaluation's cases
- * (`case-learning-environment.mjs`), a strike the preset has no Option for given its own (`owning`),
+ * (`case-learning-environment.mjs`), a mind learnt whole,
  * a gait steered on Move's stock gaits (`gaitLearningMind`), or one Move has not among them added
  * to them by its part's kind, steered (`addedGait`); `travel`: residual control around the retained running gait
  * (`skills/locomotion/residual-environment.mjs`), for pretraining and development screens;
@@ -46,8 +46,8 @@ const KINDS = {
   travel: async () => (await import('./skills/locomotion/residual-environment.mjs')).residualEnvironment,
   'travel-orders': async () => (await import('./skills/locomotion/travel-environment.mjs')).travelEnvironment,
   cases: async () => {
-    const { caseEnvironment, owning } = await import('./case-learning-environment.mjs');
-    const { profileLearningMind, gaitLearningMind } = await import('../src/minds/option/index.ts');
+    const { caseEnvironment } = await import('./case-learning-environment.mjs');
+    const { gaitLearningMind } = await import('../src/minds/option/index.ts');
     const { withLegs } = await import('../src/minds/option/assembly/config.ts');
     const { GOING } = await import('../src/skills/locomotion/move/index.ts');
     const { stockGaits } = await import('../src/skills/locomotion/move/gaits.ts');
@@ -55,9 +55,8 @@ const KINDS = {
     /** `preset` with a gait Move's stock has not, named by its part's kind and steered where asked, beside Move's stock gaits. */
     const addedGait = (preset, { gait, steered }) => preset.kind !== 'option' ? { refused: `${preset.kind} is not an Option Mind` }
       : withLegs(preset, { ...GOING, gaits: [...stockGaits(GAME.partLookup), { name: gait, label: gait, legs: { kind: gait, ...(steered ? { steered: true } : {}) } }] });
-    return configuration => caseEnvironment(configuration, { configureMind: (preset, request) => request.gait !== undefined
-      ? (stockGaits(GAME.partLookup).some((one) => one.name === request.gait) ? gaitLearningMind(GAME.partLookup, preset, request) : addedGait(preset, request))
-      : profileLearningMind(GAME.partLookup, owning(GAME, preset, request.skill), request) });
+    return configuration => caseEnvironment(configuration, { configureMind: (preset, request) =>
+      stockGaits(GAME.partLookup).some((one) => one.name === request.gait) ? gaitLearningMind(GAME.partLookup, preset, request) : addedGait(preset, request) });
   },
 };
 
@@ -114,9 +113,9 @@ if (!isMainThread) {
   const settings = { ...JSON.parse(readFileSync(environment, 'utf8')), ...overrides };
   if (!Object.hasOwn(KINDS, settings.kind)) throw new Error(`no kind of learning environment ${settings.kind}: ${Object.keys(KINDS).join(', ')}`);
   if (settings.look === undefined) throw new Error(`${environment} names no look: the movement it trains, { body, variation }, or null for a mind learnt whole`);
-  // A skill's learner is asked for by its subject's gait or skill (`configureMind`), and every other kind trains the travel actor: no mind learnt whole.
+  // A skill's learner is asked for by its subject's gait (`configureMind`), and every other kind trains the travel actor: no mind learnt whole.
   const subjects = [settings.subject, ...(settings.subjects ?? []).map((one) => one.value)].filter(Boolean);
-  if (settings.look === null && (settings.kind !== 'cases' || subjects.some((one) => one.gait !== undefined || one.skill !== undefined || one.mind?.skill !== undefined)))
+  if (settings.look === null && (settings.kind !== 'cases' || subjects.some((one) => (one.mind ?? one).gait !== undefined)))
     throw new Error(`${environment} trains a skill's learner, so it names the movement's look, { body, variation }, not null`);
   if (settings.look !== null) requireLook({ ...settings.look, training: true });
   const workers = [];

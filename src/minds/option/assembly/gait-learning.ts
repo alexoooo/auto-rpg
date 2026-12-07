@@ -30,7 +30,7 @@ export const withStanceTuning = (preset: OptionMindConfig, tuning: StanceTuning)
   ({ ...preset, tuning: { ...preset.tuning, parts: { ...preset.tuning?.parts, motor: { kind: "whole-body", balance: { kind: "stance", tuning } } } } });
 
 /**
- * **A gait's training adapter**, the counterpart of a strike's (`profileLearningMind`): `preset` on
+ * **A gait's training adapter**: `preset` on
  * Move's stock gaits, the one called `gait` in learning mode where `steered` (its research `tuning`
  * of `{ steered: true }`: its record's settings, its actor's learner answered by a trainer).
  * Refused for a mind that is no Option Mind or a gait Move has not.

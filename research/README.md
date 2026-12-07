@@ -26,7 +26,7 @@ write:
 
 | Folder | Holds |
 |---|---|
-| `skills/` | one folder a capability, as `src/skills/`: `locomotion/` (the walk's and the run's drills, `move-drill.mjs`; the stance's batteries in `stance/`; the clip cycle in `walk-run/`; the travel and residual environments), `recovery/` (the battery of falls, `rise.mjs`; the staged rise's search and traces; the witnesses that a fast rise exists; [the owner's target](../docs/reference/rising.md#the-owners-target)'s `rising-*.mjs`), `strikes/` (what a strike did in saved Arena bouts, `strike-bouts.mjs` and its readers; the punch's mass audit; a strike's training environments). `skill-search.mjs` searches a way up's settings by CMA-ES on its cells' training twins; `skill-records.mjs` writes a row |
+| `skills/` | one folder a capability, as `src/skills/`: `locomotion/` (the walk's and the run's drills, `move-drill.mjs`; the stance's batteries in `stance/`; the clip cycle in `walk-run/`; the travel and residual environments), `recovery/` (the battery of falls, `rise.mjs`; the staged rise's search and traces; the witnesses that a fast rise exists; [the owner's target](../docs/reference/rising.md#the-owners-target)'s `rising-*.mjs`), `strikes/` (what a strike did in saved Arena bouts, `strike-bouts.mjs` and its readers; the punch's mass audit). `skill-search.mjs` searches a way up's settings by CMA-ES on its cells' training twins; `skill-records.mjs` writes a row |
 | `humanoid/` | statics and kinematics: which support postures the Warrior can hold (`posture/`) |
 | `entrants/`, `minds/` | the bare entrant's learning environments; a mind's pending control; the fight record and the measuring command (`minds/record.mjs`, `minds/measure.mjs`); the forked record's bank of saved decision states (`minds/bank.mjs`), its forks of each Option on offer there, each measured to its end beside what its model predicted (`minds/fork-bank.mjs`), how sure those measurements are (`minds/run-sureness.mjs`) and each model against them (`minds/run-models.mjs`, both reading through `minds/runs.mjs`) |
 | `physics-bakeoff/` | [`REPORT.md`](physics-bakeoff/REPORT.md): the physics engines compared, and the choice of Rapier |
@@ -60,10 +60,10 @@ node research/blow-shares.mjs                     # the tables of docs/reference
 
 ## Found here
 
-- **Training speed**: the sparring punch's environment trains fastest on every logical processor
-  with 8 environments each: 243 decisions a second on the 16-core development host, against 221
-  with 2 each and 187 stepped together (`learning-speed.mjs`). A strike's or the run's environment
-  plays its drill's training twin at the game's rate, 120 Hz.
+- **Training speed**: a case environment trains fastest on every logical processor with 8
+  environments each: 243 decisions a second on the 16-core development host, against 221 with 2
+  each and 187 stepped together (`learning-speed.mjs`, read on a sparring punch's environment,
+  which is no longer in the tree). The run's environment plays its drill's training twin.
 - **A travel policy seed declares its observation transform** (`normalization`). Estimate a
   transform over standing, entry and running. Replay the initial and critic-only exports against
   the seed before reading a learned checkpoint: input clipping and float32 conversion change

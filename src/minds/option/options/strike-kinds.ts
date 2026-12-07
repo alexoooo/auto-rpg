@@ -235,7 +235,7 @@ function strikeKind<K extends keyof ExecutorConfigs, N extends string = K>(skill
 }
 
 /** **The strikes among `options`** (`StrikeConfig`): those whose kind strikes by a skill it names (`StrikeKindPart.skill`), in their order. */
-export const strikesIn = (parts: PartLookup, options: readonly PartConfig[]): readonly StrikeConfig[] =>
+const strikesIn = (parts: PartLookup, options: readonly PartConfig[]): readonly StrikeConfig[] =>
   options.filter((option): option is PartConfig & StrikeConfig => "skill" in parts.of("option", option));
 
 /** A strike at the trunk's middle. */

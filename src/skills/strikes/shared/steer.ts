@@ -14,8 +14,7 @@ import { type Side, otherSide } from "../../../core/bodies/bilateral.ts";
  * by its variation's layout (`SteerLayout`) and its weights in its body's record (`network`). Every
  * decision interval of its layout it reads the blow (`steerFeatures`), adds levels to the drive's
  * pushes (`steerPushes`) and asks the legs goal for a heading and a centre of mass (`stanceAsks`).
- * Trained by PPO (`research/run-train.py` against `research/run-learning-server.mjs`) and written
- * into its record by its research export.
+ * Its weights were trained by PPO (`research/run-train.py`) and are kept in its record.
  */
 
 /**

@@ -440,7 +440,10 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 
 How a skill's learned actor is trained: `research/run-train.py` (PPO) against
 `research/run-learning-server.mjs`, once step 3 holds. A step skipped is the usual reason a run
-teaches nothing.
+teaches nothing. The server trains a gait's actor (the run's,
+`research/skills/locomotion/environments/run.json`) and a mind learnt whole; it trains no strike's.
+A strike's actor trained on its drill's trials raised the drill and left its fights unmoved, and
+nothing yet trains one on its fights.
 
 - **Authored first, gated**: the server refuses to start until the look at the movement its
   environment trains (its file's `look`), played with the actor off, looks like the motion and

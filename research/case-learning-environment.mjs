@@ -29,9 +29,8 @@ import { isRefused } from "../src/core/refusal.ts";
  * episode starts at its learner's first request and plays one request a step through the learning
  * adapter (`learner-adapter.mjs`): the trainer's outputs (through tanh) answer it, and the world
  * steps until the learner asks again; it ends with its case's reader, with the learner no longer
- * running (a punch's drive), its trial then played on to its reader's end (with `onward` false, read there; a
- * number, played on at most that many seconds and read as it stands; with `again`, a learner run again in
- * that time, a blow thrown again, steered on as the episode's next decision), with a fall where `down`
+ * running, its trial then played on to its reader's end (with `onward` false, read there; a
+ * number, played on at most that many seconds and read as it stands), with a fall where `down`
  * weighs one, or is cut at the protocol's longest.
  *
  * Where the world kind can save (`WorldKind.save`) and `pool` is given, it holds `pool` starts,
@@ -62,7 +61,6 @@ import { readFileSync } from 'node:fs';
 import '../tests/harness/preload-data.mjs';
 import { DEFAULT_ENGINE } from "../src/core/physics/engines.ts";
 import { MINDS } from "../src/app/catalog.ts";
-import { optionsOf } from "../src/minds/option/assembly/config.ts";
 import { EVALUATIONS, WORLD_BUILDERS } from "../src/app/node/evaluation.ts";
 import { caseName } from "../src/evaluation/results.ts";
 import { decide, untilAsked } from './learner-adapter.mjs';
@@ -97,39 +95,26 @@ const matches = (condition, where = {}) => Object.entries(where).every(([key, va
 
 /**
  * The mind `given` names: `preset`, a mind preset's config as the game holds it (`MINDS`,
- * `src/app/catalog.ts`); with `skill`, kept to the strike by that skill, first; with `gait`, the
- * legs going by Move's stock gaits; with `steered`, that strike's executor or that gait in
- * learning mode, its settings its body's record's and its trainer steering it (a research `tuning`
- * of `{ steered: true }`). Anything else is refused: a mind written out, or a setting over the
- * record, learns a skill the game does not play.
+ * `src/app/catalog.ts`); with `gait`, the legs going by Move's stock gaits; with `steered`,
+ * that gait in learning mode, its settings its body's record's and its trainer steering it (a
+ * research `tuning` of `{ steered: true }`). Anything else is refused: a mind written out, or a
+ * setting over the record, learns a skill the game does not play.
  */
 function presetMind(given, configureMind) {
-  const extra = given && typeof given === 'object' ? Object.keys(given).filter((key) => !['preset', 'skill', 'gait', 'steered'].includes(key)) : [];
-  if (!given || typeof given.preset !== 'string' || extra.length || given.skill !== undefined && given.gait !== undefined)
-    throw new Error(`an environment's mind is a preset, its skill or its gait, and whether it is steered ({ "preset", "skill" | "gait", "steered" }), not ${JSON.stringify(given).slice(0, 120)}`);
+  const extra = given && typeof given === 'object' ? Object.keys(given).filter((key) => !['preset', 'gait', 'steered'].includes(key)) : [];
+  if (!given || typeof given.preset !== 'string' || extra.length)
+    throw new Error(`an environment's mind is a preset, its gait, and whether it is steered ({ "preset", "gait", "steered" }), not ${JSON.stringify(given).slice(0, 120)}`);
   const preset = MINDS[given.preset]?.config;
   if (!preset) throw new Error(`no mind preset ${given.preset}: ${Object.keys(MINDS).join(', ')}`);
-  if (given.skill === undefined && given.gait === undefined) {
-    if (given.steered !== undefined) throw new Error('a steered mind names the skill whose executor or the gait it steers');
+  if (given.gait === undefined) {
+    if (given.steered !== undefined) throw new Error('a steered mind names the gait it steers');
     return preset;
   }
   if (given.steered !== undefined && given.steered !== true) throw new Error('`steered` is true where given');
-  if (!configureMind) throw new Error(`no configured-skill adapter was supplied for ${given.preset}`);
-  const configured = configureMind(preset, { ...(given.skill === undefined ? { gait: given.gait } : { skill: given.skill }), ...(given.steered ? { steered: true } : {}) });
+  if (!configureMind) throw new Error(`no configured-gait adapter was supplied for ${given.preset}`);
+  const configured = configureMind(preset, { gait: given.gait, ...(given.steered ? { steered: true } : {}) });
   if (isRefused(configured)) throw new Error(configured.refused);
   return configured;
-}
-
-/**
- * `preset` with `skill`'s own Option (`strike-<skill>`, its defaults) where it has no strike by it
- * (an experimental strike: the bonk), the preset's walks left out: with no profile its prior prices
- * the strike near nothing, and a walk outbids it as it winds and lets it go. Else `preset`.
- */
-export function owning(game, preset, skill) {
-  if (preset.kind !== 'option') return preset;
-  const options = optionsOf(preset, game.partLookup), kind = `strike-${skill}`;
-  if (!game.isKind(kind) || options.some((option) => option.skill?.kind === skill)) return preset;
-  return { ...preset, options: [...options.filter((option) => option.kind !== 'walk'), game.partLookup.of('option', { kind }).defaults] };
 }
 
 /** `value` with its mind built from its preset (`presetMind`): a drill's subject's `mind`, or the value itself. */
@@ -368,17 +353,16 @@ export async function caseEnvironment(configuration = {}, { configureMind } = {}
     let ended = played.ended, steps = played.steps;
     let reward = played.reward - (r.effort ?? 0) * outputs.reduce((sum, a) => sum + a * a, 0) / outputs.length;
     // Once the learner has stopped, the trial plays on to its reader's end, so the reading is the whole trial's,
-    // or for `onward` s where it is a number, then read as it stands (a fight's arm is seldom back at its guard);
-    // a learner run again in it (a second blow, its first cut short) is answered nought, as no actor steers it.
-    // With `again`, a learner run again before the reading's end is steered on, the episode going on.
+    // or for `onward` s where it is a number, then read as it stands;
+    // a learner run again in it is answered nought, as no actor steers it.
     if (ended === 'done' && o.onward !== false) {
       let rest = null;
       const nought = outputs.map(() => 0), until = typeof o.onward === 'number' ? Math.round(o.onward / dt) : Infinity;
       for (let k = 0; rest === null && k < until; k++) {
-        if (isPending(learner)) { if (o.again) { rest = 'again'; break; } answer(learner, nought); }
+        if (isPending(learner)) answer(learner, nought);
         const one = once(); reward += one.reward; steps++; rest = one.ended;
       }
-      ended = rest === 'again' ? null : rest === 'read' || rest === null ? 'done' : rest;
+      ended = rest === 'read' || rest === null ? 'done' : rest;
     }
     const observation = learner.inputs.slice(), interval = { worldSteps: steps, worldSeconds: steps * dt };
     if (ended === null) return { observation, reward, terminated: false, truncated: false, info: interval };
