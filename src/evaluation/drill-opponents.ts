@@ -2,7 +2,7 @@ import type { MindConfig } from "../minds/catalog/config.ts";
 import type { BeatsConfig } from "../minds/command/beats.ts";
 import type { CommanderConfig } from "../minds/command/kind.ts";
 import { optionsOf, standingOptions, type OptionMindConfig } from "../minds/option/assembly/config.ts";
-import { ORDERS_OPTION, COVER_OPTION } from "../minds/option/options/kinds.ts";
+import { ORDERS_OPTION } from "../minds/option/options/kinds.ts";
 import { BONK_OPTION, STRAIGHT_PUNCH_OPTION, SWORD_THRUST_OPTION, type StrikeKindPart } from "../minds/option/options/strike-kinds.ts";
 import { deepFreeze } from "../core/state.ts";
 import { type GameContext, perContext } from "../game/arena/context.ts";
@@ -42,22 +42,18 @@ export const createDrillOpponents = perContext((context: GameContext) => {
 
   /**
    * Option Mind standing where it is (`STANDING_OPTIONS`), its hands at guard, throwing nothing and
-   * taking no orders: what an opponent that guards or strikes is made from.
+   * taking no orders: what an opponent that stands or strikes is made from.
    */
   const AT_GUARD: MindConfig = deepFreeze({ ...OPTION, options: STANDING_OPTIONS });
 
   /**
    * **Who is struck**: `AT_GUARD` with its arms lowered at its sides (the `lowered` guard), covering
-   * nothing, so its marks are open and a failed trial is the striker's. A target guards only
-   * where the guard is what a rung reads (`GUARDS`).
+   * nothing, so its marks are open and a failed trial is the striker's.
    */
   const STANDS: MindConfig = deepFreeze({ ...AT_GUARD, tuning: { ...OPTION.tuning, parts: { ...OPTION.tuning?.parts, guard: { kind: "lowered" } } } });
 
   /** Who is struck moving: `STANDS` going where it is ordered, throwing nothing. */
   const MOVES: MindConfig = deepFreeze({ ...STANDS, options: [ORDERS_OPTION.defaults, ...STANDING_OPTIONS] });
-
-  /** A body that goes where it is ordered and covers a blow at its head with a hand (`COVER_OPTION`), else holds its hands at guard. */
-  const GUARDS: MindConfig = deepFreeze({ ...AT_GUARD, options: [ORDERS_OPTION.defaults, COVER_OPTION.defaults, ...STANDING_OPTIONS] });
 
   /**
    * A body that goes where it is ordered and, ordered at its foe, walks into the window of one of
@@ -78,9 +74,6 @@ export const createDrillOpponents = perContext((context: GameContext) => {
   /** **Each drill opponent**, by the id a drill names it by: a mind that plays its part, led on its rhythm where it has one. None is on a menu. */
   const DRILL_OPPONENTS: Readonly<Record<string, DrillOpponent>> = deepFreeze({
     "drill-stand": { label: "Drill: stand, arms lowered", mind: STANDS },
-    "drill-step": { label: "Drill: step in and out", mind: MOVES,
-      commander: beats([{ seconds: 1.2, move: { kind: "range", near: .8, far: 1 } }, { seconds: 1.2, move: { kind: "range", near: 1.6, far: 1.8 } }]) },
-    "drill-guard": { label: "Drill: guard", mind: GUARDS },
     "drill-punch": { label: "Drill: punch on a rhythm", mind: PUNCHES, commander: beats(RHYTHM) },
     "drill-club": { label: "Drill: club on a rhythm", mind: striking([BONK_OPTION]), commander: beats(RHYTHM) },
     "drill-sword": { label: "Drill: sword on a rhythm", mind: striking([SWORD_THRUST_OPTION]), commander: beats(RHYTHM) },

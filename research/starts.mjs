@@ -21,7 +21,7 @@
  * is kept as no start (`<name>.none`), so it is not played again.
  *
  *   import { makeStart, playFrom, startBank } from "../starts.mjs";
- *   const bank = startBank("strike", "fights-twin", "option-base/straight-punch");
+ *   const bank = startBank("strike", "fights-drawn", "option-base/straight-punch");
  *   if (bank.kept(condition) === null) bank.keep(condition, await makeStart(BOUT_WORLD, cases, world));
  *   if (bank.kept(condition) === "start") reading = await playFrom(BOUT_WORLD, cases, candidateWorld, condition, bank.read(condition).saved);
  */

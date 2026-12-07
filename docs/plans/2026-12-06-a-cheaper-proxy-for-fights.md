@@ -69,8 +69,9 @@ arithmetic, not yet a measured time.
   foes) have left it,
   and with them a look's ladder and a change's judgement on its drill's counts: they told none of
   the head punch's 31 changes or the low kick's 12 the way their fights did. A change is judged
-  on its fights and, where they do not tell, on their first runs. Their protocols stay the
-  Strike drill's, played by `npm run evaluate`.
+  on its fights and, where they do not tell, on their first runs. Their protocols (`moving`,
+  `stepping`, `guarding`, `punching`, `fights-twin`, `lying-sampled`, `sparring-laid-twin`)
+  have left the Strike drill as well.
 - [x] **A cheaper reading in whole bouts, before the trial** (the owner, 2026-12-07, of the
   fighter against itself without the skill: "given that it's easier to see the effect there,
   perhaps that should be a cheaper tier of testing? i.e. we can have that to give us a faster

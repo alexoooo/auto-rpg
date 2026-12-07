@@ -2,9 +2,9 @@ import { describeMind } from "../../minds/catalog/catalog.ts";
 import { isRefused } from "../../core/refusal.ts";
 /**
  * **The Strike drill**: does a strike skill, thrown once, land on
- * the mark it was asked, and come back without felling the striker? Each rung is a protocol (rung
- * 0, `still`: a still target, and `sampled`, its starts drawn at random, moving or still; rung 1, `moving`: a pad carried on a rail; rungs 2 to 4, `stepping`, `guarding`, `punching`: a drill opponent;
- * rung 5, `walk`: one walked to, asked settled or still walking; a fight's moments, `fight`, and over many fights, `fights`; and starts drawn at random at a foe fighting back, `sparring-bite` and `sparring-laid`), its trials laid out by body, mark, hand, offset and range. The
+ * the mark it was asked, and come back without felling the striker? Each rung is a protocol
+ * (`still`: a still target, and `sampled`, its starts drawn at random, moving or still;
+ * `walk`: one walked to, asked settled or still walking; a fight's moments, `fight`, and over many fights, `fights`; and starts drawn at random at a foe fighting back, `sparring-bite` and `sparring-laid`), its trials laid out by body, mark, hand, offset and range. The
  * subject is a mind and one of its skills (`option-base/straight-punch`), and what its striker holds where
  * it names a loadout (`option-base/bonk@buckler,club`, its left hand first); a drill Commander
  * (`DrillCommanderConfig`) orders the skill, so the skill, its executor's settings and the body's
@@ -24,9 +24,9 @@ import { FALL_PRICE, keep, trialValue } from "../table/judge.ts";
 import { createStrikeCases, limbOf, type StrikeCondition } from "./cases.ts";
 import { type GameContext, perContext } from "../../game/arena/context.ts";
 
-/** Where a trial was thrown: the still rung's offset and gap (and its target, and how it moves, where it names them), or a fight's foe and moment. */
+/** Where a trial was thrown: the still rung's offset and gap (and its target, and how its striker first moves, where it names them), or a fight's foe and moment. */
 const whereOf = (condition: StrikeCondition) => "foe" in condition ? `${condition.foe}, ${condition.gap === undefined ? "" : `gap ${condition.gap} m, `}moment ${condition.moment}`
-  : `${condition.target ? `${condition.target}, ` : ""}${condition.direction ? `moving ${condition.direction} at ${condition.speed} m/s, ` : ""}${condition.approach ? `moving ${condition.approach.way} degrees off the line at ${condition.approach.speed} m/s for ${condition.approach.seconds} s, ` : ""}across ${condition.across} m, gap ${condition.gap} m${condition.start ? `, ${condition.start}` : ""}`;
+  : `${condition.target ? `${condition.target}, ` : ""}${condition.approach ? `moving ${condition.approach.way} degrees off the line at ${condition.approach.speed} m/s for ${condition.approach.seconds} s, ` : ""}across ${condition.across} m, gap ${condition.gap} m${condition.start ? `, ${condition.start}` : ""}`;
 
 /** The strike drilled when none is named: Option Mind's straight punch. */
 const DRILLED = ["option-base/straight-punch"];

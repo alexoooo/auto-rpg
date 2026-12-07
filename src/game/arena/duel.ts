@@ -32,7 +32,6 @@ import { sensedBounds } from "../../skills/locomotion/shared/navigation/sensed-b
 import { arenaSolids } from "./solids.ts";
 import { levelDefinition, levelSpawn, spawnClearanceFaults, type ArenaLevel } from "./levels.ts";
 import { endRuleOf, GAME_ENDS, type EndRule, type EndRuleConfig } from "./end-rule.ts";
-import { carryOnRail, railFaults, type Rail } from "./rail.ts";
 import { shoveFaults, shoveOnCue, type Shove } from "./shove.ts";
 import { recordingIdentity, requireRecordingIdentity, type RecordingIdentity } from "../../core/world/recording.ts";
 import { type ArenaSeat as Side, otherSeat as otherSide, ARENA_SEATS as SIDES, bySeat } from "./seat.ts";
@@ -145,8 +144,6 @@ export interface DuelRecipe {
   readonly start?: Readonly<Partial<Record<Side, { readonly at?: readonly [number, number]; readonly heading?: number }>>>;
   /** The Commander that leads a side as a team of one (`teamOfOne`), giving its orders: a drill's. A side named none is left to its mind. */
   readonly commanders?: Readonly<Partial<Record<Side, CommanderConfig>>>;
-  /** The rail that carries a side's body as a moving target (`Rail`): a drill's. */
-  readonly rail?: Rail;
   /** A shove given a side's body once (`Shove`): a drill's. */
   readonly shove?: Shove;
 }
@@ -341,8 +338,6 @@ export class Duel {
   private readonly shapes: Readonly<Record<string, string>>;
   /** The teams of one the recipe's Commanders lead (`DuelRecipe.commanders`), by side. */
   private readonly teams: Readonly<Partial<Record<Side, TeamOfOne>>>;
-  /** What carries the recipe's rail, where it names one. */
-  private readonly rail: Hook | null;
   /** What gives the recipe's shove, where it names one. */
   private readonly shoving: Hook | null;
 
@@ -369,8 +364,6 @@ export class Duel {
       return { position: given?.at ? [given.at[0], spawn.position[1], given.at[1]] as Vec3 : spawn.position, heading: given?.heading ?? spawn.heading };
     });
     if (spawns.left.position.every((v, k) => v === spawns.right.position[k])) throw new Error("the two start on one spot");
-    const railFaulted = recipe.rail ? railFaults(recipe.rail) : [];
-    if (railFaulted.length) throw new Error(`invalid rail: ${railFaulted.join("; ")}`);
     this.ends = (recipe.ends ?? GAME_ENDS).map((config) => { const rule = endRuleOf(config); return [rule, { ...rule.defaults, ...config }] as const; });
     const solids = solidSenses(hooks.solids ?? arenaSolids(level));
     const effective = JSON.parse(recipeKey({ ...this.recipe, level, gap, capSeconds: recipe.capSeconds ?? CAP_SECONDS,
@@ -462,7 +455,6 @@ export class Duel {
     };
     this.shapes = shapesOf(this.state);
     this.judging = lifetime.own(world.afterStep(() => this.judge()));
-    this.rail = lifetime.own(recipe.rail ? carryOnRail(world, duelists[recipe.rail.side].built, recipe.rail, () => this.clock) : null);
     this.shoving = lifetime.own(recipe.shove ? shoveOnCue(world, duelists[recipe.shove.side].built, recipe.shove, this.state.shove!, () => this.clock) : null);
     for (const side of SIDES) hooks.onBuilt?.(duelists[side], duelists[side].built);
     } catch (error) { lifetime.dispose(); throw error; }
@@ -601,7 +593,6 @@ export class Duel {
 
   dispose(): void {
     for (const side of SIDES) this.teams[side]?.dispose();
-    this.rail?.dispose();
     this.shoving?.dispose();
     this.judging.dispose();
     this.feeding.dispose();

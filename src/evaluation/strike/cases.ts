@@ -1,10 +1,8 @@
 /**
  * **The Strike drill's cases**: one strike skill thrown once, at a still body (`still`, and from
- * starts drawn at random, moving or still, `sampled`), at one lying (`lying`, and from starts
- * drawn at random, `lying-sampled`), a rat's bite at one's legs (`biting`), a club's blow at one's head (`bonk`), at one
- * carried past on a rail (`moving`), at one walked to from farther (`walk`), at a drill opponent stepping in and out (`stepping`), guarding
- * (`guarding`) or punching back (`punching`), in a fight's moment (`fight`, over many fights,
- * `fights`, and in fights drawn at random, `fights-twin`), or from starts drawn at random at a foe that fights back (a rat's bite, `sparring-bite`, and a
+ * starts drawn at random, moving or still, `sampled`), at one lying (`lying`), a rat's bite at one's legs (`biting`), a club's blow at one's head (`bonk`), at one
+ * walked to from farther (`walk`), in a fight's moment (`fight`, over many fights,
+ * `fights`, and in fights drawn at random, `fights-drawn` and `fights-judge`), or from starts drawn at random at a foe that fights back (a rat's bite, `sparring-bite`, and a
  * kick at one laid down, `sparring-laid`). The rungs at a target ask how well the body throws the strike; what the
  * strike brings against a foe fighting back is another question, answered by forks of fights
  * (`research/skills/predictors.mjs`). The striker is the
@@ -14,7 +12,7 @@
  * carries the order out. A subject is asked a condition only where its mind offers its skill with
  * that limb at that mark on that body (`caseFaults`): a rung lists every mark and limb a strike is
  * asked at, and each strike's cases are its own of them. The target is a Warrior with empty hands, or, where the rung names bodies (the rungs a table cell reads: each of the game's foes, `FOES`), one of them for each starting place, taken in turn, so a new target body adds no trials; under the rung's opponent (`DRILL_OPPONENTS`:
- * a mind, led on a rhythm by a beats Commander where it keeps one; `drill-stand` stands with its arms lowered and throws nothing, and a target guards only where the guard is what the rung reads: `guarding`), set the condition's gap ahead and offset across, the two on
+ * a mind, led on a rhythm by a beats Commander where it keeps one; `drill-stand` stands with its arms lowered and throws nothing), set the condition's gap ahead and offset across, the two on
  * the stage's own axis as a bout's spawns are (`LEVELS`), so the Arena's camera sees them side on.
  * Nothing ends a trial but its reader: the action's end and a short settle after it, the striker's
  * patience run out before its action was admitted, or the protocol's seconds. A trial is a bout
@@ -22,8 +20,8 @@
  *
  * In a fight's moment the striker is the subject's mind fighting a foe's by itself, as a bout does,
  * until it begins its `moment`th action aimed at a body; the drill orders its own in that one's place
- * from that step, walking into its window and asking the first step it is ready, as at a moving
- * target (a foe fighting is never settled in a window), and the foe fights on. Up to that step the bout is
+ * from that step, walking into its window and asking the first step it is ready (a foe fighting
+ * is never settled in a window), and the foe fights on. Up to that step the bout is
  * the subject's own bout against that foe: the Commander orders nothing.
  */
 import type { MindConfig } from "../../minds/catalog/config.ts";
@@ -38,7 +36,6 @@ import { EMPTY_LOADOUT, loadoutFaults, loadoutKey, type Loadout } from "../../co
 import { deepFreeze } from "../../core/state.ts";
 import { seatBody, sideCharacters, type BoutTiming, type Cases, type Json, type Seat, type Subject } from "../evaluation.ts";
 import { DRILLED, drillOf, effectorOf, handOf, readStrike, type Hand, type Limb, type Mark, type StrikeReading } from "./read.ts";
-import type { Rail } from "../../game/arena/rail.ts";
 import { createDrillOpponents, opposed } from "../drill-opponents.ts";
 import { type GameContext, mindFaultsOf, perContext } from "../../game/arena/context.ts";
 import { SIDES } from "../../core/bodies/bilateral.ts";
@@ -77,7 +74,7 @@ export function striker({ mind, skill }: StrikeSubject, effector: string, mark: 
 /** A recipe's `minds` and `commanders` for `drilled` striking (`striker`) on the left and `foe` on the right. */
 
 /**
- * Rung 0, a still target: the strikers' bodies; how far ahead the target's centre stands at the
+ * A still target: the strikers' bodies; how far ahead the target's centre stands at the
  * start, m, and
  * how far to the side of the striking hand (`toward`), so each hand is tried on the line ahead and
  * in front of its own shoulder alike; the mark and the hand; how long the striker stands in guard
@@ -129,7 +126,7 @@ const SAMPLED = deepFreeze({ ...STILL, models: ["man", "woman", "skeleton"] as B
 const APPROACHES = Object.freeze([null, 0, 180, 90, -90] as const);
 
 /**
- * Rung 5, struck from a walk: the still rung's target and striker set farther apart than the
+ * Struck from a walk: the still rung's target and striker set farther apart than the
  * striker's window, so it walks in, on the Warrior's body at the head and the middle mark; each trial played
  * twice, its `start` `settled` (the drill walks to the window's middle and asks once settled, as
  * the still rung does) and `walking` (it asks the first step it is ready, still walking). The two
@@ -143,11 +140,10 @@ const WALK = deepFreeze({ ...STILL,
 });
 
 /**
- * Rungs 2 to 4, a drill opponent: the still rung's trials on the Warrior's body, from the near half
- * of its gaps, at an opponent stepping in and out (`drill-step`), covering a threat with its hands
- * (`drill-guard`) or closing to punch on a rhythm (`drill-punch`).
+ * **The near trials**: the still rung's trials on the Warrior's body, from the near half of its
+ * gaps, on the line ahead: what the letting-go and the lying rungs are made from.
  */
-const OPPONENT = deepFreeze({ ...STILL, models: ["man"] as BodyModel[], gaps: [8, 10, 12].map((tenths) => tenths / 10), across: [0] });
+const NEAR = deepFreeze({ ...STILL, models: ["man"] as BodyModel[], gaps: [8, 10, 12].map((tenths) => tenths / 10), across: [0] });
 
 /**
  * The target's mind (`opponentOf`), where a protocol names one: `drill-stand` where it does not,
@@ -155,28 +151,22 @@ const OPPONENT = deepFreeze({ ...STILL, models: ["man"] as BodyModel[], gaps: [8
  */
 const STANDING = "drill-stand";
 
-const STEPPING = deepFreeze({ ...OPPONENT, opponent: "drill-step" });
-
 /**
  * The bonk, a club's overhead blow at the head (`Bar.overhead`): the still rung's places on the
  * Warrior with the right hand at the high mark.
  */
 const BONK = deepFreeze({ ...STILL, models: ["man"] as BodyModel[], marks: ["high"] as Mark[], hands: ["right"] as Hand[] });
 
-const GUARDING = deepFreeze({ ...OPPONENT, opponent: "drill-guard" });
-
-const PUNCHING = deepFreeze({ ...OPPONENT, opponent: "drill-punch" });
-
 /**
- * Letting go: the opponent rungs' trials at a target standing (`letgo`) and punching back
- * (`letgo-punched`), each strike let go at each point of its wind-up, s after it began (`letGo`;
+ * Letting go: the near trials at a target standing (`letgo`) and one closing to punch on a rhythm
+ * (`letgo-punched`, `drill-punch`), each strike let go at each point of its wind-up, s after it began (`letGo`;
  * at its first decision past each), where it is still before its point of no return: what letting
  * it go there costs, the time until the hand is back at its guard and what the striker loses
  * meanwhile (`StrikeReading.letGo`). A trial past its point of no return is not let go.
  */
-const LETTING_GO = deepFreeze({ ...OPPONENT, letGo: [0, .05, .1, .15] });
+const LETTING_GO = deepFreeze({ ...NEAR, letGo: [0, .05, .1, .15] });
 
-const LETTING_GO_PUNCHED = deepFreeze({ ...PUNCHING, letGo: [0, .05, .1, .15] });
+const LETTING_GO_PUNCHED = deepFreeze({ ...NEAR, opponent: "drill-punch", letGo: [0, .05, .1, .15] });
 
 /**
  * **How a rung lays its target down**: limp, a body folds where it stands and comes to rest on its
@@ -200,13 +190,13 @@ const MIDDLE = deepFreeze({ ...STILL, models: ["man"] as BodyModel[], marks: ["m
 const BASE = deepFreeze({ ...MIDDLE, marks: ["base"] as Mark[], hands: [] as Hand[] });
 
 /**
- * Lying: the opponent rungs' trials thrown with each foot (`feet`), no hand, at the middle mark
+ * Lying: the near trials thrown with each foot (`feet`), no hand, at the middle mark
  * of a target lying on its back: each of the game's foes (`FOES`) under the bare mind
  * with no network, which pulls no muscle, laid down (`laid`) and lying still before the striker,
  * standing `settled` s first, walks round to its side; longer than the others, for that walk and
  * a low strike's preparation.
  */
-const LYING = deepFreeze({ ...OPPONENT, hands: [] as Hand[], feet: [...SIDES] as Hand[], targets: FOES,
+const LYING = deepFreeze({ ...NEAR, hands: [] as Hand[], feet: [...SIDES] as Hand[], targets: FOES,
   marks: ["middle"] as Mark[], opponent: "bare", settled: 2, patience: 12, seconds: 25, laid: LAID });
 
 /**
@@ -215,33 +205,6 @@ const LYING = deepFreeze({ ...OPPONENT, hands: [] as Hand[], feet: [...SIDES] as
  * the rat's bite alone; the other foes come once it lands here.
  */
 const BITING = deepFreeze({ ...STILL, models: ["rat"] as BodyModel[], marks: ["legs"] as Mark[], hands: [] as Hand[], effectors: ["head"] });
-
-/**
- * **Lying, from starts drawn at random**, the `lying-sampled` rung: the lying rung's trials
- * at a Warrior lying, each foot by turns, begun from starts drawn as the sampled rung's are, on
- * the Warrior's and the Rogue's bodies: the target's gap ahead and offset across, either side, drawn from `gaps`
- * (stepping in, from `closer`) and `across`, m. The striker walks round to the body lying and
- * strikes the first step it is ready, where its walk enters its window, unless it began still, when
- * it settles at its window's middle first: where in its window it began is what the trial records
- * (`StrikeReading.inWindow`).
- */
-const LYING_SAMPLED = deepFreeze({ ...LYING, models: ["man", "woman"] as BodyModel[],
-  targets: ["man"] as BodyModel[], trials: 80, seed: 1, gaps: [.8, 1.2], closer: [1.2, 1.8], across: [-.2, .2], speeds: [.3, 1], times: [.3, 1] });
-
-/**
- * Rung 1, a moving target: the opponent rungs' trials at a pad on a rail (`Rail`, `src/game/arena/rail.ts`),
- * the Warrior's body held rigid as it was built under the bare mind, lifted `height` m and carried
- * in a line at each speed, m/s, toward the striker, away from it or across its front from its right
- * to its left. The trial's gap is where the pad is `settled` s in, the first moment the drill may
- * ask, moving; it set out from where that speed puts it then, and goes on `beyond` m past it, toward
- * the striker no nearer than `near` m centre to centre to where it stood, then holds still. The
- * drill asks the first step it is ready (`walking`): a moving target is never settled in a window.
- */
-const MOVING = deepFreeze({ ...OPPONENT, opponent: "bare", directions: ["toward", "away", "across"] as Direction[], speeds: [.3, .6],
-  height: .02, beyond: 1.5, near: .6 });
-
-/** Which way a moving target goes: toward the striker, away from it, or across its front. */
-type Direction = "toward" | "away" | "across";
 
 /** How a walk-rung trial asks: once settled in its window's middle, or the first step it is ready, still walking. */
 type Start = "settled" | "walking";
@@ -267,8 +230,6 @@ const FIGHT = deepFreeze({
 export type StillCondition = { readonly model: BodyModel; readonly mark: Mark } & Limb & {
   /** The target's body, where its rung names one: a Warrior's where it does not. */
   readonly target?: BodyModel;
-  /** Which way and how fast the target moves on its rail, m/s, where its rung moves it. */
-  readonly direction?: Direction; readonly speed?: number;
   readonly across: number; readonly gap: number; readonly start?: Start;
   /** How the striker first moves, where its rung draws it (`Approach`). */
   readonly approach?: Approach;
@@ -284,23 +245,8 @@ export type StrikeCondition = StillCondition | FightCondition;
 /** The effector a trial strikes with (`effectorOf`): `hand.right`, `foot.left`. */
 export const limbOf = (condition: StrikeCondition): string => effectorOf(condition);
 
-/** A moving rung's rail (`MOVING`): how its target moves, and from how far out it sets off. */
-type Moving = { readonly directions: readonly Direction[]; readonly speeds: readonly number[]; readonly height: number; readonly beyond: number; readonly near: number };
-
 /**
- * The rail that carries the target of a trial at `gap` and `across` moving `direction` at `speed`
- * (`MOVING`), and where its target sets out (x, z, m), the striker standing at -gap/2 facing +x.
- */
-function railOf(moving: Moving, settled: number, direction: Direction, speed: number, gap: number, across: number): { readonly rail: Rail; readonly from: readonly [number, number] } {
-  // Facing +x, the striker's right is toward -z: across its front from its right to its left is +z.
-  const [dx, dz] = direction === "toward" ? [-1, 0] : direction === "away" ? [1, 0] : [0, 1];
-  const lead = speed * settled, beyond = direction === "toward" ? Math.max(0, Math.min(moving.beyond, gap - moving.near)) : moving.beyond;
-  const from = [gap / 2 - dx * lead, across - dz * lead] as const, length = lead + beyond;
-  return { rail: { side: "right", path: { kind: "line", along: [dx * length, dz * length] }, speed, height: moving.height }, from };
-}
-
-/**
- * **A sampled rung's trials** (`SAMPLED`, `LYING_SAMPLED`): on each body, `trials` starts drawn
+ * **A sampled rung's trials** (`SAMPLED`, `SPARRING_LAID`): on each body, `trials` starts drawn
  * in turn from one stream, the same for every body, each drawn to the millimetre and the
  * hundredth; its limbs, its hands then its feet, by turns, and its marks and targets by turns of them.
  */
@@ -339,27 +285,20 @@ const onOtherBodies = <P extends { readonly models: readonly BodyModel[] }>(rung
 const FIGHTS = deepFreeze({ ...FIGHT, models: [...STRIKERS], feet: [...SIDES] as Hand[], gaps: [3, 4, 5], moments: [1, 2, 3, 4, 5, 6, 7, 8] });
 
 /**
- * **Fights drawn**, the `fights-twin` rung: the many fights' moments (`FIGHTS`), each in a fight of
+ * **Fights drawn**, the `fights-drawn` rung: the many fights' moments (`FIGHTS`), each in a fight of
  * its own, begun from a gap drawn at random between `gaps`, m, so that no two trials share what
  * came before their moments. On each body, `trials` fights drawn in turn from one stream (`seed`),
- * the same for every body (`drawnFights`). It is the draw research ranks on; `fights` stays the
- * rung a fight is read on.
+ * the same for every body (`drawnFights`), so many that no fight recurs often enough to be learned
+ * for itself. `fights` stays the rung a fight is read on.
  */
-const FIGHTS_TWIN = deepFreeze({ ...FIGHTS, gaps: [3, 5], seed: 2, trials: 960 });
+const FIGHTS_DRAWN = deepFreeze({ ...FIGHTS, gaps: [3, 5], seed: 3, trials: 9600 });
 
 /**
- * **The fights' training draws**, `fights-drawn`: ten times the twin's fights on a stream of their
- * own, for a search and a trainer to draw from, so that no fight recurs often enough to be learned
- * for itself.
+ * **The fights' held-out draw**, `fights-judge`: as many fights on a stream of their own, which
+ * nothing that draws from `fights-drawn` plays, for a variation to be judged on beside the one it
+ * would replace.
  */
-const FIGHTS_DRAWN = deepFreeze({ ...FIGHTS_TWIN, seed: 3, trials: FIGHTS_TWIN.trials * 10 });
-
-/**
- * **The fights' larger held-out draw**, `fights-judge`: ten times the twin's fights on a stream of
- * their own, which no search and no trainer plays, for a variation to be judged on beside the one
- * it would replace.
- */
-const FIGHTS_JUDGE = deepFreeze({ ...FIGHTS_TWIN, seed: 4, trials: FIGHTS_TWIN.trials * 10 });
+const FIGHTS_JUDGE = deepFreeze({ ...FIGHTS_DRAWN, seed: 4 });
 
 /**
  * **A fight rung's grid** (`FIGHT`, `FIGHTS`): on each body against each foe, from each of its gaps (the
@@ -374,12 +313,12 @@ function fightGrid(protocol: typeof FIGHT & { readonly feet?: readonly Hand[]; r
 }
 
 /**
- * **A drawn fights rung's trials** (`FIGHTS_TWIN`): on each body against each foe, `trials` fights,
+ * **A drawn fights rung's trials** (`FIGHTS_DRAWN`): on each body against each foe, `trials` fights,
  * each from a gap drawn to the millimetre; its limbs, its hands then its feet, by turns, its marks
  * by turns of them and its moments by turns of those. A gap that a trial of the same limb, mark
  * and moment already has is drawn again, so every trial is a fight of its own.
  */
-function drawnFights(protocol: typeof FIGHTS_TWIN): FightCondition[] {
+function drawnFights(protocol: typeof FIGHTS_DRAWN): FightCondition[] {
   const conditions: FightCondition[] = [], limbs: Limb[] = [...protocol.hands.map((hand) => ({ hand })), ...protocol.feet.map((foot) => ({ foot }))];
   const [low, high] = protocol.gaps, kinds = limbs.length * protocol.marks.length * protocol.moments.length;
   for (const model of protocol.models) for (const foe of protocol.foes) {
@@ -422,18 +361,21 @@ const SPARRING_BITE = deepFreeze({ ...SPARRING, models: ["rat"] as BodyModel[], 
 const SPARRING_BITE_TWIN = deepFreeze({ ...SPARRING_BITE, seed: 8, trials: SPARRING_BITE.trials / 5 });
 
 /**
- * **Sparring at a foe laid down**, the `sparring-laid` rung: the lying rung's sampled starts
- * (`LYING_SAMPLED`), with each foot, at each of the game's foes laid down and fighting back
- * (`SPARRING_FOE`), which rises as it would. A foe that keeps its balance is shoved four times as
+ * **Sparring at a foe laid down**, the `sparring-laid` rung: the lying rung's trials, each foot by
+ * turns, begun from starts drawn as the sampled rung's are, on the Warrior's and the Rogue's
+ * bodies: the target's gap ahead and offset across, either side, drawn from `gaps` (stepping in,
+ * from `closer`) and `across`, m; at each of the game's foes laid down and fighting back
+ * (`SPARRING_FOE`), which rises as it would. The striker walks round to the body lying and strikes
+ * the first step it is ready, where its walk enters its window, unless it began still, when it
+ * settles at its window's middle first: where in its window it began is what the trial records
+ * (`StrikeReading.inWindow`). A foe that keeps its balance is shoved four times as
  * hard as a limp one (`speed`) to go down, and sits up before a striker standing longer than
  * `settled` s reaches it from farther than `gaps` and `closer`; a low kick not begun before the foe
  * is up is no trial of it.
  */
-const SPARRING_LAID = deepFreeze({ ...LYING_SAMPLED, targets: FOES, trials: 240, opponent: SPARRING_FOE,
-  laid: { ...LAID, speed: 2 }, settled: .6, gaps: [.5, .8], closer: [.8, 1.2] });
-
-/** Its training twin, `sparring-laid-twin`: its starts drawn from another stream (`seed`), for research to tune on while `sparring-laid` stays held out. */
-const SPARRING_LAID_TWIN = deepFreeze({ ...SPARRING_LAID, seed: 9 });
+const SPARRING_LAID = deepFreeze({ ...LYING, models: ["man", "woman"] as BodyModel[], targets: FOES, trials: 240, seed: 1,
+  gaps: [.5, .8], closer: [.8, 1.2], across: [-.2, .2], speeds: [.3, 1], times: [.3, 1], opponent: SPARRING_FOE,
+  laid: { ...LAID, speed: 2 }, settled: .6 });
 
 export const createStrikeCases = perContext((context: GameContext) => {
   const { treeObeys, controllers: CONTROLLERS, minds: MINDS } = context.catalog;
@@ -504,18 +446,16 @@ export const createStrikeCases = perContext((context: GameContext) => {
   }
 
   function stillCases(protocol: typeof STILL & { readonly starts?: readonly Start[]; readonly opponent?: string; readonly letGo?: readonly number[];
-    readonly feet?: readonly Hand[]; readonly effectors?: readonly string[]; readonly targets?: readonly BodyModel[]; readonly laid?: typeof LAID; readonly motion?: true; readonly timing?: BoutTiming } & Partial<Moving>,
+    readonly feet?: readonly Hand[]; readonly effectors?: readonly string[]; readonly targets?: readonly BodyModel[]; readonly laid?: typeof LAID; readonly motion?: true; readonly timing?: BoutTiming },
     drawn?: readonly StillCondition[]): Cases<StrikeCondition, StrikeReading> {
     const conditions: StillCondition[] = drawn ? [...drawn] : [];
     const limbs: Limb[] = [...protocol.hands.map((hand) => ({ hand })), ...(protocol.feet ?? []).map((foot) => ({ foot })), ...(protocol.effectors ?? []).map((effector) => ({ effector }))];
-    const moving: Moving | null = protocol.directions === undefined ? null : protocol as Moving;
-    const motions = moving ? moving.directions.flatMap((direction) => moving.speeds.map((speed) => ({ direction, speed }))) : [undefined];
     // Each starting place meets one target, the targets taken in turn from one place to the next, so
     // a new target body adds no trials: each target gets about the same share of places.
-    if (!drawn) for (const model of protocol.models) for (const mark of protocol.marks) for (const limb of limbs) for (const motion of motions)
+    if (!drawn) for (const model of protocol.models) for (const mark of protocol.marks) for (const limb of limbs)
       for (const across of protocol.across) for (const gap of protocol.gaps) for (const start of protocol.starts ?? [undefined]) for (const letGo of protocol.letGo ?? [undefined]) {
         const target = protocol.targets?.[conditions.length % protocol.targets.length];
-        conditions.push({ model, mark, ...limb, ...(target === undefined ? {} : { target }), ...motion, across, gap, ...(start === undefined ? {} : { start }), ...(letGo === undefined ? {} : { letGo }) });
+        conditions.push({ model, mark, ...limb, ...(target === undefined ? {} : { target }), across, gap, ...(start === undefined ? {} : { start }), ...(letGo === undefined ? {} : { letGo }) });
       }
     return {
       arity: 1,
@@ -526,20 +466,18 @@ export const createStrikeCases = perContext((context: GameContext) => {
       faults: (value, condition, subject) => [...caseFaults(value, condition, subject),
         ...protocol.motion && (value as unknown as StrikeSubject).held?.[handOf(condition)!] !== "club" ? ["swing motion observes the hand holding a club"] : []],
       world: ([value], condition, engine, [seat]) => {
-        const { model, gap, across, mark, target, start, approach, letGo, direction, speed } = condition as StillCondition, hand = handOf(condition as StillCondition);
+        const { model, gap, across, mark, target, start, approach, letGo } = condition as StillCondition, hand = handOf(condition as StillCondition);
         const side = protocol.toward === "hand" && hand === "left" ? across : -across;
-        const carried = moving && direction !== undefined && speed !== undefined ? railOf(moving, protocol.settled, direction, speed, gap, side) : null;
         const leading = opposed(striker(value as unknown as StrikeSubject, effectorOf(condition), mark, { after: protocol.settled, pace: protocol.pace,
-          walking: start === "walking" || carried !== null || approach !== undefined, ...(approach === undefined ? {} : { approach }), ...(letGo === undefined ? {} : { letGo }) }), opponentOf(protocol.opponent ?? STANDING)!);
+          walking: start === "walking" || approach !== undefined, ...(approach === undefined ? {} : { approach }), ...(letGo === undefined ? {} : { letGo }) }), opponentOf(protocol.opponent ?? STANDING)!);
         return { kind: "bout", engine, tape: [], ...protocol.timing === undefined ? {} : { timing: protocol.timing },
         // A drill, not a fight: no attack is asked of either side, and nothing ends it but its reader.
         recipe: { left: model, right: target ?? "man", capSeconds: protocol.seconds + 1, recoverySeconds: null, entry: [], ends: [], ...sideCharacters({ left: model, right: target ?? "man" }, { left: seat, ...foeSeat(protocol.opponent ?? STANDING) }),
           ...(protocol.motion ? { steadiness: { left: 0, right: 0 } } : {}),
           ...loadoutsOf(value as unknown as StrikeSubject),
           // Along +x, as the open stage's spawns are: a body facing +x has its right toward -z.
-          start: { left: { at: [-gap / 2, 0], heading: Math.PI / 2 }, right: { at: carried ? [...carried.from] : [gap / 2, side], heading: -Math.PI / 2 } },
+          start: { left: { at: [-gap / 2, 0], heading: Math.PI / 2 }, right: { at: [gap / 2, side], heading: -Math.PI / 2 } },
           ...leading,
-          ...(carried ? { rail: carried.rail } : {}),
           // Facing -x, its back is toward +x: 90 degrees from +z.
           ...(protocol.laid ? { shove: { side: "right", segment: protocol.laid.segment, degrees: 90, at: 0,
             impulse: protocol.laid.speed * modelSpec(target ?? "man").mass.value } } : {}) } };
@@ -580,17 +518,15 @@ export const createStrikeCases = perContext((context: GameContext) => {
 
   /** Every protocol the Strike drill may be played on, by name: its rungs. */
   const STRIKE_CASES: Readonly<Record<string, Cases<StrikeCondition, StrikeReading>>> = Object.freeze({ ...twinned("still", atEveryFoe(STILL)), sampled: stillCases(SAMPLED, sampledConditions(SAMPLED)),
-    "sparring-laid": { ...stillCases(SPARRING_LAID, sampledConditions(SPARRING_LAID)), twin: "sparring-laid-twin" },
-    "sparring-laid-twin": stillCases(SPARRING_LAID_TWIN, sampledConditions(SPARRING_LAID_TWIN)),
+    "sparring-laid": stillCases(SPARRING_LAID, sampledConditions(SPARRING_LAID)),
     "sparring-bite": { ...stillCases(SPARRING_BITE, sampledConditions(SPARRING_BITE)), twin: "sparring-bite-twin" },
     "sparring-bite-twin": stillCases(SPARRING_BITE_TWIN, sampledConditions(SPARRING_BITE_TWIN)),
     "swing-motion": stillCases(SWING_MOTION),
-    moving: stillCases(MOVING), ...twinned("middle", MIDDLE), ...twinned("base", BASE), ...twinned("walk", atEveryFoe(WALK)), ...twinned("bonk", atEveryFoe(BONK)),
-    stepping: stillCases(STEPPING), guarding: stillCases(GUARDING), punching: stillCases(PUNCHING), fight: fightCases(FIGHT, fightGrid(FIGHT)), fights: fightCases(FIGHTS, fightGrid(FIGHTS)),
-    "fights-twin": fightCases(FIGHTS_TWIN, drawnFights(FIGHTS_TWIN)), "fights-drawn": fightCases(FIGHTS_DRAWN, drawnFights(FIGHTS_DRAWN)),
+    ...twinned("middle", MIDDLE), ...twinned("base", BASE), ...twinned("walk", atEveryFoe(WALK)), ...twinned("bonk", atEveryFoe(BONK)),
+    fight: fightCases(FIGHT, fightGrid(FIGHT)), fights: fightCases(FIGHTS, fightGrid(FIGHTS)),
+    "fights-drawn": fightCases(FIGHTS_DRAWN, drawnFights(FIGHTS_DRAWN)),
     "fights-judge": fightCases(FIGHTS_JUDGE, drawnFights(FIGHTS_JUDGE)),
     letgo: stillCases(LETTING_GO), "letgo-punched": stillCases(LETTING_GO_PUNCHED), ...twinned("lying", LYING), ...twinned("biting", BITING),
-    "lying-sampled": stillCases(LYING_SAMPLED, sampledConditions(LYING_SAMPLED)),
     ...twinned("still-bodies", atEveryFoe(onOtherBodies(STILL))), ...twinned("walk-bodies", atEveryFoe(onOtherBodies(WALK))), "fight-bodies": fightCases(onOtherBodies(FIGHT), fightGrid(onOtherBodies(FIGHT))),
     ...twinned("lying-bodies", onOtherBodies(LYING)) });
 
