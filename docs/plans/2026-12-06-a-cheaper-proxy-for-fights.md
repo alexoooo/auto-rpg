@@ -265,6 +265,17 @@ This machine's hub runs main (2026-12-07); main is pushed as far as `57d77ac19`.
   admission's inner bound, which `reach` moves further than any step of it and the screening
   read at nothing; the line from the shoulder to the head crossing the chest when close is the
   reading to check, on the nearest passes.
+- [ ] **Better in its fights and false in its frames.** A fresh looker on the punch its fights
+  tell as better (look `f75e65afd977`: 14 landed, 15 elsewhere, 3 missed of 32) says it does not
+  look like the motion: thrown walking, the trunk folds forward at the waist after the arm, a
+  dive where the punch before it leaned back; the rear hand hangs at the waist (left to the
+  guard, as it dropped when held by joint angles); the arm is slow back; a foot lifts on the
+  return; chest to chest the arm never extends and pokes the chest. The level reads what a run
+  is worth and nothing of how it looks, so each fault is worked as its own change and read here:
+  the rear hand held at the guard's own point through the blow (code, being written); the bow
+  by whichever of the stroke's settings the second screening reads as flat, which are free to
+  set by the frames; the close range by the nearest passes. No install is run on a look that
+  says no (the look gate).
 - [ ] **A bar read from it**: whether a skill can reach its bar, read from this level before its
   fights are.
 

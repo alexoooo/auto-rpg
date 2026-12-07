@@ -53,16 +53,23 @@ corrected or deleted.
 - **A punch is admitted only under a walking speed** (`pace`, the stroke's readiness;
   `driveReadiness`, `src/skills/strikes/shared/straight-drive.ts`). Set at 0.9 or 1.1 where the head
   punch holds 1.021, it changed 9 of 1350 moments, 7 of them at 0.9; from 1.021 to 1.1 it read
-  -0.0036 ± 0.0035, nothing. So the limit seldom binds today. It will if the walk gets faster: a body
-  arriving at a run has to shed speed before its hand may go, and nothing prices that.
+  -0.0036 ± 0.0035, nothing. So the limit seldom binds today. It will if the walk gets faster:
+  a body arriving at a run has to shed speed before its hand may go, and nothing prices that.
+- **Thrown walking, the body bows forward after its arm and tips on the way back.** A second
+  fresh looker, on the punch with its arm let go sooner (look `f75e65afd977`; 14 landed, 15
+  elsewhere, 3 missed of 32; "looks false"): in both walking strips the trunk folds at the waist
+  and the head drops to shoulder height as the arm goes out, and on the return a foot lifts and
+  the body tips toward the foe. In the standing strips neither shows. Seen in frames, not
+  measured; the stroke's part in the bow (`lean`, `through`, `follow`) is read by the head
+  punch's work, and what is left of it is the walk's carriage under a blow.
 
 ## Seen, not understood
 
 - **What holding the head punch is worth in a bout changes with how far apart the two start.**
   Over 1760 bouts of the Mind against itself without the punch, by opening gap from 3.0 to 5.0 m
   in five bands: +0.114, +0.071, +0.045, +0.077, +0.119 of win rate (± 0.027 each; the whole
-  +0.085 ± 0.012). The middle band is about two errors under the ends. One reading, not played again;
-  if it holds, something about where the approach puts the body when it comes into reach (which
+  +0.085 ± 0.012). The middle band is about two errors under the ends. One reading, not played
+  again; if it holds, something about where the approach puts the body when it comes into reach (which
   foot, which phase of the step, at what speed) decides how the first exchange goes.
 
 ## Ideas
