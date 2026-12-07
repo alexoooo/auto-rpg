@@ -116,7 +116,11 @@ Main is pushed and this machine's hub runs it (2026-12-07).
   read over its baseline's windows and those values kept as its own level, so the next probe set
   1829 of its 2775 moments beside them, over other seconds where the two differed. A code keeps
   its first runs over its own windows, and apart those over the windows of the reading it is set
-  beside (`fight-reading.mjs`'s `besideRuns`, `keepBeside`).
+  beside (`fight-reading.mjs`'s `besideRuns`, `keepBeside`). Its check: the head punch's `pace`
+  at 1.5, which changes nothing it does (2767 of 2775 moments come to by the same picks), read
+  -0.0087 ± 0.002 at 1829 before and +0 ± 0 at all 2775 after, in 896 s. What the two probes
+  before it read through the old pairing (its face aim, -0.001 ± 0.0027 at 1829) carries that
+  offset and is read again.
 - [x] **How long past the run.** A second, where it was a third of the fork (2 s of 6): over
   the saved forks a change is as far past its error by the moment over one second as over two
   (the arm that won 0.08 of a moment's spread at each; the earlier gain 0.14 and 0.08), a second
