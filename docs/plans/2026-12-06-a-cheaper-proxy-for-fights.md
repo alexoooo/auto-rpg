@@ -62,11 +62,15 @@ arithmetic, not yet a measured time.
   from the forks its fights already play, kept with the code's drill and held to its fights on
   the task's page with every other level (`foretold`). It plays nothing more. It also fixed the
   low kick's runs being read as none (`ownRun`). `969a5573d`
-- [x] One curriculum for a skill, declared with the table's skill (`Skill.curriculum`,
-  [the table's cells](../../src/evaluation/table/cells.ts)): its cell first, harder levels in
-  order, its fights last, named on its task (`curriculum`). A probe to a level (`POST
-  /tasks/<id>/probe { "by", "to": <level> }`, `look.mjs --climb`) plays up to it, draws no strip
-  and reads no fights. `65b2cd775`
+- [x] One curriculum for a skill, named on its task (`curriculum`): its cell, its first runs
+  in fights, its fights. A probe to a level before its fights (`POST /tasks/<id>/probe { "by",
+  "to": <level> }`) reads no fights. `65b2cd775` The scripted rungs it first held past the cell
+  (a target moving, a foe stepping, guarding, punching back, `fights-twin`; the low kick's laid
+  foes) have left it,
+  and with them a look's ladder and a change's judgement on its drill's counts: they told none of
+  the head punch's 31 changes or the low kick's 12 the way their fights did. A change is judged
+  on its fights and, where they do not tell, on their first runs. Their protocols stay the
+  Strike drill's, played by `npm run evaluate`.
 - [x] **A cheaper reading in whole bouts, before the trial** (the owner, 2026-12-07, of the
   fighter against itself without the skill: "given that it's easier to see the effect there,
   perhaps that should be a cheaper tier of testing? i.e. we can have that to give us a faster
@@ -146,8 +150,9 @@ Main is pushed and this machine's hub runs it (2026-12-07).
   state was within a tenth of that counted by moment, six pairs of codes), so the error falls
   with the root of the moments played, 0.09 to 0.10 a moment at 3 s forks.
 - [x] **Put it in each curriculum**, the level before its fights (a task's `curriculum`).
-  Whether `fights-twin`, which told nothing of the head punch's fights, then leaves is the
-  owner's word.
+  `fights-twin`, which told nothing of the head punch's fights, has left with every rung past
+  the cell, on the owner's word (2026-12-07: "everything that is broken and can't possibly work
+  must be deleted").
 - [ ] **Hold it to the fights** over the changes to come (the owner, 2026-12-07: "i want you to
   keep going until the cheaper proxy works effectively. in order to validate it, continue
   improving the high-punch, i want to get its win rate as high as possible vs not having it --
@@ -203,7 +208,3 @@ Main is pushed and this machine's hub runs it (2026-12-07).
   strike would be ([the approaches](../approaches.md)), and a change that makes more of those makes
   them where its baseline made none.
 - The evidence is one skill and three changes.
-
-## What waits on the owner
-
-- Whether `fights-twin` leaves the curricula once the moments stand in for it.

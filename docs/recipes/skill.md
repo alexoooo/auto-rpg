@@ -52,41 +52,35 @@ Each step's output is the next step's input. A step that fails goes back to step
   change of stage in `research/looks/<body>/<variation>/<code>/`. Read them against how a person
   does the motion and write `verdict.md` beside them. Git keeps the verdict and `look.json`; the
   command redraws the strips (`19f485bf7`).
-- **A skill is developed up its curriculum**, declared with the table's skill (`Skill.curriculum`,
-  `src/evaluation/table/cells.ts`): its cell's trials are the first level, the floor a skill that
-  works passes nearly whole, and past them the harder rungs of its drill, easiest first, then its
-  fights. A probe to a level (`POST /tasks/<id>/probe { "by", "to": <level> }`, the task's
-  `curriculum`; `look.mjs --climb`) plays that level and those below, draws no strip and reads no
-  fights: minutes, each trial set beside its baseline's. A change is tried on the lowest level it
-  is meant to move, then the next, and read whole only once those say it is worth its fights.
+- **A skill is developed on its fights, and on their first runs before them.** Its curriculum
+  (the task's `curriculum`) is its cell, its first runs in fights and its fights, cheapest first.
+  Its cell is what its look plays and draws: its strips are how the motion is seen, and its
+  count is shown and decides nothing. A strike's drill told none of its changes the way its
+  fights then did (the head punch's cell and the five harder rungs a look then climbed past it,
+  over 31 changes; the low kick's over 12), so a look plays no rung past its cell and no change
+  is judged on a count. A probe to a level before its fights (`POST /tasks/<id>/probe { "by",
+  "to": <level> }`) reads no fights: minutes. To its cell it is its look alone, each trial set
+  beside its baseline's. A change is tried on its first runs, and read whole only once they say it is worth
+  its fights.
   The level before its fights is their own moments ("its first runs in fights", `FIRST_RUNS`): a
   probe to it plays, on the tree as it stands, each fork of the baseline's fights in which the
   Mind ran the skill, no further than a second past the baseline's first run of it (`fork-bank.mjs
   --moments`, `SPAN`), and sets what its side dealt less what it took over that second beside
-  the baseline's, fork by fork; of its look it plays its cell alone, the levels between being
-  other trials. The window is the baseline's, so a change to when the Mind takes the skill is
+  the baseline's, fork by fork. The window is the baseline's, so a change to when the Mind takes the skill is
   read too, over the moments the baseline chose (the fact's `moments.same`: the forks the tree
   came to that run in by the baseline's own picks); what the skill brings where the tree runs it
   and the baseline did not is read by its fights. Of the runs begun at the baseline's moment its
   fact says too where they landed beside the baseline's (`moments.landed`, `landedOf`): the
   life a run's limb dealt and its side took, and the place most of it went, which tells a change
   of aim well inside the error of a moment's value.
-  A look climbs all of it: past its cell it plays each harder level (a blow's: a target moving on a rail, a foe
-  stepping, guarding, punching back, the moments of fights; the low kick's: a man lying where a
-  random start puts him, each foe laid down and fighting back, the moments of fights) and counts each apart (`ladder` in `look.json`, a task's facts and the hub's chart), over up to
-  three times its cell's trials (`CLIMB`). A look is a few minutes and a reading in fights a quarter
-  of an hour, so a change is tried on the ladder first; its counts enter no gate, no cell and no
-  verdict. What the hub says a change did on its drill, and its page's line, read the whole of it,
-  its cell's trials and every rung's (`wholeDrill`, `src/app/hub-record.ts`): the head punch's
-  cell, 28 of 32 passed, read 29 for a change its whole drill had at 87 of 179 against 91 of 180
-  and fights then read 0.003 worse. Fights still decide, and each cheaper reading is held to
-  them: over every change measured, the task's page says how often its cell, each rung and its
-  whole drill told the change the way its fights then did, told it the other way, or told nothing
-  where the fights did (`foretold`, `src/app/hub-record.ts`; a reading tells a change where it
-  moved past twice its error). A reading is one to try changes on only as far as it agrees.
+  Fights decide, and each cheaper reading is held to them: over every change measured, the
+  task's page says how often its cell and its first runs told the change the way its fights then
+  did, told it the other way, or told nothing where the fights did (`foretold`,
+  `src/app/hub-record.ts`; a reading tells a change where it moved past twice its error). A
+  reading is one to try changes on only as far as it agrees.
   A look keeps each trial's value by its name (`each` in `look.json`), and the hub sets a change's
   look beside its baseline's trial by trial, a probe's too (`drillSaid`, `hub/skill.mjs`; the
-  fact's `drill`): the mean change of a trial's value on each level and its error, as its fights
+  fact's `drill`): the mean change of a trial's value and its error, as its fights
   are read state by state. A count of trials passed tells two codes apart by whole trials of 32.
   One level of it is of the fights themselves (`FIRST_RUNS`, `firstRunsOf`,
   `research/skills/fight-runs.mjs`): each moment of a real fight where the baseline's Mind first
@@ -183,8 +177,8 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   skill's Option says nothing of whether the Mind is right to take it where it does (it took the
   head punch's own at 48 of 85 states); and the state's own pick is no comparison, a cold Mind
   seldom having on offer the walk a warm one took (173 of the head punch's 400). A change is judged
-  on it first (`judge`): worse there by more than twice its error, or better by that much while it
-  passes a trial; the hub says so, against the code it changed and against the task's best, and the
+  on it first (`judge`): worse or better there by more than twice its error, and, where it does
+  not tell, on its first runs the same way, never on its drill's counts; the hub says so, against the code it changed and against the task's best, and the
   agent decides what to keep (the owner, 2026-12-05: "shouldn't it be up to the developing agent if
   it should be reverted or otherwise modified?"): a hub that reverted on the drill when fights could
   not tell cut a change off at its first step. A commit no one reported as a change is judged as

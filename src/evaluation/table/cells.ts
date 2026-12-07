@@ -68,37 +68,16 @@ const strikeSubject = (action: string, loadout: Loadout): string =>
 
 /**
  * **A skill**: its name, what its value is in words, whether a body holding a loadout does it
- * (`has`), its readings there, and its **curriculum** past them (`curriculum`): the rungs of
- * its readings' drill that ask more of it than its cell does, easiest first. Its cell's readings
- * are the curriculum's first level, a floor a skill that works passes nearly whole, so they
- * cannot tell two such skills apart; each level after is far from passed whole and says how far
- * up it works, and the last is of its own fights. A skill is developed up it: a level is
- * minutes and a reading in fights an hour, so a change is tried on the lowest level it is meant
- * to move, then the next (`research/look.mjs`, the hub's probe). No level enters a cell, which
- * reads a skill on its own merit.
+ * (`has`), and its readings there.
  */
 type Skill = { readonly name: string; readonly value: string; readonly has: (body: BodyModel, loadout: Loadout) => boolean;
-  readonly readings: (body: BodyModel, loadout: Loadout) => readonly Reading[]; readonly curriculum?: readonly string[] };
+  readonly readings: (body: BodyModel, loadout: Loadout) => readonly Reading[] };
 
 /** The bodies with a run to read: the Warrior's Travel drill and the Rogue's Locomotion runs. */
 const RUNNERS: readonly BodyModel[] = Object.freeze(["man", "woman"]);
 
 /** What a blow's value is, in words. */
 const BLOW = "the life each trial took from the target less the life it cost, a second of the action's cycle, a fall adding a fall's price (10 s), a blow not begun worth 0";
-
-/**
- * **A blow's curriculum** past its cell's target that lets it happen: the target moves on a rail,
- * steps in and out, guards, punches back, and last fights, the blow ordered at a moment of the
- * subject's own fight.
- */
-const BLOWS: readonly string[] = Object.freeze(["moving", "stepping", "guarding", "punching", "fights-twin"]);
-
-/**
- * **The low kick's**, past its cell's man lying still: he lies where a start drawn at random puts
- * him, then each of the game's foes is laid down and fights back as it rises, and last the
- * subject's own fights.
- */
-const LAID: readonly string[] = Object.freeze(["lying-sampled", "sparring-laid-twin", "fights-twin"]);
 
 /** What a move's value is, in words. */
 const MOVE = "the seconds each trial lost against its orders, a trial ended down charged the rest of a fall's price (10 s)";
@@ -160,18 +139,18 @@ export const createTableCells = perContext((context: GameContext) => {
         ? [{ drill: "travel", protocol: "confirmation", subject: TABLE_MIND, judge: "orders", byLoadout: true }]
         : [{ drill: "locomotion", protocol: "run", subject: TABLE_MIND, judge: "orders", byLoadout: true }],
       value: `${MOVE}: Warrior, the Travel drill's forward, directional, steering, corner, reversal and stop orders, a run from a walk, and places by a route with a corner and moved as it runs; Rogue, the Locomotion runs, the same three among them; calm and gusts, seeds 1 to 4` },
-    { name: "punch", has: struck("straight-punch"), readings: (body, loadout) => blowRungs("straight-punch", "fist", body, loadout), curriculum: BLOWS,
+    { name: "punch", has: struck("straight-punch"), readings: (body, loadout) => blowRungs("straight-punch", "fist", body, loadout),
       value: `${BLOW}; the fist's speed over its last 0.1 m beside it` },
-    { name: "low-kick", has: struck("low-kick"), readings: (body, loadout) => [strikeRung("lying", "foot", "low-kick", body, loadout)], curriculum: LAID,
+    { name: "low-kick", has: struck("low-kick"), readings: (body, loadout) => [strikeRung("lying", "foot", "low-kick", body, loadout)],
       value: `${BLOW}; the foot's speed into the contact beside it` },
-    { name: "kick", has: struck("kick"), readings: (body, loadout) => [strikeRung("middle", "foot", "kick", body, loadout), strikeRung("base", "foot", "kick", body, loadout)], curriculum: BLOWS,
+    { name: "kick", has: struck("kick"), readings: (body, loadout) => [strikeRung("middle", "foot", "kick", body, loadout), strikeRung("base", "foot", "kick", body, loadout)],
       value: `${BLOW}; the foot's speed over its last 0.1 m beside it` },
-    { name: "bite", has: struck("bite"), readings: (body, loadout) => [strikeRung("biting", "teeth", "bite", body, loadout)], curriculum: BLOWS,
+    { name: "bite", has: struck("bite"), readings: (body, loadout) => [strikeRung("biting", "teeth", "bite", body, loadout)],
       value: `${BLOW}; the teeth's closing speed at the contact beside it` },
     { name: "bonk", has: struck("bonk"),
-      readings: (body, loadout) => ["bonk", "walk"].map((rung) => strikeRung(rung, "energy", "bonk", body, loadout)), curriculum: BLOWS,
+      readings: (body, loadout) => ["bonk", "walk"].map((rung) => strikeRung(rung, "energy", "bonk", body, loadout)),
       value: `${BLOW}; the blow's energy on the head beside it` },
-    { name: "thrust", has: struck("sword-thrust"), readings: (body, loadout) => blowRungs("sword-thrust", "point", body, loadout), curriculum: BLOWS,
+    { name: "thrust", has: struck("sword-thrust"), readings: (body, loadout) => blowRungs("sword-thrust", "point", body, loadout),
       value: `${BLOW}; the point's closing speed at the contact beside it` },
     { name: "buckler-cover", has: (_body, loadout) => holds(loadout, "buckler"),
       readings: () => [{ drill: "cover", protocol: "club", subject: TABLE_MIND, judge: "cover", byLoadout: true },

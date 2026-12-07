@@ -259,11 +259,8 @@ const workflowChart = (task) => {
  * error either side, green where the whole whisker is above nothing (the gate a skill is trialled and
  * installed past), red where it is all below, a cross where its fights were not read; a dashed
  * line where its panel was drawn again, readings either side of it against different opponents.
- * Below, the share of its whole drill's trials it passed, its cell's and every harder rung's as a
- * change is judged on them (`wholeDrill`, src/app/hub-record.ts), the dot green or red by the verdict on that
- * code's look, a red mark beneath where it fell in some; under it, where its look climbed its
- * drill's ladder, a row for each rung, its cell's first and the hardest lowest, a square the greener the more of
- * its trials there it passed. The workflow chart says where the task is; this says whether its
+ * Below, the share of its cell's trials it passed, shown and deciding nothing, the dot green or red by the verdict on that
+ * code's look, a red mark beneath where it fell in some. The workflow chart says where the task is; this says whether its
  * skill is getting better.
  */
 const progressChart = (task) => {
@@ -272,22 +269,16 @@ const progressChart = (task) => {
   const measures = columns.filter((c) => !c.probe), notes = new Map(task.facts.filter((f) => f.type === "changed").map((f) => [f.commit, f.note]));
   if (columns.length === 0) return null;
   const verdicts = new Map(task.facts.filter((f) => f.type === "verdict").map((f) => [f.look, f.looks]));
-  // A look's rungs where it climbed its ladder: its cell's, the trials a skill that works passes nearly whole, then each harder one.
-  const rungs = (m) => m.ladder?.length ? [{ rung: "its cell", trials: m.trials, passed: m.passed, down: m.down, value: m.value }, ...m.ladder] : [];
-  // Its whole drill: the trials that counted on every rung, each weighing the same.
-  const whole = (m) => [m, ...(m.ladder ?? []).filter((r) => !r.failed && r.trials)].reduce((sum, r) => ({ trials: sum.trials + r.trials, passed: sum.passed + r.passed, down: sum.down + r.down }), { trials: 0, passed: 0, down: 0 });
-  const share = (m) => { const all = whole(m); return all.trials ? all.passed / all.trials : 0; };
-  const climbs = [...new Set(columns.flatMap((m) => rungs(m).map((r) => r.rung)))], ROW = 18;
-  const LEFT = 150, RIGHT = 40, width = 1000, TOP = 14, FIGHTS = 130, GAP = 22, DRILL = 80, LADDER = climbs.length ? climbs.length * ROW + GAP : 0, height = TOP + FIGHTS + GAP + DRILL + LADDER + 22, { add, done } = chart(width, height);
+  const share = (m) => m.trials ? m.passed / m.trials : 0;
+  const LEFT = 150, RIGHT = 40, width = 1000, TOP = 14, FIGHTS = 130, GAP = 22, DRILL = 80, height = TOP + FIGHTS + GAP + DRILL + 22, { add, done } = chart(width, height);
   const x = (k) => LEFT + (columns.length < 2 ? 0.5 : k / (columns.length - 1)) * (width - LEFT - RIGHT);
-  const wide = columns.length < 2 || (width - LEFT - RIGHT) / (columns.length - 1) >= 48;
   const read = columns.map((m) => m.fights?.gap === undefined ? null : m.fights), signed = (v) => `${v >= 0 ? "+" : ""}${v}`;
   const span = Math.max(0.01, ...read.filter(Boolean).map((f) => Math.abs(f.gap) + 2 * f.se)) * 1.1;
   const yGap = (v) => TOP + FIGHTS / 2 - v / span * (FIGHTS / 2), drillTop = TOP + FIGHTS + GAP, yDrill = (share) => drillTop + DRILL - share * DRILL;
   add("rect", { x: 0, y: TOP - 6, width, height: FIGHTS + 12, fill: "#ffffff08" });
   add("text", { x: 8, y: TOP + 32 }, { text: "In fights: holding it" });
   add("text", { x: 8, y: TOP + 46 }, { text: "against not" });
-  add("text", { x: 8, y: drillTop + 24 }, { text: "Its whole drill: passed" });
+  add("text", { x: 8, y: drillTop + 24 }, { text: "Its cell: passed" });
   for (const v of [span / 1.1, 0, -span / 1.1]) {
     add("line", { x1: LEFT - 6, x2: width - RIGHT / 2, y1: yGap(v), y2: yGap(v), stroke: v === 0 ? "#c9b59680" : "#c9b59618" });
     add("text", { x: LEFT - 10, y: yGap(v) + 4, "text-anchor": "end" }, { text: v === 0 ? "0" : signed(Number(v.toFixed(3))) });
@@ -300,15 +291,15 @@ const progressChart = (task) => {
     const after = columns.findIndex((m) => m.at > drawn.at);
     if (after < 0) continue;
     const at = after === 0 ? x(0) - 12 : (x(after - 1) + x(after)) / 2;
-    add("line", { x1: at, x2: at, y1: TOP - 6, y2: drillTop + DRILL + LADDER, stroke: "#e8b07a", "stroke-dasharray": "3 3" },
+    add("line", { x1: at, x2: at, y1: TOP - 6, y2: drillTop + DRILL, stroke: "#e8b07a", "stroke-dasharray": "3 3" },
       { tip: `${timeText(drawn.at)}\nits panel drawn again: readings to the left were against other opponents\nnow ${drawn.panel.join(", ")}` });
   }
   add("polyline", { points: columns.map((m, k) => m.probe ? null : `${x(k)},${yDrill(share(m))}`).filter(Boolean).join(" "), fill: "none", stroke: "#c9b59655", "stroke-width": 1 });
   columns.forEach((m, k) => {
-    const f = read[k], all = whole(m), faint = m.probe ? { opacity: 0.55 } : {}, size = m.probe ? 3 : 4.5, looks = verdicts.get(m.look), by = Object.entries(f?.opponents ?? {}).filter(([, r]) => r.read).map(([o, r]) => `  ${o} ${signed(r.gap)} ± ${r.se} at ${r.read}`);
+    const f = read[k], faint = m.probe ? { opacity: 0.55 } : {}, size = m.probe ? 3 : 4.5, looks = verdicts.get(m.look), by = Object.entries(f?.opponents ?? {}).filter(([, r]) => r.read).map(([o, r]) => `  ${o} ${signed(r.gap)} ± ${r.se} at ${r.read}`);
     const which = m.probe ? `a probe by ${m.by} of the tree before it was committed` : `${m.commit.slice(0, 9)}${m.of === "baseline" ? ", measured as it stood" : ""}`;
     const tip = [`${timeText(m.at)}, ${which}`, m.probe ? null : firstLine(notes.get(m.commit)),
-      `its whole drill ${all.passed}/${all.trials} passed, ${all.down} down; its cell ${m.passed}/${m.trials}, value ${m.value ?? "–"}; its look ${looks === undefined ? "not judged" : looks ? "like the motion" : "not like the motion"}`,
+      `its cell ${m.passed}/${m.trials} passed, ${m.down} down, value ${m.value ?? "–"}; its look ${looks === undefined ? "not judged" : looks ? "like the motion" : "not like the motion"}`,
       f ? `fights ${signed(f.gap)} ± ${f.se} at ${f.read} states${f.gap > 2 * f.se ? ": past its gate" : ""}` : m.to ? `fights not read: probed to ${m.to}` : m.probe ? "fights not read: they are read of committed code" : `fights not read${m.fights?.failed ? `: ${firstLine(m.fights.failed).slice(0, 120)}` : ""}`, ...by].filter(Boolean).join("\n");
     if (f) {
       const color = f.gap - 2 * f.se > 0 ? GOOD : f.gap + 2 * f.se < 0 ? BAD : PLAIN;
@@ -316,28 +307,11 @@ const progressChart = (task) => {
       add("circle", { cx: x(k), cy: yGap(f.gap), r: size, fill: color }, { tip, ...faint });
     } else if (!m.probe) add("text", { x: x(k), y: yGap(0) + 4, "text-anchor": "middle", style: `fill: ${PLAIN}; font-size: 15px` }, { text: "×", tip });
     add("circle", { cx: x(k), cy: yDrill(share(m)), r: size, fill: looks === undefined ? PLAIN : looks ? GOOD : BAD }, { tip, ...faint });
-    if (all.down > 0) add("text", { x: x(k), y: yDrill(share(m)) + 16, "text-anchor": "middle", style: `fill: ${BAD}` }, { text: `▾${all.down}`, tip });
-    for (const r of rungs(m)) {
-      const y = drillTop + DRILL + GAP + climbs.indexOf(r.rung) * ROW, share = r.trials ? r.passed / r.trials : 0, half = m.probe ? 4 : 7;
-      const tally = (counts) => Object.entries(counts).map(([name, n]) => `${n} ${name}`).join(", ");
-      const said = r.failed ? `${r.rung}: not played, ${r.failed}` : `${r.rung}: ${r.passed}/${r.trials} passed, ${r.down} down, value ${r.value ?? "–"}${r.outcomes ? `
-its trials came out: ${tally(r.outcomes)}` : ""}${r.outside ? `
-never in its window, by the term missed: ${tally(r.outside)}` : ""}${r.met ? `
-touching elsewhere or a guard, by the place met: ${tally(r.met)}` : ""}${r.struck ? `
-landing, by the place struck: ${tally(r.struck)}` : ""}${r.values ? `
-each outcome's mean value: ${Object.entries(r.values).map(([name, value]) => `${name} ${value}`).join(", ")}` : ""}${r.hits?.landed ? `
-its landed blows met the mark: ${Object.entries(r.hits.landed).map(([name, value]) => `${name} ${value}`).join(", ")}` : ""}${r.nearest ? `
-missing, as near its aim as ${r.nearest.join(" / ")} m (quartiles)` : ""}`;
-      add("rect", { x: x(k) - half, y, width: 2 * half, height: ROW - 4, rx: 2, fill: r.failed || !r.trials ? "none" : GOOD, "fill-opacity": 0.12 + 0.88 * share, stroke: r.failed ? BAD : "#c9b59640" }, { tip: `${timeText(m.at)}, ${which}
-${said}` });
-      if (wide && !m.probe && !r.failed) add("text", { x: x(k) + 11, y: y + 11 }, { text: `${r.passed}/${r.trials}` });
-    }
+    if (m.down > 0) add("text", { x: x(k), y: yDrill(share(m)) + 16, "text-anchor": "middle", style: `fill: ${BAD}` }, { text: `▾${m.down}`, tip });
   });
-  climbs.forEach((rung, k) => add("text", { x: LEFT - 16, y: drillTop + DRILL + GAP + k * ROW + 11, "text-anchor": "end" }, { text: rung }));
-  if (climbs.length) add("text", { x: 8, y: drillTop + DRILL + GAP + 11 }, { text: "Up its curriculum" });
   add("text", { x: LEFT, y: height - 4 }, { text: timeText(columns[0].at) });
   add("text", { x: width - RIGHT, y: height - 4, "text-anchor": "end" }, { text: `${timeText(columns.at(-1).at)}, ${measures.length} measures and ${columns.length - measures.length} probes in order` });
-  return done(note("Each column a code the hub measured, and, fainter and smaller, each probe between them: a look at the tree before it was committed, read on its drill in a few minutes and in fights only where nothing of the game was left uncommitted. Above: what holding the skill is worth in fights, a dot with twice its error either side; green is past the gate (the whole whisker above 0), red is worse than not holding it, grey is not told apart, × not read; a dashed line is its panel drawn again. Below: the share of its whole drill it passed, every rung's trials together, what a change is judged on; the dot green where its look was judged like the motion, red where not; ▾ the trials it fell in. Rung by rung, where its look climbed its ladder: its cell, the trials a working skill passes nearly whole, then the drill's harder rungs, the hardest lowest, each square the greener the more of its trials there it passed. Hover for the numbers."));
+  return done(note("Each column a code the hub measured, and, fainter and smaller, each probe between them: a look at the tree before it was committed, read on its drill in a few minutes and in fights only where nothing of the game was left uncommitted. Above: what holding the skill is worth in fights, a dot with twice its error either side; green is past the gate (the whole whisker above 0), red is worse than not holding it, grey is not told apart, × not read; a dashed line is its panel drawn again. Below: the share of its cell's trials it passed, which is shown and judges nothing of a change (its fights do, and their first runs where they do not tell); the dot green where its look was judged like the motion, red where not; ▾ the trials it fell in. Hover for the numbers."));
 };
 
 /**

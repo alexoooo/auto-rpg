@@ -12,7 +12,7 @@ import { skillWorkflow } from "../hub/skill.mjs";
 import { addedRuns, firstRunsOf, landedOf, landedText, runsOf, runsText } from "../research/skills/fight-runs.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { characterNamed, modelCharacter } from "../src/core/bodies/models.ts";
-import { COMPUTE_METHOD, curriculumOf, FIGHT_HORIZON, FIRST_RUNS, foretold, judge, ratingHistory, saidOf, skillStep, skillTasks, strongest, wholeDrill } from "../src/app/hub-record.ts";
+import { COMPUTE_METHOD, FIGHT_HORIZON, FIRST_RUNS, foretold, judge, ratingHistory, saidOf, skillStep, skillTasks, strongest } from "../src/app/hub-record.ts";
 
 /**
  * The hub's skill workflow carried a skill from nothing to closed only in pieces, each piece
@@ -49,10 +49,8 @@ test("an agent alone takes a skill from not written to installed through the hub
 
     // The look: what `skill.json` (or the settings looked at) counts, in a folder of its counts, its verdict a template's no.
     let looks = 0;
-    const climbs = [];
-    const look = async (body, variation, cell, tuning = null, into = null, climb = null) => {
+    const look = async (body, variation, cell, tuning = null, into = null) => {
       looks++;
-      climbs.push(climb);
       const file = join(root, "src/skill.json");
       if (!tuning && !existsSync(file)) return { failed: "Error: kick/front is not written" };
       const count = tuning ?? JSON.parse(readFileSync(file, "utf8")), code = createHash("sha1").update(JSON.stringify(count)).digest("hex").slice(0, 12);
@@ -210,8 +208,8 @@ test("an agent alone takes a skill from not written to installed through the hub
     const readBefore = fightsRead;
     ok(hub.probe(id, { by: agent, to: "its cell" }));
     await settled();
-    assert.deepEqual([climbs.at(-1), facts.at(-1).to, "fights" in facts.at(-1), fightsRead - readBefore, facts.at(-1).drill], [0, "its cell", false, 0, [moved]],
-      "probed to a level, its look climbs no higher and its fights are not read; its trials are set beside its baseline's as any probe's");
+    assert.deepEqual([facts.at(-1).to, "fights" in facts.at(-1), fightsRead - readBefore, facts.at(-1).drill], ["its cell", false, 0, [moved]],
+      "probed to its cell, its fights are not read; its trials are set beside its baseline's as any probe's");
     // A reading in fights is of committed code and most of an hour, so every try at the head punch was committed to be read (2026-12-07): probed to its first runs in fights, the moments of its baseline's fights are played by themselves on the tree as it stands.
     ok(hub.take(id, agent));
     ok(hub.probe(id, { by: agent, to: FIRST_RUNS }));
@@ -427,7 +425,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       "tuning owner", "priced", "tuned best", "verdict hub true",
       "changed search", "measured change", "judged true same",
       "changed agent", "measured change", "judged true same", "verdict hub true",
-      "changed agent", "measured change", "judged true held",
+      "changed agent", "measured change", "judged true same",
       "verdict looker true",
       "ran fingerprint agent", "ran inventory agent", "ran bank agent", "ran fork agent",
       "changed agent", "measured change", "judged true same",
@@ -441,49 +439,37 @@ test("an agent alone takes a skill from not written to installed through the hub
   }
 });
 
-// The head punch's cell, a still pad it passed 28 of 32 on, read a change to its chamber as better at 29, and fights an hour later as 0.003 worse: the harder rungs its look had played in the same three minutes read it worse, and nothing judged by them.
-test("a change is judged on its whole drill, its harder rungs with its cell", () => {
-  const rung = (name, trials, passed, down, value) => ({ rung: name, trials, passed, down, value });
-  const stood = { trials: 32, passed: 28, down: 0, value: 0.1275, ladder: [rung("moving", 36, 28, 0, 0.153), rung("stepping", 6, 0, 0, 0), rung("guarding", 6, 5, 0, 0.04), rung("punching", 6, 3, 0, -0.937), rung("fights-twin", 94, 27, 2, -0.38)] };
-  const chambered = { trials: 32, passed: 29, down: 0, value: 0.121, ladder: [rung("moving", 36, 28, 1, 0.213), rung("stepping", 6, 0, 0, 0), rung("guarding", 6, 3, 0, 0.036), rung("punching", 6, 3, 0, -1.088), rung("fights-twin", 93, 24, 1, -0.303)] };
-  const counted = ({ trials, passed, down }) => ({ trials, passed, down }), cell = ({ ladder, ...count }) => count;
-  assert.deepEqual([counted(wholeDrill(stood)), counted(wholeDrill(chambered))], [{ trials: 180, passed: 91, down: 2 }, { trials: 179, passed: 87, down: 2 }], "every rung's trials, each weighing the same");
-  assert.equal(judge(cell(stood), cell(chambered)), "better", "by its cell alone, one more of 32");
-  assert.equal(judge(stood, chambered), "worse", "by its whole drill, four fewer");
-  assert.equal(judge(chambered, stood), "better", "and back: a larger share of a rung's trials that counted, one more of them counting");
-  assert.equal(judge(cell(stood), chambered), "better", "a look that climbed no ladder is read by its cell, the trials both played");
-  assert.equal(judge(stood, { ...chambered, ladder: chambered.ladder.map((one) => one.rung === "fights-twin" ? { rung: one.rung, failed: "its bank holds no fights" } : one) }), "better", "as is one a rung of which did not play");
-  // The head punch's aim at the face: +0.0061 ± 0.0021 over its fights' first runs, +0.0022 ± 0.0041 in its fights, and said worse for its drill's counts (2026-12-07).
+// The head punch's aim at the face read +0.0061 ± 0.0021 over its fights' first runs and +0.0022 ± 0.0041 in its fights, and was said worse for its cell's 22 of 32 passed where 30 had (2026-12-07): a change is judged on its fights and, where they do not tell, on their first runs, never on its drill's counts, which told none of its 31 changes the way its fights then did.
+test("a change is judged on its fights, then on their first runs, and never on its drill's counts", () => {
+  const stood = { trials: 32, passed: 30, down: 0, value: 0.1275 }, aimed = { trials: 32, passed: 22, down: 0, value: 0.121 };
   const untold = { mean: 0.0022, se: 0.0041 }, ran = (moved) => ({ level: FIRST_RUNS, moved, se: 0.0021, trials: 2650 });
-  assert.deepEqual([judge(stood, chambered, false, untold, ran(0.0061)), judge(chambered, stood, false, untold, ran(-0.0061)), judge(stood, chambered, false, untold, ran(0.003)), judge(stood, chambered, false, { mean: -0.01, se: 0.0041 }, ran(0.0061)), judge(stood, { ...chambered, passed: 0 }, false, untold, ran(0.0061))],
-    ["better", "worse", "worse", "worse", "worse"], "where its fights do not tell, their own first runs do, before its drill's counts; where neither tells, its drill; its fights first where they tell; and nothing is better that passes no trial");
+  assert.deepEqual([judge(stood, aimed, { against: untold, first: ran(0.0061) }), judge(aimed, stood, { against: untold, first: ran(-0.0061) }), judge(stood, aimed, { against: untold, first: ran(0.003) }),
+    judge(stood, aimed, { against: { mean: -0.01, se: 0.0041 }, first: ran(0.0061) }), judge(stood, aimed), judge(aimed, stood)],
+    ["better", "worse", "same", "worse", "same", "same"], "where its fights do not tell, their own first runs do; where neither tells, it is not told apart; its fights first where they tell; and its cell's counts say nothing either way");
 });
 
-// The head punch's drill was read at every change for days, its cell, five harder rungs and the whole of them, and nothing said whether any of them went the way its fights then did: a change was tried on readings no one had held to the fights.
+// The head punch's drill was read at every change for days, and nothing said whether it went the way its fights then did: a change was tried on readings no one had held to the fights.
 test("each cheaper reading of a change is held to what its fights said of it", () => {
-  const rung = (name, trials, passed) => ({ rung: name, trials, passed, down: 0, value: 0 }), fights = (mean, se) => ({ fights: { against: { states: 966, mean, se } } });
-  const stood = { trials: 32, passed: 28, down: 0, value: 0.1275, ladder: [rung("moving", 36, 28), rung("fights-twin", 94, 27)] };
-  const chambered = { trials: 32, passed: 29, down: 0, value: 0.121, ladder: [rung("moving", 36, 28), rung("fights-twin", 93, 24)] };
+  const fights = (mean, se) => ({ fights: { against: { states: 966, mean, se } } });
+  const stood = { trials: 32, passed: 28, down: 0, value: 0.1275 }, chambered = { trials: 32, passed: 29, down: 0, value: 0.121 };
   const said = saidOf(stood, { ...chambered, ...fights(-0.0031, 0.0013) });
-  assert.deepEqual(curriculumOf(stood), ["its cell", "moving", "fights-twin"], "its curriculum as its look climbed it: its cell, then each harder level");
-  assert.deepEqual(said.map((one) => one.level), ["its cell", "moving", "fights-twin", "its whole drill", "its fights"], "each reading both looks played, the cheapest first, its fights last");
-  assert.deepEqual(said.at(-1), { level: "its fights", moved: -0.0031, se: 0.0013 }, "its fights against its baseline's, state by state");
-  assert.deepEqual(said[0], { level: "its cell", moved: 0.0313, se: 0.0779 }, "a share's move and the error of two shares of 32 trials: one trial more of 32 tells nothing");
-  // A change its fights told worse and no rung told; one a rung told as its fights did; one a rung told the other way; one a rung told alone.
-  const trained = { trials: 32, passed: 28, down: 0, value: 0.2, ladder: [rung("moving", 36, 28), rung("fights-twin", 94, 60)] };
-  const changes = [said, saidOf(stood, { ...trained, ...fights(0.012, 0.003) }), saidOf(trained, { ...stood, ...fights(0.012, 0.003) }), saidOf(stood, { ...trained, ...fights(0.001, 0.003) }), saidOf(stood, trained)];
-  assert.deepEqual(foretold(changes).find((row) => row.level === "fights-twin"), { level: "fights-twin", read: 4, agreed: 1, opposed: 1, missed: 1, alone: 1 },
-    "over the changes read on it and in fights, one not read in fights counting for nothing");
-  assert.deepEqual(foretold(changes).find((row) => row.level === "its cell"), { level: "its cell", read: 4, agreed: 0, opposed: 0, missed: 3, alone: 0 }, "a cell passed nearly whole tells nothing where its fights tell");
-  assert.deepEqual(saidOf({ ...stood, actor: trained }, { ...stood, actor: stood }).find((one) => one.level === "fights-twin"), saidOf(trained, stood).find((one) => one.level === "fights-twin"),
-    "a skill that runs a learned actor is read as it fights, with its actor");
+  assert.deepEqual(said, [{ level: "its cell", moved: 0.0313, se: 0.0779 }, { level: "its fights", moved: -0.0031, se: 0.0013 }],
+    "its cell, a share's move and the error of two shares of 32 trials (one trial more of 32 tells nothing), then its fights against its baseline's, state by state");
+  // A change its fights told and their first runs did not; one the first runs told as its fights did; one they told the other way; one they told alone; one not read in fights.
+  const ran = (moved) => ({ drill: [{ level: FIRST_RUNS, moved, se: 0.003, trials: 1023 }] });
+  const changes = [saidOf(stood, { ...chambered, ...ran(0.001), ...fights(-0.0031, 0.0013) }), saidOf(stood, { ...chambered, ...ran(0.0076), ...fights(0.012, 0.003) }), saidOf(stood, { ...chambered, ...ran(-0.0076), ...fights(0.012, 0.003) }),
+    saidOf(stood, { ...chambered, ...ran(0.0076), ...fights(0.001, 0.003) }), saidOf(stood, { ...chambered, ...ran(0.0076) })];
+  assert.deepEqual(changes[1].map((one) => one.level), ["its cell", FIRST_RUNS, "its fights"], "each reading of a change, the cheapest first, its fights last");
+  assert.deepEqual(foretold(changes), [{ level: "its cell", read: 4, agreed: 0, opposed: 0, missed: 3, alone: 0 }, { level: FIRST_RUNS, read: 4, agreed: 1, opposed: 1, missed: 1, alone: 1 }],
+    "over the changes read on it and in fights, one not read in fights counting for nothing; a cell passed nearly whole tells nothing where its fights tell");
+  const trained = { trials: 32, passed: 20, down: 0, value: 0.2 };
+  assert.deepEqual(saidOf({ ...stood, actor: trained }, { ...stood, actor: stood }), saidOf(trained, stood), "a skill that runs a learned actor is read as it fights, with its actor");
   assert.deepEqual(saidOf(stood, { trials: 0, passed: 0, down: 0, value: null }), [], "a look that did not play says nothing");
-  const byTrial = { level: "fights-twin", moved: 0.012, se: 0.004, trials: 91 };
-  assert.deepEqual(saidOf(stood, { ...chambered, drill: [byTrial] }).map((one) => one.level === "fights-twin" ? one : one.level), ["its cell", "moving", byTrial, "its whole drill"],
-    "a level the hub read trial by trial is read so, in place of its share's move: 24 of 93 against 27 of 94 tells nothing, the same trials side by side do");
-  const ran = { level: FIRST_RUNS, moved: 0.0076, se: 0.003, trials: 1023 };
-  assert.deepEqual(saidOf(stood, { ...chambered, drill: [ran], ...fights(0.0029, 0.0013) }).slice(-2), [ran, { level: "its fights", moved: 0.0029, se: 0.0013 }],
-    "and a level no look counts, its fights' first runs, is a reading of the change too, held to its fights as the rest are");
+  const byTrial = { level: "its cell", moved: 0.012, se: 0.004, trials: 32 };
+  assert.deepEqual(saidOf(stood, { ...chambered, drill: [byTrial] }), [byTrial], "its cell read trial by trial by the hub is read so, in place of its share's move: 29 of 32 against 28 tells nothing, the same trials side by side do");
+  // The record's facts of before hold the rungs a look then climbed past its cell, in its counts and its drill.
+  const climbed = { ladder: [{ rung: "moving", trials: 36, passed: 28, down: 0, value: 0 }] }, moving = { level: "moving", moved: 0.2, se: 0.01, trials: 36 };
+  assert.deepEqual(saidOf({ ...stood, ...climbed }, { ...chambered, ...climbed, drill: [moving], ...fights(-0.0031, 0.0013) }), said, "and such a fact is read by its cell and its fights, as one that holds none");
 });
 
 // Its trial and its install runs cost hours of bouts: a skill gets them only once its fights show it helps.
