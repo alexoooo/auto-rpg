@@ -74,6 +74,9 @@ export function cellOf({ body, skill, loadout = "empty,empty" }) {
   return { body, loadout: held, skill, value: own.value, readings: own.readings(body, held) };
 }
 
+/** `cell`'s skill's curriculum past its own readings (`Skill.curriculum`, `src/evaluation/table/cells.ts`): the rungs that ask more of it, easiest first; none where it declares none. */
+export const curriculumOf = (cell) => TABLE_SKILLS.find((one) => one.name === cell.skill)?.curriculum ?? [];
+
 /** The protocol `reading` plays as `held`: its own (`cell`) or its training twin (`twin`), which every protocol a cell reads names. */
 function protocolOf(reading, held) {
   if (held === "cell") return reading.protocol;

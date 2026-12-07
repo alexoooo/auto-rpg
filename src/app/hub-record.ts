@@ -237,6 +237,19 @@ export interface Count {
   readonly actor?: Count;
 }
 
+/** The first level of a skill's curriculum: its cell's trials, what the table reads it on. */
+export const CELL = "its cell";
+
+/**
+ * **A skill's curriculum as a look climbed it** (`count`, a measure's): its levels by name,
+ * easiest first: its cell's (`CELL`), then each harder one its look is offered trials at
+ * (`Count.ladder`; declared with the table's skill, `Skill.curriculum`,
+ * `src/evaluation/table/cells.ts`). Past the last are its fights (`DEAREST`). A change is
+ * tried up it: a probe to a level (`Probed.to`) plays that level and those below, minutes of
+ * play, each trial set beside its baseline's, and nothing above.
+ */
+export const curriculumOf = (count: Count): string[] => [CELL, ...(count.ladder ?? []).map((rung) => rung.rung)];
+
 /**
  * A look's counts over its **whole drill**: its cell's trials and those of each harder rung it
  * played (`ladder`), a trial weighing the same on whichever rung it was. What a change is judged
@@ -377,6 +390,8 @@ export interface Probed {
   readonly task: string;
   readonly code: string;
   readonly files: readonly string[];
+  /** The level of its curriculum it was probed to (`curriculumOf`), where not the whole of it: that level and those below were played, none above, and no fights read. */
+  readonly to?: string;
   readonly look?: string;
   readonly count?: Count;
   /** How each level of its drill moved from the baseline's it was probed on, trial by trial (`Measured.drill`). */
@@ -754,6 +769,16 @@ export interface Said {
 /** Which way a reading tells a change went: up (1) or down (-1) where it moved past twice its error, else neither (0). */
 export const told = (said: Said): -1 | 0 | 1 => Math.abs(said.moved) > 2 * said.se ? (said.moved > 0 ? 1 : -1) : 0;
 
+/**
+ * The level a fight reading's first runs are read as (`firstRunsOf`,
+ * `research/skills/fight-runs.mjs`): each moment of a real fight where the Mind first ran the skill,
+ * the same under the code changed and the change, set side by side as a drill's trials are. It is
+ * of forks its fights played, and costs nothing more; held to the fights with every other level
+ * (`foretold`), it says whether those moments alone, a third of the forks and a third of each,
+ * would have read each change as the whole reading did.
+ */
+export const FIRST_RUNS = "its first runs in fights";
+
 /** The dearest reading a change is given, which every cheaper one is held to (`foretold`). */
 export const DEAREST = "its fights";
 
@@ -763,14 +788,15 @@ export const DEAREST = "its fights";
  * on its cell, on each harder rung both looks played and on its whole drill (`wholeDrill`), each
  * with the error of two shares of that many trials, or, where the hub set the two looks side by
  * side trial by trial (the fact's `drill`), the mean change of a trial's value and its error, which
- * tells a change a share of 32 cannot; and last, where both were read in fights, its
+ * tells a change a share of 32 cannot; then each level read trial by trial that no look counts
+ * (`FIRST_RUNS`); and last, where both were read in fights, its
  * fights against its baseline's state by state (`DEAREST`, the fact's `against`). A reading is
  * cheap so that a change can be tried on it in place of an hour of fights, which it is worth only
  * as far as it says what the fights then say (`foretold`).
  */
 export function saidOf(before: Count, after: Count & { readonly fights?: FightReading; readonly drill?: readonly Said[] }): Said[] {
   type Share = { readonly trials?: number; readonly passed?: number };
-  const shares = (count: Count): [string, Share][] => [["its cell", count], ...(count.ladder ?? []).filter((rung) => !rung.failed).map((rung): [string, Share] => [rung.rung, rung]),
+  const shares = (count: Count): [string, Share][] => [[CELL, count], ...(count.ladder ?? []).filter((rung) => !rung.failed).map((rung): [string, Share] => [rung.rung, rung]),
     ...(count.ladder?.length ? [["its whole drill", wholeDrill(count)] as [string, Share]] : [])];
   const was = new Map(shares(before.actor ?? before)), byTrial = new Map((after.drill ?? []).map((one) => [one.level, one]));
   const drill = shares(after.actor ?? after).flatMap(([level, { trials: n = 0, passed = 0 }]): Said[] => {
@@ -780,8 +806,8 @@ export function saidOf(before: Count, after: Count & { readonly fights?: FightRe
     const p = passed / n, q = had / m;
     return [{ level, moved: +(p - q).toFixed(4), se: +Math.sqrt(p * (1 - p) / n + q * (1 - q) / m).toFixed(4) }];
   });
-  const against = after.fights && "against" in after.fights ? after.fights.against : undefined;
-  return [...drill, ...(against ? [{ level: DEAREST, moved: against.mean, se: against.se }] : [])];
+  const against = after.fights && "against" in after.fights ? after.fights.against : undefined, rest = (after.drill ?? []).filter((one) => !drill.some((level) => level.level === one.level));
+  return [...drill, ...rest, ...(against ? [{ level: DEAREST, moved: against.mean, se: against.se }] : [])];
 }
 
 /**

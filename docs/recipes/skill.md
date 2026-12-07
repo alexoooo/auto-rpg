@@ -52,9 +52,14 @@ Each step's output is the next step's input. A step that fails goes back to step
   change of stage in `research/looks/<body>/<variation>/<code>/`. Read them against how a person
   does the motion and write `verdict.md` beside them. Git keeps the verdict and `look.json`; the
   command redraws the strips (`19f485bf7`).
-- **A look climbs its skill's ladder**: past its cell's trials, the floor a skill that works passes
-  nearly whole, it plays the skill's harder rungs easiest first (`LADDER`, `research/look.mjs`,
-  keyed by the table's skill as its cell's rungs are; a blow's: a target moving on a rail, a foe
+- **A skill is developed up its curriculum**, declared with the table's skill (`Skill.curriculum`,
+  `src/evaluation/table/cells.ts`): its cell's trials are the first level, the floor a skill that
+  works passes nearly whole, and past them the harder rungs of its drill, easiest first, then its
+  fights. A probe to a level (`POST /tasks/<id>/probe { "by", "to": <level> }`, the task's
+  `curriculum`; `look.mjs --climb`) plays that level and those below, draws no strip and reads no
+  fights: minutes, each trial set beside its baseline's. A change is tried on the lowest level it
+  is meant to move, then the next, and read whole only once those say it is worth its fights.
+  A look climbs all of it: past its cell it plays each harder level (a blow's: a target moving on a rail, a foe
   stepping, guarding, punching back, the moments of fights; the low kick's: a man lying where a
   random start puts him, each foe laid down and fighting back, the moments of fights) and counts each apart (`ladder` in `look.json`, a task's facts and the hub's chart), over up to
   three times its cell's trials (`CLIMB`). A look is a few minutes and a reading in fights a quarter
@@ -71,6 +76,13 @@ Each step's output is the next step's input. A step that fails goes back to step
   look beside its baseline's trial by trial, a probe's too (`drillSaid`, `hub/skill.mjs`; the
   fact's `drill`): the mean change of a trial's value on each level and its error, as its fights
   are read state by state. A count of trials passed tells two codes apart by whole trials of 32.
+  One level of it is of the fights themselves (`FIRST_RUNS`, `firstRunsOf`,
+  `research/skills/fight-runs.mjs`): each moment of a real fight where the Mind first ran the
+  skill, the same fight under both codes until then, what its side dealt less what it took in
+  the third of the fork after it. It costs no play, being of forks its fights played, and is held
+  to the fights as every level is: over the head punch's saved forks it read the arm that won, the
+  training that did nothing and an earlier gain as the whole reading did, from the 36% of forks
+  the punch ran in. Where that holds, those moments alone are the drill that reflects fights.
 - **Judged by one that did not make it**: the hub refuses a verdict by anyone who has changed the
   task's skill; a fresh agent is given only the strips and how a person does the motion. Every
   verdict on the head punch was its own agent's on its own work, and every one was yes.

@@ -7,11 +7,19 @@
  * throw was read, dealt 0.0315 → 0.0362 a throw against the trunk punch's 0.050 beside it.
  */
 
+import { createHash } from "node:crypto";
+
 /** The share of a fork's horizon a run is read over from its pick; a run begun later than that before the fork's end is not read, what it does not having come. */
 const SPAN = 1 / 3;
 
-/** Whether an Option named `name` is `skill`'s own: its name begins with the skill's (a walk to its window names it later, and is no run of it). */
-export const ownRun = (skill, name) => name === skill || name.startsWith(`${skill} `);
+/**
+ * Whether an Option named `name` is `skill`'s own: its name begins with the skill's, or with the
+ * skill said alone, as a body holding one variation of it says it (`strikeSkills`,
+ * `src/minds/option/options/strike-kinds.ts`: `low-kick/front`'s Option is "low-kick foot.right",
+ * and every reading of the low kick's runs was of none). A walk to its window names it later, and is
+ * no run of it.
+ */
+export const ownRun = (skill, name) => { const said = name.split(" ")[0]; return said === skill || said === skill.split("/")[0]; };
 
 /**
  * **The runs of `skill`'s kind in `lines`' forks** (a fight reading's, `horizon` s each), holding it
@@ -50,6 +58,29 @@ export function runsOf(lines, skill, horizon) {
   return rounded(runs);
 }
 
+/**
+ * **The first run of `skill` in each fork holding it**, of `lines`' forks (`horizon` s each): the life
+ * its side dealt less the life it took over a span of the horizon from its pick (`SPAN`; one begun
+ * later than that from the fork's end is not read), named by its state, its trial and every pick
+ * up to it. A fork is the same fight under any code until the skill first runs, so two codes'
+ * runs of one name are one moment of a real fight played both ways, and set side by side
+ * (`pairedOver`, `hub/fights.mjs`) they read a change to the skill as its fights do, without the forks
+ * it never ran in: of the head punch's 3872 forks it ran in 1384, and over the second from each
+ * throw the arm that won it read +0.0076 ± 0.0030 where the whole forks read +0.0029 ± 0.0013, the
+ * training that did nothing 0.4 errors where they read 0.5. A change that moves when the skill
+ * is run moves the names, and is read by its whole forks alone.
+ */
+export function firstRunsOf(lines, skill, horizon) {
+  const span = horizon * SPAN, runs = {};
+  for (const line of lines) for (const fork of line.free ?? []) {
+    const at = fork.picks && fork.blows ? fork.picks.findIndex(([, , name]) => ownRun(skill, name)) : -1, t = fork.picks?.[at]?.[0];
+    if (at < 0 || t + span > horizon) continue;
+    const moment = createHash("sha256").update(JSON.stringify(fork.picks.slice(0, at + 1))).digest("hex").slice(0, 8);
+    runs[`${line.file} ${fork.trial} ${moment}`] = rounded(fork.blows.reduce((net, [when, struck, , , life]) => when < t || when >= t + span ? net : net + (struck === line.side ? -life : life), 0));
+  }
+  return runs;
+}
+
 const rounded = (x) => typeof x === "string" ? x : typeof x === "number" ? Math.round(x * 1e6) / 1e6 : Array.isArray(x) ? x.map(rounded) : Object.fromEntries(Object.entries(x).map(([key, value]) => [key, rounded(value)]));
 
 /** Readings' runs as one (`runsOf`'s, each a tree of sums): every sum added. */
@@ -65,7 +96,7 @@ export function addedRuns(all) {
  * as one. Nothing where no run of the skill was whole.
  */
 export function runsText(runs) {
-  const skill = runs?.skill, own = Object.entries(runs?.held ?? {}).find(([option]) => option === skill);
+  const skill = runs?.skill, own = Object.entries(runs?.held ?? {}).find(([option]) => ownRun(skill, option));
   if (!own?.[1].whole) return "";
   const said = ([option, r]) => {
     const n = r.whole, mean = (sum) => sum / n, se = (squares, m) => Math.sqrt(Math.max(0, squares / n - m ** 2) / Math.max(1, n - 1)), net = mean(r.dealt - r.taken);
@@ -74,7 +105,7 @@ export function runsText(runs) {
     const first = Object.entries(places).sort((a, b) => b[1][0] - a[1][0]).slice(0, 4).map(([place, [count, life]]) => `${place} ${Math.round(count / n * 100)}%${life ? ` (${(life / count).toFixed(3)})` : ""}`).join(", ");
     return `${option}, ${n} of ${r.begun} begun: dealt ${mean(r.dealt).toFixed(4)} ± ${se(r.dealt2, mean(r.dealt)).toFixed(4)}, took ${mean(r.taken).toFixed(4)}, net ${net >= 0 ? "+" : ""}${net.toFixed(4)} ± ${se(r.net2, net).toFixed(4)}, first on ${first}`;
   };
-  const most = (of, n) => Object.entries(of ?? {}).filter(([option, r]) => option !== skill && r.whole).sort((a, b) => b[1].whole - a[1].whole).slice(0, n);
+  const most = (of, n) => Object.entries(of ?? {}).filter(([option, r]) => !ownRun(skill, option) && r.whole).sort((a, b) => b[1].whole - a[1].whole).slice(0, n);
   return `a run with a third of the fork left, what its limb dealt and its side took in that third: holding it, ${[own, ...most(runs.held, 2)].map(said).join("; ")}`
     + (most(runs.without, 1).length ? `; without it, ${most(runs.without, 1).map(said).join("; ")}` : "");
 }
