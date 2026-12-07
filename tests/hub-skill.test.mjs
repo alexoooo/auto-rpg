@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import "./harness/preload-data.mjs"; // the frontier names its fighters from the game's data, as the hub's server loads it
 import { FIGHT_BOUTS, fightReader } from "../hub/fights.mjs";
-import { notWinning, RUNS, STALL } from "../hub/recipe.mjs";
+import { nextOf, notWinning, RUNS, STALL } from "../hub/recipe.mjs";
 import { skillWorkflow } from "../hub/skill.mjs";
 import { addedRuns, firstRunsOf, landedOf, landedText, runsOf, runsText } from "../research/skills/fight-runs.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
@@ -459,6 +459,10 @@ test("a skill is trialled and installed only once its fights show it helps", () 
   assert.match(notWinning({ read: 142, gap: 0.0057, se: 0.0079 }), /does not fight better yet/, "the head punch's reading, +0.006 ± 0.008: no");
   assert.equal(notWinning({ read: 240, gap: 0.0262, se: 0.0081 }), null, "a gap above twice its error: yes");
   assert.match(notWinning({ failed: "the skill was on offer at none of the states forked" }), /not read/, "a reading that failed: no");
+  // The head punch's fingerprint, a run that prices it, was run with its trial not run yet (2026-12-07): its next said "run its trial", the agent's turn, a wait on it was answered at once, and another run could be posted over it.
+  const stage = (name, phase, state) => ({ name, phase, state }), winning = { read: 240, gap: 0.0262, se: 0.0081 };
+  assert.deepEqual(["now", "queued", "ahead"].map((state) => nextOf("t", "change", [stage("trial", "trial", "next"), stage("tune", "tune", "next"), stage("fingerprint", "install", state)], { holder: { by: "hub" }, fights: winning })).map((next) => [next.who, /its (\w+)/.exec(next.say)[1]]),
+    [["hub", "fingerprint"], ["hub", "fingerprint"], ["you", "trial"]], "a run running or asked for is the hub's turn, whichever run is the first not done");
 });
 
 // The head punch's first task rated the fighters its finishes gave the punch to, ten of them, four the highest-rated (the record, 2026-12-05): the task opened after it was to be judged against fighters throwing the punch it was to develop.

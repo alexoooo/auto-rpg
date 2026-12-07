@@ -197,12 +197,14 @@ export function nextOf(id, step, stages, { holder = null, fights, error = null, 
   if (probing) return hub("the hub is probing the working tree as it stands, its look a few minutes, its fights where it is committed about an hour");
   if (step === "look") return { who: "you", say: "have one that has made no change to it, a fresh agent given only its strips and how a person does the motion, say whether they show it",
     call: { ...post("verdict"), body: { by: "<its looker's own name>", looks: "<true or false>", note: "<what the frames show>" } } };
+  // A run running or asked for is the hub's turn whichever stage it is at: a run that prices the skill is run before its trial, the first stage not done (the head punch's fingerprint ran with its next saying "run its trial", yours, and a wait on it was answered at once, 2026-12-07).
+  const busy = stages.find((one) => one.phase !== "develop" && (one.state === "now" || one.state === "queued"));
+  if (busy) return hub(`the hub is running its ${busy.name}`);
   const lost = notWinning(fights);
   // The first stage not done. A run to run again on the code as it stands waits until no other is left: each run that writes moves the code, and asks it again.
   const open = stages.filter((one) => one.phase !== "develop" && one.state !== "done");
   const at = open.find((one) => one.state !== "again" && one.phase !== "close") ?? open[0];
   if (!at || at.state === "ahead") return yours(change(lost ?? "its look said no to the code as it stands"));
-  if (at.state === "now" || at.state === "queued") return hub(`the hub is running its ${at.name}`);
   if (at.state === "failed" && RUNS.find((one) => one.run === at.name)?.rates) return yours(change(`its ${at.name} says ${at.said}`));
   if (at.name === "tune") return yours({ who: "you", say: "tune it, its search run by the hub", call: post("tune") });
   if (at.name === "close") return yours({ who: "you", say: "installed, its finish met: close it, done", call: post("close") });
