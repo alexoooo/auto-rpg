@@ -509,7 +509,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       return void carryKept(id);
     }
     // What the hub says of it, against the code it changed and against the task's best code; the agent decides what to keep.
-    const was = `${counts(s.baseline)} → ${counts(fact)}${byTrial(drill)}`, did = judge(s.baseline, fact, s.tuned, against);
+    const was = `${counts(s.baseline)} → ${counts(fact)}${byTrial(drill)}`, did = judge(s.baseline, fact, s.tuned, against, drill.find((one) => one.level === FIRST_RUNS) ?? null);
     const best = s.best ?? s.baseline, progress = best === s.baseline ? did : judge(best, fact, s.tuned, pairedWith(best));
     record({ type: "judged", at: now(), task: id, commit: change.commit, kept: true, ...(did === "better" ? {} : { did }), progress });
     // A search's best written is the settings already looked at and said to look like the motion: its look's verdict.md says so, as the look gate reads it (`requireLook`).

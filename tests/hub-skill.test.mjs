@@ -425,6 +425,10 @@ test("a change is judged on its whole drill, its harder rungs with its cell", ()
   assert.equal(judge(chambered, stood), "better", "and back: a larger share of a rung's trials that counted, one more of them counting");
   assert.equal(judge(cell(stood), chambered), "better", "a look that climbed no ladder is read by its cell, the trials both played");
   assert.equal(judge(stood, { ...chambered, ladder: chambered.ladder.map((one) => one.rung === "fights-twin" ? { rung: one.rung, failed: "its bank holds no fights" } : one) }), "better", "as is one a rung of which did not play");
+  // The head punch's aim at the face: +0.0061 ± 0.0021 over its fights' first runs, +0.0022 ± 0.0041 in its fights, and said worse for its drill's counts (2026-12-07).
+  const untold = { mean: 0.0022, se: 0.0041 }, ran = (moved) => ({ level: FIRST_RUNS, moved, se: 0.0021, trials: 2650 });
+  assert.deepEqual([judge(stood, chambered, false, untold, ran(0.0061)), judge(chambered, stood, false, untold, ran(-0.0061)), judge(stood, chambered, false, untold, ran(0.003)), judge(stood, chambered, false, { mean: -0.01, se: 0.0041 }, ran(0.0061)), judge(stood, { ...chambered, passed: 0 }, false, untold, ran(0.0061))],
+    ["better", "worse", "worse", "worse", "worse"], "where its fights do not tell, their own first runs do, before its drill's counts; where neither tells, its drill; its fights first where they tell; and nothing is better that passes no trial");
 });
 
 // The head punch's drill was read at every change for days, its cell, five harder rungs and the whole of them, and nothing said whether any of them went the way its fights then did: a change was tried on readings no one had held to the fights.

@@ -727,7 +727,12 @@ export function belowFrontier(events: readonly HubEvent[], group = sameBody): Ma
  * `pairedOver`). The hub says it; the agent decides what to keep. In fights first, what a skill is
  * for: `worse` where they are worse by more than twice their error, and `better` where they are
  * better by that much and it still passes
- * a trial (the look gate), kept though its drill drop. Else on its drill, the whole of it where
+ * a trial (the look gate), kept though its drill drop. Where its fights do not tell, on their own
+ * moments the same way (`first`, the change's `FIRST_RUNS` level: the second from each first
+ * run of the skill in its baseline's fights, read at half the fights' error): the head punch's
+ * aim at the face read +0.0061 ± 0.0021 there and +0.0022 ± 0.0041 in its fights, its gap 0.0229
+ * from 0.0185, and was said worse than the code it changed for 22 of its cell's 32 passed where
+ * 30 had. Else on its drill, the whole of it where
  * both looks climbed the same rungs (`wholeDrill`) and their cells' trials where not: `better` where nothing
  * played before (a skill not written yet) and it plays, or where as many of its cell's trials
  * count, no more go down, and a larger share pass or as large a one at a higher mean value; `same`
@@ -742,9 +747,11 @@ export function belowFrontier(events: readonly HubEvent[], group = sameBody): Ma
  * confirmation, and its installing) a change is held to the look gate alone (`requireLook`: a
  * trial passed), not to the drill's counts: one `worse` that still passes a trial is `held`.
  */
-export function judge(before: Count, after: Count, tuned = false, against: { readonly mean: number; readonly se: number } | null = null): "better" | "same" | "held" | "worse" {
+export function judge(before: Count, after: Count, tuned = false, against: { readonly mean: number; readonly se: number } | null = null, first: Said | null = null): "better" | "same" | "held" | "worse" {
   if (against && against.mean < -2 * against.se) return "worse";
   if (against && against.mean > 2 * against.se && after.passed > 0) return "better";
+  if (first && told(first) < 0) return "worse";
+  if (first && told(first) > 0 && after.passed > 0) return "better";
   const climbed = (count: Count) => (count.ladder ?? []).filter((rung) => !rung.failed && rung.trials).map((rung) => rung.rung).join();
   const [was, now] = climbed(before) === climbed(after) ? [wholeDrill(before), wholeDrill(after)] : [before, after];
   const alike = was.trials === now.trials && was.passed === now.passed && was.down === now.down;
