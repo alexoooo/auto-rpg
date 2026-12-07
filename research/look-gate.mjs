@@ -30,6 +30,9 @@ const filesUnder = (dir) => !existsSync(dir) ? [] : readdirSync(dir).sort().flat
   return statSync(path).isDirectory() ? filesUnder(path) : [relative(ROOT, path).replaceAll("\\", "/")];
 });
 
+/** The capability `skill` is of: the folder of `src/skills/` that holds its code, or none. */
+const groupOf = (skill) => readdirSync(join(ROOT, "src", "skills")).find((one) => existsSync(join(ROOT, "src", "skills", one, skill)));
+
 /**
  * **The code a look is of**: the hash of `skill`'s folder, its group's shared code and their records
  * (`src/skills/<group>/<skill>/`, `src/skills/<group>/shared/`, `assets/skills/<group>/<skill>/`, and
@@ -38,7 +41,7 @@ const filesUnder = (dir) => !existsSync(dir) ? [] : readdirSync(dir).sort().flat
  * the game's. A change to any is another look.
  */
 export function lookCode(variation, tuning = null, hz = undefined) {
-  const skill = variation.split("/")[0], group = readdirSync(join(ROOT, "src", "skills")).find((one) => existsSync(join(ROOT, "src", "skills", one, skill)));
+  const skill = variation.split("/")[0], group = groupOf(skill);
   if (!group) throw new Error(`no skill ${skill} under src/skills`);
   const hash = createHash("sha256").update(JSON.stringify({ variation, tuning, ...(hz === undefined ? {} : { hz }) })), shared = join(ROOT, "src/skills", group, "shared");
   const sharedRecords = !existsSync(shared) ? [] : readdirSync(shared).filter((name) => statSync(join(shared, name)).isDirectory()).sort().map((name) => join(ROOT, "assets/skills", group, name));
@@ -56,7 +59,7 @@ export const holdsNetwork = (value) => !!value && typeof value === "object"
  * (`assets/skills/<group>/<skill>/<variation's name>.json`, `body`'s entry) holds a network.
  */
 export function hasActor(body, variation) {
-  const [skill, name] = variation.split("/"), group = readdirSync(join(ROOT, "src", "skills")).find((one) => existsSync(join(ROOT, "src", "skills", one, skill)));
+  const [skill, name] = variation.split("/"), group = groupOf(skill);
   const record = group && join(ROOT, "assets/skills", group, skill, `${name}.json`);
   return !!record && existsSync(record) && holdsNetwork(JSON.parse(readFileSync(record, "utf8"))[body]);
 }
@@ -68,19 +71,6 @@ export const lookedOf = (record) => record.includes("/") ? record : `${record}/$
 export const lookDir = (body, variation, code) => join(LOOKS, body, variation.replace("/", "-"), code);
 
 /**
- * **The gate** ([the skill recipe](../docs/recipes/skill.md#2-look-at-it)): throws unless the look
- * of `body`'s `variation` (with `tuning`, the search's start or the settings written) at the
- * skill's code now has a verdict that says the movement looks like the motion, the frames'
- * judgment, and a count (`look.json`) of at least one trial its drill passes (`passed`, the
- * evaluation's own success: a strike landed, a travel case met, a rise done): it works some of
- * the time. Where the skill runs a learned actor (`hasActor`) or is to be trained
- * (`training`), the look is of what its authored part does (`readAlone`), and it passes at least
- * `ALONE_FLOOR` of its trials so, authored work first.
- * Every search calls it before it plays a candidate, every training run before it serves a
- * decision, every write of a skill's record or policy before it writes, and every write of a
- * table of predictors (`requireLooks`).
- */
-/**
  * Whether `look` is of the skill's authored part: one played with its actor off (`alone`), or any
  * look of a skill that holds no learned actor (`learned`), which has nothing else to play. The gate
  * asked a skill's first training for a look that says `alone`, which a look says only of a skill
@@ -88,7 +78,24 @@ export const lookDir = (body, variation, code) => join(LOOKS, body, variation.re
  */
 export const readAlone = (look, learned) => !learned || look.alone === true;
 
-export function requireLook({ body, variation, tuning = null, training = false }) {
+/**
+ * **The gate** ([the skill recipe](../docs/recipes/skill.md#2-look-at-it)): throws unless the look
+ * of `body`'s `variation` (with `tuning`, the search's start or the settings written) at the
+ * skill's code now has a verdict that says the movement looks like the motion, the frames'
+ * judgment, read of what its authored part does where the skill runs a learned actor (`hasActor`,
+ * `readAlone`). What is about to work on the skill's drill, a search scored on it (`drill`) or
+ * a training on it (`training`), also needs its count (`look.json`): at least one trial its
+ * drill passes (`passed`, the evaluation's own success: a travel case met, a rise done), so it
+ * works some of the time there; and where the skill runs a learned actor or is to be trained,
+ * its authored part passes at least `ALONE_FLOOR` of its trials, authored work first. What
+ * does not work on the drill reads no count: how many scripted trials a strike passes told none
+ * of its changes as its fights did, so a record's write and a predictor's fit wait on the
+ * frames' judgment alone.
+ * Every search calls it before it plays a candidate, every training run before it serves a
+ * decision, every write of a skill's record or policy before it writes, and every write of a
+ * table of predictors (`requireLooks`).
+ */
+export function requireLook({ body, variation, tuning = null, drill = false, training = false }) {
   const dir = lookDir(body, variation, lookCode(variation, tuning)), verdict = join(dir, "verdict.md"), counts = join(dir, "look.json");
   const how = `npm run look -- ${body} ${variation}${tuning ? " --tuning <its settings>" : ""}, read the strips, and write ${relative(ROOT, verdict)}`;
   if (!existsSync(verdict) || !existsSync(counts)) throw new Error(`no look at ${body}'s ${variation} as its code is now: look at it first (${how})`);
@@ -98,6 +105,7 @@ export function requireLook({ body, variation, tuning = null, training = false }
     throw new Error(`the look at ${body}'s ${variation} (${relative(ROOT, dir)}) is not of it alone, its actor off: look at it again (${how}); the look plays a skill that holds a learned actor alone`);
   if (!/^Looks like the motion: yes\b/m.test(readFileSync(verdict, "utf8")))
     throw new Error(`the look at ${body}'s ${variation} (${relative(ROOT, verdict)}) does not say it looks like the motion: author its code until its frames do (the skill recipe's step 1), then look again`);
+  if (!drill && !training) return;
   if (look.passed === undefined)
     throw new Error(`the look at ${body}'s ${variation} (${relative(ROOT, counts)}) counts no trials its drill passes: look at it again (${how})`);
   if (!(look.passed >= 1))
@@ -109,7 +117,7 @@ export function requireLook({ body, variation, tuning = null, training = false }
 /**
  * **The gate on a table of predictors** (strikes', steps', edges', which a Mind prices by,
  * `research/skills/predictors.mjs`): throws unless each body and skill `fitted` (`{ body, skill }`)
- * passes the gate (`requireLook`) at its code now. A skill not shown working is not priced into
+ * passes the gate (`requireLook`) at its code now. A skill not looked at is not priced into
  * the Mind.
  */
 export function requireLooks(fitted) {

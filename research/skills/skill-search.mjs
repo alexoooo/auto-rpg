@@ -276,7 +276,7 @@ if (!isMainThread && workerData?.search) {
     else if (values.write) {
       const commit = execSync("git rev-parse --short=8 HEAD").toString().trim(), settings = kept === "best" ? found.best.settings : found.start;
       // A best is written only once its look says it still looks like the motion (`npm run look -- <body> <variation> --tuning <its settings>`).
-      if (kept === "best") { try { requireLook({ body, variation: looked, tuning: settings }); } catch (error) { await pool.terminate(); throw error; } }
+      if (kept === "best") { try { requireLook({ body, variation: looked, tuning: settings, drill: true }); } catch (error) { await pool.terminate(); throw error; } }
       const fmt = (x) => x.toFixed(3);
       const made = `Searched on the ${body} at ${commit} (research/skills/skill-search.mjs): CMA over ${search.dims.map(([key]) => key).join(", ")} from ${values.from ?? found.from}, `
         + `${found.checkpoint?.generation ?? found.log.length} generations of ${found.lambda}, on ${search.task} ${search.said(search.search)}, ${found.trials} trials a candidate, ${found.seconds} s; `

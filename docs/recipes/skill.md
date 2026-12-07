@@ -102,13 +102,19 @@ Each step's output is the next step's input. A step that fails goes back to step
 - **Judged by one that did not make it**: the hub refuses a verdict by anyone who has changed the
   task's skill; a fresh agent is given only the strips and how a person does the motion. Every
   verdict on the head punch was its own agent's on its own work, and every one was yes.
-- **No search, training run or record written without a look at its code as it is now**
-  (`requireLook`, `research/look-gate.mjs`, `1f0b04d3e`): its verdict saying "Looks like the
-  motion: yes", the frames' judgment, and its count (`look.json`) at least one trial its drill
-  passes (its evaluation's own success: a strike landed, a travel case met, a rise done), works
-  some of the time measured. A skill whose record holds a learned
+- **No search, training run, record or predictor written without a look at its code as it is
+  now** (`requireLook`, `research/look-gate.mjs`, `1f0b04d3e`): its verdict saying "Looks like
+  the motion: yes", the frames' judgment, and, for a search scored on its drill or a training
+  on it, its count (`look.json`) at least one trial its drill passes (its evaluation's own
+  success: a travel case met, a rise done), works some of the time measured. A skill whose record holds a learned
   actor is looked at alone, its actor off, so both read its authored part. Frames that do not look
   like the motion send it back to step 1; none passed, to step 3.
+- **A drill's count gates only what works on that drill**: how many of its drill's scripted
+  trials pass told none of the head punch's 31 changes or the low kick's 12 as their fights then
+  did (`foretold`, `src/app/hub-record.ts`), so no write of a record and no fit of a predictor
+  waits on a count. The look's verdict gates them; a strike's fights say what it brings. An
+  install of a learned actor still sets its authored part alone beside it on the drill's trials
+  (`installShares`): the one reading that plays both over the same trials.
 - **Looked at again before it is called better.**
 - **See the striking point touch the target in a trace** before anything is tuned: the rat's
   incisors sat inside its skull capsule and every bite closed on nothing (`INCISORS_CLEAR`).
