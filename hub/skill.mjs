@@ -45,7 +45,7 @@
  *   and so to `look`. It reverts nothing: the agent reads the judgement and keeps the change, reverts
  *   it (a commit of its own) or changes it on. What a change does not get past is the gates: a skill
  *   is run through its trial and installed only once its fights show it helps, and closed
- *   only once its finish is met. Its tuning, a search of its settings or a learned actor's training, waits on neither.
+ *   only once its finish is met. Its tuning, where it has a search, waits on neither.
  * - `tune` (the recipe's step 4), begun by the owner or whoever holds it on a code that looks like
  *   the motion and passes a trial, where the skill has a search (`SEARCHES`,
  *   `research/skills/skill-search.mjs`): the hub runs it to its plateau (`--patience 30`, or
@@ -55,10 +55,11 @@
  *   as a change (`changed` by "search"), measured as any other and carrying that yes; a no leaves the
  *   record as it was. A best whose strips are those of the look that stands is judged as that look
  *   was, no looker asked (`carryLook`), and so is any code's look that shows what was already judged (`carryKept`). A search stopped on the page, or by a failure, ends `tuned` `failed`; a hub
- *   started again resumes one running.
+ *   started again resumes one running. A variation with no search has no tune stage, and its
+ *   install waits on none.
  * - `run`, by whoever holds it or the owner: its mirror (`MIRROR`), its strongest fighter holding
  *   the skill against itself without it, and its trial (`TRIAL`), the finish on its panel's
- *   strongest fighter alone, before it is tuned, and once tuned (the recipe's step 5), or at any time for those that price it, each of the recipe's
+ *   strongest fighter alone, and, past its development (its search ended, or with no search its trial met: the recipe's step 5), or at any time for those that price it, each of the recipe's
  *   install runs (`INSTALL`), in its order, on the hub's queue within a budget; what one writes is a
  *   change, measured as any other, and what one prints is its `ran` fact.
  * - `closed` by whoever may act on it,
@@ -146,7 +147,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   const searchesAt = (code = codeKey()) => exported("research/skills/skill-search.mjs", "SEARCHES", code);
   /**
    * The searches of `variation` at `code`, by `SEARCHES`' names for them, in the order they are run: its own or, where it has
-   * none, its skill's (its settings' search), then each named under it (`<variation>/<which>`: a learned actor's training over those settings).
+   * none, its skill's, then each named under it (`<variation>/<which>`).
    */
   const searchesOf = (variation, code = codeKey()) => {
     const named = Object.keys(searchesAt(code)), own = [variation, variation.split("/")[0]].find((name) => named.includes(name));
@@ -154,8 +155,6 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   };
   /** The search of `variation` at `code` a tune runs where none is named: its first, or null where it has none. */
   const searchOf = (variation, code = codeKey()) => searchesOf(variation, code)[0] ?? null;
-  /** Whether `search` trains a learned actor (its `SEARCHES` entry holds `train`), where it tunes settings else. */
-  const trains = (search) => !!searchesAt()[search]?.train;
   /** Do `work` with the hub holding task `id`, let go when it ends. */
   const asHub = async (id, work) => {
     holders.set(id, { by: "hub", since: now() });
@@ -229,10 +228,11 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   /** Task state `s` as the hub shows it on `code`: its step, who holds it, its input, facts, look, its code's fight reading (`fightsOn`, the one its gate decides on), how each cheaper reading of its changes foretold their fights (`foretold`) and stages. */
   const shown = (s, code = codeKey()) => {
     const { task: id, body, variation, cell, hub } = s.task, offered = s.approved === false ? null : s.candidate, looked = offered?.look ?? s.baseline?.look ?? null, step = stepOf(s, code), fights = fightsOn(s);
-    const stages = stagesOf(s, step, code, running.get(id) ?? null, (kind) => jobs.has(`${kind} ${id}`), !notWinning(fights));
+    const search = searchOf(variation, code);
+    const stages = stagesOf(s, step, code, { doing: running.get(id) ?? null, queued: (kind) => jobs.has(`${kind} ${id}`), winning: !notWinning(fights), search });
     return { id, workflow: "skill", step, holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null,
       next: mine(s) ? nextOf(id, step, stages, { holder: holders.get(id) ?? null, fights, error: errors.get(id) ?? null, probing: running.get(id) === "probe" || jobs.has(`probe ${id}`), best: backTo(s, fights) }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
-      input: { instruction: instruction(id, s.task.bar), body, variation, cell, hub, curriculum: s.baseline ? levelsOf(s) : null, panel: s.task.panel ?? null, bar: s.task.bar ?? null, search: searchOf(variation, code), searches: searchesOf(variation, code) },
+      input: { instruction: instruction(id, { bar: s.task.bar, search }), body, variation, cell, hub, curriculum: s.baseline ? levelsOf(s) : null, panel: s.task.panel ?? null, bar: s.task.bar ?? null, search, searches: searchesOf(variation, code) },
       facts: s.facts, baseline: s.baseline, fights: fights ?? null, foretold: foretold(s.changes.map(({ before, after }) => saidOf(before, after))), candidate: offered, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
       looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], shows: looked ? showsOf(looked) : [],
       stages };
@@ -600,9 +600,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    * the strips of its look are byte for byte those first judged at another look,
    * the hub says so of the best (a `verdict` of the hub's, on the
    * candidate) and, on a yes, writes it, asking no looker; a best refused on those strips too. Whether it did.
-   * A verdict is of what was shown, and those strips were judged. A training changes a learned
-   * actor and a look draws its skill with its actor off, so a training's best always shows the
-   * standing look's strips: the head punch's, three hours trained, was shown to a fresh looker as
+   * A verdict is of what was shown, and those strips were judged. A look draws its skill with
+   * its learned actor off, so a best that changes its actor alone shows the standing look's
+   * strips: the head punch's, three hours trained, was shown to a fresh looker as
    * four strips byte-identical to those said to look like the motion, was said not to, and was not
    * written, so what it does in fights was never read.
    */
@@ -626,9 +626,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const { body, variation, cell } = s.task, { out, search, generations, hours = BUDGET_HOURS } = s.tuning;
     await asHub(id, async () => {
       const searched = await script(id, ["research/skills/skill-search.mjs", search, body, "--out", out,
-        ...(generations ? ["--generations", String(generations)] : ["--patience", "30"]), ...(existsSync(join(root, out)) ? ["--resume"] : [])], trains(search) ? null : hours);
-      // Ended by the hub on its readings, a search is confirmed as one ended on its plateau; a training is ended by none of them, and runs the decisions it asks.
-      // (`hours` null: its readings are not watched.)
+        ...(generations ? ["--generations", String(generations)] : ["--patience", "30"]), ...(existsSync(join(root, out)) ? ["--resume"] : [])], hours);
+      // Ended by the hub on its readings, a search is confirmed as one ended on its plateau.
       const stopped = searched.stopped ? { stopped: searched.stopped } : {};
       if (searched.failed) return void tuned(id, out, { failed: searched.failed }, `failed: ${searched.failed}`);
       const confirmed = await script(id, ["research/skills/skill-search.mjs", search, body, "--confirm", out]), report = confirmed.failed ? null : lastJson(confirmed.out);
@@ -867,20 +866,20 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (refusedHours(hours)) return refusedHours(hours);
       const out = `.tmp/hub/${id}/search-${Date.now().toString(36)}.json`;
       record({ type: "tuning", at: now(), by, task: id, code: s.baseline.code, search, out, ...(generations ? { generations } : {}), ...(hours ? { hours } : {}) });
-      commitRecord(`${id}: its search (${search}) begun by ${by}${trains(search) ? ", a training, to the end of its decisions" : `${generations ? `, ${generations} generations` : ", to its plateau"}, within ${hours ?? BUDGET_HOURS} h`}`);
+      commitRecord(`${id}: its search (${search}) begun by ${by}${generations ? `, ${generations} generations` : ", to its plateau"}, within ${hours ?? BUDGET_HOURS} h`);
       holders.delete(id);
       queueJob(id, "search", runSearch);
       return answer(200, shown(stateOf(id)));
     },
 
-    /** Run a task's mirror (at `bouts` where asked) or its trial, or an install run of a task tuned or one that prices it (`RUNS`), by whoever holds it or the owner, in the recipe's order, within `hours` in place of `BUDGET_HOURS`. */
+    /** Run a task's mirror (at `bouts` where asked) or its trial, or an install run of a task whose search has ended where its variation has one, or one that prices it (`RUNS`), by whoever holds it or the owner, in the recipe's order, within `hours` in place of `BUDGET_HOURS`. */
     install(id, { by, run: name, hours, bouts }) {
       const s = stateOf(id), step = RUNS.find((one) => one.run === name), refused = refusedTo(s, by, "installed");
       if (refused) return refused;
       if (!step) return refuse(400, `run: one of ${RUNS.map((one) => one.run).join(", ")}`);
       const at = stepAt(s, codeKey());
       if (at !== "change") return refuse(409, `it is ${at}: a run is on a code kept and looked at`);
-      if (INSTALL.includes(step) && !step.prices && !s.facts.some((f) => f.type === "tuned")) return refuse(409, "it is not tuned: its search ends before it is installed (the recipe's step 4)");
+      if (INSTALL.includes(step) && !step.prices && searchOf(s.task.variation) && !s.facts.some((f) => f.type === "tuned")) return refuse(409, "it is not tuned: its search ends before it is installed (the recipe's step 4)");
       if (step.mirror ? mirrorRefusal(bouts) : bouts !== undefined) return refuse(400, step.mirror ? mirrorRefusal(bouts) : "bouts: its mirror's alone");
       if (!step.prices && notWinning(fightsOn(s))) return refuse(409, notWinning(fightsOn(s)));
       const missing = step.after.filter((before) => !ranOf(s, before)), unmet = missing.filter((before) => unmetOf(s, before));

@@ -181,9 +181,11 @@ Main is pushed and this machine's hub runs it (2026-12-07).
   that price): its first runs +0.005 ± 0.0026 at 2200, its fights +0.0071 ± 0.0054 at 659 states
   (its gap 0.0216 ± 0.0049 at 847), in 3403 s. The same way a fourth time, neither telling; kept,
   level with the face aim alone and what an install's own fit and brings write.
-- [ ] **Search and train on it.** A search and a training run name a level of the curriculum,
-  where each now names a rung of its own
-  ([`skill-search.mjs`](../../research/skills/skill-search.mjs)).
+- [ ] **Search on it.** No strike is searched on its drill: the searches that scored one there
+  are gone ([`skill-search.mjs`](../../research/skills/skill-search.mjs) keeps the ways up,
+  scored on their seconds to rise), since a drill told none of a strike's changes as its fights
+  did. A search scored on a strike's first runs in fights is the work in hand; the tune's budget,
+  resume, stop, confirmation and its best's look and write stay in the hub for it.
 - [ ] **A bar read from it**: whether a skill can reach its bar, read from this level before its
   fights are.
 

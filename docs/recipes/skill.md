@@ -234,6 +234,14 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 ### 4. Tune its timings and gains
 
 - **Only timings and gains, never its shape.**
+- **A search scores on what its skill is for, and no strike is searched on its drill.** The
+  searches there are (`SEARCHES`) are the ways up, scored on the seconds a rise takes. A
+  strike's drill told none of its changes the way its fights then did (the head punch's cell and
+  every harder rung over 31 changes, the low kick's over 12: each task's `foretold`), so a
+  search ranking candidates on it ranks them on nothing its fights reward. A strike's search
+  scored on its first runs in fights is
+  [the work in hand](../plans/2026-12-06-a-cheaper-proxy-for-fights.md). A variation with no
+  search has no tune stage on its task, and is installed with none.
 - **A search is CMA-ES on its drill's twin** (`cmaSearch`; a record's settings by
   `research/skills/skill-search.mjs`, `SEARCHES`), ranking its candidates as its confirmation
   keeps a best: by the score where a candidate loses no more trials than the start, the fewer lost
@@ -246,9 +254,7 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   judged on (its checked best on the worse of its rates) past the start's, or once its budget is
   spent (4 h, or the tune's `hours`); what it has is then confirmed as at a plateau. A variation's
   searches are `SEARCHES`' names for it in the order they run, its own and then each named under
-  it (`<variation>/<which>`), each a tune of its own (`POST /tasks/<id>/tune { by, search }`); one
-  that trains a learned actor (its entry's `train`) is ended by none of the hub's readings or
-  budgets, running the decisions it asks to their end. The head
+  it (`<variation>/<which>`), each a tune of its own (`POST /tasks/<id>/tune { by, search }`). The head
   punch's search ran 14 generations, 7.5 h, to a best of 0.117 against its start's 0.067 at 120 Hz
   that scored 0.027 against 0.045 at 480 Hz; its confirmation kept the record.
 - **Its result is the best it keeps on the worse of its rates**: each best that rises is read at
@@ -261,9 +267,7 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   for byte those of the look that stands is judged as that look was, and no looker is asked
   (`carryLook`, `hub/skill.mjs`), and so is the look of any code measured (`carryKept`): a verdict
   is of what was shown, and the one standing where those frames were first judged stands for every
-  look that shows them, a no as a yes, until the frames change. A training's best always is one,
-  a look drawing its skill with its actor off; what its actor does is read in its counts
-  (`actor.json`) and its fights.
+  look that shows them, a no as a yes, until the frames change.
 - **It ends better** (installed), **flat** (the record kept: this search stopped finding gains,
   never "nothing better exists") **or unfinished** (copied to `research/runs/<skill>-search/` with
   a README and resumed by `--resume`). Its report says which.
@@ -274,12 +278,9 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   [Training](#training) (the run, `1e4dd787`; the punch, `35b6998e`; the club, `4a2354fe`). It adds
   to the controller's pushes and asks its stance (`0b5af8eb`, `7d9ee206`), from scratch or this
   skill's own earlier actor (`d6154220`, `e0bbce4a`).
-- **No tune waits on the skill's fight reading or its trial**, a search or a training: each is how
-  a movement that works some of the time is made to work, gated by its look alone (the look gate;
-  [Training](#training)). The hub held every tune behind both, and the head punch's authored
-  stroke landed 28 of 32 on its pad and read +0.003 ± 0.003 in fights, each blow taking a third of what the trained trunk punch's took on the
-  same place; given that punch's actor it struck its pad with twice the energy, aimed at the trunk.
-  It could not be given its own behind a gate only that actor could pass. The owner, 2026-12-06:
+- **No tune waits on the skill's fight reading or its trial**: a search is how a movement that
+  works some of the time is made to work, gated by its look alone (the look gate). The owner,
+  2026-12-06:
   "I have zero opinion about how to get to a working skill. The hub only exists to facilitate the
   development of working skills. If anything is stopping you from developing a working skill,
   then you must delete it."
@@ -287,7 +288,7 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 ### 5. Install and confirm
 
 - **Its runs are the hub's** (`INSTALL`, `hub/recipe.mjs`; `POST /tasks/<id>/run { by, run }`), once
-  tuned, and those that price it (`prices`: the bank, its forks, the predictor fitted, read and
+  its search has ended or, where its variation has none, once its trial is met, and those that price it (`prices`: the bank, its forks, the predictor fitted, read and
   its brings) at any time it is looked at, its development too: a Mind prices a skill by what its
   forks did on the code they were forked on, so one fitted only at install prices a skill developed
   since as it was. In order: the fingerprint and inventory kept as its reference, the bank, its forks, the predictors fitted,

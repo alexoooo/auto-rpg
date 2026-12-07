@@ -85,13 +85,12 @@ test("an agent alone takes a skill from not written to installed through the hub
         const file = join(root, args[args.indexOf("--out") + 1]);
         mkdirSync(dirname(file), { recursive: true });
         writeFileSync(file, JSON.stringify({ log: [{}], best: { score: 0.3, settings: found(args) } }));
-        // A training's readings rise no more than the search's, and it ends of itself, its decisions done.
-        return spawn(process.execPath, ["-e", `process.stderr.write(${JSON.stringify(stalled)}); ${args[1].endsWith("/actor") ? "" : "setInterval(() => {}, 1000)"}`]);
+        return spawn(process.execPath, ["-e", `process.stderr.write(${JSON.stringify(stalled)}); setInterval(() => {}, 1000)`]);
       }
       return spawn(process.execPath, ["-e", `process.stdout.write(${JSON.stringify(out)})`]);
     };
 
-    let banks = [["option-tuned/man/empty,empty"]];
+    let banks = [["option-tuned/man/empty,empty"]], searches = { "kick/front": {}, "kick/front/actor": {}, "kick/low": {} };
     const facts = [];
     // Its fights: what `skill.json` says it trades in fights (its `fights`, else its drill's value), at the same twelve states each time.
     // A first run's value is over a second of a fork, and whose second is the reading's it is set beside: here each game's windows read every code half a bar further than the game before's.
@@ -144,7 +143,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     let queue = Promise.resolve();
     const hub = skillWorkflow({
       root, facts: () => facts, record: (fact) => facts.push(fact), now: () => new Date().toISOString(), look, node,
-      exported: (module, name) => name === "SEARCHES" ? { "kick/front": {}, "kick/front/actor": { train: {} }, "kick/low": {} } : banks,
+      exported: (module, name) => name === "SEARCHES" ? searches : banks,
       commitRecord: (message, paths = []) => { if (paths.length) git("add", "-f", ...paths); git("commit", "-q", "--allow-empty", "-m", message); },
       run: (job) => { queue = queue.then(job); }, fight, spar, fights, moments,
     });
@@ -316,6 +315,12 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.equal(stages().trial, "failed");
     facts.pop();
     assert.equal(stages().tune, "next");
+    // A variation with no search is installed with no tune: the head punch's task said "tune it" and held its table and its finish behind a search scored on a drill that told none of its 31 changes the way its fights did (2026-12-07).
+    const searched = searches;
+    searches = {};
+    assert.deepEqual([ok(hub.get(id)).input.search, "tune" in stages(), /\btun/.test(ok(hub.get(id)).input.instruction), ok(hub.get(id)).next.say, hub.install(id, { by: agent, run: "table" }).body.error],
+      [null, false, false, "run its fingerprint", "brings first: the recipe's order"], "its trial met, its install runs are next and wait on no tune, and nothing asks for one");
+    searches = searched;
     ok(hub.tune(id, { by: agent }));
     await settled();
     assert.equal(step(), "look", "the search's best awaits a verdict on its look");
@@ -330,13 +335,12 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.equal(step(), "change");
     assert.match(readFileSync(join(root, facts.findLast((f) => f.type === "measured").look, "verdict.md"), "utf8"), /Looks like the motion: yes/,
       "the best written keeps the verdict on its settings in its own look's verdict.md, where the install's fit reads it");
-    // Its second search, a learned actor's training over the settings written: a tune of its own by name, run to its own end, its best judged as the look that stands.
+    // Its second search, named under it: a tune of its own by name, its best, which moves no frame of its look, judged as the look that stands.
     assert.deepEqual(ok(hub.get(id)).input.searches, ["kick/front", "kick/front/actor"], "a variation's searches are its own and those named under it, in the order they run");
     assert.match(hub.tune(id, { by: "owner", search: "kick/low" }).body.error, /search: one of kick\/front's \(kick\/front, kick\/front\/actor\)/, "a tune runs no other variation's search");
     ok(hub.tune(id, { by: "owner", search: "kick/front/actor" }));
     await settled();
     assert.deepEqual(facts.filter((f) => f.type === "tuned").map((f) => f.search), ["kick/front", "kick/front", "kick/front/actor"], "each search's end names it");
-    assert.equal(facts.findLast((f) => f.type === "tuned").stopped, undefined, "a training is ended by none of the hub's readings: it runs to the end of its decisions");
     assert.deepEqual([step(), readFileSync(join(root, "src/skill.json"), "utf8")], ["change", JSON.stringify(trained)],
       "a best that shows the strips of the look that stands is judged as that look was and written, no looker asked: the head punch's training's best, its strips byte for byte "
         + "those said to look like the motion (a look draws its skill with its actor off), was shown to a fresh looker, refused, and never written, so its fights were never read");
@@ -420,7 +424,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       "ran mirror agent", "ran mirror agent", "ran trial agent", "tuning agent", "priced", "tuned best", "verdict looker false", "tuning owner", "priced", "tuned best",
       "verdict looker true",
       "changed search", "measured change", "judged true",
-      "tuning owner", "tuned best", "verdict hub true",
+      "tuning owner", "priced", "tuned best", "verdict hub true",
       "changed search", "measured change", "judged true same",
       "changed agent", "measured change", "judged true same", "verdict hub true",
       "changed agent", "measured change", "judged true held",

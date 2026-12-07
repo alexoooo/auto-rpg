@@ -27,7 +27,7 @@
  *   of) looks like the motion, and what its frames show (`note`), a no left to the agent to act on
  *   (`reverted` on facts from when the hub reverted it); one on a search's best (`candidate`) is on
  *   the look of its settings;
- * - `tuning`: one of the skill's searches (`research/skills/skill-search.mjs`: its settings', or a learned actor's training over them) begun on the code kept, its
+ * - `tuning`: one of the skill's searches (`research/skills/skill-search.mjs`) begun on the code kept, its
  *   progress kept in `out`, run within `hours`; `priced`: what its first reading cost
  *   (`seconds`), and the budget it runs in; `tuned`: how it ended (`stopped` where the hub ended
  *   it on its readings): its best confirmed against the record and looked at (`kept` "best",
@@ -300,7 +300,7 @@ export const FIGHT_HORIZON = 6;
  * it changed the fight (`moved`) and changed it for the better (`beats`); each state's value is kept
  * beside the task's runs, not here. Read on its task's strongest fighter against the others of its
  * panel (`hub/fights.mjs`), each opponent's own states, gap, error and bank (`opponents`); one read
- * before, of its body's Warrior's mirror bank alone (`bank`). A change is judged on it (`judge`), and a skill is tuned and
+ * before, of its body's Warrior's mirror bank alone (`bank`). A change is judged on it (`judge`), and a skill is trialled and
  * installed only once it shows the skill helps (`notWinning`, `hub/recipe.mjs`).
  */
 export type FightReading =
