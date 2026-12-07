@@ -236,7 +236,15 @@ This machine's hub runs main (2026-12-07); main is pushed as far as `57d77ac19`.
   pair's 0.0481; kept, the simpler way and no worse. On those, `turning` 0.04: -0.0017 ± 0.0017
   under 0.08, so 0.08 stands. Four probes, an hour and a quarter from the screening's end. What
   goes to its fights and to a 1760-bout mirror is `elbow` 0, `turning` 0.08, `guarded` false:
-  the largest reading this level has given, and the first its fights can be asked to tell.
+  the largest reading this level has given. **Its fights told it** (`f5a5152bd`, measured in
+  3200 s): +0.012 ± 0.0039 against its baseline at 847 states, its gap 0.0337 ± 0.0049 from
+  0.0216, every opponent's up; the punch's own runs there dealt 0.0442 against 0.0381 and took
+  0.0443 against 0.0452, net -0.0001 ± 0.0012 from -0.0071. The first of five changes measured
+  that the fights tell, and the level had said it an hour before: found by a design in one
+  playing, confirmed by a probe in a quarter of an hour, then by its fights. Its mirror is not
+  played yet. A design asked again now reads with its earlier playings as one, its points drawn
+  anew each time (`835ae0743`): four playings read every setting at the error of a change
+  probed alone.
 - [ ] **Where the throws on nothing go.** 23% of the head punch's first runs touch nothing, and
   a run that touches nothing leaves no blow to say how near it came. A fork now keeps each run's
   nearest pass of its limb to the foe's head (`passes`), and a probe's landing line says, of the
