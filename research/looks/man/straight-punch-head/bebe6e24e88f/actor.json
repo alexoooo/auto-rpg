@@ -1,0 +1,121 @@
+{
+ "body": "man",
+ "variation": "straight-punch/head",
+ "code": "bebe6e24e88f",
+ "tuning": null,
+ "alone": false,
+ "better": "higher",
+ "cell": "man punch strike/still-twin",
+ "trials": 32,
+ "passed": 25,
+ "landed": 25,
+ "down": 0,
+ "ends": [
+  "standing"
+ ],
+ "endedAsItMust": 32,
+ "outcomes": {
+  "elsewhere": 6,
+  "landed": 25,
+  "guarded": 1
+ },
+ "met": {
+  "upperTrunk": 6,
+  "middleTrunk": 1
+ },
+ "struck": {
+  "upperTrunk": 8,
+  "head": 17
+ },
+ "values": {
+  "elsewhere": 0.62,
+  "landed": 0.493,
+  "guarded": 0.271
+ },
+ "trades": {
+  "elsewhere": {
+   "dealt": 0.5062,
+   "taken": 0.0216,
+   "cycle": 0.899
+  },
+  "landed": {
+   "dealt": 0.4844,
+   "taken": 0.0386,
+   "cycle": 0.939
+  },
+  "guarded": {
+   "dealt": 0.3603,
+   "taken": 0.0187,
+   "cycle": 1.258
+  }
+ },
+ "hits": {
+  "landed": {
+   "n": 25,
+   "speed": 8.871,
+   "straight": 0.766,
+   "along": 0.859,
+   "bend": 1.136,
+   "lean": 0.277,
+   "closing": 6,
+   "energy": 26.68,
+   "kg": 1.971,
+   "struck": 8.199
+  }
+ },
+ "rungs": {
+  "still-twin": {
+   "trials": 11,
+   "passed": 5,
+   "landed": 5,
+   "down": 0,
+   "endedAsItMust": 11,
+   "value": 0.611,
+   "each": {
+    "71204170": 0.6905,
+    "addf6dc7": 0.2017,
+    "4020844e": 2.0816,
+    "5c5628b9": 0.8312,
+    "126f066c": 0.2715,
+    "c97d7743": 0.9121,
+    "f3c2cdeb": 0.4458,
+    "7221ba43": 0.6018,
+    "85c41897": 0.281,
+    "47755f0c": 0.1809,
+    "b4d4d922": 0.2213
+   }
+  },
+  "walk-twin": {
+   "trials": 21,
+   "passed": 20,
+   "landed": 20,
+   "down": 0,
+   "endedAsItMust": 21,
+   "value": 0.457,
+   "each": {
+    "e0ccd34b": 0.2574,
+    "567a4219": 0.3755,
+    "615c756f": 0.949,
+    "2deb7661": 0.2629,
+    "875bd901": 0.3098,
+    "1eeda7f2": 0.1949,
+    "9024b69d": 0.0212,
+    "41fd12b2": 0.2764,
+    "7b81550c": 0.5968,
+    "635ffa8e": 0.0722,
+    "4888fe12": 0.306,
+    "256808c0": 1.1402,
+    "af3a8ab9": 0.8597,
+    "4e13cc21": 1.0008,
+    "773e262d": 1.293,
+    "e338cf2c": 0.0204,
+    "aea6f660": 0.3712,
+    "fbceb937": 0.4895,
+    "50c892bb": 0.3405,
+    "b6f0947a": 0.3287,
+    "9a6f75d9": 0.1279
+   }
+  }
+ },
+ "strips": []
+}
