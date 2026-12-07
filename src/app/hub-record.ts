@@ -237,6 +237,19 @@ export interface Count {
   readonly actor?: Count;
 }
 
+/** The first level of a skill's curriculum: its cell's trials, what the table reads it on. */
+export const CELL = "its cell";
+
+/**
+ * **A skill's curriculum as a look climbed it** (`count`, a measure's): its levels by name,
+ * easiest first: its cell's (`CELL`), then each harder one its look is offered trials at
+ * (`Count.ladder`; declared with the table's skill, `Skill.curriculum`,
+ * `src/evaluation/table/cells.ts`). Past the last are its fights (`DEAREST`). A change is
+ * tried up it: a probe to a level (`Probed.to`) plays that level and those below, minutes of
+ * play, each trial set beside its baseline's, and nothing above.
+ */
+export const curriculumOf = (count: Count): string[] => [CELL, ...(count.ladder ?? []).map((rung) => rung.rung)];
+
 /**
  * A look's counts over its **whole drill**: its cell's trials and those of each harder rung it
  * played (`ladder`), a trial weighing the same on whichever rung it was. What a change is judged
@@ -377,6 +390,8 @@ export interface Probed {
   readonly task: string;
   readonly code: string;
   readonly files: readonly string[];
+  /** The level of its curriculum it was probed to (`curriculumOf`), where not the whole of it: that level and those below were played, none above, and no fights read. */
+  readonly to?: string;
   readonly look?: string;
   readonly count?: Count;
   /** How each level of its drill moved from the baseline's it was probed on, trial by trial (`Measured.drill`). */
@@ -781,7 +796,7 @@ export const DEAREST = "its fights";
  */
 export function saidOf(before: Count, after: Count & { readonly fights?: FightReading; readonly drill?: readonly Said[] }): Said[] {
   type Share = { readonly trials?: number; readonly passed?: number };
-  const shares = (count: Count): [string, Share][] => [["its cell", count], ...(count.ladder ?? []).filter((rung) => !rung.failed).map((rung): [string, Share] => [rung.rung, rung]),
+  const shares = (count: Count): [string, Share][] => [[CELL, count], ...(count.ladder ?? []).filter((rung) => !rung.failed).map((rung): [string, Share] => [rung.rung, rung]),
     ...(count.ladder?.length ? [["its whole drill", wholeDrill(count)] as [string, Share]] : [])];
   const was = new Map(shares(before.actor ?? before)), byTrial = new Map((after.drill ?? []).map((one) => [one.level, one]));
   const drill = shares(after.actor ?? after).flatMap(([level, { trials: n = 0, passed = 0 }]): Said[] => {

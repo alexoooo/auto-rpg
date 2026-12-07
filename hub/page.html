@@ -202,7 +202,7 @@ const factText = (f, notes) => ({
   ran: () => `${f.run}: ${firstLine(f.failed ?? f.stopped ?? f.said)}`,
   verdict: () => `${f.looks ? "looks like the motion" : "does not look like the motion"}: ${firstLine(f.note)}`,
   measured: () => f.failed ? `measured: its look failed, ${firstLine(f.failed)}` : `measured: ${counted(f)}`,
-  probed: () => f.failed ? `a try probed, not committed: ${firstLine(f.failed)}` : `a try probed, not committed: ${counted(f.count)}`,
+  probed: () => f.failed ? `a try probed, not committed: ${firstLine(f.failed)}` : `a try probed${f.to ? ` to ${f.to}` : ""}, not committed: ${counted(f.count)}`,
   tuning: () => `its search (${f.search}) begun`,
   tuned: () => `its search ended: ${f.failed ? firstLine(f.failed) : `the ${f.kept} kept`}`,
   closed: () => `closed${"met" in f ? (f.met ? ": done, it fights better" : `, not met${f.note ? `: ${firstLine(f.note)}` : ": it fights no better"}`) : ""}`,
@@ -309,7 +309,7 @@ const progressChart = (task) => {
     const which = m.probe ? `a probe by ${m.by} of the tree before it was committed` : `${m.commit.slice(0, 9)}${m.of === "baseline" ? ", measured as it stood" : ""}`;
     const tip = [`${timeText(m.at)}, ${which}`, m.probe ? null : firstLine(notes.get(m.commit)),
       `its whole drill ${all.passed}/${all.trials} passed, ${all.down} down; its cell ${m.passed}/${m.trials}, value ${m.value ?? "–"}; its look ${looks === undefined ? "not judged" : looks ? "like the motion" : "not like the motion"}`,
-      f ? `fights ${signed(f.gap)} ± ${f.se} at ${f.read} states${f.gap > 2 * f.se ? ": past its gate" : ""}` : m.probe ? "fights not read: they are read of committed code" : `fights not read${m.fights?.failed ? `: ${firstLine(m.fights.failed).slice(0, 120)}` : ""}`, ...by].filter(Boolean).join("\n");
+      f ? `fights ${signed(f.gap)} ± ${f.se} at ${f.read} states${f.gap > 2 * f.se ? ": past its gate" : ""}` : m.to ? `fights not read: probed to ${m.to}` : m.probe ? "fights not read: they are read of committed code" : `fights not read${m.fights?.failed ? `: ${firstLine(m.fights.failed).slice(0, 120)}` : ""}`, ...by].filter(Boolean).join("\n");
     if (f) {
       const color = f.gap - 2 * f.se > 0 ? GOOD : f.gap + 2 * f.se < 0 ? BAD : PLAIN;
       add("line", { x1: x(k), x2: x(k), y1: yGap(f.gap + 2 * f.se), y2: yGap(f.gap - 2 * f.se), stroke: color, "stroke-width": m.probe ? 1 : 2 }, { tip, ...faint });
@@ -334,7 +334,7 @@ ${said}` });
     }
   });
   climbs.forEach((rung, k) => add("text", { x: LEFT - 16, y: drillTop + DRILL + GAP + k * ROW + 11, "text-anchor": "end" }, { text: rung }));
-  if (climbs.length) add("text", { x: 8, y: drillTop + DRILL + GAP + 11 }, { text: "Rung by rung" });
+  if (climbs.length) add("text", { x: 8, y: drillTop + DRILL + GAP + 11 }, { text: "Up its curriculum" });
   add("text", { x: LEFT, y: height - 4 }, { text: timeText(columns[0].at) });
   add("text", { x: width - RIGHT, y: height - 4, "text-anchor": "end" }, { text: `${timeText(columns.at(-1).at)}, ${measures.length} measures and ${columns.length - measures.length} probes in order` });
   return done(note("Each column a code the hub measured, and, fainter and smaller, each probe between them: a look at the tree before it was committed, read on its drill in a few minutes and in fights only where nothing of the game was left uncommitted. Above: what holding the skill is worth in fights, a dot with twice its error either side; green is past the gate (the whole whisker above 0), red is worse than not holding it, grey is not told apart, × not read; a dashed line is its panel drawn again. Below: the share of its whole drill it passed, every rung's trials together, what a change is judged on; the dot green where its look was judged like the motion, red where not; ▾ the trials it fell in. Rung by rung, where its look climbed its ladder: its cell, the trials a working skill passes nearly whole, then the drill's harder rungs, the hardest lowest, each square the greener the more of its trials there it passed. Hover for the numbers."));

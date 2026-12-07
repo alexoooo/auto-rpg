@@ -12,7 +12,7 @@ import { skillWorkflow } from "../hub/skill.mjs";
 import { addedRuns, firstRunsOf, runsOf, runsText } from "../research/skills/fight-runs.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { characterNamed, modelCharacter } from "../src/core/bodies/models.ts";
-import { COMPUTE_METHOD, FIGHT_HORIZON, FIRST_RUNS, foretold, judge, ratingHistory, saidOf, skillStep, skillTasks, strongest, wholeDrill } from "../src/app/hub-record.ts";
+import { COMPUTE_METHOD, curriculumOf, FIGHT_HORIZON, FIRST_RUNS, foretold, judge, ratingHistory, saidOf, skillStep, skillTasks, strongest, wholeDrill } from "../src/app/hub-record.ts";
 
 /**
  * The hub's skill workflow carried a skill from nothing to closed only in pieces, each piece
@@ -49,8 +49,10 @@ test("an agent alone takes a skill from not written to installed through the hub
 
     // The look: what `skill.json` (or the settings looked at) counts, in a folder of its counts, its verdict a template's no.
     let looks = 0;
-    const look = async (body, variation, cell, tuning = null, into = null) => {
+    const climbs = [];
+    const look = async (body, variation, cell, tuning = null, into = null, climb = null) => {
       looks++;
+      climbs.push(climb);
       const file = join(root, "src/skill.json");
       if (!tuning && !existsSync(file)) return { failed: "Error: kick/front is not written" };
       const count = tuning ?? JSON.parse(readFileSync(file, "utf8")), code = createHash("sha1").update(JSON.stringify(count)).digest("hex").slice(0, 12);
@@ -92,8 +94,9 @@ test("an agent alone takes a skill from not written to installed through the hub
     let banks = [["option-tuned/man/empty,empty"]];
     const facts = [];
     // Its fights: what `skill.json` says it trades in fights (its `fights`, else its drill's value), at the same twelve states each time.
-    let error = 0, unbanked = false, scribbled = false;
+    let error = 0, unbanked = false, scribbled = false, fightsRead = 0;
     const fights = async () => {
+      fightsRead++;
       if (scribbled) writeFileSync(join(root, "README"), "an agent's edit while it is measured\n");
       scribbled = false;
       const file = join(root, "src/skill.json");
@@ -184,6 +187,15 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.deepEqual(facts.at(-1).drill, [moved], "and sets its trials beside its baseline's, each by its name: how far a trial's value moved, and its error");
     assert.equal(git("status", "--porcelain", "--", "src", "research"), "M src/skill.json",
       "and plays it apart from the looks kept, in a folder of its own that Git does not see: 32 of the 36 looks the head punch's tree held uncommitted were its probes', and one played into the folder of the look that stood");
+    // Every try at the head punch was probed whole, seven minutes of look and forty of fights, whichever level it was meant to move (2026-12-06): a probe to a level of its curriculum plays up to it and reads no fights.
+    assert.deepEqual(ok(hub.get(id)).input.curriculum, ["its cell", "its fights"], "a task names its curriculum, its levels easiest first, its fights last");
+    ok(hub.take(id, agent));
+    assert.match(hub.probe(id, { by: agent, to: "its attic" }).body.error, /its curriculum has no level "its attic": "its cell", "its fights"/, "a level its curriculum does not hold is refused, with those it does");
+    const readBefore = fightsRead;
+    ok(hub.probe(id, { by: agent, to: "its cell" }));
+    await settled();
+    assert.deepEqual([climbs.at(-1), facts.at(-1).to, "fights" in facts.at(-1), fightsRead - readBefore, facts.at(-1).drill], [0, "its cell", false, 0, [moved]],
+      "probed to a level, its look climbs no higher and its fights are not read; its trials are set beside its baseline's as any probe's");
     const probed = looks;
     ok(hub.take(id, agent));
     const landing = commit("src/skill.json", skill(1, 0, 0.2), "it lands");
@@ -348,7 +360,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       "changed agent", "measured change", "judged true",
       "changed agent", "measured change", "judged true same",
       "changed agent", "measured change", "judged true same",
-      "probed agent",
+      "probed agent", "probed agent",
       "changed agent", "measured change", "judged true",
       "verdict looker true",
       "changed agent", "measured change", "judged true worse",
@@ -397,6 +409,7 @@ test("each cheaper reading of a change is held to what its fights said of it", (
   const stood = { trials: 32, passed: 28, down: 0, value: 0.1275, ladder: [rung("moving", 36, 28), rung("fights-twin", 94, 27)] };
   const chambered = { trials: 32, passed: 29, down: 0, value: 0.121, ladder: [rung("moving", 36, 28), rung("fights-twin", 93, 24)] };
   const said = saidOf(stood, { ...chambered, ...fights(-0.0031, 0.0013) });
+  assert.deepEqual(curriculumOf(stood), ["its cell", "moving", "fights-twin"], "its curriculum as its look climbed it: its cell, then each harder level");
   assert.deepEqual(said.map((one) => one.level), ["its cell", "moving", "fights-twin", "its whole drill", "its fights"], "each reading both looks played, the cheapest first, its fights last");
   assert.deepEqual(said.at(-1), { level: "its fights", moved: -0.0031, se: 0.0013 }, "its fights against its baseline's, state by state");
   assert.deepEqual(said[0], { level: "its cell", moved: 0.0313, se: 0.0779 }, "a share's move and the error of two shares of 32 trials: one trial more of 32 tells nothing");
