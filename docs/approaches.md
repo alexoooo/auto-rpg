@@ -553,6 +553,16 @@ though it lands on the mark in few trials. What it found:
 - **Open on the head punch**: a third of its runs end on the foe's arm or on nothing, dealing
   under 0.01, and a tenth on the skull at half a head's worth; its lookers fault no shoulder or
   hip turn into the blow, the trunk leaning back at full extension and the other hand dropping.
+  Nothing recorded at its pick tells a throw that lands from one that does not: over the 5283
+  forks of a bank of `bb3654f6f`, held out by state, the price as played foretells 0.107 of the
+  variance of what a throw deals, boosted trees on what the price reads 0.122 and on every fact a
+  fork line holds (range, each body's velocity, facing, guard, contact, both lives and stances)
+  0.102; of what it takes 0, 0.06 and 0.08; of the two's difference nothing, in the forks thrown
+  as in all. So the price, fitted again or given a new column from those facts, is no lever: its
+  fit on that bank (`e101ea955`) read -0.0028 ± 0.0017 on its first runs and -0.004 ± 0.0038 in
+  its fights, and its Options' brings fitted after it (`b29bc9ad6`) gave that back, +0.005 ±
+  0.0026 and +0.0071 ± 0.0054, the gap 0.0216 ± 0.0049 against the face's 0.0229 ± 0.0045. The
+  bodies' poses at the pick (a foe's arm across the line) are in the bank's saves alone, untested.
 
 ## Guarding
 
