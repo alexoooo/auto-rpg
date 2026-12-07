@@ -4,9 +4,12 @@
  * its high, and what each setting's high is worth over its low is read from all of them at once
  * (`effectsOf`). A moment's value is nearly its own draw whatever is changed (a change read
  * beside its baseline, moment by moment, spreads 0.11 to 0.14 where a moment's value spreads
- * 0.09 to 0.12), so a setting's two values, each played at half the moments, are told apart at half again the
- * error one change probed alone is read at, and as many settings as are searched are read in
- * the playing one took.
+ * 0.09 to 0.12), so a setting's two values, each played at half the moments, are told apart at
+ * twice the error one change probed alone is read at (the head punch's 26 settings each at
+ * ± 0.0035 where a change probed alone read at ± 0.0018), and as many settings as are searched
+ * are read in the playing one took. A design played again draws which moment gets which point
+ * anew (`designOf`'s `draw`), and its playings are read as one (`effectsOf`): four of them read
+ * every setting at the error of one probed alone.
  */
 
 /** `value` set at `path` (its keys, dotted) in `into`, the objects on the way made. */
@@ -23,39 +26,56 @@ function setAt(into, path, value) {
  * setting, and each point has its opposite: no two settings go the same way more often than
  * not, so each is read as if alone, and clear of any two acting together. Each point as what it
  * sets (`points`, a `--points` file's list) and where it stands by setting (`sides`: half
- * a step below or above the middle of the two), which `effectsOf` reads.
+ * a step below or above the middle of the two), which `effectsOf` reads. The points in the
+ * order made, or in one drawn by `draw` (a seed, not 0): a moment is given a point by its
+ * place in the list, so another order is another point for each moment.
  */
-export function designOf(dims) {
+export function designOf(dims, draw = 0) {
   let order = 2;
   while (order <= dims.length) order *= 2;
   const ones = (x) => { let n = 0; for (; x; x &= x - 1) n++; return n; }, rows = Array.from({ length: order }, (_, i) => dims.map((_, j) => ones(i & j + 1) % 2 ? -0.5 : 0.5));
-  const sides = rows.flatMap((one) => [one, one.map((s) => -s)]);
+  const made = rows.flatMap((one) => [one, one.map((s) => -s)]), sides = draw ? shuffled(made, draw) : made;
   return { points: sides.map((one) => dims.reduce((point, [path, low, high], j) => setAt(point, path, one[j] < 0 ? low : high), {})), sides };
 }
 
+/** `list` in an order drawn by `seed` (mulberry32, Fisher and Yates). */
+function shuffled(list, seed) {
+  let a = seed >>> 0;
+  const next = () => { a = a + 0x6d2b79f5 >>> 0; let t = Math.imul(a ^ a >>> 15, a | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(next() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+  return out;
+}
+
 /**
- * **What each setting's high is worth over its low**, by least squares over the moments played:
- * each moment's value (`values`, by name) as a sum over the settings of its point's side
- * (`sides`, `designOf`'s; `assigned`: each moment's point) times that setting's worth, and as
+ * **What each setting's high is worth over its low**, by least squares over the moments played
+ * in every one of a design's `playings` (each its `sides`, `designOf`'s in the order it was
+ * played in; `assigned`, each moment's point; `values`, each moment's value, by name):
+ * each moment's value as a sum over the settings of its point's side times that setting's worth, and as
  * much of its baseline's value there (`was`) as the two share, which is little: taking the
  * baseline's whole from each would add its spread to every reading. Each worth with its error,
  * from what the fit leaves; `mean` what the design's moments are worth over the baseline's,
- * moment by moment (the settings' middles, as far as each acts evenly); `n` the moments read.
+ * moment by moment (the settings' middles, as far as each acts evenly); `n` the moments read,
+ * one counted in each playing it was played in, and `playings` how many those were. A moment
+ * played twice is its own draw twice, under two points: what its two values share goes the same
+ * way for a setting as often as not, so the playings are read as one.
  * Null where they are too few to fit.
  */
-export function effectsOf(sides, assigned, values, was) {
-  const names = Object.keys(values).filter((name) => assigned[name] !== undefined && was[name] !== undefined), n = names.length, d = sides[0].length + 2;
+export function effectsOf(playings, was) {
+  const played = playings.flatMap(({ sides, assigned, values }) => Object.keys(values).filter((name) => assigned[name] !== undefined && was[name] !== undefined)
+    .map((name) => ({ side: sides[assigned[name]], value: values[name], was: was[name] })));
+  const n = played.length, d = playings[0].sides[0].length + 2;
   if (n <= d) return null;
-  const before = names.reduce((sum, name) => sum + was[name], 0) / n, rowOf = (name) => [1, was[name] - before, ...sides[assigned[name]]];
+  const before = played.reduce((sum, one) => sum + one.was, 0) / n, rowOf = (one) => [1, one.was - before, ...one.side];
   const xtx = Array.from({ length: d }, () => new Float64Array(d)), xty = new Float64Array(d);
-  for (const name of names) { const x = rowOf(name), y = values[name]; for (let i = 0; i < d; i++) { xty[i] += x[i] * y; for (let j = 0; j < d; j++) xtx[i][j] += x[i] * x[j]; } }
+  for (const one of played) { const x = rowOf(one), y = one.value; for (let i = 0; i < d; i++) { xty[i] += x[i] * y; for (let j = 0; j < d; j++) xtx[i][j] += x[i] * x[j]; } }
   const inverse = inverseOf(xtx);
   if (!inverse) return null;
   const beta = inverse.map((row) => row.reduce((sum, value, j) => sum + value * xty[j], 0));
-  const left = names.reduce((sum, name) => sum + (values[name] - rowOf(name).reduce((s, x, i) => s + x * beta[i], 0)) ** 2, 0) / (n - d);
-  const moved = names.map((name) => values[name] - was[name]), mean = moved.reduce((sum, x) => sum + x, 0) / n, round = (x) => Number(x.toFixed(4));
-  return { n, mean: { value: round(mean), se: round(Math.sqrt(moved.reduce((sum, x) => sum + (x - mean) ** 2, 0) / (n - 1) / n)) },
-    worth: sides[0].map((_, j) => ({ value: round(beta[j + 2]), se: round(Math.sqrt(left * inverse[j + 2][j + 2])) })) };
+  const left = played.reduce((sum, one) => sum + (one.value - rowOf(one).reduce((s, x, i) => s + x * beta[i], 0)) ** 2, 0) / (n - d);
+  const moved = played.map((one) => one.value - one.was), mean = moved.reduce((sum, x) => sum + x, 0) / n, round = (x) => Number(x.toFixed(4));
+  return { n, playings: playings.length, mean: { value: round(mean), se: round(Math.sqrt(moved.reduce((sum, x) => sum + (x - mean) ** 2, 0) / (n - 1) / n)) },
+    worth: playings[0].sides[0].map((_, j) => ({ value: round(beta[j + 2]), se: round(Math.sqrt(left * inverse[j + 2][j + 2])) })) };
 }
 
 /** The inverse of the square matrix `m` by elimination, or null where it has none. */

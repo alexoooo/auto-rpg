@@ -75,7 +75,9 @@ Each step's output is the next step's input. A step that fails goes back to step
   design's (`designOf`, `hub/design.mjs`; `fork-bank.mjs --points`), and what each setting's
   high is worth over its low is read from the one playing (`moments.design`, `effectsOf`): a
   moment's value is nearly its own draw whatever is changed, so twenty settings are read in the
-  minutes one took, each at half again the error one probed alone is read at. One that reads past twice its
+  minutes one took, each at twice the error one probed alone is read at. The same design asked
+  again on the same code draws each moment's point anew and is read with its earlier playings as
+  one (`playings`): four playings read every setting at the error of one probed alone. One that reads past twice its
   error among many is read again before it is believed. Of the runs begun at the baseline's moment its
   fact says too where they landed beside the baseline's (`moments.landed`, `landedOf`): the
   life a run's limb dealt and its side took, and the place most of it went, which tells a change

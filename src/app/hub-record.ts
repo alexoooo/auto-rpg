@@ -340,7 +340,7 @@ export interface Tuned {
  * worth over the baseline's (`mean`), the moments read (`n`) and the file that keeps each
  * moment's point and value (`kept`).
  */
-interface Design { readonly dims: readonly (readonly [string, number, number])[]; readonly n: number; readonly mean: { readonly value: number; readonly se: number }; readonly worth: readonly { readonly value: number; readonly se: number }[]; readonly kept: string }
+interface Design { readonly dims: readonly (readonly [string, number, number])[]; readonly n: number; readonly playings?: number; readonly mean: { readonly value: number; readonly se: number }; readonly worth: readonly { readonly value: number; readonly se: number }[]; readonly kept: string }
 /**
  * What first runs traded, summed (`landedOf`): the life their limbs dealt, the life their sides took, and by the place that took most of a run's, how many runs and the life dealt in them;
  * and by that place, where their forks kept it, the limb's nearest pass to the foe's head over a run (`near`): how many runs hold one, summed over them how far off the head it was and

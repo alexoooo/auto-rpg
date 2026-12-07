@@ -125,7 +125,7 @@ export const inMoments = (m) => !m || m.failed ? "" : `; of its baseline's ${m.a
 const designText = (design) => {
   if (!design?.worth) return "";
   const signed = (x) => `${x.value >= 0 ? "+" : ""}${x.value} ± ${x.se}`, by = design.dims.map(([path, low, high], j) => ({ path, low, high, ...design.worth[j] })).sort((a, b) => Math.abs(b.value / (b.se || 1)) - Math.abs(a.value / (a.se || 1)));
-  return `; its design of ${design.dims.length} settings at ${design.n} moments, its mean ${signed(design.mean)} over its baseline; each setting's high over its low: ${by.map((one) => `${one.path.split(".").at(-1)} ${one.low} to ${one.high} ${signed(one)}`).join(", ")}`;
+  return `; its design of ${design.dims.length} settings at ${design.n} moments${design.playings > 1 ? ` played over ${design.playings} playings` : ""}, its mean ${signed(design.mean)} over its baseline; each setting's high over its low: ${by.map((one) => `${one.path.split(".").at(-1)} ${one.low} to ${one.high} ${signed(one)}`).join(", ")}`;
 };
 
 /** A fight reading in words. */

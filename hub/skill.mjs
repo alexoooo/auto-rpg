@@ -77,7 +77,7 @@
  */
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { join, relative } from "node:path";
 import { barRefusal, CELL, DEAREST, fightsNow, FIRST_RUNS, foretold, judge, readNow, saidOf, skillStep, skillTasks, strongest, told } from "../src/app/hub-record.ts";
@@ -347,22 +347,31 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    * to by the baseline's own picks, and where the runs begun at the baseline's moment landed.
    * Given a `design` (its settings, each `[path, low, high]`; `hub/design.mjs`), each moment is
    * played under one of its points and nothing is kept as the code's (the playing itself is,
-   * each moment's point, value and nearest pass, in the file its reading names): what each setting's high
-   * is worth over its low, read from every moment's value beside the baseline's own (`was`, its
-   * first runs by name), is its reading's `design`.
+   * each moment's point, value and nearest pass, in the file its reading names, with the order
+   * its points were drawn in, `draw`): what each setting's high is worth over its low, read from
+   * every moment's value beside the baseline's own (`was`, its first runs by name), is its
+   * reading's `design`. A design played before on this code, the same settings at the same
+   * values over the same game's moments, is read with it as one (`playedOf`): each playing
+   * draws its points anew, so a design asked again halves what its settings' errors were by its
+   * fourth playing.
    */
   async function momentsAt(task, code, of, design = null, was = null) {
-    const made = design && designOf(design), stamp = Date.now(), file = made && join(root, ".tmp", "hub", task.task, `points-${stamp}.json`), kept = `.tmp/hub/${task.task}/design-${stamp}.json`;
-    if (made) { mkdirSync(join(root, ".tmp", "hub", task.task), { recursive: true }); writeFileSync(file, JSON.stringify(made.points)); }
+    const dir = join(root, ".tmp", "hub", task.task), stamp = Date.now(), before = design ? playedOf(dir, code, of.game, design) : [];
+    const made = design && designOf(design, stamp), file = made && join(dir, `points-${stamp}.json`), kept = `.tmp/hub/${task.task}/design-${stamp}.json`;
+    if (made) { mkdirSync(dir, { recursive: true }); writeFileSync(file, JSON.stringify(made.points)); }
     const read = await moments(task, of, file);
     if (file) rmSync(file, { force: true });
     if (read.failed) return read;
     const { firstRuns, points, passes, ...summary } = read;
     if (!made) { keepBeside(task.task, code, of.game, firstRuns, passes); return summary; }
-    const said = effectsOf(made.sides, points ?? {}, firstRuns, was ?? {});
-    writeFileSync(join(root, kept), JSON.stringify({ code, game: of.game, dims: design, points: points ?? {}, firstRuns, passes }));
+    const said = effectsOf([...before, { sides: made.sides, assigned: points ?? {}, values: firstRuns }], was ?? {});
+    writeFileSync(join(root, kept), JSON.stringify({ code, game: of.game, dims: design, draw: stamp, points: points ?? {}, firstRuns, passes }));
     return said ? { ...summary, design: { dims: design, ...said, kept } } : { failed: "its design's moments are too few to read its settings from" };
   }
+  /** The playings kept in `dir` of the design `dims` on `code` over `game`'s moments (`momentsAt`'s files), each as `effectsOf` reads one: its points in the order it drew them (`draw`; none kept, the order made). */
+  const playedOf = (dir, code, game, dims) => !existsSync(dir) ? [] : readdirSync(dir).filter((name) => /^design-[0-9]+[.]json$/.test(name)).sort()
+    .map((name) => JSON.parse(readFileSync(join(dir, name), "utf8"))).filter((one) => one.code === code && one.game === game && JSON.stringify(one.dims) === JSON.stringify(dims))
+    .map((one) => ({ sides: designOf(one.dims, one.draw ?? 0).sides, assigned: one.points, values: one.firstRuns }));
   /** Where task `id`'s `code` keeps each trial's value, level by level: its look's (`eachOf`) and its fights' first runs (`FIRST_RUNS`), beside its runs, as its fights' states are (`fightsFile`). */
   const drillFile = (id, code) => `.tmp/hub/${id}/drill-${code}.json`;
   /** The levels task `id`'s `code` keeps (`drillFile`), or null. */
