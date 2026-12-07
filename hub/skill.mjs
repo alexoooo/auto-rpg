@@ -81,7 +81,7 @@ import { join, relative } from "node:path";
 import { barRefusal, CELL, curriculumOf, DEAREST, fightsNow, FIRST_RUNS, foretold, judge, readNow, saidOf, skillStep, skillTasks, strongest, told, wholeDrill } from "../src/app/hub-record.ts";
 import { hasActor, holdsNetwork, lookCode, lookDir } from "../research/look-gate.mjs";
 import { notCode, repository } from "./code.mjs";
-import { FIGHTS, fightReader, inFights, momentsReader, pairedOver, subjectsOf } from "./fights.mjs";
+import { FIGHTS, fightReader, inFights, inMoments, momentsReader, pairedOver, subjectsOf } from "./fights.mjs";
 import { finish } from "./finish.mjs";
 import { BUDGET_HOURS, entrantOf, FINISH, INSTALL, instruction, nextOf, notWinning, ranOf, refereeing, RUNS, STALL, stagesOf, toInstall, TRIAL, unmetOf } from "./recipe.mjs";
 import { ended, errorLine, lastJson } from "./runs.mjs";
@@ -349,8 +349,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   /**
    * The moments of `task`'s fights played by themselves on `code` (`moments`), those the fight
    * reading `of` read (its baseline's): each fork's value over that reading's windows kept as a
-   * fight reading beside it keeps its own (`keepBeside`), and how many were played, read and come
-   * to by the baseline's own picks.
+   * fight reading beside it keeps its own (`keepBeside`), how many were played, read and come
+   * to by the baseline's own picks, and where the runs begun at the baseline's moment landed.
    */
   async function momentsAt(task, code, of) {
     const read = await moments(task, of);
@@ -430,7 +430,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       const played = looked.failed || to !== FIRST_RUNS ? null : await momentsAt(s.task, code, fightsOn(s));
       const failed = looked.failed ?? played?.failed ?? (repo.worktreeKey() !== code ? "the working tree changed while it was looked at" : null), drill = failed ? [] : drillSaid(id, code, looked, s.baseline, fightsOn(s)?.game ?? null);
       record({ type: "probed", at: now(), by, task: id, code, files, ...(climb === null ? {} : { to }), seconds: seconds(), ...(failed ? { failed } : { look: looked.look, count: looked.count, ...(played ? { moments: played } : {}), ...(drill.length ? { drill } : {}), ...(climb === null ? { fights: fought } : {}) }) });
-      commitRecord(`${id}: probed by ${by}${climb === null ? "" : ` to ${to}`}${files.length ? ` (${files.length} files not committed)` : ""}: ${failed ? `failed, ${failed}` : counts({ ...looked.count, fights: fought }) + byTrial(drill)}`);
+      commitRecord(`${id}: probed by ${by}${climb === null ? "" : ` to ${to}`}${files.length ? ` (${files.length} files not committed)` : ""}: ${failed ? `failed, ${failed}` : counts({ ...looked.count, fights: fought }) + byTrial(drill) + inMoments(played)}`);
     });
   }
 

@@ -91,7 +91,7 @@
  * each is one moment G met, met again by the code in hand, whatever it does there. A fork G never
  * ran the skill in has no moment to set one beside, and the fork not holding the skill is not the
  * code's to move. Its last line is each fork's value over G's window, read as a whole fork's is
- * (`{ moments: { firstRuns } }`, `firstRunsOf` beside G's lines) and named the same, so on G
+ * (`{ moments: { firstRuns } }`, `firstRunsOf` beside G's lines; where the runs begun at G's moment landed beside G's own, `landed`, `landedOf`) and named the same, so on G
  * itself it says what G's whole forks said, name by name; and in how many the code in hand came
  * to G's first run by G's own picks (`same`: the others it ran at another time, or not). It
  * writes no line: it names no game, and so plays a tree not committed too, what a change is
@@ -110,7 +110,7 @@ import { defaultLanes } from "../../scripts/lanes.mjs";
 import { commitOf } from "../../scripts/build-identity.mjs";
 import { rolloutPool } from "../rollout-pool.mjs";
 import { MEASURE, nudgesOf } from "../rollouts.mjs";
-import { firstRunOf, firstRunsOf, SPAN } from "../skills/fight-runs.mjs";
+import { firstRunOf, firstRunsOf, landedOf, SPAN } from "../skills/fight-runs.mjs";
 import { bankFor, gameChanged, gameCommit, gameOf } from "./record.mjs";
 
 const USAGE = "usage: node research/minds/fork-bank.mjs <entrant> [<entrant>] [--bank <sha>] [--skill <skill/variation>] [--only <regex>] [--pick] [--before <s>] [--cap 6] [--until 3] [--nudges 4] [--nudge 0.5] [--states N] [--total N] [--horizon H] [--moments <game>] [--workers N]";
@@ -242,9 +242,9 @@ if (moments !== null) {
       console.log(`${Math.min(asked.length, b + batch.length)} of ${asked.length} moments, ${((performance.now() - began) / 60000).toFixed(1)} min`);
     }
   } finally { await pool.close(); }
-  const firstRuns = firstRunsOf([...lines.values()], added, horizon, read), played = Object.keys(firstRuns).length;
+  const firstRuns = firstRunsOf([...lines.values()], added, horizon, read), played = Object.keys(firstRuns).length, landed = landedOf([...lines.values()], added, horizon, read);
   console.log(`the moments of the fights read on the game at ${moments}, of the bank made at ${commit}, on the code in hand: ${asked.length} forks it ran ${added} in played to ${SPAN} s past that first run, ${played} read, ${same} come to by the same picks; ${astray} not started on the bank's poses; ${((performance.now() - began) / 60000).toFixed(1)} min on ${lanes} workers`);
-  console.log(JSON.stringify({ moments: { bank: commit, of: moments, horizon, asked: asked.length, read: played, same, firstRuns } }));
+  console.log(JSON.stringify({ moments: { bank: commit, of: moments, horizon, asked: asked.length, read: played, same, landed, firstRuns } }));
   process.exit(astray ? 1 : 0);
 }
 

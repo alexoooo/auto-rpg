@@ -67,7 +67,10 @@ Each step's output is the next step's input. A step that fails goes back to step
   other trials. The window is the baseline's, so a change to when the Mind takes the skill is
   read too, over the moments the baseline chose (the fact's `moments.same`: the forks the tree
   came to that run in by the baseline's own picks); what the skill brings where the tree runs it
-  and the baseline did not is read by its fights.
+  and the baseline did not is read by its fights. Of the runs begun at the baseline's moment its
+  fact says too where they landed beside the baseline's (`moments.landed`, `landedOf`): the
+  life a run's limb dealt and its side took, and the place most of it went, which tells a change
+  of aim well inside the error of a moment's value.
   A look climbs all of it: past its cell it plays each harder level (a blow's: a target moving on a rail, a foe
   stepping, guarding, punching back, the moments of fights; the low kick's: a man lying where a
   random start puts him, each foe laid down and fighting back, the moments of fights) and counts each apart (`ladder` in `look.json`, a task's facts and the hub's chart), over up to

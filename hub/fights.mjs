@@ -12,7 +12,7 @@ import { basename, join } from "node:path";
 import { entrantOf, FIGHT_HORIZON, pool } from "../src/app/hub-record.ts";
 import { bankFor, gameChanged } from "../research/minds/record.mjs";
 import { FIGHT_BOUTS, FIGHT_GATE, FIGHT_NUDGES } from "../research/skills/fight-gate.mjs";
-import { addedRuns, runsText } from "../research/skills/fight-runs.mjs";
+import { addedRuns, landedText, runsText } from "../research/skills/fight-runs.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { errorLine } from "./runs.mjs";
 
@@ -98,7 +98,8 @@ export function pairedOver(before, after) {
  * each no further than a span past that first run. Each fork's value there named as that
  * reading's are (`firstRuns`, `combinedFights`), how many forks were played (`asked`) and read
  * (`read`), and in how many the code came to that run by the reading's own picks (`same`: in the
- * others it ran the skill at another time, or not); or why there is none. It plays a tree not committed: it
+ * others it ran the skill at another time, or not), and where the runs begun at the reading's
+ * moment landed beside the reading's own (`landed`, `landedOf`); or why there is none. It plays a tree not committed: it
  * writes nothing into a bank.
  */
 export const momentsReader = ({ facts, ranNode }) => async (task, of) => {
@@ -111,9 +112,12 @@ export const momentsReader = ({ facts, ranNode }) => async (task, of) => {
     reads.push({ opponent, ...JSON.parse(ran.out.trim().split("\n").at(-1)).moments });
   }
   if (!reads.length) return { failed: "its baseline read no fights to take moments of" };
-  const sum = (key) => reads.reduce((a, r) => a + r[key], 0);
-  return { asked: sum("asked"), read: sum("read"), same: sum("same"), firstRuns: named(reads, "firstRuns") };
+  const sum = (key) => reads.reduce((a, r) => a + r[key], 0), landed = addedRuns(reads.map((r) => r.landed).filter(Boolean));
+  return { asked: sum("asked"), read: sum("read"), same: sum("same"), ...(landed ? { landed } : {}), firstRuns: named(reads, "firstRuns") };
 };
+
+/** A probe's moments in words (`momentsReader`): how many were played and come to by its baseline's picks, and where its runs landed (`landedText`). */
+export const inMoments = (m) => !m || m.failed ? "" : `; of its baseline's ${m.asked} moments, ${m.same} come to by its picks${landedText(m.landed) ? `; ${landedText(m.landed)}` : ""}`;
 
 /** A fight reading in words. */
 export const inFights = (f) => !f ? "" : f.failed ? `; in fights not read, ${f.failed}`

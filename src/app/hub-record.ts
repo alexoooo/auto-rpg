@@ -383,6 +383,9 @@ export interface Tuned {
   readonly failed?: string;
 }
 
+/** What first runs traded, summed (`landedOf`): the life their limbs dealt, the life their sides took, and by the place that took most of a run's, how many runs and the life dealt in them. */
+interface Landed { readonly dealt: number; readonly taken: number; readonly most: Readonly<Record<string, readonly [number, number]>> }
+
 export interface Probed {
   readonly type: "probed";
   readonly at: string;
@@ -392,8 +395,8 @@ export interface Probed {
   readonly files: readonly string[];
   /** The level of its curriculum it was probed to (`curriculumOf`), where not the whole of it: that level and those below were played, none above, and no fights read. */
   readonly to?: string;
-  /** Probed to its first runs in fights (`FIRST_RUNS`): how many forks of its baseline's fights were played to a span past the skill's first run, and in how many the skill ran. */
-  readonly moments?: { readonly asked: number; readonly read: number; readonly same?: number };
+  /** Probed to its first runs in fights (`FIRST_RUNS`): how many forks of its baseline's fights were played to a span past the skill's first run, in how many the skill ran, how many the code came to by its baseline's picks, and where the runs begun at the baseline's moment landed beside the baseline's own (`landedOf`, `research/skills/fight-runs.mjs`). */
+  readonly moments?: { readonly asked: number; readonly read: number; readonly same?: number; readonly landed?: { readonly runs: number; readonly own: Landed; readonly beside: Landed } };
   readonly look?: string;
   readonly count?: Count;
   /** How each level of its drill moved from the baseline's it was probed on, trial by trial (`Measured.drill`). */

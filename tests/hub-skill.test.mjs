@@ -9,7 +9,7 @@ import "./harness/preload-data.mjs"; // the frontier names its fighters from the
 import { FIGHT_BOUTS, fightReader } from "../hub/fights.mjs";
 import { notWinning, RUNS, STALL } from "../hub/recipe.mjs";
 import { skillWorkflow } from "../hub/skill.mjs";
-import { addedRuns, firstRunsOf, runsOf, runsText } from "../research/skills/fight-runs.mjs";
+import { addedRuns, firstRunsOf, landedOf, landedText, runsOf, runsText } from "../research/skills/fight-runs.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { characterNamed, modelCharacter } from "../src/core/bodies/models.ts";
 import { COMPUTE_METHOD, curriculumOf, FIGHT_HORIZON, FIRST_RUNS, foretold, judge, ratingHistory, saidOf, skillStep, skillTasks, strongest, wholeDrill } from "../src/app/hub-record.ts";
@@ -110,11 +110,11 @@ test("an agent alone takes a skill from not written to installed through the hub
       return { game, horizon: FIGHT_HORIZON, read: 12, value: traded, without: 0, gap: traded, se: error, moved: 1, beats: 1, states, firstRuns: runs(game), ...(beside ? { besideRuns: runs(beside) } : {}), opponents: { foe: { read: 12, gap: traded, se: 0, bank: "" } } };
     };
     // Its fights' moments by themselves: of the twelve states its baseline's reading read (`of`), what `skill.json` on the tree, committed or not, says it trades in fights.
-    const momentsOf = [];
+    const momentsOf = [], LANDED = { runs: 12, own: { dealt: 0.6, taken: 0.2, most: { head: [6, 0.6], nothing: [6, 0] } }, beside: { dealt: 0.3, taken: 0.2, most: { forearm: [12, 0.3] } } };
     const moments = async (task, of) => {
       momentsOf.push(of.read);
       const { value, fights: traded = value } = JSON.parse(readFileSync(join(root, "src/skill.json"), "utf8"));
-      return { asked: 12, read: 12, same: 12, firstRuns: Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`state ${i}`, traded + over(of.game)])) };
+      return { asked: 12, read: 12, same: 12, landed: LANDED, firstRuns: Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`state ${i}`, traded + over(of.game)])) };
     };
     // The fighters on the frontier as the task opens (each rated, its compute read), its panel: a Warrior on its body, and a foe on another that beats it.
     const warrior = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], skills: ["move/move"], mind: "option-tuned" };
@@ -211,7 +211,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     ok(hub.probe(id, { by: agent, to: FIRST_RUNS }));
     await settled();
     assert.deepEqual([facts.at(-1).to, facts.at(-1).files.includes("src/skill.json"), momentsOf, facts.at(-1).moments, "fights" in facts.at(-1), fightsRead - readBefore, facts.at(-1).drill],
-      [FIRST_RUNS, true, [12], { asked: 12, read: 12, same: 12 }, false, 0, [moved, { ...moved, level: FIRST_RUNS }]],
+      [FIRST_RUNS, true, [12], { asked: 12, read: 12, same: 12, landed: LANDED }, false, 0, [moved, { ...moved, level: FIRST_RUNS }]],
       "probed to its first runs in fights, a tree not committed plays the moments its baseline's fights read, each set beside the baseline's same moment, and no fights are read");
     git("stash");
     ok(hub.take(id, agent));
@@ -547,6 +547,13 @@ test("a fight reading says what each run of the skill traded, beside the runs it
   assert.deepEqual([firstRunsOf([moved], "kick/front", 3), firstRunsOf([moved], "kick/front", 3, [{ ...line, file: "a" }]), firstRunsOf([never], "kick/front", 3, [{ ...line, file: "a" }]), firstRunsOf([never], "kick/front", 3)],
     [{ "a 0": 0.3 }, { "a 0": 0.08 }, { "a 0": 0.08 }, {}],
     "beside another reading, each fork is read over that reading's window: a code that ran the skill later, or not at all, is read over the second its baseline ran it in");
+  // A moment's value is what both sides traded in a second, a tenth of a bar from one fork to the next: the head punch's wider window took its runs most on the head from 17% to 12% and those on nothing from 21% to 26%, five errors of a share where its value moved two and a half (2026-12-07).
+  const struck = (blows) => ({ ...line, file: "a", free: [{ ...line.free[0], blows }] });
+  const landed = landedOf([struck([[0.9, "right", "forearm.left", "foot.right", 0.03], [1, "left", "upperTrunk", "hand.right", 0.04]]), { ...struck([]), file: "b" }, { ...moved, file: "c" }], "kick/front", 3, [{ ...line, file: "a" }, { ...line, file: "b" }, { ...line, file: "c" }]);
+  assert.deepEqual(landed, { runs: 2, own: { dealt: 0.03, taken: 0.04, most: { forearm: [1, 0.03], nothing: [1, 0] } }, beside: { dealt: 0.24, taken: 0.08, most: { head: [2, 0.24] } } },
+    "where the first runs landed beside their baseline's: of the forks both ran the skill in at the same moment, what the run's limb dealt and its side took, by the place that took most of it; a run begun at another moment is another throw, and is not set beside");
+  assert.equal(landedText(addedRuns([landed, landed])), "of 4 runs begun at its baseline's moment, a run's limb dealt 0.0150 against 0.1200 and its side took 0.0200 against 0.0400; most of it on head 0% against 100%, forearm 50% against 0%, nothing 50% against 0%",
+    "said a run, each beside its baseline's, and readings against several opponents add up");
   // The low kick's Options are "low-kick foot.right" on a body holding low-kick/front alone, and every reading of its runs read none (2026-12-06).
   const alone = { side: "left", file: "c", free: [fork([[0, "walk", "run to low-kick foot.right's window"], [0.5, "strike", "low-kick foot.right (stance)"]], [[0.9, "right", "thigh", "foot.right", 0.1]])], without: [] };
   assert.deepEqual([runsOf([alone], "low-kick/front", 3).held["low-kick"].whole, Object.values(firstRunsOf([alone], "low-kick/front", 3)), runsText(runsOf([alone], "low-kick/front", 3)).includes("holding it, low-kick, 1 of 1 begun")], [1, [0.1], true],

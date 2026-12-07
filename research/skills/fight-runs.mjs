@@ -39,24 +39,38 @@ const ownWords = (skill) => [skill, skill.split("/")[0]];
  * [runs, life dealt in them]; "nothing" where it struck nothing). Sums, so readings add up; the
  * skill named with them (`skill`), so they are said without it.
  */
+/**
+ * What a run begun `t` s into `fork` traded in its span (`SPAN`): the life the limbs `named`
+ * struck off the foe (all its side's where none is named, `dealt`), the life its `side` took
+ * (`taken`), where those limbs first struck (`first`; null where they struck nothing), and the
+ * place that took most of that life, a body's two sides as one (`most`; null where they took none).
+ */
+function runOf(fork, side, t, named) {
+  let dealt = 0, taken = 0, first = null;
+  const at = {};
+  for (const [when, struck, place, by, life] of fork.blows) {
+    if (when < t || when >= t + SPAN) continue;
+    if (struck === side) taken += life;
+    else if (!named.length || named.includes(by)) { first ??= place; dealt += life; at[sideless(place)] = (at[sideless(place)] ?? 0) + life; }
+  }
+  return { dealt, taken, first, most: Object.entries(at).filter(([, life]) => life > 0).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null };
+}
+/** A place struck, a body's two sides as one. */
+const sideless = (place) => place.replace(/\.(left|right)$/, "");
+/** Every limb that struck in `forks`. */
+const limbsOf = (forks) => [...new Set(forks.flatMap((fork) => fork.blows.map(([, , , by]) => by)))];
+
 export function runsOf(lines, skill, horizon) {
   const forks = lines.flatMap((line) => [["held", line.free ?? []], ["without", line.without ?? []]]
     .flatMap(([which, all]) => all.filter((fork) => fork.picks && fork.blows).map((fork) => ({ which, side: line.side, fork }))));
   const kinds = new Set(forks.flatMap(({ which, fork }) => which === "held" ? fork.picks.filter(([, , name]) => ownRun(skill, name)).map(([, kind]) => kind) : []));
-  const limbs = [...new Set(forks.flatMap(({ fork }) => fork.blows.map(([, , , by]) => by)))];
-  const span = SPAN, runs = { skill, held: {}, without: {} };
+  const limbs = limbsOf(forks.map(({ fork }) => fork)), span = SPAN, runs = { skill, held: {}, without: {} };
   for (const { which, side, fork } of forks) for (const [t, kind, name] of fork.picks) {
     if (!kinds.has(kind)) continue;
     const one = runs[which][name.split(" ")[0]] ??= { begun: 0, whole: 0, dealt: 0, taken: 0, dealt2: 0, net2: 0, first: {} };
     one.begun++;
     if (t + span > horizon) continue;
-    const named = limbs.filter((limb) => name.includes(limb));
-    let dealt = 0, taken = 0, first = null;
-    for (const [at, struck, place, by, life] of fork.blows) {
-      if (at < t || at >= t + span) continue;
-      if (struck === side) taken += life;
-      else if (!named.length || named.includes(by)) { first ??= place; dealt += life; }
-    }
+    const { dealt, taken, first } = runOf(fork, side, t, limbs.filter((limb) => name.includes(limb)));
     one.whole++; one.dealt += dealt; one.taken += taken; one.dealt2 += dealt ** 2; one.net2 += (dealt - taken) ** 2;
     const at = one.first[first ?? "nothing"] ??= [0, 0];
     at[0]++; at[1] += dealt;
@@ -90,6 +104,45 @@ export function firstRunsOf(lines, skill, horizon, beside = lines) {
     if (t !== undefined && fork.blows) runs[name] = rounded(fork.blows.reduce((net, [when, struck, , , life]) => when < t || when >= t + SPAN ? net : net + (struck === line.side ? -life : life), 0));
   }
   return runs;
+}
+
+/**
+ * **Where the first runs of `skill` landed, beside those of the reading a change is set beside**
+ * (`beside`, its baseline's): over the forks in which both readings first ran the skill at the
+ * same moment by the same Option, one throw of one real fight played by both codes, how many
+ * (`runs`) and for each reading (`own`, `beside`), summed, the life the limb its name names
+ * struck off the foe in the span (`dealt`), the life its side took (`taken`), and by the place
+ * that took most of what it dealt, [runs, life dealt in them] (`most`; "nothing" where it dealt
+ * none). What a moment's value does not say: over the head punch's saved forks its change that
+ * widened its window (`0adeba08e`) took the runs most on the head from 17% to 12% and those on
+ * nothing from 21% to 26%, five errors of a share, where a first run's value fell 0.0066, two and
+ * a half of its own (2026-12-07). Sums, so readings add up (`addedRuns`).
+ */
+export function landedOf(lines, skill, horizon, beside) {
+  const forks = [...lines, ...beside].flatMap((line) => (line.free ?? []).filter((fork) => fork.picks && fork.blows)), limbs = limbsOf(forks);
+  const firsts = (all) => new Map(all.flatMap((line) => (line.free ?? []).flatMap((fork) => { const first = firstRunOf(fork, skill, horizon); return first ? [[`${line.file} ${fork.trial}`, { side: line.side, fork, t: first.t, name: fork.picks[first.at][2] }]] : []; })));
+  const was = firsts(beside), sums = () => ({ dealt: 0, taken: 0, most: {} }), landed = { runs: 0, own: sums(), beside: sums() };
+  for (const [name, mine] of firsts(lines)) {
+    const theirs = was.get(name);
+    if (!theirs || theirs.t !== mine.t || theirs.name !== mine.name) continue;
+    landed.runs++;
+    for (const [into, { side, fork, t, name: option }] of [[landed.own, mine], [landed.beside, theirs]]) {
+      const { dealt, taken, most } = runOf(fork, side, t, limbs.filter((limb) => option.includes(limb)));
+      into.dealt += dealt; into.taken += taken;
+      const at = into.most[most ?? "nothing"] ??= [0, 0];
+      at[0]++; at[1] += dealt;
+    }
+  }
+  return rounded(landed);
+}
+
+/** Where first runs landed beside their baseline's, in words (`landedOf`): a run's life dealt and taken, each against its baseline's, and the places most of it went, by how many runs. Nothing where no run was shared. */
+export function landedText(landed) {
+  const n = landed?.runs;
+  if (!n) return "";
+  const { own, beside } = landed, share = (of, place) => Math.round((of.most[place]?.[0] ?? 0) / n * 100);
+  const places = [...new Set([...Object.keys(own.most), ...Object.keys(beside.most)])].sort((a, b) => Math.max(share(own, b), share(beside, b)) - Math.max(share(own, a), share(beside, a))).slice(0, 6);
+  return `of ${n} runs begun at its baseline's moment, a run's limb dealt ${(own.dealt / n).toFixed(4)} against ${(beside.dealt / n).toFixed(4)} and its side took ${(own.taken / n).toFixed(4)} against ${(beside.taken / n).toFixed(4)}; most of it on ${places.map((place) => `${place} ${share(own, place)}% against ${share(beside, place)}%`).join(", ")}`;
 }
 
 /** Where `fork` (a fight reading's, `horizon` s) first runs `skill` with a span of the fork left: its place among the fork's picks (`at`) and when, s from the fork (`t`); null where it does not. */
