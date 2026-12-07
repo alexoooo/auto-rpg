@@ -125,7 +125,12 @@ Main is pushed and this machine's hub runs it (2026-12-07).
   3 s forks). The tally is the task's page (`foretold`). Tried on the moments so far and not
   committed, none up: the trunk's lean 0.355 to 0.15, +0.0003 ± 0.0024 at 2274 (411 by the
   baseline's own picks; its cell 27 to 30 of 32); no walk on past its spot (`deeper` 0.3 to 0),
-  -0.0036 ± 0.0029 at 2070; `recover`, never played.
+  -0.0036 ± 0.0029 at 2070; `recover`, never played; its aim by the surface reader, -0.0032 ±
+  0.0024 at 2274 (65 by the baseline's own picks); `follow` 0.03 on that lean, +0.0022 ± 0.0024.
+  The first change measured (`0adeba08e`: that lean and `follow`, and `band` 0.25, which is of
+  when it is thrown and went to its fights with no probe): its first runs +0.0029 ± 0.0025 at
+  2025, its fights +0.002 ± 0.0048 beside its baseline's at 743 states, in 3321 s. They agree and
+  neither tells: nothing moved. The level's error is half the fights', at a quarter of the time.
 - [ ] **Search and train on it.** A search and a training run name a level of the curriculum,
   where each now names a rung of its own
   ([`skill-search.mjs`](../../research/skills/skill-search.mjs)).
@@ -142,6 +147,9 @@ Main is pushed and this machine's hub runs it (2026-12-07).
   cell's trials play the setting: `deeper` read +0 ± 0 on its cell, which has no walk under way,
   and moved the moments.
 - A skill the Mind seldom takes gives few moments.
+- Where the head punch's gain is, it reads least: the gain is in the throws made before any other
+  strike would be ([the approaches](../approaches.md)), and a change that makes more of those makes
+  them where its baseline made none.
 - The evidence is one skill and three changes.
 
 ## What waits on the owner

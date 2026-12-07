@@ -515,6 +515,21 @@ though it lands on the mark in few trials. What it found:
   0.0014 beside the code before (`a2f989574`): a throw dealt 36.2 against 31.5 thousandths of a
   bar, at half a throw a fork too little to see, and on the drill it drifted to the trunk the seed
   was trained on (head struck 22 to 10 of 32). *Shown.*
+- **The head punch pays where it is thrown before any other strike would be, and nothing where it
+  takes a trunk punch's place.** Over the 2274 forks of game `b1f6a40cc` (6 s, 849 states) in
+  which the Mind holding it ran it with a second left, the second from its first run set beside
+  the same second of the same fork not holding it: +0.0101 ± 0.0026 (dealt less taken, +0.0065
+  against −0.0036), the rest of the fork another +0.0101 ± 0.0043. Where the Mind without it began
+  a strike within half a second of that moment or had one begun in the half second before (71 % of
+  them), every group reads within two errors of nothing (−0.0060 ± 0.0071 where it began one within
+  0.1 s); where it began none for half a second, +0.0504 ± 0.0096 (10 %), and none in the whole
+  second, +0.0248 ± 0.0044 (19 %). By where most of what the second dealt went: the head 16 % of
+  throws, net +0.064; the trunk 33 %, +0.017 to +0.042; the skull 11 %, +0.008; a forearm or an
+  upper arm 26 %, −0.03; nothing 12 %, −0.021. Offered from further off (`band` 0.25 from 0.15,
+  with `lean` 0.15 and `follow` 0.03, `0adeba08e`) it was begun 6757 times against 4539 and
+  ran in 83 % of forks against 71 %, each run poorer (dealt 0.0335 against 0.0374, net −0.0081 ±
+  0.0011 against −0.0033 ± 0.0013), and its fights read +0.002 ± 0.0048 beside the code before at
+  743 states: more throws from further off are not the earlier throws that pay. *Shown.*
 - **Open on the head punch**: on the same place, the upper trunk, it deals 0.050 a throw against
   the trunk punch's 0.131, and a clean head blow 0.101; its hand first meets the foe's hand in 30 %
   of throws and the head or skull in 17 %; and its lookers fault no shoulder or hip turn into the
