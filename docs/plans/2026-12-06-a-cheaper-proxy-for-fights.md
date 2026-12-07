@@ -77,7 +77,11 @@ arithmetic, not yet a measured time.
   6 s forks against its panel); its mirror (minutes at 220 bouts, whole bouts against itself
   without it, ±0.034 a bout, less at more bouts); its trial (its strongest fighter against its
   panel, 110 pairs, ±0.07); its finish (every fighter of its panel, ±0.03). What the mirror
-  foretells of the trial and the finish is read from the record as each is run.
+  foretells of the trial and the finish is read from the record as each is run. The first of each
+  on one code (`b29bc9ad6`): its mirror +0.102 ± 0.033 a bout over a half in 220 bouts (132-1-87),
+  551 s; its trial +0.055 ± 0.06 a bout over 110 pairs (79-0-31 against its base's 73-0-37),
+  827 s. The same way: the mirror three of its errors up, the trial under one of its own, in two
+  thirds of the trial's time.
 
 Main is pushed and this machine's hub runs it (2026-12-07).
 
@@ -173,7 +177,10 @@ Main is pushed and this machine's hub runs it (2026-12-07).
   telling. On those forks no fact a fork line holds at the pick foretells a throw's net (trees
   held out by state: below none; its dealt 0.11 of its variance by the price as played, 0.12 by
   trees on what the predictor reads, 0.10 on every fact), so the price is not where its gain is:
-  the stroke is, which this level reads.
+  the stroke is, which this level reads. The fourth (`b29bc9ad6`: what it brings, read again on
+  that price): its first runs +0.005 ± 0.0026 at 2200, its fights +0.0071 ± 0.0054 at 659 states
+  (its gap 0.0216 ± 0.0049 at 847), in 3403 s. The same way a fourth time, neither telling; kept,
+  level with the face aim alone and what an install's own fit and brings write.
 - [ ] **Search and train on it.** A search and a training run name a level of the curriculum,
   where each now names a rung of its own
   ([`skill-search.mjs`](../../research/skills/skill-search.mjs)).
