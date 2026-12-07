@@ -530,11 +530,26 @@ though it lands on the mark in few trials. What it found:
   ran in 83 % of forks against 71 %, each run poorer (dealt 0.0335 against 0.0374, net −0.0081 ±
   0.0011 against −0.0033 ± 0.0013), and its fights read +0.002 ± 0.0048 beside the code before at
   743 states: more throws from further off are not the earlier throws that pay. *Shown.*
-- **Open on the head punch**: on the same place, the upper trunk, it deals 0.050 a throw against
-  the trunk punch's 0.131, and a clean head blow 0.101; its hand first meets the foe's hand in 30 %
-  of throws and the head or skull in 17 %; and its lookers fault no shoulder or hip turn into the
-  blow and the body folding forward on the return in place of a retraction, the same pitch that is
-  its one fall of 32.
+- **The head punch's lean and hold, for its look; what else its first runs in fights read as
+  nothing.** Probed on the working tree to its first runs in fights (2070 to 2274 moments of game
+  `b1f6a40cc`, each second set beside the same second under the code before). `lean` 0.15 (from
+  0.355), against the body pitching forward at the hips on the return: +0.0003 ± 0.0024, its cell
+  27 to 30 of 32 and its fall gone; with `follow` 0.03 (from 0.08), +0.0022 ± 0.0024. With the
+  band above (`0adeba08e`) a fresh looker said its strips show the motion, where the code before
+  was said not to: the fist back to the guard and the body standing, still leaning back at full
+  extension and the other hand dropped. Read as nothing or worse, each reverted: `deeper` 0 (no
+  walk sent past its spot into the blow; its fall was a walk on into the foe), −0.0036 ± 0.0029;
+  the surface aim at its reader's defaults (an opening on the head, a lane the guard blocks
+  costing), −0.0032 ± 0.0024, its cell 10 of 32; the face, the centre aim 0.05 m lower, −0.001 ±
+  0.0027 at 1829 of 2775, as its fights read before. `recover` 0.2 read +0 ± 0 at every level: the
+  Mind lets the punch go as its stroke ends, so its return is never played. A cell's +0 ± 0 says a
+  setting is not played only where the cell's trials play it: `deeper` read +0 ± 0 on its cell and
+  moved its fights' moments. On its cell's bare blow (12.2 J at 7.41 m/s) neither `rise` 0.03
+  (11.7 J) nor `elbow` 0 (11.9 J, 20 of 32 landed) gave more force; on the head the two strokes
+  deal within 10 % (0.084 a run against a trunk punch straying there, 0.092). *Shown.*
+- **Open on the head punch**: a third of its runs end on the foe's arm or on nothing, dealing
+  under 0.01, and a tenth on the skull at half a head's worth; its lookers fault no shoulder or
+  hip turn into the blow, the trunk leaning back at full extension and the other hand dropping.
 
 ## Guarding
 
