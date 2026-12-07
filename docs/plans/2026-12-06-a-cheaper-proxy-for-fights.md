@@ -244,7 +244,16 @@ This machine's hub runs main (2026-12-07); main is pushed as far as `57d77ac19`.
   playing, confirmed by a probe in a quarter of an hour, then by its fights. Its mirror is not
   played yet. A design asked again now reads with its earlier playings as one, its points drawn
   anew each time (`835ae0743`): four playings read every setting at the error of a change
-  probed alone.
+  probed alone. **The second screening**, the same 26 settings about the point that stands,
+  played twice (5550 moments, each setting ± 0.0025, 44 minutes): `above` 0.35 to 0.65 +0.0075
+  (the same in both playings), `ahead` 0.015 to 0.03 -0.0065, `trunkSpeed` 14 to 26 -0.0051;
+  under twice their error `reach` 0.7 to 0.9 +0.0045, `settle` 0 to 0.05 -0.0044 (it holds 0),
+  `longest` 0.28 to 0.45 -0.0043, `turning` and `brake` ±0.0034; the rest within an error, the
+  trunk's `lean`, `rise`, `through` and `follow` among them, so those four are free to set by
+  the frames. `chamber` read +0.0053 in the first playing and +0.0009 over both: one playing's
+  1.5 errors is nothing. The design's points average -0.0139 ± 0.0017 under the point that
+  stands, so its settings do not simply add and what stands is near a top; the three past twice
+  their error go to one paired probe together.
 - [ ] **Where the throws on nothing go.** 23% of the head punch's first runs touch nothing, and
   a run that touches nothing leaves no blow to say how near it came. A fork now keeps each run's
   nearest pass of its limb to the foe's head (`passes`), and a probe's landing line says, of the
@@ -252,8 +261,17 @@ This machine's hub runs main (2026-12-07); main is pushed as far as `57d77ac19`.
   past it, wide, high or low (`near`). Its first probe held none: the limb was read from the
   last word of a run's name, which ends in its support, so every pass was null. Mended
   (`29177d30f`), and a probe keeps each moment's pass beside its value, to read whether how
-  near a limb came foretells what the run was worth before anything is scored on it. Not yet
-  played.
+  near a limb came foretells what the run was worth before anything is scored on it. **Played**
+  (the second screening): of the runs on nothing 96% pass short of the head, 0.52 m off it
+  (along -0.46), where the baseline's do the same; of those on the upper trunk 66% short and
+  20% low, 0.23 m off; on a forearm 89% short, 0.36 m. So a run on nothing is not aimed wrong:
+  it ends half a metre before the head along its own line. **How near does not foretell what a
+  run is worth**, so nothing is scored on it: over the 981 moments of the two playings that
+  kept a pass, distance against value r -0.11 ± 0.03, and not one way. By fifths of distance:
+  0.09 to 0.16 m, +0.032 ± 0.007; to 0.23 m, 0.000; to 0.33 m, -0.025; to 0.46 m, -0.028;
+  beyond, -0.011 ± 0.004. A throw that ends far short costs little; the costly ones end 0.2
+  to 0.45 m from the head, inside the foe's reach and on its arms or chest. What the reading is
+  for is saying which runs to mend: those a hand's length short, not those that touch nothing.
 - [ ] **What a fresh looker saw** (look `bebe6e24e88f`: 22 landed, 9 elsewhere, 1 missed of 32;
   "looks true, with faults"), and what each takes: the trunk leaning back, within the settings'
   reach (`lean`, `rise`, `turning`, `trunkSpeed`; the screening read none of them); no hip
