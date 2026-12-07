@@ -300,6 +300,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       [[[["kick/front", "move/move"], ["move/move"], 110]], [], true, { bouts: 220, mean: 0.1, se: 0.033 }, [132, 0, 88], 2],
       "the Warrior holding the skill against itself without it, 110 gaps from both sides: each bout's score against a half, and no fighter of the record played");
     assert.equal(stages().mirror, "done");
+    assert.equal(JSON.parse(readFileSync(join(root, mirrored().log), "utf8").split("\n")[1]).length, 220, "each bout it played is kept under its words, in its log: the record keeps its count");
     // A mirror on the same code is set beside none; one on another code says how far it moved since.
     facts.push({ ...mirrored(), code: "another", rated: { ...mirrored().rated, pooled: { bouts: 220, mean: 0.02, se: 0.034 } } });
     ok(hub.take(id, agent)); ok(hub.install(id, { by: agent, run: "mirror", bouts: 40 })); await settled();

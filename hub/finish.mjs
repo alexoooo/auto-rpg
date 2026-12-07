@@ -54,7 +54,8 @@ export const mirrorRefusal = (bouts) => bouts === undefined || (Number.isInteger
  * Task `s`'s mirror on the record `facts`: its strongest fighter holding its variation played
  * by `spar` against itself without it over `bouts` bouts, set beside its mirror `before` on
  * another code (that reading's `code` and `pooled`) where there is one: the reading (`rated`:
- * met, each bout's score less a half as `pooled`) and what it says.
+ * met, each bout's score less a half as `pooled`), what it says, and each bout it played (`played`).
+ * A draw is a half, so it moves the score nowhere and still counts as a bout.
  */
 export async function mirror({ s, facts, spar, bouts = MIRROR_BOUTS, before = null }) {
   const [{ base, holder }] = subjectsOf(facts(), s.task), from = fighterId(base), fighter = fighterId(holder), signed = (x) => `${x >= 0 ? "+" : ""}${x}`;
@@ -65,7 +66,7 @@ export async function mirror({ s, facts, spar, bouts = MIRROR_BOUTS, before = nu
   const said = played.length ? `${met ? "met" : "not met"}: ${signed(pooled.mean)} ± ${pooled.se} a bout over a half, ${fighter} against itself without ${s.task.variation} (${from}) in ${pooled.bouts} bouts, ${tally.join("-")}, `
     + `met unless under a half by more than twice its error${since ? `; ${signed(since.mean)} ± ${since.se} on its mirror on ${since.code}, ${signed(before.mean)} ± ${before.se} over ${before.bouts}` : ""}`
     : `not met: its mirror was not played, ${tried.refused ?? tried.failed ?? "no bouts"}`;
-  return { rated: { met, mirror: { fighter, from, tally, ...(since ? { since } : {}) }, pooled, record: { fighter: best, rating }, fighters: [] }, said };
+  return { rated: { met, mirror: { fighter, from, tally, ...(since ? { since } : {}) }, pooled, record: { fighter: best, rating }, fighters: [] }, said, played };
 }
 
 /**

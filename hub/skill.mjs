@@ -693,7 +693,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   }
 
   /**
-   * Task `id`'s finish (`finish`) as its run `step` asks, or its mirror (`mirror`) at the `bouts` asked, set beside its last on another code against the panel it has now, asked by `by`: its reading kept as its `ran` fact (`rated`), its words in its log;
+   * Task `id`'s finish (`finish`) as its run `step` asks, or its mirror (`mirror`) at the `bouts` asked, set beside its last on another code against the panel it has now, asked by `by`: its reading kept as its `ran` fact (`rated`), its words in its log, and under them each bout a mirror played (a finish's are its fighters', in the record);
    * beside it, the fight reading it was asked on (`fightsOn`, its gap, error and states), so what a gap in fights comes to in bouts is read from the record.
    */
   async function rate(id, step, by, bouts) {
@@ -701,11 +701,11 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     await asHub(id, async () => {
       const reading = fightsOn(s), fights = reading && !reading.failed ? { gap: reading.gap, se: reading.se, read: reading.read } : null;
       const last = step.mirror ? s.facts.findLast((f) => f.type === "ran" && f.run === step.run && f.code !== code && f.rated?.pooled?.se && readNow(s, f.at)) : null;
-      const { rated, said } = step.mirror ? await mirror({ s, facts, spar, bouts, before: last && { code: last.code, ...last.rated.pooled } })
+      const { rated, said, played } = step.mirror ? await mirror({ s, facts, spar, bouts, before: last && { code: last.code, ...last.rated.pooled } })
         : await finish({ s, facts, fight, commit: repo.head(), by: `hub, ${id}'s ${step.run}`, best: !!step.best, notWorse: !!step.notWorse });
       mkdirSync(join(root, dir), { recursive: true });
       const log = `${dir}/${step.run}-${Date.now().toString(36)}.log`;
-      writeFileSync(join(root, log), `${said}\n`);
+      writeFileSync(join(root, log), `${said}\n${played ? `${JSON.stringify(played)}\n` : ""}`);
       record({ type: "ran", at: now(), by, task: id, run: step.run, code, args: [], log, seconds: seconds(), said, rated: { ...rated, fights } });
       commitRecord(`${id}: its ${step.run} run done, ${said.split("\n")[0]}`);
     });
