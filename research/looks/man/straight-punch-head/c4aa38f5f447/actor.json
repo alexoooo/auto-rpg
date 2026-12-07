@@ -7,87 +7,82 @@
  "better": "higher",
  "cell": "man punch strike/still-twin",
  "trials": 32,
- "passed": 26,
- "landed": 26,
+ "passed": 25,
+ "landed": 25,
  "down": 0,
  "ends": [
   "standing"
  ],
  "endedAsItMust": 32,
  "outcomes": {
-  "landed": 26,
-  "elsewhere": 5,
-  "missed": 1
+  "elsewhere": 6,
+  "landed": 25,
+  "guarded": 1
  },
  "met": {
-  "upperTrunk": 5
+  "upperTrunk": 6,
+  "middleTrunk": 1
  },
  "struck": {
-  "middleTrunk": 1,
-  "upperTrunk": 6,
-  "head": 19
+  "upperTrunk": 8,
+  "head": 17
  },
  "values": {
-  "landed": 0.284,
-  "elsewhere": 0.669,
-  "missed": 0.103
+  "elsewhere": 0.62,
+  "landed": 0.493,
+  "guarded": 0.271
  },
  "trades": {
-  "landed": {
-   "dealt": 0.2966,
-   "taken": 0.0342,
-   "cycle": 0.984
-  },
   "elsewhere": {
-   "dealt": 0.452,
-   "taken": 0.016,
-   "cycle": 0.645
+   "dealt": 0.5062,
+   "taken": 0.0216,
+   "cycle": 0.899
   },
-  "missed": {
-   "dealt": 0.1399,
-   "taken": 0.0378,
-   "cycle": 0.992
+  "landed": {
+   "dealt": 0.4844,
+   "taken": 0.0386,
+   "cycle": 0.939
+  },
+  "guarded": {
+   "dealt": 0.3603,
+   "taken": 0.0187,
+   "cycle": 1.258
   }
  },
  "hits": {
   "landed": {
-   "n": 26,
-   "speed": 8.684,
-   "straight": 0.789,
-   "along": 0.897,
-   "bend": 1.259,
-   "lean": 0.338,
-   "closing": 5.829,
-   "energy": 18.564,
-   "kg": 1.593,
-   "struck": 7.119
+   "n": 25,
+   "speed": 8.871,
+   "straight": 0.766,
+   "along": 0.859,
+   "bend": 1.136,
+   "lean": 0.277,
+   "closing": 6,
+   "energy": 26.68,
+   "kg": 1.971,
+   "struck": 8.199
   }
  },
- "nearest": [
-  0.163,
-  0.163,
-  0.163
- ],
  "rungs": {
   "still-twin": {
    "trials": 11,
-   "passed": 6,
-   "landed": 6,
+   "passed": 5,
+   "landed": 5,
    "down": 0,
    "endedAsItMust": 11,
-   "value": 0.533,
+   "value": 0.611,
    "each": {
-    "71204170": 0.358,
-    "addf6dc7": 0.2821,
-    "4020844e": 0.1295,
-    "5c5628b9": 0.3283,
-    "126f066c": 0.2371,
-    "c97d7743": 0.5226,
-    "f3c2cdeb": 0.103,
-    "7221ba43": 0.5448,
-    "85c41897": 2.2002,
-    "47755f0c": 0.1715,
-    "b4d4d922": 0.9811
+    "71204170": 0.6905,
+    "addf6dc7": 0.2017,
+    "4020844e": 2.0816,
+    "5c5628b9": 0.8312,
+    "126f066c": 0.2715,
+    "c97d7743": 0.9121,
+    "f3c2cdeb": 0.4458,
+    "7221ba43": 0.6018,
+    "85c41897": 0.281,
+    "47755f0c": 0.1809,
+    "b4d4d922": 0.2213
    }
   },
   "walk-twin": {
@@ -96,29 +91,29 @@
    "landed": 20,
    "down": 0,
    "endedAsItMust": 21,
-   "value": 0.236,
+   "value": 0.457,
    "each": {
-    "e0ccd34b": 0.257,
-    "567a4219": 0.086,
-    "615c756f": 0.0747,
-    "2deb7661": 0.1117,
-    "875bd901": 0.2042,
-    "1eeda7f2": 0.1528,
-    "9024b69d": 0.5571,
-    "41fd12b2": 0.1076,
-    "7b81550c": 0.4455,
-    "635ffa8e": 0.0706,
-    "4888fe12": 0.0525,
-    "256808c0": 0.1859,
-    "af3a8ab9": 0.3263,
-    "4e13cc21": 0.2185,
-    "773e262d": 0.2137,
-    "e338cf2c": 0.1435,
-    "aea6f660": 0.3586,
-    "fbceb937": 0.655,
-    "50c892bb": 0.1501,
-    "b6f0947a": 0.5105,
-    "9a6f75d9": 0.0814
+    "e0ccd34b": 0.2574,
+    "567a4219": 0.3755,
+    "615c756f": 0.949,
+    "2deb7661": 0.2629,
+    "875bd901": 0.3098,
+    "1eeda7f2": 0.1949,
+    "9024b69d": 0.0212,
+    "41fd12b2": 0.2764,
+    "7b81550c": 0.5968,
+    "635ffa8e": 0.0722,
+    "4888fe12": 0.306,
+    "256808c0": 1.1402,
+    "af3a8ab9": 0.8597,
+    "4e13cc21": 1.0008,
+    "773e262d": 1.293,
+    "e338cf2c": 0.0204,
+    "aea6f660": 0.3712,
+    "fbceb937": 0.4895,
+    "50c892bb": 0.3405,
+    "b6f0947a": 0.3287,
+    "9a6f75d9": 0.1279
    }
   }
  },
@@ -126,136 +121,96 @@
   {
    "rung": "moving",
    "trials": 36,
-   "passed": 16,
-   "landed": 16,
-   "down": 2,
-   "endedAsItMust": 34,
-   "value": 0.26,
+   "passed": 13,
+   "landed": 13,
+   "down": 0,
+   "endedAsItMust": 36,
+   "value": 0.448,
    "each": {
-    "61964103": 0.0083,
+    "61964103": 0.2014,
     "cf01bca2": 0,
-    "9e4d516c": 0.2784,
-    "8546c4d5": 0.3837,
-    "210b2877": 0,
-    "36fa644d": 0.0192,
-    "28bc06b0": 0.6913,
-    "95e1902c": 0.1382,
-    "aecff2e8": 0.3456,
-    "3ee8bc8e": 0.3016,
-    "d59118bb": 0.1374,
-    "86aa7105": 0.4215,
-    "a16a6cb2": 0.0421,
-    "679c1156": 0.7697,
-    "ff4cffa8": 0.2353,
-    "448d4ef6": 0.2457,
-    "6518421f": 0.5126,
-    "e9fc94ab": 0.0629,
-    "1162647f": 0.1187,
+    "9e4d516c": 0.267,
+    "8546c4d5": 0.7332,
+    "210b2877": 0.8692,
+    "36fa644d": 1.2662,
+    "28bc06b0": 1.2598,
+    "95e1902c": 0.3264,
+    "aecff2e8": 0.4694,
+    "3ee8bc8e": 0.3994,
+    "d59118bb": 0.2879,
+    "86aa7105": 0.2403,
+    "a16a6cb2": 0.1104,
+    "679c1156": 0.3801,
+    "ff4cffa8": 0.2552,
+    "448d4ef6": 0.2829,
+    "6518421f": 0.5279,
+    "e9fc94ab": 0.3053,
+    "1162647f": 0.6605,
     "6cce28b5": 0,
-    "0b02ecf5": 1.1664,
-    "cc8f7d89": 0.2099,
-    "4daa3c77": 0,
-    "307ead93": 0.655,
-    "588379b3": 0.4002,
-    "2f6219e9": 0.07,
-    "79610a29": 0.3359,
-    "9cd51d1b": 0.6795,
-    "4ca5003c": 0.4547,
-    "85e7f1ee": 0.0919,
-    "29788caf": 0.2036,
-    "cbfec597": 0.0149,
-    "ae65bea7": 0,
-    "c02b087b": 0.1166,
-    "31278c39": 0.2418,
-    "4ec5496b": 0.019
+    "0b02ecf5": 0.218,
+    "cc8f7d89": 1.1831,
+    "4daa3c77": 1.5566,
+    "307ead93": 0.6952,
+    "588379b3": 0.5568,
+    "2f6219e9": 0.2278,
+    "79610a29": 0.5286,
+    "9cd51d1b": 0.4866,
+    "4ca5003c": 0.0017,
+    "85e7f1ee": 0.2404,
+    "29788caf": 0.1575,
+    "cbfec597": 0.0609,
+    "ae65bea7": 0.4538,
+    "c02b087b": 0.4179,
+    "31278c39": 0.0809,
+    "4ec5496b": 0.4372
    },
    "outcomes": {
-    "outside": 4,
-    "elsewhere": 11,
-    "landed": 16,
-    "fell": 2,
-    "guarded": 2,
-    "missed": 1
+    "outside": 2,
+    "landed": 13,
+    "elsewhere": 21
    },
    "outside": {
-    "aside": 4
+    "aside": 2
    },
    "met": {
-    "upperTrunk": 10,
-    "upperArm.left": 2,
-    "forearm.left": 1
+    "upperTrunk": 20,
+    "middleTrunk": 1
    },
    "struck": {
-    "upperTrunk": 8,
-    "middleTrunk": 1,
-    "head": 7
+    "upperTrunk": 9,
+    "head": 4
    },
    "values": {
     "outside": 0,
-    "elsewhere": 0.338,
-    "landed": 0.346,
-    "fell": 0.014,
-    "guarded": 0.041,
-    "missed": 0
+    "landed": 0.494,
+    "elsewhere": 0.463
    },
    "trades": {
-    "elsewhere": {
-     "dealt": 0.4132,
-     "taken": 0.0174,
-     "cycle": 1.14
-    },
     "landed": {
-     "dealt": 0.3474,
-     "taken": 0.0166,
-     "cycle": 1.088
+     "dealt": 0.4057,
+     "taken": 0.0218,
+     "cycle": 0.859
     },
-    "fell": {
-     "dealt": 0.1855,
-     "taken": 0.0164,
-     "cycle": 2.338
-    },
-    "guarded": {
-     "dealt": 0.0517,
-     "taken": 0.0093,
-     "cycle": 1.063
-    },
-    "missed": {
-     "dealt": 0,
-     "taken": 0,
-     "cycle": 1.033
+    "elsewhere": {
+     "dealt": 0.4327,
+     "taken": 0.008,
+     "cycle": 1.045
     }
    },
    "hits": {
     "landed": {
-     "n": 16,
-     "speed": 5.943,
-     "straight": 0.714,
-     "along": 0.889,
-     "bend": 1.09,
-     "lean": 0.289,
-     "closing": 3.366,
-     "energy": 10.51,
-     "kg": 3.373,
-     "struck": 12.237
-    },
-    "fell": {
-     "n": 1,
-     "speed": 5.736,
-     "straight": 0.4,
-     "along": 0.979,
-     "bend": 1.623,
-     "lean": 0.17,
-     "closing": 1.763,
-     "energy": 2.901,
-     "kg": 2.282,
-     "struck": 10.284
+     "n": 13,
+     "speed": 7.286,
+     "straight": 0.597,
+     "along": 0.92,
+     "bend": 1.104,
+     "lean": 0.408,
+     "closing": 4.161,
+     "energy": 11.762,
+     "kg": 1.651,
+     "struck": 14.52
     }
-   },
-   "nearest": [
-    0.141,
-    0.141,
-    0.141
-   ]
+   }
   },
   {
    "rung": "stepping",
@@ -286,63 +241,70 @@
   {
    "rung": "guarding",
    "trials": 6,
-   "passed": 2,
-   "landed": 2,
+   "passed": 1,
+   "landed": 1,
    "down": 0,
    "endedAsItMust": 6,
-   "value": 0.045,
+   "value": 0.041,
    "each": {
     "fdd79685": 0,
-    "35d5218a": -0.0097,
-    "e5727d1d": 0.0408,
+    "35d5218a": 0,
+    "e5727d1d": 0.2108,
     "113b1591": 0,
-    "75a5c88c": 0.0672,
-    "5bcf1e57": 0.1711
+    "75a5c88c": 0.0572,
+    "5bcf1e57": -0.0227
    },
    "outcomes": {
     "outside": 2,
-    "landed": 2,
-    "elsewhere": 2
+    "guarded": 1,
+    "elsewhere": 2,
+    "landed": 1
    },
    "outside": {
     "aside": 2
    },
    "met": {
+    "hand.left": 1,
     "upperTrunk": 2
    },
    "struck": {
-    "head": 1,
-    "upperTrunk": 1
+    "head": 1
    },
    "values": {
     "outside": 0,
-    "landed": 0.029,
-    "elsewhere": 0.106
+    "guarded": 0,
+    "elsewhere": 0.134,
+    "landed": -0.023
    },
    "trades": {
-    "landed": {
-     "dealt": 0.0553,
-     "taken": 0.0099,
-     "cycle": 1.254
+    "guarded": {
+     "dealt": 0,
+     "taken": 0,
+     "cycle": 1.05
     },
     "elsewhere": {
-     "dealt": 0.1291,
-     "taken": 0.0133,
-     "cycle": 1.017
+     "dealt": 0.1552,
+     "taken": 0.0248,
+     "cycle": 0.917
+    },
+    "landed": {
+     "dealt": 0.0279,
+     "taken": 0.0517,
+     "cycle": 1.05
     }
    },
    "hits": {
     "landed": {
-     "n": 2,
-     "speed": 2.756,
-     "straight": 0.484,
-     "along": 0.2,
-     "bend": 0.049,
-     "lean": 0.28,
-     "closing": 2.481,
-     "energy": 2.462,
-     "kg": 0.576,
-     "struck": 13.004
+     "n": 1,
+     "speed": 4.392,
+     "straight": 0.541,
+     "along": 0.999,
+     "bend": 1.033,
+     "lean": 0.051,
+     "closing": 2.304,
+     "energy": 2.714,
+     "kg": 1.124,
+     "struck": 11.427
     }
    }
   },
@@ -353,239 +315,224 @@
    "landed": 0,
    "down": 0,
    "endedAsItMust": 6,
-   "value": -0.881,
+   "value": -0.493,
    "each": {
     "fdd79685": 0,
     "35d5218a": 0,
-    "e5727d1d": -2.6145,
-    "113b1591": -2.6738,
+    "e5727d1d": 0,
+    "113b1591": -1.9924,
     "75a5c88c": 0,
-    "5bcf1e57": 0
+    "5bcf1e57": -0.9642
    },
    "outcomes": {
-    "outside": 2,
-    "refused": 2,
-    "elsewhere": 1,
-    "missed": 1
+    "outside": 3,
+    "refused": 1,
+    "guarded": 2
    },
    "outside": {
-    "far": 2
+    "aside": 2,
+    "far": 1
    },
    "met": {
-    "upperTrunk": 1
+    "hand.right": 2
    },
    "values": {
     "outside": 0,
     "refused": 0,
-    "elsewhere": -2.614,
-    "missed": -2.674
-   },
-   "trades": {
-    "elsewhere": {
-     "dealt": 0.2022,
-     "taken": 2.2502,
-     "cycle": 0.783
-    },
-    "missed": {
-     "dealt": 0,
-     "taken": 3.7433,
-     "cycle": 1.4
-    }
-   },
-   "nearest": [
-    0.464,
-    0.464,
-    0.464
-   ]
-  },
-  {
-   "rung": "fights-twin",
-   "trials": 95,
-   "passed": 18,
-   "landed": 18,
-   "down": 4,
-   "endedAsItMust": 91,
-   "value": -0.434,
-   "each": {
-    "53335114": 0.017,
-    "99251506": -0.6762,
-    "f991b3ea": -0.0068,
-    "76726b93": -0.0401,
-    "106cff04": 0,
-    "437ad9ed": -0.0211,
-    "2c1ceca6": 0,
-    "670482d3": 0,
-    "7583e6a3": 0.1343,
-    "4162514f": -0.5787,
-    "aa222956": -4.3573,
-    "236e8845": 0,
-    "190112c4": -0.9179,
-    "8ad95730": -0.6662,
-    "55280ad6": 0.1444,
-    "c63e9d0f": 0,
-    "228dc816": -0.0837,
-    "81c036ea": -0.0228,
-    "e445c820": -3.548,
-    "a8922627": -0.034,
-    "ba74d435": -0.0321,
-    "42be8aad": -1.1972,
-    "5baf463b": -0.8234,
-    "c9bad312": -0.7588,
-    "d3e1973b": 0,
-    "2462336b": -3.5423,
-    "d37fe16b": -1.1723,
-    "1e411d74": -0.2496,
-    "3714935a": -0.7335,
-    "8aae25e6": 0,
-    "5acec7d9": -0.1768,
-    "0c1a2aea": -0.016,
-    "4510ae61": -0.318,
-    "f70b6dbb": -1.1875,
-    "39cb83b7": 0.0105,
-    "87feda4d": -1.0517,
-    "a204163d": -0.3581,
-    "c1cb1d44": 0,
-    "159072af": 0,
-    "e13a7e6c": -0.9676,
-    "fda179c8": 0.084,
-    "fc87ac0e": -0.3071,
-    "a26911eb": 0.1733,
-    "05cea6c8": 0,
-    "c5b5a655": 0,
-    "2c38caf9": -0.1256,
-    "0c079509": -4.3725,
-    "1855f20e": 0,
-    "51b8aa2d": -0.9038,
-    "5c3b12f2": 0,
-    "f1eb48a2": -0.016,
-    "a0957654": -0.8574,
-    "888dca60": 0,
-    "42ad275d": -2.0745,
-    "d8de2146": -0.319,
-    "9140dd8e": 0.1004,
-    "922b976e": -0.004,
-    "ab6a76d7": 0.1018,
-    "8dd324fe": -0.52,
-    "2a3e83f1": -0.0281,
-    "4c0492a9": -0.3325,
-    "fc878a13": 0.9088,
-    "787d429f": -2.6635,
-    "95f0b077": 0.1955,
-    "79fc2efa": -0.4729,
-    "394502f7": -0.0168,
-    "042097bd": 0.1528,
-    "483f1de9": 0,
-    "4bdbe31f": 0,
-    "2c649052": -1.009,
-    "2138cb39": 0.1413,
-    "69cc1113": -0.8273,
-    "567f6bb4": 0,
-    "0af5c2f1": -0.7957,
-    "4067633f": -0.0627,
-    "025ff357": 0,
-    "17c9f507": -0.0801,
-    "a6adaccb": -0.0011,
-    "7f995258": -0.522,
-    "04c6771b": 0,
-    "a181c8af": -0.5832,
-    "05ce4e44": 0.0015,
-    "151f6161": -0.1779,
-    "b44033e5": -0.8923,
-    "e274bb82": 0,
-    "2dd5b18b": -0.1471,
-    "68aadc66": -0.2981,
-    "ddcf387f": -0.8122,
-    "b2a4736f": -0.0158,
-    "ff91e25a": -0.3718,
-    "bd86294d": -0.0312,
-    "3a7e23bc": -0.2621,
-    "59a6e4c5": -0.0097,
-    "a3773203": 0.0706,
-    "59ebe635": 0
-   },
-   "outcomes": {
-    "guarded": 24,
-    "missed": 25,
-    "fell": 4,
-    "refused": 3,
-    "landed": 18,
-    "outside": 10,
-    "elsewhere": 11,
-    "unreached": 1
-   },
-   "outside": {
-    "far": 8,
-    "aside": 2
-   },
-   "met": {
-    "hand.left": 2,
-    "upperTrunk": 9,
-    "forearm.right": 5,
-    "head": 1,
-    "hand.right": 4,
-    "upperArm.left": 4,
-    "upperArm.right": 1,
-    "forearm.left": 7,
-    "middleTrunk": 2
-   },
-   "struck": {
-    "head": 16,
-    "upperTrunk": 2
-   },
-   "values": {
-    "guarded": -0.596,
-    "missed": -0.445,
-    "fell": -0.028,
-    "refused": 0,
-    "landed": -0.752,
-    "outside": 0,
-    "elsewhere": -0.195
+    "guarded": -1.478
    },
    "trades": {
     "guarded": {
-     "dealt": 0.0535,
-     "taken": 0.8128,
+     "dealt": 0,
+     "taken": 1.4693,
+     "cycle": 1.075
+    }
+   }
+  },
+  {
+   "rung": "fights-twin",
+   "trials": 88,
+   "passed": 11,
+   "landed": 11,
+   "down": 2,
+   "endedAsItMust": 85,
+   "value": -0.42,
+   "each": {
+    "53335114": 0,
+    "99251506": 0,
+    "f991b3ea": -0.251,
+    "76726b93": 0,
+    "106cff04": -1.5075,
+    "437ad9ed": 0.2713,
+    "2c1ceca6": 0,
+    "670482d3": -0.2107,
+    "4162514f": -0.3307,
+    "aa222956": -1.1433,
+    "190112c4": -0.5117,
+    "55280ad6": -0.579,
+    "c63e9d0f": 0,
+    "228dc816": -0.3723,
+    "81c036ea": -0.0885,
+    "e445c820": 0,
+    "a8922627": -0.599,
+    "ba74d435": -0.0047,
+    "42be8aad": -0.8413,
+    "5baf463b": -0.7206,
+    "c9bad312": 0,
+    "d3e1973b": -0.0158,
+    "2462336b": -0.0017,
+    "d37fe16b": -0.5394,
+    "1e411d74": -1.1316,
+    "3714935a": 0.0142,
+    "5acec7d9": 0,
+    "0c1a2aea": -0.1381,
+    "4510ae61": 0,
+    "f70b6dbb": 0,
+    "39cb83b7": -2.0688,
+    "87feda4d": -0.6947,
+    "a204163d": 0,
+    "c1cb1d44": -0.0774,
+    "e13a7e6c": -0.1881,
+    "fda179c8": -0.3339,
+    "fc87ac0e": 0,
+    "a26911eb": -0.1545,
+    "05cea6c8": -0.0087,
+    "c5b5a655": 0,
+    "2c38caf9": -0.5571,
+    "0c079509": -3.4464,
+    "1855f20e": 0,
+    "51b8aa2d": -6.6715,
+    "5c3b12f2": -0.3072,
+    "a0957654": -0.2247,
+    "888dca60": -0.7328,
+    "42ad275d": -0.4533,
+    "d8de2146": 0,
+    "9140dd8e": 0.1545,
+    "922b976e": -1.1382,
+    "ab6a76d7": -0.4123,
+    "8dd324fe": -0.101,
+    "2a3e83f1": 0.2949,
+    "4c0492a9": -2.4576,
+    "fc878a13": -0.7787,
+    "787d429f": 0,
+    "0e80110f": -0.8709,
+    "95f0b077": -0.0613,
+    "79fc2efa": -0.3625,
+    "394502f7": -0.4802,
+    "042097bd": -0.65,
+    "483f1de9": -1.4412,
+    "4bdbe31f": 0,
+    "2c649052": -0.177,
+    "2138cb39": 0,
+    "69cc1113": 0,
+    "567f6bb4": -0.3175,
+    "4067633f": -0.0339,
+    "025ff357": 0,
+    "17c9f507": -0.3951,
+    "a6adaccb": 0.1415,
+    "7f995258": -0.6717,
+    "04c6771b": 0,
+    "a181c8af": -0.9692,
+    "05ce4e44": 0.6078,
+    "151f6161": 0,
+    "b44033e5": 0,
+    "e274bb82": 0,
+    "2dd5b18b": -0.0694,
+    "68aadc66": 0.2305,
+    "ddcf387f": 0,
+    "ff91e25a": -1.8668,
+    "bd86294d": -0.1749,
+    "3a7e23bc": 0,
+    "59a6e4c5": -0.0566,
+    "a3773203": -0.325,
+    "59ebe635": 0
+   },
+   "outcomes": {
+    "landed": 11,
+    "outside": 21,
+    "guarded": 24,
+    "elsewhere": 15,
+    "unreached": 8,
+    "missed": 12,
+    "refused": 2,
+    "fell": 2,
+    "unbegun": 1
+   },
+   "outside": {
+    "aside": 7,
+    "near": 1,
+    "far": 13
+   },
+   "met": {
+    "hand.right": 8,
+    "upperTrunk": 12,
+    "upperArm.right": 2,
+    "forearm.right": 4,
+    "upperArm.left": 4,
+    "hand.left": 5,
+    "middleTrunk": 3,
+    "forearm.left": 1
+   },
+   "struck": {
+    "head": 9,
+    "forearm.left": 1,
+    "upperTrunk": 1
+   },
+   "values": {
+    "landed": -0.188,
+    "outside": 0,
+    "guarded": -0.815,
+    "elsewhere": -0.293,
+    "missed": -0.914,
+    "refused": 0,
+    "fell": -0.004,
+    "unbegun": 0
+   },
+   "trades": {
+    "landed": {
+     "dealt": 0.2575,
+     "taken": 0.6717,
+     "cycle": 1.459
+    },
+    "guarded": {
+     "dealt": 0.0403,
+     "taken": 1.2106,
+     "cycle": 1.676
+    },
+    "elsewhere": {
+     "dealt": 0.3494,
+     "taken": 0.8281,
      "cycle": 1.831
     },
     "missed": {
-     "dealt": 0.0099,
-     "taken": 0.6562,
-     "cycle": 1.674
+     "dealt": 0.0048,
+     "taken": 1.0689,
+     "cycle": 1.811
     },
     "fell": {
-     "dealt": 0.0955,
-     "taken": 0.4444,
-     "cycle": 2.354
-    },
-    "landed": {
-     "dealt": 0.2461,
-     "taken": 0.9312,
-     "cycle": 1.571
-    },
-    "elsewhere": {
-     "dealt": 0.3901,
-     "taken": 0.6509,
-     "cycle": 2.042
+     "dealt": 0,
+     "taken": 0.108,
+     "cycle": 2.367
     }
    },
    "hits": {
     "landed": {
-     "n": 18,
-     "speed": 7.089,
-     "straight": 0.715,
-     "along": 0.774,
-     "bend": 0.857,
-     "lean": 0.403,
-     "closing": 4.265,
-     "energy": 17.828,
-     "kg": 3.563,
-     "struck": 10.273
+     "n": 11,
+     "speed": 7.092,
+     "straight": 0.789,
+     "along": 0.858,
+     "bend": 1.14,
+     "lean": 0.264,
+     "closing": 5.189,
+     "energy": 19.928,
+     "kg": 1.322,
+     "struck": 12.219
     }
    },
    "nearest": [
-    0.221,
-    0.276,
-    0.415
+    0.174,
+    0.209,
+    0.418
    ]
   }
  ],
