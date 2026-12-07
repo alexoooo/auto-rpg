@@ -540,9 +540,12 @@ though it lands on the mark in few trials. What it found:
   extension and the other hand dropped. Read as nothing or worse, each reverted: `deeper` 0 (no
   walk sent past its spot into the blow; its fall was a walk on into the foe), −0.0036 ± 0.0029;
   the surface aim at its reader's defaults (an opening on the head, a lane the guard blocks
-  costing), −0.0032 ± 0.0024, its cell 10 of 32; the face, the centre aim 0.05 m lower, −0.001 ±
-  0.0027 at 1829 of 2775, as its fights read before. `recover` 0.2 read +0 ± 0 at every level: the
-  Mind lets the punch go as its stroke ends, so its return is never played. A cell's +0 ± 0 says a
+  costing), −0.0032 ± 0.0024, its cell 10 of 32. Kept: the face (`bb3654f6f`, `FACE`), the centre
+  aim 0.05 m beneath the head's centre, +0.006 ± 0.002 at 2775, a sixth of its first runs' skull hits
+  moved to the upper trunk; its fights +0.0022 ± 0.0041 beside its baseline's at 816 states, the gap
+  0.0185 to 0.0229 (read through the moments' old pairing it was −0.001, that pairing's offset). Dead
+  on this body, each +0 ± 0 at every moment: `recover` 0.2 (the Mind lets the punch go as its stroke
+  ends, so its return is never played) and `pace` 1.5 (its stroke never reads it). A cell's +0 ± 0 says a
   setting is not played only where the cell's trials play it: `deeper` read +0 ± 0 on its cell and
   moved its fights' moments. On its cell's bare blow (12.2 J at 7.41 m/s) neither `rise` 0.03
   (11.7 J) nor `elbow` 0 (11.9 J, 20 of 32 landed) gave more force; on the head the two strokes
