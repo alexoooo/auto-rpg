@@ -301,7 +301,22 @@ This machine's hub runs main (2026-12-07); main is pushed as far as `57d77ac19`.
   the rear hand held at the guard's own point through the blow (code, being written); the bow
   by whichever of the stroke's settings the second screening reads as flat, which are free to
   set by the frames; the close range by the nearest passes. No install is run on a look that
-  says no (the look gate).
+  says no (the look gate). **Probed, none committed yet** (each at 2775 moments, on a tree not
+  committed): the rear hand held at the guard's cover point toward the target's head, +0.0015
+  ± 0.0018, level, its side taking 0.0460 against 0.0468; on it `lean` 0.05, -0.0024 ± 0.0023
+  moment by moment under the hold alone; `lean` 0.05 with `through` 0.05, -0.0029; `lean`
+  0.1, -0.0029. `lean` is in the reach the stroke is admitted and timed by, so it moves the
+  picks (889 to 1006 of 2775 by the baseline's) and what a run deals (0.040 against 0.044):
+  any lean under the 0.15 it holds costs about an error, and 0.15 stands. In frames `lean`
+  0.05 took the fold forward out for one fresh looker ("looks true, but marginal": the trunk
+  10 to 25 degrees back) and left a lean back then a fold for the next ("looks false"), on trees
+  one setting apart. Both saw the rear hand drop in the throws begun close: the cover point,
+  0.3 m from the head toward the target's head, sends that hand into the exchange when the two
+  heads are 0.4 m apart. What replaces it is the place the guard's own pose puts the hand, held
+  from the head as it stands and turned by the body's heading alone: written, not yet probed.
+  **One looker's yes or no is not steady where a motion is marginal**; how often two agree on
+  the same strips is not measured, and is to be on the last look (three fresh lookers on one
+  set of strips, the first one's verdict the one posted).
 - [ ] **A bar read from it**: whether a skill can reach its bar, read from this level before its
   fights are.
 
