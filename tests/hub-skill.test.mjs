@@ -106,6 +106,13 @@ test("an agent alone takes a skill from not written to installed through the hub
       const states = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`state ${i}`, traded + (i % 2 ? 0.001 : -0.001)]));
       return { horizon: FIGHT_HORIZON, read: 12, value: traded, without: 0, gap: traded, se: error, moved: 1, beats: 1, states, firstRuns: Object.fromEntries(Object.keys(states).map((name) => [name, traded])), opponents: { foe: { read: 12, gap: traded, se: 0, bank: "" } } };
     };
+    // Its fights' moments by themselves: of the twelve states its baseline's reading read (`of`), what `skill.json` on the tree, committed or not, says it trades in fights.
+    const momentsOf = [];
+    const moments = async (task, of) => {
+      momentsOf.push(of.read);
+      const { value, fights: traded = value } = JSON.parse(readFileSync(join(root, "src/skill.json"), "utf8"));
+      return { asked: 12, read: 12, firstRuns: Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`state ${i}`, traded])) };
+    };
     // The fighters on the frontier as the task opens (each rated, its compute read), its panel: a Warrior on its body, and a foe on another that beats it.
     const warrior = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], skills: ["move/move"], mind: "option-tuned" };
     facts.push({ type: "tried", at: new Date().toISOString(), by: "owner", commit: "", fighter: "foe", configuration: { ...warrior, body: "woman" }, games: {} },
@@ -129,7 +136,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       root, facts: () => facts, record: (fact) => facts.push(fact), now: () => new Date().toISOString(), look, node,
       exported: (module, name) => name === "SEARCHES" ? { "kick/front": {}, "kick/front/actor": { train: {} }, "kick/low": {} } : banks,
       commitRecord: (message, paths = []) => { if (paths.length) git("add", "-f", ...paths); git("commit", "-q", "--allow-empty", "-m", message); },
-      run: (job) => { queue = queue.then(job); }, fight, fights,
+      run: (job) => { queue = queue.then(job); }, fight, fights, moments,
     });
     const settled = async () => { for (let seen; seen !== queue;) { seen = queue; await queue; } };
     const ok = ({ status, body }) => { assert.equal(status, 200, JSON.stringify(body)); return body; };
@@ -188,14 +195,25 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.equal(git("status", "--porcelain", "--", "src", "research"), "M src/skill.json",
       "and plays it apart from the looks kept, in a folder of its own that Git does not see: 32 of the 36 looks the head punch's tree held uncommitted were its probes', and one played into the folder of the look that stood");
     // Every try at the head punch was probed whole, seven minutes of look and forty of fights, whichever level it was meant to move (2026-12-06): a probe to a level of its curriculum plays up to it and reads no fights.
-    assert.deepEqual(ok(hub.get(id)).input.curriculum, ["its cell", "its fights"], "a task names its curriculum, its levels easiest first, its fights last");
+    assert.deepEqual(ok(hub.get(id)).input.curriculum, ["its cell", FIRST_RUNS, "its fights"], "a task names its curriculum, its levels easiest first, its fights' own moments before its fights");
     ok(hub.take(id, agent));
-    assert.match(hub.probe(id, { by: agent, to: "its attic" }).body.error, /its curriculum has no level "its attic": "its cell", "its fights"/, "a level its curriculum does not hold is refused, with those it does");
+    assert.match(hub.probe(id, { by: agent, to: "its attic" }).body.error, /its curriculum has no level "its attic": "its cell", "its first runs in fights", "its fights"/, "a level its curriculum does not hold is refused, with those it does");
     const readBefore = fightsRead;
     ok(hub.probe(id, { by: agent, to: "its cell" }));
     await settled();
     assert.deepEqual([climbs.at(-1), facts.at(-1).to, "fights" in facts.at(-1), fightsRead - readBefore, facts.at(-1).drill], [0, "its cell", false, 0, [moved]],
       "probed to a level, its look climbs no higher and its fights are not read; its trials are set beside its baseline's as any probe's");
+    // A reading in fights is of committed code and most of an hour, so every try at the head punch was committed to be read (2026-12-07): probed to its first runs in fights, the moments of its baseline's fights are played by themselves on the tree as it stands.
+    ok(hub.take(id, agent));
+    ok(hub.probe(id, { by: agent, to: FIRST_RUNS }));
+    await settled();
+    assert.deepEqual([facts.at(-1).to, facts.at(-1).files.includes("src/skill.json"), momentsOf, facts.at(-1).moments, "fights" in facts.at(-1), fightsRead - readBefore, facts.at(-1).drill],
+      [FIRST_RUNS, true, [12], { asked: 12, read: 12 }, false, 0, [moved, { ...moved, level: FIRST_RUNS }]],
+      "probed to its first runs in fights, a tree not committed plays the moments its baseline's fights read, each set beside the baseline's same moment, and no fights are read");
+    git("stash");
+    ok(hub.take(id, agent));
+    assert.match(hub.probe(id, { by: agent, to: FIRST_RUNS }).body.error, /the working tree is its baseline's code/, "and its baseline's own code has no moments to set beside its own");
+    git("stash", "pop");
     const probed = looks;
     ok(hub.take(id, agent));
     const landing = commit("src/skill.json", skill(1, 0, 0.2), "it lands");
@@ -360,7 +378,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       "changed agent", "measured change", "judged true",
       "changed agent", "measured change", "judged true same",
       "changed agent", "measured change", "judged true same",
-      "probed agent", "probed agent",
+      "probed agent", "probed agent", "probed agent",
       "changed agent", "measured change", "judged true",
       "verdict looker true",
       "changed agent", "measured change", "judged true worse",

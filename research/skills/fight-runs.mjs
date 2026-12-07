@@ -10,7 +10,7 @@
 import { createHash } from "node:crypto";
 
 /** The share of a fork's horizon a run is read over from its pick; a run begun later than that before the fork's end is not read, what it does not having come. */
-const SPAN = 1 / 3;
+export const SPAN = 1 / 3;
 
 /**
  * Whether an Option named `name` is `skill`'s own: its name begins with the skill's, or with the
@@ -19,7 +19,9 @@ const SPAN = 1 / 3;
  * and every reading of the low kick's runs was of none). A walk to its window names it later, and is
  * no run of it.
  */
-export const ownRun = (skill, name) => { const said = name.split(" ")[0]; return said === skill || said === skill.split("/")[0]; };
+export const ownRun = (skill, name) => ownWords(skill).includes(name.split(" ")[0]);
+/** The first words of the names `skill`'s own Options go by (`ownRun`). */
+export const ownWords = (skill) => [skill, skill.split("/")[0]];
 
 /**
  * **The runs of `skill`'s kind in `lines`' forks** (a fight reading's, `horizon` s each), holding it
@@ -68,17 +70,25 @@ export function runsOf(lines, skill, horizon) {
  * it never ran in: of the head punch's 3872 forks it ran in 1384, and over the second from each
  * throw the arm that won it read +0.0076 ± 0.0030 where the whole forks read +0.0029 ± 0.0013, the
  * training that did nothing 0.4 errors where they read 0.5. A change that moves when the skill
- * is run moves the names, and is read by its whole forks alone.
+ * is run moves the names, and is read by its whole forks alone. A fork played on no further than
+ * a span past its first run (`fork-bank.mjs --moments`) reads the same as the whole of it.
  */
 export function firstRunsOf(lines, skill, horizon) {
   const span = horizon * SPAN, runs = {};
   for (const line of lines) for (const fork of line.free ?? []) {
-    const at = fork.picks && fork.blows ? fork.picks.findIndex(([, , name]) => ownRun(skill, name)) : -1, t = fork.picks?.[at]?.[0];
-    if (at < 0 || t + span > horizon) continue;
+    const first = firstRunOf(fork, skill, horizon);
+    if (!first) continue;
+    const { at, t } = first;
     const moment = createHash("sha256").update(JSON.stringify(fork.picks.slice(0, at + 1))).digest("hex").slice(0, 8);
     runs[`${line.file} ${fork.trial} ${moment}`] = rounded(fork.blows.reduce((net, [when, struck, , , life]) => when < t || when >= t + span ? net : net + (struck === line.side ? -life : life), 0));
   }
   return runs;
+}
+
+/** Where `fork` (a fight reading's, `horizon` s) first runs `skill` with a span of the horizon left: its place among the fork's picks (`at`) and when, s from the fork (`t`); null where it does not. */
+export function firstRunOf(fork, skill, horizon) {
+  const at = fork.picks && fork.blows ? fork.picks.findIndex(([, , name]) => ownRun(skill, name)) : -1, t = fork.picks?.[at]?.[0];
+  return at < 0 || t + horizon * SPAN > horizon ? null : { at, t };
 }
 
 const rounded = (x) => typeof x === "string" ? x : typeof x === "number" ? Math.round(x * 1e6) / 1e6 : Array.isArray(x) ? x.map(rounded) : Object.fromEntries(Object.entries(x).map(([key, value]) => [key, rounded(value)]));

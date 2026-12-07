@@ -9,10 +9,10 @@ open to get there."; "i want to unify the drill/rung to be unified into a curric
 used for fast iteratino of skills development"; "ok so i want to have a cheaper proxy to the full
 fights, how far are we to getting there?"
 
-*Status: about halfway. A proxy is found and read, and it told the three changes of the head
-punch it could be checked on the way their full fights did. It is not cheaper yet: it is read out
-of a full fight reading. Left: play its moments by themselves, and hold it to the fights over
-more changes and more skills.*
+*Status: built, not yet proven. A proxy is found, and it told the three changes of the head
+punch it could be checked on the way their full fights did. A probe now plays its moments by
+themselves, on a tree not committed. Left: its exact check and its time on a real task, and
+holding it to the fights over the changes the head punch's new task makes.*
 
 ## What a change costs to read now
 
@@ -66,29 +66,33 @@ arithmetic, not yet a measured time.
   /tasks/<id>/probe { "by", "to": <level> }`, `look.mjs --climb`) plays up to it, draws no strip
   and reads no fights. `65b2cd775`
 
-Neither has run through a hub yet: this machine's hub holds the code from before both and has no
-task open, and the other machine has neither until main is pushed.
+Main is pushed and this machine's hub runs it (2026-12-07).
 
 ## What is left
 
 - [ ] **Run what is landed.** A hub on this code reads an open task's baseline again once, with
   its first runs; the first probe to a level is `look.mjs --climb`'s first play.
-- [ ] **Keep the moments.** While a baseline's fights are forked, save the fight before the step
-  of each first run (`Duel.save`, as [`record-worker.mjs`](../../research/minds/record-worker.mjs)
-  keeps a bank's states), a bank of moments beside its fights.
-- [ ] **Play them by themselves.** A level that loads each moment and plays its span on the code
-  in hand, the Mind taking the skill's Option at its first decision (as `fork-bank.mjs` forks an
-  Option), scored as `firstRunsOf` scores it under the same name, so it is set beside its
-  baseline's as every level is (`drillSaid`).
-- [ ] **Its check, exact.** Played by themselves on the baseline's own code, the moments give
-  what its whole forks gave, name by name. Where a moment loaded does not play as the fork played
-  on (a save starts its Mind cold where a skill added moves its Options), say how many and by how
-  much before anything is read on it.
+- [x] **Play them by themselves** (the owner, 2026-12-07: "push, restart the hub, and build it
+  now"). A probe to "its first runs in fights" plays, on the tree as it stands, committed or not,
+  each fork of the baseline's fights in which its Mind ran the skill, from the fork's own save and
+  under its own nudge, no further than a span past the skill's first run (`fork-bank.mjs
+  --moments`, `rollout`'s `stop`), read as a whole fork is and named the same, so it is set
+  beside its baseline's as every level is (`drillSaid`). No moment is saved apart: a fork is the
+  same fight up to the skill's first run, so playing it again to there is the moment, with a Mind
+  that got there as the fight's did, where a save loaded mid-fork starts its Mind cold. It costs
+  the forks the skill ran in, each to its first run and a span, and none of the forks not holding
+  the skill.
+- [ ] **Its check, exact.** A change that moves nothing the game computes, probed to that level,
+  reads +0 ± 0 at every moment asked.
 - [ ] **Time it.** The level's seconds beside a fight reading's, on one task.
-- [ ] **Put it in each curriculum**, the level before its fights. Whether `fights-twin`, which
-  told nothing of the head punch's fights, then leaves is the owner's word.
-- [ ] **Hold it to the fights** over the changes to come, on each skill worked (the low kick
-  next), at the fights' length now (6 s forks, a 2 s span; the table above is of 3 s and 1 s).
+- [x] **Put it in each curriculum**, the level before its fights (a task's `curriculum`).
+  Whether `fights-twin`, which told nothing of the head punch's fights, then leaves is the
+  owner's word.
+- [ ] **Hold it to the fights** over the changes to come (the owner, 2026-12-07: "i want you to
+  keep going until the cheaper proxy works effectively. in order to validate it, continue
+  improving the high-punch, i want to get its win rate as high as possible vs not having it --
+  with the help of the cheaper proxy"; its task, `man-straight-punch-head-mxctgs8j`), on each
+  skill worked (the low kick next), at the fights' length now (6 s forks, a 2 s span; the table above is of 3 s and 1 s).
   The tally is the task's page (`foretold`).
 - [ ] **Search and train on it.** A search and a training run name a level of the curriculum,
   where each now names a rung of its own
@@ -106,10 +110,4 @@ task open, and the other machine has neither until main is pushed.
 
 ## What waits on the owner
 
-- A push of main, which the other machine needs to run any of this and which publishes the Play
-  link.
-- A restart of this machine's hub, idle on the code from before.
-- Whether to build the moments played by themselves now or once the tally agrees over more
-  changes. Agreed first: once it agrees. The tally has no entry while nothing runs the new code,
-  and the level's own check is exact, so building it now loses nothing but adds code that has not
-  yet played.
+- Whether `fights-twin` leaves the curricula once the moments stand in for it.

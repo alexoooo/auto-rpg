@@ -59,6 +59,12 @@ Each step's output is the next step's input. A step that fails goes back to step
   `curriculum`; `look.mjs --climb`) plays that level and those below, draws no strip and reads no
   fights: minutes, each trial set beside its baseline's. A change is tried on the lowest level it
   is meant to move, then the next, and read whole only once those say it is worth its fights.
+  The level before its fights is their own moments ("its first runs in fights", `FIRST_RUNS`): a
+  probe to it plays, on the tree as it stands, each fork of the baseline's fights in which the
+  Mind ran the skill, no further than a span past the skill's first run (`fork-bank.mjs
+  --moments`), and sets each beside the baseline's same moment. It reads a change to what the
+  skill does; a change to when the Mind takes it moves the moments themselves and is read by its
+  fights.
   A look climbs all of it: past its cell it plays each harder level (a blow's: a target moving on a rail, a foe
   stepping, guarding, punching back, the moments of fights; the low kick's: a man lying where a
   random start puts him, each foe laid down and fighting back, the moments of fights) and counts each apart (`ladder` in `look.json`, a task's facts and the hub's chart), over up to

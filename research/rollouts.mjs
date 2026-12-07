@@ -148,7 +148,10 @@ const termsOf = (terms) => terms && {
  * hook (`minds/switch-costs-hook.mjs`) registered before the Mind's code loads. With `tally` (a
  * side), the row also holds each choice that side's Mind began from the fork on (`begun`: when, s,
  * its Option's kind, its name and its target, as `option-fork-hook.mjs` gives its set; one begun
- * afresh where it ran before and was over counts). With `blows`, the row also holds each wound a
+ * afresh where it ran before and was over counts), and with `stop` beside it (`{ said, after }`) the
+ * fork ends `after` steps past the first of them whose name's first word is one of `said`,
+ * where that comes before its `steps`: what it holds to there is what the whole fork holds to
+ * there. With `blows`, the row also holds each wound a
  * blow dealt from the fork on (`blows`: when, s from the fork; the side wounded; the place struck,
  * its region where the segment states one, else its segment; the place it was struck with, the
  * other side's; and the life it took, a share of the side's whole, as its bar counts it).
@@ -162,7 +165,7 @@ const termsOf = (terms) => terms && {
  * `chose` is null where the side made no decision afresh in the fork. Nothing in the row says how
  * the fork was reached.
  */
-export async function rollout({ recipe, tape = [], from, branch = [], steps, nudges = [], save = null, fresh = false, cold = null, option = null, switchCosts = null, tally = null, blows = false, engine = BOUT_ENGINE }) {
+export async function rollout({ recipe, tape = [], from, branch = [], steps, nudges = [], save = null, fresh = false, cold = null, option = null, switchCosts = null, tally = null, stop = null, blows = false, engine = BOUT_ENGINE }) {
   if (branch.some((entry) => entry.step < from)) throw new Error("a branch cannot order the past");
   if (option && !globalThis.__optionForkHook) throw new Error("a fork that takes an Option needs research/option-fork-hook.mjs registered before the Mind's code loads");
   const kept = save && !fresh, { world, duel, dispose } = await (kept ? boutOf(recipe, engine, switchCosts) : builtWith(switchCosts, () => buildBout(recipe, { engine })));
@@ -281,14 +284,19 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
       };
     }
     const begun = [];
+    let last = from + steps, stopped = false;
+    if (stop && !tally) throw new Error("a fork stops past a choice begun only where it tallies them");
     if (tally) {
       if (option) throw new Error("a fork tallies the choices begun only where it names no Option");
       globalThis.__optionSet = ({ side, time, running }) => {
-        if (side === tally) for (const [i, k, name, on, kind] of running) if (!on) begun.push([time, kind, name, k]);
+        if (side === tally) for (const [i, k, name, on, kind] of running) if (!on) {
+          begun.push([time, kind, name, k]);
+          if (stop && !stopped && stop.said.includes(name.split(" ")[0])) { stopped = true; last = Math.min(last, duel.steps + stop.after); }
+        }
       };
     }
     const trace = traceOf(builts), forkedAt = world.time, landed = duel.blows.length;
-    while (!duel.verdict && duel.steps < from + steps && !(measure && (ended || chose?.taken === false)) && !(option?.offers && chose)) { world.step(); trace.take(); }
+    while (!duel.verdict && duel.steps < last && !(measure && (ended || chose?.taken === false)) && !(option?.offers && chose)) { world.step(); trace.take(); }
     if (measure && chose?.taken && !ended) finish(duel.verdict ? "verdict" : "cap", null);
     return {
       from, steps: duel.steps, at, digest: trace.digest(), end: poseDigest(builts), verdict: duel.verdict,

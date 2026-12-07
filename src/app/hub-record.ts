@@ -392,6 +392,8 @@ export interface Probed {
   readonly files: readonly string[];
   /** The level of its curriculum it was probed to (`curriculumOf`), where not the whole of it: that level and those below were played, none above, and no fights read. */
   readonly to?: string;
+  /** Probed to its first runs in fights (`FIRST_RUNS`): how many forks of its baseline's fights were played to a span past the skill's first run, and in how many the skill ran. */
+  readonly moments?: { readonly asked: number; readonly read: number };
   readonly look?: string;
   readonly count?: Count;
   /** How each level of its drill moved from the baseline's it was probed on, trial by trial (`Measured.drill`). */

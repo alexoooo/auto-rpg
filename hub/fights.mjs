@@ -91,6 +91,28 @@ export function pairedOver(before, after) {
   return { states: diffs.length, mean: round4(mean), se: round4(Math.sqrt(spread / diffs.length)) };
 }
 
+/**
+ * **The moments of skill task `task`'s fights, played by themselves on the code as it stands**
+ * (`fork-bank.mjs --moments`), its scripts run by `ranNode`: against each opponent the fight
+ * reading `of` read it against (its baseline's), the forks that reading's Mind ran the skill in,
+ * each no further than a span past the skill's first run. Each first run's value named as that
+ * reading's are (`firstRuns`, `combinedFights`), how many forks were played (`asked`) and in
+ * how many the skill ran (`read`); or why there is none. It plays a tree not committed: it
+ * writes nothing into a bank.
+ */
+export const momentsReader = ({ facts, ranNode }) => async (task, of) => {
+  const reads = [];
+  for (const { opponent, entrants } of fightMatchups(facts(), task)) {
+    const was = of?.opponents?.[opponent];
+    if (!was?.read) continue;
+    const ran = await ranNode(["research/minds/fork-bank.mjs", ...entrants, "--skill", task.variation, "--bank", was.bank, "--horizon", String(of.horizon), "--moments", of.game]);
+    if (ran.exit !== 0) return { failed: `its moments against ${opponent}: ${errorLine(ran)}` };
+    reads.push({ opponent, ...JSON.parse(ran.out.trim().split("\n").at(-1)).moments });
+  }
+  if (!reads.length) return { failed: "its baseline read no fights to take moments of" };
+  return { asked: reads.reduce((a, r) => a + r.asked, 0), read: reads.reduce((a, r) => a + r.read, 0), firstRuns: named(reads, "firstRuns") };
+};
+
 /** A fight reading in words. */
 export const inFights = (f) => !f ? "" : f.failed ? `; in fights not read, ${f.failed}`
   : `; in fights, holding it, ${f.value} bar ahead after ${f.horizon} s against ${f.without} without (gap ${f.gap} ± ${f.se}, the fight changed at ${Math.round(f.moved * 100)}% of ${f.read} states, for the better at ${Math.round(f.beats * 100)}%`
