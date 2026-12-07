@@ -253,7 +253,15 @@ This machine's hub runs main (2026-12-07); main is pushed as far as `57d77ac19`.
   the frames. `chamber` read +0.0053 in the first playing and +0.0009 over both: one playing's
   1.5 errors is nothing. The design's points average -0.0139 ± 0.0017 under the point that
   stands, so its settings do not simply add and what stands is near a top; the three past twice
-  their error go to one paired probe together.
+  their error went to one paired probe together (`above` 0.65, `ahead` 0.015, `trunkSpeed`
+  14) and read **level**, +0.0007 ± 0.0019 at 2775, where their slopes summed to +0.0096: not
+  kept. **What a design cannot say**: its two levels read a setting's slope across its whole
+  range, the others scattered, and a point that already stands on the high side's flat (the low
+  end worse, the middle and the high end alike) reads the same as a steady rise. A design's
+  mean well under its centre is the sign of it, and there only a design stepped one way from
+  the point that stands (each setting's low what it holds) reads what a step from it is worth.
+  The settings under twice their error are not probed. At this point the punch's settings are
+  level with their neighbours to what the level tells (± 0.002); what is left to it is code.
 - [ ] **Where the throws on nothing go.** 23% of the head punch's first runs touch nothing, and
   a run that touches nothing leaves no blow to say how near it came. A fork now keeps each run's
   nearest pass of its limb to the foe's head (`passes`), and a probe's landing line says, of the
