@@ -1,5 +1,5 @@
 /**
- * **The skill recipe as the hub runs it** (`docs/recipes/skill.md`): its trial (`TRIAL`), its install runs (`INSTALL`),
+ * **The skill recipe as the hub runs it** (`docs/recipes/skill.md`): its mirror (`MIRROR`), its trial (`TRIAL`), its install runs (`INSTALL`),
  * how long a run the hub starts goes on (`STALL`), what whoever takes a task is asked to do
  * (`instruction`), where a task stands in it (`stagesOf`), and what referees it (`REFEREE`).
  */
@@ -86,8 +86,19 @@ export const INSTALL = Object.freeze([
 export const TRIAL = Object.freeze({ run: "trial", after: [], rates: true, best: true, notWorse: true,
   does: "The finish on its panel's strongest fighter alone: holding the skill against itself without it, in the same bouts, met unless it fights worse there. The skill is installed only once it is met." });
 
-/** The runs the hub runs for a task (`POST /tasks/<id>/run`): its trial, then its install runs. */
-export const RUNS = Object.freeze([TRIAL, ...INSTALL]);
+/**
+ * **The mirror**, the reading in whole bouts before its trial (`hub/finish.mjs`'s `mirror`): its
+ * panel's strongest fighter holding the skill against itself without it, in one bout, at the bouts
+ * asked (`bouts` on its call) or the trial's count. Half a trial's error at its cost, and less
+ * at more bouts, so a change's gain in bouts is read here first; met unless it scores under a
+ * half by more than twice its error. Run at any time its fights show it helps, again on any code,
+ * each reading set beside the one before on another code.
+ */
+export const MIRROR = Object.freeze({ run: "mirror", after: [], rates: true, mirror: true,
+  does: "Whole bouts before its trial: its panel's strongest fighter holding the skill against itself without it, in one bout, from both sides at many gaps. Half the trial's error at its cost, and less at more bouts asked." });
+
+/** The runs the hub runs for a task (`POST /tasks/<id>/run`): its mirror, its trial, then its install runs. */
+export const RUNS = Object.freeze([MIRROR, TRIAL, ...INSTALL]);
 
 /** The run whose reading a task closes on: its finish on every fighter. */
 export const FINISH = INSTALL.find((one) => one.rates && one.final).run;
@@ -135,7 +146,7 @@ export const toInstall = (s, code) => INSTALL.filter((one) => !ranOf(s, one.run,
 /**
  * **Where task state `s` stands in the recipe**, at `step` on `code`, for the hub's page to draw: a
  * stage each, in order, of develop (measure, look, change: a code read, its strips looked at, then
- * changed, each change read at once, its own strips looked at next), its trial, tune, install (each
+ * changed, each change read at once, its own strips looked at next), its mirror and its trial, tune, install (each
  * run of `INSTALL`) and close. A stage is `now` (the task's step, or the job running, `doing`), `queued` (a job asked
  * for), `done`, `again` (a `final` run to run on the code as it stands), `failed` (its last run ended
  * without a reading, or a run that rates found the skill fighting no better), `next` (what it waits on is done: for its trial and
@@ -162,6 +173,7 @@ export function stagesOf(s, step, code, doing = null, queued = () => false, winn
     develop("measure", measured, measured?.failed),
     develop("look", looked, looked?.note),
     develop("change", last((f) => f.type === "judged" && f.kept)),
+    run(MIRROR, "trial", looked && winning),
     run(TRIAL, "trial", looked && winning),
     stage("tune", "tune", step === "tune" ? "now" : tuned ? "done" : looked ? "next" : "ahead", tuned ?? searched, tuned ? "" : searched?.failed),
     ...INSTALL.map((one) => run(one, "install", (one.prices || tuned && winning) && one.after.every((before) => ranOf(s, before)))),
@@ -241,7 +253,9 @@ export const instruction = (id, bar = null) => [
   "   - Passing none of its trials, or not looking like the motion: a change by hand (the recipe's step 3).",
   "   - Looking like the motion and passing a trial, but not fighting better (its fights' gap not above twice its error): a change that makes it win, read from where it loses, its fights' why (the recipe's step 3), or its tuning as below, which waits on nothing; it is not trialled or installed until it does. "
     + `Where its why says the Mind begins it where it loses (its gap where it began below where it did not), its price may be its code of a change ago: the runs that price it (${INSTALL.filter((one) => one.prices).map((one) => one.run).join(", ")}) fit it again on the code as it stands, each when you choose, as below.`,
-  `   - Looking like the motion, passing a trial and fighting better in its fight reading: POST /tasks/${id}/run { "by", "run": "trial" }, its trial: the finish on its panel's strongest fighter alone, holding the skill against itself not holding it in the same bouts against the panel's others, met unless it fights worse there. `
+  `   - Looking like the motion, passing a trial and fighting better in its fight reading: POST /tasks/${id}/run { "by", "run": "mirror" }, its mirror, the reading in whole bouts before its trial: its panel's strongest fighter holding the skill against itself without it, in one bout, from both sides at many gaps, minutes; `
+    + `its score over a half and its error are its "ran" fact's "rated.pooled", set beside its mirror before on another code. Run it again on any change whose first runs or fights say better, and at { "bouts": <an even count> } for a smaller error (its error is 0.5 over the root of its bouts). `
+    + `Then POST /tasks/${id}/run { "by", "run": "trial" }, its trial: the finish on its panel's strongest fighter alone, holding the skill against itself not holding it in the same bouts against the panel's others, met unless it fights worse there. `
     + "Not met, the skill is developed again from its bouts (GET /bouts/<fighter>) and trialled again; nothing is installed until it is met.",
   `   - To tune it, at any time its code looks like the motion and passes a trial: where its "input.search" is null, a change adding it to SEARCHES (research/skills/skill-search.mjs); `
     + `then POST /tasks/${id}/tune { "by" } (the recipe's step 4: timings and gains, never its shape). Its best comes back at "look" as the look of its settings, and a yes writes it as a change. `

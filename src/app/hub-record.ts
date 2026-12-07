@@ -431,6 +431,8 @@ export interface Rated {
   readonly met: boolean;
   /** Its task's bar read on its bouts, where the task has one: a finish is met only where it is, and a trial reads it and is not held to it. */
   readonly bar?: BarReading;
+  /** A mirror's reading (`hub/finish.mjs`'s `mirror`): the fighter holding the skill and the one it was made from, itself without it, its `[won, drawn, lost]` against that, and how far its score moved `since` its mirror on another code. Its `pooled` is then each bout's score less a half, and it names no `fighters`. */
+  readonly mirror?: { readonly fighter: string; readonly from: string; readonly tally: readonly number[]; readonly since?: { readonly code: string; readonly mean: number; readonly se: number } };
   /** Every fighter's pairs as one (`hub/finish.mjs`'s `pooled`): what it is met on. Absent on a reading before it was. */
   readonly pooled?: { readonly bouts: number; readonly mean: number; readonly se: number | null };
   /** The fight reading it was asked on (`fightsOn`): its gap, error and states, so a gap in fights is set beside what it came to in bouts. */

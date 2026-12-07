@@ -56,7 +56,8 @@
  *   record as it was. A best whose strips are those of the look that stands is judged as that look
  *   was, no looker asked (`carryLook`), and so is any code's look that shows what was already judged (`carryKept`). A search stopped on the page, or by a failure, ends `tuned` `failed`; a hub
  *   started again resumes one running.
- * - `run`, by whoever holds it or the owner: its trial (`TRIAL`), the finish on its panel's
+ * - `run`, by whoever holds it or the owner: its mirror (`MIRROR`), its strongest fighter holding
+ *   the skill against itself without it, and its trial (`TRIAL`), the finish on its panel's
  *   strongest fighter alone, before it is tuned, and once tuned (the recipe's step 5), or at any time for those that price it, each of the recipe's
  *   install runs (`INSTALL`), in its order, on the hub's queue within a budget; what one writes is a
  *   change, measured as any other, and what one prints is its `ran` fact.
@@ -82,8 +83,8 @@ import { barRefusal, CELL, curriculumOf, DEAREST, fightsNow, FIRST_RUNS, foretol
 import { hasActor, holdsNetwork, lookCode, lookDir } from "../research/look-gate.mjs";
 import { notCode, repository } from "./code.mjs";
 import { FIGHTS, fightReader, inFights, inMoments, momentsReader, pairedOver, subjectsOf } from "./fights.mjs";
-import { finish } from "./finish.mjs";
-import { BUDGET_HOURS, entrantOf, FINISH, INSTALL, instruction, nextOf, notWinning, ranOf, refereeing, RUNS, STALL, stagesOf, toInstall, TRIAL, unmetOf } from "./recipe.mjs";
+import { finish, mirror, mirrorRefusal } from "./finish.mjs";
+import { BUDGET_HOURS, entrantOf, FINISH, INSTALL, instruction, nextOf, notWinning, ranOf, refereeing, RUNS, STALL, stagesOf, toInstall, unmetOf } from "./recipe.mjs";
 import { ended, errorLine, lastJson } from "./runs.mjs";
 
 /** This hub's name in the record: its machine's. */
@@ -121,10 +122,10 @@ const counts = (m) => m.failed ? "its look failed" : `${m.passed}/${m.trials} pa
  * `record`, committed by `commitRecord`; its looks run one at a time on the hub's queue (`run`).
  * Its look (`look`: `npm run look`'s, by default), the scripts it runs (`node`: a child Node
  * process in `root`), what a module of the code exports (`exported`), a fighter played in the
- * ratings (`fight`), a fight reading (`fights`) and its moments played by themselves (`moments`) are given in place
+ * ratings (`fight`), its bouts against one other kept by its asker alone (`spar`), a fight reading (`fights`) and its moments played by themselves (`moments`) are given in place
  * of the real ones by its test, which plays neither.
  */
-export function skillWorkflow({ root, facts, record, commitRecord, run, now, look = null, node = null, exported = null, fight = null, fights = null, moments = null }) {
+export function skillWorkflow({ root, facts, record, commitRecord, run, now, look = null, node = null, exported = null, fight = null, spar = null, fights = null, moments = null }) {
   const repo = repository(root, [LOOK, ...FIGHTS]), { codeKey } = repo;
   node ??= (args) => spawn(process.execPath, args, { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
   const ranNode = (args) => ended(node(args));
@@ -668,10 +669,10 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    * change to measure; what a run that failed or was stopped wrote is put back. What it wrote is what
    * changed under `WRITES`: anything else changed meanwhile is an agent's, left as it is.
    */
-  async function runInstall(id, step, by, hours) {
+  async function runInstall(id, step, by, hours, bouts) {
     const s = stateOf(id);
     if (!s || !mine(s)) return;
-    if (step.rates) return rate(id, step, by);
+    if (step.rates) return rate(id, step, by, bouts);
     const { body, variation, cell } = s.task, dir = `.tmp/hub/${id}`, file = `${dir}/${step.run}.json`, kept = existsSync(join(root, file));
     const args = step.args({ entrant: entrantOf(s.task), skill: variation.split("/")[0], body, cell, file, kept });
     await asHub(id, async () => {
@@ -692,14 +693,16 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   }
 
   /**
-   * Task `id`'s finish (`finish`) as its run `step` asks, asked by `by`: its reading kept as its `ran` fact (`rated`), its words in its log;
+   * Task `id`'s finish (`finish`) as its run `step` asks, or its mirror (`mirror`) at the `bouts` asked, set beside its last on another code against the panel it has now, asked by `by`: its reading kept as its `ran` fact (`rated`), its words in its log;
    * beside it, the fight reading it was asked on (`fightsOn`, its gap, error and states), so what a gap in fights comes to in bouts is read from the record.
    */
-  async function rate(id, step, by) {
+  async function rate(id, step, by, bouts) {
     const s = stateOf(id), code = codeKey(), dir = `.tmp/hub/${id}`, seconds = clock();
     await asHub(id, async () => {
       const reading = fightsOn(s), fights = reading && !reading.failed ? { gap: reading.gap, se: reading.se, read: reading.read } : null;
-      const { rated, said } = await finish({ s, facts, fight, commit: repo.head(), by: `hub, ${id}'s ${step.run}`, best: !!step.best, notWorse: !!step.notWorse });
+      const last = step.mirror ? s.facts.findLast((f) => f.type === "ran" && f.run === step.run && f.code !== code && f.rated?.pooled?.se && readNow(s, f.at)) : null;
+      const { rated, said } = step.mirror ? await mirror({ s, facts, spar, bouts, before: last && { code: last.code, ...last.rated.pooled } })
+        : await finish({ s, facts, fight, commit: repo.head(), by: `hub, ${id}'s ${step.run}`, best: !!step.best, notWorse: !!step.notWorse });
       mkdirSync(join(root, dir), { recursive: true });
       const log = `${dir}/${step.run}-${Date.now().toString(36)}.log`;
       writeFileSync(join(root, log), `${said}\n`);
@@ -870,14 +873,15 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       return answer(200, shown(stateOf(id)));
     },
 
-    /** Run a task's trial, or an install run of a task tuned or one that prices it (`RUNS`), by whoever holds it or the owner, in the recipe's order, within `hours` in place of `BUDGET_HOURS`. */
-    install(id, { by, run: name, hours }) {
+    /** Run a task's mirror (at `bouts` where asked) or its trial, or an install run of a task tuned or one that prices it (`RUNS`), by whoever holds it or the owner, in the recipe's order, within `hours` in place of `BUDGET_HOURS`. */
+    install(id, { by, run: name, hours, bouts }) {
       const s = stateOf(id), step = RUNS.find((one) => one.run === name), refused = refusedTo(s, by, "installed");
       if (refused) return refused;
       if (!step) return refuse(400, `run: one of ${RUNS.map((one) => one.run).join(", ")}`);
       const at = stepAt(s, codeKey());
       if (at !== "change") return refuse(409, `it is ${at}: a run is on a code kept and looked at`);
-      if (step !== TRIAL && !step.prices && !s.facts.some((f) => f.type === "tuned")) return refuse(409, "it is not tuned: its search ends before it is installed (the recipe's step 4)");
+      if (INSTALL.includes(step) && !step.prices && !s.facts.some((f) => f.type === "tuned")) return refuse(409, "it is not tuned: its search ends before it is installed (the recipe's step 4)");
+      if (step.mirror ? mirrorRefusal(bouts) : bouts !== undefined) return refuse(400, step.mirror ? mirrorRefusal(bouts) : "bouts: its mirror's alone");
       if (!step.prices && notWinning(fightsOn(s))) return refuse(409, notWinning(fightsOn(s)));
       const missing = step.after.filter((before) => !ranOf(s, before)), unmet = missing.filter((before) => unmetOf(s, before));
       if (unmet.length) return refuse(409, `its ${unmet.join(", ")} found it fighting no better than the fighter it was made from: develop it until it does, then run ${unmet.join(", ")} again`);
@@ -888,7 +892,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (dirty.length) return refuse(400, `${dirty.join(", ")} changed and not committed: a run is on committed code alone`);
       if (refusedHours(hours)) return refusedHours(hours);
       holders.delete(id);
-      queueJob(id, `run ${name}`, (task) => runInstall(task, step, by, hours ?? BUDGET_HOURS));
+      queueJob(id, `run ${name}`, (task) => runInstall(task, step, by, hours ?? BUDGET_HOURS, bouts));
       return answer(200, shown(stateOf(id)));
     },
 

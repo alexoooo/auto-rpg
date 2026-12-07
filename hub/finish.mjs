@@ -26,10 +26,47 @@
  * bouts (`barOf`): its opponent is on the task's panel, so the finish plays it as it plays the
  * others. The finish is met only where the bar is too; a trial reads it and is not held to it,
  * its question being whether the skill is worth tuning.
+ *
+ * **A skill task's mirror** (`mirror`, the run `mirror`), the reading in whole bouts before its
+ * trial: its strongest fighter holding the skill against itself without it, the two in one bout,
+ * from both sides at as many gaps as asked, spread over the league's. A bout's score (a win one, a
+ * draw a half) is read against a half, ±0.5 a bout where a pair of a finish's is ±0.77 and costs
+ * two bouts: at the trial's 220 bouts it sees a gain of 0.07 a bout where the trial sees 0.15, and
+ * at more bouts less (`MIRROR_BOUTS`, or the count asked). The league's own bouts say a bout's
+ * outcome is its own: the two sides of one gap agree no more than chance (r 0.03 over 1144
+ * pairs), nor do gaps 0.2 m apart (0.09 over 2080, what one matchup's lean alone gives). It is met
+ * unless the holder scores under a half by more than twice its error. It reads the skill against
+ * its own fighter, which the finish does not: a reading in that fighter's mirror alone once said
+ * +0.026 ± 0.008 before a finish of +0 ± 0.095, so it is a cheaper reading held to the trial and
+ * the finish, not in their place. Its bouts are its fact's and no fighter's of the record.
  */
 import { computeOf, ratingsOf } from "../src/app/hub-record.ts";
 import { fighterId } from "./fighter.mjs";
 import { subjectsOf } from "./fights.mjs";
+
+/** How many bouts a mirror plays where no count is asked: the trial's, half from each side. */
+export const MIRROR_BOUTS = 220;
+
+/** Why a mirror is not played at `bouts`, or null: an even count, a bout from each side at each gap, of enough to read an error from. */
+export const mirrorRefusal = (bouts) => bouts === undefined || (Number.isInteger(bouts) && bouts % 2 === 0 && bouts >= 20) ? null : "bouts: an even count of 20 or more, or none for its " + MIRROR_BOUTS;
+
+/**
+ * Task `s`'s mirror on the record `facts`: its strongest fighter holding its variation played
+ * by `spar` against itself without it over `bouts` bouts, set beside its mirror `before` on
+ * another code (that reading's `code` and `pooled`) where there is one: the reading (`rated`:
+ * met, each bout's score less a half as `pooled`) and what it says.
+ */
+export async function mirror({ s, facts, spar, bouts = MIRROR_BOUTS, before = null }) {
+  const [{ base, holder }] = subjectsOf(facts(), s.task), from = fighterId(base), fighter = fighterId(holder), signed = (x) => `${x >= 0 ? "+" : ""}${x}`;
+  const tried = await spar(holder, { id: from, configuration: base }, bouts / 2), played = tried.bouts ?? [];
+  const pooled = meanOf(played.map((b) => SCORE[b.outcome] - 0.5)), tally = ["won", "drawn", "lost"].map((o) => played.filter((b) => b.outcome === o).length);
+  const met = pooled.se !== null && pooled.mean >= -2 * pooled.se, [best, rating] = [...ratingsOf(facts())].sort((a, b) => b[1] - a[1])[0] ?? [null, null];
+  const since = before && pooled.se !== null ? { code: before.code, mean: Math.round((pooled.mean - before.mean) * 1000) / 1000, se: Math.round(Math.hypot(pooled.se, before.se) * 1000) / 1000 } : null;
+  const said = played.length ? `${met ? "met" : "not met"}: ${signed(pooled.mean)} ± ${pooled.se} a bout over a half, ${fighter} against itself without ${s.task.variation} (${from}) in ${pooled.bouts} bouts, ${tally.join("-")}, `
+    + `met unless under a half by more than twice its error${since ? `; ${signed(since.mean)} ± ${since.se} on its mirror on ${since.code}, ${signed(before.mean)} ± ${before.se} over ${before.bouts}` : ""}`
+    : `not met: its mirror was not played, ${tried.refused ?? tried.failed ?? "no bouts"}`;
+  return { rated: { met, mirror: { fighter, from, tally, ...(since ? { since } : {}) }, pooled, record: { fighter: best, rating }, fighters: [] }, said };
+}
 
 /**
  * A holder's bouts (`mine`) and its base's (`theirs`) against `opponents`, each of the holder's set

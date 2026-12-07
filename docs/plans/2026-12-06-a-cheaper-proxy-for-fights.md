@@ -67,6 +67,17 @@ arithmetic, not yet a measured time.
   order, its fights last, named on its task (`curriculum`). A probe to a level (`POST
   /tasks/<id>/probe { "by", "to": <level> }`, `look.mjs --climb`) plays up to it, draws no strip
   and reads no fights. `65b2cd775`
+- [x] **A cheaper reading in whole bouts, before the trial** (the owner, 2026-12-07, of the
+  fighter against itself without the skill: "given that it's easier to see the effect there,
+  perhaps that should be a cheaper tier of testing? i.e. we can have that to give us a faster
+  answer, before we go on to the final trial. this would go along with the idea of having
+  different increasingly expensive and accurate proxies of the full expesnsive test."): a task's
+  `mirror` run ([the skill recipe](../recipes/skill.md)). The tiers, cheapest first: its first
+  runs in fights (a probe, a quarter of an hour, a second after each throw); its fights (an hour,
+  6 s forks against its panel); its mirror (minutes at 220 bouts, whole bouts against itself
+  without it, ±0.034 a bout, less at more bouts); its trial (its strongest fighter against its
+  panel, 110 pairs, ±0.07); its finish (every fighter of its panel, ±0.03). What the mirror
+  foretells of the trial and the finish is read from the record as each is run.
 
 Main is pushed and this machine's hub runs it (2026-12-07).
 

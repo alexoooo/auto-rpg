@@ -134,12 +134,19 @@ test("an agent alone takes a skill from not written to installed through the hub
         { type: "compute", at: new Date().toISOString(), fighter, compute: 2, noop: 1, method: COMPUTE_METHOD });
       return { fighter, games, bouts };
     };
+    // Its mirror's bouts: the fighter holding the skill wins six of each ten against the one other it is given, at the gaps asked from both sides; nothing of the record.
+    const sparred = [];
+    const spar = async (configuration, opponent, starts) => {
+      sparred.push([configuration.skills, opponent.configuration.skills, starts]);
+      const bouts = Array.from({ length: starts * 2 }, (_, i) => ({ opponent: opponent.id, gap: 3 + Math.floor(i / 2) / starts, left: i % 2 === 0, outcome: i % 10 < 6 ? "won" : "lost", ending: "damage", time: 10 }));
+      return { games: { [opponent.id]: [bouts.length * 0.6, 0, bouts.length * 0.4] }, bouts };
+    };
     let queue = Promise.resolve();
     const hub = skillWorkflow({
       root, facts: () => facts, record: (fact) => facts.push(fact), now: () => new Date().toISOString(), look, node,
       exported: (module, name) => name === "SEARCHES" ? { "kick/front": {}, "kick/front/actor": { train: {} }, "kick/low": {} } : banks,
       commitRecord: (message, paths = []) => { if (paths.length) git("add", "-f", ...paths); git("commit", "-q", "--allow-empty", "-m", message); },
-      run: (job) => { queue = queue.then(job); }, fight, fights, moments,
+      run: (job) => { queue = queue.then(job); }, fight, spar, fights, moments,
     });
     const settled = async () => { for (let seen; seen !== queue;) { seen = queue; await queue; } };
     const ok = ({ status, body }) => { assert.equal(status, 200, JSON.stringify(body)); return body; };
@@ -283,6 +290,22 @@ test("an agent alone takes a skill from not written to installed through the hub
     const stages = () => Object.fromEntries(ok(hub.get(id)).stages.map((one) => [one.name, one.state]));
     const install = async (name) => { ok(hub.take(id, agent)); ok(hub.install(id, { by: agent, run: name })); await settled(); };
     assert.match(hub.install(id, { by: agent, run: "table" }).body.error, /not tuned/, "nothing is installed before it is tuned but what prices it");
+    // The owner, 2026-12-07, of the fighter against itself without the skill: "given that it's easier to see the effect there, perhaps that should be a cheaper tier of testing? i.e. we can have that to give us a faster answer, before we go on to the final trial."
+    assert.equal(stages().mirror, "next", "its mirror is the first reading in whole bouts, before its trial");
+    assert.match(hub.install(id, { by: agent, run: "mirror", bouts: 21 }).body.error, /an even count/, "a mirror is a bout from each side at each gap");
+    assert.match(hub.install(id, { by: agent, run: "trial", bouts: 40 }).body.error, /its mirror's alone/, "and only a mirror is asked at a count of bouts");
+    await install("mirror");
+    const mirrored = () => facts.findLast((f) => f.type === "ran" && f.run === "mirror");
+    assert.deepEqual([sparred, fought, mirrored().rated.met, mirrored().rated.pooled, mirrored().rated.mirror.tally, facts.filter((f) => f.type === "tried").length],
+      [[[["kick/front", "move/move"], ["move/move"], 110]], [], true, { bouts: 220, mean: 0.1, se: 0.033 }, [132, 0, 88], 2],
+      "the Warrior holding the skill against itself without it, 110 gaps from both sides: each bout's score against a half, and no fighter of the record played");
+    assert.equal(stages().mirror, "done");
+    // A mirror on the same code is set beside none; one on another code says how far it moved since.
+    facts.push({ ...mirrored(), code: "another", rated: { ...mirrored().rated, pooled: { bouts: 220, mean: 0.02, se: 0.034 } } });
+    ok(hub.take(id, agent)); ok(hub.install(id, { by: agent, run: "mirror", bouts: 40 })); await settled();
+    assert.deepEqual([sparred.at(-1)[2], mirrored().rated.pooled.bouts, mirrored().rated.mirror.since], [20, 40, { code: "another", mean: 0.08, se: 0.085 }], "asked at 40 bouts, and set beside its mirror on the code before");
+    facts.splice(facts.findIndex((f) => f.code === "another"), 1);
+    fought.length = 0;
     await install("trial");
     assert.deepEqual(fought.map((one) => one.skills), [["kick/front", "move/move"], ["move/move"]],
       "the trial plays its panel's Warrior holding the skill, then the Warrior itself, against the same opponents");
@@ -329,7 +352,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     ok(hub.take(id, agent));
     assert.match(hub.install(id, { by: agent, run: "bank" }).body.error, /fingerprint, inventory first/, "the runs go in the recipe's order");
     for (const name of ["fingerprint", "inventory", "bank", "fork"]) await install(name);
-    assert.deepEqual(stages(), { measure: "done", change: "done", look: "done", tune: "done", trial: "done", fingerprint: "again", inventory: "again", bank: "done", fork: "done",
+    assert.deepEqual(stages(), { measure: "done", change: "done", look: "done", tune: "done", mirror: "done", trial: "done", fingerprint: "again", inventory: "again", bank: "done", fork: "done",
       fit: "next", read: "ahead", brings: "ahead", table: "ahead", rate: "ahead", close: "ahead" },
       "where it stands, for the page to draw: its reference fingerprint and inventory to run again on the code it closes on, the fit next");
     ok(hub.take(id, agent));
@@ -369,8 +392,8 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.deepEqual(next(), [null, null], "and closed, it asks nothing");
     assert.equal(step(), "closed");
     assert.ok(Object.values(stages()).every((state) => state === "done"), "closed, every stage done");
-    assert.deepEqual(facts.filter((f) => f.type === "ran").map((f) => [f.run, !!f.reference]), [...RUNS.map((one) => [one.run, !!one.keeps]), ["fingerprint", false], ["inventory", false]],
-      "each run ran once in the recipe's order, the first fingerprint and inventory its reference, then each compared with it");
+    assert.deepEqual(facts.filter((f) => f.type === "ran").map((f) => [f.run, !!f.reference]), [["mirror", false], ...RUNS.map((one) => [one.run, !!one.keeps]), ["fingerprint", false], ["inventory", false]],
+      "each run ran once in the recipe's order, its mirror a second time at the bouts asked, the first fingerprint and inventory its reference, then each compared with it");
     assert.equal(facts.filter((f) => f.type === "ran" && f.run === "fingerprint").at(-1).moved, true, "the fingerprint's cases moved are its reading, and the task closes on it");
 
     const said = (f) => [f.type, f.run ?? "", f.of ?? f.by ?? "", f.failed ? "failed" : "", f.kept === undefined ? "" : f.kept, f.did ?? "", f.reverted ? "reverted" : "", f.looks === undefined ? "" : f.looks]
@@ -393,7 +416,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       "verdict looker true",
       "changed agent", "measured change", "judged true same",
       "reported agent", "changed moved", "measured change", "judged true worse", "verdict looker true", "probed agent",
-      "ran trial agent", "tuning agent", "priced", "tuned best", "verdict looker false", "tuning owner", "priced", "tuned best",
+      "ran mirror agent", "ran mirror agent", "ran trial agent", "tuning agent", "priced", "tuned best", "verdict looker false", "tuning owner", "priced", "tuned best",
       "verdict looker true",
       "changed search", "measured change", "judged true",
       "tuning owner", "tuned best", "verdict hub true",

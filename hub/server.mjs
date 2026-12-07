@@ -99,10 +99,10 @@ const results = () => facts().filter((e) => e.type === "tried")
   .map(({ by, at, commit, fighter, configuration, games, refused }) => ({ by, at, commit, data: { fighter, configuration, ...games ? { games } : {}, ...refused ? { refused } : {} } }));
 const shown = () => ({ ...task, results: results() });
 
-/** The fighter `configuration`'s bouts against `opponents` (`hub/play.mjs`): its answer, or `{ failed }`. */
-async function bouts(configuration, opponents) {
+/** The fighter `configuration`'s bouts against `opponents` (`hub/play.mjs`), at the league's gaps or at `starts` of them spread over those: its answer, or `{ failed }`. */
+async function bouts(configuration, opponents, starts = null) {
   const child = spawn(process.execPath, ["hub/play.mjs"], { cwd: ROOT, stdio: ["pipe", "pipe", "inherit"] });
-  child.stdin.end(JSON.stringify({ fighter: configuration, opponents }));
+  child.stdin.end(JSON.stringify({ fighter: configuration, opponents, ...(starts ? { starts } : {}) }));
   let out = "";
   for await (const chunk of child.stdout) out += chunk;
   const code = await new Promise((done) => child.on("close", done));
@@ -202,7 +202,10 @@ function boutsOf(id) {
 let queue = Promise.resolve();
 const run = (job) => { queue = queue.then(job).catch((error) => console.error(`a job stopped: ${error.stack ?? error}`)); };
 
-const skills = skillWorkflow({ root: ROOT, facts, record, commitRecord: commit, run, now, fight });
+/** A fighter's bouts against one other at `starts` gaps from both sides, kept only by whoever asks (a skill's mirror, `hub/finish.mjs`): no fighter of the record played, so nothing of the ratings. */
+const spar = (configuration, opponent, starts) => bouts(configuration, [opponent], starts);
+
+const skills = skillWorkflow({ root: ROOT, facts, record, commitRecord: commit, run, now, fight, spar });
 
 /** The longest a `GET /tasks/<id>?wait=` is held, in seconds. */
 const WAIT_MOST = 600;

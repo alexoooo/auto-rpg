@@ -209,6 +209,17 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   read +0.026 ± 0.008 through its install, and its rate then found it drew where the same Warrior
   without it beat a body that falls limp (`f54a20aa`): a reading is of the opponents it is read
   against, so it is read against the rate's, each apart.
+- **Then its mirror** (`MIRROR`, `hub/recipe.mjs`; `POST /tasks/<id>/run { by, run: "mirror" }`),
+  the first reading in whole bouts: its panel's strongest fighter holding the skill against itself
+  without it, the two in one bout, from both sides at many gaps spread over the league's
+  (`hub/finish.mjs`'s `mirror`). A bout's score is read against a half, ±0.5 a bout where a pair
+  of the finish's is ±0.77 and costs two bouts: its 220 bouts see a gain of 0.07 a bout in the
+  minutes a trial sees 0.15 in, and `{ bouts: <an even count> }` asks more for a smaller error
+  (0.5 over the root of its bouts). Each reading is set beside its mirror before on another code,
+  so a change's gain in bouts is read here first. It is met unless under a half by more than
+  twice its error, and its bouts are its fact's, no fighter's of the record. It reads the skill
+  against its own fighter, which the finish does not: it is held to the trial and the finish, not
+  run in their place.
 - **Then its trial** (`TRIAL`, `hub/recipe.mjs`; `POST /tasks/<id>/run { by, run: "trial" }`): the
   finish (step 5) on its panel's strongest fighter alone, the one its fights are read from, one of
   the finish's pairs, about 20 minutes, met unless it fights worse there by more than twice its
