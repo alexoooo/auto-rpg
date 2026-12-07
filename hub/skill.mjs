@@ -334,9 +334,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   const fightsFile = (id, code) => `.tmp/hub/${id}/fights-${code}.json`;
   /** Each state's value of a measured fact's fight reading, where it is kept on this machine. */
   const statesOf = (m) => { const file = m?.fights?.read ? join(root, fightsFile(m.task, m.code)) : null; return file && existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null; };
-  /** `task`'s fight reading on `code` (`fights`): its summary, each state's value kept apart (`fightsFile`) and each first run's as a level of its drill (`FIRST_RUNS`, `keepEach`). */
-  async function fightsAt(task, code) {
-    const read = await fights(task);
+  /** `task`'s fight reading on `code` (`fights`): its summary, each state's value kept apart (`fightsFile`) and each first run's as a level of its drill (`FIRST_RUNS`, `keepEach`), over the windows of the reading on game `beside` (its baseline's) where one is given. */
+  async function fightsAt(task, code, beside = null) {
+    const read = await fights(task, beside);
     if (read.failed) return read;
     const { states, firstRuns, ...summary } = read;
     mkdirSync(join(root, ".tmp", "hub", task.task), { recursive: true });
@@ -347,9 +347,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
 
   /**
    * The moments of `task`'s fights played by themselves on `code` (`moments`), those the fight
-   * reading `of` read (its baseline's): each first run's value kept as that level of the code's
+   * reading `of` read (its baseline's): each fork's value there kept as that level of the code's
    * drill (`FIRST_RUNS`, `keepEach`), where a fight reading keeps its own, and how many were
-   * played and read.
+   * played, read and come to by the baseline's own picks.
    */
   async function momentsAt(task, code, of) {
     const read = await moments(task, of);
@@ -395,18 +395,20 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    * its curriculum (`to`, `curriculumOf`), it plays that level and those below and reads no
    * fights: minutes, each trial set beside its baseline's (`drillSaid`), what a change is tried
    * on before the levels above it and its fights are worth their hour. Probed to its first runs in
-   * fights (`FIRST_RUNS`), its look climbs every level and the moments of its baseline's fights
+   * fights (`FIRST_RUNS`), its look plays its cell alone and the moments of its baseline's fights
    * are played by themselves on the tree (`momentsAt`), committed or not: what its fights say of
-   * a change to what the skill does, of the forks it ran in alone.
+   * a change to what the skill does, of the forks it ran in alone. The levels between are other
+   * trials, not ones the moments are made of, and climbing them was 5 of the first such probe's 18
+   * minutes (2026-12-07); a probe to one of them plays them.
    */
   async function probe(id, by, to = null) {
     const s = stateOf(id);
     if (!s || !mine(s)) return;
     const { body, variation, cell } = s.task, code = repo.worktreeKey(), files = repo.changed(), seconds = clock();
-    const rungs = curriculumOf(s.baseline ?? {}), climb = to === null || to === DEAREST ? null : to === FIRST_RUNS ? rungs.length - 1 : rungs.indexOf(to);
+    const rungs = curriculumOf(s.baseline ?? {}), climb = to === null || to === DEAREST ? null : to === FIRST_RUNS ? 0 : rungs.indexOf(to);
     await asHub(id, async () => {
       const stands = s.baseline?.code === code ? lookedAt(s, code) : null, looked = stands?.look ? stands : await look(body, variation, cell, null, probeDir(id, code), climb);
-      const fought = looked.failed || climb !== null ? null : await fightsAt(s.task, code);
+      const fought = looked.failed || climb !== null ? null : await fightsAt(s.task, code, s.baseline?.code === code ? null : fightsOn(s)?.game ?? null);
       const played = looked.failed || to !== FIRST_RUNS ? null : await momentsAt(s.task, code, fightsOn(s));
       const failed = looked.failed ?? played?.failed ?? (repo.worktreeKey() !== code ? "the working tree changed while it was looked at" : null), drill = failed ? [] : drillSaid(id, code, looked, s.baseline);
       record({ type: "probed", at: now(), by, task: id, code, files, ...(climb === null ? {} : { to }), seconds: seconds(), ...(failed ? { failed } : { look: looked.look, count: looked.count, ...(played ? { moments: played } : {}), ...(drill.length ? { drill } : {}), ...(climb === null ? { fights: fought } : {}) }) });
@@ -475,7 +477,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       record({ type: "measured", at: now(), task: id, of: "baseline", commit, code, look: null, failed: looked.failed, seconds: seconds(), ...NOTHING });
       return void commitRecord(`${id} measured: its look failed, ${looked.failed}`);
     }
-    const fought = looked.failed ? undefined : looked.fights ?? await fightsAt(s.task, code);
+    const fought = looked.failed ? undefined : looked.fights ?? await fightsAt(s.task, code, change ? fightsOn(s)?.game ?? null : null);
     if (unclean(id, true)) return;
     // Its fights against another code's, state by state, where both were read.
     const pairedWith = (other) => fought && !fought.failed ? pairedOver(statesOf(other), statesOf({ task: id, code, fights: fought })) : null;

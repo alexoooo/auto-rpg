@@ -85,16 +85,17 @@
  *
  * With `--moments` G (with `--skill` and `--horizon`), the moments of the fights read on game G
  * are played by themselves on the code in hand: of the forks G's Mind holding the skill played
- * (its lines of `fights.jsonl`), those where it ran the skill with a span of the horizon left
- * (`firstRunOf`, `fight-runs.mjs`), each played again from its save under its nudge, and no
- * further than that span past the first run of the skill it comes to (`rollout`'s `stop`). Until
- * the skill first runs a fork is the same fight under any code that changes only what the skill
- * does, so each is one moment G met, met again; a fork G never ran the skill in has no moment to
- * set one beside, and the fork not holding the skill is not the code's to move. Its last line is
- * each first run read as a whole fork's is (`{ moments: { firstRuns } }`, `firstRunsOf`), named
- * the same, so on G itself it says what G's whole forks said, name by name. It writes no line: it
- * names no game, and so plays a tree not committed too, what a change is tried on before its
- * fights are read.
+ * (its lines of `fights.jsonl`), those where it ran the skill with a span of the fork left
+ * (`firstRunOf`, `SPAN`, `fight-runs.mjs`), each played again from its save under its nudge, and
+ * no further than that span past G's first run of it: a fork is one state under one nudge, so
+ * each is one moment G met, met again by the code in hand, whatever it does there. A fork G never
+ * ran the skill in has no moment to set one beside, and the fork not holding the skill is not the
+ * code's to move. Its last line is each fork's value over G's window, read as a whole fork's is
+ * (`{ moments: { firstRuns } }`, `firstRunsOf` beside G's lines) and named the same, so on G
+ * itself it says what G's whole forks said, name by name; and in how many the code in hand came
+ * to G's first run by G's own picks (`same`: the others it ran at another time, or not). It
+ * writes no line: it names no game, and so plays a tree not committed too, what a change is
+ * tried on before its fights are read.
  *
  * With `--before`, only the states at most that many seconds into their bout are forked: with
  * `--nudge 0 --nudges 1`, a bout's first decision as it stood, both bodies still, where every
@@ -109,7 +110,7 @@ import { defaultLanes } from "../../scripts/lanes.mjs";
 import { commitOf } from "../../scripts/build-identity.mjs";
 import { rolloutPool } from "../rollout-pool.mjs";
 import { MEASURE, nudgesOf } from "../rollouts.mjs";
-import { firstRunOf, firstRunsOf, ownWords, SPAN } from "../skills/fight-runs.mjs";
+import { firstRunOf, firstRunsOf, SPAN } from "../skills/fight-runs.mjs";
 import { bankFor, gameChanged, gameCommit, gameOf } from "./record.mjs";
 
 const USAGE = "usage: node research/minds/fork-bank.mjs <entrant> [<entrant>] [--bank <sha>] [--skill <skill/variation>] [--only <regex>] [--pick] [--before <s>] [--cap 6] [--until 3] [--nudges 4] [--nudge 0.5] [--states N] [--total N] [--horizon H] [--moments <game>] [--workers N]";
@@ -217,29 +218,33 @@ if (moments !== null) {
   const read = existsSync(out) ? readFileSync(out, "utf8").split("\n").filter(Boolean).map((text) => JSON.parse(text))
     .filter((line) => gameOf(line, commit) === moments && line.horizon === horizon && line.nudge === nudge && line.added === added && line.against === "without") : [];
   const saved = new Map(states.map((state) => [state.file, state]));
-  const asked = read.flatMap((line) => (line.free ?? []).filter((fork) => firstRunOf(fork, added, horizon)).map((fork) => ({ state: saved.get(line.file), trial: fork.trial })));
-  if (!asked.length) throw new Error(`no fork of the bank made at ${commit}, on the game at ${moments}, ran ${added} with a span of its ${horizon} s left: read it in fights first`);
-  const stop = { said: ownWords(added), after: Math.ceil(horizon * SPAN * HZ) + 2 }, pool = rolloutPool(lanes), began = performance.now(), lines = new Map();
-  let astray = 0;
+  const asked = read.flatMap((line) => (line.free ?? []).flatMap((fork) => { const first = firstRunOf(fork, added, horizon); return first ? [{ state: saved.get(line.file), trial: fork.trial, first, picks: fork.picks }] : []; }));
+  if (!asked.length) throw new Error(`no fork of the bank made at ${commit}, on the game at ${moments}, ran ${added} with ${SPAN} s of its ${horizon} s left: read it in fights first`);
+  const pool = rolloutPool(lanes), began = performance.now(), lines = new Map(), upTo = (picks, at) => JSON.stringify(picks.slice(0, at + 1));
+  let astray = 0, same = 0;
   try {
-    for (let b = 0; b < asked.length; b += lanes * 4) {
-      const batch = asked.slice(b, b + lanes * 4), saves = new Map();
-      const rows = await pool.run(batch.map(({ state, trial }) => {
+    // Batches long enough that a worker waits on the batch's last fork for little of it: at 4 forks a worker they waited a tenth of the first reading (2026-12-07).
+    for (let b = 0; b < asked.length; b += lanes * 16) {
+      const batch = asked.slice(b, b + lanes * 16), saves = new Map();
+      // Each to the end of its window, two steps over: a wound's time is kept to a tenth of a millisecond, a pick's to a hundredth of a second.
+      const rows = await pool.run(batch.map(({ state, trial, first }) => {
         const save = saves.get(state.file) ?? saves.set(state.file, deserialize(gunzipSync(readFileSync(join(folder, state.file))))).get(state.file);
-        return { ...forkOf(state, save, recipeOf(save, state), trial, {}), option: null, tally: state.side, blows: true, stop };
+        return { ...forkOf(state, save, recipeOf(save, state), trial, {}), steps: Math.ceil((first.t + SPAN) * HZ) + 2, option: null, tally: state.side, blows: true };
       }));
-      batch.forEach(({ state, trial }, k) => {
+      batch.forEach(({ state, trial, first, picks }, k) => {
         if (rows[k].at !== state.at) astray++;
         const line = lines.get(state.file) ?? lines.set(state.file, { file: state.file, side: state.side, free: [] }).get(state.file);
-        line.free.push(forkRow({ name: null, trial }, rows[k], state.side));
+        // Read as a whole fork's line is: through the rounding its line is written with.
+        const row = JSON.parse(JSON.stringify(forkRow({ name: null, trial }, rows[k], state.side), round));
+        if (upTo(row.picks ?? [], first.at) === upTo(picks, first.at)) same++;
+        line.free.push(row);
       });
       console.log(`${Math.min(asked.length, b + batch.length)} of ${asked.length} moments, ${((performance.now() - began) / 60000).toFixed(1)} min`);
     }
   } finally { await pool.close(); }
-  // Read as a whole fork's line is: through the rounding its line is written with.
-  const firstRuns = firstRunsOf(JSON.parse(JSON.stringify([...lines.values()], round)), added, horizon), played = Object.keys(firstRuns).length;
-  console.log(`the moments of the fights read on the game at ${moments}, of the bank made at ${commit}, on the code in hand: ${asked.length} forks it ran ${added} in played to ${(horizon * SPAN).toFixed(1)} s past the skill's first run, ${played} of them running it; ${astray} not started on the bank's poses; ${((performance.now() - began) / 60000).toFixed(1)} min on ${lanes} workers`);
-  console.log(JSON.stringify({ moments: { bank: commit, of: moments, horizon, asked: asked.length, read: played, firstRuns } }));
+  const firstRuns = firstRunsOf([...lines.values()], added, horizon, read), played = Object.keys(firstRuns).length;
+  console.log(`the moments of the fights read on the game at ${moments}, of the bank made at ${commit}, on the code in hand: ${asked.length} forks it ran ${added} in played to ${SPAN} s past that first run, ${played} read, ${same} come to by the same picks; ${astray} not started on the bank's poses; ${((performance.now() - began) / 60000).toFixed(1)} min on ${lanes} workers`);
+  console.log(JSON.stringify({ moments: { bank: commit, of: moments, horizon, asked: asked.length, read: played, same, firstRuns } }));
   process.exit(astray ? 1 : 0);
 }
 

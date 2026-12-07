@@ -61,10 +61,13 @@ Each step's output is the next step's input. A step that fails goes back to step
   is meant to move, then the next, and read whole only once those say it is worth its fights.
   The level before its fights is their own moments ("its first runs in fights", `FIRST_RUNS`): a
   probe to it plays, on the tree as it stands, each fork of the baseline's fights in which the
-  Mind ran the skill, no further than a span past the skill's first run (`fork-bank.mjs
-  --moments`), and sets each beside the baseline's same moment. It reads a change to what the
-  skill does; a change to when the Mind takes it moves the moments themselves and is read by its
-  fights.
+  Mind ran the skill, no further than a second past the baseline's first run of it (`fork-bank.mjs
+  --moments`, `SPAN`), and sets what its side dealt less what it took over that second beside
+  the baseline's, fork by fork; of its look it plays its cell alone, the levels between being
+  other trials. The window is the baseline's, so a change to when the Mind takes the skill is
+  read too, over the moments the baseline chose (the fact's `moments.same`: the forks the tree
+  came to that run in by the baseline's own picks); what the skill brings where the tree runs it
+  and the baseline did not is read by its fights.
   A look climbs all of it: past its cell it plays each harder level (a blow's: a target moving on a rail, a foe
   stepping, guarding, punching back, the moments of fights; the low kick's: a man lying where a
   random start puts him, each foe laid down and fighting back, the moments of fights) and counts each apart (`ladder` in `look.json`, a task's facts and the hub's chart), over up to
@@ -83,9 +86,9 @@ Each step's output is the next step's input. A step that fails goes back to step
   fact's `drill`): the mean change of a trial's value on each level and its error, as its fights
   are read state by state. A count of trials passed tells two codes apart by whole trials of 32.
   One level of it is of the fights themselves (`FIRST_RUNS`, `firstRunsOf`,
-  `research/skills/fight-runs.mjs`): each moment of a real fight where the Mind first ran the
-  skill, the same fight under both codes until then, what its side dealt less what it took in
-  the third of the fork after it. It costs no play, being of forks its fights played, and is held
+  `research/skills/fight-runs.mjs`): each moment of a real fight where the baseline's Mind first
+  ran the skill, the same state under the same nudge under both codes, what its side dealt less
+  what it took in the second after it. It costs no play, being of forks its fights played, and is held
   to the fights as every level is: over the head punch's saved forks it read the arm that won, the
   training that did nothing and an earlier gain as the whole reading did, from the 36% of forks
   the punch ran in. Where that holds, those moments alone are the drill that reflects fights.
@@ -166,7 +169,7 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   not, the life dealt and taken more for holding it, and the places struck whose life moved most
   (`whyText`, each fork's wounds, `rollout`'s `blows`). And what each run of it traded, beside the
   runs the Mind makes in its place (`runsOf`, `research/skills/fight-runs.mjs`): what its limb
-  dealt and its side took in a third of the fork from its pick, and where the limb first struck.
+  dealt and its side took in the second from its pick (`SPAN`), and where the limb first struck.
   The gap is over whole forks and a skill run once in a third of them moves it little; its runs
   say whether the skill is a better run than the one it replaces, the bar it has to clear.
   That is the rating's question, a state at a time.

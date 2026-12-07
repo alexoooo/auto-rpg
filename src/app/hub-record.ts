@@ -393,7 +393,7 @@ export interface Probed {
   /** The level of its curriculum it was probed to (`curriculumOf`), where not the whole of it: that level and those below were played, none above, and no fights read. */
   readonly to?: string;
   /** Probed to its first runs in fights (`FIRST_RUNS`): how many forks of its baseline's fights were played to a span past the skill's first run, and in how many the skill ran. */
-  readonly moments?: { readonly asked: number; readonly read: number };
+  readonly moments?: { readonly asked: number; readonly read: number; readonly same?: number };
   readonly look?: string;
   readonly count?: Count;
   /** How each level of its drill moved from the baseline's it was probed on, trial by trial (`Measured.drill`). */
@@ -773,11 +773,11 @@ export const told = (said: Said): -1 | 0 | 1 => Math.abs(said.moved) > 2 * said.
 
 /**
  * The level a fight reading's first runs are read as (`firstRunsOf`,
- * `research/skills/fight-runs.mjs`): each moment of a real fight where the Mind first ran the skill,
- * the same under the code changed and the change, set side by side as a drill's trials are. It is
- * of forks its fights played, and costs nothing more; held to the fights with every other level
- * (`foretold`), it says whether those moments alone, a third of the forks and a third of each,
- * would have read each change as the whole reading did.
+ * `research/skills/fight-runs.mjs`): each moment of a real fight where its baseline's Mind first
+ * ran the skill, the second from there under the baseline and under the change, set side by side
+ * as a drill's trials are. It is of forks its fights played, and costs nothing more; held to the
+ * fights with every other level (`foretold`), it says whether those moments alone, the forks the
+ * skill ran in and a second of each, would have read each change as the whole reading did.
  */
 export const FIRST_RUNS = "its first runs in fights";
 

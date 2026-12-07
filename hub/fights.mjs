@@ -95,9 +95,10 @@ export function pairedOver(before, after) {
  * **The moments of skill task `task`'s fights, played by themselves on the code as it stands**
  * (`fork-bank.mjs --moments`), its scripts run by `ranNode`: against each opponent the fight
  * reading `of` read it against (its baseline's), the forks that reading's Mind ran the skill in,
- * each no further than a span past the skill's first run. Each first run's value named as that
- * reading's are (`firstRuns`, `combinedFights`), how many forks were played (`asked`) and in
- * how many the skill ran (`read`); or why there is none. It plays a tree not committed: it
+ * each no further than a span past that first run. Each fork's value there named as that
+ * reading's are (`firstRuns`, `combinedFights`), how many forks were played (`asked`) and read
+ * (`read`), and in how many the code came to that run by the reading's own picks (`same`: in the
+ * others it ran the skill at another time, or not); or why there is none. It plays a tree not committed: it
  * writes nothing into a bank.
  */
 export const momentsReader = ({ facts, ranNode }) => async (task, of) => {
@@ -110,7 +111,8 @@ export const momentsReader = ({ facts, ranNode }) => async (task, of) => {
     reads.push({ opponent, ...JSON.parse(ran.out.trim().split("\n").at(-1)).moments });
   }
   if (!reads.length) return { failed: "its baseline read no fights to take moments of" };
-  return { asked: reads.reduce((a, r) => a + r.asked, 0), read: reads.reduce((a, r) => a + r.read, 0), firstRuns: named(reads, "firstRuns") };
+  const sum = (key) => reads.reduce((a, r) => a + r[key], 0);
+  return { asked: sum("asked"), read: sum("read"), same: sum("same"), firstRuns: named(reads, "firstRuns") };
 };
 
 /** A fight reading in words. */
@@ -171,7 +173,8 @@ const fightsIn = (entrants, bank) => {
  * banked on `FIGHT_BOUTS` bouts, all at once, the machine's lanes (`defaultLanes`) shared among
  * them: one's bouts are fewer than the lanes, and one after another they left most idle. Then each
  * matchup's bank forked at its share of the `FIGHT_GATE` states, the variation added to its first
- * fighter, and read (`fight-reading.mjs`); the readings as one (`combinedFights`), or why there
+ * fighter, and read (`fight-reading.mjs`; its first runs over the windows of the reading on game
+ * `beside`, its baseline's, where one is given); the readings as one (`combinedFights`), or why there
  * is none. Two opponents whose banks hold the same fights (`fightsIn`) are one, read once and the
  * other named the same as it (`same`): the head punch's panel held two Minds apart in a setting
  * neither reads on its body, and a quarter of every reading was one opponent's states counted
@@ -180,7 +183,7 @@ const fightsIn = (entrants, bank) => {
  * there is none, said at once and its scripts not run: a probe of such a tree found it out from
  * its bank's refusal, then from its forks'.
  */
-export const fightReader = ({ facts, ranNode, bank = bankFor, changed = gameChanged }) => async (task) => {
+export const fightReader = ({ facts, ranNode, bank = bankFor, changed = gameChanged }) => async (task, beside = null) => {
   const told = new Map();
   const matchups = fightMatchups(facts(), task), reads = [], { variation } = task;
   if (!matchups.length) return { failed: "its panel's strongest fighter, or every opponent of it, has no name as an entrant" };
@@ -206,7 +209,7 @@ export const fightReader = ({ facts, ranNode, bank = bankFor, changed = gameChan
     if (ran.exit !== 0) return { failed: `its forks against ${opponent}: ${errorLine(ran)}` };
     const { forked } = JSON.parse(ran.out.trim().split("\n").at(-1));
     gate = Math.max(0, gate - forked.total);
-    const read = await ranNode(["research/skills/fight-reading.mjs", ...entrants, "--skill", variation, "--horizon", String(FIGHT_HORIZON)]);
+    const read = await ranNode(["research/skills/fight-reading.mjs", ...entrants, "--skill", variation, "--horizon", String(FIGHT_HORIZON), ...(beside ? ["--beside", beside] : [])]);
     if (read.exit !== 0) return { failed: `its reading against ${opponent}: ${errorLine(read)}` };
     reads.push({ opponent, ...JSON.parse(read.out.trim().split("\n").at(-1)).fights });
   }

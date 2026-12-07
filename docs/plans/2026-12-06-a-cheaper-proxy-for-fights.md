@@ -9,10 +9,13 @@ open to get there."; "i want to unify the drill/rung to be unified into a curric
 used for fast iteratino of skills development"; "ok so i want to have a cheaper proxy to the full
 fights, how far are we to getting there?"
 
-*Status: built, not yet proven. A proxy is found, and it told the three changes of the head
-punch it could be checked on the way their full fights did. A probe now plays its moments by
-themselves, on a tree not committed. Left: its exact check and its time on a real task, and
-holding it to the fights over the changes the head punch's new task makes.*
+*Status: built and exact, a quarter of a fight reading's time, not yet held to the fights. A
+proxy is found, and it told the changes of the head punch it could be checked on the way their
+full fights did. A probe plays its moments by themselves, on a tree not committed, and a change
+that moves nothing read exactly nothing. Its first real try showed it read nothing of a change
+that moves when the punch is thrown; it now reads the baseline's window in every fork. Left: its
+exact check again, and holding it to the fights over the changes the head punch's new task
+makes.*
 
 ## What a change costs to read now
 
@@ -33,12 +36,12 @@ change that won in 28% of draws.
 ## The proxy: the moments a skill first runs in its fights
 
 A fight reading forks banked fight states and plays each on for a few seconds, the Mind holding
-the skill ([`fork-bank.mjs`](../../research/minds/fork-bank.mjs)). Until the skill first runs, a
-fork is the same fight under any code that changes only what the skill does. So the first run in
-each fork is one moment of a real fight, chosen by the Mind, met under both codes: what its side
-dealt less what it took over a span from that pick (`firstRunsOf`, `SPAN`, a third of the fork,
-[`fight-runs.mjs`](../../research/skills/fight-runs.mjs)), named by its state, its trial and
-every pick before it, so the same name is the same moment.
+the skill ([`fork-bank.mjs`](../../research/minds/fork-bank.mjs)). A fork is one state under one
+nudge, so the first run of the skill in a fork of the baseline's is one moment of a real fight,
+chosen by its Mind, that any code can be played through: what its side dealt less what it took
+over the second from that pick (`firstRunsOf`, `SPAN`,
+[`fight-runs.mjs`](../../research/skills/fight-runs.mjs)), named by its state and its trial, the
+window the baseline's under every code.
 
 Over the head punch's saved forks (3 s forks, a 1 s span), each moment set beside the same moment
 under the code before:
@@ -75,16 +78,40 @@ Main is pushed and this machine's hub runs it (2026-12-07).
 - [x] **Play them by themselves** (the owner, 2026-12-07: "push, restart the hub, and build it
   now"). A probe to "its first runs in fights" plays, on the tree as it stands, committed or not,
   each fork of the baseline's fights in which its Mind ran the skill, from the fork's own save and
-  under its own nudge, no further than a span past the skill's first run (`fork-bank.mjs
-  --moments`, `rollout`'s `stop`), read as a whole fork is and named the same, so it is set
+  under its own nudge, no further than a span past the baseline's first run of it (`fork-bank.mjs
+  --moments`), read as a whole fork is and named the same, so it is set
   beside its baseline's as every level is (`drillSaid`). No moment is saved apart: a fork is the
   same fight up to the skill's first run, so playing it again to there is the moment, with a Mind
   that got there as the fight's did, where a save loaded mid-fork starts its Mind cold. It costs
   the forks the skill ran in, each to its first run and a span, and none of the forks not holding
   the skill.
-- [ ] **Its check, exact.** A change that moves nothing the game computes, probed to that level,
-  reads +0 ± 0 at every moment asked.
-- [ ] **Time it.** The level's seconds beside a fight reading's, on one task.
+- [x] **Its check, exact.** A change that moves nothing the game computes, probed to that level,
+  reads +0 ± 0 at every moment asked: a comment in the punch's stroke, on
+  `man-straight-punch-head-mxctgs8j`, +0 ± 0 at each of 2070 moments asked and read
+  (2026-12-07).
+- [x] **Time it.** On that task the baseline's reading (its banks, its look, 6 s forks of 849
+  states, the punch run in 2070 of their 3396 forks holding it) took 4162 s; that probe took
+  1090 s, 5 minutes of it its look climbing every level and 13 its moments. By simulated time the
+  moments are 19% of the forks. A probe to the level now plays its cell of the look alone, and
+  hands the moments out in longer batches.
+- [x] **A change that moves when the skill is run.** A moment was first named by every pick
+  before its run too, the same fight to the pick, and the first change tried on the new task (the
+  trunk's lean, which the punch's reach reads) set 410 of 2070 beside the baseline's, ± 0.007: no
+  reading. Read over the baseline's window in every fork instead, whatever the code does there,
+  the saved forks' two changes that moved when the punch was thrown read +0.0115 ± 0.0034 and
+  +0.0165 ± 0.0036 at 926 (546 by the old names, +0.0130 ± 0.0039 and +0.0173 ± 0.0042; their
+  whole forks +0.0025 ± 0.0020 and +0.0063 ± 0.0020), the 380 forks that moved alone +0.0094 ±
+  0.0062 and +0.0152 ± 0.0064, and the two that moved none as before. A probe's fact says in how
+  many forks the code came to the run by the baseline's own picks (`moments.same`).
+- [x] **How long past the run.** A second, where it was a third of the fork (2 s of 6): over
+  the saved forks a change is as far past its error by the moment over one second as over two
+  (the arm that won 0.08 of a moment's spread at each; the earlier gain 0.14 and 0.08), a second
+  is a third less to play, and more runs have one left: the new task's baseline has 2274 moments
+  for 2070.
+- [x] **Whether fewer moments would do.** They would not for free: over the head punch's saved
+  forks the four nudges of one state are near independent draws (the error of a change counted by
+  state was within a tenth of that counted by moment, six pairs of codes), so the error falls
+  with the root of the moments played, 0.09 to 0.10 a moment at 3 s forks.
 - [x] **Put it in each curriculum**, the level before its fights (a task's `curriculum`).
   Whether `fights-twin`, which told nothing of the head punch's fights, then leaves is the
   owner's word.
@@ -92,7 +119,7 @@ Main is pushed and this machine's hub runs it (2026-12-07).
   keep going until the cheaper proxy works effectively. in order to validate it, continue
   improving the high-punch, i want to get its win rate as high as possible vs not having it --
   with the help of the cheaper proxy"; its task, `man-straight-punch-head-mxctgs8j`), on each
-  skill worked (the low kick next), at the fights' length now (6 s forks, a 2 s span; the table above is of 3 s and 1 s).
+  skill worked (the low kick next), at the fights' length now (6 s forks; the table above is of 3 s forks).
   The tally is the task's page (`foretold`).
 - [ ] **Search and train on it.** A search and a training run name a level of the curriculum,
   where each now names a rung of its own
@@ -102,9 +129,11 @@ Main is pushed and this machine's hub runs it (2026-12-07).
 
 ## What it cannot tell
 
-- A change to when the Mind takes the skill (its price, its window) moves the moments
-  themselves. Such a change is read by its whole fights.
-- What a run brings after its span.
+- What the skill brings where a change runs it and the baseline did not: a fork the baseline
+  never ran it in has no moment. Its whole fights read that.
+- What a run brings after its second.
+- A setting the game never plays reads nothing at the price of a whole probe (the head punch's
+  `recover`, 18 minutes): a probe to its cell first, a minute or two, shows it.
 - A skill the Mind seldom takes gives few moments.
 - The evidence is one skill and three changes.
 

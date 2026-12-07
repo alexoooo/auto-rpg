@@ -111,7 +111,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     const moments = async (task, of) => {
       momentsOf.push(of.read);
       const { value, fights: traded = value } = JSON.parse(readFileSync(join(root, "src/skill.json"), "utf8"));
-      return { asked: 12, read: 12, firstRuns: Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`state ${i}`, traded])) };
+      return { asked: 12, read: 12, same: 12, firstRuns: Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`state ${i}`, traded])) };
     };
     // The fighters on the frontier as the task opens (each rated, its compute read), its panel: a Warrior on its body, and a foe on another that beats it.
     const warrior = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], skills: ["move/move"], mind: "option-tuned" };
@@ -208,7 +208,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     ok(hub.probe(id, { by: agent, to: FIRST_RUNS }));
     await settled();
     assert.deepEqual([facts.at(-1).to, facts.at(-1).files.includes("src/skill.json"), momentsOf, facts.at(-1).moments, "fights" in facts.at(-1), fightsRead - readBefore, facts.at(-1).drill],
-      [FIRST_RUNS, true, [12], { asked: 12, read: 12 }, false, 0, [moved, { ...moved, level: FIRST_RUNS }]],
+      [FIRST_RUNS, true, [12], { asked: 12, read: 12, same: 12 }, false, 0, [moved, { ...moved, level: FIRST_RUNS }]],
       "probed to its first runs in fights, a tree not committed plays the moments its baseline's fights read, each set beside the baseline's same moment, and no fights are read");
     git("stash");
     ok(hub.take(id, agent));
@@ -528,15 +528,19 @@ test("a fight reading says what each run of the skill traded, beside the runs it
     without: [fork([[0.5, "strike", "punch hand.left (stance)"]], [[0.8, "right", "upperTrunk", "hand.left", 0.2]])] };
   const runs = runsOf([line], "kick/front", 3);
   assert.deepEqual(runs.held, { "kick/front": { begun: 2, whole: 1, dealt: 0.12, taken: 0.04, dealt2: 0.0144, net2: 0.0064, first: { head: [1, 0.12] } } },
-    "a run is the skill's own Option, not a walk to its window; read over a third of the fork from its pick, the blows of the limb it names and what its side took; one begun later than that from the end is begun, not read");
+    "a run is the skill's own Option, not a walk to its window; read over the second from its pick, the blows of the limb it names and what its side took; one begun later than that from the end is begun, not read");
   assert.deepEqual(runs.without, { punch: { begun: 1, whole: 1, dealt: 0.2, taken: 0, dealt2: 0.04, net2: 0.04, first: { upperTrunk: [1, 0.2] } } }, "and the runs of its kind the Mind makes without it, the bar it has to clear");
-  // The head punch ran in 1384 of its 3872 forks, and the arm that won it moved the 2488 others by nothing: each first run is the same moment of a real fight under both codes, by its name.
+  // The head punch ran in 1384 of its 3872 forks, and the arm that won it moved the 2488 others by nothing: each first run is one moment of a real fight, its state under its nudge, played by both codes.
   const later = { ...line, file: "b", free: [fork([[2.5, "strike", "kick/front foot.left (stance)"]], [[2.6, "right", "head", "foot.left", 0.3]]), fork([[0, "walk", "run to kick/front foot.right's window"]], [])] };
   const first = firstRunsOf([{ ...line, file: "a" }, later], "kick/front", 3), [name] = Object.keys(first);
-  assert.deepEqual([Object.keys(first).length, name.startsWith("a 0 "), first[name]], [1, true, 0.08],
-    "each fork's first run of the skill with a third of the fork left, what its side dealt less what it took in that third: by its state, its trial and the picks up to it; a fork that ran none, or ran it too late, has none");
-  const moved = { ...line, file: "a", free: [{ ...line.free[0], picks: [[0, "walk", "another walk"], ...line.free[0].picks.slice(1)] }] };
-  assert.deepEqual([name in firstRunsOf([{ ...line, file: "a" }], "kick/front", 3), name in firstRunsOf([moved], "kick/front", 3)], [true, false], "the same picks up to it are the same moment and the same name; a fight that went another way before it is another");
+  assert.deepEqual([Object.keys(first).length, name, first[name]], [1, "a 0", 0.08],
+    "each fork's first run of the skill with a second of the fork left, what its side dealt less what it took in that second: by its state and its trial; a fork that ran none, or ran it too late, has none");
+  // A moment was named by the picks before its run too, and the head punch's lean, which moved when it was thrown, set 410 of 2070 beside the baseline's (2026-12-07): a change is read over its baseline's window, whatever it does there.
+  const moved = { ...line, file: "a", free: [{ ...line.free[0], picks: [[0, "walk", "another walk"], [1.5, "strike", "kick/front foot.right (stance)"]] }] };
+  const never = { ...line, file: "a", free: [{ ...line.free[0], picks: [[0, "walk", "another walk"]] }] };
+  assert.deepEqual([firstRunsOf([moved], "kick/front", 3), firstRunsOf([moved], "kick/front", 3, [{ ...line, file: "a" }]), firstRunsOf([never], "kick/front", 3, [{ ...line, file: "a" }]), firstRunsOf([never], "kick/front", 3)],
+    [{ "a 0": 0.3 }, { "a 0": 0.08 }, { "a 0": 0.08 }, {}],
+    "beside another reading, each fork is read over that reading's window: a code that ran the skill later, or not at all, is read over the second its baseline ran it in");
   // The low kick's Options are "low-kick foot.right" on a body holding low-kick/front alone, and every reading of its runs read none (2026-12-06).
   const alone = { side: "left", file: "c", free: [fork([[0, "walk", "run to low-kick foot.right's window"], [0.5, "strike", "low-kick foot.right (stance)"]], [[0.9, "right", "thigh", "foot.right", 0.1]])], without: [] };
   assert.deepEqual([runsOf([alone], "low-kick/front", 3).held["low-kick"].whole, Object.values(firstRunsOf([alone], "low-kick/front", 3)), runsText(runsOf([alone], "low-kick/front", 3)).includes("holding it, low-kick, 1 of 1 begun")], [1, [0.1], true],
