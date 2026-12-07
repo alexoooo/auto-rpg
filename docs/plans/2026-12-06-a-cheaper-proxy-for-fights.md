@@ -85,9 +85,14 @@ arithmetic, not yet a measured time.
   on one code (`b29bc9ad6`): its mirror +0.102 ± 0.033 a bout over a half in 220 bouts (132-1-87),
   551 s; its trial +0.055 ± 0.06 a bout over 110 pairs (79-0-31 against its base's 73-0-37),
   827 s. The same way: the mirror three of its errors up, the trial under one of its own, in two
-  thirds of the trial's time.
+  thirds of the trial's time. At 1760 bouts on that code the mirror read +0.085 ± 0.012 (1029-2-729,
+  the punch's side winning 58.5%; 5018 s): what a later version's mirror is set beside. Its
+  bouts start at 880 gaps 2 mm apart, each from both sides, and are independent draws all the
+  same: a bout's outcome follows its neighbour's by -0.05 to +0.03 at one gap's remove and no
+  more at twenty (0.034 is one error of that), the two sides at one gap by 0.02, and the error
+  counted over blocks of 8, 16 and 32 neighbouring gaps is 0.011 to 0.013.
 
-Main is pushed and this machine's hub runs it (2026-12-07).
+This machine's hub runs main (2026-12-07); main is pushed as far as `57d77ac19`.
 
 ## What is left
 
@@ -185,12 +190,32 @@ Main is pushed and this machine's hub runs it (2026-12-07).
   the stroke is, which this level reads. The fourth (`b29bc9ad6`: what it brings, read again on
   that price): its first runs +0.005 ± 0.0026 at 2200, its fights +0.0071 ± 0.0054 at 659 states
   (its gap 0.0216 ± 0.0049 at 847), in 3403 s. The same way a fourth time, neither telling; kept,
-  level with the face aim alone and what an install's own fit and brings write.
+  level with the face aim alone and what an install's own fit and brings write. Tried on the
+  moments since, one setting a probe, none up and none committed: its aim leading the head
+  (`lead` 0.15), +0.0009 ± 0.0023 (274 of 2775 by the baseline's own picks); `through` 0.1 to
+  0.15, +0.0007 ± 0.0007, every moment by the same picks and every landing share as it was;
+  `deeper` 0.3 to 0.5, -0.0001 ± 0.0015, the same. Three settings of the stroke that move
+  nothing, at a quarter of an hour each: one setting a probe is not how its gain is found.
 - [ ] **Search on it.** No strike is searched on its drill: the searches that scored one there
   are gone ([`skill-search.mjs`](../../research/skills/skill-search.mjs) keeps the ways up,
   scored on their seconds to rise), since a drill told none of a strike's changes as its fights
   did. A search scored on a strike's first runs in fights is the work in hand; the tune's budget,
-  resume, stop, confirmation and its best's look and write stay in the hub for it.
+  resume, stop, confirmation and its best's look and write stay in the hub for it. Its first
+  step is built and not yet played: a probe to the level takes a design (`{ "design": [[place,
+  low, high], ...] }`, [the skill recipe](../recipes/skill.md)), plays each moment with every
+  setting named at its low or its high, and reads what each setting's high is worth over its low
+  from the one playing (`hub/design.mjs`): on made-up moments of the punch's spread, 25 settings
+  each at ± 0.0035 in the quarter of an hour one took. The stroke's own timing and speeds, fixed
+  numbers until now, are its record's to set (`nearer`, `turning`, `speed`, `ahead`,
+  `armSpeed`, `trunkSpeed`), so a design steps them on the head punch alone. Its checks, its
+  first two playings: settings the punch does not read (`pace`, `recover`) must leave every
+  moment its baseline's own, exactly, through the config path a point takes; and its aim's
+  `below` from 0 to 0.05 was measured at +0.006 ± 0.002. Then a screening of 26 settings.
+- [ ] **Where the throws on nothing go.** 23% of the head punch's first runs touch nothing, and
+  a run that touches nothing leaves no blow to say how near it came. A fork now keeps each run's
+  nearest pass of its limb to the foe's head (`passes`), and a probe's landing line says, of the
+  runs on nothing and on the places most were on, how far off the head and whether short of it,
+  past it, wide, high or low (`near`). Not yet played.
 - [ ] **A bar read from it**: whether a skill can reach its bar, read from this level before its
   fights are.
 
