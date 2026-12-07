@@ -227,22 +227,36 @@ This machine's hub runs main (2026-12-07); main is pushed as far as `57d77ac19`.
   playing tells only a setting worth more than about 0.007 between its ends, and the largest
   gain measured on this punch is 0.006; a paired probe of settings read after the pick tells
   0.002 to 0.003 (± 0.0007 to 0.0015). So a design finds what to probe, and a probe decides.
+  **The first gain found so**: the pair probed together (`elbow` 0.05 to 0, `turning` 0.14 to
+  0.08: the arm let go sooner) read +0.0068 ± 0.0018 at 2775, every moment by the same picks,
+  where the screening had said about +0.007; a run dealt 0.0433 against 0.0360 and its side took
+  the same, on nothing 19% against 23%. On it, the other hand left to the guard's own point
+  through the blow (`guarded` false, the looker's dropping rear hand): +0.0092 ± 0.0019 over the
+  baseline, +0.0025 ± 0.0019 over the pair moment by moment, its side taking 0.0468 against the
+  pair's 0.0481; kept, the simpler way and no worse. On those, `turning` 0.04: -0.0017 ± 0.0017
+  under 0.08, so 0.08 stands. Four probes, an hour and a quarter from the screening's end. What
+  goes to its fights and to a 1760-bout mirror is `elbow` 0, `turning` 0.08, `guarded` false:
+  the largest reading this level has given, and the first its fights can be asked to tell.
 - [ ] **Where the throws on nothing go.** 23% of the head punch's first runs touch nothing, and
   a run that touches nothing leaves no blow to say how near it came. A fork now keeps each run's
   nearest pass of its limb to the foe's head (`passes`), and a probe's landing line says, of the
   runs on nothing and on the places most were on, how far off the head and whether short of it,
   past it, wide, high or low (`near`). Its first probe held none: the limb was read from the
-  last word of a run's name, which ends in its support, so every pass was null. Mended and not
-  landed (it moves the code its fights are keyed on, so it lands with the next change that goes
-  to them); with it a probe keeps each moment's pass beside its value, to read whether how near
-  a limb came foretells what the run was worth before anything is scored on it.
+  last word of a run's name, which ends in its support, so every pass was null. Mended
+  (`29177d30f`), and a probe keeps each moment's pass beside its value, to read whether how
+  near a limb came foretells what the run was worth before anything is scored on it. Not yet
+  played.
 - [ ] **What a fresh looker saw** (look `bebe6e24e88f`: 22 landed, 9 elsewhere, 1 missed of 32;
   "looks true, with faults"), and what each takes: the trunk leaning back, within the settings'
   reach (`lean`, `rise`, `turning`, `trunkSpeed`; the screening read none of them); no hip
   turn into the blow, code (the moving throw gives the legs no goal, so `hips` is dead for it);
-  the rear hand dropping to the belly, code (it is held already, `guarded`: which frames it
-  drops in is read first); a throw begun inside its range shoving a bent arm into the chest (the
-  9 elsewhere), the admission's inner bound, a fixed number to be made its record's setting.
+  the rear hand dropping to the belly, in the swing's frames: `guarded` held it by the guard's
+  joint angles off a chest turned a radian, where at rest the guard holds it by a point before
+  the head; left to the guard through the blow it read no worse and is kept (above); a throw
+  begun inside its range shoving a bent arm into the chest (the 9 elsewhere): not the
+  admission's inner bound, which `reach` moves further than any step of it and the screening
+  read at nothing; the line from the shoulder to the head crossing the chest when close is the
+  reading to check, on the nearest passes.
 - [ ] **A bar read from it**: whether a skill can reach its bar, read from this level before its
   fights are.
 
