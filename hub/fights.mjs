@@ -102,6 +102,7 @@ export function pairedOver(before, after) {
  * moment landed beside the reading's own (`landed`, `landedOf`); or why there is none. It plays a tree not committed: it
  * writes nothing into a bank. Given a file of `points` (`fork-bank.mjs --points`), each moment is
  * played with the skill's Option set by one of them, and which is named as its value is (`points`).
+ * Each run's nearest pass to the foe's head is named so too (`passes`, `passesOf`).
  */
 export const momentsReader = ({ facts, ranNode }) => async (task, of, points = null) => {
   const reads = [];
@@ -114,7 +115,7 @@ export const momentsReader = ({ facts, ranNode }) => async (task, of, points = n
   }
   if (!reads.length) return { failed: "its baseline read no fights to take moments of" };
   const sum = (key) => reads.reduce((a, r) => a + r[key], 0), landed = addedRuns(reads.map((r) => r.landed).filter(Boolean));
-  return { asked: sum("asked"), read: sum("read"), same: sum("same"), ...(landed ? { landed } : {}), firstRuns: named(reads, "firstRuns"), ...(points ? { points: named(reads, "points") } : {}) };
+  return { asked: sum("asked"), read: sum("read"), same: sum("same"), ...(landed ? { landed } : {}), firstRuns: named(reads, "firstRuns"), passes: named(reads, "passes"), ...(points ? { points: named(reads, "points") } : {}) };
 };
 
 /** A probe's moments in words (`momentsReader`): how many were played and come to by its baseline's picks, and where its runs landed (`landedText`). */

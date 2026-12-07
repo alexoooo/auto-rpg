@@ -119,7 +119,7 @@ import { defaultLanes } from "../../scripts/lanes.mjs";
 import { commitOf } from "../../scripts/build-identity.mjs";
 import { rolloutPool } from "../rollout-pool.mjs";
 import { MEASURE, nudgesOf } from "../rollouts.mjs";
-import { firstRunOf, firstRunsOf, landedOf, SPAN } from "../skills/fight-runs.mjs";
+import { firstRunOf, firstRunsOf, landedOf, passesOf, SPAN } from "../skills/fight-runs.mjs";
 import { recordsOf } from "../skills/skill-records.mjs";
 import { bankFor, gameChanged, gameCommit, gameOf } from "./record.mjs";
 
@@ -281,7 +281,7 @@ if (moments !== null) {
   } finally { await pool.close(); }
   const firstRuns = firstRunsOf([...lines.values()], added, horizon, read), played = Object.keys(firstRuns).length, landed = landedOf([...lines.values()], added, horizon, read);
   console.log(`the moments of the fights read on the game at ${moments}, of the bank made at ${commit}, on the code in hand: ${asked.length} forks it ran ${added} in played to ${SPAN} s past that first run, ${played} read, ${same} come to by the same picks; ${astray} not started on the bank's poses; ${((performance.now() - began) / 60000).toFixed(1)} min on ${lanes} workers`);
-  console.log(JSON.stringify({ moments: { bank: commit, of: moments, horizon, asked: asked.length, read: played, same, landed, firstRuns, ...points ? { points: Object.fromEntries(asked.map(({ state, trial, point }) => [`${state.file} ${trial}`, point])) } : {} } }));
+  console.log(JSON.stringify({ moments: { bank: commit, of: moments, horizon, asked: asked.length, read: played, same, landed, firstRuns, passes: passesOf([...lines.values()], added, horizon, read), ...points ? { points: Object.fromEntries(asked.map(({ state, trial, point }) => [`${state.file} ${trial}`, point])) } : {} } }));
   process.exit(astray ? 1 : 0);
 }
 

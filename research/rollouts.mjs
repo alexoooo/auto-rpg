@@ -159,8 +159,9 @@ const termsOf = (terms) => terms && {
  * both, the row also holds each begun choice's nearest pass to the foe's head (`passes`, one for
  * each of `begun`, in its order): a blow says where a limb struck, and a run that struck nothing
  * leaves none, so nothing says whether it fell short or went wide. The limb is the segment of the
- * side's body the last word of the choice's name names ("low-kick foot.right": `foot.right`;
- * null for a choice whose name ends in none, a walk's); its place is that segment's centre and
+ * side's body the first word of the choice's name to name one names ("straight-punch/head
+ * hand.right (support-fold/support-fold)": `hand.right`; null for a choice whose name holds
+ * none, a guard's, or a walk's to "hand.right's window"); its place is that segment's centre and
  * the head's the centre of the foe's `head` segment, each as its body has it. Over the span
  * (`SPAN`) from the step the choice was begun at, or to the fork's end, the instant the two were
  * nearest is kept as `passOf` says it (`research/skills/fight-runs.mjs`): when, how far, and
@@ -303,7 +304,7 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
       const mine = duel.duelists[tally].body.built;
       globalThis.__optionSet = ({ side, time, running }) => {
         if (side === tally) for (const [i, k, name, on, kind] of running) if (!on) {
-          const limb = head && mine.segments.get(name.split(" ").at(-1));
+          const limb = head && mine.segments.get(name.split(" ").find((word) => mine.segments.has(word)));
           if (limb) watched.push({ at: begun.length, since: world.time, limb, near: Infinity });
           begun.push([time, kind, name, k]);
           passes.push(null);

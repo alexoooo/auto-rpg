@@ -347,7 +347,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    * to by the baseline's own picks, and where the runs begun at the baseline's moment landed.
    * Given a `design` (its settings, each `[path, low, high]`; `hub/design.mjs`), each moment is
    * played under one of its points and nothing is kept as the code's (the playing itself is,
-   * each moment's point and value, in the file its reading names): what each setting's high
+   * each moment's point, value and nearest pass, in the file its reading names): what each setting's high
    * is worth over its low, read from every moment's value beside the baseline's own (`was`, its
    * first runs by name), is its reading's `design`.
    */
@@ -357,10 +357,10 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const read = await moments(task, of, file);
     if (file) rmSync(file, { force: true });
     if (read.failed) return read;
-    const { firstRuns, points, ...summary } = read;
-    if (!made) { keepBeside(task.task, code, of.game, firstRuns); return summary; }
+    const { firstRuns, points, passes, ...summary } = read;
+    if (!made) { keepBeside(task.task, code, of.game, firstRuns, passes); return summary; }
     const said = effectsOf(made.sides, points ?? {}, firstRuns, was ?? {});
-    writeFileSync(join(root, kept), JSON.stringify({ code, game: of.game, dims: design, points: points ?? {}, firstRuns }));
+    writeFileSync(join(root, kept), JSON.stringify({ code, game: of.game, dims: design, points: points ?? {}, firstRuns, passes }));
     return said ? { ...summary, design: { dims: design, ...said, kept } } : { failed: "its design's moments are too few to read its settings from" };
   }
   /** Where task `id`'s `code` keeps each trial's value, level by level: its look's (`eachOf`) and its fights' first runs (`FIRST_RUNS`), beside its runs, as its fights' states are (`fightsFile`). */
@@ -378,13 +378,14 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    * (`drillFile`) is over its own windows, what a later change is set beside: the head punch's
    * first change kept, read over its baseline's windows, was kept as its own, and the next probe
    * set 1829 of its 2775 moments beside it, each over another second where the two differed
-   * (2026-12-07).
+   * (2026-12-07). With them, where its probe read them, each of those runs' nearest pass to the
+   * foe's head (`passes`, `passesOf`).
    */
   const besideFile = (id, code) => `.tmp/hub/${id}/beside-${code}.json`;
   const keptBeside = (id, code) => { const file = join(root, besideFile(id, code)); return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null; };
-  function keepBeside(id, code, game, runs) {
+  function keepBeside(id, code, game, runs, passes = undefined) {
     mkdirSync(join(root, ".tmp", "hub", id), { recursive: true });
-    writeFileSync(join(root, besideFile(id, code)), JSON.stringify({ game, runs }));
+    writeFileSync(join(root, besideFile(id, code)), JSON.stringify({ game, runs, passes }));
   }
   /**
    * **What its cell's trials and its fights' first runs say of task `id`'s `code` against `before`'s** (a measured

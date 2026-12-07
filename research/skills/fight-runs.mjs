@@ -171,6 +171,18 @@ export function landedOf(lines, skill, horizon, beside) {
 }
 
 /**
+ * Each first run's nearest pass to the foe's head (`passOf`, as its fork kept it), by its moment's
+ * name, of the runs `landedOf` counts: those begun at their baseline's moment (`beside`'s first
+ * run of `skill` in the same fork, at the same time, of the same Option). A run's value is a
+ * draw; how near its limb came is nearly not, so a change is told on it at far fewer runs.
+ */
+export function passesOf(lines, skill, horizon, beside) {
+  const firsts = (all) => new Map(all.flatMap((line) => (line.free ?? []).flatMap((fork) => { const first = firstRunOf(fork, skill, horizon); return first ? [[`${line.file} ${fork.trial}`, { fork, at: first.at, t: first.t, name: fork.picks[first.at][2] }]] : []; })));
+  const was = firsts(beside);
+  return Object.fromEntries([...firsts(lines)].flatMap(([name, mine]) => { const theirs = was.get(name), pass = mine.fork.passes?.[mine.at]; return pass && theirs && theirs.t === mine.t && theirs.name === mine.name ? [[name, pass]] : []; }));
+}
+
+/**
  * Where first runs landed beside their baseline's, in words (`landedOf`): a run's life dealt and taken, each against its baseline's, and the places most of it went, by how many runs.
  * Then, where the runs' nearest passes to the head are held (`near`), of the runs on nothing and on the two places most were on: the share that stood off the head each way, the mean
  * distance at the nearest and the mean offsets, against the baseline's where it holds them too. Nothing where no run was shared.
