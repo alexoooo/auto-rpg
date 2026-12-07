@@ -1,0 +1,113 @@
+{
+ "body": "man",
+ "variation": "straight-punch/head",
+ "code": "f75e65afd977",
+ "tuning": null,
+ "alone": false,
+ "better": "higher",
+ "cell": "man punch strike/still-twin",
+ "trials": 32,
+ "passed": 27,
+ "landed": 27,
+ "down": 0,
+ "ends": [
+  "standing"
+ ],
+ "endedAsItMust": 32,
+ "outcomes": {
+  "landed": 27,
+  "elsewhere": 5
+ },
+ "met": {
+  "upperTrunk": 5
+ },
+ "struck": {
+  "upperTrunk": 8,
+  "head": 19
+ },
+ "values": {
+  "landed": 0.391,
+  "elsewhere": 0.369
+ },
+ "trades": {
+  "landed": {
+   "dealt": 0.3806,
+   "taken": 0.0206,
+   "cycle": 0.914
+  },
+  "elsewhere": {
+   "dealt": 0.2792,
+   "taken": 0.011,
+   "cycle": 0.703
+  }
+ },
+ "hits": {
+  "landed": {
+   "n": 27,
+   "speed": 6.901,
+   "straight": 0.602,
+   "along": 0.758,
+   "bend": 0.743,
+   "lean": 0.254,
+   "closing": 3.904,
+   "energy": 15.901,
+   "kg": 7.113,
+   "struck": 9.97
+  }
+ },
+ "rungs": {
+  "still-twin": {
+   "trials": 11,
+   "passed": 7,
+   "landed": 7,
+   "down": 0,
+   "endedAsItMust": 11,
+   "value": 0.448,
+   "each": {
+    "71204170": 0.4673,
+    "addf6dc7": 0.2954,
+    "4020844e": 0.3324,
+    "5c5628b9": 0.1935,
+    "126f066c": 0.7345,
+    "c97d7743": 0.9277,
+    "f3c2cdeb": 0.4522,
+    "7221ba43": 0.1326,
+    "85c41897": 0.4443,
+    "47755f0c": 0.7467,
+    "b4d4d922": 0.1977
+   }
+  },
+  "walk-twin": {
+   "trials": 21,
+   "passed": 20,
+   "landed": 20,
+   "down": 0,
+   "endedAsItMust": 21,
+   "value": 0.356,
+   "each": {
+    "e0ccd34b": 0.0241,
+    "567a4219": 0.4594,
+    "615c756f": -0.013,
+    "2deb7661": 0.7121,
+    "875bd901": 0.3148,
+    "1eeda7f2": 0.3375,
+    "9024b69d": -0.099,
+    "41fd12b2": 0.3464,
+    "7b81550c": 0.2557,
+    "635ffa8e": 0.7621,
+    "4888fe12": 0.7901,
+    "256808c0": 0.1816,
+    "af3a8ab9": 0.0256,
+    "4e13cc21": 0.5142,
+    "773e262d": 0.1099,
+    "e338cf2c": 0.6025,
+    "aea6f660": -0.013,
+    "fbceb937": 0.7245,
+    "50c892bb": -0.0048,
+    "b6f0947a": 0.4537,
+    "9a6f75d9": 0.9994
+   }
+  }
+ },
+ "strips": []
+}
