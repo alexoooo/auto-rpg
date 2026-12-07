@@ -10,14 +10,13 @@ engine and the rate.
 by. This page says only where a kind of script lives and what a comment cannot hold.
 
 A script that writes a data file the core reads does so only when asked (`--write`, or
-`skills/locomotion/stance/stance-envelope.mjs`'s `--add`); without it, it prints. Three always
+`skills/locomotion/stance/stance-envelope.mjs`'s `--add`); without it, it prints. Two always
 write:
 
 | Script | Writes, every run |
 |---|---|
 | `skills/locomotion/walk-run/run-cycle.mjs` | `assets/skills/locomotion/cycle-run/run-cycle.json`, or `--out` |
 | `skills/skill-records.mjs` | a body's row, `assets/skills/<capability>/<implementation>/<skill>.json` (a strike's `assets/skills/strikes/<skill>/<variation>.json`) and its `.meta.json` |
-| `skills/strikes/straight-punch/punch-export.mjs` | `assets/skills/strikes/straight-punch/moving.json` (or the sword thrust's) and its `.meta.json`, or `--out` |
 
 `humanoid/posture/man-posture-starts.mjs` also writes every run, to
 `research/humanoid/posture/data/man-postures.json`. Other output goes to `.tmp/` or `--out`;
@@ -27,7 +26,7 @@ write:
 
 | Folder | Holds |
 |---|---|
-| `skills/` | one folder a capability, as `src/skills/`: `locomotion/` (the walk's and the run's drills, `move-drill.mjs`; the stance's batteries in `stance/`; the clip cycle in `walk-run/`; the travel and residual environments), `recovery/` (the battery of falls, `rise.mjs`; the staged rise's search and traces; the witnesses that a fast rise exists; [the owner's target](../docs/reference/rising.md#the-owners-target)'s `rising-*.mjs`), `strikes/` (each blow's drill, search and export). `skill-search.mjs` searches a way up's settings by CMA-ES on its cells' training twins; `skill-records.mjs` writes a row |
+| `skills/` | one folder a capability, as `src/skills/`: `locomotion/` (the walk's and the run's drills, `move-drill.mjs`; the stance's batteries in `stance/`; the clip cycle in `walk-run/`; the travel and residual environments), `recovery/` (the battery of falls, `rise.mjs`; the staged rise's search and traces; the witnesses that a fast rise exists; [the owner's target](../docs/reference/rising.md#the-owners-target)'s `rising-*.mjs`), `strikes/` (what a strike did in saved Arena bouts, `strike-bouts.mjs` and its readers; the punch's mass audit; a strike's training environments). `skill-search.mjs` searches a way up's settings by CMA-ES on its cells' training twins; `skill-records.mjs` writes a row |
 | `humanoid/` | statics and kinematics: which support postures the Warrior can hold (`posture/`) |
 | `entrants/`, `minds/` | the bare entrant's learning environments; a mind's pending control; the fight record and the measuring command (`minds/record.mjs`, `minds/measure.mjs`); the forked record's bank of saved decision states (`minds/bank.mjs`), its forks of each Option on offer there, each measured to its end beside what its model predicted (`minds/fork-bank.mjs`), how sure those measurements are (`minds/run-sureness.mjs`) and each model against them (`minds/run-models.mjs`, both reading through `minds/runs.mjs`) |
 | `physics-bakeoff/` | [`REPORT.md`](physics-bakeoff/REPORT.md): the physics engines compared, and the choice of Rapier |
@@ -41,7 +40,10 @@ write:
 Two data files are provenance, not scripts: `skills/strikes/held-blow/club-unit.json` is the club
 blow that sets the damage unit, the Warrior's strongest one-handed blow
 with the wooden club; `skills/strikes/sword-thrust/sword-thrust-search.json` is the searched
-schedule `assets/skills/strikes/sword-thrust/drive.json` names as how it was made.
+schedule `assets/skills/strikes/sword-thrust/drive.json` names as how it was made. The searches
+that the sword thrust's, the club blow's and the bonk's records name as how they were made
+(`punch-drill.mjs`, `swing-drill.mjs`, each scored on its strike's drill) were last in the tree at
+`ffa9014d5`.
 
 ## Commands
 

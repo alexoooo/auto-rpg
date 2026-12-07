@@ -42,8 +42,8 @@ Each step's output is the next step's input. A step that fails goes back to step
   each starting place, never every strike against every body ([the
   table](../reference/the-table.md)).
 - **Where a skill asks the body at its limit, find what the body can do first**: its channels
-  pushed flat out, searched on its value (`punch-drill.mjs`), a scale and never a gate. A body that
-  cannot is changed here (a tuned `SOURCES` entry), never after a controller is built on it.
+  pushed flat out, a scale and never a gate. A body that cannot is changed here (a tuned
+  `SOURCES` entry), never after a controller is built on it.
 - **A form term allows the mechanism its figure needs** (a club's whip, a run's flight).
 
 ### 2. Look at it
