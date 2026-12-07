@@ -334,28 +334,29 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   const fightsFile = (id, code) => `.tmp/hub/${id}/fights-${code}.json`;
   /** Each state's value of a measured fact's fight reading, where it is kept on this machine. */
   const statesOf = (m) => { const file = m?.fights?.read ? join(root, fightsFile(m.task, m.code)) : null; return file && existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null; };
-  /** `task`'s fight reading on `code` (`fights`): its summary, each state's value kept apart (`fightsFile`) and each first run's as a level of its drill (`FIRST_RUNS`, `keepEach`), over the windows of the reading on game `beside` (its baseline's) where one is given. */
+  /** `task`'s fight reading on `code` (`fights`): its summary, each state's value kept apart (`fightsFile`), each first run's over its own windows as a level of its drill (`FIRST_RUNS`, `keepEach`), and over the windows of the reading on game `beside` (its baseline's) where one is given (`keepBeside`). */
   async function fightsAt(task, code, beside = null) {
     const read = await fights(task, beside);
     if (read.failed) return read;
-    const { states, firstRuns, ...summary } = read;
+    const { states, firstRuns, besideRuns, ...summary } = read;
     mkdirSync(join(root, ".tmp", "hub", task.task), { recursive: true });
     writeFileSync(join(root, fightsFile(task.task, code)), JSON.stringify(states));
     if (Object.keys(firstRuns ?? {}).length) keepEach(task.task, code, { [FIRST_RUNS]: firstRuns });
+    if (beside) keepBeside(task.task, code, beside, besideRuns ?? {});
     return summary;
   }
 
   /**
    * The moments of `task`'s fights played by themselves on `code` (`moments`), those the fight
-   * reading `of` read (its baseline's): each fork's value there kept as that level of the code's
-   * drill (`FIRST_RUNS`, `keepEach`), where a fight reading keeps its own, and how many were
-   * played, read and come to by the baseline's own picks.
+   * reading `of` read (its baseline's): each fork's value over that reading's windows kept as a
+   * fight reading beside it keeps its own (`keepBeside`), and how many were played, read and come
+   * to by the baseline's own picks.
    */
   async function momentsAt(task, code, of) {
     const read = await moments(task, of);
     if (read.failed) return read;
     const { firstRuns, ...summary } = read;
-    keepEach(task.task, code, { [FIRST_RUNS]: firstRuns });
+    keepBeside(task.task, code, of.game, firstRuns);
     return summary;
   }
   /**
@@ -375,17 +376,34 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     writeFileSync(join(root, drillFile(id, code)), JSON.stringify({ ...keptEach(id, code), ...levels }));
   }
   /**
+   * Where task `id`'s `code` keeps its fights' first runs read over another reading's windows,
+   * with that reading's game: its baseline's, which it is set beside. A code's own level
+   * (`drillFile`) is over its own windows, what a later change is set beside: the head punch's
+   * first change kept, read over its baseline's windows, was kept as its own, and the next probe
+   * set 1829 of its 2775 moments beside it, each over another second where the two differed
+   * (2026-12-07).
+   */
+  const besideFile = (id, code) => `.tmp/hub/${id}/beside-${code}.json`;
+  const keptBeside = (id, code) => { const file = join(root, besideFile(id, code)); return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null; };
+  function keepBeside(id, code, game, runs) {
+    mkdirSync(join(root, ".tmp", "hub", id), { recursive: true });
+    writeFileSync(join(root, besideFile(id, code)), JSON.stringify({ game, runs }));
+  }
+  /**
    * **What each level of its drill says of task `id`'s `code` against `before`'s** (a measured
    * fact; none, nothing), trial by trial over the trials both looks played (`pairedOver`): the mean
    * change of a trial's value, higher the better, and its error. What a look just played (`looked`)
-   * is kept first (`keepEach`), with what its fights kept (`fightsAt`), read the same way. A count of trials passed tells two codes apart only by whole
+   * is kept first (`keepEach`). Its fights' first runs are those it keeps over the windows of
+   * `before`'s fight reading (`beside`, that reading's game; `keptBeside`), set beside
+   * `before`'s own. A count of trials passed tells two codes apart only by whole
    * trials of 32; the same trials set side by side tell a change a tenth of that. None where
    * either look kept no trial's value.
    */
-  function drillSaid(id, code, looked, before) {
+  function drillSaid(id, code, looked, before, beside = null) {
     if (looked.each) keepEach(id, code, looked.each);
-    const was = before && before.code !== code ? keptEach(id, before.code) : null, now = keptEach(id, code);
-    return !was || !now ? [] : Object.keys(now).flatMap((level) => { const paired = pairedOver(was[level], now[level]); return paired ? [{ level, moved: paired.mean, se: paired.se, trials: paired.states }] : []; });
+    const was = before && before.code !== code ? keptEach(id, before.code) : null, now = keptEach(id, code), over = keptBeside(id, code);
+    const mine = (level) => level !== FIRST_RUNS ? now[level] : beside !== null && over?.game === beside ? over.runs : null;
+    return !was || !now ? [] : [...Object.keys(now).filter((level) => level !== FIRST_RUNS), FIRST_RUNS].flatMap((level) => { const paired = pairedOver(was[level], mine(level)); return paired ? [{ level, moved: paired.mean, se: paired.se, trials: paired.states }] : []; });
   }
 
   /**
@@ -410,7 +428,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       const stands = s.baseline?.code === code ? lookedAt(s, code) : null, looked = stands?.look ? stands : await look(body, variation, cell, null, probeDir(id, code), climb);
       const fought = looked.failed || climb !== null ? null : await fightsAt(s.task, code, s.baseline?.code === code ? null : fightsOn(s)?.game ?? null);
       const played = looked.failed || to !== FIRST_RUNS ? null : await momentsAt(s.task, code, fightsOn(s));
-      const failed = looked.failed ?? played?.failed ?? (repo.worktreeKey() !== code ? "the working tree changed while it was looked at" : null), drill = failed ? [] : drillSaid(id, code, looked, s.baseline);
+      const failed = looked.failed ?? played?.failed ?? (repo.worktreeKey() !== code ? "the working tree changed while it was looked at" : null), drill = failed ? [] : drillSaid(id, code, looked, s.baseline, fightsOn(s)?.game ?? null);
       record({ type: "probed", at: now(), by, task: id, code, files, ...(climb === null ? {} : { to }), seconds: seconds(), ...(failed ? { failed } : { look: looked.look, count: looked.count, ...(played ? { moments: played } : {}), ...(drill.length ? { drill } : {}), ...(climb === null ? { fights: fought } : {}) }) });
       commitRecord(`${id}: probed by ${by}${climb === null ? "" : ` to ${to}`}${files.length ? ` (${files.length} files not committed)` : ""}: ${failed ? `failed, ${failed}` : counts({ ...looked.count, fights: fought }) + byTrial(drill)}`);
     });
@@ -481,7 +499,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     if (unclean(id, true)) return;
     // Its fights against another code's, state by state, where both were read.
     const pairedWith = (other) => fought && !fought.failed ? pairedOver(statesOf(other), statesOf({ task: id, code, fights: fought })) : null;
-    const against = change ? pairedWith(s.baseline) : null, drill = looked.failed ? [] : drillSaid(id, code, looked, change ? s.baseline : null);
+    const against = change ? pairedWith(s.baseline) : null, drill = looked.failed ? [] : drillSaid(id, code, looked, change ? s.baseline : null, fightsOn(s)?.game ?? null);
     const fact = looked.failed ? { type: "measured", at: now(), task: id, of: "change", commit, code, look: null, failed: looked.failed, seconds: seconds(), ...NOTHING }
       : { type: "measured", at: now(), task: id, of: change ? "change" : "baseline", commit, code, look: looked.look, ...looked.count, ...(drill.length ? { drill } : {}), fights: against ? { ...fought, against } : fought, ...(looked.from ? { from: looked.from } : {}), seconds: seconds(),
         ...(measuring?.length ? { measuring } : {}) };

@@ -94,8 +94,10 @@ test("an agent alone takes a skill from not written to installed through the hub
     let banks = [["option-tuned/man/empty,empty"]];
     const facts = [];
     // Its fights: what `skill.json` says it trades in fights (its `fights`, else its drill's value), at the same twelve states each time.
+    // A first run's value is over a second of a fork, and whose second is the reading's it is set beside: here each game's windows read every code half a bar further than the game before's.
     let error = 0, unbanked = false, scribbled = false, fightsRead = 0;
-    const fights = async () => {
+    const windows = new Map(), over = (game) => windows.get(game) ?? windows.set(game, windows.size * 0.5).get(game);
+    const fights = async (task, beside) => {
       fightsRead++;
       if (scribbled) writeFileSync(join(root, "README"), "an agent's edit while it is measured\n");
       scribbled = false;
@@ -104,14 +106,15 @@ test("an agent alone takes a skill from not written to installed through the hub
       if (unbanked) return { failed: "a fight reading is of committed code: src/skill.json changed and not committed" };
       const { value, fights: traded = value } = JSON.parse(readFileSync(file, "utf8"));
       const states = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`state ${i}`, traded + (i % 2 ? 0.001 : -0.001)]));
-      return { horizon: FIGHT_HORIZON, read: 12, value: traded, without: 0, gap: traded, se: error, moved: 1, beats: 1, states, firstRuns: Object.fromEntries(Object.keys(states).map((name) => [name, traded])), opponents: { foe: { read: 12, gap: traded, se: 0, bank: "" } } };
+      const game = git("rev-parse", "HEAD"), runs = (of) => Object.fromEntries(Object.keys(states).map((name) => [name, traded + over(of)]));
+      return { game, horizon: FIGHT_HORIZON, read: 12, value: traded, without: 0, gap: traded, se: error, moved: 1, beats: 1, states, firstRuns: runs(game), ...(beside ? { besideRuns: runs(beside) } : {}), opponents: { foe: { read: 12, gap: traded, se: 0, bank: "" } } };
     };
     // Its fights' moments by themselves: of the twelve states its baseline's reading read (`of`), what `skill.json` on the tree, committed or not, says it trades in fights.
     const momentsOf = [];
     const moments = async (task, of) => {
       momentsOf.push(of.read);
       const { value, fights: traded = value } = JSON.parse(readFileSync(join(root, "src/skill.json"), "utf8"));
-      return { asked: 12, read: 12, same: 12, firstRuns: Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`state ${i}`, traded])) };
+      return { asked: 12, read: 12, same: 12, firstRuns: Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`state ${i}`, traded + over(of.game)])) };
     };
     // The fighters on the frontier as the task opens (each rated, its compute read), its panel: a Warrior on its body, and a foe on another that beats it.
     const warrior = { body: "man", physique: {}, attributes: {}, loadout: ["empty", "empty"], skills: ["move/move"], mind: "option-tuned" };
@@ -242,6 +245,9 @@ test("an agent alone takes a skill from not written to installed through the hub
       "and it is measured once the edit is undone and the task read, with no take: the head punch's measure, refused under its agent's probe, stood so with the tree clean until its agent was told to take it");
     const { fights: read } = facts.findLast((f) => f.type === "measured");
     assert.deepEqual([read.value, read.against], [0.1, { states: 12, mean: -0.1, se: 0 }], "each change is read in fights, and how it moved from its baseline there, state by state");
+    // The head punch's first change kept was read over its baseline's windows and those values kept as its own: the next probe set 1829 of its 2775 moments beside them, over other seconds where the two differed (2026-12-07).
+    assert.deepEqual(facts.findLast((f) => f.type === "measured").drill.find((one) => one.level === FIRST_RUNS), { level: FIRST_RUNS, moved: -0.1, se: 0, trials: 12 },
+      "a change kept is the next one's baseline over its own windows: the next is read over those, not over the windows the kept one was itself read by");
     assert.deepEqual(judged(), { kept: true, did: "worse", progress: "worse" }, "a change worse in fights by more than twice their error is worse, its drill the same");
     await revert("worse in fights: reverted");
     await change("src/skill.json", JSON.stringify({ trials: 4, passed: 1, down: 0, value: 0.1, fights: 0.3 }), "its drill worse, better in fights");

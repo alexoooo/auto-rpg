@@ -105,6 +105,11 @@ Main is pushed and this machine's hub runs it (2026-12-07).
   whole forks +0.0025 ± 0.0020 and +0.0063 ± 0.0020), the 380 forks that moved alone +0.0094 ±
   0.0062 and +0.0152 ± 0.0064, and the two that moved none as before. A probe's fact says in how
   many forks the code came to the run by the baseline's own picks (`moments.same`).
+- [x] **A change kept is the next baseline over its own windows.** The first change measured was
+  read over its baseline's windows and those values kept as its own level, so the next probe set
+  1829 of its 2775 moments beside them, over other seconds where the two differed. A code keeps
+  its first runs over its own windows, and apart those over the windows of the reading it is set
+  beside (`fight-reading.mjs`'s `besideRuns`, `keepBeside`).
 - [x] **How long past the run.** A second, where it was a third of the fork (2 s of 6): over
   the saved forks a change is as far past its error by the moment over one second as over two
   (the arm that won 0.08 of a moment's spread at each; the earlier gain 0.14 and 0.08), a second

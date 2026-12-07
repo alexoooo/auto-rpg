@@ -17,8 +17,9 @@
  * states where holding the skill did better (`beats`) and where it changed the fight at all
  * (`moved`), and each state's value (`states`), so two codes' readings are compared state by
  * state; and what each fork holding it traded where the skill was first run (`firstRuns`,
- * `firstRunsOf`), over the windows of the reading on game `--beside` (the one a change is set
- * beside, its baseline's; its own where none is named). And why (`why`, `whyOf`), over each nudge's pair of forks that kept their wounds, with what
+ * `firstRunsOf`), over its own windows, what a later change is set beside, and with `--beside`
+ * also over the windows of the reading on that game (`besideRuns`), the one this code is set
+ * beside, its baseline's. And why (`why`, `whyOf`), over each nudge's pair of forks that kept their wounds, with what
  * each run of the skill traded beside the runs it stands in for (`runs`, `fight-runs.mjs`): sums, so
  * readings against several opponents add up. Its last line is that reading as JSON (`{ "fights": ... }`). Where states were forked but
  * the skill was on offer at none, it reads none (`read` 0): the skill does not come into those
@@ -46,7 +47,7 @@ const folder = bankFor([ids[0], ids[1] ?? ids[0]], flags.bank), bank = basename(
 if (!existsSync(file)) throw new Error(`no fights forked of the bank made at ${bank}: fork-bank.mjs --skill ${skill} --horizon ${horizon} first`);
 const forked = readFileSync(file, "utf8").split("\n").filter(Boolean).map((text) => JSON.parse(text))
   .filter((line) => line.added === skill && line.horizon === horizon && line.nudge === nudge && line.against === "without");
-const linesOf = (of) => forked.filter((line) => gameOf(line, bank) === of), lines = linesOf(game), beside = flags.beside === undefined ? lines : linesOf(flags.beside);
+const linesOf = (of) => forked.filter((line) => gameOf(line, bank) === of), lines = linesOf(game);
 
 /** A fork's value: its side's bar at its end less its foe's. */
 const valueOf = (fork) => fork.end.own - fork.end.foe;
@@ -101,7 +102,7 @@ const fights = {
   bank, game, horizon, read: read.length, value: round(mean(read.map((one) => one.value))), without: round(mean(read.map((one) => one.without))),
   gap: round(mean(gaps)), se: round(Math.sqrt(variance(gaps) / gaps.length)), beats: round(gaps.filter((gap) => gap > 1e-4).length / gaps.length),
   moved: round(gaps.filter((gap) => Math.abs(gap) > 1e-4).length / gaps.length),
-  states: Object.fromEntries(read.map((one) => [one.save, round(one.value)])), firstRuns: firstRunsOf(lines, skill, horizon, beside), why: whyOf(lines),
+  states: Object.fromEntries(read.map((one) => [one.save, round(one.value)])), firstRuns: firstRunsOf(lines, skill, horizon), ...(flags.beside === undefined ? {} : { besideRuns: firstRunsOf(lines, skill, horizon, linesOf(flags.beside)) }), why: whyOf(lines),
 };
 console.log(`${skill} held, at ${fights.read} fight states of the bank made at ${bank} where it is on offer, on the game at ${game}, the fight for ${horizon} s: `
   + `${fights.value} bar ahead, against ${fights.without} not holding it; gap ${fights.gap} ± ${fights.se}; it changed the fight at ${(fights.moved * 100).toFixed(0)}% of them, for the better at ${(fights.beats * 100).toFixed(0)}%`);
