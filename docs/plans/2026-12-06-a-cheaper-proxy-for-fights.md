@@ -9,13 +9,12 @@ open to get there."; "i want to unify the drill/rung to be unified into a curric
 used for fast iteratino of skills development"; "ok so i want to have a cheaper proxy to the full
 fights, how far are we to getting there?"
 
-*Status: built and exact, a quarter of a fight reading's time, not yet held to the fights. A
-proxy is found, and it told the changes of the head punch it could be checked on the way their
-full fights did. A probe plays its moments by themselves, on a tree not committed, and a change
-that moves nothing read exactly nothing. Its first real try showed it read nothing of a change
-that moves when the punch is thrown; it now reads the baseline's window in every fork. Left: its
-exact check again, and holding it to the fights over the changes the head punch's new task
-makes.*
+*Status: built and exact, a fifth of a fight reading's time (14 minutes), not yet held to the
+fights. A proxy is found, and it told the changes of the head punch it could be checked on the
+way their full fights did. A probe plays its moments by themselves, on a tree not committed, and
+a change that moves nothing reads exactly nothing. It reads the baseline's window in every fork,
+so a change that moves when the punch is thrown is read at every moment. Left: holding it to the
+fights over the changes the head punch's new task makes, none of which has yet read up.*
 
 ## What a change costs to read now
 
@@ -73,8 +72,8 @@ Main is pushed and this machine's hub runs it (2026-12-07).
 
 ## What is left
 
-- [ ] **Run what is landed.** A hub on this code reads an open task's baseline again once, with
-  its first runs; the first probe to a level is `look.mjs --climb`'s first play.
+- [x] **Run what is landed.** A hub on this code reads an open task's baseline again once, with
+  its first runs (the head punch's, 320 s, its forks kept).
 - [x] **Play them by themselves** (the owner, 2026-12-07: "push, restart the hub, and build it
   now"). A probe to "its first runs in fights" plays, on the tree as it stands, committed or not,
   each fork of the baseline's fights in which its Mind ran the skill, from the fork's own save and
@@ -88,12 +87,15 @@ Main is pushed and this machine's hub runs it (2026-12-07).
 - [x] **Its check, exact.** A change that moves nothing the game computes, probed to that level,
   reads +0 ± 0 at every moment asked: a comment in the punch's stroke, on
   `man-straight-punch-head-mxctgs8j`, +0 ± 0 at each of 2070 moments asked and read
-  (2026-12-07).
+  (2026-12-07); and again once each fork was read over its baseline's window and stopped at its
+  end, +0 ± 0 at each of 2274, all 2274 come to by the baseline's own picks.
 - [x] **Time it.** On that task the baseline's reading (its banks, its look, 6 s forks of 849
   states, the punch run in 2070 of their 3396 forks holding it) took 4162 s; that probe took
   1090 s, 5 minutes of it its look climbing every level and 13 its moments. By simulated time the
-  moments are 19% of the forks. A probe to the level now plays its cell of the look alone, and
-  hands the moments out in longer batches.
+  moments are 19% of the forks. A probe to the level now plays its cell of the look alone, hands
+  the moments out in longer batches and plays a second past each run: 816 s and 808 s, 2 minutes
+  of it the look and 12 the 2274 moments, the load near 100% but for a few seconds where each
+  opponent's forks begin.
 - [x] **A change that moves when the skill is run.** A moment was first named by every pick
   before its run too, the same fight to the pick, and the first change tried on the new task (the
   trunk's lean, which the punch's reach reads) set 410 of 2070 beside the baseline's, ± 0.007: no
@@ -119,8 +121,11 @@ Main is pushed and this machine's hub runs it (2026-12-07).
   keep going until the cheaper proxy works effectively. in order to validate it, continue
   improving the high-punch, i want to get its win rate as high as possible vs not having it --
   with the help of the cheaper proxy"; its task, `man-straight-punch-head-mxctgs8j`), on each
-  skill worked (the low kick next), at the fights' length now (6 s forks; the table above is of 3 s forks).
-  The tally is the task's page (`foretold`).
+  skill worked (the low kick next), at the fights' length now (6 s forks; the table above is of
+  3 s forks). The tally is the task's page (`foretold`). Tried on the moments so far and not
+  committed, none up: the trunk's lean 0.355 to 0.15, +0.0003 ± 0.0024 at 2274 (411 by the
+  baseline's own picks; its cell 27 to 30 of 32); no walk on past its spot (`deeper` 0.3 to 0),
+  -0.0036 ± 0.0029 at 2070; `recover`, never played.
 - [ ] **Search and train on it.** A search and a training run name a level of the curriculum,
   where each now names a rung of its own
   ([`skill-search.mjs`](../../research/skills/skill-search.mjs)).
@@ -133,7 +138,9 @@ Main is pushed and this machine's hub runs it (2026-12-07).
   never ran it in has no moment. Its whole fights read that.
 - What a run brings after its second.
 - A setting the game never plays reads nothing at the price of a whole probe (the head punch's
-  `recover`, 18 minutes): a probe to its cell first, a minute or two, shows it.
+  `recover`, 18 minutes). A probe to its cell first, a minute or two, shows it only where the
+  cell's trials play the setting: `deeper` read +0 ± 0 on its cell, which has no walk under way,
+  and moved the moments.
 - A skill the Mind seldom takes gives few moments.
 - The evidence is one skill and three changes.
 
