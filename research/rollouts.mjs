@@ -11,6 +11,7 @@ import { BOUT_ENGINE } from "./bout.mjs";
 import { rootSegment } from "../src/core/bodies/read-body.ts";
 import { lifeTaken } from "../src/combat/blows.ts";
 import { rootReading, sideOf } from "./minds/root-reading.mjs";
+import { passOf, SPAN } from "./skills/fight-runs.mjs";
 
 const other = (side) => side === "left" ? "right" : "left";
 
@@ -56,6 +57,9 @@ async function builtWith(switchCosts, build) {
 
 /** **What a measured run is** (`rollout`'s `measure`), as a number: a row of an older one is not read as one of this, nor forked on as one. */
 export const MEASURE = 3;
+
+/** The segment a body's head is, by name, as a strike's reading finds it (`src/evaluation/strike/read.ts`). */
+const HEAD = "head";
 
 /** The hooks' globals a fork sets: an outer watcher's are set aside while it plays. */
 const HOOKED = ["__optionDecision", "__optionSet", "__optionEnded", "__searchLines"];
@@ -151,7 +155,18 @@ const termsOf = (terms) => terms && {
  * afresh where it ran before and was over counts). With `blows`, the row also holds each wound a
  * blow dealt from the fork on (`blows`: when, s from the fork; the side wounded; the place struck,
  * its region where the segment states one, else its segment; the place it was struck with, the
- * other side's; and the life it took, a share of the side's whole, as its bar counts it).
+ * other side's; and the life it took, a share of the side's whole, as its bar counts it). With
+ * both, the row also holds each begun choice's nearest pass to the foe's head (`passes`, one for
+ * each of `begun`, in its order): a blow says where a limb struck, and a run that struck nothing
+ * leaves none, so nothing says whether it fell short or went wide. The limb is the segment of the
+ * side's body the last word of the choice's name names ("low-kick foot.right": `foot.right`;
+ * null for a choice whose name ends in none, a walk's); its place is that segment's centre and
+ * the head's the centre of the foe's `head` segment, each as its body has it. Over the span
+ * (`SPAN`) from the step the choice was begun at, or to the fork's end, the instant the two were
+ * nearest is kept as `passOf` says it (`research/skills/fight-runs.mjs`): when, how far, and
+ * where the limb stood off the head on the striker's line at that instant. Against the head
+ * whatever the choice aims at, a kick at a shin too: of such a one it says only how far from the
+ * head its limb stayed. No `passes` where the foe's body has no `head`.
  *
  * The row: the step reached; the poses' digest at the fork (`at`: two forks of one bout at one
  * step agree in it, or one of them is not that bout), the digest of the trace from the fork on,
@@ -280,22 +295,42 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
         else ended = true;
       };
     }
-    const begun = [];
+    const begun = [], passes = [], watched = [];
+    // The foe's head, where each begun choice's limb is watched to its nearest pass of it.
+    const head = tally && blows ? duel.duelists[other(tally)].body.built.segments.get(HEAD) ?? null : null;
     if (tally) {
       if (option) throw new Error("a fork tallies the choices begun only where it names no Option");
+      const mine = duel.duelists[tally].body.built;
       globalThis.__optionSet = ({ side, time, running }) => {
-        if (side === tally) for (const [i, k, name, on, kind] of running) if (!on) begun.push([time, kind, name, k]);
+        if (side === tally) for (const [i, k, name, on, kind] of running) if (!on) {
+          const limb = head && mine.segments.get(name.split(" ").at(-1));
+          if (limb) watched.push({ at: begun.length, since: world.time, limb, near: Infinity });
+          begun.push([time, kind, name, k]);
+          passes.push(null);
+        }
       };
     }
+    const root = head && rootSegment(duel.duelists[tally].body.built), limbAt = new Vector3(), headAt = new Vector3(), rootAt = new Vector3();
+    /** Each watched limb against the head as they stand: its pass kept where it is the nearest of its run so far, and a run past its span watched no more. */
+    const watch = () => {
+      centreOfToRef(head, headAt);
+      for (let k = watched.length - 1; k >= 0; k--) {
+        const one = watched[k], at = world.time - one.since;
+        if (at >= SPAN) { watched.splice(k, 1); continue; }
+        centreOfToRef(one.limb, limbAt);
+        const distance = Math.hypot(limbAt.x - headAt.x, limbAt.y - headAt.y, limbAt.z - headAt.z);
+        if (distance < one.near) { one.near = distance; passes[one.at] = passOf(at, limbAt, headAt, centreOfToRef(root, rootAt)); }
+      }
+    };
     const trace = traceOf(builts), forkedAt = world.time, landed = duel.blows.length;
-    while (!duel.verdict && duel.steps < from + steps && !(measure && (ended || chose?.taken === false)) && !(option?.offers && chose)) { world.step(); trace.take(); }
+    while (!duel.verdict && duel.steps < from + steps && !(measure && (ended || chose?.taken === false)) && !(option?.offers && chose)) { world.step(); trace.take(); if (watched.length) watch(); }
     if (measure && chose?.taken && !ended) finish(duel.verdict ? "verdict" : "cap", null);
     return {
       from, steps: duel.steps, at, digest: trace.digest(), end: poseDigest(builts), verdict: duel.verdict,
       bars: SIDES.map((side) => duel.duelists[side].pool.bar()),
       out: SIDES.filter((side) => !duel.duelists[side].standing),
       centres: SIDES.map((side) => centreOf(duel.duelists[side]).asArray()),
-      ...(option ? { chose } : {}), ...(measure ? { predicted, run } : {}), ...(tally ? { begun } : {}),
+      ...(option ? { chose } : {}), ...(measure ? { predicted, run } : {}), ...(tally ? { begun } : {}), ...(head ? { passes } : {}),
       ...(blows ? { blows: duel.blows.slice(landed).flatMap((blow) => blow.sides.flatMap((struck, k) => struck.wound ? [[blow.time - forkedAt, struck.fighter,
         struck.region ?? struck.segment, blow.sides[1 - k].region ?? blow.sides[1 - k].segment, lifeTaken(struck) / duel.duelists[struck.fighter].pool.total]] : [])) } : {}),
     };

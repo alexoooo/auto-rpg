@@ -79,7 +79,10 @@ Each step's output is the next step's input. A step that fails goes back to step
   error among many is read again before it is believed. Of the runs begun at the baseline's moment its
   fact says too where they landed beside the baseline's (`moments.landed`, `landedOf`): the
   life a run's limb dealt and its side took, and the place most of it went, which tells a change
-  of aim well inside the error of a moment's value.
+  of aim well inside the error of a moment's value; and, of the runs on nothing and on the places
+  most were on, the limb's nearest pass to the foe's head over the run (`near`, `passOf`, kept by
+  the fork as its `passes`): how far off it, and short of it, past it, wide, high or low, which a
+  run that touched nothing leaves no blow to say.
   Fights decide, and each cheaper reading is held to them: over every change measured, the
   task's page says how often its cell and its first runs told the change the way its fights then
   did, told it the other way, or told nothing where the fights did (`foretold`,

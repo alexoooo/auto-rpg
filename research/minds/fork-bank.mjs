@@ -241,10 +241,10 @@ async function addedAt(batch) {
   });
 }
 
-/** A fork's row as a line keeps it: its key (as its Mind's Options placed it), name and nudge, and what became of it. */
+/** A fork's row as a line keeps it: its key (as its Mind's Options placed it), name and nudge, and what became of it; with its picks, where the rollout kept them, each one's nearest pass to the foe's head (`passes`, `rollout`'s, one a pick). */
 const forkRow = ({ key, name, trial, without = false }, row, side) => ({ key: key ?? row.chose?.key ?? null, name, trial, chose: row.chose, steps: row.steps - row.from,
   verdict: row.verdict, ...horizon === null ? { predicted: row.predicted, run: row.run } : { end: { own: row.bars[SIDES.indexOf(side)], foe: row.bars[1 - SIDES.indexOf(side)] },
-    ...row.begun ? { picks: row.begun.map(([time, kind, name]) => [+(time - row.from / HZ).toFixed(2), kind, name]) } : {},
+    ...row.begun ? { picks: row.begun.map(([time, kind, name]) => [+(time - row.from / HZ).toFixed(2), kind, name]) } : {}, ...row.passes ? { passes: row.passes } : {},
     ...row.begun && !without ? { began: row.begun.filter(([, , name]) => ofAdded(name)).length } : {}, blows: row.blows } });
 
 // The moments of game `moments`'s fights, by themselves (`--moments`): nothing written, and nothing below run.

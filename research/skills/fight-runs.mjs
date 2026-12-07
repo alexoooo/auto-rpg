@@ -57,6 +57,27 @@ function runOf(fork, side, t, named) {
 }
 /** A place struck, a body's two sides as one. */
 const sideless = (place) => place.replace(/\.(left|right)$/, "");
+/**
+ * **A limb's pass of the foe's head** at one instant, `at` s from when its run was begun: how far
+ * the limb's centre is from the head's (`limb`, `head`: points, m), and where it stands off it on
+ * the striker's line at that same instant, the level line from the striker's root (`from`, its
+ * root segment's centre) to the head: `along` it (negative short of the head, on the striker's
+ * side of it; positive past it), `across` it (level and square to it; positive to the striker's
+ * right as it looks along the line, the game's axes being left-handed with y up) and `up`
+ * (positive above the head's centre). As `[at, distance, along, across, up]`; along and across 0
+ * where the root stands under the head. A fork keeps each run's nearest (`rollout`'s `passes`).
+ */
+export function passOf(at, limb, head, from) {
+  const x = limb.x - head.x, y = limb.y - head.y, z = limb.z - head.z, lx = head.x - from.x, lz = head.z - from.z, l = Math.hypot(lx, lz) || 1;
+  return [at, Math.hypot(x, y, z), (x * lx + z * lz) / l, (x * lz - z * lx) / l, y];
+}
+/** The ways a pass stands off the head (`missOf`). */
+const MISSES = ["short", "past", "wide", "high", "low"];
+/** Which way a pass (`passOf`) stood off the head, by the largest of its three offsets: `short` of it or `past` it (along), `wide` of it on either side (across), `high` or `low` (up). */
+export function missOf([, , along, across, up]) {
+  const a = Math.abs(along), c = Math.abs(across), u = Math.abs(up);
+  return a >= c && a >= u ? along < 0 ? "short" : "past" : c >= u ? "wide" : up > 0 ? "high" : "low";
+}
 /** Every limb that struck in `forks`. */
 const limbsOf = (forks) => [...new Set(forks.flatMap((fork) => fork.blows.map(([, , , by]) => by)))];
 
@@ -117,32 +138,54 @@ export function firstRunsOf(lines, skill, horizon, beside = lines) {
  * widened its window (`0adeba08e`) took the runs most on the head from 17% to 12% and those on
  * nothing from 21% to 26%, five errors of a share, where a first run's value fell 0.0066, two and
  * a half of its own (2026-12-07). Sums, so readings add up (`addedRuns`).
+ *
+ * A run that touched nothing leaves no blow to say how close it came. Where a reading's forks
+ * hold each run's nearest pass to the foe's head (`passes`, `rollout`'s; a reading played before
+ * they were kept holds none, and nothing is said of it), it also holds, by the same place
+ * (`near`, there only then): how many of its runs hold a pass (`runs`), over those, summed, how
+ * far off the head the limb was at its nearest and where it stood off it (`distance`, `along`,
+ * `across`, `up`, m: `passOf`), and how many stood off it each way (`short`, `past`, `wide`,
+ * `high`, `low`: `missOf`). So the runs on nothing are told short of the head from wide of it,
+ * and those on a trunk or an arm are told low from short.
  */
 export function landedOf(lines, skill, horizon, beside) {
   const forks = [...lines, ...beside].flatMap((line) => (line.free ?? []).filter((fork) => fork.picks && fork.blows)), limbs = limbsOf(forks);
-  const firsts = (all) => new Map(all.flatMap((line) => (line.free ?? []).flatMap((fork) => { const first = firstRunOf(fork, skill, horizon); return first ? [[`${line.file} ${fork.trial}`, { side: line.side, fork, t: first.t, name: fork.picks[first.at][2] }]] : []; })));
+  const firsts = (all) => new Map(all.flatMap((line) => (line.free ?? []).flatMap((fork) => { const first = firstRunOf(fork, skill, horizon); return first ? [[`${line.file} ${fork.trial}`, { side: line.side, fork, at: first.at, t: first.t, name: fork.picks[first.at][2] }]] : []; })));
   const was = firsts(beside), sums = () => ({ dealt: 0, taken: 0, most: {} }), landed = { runs: 0, own: sums(), beside: sums() };
   for (const [name, mine] of firsts(lines)) {
     const theirs = was.get(name);
     if (!theirs || theirs.t !== mine.t || theirs.name !== mine.name) continue;
     landed.runs++;
-    for (const [into, { side, fork, t, name: option }] of [[landed.own, mine], [landed.beside, theirs]]) {
+    for (const [into, { side, fork, at: pick, t, name: option }] of [[landed.own, mine], [landed.beside, theirs]]) {
       const { dealt, taken, most } = runOf(fork, side, t, limbs.filter((limb) => option.includes(limb)));
       into.dealt += dealt; into.taken += taken;
       const at = into.most[most ?? "nothing"] ??= [0, 0];
       at[0]++; at[1] += dealt;
+      const pass = fork.passes?.[pick];
+      if (!pass) continue;
+      const near = (into.near ??= {})[most ?? "nothing"] ??= { runs: 0, distance: 0, along: 0, across: 0, up: 0, ...Object.fromEntries(MISSES.map((miss) => [miss, 0])) };
+      near.runs++; near.distance += pass[1]; near.along += pass[2]; near.across += pass[3]; near.up += pass[4]; near[missOf(pass)]++;
     }
   }
   return rounded(landed);
 }
 
-/** Where first runs landed beside their baseline's, in words (`landedOf`): a run's life dealt and taken, each against its baseline's, and the places most of it went, by how many runs. Nothing where no run was shared. */
+/**
+ * Where first runs landed beside their baseline's, in words (`landedOf`): a run's life dealt and taken, each against its baseline's, and the places most of it went, by how many runs.
+ * Then, where the runs' nearest passes to the head are held (`near`), of the runs on nothing and on the two places most were on: the share that stood off the head each way, the mean
+ * distance at the nearest and the mean offsets, against the baseline's where it holds them too. Nothing where no run was shared.
+ */
 export function landedText(landed) {
   const n = landed?.runs;
   if (!n) return "";
   const { own, beside } = landed, share = (of, place) => Math.round((of.most[place]?.[0] ?? 0) / n * 100);
   const places = [...new Set([...Object.keys(own.most), ...Object.keys(beside.most)])].sort((a, b) => Math.max(share(own, b), share(beside, b)) - Math.max(share(own, a), share(beside, a))).slice(0, 6);
-  return `of ${n} runs begun at its baseline's moment, a run's limb dealt ${(own.dealt / n).toFixed(4)} against ${(beside.dealt / n).toFixed(4)} and its side took ${(own.taken / n).toFixed(4)} against ${(beside.taken / n).toFixed(4)}; most of it on ${places.map((place) => `${place} ${share(own, place)}% against ${share(beside, place)}%`).join(", ")}`;
+  const signed = (x) => `${x < 0 ? "-" : "+"}${Math.abs(x).toFixed(3)}`;
+  const off = (near) => !near?.runs ? "" : `${MISSES.filter((miss) => near[miss]).sort((a, b) => near[b] - near[a]).map((miss) => `${miss} ${Math.round(near[miss] / near.runs * 100)}%`).join(" ")}, `
+    + `${(near.distance / near.runs).toFixed(3)} m off it (along ${signed(near.along / near.runs)}, across ${signed(near.across / near.runs)}, up ${signed(near.up / near.runs)})`;
+  const passed = [...new Set(["nothing", ...places])].filter((place) => own.near?.[place]?.runs).slice(0, 3)
+    .map((place) => `; of the ${own.near[place].runs} on ${place}, the limb's nearest pass to the head ${off(own.near[place])}${off(beside.near?.[place]) ? ` against ${off(beside.near[place])}` : ""}`).join("");
+  return `of ${n} runs begun at its baseline's moment, a run's limb dealt ${(own.dealt / n).toFixed(4)} against ${(beside.dealt / n).toFixed(4)} and its side took ${(own.taken / n).toFixed(4)} against ${(beside.taken / n).toFixed(4)}; most of it on ${places.map((place) => `${place} ${share(own, place)}% against ${share(beside, place)}%`).join(", ")}${passed}`;
 }
 
 /** Where `fork` (a fight reading's, `horizon` s) first runs `skill` with a span of the fork left: its place among the fork's picks (`at`) and when, s from the fork (`t`); null where it does not. */
