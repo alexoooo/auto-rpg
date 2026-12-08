@@ -14,6 +14,12 @@ export interface StanceGoal {
   readonly centre: readonly [number, number] | null;
   /** The centre of mass's height over the stance feet's soles, m. */
   readonly height: number;
+  /**
+   * The height a walk may carry the centre of mass at, over the stance feet's soles, m, where
+   * `height` is a carriage's standing pose and not asked: the body's height in its reference pose.
+   * A stance that walks upright (`StanceTuning.upright`) holds it walking; none, `height`.
+   */
+  readonly upright?: number;
   /** The pelvis's heading, rad about the world's up: 0 faces it as in the reference pose. */
   readonly heading: number;
   /**

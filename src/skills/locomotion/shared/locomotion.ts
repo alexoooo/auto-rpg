@@ -117,7 +117,8 @@ export const STANCE_STOPS: readonly GaitStop[] = deepFreeze([{ below: Infinity, 
 
 /**
  * **A body's legs, under the stance**: both feet bearing, the centre of mass held at a height
- * (its carriage's `lower` under the height it stands at in the reference pose, where none is asked), the
+ * (its carriage's `lower` under the height it stands at in the reference pose, where none is asked,
+ * and that height for a walk upright: `StanceGoal.upright`), the
  * pelvis facing a heading, and walking at a velocity or standing. What it remembers (`LegsMemory`)
  * it keeps in the state it is made with.
  */
@@ -149,18 +150,21 @@ function stanceLegs(state: LegsMemory, feet: readonly BearingEnd[]): StanceLegs 
         if (view.time <= view.born) return null;
         state.reference = supportHeight(view);
       }
-      let height = asked ?? state.reference - state.carriage.lower;
+      let height = asked ?? state.reference - state.carriage.lower, upright = asked === undefined && walk ? state.reference : undefined;
       const rising = state.rising;
       if (rising) {
         const u = (view.time - rising.at) / RISING_SECONDS;
         if (u >= 1 || rising.from >= height) state.rising = null;
-        else height = rising.from + (height - rising.from) * u * u * (3 - 2 * u);
+        else {
+          height = rising.from + (height - rising.from) * u * u * (3 - 2 * u);
+          if (upright !== undefined) upright = rising.from + (upright - rising.from) * u * u * (3 - 2 * u);
+        }
       }
       // Forward is (sin h, cos h) across the ground; the right, (cos h, -sin h).
       const across = walk
         ? [walk[0] * sin(walkHeading) + walk[1] * cos(walkHeading), walk[0] * cos(walkHeading) - walk[1] * sin(walkHeading)] as const
         : null;
-      return { feet, centre: null, height, heading, walk: across };
+      return { feet, centre: null, height, ...(upright === undefined ? {} : { upright }), heading, walk: across };
     },
   };
 }

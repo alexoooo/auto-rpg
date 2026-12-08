@@ -30,11 +30,12 @@ export interface StanceTuning {
   /** How a stance walks (`STANCE_GAIT`). */
   readonly gait?: GaitTuning;
   /**
-   * Whether the centre of mass vaults over the bearing leg (`heightLimits`): held to that leg's
-   * near-straight reach and lowered for a landing only as it comes, where without it the plan
-   * holds the step's lowest height through the step. None, it does not.
+   * Whether a walk carries the centre of mass at the height its goal gives a walk
+   * (`StanceGoal.upright`, the body's height in its reference pose), less what its steps need
+   * (`heightLimits`), and not at a carriage's standing pose under it: a few centimetres under,
+   * the knees are bent half a radian over a foot under the hip. None, it does not.
    */
-  readonly vault?: boolean;
+  readonly upright?: boolean;
 }
 
 /** The settings of a walk's steps. */
@@ -225,7 +226,7 @@ export interface ResolvedStance {
   readonly gait: GaitTuning;
   readonly track: number;
   readonly soleMargin: number;
-  readonly vault: boolean;
+  readonly upright: boolean;
 }
 
 export function resolveStance(tuning: StanceTuning): ResolvedStance {
@@ -237,6 +238,6 @@ export function resolveStance(tuning: StanceTuning): ResolvedStance {
     gait: tuning.gait ?? STANCE_GAIT,
     track: tuning.track ?? STANCE_TRACK,
     soleMargin: tuning.soleMargin ?? SOLE_MARGIN,
-    vault: tuning.vault ?? false,
+    upright: tuning.upright ?? false,
   };
 }

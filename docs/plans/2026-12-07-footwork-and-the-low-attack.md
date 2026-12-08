@@ -135,6 +135,46 @@ the gait's fixed step time (0.3 s swing and 0.08 s double support, at the Mind's
 a change of its own. The trunk's lean back (the head 0.03 to 0.13 rad behind the soles) is held
 by `aimRoot` and the spine's posture, also apart.
 
+#### The walk at its own height (`stance/upright`)
+
+A stance variation, pickable in the game as a character's stance: walking, the legs give the
+stance the body's height in its reference pose beside the carriage's (`StanceGoal.upright`), and
+a stance that walks upright holds it, less what its steps need (`heightLimits`'s reach and the
+walk's crouch). Standing, and wherever a height is asked, the carriage's or the asked height holds.
+The stance as it is takes the same path as before. Read 2026-12-08, 44 bouts by the hub, the
+Warrior holding it (`option-tuned-b57fa8`, the record's second reading of it: the first, at
+`6e198263f`, ran a smoothstep whose product was taken in another order, the same walk in and
+9 of 22 won in the mirror) against the walk as it is (`option-tuned-4c8515`, the
+man's mirror) and against the Skeleton, beside the baseline above:
+
+| | the mirror: baseline | upright | the Skeleton: baseline | upright |
+| --- | --- | --- | --- | --- |
+| won | 11 of 22 | 11 of 22 | 21 of 22 | 22 of 22 |
+| falls a bout | 0.23 ± 0.11 | 0.46 ± 0.16 | 0.59 ± 0.17 | 0.64 ± 0.15 |
+| of them with nothing touching | 0.14 ± 0.08 | 0.32 ± 0.14 | 0.32 ± 0.17 | 0.27 ± 0.10 |
+| stubs a bout | 0.82 ± 0.18 | 1.36 ± 0.29 | 1.32 ± 0.30 | 2.04 ± 0.27 |
+| falls within 1 s of a stub | 1 of 5 | 2 of 10 | 2 of 13 | 3 of 14 |
+| landings a bout | 74 ± 5 | 75 ± 8 | 93 ± 6 | 118 ± 7 |
+| backward, s a bout | 2.30 ± 0.26 | 2.12 ± 0.32 | 1.09 ± 0.20 | 1.42 ± 0.26 |
+| picks a second | 5.3 ± 0.2 | 5.0 ± 0.3 | 3.2 ± 0.3 | 3.2 ± 0.2 |
+
+The walk in's knees, 2 to 3 s, are bent 0 to 0.35 rad (0.6 to 0.85 the walk as it is); from 0.8
+to 1.6 s they are still bent 0.5 to 1.3, while the rise after the learned run's resume lasts (the
+second place, not yet changed). A fresh looker, blind to which was which, on the walk in and the
+turn: the upright walk the more like a person both times, narrowly walking in ("about 55/45": its
+legs "much straighter", "a believable mid-stride", against "a deep knees-out crouch the whole
+way") and moderately in the turn ("at a human height with an upright trunk", against "the same
+crouch in all 16 panels ... one frozen pose sliding about"); neither yet looks like a person
+walking. Its own faults by the looker: the trunk pitched 15 to 20° forward walking in, "like
+falling forward and catching it with the feet"; the legs near locked standing about, feet together;
+the knees coming together, feet overlapping; short uneven steps.
+
+It fights as well (the mirror's 11 of 22, the Skeleton's 22 of 22) and
+falls and stubs more, why not yet read (a swing under a higher hip is one guess, not a finding); the
+stubs are the next fault by size, read on this walk and the old.
+Kept pickable beside the stance as it is; the Arena's Warrior keeps `stance/stance` until the
+owner sees both.
+
 The low kick's bar and the Mind's prices against the Skeleton are not worked meanwhile. Their
 findings stay below as they stand; the Skeleton's bouts are one more reading of the walk, not its
 goal. (The three mirrors the brings were fitted on are in the record of the desktop,

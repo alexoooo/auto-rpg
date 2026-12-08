@@ -197,7 +197,8 @@ function planAcross(s: Stance, goal: StanceGoal, stance: readonly FootState[], p
 }
 
 /**
- * The plan's height limits. No higher than the goal's height less the walk's crouch for its steps
+ * The plan's height limits. No higher than the goal's height (walking upright, `StanceTuning.upright`,
+ * the height it gives a walk: `StanceGoal.upright`) less the walk's crouch for its steps
  * (`paceToward`), nor than each leg reaches with its knee bent by
  * `STANCE_KNEE_BEND`, its hip carried as the plan carries the centre of mass: a stance leg from its
  * ankle, a swinging leg from where its ankle will be when its sole lands, its hip where the plan
@@ -212,21 +213,13 @@ function planAcross(s: Stance, goal: StanceGoal, stance: readonly FootState[], p
  * then fixed, and the hip is a thigh from it; each leg's such floor is in `floors`, with the end of
  * the sole whose stop it is: the dorsiflexion stop's, the body over or past the front edge, or
  * the plantar flexion stop's, past the heel (`endPast`), the way the body is going.
- *
- * A stance that vaults (`StanceTuning.vault`) takes no crouch off the goal's height, and under a
- * swing holds the bearing leg's arc: the height it reaches with its knee bent `STANCE_KNEE_BEND`
- * where the hip is now, near straight under it, lowered only by as much as the swinging leg's
- * landing is under where that arc will be as the foot lands. So the centre of mass is highest over
- * the bearing leg and comes down to the landing, as a person's does (Perry 1992, "Gait Analysis");
- * held to the lowest height of the step, the bearing knee bends through the whole of it.
  */
 function heightLimits(s: Stance, goal: StanceGoal, stance: readonly FootState[], phasing: Phasing, pendulum: number):
   { high: number; floors: [FootState, number, SoleEnd][] } {
-  const { feet } = s, { plan, reading, step } = s.state, { bend, spare, vault } = s.tuning, { hipAt, ankleAt, kneeAt, shank, footTurn } = s.scratch;
+  const { feet } = s, { plan, reading, step } = s.state, { bend, spare, upright } = s.tuning, { hipAt, ankleAt, kneeAt, shank, footTurn } = s.scratch;
   const r = plan.at, u = plan.velocity, c = reading.centre;
-  let high = goal.height - (vault ? 0 : s.state.crouch);
-  /** Vaulting, under a swing: the bearing legs' reach now and where the plan will be as the swing lands, and the swinging leg's there. */
-  let arcNow = Infinity, arcLanding = Infinity, landed = Infinity;
+  const walking = upright && goal.upright !== undefined && !goal.halt && stepsOfItself(s, goal) && !!goal.walk;
+  let high = (walking ? goal.upright! : goal.height) - s.state.crouch;
   const floors: [FootState, number, SoleEnd][] = [];
   let landX = r.x, landZ = r.z;
   const landing = phasing.phase === "swing" ? phasing : null;
@@ -244,13 +237,8 @@ function heightLimits(s: Stance, goal: StanceGoal, stance: readonly FootState[],
     const [a] = foot.lengths, hx = hipAt.x + (swinging ? landX : r.x) - c.x, hz = hipAt.z + (swinging ? landZ : r.z) - c.z, rise = c.y - hipAt.y - reading.support.y;
     if (swinging) ankleAt.addInPlaceFromFloats(landing.swing.to[0] - foot.middle.x, landingHeight(landing.bearer, foot) - foot.middle.y, landing.swing.to[1] - foot.middle.z);
     if (!s.state.pose) {
-      const long = legLength(foot, bend);
-      /** The height the leg holds the centre of mass at with its hip at (`x`, `z`) and its knee bent `bend`; none where the ankle is out of its reach. */
-      const reach = (x: number, z: number): number => { const spread = hypot(x - ankleAt.x, z - ankleAt.z); return spread < long ? ankleAt.y + Math.sqrt(long * long - spread * spread) + rise : Infinity; };
-      const ceiling = reach(hx, hz);
-      if (!vault || !landing) high = Math.min(high, ceiling);
-      else if (swinging) landed = Math.min(landed, ceiling);
-      else { arcNow = Math.min(arcNow, ceiling); arcLanding = Math.min(arcLanding, reach(hipAt.x + landX - c.x, hipAt.z + landZ - c.z)); }
+      const long = legLength(foot, bend), spread = hypot(hx - ankleAt.x, hz - ankleAt.z);
+      if (spread < long) high = Math.min(high, ankleAt.y + Math.sqrt(long * long - spread * spread) + rise);
     }
     if (spare !== null) {
       // The shank's turn is the foot's with the ankle's own undone (rel = D_shank^-1 D_foot).
@@ -263,9 +251,6 @@ function heightLimits(s: Stance, goal: StanceGoal, stance: readonly FootState[],
       if (spread < a) floors.push([foot, kneeAt.y + Math.sqrt(a * a - spread * spread) + rise, end]);
     }
   }
-  // Vaulting: the bearing leg's arc, lowered by as much as the landing needs under where the arc will be as it lands;
-  // where the bearing leg will not reach there, the landing's own height, as a stance that does not vault holds.
-  if (vault && landing) high = Math.min(high, Number.isFinite(arcNow) && Number.isFinite(arcLanding) ? arcNow - Math.max(0, arcLanding - landed) : Math.min(arcNow, landed));
   return { high, floors };
 }
 
