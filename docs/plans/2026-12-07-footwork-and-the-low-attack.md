@@ -1,7 +1,8 @@
 # Footwork and the low attack
 
-**Begun 2026-12-07. The ledger's first lines are built (step 1) and its first reading is not yet
-made.** It is the work after the head
+**Begun 2026-12-07. The ledger's first lines are built (step 1) and read once
+([the first reading](#the-first-reading)); the first change they pointed at is being read.** It is
+the work after the head
 punch ([the cheaper proxy's plan](2026-12-06-a-cheaper-proxy-for-fights.md) holds that one, and
 the tiers this plan's changes are read on). It folds in the low kick's plan (begun 2026-12-05; its
 whole text in Git at `c9fe49410`, `docs/plans/2026-12-05-low-kick.md`): its bar is one of this
@@ -97,6 +98,56 @@ below, and judged by the bouts.
   states. Its look's verdict at `30be887f5845` is no (the straddle, the split stance, the fold
   after the kick: the first two are explained below), so its trial waits on a look that passes.
 
+## The first reading
+
+The Arena's own Warrior (its character's skills under `option-tuned`, `option-tuned-4c8515` in the
+hub's lapses) against the Skeleton (`option-standard-57d140`) and against itself, 22 bouts each
+(11 gaps from 3 to 5 m, both sides), on the game at `904c313a5`, 2026-12-07. Each number is a
+bout's mean with its error. `GET /lapses/option-tuned-4c8515` on this machine's hub has every bout
+with its link.
+
+| The ledger's line | Against the Skeleton | Against itself |
+| --- | --- | --- |
+| Won; knocked out; won within 60 s | 21; 6; 4 of 22 | 11; 9; 9 of 22 |
+| A bout lasts, s | 74.1 ± 5.4 | 30.0 ± 4.0 |
+| The foe lies, s a bout | 47.7 ± 6.1 | 4.4 ± 2.7 |
+| The foe lies before the first blow at it, s a bout | 31.0 ± 5.4 | 3.8 ± 2.5 |
+| Spells the foe lay that a blow wounded it in | 17 of 48 | 1 of 5 |
+| The Warrior's falls a bout; those with nothing touching | 0.41 ± 0.13; 0.18 ± 0.08 | 0.23 ± 0.11; 0.09 ± 0.06 |
+| Seconds travelled forward; sideways; backward | 19.0; 5.6; 5.7 ± 0.9 | 6.7; 3.0; 1.8 ± 0.3 |
+| Backward with the foe behind, s a bout | 0.01 ± 0.01 | 0.02 ± 0.02 |
+| Changes of what its Mind runs, a second | 4.1 ± 0.3 | 6.7 ± 0.3 |
+
+What it says, each read by a fresh agent on strips where it is a look:
+
+- **The foe lying unhit is the largest line by far.** The Skeleton first falls at 6.4 s (the
+  median; by 20 s in 19 of 21 bouts) and then lies for two thirds of the bout, 31 s of it before
+  any blow. The bar's bouts within 60 s are 4 of 22, where 75% is asked. A looker on three
+  spells: the downed body really is down, and the Warrior "approaches, then stands close without
+  striking", parked 1.45 to 1.65 m off centre to centre with its guard up, its Mind saying
+  "hold" in 34 of 48 panels and a walk to a kick's window in 11; in one bout it held 1.6 m off
+  for 90 s. No panel's pick was a kick. What its Mind weighed there is under
+  [the low attack](#the-low-attack).
+- **The backward seconds are the same thing.** 73 of the Warrior's 75 backward stretches against
+  the Skeleton began while the Skeleton lay, 41 of them holding, 18 in a back step. A looker on
+  two of the longest: the Warrior faces the foe lying and backs off at about 0.4 m/s for a metre
+  or more, "a flat-footed backward shuffle or slide, not strides", then walks in again; "it
+  gives up 1–1.4 m for nothing, then re-closes". None had the foe behind: the owner's "even when
+  the opponent is behind" was in none of these bouts' seconds, so that case is not found yet.
+- **Falls with nothing touching are real and rare here**: 4 against the Skeleton and 2 against
+  itself in 22 bouts each. A looker on two: walking in from 2.5 and 4.8 m with nothing near,
+  the body goes back and forth between head behind the feet and a forward tip, sinks "into a
+  deep squat, feet nearly on one spot", drifts back while its Mind says "run to", and goes
+  down; "a slow sink and tip, not a visible stub", and "more as rocking and sinking than as
+  toppling forward". Its Mind's pick changed 10 to 18 times in the two seconds before each of
+  the six. Two more the first count held were a body on the ground reading as up for half a
+  second; the count now takes a body down again within 1.5 s as lying on (`UP`).
+- **The Mind changes what it runs 4 to 7 times a second**, a walk by another gait or to another
+  window, a hold, a back step. It searches ten times a second (`rethink` 0.1). What a change
+  of gait in the middle of a step does to the feet is not read.
+- Not read by a looker: a plain walk's carriage (no strip of one yet), and stubs (the strips
+  are too small to tell a toe from a heel; a strip needs a closer view of the feet).
+
 ## What the owner sees, and what is known of each
 
 Each row is one of the owner's observations. The findings behind a row are under
@@ -104,16 +155,16 @@ Each row is one of the owner's observations. The findings behind a row are under
 
 | What the owner sees | What may cause it | The ledger's line that reads it | How far it is known |
 | --- | --- | --- | --- |
-| A foot stubs into the ground and the fighter falls | A swing clears the ground by 5 cm; a foot stepping back lands toes first | Stubs a minute; falls within a second of one | Guessed: nothing counts a stub |
-| Walking backwards at random, "discombobulated" | The walk goes the way asked at once while the heading turns 1 rad/s; a new pick every 0.2 s; a walk to a strike faces the foe | Seconds walked backwards, each with its details | Read in code, not seen in a reading |
-| A downed foe is not attacked; the Warrior walks round it strangely | The walk to a lying body wanders and ends wide; the low kick is priced at one point | Seconds from a foe going down to the first blow at it; seconds in reach with no blow begun | The walk traced on the kick's cell; the pricing read in code |
+| A foot stubs into the ground and the fighter falls | A swing clears the ground by 5 cm; a foot stepping back lands toes first | Stubs a minute; falls within a second of one | Guessed: nothing counts a stub, and none was seen in two falls a looker read |
+| Walking backwards at random, "discombobulated" | The walk goes the way asked at once while the heading turns 1 rad/s; a new pick every 0.2 s; a walk to a strike faces the foe | Seconds walked backwards, each with its details | Counted: all but two stretches are the Warrior backing off a foe lying (the first reading); the foe behind not found |
+| A downed foe is not attacked; the Warrior walks round it strangely | The walk to a lying body wanders and ends wide; the low kick is priced at one point | Seconds from a foe going down to the first blow at it; seconds in reach with no blow begun | Counted and seen: 31 s a bout, the Warrior parked 1.5 m off holding (the first reading) |
 | Walking, the body looks about to topple forward | Not known. The pelvis held upright with no hip hinge is one guess | The trunk's pitch and the head's lead over the feet while walking; a fresh looker on a plain walk | Not explained |
-| Fighters fall with nothing touching them | Not known | Falls with nothing touching | Not measured |
+| Fighters fall with nothing touching them | The Mind's pick changing many times a second under a walk is one guess | Falls with nothing touching; the picks changed before each | Counted: 0.18 a bout against the Skeleton, 0.09 against itself; no cause shown |
 | Legs and arms are independent: no hip turn or step into a blow, no arm motion in a run | Only the action holding the stance writes the legs' goal; a heading asked beside a walk is dropped | None: a missing ability, read by the blows thrown walking and by the look | Read in code |
-| The low kick hovers where it could hit | It is priced at one point and a window about it, the spot picked again every 0.2 s | Seconds in reach with no blow begun; picks changed a second | Read in code |
+| The low kick hovers where it could hit | It is priced at one point and a window about it, the spot picked again every 0.2 s | Seconds in reach with no blow begun; picks changed a second | Read in code; 4 to 7 picks a second counted |
 
-No row but the walk to a lying body has been traced in play. The toppling look and the falls with
-nothing touching have no cause yet, and the arm motion of a run has no finding at all.
+The toppling look and the falls with nothing touching have no cause yet, and the arm motion of a
+run has no finding at all.
 
 ## The way, as proposed
 
@@ -159,14 +210,15 @@ Each step lands on main and can be picked in the game before it is judged.
    each fall, with whether a touch of the other body came in the second before, what its Mind
    was running and how far apart the two were; each spell it lay, with how long until the first
    blow that wounded it lying; the seconds it travelled forward, sideways and backward against
-   the way its pelvis faced, those backward with its foe behind it, and each stretch of 0.75 s
-   or more going backward. `POST /lapses` plays a fighter's bouts for them without rating it,
+   the way its pelvis faced, those backward with its foe behind it, each stretch of 0.75 s or
+   more going backward, and how many times what its Mind ran changed, in all and in the two
+   seconds before each fall. `POST /lapses` plays a fighter's bouts for them without rating it,
    the Arena's own Warrior included, which is no fighter of the record; `GET
    /lapses/<fighter>` reads them together with their errors, each bout with its link.
    `POST /strips` draws a bout from the side about a moment, for the agent asked whether an
-   event is the thing the owner sees (`hub/strip.mjs`). Not built: the stubs, the seconds in
-   reach with no blow begun, the picks changed a second. What each costs in a bout is read off
-   the record, so the largest is worked first.
+   event is the thing the owner sees (`hub/strip.mjs`), its facts saying what each Mind weighed
+   at each panel (its offers). Not built: the stubs, the seconds in reach with no blow begun.
+   What each costs in a bout is read off the record, so the largest is worked first.
 2. **The ledger read on every change, whatever it is for.** The effects are intertwined, so no
    change is judged on its own line alone: each reports every line beside its baseline's, as the
    fingerprint and the inventory name every case a change moves. A footwork change that cuts
@@ -206,8 +258,8 @@ Each step lands on main and can be picked in the game before it is judged.
    - *The low attack*: a strike priced at whatever part of the foe it reaches now, and the
      Skeleton priced from its own bouts. Both are the Mind's, and need no change to footwork.
 
-   They meet at the walk to a lying body. The low kick's bar needs both: the Skeleton stands
-   until about 40 s, so the kick alone cannot meet it (below). What is named here is what the
+   They meet at the walk to a lying body. The Skeleton is down by 6 s in most bouts (the first
+   reading), so the low kick's bar is decided by what the Warrior does beside it lying. What is named here is what the
    findings suggest today, not what is decided; the ledger says what is worked first, and may
    name something else:
    - one footwork layer: every placing of a foot asks the stance's stepper
@@ -270,7 +322,9 @@ corrected or deleted.
 
 - **A fighter walks backwards at random, the foe behind it as often as not** (the owner: "it just
   randomly does it sometimes even when the opponent is behind -- it looks quite discombobulated").
-  Read in code, not yet seen in a reading: a walk goes the way it is asked at once, in the frame
+  Counted in the first reading: the backward seconds there are the Warrior backing off a foe
+  lying, and the foe was behind in none. What follows is read in code and was not what those
+  bouts showed: a walk goes the way it is asked at once, in the frame
   of the legs' heading, while the heading turns toward the face asked no faster than the body's
   measured turn (`walking`, `src/skills/locomotion/shared/locomotion.ts`; `turnAt`,
   `stance-envelope.ts`). The Warrior's stance walk turns 1 rad/s up to 0.7 m/s and none faster
@@ -376,14 +430,33 @@ corrected or deleted.
   which also admits a lying foe; only its record differs (no lean, its window, its times), so its
   holders gain only where that record kicks a low target better.
 
+- **Holding, a body was walked out of the reach of the foe it was fighting.** A hold's legs were
+  kept 0.9 m from every segment of every fallen body (`keepOut`, `FALLEN`,
+  `src/skills/locomotion/shared/navigation/clear-step.ts`), its focus among them, where a
+  strike's legs and a walk to its window leave the focus out (`Walker.kept`'s `exempt`). So each
+  time nothing was priced above holding, the Warrior beside the Skeleton he had put down walked
+  back until he stood about 1.5 m from its centre, out of his kick's window, and the walk back
+  in was priced at 3 to 4 s. Seen in the first reading's backward stretches. A hold now leaves
+  its focus out as a strike does (`still`, `src/minds/option/options/rest.ts`); what that did
+  to the lines is under the first reading once read.
+- **Beside a foe lying, holding is priced above every walk to a kick.** Read off what the Mind
+  weighed in two spells (a strip's facts): with the Skeleton down 1.9 m off, "hold" was worth
+  0.43 to 0.13 and the best walk to a kick's window 0.35 to 0.00; a walk there was priced at 3
+  to 4 s by a run and 5 to 12 s by the other gaits or to the other side, dealing nothing. The
+  kick was on offer in no panel. A hold deals nothing by its own model (`holding`); the 0.05 to
+  0.18 of a life in 20 s it was priced to deal is what the fitted leaf and the measured brings
+  say followed such states in the Warrior's bouts against itself (`leaf` fitted-when, `brings`
+  measured, `src/entrants/option/mind.ts`), where a foe lying is up again in seconds. Against
+  the Skeleton, which lies for half a minute, it dealt nothing. A landed low kick takes 0.26 to
+  0.29 of a life (the approaches), so the lines differ by far more than the Mind prices.
+
 ### The Mind's prices against the Skeleton
 
-- **The Warrior keeps off the Skeleton while it stands**, pricing it as a foe that out-hits him
-  (the approaches' Minds). The Skeleton is on its feet until about 40 s, so before 50 s there is
-  almost nothing low to kick, and a bar of knockouts within 60 s cannot be met by the kick alone.
+- **The Warrior kept off the Skeleton while it stood**, pricing it as a foe that out-hits him
+  (the approaches' Minds), in the fight reading's banked states, which have him 2.4 m off.
   Every body now reads the nearest measured body's records, the Skeleton the man's
-  (`313c2d66c`); whether he now walks in is read only by bouts played since, not by the fight
-  reading, whose banked states are older and have him 2.4 m off. What would measure the
+  (`313c2d66c`), and in the first reading's bouts he walks in: the Skeleton is down by 6.4 s.
+  Its prices are still the man's: what would measure the
   Skeleton itself: its matchups in the fight record and the fits from them (`npm run measure --
   option-standard/skeleton/empty,empty`, then `npm run measure -- option-tuned/man/empty,empty
   option-standard/skeleton/empty,empty --write`), and the pressure fitted again with its bouts

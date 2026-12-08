@@ -62,8 +62,14 @@ export function holding(at: Situation, ask: Ask, falls: Falling, held: Held = PL
  */
 const RESTING = { rest: true, open: true, status: (): Status => "yields", begin() {}, end() {} } as const;
 
-/** What holding asks of the legs: where they are, kept out of a fallen body's reach (`Walker.kept`), facing the focus or the way the body faces (`Walker.facing`). */
-const still = (walk: Pick<Walker, "facing" | "kept">) => (now: Situation) => ({ asked: walk.kept(now, { move: null, face: walk.facing(now), actions: [] }), holds: NOTHING });
+/**
+ * What holding asks of the legs: where they are, kept out of every fallen body's reach but the
+ * focus's (`Walker.kept`), as a strike's legs and a walk to its window are, facing the focus or the
+ * way the body faces (`Walker.facing`). Kept out of its focus's too, a body holding beside a foe
+ * it had put down walked back until it stood 0.9 m from the foe's every segment, out of its own
+ * kick's window, each time nothing was priced above holding.
+ */
+const still = (walk: Pick<Walker, "facing" | "kept">) => (now: Situation) => ({ asked: walk.kept(now, { move: null, face: walk.facing(now), actions: [] }, now.focus?.id ?? null), holds: NOTHING });
 
 /**
  * **Out of the focus's reach**, holding's site (`Site`): on the line from the focus through where
