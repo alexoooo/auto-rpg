@@ -290,6 +290,19 @@ a bout's mean; a share is of the Skeleton's full life.
   the picks, about one fewer a second, and no fight lost for it. A count of knockouts over 22
   bouts moves by 2 to 3 for any change at all, the foe's Mind included: the seven presets'
   counts ran from 1 to 10.
+- **Tried and dropped: the brings with an Option that throws no blow dealing nothing** (a walk,
+  a hold, a back step corrected only in what it takes; never committed). The holds beside the
+  Skeleton lying went (19.5 s a bout to 0.6 s) and the kicks were seen through (22 of 37 low
+  kicks committed, 55 of 73 front kicks by the Arena's Warrior), but the Warrior fell 1.1 to 1.2
+  times a bout (0.3 to 0.6), took less from the Skeleton standing (0.41 to 0.44 of a life a
+  bout against 0.6), back stepped as long, and knocked it out 1 and 3 times of 22 (5 and 10);
+  against the Arena's Warrior, 10 to 12 and 11 to 11. What the brings credit a walk with is what
+  walks the Warrior into a standing foe.
+- **A kick seen through at the Skeleton lying is a fall one time in six.** Of the Arena's
+  Warrior's 55 committed front kicks in those bouts, 9 ended with it down within 2 s
+  ("interrupted: body is down"); without the brings, 8 of the low-kick holder's 65. The back
+  step beside it lying is 7 more falls of 24, the Skeleton rolling into the sway. So the kicks
+  the brings let go were not free: more of them as they are is more falls.
 
 What follows from it for the bar: the Skeleton is down by 6 s and stays down for most of the
 minute, so the bar is met only by what the Warrior does to it lying, and that is two things
