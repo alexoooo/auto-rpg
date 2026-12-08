@@ -87,11 +87,11 @@ const RECORDS = { "walk-run": "walk-run", "quick-start": "walk-run", authored: "
  * (`RECORDS`), `steps` laid over the stride its walk steps by, stopping as that variation was
  * measured to (`measuredStops`).
  */
-function made(body: Body, config: WalkRunConfig, variation: keyof typeof RECORDS, steps: Partial<GaitTuning>) {
+function made(body: Body, config: WalkRunConfig, variation: keyof typeof RECORDS, steps: Partial<GaitTuning>, onItsWay = false) {
   const { walk, run, braking, stride, learned, envelope, steered, alone } = tunedOver(dataOf(RECORDS[variation])[body.built.spec.model]?.settings ?? DEFAULTS, config);
   // Alone, none of the learned settings: the entry and trim set with the actor are its, the authored run's its own.
   const actor = alone ? undefined : learned;
-  const motion = walkRun(body, walk, run, { braking, stride, steps, envelope, entry: actor?.entry, trim: actor?.trim,
+  const motion = walkRun(body, walk, run, { braking, stride, steps, envelope, entry: actor?.entry, trim: actor?.trim, onItsWay,
     stops: measuredStops(body.built.spec, `walk-run/${variation}`) });
   // Steered with no learned corrections, or alone, there is no actor: the gait runs as it is, and a trainer finds no learner in it.
   return actor ? learnedRun(body, motion, actor, run.settle, { steered }) : motion;
@@ -100,12 +100,15 @@ function made(body: Body, config: WalkRunConfig, variation: keyof typeof RECORDS
 /**
  * The walk and run's variations: the walk and run; its quick start, the walk beneath it setting
  * off by steps that fall to start (`GaitTuning.fallsToStart`), as the stance walk's quick start
- * does; and the authored run, by its own record with no learned corrections: what code alone runs.
+ * does; the authored run, by its own record with no learned corrections: what code alone runs; and
+ * `its-way`, the walk and run entering its run only asked a way it runs on (`walkRun`'s
+ * `onItsWay`), by the walk and run's record and stopping as it was measured to.
  */
 const VARIATIONS = {
   "walk-run": (body: Body, config: WalkRunConfig) => made(body, config, "walk-run", {}),
   "quick-start": (body: Body, config: WalkRunConfig) => made(body, config, "quick-start", { fallsToStart: true }),
   authored: (body: Body, config: WalkRunConfig) => made(body, config, "authored", {}),
+  "its-way": (body: Body, config: WalkRunConfig) => made(body, config, "walk-run", {}, true),
 };
 
 /**

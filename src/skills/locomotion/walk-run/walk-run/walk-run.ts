@@ -184,10 +184,13 @@ const RUN_LEAVES = maskOf(["carriage", "gait", "feet", "height", "heading", "cen
  * with `steps` laid over it.
  * The optional first-lift entry takes the first clear swinging foot after facing settles,
  * beginning the cycle on the opposite planted sole; landing entry waits for a walking landing.
+ * With `onItsWay`, the run is entered only asked a way it runs on (`RUN_WAY` of the face asked,
+ * as running asks): without it, a way off the face asked enters a run that runs no pace, its cycle
+ * stepping in place from the body as the walk left it until it lands.
  */
 export function walkRun(body: Body, given: WalkRunSettings = WALK_RUN, givenRun: RunCycleSettings = WALK_RUN_CYCLE,
-  { braking = givenRun, stride = STANCE_GAIT, steps = {}, envelope, entry = "landing", trim, steer, stops }: { readonly braking?: RunCycleSettings; readonly stride?: GaitTuning; readonly steps?: Partial<GaitTuning>; readonly envelope?: StanceEnvelope;
-    readonly stops?: readonly GaitStop[] | null;
+  { braking = givenRun, stride = STANCE_GAIT, steps = {}, envelope, entry = "landing", trim, steer, stops, onItsWay = false }: { readonly braking?: RunCycleSettings; readonly stride?: GaitTuning; readonly steps?: Partial<GaitTuning>; readonly envelope?: StanceEnvelope;
+    readonly stops?: readonly GaitStop[] | null; readonly onItsWay?: boolean;
     readonly entry?: "landing" | "first-lift"; readonly trim?: RunTrim; readonly steer?: RunSteering } = {}): Locomotion & { readonly state: WalkRunState } {
   if (entry !== "landing" && entry !== "first-lift") throw new Error("run entry is landing or first-lift");
   if (!validWalkRun(given)) throw new Error("a walk and run needs every setting finite, its run, turns and leg positive, timed to its haste to the power 0, 1/2 or 1");
@@ -257,8 +260,9 @@ export function walkRun(body: Body, given: WalkRunSettings = WALK_RUN, givenRun:
    */
   const walkable = (asked: readonly [number, number] | null): readonly [number, number] | null =>
     may && asked && asked[0] > settings.run ? [settings.run, asked[1] * settings.run / asked[0]] : asked;
-  /** Whether the way `asked` is one it runs (`RUN_WAY`). */
-  const runsWay = (asked: readonly [number, number] | null): boolean => asked !== null && Math.abs(atan2(asked[1], asked[0])) <= RUN_WAY;
+  /** Whether the way `asked` is one it runs (`RUN_WAY`): along the legs' heading `heading`, and with `onItsWay`, the face asked `face` too, as running asks. */
+  const runsWay = (asked: readonly [number, number] | null, heading: number, face: number): boolean => asked !== null && Math.abs(atan2(asked[1], asked[0])) <= RUN_WAY
+    && (!onItsWay || Math.abs(wrap(heading + atan2(asked[1], asked[0]) - face)) <= RUN_WAY);
 
   return {
     state,
@@ -288,7 +292,7 @@ export function walkRun(body: Body, given: WalkRunSettings = WALK_RUN, givenRun:
       }
       if (!memory.running) {
         const h = legs.heading, along = v.x * sin(h) + v.z * cos(h), speed = asked ? Math.sqrt(asked[0] * asked[0] + asked[1] * asked[1]) : 0;
-        memory.capped = may && runsWay(asked) && speed > settings.run + RUN_SWITCH.past ? memory.capped + dt : 0;
+        memory.capped = may && runsWay(asked, inputHeading, face) && speed > settings.run + RUN_SWITCH.past ? memory.capped + dt : 0;
         // A step of the stance's walk ends as its foot lands: the run takes over from that foot. A step
         // whose landing was given up in the air has not landed until its sole is on the ground.
         let landed: Side | null = null;
