@@ -1,12 +1,26 @@
-# Locomotion: what is noted for it
+# Footwork and the low attack
 
-**Begun 2026-12-07, taken up the same day, not yet worked.** It is the work after the head
-punch ([the cheaper proxy's plan](2026-12-06-a-cheaper-proxy-for-fights.md) holds that one). It
-gathers what work on other skills finds wanting in how a body travels, and ideas for it. What
-each approach to travel has done and has not, with its evidence,
-is [the approaches' Travel](../approaches.md#travel); nothing there is repeated here.
+**Begun 2026-12-07, not yet worked.** It is the work after the head punch
+([the cheaper proxy's plan](2026-12-06-a-cheaper-proxy-for-fights.md) holds that one, and the
+tiers this plan's changes are read on). It folds in the low kick's plan (begun 2026-12-05; its
+whole text in Git at `c9fe49410`, `docs/plans/2026-12-05-low-kick.md`): its bar is one of this
+plan's measures, its open findings are below, and what its task tried is in
+[the approaches](../approaches.md#unarmed-strikes) and [their Minds](../approaches.md#minds).
+What each approach to travel has done and has not is [the approaches' Travel](../approaches.md#travel);
+nothing there is repeated here.
 
 ## The owner's words
+
+Of the low kick, on 2026-12-05: "i would like to be able to do a low kick skill, we have some
+already i think. but i want it to work well enough for the empty-handed warrior to defeat the
+empty-handed skeleton within 60s 75% of the time. is that something that we can do using the
+skills development workflow of the hub?"; and, told what the hub lacked for it, "go. but i want to
+do this in a simple and general way, without any ad-hoc hacks". From the plans before it: "the
+skeleton falls easily, and the warrior is really bad at attacking it when its down -- so getting
+this matchup to end within 60s can be a way of measuring low attack progress"; "But I don't want
+it to only work against the skeleton, it should also work against another warrior" (2026-12-02);
+"i want the low kick to be good enough to be useful, if no low attack is better than having a low
+attack, then the low attack needs more work" (2026-12-01).
 
 On 2026-12-07: "Re the hip turn, after the face punch the next work item will be locomotion. So
 please note and locomotion deficiencies that you stumble across (or any other locomotion related
@@ -36,13 +50,30 @@ or travel competance, others re the low attack. i brought up the man vs skeleton
 issues are particularly visible there because the skeleton falls easily (yet is rarely attacked
 when down), i'm most interested in improving the empty-handed man. i think a good concrete
 measure is man vs skeleton and man vs man (all empty handed), but it's quite all-encompassing and
-there are a lot of intertwined effects. what is a good systematic way of developing this?"
+there are a lot of intertwined effects. what is a good systematic way of developing this?"; and,
+of folding the low kick's plan into this one, "go ahead".
 
-## The goal and its measure
+## The goal and its measures
 
 The empty-handed Warrior, better in whole bouts against the Warrior as it stands and against the
 empty-handed Skeleton. Those bouts are the final word and too broad and slow to steer each change
 by, so each change is steered by the tiers below and judged by the bouts.
+
+- **The low kick's bar**: the Warrior holding the low kick (`low-kick/front`, the front kick with
+  its window at a lying trunk) knocks out the empty-handed Skeleton (`option-standard-57d140`,
+  its character under its body's own Mind) within 60 s in at least 75% of their bouts. A bout
+  drains every life from its first minute, so those wins are knockouts. The hub holds it as data
+  on the task `man-low-kick-front-mxbbtuct` (`Bar`, `src/app/hub-record.ts`), on this machine's
+  hub, its panel five Warriors and the Skeleton; the task's changes are judged there.
+- **Where it starts.** In the hub's bouts no Warrior knocked the Skeleton out within 60 s: 0 of
+  66 against the three it played, every bout ending drained after about 116 s, the Skeleton
+  winning 25, the Warriors 38. On the scorecard's `warrior-skeleton` (216 bouts, 2026-12-01 and
+  02) the Warrior knocked it out within 60 s in 3.2 to 5.6%, holding the low kick at a lying foe
+  only 11.6%; the Skeleton falls 4.82 times a bout and lies 51.0 s of it.
+- **Where the low kick's task stands**: its cell 5/6 passed, 0 down, value 0.187 (`34f7eb6ed`);
+  in fights holding it 0.0019 ± 0.001 ahead of not, against the Skeleton 0.0025 ± 0.001 at 322
+  states. Its look's verdict at `30be887f5845` is no (the straddle, the split stance, the fold
+  after the kick: the first two are explained below), so its trial waits on a look that passes.
 
 ## The way, as proposed
 
@@ -65,21 +96,17 @@ Each step lands on main and can be picked in the game before it is judged.
    side running the code before it (`npm run match`), the Skeleton held on its own code. A change
    to what every body shares is read with the opponent pinned to the old variation, so the
    subject's gain is not the opponent's.
-4. **Tiers by event, generalising the strike's.** The proxy that read the head punch's changes
-   plays the fight moments where its skill first ran. The same machinery keyed on an event (a walk
-   begun whose way turns past a right angle, a foe going down, a limb coming into reach) plays the
-   moments each line of the ledger is made in, a quarter hour where the bouts take hours. Each
-   line also gets a cell that makes its event at will (a goal swung behind a walker; a foe lying
-   within a step), a minute or two. The hub's task stops assuming a strike: a fork is banked where
-   its event happens, not where an Option named for the skill is on offer (`fork-bank.mjs`), and a
-   run is matched by its event, not a strike's name (`ownRun`, `runOf`, `fight-runs.mjs`).
-5. **Held to the bouts.** As with the head punch, whether a tier foretells the bouts is read off
-   the record over the changes made (`foretold`); a tier that does not is dropped.
-6. **The Mind's prices read again after a large change.** Its walk times, what a strike brings and
+4. **Tiers by event**, a cell that makes each line's event at will (a goal swung behind a
+   walker; a foe lying within a step) and the fight moments it is made in, played by themselves:
+   [the cheaper proxy's plan](2026-12-06-a-cheaper-proxy-for-fights.md) holds that work ("Moments
+   keyed on an event"), and whether each tier foretells the bouts (`foretold`); a tier that does
+   not is dropped.
+5. **The Mind's prices read again after a large change.** Its walk times, what a strike brings and
    its pressure are fitted to the walk as it is (`assets/minds/`). A better walk under prices of
    the old one can read worse, so a change that moves the ledger much is read under the prices as
-   they stand and again after they are fitted to it.
-7. **The work itself, in the ledger's order:** one footwork layer (every placing of a foot asks
+   they stand and again after they are fitted to it. The Skeleton's own bouts are not yet in
+   those fits (below).
+6. **The work itself, in the ledger's order:** one footwork layer (every placing of a foot asks
    the stance's stepper, `src/control/stance/gait.ts`, choosing between a turn on the spot and a
    step off sideways or back); hints between the legs and the rest (an optional field any live
    claim may add to the legs' goal without holding them, and the walk's phase given to the arms,
@@ -164,12 +191,53 @@ corrected or deleted.
 - **The Skeleton has no walk record of its own**: the defaults scaled to its leg, no actor, its
   run's envelope under its stance's, so it only walks. The gait stances and the back step's
   predictors are measured on the Warrior's body and read by every body.
+- **The walk to a lying body wanders and ends wide.** The place beside the body is tried at 16
+  bearings and 0.1 m further back a ring (`besideLying`, `action-window.ts`), and whether its feet
+  are clear, and how far apart the walk's two lines are, is read from the soles where they stand
+  now, mid-stride (0.17 to 0.44 m apart sideways, the body's own stance 0.31). So places from the
+  window's middle to 0.8 m back take turns within a second and the walker wanders; a place a ring
+  back is at the window's far edge (the window 0.11 m either side of its middle), so a kicker on
+  it reads far unless he stands on it exactly. The walk faces as its place faces all the way, so
+  it is made sideways, and ends with the soles 0.40 to 0.54 m apart. Traced on the low kick's
+  cell (`c88c4ce4a`). A place whose feet were set a fixed width either side did not help (the
+  approaches); not tried: the place's feet from the body's own stance, which skills are not
+  given (`Stance.rest` is not in the stance's reading); a walk that faces where it goes and
+  turns at its place.
+- **The low kick's two trials that do not land** (its cell at `cb40e4829`, both the left foot's).
+  At the twin lying at (1.14, 0.11) the kick is begun and let go in its transfer, a step taken as
+  it began leaving the soles 0.8 m apart; at (1.18, 0.22) no place nearer than 0.3 m back of the
+  window's middle clears its feet, so that lay has no clear ground in the leg's reach.
+- **The stagger after a kick**: the lean back and the wide step come after the foot is down, and
+  no trace has read them.
 - **A low kick is priced at one point and hovers.** Its target is the centre of the nearest of
   the foe's middle segments (`targetsOf`, `strike.ts`; `centre-aim.ts`), priced as thrown now
   only inside a window about it, standing near still and facing within 0.5 rad; anywhere else it
-  is priced as a walk to a spot in the window. The spot is picked again every 0.2 s and moves
-  with each stride ([the low kick's plan](2026-12-05-low-kick.md), "He walks, and does not
-  arrive"). Read in code.
+  is priced as a walk to a spot in the window, the spot picked again every 0.2 s. Read in code.
+  Of its kicks that drive, most meet what covers the trunk: its off-mark hits were the pelvis and
+  the head, arms and thighs; an aim round them began fewer kicks, its target flipping as the arms
+  move (the approaches). A strike priced at whatever it reaches now is the general form of both.
+- **What the low kick has over the front kick the Warrior already holds**: the same executor,
+  which also admits a lying foe; only its record differs (no lean, its window, its times), so its
+  holders gain only where that record kicks a low target better.
+- **The Warrior keeps off the Skeleton while it stands**, pricing it as a foe that out-hits him
+  (the approaches' Minds). The Skeleton is on its feet until about 40 s, so before 50 s there is
+  almost nothing low to kick, and a bar of knockouts within 60 s cannot be met by the kick alone.
+  Every body now reads the nearest measured body's records, the Skeleton the man's
+  (`313c2d66c`); whether he now walks in is read only by bouts played since, not by the fight
+  reading, whose banked states are older and have him 2.4 m off. What would measure the
+  Skeleton itself: its matchups in the fight record and the fits from them (`npm run measure --
+  option-standard/skeleton/empty,empty`, then `npm run measure -- option-tuned/man/empty,empty
+  option-standard/skeleton/empty,empty --write`), and the pressure fitted again with its bouts
+  (`research/minds/pressure-fit.mjs`).
+
+## Working the low kick's task on the hub
+
+- A probe of a change outside the kick's record draws into the folder the task's last look is in,
+  and a probe of the committed code after it does not draw it again (2026-12-06: the folder held
+  the way-in probe's reading after the hub had read the committed code). So a probe is made only
+  where a commit will follow it, or the strips a looker is given are the probe's.
+- The hub does not measure while a plan is changed and not committed: the plan is committed
+  before the task is taken.
 
 ## Seen, not understood
 

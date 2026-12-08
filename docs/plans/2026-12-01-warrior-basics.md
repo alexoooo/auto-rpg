@@ -279,7 +279,8 @@ leave 13 outside. The drill's spot beside the body changes side about each secon
 turning back before he arrives, and where he stands at one the kick is still not admitted. The
 kick's window drawn in to its leg's reach (`0082a82be`) accounts for 3 of the 13 (10 outside
 with it undone); the rest came between `1bf8e0517` and today, not yet found. Paused here on the
-owner's word.
+owner's word; the low kick is worked in [footwork and the low
+attack](2026-12-07-footwork-and-the-low-attack.md).
 
 ### 2. A body down gets up
 

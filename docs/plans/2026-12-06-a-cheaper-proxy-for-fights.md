@@ -304,6 +304,16 @@ This machine's hub runs main (2026-12-07); main is pushed as far as `57d77ac19`.
   says no (the look gate).
 - [ ] **A bar read from it**: whether a skill can reach its bar, read from this level before its
   fights are.
+- [ ] **Moments keyed on an event**, for [footwork and the low
+  attack](2026-12-07-footwork-and-the-low-attack.md), whose changes are to how a body walks and
+  what a strike is priced at, not to one strike. The level plays the moments a strike first ran;
+  the same machinery keyed on an event (a walk begun whose way turns past a right angle, a foe
+  going down, a limb coming into reach) plays the moments each line of that plan's ledger is made
+  in, and each line gets a cell that makes its event at will. The task machinery assumes a
+  strike: a fork is banked where an Option named for the skill is on offer (`fork-bank.mjs`), and
+  a run is matched by a strike's name and scored by what its limb dealt and took (`ownRun`,
+  `runOf`, `fight-runs.mjs`). A task keyed on an event banks where its event happens and reads
+  the ledger's lines beside a run's value.
 
 ## What it cannot tell
 

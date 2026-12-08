@@ -406,6 +406,35 @@ though it lands on the mark in few trials. What it found:
   against 2/6 and 0.142. It needs the transfer's rule under it: without, five kicks were begun,
   two were let go in the transfer and one kicker fell (2/6, 1 down, value 0.058). In fights the
   gap fell to 0.0024 ± 0.002, by about its error, and which forks lost is not read. *Shown.*
+- **The low kick at a lying body, what its task kept** (`man-low-kick-front-mxbbtuct`, judged by
+  the hub each against the code before it, its cell `lying-twin` of six trials). Each kept, the
+  cell from 1/6 passed to 5/6, the fights' gap between holding it and not never more than twice
+  its error: the kick strikes only a target no higher than its kicking hip (`6ff3bad09`, so it is
+  no longer thrown at a standing trunk from inside punching range; in fights +0.0023 ± 0.0024);
+  the chamber lifts the knee 0.5 rad past its aim in place of 0.2, so the foot comes down on the
+  body and not along the ground into its arm (`dded9529e`, 2/6, value 0.137 from 0.057; 0.8 rad
+  read 0.072); the retraction its own setting (`retractLift`), the low kick's none, so the leg is
+  folded where it was driven and not lifted a second time (`c88c4ce4a`, 2/6, 0.128 against
+  0.137, the same two trials landing); and the standing foot stepping in first where the weight
+  stands further to its side than half the body's own stance (`34f7eb6ed`, `GATHER`, every
+  kick's: 5/6, value 0.187; against the Skeleton +0.0025 ± 0.001 at 322 states). A landed low
+  kick on a fallen Warrior's trunk took 0.26 to 0.29 of a life (five forks), so four end a bout.
+  *Shown.*
+- **What did nothing for the low kick at a lying body** (probed on its cell, not committed): its
+  window's far edge from the hip as the kick holds it, lowered and ahead of the standing sole
+  (1/6 at best, and the front kick's 68 fingerprint cases moved with it); the front kick's window
+  shares or wider ones (more kicks begun, more kickers down); the front kick's lean and reach
+  ahead (0/6); the aim at the legs first (0/6, 2 down) or at the head (2/6, 1 down, a third
+  never in the window, and a kick on a lying head takes about a thirtieth of one on the trunk);
+  the place's feet kept 0.13 m clear in place of 0.18 (0/6); a place's feet set a fixed width
+  either side of it, in place of where the soles stand mid-stride (2/6, value 0.063); the
+  retraction slower (0.2 and 0.35 s, the cell does not tell them apart). A walk goes to its
+  window's middle, so a longer window moves the kicks that land out to the leg's full stretch,
+  and the lays that keep the kicker 0.8 m off still read far: the window is not what is missing.
+  Beside two of the cell's three lays the clear ground is 0.73 to 0.93 m from the trunk's middle,
+  where a leg of 0.966 m from a hip at 0.80 to 0.88 m reaches a flat trunk 0.57 to 0.68 m along
+  the ground; every trace sample that had arrived beside the body stood past the window's far
+  edge (78 of 78). *Shown.*
 - **The drill's falls are not the fights', and the set-down is the stance's own catch**: the owner,
   "reducing falls of the kicker should be the main priority now they basically work". On the
   drill's middle rung every push kick throws the pelvis back as the hip drives (its forward
@@ -1121,7 +1150,9 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   of one standing: the Warrior's Mind read a Skeleton lying braced as dealing 0.06 to 0.13 of a
   life a second anywhere within 2.4 m, and stood and held at 57 of 59 of his decisions from 80 to
   100 s of the hub's bank of that matchup. With the rule a foe on the ground is read to throw
-  none, every body and every strike alike. On the low kick's task the Mind holding the kick then
+  none, every body and every strike alike; a blow already coming is read at the posture its
+  striker is sensed in, so a lying foe's limb closing on the body is priced at its real closing
+  speed (`0bff55ea1`). On the low kick's task the Mind holding the kick then
   began one of its Options in 188 of 196 forks against the Skeleton, where it began one in 5 of
   192, and its fights read the same: holding the kick 0.0022 ± 0.0021 ahead at 240 states,
   -0.0002 ± 0.003 against the code before at the 181 both read. The target's posture is not
@@ -1361,6 +1392,30 @@ the Skeleton falls on 11 to 12 of 50 (`e563ce37`).
   `option-original`, margin 0.292, knocking out within 60 s in 64.6 %; even with the 0.748 before any
   forked walk and within the spread of the 0.792 without these. *Installed*, a number by hand
   replaced by a measured one.
+- **Walk times are read only where both bodies stand, as they were measured** (`67f110d23`,
+  every body's and every foe's). Fitted on walks with both standing, they are flat past about
+  1.5 m (the run 4.03 s at 1.5 and 2 m, 3.77 s from 3 to 4.5 m), since in the mirror a far foe
+  walks in. Read at a body lying, a walk's way round it was scaled to those seconds: a step
+  nearer was priced as no nearer and the far side as the near, and the Warrior holding the low
+  kick picked a walk to a kick's window afresh about 16 times a 6 s fork (of one pick to the
+  next the gait changed at 97%, the foot at 60%, the side of the body at 34%). A walk where
+  either body does not stand is now timed by its gait along its way: about 9 picks a fork, a
+  kick begun from 2 to 3 m in 64 of 760 forks against 19 of 840, a foot of his meeting the
+  Skeleton in 32 of 1,084 against 6; the gap of holding the kick against the Skeleton +0.0027 ±
+  0.001 at 322 states, where it was -0.0001 ± 0.0007. *Shown.*
+- **The Warrior prices the Skeleton as a foe that out-hits him, and keeps off it while it
+  stands** (read from the hub's bank of that matchup at `0a16afdb6`, 12 bouts). Before about 40 s
+  the Skeleton walks at him and he backs off (a walk to the edge of its reach or a hold at 9 in
+  10 of his decisions, a blow at 11 of 1,328); it is down at none of 236 decisions before 20 s,
+  so before 50 s there is almost nothing low to kick. A walk in to a punch's window read -0.65
+  against the Skeleton and +0.45 against a man: no fitted record of the Mind read the Skeleton,
+  so its pressure was its strikes' rate, its strikes the man's, each read as thrown again the
+  moment it ends, 0.06 to 0.13 of a life a second anywhere within 2.4 m, against the 0.03 to
+  0.06 in 3 s inside 0.8 m bouts measured. That reach is the head punch's and the low kick's,
+  whose predictors' trials began as far as 1.36 and 1.46 statures off. With every record read
+  from the nearest body however far (`313c2d66c`; the pressure's entry, below), he prices the Skeleton as a man; the
+  fight reading forks states banked before it, so only bouts played since can show what it
+  changed. *Shown*; the fix by measuring the Skeleton's own bouts is not run.
 - **An open Option held until its Mind decides again loses to one held to the horizon**, read again
   once walks were timed as they arrive and the value read by blows: at the scorecard's first
   decisions the walks in stayed above a hold and a guard (1.10 against 0.86 at 2.65 m), yet
