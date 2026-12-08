@@ -104,11 +104,20 @@ corrected or deleted.
   measured; the stroke's part in the bow (`lean`, `through`, `follow`) is read by the head
   punch's work, and what is left of it is the walk's carriage under a blow.
 
-- **A fighter walks backwards to its spot.** A walk to a strike's window faces the spot's own
-  facing, toward the foe, and asks no facing of travel (`approachSpot`,
-  `src/skills/intent/action-window.ts`), so a spot behind the body is walked backwards, where the
-  back envelope is 1.2 m/s against 2 forward on the Warrior's stance. The ordered mind asks it
-  (`travelFacing`, `src/minds/ordered.ts`); the Option Mind does not. Read in code.
+- **A fighter walks backwards at random, the foe behind it as often as not** (the owner: "it just
+  randomly does it sometimes even when the opponent is behind -- it looks quite discombobulated").
+  Read in code, not yet seen in a reading: a walk goes the way it is asked at once, in the frame
+  of the legs' heading, while the heading turns toward the face asked no faster than the body's
+  measured turn (`walking`, `src/skills/locomotion/shared/locomotion.ts`; `turnAt`,
+  `stance-envelope.ts`). The Warrior's stance walk turns 1 rad/s up to 0.7 m/s and none faster
+  (its walk-run the same, 0.7 rad/s at 1 m/s); the Skeleton's 1 rad/s up to 0.4 m/s
+  (`stance-envelope.json`, `walk-run-envelope.json`). So a way that swings behind the body is
+  walked backwards for the three seconds a half turn takes, and the Mind picks again every 0.2 s,
+  each pick its own way and its own face. A walk to a strike's window also faces the foe, not
+  its way (`approachSpot`, `src/skills/intent/action-window.ts`; the ordered mind asks
+  `travelFacing`, the Option Mind does not). What the first count reads of each backwards second:
+  the way walked, the face asked, the heading's lag behind it, the foe's bearing, and whether
+  the pick changed.
 - **The stance walk holds the pelvis upright and never hinges the hip.** Its root is aimed upright
   at the heading with no pitch (`aimRoot`, `src/control/stance/stance.ts`); the spine is held at
   whatever posture is given, the reference pose where none is; "A lower stance needs the hip to
