@@ -6,7 +6,7 @@ import { Vector3 } from "../../../core/math/vector.ts";
 import type { Body, BodyView } from "../../../control/body.ts";
 import { bodyEffectors, copyFreedoms, type Freedom } from "../../../control/effectors.ts";
 import { intoFrameToRef, pointAtToRef, reachWork, solveReach } from "../../../control/kinematics.ts";
-import type { MusclePush } from "../../../control/motor.ts";
+import type { EffectorGoal, MusclePush } from "../../../control/motor.ts";
 import type { Pose } from "../../../core/bodies/spec/pose.ts";
 import { atan2, cos, hypot, sin } from "../../../core/math/real.ts";
 import { channelName } from "../../../core/bodies/muscle/driver.ts";
@@ -72,8 +72,8 @@ const turnSense = (hand: Side): 1 | -1 => hand === "right" ? -1 : 1;
  * into the blow. With `inside`, its window keeps the two trunks clear and lets the hands meet
  * (`trunksClear`), so it may be thrown from inside the guards; else every segment of either body
  * (`bodiesClear`). With `guarded`, its throw holds the other hand too (where its throw does:
- * `ThrowMaker`) and drives that arm to its guard pose through the blow, so the trunk's turn does
- * not fling it back; else the guard has it.
+ * `ThrowMaker`) and holds that hand where the guard covers with it (`Throw.effectors`) through
+ * the blow, so neither the trunk's turn nor its lean takes it from the face; else the guard has it.
  */
 export interface StraightDrive {
   readonly pace: number;
@@ -263,6 +263,12 @@ export interface Throw {
   done(since: number, touched: number | null): boolean;
   /** The channels it asks nothing of as `hand` strikes, of its posture and its pushes. */
   leaves(hand: Side): ReadonlySet<string>;
+  /**
+   * The goals it gives the other hands it holds as `hand` strikes (`ActionClaim.effectors`), by
+   * segment, in every phase: each such hand held at its goal, its arm's posture none of the
+   * throw's. None where it gives none: those hands at the throw's posture.
+   */
+  effectors?(view: BodyView, hand: Side): Readonly<Record<string, EffectorGoal>> | null;
   /** Its legs goal as `hand` strikes in `phase`, its body `lower` m below its support's height, the legs heading `heading`; null where it leaves the legs to whatever walks them. */
   legs(view: BodyView, hand: Side, phase: "prepare" | "commit" | "release", lower: number, heading: number): LegsGoal | null;
 }
@@ -636,11 +642,8 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
   const release = (ending: ActionEnding) => {
     const live = state.live!; live.phase = "release"; live.stage = "return"; live.time = 0; live.ending = ending; technique.enter("return");
   };
-  // The other arm's channels are the drive's to write only where its throw holds that hand (`StraightDrive.guarded`).
-  const holdsOther = (hand: Side) => sides[hand].some((resource) => resource.kind === "segment" && resource.name === `hand.${otherSide(hand)}`);
-  const others = { left: holdsOther("left"), right: holdsOther("right") } as const;
   const sparse = (posture: Pose, hand: Side): Pose => Object.fromEntries(Object.entries(posture)
-    .filter(([channel]) => (others[hand] || !channel.includes(`.${otherSide(hand)} `)) && !throws.leaves(hand).has(channel)));
+    .filter(([channel]) => !channel.includes(`.${otherSide(hand)} `) && !throws.leaves(hand).has(channel)));
   return {
     state,
     needs(_action, effector) { return sides[sideOf(effector)]; },
@@ -725,9 +728,9 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
       }
       const hand = faces?.[live.hand] ? handConfiguration(body.built.spec, `hand.${live.hand}`, "grip")
         : closesToStrike(body.built.spec, live.hand) ? handConfiguration(body.built.spec, `hand.${live.hand}`, "fist") : null;
-      const leaves = throws.leaves(live.hand);
+      const leaves = throws.leaves(live.hand), effectors = throws.effectors?.(view, live.hand) ?? null;
       for (let k = pushes.length - 1; k >= 0; k--) if (leaves.has(pushes[k]!.channel)) pushes.splice(k, 1);
-      const arm = { posture: sparse(posture, live.hand), pushes, ...(hand ? { configurations: { [`hand.${live.hand}`]: hand } } : {}) };
+      const arm = { posture: sparse(posture, live.hand), pushes, ...(effectors ? { effectors } : {}), ...(hand ? { configurations: { [`hand.${live.hand}`]: hand } } : {}) };
       const legs = throws.legs(view, live.hand, live.phase, live.lower, around.heading);
       return legs ? { ...arm, legs } : arm;
     },
