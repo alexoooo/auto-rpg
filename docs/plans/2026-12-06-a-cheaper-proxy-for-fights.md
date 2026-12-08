@@ -15,7 +15,8 @@ one playing and says what to probe. On the head punch it found one gain (+0.0092
 its fights (+0.012 ± 0.0039) and its mirror (+0.069 ± 0.016 of win rate, to 65.4%) then told.
 After it the punch's settings read level with their neighbours, and a frame fault mended (the
 rear hand held firm by the face) read +0.0047 ± 0.0019, its fights +0.0049 ± 0.004 and its mirror
-66.4% (+0.164 ± 0.011 over a half). Not done: a loop that runs the
+66.4% (+0.164 ± 0.011 over a half). The punch's task closed done on that code (`129558133`): its
+rate run +0.113 ± 0.026 a bout over 550 pairs against 5 fighters, the record at 1125. Not done: a loop that runs the
 stages by itself, a second skill, a bar read from it (below, each with why).*
 
 ## What a change costs to read now
