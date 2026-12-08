@@ -244,7 +244,7 @@ This machine's hub runs main (2026-12-07); main is pushed as far as `57d77ac19`.
   playing, confirmed by a probe in a quarter of an hour, then by its fights. **Its mirror told
   it too**: over 1760 bouts the Mind holding the punch against itself without it, +0.154 ±
   0.011 over a half (1151-0-609, 65.4%), where the punch before read +0.085 ± 0.012 (58.5%):
-  +0.069 ± 0.016 of win rate, 4.3 errors, in 4160 s. So a gain this level reads carried to its
+  +0.069 ± 0.016 of win rate, 4.3 errors, in 4149 s. So a gain this level reads carried to its
   fights and to whole bouts. Two points of how they scale, no more: a fights gap of 0.0216 with
   +0.085 of win rate and 0.0337 with +0.154; the step between them +0.0092 of first runs,
   +0.012 of gap, +0.069 of win rate. By that step the ± 0.002 this level resolves is about
