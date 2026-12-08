@@ -33,6 +33,17 @@
  * or as an opponent, from its side, each with the Arena link that plays it (`boutSearch`) on the
  * game at `AUTO_RPG_GAME` (`npm run dev`'s where it is not set).
  *
+ * **A fighter's lapses** (`hub/lapses.mjs`: its falls with nothing touching, a foe lying and not
+ * attacked): every bout the hub plays keeps them. `POST /lapses { by, fighter, opponents }` (a
+ * fighter of the record's id, and those of the fighters it meets) plays the fighter's bouts
+ * against each again for them, the bouts their recipes fix, and records them (`LapsesRead`):
+ * nothing of the ratings. `GET /lapses/<fighter>` is its newest bouts that keep them, by
+ * opponent: read together (`lapsesRead`), and each bout with its own and the link that plays it;
+ * `GET /lapses`, what is being played now. **A strip of a bout** (`POST /strips { by, left,
+ * right, gap, about, from, to, every }`, `hub/strip.mjs`; `left` and `right` fighters' ids) is
+ * drawn about a moment for whoever is asked what it looks like: it answers at once with the
+ * files it will write, under `.tmp/strips/`, there once drawn.
+ *
  * **This hub's name** (`GET /hub`, `{ name }`): its machine's, as each skill task it opens names it
  * (`HUB`), so its page tells its own tasks from those another machine's hub opened.
  *
@@ -42,6 +53,7 @@
  */
 import { createServer } from "node:http";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { extname, relative, resolve } from "node:path";
 import { execFileSync, spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -50,6 +62,7 @@ import { belowFrontier, boutSearch, COMPUTE_METHOD, computeOf, describe, frontie
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { gameCommit } from "../research/minds/record.mjs";
 import { fighterId } from "./fighter.mjs";
+import { lapsesRead } from "./lapses.mjs";
 import { HUB, skillWorkflow } from "./skill.mjs";
 
 const PORT = Number(process.env.AUTO_RPG_HUB_PORT ?? 5190);
@@ -202,6 +215,44 @@ function boutsOf(id) {
 let queue = Promise.resolve();
 const run = (job) => { queue = queue.then(job).catch((error) => console.error(`a job stopped: ${error.stack ?? error}`)); };
 
+/** The lapses being read now (`POST /lapses`), or asked for and waiting their turn: who asked, of which fighter against whom, since when. */
+const reading = [];
+
+/** Play `fighter`'s bouts against `opponents` (ids) again for their lapses, and record them. */
+async function readLapses(asked) {
+  const { fighters } = pool(facts()), { by, fighter, opponents } = asked;
+  try {
+    const answer = await bouts(fighters.get(fighter), opponents.map((id) => ({ id, configuration: fighters.get(id) })));
+    if (!answer.bouts) return console.error(`${fighter}'s lapses were not read: ${answer.refused ?? answer.failed}`);
+    record({ type: "lapses", at: now(), by, commit: head(), fighter, bouts: answer.bouts });
+    commit(`${fighter}'s lapses against ${opponents.join(", ")}, ${answer.bouts.length} bouts`);
+  } finally { reading.splice(reading.indexOf(asked), 1); }
+}
+
+/** Fighter `id`'s newest bouts that keep their lapses, by opponent: read together (`lapsesRead`), and each with the Arena link that plays it again. */
+function lapsesOf(id) {
+  const { fighters } = pool(facts()), newest = new Map();
+  for (const e of facts()) if ((e.type === "lapses" || e.type === "tried") && e.fighter === id) for (const b of e.bouts ?? []) {
+    if (b.lapses && !(newest.get(b.opponent)?.at >= e.at)) newest.set(b.opponent, e);
+  }
+  return Object.fromEntries([...newest].map(([opponent, e]) => {
+    const played = e.bouts.filter((b) => b.opponent === opponent && b.lapses), mine = fighters.get(id), theirs = fighters.get(opponent);
+    return [opponent, { at: e.at, commit: e.commit, read: lapsesRead(played),
+      bouts: played.map((b) => ({ ...b, arena: new URL(boutSearch(b.left ? mine : theirs, b.left ? theirs : mine, b.gap), GAME).href })) }];
+  }));
+}
+
+/** Where a strip asked for is drawn (`hub/strip.mjs`): a folder named by what was asked, under `.tmp/strips/`. */
+const STRIPS = resolve(ROOT, ".tmp/strips");
+
+/** Draw the strip `asked` into `out`. */
+async function drawStrip(asked, out) {
+  const child = spawn(process.execPath, ["hub/strip.mjs"], { cwd: ROOT, stdio: ["pipe", "ignore", "inherit"] });
+  child.stdin.end(JSON.stringify({ ...asked, out }));
+  const code = await new Promise((done) => child.on("close", done));
+  if (code !== 0) console.error(`a strip was not drawn (exit ${code}): ${JSON.stringify({ ...asked, left: fighterId(asked.left), right: fighterId(asked.right) })}`);
+}
+
 /** A fighter's bouts against one other at `starts` gaps from both sides, kept only by whoever asks (a skill's mirror, `hub/finish.mjs`): no fighter of the record played, so nothing of the ratings. */
 const spar = (configuration, opponent, starts) => bouts(configuration, [opponent], starts);
 
@@ -256,6 +307,25 @@ createServer(async (request, response) => {
     if (request.method === "GET" && path === "/fighters") {
       const tried = facts().filter((e) => e.type === "tried");
       return send(response, 200, Object.fromEntries(tried.map((e) => [e.fighter, describe(e.configuration)])));
+    }
+    if (request.method === "GET" && path === "/lapses") return send(response, 200, reading);
+    if (request.method === "GET" && first === "lapses" && id) return send(response, 200, lapsesOf(id));
+    if (request.method === "POST" && (path === "/lapses" || path === "/strips")) {
+      const body = await bodyOf(request), { fighters } = pool(facts()), known = (one) => typeof one === "string" && fighters.has(one);
+      if (typeof body.by !== "string" || !body.by || body.by === "hub") return send(response, 400, { error: "say who you are: { by }" });
+      if (path === "/lapses") {
+        if (!known(body.fighter) || !Array.isArray(body.opponents) || !body.opponents.length || !body.opponents.every(known)) return send(response, 400, { error: "{ by, fighter, opponents }: a fighter of the record's id (GET /fighters), and those of the fighters it meets" });
+        const asked = { by: body.by, fighter: body.fighter, opponents: body.opponents, since: now() };
+        reading.push(asked);
+        run(() => readLapses(asked));
+        return send(response, 202, { reading, then: `GET /lapses/${body.fighter}` });
+      }
+      const { left, right, gap, about = "both", from, to, every = 0.25 } = body;
+      if (!known(left) || !known(right) || ![gap, from, to, every].every(Number.isFinite)) return send(response, 400, { error: "{ by, left, right, gap, about, from, to, every }: two fighters' ids, the bout's gap, m, and the seconds drawn" });
+      const asked = { left: fighters.get(left), right: fighters.get(right), gap, about, from, to, every };
+      const out = resolve(STRIPS, createHash("sha1").update(JSON.stringify([head(), asked])).digest("hex").slice(0, 12));
+      run(() => drawStrip(asked, out));
+      return send(response, 202, { strip: relative(ROOT, resolve(out, "strip.png")), facts: relative(ROOT, resolve(out, "strip.json")) });
     }
     if (first !== "tasks" || (id !== undefined && id !== task.id && !skills.has(id))) return send(response, 404, { error: "not found" });
     if (request.method === "GET" && action === undefined && id !== undefined) {

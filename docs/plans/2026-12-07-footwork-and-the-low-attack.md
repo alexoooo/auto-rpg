@@ -71,8 +71,9 @@ below, and judged by the bouts.
 - **How it looks.** Most of what the owner sees is a look, and a win rate does not read it. Each
   line of the ledger that counts one (falls with nothing touching, stubs, seconds walked
   backwards, seconds a foe lies before the first blow at it) is a measure in itself, lower
-  better, its starting value written here once step 1 has read it. With them, a fresh looker's
-  verdict on strips of a plain walk and of a bout.
+  better, its starting value written here once step 1 has read it. With them, the verdict of a
+  fresh agent on strips of a plain walk and of a bout: every look is an agent's, none the
+  owner's.
 - **The trade between the two**, the owner's (above): how well it fights counts for more, and a
   walk that looks much better is kept at a small cost in wins. So a change that reads better on
   the lines of look and not worse in its mirror (not under a half by more than twice its error,
@@ -142,9 +143,11 @@ Each step lands on main and can be picked in the game before it is judged.
      to. The stubs, the backwards seconds and the reach are read there too.
    - A bout the hub played plays again from its link (`boutSearch`, `src/app/hub-record.ts`;
      `hub/play.mjs`). So the first reading plays no new matchup: it plays the hub's own bouts
-     again with listeners, and each event it counts names its bout's link and its time, for the
-     owner or a fresh looker to say whether it is the thing seen. A line no one recognises as
-     what the owner sees is defined again before anything is steered by it.
+     again with listeners, and each event it counts names its bout's link and its time. A fresh
+     agent, given strips of the bout about that time and the owner's words for the thing, says
+     whether it is the thing: the work is unattended (the owner, 2026-12-07: "re looking at
+     any recordings, it will be an agent, this will be developed unattended"). A line its
+     looker does not recognise is defined again before anything is steered by it.
    - A stub needs "swinging" and "its landing" from whatever is placing the foot, and there are
      six placers (below). Its first definition asks none of them: a foot meeting the ground
      while it moves along it faster than a planted foot does, the speed to be set from the

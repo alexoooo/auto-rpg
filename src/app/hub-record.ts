@@ -8,7 +8,9 @@
  *   the game;
  * - `compute`: a reading of a fighter's compute by `method`, its CPU time a second of a bout of it
  *   against itself over that of the no-op mind's on the same body, on the same machine; `noop`,
- *   the no-op's there, ms a second of the bout, each side's share.
+ *   the no-op's there, ms a second of the bout, each side's share;
+ * - `lapses`: a fighter's bouts against others played again for what they show of how the bodies
+ *   move and finish (`LapsesRead`); nothing of the ratings.
  * Ratings, their history and the frontier are fitted from every bout; the hub page and the Arena
  * read them the same way.
  *
@@ -84,6 +86,31 @@ export interface Bout {
   /** The verdict's ending (`Verdict.ending`). */
   readonly ending: string;
   readonly time: number;
+  /** What the bout showed of each side but who won (`hub/lapses.mjs`): the fighter's, then its opponent's. A bout played before they were read has none. */
+  readonly lapses?: readonly [Lapses, Lapses];
+}
+
+/** **One side's lapses in a bout** (`watchLapses`, `hub/lapses.mjs`), times in seconds of the bout. */
+export interface Lapses {
+  /** Each time it went down: when; whether a touch of the other body came in the second before; what its Mind was running before it; how far apart the two bodies were, m. */
+  readonly falls: readonly (readonly [time: number, touched: boolean, doing: string | null, apart: number])[];
+  /** Each spell it lay: from when to when, and how long after it went down the first blow that wounded it lying came, null where none did. */
+  readonly lay: readonly (readonly [from: number, to: number, hit: number | null])[];
+}
+
+/**
+ * **A fighter's bouts played again for their lapses**, against the opponents its `bouts` name
+ * (`POST /lapses`, `hub/server.mjs`). No fighter of the record is played by it: its bouts are
+ * those the recipe fixes, played before or not, and nothing of the ratings reads them.
+ */
+export interface LapsesRead {
+  readonly type: "lapses";
+  readonly at: string;
+  readonly by: string;
+  /** The commit they were played on. */
+  readonly commit: string;
+  readonly fighter: string;
+  readonly bouts: readonly Bout[];
 }
 
 /**
@@ -453,7 +480,7 @@ export interface Limp {
   readonly note?: string;
 }
 
-export type HubEvent = Tried | ComputeReading | Limp | SkillEvent;
+export type HubEvent = Tried | ComputeReading | Limp | LapsesRead | SkillEvent;
 
 /** How compute is read now (`hub/play.mjs`): only readings by it count. */
 export const COMPUTE_METHOD = "mirror-over-noop";
@@ -841,7 +868,7 @@ export interface SkillTaskState {
   readonly closed: boolean;
 }
 
-const isSkillEvent = (e: HubEvent): e is SkillEvent => e.type !== "tried" && e.type !== "compute" && e.type !== "limp";
+const isSkillEvent = (e: HubEvent): e is SkillEvent => e.type !== "tried" && e.type !== "compute" && e.type !== "limp" && e.type !== "lapses";
 
 /** Whether two measures are of one skill on one game: the same look (the skill's code and records) read in fights forked on the same game. Only what measures it differs between them. */
 const sameSkill = (a: Measured, b: Measured): boolean => a.look !== null && a.look === b.look

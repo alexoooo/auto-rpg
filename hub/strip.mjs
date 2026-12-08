@@ -1,0 +1,53 @@
+/**
+ * **A strip of a bout about a moment** (`hub/server.mjs` starts it, `POST /strips`): the bout of two
+ * fighters `gap` m apart (`builtBout`: the one its link plays), played to `to` s and drawn from
+ * the side every `every` s from `from` s (`research/look-image.mjs`), the left body blue and the
+ * right red, for whoever is asked what a moment of a bout looks like (a fall, a foe lying). Read
+ * as JSON on stdin, `{ left, right, gap, about, from, to, every, out }`: `left` and `right` each a
+ * `Configuration`; `about`, what each panel is drawn about, `left` or `right` (that body's centre,
+ * the other in the panel within about 1.3 m of it) or `both` (the point between them, both in it
+ * within about 2.6 m of each other); `out`, the folder its files go in.
+ *
+ * It is drawn along the line from one body to the other as the first panel stood, so the two are
+ * side by side in it and one walking round the other is seen to pass in front or behind. It writes
+ * `strip.png` and `strip.json`: each panel's time, how far apart the two bodies' centres were, and
+ * each side's being down and what its Mind was running. It prints `{ strip, facts, panels }`.
+ */
+import "../tests/harness/preload-data.mjs";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { SIDES } from "../src/game/arena/duel.ts";
+import { bodyShape, drawBodies, stripPng } from "../research/look-image.mjs";
+import { builtBout } from "./bout.mjs";
+
+/** The most panels a strip has: more are too small to read. */
+export const PANELS = 16;
+const COLOURS = [[60, 110, 210], [205, 70, 60]];
+
+const chunks = [];
+for await (const chunk of process.stdin) chunks.push(chunk);
+const { left, right, gap, about, from, to, every, out } = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+const count = Math.floor((to - from) / every + 1e-9) + 1;
+if (!(from >= 0 && to > from && every > 0) || count > PANELS) throw new Error(`a strip is from, to and every, s, of at most ${PANELS} panels: ${from}, ${to}, ${every} is ${count}`);
+if (!["left", "right", "both"].includes(about)) throw new Error(`about: left, right or both, not ${about}`);
+
+const { world, duel, dispose } = await builtBout(left, right, gap);
+try {
+  const cast = SIDES.map((side) => duel.duelists[side]), shapes = cast.map((one, k) => ({ built: one.built, shape: bodyShape(one.built.spec), colour: COLOURS[k] }));
+  const panels = [], frames = [];
+  let heading = null;
+  for (let k = 0; k < count && !duel.verdict; k++) {
+    while (!duel.verdict && duel.clock < from + k * every) world.step();
+    const [a, b] = cast.map((one) => one.body.view.stance.centre), apart = Math.hypot(b.x - a.x, b.z - a.z);
+    heading ??= apart > 1e-6 ? [(b.x - a.x) / apart, (b.z - a.z) / apart] : [1, 0];
+    const origin = about === "left" ? [a.x, a.z] : about === "right" ? [b.x, b.z] : [(a.x + b.x) / 2, (a.z + b.z) / 2];
+    panels.push(drawBodies(shapes, { origin, heading }));
+    frames.push({ time: +duel.clock.toFixed(2), apart: +apart.toFixed(2),
+      ...Object.fromEntries(SIDES.map((side, s) => [side, { down: cast[s].body.view.down, doing: cast[s].minded?.report?.engagement?.phase ?? null }])) });
+  }
+  mkdirSync(out, { recursive: true });
+  const strip = join(out, "strip.png"), facts = join(out, "strip.json");
+  writeFileSync(strip, stripPng(panels));
+  writeFileSync(facts, JSON.stringify({ gap, about, colours: { left: "blue", right: "red" }, ended: duel.verdict ? { time: duel.verdict.time, ending: duel.verdict.ending } : null, frames }, null, 1) + "\n");
+  console.log(JSON.stringify({ strip, facts, panels: panels.length }));
+} finally { dispose(); }
