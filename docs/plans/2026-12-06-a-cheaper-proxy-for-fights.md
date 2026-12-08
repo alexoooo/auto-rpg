@@ -329,7 +329,13 @@ This machine's hub runs main (2026-12-07); main is pushed as far as `57d77ac19`.
   and its side taking 0.0438 against 0.0468. A frame fault mended that the level read as a gain:
   the hand before the face takes blows off it. Committed on that and gone to its fights. A fresh
   looker still says no (the trunk back as the arm lands, the bent arm at the neck when close,
-  the hand dropping once the strike is over and the guard has it again).
+  the hand dropping once the strike is over and the guard has it again). That last one is the
+  guard's, read in code and not measured: once the stroke lets go, an unthreatened hand has no
+  goal of its own, only the guard's joint angles (`GUARD`, `src/skills/guard/shared/guard.ts`)
+  at the posture's ordinary strength, the same form as the first hold that lost the hand, so
+  the arm rides the chest as the trunk unwinds from its turn. The guard holding that hand at
+  its rest place firm, as the stroke now does (`guardRestOf`), would be the same mend; it moves
+  every body's guard, so it is a change of its own, not made here.
   **Do lookers agree?** Three fresh lookers given the same strips, none told of the others:
   three noes, and the same faults named strip by strip. The yes and the no of two lookers
   before them were of two trees, each shown by its own four trials of 32. So on one set of
