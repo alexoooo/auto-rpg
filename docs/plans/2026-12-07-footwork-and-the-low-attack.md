@@ -164,6 +164,54 @@ with the error of that difference over the 22 pairs; a count is before to after.
   thrown where before he had walked off; the stagger after a kick is below). The foe still lies
   25 s unhit: what is left is the Mind's price of holding against a walk to the kick.
 
+### What a blow at the Skeleton takes
+
+Read on the game at `33b83bf41` with two lines added to the lapses (`4c9a94558`): the blows that
+wounded a body standing and lying, and the strikes begun at each. 22 bouts against the Skeleton,
+a bout's mean; a share is of the Skeleton's full life.
+
+| The Warrior | Knocked out; within 60 s | Its falls | Strikes begun at the Skeleton standing; they took | Strikes begun at it lying; they took |
+| --- | --- | --- | --- | --- |
+| The Arena's (it holds the front kick, `kick/front`) | 9; 9 of 22 | 0.50 ± 0.16 | 14.3 ± 1.2; 0.62 ± 0.06 | 1.4 ± 0.3; 0.014 ± 0.006 |
+| The same holding the low kick too (`low-kick/front`) | 3; 2 of 22 | 0.91 ± 0.16 | 12.3 ± 1.4; 0.49 ± 0.06 | 2.1 ± 0.4; 0.061 ± 0.029 |
+
+- **The Skeleton's life is taken while it stands**, by the straight punch on its ribcage
+  (`upperTrunk`): 0.62 of its life a bout from 14 punches begun, and 0.014 from the 1.4 kicks
+  begun in the 41 s it lies. All 15 blows a bout that wound it lying take 0.025 between them:
+  they are the Warrior's shins and feet against its arms and legs as he stands over it.
+- **Holding the low kick, the Warrior fights the Skeleton worse**: 3 knockouts against 9, 2
+  bouts won within 60 s against 9, and nearly twice the falls. A low kick begun at it lying takes
+  0.029 of its life, and one is begun every 23 s it lies.
+- **A low kick that drives into the ribcage takes half its life.** One did in six bouts read
+  blow by blow (a strip's facts over the whole bout): 169 J at 9.8 m/s, 0.56 of its life. The
+  ribcage loses about a three-hundredth of its life a joule (0.56 at 169 J, 0.107 at 32 J, 0.025
+  at 7.4 J) and the lower trunk half that (0.11 at 75 J), so two driven kicks end it and the
+  bar is within the kick's energy.
+- **Most kicks begun at it never drive.** In those six bouts 28 kicks were begun at the Skeleton
+  lying. 16 met nothing. Of the 12 that touched it, 9 were the foot on a shank, an arm or a
+  thigh at under 12 J, ten or more touches in a row (the foot against it, not swung); 3 met
+  something at 30 J or more: the ribcage (169 J), the lower trunk (75 J) and a shank (119 J,
+  0.08 of its life).
+- **The Skeleton lying is not lying still.** It lies for 41 to 48 s a bout because its ways up
+  fail (`staged-roll`, `front-sit-back` and `flatten` in turn, one bout "flatten" for 70 s), and
+  as it tries it sits up and rolls against the Warrior's shins. Seen in two kicks drawn panel by
+  panel (looked at by the worker, not a fresh agent): the kick that only touched was begun with
+  the Skeleton's legs and arms already across his feet, and the one that drove met its ribcage
+  as it sat up against his legs and threw it half a metre. The low kick's drill lays a foe on
+  its back and leaves it still (`LYING`, `src/evaluation/strike/cases.ts`).
+- **No other Mind of the game's knocks it out more**: the Warrior's skills under
+  `option-tuned-best-1`, `option-tuned-runs-20`, `option-original` and `option-aggressive`
+  knocked it out in 8, 7, 5 and 5 of 22 bouts and won within 60 s in 8, 5, 4 and 5, the Skeleton
+  lying 39 to 52 s a bout under each. `option-original` wounded it lying in 35 of 50 spells and
+  knocked it out least. So more runs or another chooser is not what is missing.
+
+What follows from it for the bar: the Skeleton is down by 6 s and stays down for most of the
+minute, so the bar is met only by what the Warrior does to it lying, and that is two things
+multiplied, each far short: how often a kick is begun (one every 23 to 30 s) and what a kick
+begun takes (0.01 to 0.03, where one driven into the ribcage takes 0.56). The second comes
+first: until a kick begun is worth more than holding, a Mind that prices it truly will not
+begin it, and holding the low kick as it is costs fights.
+
 ## What the owner sees, and what is known of each
 
 Each row is one of the owner's observations. The findings behind a row are under
@@ -233,7 +281,11 @@ Each step lands on main and can be picked in the game before it is judged.
    /lapses/<fighter>` reads them together with their errors, each bout with its link.
    `POST /strips` draws a bout from the side about a moment, for the agent asked whether an
    event is the thing the owner sees (`hub/strip.mjs`), its facts saying what each Mind weighed
-   at each panel (its offers). Not built: the stubs, the seconds in reach with no blow begun.
+   at each panel (its offers) and each blow that wounded since the panel before (what met what,
+   whether the struck body was down, what the striker's Mind ran, its energy). The lapses also
+   keep the blows that wounded each body standing and lying with the life they took, and the
+   strikes each began at its foe standing and lying with the life the blows took that landed
+   while one ran. Not built: the stubs, the seconds in reach with no blow begun.
    What each costs in a bout is read off the record, so the largest is worked first.
 2. **The ledger read on every change, whatever it is for.** The effects are intertwined, so no
    change is judged on its own line alone: each reports every line beside its baseline's, as the
@@ -465,6 +517,10 @@ corrected or deleted.
   measured, `src/entrants/option/mind.ts`), where a foe lying is up again in seconds. Against
   the Skeleton, which lies for half a minute, it dealt nothing. A landed low kick takes 0.26 to
   0.29 of a life (the approaches), so the lines differ by far more than the Mind prices.
+  Read since ([what a blow at the Skeleton takes](#what-a-blow-at-the-skeleton-takes)): the
+  kick's own price there, 0.03 to 0.06 of a life, is about what a kick begun at the Skeleton
+  lying takes (0.03), so the price of the kick is not the wrong one. The hold's is: beside the
+  Skeleton lying it is priced to deal 0.05 to 0.2 of a life in 20 s and deals nothing.
 
 ### The Mind's prices against the Skeleton
 
