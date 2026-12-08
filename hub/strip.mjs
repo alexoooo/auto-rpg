@@ -49,11 +49,11 @@ const feetMarked = (shape, spec) => {
   return shape.map((one) => !feet.has(one.name) ? one : { ...one, capsules: one.capsules.flatMap((c) => [{ ...c, colour: feet.get(one.name) },
     { a: c.b, b: [c.b[0], c.b[1] + TOE, c.b[2]], r: c.r / 2, colour: feet.get(one.name) }]) });
 };
-/** The ground's marks about `origin` along `heading` (`drawBodies`' panel plane), every `TICK` m within `reach` m of it. */
+/** The ground's marks about `origin` along `heading` (`drawBodies`' panel plane), every `TICK` m within `reach` m of it, every fifth white and thicker, so a fast foot's slide is not taken for a tick's step. */
 const ticks = (origin, heading, reach = 3) => {
-  const at = origin[0] * heading[0] + origin[1] * heading[1];
-  return Array.from({ length: Math.round(2 * reach / TICK) + 1 }, (_, k) => (Math.ceil((at - reach) / TICK) + k) * TICK - at)
-    .map((x) => ({ a: [x, -0.05, 0], b: [x, -0.01, 0], r: 0.004, colour: [190, 185, 170] }));
+  const at = origin[0] * heading[0] + origin[1] * heading[1], first = Math.ceil((at - reach) / TICK);
+  return Array.from({ length: Math.round(2 * reach / TICK) + 1 }, (_, k) => first + k).map((n) => ({ x: n * TICK - at, major: n % 5 === 0 }))
+    .map(({ x, major }) => ({ a: [x, -0.05, 0], b: [x, -0.01, 0], r: major ? 0.008 : 0.004, colour: major ? [255, 255, 255] : [190, 185, 170] }));
 };
 /** What a Mind weighed at its last decision, in brief (`Offer`); none for a Mind that says no offers. */
 const offersOf = (one) => (one.minded?.report?.engagement?.offers ?? []).map(({ name, worth, terms }) =>
