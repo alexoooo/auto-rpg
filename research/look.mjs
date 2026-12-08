@@ -160,7 +160,7 @@ async function main() {
     if (frames.length === 0) continue;
     const name = `strip-${shown.length}.png`;
     writeFileSync(join(dir, name), stripPng(frames.map((f) => f.drawn)));
-    shown.push({ strip: name, trial: trials[at].name, rung: trials[at].protocol, outcome: played[at].outcome, down: played[at].down, frames: frames.map(({ time, stage }) => ({ time, stage })) });
+    shown.push({ strip: name, trial: trials[at].name, rung: trials[at].protocol, drill: trials[at].drill, condition: trials[at].condition, outcome: played[at].outcome, down: played[at].down, frames: frames.map(({ time, stage }) => ({ time, stage })) });
   }
   // How `results` came out, by outcome; those never in their window, by the first of its terms they missed as they ended (their drill's last reason, `WindowMiss`): which way to move the window, or the walk to it;
   // those whose limb touched and not as its drill asks, by the place it wounded most (`met`): what stood in the blow's line; those that landed, by the place they wounded most (`struck`): where on its target the blow arrives; each outcome's mean value over its trials that count (`values`), so a rung's value reads as what its landed trials made and its others lost, and beside it what the value is made of (`trades`: mean life dealt and taken, hp, and mean cycle, s, over the outcome's trials that hold a blow's trade); and those thrown that touched nothing, the quartiles of how near the limb came to its aim (`nearest`, m).
