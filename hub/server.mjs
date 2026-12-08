@@ -41,7 +41,7 @@
  * fighter of the record made. `GET /lapses/<fighter>` is its newest bouts that keep them, by
  * opponent: read together (`lapsesRead`), and each bout with its own and the link that plays it;
  * `GET /lapses`, what is being played now. **A strip of a bout** (`POST /strips { by, left,
- * right, gap, about, from, to, every }`, `hub/strip.mjs`; `left` and `right` fighters' ids) is
+ * right, gap, about, from, to, every }`, `hub/strip.mjs`; `left` and `right` fighters as above) is
  * drawn about a moment for whoever is asked what it looks like: it answers at once with the
  * files it will write, under `.tmp/strips/`, there once drawn.
  *
@@ -318,9 +318,9 @@ createServer(async (request, response) => {
     if (request.method === "POST" && (path === "/lapses" || path === "/strips")) {
       const body = await bodyOf(request), { fighters } = pool(facts()), known = (one) => typeof one === "string" && fighters.has(one);
       if (typeof body.by !== "string" || !body.by || body.by === "hub") return send(response, 400, { error: "say who you are: { by }" });
+      /** A fighter asked for as its configuration: the record's by its id, or the one given whole; null where it is neither. */
+      const asConfiguration = (one) => known(one) ? fighters.get(one) : one && typeof one === "object" && configurationFaults(one).length === 0 ? one : null;
       if (path === "/lapses") {
-        /** A fighter asked for as its configuration: the record's by its id, or the one given whole; null where it is neither. */
-        const asConfiguration = (one) => known(one) ? fighters.get(one) : one && typeof one === "object" && configurationFaults(one).length === 0 ? one : null;
         const all = [body.fighter, ...Array.isArray(body.opponents) ? body.opponents : []].map(asConfiguration);
         if (all.length < 2 || all.includes(null)) return send(response, 400, { error: "{ by, fighter, opponents }: a fighter and those it meets, each a fighter of the record's id (GET /fighters) or a configuration { body, physique, attributes, loadout, skills, mind }" });
         const [fighter, ...opponents] = all.map(fighterId), asked = { by: body.by, fighter, opponents, since: now() };
@@ -328,9 +328,9 @@ createServer(async (request, response) => {
         run(() => readLapses(asked, Object.fromEntries(all.map((c) => [fighterId(c), c]))));
         return send(response, 202, { reading, then: `GET /lapses/${fighter}` });
       }
-      const { left, right, gap, about = "both", from, to, every = 0.25 } = body;
-      if (!known(left) || !known(right) || ![gap, from, to, every].every(Number.isFinite)) return send(response, 400, { error: "{ by, left, right, gap, about, from, to, every }: two fighters' ids, the bout's gap, m, and the seconds drawn" });
-      const asked = { left: fighters.get(left), right: fighters.get(right), gap, about, from, to, every };
+      const { gap, about = "both", from, to, every = 0.25 } = body, left = asConfiguration(body.left), right = asConfiguration(body.right);
+      if (!left || !right || ![gap, from, to, every].every(Number.isFinite)) return send(response, 400, { error: "{ by, left, right, gap, about, from, to, every }: two fighters, each a fighter of the record's id or a configuration, the bout's gap, m, and the seconds drawn" });
+      const asked = { left, right, gap, about, from, to, every };
       const out = resolve(STRIPS, createHash("sha1").update(JSON.stringify([head(), asked])).digest("hex").slice(0, 12));
       run(() => drawStrip(asked, out));
       return send(response, 202, { strip: relative(ROOT, resolve(out, "strip.png")), facts: relative(ROOT, resolve(out, "strip.json")) });
