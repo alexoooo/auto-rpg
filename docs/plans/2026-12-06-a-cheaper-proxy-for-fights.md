@@ -327,7 +327,11 @@ This machine's hub runs main (2026-12-07); main is pushed as far as `57d77ac19`.
   frame, and its first runs +0.0047 ± 0.0019 over the baseline, +0.0033 ± 0.0018 over the same
   hold not firm, every moment by the same picks, a run dealing the same (0.0441 against 0.0443)
   and its side taking 0.0438 against 0.0468. A frame fault mended that the level read as a gain:
-  the hand before the face takes blows off it. Committed on that and gone to its fights. A fresh
+  the hand before the face takes blows off it. Committed on that (`9639ffa3f`) and measured (`5511d7d0b`): in its fights +0.0049 ± 0.004
+  against its baseline at 847 states (the gap to not holding it 0.0385 ± 0.0048, from 0.0337),
+  the hub's "better, its best now"; its first runs had said +0.0047 ± 0.0019. The second change
+  whose first runs and whose fights read the same size, this one inside the fights' own error.
+  A fresh
   looker still says no (the trunk back as the arm lands, the bent arm at the neck when close,
   the hand dropping once the strike is over and the guard has it again). That last one is the
   guard's, read in code and not measured: once the stroke lets go, an unthreatened hand has no
