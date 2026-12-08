@@ -96,6 +96,10 @@ export interface Lapses {
   readonly falls: readonly (readonly [time: number, touched: boolean, doing: string | null, apart: number])[];
   /** Each spell it lay: from when to when, and how long after it went down the first blow that wounded it lying came, null where none did. */
   readonly lay: readonly (readonly [from: number, to: number, hit: number | null])[];
+  /** The seconds it travelled on its feet, by the way it went against the way its pelvis faced; and, of those backward, the seconds its foe was behind it. */
+  readonly went: readonly [forward: number, sideways: number, backward: number, backToFoe: number];
+  /** Each stretch it went backward: from when to when, whether its foe was behind it for most of it, and what its Mind was running as it began. */
+  readonly backs: readonly (readonly [from: number, to: number, foeBehind: boolean, doing: string | null])[];
 }
 
 /**

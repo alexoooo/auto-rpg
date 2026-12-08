@@ -10,7 +10,13 @@
  *   bodies' centres were. A fall no touch came before is one "with nothing touching";
  * - **each spell it lay**: from when to when (its rising, or the bout's end), and how long after it
  *   went down the first blow that wounded it lying came; none where it rose or the bout ended
- *   unwounded. The other side's lapse: a foe that lay and was not attacked.
+ *   unwounded. The other side's lapse: a foe that lay and was not attacked;
+ * - **which way it went**: the seconds it travelled on its feet faster than `MOVING`, by the way
+ *   its centre went over the last `OVER` seconds against the way its pelvis faced: forward (within
+ *   `CONE` of it), backward (within `CONE` of straight back) or sideways; of the backward
+ *   seconds, those its foe was behind it (it backed toward its foe). And each stretch it went
+ *   backward for `STRETCH` seconds or longer: from when to when, whether the foe was behind it
+ *   for most of it, and what its Mind was running as it began.
  *
  * A touch under way for longer than `BEFORE` (a body leaning on the other) is no new touch, so a
  * fall under one reads as untouched; how far apart the two were says which those are.
@@ -19,19 +25,32 @@ import { SIDES } from "../src/game/arena/duel.ts";
 
 /** How long before a fall a touch counts as what came before it, s. */
 export const BEFORE = 1;
+/** Travel is read over this long, s; a body going faster than `MOVING`, m/s, is travelling; within `CONE`, rad, of its facing it goes forward, within it of straight back, backward. */
+export const OVER = 0.5, MOVING = 0.25, CONE = Math.PI / 3;
+/** The shortest stretch of going backward kept as one, s. */
+export const STRETCH = 0.75;
 
 const round = (x) => Math.round(x * 100) / 100;
 
 /**
  * Watch `duel`: `take()` after each step of its world, `read()` once it is over, each side's
- * lapses in `SIDES`' order, `{ falls: [[time, touched, doing, apart]], lay: [[from, to, hit]] }`.
+ * lapses in `SIDES`' order, `{ falls: [[time, touched, doing, apart]], lay: [[from, to, hit]],
+ * went: [forward, sideways, backward, backward with the foe behind], backs: [[from, to, foe
+ * behind, doing]] }`.
  */
 export function watchLapses(duel) {
-  const sides = SIDES.map((side) => ({ me: duel.duelists[side], down: false, doing: null, falls: [], lay: [] }));
-  let read = 0;
+  const sides = SIDES.map((side) => ({ me: duel.duelists[side], down: false, doing: null, falls: [], lay: [], trail: [], went: [0, 0, 0, 0], back: null, backs: [] }));
+  let read = 0, last = duel.clock;
+  /** The stretch `one` was going backward in ends at `now`: kept where it was long enough. */
+  const ended = (one, now) => {
+    const { from, behind, doing } = one.back;
+    if (now - from >= STRETCH) one.backs.push([round(from), round(now), behind * 2 > now - from, doing]);
+    one.back = null;
+  };
   return {
     take() {
-      const now = duel.clock, blows = duel.blows;
+      const now = duel.clock, blows = duel.blows, dt = now - last;
+      last = now;
       // A blow that wounds a body lying is the first at it, where it has had none this spell.
       for (; read < blows.length; read++) for (const one of sides) {
         const spell = one.down ? one.lay.at(-1) : null;
@@ -48,9 +67,25 @@ export function watchLapses(duel) {
         if (!down) one.doing = one.me.minded?.report?.engagement?.phase ?? null;
         one.down = down;
       }
+      // Which way each went: its centre's travel over the last `OVER` seconds against the way its pelvis faces.
+      sides.forEach((one, k) => {
+        const c = k === 0 ? a : b, foe = k === 0 ? b : a, { trail } = one;
+        if (one.down) { trail.length = 0; if (one.back) ended(one, now); return; }
+        trail.push([now, c.x, c.z]);
+        while (trail[0][0] < now - OVER) trail.shift();
+        const [then, x, z] = trail[0], span = now - then, dx = c.x - x, dz = c.z - z, far = Math.hypot(dx, dz);
+        const q = one.me.body.view.root.rotation, yaw = Math.atan2(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y)), face = [Math.sin(yaw), Math.cos(yaw)];
+        const along = span < OVER / 2 || far < MOVING * span ? null : (dx * face[0] + dz * face[1]) / far;
+        const backward = along !== null && along < -Math.cos(CONE), behind = (foe.x - c.x) * face[0] + (foe.z - c.z) * face[1] < 0;
+        if (along !== null) one.went[along > Math.cos(CONE) ? 0 : backward ? 2 : 1] += dt;
+        if (backward && behind) one.went[3] += dt;
+        if (backward) { one.back ??= { from: now - dt, behind: 0, doing: one.doing }; if (behind) one.back.behind += dt; }
+        else if (one.back) ended(one, now);
+      });
     },
     read() {
-      return sides.map(({ falls, lay }) => ({ falls, lay: lay.map(([from, to, hit]) => [from, to ?? round(duel.clock), hit]) }));
+      for (const one of sides) if (one.back) ended(one, duel.clock);
+      return sides.map(({ falls, lay, went, backs }) => ({ falls, lay: lay.map(([from, to, hit]) => [from, to ?? round(duel.clock), hit]), went: went.map(round), backs }));
     },
   };
 }
@@ -70,7 +105,10 @@ function meanOf(values) {
  * - `foeLay`: the spells its foe lay (`spells`), how many of them it wounded the foe lying in
  *   (`hit`), the seconds a bout the foe lay (`seconds`), the seconds a bout the foe lay before
  *   the first blow at it, a spell never hit counted whole (`unhit`), and, over the spells hit,
- *   the median seconds to that blow (`first`).
+ *   the median seconds to that blow (`first`);
+ * - `went`: the seconds it travelled `forward`, `sideways` and `backward`, and backward with
+ *   its foe behind it (`backToFoe`); `backs`, its stretches of going backward, and how many of
+ *   all of them had the foe behind (`backsToFoe`).
  */
 export function lapsesRead(bouts) {
   const kept = bouts.filter((bout) => bout.lapses), median = (v) => v.length ? [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)] : null;
@@ -84,6 +122,8 @@ export function lapsesRead(bouts) {
         seconds: meanOf(foe.map(({ lay }) => lay.reduce((sum, [from, to]) => sum + to - from, 0))),
         unhit: meanOf(foe.map(({ lay }) => lay.reduce((sum, [from, to, hit]) => sum + (hit ?? to - from), 0))),
         first: median(spells.filter(([, , hit]) => hit !== null).map(([, , hit]) => hit)) },
+      went: Object.fromEntries(["forward", "sideways", "backward", "backToFoe"].map((name, at) => [name, meanOf(own.map(({ went }) => went[at]))])),
+      backs: meanOf(own.map(({ backs }) => backs.length)), backsToFoe: own.reduce((sum, { backs }) => sum + backs.filter(([, , behind]) => behind).length, 0),
     };
   };
   return { bouts: kept.length, seconds: meanOf(kept.map((bout) => bout.time)), mine: of(0), theirs: of(1) };
