@@ -244,10 +244,12 @@ held (`entrantOf`, `hub/recipe.mjs`, adds it to the Warrior). Read in the hub's 
   them beside its fights, and a measure's forks, which play no whole bout. The hub goes on
   judging a change by its fights (`judge`); the lines are shown with each judgement, so the
   trade between looks and fights is seen and not decided by the hub.
-- **An open task is measured again whenever the game's code moves**, about an hour of forks,
-  as the hub starts or its tasks are listed, ahead of anything else on its one queue. The low
-  kick's task is open, so each footwork change to the game costs that hour before the hub
-  plays its bouts. Not met yet.
+- **Done: a hub started measures no task for starting.** An open task whose code had moved was
+  measured as the hub started, about an hour of forks ahead of anything else on its one
+  queue, so with the low kick's task open each footwork change cost that hour before the hub
+  played a bout. The owner, 2026-12-07: "you must delete anything that wates time for no
+  reason -- development velocity is paramount". A task is now measured when someone works it
+  (it is read by itself or taken), and one only listed says so (`nextOf`, `asked`).
 - **A look of a walk.** A look draws strips of a skill's cell. Whether a table cell shows a
   plain walk, a turn and a walk to a lying body well enough for a looker is to be read. A
   moment of a whole bout is drawn by `POST /strips`.

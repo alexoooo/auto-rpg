@@ -184,12 +184,12 @@ export function stagesOf(s, step, code, { doing = null, queued = () => false, wi
 
 /**
  * **The one thing skill task `id` waits on now**, at `step`, its `stages` (`stagesOf`), its
- * `holder`, its code's `fights`, whether the hub is `probing` it, the hub's `error` on it and its `best` code where the code as it stands is not it: whose turn it is (`who`: the hub, the
+ * `holder`, its code's `fights`, whether the hub is `probing` it, the hub's `error` on it, its `best` code where the code as it stands is not it, and whether its measure has been `asked` for (a task read by itself or taken has; one only listed has not): whose turn it is (`who`: the hub, the
  * one who works it, or none), what to do in a sentence (`say`) and the call that does it (`call`:
  * its method, path and body, `by` the caller), preceded by a take (`then` the call after it) where
  * no one holds it. The instruction says why; this says what, so an agent reads one line a turn.
  */
-export function nextOf(id, step, stages, { holder = null, fights, error = null, probing = false, best = null } = {}) {
+export function nextOf(id, step, stages, { holder = null, fights, error = null, probing = false, best = null, asked = true } = {}) {
   const post = (action, body = {}) => ({ method: "POST", path: `/tasks/${id}/${action}`, body: { by: "<you>", ...body } });
   const hub = (say) => ({ who: "hub", say: `${say}: GET /tasks/${id}?wait=${WAIT} returns once it moves`, call: null });
   // The hub stops no task and reverts nothing, so a run of changes short of the best is said here, where the next one is chosen.
@@ -202,6 +202,8 @@ export function nextOf(id, step, stages, { holder = null, fights, error = null, 
   // A measure stopped is not waited on: it goes on only once what stopped it is mended and the task taken, which has the hub measure again (one stopped on a file not committed, once the task is read with none).
   if (step === "measure" && error) return { who: "you", say: `the hub's measure of the code as it stands stopped: ${error}. Mend what it names where that is yours (a file changed and not committed: the hub then measures as the task is read), `
     + "report it where it is the hub's, then take the task: its answer says the hub is measuring it, which it then is", call: post("take") };
+  // A measure no one has asked for is not under way: the hub measures a task for whoever works it, not for being started or its tasks listed.
+  if (step === "measure" && !asked) return { who: "you", say: `its code has moved since the hub measured it, and no one has worked it since: GET /tasks/${id}?wait=${WAIT} has the hub measure it, its look and its fights, about an hour where its fights are not read yet`, call: null };
   if (step === "measure") return hub("the hub is measuring the code as it stands, its look and its fights, about an hour where its fights are not read yet");
   if (step === "tune") return hub("the hub is tuning it");
   // A probe is the hub's turn at a step that is otherwise an agent's: a wait on it is held as a measure's is (forty asked within a minute, each answered at once).

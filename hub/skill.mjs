@@ -229,7 +229,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const search = searchOf(variation, code);
     const stages = stagesOf(s, step, code, { doing: running.get(id) ?? null, queued: (kind) => jobs.has(`${kind} ${id}`), winning: !notWinning(fights), search });
     return { id, workflow: "skill", step, holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null,
-      next: mine(s) ? nextOf(id, step, stages, { holder: holders.get(id) ?? null, fights, error: errors.get(id) ?? null, probing: running.get(id) === "probe" || jobs.has(`probe ${id}`), best: backTo(s, fights) }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
+      next: mine(s) ? nextOf(id, step, stages, { holder: holders.get(id) ?? null, fights, error: errors.get(id) ?? null, probing: running.get(id) === "probe" || jobs.has(`probe ${id}`), best: backTo(s, fights), asked: queued.has(id) || holders.get(id)?.by === "hub" }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
       input: { instruction: instruction(id, { bar: s.task.bar, search }), body, variation, cell, hub, curriculum: LEVELS, panel: s.task.panel ?? null, bar: s.task.bar ?? null, search, searches: searchesOf(variation, code) },
       facts: s.facts, baseline: s.baseline, fights: fights ?? null, foretold: foretold(s.changes.map(({ before, after }) => saidOf(before, after))), candidate: offered, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
       looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], shows: looked ? showsOf(looked) : [],
@@ -743,15 +743,19 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       return answer(200, shown(s));
     },
 
-    /** Go on with every task of this hub's where the hub has work: on start, so a hub started again goes on where it was. */
+    /**
+     * Go on with every task of this hub's where the hub was at work: on start, so a search or a
+     * write under way goes on. A task whose code has moved is not measured for the hub starting:
+     * its measure is about an hour, and waits until someone works the task (it is read by itself,
+     * `get`, or taken), so a hub started for anything else plays that at once.
+     */
     resume: () => {
       const code = codeKey();
       for (const s of skillTasks(facts())) {
         if (!mine(s) || carryLook(s.task.task)) continue;
         carryKept(s.task.task);
         const step = stepAt(s, code);
-        if (step === "measure") queue(s.task.task);
-        else if (step === "tune" && s.tuning) queueJob(s.task.task, "search", runSearch);
+        if (step === "tune" && s.tuning) queueJob(s.task.task, "search", runSearch);
         else if (step === "tune") queueJob(s.task.task, "write", writeBest);
       }
     },
