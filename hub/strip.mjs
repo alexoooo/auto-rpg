@@ -11,7 +11,9 @@
  * It is drawn along the line from one body to the other as the first panel stood, so the two are
  * side by side in it and one walking round the other is seen to pass in front or behind. It writes
  * `strip.png` and `strip.json`: each panel's time, how far apart the two bodies' centres were, and
- * each side's being down and what its Mind was running. It prints `{ strip, facts, panels }`.
+ * each side's being down, what its Mind was running and what it weighed at its last decision
+ * (`Engagement.offers`: each offer's name, its worth, and the seconds, the life dealt and taken and
+ * the range it was priced to leave the body at, where it has terms). It prints `{ strip, facts, panels }`.
  */
 import "../tests/harness/preload-data.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -23,6 +25,10 @@ import { builtBout } from "./bout.mjs";
 /** The most panels a strip has: more are too small to read. */
 export const PANELS = 16;
 const COLOURS = [[60, 110, 210], [205, 70, 60]];
+const r = (x) => +x.toFixed(4);
+/** What a Mind weighed at its last decision, in brief (`Offer`); none for a Mind that says no offers. */
+const offersOf = (one) => (one.minded?.report?.engagement?.offers ?? []).map(({ name, worth, terms }) =>
+  ({ name, worth: r(worth), ...(terms ? { seconds: r(terms.duration), dealt: r(terms.dealt), taken: r(terms.taken), range: r(terms.exit.range), down: r(terms.exit.down) } : {}) }));
 
 const chunks = [];
 for await (const chunk of process.stdin) chunks.push(chunk);
@@ -43,7 +49,7 @@ try {
     const origin = about === "left" ? [a.x, a.z] : about === "right" ? [b.x, b.z] : [(a.x + b.x) / 2, (a.z + b.z) / 2];
     panels.push(drawBodies(shapes, { origin, heading }));
     frames.push({ time: +duel.clock.toFixed(2), apart: +apart.toFixed(2),
-      ...Object.fromEntries(SIDES.map((side, s) => [side, { down: cast[s].body.view.down, doing: cast[s].minded?.report?.engagement?.phase ?? null }])) });
+      ...Object.fromEntries(SIDES.map((side, s) => [side, { down: cast[s].body.view.down, doing: cast[s].minded?.report?.engagement?.phase ?? null, offers: offersOf(cast[s]) }])) });
   }
   mkdirSync(out, { recursive: true });
   const strip = join(out, "strip.png"), facts = join(out, "strip.json");

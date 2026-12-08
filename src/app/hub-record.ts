@@ -92,10 +92,12 @@ export interface Bout {
 
 /** **One side's lapses in a bout** (`watchLapses`, `hub/lapses.mjs`), times in seconds of the bout. */
 export interface Lapses {
-  /** Each time it went down: when; whether a touch of the other body came in the second before; what its Mind was running before it; how far apart the two bodies were, m. */
-  readonly falls: readonly (readonly [time: number, touched: boolean, doing: string | null, apart: number])[];
+  /** Each time it went down: when; whether a touch of the other body came in the second before; what its Mind was running before it; how far apart the two bodies were, m; and how many times what its Mind ran changed in the two seconds before (none on a bout read before that was). A body down again within a second and a half of being down has not risen, and is no new fall. */
+  readonly falls: readonly (readonly [time: number, touched: boolean, doing: string | null, apart: number, picks?: number])[];
   /** Each spell it lay: from when to when, and how long after it went down the first blow that wounded it lying came, null where none did. */
   readonly lay: readonly (readonly [from: number, to: number, hit: number | null])[];
+  /** How many times what its Mind ran changed while it was up, and the seconds it was up; none on a bout read before they were. */
+  readonly picks?: readonly [changes: number, seconds: number];
   /** The seconds it travelled on its feet, by the way it went against the way its pelvis faced; and, of those backward, the seconds its foe was behind it. */
   readonly went: readonly [forward: number, sideways: number, backward: number, backToFoe: number];
   /** Each stretch it went backward: from when to when, whether its foe was behind it for most of it, and what its Mind was running as it began. */

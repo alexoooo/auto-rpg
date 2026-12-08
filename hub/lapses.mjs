@@ -6,8 +6,11 @@
  * Each side's, so far:
  * - **its falls**: each time it went down, when, whether a blow or a clash met it in the `BEFORE`
  *   seconds before (`Duel.blows` holds every new closing touch of the two bodies, wounding or
- *   not), what its Mind was running the step before it was down, and how far apart the two
- *   bodies' centres were. A fall no touch came before is one "with nothing touching";
+ *   not), what its Mind was running the step before it was down, how far apart the two
+ *   bodies' centres were, and how many times what its Mind ran changed in the `LATELY` seconds
+ *   before. A fall no touch came before is one "with nothing touching";
+ * - **its picks**: how many times what its Mind ran changed while it was up (a walk by another
+ *   gait or to another place, a hold, a blow: `Engagement.phase`), and the seconds it was up;
  * - **each spell it lay**: from when to when (its rising, or the bout's end), and how long after it
  *   went down the first blow that wounded it lying came; none where it rose or the bout ended
  *   unwounded. The other side's lapse: a foe that lay and was not attacked;
@@ -20,11 +23,21 @@
  *
  * A touch under way for longer than `BEFORE` (a body leaning on the other) is no new touch, so a
  * fall under one reads as untouched; how far apart the two were says which those are.
+ *
+ * A body on the ground reads as up for a moment now and then (its rule for being down is its
+ * posture's, and a body rolling or on its hands and knees crosses it): two of the first four
+ * falls with nothing touching a fresh looker was shown were a body that had never got up. So a
+ * body down again within `UP` seconds of being down has not risen: its spell goes on, and it is
+ * no new fall.
  */
 import { SIDES } from "../src/game/arena/duel.ts";
 
 /** How long before a fall a touch counts as what came before it, s. */
 export const BEFORE = 1;
+/** How long before a fall its Mind's changes of pick are counted with it, s. */
+export const LATELY = 2;
+/** How long a body is up before it has risen, s: down again sooner, it lies on in the spell it was in. */
+export const UP = 1.5;
 /** Travel is read over this long, s; a body going faster than `MOVING`, m/s, is travelling; within `CONE`, rad, of its facing it goes forward, within it of straight back, backward. */
 export const OVER = 0.5, MOVING = 0.25, CONE = Math.PI / 3;
 /** The shortest stretch of going backward kept as one, s. */
@@ -34,12 +47,12 @@ const round = (x) => Math.round(x * 100) / 100;
 
 /**
  * Watch `duel`: `take()` after each step of its world, `read()` once it is over, each side's
- * lapses in `SIDES`' order, `{ falls: [[time, touched, doing, apart]], lay: [[from, to, hit]],
- * went: [forward, sideways, backward, backward with the foe behind], backs: [[from, to, foe
- * behind, doing]] }`.
+ * lapses in `SIDES`' order, `{ falls: [[time, touched, doing, apart, picks lately]], lay: [[from,
+ * to, hit]], picks: [changes, seconds up], went: [forward, sideways, backward, backward with the
+ * foe behind], backs: [[from, to, foe behind, doing]] }`.
  */
 export function watchLapses(duel) {
-  const sides = SIDES.map((side) => ({ me: duel.duelists[side], down: false, doing: null, falls: [], lay: [], trail: [], went: [0, 0, 0, 0], back: null, backs: [] }));
+  const sides = SIDES.map((side) => ({ me: duel.duelists[side], down: false, doing: null, falls: [], lay: [], changed: [], picks: [0, 0], trail: [], went: [0, 0, 0, 0], back: null, backs: [] }));
   let read = 0, last = duel.clock;
   /** The stretch `one` was going backward in ends at `now`: kept where it was long enough. */
   const ended = (one, now) => {
@@ -59,12 +72,19 @@ export function watchLapses(duel) {
       const [a, b] = sides.map((one) => one.me.body.view.stance.centre), apart = Math.hypot(a.x - b.x, a.z - b.z);
       for (const one of sides) {
         const down = one.me.body.view.down;
-        if (down && !one.down) {
+        const spell = one.lay.at(-1);
+        if (down && !one.down && spell && now - spell[1] < UP) spell[1] = null;
+        else if (down && !one.down) {
           const touched = blows.some((blow) => blow.time >= now - BEFORE && blow.sides.some((s) => s.fighter === one.me.id));
-          one.falls.push([round(now), touched, one.doing, round(apart)]);
+          one.falls.push([round(now), touched, one.doing, round(apart), one.changed.filter((at) => at >= now - LATELY).length]);
           one.lay.push([round(now), null, null]);
         } else if (!down && one.down) one.lay.at(-1)[1] = round(now);
-        if (!down) one.doing = one.me.minded?.report?.engagement?.phase ?? null;
+        if (!down) {
+          const doing = one.me.minded?.report?.engagement?.phase ?? null;
+          if (one.down) one.changed.length = 0;
+          else { one.picks[1] += dt; if (doing !== one.doing) { one.picks[0]++; one.changed.push(now); while (one.changed[0] < now - LATELY) one.changed.shift(); } }
+          one.doing = doing;
+        }
         one.down = down;
       }
       // Which way each went: its centre's travel over the last `OVER` seconds against the way its pelvis faces.
@@ -85,7 +105,7 @@ export function watchLapses(duel) {
     },
     read() {
       for (const one of sides) if (one.back) ended(one, duel.clock);
-      return sides.map(({ falls, lay, went, backs }) => ({ falls, lay: lay.map(([from, to, hit]) => [from, to ?? round(duel.clock), hit]), went: went.map(round), backs }));
+      return sides.map(({ falls, lay, picks, went, backs }) => ({ falls, lay: lay.map(([from, to, hit]) => [from, to ?? round(duel.clock), hit]), picks: picks.map(round), went: went.map(round), backs }));
     },
   };
 }
@@ -101,7 +121,9 @@ function meanOf(values) {
  * opponent's]`): for each of the two (`mine`, `theirs`), a bout, each with its error over the
  * bouts,
  * - `falls`, and `untouched`, those with nothing touching; `doing`, what its Mind was running
- *   before each untouched fall, by how many;
+ *   before each untouched fall, by how many; `picksBefore`, the mean changes of its Mind's pick
+ *   in the `LATELY` seconds before an untouched fall, and `picks`, its changes a second over
+ *   all the seconds it was up (so `LATELY` times it is what any `LATELY` seconds hold);
  * - `foeLay`: the spells its foe lay (`spells`), how many of them it wounded the foe lying in
  *   (`hit`), the seconds a bout the foe lay (`seconds`), the seconds a bout the foe lay before
  *   the first blow at it, a spell never hit counted whole (`unhit`), and, over the spells hit,
@@ -118,6 +140,8 @@ export function lapsesRead(bouts) {
     const spells = foe.flatMap(({ lay }) => lay);
     return {
       falls: meanOf(own.map(({ falls }) => falls.length)), untouched: meanOf(own.map(({ falls }) => falls.filter(([, touched]) => !touched).length)), doing,
+      picksBefore: meanOf(own.flatMap(({ falls }) => falls.filter(([, touched, , , picks]) => !touched && picks !== undefined).map(([, , , , picks]) => picks))),
+      picks: meanOf(own.filter(({ picks }) => picks && picks[1] > 0).map(({ picks }) => picks[0] / picks[1])),
       foeLay: { spells: spells.length, hit: spells.filter(([, , hit]) => hit !== null).length,
         seconds: meanOf(foe.map(({ lay }) => lay.reduce((sum, [from, to]) => sum + to - from, 0))),
         unhit: meanOf(foe.map(({ lay }) => lay.reduce((sum, [from, to, hit]) => sum + (hit ?? to - from), 0))),

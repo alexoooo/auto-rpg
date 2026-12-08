@@ -49,8 +49,9 @@
  * (`HUB`), so its page tells its own tasks from those another machine's hub opened.
  *
  * **Compute in ms on this machine** (`GET /compute`): a fighter's compute, a multiple of the no-op
- * mind's, times what the no-op costs here on its body (`baselines`): read on start, one bout of
- * the no-op on each body played, on one core, a few seconds each, and again with each reading.
+ * mind's, times what the no-op costs here on its body (`baselines`): read when first asked for
+ * (null until then), one bout of the no-op on each body played, on one core, a few seconds
+ * each, and again with each reading.
  */
 import { createServer } from "node:http";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
@@ -128,12 +129,20 @@ const bodyKey = (c) => JSON.stringify([c.body, c.physique, c.attributes, c.loado
 /** What the no-op mind costs on this machine on each body (`bodyKey`), ms a second of a bout, each side's share. */
 const baselines = new Map();
 
-/** Read the no-op's cost here on every body played whose cost is not read yet. */
+/** Whether the no-op's costs are being read, or wait their turn (`measureBaselines`). */
+let baselining = false;
+/**
+ * Read the no-op's cost here on every body played whose cost is not read yet: asked for by the
+ * first reading of the fighters' compute in milliseconds (`GET /compute`), not by the hub
+ * starting, where it held everything else on the queue for a minute each start.
+ */
 async function measureBaselines() {
-  for (const configuration of pool(facts()).fighters.values()) if (!baselines.has(bodyKey(configuration))) {
-    const answer = await bouts({ ...configuration, mind: "noop" }, []);
-    if (answer.noop !== undefined) baselines.set(bodyKey(configuration), answer.noop);
-  }
+  try {
+    for (const configuration of pool(facts()).fighters.values()) if (!baselines.has(bodyKey(configuration))) {
+      const answer = await bouts({ ...configuration, mind: "noop" }, []);
+      if (answer.noop !== undefined) baselines.set(bodyKey(configuration), answer.noop);
+    }
+  } finally { baselining = false; }
 }
 
 /** The fighters a fighter of `configuration` is played against: the frontier's panel drawn by its id (`panelOf`), or with no frontier every other fighter played; each with its configuration. */
@@ -301,6 +310,7 @@ createServer(async (request, response) => {
     if (request.method === "GET" && path === "/ratings") return send(response, 200, ratingHistory(facts()));
     if (request.method === "GET" && path === "/compute") {
       const { fighters } = pool(facts());
+      if (!baselining && [...fighters.values()].some((configuration) => !baselines.has(bodyKey(configuration)))) { baselining = true; run(measureBaselines); }
       return send(response, 200, Object.fromEntries([...computeOf(facts())].map(([fighter, times]) => {
         const baseline = baselines.get(bodyKey(fighters.get(fighter)));
         return [fighter, { times, ms: baseline === undefined ? null : times * baseline }];
@@ -378,6 +388,5 @@ createServer(async (request, response) => {
   process.exit(1);
 }).listen(PORT, () => {
   console.log(`the hub: http://localhost:${PORT}`);
-  run(measureBaselines);
   skills.resume();
 });
