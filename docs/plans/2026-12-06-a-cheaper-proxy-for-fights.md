@@ -13,7 +13,9 @@ fights, how far are we to getting there?"
 hour at half a fight reading's error, on a tree not committed; a design reads many settings in
 one playing and says what to probe. On the head punch it found one gain (+0.0092 ± 0.0019) that
 its fights (+0.012 ± 0.0039) and its mirror (+0.069 ± 0.016 of win rate, to 65.4%) then told.
-After it the punch's settings read level with their neighbours. Not done: a loop that runs the
+After it the punch's settings read level with their neighbours, and a frame fault mended (the
+rear hand held firm by the face) read +0.0047 ± 0.0019, its fights +0.0049 ± 0.004 and its mirror
+66.4% (+0.164 ± 0.011 over a half). Not done: a loop that runs the
 stages by itself, a second skill, a bar read from it (below, each with why).*
 
 ## What a change costs to read now
@@ -306,8 +308,8 @@ This machine's hub runs main (2026-12-07); main is pushed as far as `57d77ac19`.
   is worth and nothing of how it looks, so each fault is worked as its own change and read here:
   the rear hand held at the guard's own point through the blow (code, being written); the bow
   by whichever of the stroke's settings the second screening reads as flat, which are free to
-  set by the frames; the close range by the nearest passes. No install is run on a look that
-  says no (the look gate). **Probed, none committed yet** (each at 2775 moments, on a tree not
+  set by the frames; the close range by the nearest passes. A look's no holds no search, write
+  or install back (the owner, 2026-12-07; [the recipe's step 2](../recipes/skill.md#2-look-at-it)). **Probed** (each at 2775 moments, on a tree not
   committed): the rear hand held at the guard's cover point toward the target's head, +0.0015
   ± 0.0018, level, its side taking 0.0460 against 0.0468; on it `lean` 0.05, -0.0024 ± 0.0023
   moment by moment under the hold alone; `lean` 0.05 with `through` 0.05, -0.0029; `lean`
@@ -331,7 +333,9 @@ This machine's hub runs main (2026-12-07); main is pushed as far as `57d77ac19`.
   against its baseline at 847 states (the gap to not holding it 0.0385 ± 0.0048, from 0.0337),
   the hub's "better, its best now"; its first runs had said +0.0047 ± 0.0019. The second change
   whose first runs and whose fights read the same size, this one inside the fights' own error.
-  A fresh
+  Its mirror (`a4e519a5f`): +0.164 ± 0.011 over a half in 1760 bouts, 1168-2-590, 66.4%, from
+  +0.154 ± 0.011 (65.4%); the +0.01 ± 0.016 between them is the size its first runs foretold
+  and under what a mirror of 1760 bouts can tell. A fresh
   looker still says no (the trunk back as the arm lands, the bent arm at the neck when close,
   the hand dropping once the strike is over and the guard has it again). That last one is the
   guard's, read in code and not measured: once the stroke lets go, an unthreatened hand has no
