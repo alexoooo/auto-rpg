@@ -99,9 +99,10 @@ export interface Lapses {
 }
 
 /**
- * **A fighter's bouts played again for their lapses**, against the opponents its `bouts` name
- * (`POST /lapses`, `hub/server.mjs`). No fighter of the record is played by it: its bouts are
- * those the recipe fixes, played before or not, and nothing of the ratings reads them.
+ * **A fighter's bouts played for their lapses**, against the opponents its `bouts` name
+ * (`POST /lapses`, `hub/server.mjs`). It makes no fighter of the record and nothing of the
+ * ratings reads it: its fighter and opponents may be none of the record's (the Arena's own
+ * Warrior), so it keeps each one's configuration by its id.
  */
 export interface LapsesRead {
   readonly type: "lapses";
@@ -110,6 +111,7 @@ export interface LapsesRead {
   /** The commit they were played on. */
   readonly commit: string;
   readonly fighter: string;
+  readonly configurations: Readonly<Record<string, Configuration>>;
   readonly bouts: readonly Bout[];
 }
 

@@ -35,9 +35,10 @@
  *
  * **A fighter's lapses** (`hub/lapses.mjs`: its falls with nothing touching, a foe lying and not
  * attacked): every bout the hub plays keeps them. `POST /lapses { by, fighter, opponents }` (a
- * fighter of the record's id, and those of the fighters it meets) plays the fighter's bouts
- * against each again for them, the bouts their recipes fix, and records them (`LapsesRead`):
- * nothing of the ratings. `GET /lapses/<fighter>` is its newest bouts that keep them, by
+ * fighter and those it meets, each a fighter of the record's id or a configuration: the Arena's
+ * own Warrior is no fighter of the record) plays the fighter's bouts against each for them, the
+ * bouts their recipes fix, and records them (`LapsesRead`): nothing of the ratings, and no
+ * fighter of the record made. `GET /lapses/<fighter>` is its newest bouts that keep them, by
  * opponent: read together (`lapsesRead`), and each bout with its own and the link that plays it;
  * `GET /lapses`, what is being played now. **A strip of a bout** (`POST /strips { by, left,
  * right, gap, about, from, to, every }`, `hub/strip.mjs`; `left` and `right` fighters' ids) is
@@ -211,6 +212,10 @@ function boutsOf(id) {
     }));
 }
 
+/** The fields of a configuration `c` that are missing or of the wrong kind. */
+const CONFIGURATION = { body: "string", physique: "object", attributes: "object", loadout: "object", skills: "object", mind: "string" };
+const configurationFaults = (c) => Object.entries(CONFIGURATION).filter(([k, type]) => typeof c[k] !== type || c[k] === null).map(([k]) => k);
+
 /** The hub's bouts and looks, one run at a time; what goes wrong is logged, so the server stays up. */
 let queue = Promise.resolve();
 const run = (job) => { queue = queue.then(job).catch((error) => console.error(`a job stopped: ${error.stack ?? error}`)); };
@@ -218,13 +223,13 @@ const run = (job) => { queue = queue.then(job).catch((error) => console.error(`a
 /** The lapses being read now (`POST /lapses`), or asked for and waiting their turn: who asked, of which fighter against whom, since when. */
 const reading = [];
 
-/** Play `fighter`'s bouts against `opponents` (ids) again for their lapses, and record them. */
-async function readLapses(asked) {
-  const { fighters } = pool(facts()), { by, fighter, opponents } = asked;
+/** Play the bouts `asked` for their lapses (`fighter` and each of `opponents` a configuration by its id), and record them. */
+async function readLapses(asked, configurations) {
+  const { by, fighter, opponents } = asked;
   try {
-    const answer = await bouts(fighters.get(fighter), opponents.map((id) => ({ id, configuration: fighters.get(id) })));
+    const answer = await bouts(configurations[fighter], opponents.map((id) => ({ id, configuration: configurations[id] })));
     if (!answer.bouts) return console.error(`${fighter}'s lapses were not read: ${answer.refused ?? answer.failed}`);
-    record({ type: "lapses", at: now(), by, commit: head(), fighter, bouts: answer.bouts });
+    record({ type: "lapses", at: now(), by, commit: head(), fighter, configurations, bouts: answer.bouts });
     commit(`${fighter}'s lapses against ${opponents.join(", ")}, ${answer.bouts.length} bouts`);
   } finally { reading.splice(reading.indexOf(asked), 1); }
 }
@@ -236,7 +241,7 @@ function lapsesOf(id) {
     if (b.lapses && !(newest.get(b.opponent)?.at >= e.at)) newest.set(b.opponent, e);
   }
   return Object.fromEntries([...newest].map(([opponent, e]) => {
-    const played = e.bouts.filter((b) => b.opponent === opponent && b.lapses), mine = fighters.get(id), theirs = fighters.get(opponent);
+    const played = e.bouts.filter((b) => b.opponent === opponent && b.lapses), of = (one) => e.configurations?.[one] ?? (one === id ? e.configuration : undefined) ?? fighters.get(one), mine = of(id), theirs = of(opponent);
     return [opponent, { at: e.at, commit: e.commit, read: lapsesRead(played),
       bouts: played.map((b) => ({ ...b, arena: new URL(boutSearch(b.left ? mine : theirs, b.left ? theirs : mine, b.gap), GAME).href })) }];
   }));
@@ -314,11 +319,14 @@ createServer(async (request, response) => {
       const body = await bodyOf(request), { fighters } = pool(facts()), known = (one) => typeof one === "string" && fighters.has(one);
       if (typeof body.by !== "string" || !body.by || body.by === "hub") return send(response, 400, { error: "say who you are: { by }" });
       if (path === "/lapses") {
-        if (!known(body.fighter) || !Array.isArray(body.opponents) || !body.opponents.length || !body.opponents.every(known)) return send(response, 400, { error: "{ by, fighter, opponents }: a fighter of the record's id (GET /fighters), and those of the fighters it meets" });
-        const asked = { by: body.by, fighter: body.fighter, opponents: body.opponents, since: now() };
+        /** A fighter asked for as its configuration: the record's by its id, or the one given whole; null where it is neither. */
+        const asConfiguration = (one) => known(one) ? fighters.get(one) : one && typeof one === "object" && configurationFaults(one).length === 0 ? one : null;
+        const all = [body.fighter, ...Array.isArray(body.opponents) ? body.opponents : []].map(asConfiguration);
+        if (all.length < 2 || all.includes(null)) return send(response, 400, { error: "{ by, fighter, opponents }: a fighter and those it meets, each a fighter of the record's id (GET /fighters) or a configuration { body, physique, attributes, loadout, skills, mind }" });
+        const [fighter, ...opponents] = all.map(fighterId), asked = { by: body.by, fighter, opponents, since: now() };
         reading.push(asked);
-        run(() => readLapses(asked));
-        return send(response, 202, { reading, then: `GET /lapses/${body.fighter}` });
+        run(() => readLapses(asked, Object.fromEntries(all.map((c) => [fighterId(c), c]))));
+        return send(response, 202, { reading, then: `GET /lapses/${fighter}` });
       }
       const { left, right, gap, about = "both", from, to, every = 0.25 } = body;
       if (!known(left) || !known(right) || ![gap, from, to, every].every(Number.isFinite)) return send(response, 400, { error: "{ by, left, right, gap, about, from, to, every }: two fighters' ids, the bout's gap, m, and the seconds drawn" });
@@ -357,9 +365,7 @@ createServer(async (request, response) => {
     }
     if (action === "result") {
       if (task.holder?.by !== body.by) return send(response, 409, { error: "take it first" });
-      const c = body.data?.configuration;
-      const fields = { body: "string", physique: "object", attributes: "object", loadout: "object", skills: "object", mind: "string" };
-      const wrong = !c ? ["configuration"] : Object.entries(fields).filter(([k, type]) => typeof c[k] !== type || c[k] === null).map(([k]) => k);
+      const c = body.data?.configuration, wrong = !c ? ["configuration"] : configurationFaults(c);
       if (wrong.length) return send(response, 400, { error: `data.configuration needs ${wrong.join(", ")}` });
       Object.assign(task, { step: "play", holder: { by: "hub", since: now() }, proposal: { configuration: c, by: body.by, commit: String(body.commit ?? "") } });
       run(play);
