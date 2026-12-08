@@ -1,9 +1,9 @@
 # Locomotion: what is noted for it
 
-**Begun 2026-12-07, not yet worked.** It is the work after the head punch
-([the cheaper proxy's plan](2026-12-06-a-cheaper-proxy-for-fights.md) holds that one). Until it
-is taken up this file only gathers: what work on other skills finds wanting in how a body
-travels, and ideas for it. What each approach to travel has done and has not, with its evidence,
+**Begun 2026-12-07, taken up the same day, not yet worked.** It is the work after the head
+punch ([the cheaper proxy's plan](2026-12-06-a-cheaper-proxy-for-fights.md) holds that one). It
+gathers what work on other skills finds wanting in how a body travels, and ideas for it. What
+each approach to travel has done and has not, with its evidence,
 is [the approaches' Travel](../approaches.md#travel); nothing there is repeated here.
 
 ## The owner's words
@@ -12,7 +12,48 @@ On 2026-12-07: "Re the hip turn, after the face punch the next work item will be
 please note and locomotion deficiencies that you stumble across (or any other locomotion related
 ideas that mind be useful)."
 
-No goal is set yet: its bar and its first step are the owner's to give when it is taken up.
+On 2026-12-07, taking it up: "when i observe two warriors fighting, or even more so when it's
+warrior vs skeleton, the foot placement is just terrible. sometimes the fighters will randomly
+stub into the ground and fall, other times their placement is very awkward like walking
+backwards, etc. in man vs skeleton, the skeleton falls easily but the man is unable to attack it
+while it's down, instead of just walks around in a very strange way for a long time and typically
+never attemps to attack a downed opponent (even when it has the low kick equipped). even when just
+walking, the body posture looks very strange, not at all like how a human walks, it kinda looks
+like it's about to topple forward sometimes. fighters always look like they're about to fall, and
+they frequently do (even without anything touching them). also, attacking can sometimes require
+the moving the hips or stepping in, and running might require a certain arm motion to work
+better, but the legs and arms are independent -- it would be nice if there was a way to give a
+hint from one to the other to make them more coordinated."; "i want to work on the locomotion --
+perhaps with some kind of unified step/footwork layer and hits from legs to rest of body and vice
+versa -- all within the hub skills development workflow (which might need to be expanded, and
+also we can use man vs man or vs skeleton)."; "i think the low kick is not just ineffective
+because of bad locomotion, but also i see very many ooportunities where it could be used but
+instead the fighter just kinda hovers -- perhaps it's trying to aim at some paticular point
+instead actually just trying to do damage to whatever happens to be within hitting opportunity."
+
+## The way, as proposed
+
+Each step lands on main and can be picked in the game before it is judged.
+
+1. **Count what the owner sees, in fights** (the Warrior against itself and against the
+   Skeleton): falls with nothing touching the body, stubs (a swinging foot touching the ground
+   before its landing), the share of travel made backwards, and the seconds from a foe going down
+   to the first blow at it. None is counted now: a fall is only `body.down`
+   (`src/evaluation/locomotion/read.ts`), and nothing reads a stub.
+2. **A travel task in the hub.** Its task machinery assumes a strike: a fork is banked where an
+   Option named for the skill is on offer (`fork-bank.mjs`), a run is matched by a strike's name
+   (`ownRun`) and scored by what its limb dealt and took (`runOf`, `fight-runs.mjs`). A gait's
+   task reads the counts above as its level before its fights, and its fights and its mirror as
+   a strike's do.
+3. **One footwork layer.** Every placing of a foot asks the stance's stepper
+   (`src/control/stance/gait.ts`), in place of the swings each skill makes on its own (listed
+   below), taken first where the counts are worst.
+4. **Hints between the legs and the rest.** An optional field any live claim may add to the legs'
+   goal (a turn, a lean, a step in) without holding the legs, and the walk's phase given to the
+   actions on the arms, as the walk's own arm swing already is (`Locomotion.arms`).
+5. **A strike priced at what it reaches**, beside this work: a strike is priced at one point, the
+   centre of the nearest segment of its first region, and thrown only inside a window about it
+   (below), not at whatever part of the foe it could reach now.
 
 ## How to add to it
 
@@ -62,6 +103,33 @@ corrected or deleted.
   the body tips toward the foe. In the standing strips neither shows. Seen in frames, not
   measured; the stroke's part in the bow (`lean`, `through`, `follow`) is read by the head
   punch's work, and what is left of it is the walk's carriage under a blow.
+
+- **A fighter walks backwards to its spot.** A walk to a strike's window faces the spot's own
+  facing, toward the foe, and asks no facing of travel (`approachSpot`,
+  `src/skills/intent/action-window.ts`), so a spot behind the body is walked backwards, where the
+  back envelope is 1.2 m/s against 2 forward on the Warrior's stance. The ordered mind asks it
+  (`travelFacing`, `src/minds/ordered.ts`); the Option Mind does not. Read in code.
+- **The stance walk holds the pelvis upright and never hinges the hip.** Its root is aimed upright
+  at the heading with no pitch (`aimRoot`, `src/control/stance/stance.ts`); the spine is held at
+  whatever posture is given, the reference pose where none is; "A lower stance needs the hip to
+  hinge, which the stance does not do" (`stance-tuning.ts`). Whether this is the toppling look
+  the owner sees is not read.
+- **A swing clears the ground by 5 cm at its middle**, a bump peaking half way
+  (`src/control/swing-path.ts`), and a foot stepping back meets the ground toes first short of
+  its landing (`stance.ts`). Whether these are the stubs is not read: nothing counts a stub.
+- **Six ways to place a foot**: the stance's own steps and catches (`gait.ts`), the locomotion
+  wrapper's settling, carriage, turning and footing swings (`locomotion.ts`), the back step's
+  swings (`back-step/index.ts`), the run's clip cycle (`cycle-run.ts`), the kick's gather and the
+  weapon swing's footing (`kick.ts`, `swing.ts`), and the rise's own (`lowering.ts`).
+- **The Skeleton has no walk record of its own**: the defaults scaled to its leg, no actor, its
+  run's envelope under its stance's, so it only walks. The gait stances and the back step's
+  predictors are measured on the Warrior's body and read by every body.
+- **A low kick is priced at one point and hovers.** Its target is the centre of the nearest of
+  the foe's middle segments (`targetsOf`, `strike.ts`; `centre-aim.ts`), priced as thrown now
+  only inside a window about it, standing near still and facing within 0.5 rad; anywhere else it
+  is priced as a walk to a spot in the window. The spot is picked again every 0.2 s and moves
+  with each stride ([the low kick's plan](2026-12-05-low-kick.md), "He walks, and does not
+  arrive"). Read in code.
 
 ## Seen, not understood
 
