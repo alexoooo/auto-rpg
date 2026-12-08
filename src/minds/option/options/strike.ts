@@ -78,6 +78,9 @@ interface Stood { readonly focus: string; readonly spot: Spot; readonly place: [
  */
 export type FoePosture = "standing" | "lying";
 
+/** The start a blow is read at, less its place in its window, which is asked beside it (`StartAsked`). */
+type StartKept = Omit<StartAsked, "window">;
+
 /** Whether `focus` is in `posture`, null any (`FoePosture`). */
 const inPosture = (focus: BodySense, posture: FoePosture | null): boolean => posture === null || focus.down === (posture === "lying");
 
@@ -139,6 +142,8 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
     sides: SIDES.map(() => ({ beside: heldBeside(), time: NaN, focus: null as string | null, spot: null as Spot | null, place: null as [number, number] | null, stood: null as Stood | null })),
     // Where in its window its blow under way was asked (`placeInWindow`), null with none.
     place: null as [number, number] | null,
+    // The start its blow under way was asked at (`startAt`), null with none, or where no reading answered then.
+    start: null as StartKept | null,
     // Whether its blow leaves the legs to a walk (`onTheWay`), null until it is first read.
     leaves: null as boolean | null };
   const { measured, act } = measure;
@@ -165,20 +170,23 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
   const fromOf = remembered((source: Source): TermSources => Object.freeze({ duration: source, dealt: source, taken: PRESSED, leaves: source }));
   /** Its outcome model's reading against the focus's body as the two stand at `now`, the body standing; null with no focus, or where it answers nothing so. */
   const readingAt = (now: Situation): ProfileReading | null => now.focus ? readingOf(now, { own: "standing", target: now.foePosture }) : null;
+  /** The start a blow begun at `now` is read at by `reading`: the range (to its reach), the focus's phase, how the body moves (`startOf`), how the two stand, and the height its window's target is (`heightOf`). */
+  const startAt = (now: Situation, reading: ProfileReading): StartKept => {
+    const height = heightOf(now);
+    return { range: Math.min(now.apart, reading.reach(now.phase)), phase: now.phase, velocity: startOf(now), stance: now.stances, ...(height === null ? {} : { height }) };
+  };
   /**
    * What `reading` (`readingAt` of `now`) expects begun where the body stands now, as it moves
-   * (`startOf`), at `place` in its window (`placeInWindow`; its middle unless given) and at the
-   * height its window's target is (`heightOf`), and, its
+   * (`startAt`), or at the start `kept` where one is given, at `place` in its window
+   * (`placeInWindow`; its middle unless given), and, its
    * motion `progress` s under way, what letting it go there costs (`ProfileReading.expect`); null
    * where none prices it. A search calls it for every state it prices, so it takes its arguments
    * by place and no argument object is made.
    */
-  const expected = (now: Situation, reading: ProfileReading | null, place?: readonly [number, number] | null, progress?: number): Expected | null => {
+  const expected = (now: Situation, reading: ProfileReading | null, place?: readonly [number, number] | null, progress?: number, kept?: StartKept | null): Expected | null => {
     const focus = now.focus;
     if (!reading || !focus) return null;
-    const height = heightOf(now);
-    const start: StartAsked & { readonly progress?: number } = { range: Math.min(now.apart, reading.reach(now.phase)), phase: now.phase, velocity: startOf(now), stance: now.stances,
-      ...(place ? { window: place } : {}), ...(height === null ? {} : { height }), ...(progress === undefined ? {} : { progress }) };
+    const start: StartAsked & { readonly progress?: number } = { ...(kept ?? startAt(now, reading)), ...(place ? { window: place } : {}), ...(progress === undefined ? {} : { progress }) };
     return reading.expect(start, focus.spec);
   };
   /** How high the window of its limb offered at `now` (`offer`) has its target over the body's lower sole, m (`Start.height`); null where it offers none. */
@@ -263,15 +271,19 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
   };
   /**
    * Its model (`Terms`) at `at`, begun at `place` in its window (`placeInWindow`; its blow under
-   * way's where one is). Its blow under way, short of its exit, it is priced from where it
-   * is: the time its motion has left, and its payoff unless its blow has met the target. Its chance
+   * way's where one is). Its blow under way, short of its exit, it is priced from the start it was
+   * asked at (`state.start`), not from the body as its own wind-up has moved it since: its trials
+   * were read from where each began, and what the two bodies did after that is already in what
+   * they brought. Read again each step, the price of a kick fell to a third within 0.3 s of its
+   * beginning and the kick was let go for a hold. Of that start it has the time its motion has
+   * left, and its payoff unless its blow has met the target. Its chance
    * of ending down is its profile's where one measures it (its trials' falls, in a clinch or not),
    * else its guess's. Null where no profile prices it there and its Mind has no guess.
    */
   const priceOf = (at: Situation, place: readonly [number, number] | null): Terms | null => {
     const running = live(at), under = running !== undefined && running.phase !== "release";
     const progress = under && state.began !== null ? at.time - state.began : 0, met = under && running.contacts.lastTarget !== null;
-    const preparing = running?.phase === "prepare", reading = readingAt(at), read = expected(at, reading, running ? state.place : place, preparing ? progress : undefined);
+    const preparing = running?.phase === "prepare", reading = readingAt(at), read = expected(at, reading, running ? state.place : place, preparing ? progress : undefined, under ? state.start : null);
     const e = read ?? guesses.strike(at, guessed, progress) ?? null;
     if (!e) return null;
     const duration = Math.max(0, e.seconds + e.recovers - progress);
@@ -349,8 +361,8 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
     entry, bound,
     status: (now) => { if (state.over) return "over"; const phase = live(now)?.phase; return phase === "release" ? "exit" : phase === "commit" ? "committed" : "yields"; },
     sites,
-    begin(now) { state.target = targetOf(now); state.id = null; state.since = now.time; state.over = false; state.began = null; state.place = null; },
-    end() { state.id = null; state.target = null; state.began = null; state.place = null; },
+    begin(now) { state.target = targetOf(now); state.id = null; state.since = now.time; state.over = false; state.began = null; state.place = null; state.start = null; },
+    end() { state.id = null; state.target = null; state.began = null; state.place = null; state.start = null; },
     reads(now) {
       const reading = readingOf(now);
       return [{ what: name, source: reading ? sourceAt(now, reading) : NEVER_MEASURED }];
@@ -379,13 +391,15 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
     const face = walk.facing(now), still = { move: null, face, actions: [] };
     const running = live(now);
     // Kept at its exit, it strikes again: the blow under way is let go, and the next is asked once a limb is ready.
-    if (running?.phase === "release") { state.id = null; state.since = now.time; state.began = null; state.place = null; return still; }
+    if (running?.phase === "release") { state.id = null; state.since = now.time; state.began = null; state.place = null; state.start = null; return still; }
     if (running) state.began ??= now.time;
     if (running) return { ...still, actions: [{ id: running.id, action: running.action, effector: running.effector, target: structuredClone(running.target) }] };
     if (state.id !== null || !state.target || now.time - state.since >= PATIENCE) { state.over = true; return still; }
     const chosen = scan(now, state.target).ready;
     if (!chosen) { state.over = true; return still; }
     state.place = placeOf(now);
+    const reading = readingAt(now);
+    state.start = reading ? structuredClone(startAt(now, reading)) : null;
     state.id = now.sight.actions.instance();
     return { ...still, actions: [{ id: state.id, action: action.name, effector: chosen.limb, target: structuredClone(state.target) }] };
   }
