@@ -15,8 +15,9 @@
  * body's left foot green and its right orange, a mark standing up from each toe, and the ground
  * marked every `TICK` along the line, so a foot sliding shows beside one planted. It writes
  * `strip.png` and `strip.json`: each panel's time, how far apart the two bodies' centres were, and
- * each side's being down, its speed over the ground (m/s) and the way its pelvis faced (rad, as a
- * heading is counted), which of its feet the ground bore (`StanceEnd.touching`), what its Mind
+ * each side's being down, its speed over the ground (m/s), the way its pelvis faced (rad, as a
+ * heading is counted), which of its feet the ground bore (`StanceEnd.touching`), how it carried
+ * itself (`carriageOf`: its height, its lean, its hips, knees and ankles), what its Mind
  * was running and what it weighed at its last decision
  * (`Engagement.offers`: each offer's name, its worth, and the seconds, the life dealt and taken and
  * the range it was priced to leave the body at, where it has terms), and the blows that wounded
@@ -58,10 +59,21 @@ const ticks = (origin, heading, reach = 3) => {
 /** What a Mind weighed at its last decision, in brief (`Offer`); none for a Mind that says no offers. */
 const offersOf = (one) => (one.minded?.report?.engagement?.offers ?? []).map(({ name, worth, terms }) =>
   ({ name, worth: r(worth), ...(terms ? { seconds: r(terms.duration), dealt: r(terms.dealt), taken: r(terms.taken), range: r(terms.exit.range), down: r(terms.exit.down) } : {}) }));
-/** How `one` goes: its centre's speed over the ground, the way its pelvis faces, and the feet the ground bears. */
+/** The legs' freedoms a strip's facts give, each by its channel (`channelName`): how a body carries itself on them. */
+const LEG_FREEDOMS = /^(hip|knee|ankle)\.(left|right) (flexion|dorsiflexion)$/;
+/**
+ * How `one` goes and carries itself: its centre's speed over the ground, the way its pelvis faces,
+ * the feet the ground bears; its centre's height over its soles' middle and how far under the
+ * height it stands at in the reference pose (`BodyView.standing`), m; its lean, the head's line
+ * from the soles' middle off upright the way the pelvis faces, rad, forward positive; and the
+ * flexion of its hips, knees and ankles, rad.
+ */
 const carriageOf = (one) => {
-  const { velocity, facing, ends = {} } = one.body.view.stance;
-  return { speed: r(Math.hypot(velocity.x, velocity.z)), facing: r(facing), feet: Object.keys(ends).filter((end) => ends[end].touching) };
+  const view = one.body.view, { velocity, facing, ends = {}, centre, support } = view.stance, height = centre.y - support.y;
+  const ahead = (view.head.x - support.x) * Math.sin(facing) + (view.head.z - support.z) * Math.cos(facing);
+  return { speed: r(Math.hypot(velocity.x, velocity.z)), facing: r(facing), feet: Object.keys(ends).filter((end) => ends[end].touching),
+    height: r(height), ...(view.standing === null ? {} : { under: r(view.standing - height) }), lean: r(Math.atan2(ahead, view.head.y - support.y)),
+    legs: Object.fromEntries(Object.entries(view.angles).filter(([name]) => LEG_FREEDOMS.test(name)).map(([name, angle]) => [name, r(angle)])) };
 };
 
 const chunks = [];
