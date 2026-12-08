@@ -82,7 +82,7 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { barRefusal, CELL, DEAREST, fightsNow, FIRST_RUNS, foretold, judge, readNow, saidOf, skillStep, skillTasks, strongest, told } from "../src/app/hub-record.ts";
 import { hasActor, holdsNetwork, lookCode, lookDir } from "../research/look-gate.mjs";
 import { notCode, repository } from "./code.mjs";
@@ -120,6 +120,20 @@ const byTrial = (drill) => !drill?.length ? "" : `; trial by trial against its b
 const counts = (m) => m.failed ? "its look failed" : `${m.passed}/${m.trials} passed, ${m.down} down, value ${m.value}${m.actor ? `; with its actor, ${m.actor.passed}/${m.actor.trials} passed, ${m.actor.down} down, value ${m.actor.value}` : ""}${inFights(m.fights)}`;
 
 /**
+ * **Who holds each task, kept across the hub's restarts** in `file`: an agent's hold is written as
+ * it is taken and let go, so a hub started again knows who was working what (a restart dropped one,
+ * and its holder's next report was refused "take it first"). The hub's own holds, a job running,
+ * end with the process that ran it and are not kept.
+ */
+function keptHolds(file) {
+  let kept = {};
+  try { kept = JSON.parse(readFileSync(file, "utf8")); } catch { /* none kept yet */ }
+  const held = new Map(Object.entries(kept));
+  const save = () => { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify(Object.fromEntries([...held].filter(([, one]) => one.by !== "hub")))); };
+  return { get: (id) => held.get(id), set: (id, one) => { held.set(id, one); save(); }, delete: (id) => { const had = held.delete(id); if (had) save(); return had; } };
+}
+
+/**
  * The skill workflow over the repository at `root`: the record read by `facts` and added to by
  * `record`, committed by `commitRecord`; its looks run one at a time on the hub's queue (`run`).
  * Its look (`look`: `npm run look`'s, by default), the scripts it runs (`node`: a child Node
@@ -137,7 +151,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   moments ??= momentsReader({ facts, ranNode });
 
   /** What is in flight here: who holds each task (an agent, or the hub at work), what last stopped its measure, its measure queued, the jobs queued (`kind id`) and the kind running, each search's process and who asked it stopped. */
-  const holders = new Map(), errors = new Map(), waiting = new Set(), queued = new Set(), jobs = new Set(), running = new Map(), searching = new Map(), stopping = new Map();
+  const holders = keptHolds(join(root, ".tmp/hub/holds.json")), errors = new Map(), waiting = new Set(), queued = new Set(), jobs = new Set(), running = new Map(), searching = new Map(), stopping = new Map();
   const stateOf = (id) => skillTasks(facts()).find((s) => s.task.task === id) ?? null;
   const mine = (s) => s.task.hub === HUB;
   /** Where `s` is on `code`. */
