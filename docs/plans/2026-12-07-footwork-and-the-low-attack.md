@@ -1,8 +1,8 @@
 # Footwork and the low attack
 
 **Begun 2026-12-07. The ledger is built (step 1) and read after each of two changes; the low
-kick's bar is not met and no footwork is changed yet.
-[Where it stands](#where-it-stands-for-whoever-takes-it-up) says what to do next.** It is
+kick's bar is not met and no footwork is changed yet. Since 2026-12-08 the work is
+[the walk](#the-focus-the-walk) alone.** It is
 the work after the head
 punch ([the cheaper proxy's plan](2026-12-06-a-cheaper-proxy-for-fights.md) holds that one, and
 the tiers this plan's changes are read on). It folds in the low kick's plan (begun 2026-12-05; its
@@ -12,9 +12,26 @@ plan's measures, its open findings are below, and what its task tried is in
 What each approach to travel has done and has not is [the approaches' Travel](../approaches.md#travel);
 nothing there is repeated here.
 
+## The focus: the walk
+
+The owner, 2026-12-08: "i only suggested the man-vs-skeleton because i though it would be a good
+way to exercise the footwork and low kick. these issues are entangled, i am happy to just select
+one thing to focus on properly." The one thing is **the empty-handed man's walk**: how he places
+his feet and carries his trunk while he travels, so that he stops stubbing, toppling and falling
+with nothing touching him, and travels where the Mind asks without walking backwards. It is the
+owner's first and longest complaint, it is under every other line (the low kick stands on it, and
+a blow on the way is thrown from it), and nothing of it has been changed yet. Its measures: a
+fresh looker on strips of a plain walk and a turn (none drawn yet), falls with nothing touching
+and the stubs (to be counted), and the man's mirror, the walk changed against the walk as it is.
+
+The low kick's bar and the Mind's prices against the Skeleton are not worked meanwhile. Their
+findings stay below as they stand; the Skeleton's bouts are one more reading of the walk, not its
+goal. (The three mirrors the brings were fitted on are in the record of the desktop,
+`DESKTOP-39FTBUU`, so the brings' fit named below can be run there, not on the laptop.)
+
 ## Where it stands, for whoever takes it up
 
-Written 2026-12-08 on the laptop (`ao-d2`); main is not pushed.
+Written 2026-12-08 on the laptop (`ao-d2`), before the focus above.
 
 - **The bar is not met.** The Warrior holding the low kick knocks the Skeleton out within 60 s
   in 5 of 22 bouts (75% is asked); the Arena's own Warrior, which holds the front kick and not
