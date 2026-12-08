@@ -1,7 +1,8 @@
 # Footwork and the low attack
 
-**Begun 2026-12-07. The ledger's first lines are built (step 1) and read once
-([the first reading](#the-first-reading)) and again after the first change they pointed at.** It is
+**Begun 2026-12-07. The ledger is built (step 1) and read after each of two changes; the low
+kick's bar is not met and no footwork is changed yet.
+[Where it stands](#where-it-stands-for-whoever-takes-it-up) says what to do next.** It is
 the work after the head
 punch ([the cheaper proxy's plan](2026-12-06-a-cheaper-proxy-for-fights.md) holds that one, and
 the tiers this plan's changes are read on). It folds in the low kick's plan (begun 2026-12-05; its
@@ -10,6 +11,71 @@ plan's measures, its open findings are below, and what its task tried is in
 [the approaches](../approaches.md#unarmed-strikes) and [their Minds](../approaches.md#minds).
 What each approach to travel has done and has not is [the approaches' Travel](../approaches.md#travel);
 nothing there is repeated here.
+
+## Where it stands, for whoever takes it up
+
+Written 2026-12-08 on the laptop (`ao-d2`); main is not pushed.
+
+- **The bar is not met.** The Warrior holding the low kick knocks the Skeleton out within 60 s
+  in 5 of 22 bouts (75% is asked); the Arena's own Warrior, which holds the front kick and not
+  the low kick, in 9 of 22. Both on the game at `37bf04a0e`
+  ([read again after each change](#read-again-after-each-change)).
+- **What is landed**: the ledger (the hub's lapses and strips, step 1); a hold that no longer
+  backs off a foe lying (`33b83bf41`); every body's Mind keeping its target a while and reading
+  no measured switch costs (`37bf04a0e`); the presets that leave one measured reading out
+  (`option-tuned-without-<reading>`, `option-tuned-with-switches`); the hub's measuring route
+  (`POST /measures`, `23c872508`). Nothing of footwork itself is changed.
+- **What the readings say**
+  ([what a blow at the Skeleton takes](#what-a-blow-at-the-skeleton-takes)): the Skeleton is
+  down by 6 s and lies 46 s of a bout; every knockout is of it standing; beside it lying the
+  Warrior holds and back steps, lets go more than half the kicks it begins, and falls after one
+  kick in six it sees through. That section ends with the four things not tried, in order.
+- **Reading a change.** On the hub (`npm run hub`; on this laptop always with
+  `AUTO_RPG_LANES=8`), `POST /lapses { "by", "fighter": <a Warrior>, "opponents":
+  ["option-standard-57d140"] }` plays that Warrior's 22 bouts against the Skeleton, a few
+  minutes, and with the Warrior itself among the opponents its mirror too. Neither Warrior is a
+  fighter of the record, so each is given whole. The Arena's own (the hub names it
+  `option-tuned-4c8515`) is the configuration below; the low-kick holder
+  (`option-tuned-d261e2`) is the same with `"low-kick/front"` among its skills. The call
+  answers with where to read them (`GET /lapses/<fighter>`), and `GET /lapses` is `[]` once
+  they are played. A change is set beside the bouts before it pair by pair, the same gaps and
+  sides, as the table of readings is. A count of knockouts over 22 bouts moves by 2 or 3 for
+  any change at all.
+
+  ```json
+  {"body":"man","physique":{},"attributes":{},"loadout":["empty","empty"],"skills":["back-step/back-step","brace/brace","cover-guard/cover-guard","flatten/flatten","front-sit-back/front-sit-back","kick/front","land/land","local-navigation/local-navigation","lowered/lowered","move/move","regain/regain","roll-back/roll-back","roll/roll","sit-back/sit-back","staged-down/staged-down","staged-roll/staged-roll","stance-walk/quick-start","stance-walk/staggered","stance/stance","straight-punch/moving","support-fold/support-fold","visibility-navigation/visibility-navigation","walk-run/walk-run"],"mind":"option-tuned"}
+  ```
+- **Next, the first of the four: the Skeleton's bouts in the brings' fit.** Two calls, each
+  playing only the bouts the fight record lacks: `POST /measures { "by", "entrants":
+  ["option-tuned/man/empty,empty"], "fits": ["brings"] }` (the Arena's Warrior's mirror, 144
+  bouts, a few of them in this laptop's record), then the same with `"entrants":
+  ["option-tuned/man/empty,empty+low-kick/front", "option-standard/skeleton/empty,empty"]` (288
+  bouts, 22 in the record, about 80 minutes at 8 lanes). The low-kick holder's mirror is in the
+  record whole. A fit reads every matchup the record keeps of the entrants' Minds
+  (`matchupsIn`, `research/minds/record.mjs`), so the second call's reads all three. Each log
+  (`.tmp/measures/`) ends with the new fit's held-out readings beside those of the asset in
+  place, matchup by matchup. The second call again with `"write": true`
+  plays nothing and writes `assets/minds/brings.json`. That is a change to what a Mind reads:
+  the inventory, the fingerprint, and both Warriors' bouts read again; it is kept only if they
+  fight no worse against the man and better against the Skeleton. The brings in place were
+  fitted on three of the man's mirrors and 43,142 forks this laptop's record does not hold, so
+  a fit written here knows the man from fewer bouts: its mirror is the reading to watch, or it
+  is run on the machine whose record holds those mirrors. Begun twice on 2026-12-08 and stopped
+  part way, the second time on the owner's word; no fit was read and nothing was written.
+- **The low kick's task** (`man-low-kick-front-mxbbtuct`, this laptop's hub) is at "measure":
+  the code has moved since the hub last measured it (`ea3a443e9`). `GET
+  /tasks/<id>?wait=100` has the hub measure it, about an hour, and its instruction says each
+  step after. Changes to the kick itself go through it. A new brings table moves the code it
+  measures, so it is measured after that table is decided, not before.
+- **Footwork** has its findings under [found wanting](#found-wanting) and no change yet. The
+  ledger reads its lines in every bout (falls with nothing touching, backward seconds, changes
+  of pick); the stubs are not counted, and a plain walk has had no looker.
+- **On this laptop** the low kick's looks are uncommitted under
+  `research/looks/man/low-kick-front/` (two changed and 21 new, the hub's looks and probes of
+  its task), and so is the last line of `hub/log.jsonl`, the hub's own. `npm run
+  pull:merge` refuses a tree with them, so main was merged by hand on 2026-12-08
+  (`3967a1c7b`). The helper scripts and saved readings of this work are in `.tmp/footwork/`,
+  which `npm run clean` deletes after a day: nothing above needs them.
 
 ## The owner's words
 
@@ -97,6 +163,8 @@ below, and judged by the bouts.
   in fights holding it 0.0019 ± 0.001 ahead of not, against the Skeleton 0.0025 ± 0.001 at 322
   states. Its look's verdict at `30be887f5845` is no (the straddle, the split stance, the fold
   after the kick: the first two are explained below), so its trial waits on a look that passes.
+  The hub last measured it at `ea3a443e9`; the code has moved since and the task waits to be
+  measured again ([where it stands](#where-it-stands-for-whoever-takes-it-up)).
 
 ## The first reading
 
@@ -235,7 +303,7 @@ a bout's mean; a share is of the Skeleton's full life.
   payoff ahead and fewer seconds to count it over, and to the trees its line with fewer seconds
   is a shorter Option's. Letting a strike go is charged nothing (`assets/minds/switch-costs.json`:
   measured on the man's mirror, each kind 0).
-- **Tried and reverted** (`2299242af`, reverted `2a5cebb1e`): a strike under way priced by its own
+- **Tried and reverted** (`2299242af`, reverted `503762f15`): a strike under way priced by its own
   model from the start it was asked at, not from the body as its wind-up had moved it. The same
   two kicks fell in price as before, as many kicks were cancelled (17 of 41, 34 of 51), and the
   Arena's Warrior knocked the Skeleton out less (-0.27 ± 0.10 of its bouts over the 22 pairs).
@@ -269,6 +337,8 @@ a bout's mean; a share is of the Skeleton's full life.
   | "Tuned, before measurement" | 5; 5 | +0.09 ± 0.11 | -10.1 ± 6.0 | 25 of 33 | 0.227 | 6 to 16 |
   | The same, the back step not among its skills | 10; 9 | +0.32 ± 0.14 | -21.1 ± 6.5 | 50 of 73 | 0.396 | not read |
 
+  "Without switches" was a preset when this was read; since `37bf04a0e` it is the tuned Mind
+  itself, and the Mind as it was is `option-tuned-with-switches`.
   Without the brings the kicks are seen through and take nine times the life from it lying,
   but it takes less from it standing (0.35 of a life a bout against 0.59), falls more (1.1 a
   bout against 0.7) and loses to the Arena's Warrior: the brings are worth having against the
@@ -323,7 +393,9 @@ wind-up. What is not tried yet, in the order the readings point:
    lying are priced at what they bring there, which is nothing, and a kick at what it brings.
    The fit reads every matchup the fight record keeps of its Minds, and this laptop's record
    holds none of the three mirrors the brings in place were fitted on: fitted here they would
-   lose the man. It is run where that record is, or after those mirrors are played again here;
+   lose the man. It is run where that record is, or after those mirrors are played again here,
+   by the hub's measuring route ([where it stands](#where-it-stands-for-whoever-takes-it-up)
+   has the calls and what the record holds);
 2. the low kick's drill with a Skeleton that tries to rise, since the one lying still is not
    what a fight gives it;
 3. the back step beside a foe lying: priced right by its own model, it is still 14 s a bout of
