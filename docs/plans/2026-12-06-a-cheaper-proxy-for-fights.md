@@ -318,11 +318,22 @@ This machine's hub runs main (2026-12-07); main is pushed as far as `57d77ac19`.
   10 to 25 degrees back) and left a lean back then a fold for the next ("looks false"), on trees
   one setting apart. Both saw the rear hand drop in the throws begun close: the cover point,
   0.3 m from the head toward the target's head, sends that hand into the exchange when the two
-  heads are 0.4 m apart. What replaces it is the place the guard's own pose puts the hand, held
-  from the head as it stands and turned by the body's heading alone: written, not yet probed.
-  **One looker's yes or no is not steady where a motion is marginal**; how often two agree on
-  the same strips is not measured, and is to be on the last look (three fresh lookers on one
-  set of strips, the first one's verdict the one posted).
+  heads are 0.4 m apart. What replaced it is the place the guard's own pose puts the hand, held
+  from the head as it stands and turned by the body's heading alone: +0.0013 ± 0.0018, level,
+  and the hand still flung back in every strip's swing. Three goals for it, one result: it was
+  never where the goal was. The chest and the waist are driven a radian each at 20 rad/s and
+  the hand's goal was tracked at the tracker's ordinary strength. **Tracked firm**
+  (`EffectorGoal.firm`), the same goal holds: the hand by the face in every swing and return
+  frame, and its first runs +0.0047 ± 0.0019 over the baseline, +0.0033 ± 0.0018 over the same
+  hold not firm, every moment by the same picks, a run dealing the same (0.0441 against 0.0443)
+  and its side taking 0.0438 against 0.0468. A frame fault mended that the level read as a gain:
+  the hand before the face takes blows off it. Committed on that and gone to its fights. A fresh
+  looker still says no (the trunk back as the arm lands, the bent arm at the neck when close,
+  the hand dropping once the strike is over and the guard has it again).
+  **Do lookers agree?** Three fresh lookers given the same strips, none told of the others:
+  three noes, and the same faults named strip by strip. The yes and the no of two lookers
+  before them were of two trees, each shown by its own four trials of 32. So on one set of
+  strips the verdict held; what a look is unsteady in is which trials its strips show.
 - [ ] **A bar read from it**: whether a skill can reach its bar, read from this level before its
   fights are.
 
