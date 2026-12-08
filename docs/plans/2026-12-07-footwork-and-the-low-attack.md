@@ -1,7 +1,7 @@
 # Footwork and the low attack
 
 **Begun 2026-12-07. The ledger's first lines are built (step 1) and read once
-([the first reading](#the-first-reading)); the first change they pointed at is being read.** It is
+([the first reading](#the-first-reading)) and again after the first change they pointed at.** It is
 the work after the head
 punch ([the cheaper proxy's plan](2026-12-06-a-cheaper-proxy-for-fights.md) holds that one, and
 the tiers this plan's changes are read on). It folds in the low kick's plan (begun 2026-12-05; its
@@ -147,6 +147,22 @@ What it says, each read by a fresh agent on strips where it is a look:
   of gait in the middle of a step does to the feet is not read.
 - Not read by a looker: a plain walk's carriage (no strip of one yet), and stubs (the strips
   are too small to tell a toe from a heel; a strip needs a closer view of the feet).
+
+### Read again after each change
+
+The same 44 bouts on the game after a change, each line the change's bout less the bout before it
+with the error of that difference over the 22 pairs; a count is before to after.
+
+| Change | Backward, s | The foe lies unhit, s | Falls with nothing touching | Knocked out; won within 60 s |
+| --- | --- | --- | --- | --- |
+| A hold leaves its focus out of the fallen bodies it keeps clear of (`33b83bf41`), against the Skeleton | -4.5 ± 1.0 (5.7 to 1.2) | -5.6 ± 6.4 (31.0 to 25.4) | +0.14 ± 0.10 (4 to 7 falls) | 6 to 9; 4 to 9 of 22 |
+| The same, against itself | -0.2 ± 0.2 | 0.0 ± 0.2 | +0.05 ± 0.05 | 18 to 20 of 22 bouts; a bout -2.5 ± 1.2 s |
+
+- **The hold's change** took the backing off a foe lying out (3.4 stretches a bout to 0.3). The
+  rest is inside its error at 22 bouts: more knockouts and more wins within 60 s, and three more
+  falls with nothing touching, two of them the Warrior's own kick at 0.3 and 0.7 m (a kick is
+  thrown where before he had walked off; the stagger after a kick is below). The foe still lies
+  25 s unhit: what is left is the Mind's price of holding against a walk to the kick.
 
 ## What the owner sees, and what is known of each
 
@@ -437,8 +453,8 @@ corrected or deleted.
   time nothing was priced above holding, the Warrior beside the Skeleton he had put down walked
   back until he stood about 1.5 m from its centre, out of his kick's window, and the walk back
   in was priced at 3 to 4 s. Seen in the first reading's backward stretches. A hold now leaves
-  its focus out as a strike does (`still`, `src/minds/option/options/rest.ts`); what that did
-  to the lines is under the first reading once read.
+  its focus out as a strike does (`still`, `src/minds/option/options/rest.ts`, `33b83bf41`):
+  the backing off went (the first reading's second table).
 - **Beside a foe lying, holding is priced above every walk to a kick.** Read off what the Mind
   weighed in two spells (a strip's facts): with the Skeleton down 1.9 m off, "hold" was worth
   0.43 to 0.13 and the best walk to a kick's window 0.35 to 0.00; a walk there was priced at 3
