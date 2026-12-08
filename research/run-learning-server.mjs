@@ -20,7 +20,7 @@
  * `kind`, one of `KINDS`, the kind's settings, and `look`, the movement it trains, `{ body, variation }`,
  * or null for a mind learnt whole, no skill's) and gives `workers`, `each` and `seed`; its other
  * keys override the file's settings. A run starts only once the look at the movement it trains says
- * it looks like the motion, works some of the time, and what it does without its actor (`requireLook`;
+ * it works some of the time, and what it does without its actor (`requireLook`;
  * [the skill recipe](../docs/recipes/skill.md#training)). Environment i is seeded `seed + i`. Unset, 8 workers of 4
  * environments.
  */

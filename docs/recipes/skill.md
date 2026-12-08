@@ -105,16 +105,24 @@ Each step's output is the next step's input. A step that fails goes back to step
   task's skill; a fresh agent is given only the strips and how a person does the motion. Every
   verdict on the head punch was its own agent's on its own work, and every one was yes.
 - **No search, training run, record or predictor written without a look at its code as it is
-  now** (`requireLook`, `research/look-gate.mjs`, `1f0b04d3e`): its verdict saying "Looks like
-  the motion: yes", the frames' judgment, and, for a search scored on its drill or a training
-  on it, its count (`look.json`) at least one trial its drill passes (its evaluation's own
-  success: a travel case met, a rise done), works some of the time measured. A skill whose record holds a learned
-  actor is looked at alone, its actor off, so both read its authored part. Frames that do not look
-  like the motion send it back to step 1; none passed, to step 3.
+  now** (`requireLook`, `research/look-gate.mjs`, `1f0b04d3e`), and, for a search scored on its
+  drill or a training on it, its count (`look.json`) at least one trial its drill passes (its
+  evaluation's own success: a travel case met, a rise done), works some of the time measured. A
+  skill whose record holds a learned actor is looked at alone, its actor off, so both read its
+  authored part. None passed sends it to step 3.
+- **A look is read to find what to mend, and its no holds nothing back.** The owner, 2026-12-07:
+  "re looking at the image strips, the primary purpose is to fix problems. if something doesn't
+  look quite as good, but it works objectively better, than i don't mind keeping it -- it's just
+  that most of the time, motions that look very unlike a human tend to also perform poorly.";
+  and, asked whether a no should still hold back a search, a training or an install: "yes, a
+  "no" shouldn't block those either". So each fault a looker names is worked as a change of its
+  own and read on its fights' first runs (the head punch's dropping rear hand, mended, read
+  +0.0047 ± 0.0019 there), and what measures better is kept whatever its look says: the head
+  punch won 65.4% of 1760 mirror bouts on a look a fresh looker said no to.
 - **A drill's count gates only what works on that drill**: how many of its drill's scripted
   trials pass told none of the head punch's 31 changes or the low kick's 12 as their fights then
   did (`foretold`, `src/app/hub-record.ts`), so no write of a record and no fit of a predictor
-  waits on a count. The look's verdict gates them; a strike's fights say what it brings. An
+  waits on a count, nor on what its look's verdict says; a strike's fights say what it brings. An
   install of a learned actor still sets its authored part alone beside it on the drill's trials
   (`installShares`): the one reading that plays both over the same trials.
 - **Looked at again before it is called better.**
@@ -275,7 +283,7 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   120 Hz while it fell at 480 Hz (0.217 and 0.135 at its 18th generation, 0.255 and 0.104 at its
   29th); a search that returned its last best would lose the peak its confirmation keeps.
 - **Its best is looked at again before it is written** (`npm run look -- <body> <variation>
-  --tuning <its settings>`; `--write` refuses without that verdict). A best whose strips are byte
+  --tuning <its settings>`; `--write` refuses without that look). A best whose strips are byte
   for byte those of the look that stands is judged as that look was, and no looker is asked
   (`carryLook`, `hub/skill.mjs`), and so is the look of any code measured (`carryKept`): a verdict
   is of what was shown, and the one standing where those frames were first judged stands for every
@@ -454,8 +462,8 @@ A strike's actor trained on its drill's trials raised the drill and left its fig
 nothing yet trains one on its fights.
 
 - **Authored first, gated**: the server refuses to start until the look at the movement its
-  environment trains (its file's `look`), played with the actor off, looks like the motion and
-  passes at least half its drill's trials (`requireLook`, `ALONE_FLOOR`); a search over a skill
+  environment trains (its file's `look`), played with the actor off, passes at least
+  half its drill's trials (`requireLook`, `ALONE_FLOOR`); a search over a skill
   that holds an actor reads the same. Below half, the work is its code and looks, not training.
   No rule in [the approaches](../approaches.md) overrides the steps below.
 - **Past half, authored work goes on toward two-thirds** of the trained skill's pass share while any

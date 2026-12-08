@@ -46,14 +46,14 @@
  *   it (a commit of its own) or changes it on. What a change does not get past is the gates: a skill
  *   is run through its trial and installed only once its fights show it helps, and closed
  *   only once its finish is met. Its tuning, where it has a search, waits on neither.
- * - `tune` (the recipe's step 4), begun by the owner or whoever holds it on a code that looks like
- *   the motion and passes a trial, where the skill has a search (`SEARCHES`,
+ * - `tune` (the recipe's step 4), begun by the owner or whoever holds it on a code looked at
+ *   that passes a trial, where the skill has a search (`SEARCHES`,
  *   `research/skills/skill-search.mjs`): the hub runs it to its plateau (`--patience 30`, or
  *   `generations` asked), on its queue, so nothing else of the hub's runs beside it, or until its
  *   readings end it (`STALL`); confirms its best against the record; and where the best is kept,
- *   looks at its settings (`look`). A yes on that look writes the record (`--write`) and commits it
- *   as a change (`changed` by "search"), measured as any other and carrying that yes; a no leaves the
- *   record as it was. A best whose strips are those of the look that stands is judged as that look
+ *   looks at its settings (`look`). Its verdict, a yes or a no, writes the record (`--write`) and commits it
+ *   as a change (`changed` by "search"), measured as any other and carrying that verdict: a look is
+ *   read to find what to mend, and its no holds nothing back. A best whose strips are those of the look that stands is judged as that look
  *   was, no looker asked (`carryLook`), and so is any code's look that shows what was already judged (`carryKept`). A search stopped on the page, or by a failure, ends `tuned` `failed`; a hub
  *   started again resumes one running. A variation with no search has no tune stage, and its
  *   install waits on none.
@@ -101,7 +101,7 @@ const NOTHING = { trials: 0, passed: 0, down: 0, value: null };
 /** A task's curriculum, its levels cheapest first, each a level a probe may go to: its cell, what its look plays and draws; the moments of its fights (`FIRST_RUNS`); its fights (`DEAREST`). */
 const LEVELS = Object.freeze([CELL, FIRST_RUNS, DEAREST]);
 
-/** The line a verdict says whether the motion looks right by (`requireLook`, `research/look-gate.mjs`). */
+/** The line a verdict says whether the motion looks right by. */
 const LOOKS_LINE = "Looks like the motion:";
 
 /** How many of the files a code move moved its note names; a pull's may be hundreds. */
@@ -178,8 +178,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   }
 
   /**
-   * **A verdict written as `look`'s `verdict.md`**, the line the look gate reads (`LOOKS_LINE`,
-   * `requireLook`): its title, whether it looks like the motion, what its frames show, and who said
+   * **A verdict written as `look`'s `verdict.md`** (`LOOKS_LINE`): its title, whether it looks like the motion, what its frames show, and who said
    * so, with what was counted. The files to commit with the record: it and its `look.json`.
    */
   const writeVerdict = (s, look, title, { by, looks, note, counted }) => {
@@ -225,7 +224,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
 
   /** Task state `s` as the hub shows it on `code`: its step, who holds it, its input, facts, look, its code's fight reading (`fightsOn`, the one its gate decides on), how each cheaper reading of its changes foretold their fights (`foretold`) and stages. */
   const shown = (s, code = codeKey()) => {
-    const { task: id, body, variation, cell, hub } = s.task, offered = s.approved === false ? null : s.candidate, looked = offered?.look ?? s.baseline?.look ?? null, step = stepOf(s, code), fights = fightsOn(s);
+    const { task: id, body, variation, cell, hub } = s.task, offered = s.candidate, looked = offered?.look ?? s.baseline?.look ?? null, step = stepOf(s, code), fights = fightsOn(s);
     const search = searchOf(variation, code);
     const stages = stagesOf(s, step, code, { doing: running.get(id) ?? null, queued: (kind) => jobs.has(`${kind} ${id}`), winning: !notWinning(fights), search });
     return { id, workflow: "skill", step, holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null,
@@ -517,8 +516,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const was = `${counts(s.baseline)} → ${counts(fact)}${byTrial(drill)}`, did = judge(s.baseline, fact, { against, first: drill.find((one) => one.level === FIRST_RUNS) ?? null });
     const best = s.best ?? s.baseline, progress = best === s.baseline ? did : judge(best, fact, { against: pairedWith(best) });
     record({ type: "judged", at: now(), task: id, commit: change.commit, kept: true, ...(did === "better" ? {} : { did }), progress });
-    // A search's best written is the settings already looked at and said to look like the motion: its look's verdict.md says so, as the look gate reads it (`requireLook`).
-    const carried = change.by === "search" && !s.verdicts.has(fact.look) ? { by: "search", looks: true, note: `its settings, looked at before they were written: ${change.note}` } : null;
+    // A search's best written is the settings already looked at: what was said of them is its look's verdict.
+    const said = change.by === "search" && !s.verdicts.has(fact.look) ? s.facts.findLast((f) => f.type === "verdict" && f.candidate) : null;
+    const carried = said ? { by: "search", looks: said.looks, note: `its settings, looked at before they were written: ${change.note}` } : null;
     if (carried) record({ type: "verdict", at: now(), task: id, look: fact.look, ...carried, ...shownBy(fact.look) });
     commitRecord(`${id}: ${change.commit.slice(0, 9)} measured, ${DID[did]}, ${progress === "better" ? "its best now" : "no progress on its best"}: ${was}`,
       carried ? writeVerdict(s, fact.look, fact.look.split("/").at(-1), { ...carried, counted: fact }) : lookFiles(fact.look));
@@ -603,7 +603,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    * rule, on a best not yet written): where
    * the strips of its look are byte for byte those first judged at another look,
    * the hub says so of the best (a `verdict` of the hub's, on the
-   * candidate) and, on a yes, writes it, asking no looker; a best refused on those strips too. Whether it did.
+   * candidate) and writes it, asking no looker. Whether it did.
    * A verdict is of what was shown, and those strips were judged. A look draws its skill with
    * its learned actor off, so a best that changes its actor alone shows the standing look's
    * strips: the head punch's, three hours trained, was shown to a fresh looker as
@@ -618,8 +618,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const note = carriedNote(first, s.approved === null ? null : s.verdicts.get(looked)), looks = first.looks;
     const files = writeVerdict(s, looked, `${code}, its search's best`, { by: "hub", looks, note, counted });
     record({ type: "verdict", at: now(), by: "hub", task: id, look: looked, looks, note, candidate: true, ...shownBy(looked) });
-    commitRecord(`${id}: its search's best shows the strips of ${first.look.split("/").at(-1)}, said ${looks ? "to look like the motion: to be written" : "not to look like the motion"}`, files);
-    if (looks) queueJob(id, "write", writeBest);
+    commitRecord(`${id}: its search's best shows the strips of ${first.look.split("/").at(-1)}, said ${looks ? "" : "not "}to look like the motion: to be written`, files);
+    queueJob(id, "write", writeBest);
     return true;
   }
 
@@ -653,10 +653,10 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     queue(id);
   }
 
-  /** Write task `id`'s search's best (a yes on its look), and commit the record as a change to measure. */
+  /** Write task `id`'s search's best, its look judged, and commit the record as a change to measure. */
   async function writeBest(id) {
     const s = stateOf(id);
-    if (!s?.candidate || !s.approved || !mine(s)) return;
+    if (!s?.candidate || s.approved === null || !mine(s)) return;
     const { body } = s.task, { out, score, look: looked } = s.candidate, search = searchRun(s);
     await asHub(id, async () => {
       const written = await script(id, ["research/skills/skill-search.mjs", search, body, "--confirm", out, "--write"]), files = repo.uncommitted();
@@ -826,7 +826,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     /**
      * A verdict on the code as kept, or at its look on a search's best, by one that has not worked
      * on the task's skill (`workedOn`), held or not: written as its look's `verdict.md` and
-     * committed. A no is the agent's to act on; a yes on a search's best writes it.
+     * committed. A no is the agent's to act on and holds nothing back; one on a search's best, a yes or a no,
+     * writes it.
      */
     verdict(id, { by, looks, note }) {
       const s = stateOf(id);
@@ -842,9 +843,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (step === "look" && s.candidate) {
         const { look: looked, lookCode: code, counted } = s.candidate, files = writeVerdict(s, looked, `${code}, its search's best`, { by, looks, note, counted });
         record({ type: "verdict", at: now(), by, task: id, look: looked, looks, note: note.trim(), candidate: true, ...shownBy(looked) });
-        commitRecord(`${id}: its search's best ${looks ? "looks like the motion, to be written" : "does not look like the motion"}`, files);
+        commitRecord(`${id}: its search's best ${looks ? "looks" : "does not look"} like the motion, to be written`, files);
         holders.delete(id);
-        if (looks) queueJob(id, "write", writeBest);
+        queueJob(id, "write", writeBest);
         return answer(200, shown(stateOf(id)));
       }
       if (!s.baseline?.look) return refuse(409, "its look failed: there is nothing to look at");
@@ -864,7 +865,6 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (step !== "change") return refuse(409, `it is ${step}: a search begins on a code kept and looked at`);
       if (!search) return refuse(409, `${s.task.variation} has no search: one is added to SEARCHES (research/skills/skill-search.mjs) as a change`);
       if (!searches.includes(search)) return refuse(400, `search: one of ${s.task.variation}'s (${searches.join(", ")}), or none for its first`);
-      if (s.verdicts.get(s.baseline.look)?.looks !== true) return refuse(409, "its code does not look like the motion: a search tunes only what does (the recipe's look gate)");
       if (s.baseline.passed < 1) return refuse(409, "it passes none of its trials: one that succeeds on none is not tuned");
       if (generations !== undefined && !(Number.isInteger(generations) && generations > 0)) return refuse(400, "generations: a count, or none for its plateau");
       if (refusedHours(hours)) return refusedHours(hours);
