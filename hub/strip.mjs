@@ -13,12 +13,16 @@
  * `strip.png` and `strip.json`: each panel's time, how far apart the two bodies' centres were, and
  * each side's being down, what its Mind was running and what it weighed at its last decision
  * (`Engagement.offers`: each offer's name, its worth, and the seconds, the life dealt and taken and
- * the range it was priced to leave the body at, where it has terms). It prints `{ strip, facts, panels }`.
+ * the range it was priced to leave the body at, where it has terms), and the blows that wounded
+ * since the panel before (`blows`: when, which side was struck, on what segment, whether it was
+ * down, by what of the other's, what the other's Mind was running, and the share of its full life
+ * it took). It prints `{ strip, facts, panels }`.
  */
 import "../tests/harness/preload-data.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { SIDES } from "../src/game/arena/duel.ts";
+import { lifeTaken } from "../src/combat/blows.ts";
 import { bodyShape, drawBodies, stripPng } from "../research/look-image.mjs";
 import { builtBout } from "./bout.mjs";
 
@@ -41,15 +45,25 @@ const { world, duel, dispose } = await builtBout(left, right, gap);
 try {
   const cast = SIDES.map((side) => duel.duelists[side]), shapes = cast.map((one, k) => ({ built: one.built, shape: bodyShape(one.built.spec), colour: COLOURS[k] }));
   const panels = [], frames = [];
-  let heading = null;
+  let heading = null, read = 0, wounds = [];
+  /** A step of the bout, the blows that wounded in it kept: each side wounded its own line. */
+  const step = () => {
+    world.step();
+    for (; read < duel.blows.length; read++) { const blow = duel.blows[read]; blow.sides.forEach((struck, k) => {
+      const by = blow.sides[1 - k], s = cast.findIndex((one) => one.id === struck.fighter);
+      if (lifeTaken(struck) > 0) wounds.push({ time: +blow.time.toFixed(2), struck: SIDES[s], on: struck.segment, down: cast[s].body.view.down, by: by.item ?? by.segment,
+        doing: cast[1 - s].minded?.report?.engagement?.phase ?? null, life: r(lifeTaken(struck) / cast[s].pool.total) });
+    }); }
+  };
   for (let k = 0; k < count && !duel.verdict; k++) {
-    while (!duel.verdict && duel.clock < from + k * every) world.step();
+    while (!duel.verdict && duel.clock < from + k * every) step();
     const [a, b] = cast.map((one) => one.body.view.stance.centre), apart = Math.hypot(b.x - a.x, b.z - a.z);
     heading ??= apart > 1e-6 ? [(b.x - a.x) / apart, (b.z - a.z) / apart] : [1, 0];
     const origin = about === "left" ? [a.x, a.z] : about === "right" ? [b.x, b.z] : [(a.x + b.x) / 2, (a.z + b.z) / 2];
     panels.push(drawBodies(shapes, { origin, heading }));
-    frames.push({ time: +duel.clock.toFixed(2), apart: +apart.toFixed(2),
+    frames.push({ time: +duel.clock.toFixed(2), apart: +apart.toFixed(2), blows: wounds,
       ...Object.fromEntries(SIDES.map((side, s) => [side, { down: cast[s].body.view.down, doing: cast[s].minded?.report?.engagement?.phase ?? null, offers: offersOf(cast[s]) }])) });
+    wounds = [];
   }
   mkdirSync(out, { recursive: true });
   const strip = join(out, "strip.png"), facts = join(out, "strip.json");

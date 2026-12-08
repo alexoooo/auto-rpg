@@ -96,6 +96,10 @@ export interface Lapses {
   readonly falls: readonly (readonly [time: number, touched: boolean, doing: string | null, apart: number, picks?: number])[];
   /** Each spell it lay: from when to when, and how long after it went down the first blow that wounded it lying came, null where none did. */
   readonly lay: readonly (readonly [from: number, to: number, hit: number | null])[];
+  /** The blows that wounded it while it stood and the share of its full life they took, then the same while it lay; none on a bout read before they were. */
+  readonly wounds?: readonly [standing: number, standingLife: number, lying: number, lyingLife: number];
+  /** The strikes it began at its foe standing and at its foe lying, then the share of the foe's full life the blows took that landed while a strike of its ran, at each; none on a bout read before they were. */
+  readonly strikes?: readonly [standing: number, lying: number, standingLife: number, lyingLife: number];
   /** How many times what its Mind ran changed while it was up, and the seconds it was up; none on a bout read before they were. */
   readonly picks?: readonly [changes: number, seconds: number];
   /** The seconds it travelled on its feet, by the way it went against the way its pelvis faced; and, of those backward, the seconds its foe was behind it. */
