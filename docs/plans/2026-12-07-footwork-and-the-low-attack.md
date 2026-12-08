@@ -236,6 +236,23 @@ is its hub task's from here (the owner, 2026-12-08: "100% of skill and Mind dvel
 be done via the hub workflows"); change 2, the gait change going on from the height asked, waits
 for its task.
 
+**`stance/upright` as a hub task** (`man-stance-upright-mxf4ejff`, on the walk cell), its first
+measure at `80a4e5ab0`: its drill 32 of 32, none down; its fights even with the stance as it is
+(0.1286 against 0.1285, a gap of 0.0001 ± 0.0031 over 960 states). A fresh looker said it does
+not look like the walk: it walks in a crouch, the knees bent under load and the hips under
+standing height, sinking further mid-walk in one trial; short flat-footed steps that slide, with
+no clear swing or heel-first landing; arms held in the guard; stops on one bent leg.
+
+Read in code, not yet measured: upright takes back only the carriage's lowering (`StanceGoal.lowered`,
+3 cm). Two more lowerings stand under it. One is the gait change's rise from where the hips dipped
+(change 2). The other is the walk's own crouch for its steps (`GaitTuning.crouch`, up to 10 cm,
+`paceToward` and `walkHeight`, `src/control/stance/gait.ts`): the hips are lowered until a step
+at the pace lands within the leg's reach with `reserve` 0.9 of it spare. That crouch is sized from
+the goal's height, the lowered one (`stance.ts`, `paceToward(..., goal.height - s.rise, ...)`),
+while upright stands the hips over it by `lowered`, so a walk upright is held higher than the
+height its steps were found to reach from. Which of the three makes the crouch the looker saw,
+and by how much, is the task's next reading.
+
 The low kick's bar and the Mind's prices against the Skeleton are not worked meanwhile. Their
 findings stay below as they stand; the Skeleton's bouts are one more reading of the walk, not its
 goal. (The three mirrors the brings were fitted on are in the record of the desktop,
