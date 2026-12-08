@@ -95,7 +95,18 @@ Each step lands on main and can be picked in the game before it is judged.
    hint, a targeting rule enters as a config the game can pick, so a side running it fights a
    side running the code before it (`npm run match`), the Skeleton held on its own code. A change
    to what every body shares is read with the opponent pinned to the old variation, so the
-   subject's gain is not the opponent's.
+   subject's gain is not the opponent's. Two kinds (the owner asked, 2026-12-07, "how to compare
+   this to the existing configuration? do we add a new fighting gait or some sort that unifies
+   the others?"): a walk the Mind chooses among is a gait, a variation beside the Warrior's
+   three (`stance-walk/quick-start`, `stance-walk/staggered`, `walk-run/walk-run`; one walk
+   Option a gait), read held against not held, as a strike is, and alone against the three; how
+   any skill places a foot (a gait's steps, the back step, a kick's gather, the settling and the
+   turn on the spot) is below the gaits, the Mind choosing none of it, and enters as a kind of
+   its own part on the body's config, the skills' own swings as today one kind and the stepper
+   another. The unifying is that part: the gaits become settings over one stepper (pace, width,
+   facing, when to turn first), not one gait replacing three at once. The walk times are fitted
+   a gait (`assets/minds/walk-times.json`: quick start, run, staggered), so a new gait is priced
+   by its own reckoning until fitted, and read again once it is (step 5).
 4. **Tiers by event**, a cell that makes each line's event at will (a goal swung behind a
    walker; a foe lying within a step) and the fight moments it is made in, played by themselves:
    [the cheaper proxy's plan](2026-12-06-a-cheaper-proxy-for-fights.md) holds that work ("Moments
