@@ -29,6 +29,12 @@ export interface StanceTuning {
   readonly recovery?: RecoveryTuning | null;
   /** How a stance walks (`STANCE_GAIT`). */
   readonly gait?: GaitTuning;
+  /**
+   * Whether the centre of mass vaults over the bearing leg (`heightLimits`): held to that leg's
+   * near-straight reach and lowered for a landing only as it comes, where without it the plan
+   * holds the step's lowest height through the step. None, it does not.
+   */
+  readonly vault?: boolean;
 }
 
 /** The settings of a walk's steps. */
@@ -219,6 +225,7 @@ export interface ResolvedStance {
   readonly gait: GaitTuning;
   readonly track: number;
   readonly soleMargin: number;
+  readonly vault: boolean;
 }
 
 export function resolveStance(tuning: StanceTuning): ResolvedStance {
@@ -230,5 +237,6 @@ export function resolveStance(tuning: StanceTuning): ResolvedStance {
     gait: tuning.gait ?? STANCE_GAIT,
     track: tuning.track ?? STANCE_TRACK,
     soleMargin: tuning.soleMargin ?? SOLE_MARGIN,
+    vault: tuning.vault ?? false,
   };
 }
