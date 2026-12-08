@@ -43,11 +43,14 @@
  *   was in its step as it met the ground (`StancePhase`), how far from the aim of the stance's
  *   own step it met the ground (null where it was no step of the stance's own), and what its
  *   Mind was running. One that slid farther than `STUB` is a **stub**: a foot that meets the
- *   ground before it is set down and goes on along it. Set from fresh lookers on strips drawn
- *   close (2026-12-08): of twenty landings, one was a stub, a swing foot meeting the ground heel
- *   first behind the other and dragged 0.6 m along it; every step set down held its place to
- *   about a centimetre. The speed a foot met the ground at (to 5.2 m/s) and how far from its
- *   step's aim (to 0.8 m) told none of them apart.
+ *   ground before it is set down and goes on along it. Set from three fresh lookers on thirty
+ *   touches drawn close (2026-12-08). The speed a foot met the ground at (to 5.2 m/s) and how far
+ *   from its step's aim (to 0.8 m) told none of the stubs apart. How far it slid did: every
+ *   touch that slid 0.3 m or more was a stub (a swing foot dragged along the floor, 0.31 to
+ *   0.89 m), every one under 0.1 m a step set down, and from 0.1 to 0.25 m a toe that caught
+ *   and skidded and a kicking toe that poked the floor sat beside steps that slid in as they
+ *   landed. So `STUB` counts only what was always a stub, and a toe's brief catch is not
+ *   counted.
  *
  * A touch under way for longer than `BEFORE` (a body leaning on the other) is no new touch, so a
  * fall under one reads as untouched; how far apart the two were says which those are.
@@ -77,7 +80,7 @@ export const STRETCH = 0.75;
  * A foot off the ground for less than `GAP`, s, is still on it; one that slid farther than `SLID`
  * while the ground bore it, m, is kept one by one, and farther than `STUB`, m, is a stub.
  */
-export const GAP = 0.05, SLID = 0.03, STUB = 0.1;
+export const GAP = 0.05, SLID = 0.03, STUB = 0.25;
 /** How soon after a stub a fall counts as one that followed it, s. */
 export const AFTER = 1;
 
