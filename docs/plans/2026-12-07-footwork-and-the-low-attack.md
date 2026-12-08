@@ -97,33 +97,43 @@ the man's mirror.
 
 ### The crouch: where it comes from
 
-Read in code and in a strip's facts (the walk in again, each panel's height, lean and leg angles,
-`e9d5cbd08`), 2026-12-08. Walking in, the Warrior's centre of mass is only 0.05 to 0.09 m under
-the height it stands at in the reference pose, yet its bearing knee is bent 0.6 to 1.2 rad and
-its ankle dorsiflexed about 0.6 rad, through every step; a person's knee at mid-stance is bent
-about 0.1 to 0.3 rad. A leg's height falls with the cosine of half its knee's bend, so holding the
-hip even 5 cm low over a foot under it takes a knee bent near 0.7 rad, the shank tipped forward
-on a flat foot: the knees ahead of the feet, the hips behind them, the "Z".
+Read in code, in a strip's facts (the walk in again, each panel's height, lean and leg angles,
+`e9d5cbd08`) and in a trace of the legs' goal through that walk in, 2026-12-08. Walking in, the
+Warrior's centre of mass is only 0.05 to 0.09 m under the height it stands at in the reference
+pose, yet its bearing knee is bent 0.6 to 1.2 rad and its ankle dorsiflexed about 0.6 rad,
+through every step; a person's knee at mid-stance is bent about 0.1 to 0.3 rad. A leg's height
+falls with the cosine of half its knee's bend, so a hip held even 2.5 cm low over a foot under it
+takes a knee bent near 0.5 rad, and 5 cm near 0.7; with the trunk held upright (`aimRoot`) the
+hip stays over the foot, so the shank tips forward and the thigh back: the knees ahead of the
+feet, the hips behind them, the "Z". No hip hinge is needed for it, and none would mend it.
 
-**The cause is that the stance holds one height through a step**, the lowest any moment of the
-step needs (`heightLimits`, `src/control/stance/stance.ts`). The plan's height is the goal's (the
-carriage's `lower` under the reference height, 0.03 m square) less the walk's `crouch`, which
-lowers the hips until the steady steps at the pace fit within the legs' reach at their ends
-(`paceToward`, `walkHeight`, up to 0.1 m), and no higher than each leg reaches with its knee bent
-0.2 rad, the swinging leg's taken from where it will land. So the double support's and the
-landing's need, with the legs split, holds the hips low at mid-stance too, where the bearing leg
-stands under them and could be near straight. A person vaults over the bearing leg: the centre of
-mass is highest at mid-stance over a leg near straight and lowest in the double support (Perry
-1992, "Gait Analysis"). The approaches name it: "The torque stance holds a constant-height
-pendulum: no vault, no push-off" (tried for a run, not for the walk's carriage).
+**The cause is the height the legs ask the stance for, not the stance's own limits.** Traced, the
+walk's crouch (`paceToward`) is 0 through the walk in and the legs' reach caps almost never bind:
+the plan holds the goal's height. That height (`stanceLegs`, `src/skills/locomotion/shared/locomotion.ts`) is:
 
-The change it points to: a stance variation (`stance/vault`) whose plan follows the bearing leg's
-arc, the height its leg reaches near straight where the hip is now, lowered only by as much as
-the swinging leg's landing needs under where that arc will be when it lands; the walk's crouch is
-not taken off the height (it still caps the pace). The carriage's own `lower` stays. The shuffle
-is not this: its steps are short for the gait's fixed step time (0.3 s swing and 0.08 s double
-support, at the Mind's 0.4 to 1.1 m/s), a change of its own. The trunk's lean back (the head
-0.03 to 0.13 rad behind the soles) is held by `aimRoot` and the spine's posture, also apart.
+1. the carriage's `lower` under the reference height (0.03 m square, 0.1 staggered), held walking
+   as standing: before the first gait change (0.2 to 0.6 s) the walk in is 0.004 to 0.024 m under
+   and its knees reach 0.5 rad;
+2. less, after each gait change, a rise from where the centre of mass is: Move resumes the gait it
+   changes to (`move.ts`), and a resumed walk asks the height the centre of mass is at, rising to
+   its own over `RISING_SECONDS` 1.3 s, as a body getting up from a crouch does. The Mind changes
+   gait (the run, the staggered walk, the quick start) every 0.25 to 0.5 s, 18 resumes between the two bodies in the first
+   6 s of the mirror, so no rise completes: the goal stays 0.02 to 0.08 m under the carriage's
+   (0.829 to 0.97 where the carriage's is 0.984).
+
+A first change built on a reading of the code alone, `stance/vault` (`a2bb7a600`: the bearing
+leg's arc in place of the step's lowest height), changes the walk in by nothing to four places,
+since the limit it lifts does not bind; its 44 bouts read 0.73±0.25 falls a bout in the mirror
+against the old walk (0.23±0.11 the old) and 0.50±0.14 against the Skeleton (0.59±0.17). It is
+replaced by the change below.
+
+The change: the walk holds its own height, not the carriage's lowering, which is a standing
+pose's, as the walk keeps the carriage's width and not its stagger; and a gait change goes on
+from the height the walk was asked, not from where the centre of mass dipped. One cause, the
+height asked, in two places, each read apart. The shuffle is not this: its steps are short for
+the gait's fixed step time (0.3 s swing and 0.08 s double support, at the Mind's 0.4 to 1.1 m/s),
+a change of its own. The trunk's lean back (the head 0.03 to 0.13 rad behind the soles) is held
+by `aimRoot` and the spine's posture, also apart.
 
 The low kick's bar and the Mind's prices against the Skeleton are not worked meanwhile. Their
 findings stay below as they stand; the Skeleton's bouts are one more reading of the walk, not its
