@@ -90,10 +90,40 @@ against the Skeleton, three of seven in a back step.
   ahead of its drawn toe end); the facts' feet borne lag or lead the drawing by about a panel;
   a side view hides a foot crossing or dragging sideways.
 
-What follows, largest first by the looker and the counts: the crouch and the short shuffling
-step (one carriage, under every line), the swing that does not clear the ground (the stubs), the
-turn by a straddle, the back step's fold, and the walk's slow start. Each a change of its own,
-read on the lines above and the man's mirror.
+What follows, largest first by the looker and the counts: the crouch, the short shuffling
+step, the swing that does not clear the ground (the stubs), the turn by a straddle, the back
+step's fold, and the walk's slow start. Each a change of its own, read on the lines above and
+the man's mirror.
+
+### The crouch: where it comes from
+
+Read in code and in a strip's facts (the walk in again, each panel's height, lean and leg angles,
+`e9d5cbd08`), 2026-12-08. Walking in, the Warrior's centre of mass is only 0.05 to 0.09 m under
+the height it stands at in the reference pose, yet its bearing knee is bent 0.6 to 1.2 rad and
+its ankle dorsiflexed about 0.6 rad, through every step; a person's knee at mid-stance is bent
+about 0.1 to 0.3 rad. A leg's height falls with the cosine of half its knee's bend, so holding the
+hip even 5 cm low over a foot under it takes a knee bent near 0.7 rad, the shank tipped forward
+on a flat foot: the knees ahead of the feet, the hips behind them, the "Z".
+
+**The cause is that the stance holds one height through a step**, the lowest any moment of the
+step needs (`heightLimits`, `src/control/stance/stance.ts`). The plan's height is the goal's (the
+carriage's `lower` under the reference height, 0.03 m square) less the walk's `crouch`, which
+lowers the hips until the steady steps at the pace fit within the legs' reach at their ends
+(`paceToward`, `walkHeight`, up to 0.1 m), and no higher than each leg reaches with its knee bent
+0.2 rad, the swinging leg's taken from where it will land. So the double support's and the
+landing's need, with the legs split, holds the hips low at mid-stance too, where the bearing leg
+stands under them and could be near straight. A person vaults over the bearing leg: the centre of
+mass is highest at mid-stance over a leg near straight and lowest in the double support (Perry
+1992, "Gait Analysis"). The approaches name it: "The torque stance holds a constant-height
+pendulum: no vault, no push-off" (tried for a run, not for the walk's carriage).
+
+The change it points to: a stance variation (`stance/vault`) whose plan follows the bearing leg's
+arc, the height its leg reaches near straight where the hip is now, lowered only by as much as
+the swinging leg's landing needs under where that arc will be when it lands; the walk's crouch is
+not taken off the height (it still caps the pace). The carriage's own `lower` stays. The shuffle
+is not this: its steps are short for the gait's fixed step time (0.3 s swing and 0.08 s double
+support, at the Mind's 0.4 to 1.1 m/s), a change of its own. The trunk's lean back (the head
+0.03 to 0.13 rad behind the soles) is held by `aimRoot` and the spine's posture, also apart.
 
 The low kick's bar and the Mind's prices against the Skeleton are not worked meanwhile. Their
 findings stay below as they stand; the Skeleton's bouts are one more reading of the walk, not its
