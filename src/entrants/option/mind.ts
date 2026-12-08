@@ -26,9 +26,9 @@ const OPTION_DEFAULTS: OptionMindConfig = deepFreeze({ kind: "option", chooser: 
  * step priced afresh (`keeps`). It keeps the target an Option runs at for a while
  * (`Deciding.keep`) and reads no measured switch costs (`switches`): those in place charge every
  * kind nothing, and a Mind that reads them keeps no choice from one decision to the next. Without
- * them the empty-handed Warrior changes what it runs one time fewer a second, wins 62 of 110
- * bouts against itself with them, and, holding the low kick, knocks the empty-handed Skeleton
- * out in 10 of 22 bouts against 3. Its runs are guided by what the record's bodies took (`prior` took, PUCT), where the prior
+ * them the empty-handed Warrior changes what it runs about one time fewer a second and fights
+ * no worse: 62 of 110 bouts won against itself with them, and the empty-handed Skeleton knocked
+ * out as often. Its runs are guided by what the record's bodies took (`prior` took, PUCT), where the prior
  * was fitted on both bodies, else by their worths alone. What each Option deals and takes is its
  * model's price corrected by what the record's bodies dealt and took a second while one ran beyond
  * it (`brings` measured), where that was fitted on both bodies, else its model's price alone; and how often a body holding or walking

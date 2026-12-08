@@ -157,6 +157,9 @@ with the error of that difference over the 22 pairs; a count is before to after.
 | --- | --- | --- | --- | --- |
 | A hold leaves its focus out of the fallen bodies it keeps clear of (`33b83bf41`), against the Skeleton | -4.5 ± 1.0 (5.7 to 1.2) | -5.6 ± 6.4 (31.0 to 25.4) | +0.14 ± 0.10 (4 to 7 falls) | 6 to 9; 4 to 9 of 22 |
 | The same, against itself | -0.2 ± 0.2 | 0.0 ± 0.2 | +0.05 ± 0.05 | 18 to 20 of 22 bouts; a bout -2.5 ± 1.2 s |
+| Every body's Mind keeps its target a while and reads no measured switch costs (`37bf04a0e`), against the Skeleton | -0.1 ± 0.3 | -1.5 ± 7.1 | 0.00 ± 0.20 (7 to 7) | 9 to 10; 9 to 9 of 22; changes of pick -0.9 ± 0.4 a second (4.1 to 3.2) |
+| The same, against itself | +0.7 ± 0.4 | -0.6 ± 3.6 | 0.00 ± 0.11 | 20 of 22 before and after; a bout +5.5 ± 4.1 s; changes of pick -1.3 ± 0.4 a second (6.6 to 5.3) |
+| The same, the Warrior holding the low kick against the Skeleton | 0.0 ± 0.4 | -2.9 ± 5.2 | -0.27 ± 0.15 (10 to 4) | 3 to 5; 2 to 5 of 22; a bout -10.3 ± 5.8 s; changes of pick -0.7 ± 0.3 a second |
 
 - **The hold's change** took the backing off a foe lying out (3.4 stretches a bout to 0.3). The
   rest is inside its error at 22 bouts: more knockouts and more wins within 60 s, and three more
@@ -237,6 +240,56 @@ a bout's mean; a share is of the Skeleton's full life.
   two kicks fell in price as before, as many kicks were cancelled (17 of 41, 34 of 51), and the
   Arena's Warrior knocked the Skeleton out less (-0.27 ± 0.10 of its bouts over the 22 pairs).
   So the fall is not in the strike's own model.
+- **It is the measured brings that let the kicks go.** Each offer's own price read beside the
+  measured one over the same two kicks: the low kick's own model held, 0.112 of a life begun and
+  0.100 half a second in, while the brings over it (`measuredBrings`) cut it to 0.084, then
+  0.036, 0.027 and 0.017. The same brings price a walk to the kick's window at 0.26 to 0.33 of a
+  life and a hold at 0.25 to 0.29, where their own models deal nothing. Their fit
+  (`research/minds/brings-fit.mjs`) gives an Option all the life its side dealt while it ran,
+  whatever dealt it, and was fitted on three of the man's mirrors: there a walk or a hold runs
+  beside punches thrown on the way and a man lies under 4 s a bout. Beside a Skeleton lying for
+  45 s no punch reaches, and what the brings say of it comes from none of its bouts.
+- **Where the Skeleton's lying seconds go** (the lapses' `beside`, `77d6deee6`), the Warrior
+  holding the low kick, 22 bouts: of 48 s a bout it lies, the Warrior holds for 19.5 s, back
+  steps for 13.8 s, walks for 7.2 s, is down itself for 5.5 s and strikes for 1.9 s. The back
+  step is the sway out of a punch's way, thrown one after another on the spot: its own model
+  takes nothing and deals nothing, and beside what a hold is priced to take it is the cheapest
+  way to pass a second and a half.
+- **Which measured reading each comes from** (`option-tuned-without-<reading>`, `0581ec3ec`: the
+  tuned Mind with one reading left out, each a preset the Arena picks). The Warrior holding the
+  low kick against the Skeleton, the same 22 bouts each, and against the Arena's Warrior:
+
+  | The low-kick holder's Mind | Knocked out; within 60 s | Its bout less the tuned Mind's: knocked out | A bout, s | Low kicks at it lying: committed of ended | Life a bout from it lying | Against the Arena's Warrior, won to lost |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Tuned | 3; 2 | | | 2 of 21 | 0.035 | |
+  | Without brings | 3; 3 | 0.00 ± 0.11 | -4.2 ± 6.6 | 39 of 45 | 0.300 | 6 to 16 |
+  | Without switches | 10; 9 | +0.32 ± 0.12 | -19.8 ± 5.3 | 4 of 14 | 0.057 | 14 to 7 |
+  | Without falls | 9; 7 | +0.27 ± 0.12 | -9.5 ± 5.2 | 5 of 21 | 0.049 | 9 to 13 |
+  | Without prior, goes, ground, walks | 4; 5; 5; 1 knocked out | | | 2 of 32, 4 of 31, 5 of 17, 2 of 32 | 0.049, 0.034, 0.058, 0.010 | |
+  | "Tuned, before measurement" | 5; 5 | +0.09 ± 0.11 | -10.1 ± 6.0 | 25 of 33 | 0.227 | 6 to 16 |
+  | The same, the back step not among its skills | 10; 9 | +0.32 ± 0.14 | -21.1 ± 6.5 | 50 of 73 | 0.396 | not read |
+
+  Without the brings the kicks are seen through and take nine times the life from it lying,
+  but it takes less from it standing (0.35 of a life a bout against 0.59), falls more (1.1 a
+  bout against 0.7) and loses to the Arena's Warrior: the brings are worth having against the
+  man and wrong beside the Skeleton lying. Without measured switch costs it knocks the Skeleton
+  out more and beats the Arena's Warrior. The four that moved nothing are the placebo: a
+  change of Mind alone does not bring it.
+- **The measured switch costs are all nothing, and the Mind fights better without them.**
+  `assets/minds/switch-costs.json` charges each kind 0, measured on an older Mind's mirror
+  (`option-lean`, 2588 states); with it a running Option of a measured kind is not kept
+  (`keptTarget`), so nothing holds a choice from one decision to the next. Without it a choice
+  aimed at a target is kept a while (`Deciding.keep`). The Arena's own Warrior without it, 22
+  bouts each: against itself as tuned, won 15 and lost 7, and over 110 bouts at 55 gaps won 62
+  and lost 48 (0.56 ± 0.05 of them: no worse, and not shown better); against the Skeleton, 9 knocked out as
+  before (0.00 ± 0.13), falls with nothing touching -0.23 ± 0.15 a bout, 0.95 ± 0.36 fewer picks
+  a second. So every body's Mind now leaves them out (`37bf04a0e`; the Mind as it was is
+  `option-tuned-with-switches`). **The low-kick holder's 10 knockouts did not hold**: they were
+  against a Skeleton whose Mind still read the switch costs, and with both Minds changed it
+  knocks the Skeleton out 5 times of 22 (3 before, +0.09 ± 0.13). What held in every reading is
+  the picks, about one fewer a second, and no fight lost for it. A count of knockouts over 22
+  bouts moves by 2 to 3 for any change at all, the foe's Mind included: the seven presets'
+  counts ran from 1 to 10.
 
 What follows from it for the bar: the Skeleton is down by 6 s and stays down for most of the
 minute, so the bar is met only by what the Warrior does to it lying, and that is two things
@@ -245,13 +298,15 @@ begun takes (0.01 to 0.03, where one driven into the ribcage takes 0.56). What a
 takes is first a matter of whether it is seen through: more than half are let go in their
 wind-up. What is not tried yet, in the order the readings point:
 
-1. the brings of an Option under way read on the line it began with, so its price does not fall
-   for having fewer seconds left (every Option's, and a Mind's memory: the fingerprint with
-   `--relay 127`);
+1. the Skeleton's own bouts in the brings' fit (step 5), so that a walk and a hold beside it
+   lying are priced at what they bring there, which is nothing, and a kick at what it brings.
+   The fit reads every matchup the fight record keeps of its Minds, and this laptop's record
+   holds none of the three mirrors the brings in place were fitted on: fitted here they would
+   lose the man. It is run where that record is, or after those mirrors are played again here;
 2. the low kick's drill with a Skeleton that tries to rise, since the one lying still is not
    what a fight gives it;
-3. the Skeleton's own bouts in the fits (step 5), so that holding beside it is priced at what
-   it brings there, which is nothing.
+3. the back step beside a foe lying: priced right by its own model, it is still 14 s a bout of
+   nothing.
 
 ## What the owner sees, and what is known of each
 
@@ -326,7 +381,12 @@ Each step lands on main and can be picked in the game before it is judged.
    whether the struck body was down, what the striker's Mind ran, its energy). The lapses also
    keep the blows that wounded each body standing and lying with the life they took, and the
    strikes each began at its foe standing and lying with the life the blows took that landed
-   while one ran. Not built: the stubs, the seconds in reach with no blow begun.
+   while one ran; how each strike it ended went (cancelled before it committed, completed,
+   interrupted) with the life the foe lost while it ran; and the seconds its foe lay, by what it
+   did then (a hold, a back step, a walk, a strike, down itself). `POST /lapses` with `starts`
+   plays at that many gaps from both sides, for a reading the league's 22 bouts are too few
+   for. A Mind's part is read by leaving it out: `option-tuned-without-<reading>` and the
+   presets that change one number, each played the same bouts. Not built: the stubs.
    What each costs in a bout is read off the record, so the largest is worked first.
 2. **The ledger read on every change, whatever it is for.** The effects are intertwined, so no
    change is judged on its own line alone: each reports every line beside its baseline's, as the
