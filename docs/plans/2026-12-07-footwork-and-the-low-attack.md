@@ -1031,6 +1031,30 @@ corrected or deleted.
   again; if it holds, something about where the approach puts the body when it comes into reach (which
   foot, which phase of the step, at what speed) decides how the first exchange goes.
 
+## The legs and the rest together: the way agreed
+
+The owner, 2026-12-08, asked whether the plan coordinates the upper body with locomotion (arms
+swinging in a run) and strikes with the hips and legs (leaning into a punch), keeping locomotion
+and strikes apart; told the way below, "Those sound good."
+
+- **What is there.** The run's cycle has an arm swing against the legs (`armSwing`,
+  `walk-run/arm-swing.ts`), given to the arms where nothing else holds them (`arbiter.ts`,
+  `legs.arms`). In a fight the guard sets the hands every step, so the swing is never seen: the
+  run's looker, "arms held in a fixed guard". A strike cannot ask the legs for anything without
+  taking them (`stanceClaim`), and a heading asked beside a walk is dropped (above).
+- **The separation kept.** Each side keeps its joints; only hints pass. The legs publish their
+  state (the step's phase, which foot is down, the speed) for any skill on the arms to read. A
+  skill on the arms may add to the legs' goal an offset (a turn of the hips, a lean, a short
+  step, a shift of weight) that the stance carries out within its own balance, or does not. One
+  general means in the arbiter, no skill's own case.
+- **In order, each a hub task:**
+  1. A guard variation that takes the walk's swing in as it travels and holds the guard close to a
+     foe (read on the run cell and in fights; the run's looker named the arms).
+  2. The offset on the legs' goal any live claim may add, and the gait carrying a turn asked
+     beside a walk: a stance variation that honours them.
+  3. A punch variation that asks for a turn of the hips and a step into the blow, judged on whether
+     its blows land harder and its fights are better.
+
 ## Ideas
 
 - **An offset any live claim may add to the stance's goal**, a turn first: one optional field on
