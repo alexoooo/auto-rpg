@@ -98,17 +98,31 @@ function made(body: Body, config: WalkRunConfig, variation: keyof typeof RECORDS
 }
 
 /**
+ * How `its-way` holds its arms running and braking, over its record's: swung against the legs as
+ * a runner's, about half a radian either way at the man's run (`armSwing`), and the elbows asked
+ * 2 rad, which they hold near a right angle against the forearm's weight; at the record's (the man's
+ * 0.53 and 1.55) the shoulders swing a fifth of a radian and the elbows sag to 1 rad, forearms out
+ * ahead.
+ */
+const ITS_WAY_ARMS = deepFreeze({ arms: 1.6, elbow: 2 });
+
+/** `config` with `ITS_WAY_ARMS` laid under its own research tuning of the run and the braking. */
+const armed = (config: WalkRunConfig): WalkRunConfig => ({ ...config, tuning: { ...config.tuning,
+  run: { ...ITS_WAY_ARMS, ...config.tuning?.run }, braking: { ...ITS_WAY_ARMS, ...config.tuning?.braking } } });
+
+/**
  * The walk and run's variations: the walk and run; its quick start, the walk beneath it setting
  * off by steps that fall to start (`GaitTuning.fallsToStart`), as the stance walk's quick start
  * does; the authored run, by its own record with no learned corrections: what code alone runs; and
  * `its-way`, the walk and run entering its run only asked a way it runs on (`walkRun`'s
- * `onItsWay`), by the walk and run's record and stopping as it was measured to.
+ * `onItsWay`), its arms swung as a runner's (`ITS_WAY_ARMS`), by the walk and run's record and
+ * stopping as it was measured to.
  */
 const VARIATIONS = {
   "walk-run": (body: Body, config: WalkRunConfig) => made(body, config, "walk-run", {}),
   "quick-start": (body: Body, config: WalkRunConfig) => made(body, config, "quick-start", { fallsToStart: true }),
   authored: (body: Body, config: WalkRunConfig) => made(body, config, "authored", {}),
-  "its-way": (body: Body, config: WalkRunConfig) => made(body, config, "walk-run", {}, true),
+  "its-way": (body: Body, config: WalkRunConfig) => made(body, armed(config), "walk-run", {}, true),
 };
 
 /**
