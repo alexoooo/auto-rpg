@@ -205,12 +205,53 @@ a bout's mean; a share is of the Skeleton's full life.
   lying 39 to 52 s a bout under each. `option-original` wounded it lying in 35 of 50 spells and
   knocked it out least. So more runs or another chooser is not what is missing.
 
+- **Half the kicks begun are let go before they commit.** How each strike ended, from the skills'
+  own record (the lapses' `ends`, `bdd61c5fb`), 22 bouts each:
+
+  | Begun at the Skeleton lying | Ended | Cancelled before committing | Committed | Took over a twentieth of its life | Life taken in all |
+  | --- | --- | --- | --- | --- | --- |
+  | The Arena's Warrior: the front kick | 26 | 13 | 12 | 2 | 0.30 |
+  | Holding the low kick too: the front kick | 26 | 12 | 14 | 5 | 0.53 |
+  | Holding the low kick too: the low kick | 14 | 10 | 3 | 2 | 0.74 |
+
+  Of 309 punches begun at it standing 301 completed. A kick stands on one foot, so it gathers
+  its feet and shifts its weight for up to two seconds before it commits, and its Mind decides
+  again ten times a second through that; a punch commits at once. The cancelled kicks come in
+  runs, the next begun a quarter of a second to a second after the last was let go, the same
+  kick or the other foot's or the other kick.
+- **A kick's price falls as it winds up, and a hold is then worth more.** Read off what the Mind
+  weighed each 0.07 s across two low kicks let go: begun, the kick was priced to take 0.084 of a
+  life (worth 1.37 against a hold's 0.73); a tenth of a second on, 0.038 (0.72 against 0.76), and
+  the hold was taken; begun again at 0.074, it read 0.043, 0.025, 0.031 and 0.014 over the next
+  0.4 s and was let go again. Standing just outside the window, the walk into it was priced to
+  take 0.26 to 0.33 of a life, four times the kick it walks to. The price an offer shows is the
+  Option's own model with the measured brings over it (`measuredBrings`,
+  `src/minds/option/predictions/brings.ts`): the life a second its trees read off the state and
+  the Option's line (its seconds, what it deals and takes, where it ends), times the seconds the
+  Option has left. A blow lands at the end of its motion, so a strike under way has all of its
+  payoff ahead and fewer seconds to count it over, and to the trees its line with fewer seconds
+  is a shorter Option's. Letting a strike go is charged nothing (`assets/minds/switch-costs.json`:
+  measured on the man's mirror, each kind 0).
+- **Tried and reverted** (`2299242af`, reverted `2a5cebb1e`): a strike under way priced by its own
+  model from the start it was asked at, not from the body as its wind-up had moved it. The same
+  two kicks fell in price as before, as many kicks were cancelled (17 of 41, 34 of 51), and the
+  Arena's Warrior knocked the Skeleton out less (-0.27 ± 0.10 of its bouts over the 22 pairs).
+  So the fall is not in the strike's own model.
+
 What follows from it for the bar: the Skeleton is down by 6 s and stays down for most of the
 minute, so the bar is met only by what the Warrior does to it lying, and that is two things
 multiplied, each far short: how often a kick is begun (one every 23 to 30 s) and what a kick
-begun takes (0.01 to 0.03, where one driven into the ribcage takes 0.56). The second comes
-first: until a kick begun is worth more than holding, a Mind that prices it truly will not
-begin it, and holding the low kick as it is costs fights.
+begun takes (0.01 to 0.03, where one driven into the ribcage takes 0.56). What a kick begun
+takes is first a matter of whether it is seen through: more than half are let go in their
+wind-up. What is not tried yet, in the order the readings point:
+
+1. the brings of an Option under way read on the line it began with, so its price does not fall
+   for having fewer seconds left (every Option's, and a Mind's memory: the fingerprint with
+   `--relay 127`);
+2. the low kick's drill with a Skeleton that tries to rise, since the one lying still is not
+   what a fight gives it;
+3. the Skeleton's own bouts in the fits (step 5), so that holding beside it is priced at what
+   it brings there, which is nothing.
 
 ## What the owner sees, and what is known of each
 
