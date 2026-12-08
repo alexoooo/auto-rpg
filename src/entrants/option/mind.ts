@@ -69,6 +69,19 @@ const ONE_SETTING: Readonly<Record<string, MindPreset>> = Object.fromEntries(([
 ] as const).flatMap(([setting, values, set]) => values.map((value) => [`option-tuned-${setting}-${value}`, { label: `Tuned, ${setting} ${value}`, config: set(setting, value) }])));
 
 /**
+ * **`option-tuned` without one of what it reads measured**, each its own preset
+ * (`option-tuned-without-<reading>`), tried in the hub one at a time: what its Options bring
+ * (`brings`), what letting one go costs (`switches`), where a foe goes (`goes`), how a body
+ * falls (`falls`), a try on the ground (`ground`), how long a walk takes (`walks`), each then
+ * as its model or a hand's number says; and what guides its search's runs (`prior`), then its
+ * Options' worths alone. What says which measured reading a way of fighting comes from.
+ */
+const WITHOUT: Readonly<Record<string, MindPreset>> = Object.fromEntries([
+  ...(["brings", "switches", "goes", "falls", "ground", "walks"] as const).map((reading) => { const { [reading]: _measured, ...predictions } = LEAN.predictions; return [reading, { ...LEAN, predictions }] as const; }),
+  (() => { const { prior: _took, ...chooser } = LEAN.chooser; return ["prior", { ...LEAN, chooser }] as const; })(),
+].map(([reading, config]) => [`option-tuned-without-${reading}`, { label: `Tuned, without measured ${reading}`, config }]));
+
+/**
  * Its config, on any body it fits, for fights and for measuring its profiles (`option-base`); and the
  * drills' mind (`option-ranked`), on no menu: on its priors (`PRIOR_PREDICTIONS`), its options run
  * by their rank (`RANKED_CHOOSER`), nothing priced, searched or drawn. A drill (the table's cells,
@@ -95,6 +108,7 @@ export const OPTION_PRESETS: Readonly<Record<string, MindPreset>> = deepFreeze({
   "option-original": { label: "Original (yardstick)", config: { ...OPTION_DEFAULTS, chooser: { kind: "tree" } } },
   "option-tuned": { label: "Tuned (on the Warrior)", config: LEAN },
   ...ONE_SETTING,
+  ...WITHOUT,
   "option-imitator": { label: "Learned from tree (unarmed Warrior)", models: ["man"], config: { ...LEAN, chooser: { kind: "learned" } } },
   "option-relabelled": { label: "Learned from tree on learner decisions (unarmed Warrior)", models: ["man"], config: { ...LEAN, chooser: { kind: "learned", fit: "learner-states" } } },
   "option-outcomes": { label: "Learned from outcomes (unarmed Warrior)", models: ["man"], config: { ...LEAN, chooser: { kind: "learned", fit: "outcomes" } } },
