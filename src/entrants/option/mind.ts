@@ -23,9 +23,12 @@ const OPTION_DEFAULTS: OptionMindConfig = deepFreeze({ kind: "option", chooser: 
  * leaves the body by its own steps (`sways` own); each Option, a walk by each navigator among
  * them, is searched as a line of its own. Its search keeps its work: each line at its root
  * starts from what its last search found past its first step, fading by half in 0.5 s, its first
- * step priced afresh (`keeps`). Letting a running Option go costs what forks measured
- * it cost (`switches`), where they measured its kind for the body, in place of keeping its target a
- * while. Its runs are guided by what the record's bodies took (`prior` took, PUCT), where the prior
+ * step priced afresh (`keeps`). It keeps the target an Option runs at for a while
+ * (`Deciding.keep`) and reads no measured switch costs (`switches`): those in place charge every
+ * kind nothing, and a Mind that reads them keeps no choice from one decision to the next. Without
+ * them the empty-handed Warrior changes what it runs one time fewer a second, wins 62 of 110
+ * bouts against itself with them, and, holding the low kick, knocks the empty-handed Skeleton
+ * out in 10 of 22 bouts against 3. Its runs are guided by what the record's bodies took (`prior` took, PUCT), where the prior
  * was fitted on both bodies, else by their worths alone. What each Option deals and takes is its
  * model's price corrected by what the record's bodies dealt and took a second while one ran beyond
  * it (`brings` measured), where that was fitted on both bodies, else its model's price alone; and how often a body holding or walking
@@ -39,7 +42,7 @@ const OPTION_DEFAULTS: OptionMindConfig = deepFreeze({ kind: "option", chooser: 
  * 60 Hz every 0.2 s (`docs/approaches.md`).
  */
 const SHARED = deepFreeze({
-  kind: "option", chooser: { kind: "tree", leaf: "fitted-when", carry: .5, keeps: .5, prior: "took" }, predictions: { kind: "measured", walkStart: "signed", sways: "own", switches: "measured", brings: "measured", falls: "measured", ground: "measured", strikesTo: "exit", goes: "measured" }, rate: 20, rethink: .1,
+  kind: "option", chooser: { kind: "tree", leaf: "fitted-when", carry: .5, keeps: .5, prior: "took" }, predictions: { kind: "measured", walkStart: "signed", sways: "own", brings: "measured", falls: "measured", ground: "measured", strikesTo: "exit", goes: "measured" }, rate: 20, rethink: .1,
 }) satisfies OptionMindConfig;
 
 /**
@@ -71,13 +74,15 @@ const ONE_SETTING: Readonly<Record<string, MindPreset>> = Object.fromEntries(([
 /**
  * **`option-tuned` without one of what it reads measured**, each its own preset
  * (`option-tuned-without-<reading>`), tried in the hub one at a time: what its Options bring
- * (`brings`), what letting one go costs (`switches`), where a foe goes (`goes`), how a body
+ * (`brings`), where a foe goes (`goes`), how a body
  * falls (`falls`), a try on the ground (`ground`), how long a walk takes (`walks`), each then
  * as its model or a hand's number says; and what guides its search's runs (`prior`), then its
- * Options' worths alone. What says which measured reading a way of fighting comes from.
+ * Options' worths alone. What says which measured reading a way of fighting comes from. And with
+ * the one every body's leaves out (`option-tuned-with-switches`): what letting a running Option
+ * go costs as forks measured it, in place of keeping its target a while.
  */
 const WITHOUT: Readonly<Record<string, MindPreset>> = Object.fromEntries([
-  ...(["brings", "switches", "goes", "falls", "ground", "walks"] as const).map((reading) => { const { [reading]: _measured, ...predictions } = LEAN.predictions; return [reading, { ...LEAN, predictions }] as const; }),
+  ...(["brings", "goes", "falls", "ground", "walks"] as const).map((reading) => { const { [reading]: _measured, ...predictions } = LEAN.predictions; return [reading, { ...LEAN, predictions }] as const; }),
   (() => { const { prior: _took, ...chooser } = LEAN.chooser; return ["prior", { ...LEAN, chooser }] as const; })(),
 ].map(([reading, config]) => [`option-tuned-without-${reading}`, { label: `Tuned, without measured ${reading}`, config }]));
 
@@ -109,6 +114,7 @@ export const OPTION_PRESETS: Readonly<Record<string, MindPreset>> = deepFreeze({
   "option-tuned": { label: "Tuned (on the Warrior)", config: LEAN },
   ...ONE_SETTING,
   ...WITHOUT,
+  "option-tuned-with-switches": { label: "Tuned, with measured switch costs", config: { ...LEAN, predictions: { ...LEAN.predictions, switches: "measured" } } },
   "option-imitator": { label: "Learned from tree (unarmed Warrior)", models: ["man"], config: { ...LEAN, chooser: { kind: "learned" } } },
   "option-relabelled": { label: "Learned from tree on learner decisions (unarmed Warrior)", models: ["man"], config: { ...LEAN, chooser: { kind: "learned", fit: "learner-states" } } },
   "option-outcomes": { label: "Learned from outcomes (unarmed Warrior)", models: ["man"], config: { ...LEAN, chooser: { kind: "learned", fit: "outcomes" } } },
