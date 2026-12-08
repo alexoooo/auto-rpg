@@ -1,6 +1,7 @@
 # Footwork and the low attack
 
-**Begun 2026-12-07, not yet worked: its first step is the ledger.** It is the work after the head
+**Begun 2026-12-07. The ledger's first lines are built (step 1) and its first reading is not yet
+made.** It is the work after the head
 punch ([the cheaper proxy's plan](2026-12-06-a-cheaper-proxy-for-fights.md) holds that one, and
 the tiers this plan's changes are read on). It folds in the low kick's plan (begun 2026-12-05; its
 whole text in Git at `c9fe49410`, `docs/plans/2026-12-05-low-kick.md`): its bar is one of this
@@ -153,11 +154,19 @@ Each step lands on main and can be picked in the game before it is judged.
      while it moves along it faster than a planted foot does, the speed to be set from the
      events a looker confirms.
 
-   None of the lines is counted now: a fall is only `body.down`
-   (`src/evaluation/locomotion/read.ts`). The falls with nothing touching and the seconds a foe
-   lies before a blow are read first: they are what the owner names most, they need nothing
-   from a controller, and neither has a cause yet. What each costs in a bout is read off the
-   record, so the largest is worked first.
+   **Built** (2026-12-07): in code the ledger is a bout's *lapses* (`hub/lapses.mjs`; "ledger"
+   is already the skills' record of their actions). Every bout the hub plays keeps each side's:
+   each fall, with whether a touch of the other body came in the second before, what its Mind
+   was running and how far apart the two were; each spell it lay, with how long until the first
+   blow that wounded it lying; the seconds it travelled forward, sideways and backward against
+   the way its pelvis faced, those backward with its foe behind it, and each stretch of 0.75 s
+   or more going backward. `POST /lapses` plays a fighter's bouts for them without rating it,
+   the Arena's own Warrior included, which is no fighter of the record; `GET
+   /lapses/<fighter>` reads them together with their errors, each bout with its link.
+   `POST /strips` draws a bout from the side about a moment, for the agent asked whether an
+   event is the thing the owner sees (`hub/strip.mjs`). Not built: the stubs, the seconds in
+   reach with no blow begun, the picks changed a second. What each costs in a bout is read off
+   the record, so the largest is worked first.
 2. **The ledger read on every change, whatever it is for.** The effects are intertwined, so no
    change is judged on its own line alone: each reports every line beside its baseline's, as the
    fingerprint and the inventory name every case a change moves. A footwork change that cuts
@@ -230,11 +239,18 @@ held (`entrantOf`, `hub/recipe.mjs`, adds it to the Warrior). Read in the hub's 
   carries a whole list of skills a side (`DuelRecipe.skills`, `src/game/arena/duel.ts`), the
   hub's entrant does not. What a body holding two variations of such a skill does is not read.
 - **The ledger read with every measure.** It is the referee's (`REFEREE`), so it is built
-  outside any skill's task. Each measure, probe, mirror and trial says its lines beside its
-  fights. The hub goes on judging a change by its fights (`judge`); the lines are shown with
-  each judgement, so the trade between looks and fights is seen and not decided by the hub.
+  outside any skill's task. Done for whole bouts: each bout of a rating, a mirror, a trial and
+  a finish keeps its lapses (`hub/play.mjs`). Left: a mirror's and a trial's `ran` fact saying
+  them beside its fights, and a measure's forks, which play no whole bout. The hub goes on
+  judging a change by its fights (`judge`); the lines are shown with each judgement, so the
+  trade between looks and fights is seen and not decided by the hub.
+- **An open task is measured again whenever the game's code moves**, about an hour of forks,
+  as the hub starts or its tasks are listed, ahead of anything else on its one queue. The low
+  kick's task is open, so each footwork change to the game costs that hour before the hub
+  plays its bouts. Not met yet.
 - **A look of a walk.** A look draws strips of a skill's cell. Whether a table cell shows a
-  plain walk, a turn and a walk to a lying body well enough for a looker is to be read.
+  plain walk, a turn and a walk to a lying body well enough for a looker is to be read. A
+  moment of a whole bout is drawn by `POST /strips`.
 - **Bouts are played by the hub.** An agent's shell is refused `match`, `measure`, `evaluate`
   and every `research/` script, so the ledger's bouts and each variation's meeting with its
   baseline are runs of the hub's.
