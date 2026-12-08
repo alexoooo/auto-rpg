@@ -9,12 +9,12 @@ open to get there."; "i want to unify the drill/rung to be unified into a curric
 used for fast iteratino of skills development"; "ok so i want to have a cheaper proxy to the full
 fights, how far are we to getting there?"
 
-*Status: built and exact, a fifth of a fight reading's time (14 minutes), not yet held to the
-fights. A proxy is found, and it told the changes of the head punch it could be checked on the
-way their full fights did. A probe plays its moments by themselves, on a tree not committed, and
-a change that moves nothing reads exactly nothing. It reads the baseline's window in every fork,
-so a change that moves when the punch is thrown is read at every moment. Left: holding it to the
-fights over the changes the head punch's new task makes, none of which has yet read up.*
+*Status: built, exact, and held to the fights once. A probe reads a change in a quarter of an
+hour at half a fight reading's error, on a tree not committed; a design reads many settings in
+one playing and says what to probe. On the head punch it found one gain (+0.0092 ± 0.0019) that
+its fights (+0.012 ± 0.0039) and its mirror (+0.069 ± 0.016 of win rate, to 65.4%) then told.
+After it the punch's settings read level with their neighbours. Not done: a loop that runs the
+stages by itself, a second skill, a bar read from it (below, each with why).*
 
 ## What a change costs to read now
 
@@ -241,8 +241,14 @@ This machine's hub runs main (2026-12-07); main is pushed as far as `57d77ac19`.
   0.0216, every opponent's up; the punch's own runs there dealt 0.0442 against 0.0381 and took
   0.0443 against 0.0452, net -0.0001 ± 0.0012 from -0.0071. The first of five changes measured
   that the fights tell, and the level had said it an hour before: found by a design in one
-  playing, confirmed by a probe in a quarter of an hour, then by its fights. Its mirror is not
-  played yet. A design asked again now reads with its earlier playings as one, its points drawn
+  playing, confirmed by a probe in a quarter of an hour, then by its fights. **Its mirror told
+  it too**: over 1760 bouts the Mind holding the punch against itself without it, +0.154 ±
+  0.011 over a half (1151-0-609, 65.4%), where the punch before read +0.085 ± 0.012 (58.5%):
+  +0.069 ± 0.016 of win rate, 4.3 errors, in 4160 s. So a gain this level reads carried to its
+  fights and to whole bouts. Two points of how they scale, no more: a fights gap of 0.0216 with
+  +0.085 of win rate and 0.0337 with +0.154; the step between them +0.0092 of first runs,
+  +0.012 of gap, +0.069 of win rate. By that step the ± 0.002 this level resolves is about
+  0.015 of win rate, under what a 1760-bout mirror tells. A design asked again now reads with its earlier playings as one, its points drawn
   anew each time (`835ae0743`): four playings read every setting at the error of a change
   probed alone. **The second screening**, the same 26 settings about the point that stands,
   played twice (5550 moments, each setting ± 0.0025, 44 minutes): `above` 0.35 to 0.65 +0.0075
