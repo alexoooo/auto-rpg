@@ -132,11 +132,28 @@ Each step lands on main and can be picked in the game before it is judged.
      alone: no throw is played to find out.
    - *Picks changed a second.*
 
-   The saved bouts (`strike-bouts.mjs --save`) keep each side's attempts, wounds, downs and
-   decisions, which is enough for the falls, the seconds to a first blow and the picks. They keep
-   no foot's touch and no travel, so the stubs, the backwards seconds and the reach are read
-   from bouts played with a listener. None of the lines is counted now: a fall is only
-   `body.down` (`src/evaluation/locomotion/read.ts`). What each costs in a bout is read off the
+   Where each can be read from (read in code, 2026-12-07):
+   - The saved bouts (`strike-bouts.mjs --save`) keep each side's attempts with the wounds they
+     dealt, its downs, and its decisions with where each body's centre stood at each. That is
+     enough for the seconds to a first blow, the picks, and travel at each decision (0.2 s).
+   - They keep no heading, no foot's touch, and no touch that is not a wound of an attempt. A
+     fall with no wound before it may still have been bumped, so the falls with nothing touching
+     are read from a bout as it plays, which holds every blow (`Duel.blows`) and can be listened
+     to. The stubs, the backwards seconds and the reach are read there too.
+   - A bout the hub played plays again from its link (`boutSearch`, `src/app/hub-record.ts`;
+     `hub/play.mjs`). So the first reading plays no new matchup: it plays the hub's own bouts
+     again with listeners, and each event it counts names its bout's link and its time, for the
+     owner or a fresh looker to say whether it is the thing seen. A line no one recognises as
+     what the owner sees is defined again before anything is steered by it.
+   - A stub needs "swinging" and "its landing" from whatever is placing the foot, and there are
+     six placers (below). Its first definition asks none of them: a foot meeting the ground
+     while it moves along it faster than a planted foot does, the speed to be set from the
+     events a looker confirms.
+
+   None of the lines is counted now: a fall is only `body.down`
+   (`src/evaluation/locomotion/read.ts`). The falls with nothing touching and the seconds a foe
+   lies before a blow are read first: they are what the owner names most, they need nothing
+   from a controller, and neither has a cause yet. What each costs in a bout is read off the
    record, so the largest is worked first.
 2. **The ledger read on every change, whatever it is for.** The effects are intertwined, so no
    change is judged on its own line alone: each reports every line beside its baseline's, as the
@@ -193,9 +210,10 @@ Each step lands on main and can be picked in the game before it is judged.
 ## What the hub needs for it
 
 The owner asked for this work "all within the hub skills development workflow (which might need
-to be expanded, and also we can use man vs man or vs skeleton)". A skill task is opened on a body, a variation and a table cell
-(`hub/skill.mjs`), and reads the variation held against not held (`entrantOf`,
-`hub/recipe.mjs`, adds it to the Warrior). Read in the hub's code, 2026-12-07:
+to be expanded, and also we can use man vs man or vs skeleton)". A skill task is opened on a
+body, a variation and a table cell (`hub/skill.mjs`), and reads the variation held against not
+held (`entrantOf`, `hub/recipe.mjs`, adds it to the Warrior). Read in the hub's code,
+2026-12-07:
 
 - **A new gait fits a task as it opens**, and its mirror and trial read it in whole bouts as they
   read a strike.
