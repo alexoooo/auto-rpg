@@ -31,29 +31,60 @@ because of bad locomotion, but also i see very many ooportunities where it could
 instead the fighter just kinda hovers -- perhaps it's trying to aim at some paticular point
 instead actually just trying to do damage to whatever happens to be within hitting opportunity."
 
+On 2026-12-07, of how: "i've outline a lot of different problems, some of them re foot placement
+or travel competance, others re the low attack. i brought up the man vs skeleton only because the
+issues are particularly visible there because the skeleton falls easily (yet is rarely attacked
+when down), i'm most interested in improving the empty-handed man. i think a good concrete
+measure is man vs skeleton and man vs man (all empty handed), but it's quite all-encompassing and
+there are a lot of intertwined effects. what is a good systematic way of developing this?"
+
+## The goal and its measure
+
+The empty-handed Warrior, better in whole bouts against the Warrior as it stands and against the
+empty-handed Skeleton. Those bouts are the final word and too broad and slow to steer each change
+by, so each change is steered by the tiers below and judged by the bouts.
+
 ## The way, as proposed
 
 Each step lands on main and can be picked in the game before it is judged.
 
-1. **Count what the owner sees, in fights** (the Warrior against itself and against the
-   Skeleton): falls with nothing touching the body, stubs (a swinging foot touching the ground
-   before its landing), the share of travel made backwards, and the seconds from a foe going down
-   to the first blow at it. None is counted now: a fall is only `body.down`
-   (`src/evaluation/locomotion/read.ts`), and nothing reads a stub.
-2. **A travel task in the hub.** Its task machinery assumes a strike: a fork is banked where an
-   Option named for the skill is on offer (`fork-bank.mjs`), a run is matched by a strike's name
-   (`ownRun`) and scored by what its limb dealt and took (`runOf`, `fight-runs.mjs`). A gait's
-   task reads the counts above as its level before its fights, and its fights and its mirror as
-   a strike's do.
-3. **One footwork layer.** Every placing of a foot asks the stance's stepper
-   (`src/control/stance/gait.ts`), in place of the swings each skill makes on its own (listed
-   below), taken first where the counts are worst.
-4. **Hints between the legs and the rest.** An optional field any live claim may add to the legs'
-   goal (a turn, a lean, a step in) without holding the legs, and the walk's phase given to the
-   actions on the arms, as the walk's own arm swing already is (`Locomotion.arms`).
-5. **A strike priced at what it reaches**, beside this work: a strike is priced at one point, the
-   centre of the nearest segment of its first region, and thrown only inside a window about it
-   (below), not at whatever part of the foe it could reach now.
+1. **A ledger of where the bouts are lost.** Read from every bout and fork the fights already
+   play, per side, each with its error: falls with nothing touching the body; stubs (a swinging
+   foot touching the ground before its landing); seconds walked backwards, with the way walked,
+   the face asked, the heading's lag behind it, the foe's bearing and whether the pick changed;
+   seconds from a foe going down to the first blow at it; seconds a limb could have reached a foe
+   with no blow begun; picks changed per second. None is counted now: a fall is only `body.down`
+   (`src/evaluation/locomotion/read.ts`), and nothing reads a stub. What each costs in a bout is
+   read off the record, so the largest is worked first.
+2. **The ledger read on every change, whatever it is for.** The effects are intertwined, so no
+   change is judged on its own line alone: each reports every line beside its baseline's, as the
+   fingerprint and the inventory name every case a change moves. A footwork change that cuts
+   stubs and costs blows shows both.
+3. **A change is a selectable variation and meets its baseline in one bout.** A new footwork, a
+   hint, a targeting rule enters as a config the game can pick, so a side running it fights a
+   side running the code before it (`npm run match`), the Skeleton held on its own code. A change
+   to what every body shares is read with the opponent pinned to the old variation, so the
+   subject's gain is not the opponent's.
+4. **Tiers by event, generalising the strike's.** The proxy that read the head punch's changes
+   plays the fight moments where its skill first ran. The same machinery keyed on an event (a walk
+   begun whose way turns past a right angle, a foe going down, a limb coming into reach) plays the
+   moments each line of the ledger is made in, a quarter hour where the bouts take hours. Each
+   line also gets a cell that makes its event at will (a goal swung behind a walker; a foe lying
+   within a step), a minute or two. The hub's task stops assuming a strike: a fork is banked where
+   its event happens, not where an Option named for the skill is on offer (`fork-bank.mjs`), and a
+   run is matched by its event, not a strike's name (`ownRun`, `runOf`, `fight-runs.mjs`).
+5. **Held to the bouts.** As with the head punch, whether a tier foretells the bouts is read off
+   the record over the changes made (`foretold`); a tier that does not is dropped.
+6. **The Mind's prices read again after a large change.** Its walk times, what a strike brings and
+   its pressure are fitted to the walk as it is (`assets/minds/`). A better walk under prices of
+   the old one can read worse, so a change that moves the ledger much is read under the prices as
+   they stand and again after they are fitted to it.
+7. **The work itself, in the ledger's order:** one footwork layer (every placing of a foot asks
+   the stance's stepper, `src/control/stance/gait.ts`, choosing between a turn on the spot and a
+   step off sideways or back); hints between the legs and the rest (an optional field any live
+   claim may add to the legs' goal without holding them, and the walk's phase given to the arms,
+   as the walk's own swing is, `Locomotion.arms`); and, beside them, a strike priced at whatever
+   part of the foe it reaches now, not one point and a window about it (below).
 
 ## How to add to it
 
