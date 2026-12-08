@@ -303,6 +303,14 @@ a bout's mean; a share is of the Skeleton's full life.
   ("interrupted: body is down"); without the brings, 8 of the low-kick holder's 65. The back
   step beside it lying is 7 more falls of 24, the Skeleton rolling into the sway. So the kicks
   the brings let go were not free: more of them as they are is more falls.
+- **Every knockout is of the Skeleton standing, and it stands a third of the bout.** From the
+  bouts read on `37bf04a0e` (22 each): the Arena's Warrior takes 0.027 of its life each second
+  it stands (0.58 a bout over 21 s) and 0.0003 each second it lies (0.013 over 46 s); holding
+  the low kick, 0.023 and 0.0015 (0.59 over 26 s, 0.07 over 47 s). All 10 and all 5 knockouts
+  came with it on its feet. At the standing rate its whole life is 37 to 44 s on its feet. Its
+  29 lying spells against the Arena's Warrior: 24 ended with it up, after 15 s at the median and
+  71 to 99 s in six of them; 5 lasted to the bout's end (median 74 s). Of its 29 falls 22 were
+  with something touching it, most as it held or punched.
 
 What follows from it for the bar: the Skeleton is down by 6 s and stays down for most of the
 minute, so the bar is met only by what the Warrior does to it lying, and that is two things
@@ -325,7 +333,12 @@ wind-up. What is not tried yet, in the order the readings point:
 2. the low kick's drill with a Skeleton that tries to rise, since the one lying still is not
    what a fight gives it;
 3. the back step beside a foe lying: priced right by its own model, it is still 14 s a bout of
-   nothing.
+   nothing;
+4. the Skeleton's rising. A body down for 46 s of a bout is a fault of its own, and on its feet
+   it loses life twenty to ninety times as fast as lying: were it up within a few seconds of each
+   fall it would stand some 50 s of the minute, more than the 37 to 44 s its life lasts there.
+   That would meet the bar by the punch, the low kick doing no more than now, so the owner's bar
+   then says little of the low attack; said here so it is not met unseen.
 
 ## What the owner sees, and what is known of each
 
