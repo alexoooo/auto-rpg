@@ -37,12 +37,15 @@
  *   for most of it, and what its Mind was running as it began;
  * - **its feet's landings**: how many times a foot of its stance met the ground while it was up
  *   (`StanceEnd.touching` turned on: the ground pushed on its sole), and each of them where the
- *   sole's middle was going along the ground faster than `SLIDING` over the reading before:
- *   when, which foot, that speed, where the stance was in its step (`StancePhase`), how far from
- *   its aim it landed where it was the foot of the stance's own step, and what its Mind was
- *   running. One faster than `STUB` is a **stub**: a planted foot does not move along the ground,
- *   and a step's foot is set down on it, not run into it. This is the plan's first definition (the
- *   footwork plan's step 1), which asks none of the ways a foot is placed what its swing was.
+ *   sole's middle was going along the ground faster than `SLIDING` over the reading before, or
+ *   which was the foot of the stance's own step and met the ground farther than `ASTRAY` from
+ *   its aim: when, which foot, that speed, where the stance was in its step (`StancePhase`), how
+ *   far from its aim it landed (null where it was no step of the stance's own), and what its
+ *   Mind was running. A **stub** is a foot meeting the ground before it is set down: by the
+ *   plan's first definition one faster than `STUB` (a planted foot does not move along the
+ *   ground); by its second, a step of the stance's meeting the ground away from its aim. A fresh
+ *   looker on ten landings from 0.8 to 5.2 m/s called none a stub (2026-12-08), so speed alone
+ *   does not tell one.
  *
  * A touch under way for longer than `BEFORE` (a body leaning on the other) is no new touch, so a
  * fall under one reads as untouched; how far apart the two were says which those are.
@@ -68,8 +71,13 @@ export const OVER = 0.5, MOVING = 0.25, CONE = Math.PI / 3;
 export const DROVE = 0.05;
 /** The shortest stretch of going backward kept as one, s. */
 export const STRETCH = 0.75;
-/** A landing faster than this along the ground, m/s, is kept one by one; one faster than `STUB` is a stub. */
-export const SLIDING = 0.5, STUB = 1;
+/**
+ * A landing faster than `SLIDING` along the ground, m/s, or one of the stance's own step farther than
+ * `ASTRAY` from its aim, m, is kept one by one. One faster than `STUB` is counted a stub by speed,
+ * one farther than `ASTRAY` from its aim a step gone astray: which of the two is a stub is the
+ * looker's to say on strips of them.
+ */
+export const SLIDING = 0.5, STUB = 1, ASTRAY = 0.1;
 /** How soon after a stub a fall counts as one that followed it, s. */
 export const AFTER = 1;
 
@@ -94,7 +102,7 @@ export function watchLapses(duel) {
     if (now - from >= STRETCH) one.backs.push([round(from), round(now), behind * 2 > now - from, doing]);
     one.back = null;
   };
-  /** Each foot of `one`'s stance that met the ground since its last reading: counted, and kept where it came fast (`SLIDING`). */
+  /** Each foot of `one`'s stance that met the ground since its last reading: counted, and kept where it came fast (`SLIDING`) or away from its step's aim (`ASTRAY`). */
   const landings = (one) => {
     const view = one.me.body.view, { ends, phase, own } = view.stance;
     for (const [name, end] of Object.entries(ends ?? {})) {
@@ -102,9 +110,9 @@ export function watchLapses(duel) {
       if (trail.at(-1)?.[0] === view.time) continue;
       if (end.touching && !foot.touching && trail.length === 2) {
         const [[t0, x0, z0], [t1, x1, z1]] = trail, speed = Math.hypot(x1 - x0, z1 - z0) / (t1 - t0);
+        const astray = own?.foot === name ? Math.hypot(end.middle.x - own.to[0], end.middle.z - own.to[1]) : null;
         one.landings++;
-        if (speed > SLIDING) one.landed.push([round(duel.clock), name, round(speed), phase,
-          own?.foot === name ? round(Math.hypot(end.middle.x - own.to[0], end.middle.z - own.to[1])) : null, one.doing]);
+        if (speed > SLIDING || astray > ASTRAY) one.landed.push([round(duel.clock), name, round(speed), phase, astray === null ? null : round(astray), one.doing]);
       }
       foot.touching = end.touching;
       trail.push([view.time, end.middle.x, end.middle.z]);
@@ -187,18 +195,30 @@ function meanOf(values) {
  * **The landings of a side's bouts** (`own`, each its lapses), each a bout with its error over
  * those that kept them: `landings`, its feet's; `stubs`, those faster than `STUB`, and
  * `stubsAMinute`, over the minutes it was up; `afterStubs`, how many of its falls came within
- * `AFTER` of a stub, of how many falls; and `fast`, how many landings came at each speed over
- * `SLIDING`, by a quarter of a metre a second (each its slowest): where `STUB` is set from.
+ * `AFTER` of one, of how many falls; `astray`, the same three of its stance's own steps that
+ * met the ground farther than `ASTRAY` from their aim (`stubs`, `aMinute`, `before`); `fast`, how
+ * many landings came at each speed over `SLIDING`, by a quarter of a metre a second, and
+ * `fromAim`, how many of those kept at each distance from their aim, by 5 cm (each bin its
+ * least): what a stub's line is set from.
  */
 function landingsOf(own) {
-  const stubbed = own.map(({ landed: [, kept] }) => kept.filter(([, , speed]) => speed > STUB)), fast = {};
-  for (const { landed: [, kept] } of own) for (const [, , speed] of kept) { const at = (Math.floor(speed * 4) / 4).toFixed(2); fast[at] = (fast[at] ?? 0) + 1; }
-  const after = own.flatMap(({ falls }, k) => falls.map(([at]) => stubbed[k].some(([time]) => time <= at && at - time <= AFTER)));
+  /** How many of `kept` fall in each bin of `width` of what `value` reads, each bin by its least. */
+  const binned = (value, width) => {
+    const by = {};
+    for (const { landed: [, kept] } of own) for (const one of kept) { const x = value(one); if (x !== null && x > 0) { const at = (Math.floor(x / width) * width).toFixed(2); by[at] = (by[at] ?? 0) + 1; } }
+    return Object.fromEntries(Object.entries(by).sort(([a], [b]) => a - b));
+  };
+  /** The landings `is` takes for a stub: each bout's, how many a bout and a minute up, and of the falls how many came within `AFTER` of one. */
+  const counted = (is) => {
+    const stubbed = own.map(({ landed: [, kept] }) => kept.filter(is));
+    const after = own.flatMap(({ falls }, k) => falls.map(([at]) => stubbed[k].some(([time]) => time <= at && at - time <= AFTER)));
+    return { stubs: meanOf(stubbed.map((one) => one.length)), aMinute: meanOf(own.flatMap(({ picks }, k) => picks?.[1] > 0 ? [stubbed[k].length / picks[1] * 60] : [])),
+      before: [after.filter(Boolean).length, after.length] };
+  };
+  const fast = counted(([, , speed]) => speed > STUB), astray = counted(([, , , , from]) => from > ASTRAY);
   return {
-    landings: meanOf(own.map(({ landed: [all] }) => all)), stubs: meanOf(stubbed.map((one) => one.length)),
-    stubsAMinute: meanOf(own.flatMap(({ picks }, k) => picks?.[1] > 0 ? [stubbed[k].length / picks[1] * 60] : [])),
-    afterStubs: [after.filter(Boolean).length, after.length],
-    fast: Object.fromEntries(Object.entries(fast).sort(([a], [b]) => a - b)),
+    landings: meanOf(own.map(({ landed: [all] }) => all)), stubs: fast.stubs, stubsAMinute: fast.aMinute, afterStubs: fast.before, astray,
+    fast: binned(([, , speed]) => speed > SLIDING ? speed : null, 0.25), fromAim: binned(([, , , , from]) => from, 0.05),
   };
 }
 

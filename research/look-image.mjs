@@ -27,8 +27,9 @@ export function bodyShape(spec) {
     const shape = segment.shape, value = (q) => q.value;
     if (shape.kind === "capsule") return { name: segment.name, capsules: [{ a: value(shape.from), b: value(shape.to), r: value(shape.radius) }] };
     if (shape.kind === "box") {
-      const c = value(shape.centre), size = [...value(shape.size)].sort((x, y) => x - y), half = size[2] / 2;
-      return { name: segment.name, capsules: [{ a: [c[0], c[1], c[2] - half], b: [c[0], c[1], c[2] + half], r: size[0] / 3 }] };
+      // Along its bottom, its thinnest side its height (a foot's): a sole on the ground is drawn on it.
+      const c = value(shape.centre), size = [...value(shape.size)].sort((x, y) => x - y), half = size[2] / 2, r = size[0] / 3, y = c[1] - size[0] / 2 + r;
+      return { name: segment.name, capsules: [{ a: [c[0], y, c[2] - half], b: [c[0], y, c[2] + half], r }] };
     }
     return { name: segment.name, capsules: [{ a: value(segment.proximal), b: value(segment.distal), r: TRUNK_RADIUS }] };
   });
@@ -45,16 +46,16 @@ function placed(segment, p) {
 }
 
 /**
- * **One panel's bodies**: each of `bodies` (`{ built, shape, colour }`, colour an RGB triple) as
+ * **One panel's bodies**: each of `bodies` (`{ built, shape, colour }`, colour an RGB triple, a capsule's own where its shape gives one) as
  * it stands now, its capsules in the panel's plane: along `heading` (a unit (x, z)) from `origin`
  * (world (x, z)) and up, the depth across it kept to draw the nearer over the farther.
  */
 export function drawBodies(bodies, { origin, heading }) {
   const across = [heading[1], -heading[0]];
-  return bodies.flatMap(({ built, shape, colour }) => shape.flatMap(({ name, capsules }) => capsules.map(({ a, b, r }) => {
+  return bodies.flatMap(({ built, shape, colour }) => shape.flatMap(({ name, capsules }) => capsules.map(({ a, b, r, colour: own }) => {
     const segment = built.segments.get(name), pa = placed(segment, a), pb = placed(segment, b);
     const plane = (p) => [(p[0] - origin[0]) * heading[0] + (p[2] - origin[1]) * heading[1], p[1], (p[0] - origin[0]) * across[0] + (p[2] - origin[1]) * across[1]];
-    return { a: plane(pa), b: plane(pb), r, colour };
+    return { a: plane(pa), b: plane(pb), r, colour: own ?? colour };
   })));
 }
 

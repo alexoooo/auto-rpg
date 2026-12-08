@@ -11,7 +11,9 @@
  * the knees down; `out`, the folder its files go in.
  *
  * It is drawn along the line from one body to the other as the first panel stood, so the two are
- * side by side in it and one walking round the other is seen to pass in front or behind. It writes
+ * side by side in it and one walking round the other is seen to pass in front or behind; each
+ * body's left foot green and its right orange, a mark standing up from each toe, and the ground
+ * marked every `TICK` along the line, so a foot sliding shows beside one planted. It writes
  * `strip.png` and `strip.json`: each panel's time, how far apart the two bodies' centres were, and
  * each side's being down, its speed over the ground (m/s) and the way its pelvis faced (rad, as a
  * heading is counted), which of its feet the ground bore (`StanceEnd.touching`), what its Mind
@@ -33,7 +35,26 @@ import { builtBout } from "./bout.mjs";
 /** The most panels a strip has: more are too small to read. */
 export const PANELS = 16;
 const COLOURS = [[60, 110, 210], [205, 70, 60]];
+/** Each body's feet, left and right, so a reader tells them apart: green and orange. */
+const FEET = { left: [40, 150, 70], right: [235, 140, 20] };
+/** A mark on the ground every so far along the strip's line, m, so a foot sliding is told from one planted; and how high a toe's mark stands, m. */
+const TICK = 0.1, TOE = 0.04;
 const r = (x) => +x.toFixed(4);
+/**
+ * `shape` (`bodyShape`) of a body built to `spec` with each foot it stands on in its own colour
+ * (`FEET`, by its side) and a mark standing up from its toe end, so which way it points shows.
+ */
+const feetMarked = (shape, spec) => {
+  const feet = new Map((spec.ends ?? []).filter((end) => end.kind === "foot").map((end) => [end.segment, end.name.endsWith("left") ? FEET.left : FEET.right]));
+  return shape.map((one) => !feet.has(one.name) ? one : { ...one, capsules: one.capsules.flatMap((c) => [{ ...c, colour: feet.get(one.name) },
+    { a: c.b, b: [c.b[0], c.b[1] + TOE, c.b[2]], r: c.r / 2, colour: feet.get(one.name) }]) });
+};
+/** The ground's marks about `origin` along `heading` (`drawBodies`' panel plane), every `TICK` m within `reach` m of it. */
+const ticks = (origin, heading, reach = 3) => {
+  const at = origin[0] * heading[0] + origin[1] * heading[1];
+  return Array.from({ length: Math.round(2 * reach / TICK) + 1 }, (_, k) => (Math.ceil((at - reach) / TICK) + k) * TICK - at)
+    .map((x) => ({ a: [x, -0.05, 0], b: [x, -0.01, 0], r: 0.004, colour: [190, 185, 170] }));
+};
 /** What a Mind weighed at its last decision, in brief (`Offer`); none for a Mind that says no offers. */
 const offersOf = (one) => (one.minded?.report?.engagement?.offers ?? []).map(({ name, worth, terms }) =>
   ({ name, worth: r(worth), ...(terms ? { seconds: r(terms.duration), dealt: r(terms.dealt), taken: r(terms.taken), range: r(terms.exit.range), down: r(terms.exit.down) } : {}) }));
@@ -53,7 +74,7 @@ if (!["left", "right", "both"].includes(about)) throw new Error(`about: left, ri
 
 const { world, duel, dispose } = await builtBout(left, right, gap);
 try {
-  const cast = SIDES.map((side) => duel.duelists[side]), shapes = cast.map((one, k) => ({ built: one.built, shape: bodyShape(one.built.spec), colour: COLOURS[k] }));
+  const cast = SIDES.map((side) => duel.duelists[side]), shapes = cast.map((one, k) => ({ built: one.built, shape: feetMarked(bodyShape(one.built.spec), one.built.spec), colour: COLOURS[k] }));
   const panels = [], frames = [];
   let heading = null, read = 0, wounds = [];
   /** A step of the bout, the blows that wounded in it kept: each side wounded its own line. */
@@ -70,7 +91,7 @@ try {
     const [a, b] = cast.map((one) => one.body.view.stance.centre), apart = Math.hypot(b.x - a.x, b.z - a.z);
     heading ??= apart > 1e-6 ? [(b.x - a.x) / apart, (b.z - a.z) / apart] : [1, 0];
     const origin = about === "left" ? [a.x, a.z] : about === "right" ? [b.x, b.z] : [(a.x + b.x) / 2, (a.z + b.z) / 2];
-    panels.push(drawBodies(shapes, { origin, heading }));
+    panels.push([...ticks(origin, heading), ...drawBodies(shapes, { origin, heading })]);
     frames.push({ time: +duel.clock.toFixed(2), apart: +apart.toFixed(2), blows: wounds,
       ...Object.fromEntries(SIDES.map((side, s) => [side, { down: cast[s].body.view.down, ...carriageOf(cast[s]), doing: cast[s].minded?.report?.engagement?.phase ?? null, offers: offersOf(cast[s]) }])) });
     wounds = [];
