@@ -2,7 +2,7 @@
 
 **Begun 2026-12-07. The ledger is built (step 1) and read after each of two changes; the low
 kick's bar is not met and no footwork is changed yet. Since 2026-12-08 the work is
-[the walk](#the-focus-the-walk) alone.** It is
+[the walk](#the-focus-the-walk) alone; [its baseline](#the-walks-baseline) is read.** It is
 the work after the head
 punch ([the cheaper proxy's plan](2026-12-06-a-cheaper-proxy-for-fights.md) holds that one, and
 the tiers this plan's changes are read on). It folds in the low kick's plan (begun 2026-12-05; its
@@ -23,6 +23,77 @@ owner's first and longest complaint, it is under every other line (the low kick 
 a blow on the way is thrown from it), and nothing of it has been changed yet. Its measures: a
 fresh looker on strips of a plain walk and a turn (none drawn yet), falls with nothing touching
 and the stubs (to be counted), and the man's mirror, the walk changed against the walk as it is.
+
+### The walk's baseline
+
+Read 2026-12-08, the game's code as at `db4dc7ce8` (the commits since touch only the hub's
+readings). The Arena's Warrior (`option-tuned-4c8515`, the configuration
+[below](#where-it-stands-for-whoever-takes-it-up)) against itself and against the Skeleton
+(`option-standard-57d140`), 22 bouts each, the league's gaps from both sides (`POST /lapses`;
+the record's lapses fact of `cb3f6aa26`, read at `b447244c0`). Each a bout's mean with its error;
+a count is of all 22 bouts.
+
+| The walk's line | Against itself | Against the Skeleton |
+| --- | --- | --- |
+| A bout, s | 33.0 ± 3.0 | 67.4 ± 6.5 |
+| Falls a bout; with nothing touching | 0.23 ± 0.11; 0.14 ± 0.08 | 0.59 ± 0.17; 0.32 ± 0.17 |
+| Stubs a bout; a minute up | 0.82 ± 0.18; 1.9 ± 0.4 | 1.32 ± 0.30; 1.4 ± 0.3 |
+| Falls within a second of a stub | 1 of 5 | 2 of 13 |
+| Its feet's landings a bout | 74 ± 5 | 93 ± 6 |
+| Seconds forward; sideways; backward | 6.8; 3.9; 2.30 ± 0.26 | 12.8; 4.5; 1.09 ± 0.20 |
+| Backward with the foe behind, s | 0.02 ± 0.01 | 0.12 ± 0.05 |
+| Changes of what its Mind runs, a second up | 5.3 ± 0.2 | 3.2 ± 0.3 |
+| The same in the two seconds before a fall with nothing touching | 14 ± 2.5 | 5.1 ± 1.2 |
+
+The Skeleton itself, against the Warrior: 1.32 ± 0.15 falls a bout, 1.86 ± 0.30 stubs (7.1 a
+minute up). Every fall with nothing touching in the mirror came on a walk to a kick's window;
+against the Skeleton, three of seven in a back step.
+
+- **A stub is a foot that slides along the ground once on it.** Counted in the lapses
+  (`hub/lapses.mjs`, `2850ca034` and `b447244c0`): each touch of a foot (off the ground under
+  0.05 s is the same touch) and how far its sole's middle went from where it met the ground
+  while the ground bore it; past 0.25 m, a stub. Set by three fresh lookers on thirty touches
+  drawn close (`POST /strips` with `scale` 300, each foot coloured, a mark at its toe, the
+  ground ticked every 0.1 m). The plan's first definition, a foot meeting the ground fast,
+  failed: ten landings from 0.8 to 5.2 m/s held no stub, and how far a step met the ground from
+  its aim (to 0.8 m) told none apart either. How far it slid did: every touch that slid 0.3 m
+  or more was a swing foot dragged flat or heel first along the floor (0.31 to 0.89 m); every
+  one under 0.1 m a step set down that held its place to about a centimetre; from 0.1 to
+  0.25 m a toe that caught and skidded and a kicking toe poking the floor sat beside steps
+  that slid in as they landed. So the line counts what was always a stub, and a toe's brief
+  catch is not counted; the lapses' `slid` gives the whole spread. A dragged swing foot is
+  what the owner's stub looks like here: the foot barely lifts (under 1 to 2 cm) and skates.
+- **A looker's verdict on the walk and the turn: no, and no.** A fresh agent on the mirror's
+  walk in from 5 m (0 to 3 s) and on the Warrior walking round the Skeleton lying (3.4 to
+  6.4 s), each 16 panels from the side; the faults it named, largest first:
+  1. *A crouch, "sitting" while it walks*: the knees 0.15 to 0.3 m ahead of the feet, the hips
+     behind the knees, the trunk upright or tilted back, the leg a "Z"; no straight stance leg
+     under the body at mid-stance. The head is never ahead of the feet. Against the owner's
+     "about to topple forward", what is drawn is a crouch with the trunk back.
+  2. *A shuffle*: the feet together, their soles overlapping front to back in most panels;
+     real strides (0.45 to 0.6 m) only at the end of the walk in. Turning, steps under 0.25 m
+     about 0.2 s apart.
+  3. *Feet set on end*: a lifted foot toe-down low behind the stance shin; turning, one foot
+     standing on its toe.
+  4. *A stiff straddle while turning*: both legs straight, one splayed 0.4 to 0.5 m sideways
+     on its toe, at 0.09 m/s.
+  5. *The back step folds*: the head drops 0.5 m and the trunk pitches over bent knees (the
+     strip ends there; that bout's Warrior was down at 7.5 s).
+  6. *The rhythm*: irregular walking in (one foot bearing 0.4 s), a step every panel turning.
+  7. *The pace and the pick*: 0.2 to 0.4 m/s for the first 1.4 s from a stand; moving at
+     0.4 to 1.1 m/s while its Mind says "hold"; the pick flipping run, hold, staggered every
+     panel or two; the pelvis swinging about ±14° walking straight at the foe.
+
+  What looked right: walking in, the last two steps (0.5 to 0.6 m strides, the front shin
+  upright, the trunk up, the feet flat), a steady guard and a steady head height.
+- **What the close strips do not show**: the toes are not drawn (a foot's touch can be just
+  ahead of its drawn toe end); the facts' feet borne lag or lead the drawing by about a panel;
+  a side view hides a foot crossing or dragging sideways.
+
+What follows, largest first by the looker and the counts: the crouch and the short shuffling
+step (one carriage, under every line), the swing that does not clear the ground (the stubs), the
+turn by a straddle, the back step's fold, and the walk's slow start. Each a change of its own,
+read on the lines above and the man's mirror.
 
 The low kick's bar and the Mind's prices against the Skeleton are not worked meanwhile. Their
 findings stay below as they stand; the Skeleton's bouts are one more reading of the walk, not its
@@ -86,7 +157,8 @@ Written 2026-12-08 on the laptop (`ao-d2`), before the focus above.
   measures, so it is measured after that table is decided, not before.
 - **Footwork** has its findings under [found wanting](#found-wanting) and no change yet. The
   ledger reads its lines in every bout (falls with nothing touching, backward seconds, changes
-  of pick); the stubs are not counted, and a plain walk has had no looker.
+  of pick, and since 2026-12-08 the stubs); a plain walk and a turn have had a looker ([the
+  walk's baseline](#the-walks-baseline)).
 - **On this laptop** the low kick's looks are uncommitted under
   `research/looks/man/low-kick-front/` (two changed and 21 new, the hub's looks and probes of
   its task), and so is the last line of `hub/log.jsonl`, the hub's own. `npm run
@@ -230,8 +302,8 @@ What it says, each read by a fresh agent on strips where it is a look:
 - **The Mind changes what it runs 4 to 7 times a second**, a walk by another gait or to another
   window, a hold, a back step. It searches ten times a second (`rethink` 0.1). What a change
   of gait in the middle of a step does to the feet is not read.
-- Not read by a looker: a plain walk's carriage (no strip of one yet), and stubs (the strips
-  are too small to tell a toe from a heel; a strip needs a closer view of the feet).
+- Read since in [the walk's baseline](#the-walks-baseline): a plain walk's carriage and the
+  stubs (the strips were too small to tell a toe from a heel; they are now drawn closer).
 
 ### Read again after each change
 
@@ -430,7 +502,7 @@ Each row is one of the owner's observations. The findings behind a row are under
 
 | What the owner sees | What may cause it | The ledger's line that reads it | How far it is known |
 | --- | --- | --- | --- |
-| A foot stubs into the ground and the fighter falls | A swing clears the ground by 5 cm; a foot stepping back lands toes first | Stubs a minute; falls within a second of one | Guessed: nothing counts a stub, and none was seen in two falls a looker read |
+| A foot stubs into the ground and the fighter falls | A swing clears the ground by 5 cm; a foot stepping back lands toes first | Stubs a minute; falls within a second of one | Counted and seen ([the walk's baseline](#the-walks-baseline)): a swing foot dragged along the floor, 0.8 to 1.3 a bout; 3 of 18 falls within a second of one |
 | Walking backwards at random, "discombobulated" | The walk goes the way asked at once while the heading turns 1 rad/s; a new pick every 0.2 s; a walk to a strike faces the foe | Seconds walked backwards, each with its details | Counted: all but two stretches are the Warrior backing off a foe lying (the first reading); the foe behind not found |
 | A downed foe is not attacked; the Warrior walks round it strangely | The walk to a lying body wanders and ends wide; the low kick is priced at one point | Seconds from a foe going down to the first blow at it; seconds in reach with no blow begun | Counted and seen: 31 s a bout, the Warrior parked 1.5 m off holding (the first reading) |
 | Walking, the body looks about to topple forward | Not known. The pelvis held upright with no hip hinge is one guess | The trunk's pitch and the head's lead over the feet while walking; a fresh looker on a plain walk | Not explained |
@@ -501,7 +573,8 @@ Each step lands on main and can be picked in the game before it is judged.
    did then (a hold, a back step, a walk, a strike, down itself). `POST /lapses` with `starts`
    plays at that many gaps from both sides, for a reading the league's 22 bouts are too few
    for. A Mind's part is read by leaving it out: `option-tuned-without-<reading>` and the
-   presets that change one number, each played the same bouts. Not built: the stubs.
+   presets that change one number, each played the same bouts. The stubs since ([the walk's
+   baseline](#the-walks-baseline)): a foot that slid 0.25 m along the ground while it bore.
    What each costs in a bout is read off the record, so the largest is worked first.
 2. **The ledger read on every change, whatever it is for.** The effects are intertwined, so no
    change is judged on its own line alone: each reports every line beside its baseline's, as the
