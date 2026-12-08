@@ -490,6 +490,10 @@ held (`entrantOf`, `hub/recipe.mjs`, adds it to the Warrior). Read in the hub's 
 - **Bouts are played by the hub.** An agent's shell is refused `match`, `measure`, `evaluate`
   and every `research/` script, so the ledger's bouts and each variation's meeting with its
   baseline are runs of the hub's.
+- **Done: the hub measures a matchup** (`POST /measures { by, entrants, fits, write }`,
+  `hub/server.mjs`): the measuring command on one matchup, on the hub's one queue and within a
+  budget of hours, its log under `.tmp/measures/`. It is how a body the Mind has no bouts of
+  gets them (step 5).
 
 ## How to add to it
 
