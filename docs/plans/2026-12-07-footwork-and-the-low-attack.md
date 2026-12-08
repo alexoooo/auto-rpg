@@ -253,6 +253,17 @@ while upright stands the hips over it by `lowered`, so a walk upright is held hi
 height its steps were found to reach from. Which of the three makes the crouch the looker saw,
 and by how much, is the task's next reading.
 
+Traced on the walk cell's own trials (a lone man, option-ranked, the locomotion drill's script),
+mean height and knee flexion while moving, the stance as it is against upright: walking, upright
+stands at 0.98 to 1.02 m with its knees about 0.3 rad at every way and pace (the stance as it is,
+0.96 to 0.99 m and 0.4 to 0.6 rad). The crouch the looker saw is the run's: forward at 2.5 m/s
+both sink alike, 0.895 and 0.892 m, knees 0.75 rad, and upright does not reach a run, whose cycle
+drives the legs. So it is walk-run's, every body's. The other bent knees in the strips are the
+guard's standing pose before and between steps, which upright leaves as it is. The gait change's
+rise (change 2) was tried for upright alone (the walk's height not risen from the dip): its probe
+on the walk cell moved no trial (32 of 32, value 1.94, moved 0), and in bouts it moved within
+noise, so it was reverted, not committed.
+
 The low kick's bar and the Mind's prices against the Skeleton are not worked meanwhile. Their
 findings stay below as they stand; the Skeleton's bouts are one more reading of the walk, not its
 goal. (The three mirrors the brings were fitted on are in the record of the desktop,
