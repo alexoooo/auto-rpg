@@ -175,6 +175,39 @@ stubs are the next fault by size, read on this walk and the old.
 Kept pickable beside the stance as it is; the Arena's Warrior keeps `stance/stance` until the
 owner sees both.
 
+`stance/vault`, replaced by `stance/upright` in the same commit, read the same as `stance/stance`
+to four places on the walk in; it was selectable and measured, and its removal is the owner's to
+hear (the guide's note to the owner).
+
+**Why upright falls and stubs more**, read 2026-12-08 (strips of its stubs and falls with nothing
+touching, a fresh looker on them, and traces of the walk in):
+
+1. *A fault of the change itself, mended*: a skill that moves the goal's height after the legs
+   (the learned run adds its own height action) kept the walk's height stale, and the upright
+   stance held that, throwing the run's away. The walk's height is now carried as how far the
+   goal is lowered for the carriage (`StanceGoal.lowered`), over whatever height the goal has.
+   With it the walk ins that fell at 1.7 to 1.8 s in the mirror stand (three redrawn); read again,
+   44 bouts: won 9 of 22 and 22 of 22; falls 0.50 ± 0.17 and 0.36 ± 0.10 (0.23 and 0.59 the walk
+   as it is), with nothing touching 0.18 ± 0.08 and 0.09 ± 0.06 (0.14 and 0.32); stubs 1.50 ± 0.25
+   and 2.23 ± 0.50 (0.82 and 1.32).
+2. *The stubs and falls left*: 22 of upright's 82 stubs come in the walk in's first 6 s. A fresh
+   looker on six of them and four of its falls: the stubs are mostly the trailing foot "dragged,
+   not lifted" at the start of its swing, arriving beside the other foot, after which the man
+   "stands feet-together for a long time"; the swing before is often "a very high heel kick
+   behind"; and three of the four falls go "backward or straight down into a sit", with no step
+   back to catch them (the fourth pitches forward over the Skeleton lying under it). Traced
+   through one such walk in (the mirror at 4 m), the stance is not running from 0.66 to 1.41 s:
+   walk-run's run has taken the legs (the Mind asks a run's speed and a foot has landed), and from
+   the straight-legged body its cycle sinks the centre of mass 12 to 17 cm in 0.1 s, a knee at
+   1.5 rad, twice, going 0.15 to 0.4 m/s; it hands the legs back after its landings, and the walk
+   resumed rises from the sunk height (`RISING_SECONDS`). The walk as it is, in the same bout,
+   has not run by 1.4 s: it steps on, its centre of mass 0.94 to 0.99 m over the soles.
+
+So the cost is where the upright walk meets the run: the run starts sooner from it, and its
+cycle, made for the walk as it is, sinks a body that stands at its full height. The guide's guess,
+the swing's 5 cm bump no longer clearing under a higher hip, is not what the strips show first;
+the drag at the start of the swing comes in and after these runs, and is read once they are.
+
 The low kick's bar and the Mind's prices against the Skeleton are not worked meanwhile. Their
 findings stay below as they stand; the Skeleton's bouts are one more reading of the walk, not its
 goal. (The three mirrors the brings were fitted on are in the record of the desktop,

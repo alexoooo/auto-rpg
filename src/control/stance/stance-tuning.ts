@@ -30,8 +30,8 @@ export interface StanceTuning {
   /** How a stance walks (`STANCE_GAIT`). */
   readonly gait?: GaitTuning;
   /**
-   * Whether a walk carries the centre of mass at the height its goal gives a walk
-   * (`StanceGoal.upright`, the body's height in its reference pose), less what its steps need
+   * Whether a walk carries the centre of mass at its goal's height raised out of a carriage's
+   * lowering (`StanceGoal.lowered`: the body's height in its reference pose), less what its steps need
    * (`heightLimits`), and not at a carriage's standing pose under it: a few centimetres under,
    * the knees are bent half a radian over a foot under the hip. None, it does not.
    */

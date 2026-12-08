@@ -198,7 +198,7 @@ function planAcross(s: Stance, goal: StanceGoal, stance: readonly FootState[], p
 
 /**
  * The plan's height limits. No higher than the goal's height (walking upright, `StanceTuning.upright`,
- * the height it gives a walk: `StanceGoal.upright`) less the walk's crouch for its steps
+ * raised by what it is lowered for a carriage: `StanceGoal.lowered`) less the walk's crouch for its steps
  * (`paceToward`), nor than each leg reaches with its knee bent by
  * `STANCE_KNEE_BEND`, its hip carried as the plan carries the centre of mass: a stance leg from its
  * ankle, a swinging leg from where its ankle will be when its sole lands, its hip where the plan
@@ -218,8 +218,8 @@ function heightLimits(s: Stance, goal: StanceGoal, stance: readonly FootState[],
   { high: number; floors: [FootState, number, SoleEnd][] } {
   const { feet } = s, { plan, reading, step } = s.state, { bend, spare, upright } = s.tuning, { hipAt, ankleAt, kneeAt, shank, footTurn } = s.scratch;
   const r = plan.at, u = plan.velocity, c = reading.centre;
-  const walking = upright && goal.upright !== undefined && !goal.halt && stepsOfItself(s, goal) && !!goal.walk;
-  let high = (walking ? goal.upright! : goal.height) - s.state.crouch;
+  const walking = upright && goal.lowered !== undefined && !goal.halt && stepsOfItself(s, goal) && !!goal.walk;
+  let high = goal.height + (walking ? goal.lowered! : 0) - s.state.crouch;
   const floors: [FootState, number, SoleEnd][] = [];
   let landX = r.x, landZ = r.z;
   const landing = phasing.phase === "swing" ? phasing : null;
