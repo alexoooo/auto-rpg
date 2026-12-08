@@ -16,7 +16,10 @@
  *   holding a variation being developed is not rated, `developing`), which it is read on and
  *   against, in fights and in bouts, until it closes; or until the owner has it drawn again
  *   (`POST /tasks/<id>/panel { by: "owner" }`, a `panel` fact), as a task opened then would have
- *   it: its code is measured again against it, and its trial and finish run again. Opened with a
+ *   it: its code is measured again against it, and its trial and finish run again. The owner may
+ *   allow it a cost in fights for how it moves (`POST /tasks/<id>/trade { by: "owner", cost,
+ *   note }`, a `trade` fact, `Trade`): its gate, mirror and trial ask only that it lose no more,
+ *   and its finish that it also fall and stub less and look like the motion. Opened with a
  *   bar (`bar: { against, within, share }`, the owner's words for it its `note`: its fighters
  *   holding the skill beat that fighter of the record within so many seconds in so many of their
  *   bouts against it), the bar's opponent is on its panel, and its finish is met only where the
@@ -226,9 +229,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   const shown = (s, code = codeKey()) => {
     const { task: id, body, variation, cell, hub } = s.task, offered = s.candidate, looked = offered?.look ?? s.baseline?.look ?? null, step = stepOf(s, code), fights = fightsOn(s);
     const search = searchOf(variation, code);
-    const stages = stagesOf(s, step, code, { doing: running.get(id) ?? null, queued: (kind) => jobs.has(`${kind} ${id}`), winning: !notWinning(fights), search });
+    const stages = stagesOf(s, step, code, { doing: running.get(id) ?? null, queued: (kind) => jobs.has(`${kind} ${id}`), winning: !notWinning(fights, s.task.trade), search });
     return { id, workflow: "skill", step, holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null,
-      next: mine(s) ? nextOf(id, step, stages, { holder: holders.get(id) ?? null, fights, error: errors.get(id) ?? null, probing: running.get(id) === "probe" || jobs.has(`probe ${id}`), best: backTo(s, fights), asked: queued.has(id) || holders.get(id)?.by === "hub" }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
+      next: mine(s) ? nextOf(id, step, stages, { holder: holders.get(id) ?? null, fights, trade: s.task.trade, error: errors.get(id) ?? null, probing: running.get(id) === "probe" || jobs.has(`probe ${id}`), best: backTo(s, fights), asked: queued.has(id) || holders.get(id)?.by === "hub" }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
       input: { instruction: instruction(id, { bar: s.task.bar, search }), body, variation, cell, hub, curriculum: LEVELS, panel: s.task.panel ?? null, bar: s.task.bar ?? null, search, searches: searchesOf(variation, code) },
       facts: s.facts, baseline: s.baseline, fights: fights ?? null, foretold: foretold(s.changes.map(({ before, after }) => saidOf(before, after))), candidate: offered, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
       looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], shows: looked ? showsOf(looked) : [],
@@ -705,7 +708,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       const reading = fightsOn(s), fights = reading && !reading.failed ? { gap: reading.gap, se: reading.se, read: reading.read } : null;
       const last = step.mirror ? s.facts.findLast((f) => f.type === "ran" && f.run === step.run && f.code !== code && f.rated?.pooled?.se && readNow(s, f.at)) : null;
       const { rated, said, played } = step.mirror ? await mirror({ s, facts, spar, bouts, before: last && { code: last.code, ...last.rated.pooled } })
-        : await finish({ s, facts, fight, commit: repo.head(), by: `hub, ${id}'s ${step.run}`, best: !!step.best, notWorse: !!step.notWorse });
+        : await finish({ s, facts, fight, commit: repo.head(), by: `hub, ${id}'s ${step.run}`, best: !!step.best, notWorse: !!step.notWorse,
+          looks: !!s.baseline?.look && s.facts.findLast((f) => f.type === "verdict" && !f.candidate && f.look === s.baseline.look)?.looks === true });
       mkdirSync(join(root, dir), { recursive: true });
       const log = `${dir}/${step.run}-${Date.now().toString(36)}.log`;
       writeFileSync(join(root, log), `${said}\n${played ? `${JSON.stringify(played)}\n` : ""}`);
@@ -890,7 +894,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (at !== "change") return refuse(409, `it is ${at}: a run is on a code kept and looked at`);
       if (INSTALL.some((one) => one.run === step.run) && !step.prices && searchOf(s.task.variation) && !s.facts.some((f) => f.type === "tuned")) return refuse(409, "it is not tuned: its search ends before it is installed (the recipe's step 4)");
       if (step.mirror ? mirrorRefusal(bouts) : bouts !== undefined) return refuse(400, step.mirror ? mirrorRefusal(bouts) : "bouts: its mirror's alone");
-      if (!step.prices && notWinning(fightsOn(s))) return refuse(409, notWinning(fightsOn(s)));
+      if (!step.prices && notWinning(fightsOn(s), s.task.trade)) return refuse(409, notWinning(fightsOn(s), s.task.trade));
       const missing = step.after.filter((before) => !ranOf(s, before)), unmet = missing.filter((before) => unmetOf(s, before));
       if (unmet.length) return refuse(409, `its ${unmet.join(", ")} found it fighting no better than the fighter it was made from: develop it until it does, then run ${unmet.join(", ")} again`);
       if (missing.length) return refuse(409, `${missing.join(", ")} first: the recipe's order`);
@@ -963,6 +967,22 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       commitRecord(`${id}: its panel drawn again, judged on and against ${panel.join(", ")} (was ${s.task.panel.join(", ")})${limp.length ? `; said not to fight back, on no panel from here on, ${limp.join(", ")}` : ""}`);
       holders.delete(id);
       queue(id);
+      return answer(200, shown(stateOf(id)));
+    },
+
+    /**
+     * Task `id`'s trade set at the owner's word alone (`Trade`): `cost`, the share of a bout its
+     * skill may lose in fights for how it moves, from its next mirror, trial and finish on.
+     */
+    trade(id, { by, cost, note }) {
+      const s = stateOf(id);
+      if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: set there`);
+      if (by !== "owner") return refuse(409, "what a skill may cost in fights for how it moves is the owner's word alone");
+      if (s.closed) return refuse(409, "it is closed");
+      if (typeof cost !== "number" || !(cost >= 0 && cost < 0.5)) return refuse(400, "cost: the share of a bout it may lose, from 0 to under a half");
+      const said = typeof note === "string" && note.trim() ? { note: note.trim() } : {};
+      record({ type: "trade", at: now(), by, task: id, cost, ...said });
+      commitRecord(`${id}: its trade set, ${cost} a bout in fights for how it moves`);
       return answer(200, shown(stateOf(id)));
     },
 

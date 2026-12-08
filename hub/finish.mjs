@@ -62,11 +62,11 @@ export async function mirror({ s, facts, spar, bouts = MIRROR_BOUTS, before = nu
   const [{ base, holder }] = subjectsOf(facts(), s.task), from = fighterId(base), fighter = fighterId(holder), signed = (x) => `${x >= 0 ? "+" : ""}${x}`;
   const tried = await spar(holder, { id: from, configuration: base }, bouts / 2), played = tried.bouts ?? [];
   const pooled = meanOf(played.map((b) => SCORE[b.outcome] - 0.5)), tally = ["won", "drawn", "lost"].map((o) => played.filter((b) => b.outcome === o).length);
-  const met = pooled.se !== null && pooled.mean >= -2 * pooled.se, [best, rating] = [...ratingsOf(facts())].sort((a, b) => b[1] - a[1])[0] ?? [null, null];
+  const cost = s.task.trade ?? 0, met = pooled.se !== null && pooled.mean >= -cost - 2 * pooled.se, [best, rating] = [...ratingsOf(facts())].sort((a, b) => b[1] - a[1])[0] ?? [null, null];
   const since = before && pooled.se !== null ? { code: before.code, mean: Math.round((pooled.mean - before.mean) * 1000) / 1000, se: Math.round(Math.hypot(pooled.se, before.se) * 1000) / 1000 } : null;
   const carriage = carried(played, played);
   const said = played.length ? `${met ? "met" : "not met"}: ${signed(pooled.mean)} ± ${pooled.se} a bout over a half, ${fighter} against itself without ${s.task.variation} (${from}) in ${pooled.bouts} bouts, ${tally.join("-")}, `
-    + `met unless under a half by more than twice its error${since ? `; ${signed(since.mean)} ± ${since.se} on its mirror on ${since.code}, ${signed(before.mean)} ± ${before.se} over ${before.bouts}` : ""}${carriage ? `\n${carriage.said}` : ""}`
+    + `met unless under a half${cost ? ` less its trade's ${cost}` : ""} by more than twice its error${since ? `; ${signed(since.mean)} ± ${since.se} on its mirror on ${since.code}, ${signed(before.mean)} ± ${before.se} over ${before.bouts}` : ""}${carriage ? `\n${carriage.said}` : ""}`
     : `not met: its mirror was not played, ${tried.refused ?? tried.failed ?? "no bouts"}`;
   return { rated: { met, mirror: { fighter, from, tally, ...(since ? { since } : {}) }, pooled, ...(carriage ? { carriage } : {}), record: { fighter: best, rating }, fighters: [] }, said, played };
 }
@@ -99,6 +99,20 @@ export function paired(mine = [], theirs = [], opponents = []) {
 function pairsOf(mine = [], theirs = [], opponents = []) {
   const at = (b) => `${b.opponent} ${b.gap} ${b.left}`, base = new Map(theirs.map((b) => [at(b), b]));
   return mine.filter((b) => opponents.includes(b.opponent) && base.has(at(b))).map((b) => [b, base.get(at(b))]);
+}
+
+/**
+ * **A finish read under a task's trade** (`Trade`: `cost` a bout the owner allows for how it
+ * moves): whether its holders scored no worse than `cost` under their bases by more than twice its
+ * error (`fights`); whether they fell with nothing touching and stubbed less than their bases, each
+ * by more than twice the error of the difference (`carried`, from `carriage`); whether a look of the
+ * code says it looks like the motion (`looks`); and that in words.
+ */
+function tradeOf(cost, pooled, carriage, looks) {
+  const fights = pooled.se !== null && pooled.mean >= -cost - 2 * pooled.se;
+  const less = (name) => { const h = carriage?.holder[name], b = carriage?.base[name]; return !!h && !!b && h.se !== null && b.se !== null && b.mean - h.mean > 2 * Math.hypot(h.se, b.se); };
+  const carried = less("untouched") && less("stubs");
+  return { fights, carried, looks, said: `its trade: ${fights ? "no worse" : "worse"} than its ${cost} a bout; falls with nothing touching and stubs ${carried ? "fewer" : "not fewer"} than without it, past twice their error; its look ${looks ? "says" : "does not say"} it looks like the motion` };
 }
 
 /** Each pair's difference: a win one, a draw a half. */
@@ -145,7 +159,7 @@ const line = (one, variation) => `${one.fighter} (${one.from} with ${variation})
  * `by`: the reading (`rated`: met, the record, each fighter's compute and bouts against its base's)
  * and what it says.
  */
-export async function finish({ s, facts, fight, commit, by, best: onlyBest = false, notWorse = false }) {
+export async function finish({ s, facts, fight, commit, by, best: onlyBest = false, notWorse = false, looks = false }) {
   const { variation, bar } = s.task, unmet = neverOnOffer(s.facts), twin = twins(s.facts), played = [], all = [], held = [], bases = [];
   for (const { base, holder, opponents: panel } of subjectsOf(facts(), s.task).slice(0, onlyBest ? 1 : undefined)) {
     const from = fighterId(base);
@@ -164,11 +178,14 @@ export async function finish({ s, facts, fight, commit, by, best: onlyBest = fal
   }
   const computes = computeOf(facts()), [best, rating] = [...ratingsOf(facts())].sort((a, b) => b[1] - a[1])[0] ?? [null, null];
   const fighters = played.map((one) => ({ ...one, compute: computes.get(one.fighter) ?? null }));
-  const pooled = meanOf(all), better = pooled.se !== null && (notWorse ? pooled.mean >= -2 * pooled.se : pooled.mean > 2 * pooled.se);
+  const pooled = meanOf(all), cost = s.task.trade, carriage = carried(held, bases);
+  // With a trade (`Trade`), no worse than its cost by more than twice its error, and its finish only where it carries itself better and looks like the motion.
+  const traded = cost !== undefined ? tradeOf(cost, pooled, carriage, looks) : null;
+  const better = pooled.se !== null && (traded ? traded.fights && (notWorse || traded.carried && looks) : notWorse ? pooled.mean >= -2 * pooled.se : pooled.mean > 2 * pooled.se);
   // A run asked only that the skill be no worse (`notWorse`, a trial) reads the bar and is not held to it: the bar asks more than that.
-  const barred = bar ? barOf(bar, held, bases) : null, met = better && (notWorse || !barred || barred.met), carriage = carried(held, bases);
+  const barred = bar ? barOf(bar, held, bases) : null, met = better && (notWorse || !barred || barred.met);
   const said = [`${met ? "met" : "not met"}: ${pooled.mean >= 0 ? "+" : ""}${pooled.mean} ± ${pooled.se} a bout over ${pooled.bouts} pairs of ${played.filter((one) => one.against).length} fighters, `
-    + `met ${notWorse ? "unless worse" : "where better"} by more than twice its error${barred ? `; ${barLine(barred)}${notWorse ? " (read here, asked of its finish)" : ""}` : ""}; the record ${best} at ${rating}`,
-    ...(carriage ? [carriage.said] : []), ...fighters.map((one) => line(one, variation))].join("\n");
-  return { rated: { met, ...(barred ? { bar: barred } : {}), pooled, ...(carriage ? { carriage } : {}), record: { fighter: best, rating }, fighters }, said };
+    + `met ${traded ? `unless worse than its trade's ${cost} a bout${notWorse ? "" : ", where it carries itself better and looks like the motion"}` : notWorse ? "unless worse" : "where better"} by more than twice its error${barred ? `; ${barLine(barred)}${notWorse ? " (read here, asked of its finish)" : ""}` : ""}; the record ${best} at ${rating}`,
+    ...(carriage ? [carriage.said] : []), ...(traded && !notWorse ? [traded.said] : []), ...fighters.map((one) => line(one, variation))].join("\n");
+  return { rated: { met, ...(barred ? { bar: barred } : {}), pooled, ...(carriage ? { carriage } : {}), ...(traded ? { trade: { cost, fights: traded.fights, carried: traded.carried, looks } } : {}), record: { fighter: best, rating }, fighters }, said };
 }

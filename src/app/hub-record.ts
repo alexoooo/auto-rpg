@@ -214,7 +214,27 @@ export interface SkillTask {
   readonly panel?: readonly string[];
   /** The bar it is held to, fixed as it opened, where it was opened with one. */
   readonly bar?: Bar;
+  /** What its skill may cost in fights for how it moves, a bout, where one was set (`Trade`). */
+  readonly trade?: number;
   /** Who asked its bar and on whose word, in their words. */
+  readonly note?: string;
+}
+
+/**
+ * **What a task's skill may cost in fights for how it moves**, set by `POST
+ * /tasks/<id>/trade` (the skill recipe says on whose word): its mirror, trial and fight gate are met where it scores no worse than
+ * `cost` a bout under the fighter without it by more than twice its error; and its finish only
+ * where, beside that, its holders fell with nothing touching and stubbed less than their bases by
+ * more than twice the error of the difference, and a look of the code as it stands says it looks
+ * like the motion.
+ */
+export interface Trade {
+  readonly type: "trade";
+  readonly at: string;
+  readonly by: string;
+  readonly task: string;
+  readonly cost: number;
+  /** On whose word, in their words. */
   readonly note?: string;
 }
 
@@ -483,7 +503,7 @@ export interface Reported {
   readonly note: string;
 }
 
-export type SkillEvent = SkillTask | Drawn | Measured | Changed | Judged | Verdict | Tuning | Priced | Tuned | Probed | Ran | Ended | Reported;
+export type SkillEvent = SkillTask | Drawn | Trade | Measured | Changed | Judged | Verdict | Tuning | Priced | Tuned | Probed | Ran | Ended | Reported;
 /**
  * A fighter said not to fight back, by the one whose word draws a panel: on no panel drawn after
  * (`strongest`). The game cannot say it: it admits a body whose Mind pulls nothing to a fight
@@ -932,6 +952,7 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
       case "tuning": t.tuning = e; t.candidate = null; t.approved = null; break;
       case "tuned": t.tuning = null; t.candidate = e.kept === "best" && e.look ? e : null; t.approved = null; break;
       case "panel": t.task = { ...t.task, panel: e.panel }; t.drawn = e.at; break;
+      case "trade": t.task = { ...t.task, trade: e.cost }; break;
       case "priced": case "probed": case "ran": case "reported": break;
       case "reopened": t.closed = false; break;
       case "closed": t.closed = true; break;

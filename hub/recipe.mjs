@@ -141,9 +141,13 @@ export const unmetOf = (s, name) => s.facts.findLast((f) => f.type === "ran" && 
  * Why a skill is not trialled or installed yet, its fight reading (`fights`, its code's measure's,
  * every one read at the states its gate decides at, `FIGHT_GATE`) not showing it helps: holding
  * it, the fight's gap ahead of not holding it above twice its error. Null where it shows so: its trial
- * and installing cost hours, spent only on a skill that wins.
+ * and installing cost hours, spent only on a skill that wins. A task with a `trade` (`Trade`: a cost
+ * in fights the owner allows for how it moves) asks only that it fight no worse there, its gap not
+ * under none by more than twice its error: what it may cost is read in bouts, by its mirror, trial
+ * and finish.
  */
-export const notWinning = (fights) => !fights ? "its fights are not read" : fights.failed ? `its fights are not read: ${fights.failed}`
+export const notWinning = (fights, trade) => !fights ? "its fights are not read" : fights.failed ? `its fights are not read: ${fights.failed}`
+  : trade !== undefined ? (fights.gap >= -2 * fights.se ? null : `it fights worse: holding it, the fight is ${fights.gap} ± ${fights.se} behind not holding it, at ${fights.read} states; its trade allows a cost in bouts, read by its mirror, not a loss here`)
   : fights.gap > 2 * fights.se ? null
   : `it does not fight better yet: holding it, the fight is ${fights.gap} ± ${fights.se} ahead of not holding it, at ${fights.read} states; develop it until that gap is above twice its error`;
 
@@ -209,7 +213,7 @@ export function stagesOf(s, step, code, { doing = null, queued = () => false, wi
  * its method, path and body, `by` the caller), preceded by a take (`then` the call after it) where
  * no one holds it. The instruction says why; this says what, so an agent reads one line a turn.
  */
-export function nextOf(id, step, stages, { holder = null, fights, error = null, probing = false, best = null, asked = true } = {}) {
+export function nextOf(id, step, stages, { holder = null, fights, trade, error = null, probing = false, best = null, asked = true } = {}) {
   const post = (action, body = {}) => ({ method: "POST", path: `/tasks/${id}/${action}`, body: { by: "<you>", ...body } });
   const hub = (say) => ({ who: "hub", say: `${say}: GET /tasks/${id}?wait=${WAIT} returns once it moves`, call: null });
   // The hub stops no task and reverts nothing, so a run of changes short of the best is said here, where the next one is chosen.
@@ -233,7 +237,7 @@ export function nextOf(id, step, stages, { holder = null, fights, error = null, 
   // A run running or asked for is the hub's turn whichever stage it is at: a run that prices the skill is run before its trial, the first stage not done (the head punch's fingerprint ran with its next saying "run its trial", yours, and a wait on it was answered at once, 2026-12-07).
   const busy = stages.find((one) => one.phase !== "develop" && (one.state === "now" || one.state === "queued"));
   if (busy) return hub(`the hub is running its ${busy.name}`);
-  const lost = notWinning(fights);
+  const lost = notWinning(fights, trade);
   // The first stage not done. A run to run again on the code as it stands waits until no other is left: each run that writes moves the code, and asks it again.
   const open = stages.filter((one) => one.phase !== "develop" && one.state !== "done");
   const at = open.find((one) => one.state !== "again" && one.phase !== "close") ?? open[0];

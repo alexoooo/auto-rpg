@@ -251,7 +251,14 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   run in their place. It, the trial and the finish say beside who won how the holders and their
   bases carried themselves (`carriage`, `carriageOf`, `hub/lapses.mjs`): falls, those with
   nothing touching, stubs, seconds backward and changes of pick, a bout with its error. They
-  judge nothing; a walk is read on them as much as on its wins.
+  judge nothing, but where the owner has set a task's trade.
+- **A trade: what a skill may cost in fights for how it moves** (`Trade`, `src/app/hub-record.ts`;
+  `POST /tasks/<id>/trade { by: "owner", cost, note }`). Its fight gate asks only that it fight no
+  worse; its mirror and trial, that it lose no more than `cost` a bout by more than twice its
+  error; and its finish, that too, and that its holders fall with nothing touching and stub less
+  than their bases, each past twice the error of the difference, and that a look of the code as it
+  stands says it looks like the motion. The owner, 2026-12-08, for the walk's tasks: a loss of at
+  most one bout in twenty (0.05).
 - **Then its trial** (`TRIAL`, `hub/recipe.mjs`; `POST /tasks/<id>/run { by, run: "trial" }`): the
   finish (step 5) on its panel's strongest fighter alone, the one its fights are read from, one of
   the finish's pairs, about 20 minutes, met unless it fights worse there by more than twice its
