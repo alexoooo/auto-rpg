@@ -58,9 +58,12 @@ export function drawBodies(bodies, { origin, heading }) {
   })));
 }
 
-/** A panel of `capsules` (`drawBodies`) into the strip's pixels `rgb` (`width` wide) at column `left`. */
-function paint(rgb, width, left, capsules) {
-  const { width: w, height: h, scale, behind, ground } = PANEL, depth = new Float32Array(w * h).fill(Infinity);
+/**
+ * A panel of `capsules` (`drawBodies`) into the strip's pixels `rgb` (`width` wide) at column `left`,
+ * at `scale` px a metre: closer than the panel's own, it shows less about the same origin.
+ */
+function paint(rgb, width, left, capsules, scale) {
+  const { width: w, height: h, ground } = PANEL, behind = PANEL.behind * PANEL.scale / scale, depth = new Float32Array(w * h).fill(Infinity);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = 3 * (y * width + left + x), floor = y >= h - ground;
     rgb[i] = floor ? 70 : 236; rgb[i + 1] = floor ? 66 : 236; rgb[i + 2] = floor ? 60 : 240;
@@ -94,10 +97,13 @@ function chunk(type, data) {
   return out;
 }
 
-/** **A strip**: `panels` (each `drawBodies`'s) side by side, left to right, as a PNG's bytes. */
-export function stripPng(panels) {
+/**
+ * **A strip**: `panels` (each `drawBodies`'s) side by side, left to right, as a PNG's bytes, at
+ * `scale` px a metre (the panel's own, a whole body, unless given: a closer one shows its feet).
+ */
+export function stripPng(panels, scale = PANEL.scale) {
   const width = PANEL.width * panels.length, height = PANEL.height, rgb = new Uint8Array(3 * width * height);
-  panels.forEach((capsules, k) => paint(rgb, width, k * PANEL.width, capsules));
+  panels.forEach((capsules, k) => paint(rgb, width, k * PANEL.width, capsules, scale));
   const raw = Buffer.alloc((3 * width + 1) * height);
   for (let y = 0; y < height; y++) Buffer.from(rgb.buffer, 3 * width * y, 3 * width).copy(raw, y * (3 * width + 1) + 1);
   const head = Buffer.alloc(13);

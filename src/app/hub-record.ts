@@ -110,6 +110,8 @@ export interface Lapses {
   readonly went: readonly [forward: number, sideways: number, backward: number, backToFoe: number];
   /** Each stretch it went backward: from when to when, whether its foe was behind it for most of it, and what its Mind was running as it began. */
   readonly backs: readonly (readonly [from: number, to: number, foeBehind: boolean, doing: string | null])[];
+  /** How many times a foot of its stance met the ground while it was up, and each that came faster than a slide along it: when, which foot, how fast, m/s, where its stance was in its step, how far from its aim it landed where it was the stance's own step's (m, else null), and what its Mind was running; none on a bout read before they were. */
+  readonly landed?: readonly [landings: number, fast: readonly (readonly [time: number, foot: string, speed: number, phase: string, fromAim: number | null, doing: string | null])[]];
 }
 
 /**

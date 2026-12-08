@@ -42,7 +42,8 @@
  * fighter of the record made. `GET /lapses/<fighter>` is its newest bouts that keep them, by
  * opponent: read together (`lapsesRead`), and each bout with its own and the link that plays it;
  * `GET /lapses`, what is being played now. **A strip of a bout** (`POST /strips { by, left,
- * right, gap, about, from, to, every }`, `hub/strip.mjs`; `left` and `right` fighters as above) is
+ * right, gap, about, from, to, every, scale }`, `hub/strip.mjs`; `left` and `right` fighters as
+ * above; `scale` closer than a whole body for its feet) is
  * drawn about a moment for whoever is asked what it looks like: it answers at once with the
  * files it will write, under `.tmp/strips/`, there once drawn.
  *
@@ -385,9 +386,9 @@ createServer(async (request, response) => {
         run(() => readLapses(asked, Object.fromEntries(all.map((c) => [fighterId(c), c]))));
         return send(response, 202, { reading, then: `GET /lapses/${fighter}` });
       }
-      const { gap, about = "both", from, to, every = 0.25 } = body, left = asConfiguration(body.left), right = asConfiguration(body.right);
-      if (!left || !right || ![gap, from, to, every].every(Number.isFinite)) return send(response, 400, { error: "{ by, left, right, gap, about, from, to, every }: two fighters, each a fighter of the record's id or a configuration, the bout's gap, m, and the seconds drawn" });
-      const asked = { left, right, gap, about, from, to, every };
+      const { gap, about = "both", from, to, every = 0.25, scale } = body, left = asConfiguration(body.left), right = asConfiguration(body.right);
+      if (!left || !right || ![gap, from, to, every].every(Number.isFinite) || scale !== undefined && !(Number.isFinite(scale) && scale > 0)) return send(response, 400, { error: "{ by, left, right, gap, about, from, to, every, scale }: two fighters, each a fighter of the record's id or a configuration, the bout's gap, m, the seconds drawn, and px a metre where closer than a whole body" });
+      const asked = { left, right, gap, about, from, to, every, ...(scale === undefined ? {} : { scale }) };
       const out = resolve(STRIPS, createHash("sha1").update(JSON.stringify([head(), asked])).digest("hex").slice(0, 12));
       run(() => drawStrip(asked, out));
       return send(response, 202, { strip: relative(ROOT, resolve(out, "strip.png")), facts: relative(ROOT, resolve(out, "strip.json")) });

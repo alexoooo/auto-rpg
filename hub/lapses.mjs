@@ -34,7 +34,15 @@
  *   `CONE` of it), backward (within `CONE` of straight back) or sideways; of the backward
  *   seconds, those its foe was behind it (it backed toward its foe). And each stretch it went
  *   backward for `STRETCH` seconds or longer: from when to when, whether the foe was behind it
- *   for most of it, and what its Mind was running as it began.
+ *   for most of it, and what its Mind was running as it began;
+ * - **its feet's landings**: how many times a foot of its stance met the ground while it was up
+ *   (`StanceEnd.touching` turned on: the ground pushed on its sole), and each of them where the
+ *   sole's middle was going along the ground faster than `SLIDING` over the reading before:
+ *   when, which foot, that speed, where the stance was in its step (`StancePhase`), how far from
+ *   its aim it landed where it was the foot of the stance's own step, and what its Mind was
+ *   running. One faster than `STUB` is a **stub**: a planted foot does not move along the ground,
+ *   and a step's foot is set down on it, not run into it. This is the plan's first definition (the
+ *   footwork plan's step 1), which asks none of the ways a foot is placed what its swing was.
  *
  * A touch under way for longer than `BEFORE` (a body leaning on the other) is no new touch, so a
  * fall under one reads as untouched; how far apart the two were says which those are.
@@ -60,6 +68,10 @@ export const OVER = 0.5, MOVING = 0.25, CONE = Math.PI / 3;
 export const DROVE = 0.05;
 /** The shortest stretch of going backward kept as one, s. */
 export const STRETCH = 0.75;
+/** A landing faster than this along the ground, m/s, is kept one by one; one faster than `STUB` is a stub. */
+export const SLIDING = 0.5, STUB = 1;
+/** How soon after a stub a fall counts as one that followed it, s. */
+export const AFTER = 1;
 
 const round = (x) => Math.round(x * 100) / 100, fine = (x) => Math.round(x * 1000) / 1000;
 
@@ -70,16 +82,34 @@ const round = (x) => Math.round(x * 100) / 100, fine = (x) => Math.round(x * 100
  * foe standing, begun at a foe lying, life they took standing, life they took lying], ends:
  * [[began, action, limb, how, committed, life, foe lying]], beside: { what it did: seconds its foe lay }, picks:
  * [changes, seconds up], went: [forward, sideways, backward, backward with the
- * foe behind], backs: [[from, to, foe behind, doing]] }`.
+ * foe behind], backs: [[from, to, foe behind, doing]], landed: [landings, [[time, foot, speed,
+ * phase, from its aim, doing]]] }`.
  */
 export function watchLapses(duel) {
-  const sides = SIDES.map((side) => ({ me: duel.duelists[side], down: false, doing: null, falls: [], lay: [], wounds: [0, 0, 0, 0], strikes: [0, 0, 0, 0], striking: false, ends: [], beside: {}, sequence: -1, hurts: [], changed: [], picks: [0, 0], trail: [], went: [0, 0, 0, 0], back: null, backs: [] }));
+  const sides = SIDES.map((side) => ({ me: duel.duelists[side], down: false, doing: null, falls: [], lay: [], wounds: [0, 0, 0, 0], strikes: [0, 0, 0, 0], striking: false, ends: [], beside: {}, sequence: -1, hurts: [], changed: [], picks: [0, 0], trail: [], went: [0, 0, 0, 0], back: null, backs: [], feet: {}, landings: 0, landed: [] }));
   let read = 0, last = duel.clock;
   /** The stretch `one` was going backward in ends at `now`: kept where it was long enough. */
   const ended = (one, now) => {
     const { from, behind, doing } = one.back;
     if (now - from >= STRETCH) one.backs.push([round(from), round(now), behind * 2 > now - from, doing]);
     one.back = null;
+  };
+  /** Each foot of `one`'s stance that met the ground since its last reading: counted, and kept where it came fast (`SLIDING`). */
+  const landings = (one) => {
+    const view = one.me.body.view, { ends, phase, own } = view.stance;
+    for (const [name, end] of Object.entries(ends ?? {})) {
+      const foot = one.feet[name] ??= { touching: end.touching, trail: [] }, { trail } = foot;
+      if (trail.at(-1)?.[0] === view.time) continue;
+      if (end.touching && !foot.touching && trail.length === 2) {
+        const [[t0, x0, z0], [t1, x1, z1]] = trail, speed = Math.hypot(x1 - x0, z1 - z0) / (t1 - t0);
+        one.landings++;
+        if (speed > SLIDING) one.landed.push([round(duel.clock), name, round(speed), phase,
+          own?.foot === name ? round(Math.hypot(end.middle.x - own.to[0], end.middle.z - own.to[1])) : null, one.doing]);
+      }
+      foot.touching = end.touching;
+      trail.push([view.time, end.middle.x, end.middle.z]);
+      if (trail.length > 2) trail.shift();
+    }
   };
   return {
     take() {
@@ -110,6 +140,8 @@ export function watchLapses(duel) {
           one.doing = doing;
         }
         else one.striking = false;
+        if (down) one.feet = {};
+        else landings(one);
         one.down = down;
         if (sides[1 - k].me.body.view.down) { const did = down ? "down" : one.me.minded?.report?.engagement?.kind ?? "none"; one.beside[did] = (one.beside[did] ?? 0) + dt; }
       }
@@ -140,7 +172,7 @@ export function watchLapses(duel) {
     },
     read() {
       for (const one of sides) if (one.back) ended(one, duel.clock);
-      return sides.map(({ falls, lay, wounds, strikes, ends, beside, picks, went, backs }) => ({ falls, lay: lay.map(([from, to, hit]) => [from, to ?? round(duel.clock), hit]), wounds: wounds.map(fine), strikes: strikes.map(fine), ends, beside: Object.fromEntries(Object.entries(beside).map(([did, seconds]) => [did, round(seconds)])), picks: picks.map(round), went: went.map(round), backs }));
+      return sides.map(({ falls, lay, wounds, strikes, ends, beside, picks, went, backs, landings, landed }) => ({ falls, lay: lay.map(([from, to, hit]) => [from, to ?? round(duel.clock), hit]), wounds: wounds.map(fine), strikes: strikes.map(fine), ends, beside: Object.fromEntries(Object.entries(beside).map(([did, seconds]) => [did, round(seconds)])), picks: picks.map(round), went: went.map(round), backs, landed: [landings, landed] }));
     },
   };
 }
@@ -149,6 +181,25 @@ export function watchLapses(duel) {
 function meanOf(values) {
   const n = values.length, mean = n ? values.reduce((a, x) => a + x, 0) / n : 0, r = (x) => Math.round(x * 1000) / 1000;
   return { mean: r(mean), se: n > 1 ? r(Math.sqrt(values.reduce((a, x) => a + (x - mean) ** 2, 0) / (n - 1) / n)) : null };
+}
+
+/**
+ * **The landings of a side's bouts** (`own`, each its lapses), each a bout with its error over
+ * those that kept them: `landings`, its feet's; `stubs`, those faster than `STUB`, and
+ * `stubsAMinute`, over the minutes it was up; `afterStubs`, how many of its falls came within
+ * `AFTER` of a stub, of how many falls; and `fast`, how many landings came at each speed over
+ * `SLIDING`, by a quarter of a metre a second (each its slowest): where `STUB` is set from.
+ */
+function landingsOf(own) {
+  const stubbed = own.map(({ landed: [, kept] }) => kept.filter(([, , speed]) => speed > STUB)), fast = {};
+  for (const { landed: [, kept] } of own) for (const [, , speed] of kept) { const at = (Math.floor(speed * 4) / 4).toFixed(2); fast[at] = (fast[at] ?? 0) + 1; }
+  const after = own.flatMap(({ falls }, k) => falls.map(([at]) => stubbed[k].some(([time]) => time <= at && at - time <= AFTER)));
+  return {
+    landings: meanOf(own.map(({ landed: [all] }) => all)), stubs: meanOf(stubbed.map((one) => one.length)),
+    stubsAMinute: meanOf(own.flatMap(({ picks }, k) => picks?.[1] > 0 ? [stubbed[k].length / picks[1] * 60] : [])),
+    afterStubs: [after.filter(Boolean).length, after.length],
+    fast: Object.fromEntries(Object.entries(fast).sort(([a], [b]) => a - b)),
+  };
 }
 
 /**
@@ -175,7 +226,8 @@ function meanOf(values) {
  *   the median seconds to that blow (`first`);
  * - `went`: the seconds it travelled `forward`, `sideways` and `backward`, and backward with
  *   its foe behind it (`backToFoe`); `backs`, its stretches of going backward, and how many of
- *   all of them had the foe behind (`backsToFoe`).
+ *   all of them had the foe behind (`backsToFoe`);
+ * - its feet's landings and stubs (`landingsOf`), over the bouts that kept them.
  */
 export function lapsesRead(bouts) {
   const kept = bouts.filter((bout) => bout.lapses), median = (v) => v.length ? [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)] : null;
@@ -204,6 +256,7 @@ export function lapsesRead(bouts) {
         first: median(spells.filter(([, , hit]) => hit !== null).map(([, , hit]) => hit)) },
       went: Object.fromEntries(["forward", "sideways", "backward", "backToFoe"].map((name, at) => [name, meanOf(own.map(({ went }) => went[at]))])),
       backs: meanOf(own.map(({ backs }) => backs.length)), backsToFoe: own.reduce((sum, { backs }) => sum + backs.filter(([, , behind]) => behind).length, 0),
+      ...landingsOf(own.filter(({ landed }) => landed)),
     };
   };
   return { bouts: kept.length, seconds: meanOf(kept.map((bout) => bout.time)), mine: of(0), theirs: of(1) };
