@@ -613,6 +613,14 @@ corrected or deleted.
   blow. `lean` is not free to set for it either: it is in the reach the punch is admitted by,
   and under 0.15 it costs about an error of the punch's worth (-0.0024 to -0.0029 ± 0.0023 at
   2775 first runs in fights).
+- **No step and no shift of weight goes into the blow.** A fresh looker on the punch with its
+  rear hand held firm (look `b29f4615dfab`; 15 landed, 13 elsewhere, 3 guarded, 1 missed of 32;
+  "looks false"): the stance stays narrow, the trunk leans back away from the target as the arm
+  goes out ("head behind the hips", "nothing drives forward from the hips and feet"), and in one
+  strip the body falls forward into the foe. The fourth looker in a row to name the trunk going
+  back under the arm; this one never saw the fold forward. Seen in frames, not measured. It is
+  this section's second item from the other side: the stroke cannot ask the legs for a step into
+  the blow without taking them from the walk.
 
 ### The low attack
 

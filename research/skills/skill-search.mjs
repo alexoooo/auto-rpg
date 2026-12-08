@@ -8,8 +8,8 @@
  * (other gaps, other seeds): the record the body plays now, or the search's start where the body
  * has none. The best is kept only where it scores above that there and loses no more trials; with
  * `--write`, what is kept is the body's row (`writeRecord`, `research/skills/skill-records.mjs`),
- * saying how it was made, and a record that is kept is left as it is. A best is written only once a
- * look at its settings says it still looks like the motion (`requireLook`).
+ * saying how it was made, and a record that is kept is left as it is. A best is written only once
+ * its settings have been looked at (`requireLook`).
  *
  * A search scores on what its skill is for. A way up is for rising, and its trials read the
  * seconds it takes. No strike is searched here: a strike's drill told none of its changes the way
@@ -275,7 +275,7 @@ if (!isMainThread && workerData?.search) {
     if (values.write && kept === "record") console.log(`${recordName}: ${body}'s record is kept as it is, nothing written`);
     else if (values.write) {
       const commit = execSync("git rev-parse --short=8 HEAD").toString().trim(), settings = kept === "best" ? found.best.settings : found.start;
-      // A best is written only once its look says it still looks like the motion (`npm run look -- <body> <variation> --tuning <its settings>`).
+      // A best is written only once its settings have been looked at (`npm run look -- <body> <variation> --tuning <its settings>`).
       if (kept === "best") { try { requireLook({ body, variation: looked, tuning: settings, drill: true }); } catch (error) { await pool.terminate(); throw error; } }
       const fmt = (x) => x.toFixed(3);
       const made = `Searched on the ${body} at ${commit} (research/skills/skill-search.mjs): CMA over ${search.dims.map(([key]) => key).join(", ")} from ${values.from ?? found.from}, `

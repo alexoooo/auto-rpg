@@ -81,16 +81,17 @@ export const readAlone = (look, learned) => !learned || look.alone === true;
 /**
  * **The gate** ([the skill recipe](../docs/recipes/skill.md#2-look-at-it)): throws unless the look
  * of `body`'s `variation` (with `tuning`, the search's start or the settings written) at the
- * skill's code now has a verdict that says the movement looks like the motion, the frames'
- * judgment, read of what its authored part does where the skill runs a learned actor (`hasActor`,
- * `readAlone`). What is about to work on the skill's drill, a search scored on it (`drill`) or
+ * skill's code now is there, read of what its authored part does where the skill runs a learned
+ * actor (`hasActor`, `readAlone`). What its verdict says holds nothing back: a look is read to
+ * find what to mend, and what measures better is kept (the owner's word, [the skill
+ * recipe](../docs/recipes/skill.md#2-look-at-it)). What is about to work on the skill's drill, a search scored on it (`drill`) or
  * a training on it (`training`), also needs its count (`look.json`): at least one trial its
  * drill passes (`passed`, the evaluation's own success: a travel case met, a rise done), so it
  * works some of the time there; and where the skill runs a learned actor or is to be trained,
  * its authored part passes at least `ALONE_FLOOR` of its trials, authored work first. What
  * does not work on the drill reads no count: how many scripted trials a strike passes told none
  * of its changes as its fights did, so a record's write and a predictor's fit wait on the
- * frames' judgment alone.
+ * look alone.
  * Every search calls it before it plays a candidate, every training run before it serves a
  * decision, every write of a skill's record or policy before it writes, and every write of a
  * table of predictors (`requireLooks`).
@@ -103,8 +104,6 @@ export function requireLook({ body, variation, tuning = null, drill = false, tra
   const learned = hasActor(body, variation) || holdsNetwork(tuning);
   if (!readAlone(look, learned))
     throw new Error(`the look at ${body}'s ${variation} (${relative(ROOT, dir)}) is not of it alone, its actor off: look at it again (${how}); the look plays a skill that holds a learned actor alone`);
-  if (!/^Looks like the motion: yes\b/m.test(readFileSync(verdict, "utf8")))
-    throw new Error(`the look at ${body}'s ${variation} (${relative(ROOT, verdict)}) does not say it looks like the motion: author its code until its frames do (the skill recipe's step 1), then look again`);
   if (!drill && !training) return;
   if (look.passed === undefined)
     throw new Error(`the look at ${body}'s ${variation} (${relative(ROOT, counts)}) counts no trials its drill passes: look at it again (${how})`);

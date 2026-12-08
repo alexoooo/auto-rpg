@@ -322,31 +322,26 @@ test("an agent alone takes a skill from not written to installed through the hub
     ok(hub.tune(id, { by: agent }));
     await settled();
     assert.equal(step(), "look", "the search's best awaits a verdict on its look");
-    const untuned = readFileSync(join(root, "src/skill.json"), "utf8");
+    // A look is read to find what to mend and its no holds nothing back (the owner, 2026-12-07): the head punch won 65.4% of its mirror's bouts on a look said not to show the motion, and no search, write or install of it could run.
     ok(hub.verdict(id, { by: looker, looks: false, note: "its best, not a kick" }));
-    assert.deepEqual([step(), readFileSync(join(root, "src/skill.json"), "utf8")], ["change", untuned], "a no leaves the record as it was");
-    ok(hub.tune(id, { by: "owner" }));
     await settled();
-    assert.equal(step(), "look", "and its search is run again as any other");
-    await verdict("its best, a kick");
-    assert.equal(readFileSync(join(root, "src/skill.json"), "utf8"), JSON.stringify(best), "the best is written");
-    assert.equal(step(), "change");
-    assert.match(readFileSync(join(root, facts.findLast((f) => f.type === "measured").look, "verdict.md"), "utf8"), /Looks like the motion: yes/,
-      "the best written keeps the verdict on its settings in its own look's verdict.md, where the install's fit reads it");
+    assert.deepEqual([step(), readFileSync(join(root, "src/skill.json"), "utf8")], ["change", JSON.stringify(best)], "a best said not to look like the motion is written as one said to");
+    assert.match(readFileSync(join(root, facts.findLast((f) => f.type === "measured").look, "verdict.md"), "utf8"), /Looks like the motion: no/,
+      "the best written keeps the verdict on its settings in its own look's verdict.md");
     // Its second search, named under it: a tune of its own by name, its best, which moves no frame of its look, judged as the look that stands.
     assert.deepEqual(ok(hub.get(id)).input.searches, ["kick/front", "kick/front/actor"], "a variation's searches are its own and those named under it, in the order they run");
     assert.match(hub.tune(id, { by: "owner", search: "kick/low" }).body.error, /search: one of kick\/front's \(kick\/front, kick\/front\/actor\)/, "a tune runs no other variation's search");
     ok(hub.tune(id, { by: "owner", search: "kick/front/actor" }));
     await settled();
-    assert.deepEqual(facts.filter((f) => f.type === "tuned").map((f) => f.search), ["kick/front", "kick/front", "kick/front/actor"], "each search's end names it");
+    assert.deepEqual(facts.filter((f) => f.type === "tuned").map((f) => f.search), ["kick/front", "kick/front/actor"], "each search's end names it");
     assert.deepEqual([step(), readFileSync(join(root, "src/skill.json"), "utf8")], ["change", JSON.stringify(trained)],
       "a best that shows the strips of the look that stands is judged as that look was and written, no looker asked: the head punch's training's best, its strips byte for byte "
         + "those said to look like the motion (a look draws its skill with its actor off), was shown to a fresh looker, refused, and never written, so its fights were never read");
     assert.deepEqual([facts.findLast((f) => f.type === "verdict" && f.candidate).by, facts.findLast((f) => f.type === "changed").by], ["hub", "search"], "the hub says so, and its write is its search's change");
     // A change that moves no frame of its look is judged as those frames were, and no looker is asked: the head punch's hold (06bdea465) drew the four strips said to look like the motion, the hub asked
-    // a fresh looker of them, who said they do not (c5f6fa2f8), and a code whose look is a no is refused its next training.
+    // a fresh looker of them, who said they do not (c5f6fa2f8), and its code was refused its next training on that no.
     await change("src/skill.json", JSON.stringify({ ...trained, actor: "posed" }), "its other arm posed: no frame of its look moved");
-    assert.deepEqual([step(), ...(({ by, looks, look }) => [by, looks, look === facts.findLast((f) => f.type === "measured").look])(facts.findLast((f) => f.type === "verdict"))], ["change", "hub", true, true],
+    assert.deepEqual([step(), ...(({ by, looks, look }) => [by, looks, look === facts.findLast((f) => f.type === "measured").look])(facts.findLast((f) => f.type === "verdict"))], ["change", "hub", false, true],
       "a look kept that shows the strips already judged is given the verdict that stands on them, by the hub");
     assert.match(hub.tune(id, { by: "owner", search: "kick/low" }).body.error, /search: one of/, "and its code is one a search may tune: refused for its search's name, not for its look");
     await change("src/skill.json", JSON.stringify({ trials: 4, passed: 1, down: 1, value: 0.25, fights: best.value }), "installed: its predictor fitted again, the same in fights");
@@ -419,12 +414,11 @@ test("an agent alone takes a skill from not written to installed through the hub
       "verdict looker true",
       "changed agent", "measured change", "judged true same",
       "reported agent", "changed moved", "measured change", "judged true worse", "verdict looker true", "probed agent",
-      "ran mirror agent", "ran mirror agent", "ran trial agent", "tuning agent", "priced", "tuned best", "verdict looker false", "tuning owner", "priced", "tuned best",
-      "verdict looker true",
+      "ran mirror agent", "ran mirror agent", "ran trial agent", "tuning agent", "priced", "tuned best", "verdict looker false",
       "changed search", "measured change", "judged true",
-      "tuning owner", "priced", "tuned best", "verdict hub true",
+      "tuning owner", "priced", "tuned best", "verdict hub false",
       "changed search", "measured change", "judged true same",
-      "changed agent", "measured change", "judged true same", "verdict hub true",
+      "changed agent", "measured change", "judged true same", "verdict hub false",
       "changed agent", "measured change", "judged true same",
       "verdict looker true",
       "ran fingerprint agent", "ran inventory agent", "ran bank agent", "ran fork agent",

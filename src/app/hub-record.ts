@@ -861,8 +861,8 @@ export interface Change {
  * **A skill task as its facts leave it**: its facts, oldest first; the codes it kept, the last its
  * code now (`kept`; a revert of the hub's took one off); its best code (`best`: the first, then
  * each a change made progress to or a run of the hub's wrote); the latest verdict on each code; a change not judged yet; the
- * search running (`tuning`); its best looked at and awaiting a verdict, said to look right and
- * awaiting its write, or refused and left unwritten (`candidate`, `approved`); when its panel was last drawn again (`drawn`,
+ * search running (`tuning`); its best looked at and awaiting a verdict, or judged and
+ * awaiting its write (`candidate`; `approved`, what its verdict said, which holds no write back); when its panel was last drawn again (`drawn`,
  * null where it is as it opened; its `task` holds the panel it has now); and whether it is
  * closed, as one with no panel is.
  */
@@ -957,7 +957,7 @@ export const readNow = (state: Pick<SkillTaskState, "drawn">, at: string): boole
 export function skillStep(state: SkillTaskState, code: string): SkillStep {
   if (state.closed) return "closed";
   if (state.pending) return "measure";
-  if (state.tuning || (state.candidate && state.approved)) return "tune";
+  if (state.tuning || (state.candidate && state.approved !== null)) return "tune";
   const fights = state.baseline?.fights;
   if (state.baseline?.code !== code || (state.baseline.look !== null && (fights === undefined || !readNow(state, state.baseline.at) || (!("failed" in fights) && !fightsNow(fights))))) return "measure";
   if (state.candidate && state.approved === null) return "look";

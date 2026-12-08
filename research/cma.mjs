@@ -62,11 +62,11 @@ export function workerPool(url, workerData, count) {
  * best, median and step, with the search's best so far, what it keeps so far and its mean. Returns the best
  * (`{ score, u, r, g }`), the kept (the best with its `worse`; the best where nothing is checked),
  * the last mean and the log. `look` names the movement it tunes, `{ body,
- * variation }`: a search starts only on a skill whose look at its code now says it looks like the
- * motion and works some of the time (`requireLook`; [the skill recipe](../docs/recipes/skill.md#the-procedure)).
+ * variation }`: a search starts only on a skill looked at on its code as it is now that works
+ * some of the time there (`requireLook`; [the skill recipe](../docs/recipes/skill.md#the-procedure)).
  */
 export async function cmaSearch({ n, start, sigma = 0.25, spread, lambda, generations, seed = 1, score, rank = (a, b) => b.score - a.score, check, checkEvery = 10, onGeneration, resume, look }) {
-  if (!look) throw new Error("a search names the movement it tunes (look: { body, variation }), and starts only once a look at it says it looks like the motion and works some of the time");
+  if (!look) throw new Error("a search names the movement it tunes (look: { body, variation }), and starts only once it has been looked at and works some of the time");
   requireLook({ ...look, drill: true });
   if (!Number.isSafeInteger(n) || n < 1 || !Number.isSafeInteger(lambda) || lambda < 2
     || !Number.isSafeInteger(generations) || generations < 0 || !(sigma > 0) || !Number.isFinite(sigma)
