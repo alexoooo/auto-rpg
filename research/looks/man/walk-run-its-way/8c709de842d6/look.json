@@ -1,0 +1,340 @@
+{
+ "body": "man",
+ "variation": "walk-run/its-way",
+ "code": "8c709de842d6",
+ "tuning": null,
+ "alone": false,
+ "better": "lower",
+ "cell": "man run travel/confirmation-twin",
+ "trials": 32,
+ "passed": 0,
+ "landed": 0,
+ "down": 1,
+ "ends": [
+  "standing"
+ ],
+ "endedAsItMust": 32,
+ "outcomes": {
+  "unentered": 24,
+  "short": 8
+ },
+ "values": {
+  "unentered": 6.581,
+  "short": 2.881
+ },
+ "short": {
+  "entry not reached": 24,
+  "held speed": 28,
+  "stop entry not reached": 17,
+  "stop and settle": 24,
+  "facing": 16,
+  "corridor": 4,
+  "fall": 1
+ },
+ "rungs": {
+  "confirmation-twin": {
+   "trials": 32,
+   "passed": 0,
+   "landed": 0,
+   "down": 1,
+   "endedAsItMust": 32,
+   "value": 5.656,
+   "each": {
+    "49593326": 5.1028,
+    "ca7b60f9": 4.8267,
+    "e105a188": 6.8013,
+    "add5d991": 5.748,
+    "6a1fd729": 2.4583,
+    "bc56c0b0": 5.3599,
+    "d408f47c": 6.3477,
+    "70ad3bef": 10.293,
+    "e341cde3": 2.7,
+    "9788292c": 5.158,
+    "e249efe1": 6.3137,
+    "be4fe570": 7.1016,
+    "bc881402": 1.5,
+    "f0b69fd1": 5.1329,
+    "1d48e3e8": 7.6302,
+    "cb1bb63d": 7.7742,
+    "dcf7ad43": 1.5667,
+    "baf14fd2": 4.9734,
+    "3a2a624e": 7.3154,
+    "9cc0b4ea": 8.6458,
+    "bc036b48": 2.8,
+    "c2716055": 4.8586,
+    "1ff4ae2b": 6.384,
+    "9f9f02d1": 8.8381,
+    "360897ea": 2.3583,
+    "99e2ae02": 5.4085,
+    "fa271882": 6.0935,
+    "5b78a35c": 6.7594,
+    "9324f16d": 7.9506,
+    "3040b985": 6.3748,
+    "092f6523": 8.7038,
+    "57d5cdc2": 1.7167
+   }
+  }
+ },
+ "strips": [
+  {
+   "strip": "strip-0.png",
+   "trial": "6a1fd729",
+   "rung": "confirmation-twin",
+   "outcome": "short",
+   "down": false,
+   "frames": [
+    {
+     "time": 0.008,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 0.108,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 1.625,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 3.158,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 4.675,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 6.175,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 7.675,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 9.175,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 10.675,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 12.175,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 13.675,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 15.175,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 16.708,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 18.267,
+     "stage": "run:on its feet"
+    }
+   ]
+  },
+  {
+   "strip": "strip-1.png",
+   "trial": "ca7b60f9",
+   "rung": "confirmation-twin",
+   "outcome": "unentered",
+   "down": false,
+   "frames": [
+    {
+     "time": 0.008,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 0.108,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 1.625,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 3.158,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 4.675,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 6.175,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 7.675,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 9.175,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 10.675,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 12.175,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 13.675,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 15.175,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 16.708,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 18.267,
+     "stage": "run:on its feet"
+    }
+   ]
+  },
+  {
+   "strip": "strip-2.png",
+   "trial": "9788292c",
+   "rung": "confirmation-twin",
+   "outcome": "unentered",
+   "down": false,
+   "frames": [
+    {
+     "time": 0.008,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 0.108,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 1.625,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 3.158,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 4.675,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 6.175,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 7.675,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 9.175,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 10.675,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 12.175,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 13.675,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 15.175,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 16.708,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 18.267,
+     "stage": "run:on its feet"
+    }
+   ]
+  },
+  {
+   "strip": "strip-3.png",
+   "trial": "baf14fd2",
+   "rung": "confirmation-twin",
+   "outcome": "unentered",
+   "down": false,
+   "frames": [
+    {
+     "time": 0.008,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 0.108,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 1.625,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 3.158,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 4.675,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 6.175,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 7.675,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 9.175,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 10.675,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 12.175,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 13.675,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 15.175,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 16.708,
+     "stage": "run:on its feet"
+    },
+    {
+     "time": 18.267,
+     "stage": "run:on its feet"
+    }
+   ]
+  }
+ ]
+}
