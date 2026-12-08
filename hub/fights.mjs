@@ -10,6 +10,7 @@
 import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { entrantOf, FIGHT_HORIZON, pool } from "../src/app/hub-record.ts";
+import { withVariations } from "../src/core/bodies/spec/body.ts";
 import { bankFor, gameChanged } from "../research/minds/record.mjs";
 import { FIGHT_BOUTS, FIGHT_GATE, FIGHT_NUDGES } from "../research/skills/fight-gate.mjs";
 import { addedRuns, landedText, runsText } from "../research/skills/fight-runs.mjs";
@@ -44,7 +45,7 @@ export function combinedFights(all) {
     gap: round4(mean((r) => r.gap)), se: round4(Math.sqrt(erred.reduce((a, r) => a + (r.read * r.se) ** 2, 0)) / counted), beats: round4(mean((r) => r.beats)),
     moved: round4(mean((r) => r.moved)), opponents: Object.fromEntries(all.map((r) => [r.opponent, r.read ? { read: r.read, gap: r.gap, se: r.se, bank: r.bank, why: r.why } : r.same ? { read: 0, same: r.same, bank: r.bank } : { read: 0, forked: r.forked, bank: r.bank }])),
     states: named(reads, "states"), firstRuns: named(reads, "firstRuns"), besideRuns: named(reads, "besideRuns"),
-    why: addedWhy(all.map((r) => r.why).filter(Boolean)) };
+    why: addedWhy(all.map((r) => r.why).filter(Boolean)), ...(all.some((r) => r.optionless) ? { optionless: true } : {}) };
 }
 
 /** Each value readings keep by name under `key`, named by its reading's opponent too. */
@@ -138,14 +139,17 @@ export const inFights = (f) => !f ? "" : f.failed ? `; in fights not read, ${f.f
 /**
  * **The fighters skill task `task` is read on** (its `skill-task` fact): each fighter of its panel
  * on its body as a pair, the fighter as it is (`base`; none of a panel holds its variation,
- * `strongest`) and given it (`holder`), the strongest first; and each pair's `opponents`, the
- * panel's other fighters; a pair with none to fight is left out. The opponent of the task's bar
- * (`Bar`) is fought and never read on, whatever its body: the bar is read on bouts against it.
+ * `strongest`) and given it (`holder`) in place of its own variations of the skill, as an
+ * entrant's `+skill/variation` is (`withVariations`): a stance takes the place of the stance it
+ * holds, a strike of a skill it does not hold is added. The strongest first; and each pair's
+ * `opponents`, the panel's other fighters; a pair with none to fight is left out. The opponent of
+ * the task's bar (`Bar`) is fought and never read on, whatever its body: the bar is read on bouts
+ * against it.
  */
 export function subjectsOf(facts, task) {
   const { fighters } = pool(facts), { body, variation, panel, bar } = task;
   return panel.filter((id) => id !== bar?.against && fighters.get(id)?.body === body).map((id) => ({ base: fighters.get(id),
-    holder: { ...fighters.get(id), skills: [...fighters.get(id).skills, variation].sort() }, opponents: panel.filter((o) => o !== id && fighters.has(o)) }))
+    holder: { ...fighters.get(id), skills: [...withVariations(fighters.get(id).skills, [variation])].sort() }, opponents: panel.filter((o) => o !== id && fighters.has(o)) }))
     .filter((one) => one.opponents.length);
 }
 
@@ -191,7 +195,8 @@ const fightsIn = (entrants, bank) => {
  * is none. Two opponents whose banks hold the same fights (`fightsIn`) are one, read once and the
  * other named the same as it (`same`): the head punch's panel held two Minds apart in a setting
  * neither reads on its body, and a quarter of every reading was one opponent's states counted
- * twice, its error said smaller than it was. It is of committed code: a bank is of one commit and each fork names the game it was
+ * twice, its error said smaller than it was. A variation that makes no Option of the Mind (a
+ * stance: `optionless`, `fork-bank.mjs`) is read at every state, and its reading says so. It is of committed code: a bank is of one commit and each fork names the game it was
  * forked on, so where a file of the game is changed and not committed (`changed`, `gameChanged`)
  * there is none, said at once and its scripts not run: a probe of such a tree found it out from
  * its bank's refusal, then from its forks'.
@@ -224,7 +229,7 @@ export const fightReader = ({ facts, ranNode, bank = bankFor, changed = gameChan
     gate = Math.max(0, gate - forked.total);
     const read = await ranNode(["research/skills/fight-reading.mjs", ...entrants, "--skill", variation, "--horizon", String(FIGHT_HORIZON), ...(beside ? ["--beside", beside] : [])]);
     if (read.exit !== 0) return { failed: `its reading against ${opponent}: ${errorLine(read)}` };
-    reads.push({ opponent, ...JSON.parse(read.out.trim().split("\n").at(-1)).fights });
+    reads.push({ opponent, ...JSON.parse(read.out.trim().split("\n").at(-1)).fights, ...(forked.optionless ? { optionless: true } : {}) });
   }
   return combinedFights(reads);
 };

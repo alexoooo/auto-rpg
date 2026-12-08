@@ -27,8 +27,9 @@
  * forks a state, worker-seconds a fork and a state, and states a night (8 h) on this machine's
  * workers. It fails where a state's forks did not all start on the bank's poses.
  *
- * With `--skill` (a skill added), the side's character also holds that
- * skill, one it does not hold (`DuelRecipe.skills`), and only its Options are forked: each Option
+ * With `--skill` (a skill added), the side's character holds that variation in place of its own
+ * of the skill, as an entrant's `+skill/variation` does (`withVariations`; a skill it does not
+ * hold at all, added), one it does not hold (`DuelRecipe.skills`), and only its Options are forked: each Option
  * on offer at the state's first decision whose name is the skill's (`skill/variation`), found by
  * name (`rollout`'s `option.name`), since a skill added moves every Option's place; nothing else
  * is forked again. A save carries its Mind's memory, kept by its Options' places, so the Mind that
@@ -54,7 +55,7 @@
  *
  * With `--horizon` H (with `--skill`), a fork is not an Option's run but the fight from there,
  * whether holding the skill makes it better: at each state where one of the skill's Options is on
- * offer, the side's Mind holding the skill (`free`) and the bank's own Mind, not holding it
+ * offer, or at every state where the skill makes no Option (`optionless`: a stance), the side's Mind holding the skill (`free`) and the bank's own Mind, not holding it
  * (`without`), each decide as they always do, the foe as it does, for H s (`rollout` without an
  * Option), both starting fresh from the save (`cold`), under the same nudges; each fork keeps the
  * two bars at its end (`end`: its side's and its foe's; the forks of a state start from one save,
@@ -74,7 +75,8 @@
  * state once and nothing after. With `--total`, it forks none past that many states read on the game
  * in hand, those forked before among them: a reading that decides once at that many is not read
  * again until it passes. Its last line says how many it forked (`{ forked }`: the states looked at,
- * those forked, those read in all, and whether it looked at every state it could, `exhausted`).
+ * those forked, those read in all, whether it looked at every state it could, `exhausted`, and
+ * whether the skill makes no Option, `optionless`).
  * Beside them, why the two fights part: a line a state forked on the game in hand in the bank's
  * `offers.jsonl`, written once a game, of the first decision each Mind makes from the save as it
  * stood (no nudge), starting as its forks do: what the Mind holding the skill had on offer, each
@@ -140,6 +142,7 @@ const { modelSpec } = await import("../../src/core/bodies/models.ts");
 const { SIDES } = await import("../../src/game/arena/duel.ts");
 const { partLookup } = await import("../../src/app/catalog.ts");
 const { optionsOf } = await import("../../src/minds/option/assembly/config.ts");
+const { withVariations } = await import("../../src/core/bodies/spec/body.ts");
 
 const game = gameCommit(), changed = gameChanged(), at = commitOf();
 if (changed.length && moments === null) throw new Error(`each fork names the game it was forked on: commit ${changed.join(", ")} first`);
@@ -210,11 +213,22 @@ function recipeOf(save, state, point = null) {
   if (!added) return save.recipe;
   const own = save.recipe.skills?.[state.side] ?? modelSpec(save.recipe[state.side]).skills;
   if (own.includes(added)) throw new Error(`the ${state.side} side already holds ${added}`);
-  const recipe = { ...save.recipe, skills: { ...save.recipe.skills, [state.side]: [...own, added] } };
+  const recipe = { ...save.recipe, skills: { ...save.recipe.skills, [state.side]: withVariations(own, [added]) } };
   if (point === null) return recipe;
   if (!recipe.minds?.[state.side]) throw new Error("--points sets an Option of the Mind the save's recipe names: this one names none");
   return { ...recipe, minds: { ...recipe.minds, [state.side]: mindWith(recipe.minds[state.side], point, recipe[state.side]) } };
 }
+
+/**
+ * Whether the skill added makes no Option of `recipe`'s `side`'s Mind (a stance, under every
+ * walk and blow): it acts at every state, so under `--horizon` every state is read, where a skill
+ * the Mind chooses is read where it is on offer. A side whose recipe names no Mind is read as one
+ * whose skill is chosen.
+ */
+const optionless = (recipe, side) => {
+  const mind = recipe.minds?.[side], kind = added.split("/")[0];
+  return !!mind && !optionsOf(mind, partLookup).some((option) => option.skill?.kind === kind);
+};
 
 /** A fork of `state` from `save` under `recipe` and its `trial`th nudge, taking `option` (`rollout`'s) and measuring its run. */
 const forkOf = (state, save, recipe, trial, option) => ({ recipe, save, fresh: recipe !== save.recipe, from: state.from, steps: Math.round((horizon ?? cap) * HZ), engine: EVALUATIONS.tournament.protocols[state.protocol].engine ?? DEFAULT_ENGINE,
@@ -300,7 +314,7 @@ try {
     const jobs = batch.flatMap(({ state, save, recipe, trials }, s) => trials.flatMap((trial) => {
       if (!skill) return state.offered.filter(([i, target, name]) => matches(name, state, i, target)).map(([i, target, name]) => ({ s, trial, name, key: `${i}:${target}`, job: forkOf(state, save, recipe, trial, { key: `${i}:${target}` }) }));
       const own = skill[s].names.map((name) => ({ s, trial, name, job: forkOf(state, save, recipe, trial, { name }) }));
-      if (horizon !== null) return own.length ? [{ s, trial, name: null, free: true, job: { ...forkOf(state, save, recipe, trial, {}), option: null, tally: state.side, blows: true } },
+      if (horizon !== null) return own.length || optionless(recipe, state.side) ? [{ s, trial, name: null, free: true, job: { ...forkOf(state, save, recipe, trial, {}), option: null, tally: state.side, blows: true } },
         { s, trial, name: null, without: true, job: { ...forkOf(state, save, save.recipe, trial, {}), option: null, fresh: true, cold: state.side, tally: state.side, blows: true } }] : [];
       const pick = state.pick && !ofKin(state.pick[2]) ? state.pick : null, key = pick && `${pick[0]}:${pick[1]}`;
       return [...own,
@@ -345,7 +359,11 @@ try {
   }
 } finally { await pool.close(); }
 console.log(`forked ${statesForked} states${horizon === null ? "" : `, ${read} with the skill on offer`}, ${forked} forks (${taken} taken, ${refused} refused, ${cut} cut at ${cap} s or the verdict) in ${((performance.now() - began) / 60000).toFixed(1)} min; ${failed} states astray`);
-if (horizon !== null) console.log(JSON.stringify({ forked: { states: statesForked, read, total: had.size + read, exhausted: statesForked === todo.length } }));
+if (horizon !== null) {
+  // Whether the skill added makes no Option of its side's Mind, read off a state its side decided: what its install prices of its own Option is none.
+  const one = states.find((state) => deciderOf(state) === entrants[0]), save = one && deserialize(gunzipSync(readFileSync(join(folder, one.file))));
+  console.log(JSON.stringify({ forked: { states: statesForked, read, total: had.size + read, exhausted: statesForked === todo.length, optionless: !!one && optionless(recipeOf(save, one), one.side) } }));
+}
 if (failed) process.exitCode = 1;
 
 /** Numbers to four places, as the record's rows (`rowText`). */

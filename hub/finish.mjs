@@ -43,6 +43,7 @@
 import { computeOf, ratingsOf } from "../src/app/hub-record.ts";
 import { fighterId } from "./fighter.mjs";
 import { subjectsOf } from "./fights.mjs";
+import { carriageOf, lapsesRead } from "./lapses.mjs";
 
 /** How many bouts a mirror plays where no count is asked: the trial's, half from each side. */
 export const MIRROR_BOUTS = 220;
@@ -63,10 +64,24 @@ export async function mirror({ s, facts, spar, bouts = MIRROR_BOUTS, before = nu
   const pooled = meanOf(played.map((b) => SCORE[b.outcome] - 0.5)), tally = ["won", "drawn", "lost"].map((o) => played.filter((b) => b.outcome === o).length);
   const met = pooled.se !== null && pooled.mean >= -2 * pooled.se, [best, rating] = [...ratingsOf(facts())].sort((a, b) => b[1] - a[1])[0] ?? [null, null];
   const since = before && pooled.se !== null ? { code: before.code, mean: Math.round((pooled.mean - before.mean) * 1000) / 1000, se: Math.round(Math.hypot(pooled.se, before.se) * 1000) / 1000 } : null;
+  const carriage = carried(played, played);
   const said = played.length ? `${met ? "met" : "not met"}: ${signed(pooled.mean)} ± ${pooled.se} a bout over a half, ${fighter} against itself without ${s.task.variation} (${from}) in ${pooled.bouts} bouts, ${tally.join("-")}, `
-    + `met unless under a half by more than twice its error${since ? `; ${signed(since.mean)} ± ${since.se} on its mirror on ${since.code}, ${signed(before.mean)} ± ${before.se} over ${before.bouts}` : ""}`
+    + `met unless under a half by more than twice its error${since ? `; ${signed(since.mean)} ± ${since.se} on its mirror on ${since.code}, ${signed(before.mean)} ± ${before.se} over ${before.bouts}` : ""}${carriage ? `\n${carriage.said}` : ""}`
     : `not met: its mirror was not played, ${tried.refused ?? tried.failed ?? "no bouts"}`;
-  return { rated: { met, mirror: { fighter, from, tally, ...(since ? { since } : {}) }, pooled, record: { fighter: best, rating }, fighters: [] }, said, played };
+  return { rated: { met, mirror: { fighter, from, tally, ...(since ? { since } : {}) }, pooled, ...(carriage ? { carriage } : {}), record: { fighter: best, rating }, fighters: [] }, said, played };
+}
+
+/**
+ * **How the holders and their bases carried themselves** in a run's bouts (`carriageOf`): the
+ * holders' over `held` (each bout's first lapses theirs), the bases' over `based`, the bases' own
+ * where a bout sets them against the holder (a mirror: `based` the same bouts, its second
+ * lapses); none where no bout kept them.
+ */
+function carried(held, based) {
+  const mine = lapsesRead(held), theirs = lapsesRead(based);
+  if (!mine.bouts || !theirs.bouts) return null;
+  const holder = carriageOf(mine.mine), base = carriageOf(held === based ? theirs.theirs : theirs.mine);
+  return { holder, base, said: `holding it: ${holder.said}; without it: ${base.said}, a bout over ${mine.bouts} bouts` };
 }
 
 /**
@@ -151,9 +166,9 @@ export async function finish({ s, facts, fight, commit, by, best: onlyBest = fal
   const fighters = played.map((one) => ({ ...one, compute: computes.get(one.fighter) ?? null }));
   const pooled = meanOf(all), better = pooled.se !== null && (notWorse ? pooled.mean >= -2 * pooled.se : pooled.mean > 2 * pooled.se);
   // A run asked only that the skill be no worse (`notWorse`, a trial) reads the bar and is not held to it: the bar asks more than that.
-  const barred = bar ? barOf(bar, held, bases) : null, met = better && (notWorse || !barred || barred.met);
+  const barred = bar ? barOf(bar, held, bases) : null, met = better && (notWorse || !barred || barred.met), carriage = carried(held, bases);
   const said = [`${met ? "met" : "not met"}: ${pooled.mean >= 0 ? "+" : ""}${pooled.mean} ± ${pooled.se} a bout over ${pooled.bouts} pairs of ${played.filter((one) => one.against).length} fighters, `
     + `met ${notWorse ? "unless worse" : "where better"} by more than twice its error${barred ? `; ${barLine(barred)}${notWorse ? " (read here, asked of its finish)" : ""}` : ""}; the record ${best} at ${rating}`,
-    ...fighters.map((one) => line(one, variation))].join("\n");
-  return { rated: { met, ...(barred ? { bar: barred } : {}), pooled, record: { fighter: best, rating }, fighters }, said };
+    ...(carriage ? [carriage.said] : []), ...fighters.map((one) => line(one, variation))].join("\n");
+  return { rated: { met, ...(barred ? { bar: barred } : {}), pooled, ...(carriage ? { carriage } : {}), record: { fighter: best, rating }, fighters }, said };
 }

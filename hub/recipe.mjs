@@ -54,16 +54,18 @@ export const STALL = 12, BUDGET_HOURS = 4;
  * (`--json`) and compares with it after (`--compare`); its `moved` exit says cases moved, its
  * reading (`moved` on its fact), never its failure. A task closes only once every run has run, and
  * each `final` one, compared, on the code it closes on. What each `does` is said on the hub's page.
+ * A run that prices the skill's own Option (`own`: its bank, forks, predictor and its reading)
+ * is asked of no variation that makes none (a stance, `installOf`).
  */
 export const INSTALL = Object.freeze([
   { run: "fingerprint", after: [], prices: true, does: "What the game computes, every fight and table reading: kept as the reference now, compared with it once installed.", keeps: true, final: true, moved: 2, args: (t) => ["scripts/fingerprint.mjs", t.kept ? "--compare" : "--json", t.file] },
   { run: "inventory", after: [], prices: true, does: "What each body's Mind reads to price a fight: kept as the reference now, compared with it once installed.", keeps: true, final: true, args: (t) => ["scripts/inventory.mjs", t.kept ? "--compare" : "--json", t.file] },
-  { run: "bank", after: ["fingerprint", "inventory"], prices: true, does: "Bouts of the Warrior holding the skill against itself, their states saved to fork from.", args: (t) => ["research/minds/bank.mjs", t.entrant, "--every", "10"] },
-  { run: "fork", after: ["bank"], prices: true, does: "Each banked state where the skill is on offer played on with it taken: what it brings.", args: (t) => ["research/minds/fork-bank.mjs", t.entrant, "--only", `^${t.skill} `] },
-  { run: "fit", after: ["fork"], prices: true, does: "The skill's predictor fitted from its forks: the price the Mind gives it.", args: () => ["research/skills/predictors.mjs", "--write"],
+  { run: "bank", after: ["fingerprint", "inventory"], prices: true, own: true, does: "Bouts of the Warrior holding the skill against itself, their states saved to fork from.", args: (t) => ["research/minds/bank.mjs", t.entrant, "--every", "10"] },
+  { run: "fork", after: ["bank"], prices: true, own: true, does: "Each banked state where the skill is on offer played on with it taken: what it brings.", args: (t) => ["research/minds/fork-bank.mjs", t.entrant, "--only", `^${t.skill} `] },
+  { run: "fit", after: ["fork"], prices: true, own: true, does: "The skill's predictor fitted from its forks: the price the Mind gives it.", args: () => ["research/skills/predictors.mjs", "--write"],
     refuses: (t, exported) => exported("research/skills/predictors.mjs", "PREDICTOR_BANKS").some((bank) => bank.includes(t.entrant)) ? null
       : `${t.entrant} is not in PREDICTOR_BANKS (research/skills/predictors.mjs): add it as a change` },
-  { run: "read", after: ["fit"], prices: true, does: "How well the predictor foretells what the forks did.", args: (t) => ["research/skills/predictor-read.mjs", t.entrant] },
+  { run: "read", after: ["fit"], prices: true, own: true, does: "How well the predictor foretells what the forks did.", args: (t) => ["research/skills/predictor-read.mjs", t.entrant] },
   { run: "brings", after: ["fit"], prices: true, does: "What each Option brings, fitted again with the skill among them.", args: (t) => ["research/minds/measure.mjs", t.entrant, "--fits", "brings", "--write"] },
   { run: "table", after: ["brings"], does: "The skill's table cells played again on the code as it stands.", final: true, args: (t) => ["scripts/evaluate.mjs", "table", "--body", t.body, "--skill", t.cell, "--fresh"] },
   // The finish: whether it fights better, read in the ratings (`hub/finish.mjs`), the task's last reading.
@@ -92,6 +94,24 @@ export const TRIAL = Object.freeze({ run: "trial", after: [], rates: true, best:
  */
 export const MIRROR = Object.freeze({ run: "mirror", after: [], rates: true, mirror: true,
   does: "Whole bouts before its trial: its panel's strongest fighter holding the skill against itself without it, in one bout, from both sides at many gaps. Half the trial's error at its cost, and less at more bouts asked." });
+
+/**
+ * Whether task state `s`'s variation makes no Option of the Mind (a stance, under every walk and
+ * blow), as its last fight reading found (`optionless`, `fork-bank.mjs`): it has no price of its
+ * own to fit, and its fights are read at every state.
+ */
+export const optionlessOf = (s) => !!s.facts.findLast((f) => f.type === "measured" && f.fights && !f.fights.failed)?.fights.optionless;
+
+/**
+ * **The install runs task state `s` asks**, in their order: every one, but for a variation that
+ * makes no Option (`optionlessOf`) those that price its own (`own`), each of the rest waiting
+ * only on those it asks.
+ */
+export const installOf = (s) => {
+  if (!optionlessOf(s)) return INSTALL;
+  const asked = INSTALL.filter((one) => !one.own), named = new Set(asked.map((one) => one.run));
+  return asked.map((one) => ({ ...one, after: one.after.filter((before) => named.has(before)) }));
+};
 
 /** The runs the hub runs for a task (`POST /tasks/<id>/run`): its mirror, its trial, then its install runs. */
 export const RUNS = Object.freeze([MIRROR, TRIAL, ...INSTALL]);
@@ -137,7 +157,7 @@ const DOES = {
 };
 
 /** The install runs task state `s` has still to run before it closes on `code`. */
-export const toInstall = (s, code) => INSTALL.filter((one) => !ranOf(s, one.run, one.final ? code : null));
+export const toInstall = (s, code) => installOf(s).filter((one) => !ranOf(s, one.run, one.final ? code : null));
 
 /**
  * **Where task state `s` stands in the recipe**, at `step` on `code`, for the hub's page to draw: a
@@ -175,7 +195,7 @@ export function stagesOf(s, step, code, { doing = null, queued = () => false, wi
     run(MIRROR, "trial", looked && winning),
     run(TRIAL, "trial", looked && winning),
     ...(search ? [stage("tune", "tune", step === "tune" ? "now" : tuned ? "done" : looked ? "next" : "ahead", tuned ?? searched, tuned ? "" : searched?.failed)] : []),
-    ...INSTALL.map((one) => run(one, "install", (one.prices || past && winning) && one.after.every((before) => ranOf(s, before)))),
+    ...installOf(s).map((one) => run(one, "install", (one.prices || past && winning) && one.after.every((before) => ranOf(s, before)))),
   ];
   const installed = stages.every((one) => one.phase !== "install" || one.state === "done"), closed = last((f) => f.type === "closed");
   const said = closed && "met" in closed ? (closed.met ? "met: it fights better" : `not met${closed.note ? `: ${closed.note}` : ": it fights no better"}`) : "";

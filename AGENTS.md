@@ -50,6 +50,9 @@ node scripts/inventory.mjs            # what each body's Mind reads to price a f
 - **Servers**: leave none running. Port 5180 may be the owner's: never restart or kill it; use
   `npm run preview` on another port and kill it by PID (`netstat -ano | findstr :<port>`; killing
   `npx` leaves `vite` running).
+- **Skill and Mind development is done in the hub's workflows** (the owner, 2026-12-08: "100% of
+  skill and Mind dvelopment work must be done via the hub workflows"): a change to a skill or a
+  Mind is a change of a hub task, never made beside one.
 - **What plays the game for research runs through the hub**, never by hand: a skill's looks,
   search and install runs (`INSTALL`, `hub/recipe.mjs`). `.claude/settings.json` refuses an
   agent's shell every `research/` script, `evaluate`, `match`, `measure` and `look`, and edits

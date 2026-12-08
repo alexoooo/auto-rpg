@@ -229,6 +229,15 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   read +0.026 ± 0.008 through its install, and its rate then found it drew where the same Warrior
   without it beat a body that falls limp (`f54a20aa`): a reading is of the opponents it is read
   against, so it is read against the rate's, each apart.
+- **A task's variation takes the place of the fighter's own of its skill**, as an entrant's
+  `+skill/variation` does (`withVariations`; `subjectsOf`, `hub/fights.mjs`; `fork-bank.mjs
+  --skill`): a stance or a run's way of starting is read in place of the one the Warrior holds, a
+  strike of a skill it does not hold is added. A variation that makes no Option of the Mind (a
+  stance, under every walk and blow: `optionless`) is read in fights at every state, not where it
+  is on offer, and its install asks none of the runs that price its own Option (`own`,
+  `installOf`, `hub/recipe.mjs`). Its look draws each trial whole, as a gait's (`research/look.mjs`).
+  The owner, 2026-12-08: "100% of skill and Mind dvelopment work must be done via the hub
+  workflows."
 - **Then its mirror** (`MIRROR`, `hub/recipe.mjs`; `POST /tasks/<id>/run { by, run: "mirror" }`),
   the first reading in whole bouts: its panel's strongest fighter holding the skill against itself
   without it, the two in one bout, from both sides at many gaps spread over the league's
@@ -239,7 +248,10 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   so a change's gain in bouts is read here first. It is met unless under a half by more than
   twice its error, and its bouts are its fact's, no fighter's of the record. It reads the skill
   against its own fighter, which the finish does not: it is held to the trial and the finish, not
-  run in their place.
+  run in their place. It, the trial and the finish say beside who won how the holders and their
+  bases carried themselves (`carriage`, `carriageOf`, `hub/lapses.mjs`): falls, those with
+  nothing touching, stubs, seconds backward and changes of pick, a bout with its error. They
+  judge nothing; a walk is read on them as much as on its wins.
 - **Then its trial** (`TRIAL`, `hub/recipe.mjs`; `POST /tasks/<id>/run { by, run: "trial" }`): the
   finish (step 5) on its panel's strongest fighter alone, the one its fights are read from, one of
   the finish's pairs, about 20 minutes, met unless it fights worse there by more than twice its

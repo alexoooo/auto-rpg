@@ -194,6 +194,18 @@ export function watchLapses(duel) {
   };
 }
 
+/**
+ * **How a side carries itself, in brief** (one side of `lapsesRead`): a bout's falls, those with
+ * nothing touching, stubs and seconds travelled backward, and its changes of pick a second, each
+ * with its error; and the same in words. What a whole-bout run of a task says beside who won, so a
+ * change to how a body walks is read on how it walks too.
+ */
+export function carriageOf(side) {
+  const brief = { falls: side.falls, untouched: side.untouched, stubs: side.stubs, backward: side.went.backward, picks: side.picks };
+  const one = (name, x) => x?.se === undefined ? null : `${name} ${x.mean}${x.se === null ? "" : ` ± ${x.se}`}`;
+  return { ...brief, said: [one("falls", brief.falls), one("with nothing touching", brief.untouched), one("stubs", brief.stubs), one("backward s", brief.backward), one("picks a second", brief.picks)].filter(Boolean).join(", ") };
+}
+
 /** `values`' mean and its standard error (null for fewer than two), to three places. */
 function meanOf(values) {
   const n = values.length, mean = n ? values.reduce((a, x) => a + x, 0) / n : 0, r = (x) => Math.round(x * 1000) / 1000;

@@ -70,6 +70,8 @@ function valueOf(trial, variation, tuning, alone) {
     const gaits = { ...(asMove ? tuning?.gaits : {}), ...Object.fromEntries(own.map((name) => [name, { ...(asMove ? tuning?.gaits?.[name] : tuning), ...(alone ? { alone: true } : {}) }])) };
     return moveValue(value, { ...(asMove ? tuning : {}), gaits });
   }
+  // A skill under every gait (a stance) is held by the move drill's bodies (`heldBy`); the Mind's config names none.
+  if (isMind(value)) return tuning ? moveValue(value, tuning) : value;
   // A strike's subject throws the variation's skill, on whichever cell's trials it plays (`--cell`).
   const variations = (value.variations ?? []).filter((one) => !one.startsWith(`${skill}/`)).concat(variation), { network: _network, ...settings } = tuning ?? {}, tuned = alone ? { ...settings, steered: false } : tuning;
   const held = "skill" in value ? { ...value, skill, variations } : { ...value, variations };
@@ -152,7 +154,9 @@ async function main() {
   const order = [...new Set([...firsts, ...spread(shownOf, strips), ...shownOf])];
   for (const at of order) {
     if (shown.length === strips) break;
-    const frames = await strip(trials[at], valueOf(trials[at], variation, tuning, alone), names, hz, whole || played[at].outcome === "outside");
+    const drawn = whole || played[at].outcome === "outside", value = valueOf(trials[at], variation, tuning, alone);
+    // A skill that is no action of its own (a stance, under every walk) never acts in a trial: drawn whole, as a gait is.
+    const frames = await strip(trials[at], value, names, hz, drawn).then((some) => some.length || drawn ? some : strip(trials[at], value, names, hz, true));
     if (frames.length === 0) continue;
     const name = `strip-${shown.length}.png`;
     writeFileSync(join(dir, name), stripPng(frames.map((f) => f.drawn)));

@@ -783,15 +783,18 @@ held (`entrantOf`, `hub/recipe.mjs`, adds it to the Warrior). Read in the hub's 
   read over the second from its pick (`SPAN`, `research/skills/fight-runs.mjs`), by what its
   side dealt less what it took. A walk is worth what happens where it ends. Its runs have to be
   read to the Option's exit, or at moments keyed on an event (step 4).
-- **A variation that replaces another.** A task's fighter is the Warrior with the variation
-  added. That reads a skill the Mind chooses (a gait, the back step, a kick). A skill the Mind
-  does not choose (`stance/stance`, `move/move`) has to be swapped, not added: a duel already
-  carries a whole list of skills a side (`DuelRecipe.skills`, `src/game/arena/duel.ts`), the
-  hub's entrant does not. What a body holding two variations of such a skill does is not read.
+- **Done: a variation that replaces another.** A task's fighter, its fight reading's forks and
+  its install's entrant hold its variation in place of the Warrior's own of its skill
+  (`withVariations`), so `stance/upright` is read in place of `stance/stance` and
+  `walk-run/its-way` of `walk-run/walk-run`. A variation that makes no Option of the Mind (a
+  stance) is read in fights at every state, its install asks no run that prices its own Option,
+  and its look draws its walk cell's trials whole (the skill recipe). To hold a new gait beside
+  the three, not in place of them, is not built: no task asks it yet.
 - **The ledger read with every measure.** It is the referee's (`REFEREE`), so it is built
   outside any skill's task. Done for whole bouts: each bout of a rating, a mirror, a trial and
-  a finish keeps its lapses (`hub/play.mjs`). Left: a mirror's and a trial's `ran` fact saying
-  them beside its fights, and a measure's forks, which play no whole bout. The hub goes on
+  a finish keeps its lapses (`hub/play.mjs`), and its `ran` fact says the holders' and their
+  bases' falls, untouched falls, stubs, backward seconds and picks beside who won (`carriage`).
+  Left: a measure's forks, which play no whole bout. The hub goes on
   judging a change by its fights (`judge`); the lines are shown with each judgement, so the
   trade between looks and fights is seen and not decided by the hub.
 - **Done: a hub started measures no task for starting.** An open task whose code had moved was
