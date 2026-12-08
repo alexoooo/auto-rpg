@@ -37,7 +37,8 @@
  * attacked): every bout the hub plays keeps them. `POST /lapses { by, fighter, opponents }` (a
  * fighter and those it meets, each a fighter of the record's id or a configuration: the Arena's
  * own Warrior is no fighter of the record) plays the fighter's bouts against each for them, the
- * bouts their recipes fix, and records them (`LapsesRead`): nothing of the ratings, and no
+ * bouts their recipes fix (at the league's gaps, or with `starts` at that many gaps spread over
+ * them, from both sides: a reading that needs more bouts than the league's 22), and records them (`LapsesRead`): nothing of the ratings, and no
  * fighter of the record made. `GET /lapses/<fighter>` is its newest bouts that keep them, by
  * opponent: read together (`lapsesRead`), and each bout with its own and the link that plays it;
  * `GET /lapses`, what is being played now. **A strip of a bout** (`POST /strips { by, left,
@@ -234,9 +235,9 @@ const reading = [];
 
 /** Play the bouts `asked` for their lapses (`fighter` and each of `opponents` a configuration by its id), and record them. */
 async function readLapses(asked, configurations) {
-  const { by, fighter, opponents } = asked;
+  const { by, fighter, opponents, starts } = asked;
   try {
-    const answer = await bouts(configurations[fighter], opponents.map((id) => ({ id, configuration: configurations[id] })));
+    const answer = await bouts(configurations[fighter], opponents.map((id) => ({ id, configuration: configurations[id] })), starts);
     if (!answer.bouts) return console.error(`${fighter}'s lapses were not read: ${answer.refused ?? answer.failed}`);
     record({ type: "lapses", at: now(), by, commit: head(), fighter, configurations, bouts: answer.bouts });
     commit(`${fighter}'s lapses against ${opponents.join(", ")}, ${answer.bouts.length} bouts`);
@@ -333,7 +334,8 @@ createServer(async (request, response) => {
       if (path === "/lapses") {
         const all = [body.fighter, ...Array.isArray(body.opponents) ? body.opponents : []].map(asConfiguration);
         if (all.length < 2 || all.includes(null)) return send(response, 400, { error: "{ by, fighter, opponents }: a fighter and those it meets, each a fighter of the record's id (GET /fighters) or a configuration { body, physique, attributes, loadout, skills, mind }" });
-        const [fighter, ...opponents] = all.map(fighterId), asked = { by: body.by, fighter, opponents, since: now() };
+        if (body.starts !== undefined && !(Number.isInteger(body.starts) && body.starts >= 2)) return send(response, 400, { error: "starts: how many gaps its bouts start at, from both sides: a whole number, 2 or more" });
+        const [fighter, ...opponents] = all.map(fighterId), asked = { by: body.by, fighter, opponents, starts: body.starts ?? null, since: now() };
         reading.push(asked);
         run(() => readLapses(asked, Object.fromEntries(all.map((c) => [fighterId(c), c]))));
         return send(response, 202, { reading, then: `GET /lapses/${fighter}` });
