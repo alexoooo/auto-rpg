@@ -208,6 +208,34 @@ cycle, made for the walk as it is, sinks a body that stands at its full height. 
 the swing's 5 cm bump no longer clearing under a higher hip, is not what the strips show first;
 the drag at the start of the swing comes in and after these runs, and is read once they are.
 
+**The run's entry, and the four walks at 30 gaps**, read 2026-12-08. Walk-run enters its run
+asked a way along the legs' heading, but runs only asked a way within `RUN_WAY` (0.01 rad) of the
+face asked; asked a way off the face it enters a run that runs no pace, its cycle stepping in
+place until it lands. Traced over bouts at four gaps, about one run a body a bout, in the walk in,
+and at most gaps such a run: the walk as it is lands it in 0.06 to 0.08 s and is handed back
+5 to 7 cm lower; the upright walk held two of them 0.88 and 1.58 s, sinking 12 to 17 cm twice.
+So the fault is the run's entry, every body's, and costs the upright walk more. Its mend is a
+variation, `walk-run/its-way` (`2de1dcb19`): the run entered only a way it runs on. The four, by
+the hub at 30 gaps from both sides (60 bouts each against the walk as it is, the man's mirror, and
+60 against the Skeleton), each line a bout's mean with its error:
+
+| the Warrior holding | mirror won | falls | untouched | stubs | backward, s | Skeleton won | falls | untouched | stubs |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `stance/stance`, `walk-run/walk-run` (as it is) | 30 of 60 | 0.38 ± 0.08 | 0.18 ± 0.05 | 1.12 ± 0.16 | 1.91 ± 0.16 | 60 of 60 | 0.47 ± 0.09 | 0.22 ± 0.06 | 1.80 ± 0.21 |
+| `stance/stance`, `walk-run/its-way` | 30 of 60 | 0.33 ± 0.09 | 0.12 ± 0.04 | 1.07 ± 0.12 | 2.16 ± 0.16 | 60 of 60 | 0.52 ± 0.09 | 0.20 ± 0.06 | 2.53 ± 0.28 |
+| `stance/upright`, `walk-run/walk-run` | 32 of 60 | 0.37 ± 0.07 | 0.20 ± 0.06 | 1.35 ± 0.18 | 2.34 ± 0.17 | 57 of 60 | 0.40 ± 0.07 | 0.18 ± 0.05 | 1.60 ± 0.19 |
+| `stance/upright`, `walk-run/its-way` | 25 of 60 | 0.32 ± 0.08 | 0.13 ± 0.06 | 1.12 ± 0.18 | 2.07 ± 0.16 | 58 of 60 | 0.47 ± 0.08 | 0.27 ± 0.07 | 1.90 ± 0.23 |
+
+Read at 30 gaps, the upright walk's cost in falls and stubs at 11 gaps is mostly gone: its
+falls and untouched falls are the walk as it is's within their errors, and with `its-way` its
+stubs in the mirror are too (1.12 against 1.12). The mirror's wins, ± 6 of 60 each: upright alone
+32, with `its-way` 25, a cost of about one bout in eight that is a little past its error and is
+the number the owner weighs against the look. `its-way` alone changes nothing in the mirror (30 of
+60) and stubs more against the Skeleton (2.53 against 1.80, past the errors), not yet read. Each
+is its hub task's from here (the owner, 2026-12-08: "100% of skill and Mind dvelopment work must
+be done via the hub workflows"); change 2, the gait change going on from the height asked, waits
+for its task.
+
 The low kick's bar and the Mind's prices against the Skeleton are not worked meanwhile. Their
 findings stay below as they stand; the Skeleton's bouts are one more reading of the walk, not its
 goal. (The three mirrors the brings were fitted on are in the record of the desktop,
