@@ -46,17 +46,6 @@
  * drawn about a moment for whoever is asked what it looks like: it answers at once with the
  * files it will write, under `.tmp/strips/`, there once drawn.
  *
- * **The Mind's prices measured again** (`POST /measures { by, entrants, fits, write, again,
- * hours }`, `research/minds/measure.mjs`): one matchup's bouts played into the fight record
- * (`entrants`, one for its mirror, each the tournament's `mind/body/left,right` with any
- * `+skill/variation`), then the fits named (`FITS`; all of them unless named) on every matchup
- * the record keeps of their Minds, written where the game reads them only with `write`. It is
- * the hub's one job at a time like any other, ended past `hours` (`BUDGET_HOURS` unless given)
- * and picked up where it stopped when asked again; it answers at once with its log, under
- * `.tmp/measures/`. `GET /measures`, the one running now, or none. What a Mind reads of a body
- * it has no bouts of comes from the nearest body's, so a body is measured before its fights are
- * tuned on it.
- *
  * **This hub's name** (`GET /hub`, `{ name }`): its machine's, as each skill task it opens names it
  * (`HUB`), so its page tells its own tasks from those another machine's hub opened.
  *
@@ -66,7 +55,7 @@
  * each, and again with each reading.
  */
 import { createServer } from "node:http";
-import { appendFileSync, createWriteStream, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { extname, relative, resolve } from "node:path";
 import { execFileSync, spawn } from "node:child_process";
@@ -78,7 +67,6 @@ import { gameCommit } from "../research/minds/record.mjs";
 import { fighterId } from "./fighter.mjs";
 import { lapsesRead } from "./lapses.mjs";
 import { HUB, skillWorkflow } from "./skill.mjs";
-import { BUDGET_HOURS } from "./recipe.mjs";
 
 const PORT = Number(process.env.AUTO_RPG_HUB_PORT ?? 5190);
 if (!Number.isInteger(PORT) || PORT <= 0) throw new Error(`AUTO_RPG_HUB_PORT is a port, not ${process.env.AUTO_RPG_HUB_PORT}`);
@@ -280,27 +268,6 @@ async function drawStrip(asked, out) {
   if (code !== 0) console.error(`a strip was not drawn (exit ${code}): ${JSON.stringify({ ...asked, left: fighterId(asked.left), right: fighterId(asked.right) })}`);
 }
 
-const MEASURES = resolve(ROOT, ".tmp/measures");
-/** The fits the measuring command fits (`research/minds/fits.mjs`), and an entrant as it names one. */
-const FITS = Object.freeze(["value", "walks", "ground", "prior", "falls", "brings", "goes"]), ENTRANT = /^[\w.-]+\/[\w-]+\/[\w-]+,[\w-]+(\+[\w-]+\/[\w-]+)*$/;
-/** The measure running now (`{ by, entrants, fits, write, log, since }`), null with none. */
-let measuring = null;
-/** Run the measuring command as `asked`, its output to `asked.log`, ended past `hours`. */
-async function measureMatchup(asked, hours) {
-  measuring = asked;
-  try {
-    mkdirSync(MEASURES, { recursive: true });
-    const args = ["research/minds/measure.mjs", ...asked.entrants, ...(asked.fits ? ["--fits", asked.fits.join(",")] : []), ...(asked.write ? ["--write"] : []), ...(asked.again ? ["--again"] : [])];
-    const log = createWriteStream(resolve(ROOT, asked.log)), child = spawn(process.execPath, args, { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"] });
-    child.stdout.pipe(log, { end: false }); child.stderr.pipe(log, { end: false });
-    const late = setTimeout(() => { log.write(`\nended by the hub: past its ${hours} h\n`); child.kill(); }, hours * 3600e3);
-    const code = await new Promise((done) => child.on("close", done));
-    clearTimeout(late);
-    log.end(`\nexit ${code}\n`);
-    if (code !== 0) console.error(`a measure stopped (exit ${code}): ${asked.entrants.join(" ")}, see ${asked.log}`);
-  } finally { measuring = null; }
-}
-
 /** A fighter's bouts against one other at `starts` gaps from both sides, kept only by whoever asks (a skill's mirror, `hub/finish.mjs`): no fighter of the record played, so nothing of the ratings. */
 const spar = (configuration, opponent, starts) => bouts(configuration, [opponent], starts);
 
@@ -358,18 +325,6 @@ createServer(async (request, response) => {
       return send(response, 200, Object.fromEntries(tried.map((e) => [e.fighter, describe(e.configuration)])));
     }
     if (request.method === "GET" && path === "/lapses") return send(response, 200, reading);
-    if (request.method === "GET" && path === "/measures") return send(response, 200, measuring);
-    if (request.method === "POST" && path === "/measures") {
-      const body = await bodyOf(request), { entrants, fits, hours = BUDGET_HOURS } = body;
-      if (typeof body.by !== "string" || !body.by || body.by === "hub") return send(response, 400, { error: "say who you are: { by }" });
-      if (!Array.isArray(entrants) || entrants.length < 1 || entrants.length > 2 || !entrants.every((one) => typeof one === "string" && ENTRANT.test(one))
-        || fits !== undefined && !(Array.isArray(fits) && fits.length > 0 && fits.every((one) => FITS.includes(one))) || !(hours > 0 && hours <= BUDGET_HOURS))
-        return send(response, 400, { error: `{ by, entrants, fits, write, again, hours }: one or two entrants (mind/body/left,right, any +skill/variation after), fits of ${FITS.join(", ")}, hours up to ${BUDGET_HOURS}` });
-      const asked = { by: body.by, entrants, ...(fits ? { fits } : {}), write: body.write === true, again: body.again === true, since: now() };
-      asked.log = relative(ROOT, resolve(MEASURES, `${createHash("sha1").update(JSON.stringify([head(), asked])).digest("hex").slice(0, 12)}.log`));
-      run(() => measureMatchup(asked, hours));
-      return send(response, 202, { measuring: asked, then: "GET /measures" });
-    }
     if (request.method === "GET" && first === "lapses" && id) return send(response, 200, lapsesOf(id));
     if (request.method === "POST" && (path === "/lapses" || path === "/strips")) {
       const body = await bodyOf(request), { fighters } = pool(facts()), known = (one) => typeof one === "string" && fighters.has(one);

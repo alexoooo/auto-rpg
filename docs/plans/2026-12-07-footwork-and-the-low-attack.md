@@ -315,7 +315,13 @@ wind-up. What is not tried yet, in the order the readings point:
    lying are priced at what they bring there, which is nothing, and a kick at what it brings.
    The fit reads every matchup the fight record keeps of its Minds, and this laptop's record
    holds none of the three mirrors the brings in place were fitted on: fitted here they would
-   lose the man. It is run where that record is, or after those mirrors are played again here;
+   lose the man. It is run where that record is, or after those mirrors are played again here.
+   A working session cannot do either: its shell is refused the measuring command, and a hub
+   route that ran it for one (`POST /measures`, `344c4076b`) was refused in use by the
+   session's own permission check, as a way round that refusal, and is reverted. What it played
+   first stays in this laptop's record: the low-kick holder's mirror (144 bouts) and 22 bouts of
+   its matchup with the Skeleton. In that mirror's held-out bouts the Warrior's side dealt 0.0008
+   of a life a second while a hold ran and 0.0043 while a walk did;
 2. the low kick's drill with a Skeleton that tries to rise, since the one lying still is not
    what a fight gives it;
 3. the back step beside a foe lying: priced right by its own model, it is still 14 s a bout of
@@ -490,10 +496,6 @@ held (`entrantOf`, `hub/recipe.mjs`, adds it to the Warrior). Read in the hub's 
 - **Bouts are played by the hub.** An agent's shell is refused `match`, `measure`, `evaluate`
   and every `research/` script, so the ledger's bouts and each variation's meeting with its
   baseline are runs of the hub's.
-- **Done: the hub measures a matchup** (`POST /measures { by, entrants, fits, write }`,
-  `hub/server.mjs`): the measuring command on one matchup, on the hub's one queue and within a
-  budget of hours, its log under `.tmp/measures/`. It is how a body the Mind has no bouts of
-  gets them (step 5).
 
 ## How to add to it
 
