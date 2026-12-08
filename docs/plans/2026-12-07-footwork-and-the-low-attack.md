@@ -1,8 +1,8 @@
 # Footwork and the low attack
 
-**Begun 2026-12-07, not yet worked.** It is the work after the head punch
-([the cheaper proxy's plan](2026-12-06-a-cheaper-proxy-for-fights.md) holds that one, and the
-tiers this plan's changes are read on). It folds in the low kick's plan (begun 2026-12-05; its
+**Begun 2026-12-07, not yet worked: its first step is the ledger.** It is the work after the head
+punch ([the cheaper proxy's plan](2026-12-06-a-cheaper-proxy-for-fights.md) holds that one, and
+the tiers this plan's changes are read on). It folds in the low kick's plan (begun 2026-12-05; its
 whole text in Git at `c9fe49410`, `docs/plans/2026-12-05-low-kick.md`): its bar is one of this
 plan's measures, its open findings are below, and what its task tried is in
 [the approaches](../approaches.md#unarmed-strikes) and [their Minds](../approaches.md#minds).
@@ -53,12 +53,32 @@ measure is man vs skeleton and man vs man (all empty handed), but it's quite all
 there are a lot of intertwined effects. what is a good systematic way of developing this?"; and,
 of folding the low kick's plan into this one, "go ahead".
 
+On 2026-12-07, of a walk that looks right against one that wins: "if the walk looks right but
+wins slightly less, then yes, that is acceptable. it's difficult to compare looking natural vs
+working well, overall i care more about how well it fights, but if it looks significatly better
+for a small win advantage, then i'd prefer the more natural walk."
+
 ## The goal and its measures
 
-The empty-handed Warrior, better in whole bouts against the Warrior as it stands and against the
-empty-handed Skeleton. Those bouts are the final word and too broad and slow to steer each change
-by, so each change is steered by the tiers below and judged by the bouts.
+The empty-handed Warrior fights better and moves like a person, in whole bouts against the Warrior
+as it stands and against the empty-handed Skeleton. Whole bouts are the final word. They are too
+broad and too slow to steer each change by, so each change is steered by the ledger and the tiers
+below, and judged by the bouts.
 
+- **How well it fights.** The Warrior against itself wins half its bouts whatever it does, so a
+  change is read as the Warrior with it against the Warrior without it in one bout (the hub's
+  mirror). Against the Skeleton it is read by its wins and how soon they come.
+- **How it looks.** Most of what the owner sees is a look, and a win rate does not read it. Each
+  line of the ledger that counts one (falls with nothing touching, stubs, seconds walked
+  backwards, seconds a foe lies before the first blow at it) is a measure in itself, lower
+  better, its starting value written here once step 1 has read it. With them, a fresh looker's
+  verdict on strips of a plain walk and of a bout.
+- **The trade between the two**, the owner's (above): how well it fights counts for more, and a
+  walk that looks much better is kept at a small cost in wins. So a change that reads better on
+  the lines of look and not worse in its mirror (not under a half by more than twice its error,
+  the trial's own rule) is kept. One that reads a loss in fights past its error beside a gain in
+  looks, or the other way, stays pickable beside what it would replace and is reported with both
+  readings: what "small" and "much" come to is not a number yet.
 - **The low kick's bar**: the Warrior holding the low kick (`low-kick/front`, the front kick with
   its window at a lying trunk) knocks out the empty-handed Skeleton (`option-standard-57d140`,
   its character under its body's own Mind) within 60 s in at least 75% of their bouts. A bout
@@ -75,38 +95,72 @@ by, so each change is steered by the tiers below and judged by the bouts.
   states. Its look's verdict at `30be887f5845` is no (the straddle, the split stance, the fold
   after the kick: the first two are explained below), so its trial waits on a look that passes.
 
+## What the owner sees, and what is known of each
+
+Each row is one of the owner's observations. The findings behind a row are under
+[Found wanting](#found-wanting).
+
+| What the owner sees | What may cause it | The ledger's line that reads it | How far it is known |
+| --- | --- | --- | --- |
+| A foot stubs into the ground and the fighter falls | A swing clears the ground by 5 cm; a foot stepping back lands toes first | Stubs a minute; falls within a second of one | Guessed: nothing counts a stub |
+| Walking backwards at random, "discombobulated" | The walk goes the way asked at once while the heading turns 1 rad/s; a new pick every 0.2 s; a walk to a strike faces the foe | Seconds walked backwards, each with its details | Read in code, not seen in a reading |
+| A downed foe is not attacked; the Warrior walks round it strangely | The walk to a lying body wanders and ends wide; the low kick is priced at one point | Seconds from a foe going down to the first blow at it; seconds in reach with no blow begun | The walk traced on the kick's cell; the pricing read in code |
+| Walking, the body looks about to topple forward | Not known. The pelvis held upright with no hip hinge is one guess | The trunk's pitch and the head's lead over the feet while walking; a fresh looker on a plain walk | Not explained |
+| Fighters fall with nothing touching them | Not known | Falls with nothing touching | Not measured |
+| Legs and arms are independent: no hip turn or step into a blow, no arm motion in a run | Only the action holding the stance writes the legs' goal; a heading asked beside a walk is dropped | None: a missing ability, read by the blows thrown walking and by the look | Read in code |
+| The low kick hovers where it could hit | It is priced at one point and a window about it, the spot picked again every 0.2 s | Seconds in reach with no blow begun; picks changed a second | Read in code |
+
+No row but the walk to a lying body has been traced in play. The toppling look and the falls with
+nothing touching have no cause yet, and the arm motion of a run has no finding at all.
+
 ## The way, as proposed
 
 Each step lands on main and can be picked in the game before it is judged.
 
-1. **A ledger of where the bouts are lost.** Read from every bout and fork the fights already
-   play, per side, each with its error: falls with nothing touching the body; stubs (a swinging
-   foot touching the ground before its landing); seconds walked backwards, with the way walked,
-   the face asked, the heading's lag behind it, the foe's bearing and whether the pick changed;
-   seconds from a foe going down to the first blow at it; seconds a limb could have reached a foe
-   with no blow begun; picks changed per second. None is counted now: a fall is only `body.down`
-   (`src/evaluation/locomotion/read.ts`), and nothing reads a stub. What each costs in a bout is
-   read off the record, so the largest is worked first.
+1. **A ledger of where the bouts are lost**, per side, each line with its error. Its lines, and
+   how each is read:
+   - *Falls with nothing touching*: a body going down with no blow on it in the second before.
+   - *Stubs*: a swinging foot touching the ground before its landing (`watchTouches`,
+     `src/combat/touches.ts`, reads every touch of a segment on the ground; listening changes no
+     bout).
+   - *Seconds walked backwards*: the body's travel against its legs' heading; each with the way
+     walked, the face asked, the heading's lag behind it, the foe's bearing and whether the pick
+     changed.
+   - *Seconds from a foe going down to the first blow at it.*
+   - *Seconds in reach with no blow begun*: at each decision, whether any segment of the foe is
+     within the reach a strike the body holds is recorded with, from where it stands. Geometry
+     alone: no throw is played to find out.
+   - *Picks changed a second.*
+
+   The saved bouts (`strike-bouts.mjs --save`) keep each side's attempts, wounds, downs and
+   decisions, which is enough for the falls, the seconds to a first blow and the picks. They keep
+   no foot's touch and no travel, so the stubs, the backwards seconds and the reach are read
+   from bouts played with a listener. None of the lines is counted now: a fall is only
+   `body.down` (`src/evaluation/locomotion/read.ts`). What each costs in a bout is read off the
+   record, so the largest is worked first.
 2. **The ledger read on every change, whatever it is for.** The effects are intertwined, so no
    change is judged on its own line alone: each reports every line beside its baseline's, as the
    fingerprint and the inventory name every case a change moves. A footwork change that cuts
    stubs and costs blows shows both.
-3. **A change is a selectable variation and meets its baseline in one bout.** A new footwork, a
-   hint, a targeting rule enters as a config the game can pick, so a side running it fights a
-   side running the code before it (`npm run match`), the Skeleton held on its own code. A change
-   to what every body shares is read with the opponent pinned to the old variation, so the
-   subject's gain is not the opponent's. Two kinds (the owner asked, 2026-12-07, "how to compare
-   this to the existing configuration? do we add a new fighting gait or some sort that unifies
-   the others?"): a walk the Mind chooses among is a gait, a variation beside the Warrior's
-   three (`stance-walk/quick-start`, `stance-walk/staggered`, `walk-run/walk-run`; one walk
-   Option a gait), read held against not held, as a strike is, and alone against the three; how
-   any skill places a foot (a gait's steps, the back step, a kick's gather, the settling and the
-   turn on the spot) is below the gaits, the Mind choosing none of it, and enters as a kind of
-   its own part on the body's config, the skills' own swings as today one kind and the stepper
-   another. The unifying is that part: the gaits become settings over one stepper (pace, width,
-   facing, when to turn first), not one gait replacing three at once. The walk times are fitted
-   a gait (`assets/minds/walk-times.json`: quick start, run, staggered), so a new gait is priced
-   by its own reckoning until fitted, and read again once it is (step 5).
+3. **A change is a skill variation the game can pick, and meets its baseline in one bout.** A side
+   running it fights a side running the code before it, the Skeleton held on its own code. A
+   change to what every body shares is read with the opponent kept on the old variation, so the
+   subject's gain is not the opponent's. The owner asked (2026-12-07): "how to compare this to
+   the existing configuration? do we add a new fighting gait or some sort that unifies the
+   others?" Two kinds of change, both variations:
+   - *A walk the Mind chooses among is a gait*, a variation beside the Warrior's three
+     (`stance-walk/quick-start`, `stance-walk/staggered`, `walk-run/walk-run`; one walk Option
+     a gait). It is read held against not held, as a strike is, and alone against the three.
+   - *How a skill places a foot is below the gaits*: a gait's steps, the back step, a kick's
+     gather, the settling and the turn on the spot. The Mind chooses none of it. Each skill that
+     places a foot its own way gets a variation that asks the one stepper, beside the variation
+     it has, one skill at a time, so each is compared alone.
+
+   The unifying is the second kind: once every skill asks the stepper, a gait is a setting over
+   it (pace, width, facing, when to turn first). No one gait replaces the three at once: it would
+   change too much to tell what did what. The walk times are fitted a gait
+   (`assets/minds/walk-times.json`: quick start, run, staggered), so a new gait is priced by its
+   own reckoning until fitted, and read again once it is (step 5).
 4. **Tiers by event**, a cell that makes each line's event at will (a goal swung behind a
    walker; a foe lying within a step) and the fight moments it is made in, played by themselves:
    [the cheaper proxy's plan](2026-12-06-a-cheaper-proxy-for-fights.md) holds that work ("Moments
@@ -117,12 +171,52 @@ Each step lands on main and can be picked in the game before it is judged.
    the old one can read worse, so a change that moves the ledger much is read under the prices as
    they stand and again after they are fitted to it. The Skeleton's own bouts are not yet in
    those fits (below).
-6. **The work itself, in the ledger's order:** one footwork layer (every placing of a foot asks
-   the stance's stepper, `src/control/stance/gait.ts`, choosing between a turn on the spot and a
-   step off sideways or back); hints between the legs and the rest (an optional field any live
-   claim may add to the legs' goal without holding them, and the walk's phase given to the arms,
-   as the walk's own swing is, `Locomotion.arms`); and, beside them, a strike priced at whatever
-   part of the foe it reaches now, not one point and a window about it (below).
+6. **The work itself, in the ledger's order.** Two tracks that can go on apart:
+   - *Footwork*: turning and the backwards walk, the stubs, the carriage of the trunk, then the
+     one stepper and the hints between the legs and the rest.
+   - *The low attack*: a strike priced at whatever part of the foe it reaches now, and the
+     Skeleton priced from its own bouts. Both are the Mind's, and need no change to footwork.
+
+   They meet at the walk to a lying body. The low kick's bar needs both: the Skeleton stands
+   until about 40 s, so the kick alone cannot meet it (below). What is named here is what the
+   findings suggest today, not what is decided; the ledger says what is worked first, and may
+   name something else:
+   - one footwork layer: every placing of a foot asks the stance's stepper
+     (`src/control/stance/gait.ts`), which chooses between a turn on the spot and a step off
+     sideways or back;
+   - hints between the legs and the rest: an optional field any live claim may add to the legs'
+     goal without holding them, and the walk's phase given to the arms, as the walk's own swing
+     is (`Locomotion.arms`);
+   - a strike priced at whatever part of the foe it reaches now, not one point and a window
+     about it.
+
+## What the hub needs for it
+
+The owner asked for this work "all within the hub skills development workflow (which might need
+to be expanded, and also we can use man vs man or vs skeleton)". A skill task is opened on a body, a variation and a table cell
+(`hub/skill.mjs`), and reads the variation held against not held (`entrantOf`,
+`hub/recipe.mjs`, adds it to the Warrior). Read in the hub's code, 2026-12-07:
+
+- **A new gait fits a task as it opens**, and its mirror and trial read it in whole bouts as they
+  read a strike.
+- **The cheaper level reads the wrong second for a walk.** A skill's first runs in fights are
+  read over the second from its pick (`SPAN`, `research/skills/fight-runs.mjs`), by what its
+  side dealt less what it took. A walk is worth what happens where it ends. Its runs have to be
+  read to the Option's exit, or at moments keyed on an event (step 4).
+- **A variation that replaces another.** A task's fighter is the Warrior with the variation
+  added. That reads a skill the Mind chooses (a gait, the back step, a kick). A skill the Mind
+  does not choose (`stance/stance`, `move/move`) has to be swapped, not added: a duel already
+  carries a whole list of skills a side (`DuelRecipe.skills`, `src/game/arena/duel.ts`), the
+  hub's entrant does not. What a body holding two variations of such a skill does is not read.
+- **The ledger read with every measure.** It is the referee's (`REFEREE`), so it is built
+  outside any skill's task. Each measure, probe, mirror and trial says its lines beside its
+  fights. The hub goes on judging a change by its fights (`judge`); the lines are shown with
+  each judgement, so the trade between looks and fights is seen and not decided by the hub.
+- **A look of a walk.** A look draws strips of a skill's cell. Whether a table cell shows a
+  plain walk, a turn and a walk to a lying body well enough for a looker is to be read.
+- **Bouts are played by the hub.** An agent's shell is refused `match`, `measure`, `evaluate`
+  and every `research/` script, so the ledger's bouts and each variation's meeting with its
+  baseline are runs of the hub's.
 
 ## How to add to it
 
@@ -132,6 +226,54 @@ says what would have to be read before it is built. Anything here that turns out
 corrected or deleted.
 
 ## Found wanting
+
+### Footwork and carriage
+
+- **A fighter walks backwards at random, the foe behind it as often as not** (the owner: "it just
+  randomly does it sometimes even when the opponent is behind -- it looks quite discombobulated").
+  Read in code, not yet seen in a reading: a walk goes the way it is asked at once, in the frame
+  of the legs' heading, while the heading turns toward the face asked no faster than the body's
+  measured turn (`walking`, `src/skills/locomotion/shared/locomotion.ts`; `turnAt`,
+  `stance-envelope.ts`). The Warrior's stance walk turns 1 rad/s up to 0.7 m/s and none faster
+  (its walk-run the same, 0.7 rad/s at 1 m/s); the Skeleton's 1 rad/s up to 0.4 m/s
+  (`stance-envelope.json`, `walk-run-envelope.json`). So a way that swings behind the body is
+  walked backwards for the three seconds a half turn takes, and the Mind picks again every 0.2 s,
+  each pick its own way and its own face. A walk to a strike's window also faces the foe, not
+  its way (`approachSpot`, `src/skills/intent/action-window.ts`; the ordered mind asks
+  `travelFacing`, the Option Mind does not). What the first count reads of each backwards second:
+  the way walked, the face asked, the heading's lag behind it, the foe's bearing, and whether
+  the pick changed.
+- **The stance walk holds the pelvis upright and never hinges the hip.** Its root is aimed upright
+  at the heading with no pitch (`aimRoot`, `src/control/stance/stance.ts`); the spine is held at
+  whatever posture is given, the reference pose where none is; "A lower stance needs the hip to
+  hinge, which the stance does not do" (`stance-tuning.ts`). Whether this is the toppling look
+  the owner sees is not read.
+- **A swing clears the ground by 5 cm at its middle**, a bump peaking half way
+  (`src/control/swing-path.ts`), and a foot stepping back meets the ground toes first short of
+  its landing (`stance.ts`). Whether these are the stubs is not read: nothing counts a stub.
+- **Six ways to place a foot**: the stance's own steps and catches (`gait.ts`), the locomotion
+  wrapper's settling, carriage, turning and footing swings (`locomotion.ts`), the back step's
+  swings (`back-step/index.ts`), the run's clip cycle (`cycle-run.ts`), the kick's gather and the
+  weapon swing's footing (`kick.ts`, `swing.ts`), and the rise's own (`lowering.ts`).
+- **The Skeleton has no walk record of its own**: the defaults scaled to its leg, no actor, its
+  run's envelope under its stance's, so it only walks. The gait stances and the back step's
+  predictors are measured on the Warrior's body and read by every body.
+- **The walk to a lying body wanders and ends wide.** The place beside the body is tried at 16
+  bearings and 0.1 m further back a ring (`besideLying`, `action-window.ts`), and whether its feet
+  are clear, and how far apart the walk's two lines are, is read from the soles where they stand
+  now, mid-stride (0.17 to 0.44 m apart sideways, the body's own stance 0.31). So places from the
+  window's middle to 0.8 m back take turns within a second and the walker wanders; a place a ring
+  back is at the window's far edge (the window 0.11 m either side of its middle), so a kicker on
+  it reads far unless he stands on it exactly. The walk faces as its place faces all the way, so
+  it is made sideways, and ends with the soles 0.40 to 0.54 m apart. Traced on the low kick's
+  cell (`c88c4ce4a`). A place whose feet were set a fixed width either side did not help (the
+  approaches); not tried: the place's feet from the body's own stance, which skills are not
+  given (`Stance.rest` is not in the stance's reading); a walk that faces where it goes and
+  turns at its place.
+- **The stagger after a kick**: the lean back and the wide step come after the foot is down, and
+  no trace has read them.
+
+### The legs and the rest together
 
 - **A heading asked beside a walk is dropped, so nothing turns the pelvis under a walk.** The
   gait leaves a goal's `heading` out whenever the goal walks and sets no footing
@@ -178,53 +320,8 @@ corrected or deleted.
   and under 0.15 it costs about an error of the punch's worth (-0.0024 to -0.0029 ± 0.0023 at
   2775 first runs in fights).
 
-- **A fighter walks backwards at random, the foe behind it as often as not** (the owner: "it just
-  randomly does it sometimes even when the opponent is behind -- it looks quite discombobulated").
-  Read in code, not yet seen in a reading: a walk goes the way it is asked at once, in the frame
-  of the legs' heading, while the heading turns toward the face asked no faster than the body's
-  measured turn (`walking`, `src/skills/locomotion/shared/locomotion.ts`; `turnAt`,
-  `stance-envelope.ts`). The Warrior's stance walk turns 1 rad/s up to 0.7 m/s and none faster
-  (its walk-run the same, 0.7 rad/s at 1 m/s); the Skeleton's 1 rad/s up to 0.4 m/s
-  (`stance-envelope.json`, `walk-run-envelope.json`). So a way that swings behind the body is
-  walked backwards for the three seconds a half turn takes, and the Mind picks again every 0.2 s,
-  each pick its own way and its own face. A walk to a strike's window also faces the foe, not
-  its way (`approachSpot`, `src/skills/intent/action-window.ts`; the ordered mind asks
-  `travelFacing`, the Option Mind does not). What the first count reads of each backwards second:
-  the way walked, the face asked, the heading's lag behind it, the foe's bearing, and whether
-  the pick changed.
-- **The stance walk holds the pelvis upright and never hinges the hip.** Its root is aimed upright
-  at the heading with no pitch (`aimRoot`, `src/control/stance/stance.ts`); the spine is held at
-  whatever posture is given, the reference pose where none is; "A lower stance needs the hip to
-  hinge, which the stance does not do" (`stance-tuning.ts`). Whether this is the toppling look
-  the owner sees is not read.
-- **A swing clears the ground by 5 cm at its middle**, a bump peaking half way
-  (`src/control/swing-path.ts`), and a foot stepping back meets the ground toes first short of
-  its landing (`stance.ts`). Whether these are the stubs is not read: nothing counts a stub.
-- **Six ways to place a foot**: the stance's own steps and catches (`gait.ts`), the locomotion
-  wrapper's settling, carriage, turning and footing swings (`locomotion.ts`), the back step's
-  swings (`back-step/index.ts`), the run's clip cycle (`cycle-run.ts`), the kick's gather and the
-  weapon swing's footing (`kick.ts`, `swing.ts`), and the rise's own (`lowering.ts`).
-- **The Skeleton has no walk record of its own**: the defaults scaled to its leg, no actor, its
-  run's envelope under its stance's, so it only walks. The gait stances and the back step's
-  predictors are measured on the Warrior's body and read by every body.
-- **The walk to a lying body wanders and ends wide.** The place beside the body is tried at 16
-  bearings and 0.1 m further back a ring (`besideLying`, `action-window.ts`), and whether its feet
-  are clear, and how far apart the walk's two lines are, is read from the soles where they stand
-  now, mid-stride (0.17 to 0.44 m apart sideways, the body's own stance 0.31). So places from the
-  window's middle to 0.8 m back take turns within a second and the walker wanders; a place a ring
-  back is at the window's far edge (the window 0.11 m either side of its middle), so a kicker on
-  it reads far unless he stands on it exactly. The walk faces as its place faces all the way, so
-  it is made sideways, and ends with the soles 0.40 to 0.54 m apart. Traced on the low kick's
-  cell (`c88c4ce4a`). A place whose feet were set a fixed width either side did not help (the
-  approaches); not tried: the place's feet from the body's own stance, which skills are not
-  given (`Stance.rest` is not in the stance's reading); a walk that faces where it goes and
-  turns at its place.
-- **The low kick's two trials that do not land** (its cell at `cb40e4829`, both the left foot's).
-  At the twin lying at (1.14, 0.11) the kick is begun and let go in its transfer, a step taken as
-  it began leaving the soles 0.8 m apart; at (1.18, 0.22) no place nearer than 0.3 m back of the
-  window's middle clears its feet, so that lay has no clear ground in the leg's reach.
-- **The stagger after a kick**: the lean back and the wide step come after the foot is down, and
-  no trace has read them.
+### The low attack
+
 - **A low kick is priced at one point and hovers.** Its target is the centre of the nearest of
   the foe's middle segments (`targetsOf`, `strike.ts`; `centre-aim.ts`), priced as thrown now
   only inside a window about it, standing near still and facing within 0.5 rad; anywhere else it
@@ -232,9 +329,16 @@ corrected or deleted.
   Of its kicks that drive, most meet what covers the trunk: its off-mark hits were the pelvis and
   the head, arms and thighs; an aim round them began fewer kicks, its target flipping as the arms
   move (the approaches). A strike priced at whatever it reaches now is the general form of both.
+- **The low kick's two trials that do not land** (its cell at `cb40e4829`, both the left foot's).
+  At the twin lying at (1.14, 0.11) the kick is begun and let go in its transfer, a step taken as
+  it began leaving the soles 0.8 m apart; at (1.18, 0.22) no place nearer than 0.3 m back of the
+  window's middle clears its feet, so that lay has no clear ground in the leg's reach.
 - **What the low kick has over the front kick the Warrior already holds**: the same executor,
   which also admits a lying foe; only its record differs (no lean, its window, its times), so its
   holders gain only where that record kicks a low target better.
+
+### The Mind's prices against the Skeleton
+
 - **The Warrior keeps off the Skeleton while it stands**, pricing it as a foe that out-hits him
   (the approaches' Minds). The Skeleton is on its feet until about 40 s, so before 50 s there is
   almost nothing low to kick, and a bar of knockouts within 60 s cannot be met by the kick alone.
@@ -269,8 +373,8 @@ corrected or deleted.
 - **An offset any live claim may add to the stance's goal**, a turn first: one optional field on
   a claim, added to the heading the stance is given whoever holds the legs. General (any action
   that wants the hips turned under it), and nothing where no claim sets it. It needs the gait to
-  carry a turn asked beside a walk first (the first item above), which is a change to the gait
-  itself. To read before building: what share of a fight's throws are made walking against
+  carry a turn asked beside a walk first (the heading dropped beside a walk, above), which is a
+  change to the gait itself. To read before building: what share of a fight's throws are made walking against
   standing, from the picks the fights keep, since the offset already acts wherever the body
   stands.
 - **Keep the walk's state at the moment a strike begins** (speed, which foot is down, the phase
