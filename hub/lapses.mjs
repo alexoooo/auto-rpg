@@ -16,6 +16,11 @@
  *   or to another strike) at a foe standing and at a foe lying, and the share of the foe's full
  *   life the blows took that landed while a strike of its ran, at each: what a strike begun at a
  *   foe lying comes to, apart from what bodies falling on each other take;
+ * - **how each of its strikes ended**: each action it ended that was aimed at a body (its skills'
+ *   own record, `MindReport.ended`): when it began, the action and limb, how it ended (its
+ *   ending's kind, and why where it says), whether it committed (went past its preparation),
+ *   the share of the foe's full life the blows took between its beginning and its end, and
+ *   whether the foe was down as it began;
  * - **its picks**: how many times what its Mind ran changed while it was up (a walk by another
  *   gait or to another place, a hold, a blow: `Engagement.phase`), and the seconds it was up;
  * - **each spell it lay**: from when to when (its rising, or the bout's end), and how long after it
@@ -48,21 +53,24 @@ export const LATELY = 2;
 export const UP = 1.5;
 /** Travel is read over this long, s; a body going faster than `MOVING`, m/s, is travelling; within `CONE`, rad, of its facing it goes forward, within it of straight back, backward. */
 export const OVER = 0.5, MOVING = 0.25, CONE = Math.PI / 3;
+/** The share of a foe's full life a strike took past which it drove: more than a touch or a graze takes. */
+export const DROVE = 0.05;
 /** The shortest stretch of going backward kept as one, s. */
 export const STRETCH = 0.75;
 
-const round = (x) => Math.round(x * 100) / 100;
+const round = (x) => Math.round(x * 100) / 100, fine = (x) => Math.round(x * 1000) / 1000;
 
 /**
  * Watch `duel`: `take()` after each step of its world, `read()` once it is over, each side's
  * lapses in `SIDES`' order, `{ falls: [[time, touched, doing, apart, picks lately]], lay: [[from,
  * to, hit]], wounds: [blows standing, life they took, blows lying, life they took], strikes: [begun at a
- * foe standing, begun at a foe lying, life they took standing, life they took lying], picks:
+ * foe standing, begun at a foe lying, life they took standing, life they took lying], ends:
+ * [[began, action, limb, how, committed, life, foe lying]], picks:
  * [changes, seconds up], went: [forward, sideways, backward, backward with the
  * foe behind], backs: [[from, to, foe behind, doing]] }`.
  */
 export function watchLapses(duel) {
-  const sides = SIDES.map((side) => ({ me: duel.duelists[side], down: false, doing: null, falls: [], lay: [], wounds: [0, 0, 0, 0], strikes: [0, 0, 0, 0], striking: false, changed: [], picks: [0, 0], trail: [], went: [0, 0, 0, 0], back: null, backs: [] }));
+  const sides = SIDES.map((side) => ({ me: duel.duelists[side], down: false, doing: null, falls: [], lay: [], wounds: [0, 0, 0, 0], strikes: [0, 0, 0, 0], striking: false, ends: [], sequence: -1, hurts: [], changed: [], picks: [0, 0], trail: [], went: [0, 0, 0, 0], back: null, backs: [] }));
   let read = 0, last = duel.clock;
   /** The stretch `one` was going backward in ends at `now`: kept where it was long enough. */
   const ended = (one, now) => {
@@ -78,7 +86,7 @@ export function watchLapses(duel) {
       for (; read < blows.length; read++) for (const [k, one] of sides.entries()) {
         const spell = one.down ? one.lay.at(-1) : null;
         if (spell && spell[2] === null && blows[read].sides.some((s) => s.fighter === one.me.id && s.damage > 0)) spell[2] = round(blows[read].time - spell[0]);
-        for (const s of blows[read].sides) if (s.fighter === one.me.id && lifeTaken(s) > 0) { const at = one.down ? 2 : 0, life = lifeTaken(s) / one.me.pool.total, foe = sides[1 - k]; one.wounds[at]++; one.wounds[at + 1] += life; if (foe.striking) foe.strikes[one.down ? 3 : 2] += life; }
+        for (const s of blows[read].sides) if (s.fighter === one.me.id && lifeTaken(s) > 0) { const at = one.down ? 2 : 0, life = lifeTaken(s) / one.me.pool.total, foe = sides[1 - k]; one.wounds[at]++; one.wounds[at + 1] += life; one.hurts.push([blows[read].time, life]); if (foe.striking) foe.strikes[one.down ? 3 : 2] += life; }
       }
       const [a, b] = sides.map((one) => one.me.body.view.stance.centre), apart = Math.hypot(a.x - b.x, a.z - b.z);
       for (const [k, one] of sides.entries()) {
@@ -101,6 +109,15 @@ export function watchLapses(duel) {
         else one.striking = false;
         one.down = down;
       }
+      // Each strike a side ended since the last step: what its skills' record says of it, and what its foe lost while it ran.
+      for (const [k, one] of sides.entries()) for (const ended of one.me.minded?.report?.ended ?? []) {
+        if (ended.sequence <= one.sequence) continue;
+        one.sequence = ended.sequence;
+        if (ended.target.kind !== "body") continue;
+        const foe = sides[1 - k], life = foe.hurts.reduce((sum, [at, lost]) => at >= ended.began && at <= ended.ended ? sum + lost : sum, 0);
+        const lying = foe.lay.some(([from, to]) => ended.began >= from && (to === null || ended.began < to));
+        one.ends.push([round(ended.began), ended.action, ended.effector, ended.ending.kind + (ended.ending.reason ? `: ${ended.ending.reason}` : ""), ended.committed, fine(life), lying]);
+      }
       // Which way each went: its centre's travel over the last `OVER` seconds against the way its pelvis faces.
       sides.forEach((one, k) => {
         const c = k === 0 ? a : b, foe = k === 0 ? b : a, { trail } = one;
@@ -119,8 +136,7 @@ export function watchLapses(duel) {
     },
     read() {
       for (const one of sides) if (one.back) ended(one, duel.clock);
-      const fine = (x) => Math.round(x * 1000) / 1000;
-      return sides.map(({ falls, lay, wounds, strikes, picks, went, backs }) => ({ falls, lay: lay.map(([from, to, hit]) => [from, to ?? round(duel.clock), hit]), wounds: wounds.map(fine), strikes: strikes.map(fine), picks: picks.map(round), went: went.map(round), backs }));
+      return sides.map(({ falls, lay, wounds, strikes, ends, picks, went, backs }) => ({ falls, lay: lay.map(([from, to, hit]) => [from, to ?? round(duel.clock), hit]), wounds: wounds.map(fine), strikes: strikes.map(fine), ends, picks: picks.map(round), went: went.map(round), backs }));
     },
   };
 }
@@ -143,7 +159,10 @@ function meanOf(values) {
  *   bout, while the foe stood (`standing`, `standingLife`) and while it lay (`lying`,
  *   `lyingLife`), over the bouts that kept them; `strikes`, the strikes it began at its foe
  *   standing and lying (`standing`, `lying`) and the share of the foe's life the blows took
- *   that landed while one ran (`standingLife`, `lyingLife`);
+ *   that landed while one ran (`standingLife`, `lyingLife`); `ends`, how its strikes ended, those
+ *   begun at its foe `standing` and `lying` apart, by action: how many ended (`ended`), how many
+ *   committed, how many took any life (`wounded`) and over a twentieth of one (`drove`), the life
+ *   they took in all, and how many ended each way (`how`);
  * - `foeLay`: the spells its foe lay (`spells`), how many of them it wounded the foe lying in
  *   (`hit`), the seconds a bout the foe lay (`seconds`), the seconds a bout the foe lay before
  *   the first blow at it, a spell never hit counted whole (`unhit`), and, over the spells hit,
@@ -164,6 +183,14 @@ export function lapsesRead(bouts) {
       picks: meanOf(own.filter(({ picks }) => picks && picks[1] > 0).map(({ picks }) => picks[0] / picks[1])),
       dealt: Object.fromEntries(["standing", "standingLife", "lying", "lyingLife"].map((name, at) => [name, meanOf(foe.filter(({ wounds }) => wounds).map(({ wounds }) => wounds[at]))])),
       strikes: Object.fromEntries(["standing", "lying", "standingLife", "lyingLife"].map((name, at) => [name, meanOf(own.filter(({ strikes }) => strikes).map(({ strikes }) => strikes[at]))])),
+      ends: Object.fromEntries([["standing", false], ["lying", true]].map(([name, lying]) => {
+        const by = {};
+        for (const { ends } of own) for (const [, action, , how, committed, life, was] of ends ?? []) if (was === lying) {
+          const one = by[action] ??= { ended: 0, committed: 0, wounded: 0, drove: 0, life: 0, how: {} };
+          one.ended++; if (committed) one.committed++; if (life > 0) one.wounded++; if (life > DROVE) one.drove++; one.life = fine(one.life + life); one.how[how] = (one.how[how] ?? 0) + 1;
+        }
+        return [name, by];
+      })),
       foeLay: { spells: spells.length, hit: spells.filter(([, , hit]) => hit !== null).length,
         seconds: meanOf(foe.map(({ lay }) => lay.reduce((sum, [from, to]) => sum + to - from, 0))),
         unhit: meanOf(foe.map(({ lay }) => lay.reduce((sum, [from, to, hit]) => sum + (hit ?? to - from), 0))),

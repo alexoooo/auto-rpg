@@ -15,8 +15,8 @@
  * (`Engagement.offers`: each offer's name, its worth, and the seconds, the life dealt and taken and
  * the range it was priced to leave the body at, where it has terms), and the blows that wounded
  * since the panel before (`blows`: when, which side was struck, on what segment, whether it was
- * down, by what of the other's, what the other's Mind was running, and the share of its full life
- * it took). It prints `{ strip, facts, panels }`.
+ * down, by what of the other's, what the other's Mind was running, the share of its full life it
+ * took, and an impact's energy, J, and closing speed, m/s). It prints `{ strip, facts, panels }`.
  */
 import "../tests/harness/preload-data.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -52,7 +52,7 @@ try {
     for (; read < duel.blows.length; read++) { const blow = duel.blows[read]; blow.sides.forEach((struck, k) => {
       const by = blow.sides[1 - k], s = cast.findIndex((one) => one.id === struck.fighter);
       if (lifeTaken(struck) > 0) wounds.push({ time: +blow.time.toFixed(2), struck: SIDES[s], on: struck.segment, down: cast[s].body.view.down, by: by.item ?? by.segment,
-        doing: cast[1 - s].minded?.report?.engagement?.phase ?? null, life: r(lifeTaken(struck) / cast[s].pool.total) });
+        doing: cast[1 - s].minded?.report?.engagement?.phase ?? null, life: r(lifeTaken(struck) / cast[s].pool.total), ...(blow.kind === "impact" ? { joules: +blow.energy.toFixed(1), closing: +blow.closing.toFixed(2) } : {}) });
     }); }
   };
   for (let k = 0; k < count && !duel.verdict; k++) {
