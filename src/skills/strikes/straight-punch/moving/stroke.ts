@@ -6,6 +6,7 @@ import { chainTo } from "../../../../control/kinematics.ts";
 import { channelName } from "../../../../core/bodies/muscle/driver.ts";
 import { segmentResource, TRUNK_RESOURCE } from "../../../framework/action.ts";
 import type { Goal, StrokeReach, ThrowMaker, TrunkAt } from "../../shared/straight-drive.ts";
+import { guardRestOf } from "../../../guard/shared/guard.ts";
 
 /** What `moving`'s stroke is given each step (`drive`). */
 interface StrokeAt {
@@ -21,18 +22,9 @@ interface StrokeAt {
   readonly elbow: number;
   /** How it times and drives its blow (`Stroke`). */
   readonly stroke: Stroke;
-  /** The other arm's channels, driven to the guard through the blow (`StraightDrive.guarded`); none where the guard has that arm. */
-  readonly other: readonly string[];
   /** The arm's pose with its striking point `out(apart, along)` m from the shoulder on the line to the target, the `trunk` as it stands or turned (`StraightTechnique`'s `reach`). */
   reach(out: (apart: number, along: number) => number, trunk: TrunkAt): StrokeReach;
 }
-
-/** The channels of `hand`'s arm: its chain from the first joint off its effector's base (the shoulder) to the hand. */
-const armOf = (body: Body, hand: Side): readonly string[] => {
-  const segment = `hand.${hand}`, base = body.built.spec.effectors?.find((effector) => effector.segment === segment)?.base;
-  const chain = chainTo(body.built, body.built.segments.get(segment)!), from = chain.findIndex((joint) => joint.spec.parent === base);
-  return chain.slice(Math.max(0, from)).flatMap((joint) => joint.dofs.map((_dof, k) => channelName(joint, k)));
-};
 
 /** The channels of the limbs `body` bears on, the arms of `hands` apart: each end's chain from the joint it begins at. */
 const borneOf = (body: Body, hands: readonly Side[]): ReadonlySet<string> => new Set((body.built.spec.ends ?? []).filter((end) => !hands.some((hand) => end.segment === `hand.${hand}`)).flatMap((end) => {
@@ -48,8 +40,8 @@ const borneOf = (body: Body, hands: readonly Side[]): ReadonlySet<string> => new
  * does under it; of the guard it returns to and of its pushes it asks its own arm's and the
  * trunk's channels, and none of a limb the body bears on (`BodySpec.ends`, `borneOf`). It is
  * touched by the body it is thrown at, not by a guard it drives through. With `guarded`, it holds
- * the other hand too and drives that arm to its guard pose through the blow (`drive`), so the
- * trunk's turn does not fling it back.
+ * the other hand too, in every phase, at the guard's own place for it before the head
+ * (`guardRestOf`), so neither the trunk's turn nor its lean takes it from the face.
  */
 export const MOVING_THROW: ThrowMaker = ({ body, guard, technique, settings, policy }) => {
   const guarded = settings.guarded === true;
@@ -57,7 +49,8 @@ export const MOVING_THROW: ThrowMaker = ({ body, guard, technique, settings, pol
     right: [segmentResource("hand.right"), TRUNK_RESOURCE, ...(guarded ? [segmentResource("hand.left")] : [])] };
   // An arm the stroke holds is not left to the body's bearing: with `guarded`, neither hand's.
   const borne = { left: borneOf(body, guarded ? ["left", "right"] : ["left"]), right: borneOf(body, guarded ? ["left", "right"] : ["right"]) };
-  const other = { left: guarded ? armOf(body, "right") : [], right: guarded ? armOf(body, "left") : [] };
+  // The other hand's guard, where it holds it: where the guard's posture puts it before the head.
+  const rests = guarded ? { left: guardRestOf(body.built.spec, "hand.right"), right: guardRestOf(body.built.spec, "hand.left") } : null;
   const state: StrokeAt["kept"] = { near: null }, stroke = strokeOf(settings);
   return {
     state,
@@ -66,13 +59,14 @@ export const MOVING_THROW: ThrowMaker = ({ body, guard, technique, settings, pol
     begin() { state.near = null; },
     touches: (met) => !(met?.kind === "body" && met.guard),
     drive(view, hand, since, touched, pushes) {
-      const posture = drive({ view, since, touched, guard, kept: state, through: settings.through, elbow: settings.elbow, stroke, other: other[hand], reach: (out, trunk) => technique.reach(view, hand, { out, trunk }) }, pushes);
+      const posture = drive({ view, since, touched, guard, kept: state, through: settings.through, elbow: settings.elbow, stroke, reach: (out, trunk) => technique.reach(view, hand, { out, trunk }) }, pushes);
       if (settings.steered) technique.steer(view, hand, since, pushes, policy);
       return posture;
     },
     done: (since, touched) => touched !== null ? touched >= settings.follow : since >= settings.longest,
     leaves: (hand) => borne[hand],
     legs: () => null,
+    ...(rests ? { effectors: (view: BodyView, hand: Side) => ({ [hand === "left" ? "hand.right" : "hand.left"]: rests[hand](view) }) } : {}),
   };
 };
 
@@ -145,13 +139,6 @@ function drive(at: StrokeAt, pushes: MusclePush[]): Pose {
     pushes.push({ channel: goal.channel, sense: v >= 0 ? 1 : -1, level: 1, speed: v });
   };
   for (const goal of [...trunk, ...pose]) posture[goal.channel] = goal.angle;
-  // The other arm, where the stroke holds it, is driven to its guard pose and held there, whatever the trunk does.
-  for (const channel of at.other) {
-    const angle = at.guard[channel];
-    if (angle === undefined) continue;
-    if (Math.abs(angle - (view.angles[channel] ?? 0)) <= NEAR) held(channel);
-    else toward({ channel, angle }, stroke.armSpeed);
-  }
   for (const goal of trunk) {
     if (Math.abs(goal.angle - (view.angles[goal.channel] ?? 0)) <= NEAR) held(goal.channel);
     else toward(goal, stroke.trunkSpeed);

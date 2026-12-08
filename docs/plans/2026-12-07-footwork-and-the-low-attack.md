@@ -170,8 +170,13 @@ corrected or deleted.
   elsewhere, 3 missed of 32; "looks false"): in both walking strips the trunk folds at the waist
   and the head drops to shoulder height as the arm goes out, and on the return a foot lifts and
   the body tips toward the foe. In the standing strips neither shows. Seen in frames, not
-  measured; the stroke's part in the bow (`lean`, `through`, `follow`) is read by the head
-  punch's work, and what is left of it is the walk's carriage under a blow.
+  measured. The stroke's part in it was read and is not the whole: its lumbar goal (`lean`)
+  from 0.15 to 0.05 took the fold out for one looker and left "leans back as the punch starts,
+  then folds forward" for the next, who also saw a dragging rear foot. A back-then-forward
+  trunk under a walking throw is what both saw, so what is left is the walk's carriage under a
+  blow. `lean` is not free to set for it either: it is in the reach the punch is admitted by,
+  and under 0.15 it costs about an error of the punch's worth (-0.0024 to -0.0029 ± 0.0023 at
+  2775 first runs in fights).
 
 - **A fighter walks backwards at random, the foe behind it as often as not** (the owner: "it just
   randomly does it sometimes even when the opponent is behind -- it looks quite discombobulated").

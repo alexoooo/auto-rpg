@@ -16,7 +16,7 @@ import { STANDARD_GRAVITY } from "../../../core/constants.ts";
 import { channelName } from "../../../core/bodies/muscle/driver.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
 import { add, cross, distance, dot, length, scale, sub } from "../../../core/bodies/spec/vec.ts";
-import { acos, sin } from "../../../core/math/real.ts";
+import { acos, atan2, cos, sin } from "../../../core/math/real.ts";
 import { segmentOf } from "../../../core/bodies/spec/body.ts";
 
 /**
@@ -64,6 +64,39 @@ export function guardPosture(spec: BodySpec): Pose {
     for (const f of wrist) posture[f.name] = angles[f.joint]![f.k]!;
   }
   return Object.freeze(posture);
+}
+
+/**
+ * **`hand`'s guard at rest, held by another skill than the guard**: each point it covers with
+ * (`coversOf`) where the guard's posture (`guardPosture`) puts it in the reference pose, taken as
+ * an offset from the head's centre of mass and carried each step by the head as it stands and the
+ * way the body faces about up (the root's heading), not by the chest: so neither the trunk's turn
+ * nor its lean takes the hand from the face. Reached in the guard's cover time (`GUARD_COVER`), its arm
+ * driven firm (`EffectorGoal.firm`) against what the trunk's turn does to it.
+ */
+export function guardRestOf(spec: BodySpec, hand: string): (view: BodyView) => EffectorGoal {
+  const head = segmentOf(spec, "head")?.centreOfMass.value;
+  if (!head) throw new Error(`${spec.model} has no head to hold a guard before`);
+  const posture = guardPosture(spec), chain = specChainTo(spec, hand), segment = segmentOf(spec, hand)!, known = rigidPoints(spec, segment);
+  const angles = chain.map((joint) => joint.dofs.map((dof) => posture[`${joint.spec.name} ${dof.spec.positive}`] ?? 0)), at = new Vector3();
+  const offsets = coversOf(spec, hand).points.map((point) => {
+    pointAtToRef(chain, angles, known.get(point)!.value, at);
+    return { point, off: [at.x - head[0], at.y - head[1], at.z - head[2]] as const };
+  });
+  const across = new Vector3(), now = new Vector3(), into = new Quaternion();
+  return (view) => {
+    // The body's heading about up, world, and the turn back from the world into the root's frame.
+    across.set(1, 0, 0).applyRotationQuaternionToRef(view.root.rotation, across);
+    const h = atan2(-across.z, across.x), c = cos(h), n = sin(h);
+    Quaternion.InverseToRef(view.root.rotation, into);
+    return {
+      places: offsets.map(({ point, off: [x, y, z] }) => {
+        now.set(view.head.x + x * c + z * n, view.head.y + y, view.head.z - x * n + z * c).subtractInPlace(view.root.position).applyRotationQuaternionToRef(into, now);
+        return { point, position: [now.x, now.y, now.z] as Vec3 };
+      }),
+      seconds: GUARD_COVER.seconds, follows: true, firm: true,
+    };
+  };
 }
 
 /** A cover's settings (`GUARD_COVER`). */
