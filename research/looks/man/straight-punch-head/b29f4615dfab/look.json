@@ -1,0 +1,258 @@
+{
+ "body": "man",
+ "variation": "straight-punch/head",
+ "code": "b29f4615dfab",
+ "tuning": null,
+ "alone": true,
+ "better": "higher",
+ "cell": "man punch strike/still-twin",
+ "trials": 32,
+ "passed": 15,
+ "landed": 15,
+ "down": 0,
+ "ends": [
+  "standing"
+ ],
+ "endedAsItMust": 32,
+ "outcomes": {
+  "elsewhere": 13,
+  "landed": 15,
+  "guarded": 3,
+  "missed": 1
+ },
+ "met": {
+  "upperTrunk": 15,
+  "upperArm.right": 1
+ },
+ "struck": {
+  "head": 13,
+  "upperTrunk": 2
+ },
+ "values": {
+  "elsewhere": 0.244,
+  "landed": 0.179,
+  "guarded": 0.172,
+  "missed": 0
+ },
+ "trades": {
+  "elsewhere": {
+   "dealt": 0.2264,
+   "taken": 0.0156,
+   "cycle": 1.04
+  },
+  "landed": {
+   "dealt": 0.1681,
+   "taken": 0.0072,
+   "cycle": 0.934
+  },
+  "guarded": {
+   "dealt": 0.1583,
+   "taken": 0.0079,
+   "cycle": 0.8
+  },
+  "missed": {
+   "dealt": 0,
+   "taken": 0.0003,
+   "cycle": 0.983
+  }
+ },
+ "hits": {
+  "landed": {
+   "n": 15,
+   "speed": 5.608,
+   "straight": 0.782,
+   "along": 0.616,
+   "bend": 0.346,
+   "lean": 0.207,
+   "closing": 2.784,
+   "energy": 9.117,
+   "kg": 9.772,
+   "struck": 9.813
+  }
+ },
+ "nearest": [
+  0.081,
+  0.081,
+  0.081
+ ],
+ "rungs": {
+  "still-twin": {
+   "trials": 11,
+   "passed": 4,
+   "landed": 4,
+   "down": 0,
+   "endedAsItMust": 11,
+   "value": 0.146,
+   "each": {
+    "71204170": 0.0293,
+    "addf6dc7": 0.3797,
+    "4020844e": 0.1094,
+    "5c5628b9": 0.2659,
+    "126f066c": 0.1068,
+    "c97d7743": 0.1448,
+    "f3c2cdeb": 0.2634,
+    "7221ba43": 0.0626,
+    "85c41897": 0.0813,
+    "47755f0c": -0.0046,
+    "b4d4d922": 0.1659
+   }
+  },
+  "walk-twin": {
+   "trials": 21,
+   "passed": 11,
+   "landed": 11,
+   "down": 0,
+   "endedAsItMust": 21,
+   "value": 0.226,
+   "each": {
+    "e0ccd34b": 0.1252,
+    "567a4219": 0.2917,
+    "615c756f": 0.5059,
+    "2deb7661": 0.3137,
+    "875bd901": 0.0026,
+    "1eeda7f2": 0.0982,
+    "9024b69d": 0.0574,
+    "41fd12b2": 0.0424,
+    "7b81550c": -0.0003,
+    "635ffa8e": 0.2205,
+    "4888fe12": 0.4275,
+    "256808c0": 0.1399,
+    "af3a8ab9": 0.7075,
+    "4e13cc21": 0.3935,
+    "773e262d": 0.0437,
+    "e338cf2c": 0.1023,
+    "aea6f660": 0.1084,
+    "fbceb937": 0.9554,
+    "50c892bb": 0.0061,
+    "b6f0947a": 0.0817,
+    "9a6f75d9": 0.1325
+   }
+  }
+ },
+ "strips": [
+  {
+   "strip": "strip-0.png",
+   "trial": "4020844e",
+   "rung": "still-twin",
+   "outcome": "landed",
+   "down": false,
+   "frames": [
+    {
+     "time": 2.808,
+     "stage": "straight-punch:admitting"
+    },
+    {
+     "time": 2.817,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 2.925,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 3.017,
+     "stage": "straight-punch:return"
+    },
+    {
+     "time": 3.333,
+     "stage": "standing"
+    }
+   ]
+  },
+  {
+   "strip": "strip-1.png",
+   "trial": "addf6dc7",
+   "rung": "still-twin",
+   "outcome": "elsewhere",
+   "down": false,
+   "frames": [
+    {
+     "time": 0.517,
+     "stage": "straight-punch:admitting"
+    },
+    {
+     "time": 0.525,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 0.625,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 0.65,
+     "stage": "straight-punch:return"
+    },
+    {
+     "time": 0.967,
+     "stage": "standing"
+    }
+   ]
+  },
+  {
+   "strip": "strip-2.png",
+   "trial": "5c5628b9",
+   "rung": "still-twin",
+   "outcome": "guarded",
+   "down": false,
+   "frames": [
+    {
+     "time": 4.175,
+     "stage": "straight-punch:admitting"
+    },
+    {
+     "time": 4.183,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 4.283,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 4.367,
+     "stage": "straight-punch:return"
+    },
+    {
+     "time": 4.683,
+     "stage": "standing"
+    },
+    {
+     "time": 4.692,
+     "stage": "standing"
+    }
+   ]
+  },
+  {
+   "strip": "strip-3.png",
+   "trial": "7b81550c",
+   "rung": "walk-twin",
+   "outcome": "missed",
+   "down": false,
+   "frames": [
+    {
+     "time": 3.367,
+     "stage": "straight-punch:admitting"
+    },
+    {
+     "time": 3.375,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 3.475,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 3.575,
+     "stage": "straight-punch:swing"
+    },
+    {
+     "time": 3.65,
+     "stage": "straight-punch:return"
+    },
+    {
+     "time": 3.967,
+     "stage": "standing"
+    }
+   ]
+  }
+ ]
+}
