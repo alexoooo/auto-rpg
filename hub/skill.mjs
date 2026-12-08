@@ -212,17 +212,21 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")).strips.map((s) => s.strip) : [];
   };
   /**
-   * What each strip of a look kept is a trial of, in words: how its trial came out, and how many
-   * of the look's trials came out so. A look draws the first trial of each way one came out, so
-   * each failure is seen (`research/look.mjs`), and unsaid that reads as how the skill goes: the
-   * head punch landed 28 of 32, its four strips were one of those and three of the 4 that did
-   * not, and one looker said yes and the next no to the same frames.
+   * What each strip of a look kept is a trial of, in words: what its trial asked (its drill and its
+   * case's terms, its seed aside), how it came out, and how many of the look's trials came out so.
+   * A look draws the first trial of each way one came out, so each failure is seen
+   * (`research/look.mjs`), and unsaid that reads as how the skill goes: the head punch landed 28
+   * of 32, its four strips were one of those and three of the 4 that did not, and one looker said
+   * yes and the next no to the same frames. And unsaid what a trial asked, a turn was judged as a
+   * walk.
    */
   const showsOf = (look) => {
     const file = join(root, look, "look.json");
     if (!existsSync(file)) return [];
     const { strips, outcomes = {}, trials } = JSON.parse(readFileSync(file, "utf8"));
-    return strips.map((s) => `${s.strip}: a trial that came out "${s.outcome}", as ${outcomes[s.outcome] ?? "?"} of its ${trials} did`);
+    const term = (v) => typeof v === "number" ? +v.toFixed(3) : v;
+    const asked = (s) => !s.condition ? "" : ` of ${s.drill} asking ${Object.entries(s.condition).filter(([k, v]) => k !== "seed" && (typeof v !== "object" || v === null)).map(([k, v]) => `${k} ${term(v)}`).join(", ")}`;
+    return strips.map((s) => `${s.strip}: a trial${asked(s)} that came out "${s.outcome}", as ${outcomes[s.outcome] ?? "?"} of its ${trials} did`);
   };
   /** How far a search has gone: its generations played and its best's score, from its file. */
   const progressOf = (out) => {
