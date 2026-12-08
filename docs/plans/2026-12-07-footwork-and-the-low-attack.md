@@ -834,6 +834,12 @@ held (`entrantOf`, `hub/recipe.mjs`, adds it to the Warrior). Read in the hub's 
 - **A look of a walk.** A look draws strips of a skill's cell. Whether a table cell shows a
   plain walk, a turn and a walk to a lying body well enough for a looker is to be read. A
   moment of a whole bout is drawn by `POST /strips`.
+- **A change left uncommitted in the main tree stops every task's measure** ("not measured:
+  ... changed and not committed"): the hub measures committed code from the main tree, so a try
+  sitting there for a probe stopped the run fix's measure on 2026-12-08 until it was reverted. A
+  change is developed in a worktree of its own and brought to main only to probe or commit. Not
+  mended in the hub: a measure in a worktree of its own would read a fight record and banks
+  (`.cache/`) of its own.
 - **Bouts are played by the hub.** An agent's shell is refused `match`, `measure`, `evaluate`
   and every `research/` script, so the ledger's bouts and each variation's meeting with its
   baseline are runs of the hub's.
