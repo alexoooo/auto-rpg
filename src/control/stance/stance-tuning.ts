@@ -48,6 +48,13 @@ export interface GaitTuning {
   /** The longest step, from the bearing sole's middle, as a fraction of the leg (thigh and shank). */
   readonly longest: number;
   /**
+   * How long a walk's steps are at its pace, as a person's: the leg's length times this times the
+   * root of the pace's Froude number (the pace over the root of the leg times gravity), a person's
+   * about 1.2 (0.43 m at 0.5 m/s and 0.67 m at 1.2 for a leg of 0.88 m), its steps timed to it
+   * (`stepSeconds`). None, a step swings in `seconds` at every pace, a slow walk's steps short.
+   */
+  readonly stepLength?: number;
+  /**
    * The share of the leg's reach (`withinReach`) a walk's steady steps take (`stepsWithin`: the
    * pace the legs can walk at, `fastestPace`, and the height they walk at, `walkHeight`), the rest
    * left for the corrections a step makes when the body misses its plan: each step lands within
@@ -171,7 +178,7 @@ export const STANCE_GAIT: GaitTuning = Object.freeze({ seconds: 0.3, lift: 0.05,
 export function validGaitTuning(value: unknown): value is GaitTuning {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const gait = value as GaitTuning;
-  const keys = ["seconds", "lift", "width", "longest", "reserve", "effort", "clearance", "accel", "crouch", "horizon", "transfer"] as const, optional = ["preswing", "startsToward", "fallsToStart"] as const;
+  const keys = ["seconds", "lift", "width", "longest", "reserve", "effort", "clearance", "accel", "crouch", "horizon", "transfer"] as const, optional = ["preswing", "startsToward", "fallsToStart", "stepLength"] as const;
   if (Object.keys(gait).some(key => ![...keys, ...optional].some(known => known === key))) return false;
   if (!keys.every(key => Number.isFinite(gait[key]))) return false;
   return gait.seconds > 0 && gait.longest > 0 && gait.accel > 0 && gait.horizon > 0
@@ -182,7 +189,8 @@ export function validGaitTuning(value: unknown): value is GaitTuning {
       && Object.keys(gait.preswing).every(key => key === "knee" || key === "seconds") && Number.isFinite(gait.preswing.knee) && gait.preswing.knee >= 0
       && Number.isFinite(gait.preswing.seconds) && gait.preswing.seconds > 0)
     && (gait.startsToward === undefined || typeof gait.startsToward === "boolean")
-    && (gait.fallsToStart === undefined || typeof gait.fallsToStart === "boolean");
+    && (gait.fallsToStart === undefined || typeof gait.fallsToStart === "boolean")
+    && (gait.stepLength === undefined || Number.isFinite(gait.stepLength) && gait.stepLength > 0);
 }
 
 /**
