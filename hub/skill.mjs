@@ -526,7 +526,11 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     // A commit landed as it was measured (another task's change, on the one tree they share): what was played is no longer the code, and a fight reading begun on it reads the new game against the old bank and fails. Measured again from the start, nothing recorded of it.
     const moved = () => {
       if (codeKey() === code) return false;
-      errors.set(id, `the code moved as it was measured (${repo.head().slice(0, 9)}): measured again`);
+      // The commits that moved it, each whose code is not the one before's, and what they moved: a record commit landing after them moves nothing, and was named in their place (a report on the upright stance, taken by its worker for the cause).
+      const revs = repo.git(["rev-list", "--reverse", `${commit}..HEAD`]).split(/\s+/).filter(Boolean);
+      let was = code;
+      const by = revs.filter((rev) => { const key = codeKey(rev), moves = key !== was; was = key; return moves; }).map((rev) => rev.slice(0, 9));
+      errors.set(id, `the code moved as it was measured (${by.join(", ") || repo.head().slice(0, 9)}: ${repo.moved(commit, "HEAD").join(", ")}): measured again`);
       queue(id);
       return true;
     };
