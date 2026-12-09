@@ -828,7 +828,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       const s = stateOf(id);
       // A commit whose measure began before its report arrived (any read of a task whose code moved starts it, `get`), taken as moved: the report is still the change's, who made it and why, and its measure goes on.
       const measuring = holders.get(id)?.by === "hub" && s.pending?.by === "moved";
-      if (!measuring && holders.get(id)?.by !== by) return refuse(409, "take it first");
+      // And a commit made as the code moved under it, before the hub began its measure: none holds the task then, and a take is refused "the hub is measuring it".
+      const unheld = !holders.get(id) && stepAt(s, codeKey()) === "measure";
+      if (!measuring && !unheld && holders.get(id)?.by !== by) return refuse(409, "take it first");
       if (typeof note !== "string" || !note.trim()) return refuse(400, "say what the change is and why: { note }");
       let sha;
       try { sha = repo.git(["rev-parse", "--verify", `${commit}^{commit}`]); } catch { return refuse(400, `no commit ${commit}`); }
@@ -837,11 +839,14 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (!repo.isAncestor(sha, "HEAD")) return refuse(400, `${sha.slice(0, 9)} is not on the branch checked out here`);
       if (!touched.length || touched.some(notCode)) return refuse(400, "a change changes code, and no hub file or look");
       if (touched.some(refereeing)) return refuse(400, `a skill's change changes nothing that measures or judges it (REFEREE, hub/recipe.mjs): ${touched.filter(refereeing).join(", ")}. A defect there is reported on the task: POST /tasks/${id}/report { "by", "note" }`);
-      if (codeKey(parents[0]) !== s.baseline.code) return refuse(400, `its parent is not the code the hub measured (${s.baseline.commit.slice(0, 9)}): make it on that`);
+      // Made on the code measured, or on commits since it (another task's change landed first, on the one tree they share): those are named with it, as its measure reads them too.
+      const since = codeKey(parents[0]) === s.baseline.code ? [] : repo.isAncestor(s.baseline.commit, parents[0]) ? repo.git(["rev-list", `${s.baseline.commit}..${parents[0]}`]).split(/\s+/).filter(Boolean) : null;
+      if (!since) return refuse(400, `its parent is not the code the hub measured (${s.baseline.commit.slice(0, 9)}) nor a commit since it: make it on that`);
       if (codeKey(sha) !== codeKey()) return refuse(400, "the code has moved past it: one commit, the last of the code");
       const dirty = repo.uncommitted();
       if (dirty.length) return refuse(400, `${dirty.join(", ")} changed and not committed: the hub measures committed code alone`);
-      record({ type: "changed", at: now(), by, task: id, commit: sha, note: note.trim() });
+      const besides = since.length ? ` (made on ${since.length} commit${since.length === 1 ? "" : "s"} since the code measured, read with it: ${since.map((one) => one.slice(0, 9)).join(", ")})` : "";
+      record({ type: "changed", at: now(), by, task: id, commit: sha, note: note.trim() + besides });
       commitRecord(`${id}: ${by}'s ${sha.slice(0, 9)} ${measuring ? "reported, its measure begun as the code moved" : "to measure"}`);
       if (measuring) return answer(200, shown(stateOf(id)));
       holders.delete(id);
