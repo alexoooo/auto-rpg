@@ -71,7 +71,10 @@ import { ATTEMPT_CAP } from "../../src/evaluation/way-up/read.ts";
 import { modelSpec } from "../../src/core/bodies/models.ts";
 import { ROLL_POSES } from "../../src/skills/recovery/shared/staged/stages.ts";
 import { cmaSearch, workerPool } from "../cma.mjs";
-import { CONFIRM_RATES, drillTrials, playTrial, subjectOf } from "../drill-trials.mjs";
+import { CONFIRM_RATES, cellOf, drillTrials, offered, playTrial, subjectOf } from "../drill-trials.mjs";
+import { heldBy, valueOf } from "../look.mjs";
+import { hasActor } from "../look-gate.mjs";
+import { FALL_PRICE, unitOf } from "../../src/evaluation/table/judge.ts";
 import { RECORD_WAYS, stagedValue, tuningOn, wayCells } from "./recovery/way-up-trials.mjs";
 import { recordsOf, writeRecord } from "./skill-records.mjs";
 import { lookedOf, requireLook } from "../look-gate.mjs";
@@ -135,6 +138,41 @@ const wayUpTrial = (as) => async (settings, trial, hz) => {
 /** What a way-up search plays and confirms on, in words. */
 const wayUpSaid = (held) => held === "twin" ? "on their cells' training twins (the way-up drill's fresh falls and bouts) at 120 Hz" : "on their cells' own falls at 120 and 480 Hz, the worse counting";
 
+/** A run setting of a walk and run's record (`"run: lean"`, `"braking: lean"`): its cycle and its name. */
+const runKey = (key) => { const [cycle, name] = key.split(": "); return { cycle, name }; };
+
+/** The value a walk and run's `settings` give a run dimension. */
+const runValue = (settings, key) => { const { cycle, name } = runKey(key); return settings[cycle][name]; };
+
+/** `settings` with a run dimension set to `value`. */
+const runWith = (settings, key, value) => { const { cycle, name } = runKey(key); return { ...settings, [cycle]: { ...settings[cycle], [name]: value } }; };
+
+/**
+ * A walk and run variation's trials on `model`: the run cell's, its training twin's (`twin`, the
+ * search's) or its own (`cell`, the confirmation's), the bodies holding `variation` as its look
+ * holds them (`heldBy`).
+ */
+const runTrials = (variation) => (model, held) => drillTrials(cellOf({ body: model, skill: "run" }), held, variation).map((trial) => heldBy(trial, variation));
+
+/**
+ * One run trial of a walk and run variation's `settings` at `hz`, played as its look plays them
+ * (`valueOf`: its learned actor off where its record holds one), scored as the cell values it,
+ * better higher, so a fall, at the stop as anywhere, scores the fall's price; down where it fell.
+ */
+const runTrial = (variation) => async (settings, trial, hz) => {
+  const alone = hasActor(trial.condition.model, variation), value = valueOf(trial, variation, settings, alone);
+  if (!offered(trial, value)) return { score: null, outcome: null, down: false };
+  const played = await playTrial(trial, value, { hz });
+  return { score: played.value === null ? null : unitOf(trial.judge.judge).better === "higher" ? played.value : -played.value, outcome: played.outcome,
+    down: played.reading?.fellAt !== null && played.reading?.fellAt !== undefined };
+};
+
+/** The worst a run trial scores: every second of the longest (a heading's, 21 s) lost against its orders, and a fall (`ordersValue`). */
+const RUN_WORST = -(21 + FALL_PRICE);
+
+/** What a run search plays and confirms on, in words. */
+const runSaid = (held) => held === "twin" ? "on the run cell's training twin at 120 Hz" : "on the run cell's own trials at 120 and 480 Hz, the worse counting";
+
 /**
  * **What each skill's search plays**: the settings it searches, each with its range (the rest the
  * start's), read from settings by `get` and put into them by `set` where they are not the
@@ -166,6 +204,14 @@ export const SEARCHES = {
     trials: wayUpTrials("step-up"), search: "twin", confirm: "cell", said: wayUpSaid,
     trial: wayUpTrial((stepUp) => ({ stepUp })), error: -ATTEMPT_CAP, lost: "falls with an attempt not reached", rates: CONFIRM_RATES,
     task: "the way-up cells of staged-roll and staged-down" },
+  // `its-way`'s run, in its own record: the cadence, the lean and its hold of the pace, the swinging
+  // leg's placing, and the braking's lean, which a stop from its speed falls on.
+  "walk-run/its-way": { dims: [["run: period", .8, 1.05], ["run: lean", .3, .7], ["run: leanGain", 0, .8], ["run: leanMost", 0, .4],
+      ["run: place", 0, 1], ["run: placeAhead", 0, .1], ["braking: lean", -.3, .35], ["braking: leanGain", 0, .8]],
+    get: runValue, set: runWith, record: "walk-run/its-way",
+    trials: runTrials("walk-run/its-way"), search: "twin", confirm: "cell", said: runSaid,
+    trial: runTrial("walk-run/its-way"), error: RUN_WORST, lost: "falls", rates: CONFIRM_RATES,
+    task: "the run cell" },
 };
 
 /** The search's ranges intersected with every channel they drive on `model`, rounded inward to the decoded angles' precision. */
