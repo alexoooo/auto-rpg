@@ -1,0 +1,377 @@
+{
+ "body": "man",
+ "variation": "stance-walk/strides",
+ "code": "70f7cfc851ec",
+ "tuning": null,
+ "alone": false,
+ "better": "lower",
+ "cell": "man walk locomotion/every-twin",
+ "trials": 32,
+ "passed": 30,
+ "landed": 0,
+ "down": 2,
+ "ends": [
+  "standing"
+ ],
+ "endedAsItMust": 30,
+ "outcomes": {
+  "fell": 2,
+  "moving": 17,
+  "stood": 13
+ },
+ "values": {
+  "fell": 11.037,
+  "moving": 3.672,
+  "stood": 2.328
+ },
+ "rungs": {
+  "every-twin": {
+   "trials": 32,
+   "passed": 30,
+   "landed": 0,
+   "down": 2,
+   "endedAsItMust": 30,
+   "value": 3.587,
+   "each": {
+    "23970097": 5.0923,
+    "97e15237": 8.925,
+    "10e48581": 5.0197,
+    "ebba9f97": 3.6201,
+    "aa024fb8": 3.6729,
+    "c7e6e8fc": 4.2538,
+    "a86817fe": 4.2687,
+    "ba65e034": 2.9583,
+    "60289e5c": 2.7314,
+    "49f532f9": 2.5538,
+    "e051782f": 4.745,
+    "e9cf90d0": 13.1492,
+    "0d157604": 2.3833,
+    "979aaa0a": 1.5417,
+    "81072b63": 2.3167,
+    "5ca5121b": 2,
+    "aed72182": 2.125,
+    "04578400": 1.9917,
+    "14776e92": 1.925,
+    "024c94ec": 2.8167,
+    "64ca8435": 2.0167,
+    "4fd2775e": 2.025,
+    "40cde293": 2.325,
+    "d0743d12": 2.5333,
+    "65d32d40": 3.2785,
+    "f45ed6dd": 3.6886,
+    "85b14ecb": 3.6914,
+    "97b46961": 4.3101,
+    "fb16a10d": 4.4087,
+    "e10d4738": 2.8472,
+    "f95f957f": 2.7585,
+    "625e6d6f": 2.8
+   }
+  }
+ },
+ "strips": [
+  {
+   "strip": "strip-0.png",
+   "trial": "10e48581",
+   "rung": "every-twin",
+   "drill": "locomotion",
+   "condition": {
+    "kind": "walk",
+    "model": "man",
+    "way": 22.5,
+    "pace": 1.39,
+    "loadout": {
+     "left": "empty",
+     "right": "empty"
+    },
+    "seed": 2
+   },
+   "outcome": "moving",
+   "down": false,
+   "frames": [
+    {
+     "time": 0.008,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 0.108,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 0.808,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 1.525,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 2.233,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 2.95,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 3.675,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 4.375,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 5.075,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 5.775,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 6.475,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 7.175,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 7.875,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 8.575,
+     "stage": "walk:on its feet"
+    }
+   ]
+  },
+  {
+   "strip": "strip-1.png",
+   "trial": "a86817fe",
+   "rung": "every-twin",
+   "drill": "locomotion",
+   "condition": {
+    "kind": "walk",
+    "model": "man",
+    "way": 202.5,
+    "pace": 0.9,
+    "loadout": {
+     "left": "empty",
+     "right": "empty"
+    },
+    "seed": 2
+   },
+   "outcome": "stood",
+   "down": false,
+   "frames": [
+    {
+     "time": 0.008,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 0.108,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 0.808,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 1.525,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 2.233,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 2.95,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 3.675,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 4.375,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 5.075,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 5.775,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 6.475,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 7.175,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 7.875,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 8.575,
+     "stage": "walk:on its feet"
+    }
+   ]
+  },
+  {
+   "strip": "strip-2.png",
+   "trial": "97e15237",
+   "rung": "every-twin",
+   "drill": "locomotion",
+   "condition": {
+    "kind": "walk",
+    "model": "man",
+    "way": 22.5,
+    "pace": 0.5,
+    "loadout": {
+     "left": "empty",
+     "right": "empty"
+    },
+    "seed": 2
+   },
+   "outcome": "fell",
+   "down": true,
+   "frames": [
+    {
+     "time": 0.008,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 0.108,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 0.908,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 1.725,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 2.55,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 3.358,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 3.733,
+     "stage": "walk:down"
+    },
+    {
+     "time": 4.242,
+     "stage": "walk:down"
+    },
+    {
+     "time": 5.042,
+     "stage": "walk:down"
+    },
+    {
+     "time": 5.842,
+     "stage": "walk:down"
+    },
+    {
+     "time": 6.642,
+     "stage": "walk:down"
+    },
+    {
+     "time": 7.442,
+     "stage": "walk:down"
+    },
+    {
+     "time": 8.242,
+     "stage": "walk:down"
+    }
+   ]
+  },
+  {
+   "strip": "strip-3.png",
+   "trial": "49f532f9",
+   "rung": "every-twin",
+   "drill": "locomotion",
+   "condition": {
+    "kind": "walk",
+    "model": "man",
+    "way": 337.5,
+    "pace": 0.5,
+    "loadout": {
+     "left": "empty",
+     "right": "empty"
+    },
+    "seed": 2
+   },
+   "outcome": "moving",
+   "down": false,
+   "frames": [
+    {
+     "time": 0.008,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 0.108,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 0.808,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 1.525,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 2.233,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 2.95,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 3.675,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 4.375,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 5.075,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 5.775,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 6.475,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 7.175,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 7.875,
+     "stage": "walk:on its feet"
+    },
+    {
+     "time": 8.575,
+     "stage": "walk:on its feet"
+    }
+   ]
+  }
+ ]
+}
