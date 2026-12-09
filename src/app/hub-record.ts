@@ -355,6 +355,11 @@ export interface Verdict {
   readonly task: string;
   readonly look: string;
   readonly looks: boolean;
+  /**
+   * Whether, however rough, it is recognisably the motion (a run, a walk, a punch), where it does not
+   * look like it: the bar its search and its learned actor wait on (the skill recipe's step 3).
+   */
+  readonly motion?: boolean;
   readonly note: string;
   readonly reverted?: string;
   readonly candidate?: true;

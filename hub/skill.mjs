@@ -85,6 +85,7 @@ import { hostname } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { barRefusal, CELL, DEAREST, fightsNow, FIRST_RUNS, foretold, judge, readNow, saidOf, skillStep, skillTasks, strongest, told } from "../src/app/hub-record.ts";
 import { hasActor, holdsNetwork, lookCode, lookDir } from "../research/look-gate.mjs";
+import { SHAPES } from "../src/evaluation/shapes.ts";
 import { notCode, repository } from "./code.mjs";
 import { designOf, effectsOf } from "./design.mjs";
 import { FIGHTS, fightReader, inFights, inMoments, momentsReader, pairedOver, subjectsOf } from "./fights.mjs";
@@ -227,6 +228,11 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const term = (v) => typeof v === "number" ? +v.toFixed(3) : v;
     const asked = (s) => !s.condition ? "" : ` of ${s.drill} asking ${Object.entries(s.condition).filter(([k, v]) => k !== "seed" && (typeof v !== "object" || v === null)).map(([k, v]) => `${k} ${term(v)}`).join(", ")}`;
     return strips.map((s) => `${s.strip}: a trial${asked(s)} that came out "${s.outcome}", as ${outcomes[s.outcome] ?? "?"} of its ${trials} did`);
+  };
+  /** A look's shape (`shape` in its look.json, `research/shapes.mjs`): each reading a person's motion has, its value and whether it is within a person's. Null where it reads none. */
+  const shapeOf = (look) => {
+    const file = join(root, look ?? "", "look.json");
+    return look && existsSync(file) ? JSON.parse(readFileSync(file, "utf8")).shape ?? null : null;
   };
   /** How far a search has gone: its generations played and its best's score, from its file. */
   const progressOf = (out) => {
@@ -871,7 +877,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
      * committed. A no is the agent's to act on and holds nothing back; one on a search's best, a yes or a no,
      * writes it.
      */
-    verdict(id, { by, looks, note }) {
+    verdict(id, { by, looks, motion, note }) {
       const s = stateOf(id);
       if (!s) return refuse(404, "no such task");
       if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: looked at there`);
@@ -881,10 +887,12 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       const step = stepAt(s, codeKey());
       if (step !== "look" && step !== "change") return refuse(409, `it is ${step}: a verdict is on a code measured and kept`);
       if (typeof looks !== "boolean") return refuse(400, "say whether it looks like the motion: { looks: true or false }");
+      if (!looks && typeof motion !== "boolean") return refuse(400, "say whether, however rough, it is recognisably the motion: { motion: true or false }");
+      const rough = looks ? {} : { motion };
       if (typeof note !== "string" || !note.trim()) return refuse(400, "say what the frames show: { note }");
       if (step === "look" && s.candidate) {
         const { look: looked, lookCode: code, counted } = s.candidate, files = writeVerdict(s, looked, `${code}, its search's best`, { by, looks, note, counted });
-        record({ type: "verdict", at: now(), by, task: id, look: looked, looks, note: note.trim(), candidate: true, ...shownBy(looked) });
+        record({ type: "verdict", at: now(), by, task: id, look: looked, looks, ...rough, note: note.trim(), candidate: true, ...shownBy(looked) });
         commitRecord(`${id}: its search's best ${looks ? "looks" : "does not look"} like the motion, to be written`, files);
         holders.delete(id);
         queueJob(id, "write", writeBest);
@@ -893,7 +901,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (!s.baseline?.look) return refuse(409, "its look failed: there is nothing to look at");
       const { measured } = s.kept.at(-1);
       const files = writeVerdict(s, measured.look, measured.look.split("/").at(-1), { by, looks, note, counted: measured });
-      record({ type: "verdict", at: now(), by, task: id, look: measured.look, looks, note: note.trim(), ...shownBy(measured.look) });
+      record({ type: "verdict", at: now(), by, task: id, look: measured.look, looks, ...rough, note: note.trim(), ...shownBy(measured.look) });
       commitRecord(`${id}: ${looks ? "looks like the motion" : "does not look like the motion"}`, files);
       holders.delete(id);
       return answer(200, shown(stateOf(id)));
@@ -908,6 +916,13 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (!search) return refuse(409, `${s.task.variation} has no search: one is added to SEARCHES (research/skills/skill-search.mjs) as a change`);
       if (!searches.includes(search)) return refuse(400, `search: one of ${s.task.variation}'s (${searches.join(", ")}), or none for its first`);
       if (s.baseline.passed < 1) return refuse(409, "it passes none of its trials: one that succeeds on none is not tuned");
+      // Its authored motion recognisably the motion, however rough, by a fresh look of the code as it stands, and its shape within a person's where its look reads one (`shape`, look.json): a motion broken at its root is mended by hand, never searched.
+      const said = s.facts.findLast((f) => f.type === "verdict" && f.look === s.baseline.look);
+      if (!said || !(said.looks || said.motion)) return refuse(409, `${said ? "its last look said it is not recognisably the motion" : "no look of the code as it stands has been judged"}: a search and a learned actor wait until a fresh looker says that, however rough, it is the motion (its verdict's "motion"). Mend the authored motion by hand until then`);
+      const shape = shapeOf(s.baseline.look);
+      if (s.task.cell in SHAPES && shape === null) return refuse(409, `its look reads no shape of its ${s.task.cell} (one looked before shapes were read): it is looked again as its code changes. Mend the authored motion by hand until its shape is a person's`);
+      const shaped = (shape ?? []).filter((one) => !one.met);
+      if (shaped.length) return refuse(409, `its shape is not yet a person's: ${shaped.map((one) => `${one.name} ${one.value} where a person's is ${one.within.join(" to ")}`).join("; ")}. Mend the authored motion by hand until it is`);
       if (generations !== undefined && !(Number.isInteger(generations) && generations > 0)) return refuse(400, "generations: a count, or none for its plateau");
       if (refusedHours(hours)) return refusedHours(hours);
       const out = `.tmp/hub/${id}/search-${Date.now().toString(36)}.json`;

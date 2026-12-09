@@ -28,6 +28,7 @@ import { loadoutKey } from "../src/core/bodies/items/held.ts";
 import { EVALUATIONS, playCase, TABLE_SKILLS, tableCells } from "../src/app/node/evaluation.ts";
 import { partLookup } from "../src/app/catalog.ts";
 import { stockGaits } from "../src/skills/locomotion/move/gaits.ts";
+import { shapeReader } from "../src/evaluation/shape.ts";
 import { optionsOf } from "../src/minds/option/assembly/config.ts";
 import { casesOf } from "../src/evaluation/run.ts";
 import { caseName } from "../src/evaluation/results.ts";
@@ -56,6 +57,8 @@ export function endsOf(skill) {
 const positionOf = (view) => !view.down ? "standing" : view.ground?.position ?? "between";
 
 /** The actor of a played case, the one its drill drills: a bout's left side, a fall's riser, a lone body. */
+/** The actor's body as the physics reads it: a bout's left side, a lone body. */
+const actorOf = (built) => (built.duel?.duelists.left ?? built.combatant ?? built.body)?.built ?? null;
 const actorView = (built) => (built.duel?.duelists.left.body ?? built.combatant?.body ?? built.body?.body ?? null)?.view ?? null;
 
 /** The rates a confirmation plays the cell's cases at, Hz: the game's and a finer one, the worse counting. */
@@ -124,18 +127,23 @@ export const offered = (trial, value) => (EVALUATIONS[trial.drill].protocols[tri
  * **`trial` played with the subject's value `value`**, at `hz` steps a second (the game's where not
  * given): its reading, what its judge keeps, its outcome, whether its drill passes it (`passed`, the
  * evaluation's own success: a strike landed, a travel case met, a rise done), its value as the cell
- * values it, and where its actor ended (`ended`, a `Position`). `watch(built)` where given sees the case after each step (`look.mjs`).
+ * values it, and where its actor ended (`ended`, a `Position`). `watch(built)` where given sees the case after each step (`look.mjs`); with `shape`, its actor's
+ * motion's shape as it travelled (`shapeReader`, `src/evaluation/shape.ts`), null where its body reads none.
  */
-export async function playTrial(trial, value, { hz, watch } = {}) {
-  let ended = null;
-  const seen = (built) => { const view = actorView(built); if (view) ended = positionOf(view); watch?.(built); };
+export async function playTrial(trial, value, { hz, watch, shape } = {}) {
+  let ended = null, shaped;
+  const seen = (built) => {
+    const view = actorView(built); if (view) ended = positionOf(view);
+    if (shape) { const actor = actorOf(built); shaped ??= actor ? shapeReader(actor, built.world.hz) : null; shaped?.step(built.world.time); }
+    watch?.(built);
+  };
   const evaluation = EVALUATIONS[trial.drill], cases = evaluation.protocols[trial.protocol], subject = seatedOf(trial, value);
   const world = cases.world([value], trial.condition, cases.engine ?? DEFAULT_ENGINE, [subject]);
   if (isRefused(world)) throw new Error(`${trial.drill}/${trial.protocol} ${trial.name}: ${world.refused}`);
   const played = await playCase(world, cases.seconds, (built) => cases.read(built, trial.condition), { ...(hz === undefined ? {} : { hz }), watch: seen });
   if (isRefused(played)) throw new Error(`${trial.drill}/${trial.protocol} ${trial.name}: ${played.refused}`);
   const kept = keep(trial.judge, played.reading), judged = evaluation.outcome?.(played.reading), outcome = judged?.label ?? null, passed = judged?.passed ?? false;
-  return { name: trial.name, reading: played.reading, kept, outcome, passed, ended, value: trialValue(trial.judge.judge, { kept, outcome }, FALL_PRICE) };
+  return { name: trial.name, reading: played.reading, kept, outcome, passed, ended, value: trialValue(trial.judge.judge, { kept, outcome }, FALL_PRICE), ...(shape ? { shape: shaped?.values() ?? null } : {}) };
 }
 
 /** The mean value of `played` trials that count (a fall not made, a blow whose fixture did not reach its case, does not), null where none does. */
@@ -230,7 +238,7 @@ const hitOf = (reading) => reading?.hit ? Object.fromEntries(HIT.map((name) => [
 
 /** A played trial as a worker sends it back: its name, outcome, whether its drill passes it and the gates it fell short of where its drill names them (`short`), why its drill last said it waited or was refused or out of its window (`reason`, `StrikeReading.reason`), the place of its target its blow wounded most (`met`, `metOf`) and its limb's nearest approach to its aim (`nearest`, `StrikeReading.nearest`, m), value, what that value is made of (`trade`, `tradeOf`), how its blow met its mark (`hit`, `hitOf`) and search score, where its actor ended (`Position`), and whether it went down (`wentDown`). */
 const brief = (trial, played) => ({ name: played.name, outcome: played.outcome, passed: played.passed, short: Array.isArray(played.reading?.short) ? played.reading.short : null, reason: typeof played.reading?.reason === "string" ? played.reading.reason : "", met: metOf(played.reading), nearest: typeof played.reading?.nearest === "number" ? played.reading.nearest : null, value: played.value, trade: tradeOf(played.reading), hit: hitOf(played.reading), score: searchScore(trial, played), ended: played.ended,
-  down: wentDown(played.reading) });
+  down: wentDown(played.reading), ...("shape" in played ? { shape: played.shape } : {}) });
 
 /**
  * **Trials played on worker threads**, `count` of them: `play(trial, value, { hz })` as `playTrial`
@@ -240,8 +248,8 @@ const brief = (trial, played) => ({ name: played.name, outcome: played.outcome, 
 export function trialPool(count) {
   const pool = workerPool(fileURLToPath(import.meta.url), { drillTrials: true }, count);
   return {
-    play: async (trial, value, { hz } = {}) => {
-      const r = await pool.evaluate({ trial, value, hz });
+    play: async (trial, value, { hz, shape } = {}) => {
+      const r = await pool.evaluate({ trial, value, hz, shape });
       if (r.error) throw new Error(`${trial.name}: ${r.error}`);
       return r;
     },
@@ -265,8 +273,8 @@ export async function scoreOn(trials, valueOf, { play, hz = 120 }) {
 }
 
 if (!isMainThread && workerData?.drillTrials) {
-  parentPort.on("message", async ({ id, x: { trial, value, hz } }) => {
-    let r; try { r = brief(trial, await playTrial(trial, value, hz === undefined ? {} : { hz })); } catch (error) { r = { error: String(error?.stack ?? error) }; }
+  parentPort.on("message", async ({ id, x: { trial, value, hz, shape } }) => {
+    let r; try { r = brief(trial, await playTrial(trial, value, { ...(hz === undefined ? {} : { hz }), ...(shape ? { shape } : {}) })); } catch (error) { r = { error: String(error?.stack ?? error) }; }
     parentPort.postMessage({ id, r });
   });
 }

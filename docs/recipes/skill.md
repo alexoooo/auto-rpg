@@ -272,6 +272,16 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 
 ### 4. Tune its timings and gains
 
+- **Only once its authored motion is the motion, however rough.** The owner: "the authored motion
+  should work to some degree and look somewhat ok before we start doing the tuning and learned
+  controller". The hub's `tune` refuses until three hold of the code as it stands, its learned
+  actor off: it passes a trial of its cell; a fresh look says it looks like the motion or, where
+  not, that however rough it is recognisably the motion (a verdict's `motion`); and where its cell
+  is a walk or a run, each reading of its shape is within a person's (`shape` in its `look.json`,
+  read against `SHAPES`, `src/evaluation/shapes.ts`: time in flight and on both feet, the trunk's
+  lean, how far ahead a foot lands, the stance knee's bend, the arms' swing against the legs).
+  Until then each change is by hand and read against those numbers: a motion broken at its root
+  is mended, never searched.
 - **Only timings and gains, never its shape.**
 - **A search scores on what its skill is for, and no strike is searched on its drill.** The
   searches there are (`SEARCHES`) are the ways up, scored on the seconds a rise takes. A

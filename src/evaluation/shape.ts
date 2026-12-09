@@ -1,0 +1,97 @@
+/**
+ * **A motion's shape**: what a person's walk or run has, read from a body as it travels, whatever its
+ * drill asks of it, against the range a person's falls in (`SHAPES`, `shapes.ts`). A look reads it (`research/look.mjs`),
+ * and a skill whose shape is outside a person's is mended by hand before it is searched or a learned
+ * actor is trained on it (the skill recipe's step 3): a motion broken at its root reads so in numbers
+ * after each change, where a count of trials passed does not.
+ */
+import type { ReadBody } from "../core/bodies/read-body.ts";
+import { Vector3 } from "../core/math/vector.ts";
+import { massCentreToRef, massOf } from "../core/bodies/read-motion.ts";
+import { jointAngles } from "../core/bodies/build/joint-state.ts";
+import { uprightness } from "../control/ground.ts";
+import { footStatesOf, groundContact } from "../control/support.ts";
+import { atan2, hypot } from "../core/math/real.ts";
+import { SHAPES, type ShapeName, type ShapeValues } from "./shapes.ts";
+
+export { SHAPES, type ShapeName, type ShapeValues } from "./shapes.ts";
+
+/** Travel slower than this, m/s, is standing: no shape is read of it. */
+const TRAVELS = .3;
+/** Seconds from the start before a shape is read: its body set off. */
+const AFTER = 1;
+/** The segments a trunk's lean is read between, and a body's hands, by side. */
+const TRUNK = ["lowerTrunk", "upperTrunk"] as const, HAND = (side: string) => `hand.${side}`, KNEE = (side: string) => `knee.${side}`;
+
+/**
+ * **A shape reader** of `body`, read after each step (`step`, the world's seconds) and summed up
+ * (`values`). Null where the body has no trunk, hands and knees by those names: a shape it does not
+ * read.
+ */
+export function shapeReader(body: ReadBody, hz: number): { step(time: number): void; values(): ShapeValues } | null {
+  const feet = footStatesOf(body), trunk = TRUNK.map((name) => body.segments.get(name)), sides = ["left", "right"] as const;
+  const hands = sides.map((side) => body.segments.get(HAND(side))), knees = sides.map((side) => body.joints.get(KNEE(side)));
+  if (feet.length !== 2 || trunk.some((s) => !s) || hands.some((s) => !s) || knees.some((j) => !j)) return null;
+  const parts = [...body.segments.values()], mass = massOf(parts), upright = uprightness(body);
+  const centre = new Vector3(), velocity = new Vector3(), work = new Vector3(), angles: number[] = [];
+  const touching = (side: "left" | "right") => feet.find((f) => f.side === side)!.contactParts.some((part) =>
+    part.chain.every((joint) => joint.attached()) && body.physics.contactsOf(part.segment.body).some((contact) => groundContact(contact, .5)));
+  const was = { left: true, right: true }, kneeMost = { left: 0, right: 0 };
+  let time = 0, flight = 0, both = 0, lean = 0, landed = 0, landings = 0, knee = 0, stances = 0;
+  // The correlation's sums: the hands' fore-and-aft difference against the feet's, opposite.
+  let n = 0, sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0;
+  const along = (v: Vector3, dx: number, dz: number) => v.x * dx + v.z * dz;
+  return {
+    step(now) {
+      massCentreToRef(parts, mass, centre, work, velocity);
+      const speed = hypot(velocity.x, velocity.z), on = { left: touching("left"), right: touching("right") };
+      const reading = now >= AFTER && speed >= TRAVELS && !upright.fallen();
+      if (reading) {
+        const dx = velocity.x / speed, dz = velocity.z / speed;
+        time += 1 / hz;
+        if (!on.left && !on.right) flight += 1 / hz;
+        if (on.left && on.right) both += 1 / hz;
+        const [low, high] = [trunk[0]!.pose.position, trunk[1]!.pose.position], up = high.y - low.y, ahead = along(high, dx, dz) - along(low, dx, dz);
+        lean += atan2(ahead, up) * 180 / Math.PI / hz;
+        for (const [k, side] of sides.entries()) {
+          const foot = feet.find((f) => f.side === side)!.segment.pose.position;
+          if (on[side] && !was[side]) { landed += along(foot, dx, dz) - along(centre, dx, dz); landings++; }
+          if (on[side]) kneeMost[side] = Math.max(kneeMost[side], jointAngles(knees[k]!, angles)[0]! * 180 / Math.PI);
+          else if (was[side] && kneeMost[side] > 0) { knee += kneeMost[side]; stances++; kneeMost[side] = 0; }
+        }
+        const footAt = (side: "left" | "right") => along(feet.find((f) => f.side === side)!.segment.pose.position, dx, dz);
+        const a = along(hands[0]!.pose.position, dx, dz) - along(hands[1]!.pose.position, dx, dz), b = footAt("right") - footAt("left");
+        n++; sa += a; sb += b; saa += a * a; sbb += b * b; sab += a * b;
+      }
+      was.left = on.left; was.right = on.right;
+    },
+    values() {
+      const spread = (n * saa - sa * sa) * (n * sbb - sb * sb);
+      return {
+        flight: time > 0 ? flight / time : null,
+        "double support": time > 0 ? both / time : null,
+        lean: time > 0 ? lean / time : null,
+        "landing ahead": landings > 0 ? landed / landings : null,
+        "stance knee": stances > 0 ? knee / stances : null,
+        "counter-swing": n > 2 && spread > 0 ? (n * sab - sa * sb) / Math.sqrt(spread) : null,
+      };
+    },
+  };
+}
+
+/** `values` of many trials as one: each reading's mean over those that read it, weighted alike. */
+export function meanShape(values: readonly ShapeValues[]): ShapeValues {
+  const names = Object.keys(values[0] ?? {}) as ShapeName[];
+  return Object.fromEntries(names.map((name) => {
+    const read = values.map((one) => one[name]).filter((v): v is number => v !== null);
+    return [name, read.length ? read.reduce((s, v) => s + v, 0) / read.length : null];
+  })) as ShapeValues;
+}
+
+/** Each of `cell`'s readings with its value and whether a person's range holds it; none where the cell has no shape. */
+export function shapeAgainst(cell: string, values: ShapeValues): { name: ShapeName; says: string; value: number | null; within: readonly [number, number]; met: boolean }[] {
+  return (SHAPES[cell] ?? []).map(({ name, says, within }) => {
+    const value = values[name] === null || values[name] === undefined ? null : +values[name]!.toFixed(3);
+    return { name, says, value, within, met: value !== null && value >= within[0] && value <= within[1] };
+  });
+}

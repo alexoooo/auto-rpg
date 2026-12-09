@@ -319,11 +319,15 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.deepEqual([ok(hub.get(id)).input.search, "tune" in stages(), /\btune[ds]?\b/.test(ok(hub.get(id)).input.instruction), ok(hub.get(id)).next.say, hub.install(id, { by: agent, run: "table" }).body.error],
       [null, false, false, "run its fingerprint", "brings first: the recipe's order"], "its trial met, its install runs are next and wait on no tune, and nothing asks for one");
     searches = searched;
+    // A search waits on a look of the code as it stands saying, however rough, it is the motion: the push kick was searched for days with no one looking, its frames a body flinging itself back.
+    ok(hub.verdict(id, { by: looker, looks: false, motion: false, note: "no kick at all" })); await settled(); ok(hub.take(id, agent));
+    assert.match(hub.tune(id, { by: agent }).body.error, /not recognisably the motion/, "a search waits on a look of its code saying it is the motion, however rough");
+    await verdict("a kick, to be tuned"); ok(hub.take(id, agent));
     ok(hub.tune(id, { by: agent }));
     await settled();
     assert.equal(step(), "look", "the search's best awaits a verdict on its look");
     // A look is read to find what to mend and its no holds nothing back (the owner, 2026-12-07): the head punch won 65.4% of its mirror's bouts on a look said not to show the motion, and no search, write or install of it could run.
-    ok(hub.verdict(id, { by: looker, looks: false, note: "its best, not a kick" }));
+    ok(hub.verdict(id, { by: looker, looks: false, motion: true, note: "its best, not a kick" }));
     await settled();
     assert.deepEqual([step(), readFileSync(join(root, "src/skill.json"), "utf8")], ["change", JSON.stringify(best)], "a best said not to look like the motion is written as one said to");
     assert.match(readFileSync(join(root, facts.findLast((f) => f.type === "measured").look, "verdict.md"), "utf8"), /Looks like the motion: no/,
@@ -414,7 +418,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       "verdict looker true",
       "changed agent", "measured change", "judged true same",
       "reported agent", "changed moved", "measured change", "judged true worse", "verdict looker true", "probed agent",
-      "ran mirror agent", "ran mirror agent", "ran trial agent", "tuning agent", "priced", "tuned best", "verdict looker false",
+      "ran mirror agent", "ran mirror agent", "ran trial agent", "verdict looker false", "verdict looker true", "tuning agent", "priced", "tuned best", "verdict looker false",
       "changed search", "measured change", "judged true",
       "tuning owner", "priced", "tuned best", "verdict hub false",
       "changed search", "measured change", "judged true same",
