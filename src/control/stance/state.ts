@@ -42,6 +42,8 @@ interface StanceState {
   gait: GaitTuning;
   /** The walk's pace, world (x, z), m/s: toward the goal's at the gait's acceleration, toward none standing. */
   readonly pace: [number, number];
+  /** The walk asked as it came within `GaitTuning.steadyWithin` of where it is held, world (x, z), m/s, NaN asking none; and how long it has held there, s (`steadyGait`). */
+  readonly steady: { readonly from: [number, number]; held: number };
   /** How far below the goal's height the walk holds the plan, m, so that its legs reach the steps its pace takes (`paceToward`); 0 standing. */
   crouch: number;
   /** The step under way: its swing, the time since its foot left the ground, where, how and how fast the foot left it, and the turn asked of it now. */
@@ -176,7 +178,7 @@ export function makeStance(built: ReadBody, tuning: StanceTuning, assist: Assist
     - feet.reduce((sum, foot) => sum + foot.chain[0]!.spec.centre.value[1], 0) / feet.length;
   const pace: [number, number] = [0, 0], resolved = resolveStance(tuning);
   const state: StanceState = {
-    dt: NaN, gait: resolved.gait, pose: null, stride: null, striding: null, owned: new Uint8Array(0), last: null, pace, crouch: 0,
+    dt: NaN, gait: resolved.gait, pose: null, stride: null, striding: null, owned: new Uint8Array(0), last: null, pace, crouch: 0, steady: { from: [NaN, NaN], held: 0 },
     step: { swing: null, lifted: false, pivoted: false, time: 0, met: false, held: 0, off: Infinity, catching: false, recovering: false, facing: null, from: new Vector3(), turn: new Quaternion(), lift: new Quaternion(), drop: 0,
       shift: { now: [0, 0], capture: [0, 0], centre: [0, 0] } },
     plan: { on: false, at: new Vector3(), velocity: new Vector3(), missed: new Vector3() },

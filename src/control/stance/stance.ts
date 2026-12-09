@@ -7,7 +7,7 @@ import type { Limb } from "../bearing.ts";
 import type { WholeBodyAsk } from "../solve.ts";
 import { rotationAtToRef } from "../kinematics.ts";
 import type { StanceTuning } from "./stance-tuning.ts";
-import { aimRecovery, catchStep, LEAST_HEIGHT, named, otherFoot, ownStep, paceToward, pendulumRate } from "./gait.ts";
+import { aimRecovery, catchStep, LEAST_HEIGHT, named, otherFoot, ownStep, paceToward, pendulumRate, steadyGait } from "./gait.ts";
 import { gravityOf, makeStance, type Stance } from "./state.ts";
 import { type FootState, type SoleEnd, bearingEdge, bearingEnd, bearingOf, bearingSole, clearAcross, clearAlong, endPast, groundContact, heldBy, landingHeading, landingHeight, legLength, lowestCorner, pivotWithin, readSupport, rolledRows, soleFlatTurn, soleHeight, soleMiddleToRef, withinSupport } from "../support.ts";
 import { angularMomentumToRef, massCentreToRef, motionAtToRef, pointOfToRef, turnOfToRef } from "../../core/bodies/read-motion.ts";
@@ -789,7 +789,7 @@ export function stanceControl(built: ReadBody, tuning: StanceTuning, assist: Ass
       state.dt = dt;
       bindChannels(s, muscles);
       askNothing(s);
-      state.gait = goal?.gait ?? s.tuning.gait;
+      state.gait = steadyGait(state, goal?.gait ?? s.tuning.gait, goal && !goal.halt ? goal.walk : null, dt);
       state.pose = goal?.pose ?? null;
       if (goal?.pose) {
         if (!Number.isFinite(goal.pose.pitch) || !(goal.pose.seconds > 0) || !Number.isFinite(goal.pose.seconds)
@@ -850,7 +850,7 @@ function holdPose(s: Stance, goal: StanceGoal, pose: NonNullable<StanceGoal["pos
   const bearing = goal.feet.length === feet.length ? feet : feet.filter(foot => goal.feet.includes(foot.name));
   readSupport(feet, bearing, reading.support);
   reading.phase = "stand"; reading.own = null; state.plan.on = false; state.last = goal.feet;
-  state.step.swing = null; state.step.catching = false; state.step.recovering = false; state.stride = null; state.striding = null; state.pace.fill(0);
+  state.step.swing = null; state.step.catching = false; state.step.recovering = false; state.stride = null; state.striding = null; state.pace.fill(0); state.steady.from.fill(NaN);
   const c = reading.centre, v = reading.velocity, p = reading.support;
   const [x, z] = goal.centre ? withinSupport(heldBy(bearing), goal.centre[0], goal.centre[1], 0) : [p.x, p.z];
   approachToRef(s.scratch.p.set(x, p.y + goal.height, z), c, v, n, dt, aim.centre);

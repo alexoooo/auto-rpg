@@ -55,6 +55,13 @@ export interface GaitTuning {
    */
   readonly stepLength?: number;
   /**
+   * How long, s, the walk asked must have held within `steadyWithin` m/s of where it was before
+   * its steps lengthen by `stepLength` (`steadyGait`): a person steps short and quick while they
+   * adjust, and takes a full stride once the walk is steady. None, the steps lengthen at once.
+   */
+  readonly steadyAfter?: number;
+  readonly steadyWithin?: number;
+  /**
    * The share of the leg's reach (`withinReach`) a walk's steady steps take (`stepsWithin`: the
    * pace the legs can walk at, `fastestPace`, and the height they walk at, `walkHeight`), the rest
    * left for the corrections a step makes when the body misses its plan: each step lands within
@@ -178,7 +185,7 @@ export const STANCE_GAIT: GaitTuning = Object.freeze({ seconds: 0.3, lift: 0.05,
 export function validGaitTuning(value: unknown): value is GaitTuning {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const gait = value as GaitTuning;
-  const keys = ["seconds", "lift", "width", "longest", "reserve", "effort", "clearance", "accel", "crouch", "horizon", "transfer"] as const, optional = ["preswing", "startsToward", "fallsToStart", "stepLength"] as const;
+  const keys = ["seconds", "lift", "width", "longest", "reserve", "effort", "clearance", "accel", "crouch", "horizon", "transfer"] as const, optional = ["preswing", "startsToward", "fallsToStart", "stepLength", "steadyAfter", "steadyWithin"] as const;
   if (Object.keys(gait).some(key => ![...keys, ...optional].some(known => known === key))) return false;
   if (!keys.every(key => Number.isFinite(gait[key]))) return false;
   return gait.seconds > 0 && gait.longest > 0 && gait.accel > 0 && gait.horizon > 0
@@ -190,7 +197,9 @@ export function validGaitTuning(value: unknown): value is GaitTuning {
       && Number.isFinite(gait.preswing.seconds) && gait.preswing.seconds > 0)
     && (gait.startsToward === undefined || typeof gait.startsToward === "boolean")
     && (gait.fallsToStart === undefined || typeof gait.fallsToStart === "boolean")
-    && (gait.stepLength === undefined || Number.isFinite(gait.stepLength) && gait.stepLength > 0);
+    && (gait.stepLength === undefined || Number.isFinite(gait.stepLength) && gait.stepLength > 0)
+    && (gait.steadyAfter === undefined) === (gait.steadyWithin === undefined)
+    && (gait.steadyAfter === undefined || Number.isFinite(gait.steadyAfter) && gait.steadyAfter >= 0 && Number.isFinite(gait.steadyWithin) && gait.steadyWithin! > 0);
 }
 
 /**

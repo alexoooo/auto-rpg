@@ -37,8 +37,8 @@ const FOOTWORK_STEPS: GaitTuning = deepFreeze({ ...STANCE_GAIT, startsToward: tr
  */
 const QUICK_START_STEPS: GaitTuning = deepFreeze({ ...STANCE_GAIT, fallsToStart: true });
 
-/** The strides' steps: the stance's own (`STANCE_GAIT`) lengthened as a person's are (`GaitTuning.stepLength`), asked of the stance with each goal. */
-const STRIDES_STEPS: GaitTuning = deepFreeze({ ...STANCE_GAIT, stepLength: 1.2 });
+/** The strides' steps: the stance's own (`STANCE_GAIT`) lengthened as a person's are (`GaitTuning.stepLength`) once the walk asked has held within 0.15 m/s for 0.75 s (`steadyAfter`): quick while it adjusts, as in a fight, where the walk asked holds that long a tenth to a quarter of the time. */
+const STRIDES_STEPS: GaitTuning = deepFreeze({ ...STANCE_GAIT, stepLength: 1.2, steadyAfter: 0.75, steadyWithin: 0.15 });
 
 /**
  * How far each placement of a turn on the spot turns, rad (`WalkOptions.turnStep`), authored: the

@@ -318,6 +318,31 @@ function holding(s: Stance): readonly FootState[] {
   return HOLDING;
 }
 
+/** Each gait with a step length its steady walk takes (`GaitTuning.steadyAfter`), without it: the gait its walk steps by while it adjusts. */
+const UNSTEADY = new WeakMap<GaitTuning, GaitTuning>();
+
+/**
+ * The gait `gait` steps by now, the walk asked `walk` (none, standing) held in `state.steady` over
+ * `dt`: its own, or, until a walk has held within `steadyWithin` of where it was for `steadyAfter`
+ * s, the same with no `stepLength`, its steps the gait's quick ones.
+ */
+export function steadyGait(state: Pick<Stance["state"], "steady">, gait: GaitTuning, walk: readonly [number, number] | null | undefined, dt: number): GaitTuning {
+  const { from } = state.steady;
+  if (!walk) from.fill(NaN);
+  else if (!(hypot(walk[0] - from[0], walk[1] - from[1]) <= (gait.steadyWithin ?? Infinity))) {
+    from[0] = walk[0];
+    from[1] = walk[1];
+    state.steady.held = 0;
+  } else state.steady.held += dt;
+  if (gait.stepLength === undefined || gait.steadyAfter === undefined || (walk && state.steady.held >= gait.steadyAfter)) return gait;
+  let unsteady = UNSTEADY.get(gait);
+  if (!unsteady) {
+    const { stepLength: _, ...rest } = gait;
+    UNSTEADY.set(gait, unsteady = Object.freeze(rest));
+  }
+  return unsteady;
+}
+
 /** The gravity a walk's step length is reckoned under (`GaitTuning.stepLength`), m/s^2: the Earth's, by which a person's walk was measured. */
 const STEP_GRAVITY = 9.81;
 
