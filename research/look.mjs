@@ -187,8 +187,10 @@ async function main() {
   const rungs = {};
   played.forEach((one, k) => {
     if (one.value === null) return;
-    const rung = rungs[trials[k].protocol] ??= { trials: 0, passed: 0, landed: 0, down: 0, endedAsItMust: 0, value: 0, each: {} };
+    const rung = rungs[trials[k].protocol] ??= { trials: 0, passed: 0, landed: 0, down: 0, endedAsItMust: 0, value: 0, each: {}, missed: {} };
     rung.trials++; rung.value += one.value; rung.passed += one.passed ? 1 : 0; rung.landed += reached(one) ? 1 : 0; rung.down += one.down ? 1 : 0; rung.endedAsItMust += ends.includes(one.ended) ? 1 : 0; rung.each[trials[k].name] = +one.value.toFixed(4);
+    // And each trial's gates it fell short of (a travel case's `short`), by its name: which trial misses on one thing only.
+    if (one.short?.length) rung.missed[trials[k].name] = one.short;
   });
   for (const rung of Object.values(rungs)) rung.value = +(rung.value / rung.trials).toFixed(3);
   const struck = played.filter((_, k) => counted[k]);

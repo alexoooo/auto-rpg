@@ -17,14 +17,21 @@ export type TravelReading = { readonly met: boolean; readonly short: readonly st
   readonly stopEntered: boolean; readonly stoppedAt: number | null; readonly fellAt: number | null; readonly seconds: number;
   /** The seconds lost against the orders, and how long the body had been down at the end (`orderTime`). */
   readonly lost: number; readonly downFor: number | null };
-type Sample = { time: number; x: number; z: number; speed: number; projected: number; yaw: number; heading: number; standing: boolean };
+type Sample = { time: number; x: number; z: number; speed: number; projected: number; yaw: number; faced: number; heading: number; standing: boolean };
 const wrap = (angle: number): number => atan2(sin(angle), cos(angle));
 
 /** Physical COM motion after every step; no controller height flag can substitute for a fall. */
 export function readTravel({ world, body }: BuiltLone, c: TravelCondition): Reader<TravelReading> {
   const p = travelScript(c), pace = barPace(c), turning = travelTurns(c.mode), circle = c.mode === "circle", placed = travelPlaced(c.mode), hz = world.hz;
   const parts = [...body.built.segments.values()], mass = massOf(parts), root = rootSegment(body.built), upright = uprightness(body.built);
-  const centre = new Vector3(), velocity = new Vector3(), work = new Vector3(), turn = new Quaternion(), inverse = Quaternion.Inverse(root.rest);
+  // Where its bar names one, the segment its facing is read from (`TravelBar.face`); the root where none.
+  const face = c.bar?.face === undefined ? root : body.built.segments.get(c.bar.face);
+  if (!face) throw new Error(`${body.built.spec.model} has no ${c.bar?.face} to read its facing from`);
+  const centre = new Vector3(), velocity = new Vector3(), work = new Vector3(), turn = new Quaternion(), inverse = Quaternion.Inverse(root.rest), faceInverse = Quaternion.Inverse(face.rest);
+  const yawOf = (rotation: Quaternion, unrest: Quaternion): number => {
+    rotation.multiplyToRef(unrest, turn);
+    return atan2(2 * (turn.w * turn.y + turn.x * turn.z), 1 - 2 * (turn.x * turn.x + turn.y * turn.y));
+  };
   const samples: Sample[] = [], absent = { left: 0, right: 0 };
   const feet = footStatesOf(body.built), orders = orderTime(p.cues, hz);
   let steps = 0, next = 0, direction = { x: sin(p.initial), z: cos(p.initial) }, projected = 0;
@@ -41,8 +48,7 @@ export function readTravel({ world, body }: BuiltLone, c: TravelCondition): Read
       }
       const time = steps / hz;
       massCentreToRef(parts, mass, centre, work, velocity);
-      root.pose.rotation.multiplyToRef(inverse, turn);
-      const yaw = atan2(2 * (turn.w * turn.y + turn.x * turn.z), 1 - 2 * (turn.x * turn.x + turn.y * turn.y));
+      const yaw = yawOf(root.pose.rotation, inverse), faced = face === root ? yaw : yawOf(face.pose.rotation, faceInverse);
       const down = upright.fallen();
       if (down && fellAt === null) fellAt = time;
       orders.step(centre, velocity, down);
@@ -54,11 +60,11 @@ export function readTravel({ world, body }: BuiltLone, c: TravelCondition): Read
       }
       projected += (velocity.x * direction.x + velocity.z * direction.z) / hz;
       samples.push({ time, x: centre.x, z: centre.z, speed: Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z),
-        projected, yaw, heading: atan2(velocity.x, velocity.z), standing: !down && !upright.down() && (touched.left || touched.right) });
+        projected, yaw, faced, heading: atan2(velocity.x, velocity.z), standing: !down && !upright.down() && (touched.left || touched.right) });
     },
     get ended() { return steps >= Math.round(p.end * hz); },
     reading() {
-      const empty: Sample = { time: 0, x: 0, z: 0, speed: 0, projected: 0, yaw: 0, heading: 0, standing: false };
+      const empty: Sample = { time: 0, x: 0, z: 0, speed: 0, projected: 0, yaw: 0, faced: 0, heading: 0, standing: false };
       const at = (time: number) => samples[Math.max(0, Math.min(samples.length - 1, Math.round(time * hz) - 1))] ?? empty;
       const speedAt = (time: number) => at(time).projected - (Math.round(time * hz) > hz ? at(time - 1).projected : 0);
       const minimum = (from: number, to: number) => {
@@ -82,7 +88,7 @@ export function readTravel({ world, body }: BuiltLone, c: TravelCondition): Read
       const origin = at(p.begin), change = at(p.cue);
       for (const sample of samples) {
         if (sample.time < p.begin) continue;
-        if (c.mode === "facing") facingError = Math.max(facingError, Math.abs(wrap(sample.yaw - c.heading)));
+        if (c.mode === "facing") facingError = Math.max(facingError, Math.abs(wrap(sample.faced - c.heading)));
         if (!circle && !placed && (!turning || sample.time <= p.cue || sample.time >= p.holdFrom)) {
           const start = turning && sample.time >= p.holdFrom ? change : origin;
           const angle = turning && sample.time >= p.holdFrom ? p.final : p.initial;

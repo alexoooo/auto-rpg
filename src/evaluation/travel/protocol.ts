@@ -22,12 +22,14 @@ export const TRAVEL = Object.freeze({ start: 1, forward: 4, directional: 1, entr
  * (`share`), and the seconds from the stop it has to be still in (`stop`). A speed held at its
  * pace by a controller hovers about it, so its slowest second sits under it: of 6657 saved trials
  * of every subject none met the bar as set (`TRAVEL`), held speed's 90th percentile 3.92 m/s at
- * a pace of 4, and the stop and settle missed in 5633.
+ * a pace of 4, and the stop and settle missed in 5633. And the segment its facing is read from
+ * (`face`), where not the root: a guard blades the pelvis 0.30 to 0.33 rad from the face it is
+ * told against a limit of 0.35, its chest and head turned to it.
  */
-export type TravelBar = { readonly share: number; readonly stop: number };
+export type TravelBar = { readonly share: number; readonly stop: number; readonly face?: string };
 
-/** The eased bar: nine tenths of the pace, and still within 3 s of the stop. */
-export const EASED: TravelBar = Object.freeze({ share: .9, stop: 3 });
+/** The eased bar: nine tenths of the pace, still within 3 s of the stop, facing read from the chest. */
+export const EASED: TravelBar = Object.freeze({ share: .9, stop: 3, face: "upperTrunk" });
 
 /** The speed `c` is held to: its pace, or its bar's share of it. */
 export const barPace = (c: TravelCondition): number => c.pace * (c.bar?.share ?? 1);
