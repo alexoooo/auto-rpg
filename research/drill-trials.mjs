@@ -28,7 +28,7 @@ import { loadoutKey } from "../src/core/bodies/items/held.ts";
 import { EVALUATIONS, playCase, TABLE_SKILLS, tableCells } from "../src/app/node/evaluation.ts";
 import { partLookup } from "../src/app/catalog.ts";
 import { stockGaits } from "../src/skills/locomotion/move/gaits.ts";
-import { shapeReader } from "../src/evaluation/shape.ts";
+import { SHAPES, shapeReader } from "../src/evaluation/shape.ts";
 import { optionsOf } from "../src/minds/option/assembly/config.ts";
 import { casesOf } from "../src/evaluation/run.ts";
 import { caseName } from "../src/evaluation/results.ts";
@@ -127,14 +127,14 @@ export const offered = (trial, value) => (EVALUATIONS[trial.drill].protocols[tri
  * **`trial` played with the subject's value `value`**, at `hz` steps a second (the game's where not
  * given): its reading, what its judge keeps, its outcome, whether its drill passes it (`passed`, the
  * evaluation's own success: a strike landed, a travel case met, a rise done), its value as the cell
- * values it, and where its actor ended (`ended`, a `Position`). `watch(built)` where given sees the case after each step (`look.mjs`); with `shape`, its actor's
- * motion's shape as it travelled (`shapeReader`, `src/evaluation/shape.ts`), null where its body reads none.
+ * values it, and where its actor ended (`ended`, a `Position`). `watch(built)` where given sees the case after each step (`look.mjs`); with `shape` (a motion of
+ * `SHAPES`: a walk, a run), its actor's shape as it travelled at that motion's paces (`shapeReader`, `src/evaluation/shape.ts`), null where its body reads none.
  */
 export async function playTrial(trial, value, { hz, watch, shape } = {}) {
   let ended = null, shaped;
   const seen = (built) => {
     const view = actorView(built); if (view) ended = positionOf(view);
-    if (shape) { const actor = actorOf(built); shaped ??= actor ? shapeReader(actor, built.world.hz) : null; shaped?.step(built.world.time); }
+    if (shape) { const actor = actorOf(built); shaped ??= actor ? shapeReader(actor, built.world.hz, SHAPES[shape].pace) : null; shaped?.step(built.world.time); }
     watch?.(built);
   };
   const evaluation = EVALUATIONS[trial.drill], cases = evaluation.protocols[trial.protocol], subject = seatedOf(trial, value);

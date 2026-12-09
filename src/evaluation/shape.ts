@@ -16,19 +16,17 @@ import { SHAPES, type ShapeName, type ShapeValues } from "./shapes.ts";
 
 export { SHAPES, type ShapeName, type ShapeValues } from "./shapes.ts";
 
-/** Travel slower than this, m/s, is standing: no shape is read of it. */
-const TRAVELS = .3;
 /** Seconds from the start before a shape is read: its body set off. */
 const AFTER = 1;
 /** The segments a trunk's lean is read between, and a body's hands, by side. */
 const TRUNK = ["lowerTrunk", "upperTrunk"] as const, HAND = (side: string) => `hand.${side}`, KNEE = (side: string) => `knee.${side}`;
 
 /**
- * **A shape reader** of `body`, read after each step (`step`, the world's seconds) and summed up
- * (`values`). Null where the body has no trunk, hands and knees by those names: a shape it does not
+ * **A shape reader** of `body` travelling at `pace` (m/s, its low and high: a motion's, `SHAPES`),
+ * read after each step (`step`, the world's seconds) and summed up (`values`). Null where the body has no trunk, hands and knees by those names: a shape it does not
  * read.
  */
-export function shapeReader(body: ReadBody, hz: number): { step(time: number): void; values(): ShapeValues } | null {
+export function shapeReader(body: ReadBody, hz: number, pace: readonly [number, number]): { step(time: number): void; values(): ShapeValues } | null {
   const feet = footStatesOf(body), trunk = TRUNK.map((name) => body.segments.get(name)), sides = ["left", "right"] as const;
   const hands = sides.map((side) => body.segments.get(HAND(side))), knees = sides.map((side) => body.joints.get(KNEE(side)));
   if (feet.length !== 2 || trunk.some((s) => !s) || hands.some((s) => !s) || knees.some((j) => !j)) return null;
@@ -45,7 +43,7 @@ export function shapeReader(body: ReadBody, hz: number): { step(time: number): v
     step(now) {
       massCentreToRef(parts, mass, centre, work, velocity);
       const speed = hypot(velocity.x, velocity.z), on = { left: touching("left"), right: touching("right") };
-      const reading = now >= AFTER && speed >= TRAVELS && !upright.fallen();
+      const reading = now >= AFTER && speed >= pace[0] && speed <= pace[1] && !upright.fallen();
       if (reading) {
         const dx = velocity.x / speed, dz = velocity.z / speed;
         time += 1 / hz;
@@ -90,7 +88,7 @@ export function meanShape(values: readonly ShapeValues[]): ShapeValues {
 
 /** Each of `cell`'s readings with its value and whether a person's range holds it; none where the cell has no shape. */
 export function shapeAgainst(cell: string, values: ShapeValues): { name: ShapeName; says: string; value: number | null; within: readonly [number, number]; met: boolean }[] {
-  return (SHAPES[cell] ?? []).map(({ name, says, within }) => {
+  return (SHAPES[cell]?.readings ?? []).map(({ name, says, within }) => {
     const value = values[name] === null || values[name] === undefined ? null : +values[name]!.toFixed(3);
     return { name, says, value, within, met: value !== null && value >= within[0] && value <= within[1] };
   });
