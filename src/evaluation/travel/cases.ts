@@ -6,7 +6,7 @@ import { REPRESENTATIVE } from "../loadouts.ts";
 import { DEFAULT_ENGINE } from "../../core/physics/engines.ts";
 import { deepFreeze } from "../../core/state.ts";
 import { createLocomotionCases } from "../locomotion/cases.ts";
-import { TRAVEL, travelScript, type TravelCondition, type TravelMode } from "./protocol.ts";
+import { EASED, TRAVEL, travelScript, type TravelBar, type TravelCondition, type TravelMode } from "./protocol.ts";
 import { readTravel, type TravelReading } from "./read.ts";
 import { later, turned } from "../twin.ts";
 
@@ -18,11 +18,11 @@ import { later, turned } from "../twin.ts";
  * trials on the next four seeds, its starting headings and its ways turned halfway between the
  * confirmation's: research's to tune on, the confirmation held out.
  */
-function conditions({ confirmation, twin = false }: { readonly confirmation: boolean; readonly twin?: boolean }): TravelCondition[] {
+function conditions({ confirmation, twin = false, bar }: { readonly confirmation: boolean; readonly twin?: boolean; readonly bar?: TravelBar }): TravelCondition[] {
   const seeds = [1, 2, 3, 4], count = confirmation ? 16 : 8;
   return REPRESENTATIVE.flatMap(loadout => [false, true].flatMap(gusts => (twin ? later(seeds) : seeds).flatMap((seed, k) => {
     const heading = k * Math.PI / 2 + (confirmation ? Math.PI / 8 : 0) + (twin ? Math.PI / 4 : 0);
-    const base = { model: "man" as const, loadout, gusts, seed, heading };
+    const base = { model: "man" as const, loadout, gusts, seed, heading, ...(bar ? { bar } : {}) };
     const rows: TravelCondition[] = [];
     const add = (mode: TravelMode, way = 0, sense: 1 | -1 = 1) => rows.push({ ...base, mode, way, sense,
       pace: mode === "circle" ? TRAVEL.circleSpeed : mode === "facing" && way !== 0 ? TRAVEL.directional : TRAVEL.forward });
@@ -37,9 +37,9 @@ function conditions({ confirmation, twin = false }: { readonly confirmation: boo
 
 export const createTravelCases = perContext((context: GameContext) => {
   const admission = createLocomotionCases(context).LOCOMOTION_CASES.run!;
-  const protocol = ({ confirmation, twin = false }: { readonly confirmation: boolean; readonly twin?: boolean }): Cases<TravelCondition, TravelReading, BuiltLone> => {
-    const cases = conditions({ confirmation, twin });
-    return { arity: 1, engine: DEFAULT_ENGINE, play: { target: TRAVEL, confirmation, ...(twin ? { twin } : {}) } as unknown as Json,
+  const protocol = ({ confirmation, twin = false, bar }: { readonly confirmation: boolean; readonly twin?: boolean; readonly bar?: TravelBar }): Cases<TravelCondition, TravelReading, BuiltLone> => {
+    const cases = conditions({ confirmation, twin, bar });
+    return { arity: 1, engine: DEFAULT_ENGINE, play: { target: TRAVEL, confirmation, ...(twin ? { twin } : {}), ...(bar ? { bar } : {}) } as unknown as Json,
       conditions: cases, seconds: Math.max(...cases.map(c => travelScript(c).end)),
       faults: (value, c, subject) => admission.faults?.(value, { kind: "run", model: c.model }, subject) ?? [],
       world: ([mind], c, engine, [seat]) => ({ kind: "lone", engine, lone: {
@@ -49,5 +49,8 @@ export const createTravelCases = perContext((context: GameContext) => {
       } }), read: readTravel };
   };
   return { TRAVEL_CASES: deepFreeze({ minimum: protocol({ confirmation: false }), confirmation: { ...protocol({ confirmation: true }), twin: "confirmation-twin" },
-    "confirmation-twin": protocol({ confirmation: true, twin: true }) }) };
+    "confirmation-twin": protocol({ confirmation: true, twin: true }),
+    // The same trials held to the eased bar (`EASED`): the bar as set was met by none of 6657.
+    eased: protocol({ confirmation: false, bar: EASED }), "eased-confirmation": { ...protocol({ confirmation: true, bar: EASED }), twin: "eased-confirmation-twin" },
+    "eased-confirmation-twin": protocol({ confirmation: true, twin: true, bar: EASED }) }) };
 });

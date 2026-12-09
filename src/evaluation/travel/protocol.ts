@@ -16,10 +16,31 @@ export const TRAVEL = Object.freeze({ start: 1, forward: 4, directional: 1, entr
   stop: 2, quiet: 2, still: .15, corridor: 1, angle: 20 * Math.PI / 180, hz: 120,
   reverseGuide: .5, stepClear: .05, walked: 3, leg: 24, aside: 12, ahead: 40, moved: 6, near: ARRIVAL.point });
 
+/**
+ * **What a trial is held to, where it is eased**: the share of its pace the body must reach by the
+ * entry's deadline and hold every rolling second after it, and be at as the stop is ordered
+ * (`share`), and the seconds from the stop it has to be still in (`stop`). A speed held at its
+ * pace by a controller hovers about it, so its slowest second sits under it: of 6657 saved trials
+ * of every subject none met the bar as set (`TRAVEL`), held speed's 90th percentile 3.92 m/s at
+ * a pace of 4, and the stop and settle missed in 5633.
+ */
+export type TravelBar = { readonly share: number; readonly stop: number };
+
+/** The eased bar: nine tenths of the pace, and still within 3 s of the stop. */
+export const EASED: TravelBar = Object.freeze({ share: .9, stop: 3 });
+
+/** The speed `c` is held to: its pace, or its bar's share of it. */
+export const barPace = (c: TravelCondition): number => c.pace * (c.bar?.share ?? 1);
+
+/** The seconds from the stop `c` has to be still in. */
+export const barStop = (c: TravelCondition): number => c.bar?.stop ?? TRAVEL.stop;
+
 export type TravelMode = "forward" | "heading" | "facing" | "circle" | "corner" | "reverse" | "walking" | "route" | "moved";
 export type TravelCondition = { readonly model: "man"; readonly mode: TravelMode;
   readonly way: number; readonly sense: 1 | -1; readonly pace: number; readonly heading: number;
-  readonly loadout: Loadout; readonly seed: number; readonly gusts: boolean };
+  readonly loadout: Loadout; readonly seed: number; readonly gusts: boolean;
+  /** Its bar where eased (`TravelBar`); as `TRAVEL` sets it where none. */
+  readonly bar?: TravelBar };
 
 const travelWay = (angle: number) => ({ x: sin(angle), z: cos(angle) });
 export const travelTurns = (mode: TravelMode): boolean => mode === "circle" || mode === "corner" || mode === "reverse";
@@ -66,5 +87,5 @@ export function travelScript(c: TravelCondition) {
     if (c.mode === "reverse") cues.push({ at: cue + TRAVEL.reverseGuide, orders: order(final) });
   }
   if (!placed) cues.push({ at: stop, orders: { move: null, face: travelWay(c.mode === "facing" ? c.heading : final) } });
-  return { cues, begin, deadline, cue, transition, holdFrom, stop, end: stop + TRAVEL.stop + TRAVEL.quiet, initial, final, goal };
+  return { cues, begin, deadline, cue, transition, holdFrom, stop, end: stop + barStop(c) + TRAVEL.quiet, initial, final, goal };
 }
