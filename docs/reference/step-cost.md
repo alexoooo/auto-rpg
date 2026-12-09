@@ -186,6 +186,15 @@ when a change affects them.
   as it publishes its motor command and report, saving a separate dispatch message per fighter per step.
   On screen, the damage diagram crosses the worker boundary only when it changes. The same 4 m
   Warrior fight sent 74 diagrams across both sides, down from 4,880, with the same damage readings.
+- **Batches and frames in shared memory.** In the browser the world puts each batch for a fighter's
+  worker in a shared box and counts it; the fighter's worker sleeps on the count rather than
+  waiting for a message. The world writes each frame into the page's ring rather than posting a
+  new array. In headless Edge on the laptop, in a 1280 × 720 window, the Arena's default fight at
+  4 m ended by wounds at 33.6 s in every run, cross-origin isolated or not. Across two alternating
+  pairs on the same opening, the worker's mean step over the page's measured window went from
+  11.02 to 10.79 ms and from 11.55 to 11.01 ms. Its 95th percentile went from 36.5 to 30.1 ms and
+  from 35.6 to 30.2 ms. Steps/s went from 86.5 to 88.6 and from 82.6 to 86.8. The world ran slower
+  than real time throughout, so these are steps the machine took, not steps drawn at real time.
 - **Cost of the fighter calculations.** In three alternating Node comparisons, 2,500 inferences
   with the Warrior's moving punch network took a median 4.54 s with the frozen JavaScript rows
   and 0.64 s with dense double-precision rows. Replaying the inputs from the opening of the 4 m

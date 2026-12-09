@@ -7,7 +7,7 @@ import type { SkillOwners } from "../../skills/framework/skills.ts";
 /**
  * **What crosses between the world's thread and a minds' thread**: each side's numbers in memory
  * both share (`SHARED_NUMBERS`), and in order a batch of asks one way and what each seat's mind
- * says the other (by message in Node, `src/app/node/minds.ts`; in a reply box in the browser,
+ * says the other (by message in Node, `src/app/node/minds.ts`; in reply boxes both ways in the browser,
  * `src/app/browser/worker/minds.ts`). Two counters both threads share pace them (`POSTED`, `DONE`):
  * the world counts each batch it posts, the minds' thread each it has answered; a third
  * (`ANSWERED`) counts the step asks whose motor part it has carried out, so the world goes on with
@@ -26,6 +26,9 @@ export const FAILED = 3;
 
 /** The counters a minds' thread and the world share. */
 export const COUNTERS = 4;
+
+/** What stands for a batch that crosses by message where the rest cross as text (`src/app/browser/worker/minds.ts`): no batch's text is empty. */
+export const BY_MESSAGE = "";
 
 /** Numbers both threads share. */
 export const SHARED_NUMBERS = (length: number): Float64Array => new Float64Array(new SharedArrayBuffer(8 * length));

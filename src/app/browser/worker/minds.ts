@@ -1,15 +1,29 @@
 import type { MindPlace } from "../../../minds/seat/apart.ts";
 import type { DataKey } from "../../../core/data/store.ts";
 import { replyBox } from "../../apart/box.ts";
-import { decodeExact } from "../../apart/codec.ts";
+import { decodeExact, encodeExact } from "../../apart/codec.ts";
 import { mindThreads, type ThreadLink } from "../../apart/host.ts";
-import { ANSWERED, COUNTERS, DONE, FAILED, WORLD_WAITING, waitPast, type Reply } from "../../apart/wire.ts";
+import { ANSWERED, BY_MESSAGE, COUNTERS, DONE, FAILED, POSTED, WORLD_WAITING, waitPast, type Batch, type Reply } from "../../apart/wire.ts";
 
 /** The room for report updates from one thread, bytes. */
 const BOX_BYTES = 4 << 20;
 
-/** A fresh bout's channel and shared buffers on an initialized mind worker. */
-export interface MindWorkerStart { readonly kind: "start"; readonly port: MessagePort; readonly control: Int32Array; readonly box: SharedArrayBuffer }
+/** The room for the world's batches to one thread, bytes: a step's batch is a few hundred. */
+const ASKS_BYTES = 1 << 20;
+
+/**
+ * Whether `batch` crosses by message: it carries a body's spec, too large for the box and sent once, or
+ * a channel's shared numbers, which text cannot carry. Every other batch crosses as text in the asks'
+ * box, so a thread asleep on the world's count wakes straight to it.
+ */
+const byMessage = (batch: Batch): boolean => {
+  if (batch.specs) return true;
+  for (const { inbound, outbound } of batch.asks) if (inbound || outbound) return true;
+  return false;
+};
+
+/** A fresh bout's channel and shared buffers on an initialized mind worker: its counters, the box for its replies and the box for the world's batches. */
+export interface MindWorkerStart { readonly kind: "start"; readonly port: MessagePort; readonly control: Int32Array; readonly box: SharedArrayBuffer; readonly asks: SharedArrayBuffer }
 export type MindWorkerRequest = MindWorkerStart | { readonly kind: "warm"; readonly keys: readonly DataKey[] };
 export interface MindWorkerReady { readonly kind: "ready" }
 
@@ -53,11 +67,15 @@ export async function startMindWorkers(threads: number) {
   };
 }
 
-/** A bout owns its channels, counters, seats and shared numbers. A replay can reuse the same workers immediately. */
+/**
+ * A bout owns its channels, counters, seats and shared numbers. A replay can reuse the same workers
+ * immediately. Each batch is counted on `POSTED` as it is put in the asks' box, as text or as a mark
+ * that it came by message, so the thread wakes on the count, not on a message.
+ */
 function connectMind(worker: Worker): ThreadLink {
-  const control = new Int32Array(new SharedArrayBuffer(4 * COUNTERS)), box = replyBox(BOX_BYTES);
+  const control = new Int32Array(new SharedArrayBuffer(4 * COUNTERS)), box = replyBox(BOX_BYTES), asks = replyBox(ASKS_BYTES);
   const { port1, port2 } = new MessageChannel();
-  try { worker.postMessage({ kind: "start", port: port2, control, box: box.buffer } satisfies MindWorkerStart, [port2]); }
+  try { worker.postMessage({ kind: "start", port: port2, control, box: box.buffer, asks: asks.buffer } satisfies MindWorkerStart, [port2]); }
   catch (error) { port1.close(); port2.close(); throw error; }
   // Make room for a blocked writer without decoding its reports on the motor's critical path.
   const received: string[] = [];
@@ -67,7 +85,10 @@ function connectMind(worker: Worker): ThreadLink {
     post(batch) {
       // Drain the last replies before retiring the port so a full box cannot hold its worker across Replay.
       if (batch.stop) waitPast(control, DONE, batch.seq - 2, waiting);
-      port1.postMessage(batch);
+      if (byMessage(batch)) { port1.postMessage(batch); asks.put(BY_MESSAGE); }
+      else asks.put(encodeExact(batch));
+      Atomics.store(control, POSTED, batch.seq);
+      Atomics.notify(control, POSTED);
     },
     wait: (seq) => waitPast(control, DONE, seq - 1, waiting),
     answered(steps) {

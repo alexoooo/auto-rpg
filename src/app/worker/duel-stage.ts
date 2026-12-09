@@ -230,7 +230,7 @@ export async function duelStage(context: GameContext, start: DuelStart, { minds:
       }
       state.taken += 1;
     },
-    frame: () => packFrame(bodies, length, state.taken / world.hz, state.taken),
+    frame: (into) => packFrame(bodies, into ?? new Float64Array(length), state.taken / world.hz, state.taken),
     news() {
       const air = airs.map(({ side, air }) => { const speed = air(airAt); return { side, speed, at: [airAt.x, airAt.y, airAt.z] as Vec3 }; });
       const news: DuelNews = { clock: duel.clock, start: duel.state.start, verdict: duel.verdict, done: playback.done, choosing: state.choosing,

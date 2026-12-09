@@ -7,6 +7,8 @@ import { ARENA_SEATS, type ArenaSeat } from "../../../game/arena/seat.ts";
 import { CONTEXT } from "../context.ts";
 import { isRefused, type Refused } from "../../../core/refusal.ts";
 import { loadEngine } from "../../../core/physics/engines.ts";
+import { frameLayout } from "../../worker/frame.ts";
+import { frameRing, type FrameRing } from "../../worker/frame-ring.ts";
 import type { DataKey } from "../../../core/data/store.ts";
 
 export type WorldConnection = { kind: "connect"; port: MessagePort } | { kind: "arena" } | { kind: "warm"; side: ArenaSeat; keys: readonly DataKey[] };
@@ -33,14 +35,17 @@ export interface Port {
 
 /**
  * **A world's worker**: builds the stage its page asks for (`ToWorker`), and while it runs takes the
- * steps real time owes, a pass at a time, with catch-up bounded by `MAX_BACKLOG_MS`, sending
- * each step's frame as it is taken; each time the world runs, the page's lead (`Playback`) is
+ * steps real time owes, a pass at a time, with catch-up bounded by `MAX_BACKLOG_MS`, writing
+ * each step's frame into the page's ring as it is taken (`FrameRing`), or posting it where the
+ * page shares none, then the step's news; each time the world runs, the page's lead (`Playback`) is
  * taken at once. A world that cannot keep real time falls behind it and plays in
  * slow motion; the page draws at its own rate from the frames it holds. A stage that holds itself
  * (`StageNews.held`) stops the world until the page runs it again. `close` releases this connection.
  */
 export function serve(port: Port, close: () => void): void {
   let stage: Stage<unknown, WorldInput> | null = null, running = false, ahead = 0, burden = 0, lastStepDue = 0;
+  /** The page's ring of frames, where it shares one; the time of the newest frame, s, which news between steps is told at. */
+  let ring: FrameRing | null = null, latest = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let immediate: MessageChannel | undefined, generation = 0;
   let stopped = false;
@@ -50,19 +55,23 @@ export function serve(port: Port, close: () => void): void {
     clearTimeout(timer);
     port.postMessage({ kind: "fault", message: error instanceof Error ? error.message : String(error) }, []);
   };
-  /** Take a step and send its frame; whether the stage holds there. */
+  /** Take a step and send its frame and news; whether the stage holds there. */
   const step = (built: Stage<unknown, WorldInput>): boolean => {
     const started = performance.now();
     built.step();
     while (performance.now() - started < burden) { /* The burden: a step made slow on purpose. */ }
-    const now = performance.now(), frame = built.frame();
+    const now = performance.now(), frame = built.frame(ring?.next());
     marks.push({ real: now, world: frame[0]! });
     while (now - marks[0]!.real > SPEED_WINDOW_MS) marks.shift();
     const span = now - marks[0]!.real;
     frame[2] = span > 0 ? Math.min(1, (frame[0]! - marks[0]!.world) * 1000 / span) : 1;
     frame[3] = now - started;
     const news = built.news();
-    port.postMessage({ kind: "frame", frame, news }, [frame.buffer]);
+    // Read before the frame is posted: posting it hands its memory to the page.
+    latest = frame[0]!;
+    if (ring) ring.publish();
+    else port.postMessage({ kind: "frame", frame }, [frame.buffer]);
+    if (news) port.postMessage({ kind: "news", news, at: latest }, []);
     if (!news?.held) return false;
     running = false;
     return true;
@@ -106,8 +115,9 @@ export function serve(port: Port, close: () => void): void {
     if (isRefused(built)) { fault(built.refused); return; }
     stage = built;
     const frame = built.frame(), news = built.news();
+    latest = frame[0]!;
     port.postMessage({ kind: "ready", hz: built.hz, roster: built.roster, frame }, [frame.buffer]);
-    if (news) port.postMessage({ kind: "news", news }, []);
+    if (news) port.postMessage({ kind: "news", news, at: latest }, []);
     if (running) resume();
   }).catch((error: unknown) => {
     const built = stage;
@@ -142,8 +152,11 @@ export function serve(port: Port, close: () => void): void {
           if (!stage) return;
           stage.input(data.input);
           const news = stage.news();
-          if (news) port.postMessage({ kind: "news", news }, []);
+          if (news) port.postMessage({ kind: "news", news, at: latest }, []);
         } catch (error) { fault(error); }
+        return;
+      case "frames":
+        if (stage) ring = frameRing(frameLayout(stage.roster).length, data.slots, data.buffer);
         return;
       case "tape":
         port.postMessage({ kind: "tape", tape: stage?.tape() ?? [], request: data.request }, []);

@@ -236,7 +236,7 @@ export async function cryptStage(context: GameContext, start: CryptStart, runtim
   return {
     hz: run.world.hz, roster,
     step: () => run.step(),
-    frame: () => packFrame(bodies, length, run.world.time, run.world.steps),
+    frame: (into) => packFrame(bodies, into ?? new Float64Array(length), run.world.time, run.world.steps),
     news: () => ({ crypt: news(), hits: hits().filter(cue => run.visible.has(cellKey(run.map, { x: cue.point[0], z: cue.point[2] }))) }),
     over: () => run.status !== "playing",
     input(input) {

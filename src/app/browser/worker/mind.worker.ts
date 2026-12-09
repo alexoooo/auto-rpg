@@ -1,15 +1,21 @@
 import { replyBox } from "../../apart/box.ts";
-import { encodeExact } from "../../apart/codec.ts";
+import { decodeExact, encodeExact } from "../../apart/codec.ts";
 import { mindBatches } from "../../apart/thread.ts";
-import type { Batch } from "../../apart/wire.ts";
+import { BY_MESSAGE, POSTED, type Batch } from "../../apart/wire.ts";
 import { GAME } from "../../catalog.ts";
 import type { MindWorkerReady, MindWorkerRequest } from "./minds.ts";
 
 /**
  * A browser mind worker can load a selection's data before it gets a fighter. Each bout sends
- * its own port and shared buffers. Its batches are answered in order in its reply box, and motor commands are written directly into shared memory.
+ * its own port and shared buffers. It sleeps on the world's count of batches (`POSTED`) and reads
+ * each from the asks' box, or from its port where the box marks one that came by message. Its
+ * batches are answered in order in its reply box, and motor commands are written directly into
+ * shared memory.
  */
 const scope = self as unknown as { onmessage: ((event: MessageEvent<MindWorkerRequest>) => void) | null; postMessage(message: MindWorkerReady): void };
+
+/** How long a worker sleeps on the world's count before it lets its other messages in, ms: many steps, so a running bout never waits on it. */
+const IDLE_MS = 50;
 
 scope.onmessage = ({ data }) => {
   if (data.kind === "warm") {
@@ -17,10 +23,29 @@ scope.onmessage = ({ data }) => {
     void GAME.loadData(data.keys).catch(() => {});
     return;
   }
-  const { port, control, box: shared } = data;
-  const box = replyBox(shared);
+  const { port, control } = data, box = replyBox(data.box), asks = replyBox(data.asks);
   const answer = mindBatches({ control, send: reply => box.put(encodeExact(reply)) });
-  let chain: Promise<void> = Promise.resolve();
-  port.onmessage = ({ data: batch }: MessageEvent<Batch>) => { chain = chain.then(() => batch.stop ? port.close() : answer(batch)); };
+  // The batches that came by message, in order, and the wait for the next of them.
+  const messaged: Batch[] = [];
+  let arrived: (() => void) | null = null;
+  port.onmessage = ({ data: batch }: MessageEvent<Batch>) => { messaged.push(batch); arrived?.(); arrived = null; };
+  const nextMessaged = async (): Promise<Batch> => {
+    while (!messaged.length) await new Promise<void>(resolve => { arrived = resolve; });
+    return messaged.shift()!;
+  };
+  const posted = async (seq: number) => {
+    while (Atomics.load(control, POSTED) < seq) {
+      if (Atomics.wait(control, POSTED, seq - 1, IDLE_MS) === "timed-out") await new Promise(resolve => setTimeout(resolve, 0));
+    }
+  };
+  void (async () => {
+    for (let seq = 1; ; seq++) {
+      await posted(seq);
+      const text = asks.take()!;
+      const batch = text === BY_MESSAGE ? await nextMessaged() : decodeExact(text) as Batch;
+      if (batch.stop) { port.close(); return; }
+      await answer(batch);
+    }
+  })();
 };
 scope.postMessage({ kind: "ready" });

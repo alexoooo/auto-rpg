@@ -320,10 +320,15 @@ by real time (`World.advance`).
 - **Minds apart.** Given a place for minds (`World.minds`), minds run on other threads and a bout
   is the same step for step, but not saved or forked.
 - **The world in a worker.** The Arena's, the crowd fight's and the Crypt's worlds step in a Web
-  Worker each (`src/app/worker/`), built headless as Node builds them. The worker sends each
-  step's frame; the page poses a puppet of each body between the two frames it shows.
+  Worker each (`src/app/worker/`), built headless as Node builds them. The worker writes each
+  step's frame into the page's ring of frames (`frame-ring.ts`), memory both share where the page
+  is cross-origin isolated; elsewhere it posts the frame and the page writes it in. The page
+  poses a puppet of each body between the two frames it shows.
   On a cross-origin isolated page, Arena fighter selection starts one nested worker per side
   and preloads the selected mind's data there. Fight and Replay use the same two workers.
+  The world puts each batch of asks for a fighter's worker in a shared box and counts it on a
+  shared counter, which the fighter's worker sleeps on; a batch with shared numbers or a body's
+  spec comes by message instead, marked in the box so the order holds.
   Each fighter writes its motor command into a fixed shared buffer and signals readiness before
   preparing its report. The world worker can sleep until that signal. The HUD receives changed
   fields, including the phase. An open inspector fetches the detailed engagement when it changes.
