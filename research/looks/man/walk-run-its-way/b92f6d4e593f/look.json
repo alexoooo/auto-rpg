@@ -35,7 +35,7 @@
   {
    "name": "flight",
    "says": "the share of its travel with no foot on the ground",
-   "value": 0.094,
+   "value": 0.291,
    "within": [
     0.05,
     0.5
@@ -45,47 +45,47 @@
   {
    "name": "double support",
    "says": "the share of its travel on both feet",
-   "value": 0.215,
+   "value": 0.003,
    "within": [
     0,
     0.05
    ],
-   "met": false
+   "met": true
   },
   {
    "name": "lean",
    "says": "the trunk's lean forward, deg",
-   "value": 13.105,
+   "value": 23.335,
    "within": [
     5,
     15
    ],
-   "met": true
+   "met": false
   },
   {
    "name": "landing ahead",
    "says": "how far ahead of its centre of mass a foot lands, m",
-   "value": -0.006,
+   "value": 0.012,
    "within": [
     0,
     0.3
    ],
-   "met": false
+   "met": true
   },
   {
    "name": "stance knee",
    "says": "the most the knee bends on a foot's stance, deg",
-   "value": 31.877,
+   "value": 50.947,
    "within": [
     20,
     45
    ],
-   "met": true
+   "met": false
   },
   {
    "name": "counter-swing",
    "says": "how its hands swing against the opposite feet, 1 opposite them",
-   "value": -0.153,
+   "value": -0.047,
    "within": [
     0.3,
     1
