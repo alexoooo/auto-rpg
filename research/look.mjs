@@ -58,9 +58,9 @@ const EVERY = 0.1, AFTER = [0.3, 1];
 const isMind = (value) => !("variations" in value) && !("mind" in value);
 
 /** `trial` with its bodies holding `variation` in place of their own of its skill, where its subject's value is a Mind's config, which names none. */
-export const heldBy = (trial, variation) => isMind(subjectOf(trial).value) ? { ...trial, variations: [variation] } : trial;
+const heldBy = (trial, variation) => isMind(subjectOf(trial).value) ? { ...trial, variations: [variation] } : trial;
 
-export function valueOf(trial, variation, tuning, alone) {
+function valueOf(trial, variation, tuning, alone) {
   const value = subjectOf(trial).value, skill = variation.split("/")[0];
   // A subject that is a Mind's config (a move drill's) walks the skill's gaits; its bodies hold the variation (`heldBy`).
   const own = stockGaits(partLookup).filter((gait) => gait.legs.kind === skill).map((gait) => gait.name);

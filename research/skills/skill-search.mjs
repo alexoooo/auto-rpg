@@ -72,7 +72,9 @@ import { modelSpec } from "../../src/core/bodies/models.ts";
 import { ROLL_POSES } from "../../src/skills/recovery/shared/staged/stages.ts";
 import { cmaSearch, workerPool } from "../cma.mjs";
 import { CONFIRM_RATES, cellOf, drillTrials, offered, playTrial, subjectOf } from "../drill-trials.mjs";
-import { heldBy, valueOf } from "../look.mjs";
+import { moveValue } from "./locomotion/move-drill.mjs";
+import { stockGaits } from "../../src/skills/locomotion/move/gaits.ts";
+import { partLookup } from "../../src/app/catalog.ts";
 import { hasActor } from "../look-gate.mjs";
 import { FALL_PRICE, unitOf } from "../../src/evaluation/table/judge.ts";
 import { RECORD_WAYS, stagedValue, tuningOn, wayCells } from "./recovery/way-up-trials.mjs";
@@ -149,18 +151,25 @@ const runWith = (settings, key, value) => { const { cycle, name } = runKey(key);
 
 /**
  * A walk and run variation's trials on `model`: the run cell's, its training twin's (`twin`, the
- * search's) or its own (`cell`, the confirmation's), the bodies holding `variation` as its look
- * holds them (`heldBy`).
+ * search's) or its own (`cell`, the confirmation's), its bodies holding `variation` (the cell's
+ * subject, a Mind's config, names none).
  */
-const runTrials = (variation) => (model, held) => drillTrials(cellOf({ body: model, skill: "run" }), held, variation).map((trial) => heldBy(trial, variation));
+const runTrials = (variation) => (model, held) => drillTrials(cellOf({ body: model, skill: "run" }), held, variation).map((trial) => ({ ...trial, variations: [variation] }));
+
+/** The walk and run's own gaits, which a run's settings are given on. */
+const WALK_RUN_GAITS = stockGaits(partLookup).filter((gait) => gait.legs.kind === "walk-run").map((gait) => gait.name);
+
+/** `trial`'s subject with a walk and run's `settings` on each of its gaits, `alone` (its learned actor off) where asked, as its look plays them. */
+const runValueOf = (trial, settings, alone) =>
+  moveValue(subjectOf(trial).value, { gaits: Object.fromEntries(WALK_RUN_GAITS.map((name) => [name, alone ? { ...settings, alone: true } : settings])) });
 
 /**
  * One run trial of a walk and run variation's `settings` at `hz`, played as its look plays them
- * (`valueOf`: its learned actor off where its record holds one), scored as the cell values it,
+ * (`runValueOf`: its learned actor off where its record holds one), scored as the cell values it,
  * better higher, so a fall, at the stop as anywhere, scores the fall's price; down where it fell.
  */
 const runTrial = (variation) => async (settings, trial, hz) => {
-  const alone = hasActor(trial.condition.model, variation), value = valueOf(trial, variation, settings, alone);
+  const value = runValueOf(trial, settings, hasActor(trial.condition.model, variation));
   if (!offered(trial, value)) return { score: null, outcome: null, down: false };
   const played = await playTrial(trial, value, { hz });
   return { score: played.value === null ? null : unitOf(trial.judge.judge).better === "higher" ? played.value : -played.value, outcome: played.outcome,
