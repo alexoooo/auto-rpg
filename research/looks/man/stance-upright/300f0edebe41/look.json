@@ -73,6 +73,18 @@
    "strip": "strip-0.png",
    "trial": "97e15237",
    "rung": "every-twin",
+   "drill": "locomotion",
+   "condition": {
+    "kind": "walk",
+    "model": "man",
+    "way": 22.5,
+    "pace": 0.5,
+    "loadout": {
+     "left": "empty",
+     "right": "empty"
+    },
+    "seed": 2
+   },
    "outcome": "stood",
    "down": false,
    "frames": [
@@ -138,6 +150,18 @@
    "strip": "strip-1.png",
    "trial": "ba65e034",
    "rung": "every-twin",
+   "drill": "locomotion",
+   "condition": {
+    "kind": "walk",
+    "model": "man",
+    "way": 247.5,
+    "pace": 0.5,
+    "loadout": {
+     "left": "empty",
+     "right": "empty"
+    },
+    "seed": 2
+   },
    "outcome": "moving",
    "down": false,
    "frames": [
@@ -203,6 +227,17 @@
    "strip": "strip-2.png",
    "trial": "e9cf90d0",
    "rung": "every-twin",
+   "drill": "locomotion",
+   "condition": {
+    "kind": "turn",
+    "model": "man",
+    "way": 315,
+    "loadout": {
+     "left": "empty",
+     "right": "empty"
+    },
+    "seed": 2
+   },
    "outcome": "fell",
    "down": true,
    "frames": [
@@ -268,6 +303,18 @@
    "strip": "strip-3.png",
    "trial": "49f532f9",
    "rung": "every-twin",
+   "drill": "locomotion",
+   "condition": {
+    "kind": "walk",
+    "model": "man",
+    "way": 337.5,
+    "pace": 0.5,
+    "loadout": {
+     "left": "empty",
+     "right": "empty"
+    },
+    "seed": 2
+   },
    "outcome": "stood",
    "down": false,
    "frames": [
