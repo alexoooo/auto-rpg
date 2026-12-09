@@ -264,6 +264,17 @@ rise (change 2) was tried for upright alone (the walk's height not risen from th
 on the walk cell moved no trial (32 of 32, value 1.94, moved 0), and in bouts it moved within
 noise, so it was reverted, not committed.
 
+**The face a walk is read by on the run cell** (traced 2026-12-09, a lone man, option-ranked, the
+travel drill's script). Its look's 32 trials are 8 forward and 8 heading at 4 m/s and 16 facing,
+those whose way is off the face at 1 m/s. Every variation fails all 16 on `facing`. Walked at
+1 m/s by `walk-run/its-way` (its walk asked to run only past 2 m/s), he stays up, holds 1.04 to
+1.08 m/s and stops, but the root's yaw sits 0.30 to 0.33 rad off the face from the first steps.
+The limit is 0.35 rad from the start through the stop, read as the root's yaw
+(`src/evaluation/travel/read.ts`). That is the guard's bladed pelvis, which every bladed stance
+reads, so a walk in the guard comes within 0.05 rad of the limit throughout. The drill is not
+changed for it: which segment is the face is the owner's to say. The peaks of 0.6 to 0.8 rad at
+the stop are not the blade but a turn the stop makes, and that is the walk and run's own to mend.
+
 The low kick's bar and the Mind's prices against the Skeleton are not worked meanwhile. Their
 findings stay below as they stand; the Skeleton's bouts are one more reading of the walk, not its
 goal. (The three mirrors the brings were fitted on are in the record of the desktop,
