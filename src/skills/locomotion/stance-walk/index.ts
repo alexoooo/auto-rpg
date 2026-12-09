@@ -37,8 +37,13 @@ const FOOTWORK_STEPS: GaitTuning = deepFreeze({ ...STANCE_GAIT, startsToward: tr
  */
 const QUICK_START_STEPS: GaitTuning = deepFreeze({ ...STANCE_GAIT, fallsToStart: true });
 
-/** The strides' steps: the stance's own (`STANCE_GAIT`) lengthened as a person's are (`GaitTuning.stepLength`) once the walk asked has held within 0.15 m/s for 0.75 s (`steadyAfter`): quick while it adjusts, as in a fight, where the walk asked holds that long a tenth to a quarter of the time. */
-const STRIDES_STEPS: GaitTuning = deepFreeze({ ...STANCE_GAIT, stepLength: 1.2, steadyAfter: 0.75, steadyWithin: 0.15 });
+/**
+ * The strides' steps: the quick start's (`QUICK_START_STEPS`), lengthened as a person's are
+ * (`GaitTuning.stepLength`) once the walk asked has held within 0.15 m/s for 0.75 s
+ * (`steadyAfter`): quick while it adjusts, as in a fight, where the walk asked holds that long a
+ * tenth to a quarter of the time.
+ */
+const STRIDES_STEPS: GaitTuning = deepFreeze({ ...QUICK_START_STEPS, stepLength: 1.2, steadyAfter: 0.75, steadyWithin: 0.15 });
 
 /**
  * How far each placement of a turn on the spot turns, rad (`WalkOptions.turnStep`), authored: the
@@ -61,7 +66,8 @@ const walk = (body: Body, config: StanceWalkConfig, variation: string, steps?: G
  * footwork, a fight's short steps (`FOOTWORK_STEPS`), which it asks of the stance with each goal,
  * so a stance tuned to other steps walks the footwork's under it; the walk held in the
  * staggered carriage (`STAGGERED`) where its config names none; and the quick start, the walk
- * by steps that fall to start (`QUICK_START_STEPS`); and the strides, the walk by its own steps
+ * by steps that fall to start (`QUICK_START_STEPS`); and the strides, the man's fighting walk,
+ * the quick start's steps in the staggered carriage, with a full stride once the walk is steady
  * (`STRIDES_STEPS`), developed toward a person's.
  */
 const VARIATIONS = {
@@ -69,7 +75,7 @@ const VARIATIONS = {
   "footwork": (body: Body, config: StanceWalkConfig) => walk(body, config, "footwork", FOOTWORK_STEPS),
   "staggered": (body: Body, config: StanceWalkConfig) => walk(body, { ...config, carriage: config.carriage ?? STAGGERED }, "staggered"),
   "quick-start": (body: Body, config: StanceWalkConfig) => walk(body, config, "quick-start", QUICK_START_STEPS),
-  strides: (body: Body, config: StanceWalkConfig) => walk(body, config, "strides", STRIDES_STEPS),
+  strides: (body: Body, config: StanceWalkConfig) => walk(body, { ...config, carriage: config.carriage ?? STAGGERED }, "strides", STRIDES_STEPS),
 };
 
 /** **Walk in the stance** (`locomotion`): it holds the body's stance envelope (`Body.envelope`) and stops as its variation was measured to (`measuredStops`). */
