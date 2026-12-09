@@ -157,7 +157,7 @@ test("the worker delivers a step that came due while sending the preceding frame
   await withWorkerStage(stage, (send, posts) => {
     t.mock.method(performance, "now", () => now);
     t.mock.method(globalThis, "setTimeout", fn => { wake = fn; });
-    send({ kind: "run", running: true });
+    send({ kind: "run", running: true, ahead: 0 });
     now = 1000 / stage.hz;
     wake();
     assert.deepEqual(posts.filter(m => m.kind === "frame").map(m => [m.frame[1], !!m.news?.held]), [[1, false], [2, true]]);
@@ -172,13 +172,13 @@ test("the worker catches up active time across a hitch and starts fresh after a 
   await withWorkerStage(stage, send => {
     t.mock.method(performance, "now", () => now);
     t.mock.method(globalThis, "setTimeout", fn => { wake = fn; });
-    send({ kind: "run", running: true });
+    send({ kind: "run", running: true, ahead: 0 });
     now += 100;
     wake();
     assert.equal(steps, 12);
-    send({ kind: "run", running: false });
+    send({ kind: "run", running: false, ahead: 0 });
     now += 2000;
-    send({ kind: "run", running: true });
+    send({ kind: "run", running: true, ahead: 0 });
     now += 1000 / stage.hz;
     wake();
     assert.equal(steps, 13);

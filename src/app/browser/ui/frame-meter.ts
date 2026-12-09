@@ -13,7 +13,9 @@ import "./frame-meter.css";
  *   collection and the engine's own frame bookkeeping fall outside it, so the interval less these two is not idle;
  * - `gpu`: the GPU's time per frame, where the browser exposes a timer query (Firefox does not by default);
  * - `world`, in place of `physics` where a worker steps the world (`src/app/worker/`): the steps that arrived a frame,
- *   what each took in the worker, and how fast the world plays, 100% in real time.
+ *   what each took in the worker, and how fast the world plays, 100% in real time. The counter's steps a second are
+ *   then those drawn, with those that arrived beside them: a page draws its world a little late (`Playback`), at a
+ *   steady rate while the steps arrive unevenly.
  *
  * A frame whose drawing costs R ms, while physics takes a share p of every real second, lasts about R / (1 - p),
  * so the physics share multiplies the cost of everything drawn.
@@ -22,7 +24,7 @@ export function frameMeter(engine: AbstractEngine, signal: AbortSignal) {
   const element = document.createElement("div"), summary = document.createElement("button"), output = document.createElement("div");
   element.className = "frame-meter";
   summary.type = "button";
-  summary.title = "Rendered frames and completed physics steps per second; timing details";
+  summary.title = "Rendered frames and physics steps drawn per second; timing details";
   output.setAttribute("role", "group");
   output.setAttribute("aria-label", "Frame timing");
   summary.textContent = "FPS …";
@@ -35,11 +37,11 @@ export function frameMeter(engine: AbstractEngine, signal: AbortSignal) {
   if (timed) engine.captureGPUFrameTime(true);
   const gpu = timed ? engine.getGPUFrameTimeCounter() : null;
   let since = performance.now(), previous: number | null = null, frames = 0, cpu = 0, physics = 0, substeps = 0;
-  const worker = { steps: 0, ms: 0, speed: null as number | null };
+  const worker = { steps: 0, ms: 0, drawn: 0, speed: null as number | null };
   let gpuTotal = gpu?.total ?? 0, gpuCount = gpu?.count ?? 0;
   const sample = { frame: 0, interval: 0, physics: 0, worker: 0, steps: 0 };
   const reset = () => {
-    since = performance.now(); previous = null; frames = cpu = physics = substeps = 0; worker.steps = worker.ms = 0;
+    since = performance.now(); previous = null; frames = cpu = physics = substeps = 0; worker.steps = worker.ms = worker.drawn = 0;
     gpuTotal = gpu?.total ?? 0; gpuCount = gpu?.count ?? 0;
   };
   // A hidden tab renders nothing, and the first window back would otherwise divide its frames by the whole absence.
@@ -51,19 +53,20 @@ export function frameMeter(engine: AbstractEngine, signal: AbortSignal) {
     const gained = gpu ? gpu.count - gpuCount : 0;
     const gpuMs = gpu && gained > 0 ? (gpu.total - gpuTotal) / gained / 1e6 : null;
     const fps = frames * 1000 / span;
-    const stepRate = substeps * 1000 / span;
+    const stepRate = substeps * 1000 / span, drawnRate = worker.drawn * 1000 / span;
     summary.textContent = `${fps.toFixed(fps < 10 ? 1 : 0)} FPS`
-      + (worker.speed === null ? "" : `\n${stepRate.toFixed(0)} steps/s`);
+      + (worker.speed === null ? "" : `\n${drawnRate.toFixed(0)} steps/s`);
     output.textContent = `Frame   ${(span / frames).toFixed(1)} ms\n`
       + (worker.speed === null
         ? `Physics ${(physics / frames).toFixed(1)} ms (×${(substeps / frames).toFixed(1)} steps)\n`
           + `Per step ${substeps ? (physics / substeps).toFixed(2) + " ms" : "unavailable"}\n`
         : `World   ×${(worker.steps / frames).toFixed(1)} steps, ${(100 * worker.speed).toFixed(0)}% speed\n`
+          + `Steps   ${drawnRate.toFixed(0)}/s drawn, ${stepRate.toFixed(0)}/s arrived\n`
           + `Per step ${worker.steps ? (worker.ms / worker.steps).toFixed(2) + " ms in its worker" : "unavailable"}\n`)
       + `Other   ${((cpu - physics) / frames).toFixed(1)} ms\n`
       + `GPU     ${gpuMs === null ? "unavailable" : `${gpuMs.toFixed(1)} ms`}`;
     place();
-    since = now; frames = cpu = physics = substeps = 0; worker.steps = worker.ms = 0;
+    since = now; frames = cpu = physics = substeps = 0; worker.steps = worker.ms = worker.drawn = 0;
     if (gpu) { gpuTotal = gpu.total; gpuCount = gpu.count; }
   };
   return {
@@ -81,9 +84,10 @@ export function frameMeter(engine: AbstractEngine, signal: AbortSignal) {
       sample.steps += steps();
       sample.physics += performance.now() - started;
     },
-    /** Counts the steps a worker sent, the worker's time for them, ms, and the world's speed now; inside `frame`. */
-    world(received: { readonly steps: number; readonly ms: number }, speed: number): void {
+    /** Counts the steps a worker sent, the worker's time for them, ms, the steps of world time drawn, and the world's speed now; inside `frame`. */
+    world(received: { readonly steps: number; readonly ms: number; readonly drawn: number }, speed: number): void {
       sample.worker += received.ms; sample.steps += received.steps; worker.steps += received.steps; worker.ms += received.ms;
+      worker.drawn += received.drawn;
       worker.speed = speed;
     },
     /** Runs one frame's work and counts it. */

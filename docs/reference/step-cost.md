@@ -14,7 +14,10 @@ when a change affects them.
   playings is what that work takes; the rest was the machine's or the collector's. The first
   playing warms the compiler and is not read.
 - **Lag behind real time** after step k is `max(0, lag + t_k - dt)` (`lagOf`, `research/lag.mjs`).
-  A lag under a step is never seen: the page draws a step behind the newest frame.
+  A lag under the page's lead is never seen: a page draws its world `lead` behind the newest frame
+  (`Playback`, `src/app/browser/worker/client.ts`; 0.25 s unless the address says `lead=<s>`), on a
+  steady clock, and tells the stage's news as the moment drawn reaches its step. The frame meter's
+  steps/s are those drawn; its panel gives those that arrived beside them.
 - **A speed rewrite** moves no pose in the fingerprint (`node scripts/fingerprint.mjs --json
   <before>`, then `--compare <before>`), and where it touches a mind or its saved state,
   `research/minds-apart.mjs --fork` plays the same to the bit. Its time is read paired with

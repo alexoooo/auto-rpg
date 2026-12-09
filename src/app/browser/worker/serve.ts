@@ -34,12 +34,13 @@ export interface Port {
 /**
  * **A world's worker**: builds the stage its page asks for (`ToWorker`), and while it runs takes the
  * steps real time owes, a pass at a time, with catch-up bounded by `MAX_BACKLOG_MS`, sending
- * each step's frame as it is taken. A world that cannot keep real time falls behind it and plays in
+ * each step's frame as it is taken; each time the world runs, the page's lead (`Playback`) is
+ * taken at once. A world that cannot keep real time falls behind it and plays in
  * slow motion; the page draws at its own rate from the frames it holds. A stage that holds itself
  * (`StageNews.held`) stops the world until the page runs it again. `close` releases this connection.
  */
 export function serve(port: Port, close: () => void): void {
-  let stage: Stage<unknown, WorldInput> | null = null, running = false, burden = 0, lastStepDue = 0;
+  let stage: Stage<unknown, WorldInput> | null = null, running = false, ahead = 0, burden = 0, lastStepDue = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let immediate: MessageChannel | undefined, generation = 0;
   let stopped = false;
@@ -96,7 +97,8 @@ export function serve(port: Port, close: () => void): void {
   const resume = () => {
     generation++;
     clearTimeout(timer);
-    lastStepDue = performance.now(); marks.length = 0;
+    // The page's lead is owed at once: the steps it asks to run ahead are due already.
+    lastStepDue = performance.now() - ahead * 1000; marks.length = 0;
     timer = setTimeout(pass, 0);
   };
   const build = (building: Promise<Stage<unknown, WorldInput> | Refused>) => building.then((built) => {
@@ -147,8 +149,9 @@ export function serve(port: Port, close: () => void): void {
         port.postMessage({ kind: "tape", tape: stage?.tape() ?? [], request: data.request }, []);
         return;
       case "run":
-        running = data.running;
-        if (running) resume(); else clearTimeout(timer);
+        running = data.running; ahead = data.ahead;
+        if (running) resume();
+        else { clearTimeout(timer); port.postMessage({ kind: "held" }, []); }
         return;
       case "step":
         try { for (let k = 0; k < data.steps && stage && !stage.over(); k++) if (step(stage)) break; } catch (error) { fault(error); return; }

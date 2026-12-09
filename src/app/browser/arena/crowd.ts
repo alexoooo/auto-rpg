@@ -13,7 +13,7 @@ import { puppetBody } from "../render/puppet.ts";
 import { warmScene } from "../render/ready.ts";
 import { frameMeter } from "../ui/frame-meter.ts";
 import { cameraControls } from "../ui/camera-controls.ts";
-import { bodyBetween, openWorld, posePuppet, type Between } from "../worker/client.ts";
+import { bodyBetween, openWorld, posePuppet, readPlayback, type Between } from "../worker/client.ts";
 import type { TeamCard } from "../../worker/stage.ts";
 import { buildArena } from "./scene.ts";
 import { arenaCameraRig, type ArenaSubjects } from "./camera.ts";
@@ -33,8 +33,8 @@ const AFTERMATH_SECONDS = 3;
  * **The crowd fight's screen** (`?play=crowd`, `&seed=` its bout's seed): the crowd fight
  * (`crowdFight`) played in the arena from its first step, a bar for each body, the frame meter,
  * and the verdict. The world steps in a worker (`openWorld`, `src/app/worker/`): the page draws a
- * puppet of each body between the last two steps it holds, so it keeps its frame rate when the
- * world cannot keep real time and the fight plays in slow motion. The camera frames the two sides'
+ * puppet of each body between two steps it holds, played as its address says (`readPlayback`), so
+ * it keeps its frame rate when the world cannot keep real time and the fight plays in slow motion. The camera frames the two sides'
  * middles and orbits as the arena's does.
  */
 export async function bootCrowd(context: ScreenContext): Promise<void> {
@@ -46,7 +46,7 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
   const engine = new Engine(canvas, true, { stencil: true, antialias: true });
   context.own(() => { engine.stopRenderLoop(); engine.dispose(); });
   // The worker builds the world while the page builds the scene.
-  const opening = openWorld<TeamCard>({ kind: "team", start: { recipe, aftermath: AFTERMATH_SECONDS } }, context.signal);
+  const opening = openWorld<TeamCard>({ kind: "team", start: { recipe, aftermath: AFTERMATH_SECONDS } }, context.signal, readPlayback(location.search));
   context.own(() => void opening.then((link) => link.dispose(), () => { /* A world that failed to open has no worker left. */ }));
   const arena = buildArena(engine, context.signal, "adaptive");
   const { scene, camera, shadows } = arena;

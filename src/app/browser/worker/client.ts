@@ -8,11 +8,33 @@ import type { DataKey } from "../../../core/data/store.ts";
 import type { ArenaSeat } from "../../../game/arena/seat.ts";
 import type { WorldConnection } from "./serve.ts";
 
-/** How fast the shown moment is drawn back toward one step behind the newest frame, a share a second. */
-const SHOWN_CORRECTION = 5;
-
 /** The most frames a page holds: past them the oldest are let go, as when a hidden tab draws nothing. */
-const FRAMES_HELD = 64;
+const FRAMES_HELD = 256;
+
+/**
+ * **How a page plays its world**: the worker runs `lead` seconds ahead of the moment drawn, and
+ * the page plays the frames it holds on a steady clock (`playRate`). A step that comes late, such
+ * as a fighter's decision that takes 50 to 180 ms, then never shows on screen, as long as the
+ * world catches up within the lead. The stage's news (the HUD, sounds, the verdict, a hold for a
+ * choice) is told when the moment drawn reaches its step, so what is heard and read matches what
+ * is seen. The cost: what a person does reaches the drawn world `lead` late.
+ */
+export interface Playback {
+  /** How far ahead of the moment drawn the world runs, s; one step at the least. */
+  readonly lead: number;
+}
+
+/** How a page plays its world unless its address says otherwise (`readPlayback`). */
+export const PLAYBACK: Playback = Object.freeze({ lead: .25 });
+
+/** A page's `Playback` from its address: `lead=<s>`, a number 0 or more, else `defaults`'. */
+export function readPlayback(search: string, defaults: Playback = PLAYBACK): Playback {
+  const lead = Number(new URLSearchParams(search).get("lead") ?? NaN);
+  return { lead: Number.isFinite(lead) && lead >= 0 ? lead : defaults.lead };
+}
+
+/** The longest a page lets the moment drawn fall behind the newest frame before it skips to `lead` behind it, in leads. */
+const LEADS_HELD = 4;
 
 /** The two frames to draw between, and how far from the first to the second, 0 to 1. */
 export interface Between {
@@ -24,9 +46,8 @@ export interface Between {
 /**
  * **A page's world in a worker** (`serve`, `world.worker.ts`): what the page asked built, its
  * bodies (`roster`, each at `offsets` in a frame), and the frames it has sent. The page draws
- * between the last two it holds about the moment it shows (`between`), which follows the
- * world's speed one step behind its newest frame, so motion is smooth at the display's rate
- * whatever a step costs.
+ * between the last two it holds about the moment it shows (`between`), which plays as its
+ * `Playback` says, so motion is smooth at the display's rate whatever a step costs.
  */
 export interface WorldLink<Card = unknown> {
   readonly hz: number;
@@ -46,8 +67,10 @@ export interface WorldLink<Card = unknown> {
   burden(ms: number): void;
   /** The frames to draw between at `now`, ms on `performance.now()`'s clock. */
   between(now: number): Between;
-  /** The steps sent since the last call, and the worker's time for them, ms. */
-  received(): { readonly steps: number; readonly ms: number };
+  /** Whether the moment shown is the newest frame and no frame is on its way: a held world then has nothing more to show. */
+  caughtUp(): boolean;
+  /** Since the last call: the steps sent, the worker's time for them, ms, and the steps of world time drawn (`between`). */
+  received(): { readonly steps: number; readonly ms: number; readonly drawn: number };
   /** Called with each piece of news as it arrives, with its frame or between frames, and with a fault's message. */
   listen(listener: { readonly news?: (news: StageNews) => void; readonly fault?: (message: string) => void }): void;
   dispose(): void;
@@ -77,7 +100,7 @@ export function arenaWorldWorker(signal: AbortSignal) {
     prepared.set(side, new Set([...(known ?? []), ...missing]));
     worker.postMessage({ kind: "warm", side, keys: missing } satisfies WorldConnection);
   };
-  const open = async <Card>(start: WorldStart): Promise<WorldLink<Card>> => {
+  const open = async <Card>(start: WorldStart, playback: Playback = PLAYBACK): Promise<WorldLink<Card>> => {
     signal.throwIfAborted();
     const worker = current ??= create();
     const { port1, port2 } = new MessageChannel();
@@ -88,7 +111,7 @@ export function arenaWorldWorker(signal: AbortSignal) {
     return linkWorld<Card>({ port: port1, worker, close() {
       try { port1.postMessage({ kind: "stop" } satisfies ToWorker); }
       finally { port1.close(); }
-    } }, start, signal).catch(error => {
+    } }, start, signal, playback).catch(error => {
       // A failed engine initialization is cached in this worker. Retry in a fresh one.
       if (current === worker) { current = null; worker.terminate(); }
       throw error;
@@ -97,11 +120,11 @@ export function arenaWorldWorker(signal: AbortSignal) {
   return { open, warm };
 }
 
-/** Build, in a worker of its own, the world `start` names; resolved once it is built. */
-export function openWorld<Card>(start: WorldStart, signal: AbortSignal): Promise<WorldLink<Card>> {
+/** Build, in a worker of its own, the world `start` names, played as `playback` says; resolved once it is built. */
+export function openWorld<Card>(start: WorldStart, signal: AbortSignal, playback: Playback = PLAYBACK): Promise<WorldLink<Card>> {
   signal.throwIfAborted();
   const worker = makeWorker();
-  return linkWorld({ worker, port: worker, close: () => worker.terminate() }, start, signal);
+  return linkWorld({ worker, port: worker, close: () => worker.terminate() }, start, signal, playback);
 }
 
 interface WorldPort {
@@ -110,7 +133,7 @@ interface WorldPort {
 }
 
 function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldPort; close(): void },
-  start: WorldStart, signal: AbortSignal): Promise<WorldLink<Card>> {
+  start: WorldStart, signal: AbortSignal, playback: Playback): Promise<WorldLink<Card>> {
   const events = new AbortController();
   let closed: { readonly reason: unknown } | null = null;
   const frames: Float64Array[] = [];
@@ -121,7 +144,24 @@ function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldP
     if (!listeners.length) { early.push(news); return; }
     for (const listener of listeners) listener.news?.(news);
   };
-  const clock = { shown: 0, last: -1 }, tally = { steps: 0, ms: 0 };
+  /** News not yet told: each with the time of the step it came with. */
+  const due: { readonly at: number; readonly news: StageNews }[] = [];
+  /** Tell the news of every step up to `time`. */
+  const tellUpTo = (time: number) => {
+    let k = 0;
+    while (k < due.length && due[k]!.at <= time) k++;
+    for (const { news } of due.splice(0, k)) tell(news);
+  };
+  /** Tell `news` of the step at `at` once the moment shown reaches it. */
+  const tellAt = (at: number, news: StageNews) => {
+    if (due.length === 0 && clock.shown >= at) tell(news);
+    else due.push({ at, news });
+  };
+  /**
+   * `flowing`: the worker is stepping; false once it is told to hold or holds itself. `holding`: told to hold, and
+   * frames sent before it heard may still come (until `held`). `played`: world time played on screen, s, skips left out.
+   */
+  const clock = { shown: 0, last: -1, flowing: false, holding: false, played: 0 }, tally = { steps: 0, ms: 0 };
   const stepped = new Map<number, { resolve(): void; reject(reason: unknown): void }>();
   const taped = new Map<number, { resolve(tape: readonly TapeEntry[]): void; reject(reason: unknown): void }>();
   let request = 0;
@@ -163,15 +203,18 @@ function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldP
         case "ready": {
           frames.push(data.frame);
           clock.shown = data.frame[0]!;
-          const { offsets } = frameLayout(data.roster);
+          const { offsets } = frameLayout(data.roster), lead = Math.max(playback.lead, 1 / data.hz);
           link = {
             hz: data.hz, roster: data.roster as readonly RosterBody<Card>[], offsets,
             get newest() { return frames.at(-1)!; },
-            run: (running) => send({ kind: "run", running }),
+            run: (running) => {
+              clock.flowing = running; clock.holding = !running;
+              send({ kind: "run", running, ahead: lead });
+            },
             step: (steps) => new Promise((done, refused) => {
               if (closed) { refused(closed.reason); return; }
               const id = request++;
-              stepped.set(id, { resolve() { clock.shown = frames.at(-1)![0]!; done(); }, reject: refused });
+              stepped.set(id, { resolve() { clock.shown = frames.at(-1)![0]!; tellUpTo(clock.shown); done(); }, reject: refused });
               send({ kind: "step", steps, request: id });
             }),
             input: (input) => send({ kind: "input", input }),
@@ -181,8 +224,17 @@ function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldP
               taped.set(id, { resolve: done, reject: refused }); send({ kind: "tape", request: id });
             }),
             burden: (ms) => send({ kind: "burden", ms }),
-            between: (now) => between(frames, clock, now, 1 / data.hz),
-            received() { const out = { ...tally }; tally.steps = tally.ms = 0; return out; },
+            between(now) {
+              const at = between(frames, clock, now, lead);
+              tellUpTo(clock.shown);
+              return at;
+            },
+            caughtUp: () => !clock.holding && clock.shown >= frames.at(-1)![0]!,
+            received() {
+              const out = { ...tally, drawn: clock.played * data.hz };
+              tally.steps = tally.ms = clock.played = 0;
+              return out;
+            },
             listen(listener) { listeners.push(listener); for (const news of early) listener.news?.(news); },
             dispose() { end(new Error("the world's worker was disposed")); },
           };
@@ -191,12 +243,21 @@ function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldP
         }
         case "frame":
           frames.push(data.frame);
-          if (frames.length > FRAMES_HELD) frames.splice(0, frames.length - FRAMES_HELD);
+          if (frames.length > FRAMES_HELD) {
+            frames.splice(0, frames.length - FRAMES_HELD);
+            // The moment shown cannot be before the oldest frame held, nor its news untold.
+            clock.shown = Math.max(clock.shown, frames[0]![0]!);
+            tellUpTo(clock.shown);
+          }
           tally.steps += 1; tally.ms += data.frame[3]!;
-          if (data.news) tell(data.news);
+          if (data.news?.held) clock.flowing = false;
+          if (data.news) tellAt(data.frame[0]!, data.news);
+          return;
+        case "held":
+          clock.holding = false;
           return;
         case "news":
-          tell(data.news);
+          tellAt(frames.at(-1)?.[0] ?? clock.shown, data.news);
           return;
         case "stepped": {
           const waiting = stepped.get(data.request);
@@ -224,22 +285,44 @@ function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldP
 }
 
 /**
- * The moment to show at `now`: the last moment shown carried on at the world's speed, drawn toward
- * one step behind the newest frame, and held between the oldest frame and the newest. The frames
- * older than the pair it falls between are let go.
+ * The moment to show at `now`: skipped to `lead` behind the newest frame where it has fallen
+ * `LEADS_HELD` leads behind, carried on at the rate `playRate` gives, and held between the oldest
+ * frame and the newest; what it played is added to `clock.played`. The frames older than the
+ * pair it falls between are let go.
  */
-function between(frames: Float64Array[], clock: { shown: number; last: number }, now: number, dt: number): Between {
+function between(frames: Float64Array[], clock: { shown: number; last: number; flowing: boolean; played: number }, now: number,
+  lead: number): Between {
   const newest = frames.at(-1)!;
   const real = clock.last < 0 ? 0 : Math.min(0.1, (now - clock.last) / 1000);
   clock.last = now;
-  clock.shown += real * newest[2]!;
-  clock.shown += (newest[0]! - dt - clock.shown) * Math.min(1, real * SHOWN_CORRECTION);
+  if (newest[0]! - clock.shown > LEADS_HELD * lead) clock.shown = newest[0]! - lead;
+  const start = clock.shown;
+  clock.shown += real * playRate(newest[0]! - clock.shown, lead, clock.flowing);
   clock.shown = Math.max(frames[0]![0]!, Math.min(newest[0]!, clock.shown));
+  clock.played += Math.max(0, clock.shown - start);
   let k = 0;
   while (k < frames.length - 2 && frames[k + 1]![0]! <= clock.shown) k++;
   if (k > 0) frames.splice(0, k);
   const from = frames[0]!, to = frames[1] ?? from, span = to[0]! - from[0]!;
   return { from, to, share: span > 0 ? Math.min(1, (clock.shown - from[0]!) / span) : 1 };
+}
+
+/** A page's slowest and fastest play, world seconds a real second, and how much faster it plays for each second held past its lead. */
+const SLOWEST = .1, FASTEST = 1.5, CATCH_UP = .5;
+
+/**
+ * **How fast a page plays its world**, world seconds a real second, with `ahead` s of frames held
+ * past the moment shown:
+ * - a held world (`flowing` false): at real time, to its last frame;
+ * - from a third of the lead up to the lead: at real time, so a step that comes late does not show;
+ * - less: slower in proportion, down to `SLOWEST`, so a world that cannot keep real time plays in
+ *   smooth slow motion and the last frames of a bout are still reached;
+ * - more than the lead: a little faster (`CATCH_UP`), up to `FASTEST`, to bring it back to the lead.
+ */
+function playRate(ahead: number, lead: number, flowing: boolean): number {
+  if (!flowing) return 1;
+  if (ahead < lead / 3) return Math.max(SLOWEST, 3 * ahead / lead);
+  return Math.min(FASTEST, 1 + Math.max(0, ahead - lead) * CATCH_UP);
 }
 
 const work = { from: new Quaternion(), to: new Quaternion() };
