@@ -98,26 +98,29 @@ function made(body: Body, config: WalkRunConfig, variation: keyof typeof RECORDS
 }
 
 /**
- * How `its-way` holds its arms running and braking, over its record's: swung against the legs as
- * a runner's, about half a radian either way at the man's run (`armSwing`; past a gain of 1.6 the
- * shoulders' lag holds them there), and the elbows at 1.2 rad, the hands swinging past the hips: asked
- * 2, the elbows held 1.66 and the hands rode at the chin, a guard to a looker, and the man ran 3.6 to
- * 3.8 m/s where with them lower he runs 4; at the record's (the man's 0.53 and 1.55) the shoulders
- * swing a fifth of a radian and the elbows sag to 1 rad, forearms out ahead.
+ * How `its-way` holds its arms and leans running and braking, over its record's: its arms swung
+ * against the legs as a runner's, about half a radian either way at the man's run (`armSwing`; past
+ * a gain of 1.6 the shoulders' lag holds them there), and the elbows at 1.2 rad, the hands swinging
+ * past the hips: asked 2, the elbows held 1.66 and the hands rode at the chin, a guard to a looker,
+ * and the man ran 3.6 to 3.8 m/s where with them lower he runs 4; at the record's (the man's 0.53
+ * and 1.55) the shoulders swing a fifth of a radian and the elbows sag to 1 rad, forearms out
+ * ahead. And it leans into the run as a runner does, the pelvis 0.6 rad forward, not 0.34, taken
+ * back 0.4 rad per m/s it goes past its pace, up to 0.3: upright, 4 s after an order to run at 4
+ * m/s from rest it ran 3.3, where leaning it runs 4.2 to 4.5, then holds 4.3 to 4.4.
  */
-const ITS_WAY_ARMS = deepFreeze({ arms: 2.4, elbow: 1.2 });
+const ITS_WAY_RUN = deepFreeze({ arms: 2.4, elbow: 1.2, lean: 0.6, leanGain: 0.4, leanMost: 0.3 });
 
-/** `config` with `ITS_WAY_ARMS` laid under its own research tuning of the run and the braking. */
+/** `config` with `ITS_WAY_RUN` laid under its own research tuning of the run and the braking. */
 const armed = (config: WalkRunConfig): WalkRunConfig => ({ ...config, tuning: { ...config.tuning,
-  run: { ...ITS_WAY_ARMS, ...config.tuning?.run }, braking: { ...ITS_WAY_ARMS, ...config.tuning?.braking } } });
+  run: { ...ITS_WAY_RUN, ...config.tuning?.run }, braking: { ...ITS_WAY_RUN, ...config.tuning?.braking } } });
 
 /**
  * The walk and run's variations: the walk and run; its quick start, the walk beneath it setting
  * off by steps that fall to start (`GaitTuning.fallsToStart`), as the stance walk's quick start
  * does; the authored run, by its own record with no learned corrections: what code alone runs; and
  * `its-way`, the walk and run entering its run only asked a way it runs on (`walkRun`'s
- * `onItsWay`), its arms swung as a runner's (`ITS_WAY_ARMS`), by the walk and run's record and
- * stopping as it was measured to.
+ * `onItsWay`), its arms swung and body leant as a runner's (`ITS_WAY_RUN`), by the walk and run's
+ * record and stopping as it was measured to.
  */
 const VARIATIONS = {
   "walk-run": (body: Body, config: WalkRunConfig) => made(body, config, "walk-run", {}),
