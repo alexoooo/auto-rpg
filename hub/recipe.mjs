@@ -187,10 +187,11 @@ export function stagesOf(s, step, code, { doing = null, queued = () => false, wi
   const run = (one, phase, ready) => {
     // One played against a panel since drawn again is as not run, whatever it found.
     const ran = last((f) => f.type === "ran" && f.run === one.run && played(s, f)), kind = `run ${one.run}`;
-    const state = doing === kind ? "now" : queued(kind) ? "queued" : one.rates && ran?.rated && !ran.rated.met ? "failed"
+    // A run that read nothing (`failed`: no fighter of it played) said nothing of the skill: it is run again once what stopped it is mended, not answered with a change.
+    const state = doing === kind ? "now" : queued(kind) ? "queued" : one.rates && ran?.rated && !ran.rated.met && !ran.failed ? "failed"
       : ranOf(s, one.run, one.final ? code : null) ? "done" : ranOf(s, one.run) ? "again"
       : ran ? "failed" : ready ? "next" : "ahead";
-    return stage(one.run, phase, state, ran, ran?.failed ?? ran?.stopped ?? ran?.said);
+    return { ...stage(one.run, phase, state, ran, ran?.failed ?? ran?.stopped ?? ran?.said), ...(ran?.failed ? { broke: true } : {}) };
   };
   const stages = [
     develop("measure", measured, measured?.failed),
@@ -242,7 +243,7 @@ export function nextOf(id, step, stages, { holder = null, fights, trade, error =
   const open = stages.filter((one) => one.phase !== "develop" && one.state !== "done");
   const at = open.find((one) => one.state !== "again" && one.phase !== "close") ?? open[0];
   if (!at || at.state === "ahead") return yours(change(lost ?? "its look said no to the code as it stands"));
-  if (at.state === "failed" && RUNS.find((one) => one.run === at.name)?.rates) return yours(change(`its ${at.name} says ${at.said}`));
+  if (at.state === "failed" && !at.broke && RUNS.find((one) => one.run === at.name)?.rates) return yours(change(`its ${at.name} says ${at.said}`));
   if (at.name === "tune") return yours({ who: "you", say: "tune it, its search run by the hub", call: post("tune") });
   if (at.name === "close") return yours({ who: "you", say: "installed, its finish met: close it, done", call: post("close") });
   return yours({ who: "you", say: `${at.state === "failed" ? `its ${at.name} failed (${at.said}); fix what it needs and run it again` : `run its ${at.name}`}`, call: post("run", { run: at.name }) });

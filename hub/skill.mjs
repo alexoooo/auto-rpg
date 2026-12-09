@@ -746,8 +746,11 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       mkdirSync(join(root, dir), { recursive: true });
       const log = `${dir}/${step.run}-${Date.now().toString(36)}.log`;
       writeFileSync(join(root, log), `${said}\n${played ? `${JSON.stringify(played)}\n` : ""}`);
-      record({ type: "ran", at: now(), by, task: id, run: step.run, code, args: [], log, seconds: seconds(), said, rated: { ...rated, fights } });
-      commitRecord(`${id}: its ${step.run} run done, ${said.split("\n")[0]}`);
+      // A finish none of whose fighters played read nothing of the skill (a trial whose one fighter's bouts failed to start, read as "not met" over 0 pairs): it failed, and is run again.
+      const none = !step.mirror && !(rated.fighters ?? []).some((one) => one.against);
+      const failed = none ? `no fighter played: ${rated.fighters.map((one) => `${one.fighter} ${one.failed ?? `the same fights as ${one.same}`}`).join("; ")}` : null;
+      record({ type: "ran", at: now(), by, task: id, run: step.run, code, args: [], log, seconds: seconds(), said, rated: { ...rated, fights }, ...(failed ? { failed } : {}) });
+      commitRecord(`${id}: its ${step.run} run ${failed ? `failed: ${failed}` : `done, ${said.split("\n")[0]}`}`);
     });
   }
 
