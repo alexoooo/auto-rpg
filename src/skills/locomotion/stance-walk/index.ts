@@ -37,6 +37,9 @@ const FOOTWORK_STEPS: GaitTuning = deepFreeze({ ...STANCE_GAIT, startsToward: tr
  */
 const QUICK_START_STEPS: GaitTuning = deepFreeze({ ...STANCE_GAIT, fallsToStart: true });
 
+/** The strides' steps: the stance's own (`STANCE_GAIT`), which it asks of the stance with each goal. */
+const STRIDES_STEPS: GaitTuning = deepFreeze({ ...STANCE_GAIT });
+
 /**
  * How far each placement of a turn on the spot turns, rad (`WalkOptions.turnStep`), authored: the
  * empty-handed man in the guard, asked to face a quarter round standing, faces within 0.2 rad of it
@@ -58,13 +61,15 @@ const walk = (body: Body, config: StanceWalkConfig, variation: string, steps?: G
  * footwork, a fight's short steps (`FOOTWORK_STEPS`), which it asks of the stance with each goal,
  * so a stance tuned to other steps walks the footwork's under it; the walk held in the
  * staggered carriage (`STAGGERED`) where its config names none; and the quick start, the walk
- * by steps that fall to start (`QUICK_START_STEPS`).
+ * by steps that fall to start (`QUICK_START_STEPS`); and the strides, the walk by its own steps
+ * (`STRIDES_STEPS`), developed toward a person's.
  */
 const VARIATIONS = {
   "stance-walk": (body: Body, config: StanceWalkConfig) => walk(body, config, "stance-walk"),
   "footwork": (body: Body, config: StanceWalkConfig) => walk(body, config, "footwork", FOOTWORK_STEPS),
   "staggered": (body: Body, config: StanceWalkConfig) => walk(body, { ...config, carriage: config.carriage ?? STAGGERED }, "staggered"),
   "quick-start": (body: Body, config: StanceWalkConfig) => walk(body, config, "quick-start", QUICK_START_STEPS),
+  strides: (body: Body, config: StanceWalkConfig) => walk(body, config, "strides", STRIDES_STEPS),
 };
 
 /** **Walk in the stance** (`locomotion`): it holds the body's stance envelope (`Body.envelope`) and stops as its variation was measured to (`measuredStops`). */
@@ -78,7 +83,8 @@ export const STANCE_WALK_PART = deepFreeze<GaitPart<StanceWalkConfig>>({
   gaits: [{ name: "braced", label: "Braced", legs: { kind: "stance-walk", variation: "stance-walk" } },
     { name: "quick-start", label: "Quick start", legs: { kind: "stance-walk", variation: "quick-start" } },
     { name: "footwork", label: "Footwork", legs: { kind: "stance-walk", variation: "footwork" } },
-    { name: "staggered", label: "Staggered", legs: { kind: "stance-walk", variation: "staggered" } }],
+    { name: "staggered", label: "Staggered", legs: { kind: "stance-walk", variation: "staggered" } },
+    { name: "strides", label: "Strides", legs: { kind: "stance-walk", variation: "strides" } }],
   keys: { kind: true, variation: true, tuning: true, carriage: true }, tuning: ["turnLimit", "turnStartup", "turnStep"],
   ...varied({ skill: "stance-walk", label: "walk in the stance", variations: VARIATIONS, of: (body, config) => [body.built.spec, config], fits: [soleRefusal] }),
   faults: (config) => [
