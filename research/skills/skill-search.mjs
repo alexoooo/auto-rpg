@@ -214,9 +214,9 @@ export const SEARCHES = {
     trial: wayUpTrial((stepUp) => ({ stepUp })), error: -ATTEMPT_CAP, lost: "falls with an attempt not reached", rates: CONFIRM_RATES,
     task: "the way-up cells of staged-roll and staged-down" },
   // `its-way`'s run, in its own record: the cadence, the lean and its hold of the pace, the swinging
-  // leg's placing, and the braking's lean, which a stop from its speed falls on.
+  // leg's placing, the trunk's balance (`pitchLean`), and the braking's lean, which a stop from its speed falls on.
   "walk-run/its-way": { dims: [["run: period", .8, 1.05], ["run: lean", .3, .7], ["run: leanGain", 0, .8], ["run: leanMost", 0, .4],
-      ["run: place", 0, 1], ["run: placeAhead", 0, .1], ["braking: lean", -.3, .35], ["braking: leanGain", 0, .8]],
+      ["run: place", 0, 1], ["run: placeAhead", 0, .1], ["run: pitchLean", 0, 2], ["braking: lean", -.3, .35], ["braking: leanGain", 0, .8]],
     get: runValue, set: runWith, record: "walk-run/its-way",
     trials: runTrials("walk-run/its-way"), search: "twin", confirm: "cell", said: runSaid,
     trial: runTrial("walk-run/its-way"), error: RUN_WORST, lost: "falls", rates: CONFIRM_RATES,
