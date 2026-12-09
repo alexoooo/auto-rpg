@@ -845,11 +845,13 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       const parents = repo.git(["rev-list", "--parents", "-n", "1", sha]).split(" ").slice(1), touched = repo.git(["diff-tree", "--no-commit-id", "--name-only", "-r", "-z", sha]).split("\0").filter(Boolean);
       if (parents.length !== 1) return refuse(400, "one commit, not a merge");
       if (!repo.isAncestor(sha, "HEAD")) return refuse(400, `${sha.slice(0, 9)} is not on the branch checked out here`);
-      if (!touched.length || touched.some(notCode)) return refuse(400, "a change changes code, and no hub file or look");
-      if (touched.some(refereeing)) return refuse(400, `a skill's change changes nothing that measures or judges it (REFEREE, hub/recipe.mjs): ${touched.filter(refereeing).join(", ")}. A defect there is reported on the task: POST /tasks/${id}/report { "by", "note" }`);
       // Made on the code measured, or on commits since it (another task's change landed first, on the one tree they share): those are named with it, as its measure reads them too.
       const since = codeKey(parents[0]) === s.baseline.code ? [] : repo.isAncestor(s.baseline.commit, parents[0]) ? repo.git(["rev-list", `${s.baseline.commit}..${parents[0]}`]).split(/\s+/).filter(Boolean) : null;
       if (!since) return refuse(400, `its parent is not the code the hub measured (${s.baseline.commit.slice(0, 9)}) nor a commit since it: make it on that`);
+      // What it changes is what differs from the code measured: a file it puts back as it was there (one its own earlier commit since touched) it does not change.
+      const net = new Set(repo.git(["diff", "--name-only", "-z", s.baseline.commit, sha]).split("\0").filter(Boolean)), changes = touched.filter((file) => net.has(file));
+      if (!changes.length || changes.some(notCode)) return refuse(400, "a change changes code, and no hub file or look");
+      if (changes.some(refereeing)) return refuse(400, `a skill's change changes nothing that measures or judges it (REFEREE, hub/recipe.mjs): ${changes.filter(refereeing).join(", ")}. A defect there is reported on the task: POST /tasks/${id}/report { "by", "note" }`);
       if (codeKey(sha) !== codeKey()) return refuse(400, "the code has moved past it: one commit, the last of the code");
       const dirty = repo.uncommitted();
       if (dirty.length) return refuse(400, `${dirty.join(", ")} changed and not committed: the hub measures committed code alone`);
