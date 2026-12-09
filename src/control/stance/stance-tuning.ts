@@ -55,6 +55,13 @@ export interface GaitTuning {
    */
   readonly stepLength?: number;
   /**
+   * The longest a step lengthened by `stepLength` swings, s (`stepSeconds`): a person walking slowly
+   * stands longer on both feet, the swing near 0.4 to 0.5 s at every walking pace. None, the leg's
+   * own swing as a pendulum, half its period (0.78 s for a leg of 0.9 m), over which the body, falling
+   * ahead on one leg, gains on a slow pace.
+   */
+  readonly swingMost?: number;
+  /**
    * How long, s, the walk asked must have held within `steadyWithin` m/s of where it was before
    * its steps lengthen by `stepLength` (`steadyGait`): a person steps short and quick while they
    * adjust, and takes a full stride once the walk is steady. None, the steps lengthen at once.

@@ -41,9 +41,12 @@ const QUICK_START_STEPS: GaitTuning = deepFreeze({ ...STANCE_GAIT, fallsToStart:
  * The strides' steps: the quick start's (`QUICK_START_STEPS`), lengthened as a person's are
  * (`GaitTuning.stepLength`) once the walk asked has held within 0.15 m/s for 0.75 s
  * (`steadyAfter`): quick while it adjusts, as in a fight, where the walk asked holds that long a
- * tenth to a quarter of the time.
+ * tenth to a quarter of the time. Each swing takes 0.45 s at most (`swingMost`), as a person's: with
+ * the leg's own swing as the longest (0.65 to 0.77 s), a walk asked 0.5 m/s ahead ran to 1.7 and
+ * fell, and one asked 1.39 reached 0.71; at 0.45 s, none of 15 ways and paces fell and 1.39 reached
+ * 0.96.
  */
-const STRIDES_STEPS: GaitTuning = deepFreeze({ ...QUICK_START_STEPS, stepLength: 1.2, steadyAfter: 0.75, steadyWithin: 0.15 });
+const STRIDES_STEPS: GaitTuning = deepFreeze({ ...QUICK_START_STEPS, stepLength: 1.2, steadyAfter: 0.75, steadyWithin: 0.15, swingMost: 0.45 });
 
 /**
  * How far each placement of a turn on the spot turns, rad (`WalkOptions.turnStep`), authored: the

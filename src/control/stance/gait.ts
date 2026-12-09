@@ -350,15 +350,15 @@ const STEP_GRAVITY = 9.81;
  * A step's swing time, s: the gait's, or longer if the swing hip needs it at the walk's `pace`,
  * m/s (`swingSeconds`); and with `stepLength`, longer by the square of the share of the pace
  * along the facing, ahead or back (`ahead`), toward the time that makes the step, swing and
- * transfer, as long as a person's at the pace, but no longer than the leg's own swing as a
- * pendulum, half its period: a person's steps lengthen with the pace ahead, and a step to the side,
+ * transfer, as long as a person's at the pace, but no longer than `swingMost`, or than the leg's own
+ * swing as a pendulum, half its period, where none: a person's steps lengthen with the pace ahead, and a step to the side,
  * the body drifting aside the longer it swings, keeps the gait's time.
  */
 function stepSeconds(foot: FootState, pace: number, tuning: GaitTuning, ahead = pace): number {
   const least = Math.max(tuning.seconds, swingSeconds(foot.leg, pace, tuning.transfer, tuning.effort));
   if (tuning.stepLength === undefined || ahead <= 0) return least;
   const leg = foot.leg.length, length = tuning.stepLength * leg * Math.sqrt(pace / Math.sqrt(STEP_GRAVITY * leg)), share = ahead / pace;
-  const person = Math.max(least, Math.min(length / pace - tuning.transfer, Math.PI * Math.sqrt(2 * leg / (3 * STEP_GRAVITY))));
+  const person = Math.max(least, Math.min(length / pace - tuning.transfer, tuning.swingMost ?? Math.PI * Math.sqrt(2 * leg / (3 * STEP_GRAVITY))));
   return least + (person - least) * share * share;
 }
 
