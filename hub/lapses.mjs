@@ -63,6 +63,10 @@
  */
 import { SIDES } from "../src/game/arena/duel.ts";
 import { lifeTaken } from "../src/combat/blows.ts";
+import { Vector3 } from "../src/core/math/vector.ts";
+import { massCentreToRef, massOf } from "../src/core/bodies/read-motion.ts";
+import { rootSegment } from "../src/core/bodies/read-body.ts";
+import { uprightness } from "../src/control/ground.ts";
 
 /** How long before a fall a touch counts as what came before it, s. */
 export const BEFORE = 1;
@@ -96,6 +100,20 @@ const round = (x) => Math.round(x * 100) / 100, fine = (x) => Math.round(x * 100
  * foe behind], backs: [[from, to, foe behind, doing]], landings: [landings, [[time, foot, slid,
  * seconds, phase, from its aim, doing]]] }`.
  */
+/**
+ * What `one`'s body shows of itself: its view, or, for a body whose Mind never looks (a bare Mind,
+ * whose bouts against a panel's fighter failed at the first step for want of one), the same read
+ * from its physics: its centre of mass, whether it is down and its root's turn, with no stance.
+ */
+function shown(one) {
+  const { view } = one.me.body;
+  if (view) return { centre: view.stance.centre, down: view.down, rotation: view.root.rotation, stance: view.stance };
+  const built = one.me.built, parts = [...built.segments.values()];
+  one.read ??= { parts, mass: massOf(parts), root: rootSegment(built), upright: uprightness(built), centre: new Vector3(), work: new Vector3() };
+  massCentreToRef(one.read.parts, one.read.mass, one.read.centre, one.read.work);
+  return { centre: one.read.centre, down: one.read.upright.fallen(), rotation: one.read.root.pose.rotation, stance: null };
+}
+
 export function watchLapses(duel) {
   const sides = SIDES.map((side) => ({ me: duel.duelists[side], down: false, doing: null, falls: [], lay: [], wounds: [0, 0, 0, 0], strikes: [0, 0, 0, 0], striking: false, ends: [], beside: {}, sequence: -1, hurts: [], changed: [], picks: [0, 0], trail: [], went: [0, 0, 0, 0], back: null, backs: [], feet: {}, landings: 0, landed: [] }));
   let read = 0, last = duel.clock;
@@ -113,7 +131,9 @@ export function watchLapses(duel) {
   };
   /** Each foot of `one`'s stance as the ground bears it: each touch counted, how far it slid read while it lasts. */
   const landings = (one) => {
-    const now = duel.clock, { ends, phase, own } = one.me.body.view.stance;
+    const stance = shown(one).stance;
+    if (!stance) return;
+    const now = duel.clock, { ends, phase, own } = stance;
     for (const [name, end] of Object.entries(ends ?? {})) {
       const foot = one.feet[name] ??= { touch: null, was: end.touching }, { x, z } = end.middle;
       if (end.touching) {
@@ -138,9 +158,9 @@ export function watchLapses(duel) {
         if (spell && spell[2] === null && blows[read].sides.some((s) => s.fighter === one.me.id && s.damage > 0)) spell[2] = round(blows[read].time - spell[0]);
         for (const s of blows[read].sides) if (s.fighter === one.me.id && lifeTaken(s) > 0) { const at = one.down ? 2 : 0, life = lifeTaken(s) / one.me.pool.total, foe = sides[1 - k]; one.wounds[at]++; one.wounds[at + 1] += life; one.hurts.push([blows[read].time, life]); if (foe.striking) foe.strikes[one.down ? 3 : 2] += life; }
       }
-      const [a, b] = sides.map((one) => one.me.body.view.stance.centre), apart = Math.hypot(a.x - b.x, a.z - b.z);
+      const seen = sides.map(shown), [a, b] = seen.map((one) => one.centre), apart = Math.hypot(a.x - b.x, a.z - b.z);
       for (const [k, one] of sides.entries()) {
-        const down = one.me.body.view.down;
+        const down = seen[k].down;
         const spell = one.lay.at(-1);
         if (down && !one.down && spell && now - spell[1] < UP) spell[1] = null;
         else if (down && !one.down) {
@@ -160,7 +180,7 @@ export function watchLapses(duel) {
         if (down) allLifted(one, now);
         else landings(one);
         one.down = down;
-        if (sides[1 - k].me.body.view.down) { const did = down ? "down" : one.me.minded?.report?.engagement?.kind ?? "none"; one.beside[did] = (one.beside[did] ?? 0) + dt; }
+        if (seen[1 - k].down) { const did = down ? "down" : one.me.minded?.report?.engagement?.kind ?? "none"; one.beside[did] = (one.beside[did] ?? 0) + dt; }
       }
       // Each strike a side ended since the last step: what its skills' record says of it, and what its foe lost while it ran.
       for (const [k, one] of sides.entries()) for (const ended of one.me.minded?.report?.ended ?? []) {
@@ -178,7 +198,7 @@ export function watchLapses(duel) {
         trail.push([now, c.x, c.z]);
         while (trail[0][0] < now - OVER) trail.shift();
         const [then, x, z] = trail[0], span = now - then, dx = c.x - x, dz = c.z - z, far = Math.hypot(dx, dz);
-        const q = one.me.body.view.root.rotation, yaw = Math.atan2(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y)), face = [Math.sin(yaw), Math.cos(yaw)];
+        const q = seen[k].rotation, yaw = Math.atan2(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y)), face = [Math.sin(yaw), Math.cos(yaw)];
         const along = span < OVER / 2 || far < MOVING * span ? null : (dx * face[0] + dz * face[1]) / far;
         const backward = along !== null && along < -Math.cos(CONE), behind = (foe.x - c.x) * face[0] + (foe.z - c.z) * face[1] < 0;
         if (along !== null) one.went[along > Math.cos(CONE) ? 0 : backward ? 2 : 1] += dt;
