@@ -99,12 +99,13 @@ function made(body: Body, config: WalkRunConfig, variation: keyof typeof RECORDS
 
 /**
  * How `its-way` holds its arms running and braking, over its record's: swung against the legs as
- * a runner's, about half a radian either way at the man's run (`armSwing`), and the elbows asked
- * 2 rad, which they hold near a right angle against the forearm's weight; at the record's (the man's
- * 0.53 and 1.55) the shoulders swing a fifth of a radian and the elbows sag to 1 rad, forearms out
- * ahead.
+ * a runner's, about half a radian either way at the man's run (`armSwing`; past a gain of 1.6 the
+ * shoulders' lag holds them there), and the elbows at 1.2 rad, the hands swinging past the hips: asked
+ * 2, the elbows held 1.66 and the hands rode at the chin, a guard to a looker, and the man ran 3.6 to
+ * 3.8 m/s where with them lower he runs 4; at the record's (the man's 0.53 and 1.55) the shoulders
+ * swing a fifth of a radian and the elbows sag to 1 rad, forearms out ahead.
  */
-const ITS_WAY_ARMS = deepFreeze({ arms: 1.6, elbow: 2 });
+const ITS_WAY_ARMS = deepFreeze({ arms: 2.4, elbow: 1.2 });
 
 /** `config` with `ITS_WAY_ARMS` laid under its own research tuning of the run and the braking. */
 const armed = (config: WalkRunConfig): WalkRunConfig => ({ ...config, tuning: { ...config.tuning,
