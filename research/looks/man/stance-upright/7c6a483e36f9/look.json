@@ -71,6 +71,18 @@
    "strip": "strip-0.png",
    "trial": "97e15237",
    "rung": "every-twin",
+   "drill": "locomotion",
+   "condition": {
+    "kind": "walk",
+    "model": "man",
+    "way": 22.5,
+    "pace": 0.5,
+    "loadout": {
+     "left": "empty",
+     "right": "empty"
+    },
+    "seed": 2
+   },
    "outcome": "stood",
    "down": false,
    "frames": [
@@ -136,6 +148,18 @@
    "strip": "strip-1.png",
    "trial": "10e48581",
    "rung": "every-twin",
+   "drill": "locomotion",
+   "condition": {
+    "kind": "walk",
+    "model": "man",
+    "way": 22.5,
+    "pace": 1.39,
+    "loadout": {
+     "left": "empty",
+     "right": "empty"
+    },
+    "seed": 2
+   },
    "outcome": "moving",
    "down": false,
    "frames": [
@@ -201,6 +225,18 @@
    "strip": "strip-2.png",
    "trial": "49f532f9",
    "rung": "every-twin",
+   "drill": "locomotion",
+   "condition": {
+    "kind": "walk",
+    "model": "man",
+    "way": 337.5,
+    "pace": 0.5,
+    "loadout": {
+     "left": "empty",
+     "right": "empty"
+    },
+    "seed": 2
+   },
    "outcome": "stood",
    "down": false,
    "frames": [
@@ -266,6 +302,18 @@
    "strip": "strip-3.png",
    "trial": "04578400",
    "rung": "every-twin",
+   "drill": "locomotion",
+   "condition": {
+    "kind": "shove",
+    "model": "man",
+    "way": 202.5,
+    "impulse": 52.5,
+    "loadout": {
+     "left": "empty",
+     "right": "empty"
+    },
+    "seed": 2
+   },
    "outcome": "moving",
    "down": false,
    "frames": [

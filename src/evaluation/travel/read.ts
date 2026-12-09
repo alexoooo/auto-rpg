@@ -7,7 +7,7 @@ import { rootSegment } from "../../core/bodies/read-body.ts";
 import { uprightness } from "../../control/ground.ts";
 import { footStatesOf, groundContact } from "../../control/support.ts";
 import { atan2, hypot, sin, cos } from "../../core/math/real.ts";
-import { TRAVEL, travelPlaced, travelScript, travelTurns, type TravelCondition } from "./protocol.ts";
+import { TRAVEL, barPace, barStop, travelPlaced, travelScript, travelTurns, type TravelCondition } from "./protocol.ts";
 import { orderTime } from "../order-time.ts";
 
 export type TravelReading = { readonly met: boolean; readonly short: readonly string[]; readonly firstLeg: "left" | "right" | null;
@@ -22,7 +22,7 @@ const wrap = (angle: number): number => atan2(sin(angle), cos(angle));
 
 /** Physical COM motion after every step; no controller height flag can substitute for a fall. */
 export function readTravel({ world, body }: BuiltLone, c: TravelCondition): Reader<TravelReading> {
-  const p = travelScript(c), turning = travelTurns(c.mode), circle = c.mode === "circle", placed = travelPlaced(c.mode), hz = world.hz;
+  const p = travelScript(c), pace = barPace(c), turning = travelTurns(c.mode), circle = c.mode === "circle", placed = travelPlaced(c.mode), hz = world.hz;
   const parts = [...body.built.segments.values()], mass = massOf(parts), root = rootSegment(body.built), upright = uprightness(body.built);
   const centre = new Vector3(), velocity = new Vector3(), work = new Vector3(), turn = new Quaternion(), inverse = Quaternion.Inverse(root.rest);
   const samples: Sample[] = [], absent = { left: 0, right: 0 };
@@ -68,14 +68,14 @@ export function readTravel({ world, body }: BuiltLone, c: TravelCondition): Read
       };
       const reach = (from: number, within: number) => {
         for (let step = Math.round((from + 1) * hz); step <= Math.round((from + within) * hz) && step <= samples.length; step++)
-          if (speedAt(step / hz) >= c.pace) return step / hz - from;
+          if (speedAt(step / hz) >= pace) return step / hz - from;
         return null;
       };
       const fromRest = at(TRAVEL.start).speed <= TRAVEL.still && at(TRAVEL.start).standing;
       const reachedAt = reach(p.begin, p.deadline);
       const entryHeld = turning ? circle ? speedAt(p.cue) : minimum(p.begin + p.deadline, p.cue) : null;
       // A walking start enters the run from the walk, not from rest.
-      const entryMade = (fromRest || c.mode === "walking") && reachedAt !== null && (!turning || (entryHeld !== null && entryHeld >= c.pace));
+      const entryMade = (fromRest || c.mode === "walking") && reachedAt !== null && (!turning || (entryHeld !== null && entryHeld >= pace));
       const turnedAt = turning && !circle ? reach(p.cue, p.transition) : null;
       const held = placed ? null : minimum(circle ? p.cue - 1 : p.holdFrom, p.stop);
       let corridor = 0, lag = 0, facingError = 0, route: number | null = null, rotation = 0, previous = at(p.cue).yaw;
@@ -106,19 +106,19 @@ export function readTravel({ world, body }: BuiltLone, c: TravelCondition): Read
           lag = Math.max(lag, Math.abs(wrap(heading - angle)));
         }
       }
-      const stopEntered = speedAt(p.stop) >= c.pace;
+      const stopEntered = speedAt(p.stop) >= pace;
       let quietFrom: number | null = null, stoppedAt: number | null = null;
       for (const sample of samples) if (sample.time >= p.stop) {
         if (sample.speed < TRAVEL.still && sample.standing) quietFrom ??= sample.time;
         else quietFrom = null;
         if (quietFrom !== null && Math.round((sample.time - quietFrom) * hz) >= Math.round(TRAVEL.quiet * hz)
-          && Math.round((quietFrom - p.stop) * hz) <= Math.round(TRAVEL.stop * hz)) { stoppedAt = quietFrom - p.stop; break; }
+          && Math.round((quietFrom - p.stop) * hz) <= Math.round(barStop(c) * hz)) { stoppedAt = quietFrom - p.stop; break; }
       }
       const short: string[] = [];
       if (samples.length < Math.round(p.end * hz)) short.push("incomplete");
       if (!entryMade) short.push("entry not reached");
       if (turning && !circle && turnedAt === null) short.push("turn deadline");
-      if (!placed && (held === null || held < c.pace)) short.push("held speed");
+      if (!placed && (held === null || held < pace)) short.push("held speed");
       if (fellAt !== null) short.push("fall");
       if (!circle && !placed && corridor > TRAVEL.corridor) short.push("corridor");
       if (circle && lag > TRAVEL.angle) short.push("steering lag");

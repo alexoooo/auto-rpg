@@ -33,6 +33,9 @@ export const SKILLS = Object.freeze({
   bite: (s) => s !== null && typeof s === "object" && wholeBite(s),
   "walk-run": (s) => s !== null && typeof s === "object" && "walk" in s && "run" in s
     && Object.keys(s).every((key) => WALK_RUN_PART.tuning.includes(key)) && WALK_RUN_PART.faults({ kind: "walk-run", tuning: s }).length === 0,
+  // `its-way`'s own record, a walk and run's whole (`assets/skills/locomotion/walk-run/its-way.json`).
+  "walk-run/its-way": (s) => s !== null && typeof s === "object" && "walk" in s && "run" in s
+    && Object.keys(s).every((key) => WALK_RUN_PART.tuning.includes(key)) && WALK_RUN_PART.faults({ kind: "walk-run", tuning: s }).length === 0,
   "sword-thrust": (s) => s !== null && typeof s === "object" && validSwordThrust(s),
   "club-blow": (s) => s !== null && typeof s === "object" && validSwing(s),
   bonk: (s) => s !== null && typeof s === "object" && validSwing(s),
@@ -46,6 +49,7 @@ const VARIATIONS = Object.freeze({ bite: "bite", "sword-thrust": "drive", "club-
 
 /** Where `skill`'s records are, without their extension; a name with a variation (`kick/front`) is that variation's of the strike. */
 const pathOf = (skill) => {
+  if (skill.startsWith("walk-run/")) return `assets/skills/locomotion/${skill}`;
   if (skill.includes("/")) return `assets/skills/strikes/${skill}`;
   const directory = skill === "step-up" || skill === "sit-back" ? "recovery/staged"
     : skill === "righting" ? "recovery/righting" : skill === "walk-run" ? "locomotion/walk-run" : `strikes/${skill}`;

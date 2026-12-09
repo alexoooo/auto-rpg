@@ -241,7 +241,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    * it in fights (`fights`, the standing code's reading). A best that reads behind the code as it stands there
    * is nothing to go back to.
    */
-  const backTo = (s, fights) => s.best && s.best.code !== s.baseline?.code && readNow(s, s.best.at) && !(fights?.gap > s.best.fights?.gap) ? s.best : null;
+  // And a best whose skill is the code's as it stands (the same look: its code and records) is nothing to go back to: what moved since is another's, on the one tree they share.
+  const backTo = (s, fights) => s.best && s.best.code !== s.baseline?.code && s.best.look !== s.baseline?.look && readNow(s, s.best.at) && !(fights?.gap > s.best.fights?.gap) ? s.best : null;
 
   /** Task state `s` as the hub shows it on `code`: its step, who holds it, its input, facts, look, its code's fight reading (`fightsOn`, the one its gate decides on), how each cheaper reading of its changes foretold their fights (`foretold`) and stages. */
   const shown = (s, code = codeKey()) => {
@@ -516,12 +517,20 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       }
     }
     const read = lookedAt(s, code), looked = read?.look ? read : { ...await look(body, variation, cell), ...(read?.fights ? { fights: read.fights, from: read.from } : {}) };
+    // A commit landed as it was measured (another task's change, on the one tree they share): what was played is no longer the code, and a fight reading begun on it reads the new game against the old bank and fails. Measured again from the start, nothing recorded of it.
+    const moved = () => {
+      if (codeKey() === code) return false;
+      errors.set(id, `the code moved as it was measured (${repo.head().slice(0, 9)}): measured again`);
+      queue(id);
+      return true;
+    };
+    if (moved()) return;
     if (looked.failed && !change) {
       record({ type: "measured", at: now(), task: id, of: "baseline", commit, code, look: null, failed: looked.failed, seconds: seconds(), ...NOTHING });
       return void commitRecord(`${id} measured: its look failed, ${looked.failed}`);
     }
     const fought = looked.failed ? undefined : looked.fights ?? await fightsAt(s.task, code, change ? fightsOn(s)?.game ?? null : null);
-    if (unclean(id, true)) return;
+    if (unclean(id, true) || moved()) return;
     // Its fights against another code's, state by state, where both were read.
     const pairedWith = (other) => fought && !fought.failed ? pairedOver(statesOf(other), statesOf({ task: id, code, fights: fought })) : null;
     const against = change ? pairedWith(s.baseline) : null, drill = looked.failed ? [] : drillSaid(id, code, looked, change ? s.baseline : null, fightsOn(s)?.game ?? null);
@@ -828,20 +837,27 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       const s = stateOf(id);
       // A commit whose measure began before its report arrived (any read of a task whose code moved starts it, `get`), taken as moved: the report is still the change's, who made it and why, and its measure goes on.
       const measuring = holders.get(id)?.by === "hub" && s.pending?.by === "moved";
-      if (!measuring && holders.get(id)?.by !== by) return refuse(409, "take it first");
+      // And a commit made as the code moved under it, before the hub began its measure: none holds the task then, and a take is refused "the hub is measuring it".
+      const unheld = !holders.get(id) && stepAt(s, codeKey()) === "measure";
+      if (!measuring && !unheld && holders.get(id)?.by !== by) return refuse(409, "take it first");
       if (typeof note !== "string" || !note.trim()) return refuse(400, "say what the change is and why: { note }");
       let sha;
       try { sha = repo.git(["rev-parse", "--verify", `${commit}^{commit}`]); } catch { return refuse(400, `no commit ${commit}`); }
       const parents = repo.git(["rev-list", "--parents", "-n", "1", sha]).split(" ").slice(1), touched = repo.git(["diff-tree", "--no-commit-id", "--name-only", "-r", "-z", sha]).split("\0").filter(Boolean);
       if (parents.length !== 1) return refuse(400, "one commit, not a merge");
       if (!repo.isAncestor(sha, "HEAD")) return refuse(400, `${sha.slice(0, 9)} is not on the branch checked out here`);
-      if (!touched.length || touched.some(notCode)) return refuse(400, "a change changes code, and no hub file or look");
-      if (touched.some(refereeing)) return refuse(400, `a skill's change changes nothing that measures or judges it (REFEREE, hub/recipe.mjs): ${touched.filter(refereeing).join(", ")}. A defect there is reported on the task: POST /tasks/${id}/report { "by", "note" }`);
-      if (codeKey(parents[0]) !== s.baseline.code) return refuse(400, `its parent is not the code the hub measured (${s.baseline.commit.slice(0, 9)}): make it on that`);
+      // Made on the code measured, or on commits since it (another task's change landed first, on the one tree they share): those are named with it, as its measure reads them too.
+      const since = codeKey(parents[0]) === s.baseline.code ? [] : repo.isAncestor(s.baseline.commit, parents[0]) ? repo.git(["rev-list", `${s.baseline.commit}..${parents[0]}`]).split(/\s+/).filter(Boolean) : null;
+      if (!since) return refuse(400, `its parent is not the code the hub measured (${s.baseline.commit.slice(0, 9)}) nor a commit since it: make it on that`);
+      // What it changes is what differs from the code measured: a file it puts back as it was there (one its own earlier commit since touched) it does not change.
+      const net = new Set(repo.git(["diff", "--name-only", "-z", s.baseline.commit, sha]).split("\0").filter(Boolean)), changes = touched.filter((file) => net.has(file));
+      if (!changes.length || changes.some(notCode)) return refuse(400, "a change changes code, and no hub file or look");
+      if (changes.some(refereeing)) return refuse(400, `a skill's change changes nothing that measures or judges it (REFEREE, hub/recipe.mjs): ${changes.filter(refereeing).join(", ")}. A defect there is reported on the task: POST /tasks/${id}/report { "by", "note" }`);
       if (codeKey(sha) !== codeKey()) return refuse(400, "the code has moved past it: one commit, the last of the code");
       const dirty = repo.uncommitted();
       if (dirty.length) return refuse(400, `${dirty.join(", ")} changed and not committed: the hub measures committed code alone`);
-      record({ type: "changed", at: now(), by, task: id, commit: sha, note: note.trim() });
+      const besides = since.length ? ` (made on ${since.length} commit${since.length === 1 ? "" : "s"} since the code measured, read with it: ${since.map((one) => one.slice(0, 9)).join(", ")})` : "";
+      record({ type: "changed", at: now(), by, task: id, commit: sha, note: note.trim() + besides });
       commitRecord(`${id}: ${by}'s ${sha.slice(0, 9)} ${measuring ? "reported, its measure begun as the code moved" : "to measure"}`);
       if (measuring) return answer(200, shown(stateOf(id)));
       holders.delete(id);
@@ -953,8 +969,11 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
 
     /** A defect of the hub's that whoever holds task `id` (or the owner) found, reported as a fact on it (`reported`), for whoever keeps the hub; its skill's work goes on. */
     report(id, { by, note }) {
-      const s = stateOf(id), refused = s ? refusedTo(s, by, "reported") : refuse(404, "no such task");
-      if (refused) return refused;
+      // A note alone, it changes nothing measured: taken whoever holds the task, the hub's own measure too (a change refused as it was measured was named so).
+      const s = stateOf(id);
+      if (!s) return refuse(404, "no such task");
+      if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: reported there`);
+      if (typeof by !== "string" || !by.trim()) return refuse(400, "say who reports it: { by }");
       if (typeof note !== "string" || !note.trim()) return refuse(400, "say what is wrong and where: { note }");
       record({ type: "reported", at: now(), by, task: id, note: note.trim() });
       commitRecord(`${id}: ${by} reports a defect of the hub: ${note.trim().split("\n")[0]}`);

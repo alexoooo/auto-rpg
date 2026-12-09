@@ -1,0 +1,79 @@
+{
+ "body": "man",
+ "variation": "walk-run/its-way",
+ "code": "b92f6d4e593f",
+ "tuning": null,
+ "alone": false,
+ "better": "lower",
+ "cell": "man run travel/eased-confirmation-twin",
+ "trials": 32,
+ "passed": 0,
+ "landed": 0,
+ "down": 6,
+ "ends": [
+  "standing"
+ ],
+ "endedAsItMust": 27,
+ "outcomes": {
+  "unentered": 24,
+  "short": 8
+ },
+ "values": {
+  "unentered": 8.504,
+  "short": 2.957
+ },
+ "short": {
+  "entry not reached": 24,
+  "fall": 6,
+  "corridor": 8,
+  "stop and settle": 18,
+  "held speed": 14,
+  "facing": 16,
+  "stop entry not reached": 8
+ },
+ "rungs": {
+  "eased-confirmation-twin": {
+   "trials": 32,
+   "passed": 0,
+   "landed": 0,
+   "down": 6,
+   "endedAsItMust": 27,
+   "value": 7.117,
+   "each": {
+    "8a5822bd": 14.243,
+    "a61e99b5": 6.8013,
+    "38cfd9a0": 16.5818,
+    "69f9f2fe": 2.4583,
+    "8f580173": 6.2198,
+    "3ad4af7f": 6.3477,
+    "d6575556": 10.1098,
+    "83d8a286": 2.7,
+    "2d516d89": 5.603,
+    "ad6d7eca": 6.3137,
+    "463098f9": 16.1691,
+    "397db2cf": 1.5,
+    "1c6e7c19": 5.8434,
+    "108af703": 7.8552,
+    "2c5a3e22": 16.6453,
+    "22a514e0": 1.5667,
+    "19d0c1c2": 15.3269,
+    "2c46987a": 7.3154,
+    "0f48b2ee": 7.2196,
+    "4f2da3b5": 3.4083,
+    "f3539401": 4.9697,
+    "6b34bc7d": 6.384,
+    "e902ddb1": 8.3495,
+    "5dfc5ac1": 2.3583,
+    "a5747d8f": 4.6803,
+    "291afc32": 6.0935,
+    "bf98bf99": 6.1302,
+    "a43e5bea": 7.9506,
+    "1fa771c1": 4.7013,
+    "608ee340": 6.3748,
+    "f9b9b073": 7.8073,
+    "6c2465d0": 1.7167
+   }
+  }
+ },
+ "strips": []
+}

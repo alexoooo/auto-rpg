@@ -19,12 +19,10 @@ interface StanceBalanceConfig extends Varied { readonly kind: "stance"; readonly
 /**
  * The stance's variations, each the settings it runs over its body's calibration (`StanceTuning`):
  * the stance as it is calibrated; and `upright`, its walk carried at the body's own height, not at
- * its carriage's standing pose under it (`StanceTuning.upright`), its legs held off full stretch by
- * a knee bent 0.4 rad, not 0.2 (`StanceTuning.kneeBend`): at full stretch a swinging foot drags
- * before it lifts. How its walk steps is a gait's
+ * its carriage's standing pose under it (`StanceTuning.upright`). How its walk steps is a gait's
  * (`GaitTuning`), not a stance's.
  */
-const VARIATIONS: Variations<StanceTuning> = deepFreeze({ stance: {}, upright: { upright: true, kneeBend: 0.4 } });
+const VARIATIONS: Variations<StanceTuning> = deepFreeze({ stance: {}, upright: { upright: true } });
 
 /** Whether `config` tunes the stance: a research tuning with a setting in it. */
 const tuned = (config: StanceBalanceConfig): boolean => Object.keys(config.tuning ?? {}).length > 0;

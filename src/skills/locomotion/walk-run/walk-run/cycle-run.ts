@@ -4,7 +4,7 @@ import type { Body, BodyView } from "../../../../control/body.ts";
 import type { MusclePush } from "../../../../control/motor.ts";
 import type { Pose } from "../../../../core/bodies/spec/pose.ts";
 
-import { atan2, cos, sin } from "../../../../core/math/real.ts";
+import { acos, atan2, cos, hypot, sin } from "../../../../core/math/real.ts";
 import { STANDARD_GRAVITY } from "../../../../core/constants.ts";
 import { spinBetweenToRef, turnAboutToRef } from "../../../../core/math/turn.ts";
 import { armSwing } from "./arm-swing.ts";
@@ -70,6 +70,24 @@ export interface RunCycleSettings {
   readonly cdSide: number;
   /** The stance ankle's inversion per m/s of sway. */
   readonly cvAnkleSide: number;
+  /**
+   * Along the heading, how far the swinging leg is drawn late in its swing (from `late`) to land
+   * its ankle `placeAhead` s of the body's speed ahead of the centre of mass: 0 the clip's swing, 1
+   * the hip and knee that put it there, the leg as two links in the heading's plane, between them
+   * blended. None, neither: the clip's swing, every run's own. The clip's knee reaching out late in
+   * the swing, not its thigh, sets where a sole lands: the thigh's feedback alone moves it little.
+   */
+  readonly place?: number;
+  readonly placeAhead?: number;
+  /**
+   * The trunk's balance, fed back where the run places its feet (`place`): per rad the pelvis has
+   * pitched forward past the lean asked, and past that its pitch's rate over `pitchLead` s, the
+   * ankle landed `pitchPlace` m further out, and the lean asked `pitchLean` rad less for each rad
+   * of it. None, none: a run that leans as asked whatever its trunk does.
+   */
+  readonly pitchPlace?: number;
+  readonly pitchLead?: number;
+  readonly pitchLean?: number;
   /** Offsets on the cycle's angles: the stance knee while it bears, the ankles, and the swinging hip. */
   readonly kneeAdd: number;
   readonly ankleAdd: number;
@@ -109,11 +127,15 @@ export function runCycleSettings(tuning: Partial<RunCycleSettings> = {}, base: R
   return { ...base, ...tuning };
 }
 
+/** The run's settings none of its records name, set together or not at all: none, the run's own swing. */
+const OPTIONAL_RUN = ["place", "placeAhead", "pitchPlace", "pitchLead", "pitchLean"] as const;
+
 /** Whether a run's settings are each finite and none missing or more, its times, its pace's rates and lead and the cycle's positive, and its shares of strength and `short` within (0, 1] and [0, 1]. */
 export function validRunCycle(run: RunCycleSettings): boolean {
   if (!run || typeof run !== "object" || Array.isArray(run)) return false;
   const { settle, pelvis, period, accel, brake, ahead, contact, stance, swing, ankle, hold, early, wait, paceMost, leanMost, short } = run;
-  return Object.keys(run).length === Object.keys(RUN_CYCLE).length && Object.keys(RUN_CYCLE).every(key => Object.hasOwn(run, key)) && (Object.values(run) as number[]).every(Number.isFinite)
+  return Object.keys(run).every((key) => Object.hasOwn(RUN_CYCLE, key) || OPTIONAL_RUN.some((known) => known === key)) && Object.keys(RUN_CYCLE).every(key => Object.hasOwn(run, key))
+    && (Object.values(run) as number[]).every(Number.isFinite) && (run.place === undefined) === (run.placeAhead === undefined) && (run.place === undefined || run.place >= 0 && run.place <= 1)
     && [settle, pelvis, period, accel, brake, ahead, contact].every((x) => x > 0) && [stance, swing, ankle, hold].every((x) => x > 0 && x <= 1)
     && early > 0 && early < 0.5 && wait >= 0 && paceMost >= 0 && leanMost >= 0 && short >= 0 && short <= 1;
 }
@@ -161,6 +183,9 @@ interface RunCycleMemory {
   trim: number;
   /** The order whose initial reference acceleration has completed, or none yet. */
   trimOrder: number | null;
+  /** The pelvis's forward pitch at the last step, rad, none (NaN) as the run begins; and the lean last asked before the trunk's balance took its share off (`pitchLean`). */
+  pitch: number;
+  asked: number;
   /** Whether each sole touched at the last step. */
   touching: { left: boolean; right: boolean };
   /** The pelvis's turn as the last step found it, for its spin; and the heading, rad, for its rate. */
@@ -280,7 +305,7 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
   const legs = { left: limbOf("left"), right: limbOf("right") };
   const legChannels = SIDES.flatMap(side => [...legs[side].hip, legs[side].knee, ...legs[side].ankle]);
   const neutral = (): RunSteer => ({ swingHip: 0, swingOut: 0, swingKnee: 0, swingAnkle: 0, stanceKnee: 0, stanceAnkle: 0, stanceRoll: 0, lean: 0, bank: 0, cadence: 0, pace: 0, effort: 0 });
-  const memory: RunCycleMemory = { phase: 0, waited: 0, pace: 0, trim: 0, trimOrder: null, touching: { left: true, right: true }, root: new Quaternion(), heading: 0, lean: 0, bank: 0, steer: neutral(), steps: 0 };
+  const memory: RunCycleMemory = { phase: 0, waited: 0, pace: 0, trim: 0, trimOrder: null, pitch: 0, asked: 0, touching: { left: true, right: true }, root: new Quaternion(), heading: 0, lean: 0, bank: 0, steer: neutral(), steps: 0 };
   const scratch = { up: new Vector3(), spin: new Vector3(), target: new Quaternion(), pitch: new Quaternion(), roll: new Quaternion(), error: new Vector3(), relative: new Vector3(),
     speeds: [0, 0, 0] as [number, number, number], rates: new Float64Array(muscles.channels.length), pushes: new Int32Array(muscles.channels.length) };
   const runner = armSwing(spec, settings.arms), brakeRunner = armSwing(spec, braking.arms), feet = { left: footOn(spec, "left"), right: footOn(spec, "right") };
@@ -314,6 +339,8 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
       memory.root.copyFrom(view.root.rotation);
       memory.heading = heading;
       memory.lean = settings.lean;
+      memory.asked = settings.lean;
+      memory.pitch = NaN;
       memory.bank = 0;
       memory.steer = neutral();
       memory.steps = 0;
@@ -354,6 +381,9 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
       const pitch = atan2(up.x * fx + up.z * fz, up.y), roll = atan2(up.x * rx + up.z * rz, up.y);
       const spin = spinBetweenToRef(memory.root, turn, dt, scratch.spin);
       memory.root.copyFrom(turn);
+      // How far, and how fast, the pelvis has pitched forward past the lean last asked (`pitchPlace`, `pitchLean`).
+      const tipped = pitch - memory.asked, tipping = dt > 0 && Number.isFinite(memory.pitch) ? (pitch - memory.pitch) / dt : 0;
+      memory.pitch = pitch;
       const pushes: { channel: string; sense: 1 | -1; level: number; speed: number }[] = [];
       scratch.pushes.fill(-1);
       const drive = (name: string, i: number, goal: number, level: number, more = 0): void => {
@@ -379,13 +409,23 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
       // The swinging leg: its thigh in the world, the clip's lean taken off, with the feedback late in its swing.
       at(ow);
       const feedback = ow >= p.late || ow < 0.5 ? p.cv * error + p.cd * ((c.x - a[0]!) * fx + (c.z - a[2]!) * fz) + memory.trim : 0;
-      drive(sw.names.hip[0], sw.hip[0], angle("hip") - sw.bind.hip - blended.lean + p.hipAdd + feedback + pitch + steer.swingHip, p.swing, rate("hip"));
-      const hp = dynamics.pivot(sw.hip[0]), height = Math.max(0.3, hp[1]! - Math.min(s.ends[feet.left]!.middle.y, s.ends[feet.right]!.middle.y));
+      const hp = dynamics.pivot(sw.hip[0]), ground = Math.min(s.ends[feet.left]!.middle.y, s.ends[feet.right]!.middle.y), height = Math.max(0.3, hp[1]! - ground);
+      // Placed (`place`), late in its swing the thigh and knee that land the ankle `placeAhead` s of the speed ahead of the centre of mass.
+      let thigh = angle("hip") - blended.lean, knee = angle("knee");
+      if (p.place !== undefined && p.placeAhead !== undefined && p.place > 0 && (ow >= p.late || ow < 0.5)) {
+        const kp = dynamics.pivot(sw.knee), ap = dynamics.pivot(sw.ankle[0]);
+        const upper = hypot(kp[0]! - hp[0]!, kp[1]! - hp[1]!, kp[2]! - hp[2]!), lower = hypot(ap[0]! - kp[0]!, ap[1]! - kp[1]!, ap[2]! - kp[2]!);
+        const ahead = (c.x - hp[0]!) * fx + (c.z - hp[2]!) * fz + along * p.placeAhead + (p.pitchPlace ?? 0) * (tipped + (p.pitchLead ?? 0) * tipping), down = Math.max(0.1, height - (a[1]! - ground));
+        const reach = Math.min(upper + lower - 1e-3, hypot(ahead, down)), cosine = (x: number): number => acos(Math.max(-1, Math.min(1, x)));
+        thigh += p.place * (atan2(ahead, down) + cosine((upper * upper + reach * reach - lower * lower) / (2 * upper * reach)) - thigh);
+        knee += p.place * (Math.PI - cosine((upper * upper + lower * lower - reach * reach) / (2 * upper * lower)) - knee);
+      }
+      drive(sw.names.hip[0], sw.hip[0], thigh - sw.bind.hip + p.hipAdd + feedback + pitch + steer.swingHip, p.swing, rate("hip"));
       const aside = ((c.x - hp[0]!) * rx + (c.z - hp[2]!) * rz + across * (p.contact / 2 + p.gainSide)) * out;
       const landOut = atan2(aside + p.width, height) + p.cdSide * ((c.x - a[0]!) * rx + (c.z - a[2]!) * rz) * out;
       drive(sw.names.hip[1], sw.hip[1], landOut + out * roll - sw.spread + steer.swingOut, p.swing);
       drive(sw.names.hip[2], sw.hip[2], 0, p.swing);
-      drive(sw.names.knee, sw.knee, angle("knee") - sw.bind.knee + steer.swingKnee, p.swing, rate("knee"));
+      drive(sw.names.knee, sw.knee, knee - sw.bind.knee + steer.swingKnee, p.swing, rate("knee"));
       drive(sw.names.ankle[0], sw.ankle[0], angle("ankle") - sw.bind.ankle + p.ankleAdd + steer.swingAnkle, p.swing, rate("ankle"));
       drive(sw.names.ankle[1], sw.ankle[1], 0, p.swing);
       // The leg on the stance side: knee and ankle on the cycle; its hip holds the pelvis while its sole bears.
@@ -394,7 +434,8 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
       drive(st.names.ankle[0], st.ankle[0], angle("ankle") - st.bind.ankle + p.ankleAdd + steer.stanceAnkle, p.ankle, rate("ankle"));
       drive(st.names.ankle[1], st.ankle[1], p.cvAnkleSide * across * out + steer.stanceRoll, p.ankle);
       if (bearing) {
-        const lean = p.lean - Math.max(-p.leanMost, Math.min(p.leanMost, p.leanGain * error)) + steer.lean;
+        const asked = p.lean - Math.max(-p.leanMost, Math.min(p.leanMost, p.leanGain * error)) + steer.lean, lean = asked - (p.pitchLean ?? 0) * tipped;
+        memory.asked = asked;
         // Leaning into the turn: to the right (about forward, negative) as the heading turns right.
         const roll = -p.bank * atan2(along * turning, STANDARD_GRAVITY.value) + steer.bank * out;
         memory.lean = lean; memory.bank = roll;

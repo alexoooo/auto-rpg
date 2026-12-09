@@ -136,9 +136,9 @@ export const createTableCells = perContext((context: GameContext) => {
       value: `${MOVE}: the Locomotion screen's walks eight ways at paces up to the body's fastest each way, runs, turns and shoves, its walks again in the gusts` },
     { name: "run", has: (body) => RUNNERS.includes(body),
       readings: body => body === "man"
-        ? [{ drill: "travel", protocol: "confirmation", subject: TABLE_MIND, judge: "orders", byLoadout: true }]
+        ? [{ drill: "travel", protocol: "eased-confirmation", subject: TABLE_MIND, judge: "orders", byLoadout: true }]
         : [{ drill: "locomotion", protocol: "run", subject: TABLE_MIND, judge: "orders", byLoadout: true }],
-      value: `${MOVE}: Warrior, the Travel drill's forward, directional, steering, corner, reversal and stop orders, a run from a walk, and places by a route with a corner and moved as it runs; Rogue, the Locomotion runs, the same three among them; calm and gusts, seeds 1 to 4` },
+      value: `${MOVE}: Warrior, the Travel drill's forward, directional, steering, corner, reversal and stop orders, a run from a walk, and places by a route with a corner and moved as it runs, held to the eased bar (nine tenths of the pace, still within 3 s of the stop); Rogue, the Locomotion runs, the same three among them; calm and gusts, seeds 1 to 4` },
     { name: "punch", has: struck("straight-punch"), readings: (body, loadout) => blowRungs("straight-punch", "fist", body, loadout),
       value: `${BLOW}; the fist's speed over its last 0.1 m beside it` },
     { name: "low-kick", has: struck("low-kick"), readings: (body, loadout) => [strikeRung("lying", "foot", "low-kick", body, loadout)],
