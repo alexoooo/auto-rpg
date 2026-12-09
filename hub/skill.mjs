@@ -516,12 +516,20 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       }
     }
     const read = lookedAt(s, code), looked = read?.look ? read : { ...await look(body, variation, cell), ...(read?.fights ? { fights: read.fights, from: read.from } : {}) };
+    // A commit landed as it was measured (another task's change, on the one tree they share): what was played is no longer the code, and a fight reading begun on it reads the new game against the old bank and fails. Measured again from the start, nothing recorded of it.
+    const moved = () => {
+      if (codeKey() === code) return false;
+      errors.set(id, `the code moved as it was measured (${repo.head().slice(0, 9)}): measured again`);
+      queue(id);
+      return true;
+    };
+    if (moved()) return;
     if (looked.failed && !change) {
       record({ type: "measured", at: now(), task: id, of: "baseline", commit, code, look: null, failed: looked.failed, seconds: seconds(), ...NOTHING });
       return void commitRecord(`${id} measured: its look failed, ${looked.failed}`);
     }
     const fought = looked.failed ? undefined : looked.fights ?? await fightsAt(s.task, code, change ? fightsOn(s)?.game ?? null : null);
-    if (unclean(id, true)) return;
+    if (unclean(id, true) || moved()) return;
     // Its fights against another code's, state by state, where both were read.
     const pairedWith = (other) => fought && !fought.failed ? pairedOver(statesOf(other), statesOf({ task: id, code, fights: fought })) : null;
     const against = change ? pairedWith(s.baseline) : null, drill = looked.failed ? [] : drillSaid(id, code, looked, change ? s.baseline : null, fightsOn(s)?.game ?? null);
