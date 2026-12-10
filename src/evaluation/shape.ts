@@ -18,11 +18,18 @@ export { SHAPES, type ShapeName, type ShapeValues } from "./shapes.ts";
 
 /** Seconds from the start before a shape is read: its body set off. */
 const AFTER = 1;
+/**
+ * Seconds its travel is averaged over, about a stride: its pace and the way it goes. A walk's
+ * centre sways from foot to foot, its velocity's way wobbling some 20 deg at 0.5 m/s; read along
+ * that, the hands' and feet's spacing across the body read as a swing, against each other
+ * (strides' counter-swing read -0.84 where along its mean way it was 0.57).
+ */
+const TRAVEL = 1;
 /** The segments a trunk's lean is read between, and a body's hands, by side. */
 const TRUNK = ["lowerTrunk", "upperTrunk"] as const, HAND = (side: string) => `hand.${side}`, KNEE = (side: string) => `knee.${side}`;
 
 /**
- * **A shape reader** of `body` travelling at `pace` (m/s, its low and high: a motion's, `SHAPES`),
+ * **A shape reader** of `body` travelling at `pace` (m/s, its low and high: a motion's, `SHAPES`), its travel averaged over a stride (`TRAVEL`),
  * read after each step (`step`, the world's seconds) and summed up (`values`). Null where the body has no trunk, hands and knees by those names: a shape it does not
  * read.
  */
@@ -31,7 +38,7 @@ export function shapeReader(body: ReadBody, hz: number, pace: readonly [number, 
   const hands = sides.map((side) => body.segments.get(HAND(side))), knees = sides.map((side) => body.joints.get(KNEE(side)));
   if (feet.length !== 2 || trunk.some((s) => !s) || hands.some((s) => !s) || knees.some((j) => !j)) return null;
   const parts = [...body.segments.values()], mass = massOf(parts), upright = uprightness(body);
-  const centre = new Vector3(), velocity = new Vector3(), work = new Vector3(), angles: number[] = [];
+  const centre = new Vector3(), velocity = new Vector3(), work = new Vector3(), travel = { x: 0, z: 0 }, angles: number[] = [];
   const touching = (side: "left" | "right") => feet.find((f) => f.side === side)!.contactParts.some((part) =>
     part.chain.every((joint) => joint.attached()) && body.physics.contactsOf(part.segment.body).some((contact) => groundContact(contact, .5)));
   const was = { left: true, right: true }, kneeMost = { left: 0, right: 0 };
@@ -42,10 +49,12 @@ export function shapeReader(body: ReadBody, hz: number, pace: readonly [number, 
   return {
     step(now) {
       massCentreToRef(parts, mass, centre, work, velocity);
-      const speed = hypot(velocity.x, velocity.z), on = { left: touching("left"), right: touching("right") };
+      const share = Math.min(1, 1 / (hz * TRAVEL));
+      travel.x += (velocity.x - travel.x) * share; travel.z += (velocity.z - travel.z) * share;
+      const speed = hypot(travel.x, travel.z), on = { left: touching("left"), right: touching("right") };
       const reading = now >= AFTER && speed >= pace[0] && speed <= pace[1] && !upright.fallen();
       if (reading) {
-        const dx = velocity.x / speed, dz = velocity.z / speed;
+        const dx = travel.x / speed, dz = travel.z / speed;
         time += 1 / hz;
         if (!on.left && !on.right) flight += 1 / hz;
         if (on.left && on.right) both += 1 / hz;
