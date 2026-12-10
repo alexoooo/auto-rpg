@@ -339,7 +339,7 @@ export function walkRun(body: Body, given: WalkRunSettings = WALK_RUN, givenRun:
       aim.lean = cycle.state.lean;
       aim.bank = cycle.state.bank;
       const assist = steady.ask(view, aim, memory.assisted, dt);
-      return { kind: "drive", posture: driven.posture, pushes: driven.pushes, ...(assist ? { assist } : {}) };
+      return { kind: "drive", posture: driven.posture, pushes: driven.pushes, ...(driven.paths ? { paths: driven.paths } : {}), ...(assist ? { assist } : {}) };
     },
   };
 }

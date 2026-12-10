@@ -1,7 +1,7 @@
 import { Quaternion, Vector3 } from "../../../../core/math/vector.ts";
 import cycles from "../../../../../assets/skills/locomotion/cycle-run/run-cycle.json" with { type: "json" };
 import type { Body, BodyView } from "../../../../control/body.ts";
-import type { MusclePush } from "../../../../control/motor.ts";
+import type { FreedomPath, MusclePush } from "../../../../control/motor.ts";
 import type { Pose } from "../../../../core/bodies/spec/pose.ts";
 
 import { acos, atan2, cos, hypot, sin } from "../../../../core/math/real.ts";
@@ -129,6 +129,12 @@ export interface RunCycleSettings {
    * body has passed where it was put. None, the clock's.
    */
   readonly flies?: number;
+  /**
+   * The shoulders' flexions carried along paths, their swing's rate and acceleration fed forward and
+   * followed at `armPaths` s' response: a posture alone follows its servo's time late, a quarter of
+   * a running cycle behind the legs, and the arms do not counter them. None, as posture.
+   */
+  readonly armPaths?: number;
   /** The arms' swing against the legs (`armSwing`) and the elbows' bend. */
   readonly arms: number;
   readonly elbow: number;
@@ -162,7 +168,7 @@ export function runCycleSettings(tuning: Partial<RunCycleSettings> = {}, base: R
 }
 
 /** The run's settings none of its records name, set together or not at all: none, the run's own swing. */
-const OPTIONAL_RUN = ["place", "placeAhead", "placeGain", "pitchPlace", "pitchLead", "pitchLean", "travels", "stepBrake", "flies"] as const;
+const OPTIONAL_RUN = ["place", "placeAhead", "placeGain", "pitchPlace", "pitchLead", "pitchLean", "travels", "stepBrake", "flies", "armPaths"] as const;
 
 /** Whether a run's settings are each finite and none missing or more, its times, its pace's rates and lead and the cycle's positive, and its shares of strength and `short` within (0, 1] and [0, 1]. */
 export function validRunCycle(run: RunCycleSettings): boolean {
@@ -171,7 +177,7 @@ export function validRunCycle(run: RunCycleSettings): boolean {
   return Object.keys(run).every((key) => Object.hasOwn(RUN_CYCLE, key) || OPTIONAL_RUN.some((known) => known === key)) && Object.keys(RUN_CYCLE).every(key => Object.hasOwn(run, key))
     && (Object.values(run) as number[]).every(Number.isFinite) && (run.place === undefined) === (run.placeAhead === undefined) && (run.place === undefined || run.place >= 0 && run.place <= 1)
     && [settle, pelvis, period, accel, brake, ahead, contact].every((x) => x > 0) && [stance, swing, ankle, hold].every((x) => x > 0 && x <= 1)
-    && (run.travels === undefined || run.travels > 0 && run.travels <= 1) && (run.stepBrake === undefined || run.stepBrake > 0) && (run.flies === undefined || run.flies > 0) && early > 0 && early < 0.5 && wait >= 0 && paceMost >= 0 && leanMost >= 0 && short >= 0 && short <= 1;
+    && (run.travels === undefined || run.travels > 0 && run.travels <= 1) && (run.stepBrake === undefined || run.stepBrake > 0) && (run.flies === undefined || run.flies > 0) && (run.armPaths === undefined || run.armPaths > 0) && early > 0 && early < 0.5 && wait >= 0 && paceMost >= 0 && leanMost >= 0 && short >= 0 && short <= 1;
 }
 
 /** A clip's cycle as `research/skills/locomotion/walk-run/run-cycle.mjs` writes it (`assets/skills/locomotion/cycle-run/run-cycle.json`): its leg's three series and when its sole leaves. */
@@ -234,6 +240,9 @@ interface RunCycleMemory {
   /** The centre of mass's height as a sole last landed, m, NaN none yet; and the pace held from that landing on the order to stand (`stepBrake`), NaN none. */
   landed: number;
   stepPace: number;
+  /** Each shoulder's flexion carried last step (`armPaths`) and its rate, NaN none, and whether by the braking cycle's swing. */
+  arms: Record<Side, { angle: number; rate: number }>;
+  armsBraking: boolean;
 }
 
 /** Feedback offsets on the swinging and bearing legs, pelvis, cadence, blend pace and effort. */
@@ -275,7 +284,7 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
   /** The pace it runs at, m/s. */
   readonly pace: number;
   /** One step toward `asked` m/s along `heading`: the legs' pushes and the arms' posture; and the sole that landed, if one did. */
-  drive(view: BodyView, dt: number, heading: number, asked: number): { readonly posture: Pose; readonly pushes: MusclePush[]; readonly landed: Side | null };
+  drive(view: BodyView, dt: number, heading: number, asked: number): { readonly posture: Pose; readonly pushes: MusclePush[]; readonly landed: Side | null; readonly paths?: Readonly<Record<string, FreedomPath>> };
 } {
   if (trim !== "continuous" && trim !== "at-pace" && trim !== "after-pace") throw new Error("run trim is continuous, at-pace or after-pace");
   const muscles = body.muscles, dynamics = muscles.dynamics, spec = body.built.spec;
@@ -343,7 +352,7 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
   const legs = { left: limbOf("left"), right: limbOf("right") };
   const legChannels = SIDES.flatMap(side => [...legs[side].hip, legs[side].knee, ...legs[side].ankle]);
   const neutral = (): RunSteer => ({ swingHip: 0, swingOut: 0, swingKnee: 0, swingAnkle: 0, stanceKnee: 0, stanceAnkle: 0, stanceRoll: 0, lean: 0, bank: 0, cadence: 0, pace: 0, effort: 0 });
-  const memory: RunCycleMemory = { phase: 0, waited: 0, pace: 0, trim: 0, trimOrder: null, pitch: 0, asked: 0, touching: { left: true, right: true }, root: new Quaternion(), heading: 0, lean: 0, bank: 0, steer: neutral(), steps: 0, landed: NaN, stepPace: NaN };
+  const memory: RunCycleMemory = { phase: 0, waited: 0, pace: 0, trim: 0, trimOrder: null, pitch: 0, asked: 0, touching: { left: true, right: true }, root: new Quaternion(), heading: 0, lean: 0, bank: 0, steer: neutral(), steps: 0, landed: NaN, stepPace: NaN, arms: { left: { angle: NaN, rate: NaN }, right: { angle: NaN, rate: NaN } }, armsBraking: false };
   const scratch = { up: new Vector3(), spin: new Vector3(), target: new Quaternion(), pitch: new Quaternion(), roll: new Quaternion(), error: new Vector3(), relative: new Vector3(),
     speeds: [0, 0, 0] as [number, number, number], rates: new Float64Array(muscles.channels.length), pushes: new Int32Array(muscles.channels.length) };
   const runner = armSwing(spec, settings.arms), brakeRunner = armSwing(spec, braking.arms), feet = { left: footOn(spec, "left"), right: footOn(spec, "right") };
@@ -384,6 +393,7 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
       memory.steps = 0;
       memory.landed = NaN;
       memory.stepPace = NaN;
+      for (const side of SIDES) memory.arms[side].angle = memory.arms[side].rate = NaN;
     },
     drive(view, dt, heading, asked) {
       const s = view.stance, c = s.centre, v = s.velocity;
@@ -394,11 +404,13 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
       memory.steps += 1;
       const p = asked === 0 || asked < memory.pace ? braking : settings;
       memory.pace += Math.max(-p.brake * dt, Math.min(p.accel * dt, Math.min(asked, along + p.ahead) - memory.pace));
-      // On the order to stand, each step's pace is the body's as its sole lands less a step's brake (`stepBrake`).
+      // On the order to stand, each step's pace is the body's as its sole lands less a step's brake
+      // (`stepBrake`); the stance the order finds keeps the pace it had, at most the body's.
       const stopping = asked <= 0, lands = SIDES.some((side) => touching(view, side) && !memory.touching[side]);
       if (!stopping || p.stepBrake === undefined) memory.stepPace = NaN;
       else {
-        if (lands || !Number.isFinite(memory.stepPace)) memory.stepPace = Math.max(0, along - p.stepBrake);
+        if (lands) memory.stepPace = Math.max(0, along - p.stepBrake);
+        else if (!Number.isFinite(memory.stepPace)) memory.stepPace = Math.min(memory.pace, along);
         memory.pace = memory.stepPace;
       }
       blend(memory.pace + steer.pace, p);
@@ -521,9 +533,22 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
       }
       // The arms swing at the sides, neither drawn in nor out (`RUN_ARMS`), whatever the guard holds.
       const swung = (p === braking ? brakeRunner : runner)(view, heading, { step: null, swung: 0, off: false });
-      const posture: Pose = { "shoulder.left flexion": swung["shoulder.left flexion"]!, "shoulder.right flexion": swung["shoulder.right flexion"]!,
-        "shoulder.left abduction": RUN_ARMS.abduction, "shoulder.right abduction": RUN_ARMS.abduction, "elbow.left flexion": p.elbow, "elbow.right flexion": p.elbow };
-      return { posture, pushes, landed };
+      const arms: Pose = { "shoulder.left abduction": RUN_ARMS.abduction, "shoulder.right abduction": RUN_ARMS.abduction, "elbow.left flexion": p.elbow, "elbow.right flexion": p.elbow };
+      if (p.armPaths === undefined) {
+        const posture: Pose = { "shoulder.left flexion": swung["shoulder.left flexion"]!, "shoulder.right flexion": swung["shoulder.right flexion"]!, ...arms };
+        return { posture, pushes, landed };
+      }
+      // Carried along paths (`armPaths`), each rate and acceleration by the step's difference, from rest where its swing changed.
+      const paths: Record<string, FreedomPath> = {}, fresh = memory.armsBraking !== (p === braking);
+      memory.armsBraking = p === braking;
+      for (const side of SIDES) {
+        const name = `shoulder.${side} flexion`, angle = swung[name]!, last = memory.arms[side];
+        const rate = fresh || !Number.isFinite(last.angle) ? 0 : (angle - last.angle) / dt;
+        paths[name] = { angle, rate, acceleration: fresh || !Number.isFinite(last.rate) ? 0 : (rate - last.rate) / dt, seconds: p.armPaths };
+        last.angle = angle;
+        last.rate = rate;
+      }
+      return { posture: arms, pushes, landed, paths };
     },
   };
 }
