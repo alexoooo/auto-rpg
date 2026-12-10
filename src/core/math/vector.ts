@@ -154,6 +154,22 @@ export class Vector3 {
     return [this.x, this.y, this.z];
   }
 
+  /** Write x, y and z into `array` from `index` on. */
+  toArray(array: Float64Array, index: number): this {
+    array[index] = this.x;
+    array[index + 1] = this.y;
+    array[index + 2] = this.z;
+    return this;
+  }
+
+  /** Take x, y and z from `array`, from `offset` on. */
+  fromArray(array: Float64Array, offset: number): this {
+    this.x = array[offset]!;
+    this.y = array[offset + 1]!;
+    this.z = array[offset + 2]!;
+    return this;
+  }
+
   static Dot(left: Vector3, right: Vector3): number {
     return left.x * right.x + left.y * right.y + left.z * right.z;
   }
@@ -292,6 +308,24 @@ export class Quaternion {
 
   asArray(): [number, number, number, number] {
     return [this.x, this.y, this.z, this.w];
+  }
+
+  /** Write x, y, z and w into `array` from `index` on. */
+  toArray(array: Float64Array, index: number): this {
+    array[index] = this.x;
+    array[index + 1] = this.y;
+    array[index + 2] = this.z;
+    array[index + 3] = this.w;
+    return this;
+  }
+
+  /** Take x, y, z and w from `array`, from `index` on. */
+  fromArray(array: Float64Array, index: number): this {
+    this.x = array[index]!;
+    this.y = array[index + 1]!;
+    this.z = array[index + 2]!;
+    this.w = array[index + 3]!;
+    return this;
   }
 
   static Identity(): Quaternion {

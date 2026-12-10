@@ -469,11 +469,19 @@ layers (`src/minds/motor-layers.ts`), the motor (`src/control/motor.ts`) and the
   in place of a `loaded()` of its own. `Run` (`src/game/dungeon/run.ts`) shows its senses in a
   load hook of its own; no tracked file loads a Crypt run, so that hook does not run. It is
   left as it is.
-- [ ] **Sense frames by named offsets** (`src/core/world/senses.ts`,
+- [x] **Sense frames by named offsets** (`src/core/world/senses.ts`,
   `src/minds/seat/mirror-channel.ts`). The layout written three times as matching `k++` runs
   (`frameLength`, `read`, `show`) is one table of offsets, as `rapier.ts` has for its contacts.
   The arrays stay flat. Minds run apart read these frames: the test that plays a bout apart
   and in one thread to the same poses is named in the commit, or written first.
+
+  *Landed.* There was no such test, so it was written first (`tests/minds/contract.test.mjs`,
+  "a bout plays to the same poses with its minds on worker threads as in the world's thread").
+  There are two layouts and so two tables: the hub's frame holds a segment's configuration
+  last, the mirror's numbers hold it first, and both are saved state, so making them one
+  would reshape every fight's save. A vector is written to and taken from an array by
+  `toArray` and `fromArray` (`src/core/math/vector.ts`), Babylon's members. The mirror's other
+  runs (its own segments, joints, assist, contacts, sensed objects) are still counted by hand.
 
 ## 3. Skills
 

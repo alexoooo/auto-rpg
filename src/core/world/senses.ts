@@ -49,12 +49,24 @@ export function clockSenses(world: World): () => Senses {
 }
 
 /**
- * How many numbers one reading of a body of `segments` holds, in the order `read` writes them and
- * `show` takes them: each segment's position, turn, centre, velocity, spin and configuration or
- * `OFF_BODY`, then the centre of the parts on the body, its velocity, whether it is out, whether
- * it is down, its life and its observation time.
+ * A segment's numbers in a frame (`SEGMENT` apiece), each by where it starts: its position, turn,
+ * centre, velocity and spin, then its configuration's code (`configurationCode`) or `OFF_BODY`.
+ * A numeric layout.
  */
-function frameLength(segments: number): number { return (3 + 4 + 3 + 3 + 3 + 1) * segments + 3 + 3 + 1 + 1 + 1 + 1; }
+const SEGMENT_AT = { position: 0, rotation: 3, centre: 7, velocity: 10, spin: 13, configuration: 16 } as const;
+const SEGMENT = 17;
+/**
+ * A body's own numbers in a frame, after its segments' (`BODY` in all), each by where it starts:
+ * the centre of the parts on it and that centre's velocity, whether it is out, whether it is
+ * down, its life and its observation time. A numeric layout.
+ */
+const BODY_AT = { centre: 0, velocity: 3, out: 6, down: 7, life: 8, time: 9 } as const;
+const BODY = 10;
+
+/** How many numbers one frame of a body of `segments` segments holds: each segment's, then the body's own. */
+function frameLength(segments: number): number {
+  return SEGMENT * segments + BODY;
+}
 
 /**
  * **The one layer between the world and every mind's `Senses`.** In the step's sensing phase
@@ -73,51 +85,79 @@ export function createSenses(world: World, clock?: { readonly begins: number; re
   // The longest reaction time of any body carried, steps: every body's frames hold that many steps back.
   let longest = 0;
 
-  /** `entry`'s body as it stands, into `frame`: each segment, then the centre of the parts on it, its velocity, whether it is out, whether it is down, its life and its observation time. */
+  /**
+   * `entry`'s body as it stands, into `frame`: each segment's numbers (`SEGMENT_AT`), then the
+   * body's own (`BODY_AT`), its centre and velocity those of the parts still on it.
+   */
   const read = (entry: Carried, frame: Float64Array, out: boolean, down: boolean, life: number): void => {
-    let k = 0, mass = 0, cx = 0, cy = 0, cz = 0, vx = 0, vy = 0, vz = 0;
-    for (const segment of entry.segments) {
-      const at = segment.pose.position, q = segment.pose.rotation, m = segment.rigid.mass;
+    // The mass of the parts on the body, and their centres and velocities weighted by it. They are
+    // scalars because this runs for every body in every step, and must allocate nothing.
+    let mass = 0;
+    let cx = 0;
+    let cy = 0;
+    let cz = 0;
+    let vx = 0;
+    let vy = 0;
+    let vz = 0;
+    for (let i = 0; i < entry.segments.length; i++) {
+      const segment = entry.segments[i]!;
+      const segmentAt = SEGMENT * i;
       centreOfToRef(segment, p);
       segment.body.linearVelocityToRef(v);
       segment.body.angularVelocityToRef(w);
-      frame[k++] = at.x; frame[k++] = at.y; frame[k++] = at.z;
-      frame[k++] = q.x; frame[k++] = q.y; frame[k++] = q.z; frame[k++] = q.w;
-      frame[k++] = p.x; frame[k++] = p.y; frame[k++] = p.z;
-      frame[k++] = v.x; frame[k++] = v.y; frame[k++] = v.z;
-      frame[k++] = w.x; frame[k++] = w.y; frame[k++] = w.z;
-      if (!entry.attached(segment)) { frame[k++] = OFF_BODY; continue; }
-      frame[k++] = configurationCode(segment.spec, segment.configuration?.applied);
-      mass += m; cx += m * p.x; cy += m * p.y; cz += m * p.z; vx += m * v.x; vy += m * v.y; vz += m * v.z;
+      segment.pose.position.toArray(frame, segmentAt + SEGMENT_AT.position);
+      segment.pose.rotation.toArray(frame, segmentAt + SEGMENT_AT.rotation);
+      p.toArray(frame, segmentAt + SEGMENT_AT.centre);
+      v.toArray(frame, segmentAt + SEGMENT_AT.velocity);
+      w.toArray(frame, segmentAt + SEGMENT_AT.spin);
+      if (!entry.attached(segment)) {
+        frame[segmentAt + SEGMENT_AT.configuration] = OFF_BODY;
+        continue;
+      }
+      frame[segmentAt + SEGMENT_AT.configuration] = configurationCode(segment.spec, segment.configuration?.applied);
+      const m = segment.rigid.mass;
+      mass += m;
+      cx += m * p.x;
+      cy += m * p.y;
+      cz += m * p.z;
+      vx += m * v.x;
+      vy += m * v.y;
+      vz += m * v.z;
     }
-    frame[k++] = cx / mass; frame[k++] = cy / mass; frame[k++] = cz / mass;
-    frame[k++] = vx / mass; frame[k++] = vy / mass; frame[k++] = vz / mass;
-    frame[k++] = out ? 1 : 0;
-    frame[k++] = down ? 1 : 0;
-    frame[k++] = life;
-    frame[k++] = world.time;
+    const bodyAt = SEGMENT * entry.segments.length;
+    frame[bodyAt + BODY_AT.centre] = cx / mass;
+    frame[bodyAt + BODY_AT.centre + 1] = cy / mass;
+    frame[bodyAt + BODY_AT.centre + 2] = cz / mass;
+    frame[bodyAt + BODY_AT.velocity] = vx / mass;
+    frame[bodyAt + BODY_AT.velocity + 1] = vy / mass;
+    frame[bodyAt + BODY_AT.velocity + 2] = vz / mass;
+    frame[bodyAt + BODY_AT.out] = out ? 1 : 0;
+    frame[bodyAt + BODY_AT.down] = down ? 1 : 0;
+    frame[bodyAt + BODY_AT.life] = life;
+    frame[bodyAt + BODY_AT.time] = world.time;
   };
-  /** `frame` of `entry` into what one of its showings (`Shown`) shows. */
+  /** `frame` of `entry` into what one of its showings (`Shown`) shows: the numbers `read` wrote, each taken from where it wrote it. */
   const show = (entry: Carried, frame: Float64Array, { view, sense }: Shown): void => {
-    let k = 0;
     for (let i = 0; i < view.all.length; i++) {
       const s = view.all[i]!;
-      s.position.set(frame[k++]!, frame[k++]!, frame[k++]!);
-      s.rotation.set(frame[k++]!, frame[k++]!, frame[k++]!, frame[k++]!);
-      s.centre.set(frame[k++]!, frame[k++]!, frame[k++]!);
-      s.velocity.set(frame[k++]!, frame[k++]!, frame[k++]!);
-      s.spin.set(frame[k++]!, frame[k++]!, frame[k++]!);
-      const pose = frame[k++]!;
+      const segmentAt = SEGMENT * i;
+      s.position.fromArray(frame, segmentAt + SEGMENT_AT.position);
+      s.rotation.fromArray(frame, segmentAt + SEGMENT_AT.rotation);
+      s.centre.fromArray(frame, segmentAt + SEGMENT_AT.centre);
+      s.velocity.fromArray(frame, segmentAt + SEGMENT_AT.velocity);
+      s.spin.fromArray(frame, segmentAt + SEGMENT_AT.spin);
+      const pose = frame[segmentAt + SEGMENT_AT.configuration]!;
       view.mark(i, pose !== OFF_BODY);
       if (pose >= 0) s.configuration = configurationAt(entry.segments[i]!.spec, pose);
     }
     sense.segments = view.settle();
-    sense.centre.set(frame[k++]!, frame[k++]!, frame[k++]!);
-    sense.velocity.set(frame[k++]!, frame[k++]!, frame[k++]!);
-    sense.out = frame[k++] === 1;
-    sense.down = frame[k++] === 1;
-    sense.life = frame[k++]!;
-    sense.time = frame[k++]!;
+    const bodyAt = SEGMENT * view.all.length;
+    sense.centre.fromArray(frame, bodyAt + BODY_AT.centre);
+    sense.velocity.fromArray(frame, bodyAt + BODY_AT.velocity);
+    sense.out = frame[bodyAt + BODY_AT.out] === 1;
+    sense.down = frame[bodyAt + BODY_AT.down] === 1;
+    sense.life = frame[bodyAt + BODY_AT.life]!;
+    sense.time = frame[bodyAt + BODY_AT.time]!;
   };
   /** Each of `entry`'s showings from the frame as many steps old as the reaction time it is shown at. */
   const showAll = (entry: Carried): void => {

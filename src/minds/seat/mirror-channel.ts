@@ -85,10 +85,24 @@ const CONTACT = 10;
 const PAIR = 9;
 /** A manifold's numbers before its points: the other, the fixed, mine, theirs, normal 3, impulse, its points' count. */
 const MANIFOLD = 9;
-/** A sensed segment's numbers, each of its body's spec's: its configuration (`configurationCode`, -1 none, `OFF_BODY` off its body), position 3, turn 4, centre 3, velocity 3, spin 3. */
+/**
+ * A sensed segment's numbers (`SENSED_SEGMENT` apiece, one run for each segment of its body's
+ * spec), each by where it starts: its configuration (`configurationCode`, -1 none, `OFF_BODY` off
+ * its body), then its position, turn, centre, velocity and spin. A numeric layout.
+ */
+const SENSED_SEGMENT_AT = { configuration: 0, position: 1, rotation: 4, centre: 8, velocity: 11, spin: 14 } as const;
 const SENSED_SEGMENT = 17;
-/** A sensed body's numbers after its segments: centre 3, velocity 3, out, down, life, time (NaN unread). */
+/**
+ * A sensed body's own numbers, after its segments' (`SENSED_BODY` in all), each by where it
+ * starts: its centre and velocity, whether it is out, whether it is down, its life and its
+ * observation time (NaN where none was read). A numeric layout.
+ */
+const SENSED_BODY_AT = { centre: 0, velocity: 3, out: 6, down: 7, life: 8, time: 9 } as const;
 const SENSED_BODY = 10;
+/** How many numbers a sensed body of `segments` segments holds: each segment's, then the body's own. */
+function sensedLength(segments: number): number {
+  return SENSED_SEGMENT * segments + SENSED_BODY;
+}
 /** A sensed object's numbers: its key, time, mass, position 3, turn 4, centre 3, velocity 3, spin 3. */
 const SENSED_OBJECT = 19;
 
@@ -239,14 +253,32 @@ export function mirrorWriter(built: BuiltBody, statics: MirrorStatics, clock: { 
         others.set(other.id, key = others.size);
         channel.told.push({ kind: "other", key, id: other.id, side: other.side, spec: other.spec });
       }
-      room(1 + SENSED_SEGMENT * other.spec.segments.length + SENSED_BODY);
+      room(1 + sensedLength(other.spec.segments.length));
       put(key);
+      const into = channel.inbound;
       for (const segment of other.spec.segments) {
         const s = other.segments.get(segment.name);
-        if (s) { put(configurationCode(segment, s.configuration)); vec(s.position); quat(s.rotation); vec(s.centre); vec(s.velocity); vec(s.spin); }
-        else { put(OFF_BODY); for (let i = 1; i < SENSED_SEGMENT; i++) put(0); }
+        if (s) {
+          into[k + SENSED_SEGMENT_AT.configuration] = configurationCode(segment, s.configuration);
+          s.position.toArray(into, k + SENSED_SEGMENT_AT.position);
+          s.rotation.toArray(into, k + SENSED_SEGMENT_AT.rotation);
+          s.centre.toArray(into, k + SENSED_SEGMENT_AT.centre);
+          s.velocity.toArray(into, k + SENSED_SEGMENT_AT.velocity);
+          s.spin.toArray(into, k + SENSED_SEGMENT_AT.spin);
+        } else {
+          // A segment off its body is told by its code alone: its other numbers are zero.
+          into.fill(0, k, k + SENSED_SEGMENT);
+          into[k + SENSED_SEGMENT_AT.configuration] = OFF_BODY;
+        }
+        k += SENSED_SEGMENT;
       }
-      vec(other.centre); vec(other.velocity); put(other.out ? 1 : 0); put(other.down ? 1 : 0); put(other.life); put(other.time ?? NaN);
+      other.centre.toArray(into, k + SENSED_BODY_AT.centre);
+      other.velocity.toArray(into, k + SENSED_BODY_AT.velocity);
+      into[k + SENSED_BODY_AT.out] = other.out ? 1 : 0;
+      into[k + SENSED_BODY_AT.down] = other.down ? 1 : 0;
+      into[k + SENSED_BODY_AT.life] = other.life;
+      into[k + SENSED_BODY_AT.time] = other.time ?? NaN;
+      k += SENSED_BODY;
     }
     const sensed = senses.objects;
     room(1); put(sensed === undefined ? -1 : sensed.length);
@@ -561,7 +593,7 @@ export function mirrorBody(statics: MirrorStatics, channel: MirrorChannel): Mirr
       }
       sensesAt = k;
       const count = a[k++]!;
-      for (let i = 0; i < count; i++) k += 1 + shown.get(a[k]!)!.spec.segments.length * SENSED_SEGMENT + SENSED_BODY;
+      for (let i = 0; i < count; i++) k += 1 + sensedLength(shown.get(a[k]!)!.spec.segments.length);
       const sensed = a[k++]!;
       if (sensed > 0) k += sensed * SENSED_OBJECT;
       if (statics.labelled) {
@@ -579,7 +611,7 @@ export function mirrorBody(statics: MirrorStatics, channel: MirrorChannel): Mirr
       const count = a[k++]!, bodies = seen.others;
       bodies.length = count;
       for (let i = 0; i < count; i++) {
-        const other = shown.get(a[k++]!)!, length = other.spec.segments.length * SENSED_SEGMENT + SENSED_BODY;
+        const other = shown.get(a[k++]!)!, length = sensedLength(other.spec.segments.length);
         let body = bodies[i];
         if (body?.id !== other.id || body.numbers.length !== length) bodies[i] = body = { id: other.id, numbers: new Float64Array(length) };
         body.numbers.set(a.subarray(k, k + length));
@@ -604,23 +636,28 @@ export function mirrorBody(statics: MirrorStatics, channel: MirrorChannel): Mirr
         const known = shownBy.get(id);
         if (!known) continue;
         const { other, view } = known;
-        let k = 0;
         for (let i = 0; i < view.all.length; i++) {
-          const s = view.all[i]!, pose = a[k]!;
+          const s = view.all[i]!;
+          const segmentAt = SENSED_SEGMENT * i;
+          const pose = a[segmentAt + SENSED_SEGMENT_AT.configuration]!;
           view.mark(i, pose !== OFF_BODY);
           if (pose >= 0) s.configuration = configurationAt(other.spec.segments[i]!, pose);
-          s.position.set(a[k + 1]!, a[k + 2]!, a[k + 3]!);
-          s.rotation.set(a[k + 4]!, a[k + 5]!, a[k + 6]!, a[k + 7]!);
-          s.centre.set(a[k + 8]!, a[k + 9]!, a[k + 10]!);
-          s.velocity.set(a[k + 11]!, a[k + 12]!, a[k + 13]!);
-          s.spin.set(a[k + 14]!, a[k + 15]!, a[k + 16]!);
-          k += SENSED_SEGMENT;
+          s.position.fromArray(a, segmentAt + SENSED_SEGMENT_AT.position);
+          s.rotation.fromArray(a, segmentAt + SENSED_SEGMENT_AT.rotation);
+          s.centre.fromArray(a, segmentAt + SENSED_SEGMENT_AT.centre);
+          s.velocity.fromArray(a, segmentAt + SENSED_SEGMENT_AT.velocity);
+          s.spin.fromArray(a, segmentAt + SENSED_SEGMENT_AT.spin);
         }
         other.segments = view.settle();
-        other.centre.set(a[k]!, a[k + 1]!, a[k + 2]!);
-        other.velocity.set(a[k + 3]!, a[k + 4]!, a[k + 5]!);
-        other.out = a[k + 6] === 1; other.down = a[k + 7] === 1; other.life = a[k + 8]!;
-        if (Number.isNaN(a[k + 9])) delete other.time; else other.time = a[k + 9]!;
+        const bodyAt = SENSED_SEGMENT * view.all.length;
+        other.centre.fromArray(a, bodyAt + SENSED_BODY_AT.centre);
+        other.velocity.fromArray(a, bodyAt + SENSED_BODY_AT.velocity);
+        other.out = a[bodyAt + SENSED_BODY_AT.out] === 1;
+        other.down = a[bodyAt + SENSED_BODY_AT.down] === 1;
+        other.life = a[bodyAt + SENSED_BODY_AT.life]!;
+        const time = a[bodyAt + SENSED_BODY_AT.time]!;
+        if (Number.isNaN(time)) delete other.time;
+        else other.time = time;
         others.push(other);
       }
     },
