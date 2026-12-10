@@ -47,6 +47,7 @@ import "../../../../tests/harness/preload-data.mjs";
 import poses from "../../../../assets/research/posture-holds.json" with { type: "json" };
 import { stockBody } from "../../../../src/app/stock-body.ts";
 import { pendingControl } from "../../../minds/pending-control.mjs";
+import { plainHandle } from "../../../../src/minds/mind.ts";
 import { buildBody } from "../../../../src/core/bodies/build/build-body.ts";
 import { loadEngine } from "../../../../src/core/physics/engines.ts";
 import { humanoidSpec } from "../../../../src/core/bodies/human/spec.ts";
@@ -94,10 +95,10 @@ export async function regain({ model = "man", held = "empty", seed, variant = {}
     const regaining = crouchRegain(own, view, variant);
     const pending = pendingControl(own.muscles.channels.length);
     control = regaining.control;
-    return { name: "crouch regain", has: () => "crouch regain", dispose() {}, mind: {
+    return plainHandle("crouch regain", {
       state: { regain: regaining.state, pending: pending.state }, wants: () => control.on, begin() {}, end() {}, act: pending.act, interrupt: pending.interrupt,
       think() { pending.think(); regaining.step(pending.control, own.dt); },
-    } };
+    });
   }]);
   body.drive(view => ({ posture: guardPosture(spec), pushes: [], stance: { feet: [footOn(spec, "left"), footOn(spec, "right")], centre: null, height: view.standing - .03, heading: 0 } }));
   const measure = recoveryMeasurement(built, observeBody(built, body.muscles, world, clockSenses(world), { contactPatches: true }));

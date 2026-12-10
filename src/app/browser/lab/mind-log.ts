@@ -7,7 +7,7 @@ import type { World } from "../../../core/world/world.ts";
  * **What a lab body's mind decides, as it changes.** A log holds notes in the order they were
  * made, each at the time its mind saw (`BodyView.time`): a watch of its skills (`watchSkills`)
  * writes one whenever what they are doing changes, and a watch of the body
- * (`watchHas`) whenever who has it changes. Free of the DOM.
+ * (`watchHolder`) whenever who has it changes. Free of the DOM.
  */
 
 /**
@@ -62,12 +62,12 @@ export function watchSkills(world: World, body: CommandedBody, skills: Pick<Skil
   });
 }
 
-/** Note in `log` who has `body` (`Body.has`) whenever it is not who last had it, after each of `world`'s steps, at the time its mind saw. */
-export function watchHas(world: World, body: CommandedBody, log: MindLog): Hook {
-  let last = body.has;
+/** Note in `log` who has `body` (`PhysicalBody.holder`) whenever it is not who last had it, after each of `world`'s steps, at the time its mind saw. */
+export function watchHolder(world: World, body: CommandedBody, log: MindLog): Hook {
+  let last = body.holder;
   return world.afterStep(() => {
-    if (body.has === last) return;
-    last = body.has;
+    if (body.holder === last) return;
+    last = body.holder;
     log.note(body.view.time, `${last} has the body`);
   });
 }

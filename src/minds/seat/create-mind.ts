@@ -88,7 +88,7 @@ function mindApart(catalog: Catalog, built: BuiltBody, world: World, place: NonN
   const recipe = { config, name: wiring.name, seed: wiring.seed ?? 0, phase: wiring.phase ?? 0, rules: wiring.rules, ...(wiring.experiment ? { experiment: wiring.experiment } : {}) };
   const apart = embodyApart(built, world, place, catalog, recipe, wiring.orders, { senses: wiring.senses, assist: wiring.assist, contactIdentity: wiring.contactIdentity, log });
   return { state: MIND_APART, get report() { return apart.report; }, owners: apart.owners, kind: config.kind,
-    body: physicalBody(built, apart.held, world, apart.has, apart.state, apart.dispose) };
+    body: physicalBody(built, apart.held, world, apart.holder, apart.state, apart.dispose) };
 }
 
 /** A mind's report read from what it last said (`said`, `saidNow`), and what it shows a person and its menu from `live`, which only a page reads. */
@@ -108,8 +108,8 @@ const MIND_APART: object = Object.freeze(new MemoryApart());
 interface EmbodiedApart {
   owners(): SkillOwners | null;
   readonly held: HeldReading;
-  /** Who has the body, as its mind last said (`MadeMind.has`). */
-  has(): string;
+  /** Who has the body, as its mind last said (`MindHandle.holder`). */
+  holder(): string;
   /** What its mind publishes, as it said it with its last answer, its menu asked for when read (`MindReport`). */
   readonly report?: MindReport;
   /** The body's memory: what is kept here, the mind's kept where it runs. */
@@ -156,7 +156,7 @@ function embodyApart(built: BuiltBody, world: World, place: MindPlace, catalog: 
   complete = true;
   return {
     held: { muscles, assist: help.assist, senses: sense }, get report() { return said() ? report : undefined; },
-    has: () => seat!.said().has, owners: () => seat!.owners(),
+    holder: () => seat!.said().holder, owners: () => seat!.owners(),
     state: { muscles: muscles.state, assist: help.state, configurations: built.configurations.state, posed, toes: built.toes, strength: built.strength, mind: MIND_APART },
     dispose: scope.dispose,
   };

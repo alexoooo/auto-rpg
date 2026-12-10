@@ -5,6 +5,7 @@ import type { BodyControl } from "../core/bodies/body-control.ts";
 import { Vector3 } from "../core/math/vector.ts";
 import { addArenaSolids } from "../game/arena/solids.ts";
 import { commandedBody } from "../minds/seat/host.ts";
+import { plainHandle } from "../minds/mind.ts";
 import { buildBody, type BuiltBody } from "../core/bodies/build/build-body.ts";
 import { loadEngine } from "../core/physics/engines.ts";
 import { withLoadout, type Held } from "../core/bodies/items/held.ts";
@@ -149,8 +150,7 @@ export const createTechnique = perContext((context: GameContext) => {
         state.links.push({ technique: one.chain[state.link]!, end, seconds: state.phase === "run" ? clock.time - state.since : 0, entry: state.entry, position: g?.position ?? "between" });
         state.entry = null;
       };
-      const name = "technique case";
-      return { name, has: () => name, dispose() {}, mind: { state,
+      return plainHandle("technique case", { state,
         wants: () => state.phase !== "over" && state.phase !== "stood" && (one.start.kind === "placed" || state.down),
         begin() { state.phase = "wait"; state.since = clock.time; if (lying) { command.activation.fill(0); command.velocity.fill(0); } else drive(command, held); },
         end() { if (state.phase === "run") { runs[state.link]!.end(); close("interrupted", view.ground); state.phase = "over"; } },
@@ -194,7 +194,7 @@ export const createTechnique = perContext((context: GameContext) => {
           else if (stands) { state.phase = "stood"; state.since = clock.time; }
           else if (end !== "done") { state.phase = "rest"; state.since = clock.time; }
           else state.phase = "over";
-        } } };
+        } });
     }]);
     scope.own(body);
     body.drive(() => ({ posture: guardPosture(spec), pushes: [], stance: { feet: stanceFeet(spec).map((foot) => foot.end.name), centre: null, height: supportHeight(body.view) - .03, heading: 0 } }));

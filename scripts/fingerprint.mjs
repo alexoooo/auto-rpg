@@ -147,7 +147,7 @@ function downMeter(body, hz) {
   return {
     take() {
       if (body.down) down++;
-      if (!commandsBody(body)) { const name = body.has.replace(/(\.[\w-]+|: \d+)$/, ""); had.set(name, (had.get(name) ?? 0) + 1); }
+      if (!commandsBody(body)) { const name = body.holder.replace(/(\.[\w-]+|: \d+)$/, ""); had.set(name, (had.get(name) ?? 0) + 1); }
     },
     reading: () => [`down ${(down / hz).toFixed(2)} s`, ...[...had].map(([name, steps]) => `${name} ${(steps / hz).toFixed(2)} s`)].join(", "),
   };

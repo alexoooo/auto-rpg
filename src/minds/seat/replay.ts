@@ -7,6 +7,7 @@ import type { AssistCeiling } from "../../core/bodies/assist.ts";
 import { physicalBody, type PhysicalBody } from "./physical-body.ts";
 import { clockSenses } from "../../core/world/senses.ts";
 import { embody } from "./embodiment.ts";
+import { plainHandle } from "../mind.ts";
 
 /** The index of the sheet of `step` in `sheets`, by their steps; -1 if there is none. */
 function sheetAt(sheets: readonly Sheet[], step: number): number {
@@ -29,7 +30,7 @@ export function replayedBody(built: BuiltBody, world: World, log: SheetLog, gran
   const senses = grants.senses ?? clockSenses(world);
   const state = { steps: 0 };
   // The sheets are what its body took each step, so they are written as a motor part writes, taken at once (`Mind.act`).
-  const embodied = embody(built, world, () => ({ name: "replay", has: () => "replay", dispose() {}, mind: { state, think() {}, interrupt() {}, act(control) {
+  const embodied = embody(built, world, () => plainHandle("replay", { state, think() {}, interrupt() {}, act(control) {
     const index = sheetAt(log.sheets, world.steps);
     if (index < 0) throw new Error(`no order sheet for step ${world.steps}`);
     const sheet = log.sheets[index]!;
@@ -37,6 +38,6 @@ export function replayedBody(built: BuiltBody, world: World, log: SheetLog, gran
     control.assist.force.set(...sheet.force); control.assist.moment.set(...sheet.moment);
     for (const request of sheet.configurations) control.configurations.request(request.segment, request.configuration);
     state.steps++;
-  } } }), { senses, assist: grants.assist });
-  return physicalBody(built, embodied.held, world, () => "replay", embodied.state, embodied.dispose);
+  } }), { senses, assist: grants.assist });
+  return physicalBody(built, embodied.held, world, embodied.made.holder, embodied.state, embodied.dispose);
 }

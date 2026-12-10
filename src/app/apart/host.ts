@@ -95,7 +95,7 @@ export function mindThreads(links: readonly ThreadLink[]): MindPlace {
         if ("engagement" in said) { one.engagement = said.engagement; continue; }
         if (said.engagementChanged) delete one.engagement;
         // What crossed is what changed since it last said: the rest stands as it was.
-        one.says = { has: said.has, report: said.report ? { ...one.says.report, ...said.report } as NonNullable<SeatSays["report"]> : null };
+        one.says = { holder: said.holder, report: said.report ? { ...one.says.report, ...said.report } as NonNullable<SeatSays["report"]> : null };
       }
     }
   };
@@ -135,7 +135,7 @@ export function mindThreads(links: readonly ThreadLink[]): MindPlace {
     seat(catalog, recipe, channel, at) {
       if (disposed) throw new Error("the minds' threads were stopped");
       const seat = next++, thread = pool[seat % pool.length]!;
-      const held: Held = { thread, channel, told: channel.told.length, sent: 0, stepped: 0, queued: true, inbound: channel.inbound, says: { has: recipe.name, report: null }, engagement: null, menu: null };
+      const held: Held = { thread, channel, told: channel.told.length, sent: 0, stepped: 0, queued: true, inbound: channel.inbound, says: { holder: recipe.name, report: null }, engagement: null, menu: null };
       seats.set(seat, held);
       thread.occupants++;
       queue(thread, [{ seat, ask: { kind: "make", recipe: { ...recipe, catalog: catalogName(MIND_CATALOGS, catalog) }, at }, told: channel.told.slice(), inbound: channel.inbound, outbound: channel.outbound }]);

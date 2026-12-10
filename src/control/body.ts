@@ -55,12 +55,12 @@ export interface Body {
   afterPhysics(listener: (step: number, time: number) => void): () => void;
 }
 
-/** The command layers' ownership label (`MadeMind.name`), shared by them and their readers (`commandsBody`). */
+/** The command layers' ownership label (`MindHandle.name`), shared by them and their readers (`commandsBody`). */
 export const COMMAND = "command";
 
 /** Whether the command layers currently drive this body, rather than a sub-mind or nobody. */
-export function commandsBody(body: { readonly has: string; readonly level: BodyLevel }): boolean {
-  return body.level === "full" && body.has === COMMAND;
+export function commandsBody(body: { readonly holder: string; readonly level: BodyLevel }): boolean {
+  return body.level === "full" && body.holder === COMMAND;
 }
 
 /**

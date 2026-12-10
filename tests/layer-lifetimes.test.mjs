@@ -199,7 +199,7 @@ test("the worker catches up active time across a hitch and starts fresh after a 
 test("mind threads send a gait value replaced since it was last said", async () => {
   // A report's owners replace a value that changes (`gaitLimits`, `src/skills/framework/arbiter.ts`); the thread sends each field whose value is new.
   let gaits = [{ envelope: null, stops: [{ below: Infinity, lag: 0, rates: [{ stopping: 1, past: 0 }] }] }];
-  globalThis.__lifetimeSeatHost = { handle() {}, decide() {}, says: () => ({ has: "fixture", report: { prospects: null, heading: 0, gaits, navigation: null, kit: null, actions: [], ended: [] } }) };
+  globalThis.__lifetimeSeatHost = { handle() {}, decide() {}, says: () => ({ holder: "fixture", report: { prospects: null, heading: 0, gaits, navigation: null, kit: null, actions: [], ended: [] } }) };
   const apart = new URL("../src/minds/seat/apart.ts", import.meta.url).href;
   const hook = registerHooks({ resolve(specifier, context, next) {
     if (context.parentURL?.endsWith("/src/app/apart/thread.ts?lifetime-regression") && specifier === "../../minds/seat/apart.ts") {

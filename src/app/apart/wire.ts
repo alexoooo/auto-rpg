@@ -73,7 +73,7 @@ export interface Batch { readonly seq: number; readonly asks: readonly Carried[]
  */
 export type Said = {
   readonly seat: number;
-  readonly has: string;
+  readonly holder: string;
   readonly report: Partial<Omit<ReportNow, "engagement">> | null;
   readonly engagementChanged?: true;
 } | { readonly seat: number; readonly engagement: ReportNow["engagement"] } | { readonly seat: number; readonly menu: readonly MenuEntry[] | null } | { readonly seat: number; readonly owners: SkillOwners | null };

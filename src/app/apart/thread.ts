@@ -68,25 +68,25 @@ export function mindThread(answered: (steps: number) => void): { handle(batch: B
   const asked = (ask: Exclude<AskCrossing, { kind: "engagement" }>): SeatAsk => ask.kind === "make" ? { ...ask, recipe: { ...ask.recipe, statics: { ...ask.recipe.statics, spec: specOf(ask.recipe.statics.spec) } } } : ask;
   const told = (entry: ToldCrossing): MirrorChannel["told"][number] => entry.kind === "other" ? { ...entry, spec: sensedSpec(specOf(entry.spec)) } : entry;
   // The detailed engagement stays here until read. Its top-level getters can change on the same object.
-  const sent = new Map<number, { said: SaidReport | null; has: string | null; phase: string | null; engagement: ReportNow["engagement"] }>();
+  const sent = new Map<number, { said: SaidReport | null; holder: string | null; phase: string | null; engagement: ReportNow["engagement"] }>();
   // The step asks carried out, ever: every one of a batch once it is answered, failed or not.
   let steps = 0;
   // The seats whose step is answered and whose decision waits, in the order asked.
   const deciding: number[] = [];
   const decide = (seat: number) => { deciding.splice(deciding.indexOf(seat), 1); host.decide(seat); };
   const saying = (seat: number, replies: Said[]) => {
-    const { has, report } = host.says(seat), last = sent.get(seat)!;
+    const { holder, report } = host.says(seat), last = sent.get(seat)!;
     const said = report ? saidNow(report, last.said) : null, phase = report?.phase ?? null;
     const engagement = engagementSnapshot(report?.engagement ?? null, last.engagement);
     const changed = engagement !== last.engagement;
-    if (said === last.said && has === last.has && phase === last.phase && !changed) return;
+    if (said === last.said && holder === last.holder && phase === last.phase && !changed) return;
     const fields: Record<string, unknown> = {};
     if (said) {
       if (!last.said || last.phase !== phase) fields.phase = phase;
       for (const key of SAID_FIELDS) if (!last.said || said[key] !== last.said[key]) fields[key] = said[key];
     }
-    replies.push({ seat, has, report: said ? fields : null, ...(changed ? { engagementChanged: true } : {}) });
-    last.said = said; last.has = has; last.phase = phase;
+    replies.push({ seat, holder, report: said ? fields : null, ...(changed ? { engagementChanged: true } : {}) });
+    last.said = said; last.holder = holder; last.phase = phase;
     if (changed) last.engagement = engagement;
   };
   const finishDecisions = () => { while (deciding.length > 0) decide(deciding[0]!); };
@@ -110,7 +110,7 @@ export function mindThread(answered: (steps: number) => void): { handle(batch: B
             if (ask.kind !== "make" || !inbound || !outbound) throw new Error(`seat ${seat} is asked before it is made`);
             channel = { inbound, outbound, told: [], heard: 0 };
             channels.set(seat, channel);
-            sent.set(seat, { said: null, phase: null, engagement: null, has: null });
+            sent.set(seat, { said: null, phase: null, engagement: null, holder: null });
           }
           if (deciding.includes(seat)) decide(seat);
           if (tells) for (const entry of tells) channel.told.push(told(entry));

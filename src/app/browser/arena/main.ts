@@ -876,7 +876,7 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
       row.status.textContent = news.verdict
         ? news.verdict.winner === null ? "Draw" : news.verdict.winner === row.side ? "Winner" : "Defeated"
         : side.down
-        ? `${side.has}${side.downFor !== null && bout.recipe.recoverySeconds ? ` - ${Math.max(0, bout.recipe.recoverySeconds - side.downFor).toFixed(1)} s recovery left` : " - getting up"}`
+        ? `${side.holder}${side.downFor !== null && bout.recipe.recoverySeconds ? ` - ${Math.max(0, bout.recipe.recoverySeconds - side.downFor).toFixed(1)} s recovery left` : " - getting up"}`
         : `${controller} - ${side.phase}`;
       if (row.mind.open) row.inspector?.refresh();
       const leads = bout.person === row.side && !news.verdict;

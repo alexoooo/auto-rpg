@@ -44,6 +44,7 @@ import { Quaternion, Vector3 } from "../../../../src/core/math/vector.ts";
 import poses from "../../../../assets/research/posture-holds.json" with { type: "json" };
 import { stockBody } from "../../../../src/app/stock-body.ts";
 import { pendingControl } from "../../../minds/pending-control.mjs";
+import { plainHandle } from "../../../../src/minds/mind.ts";
 import { buildBody } from "../../../../src/core/bodies/build/build-body.ts";
 import { loadEngine } from "../../../../src/core/physics/engines.ts";
 import { humanoidSpec } from "../../../../src/core/bodies/human/spec.ts";
@@ -276,7 +277,7 @@ async function witnessTrial({ move, model = "man", held = "empty", seed, u, hold
     const drive = poseDrive(own.muscles), bearing = bearer(own, view), regaining = crouchRegain(own, view, regain);
     const pending = pendingControl(own.muscles.channels.length);
     control.regaining = regaining.control;
-    return { name: `witness:${move}`, has: () => `witness:${move}`, dispose() {}, mind: {
+    return plainHandle(`witness:${move}`, {
       state: { control, bearing: bearing.state, regain: regaining.state, pending: pending.state }, wants: () => control.active, begin() {}, end() {}, act: pending.act, interrupt: pending.interrupt,
       think() {
         const dt = own.dt;
@@ -299,7 +300,7 @@ async function witnessTrial({ move, model = "man", held = "empty", seed, u, hold
           control.active = regaining.control.on;
         }
         control.time += dt;
-      } } };
+      } });
   }]);
   body.drive(view => ({ posture: guardPosture(spec), pushes: [], stance: { feet: SIDES.map(side => footOn(spec, side)), centre: null, height: view.standing - .03, heading: 0 } }));
   const measure = recoveryMeasurement(built, observeBody(built, body.muscles, world, clockSenses(world), { contactPatches: true }));

@@ -11,6 +11,7 @@ import { supportHeight } from "../control/support-reference.ts";
  */
 import { Vector3 } from "../core/math/vector.ts";
 import { commandedBody } from "../minds/seat/host.ts";
+import { plainHandle } from "../minds/mind.ts";
 import { buildBody, type BuiltBody } from "../core/bodies/build/build-body.ts";
 import { DEFAULT_ENGINE, loadEngine } from "../core/physics/engines.ts";
 import { armedWith, loadoutKey, type Held } from "../core/bodies/items/held.ts";
@@ -234,8 +235,7 @@ export const createRising = perContext((context: GameContext) => {
       run = part.make(own, view, into, fitted, part.defaults, afterPhysics);
       predecessor = after?.make(own, view, into, fitted, after.defaults, afterPhysics) ?? null;
       if (job.after && !predecessor) throw new Error(`unknown predecessor ${job.after}`);
-      const name = `technique:${technique}`;
-      return { name, has: () => name, dispose() {}, mind: { state: { control, run: run.state, predecessor: predecessor?.state ?? null },
+      return plainHandle(`technique:${technique}`, { state: { control, run: run.state, predecessor: predecessor?.state ?? null },
         wants: () => control.active,
         begin() {
           (predecessor ?? run).begin(TECHNIQUES[job.after ?? technique].starts[0]!); control.from = into.time;
@@ -260,7 +260,7 @@ export const createRising = perContext((context: GameContext) => {
           }
           control.end = run.step(view.ground, senses, bodyControl, dt);
           if (control.end) { control.active = false; control.ended = into.time; }
-        } } };
+        } });
     }]));
     body.drive(view => ({ posture: guardPosture(spec), pushes: [], stance: { feet: stanceFeet(spec).map((foot) => foot.end.name), centre: null, height: supportHeight(view) - .03, heading: 0 } }));
     const trail: TrailEntry[] = [], saturation: Record<string, { peak: number; saturatedSeconds: number }> = {}, last = { phase: "", position: "" };

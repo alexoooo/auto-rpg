@@ -40,7 +40,7 @@ import type { LabScenario, LabShell, ScenarioRun } from "./lab-scenario.ts";
 import { loadoutSpecChecked } from "../../../game/lab/loadout.ts";
 import { isRefused, type Refused } from "../../../core/refusal.ts";
 import { resolveCharacter } from "../../../core/bodies/models.ts";
-import { createMindLog, watchHas, watchSkills, type MindLog } from "./mind-log.ts";
+import { createMindLog, watchHolder, watchSkills, type MindLog } from "./mind-log.ts";
 import { attackScenario } from "./attack-scenario.ts";
 import { locomotionScenario } from "./locomotion-scenario.ts";
 import { reachScenario } from "./reach-scenario.ts";
@@ -185,7 +185,7 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
     readonly hasted: number | null;
     /** What its mind has done, and the watches that note in it who has the body and what its skills are doing. */
     readonly log: MindLog;
-    readonly has: Hook;
+    readonly holder: Hook;
     readonly doing: Hook;
     /** What it sounded of, what logs it, and the time shown that was last heard. */
     readonly sounds: SoundLog;
@@ -318,7 +318,7 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
     scope.forget(actor);
     const loaded: Loaded = {
       built, view, held: heldView, skin: scope.own(skinSlot(puppet, showView)), appearance: null, run, pelvis, rest, puppet, follows, helped: actor.body.assist.on ? steadiness : null,
-      hasted: built.spec.attributes.haste.value === HUMAN_HASTE.value ? null : built.spec.attributes.haste.value, log, has: scope.own(watchHas(world, actor.body, log)),
+      hasted: built.spec.attributes.haste.value === HUMAN_HASTE.value ? null : built.spec.attributes.haste.value, log, holder: scope.own(watchHolder(world, actor.body, log)),
       doing: scope.own(watchSkills(world, actor.body, actor.mind.skills, log)),
       sounds, logging, heardTo: -Infinity, dispose: scope.dispose,
     };

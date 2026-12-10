@@ -12,6 +12,7 @@ import { createWorld } from "../../src/core/world/world.ts";
 import { freshEngine } from "./core-stand.mjs";
 import { GUARD } from "../../src/skills/guard/shared/guard.ts";
 import { poseAngles } from "../../src/control/kinematics.ts";
+import { plainHandle } from "../../src/minds/mind.ts";
 
 /**
  * `count` bodies of `model` with the club on a ground in a world of their own, on a square grid
@@ -36,14 +37,11 @@ export async function standBodies(count, model = "skeleton") {
  * **Lying still**: while its body is down (`BodyView.down`, its host's reading this step), it asks
  * its muscles for nothing and its assist nothing.
  */
-const lying = (_own, view) => ({
-  name: "lie", has: () => "lie", dispose() {},
-  mind: {
-    state: {}, wants: () => view.down, begin() {}, end() {}, think() {}, interrupt() {},
-    act(control) {
-      control.muscles.activation.fill(0); control.muscles.velocity.fill(0);
-      control.assist.force.setAll(0); control.assist.moment.setAll(0);
-    },
+const lying = (_own, view) => plainHandle("lie", {
+  state: {}, wants: () => view.down, begin() {}, end() {}, think() {}, interrupt() {},
+  act(control) {
+    control.muscles.activation.fill(0); control.muscles.velocity.fill(0);
+    control.assist.force.setAll(0); control.assist.moment.setAll(0);
   },
 });
 
