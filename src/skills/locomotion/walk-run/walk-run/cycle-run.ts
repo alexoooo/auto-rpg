@@ -149,7 +149,9 @@ export interface RunCycleSettings {
   /**
    * The stance ankle's offset while its sole bears, rad (+ dorsiflexion), beside `ankleAdd`: a
    * runner's plantarflexors take the shank's roll over the foot from early stance and push through
-   * late, where an ankle on the cycle's angle and rate alone lets them idle until late. None, none.
+   * late, where an ankle on the cycle's angle and rate alone lets them idle until late. Each
+   * stance holds the offset it landed with: an order to stand mid-stance that changed it would jump
+   * the bearing ankle under the body. None, none.
    */
   readonly ankleBear?: number;
   /**
@@ -252,6 +254,8 @@ interface RunCycleMemory {
   asked: number;
   /** Whether each sole touched at the last step. */
   touching: { left: boolean; right: boolean };
+  /** Each sole's stance ankle offset as it last landed, rad (`ankleBear`). */
+  bear: { left: number; right: number };
   /** The pelvis's turn as the last step found it, for its spin; and the heading, rad, for its rate. */
   root: Quaternion;
   heading: number;
@@ -378,7 +382,7 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
   const legs = { left: limbOf("left"), right: limbOf("right") };
   const legChannels = SIDES.flatMap(side => [...legs[side].hip, legs[side].knee, ...legs[side].ankle]);
   const neutral = (): RunSteer => ({ swingHip: 0, swingOut: 0, swingKnee: 0, swingAnkle: 0, stanceKnee: 0, stanceAnkle: 0, stanceRoll: 0, lean: 0, bank: 0, cadence: 0, pace: 0, effort: 0 });
-  const memory: RunCycleMemory = { phase: 0, waited: 0, pace: 0, trim: 0, trimOrder: null, pitch: 0, asked: 0, touching: { left: true, right: true }, root: new Quaternion(), heading: 0, lean: 0, bank: 0, steer: neutral(), steps: 0, landed: NaN, stepPace: NaN, found: { left: false, right: false }, arms: { left: { angle: NaN, rate: NaN }, right: { angle: NaN, rate: NaN } }, armsBraking: false };
+  const memory: RunCycleMemory = { phase: 0, waited: 0, pace: 0, trim: 0, trimOrder: null, pitch: 0, asked: 0, touching: { left: true, right: true }, bear: { left: 0, right: 0 }, root: new Quaternion(), heading: 0, lean: 0, bank: 0, steer: neutral(), steps: 0, landed: NaN, stepPace: NaN, found: { left: false, right: false }, arms: { left: { angle: NaN, rate: NaN }, right: { angle: NaN, rate: NaN } }, armsBraking: false };
   const scratch = { up: new Vector3(), spin: new Vector3(), target: new Quaternion(), pitch: new Quaternion(), roll: new Quaternion(), error: new Vector3(), relative: new Vector3(),
     speeds: [0, 0, 0] as [number, number, number], rates: new Float64Array(muscles.channels.length), pushes: new Int32Array(muscles.channels.length) };
   const runner = armSwing(spec, settings.arms, settings.armBack), brakeRunner = armSwing(spec, braking.arms, braking.armBack), feet = { left: footOn(spec, "left"), right: footOn(spec, "right") };
@@ -464,6 +468,7 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
         if (touching(view, side) && !memory.touching[side]) {
           landed = side;
           memory.landed = c.y;
+          memory.bear[side] = p.ankleBear ?? 0;
           if (o >= 1 - p.early) { next = memory.phase + (1 - o); memory.waited = 0; }
         }
       }
@@ -534,7 +539,7 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
       // The leg on the stance side: knee and ankle on the cycle; its hip holds the pelvis while its sole bears.
       at(os);
       drive(st.names.knee, st.knee, angle("knee") - st.bind.knee + (bearing ? p.kneeAdd : 0) + steer.stanceKnee, p.stance, rate("knee"));
-      drive(st.names.ankle[0], st.ankle[0], angle("ankle") - st.bind.ankle + p.ankleAdd + (bearing ? p.ankleBear ?? 0 : 0) + steer.stanceAnkle, p.ankle, rate("ankle"));
+      drive(st.names.ankle[0], st.ankle[0], angle("ankle") - st.bind.ankle + p.ankleAdd + (bearing ? memory.bear[stanceSide] : 0) + steer.stanceAnkle, p.ankle, rate("ankle"));
       drive(st.names.ankle[1], st.ankle[1], p.cvAnkleSide * across * out + steer.stanceRoll, p.ankle);
       if (bearing) {
         const asked = p.lean - Math.max(-p.leanMost, Math.min(p.leanMost, p.leanGain * error)) + steer.lean, lean = asked - (p.pitchLean ?? 0) * tipped;
