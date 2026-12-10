@@ -268,8 +268,21 @@ What the cleanup needs of the hub, built as the hub's own work (`hub/`, held by
   measures only the tasks it opened (`mine`, `hub/skill.mjs`), each trial's value kept on its
   own machine, so this machine's hub cannot check the laptop's task. The landing rules above
   stand.
-- [ ] **H.2 A route that reads the step's time** (`research/step-time.mjs`, which an agent's
+- [x] **H.2 A route that reads the step's time** (`research/step-time.mjs`, which an agent's
   shell is refused), on the commit named and the one before it: for step 4.1 and stage 8.
+
+  *Landed.* `POST /step-times { by, before, after, args, hours }` (`hub/step-times.mjs`), its
+  log under `.tmp/step-times/`, `GET /step-times` the one running. It names two checkouts and
+  no commit: `.` is the main one, anything else a worktree's path from it. The hub makes no
+  tree, so whoever asks checks the code before out in a worktree first (`git worktree add
+  --detach .tmp/worktrees/<name> <commit>`, then `npm ci` in it). It plays the script on the
+  code before, the code after and the code before again, and refuses while a file is changed
+  and not committed in either. `args` are the script's own flags, the same for the three. A
+  play is one thread unless `--minds` asks for more, and it is alone on the hub's queue. The
+  runner that `POST /measures` had is now `hub/logged-runs.mjs`, and both routes use it. A
+  script played in a worktree is started without the hub's build identity, so it names the
+  code it plays. Held by `tests/hub-logged-runs.test.mjs` with the script stood in; the route
+  itself has not been run, since no hub was started to land it.
 - [ ] **H.3 A route that plays kept rows again** on the commit named and says which digests
   moved (`npm run evaluate -- <id> <subject> --fresh`, refused to an agent's shell): for stage
   6, whose readers the fingerprint plays one trial of.

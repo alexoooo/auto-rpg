@@ -6,7 +6,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { closureOf, CODE, importsOf, RUNTIME } from "../scripts/closure.mjs";
 
 /** Where a run writes: the game's measured data. What else changes while it runs is not its writing. */
@@ -68,6 +68,9 @@ export function repository(root, reads) {
   return {
     git, codeKey, changed,
     head: () => git(["rev-parse", "HEAD"]),
+    /** The other worktrees of this repository, each by its path. */
+    worktrees: () => git(["worktree", "list", "--porcelain"]).split("\n").filter((line) => line.startsWith("worktree "))
+      .map((line) => resolve(line.slice(9))).filter((one) => one !== resolve(root)),
     /** The files of the code that differ between `from` and `to`: those a measure reads at either (`codeOf`) whose blob is not the same at both. */
     moved: (from, to) => {
       const before = new Map(codeOf(blobsOf(from))), after = new Map(codeOf(blobsOf(to)));

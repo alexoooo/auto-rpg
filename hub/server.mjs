@@ -58,6 +58,14 @@
  * it has no bouts of comes from the nearest body's, so a body is measured before its fights are
  * tuned on it.
  *
+ * **The step's time before and after a change** (`POST /step-times { by, before, after, args,
+ * hours }`, `hub/step-times.mjs`): `research/step-time.mjs` played on the code before, the code
+ * after and the code before again, so the reading after is set against the band between the two
+ * before. `before` and `after` each name a checkout: `.` the main one, or a worktree's path. It
+ * refuses while a file is changed and not committed in either. It is the hub's one job at a time
+ * and answers at once with its log, under `.tmp/step-times/`. `GET /step-times`, the one running
+ * now, or none.
+ *
  * **This hub's name** (`GET /hub`, `{ name }`): its machine's, as each skill task it opens names it
  * (`HUB`), so its page tells its own tasks from those another machine's hub opened.
  *
@@ -67,7 +75,7 @@
  * each, and again with each reading.
  */
 import { createServer } from "node:http";
-import { appendFileSync, createWriteStream, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { extname, relative, resolve } from "node:path";
 import { execFileSync, spawn } from "node:child_process";
@@ -78,9 +86,11 @@ import { defaultLanes } from "../scripts/lanes.mjs";
 import { gameCommit } from "../research/minds/record.mjs";
 import { fighterId } from "./fighter.mjs";
 import { lapsesRead } from "./lapses.mjs";
+import { LoggedRuns } from "./logged-runs.mjs";
 import { HUB, skillWorkflow } from "./skill.mjs";
 import { BUDGET_HOURS } from "./recipe.mjs";
 import { errorLine } from "./runs.mjs";
+import { askStepTimes } from "./step-times.mjs";
 
 const PORT = Number(process.env.AUTO_RPG_HUB_PORT ?? 5190);
 if (!Number.isInteger(PORT) || PORT <= 0) throw new Error(`AUTO_RPG_HUB_PORT is a port, not ${process.env.AUTO_RPG_HUB_PORT}`);
@@ -284,26 +294,31 @@ async function drawStrip(asked, out) {
   if (code !== 0) console.error(`a strip was not drawn (exit ${code}): ${JSON.stringify({ ...asked, left: fighterId(asked.left), right: fighterId(asked.right) })}`);
 }
 
-const MEASURES = resolve(ROOT, ".tmp/measures");
 /** The fits the measuring command fits (`research/minds/fits.mjs`), and an entrant as it names one. */
 const FITS = Object.freeze(["value", "walks", "ground", "prior", "falls", "brings", "goes"]), ENTRANT = /^[\w.-]+\/[\w-]+\/[\w-]+,[\w-]+(\+[\w-]+\/[\w-]+)*$/;
-/** The measure running now (`{ by, entrants, fits, write, log, since }`), null with none. */
-let measuring = null;
-/** Run the measuring command as `asked`, its output to `asked.log`, ended past `hours`. */
-async function measureMatchup(asked, hours) {
-  measuring = asked;
-  try {
-    mkdirSync(MEASURES, { recursive: true });
-    const args = ["research/minds/measure.mjs", ...asked.entrants, ...(asked.fits ? ["--fits", asked.fits.join(",")] : []), ...(asked.write ? ["--write"] : []), ...(asked.again ? ["--again"] : [])];
-    const log = createWriteStream(resolve(ROOT, asked.log)), child = spawn(process.execPath, args, { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"] });
-    child.stdout.pipe(log, { end: false }); child.stderr.pipe(log, { end: false });
-    const late = setTimeout(() => { log.write(`\nended by the hub: past its ${hours} h\n`); child.kill(); }, hours * 3600e3);
-    const code = await new Promise((done) => child.on("close", done));
-    clearTimeout(late);
-    log.end(`\nexit ${code}\n`);
-    if (code !== 0) console.error(`a measure stopped (exit ${code}): ${asked.entrants.join(" ")}, see ${asked.log}`);
-  } finally { measuring = null; }
+
+/**
+ * The environment of a script played in `cwd`, a checkout of the repository: the hub's own. In
+ * another checkout than the hub's it is without the hub's build identity
+ * (`scripts/build-identity.mjs`), so the script works out the identity of the code it plays.
+ */
+function environmentIn(cwd) {
+  if (resolve(cwd) === resolve(ROOT)) return process.env;
+  const elsewhere = { ...process.env };
+  delete elsewhere.AUTO_RPG_BUILD_IDENTITY;
+  return elsewhere;
 }
+/** Starts the Node script `args` name in `cwd`, a checkout of the repository. */
+const nodeIn = (args, cwd) => spawn(process.execPath, args, { cwd, stdio: ["ignore", "pipe", "pipe"], env: environmentIn(cwd) });
+/** The runs a route starts and logs (`hub/logged-runs.mjs`): a measure, a reading of the step's time. */
+const logged = new LoggedRuns({ root: ROOT, node: nodeIn, queue: run, now });
+/** The measuring command's arguments for the measure `asked`. */
+const measureArgs = (asked) => ["research/minds/measure.mjs", ...asked.entrants, ...(asked.fits ? ["--fits", asked.fits.join(",")] : []),
+  ...(asked.write ? ["--write"] : []), ...(asked.again ? ["--again"] : [])];
+/** Whether `by` names whoever asks: a name, and not the hub's. */
+const named = (by) => typeof by === "string" && by !== "" && by !== "hub";
+/** What a call that does not say who asks is answered. */
+const WHO = Object.freeze({ error: "say who you are: { by }" });
 
 /** A fighter's bouts against one other at `starts` gaps from both sides, kept only by whoever asks (a skill's mirror, `hub/finish.mjs`): no fighter of the record played, so nothing of the ratings. */
 const spar = (configuration, opponent, starts) => bouts(configuration, [opponent], starts);
@@ -362,22 +377,28 @@ createServer(async (request, response) => {
       return send(response, 200, Object.fromEntries(tried.map((e) => [e.fighter, describe(e.configuration)])));
     }
     if (request.method === "GET" && path === "/lapses") return send(response, 200, reading);
-    if (request.method === "GET" && path === "/measures") return send(response, 200, measuring);
+    if (request.method === "GET" && path === "/measures") return send(response, 200, logged.running("measures"));
+    if (request.method === "GET" && path === "/step-times") return send(response, 200, logged.running("step-times"));
+    if (request.method === "POST" && path === "/step-times") {
+      const body = await bodyOf(request);
+      if (!named(body.by)) return send(response, 400, WHO);
+      const answer = askStepTimes(logged, body);
+      return send(response, answer.status, answer.body);
+    }
     if (request.method === "POST" && path === "/measures") {
       const body = await bodyOf(request), { entrants, fits, hours = BUDGET_HOURS } = body;
-      if (typeof body.by !== "string" || !body.by || body.by === "hub") return send(response, 400, { error: "say who you are: { by }" });
+      if (!named(body.by)) return send(response, 400, WHO);
       if (!Array.isArray(entrants) || entrants.length < 1 || entrants.length > 2 || !entrants.every((one) => typeof one === "string" && ENTRANT.test(one))
         || fits !== undefined && !(Array.isArray(fits) && fits.length > 0 && fits.every((one) => FITS.includes(one))) || !(hours > 0 && hours <= BUDGET_HOURS))
         return send(response, 400, { error: `{ by, entrants, fits, write, again, hours }: one or two entrants (mind/body/left,right, any +skill/variation after), fits of ${FITS.join(", ")}, hours up to ${BUDGET_HOURS}` });
-      const asked = { by: body.by, entrants, ...(fits ? { fits } : {}), write: body.write === true, again: body.again === true, since: now() };
-      asked.log = relative(ROOT, resolve(MEASURES, `${createHash("sha1").update(JSON.stringify([head(), asked])).digest("hex").slice(0, 12)}.log`));
-      run(() => measureMatchup(asked, hours));
-      return send(response, 202, { measuring: asked, then: "GET /measures" });
+      const asked = { by: body.by, entrants, ...(fits ? { fits } : {}), write: body.write === true, again: body.again === true };
+      const queued = logged.start("measures", asked, hours, (log) => log.play(measureArgs(asked), ROOT));
+      return send(response, 202, { measuring: queued, then: "GET /measures" });
     }
     if (request.method === "GET" && first === "lapses" && id) return send(response, 200, lapsesOf(id));
     if (request.method === "POST" && (path === "/lapses" || path === "/strips")) {
       const body = await bodyOf(request), { fighters } = pool(facts()), known = (one) => typeof one === "string" && fighters.has(one);
-      if (typeof body.by !== "string" || !body.by || body.by === "hub") return send(response, 400, { error: "say who you are: { by }" });
+      if (!named(body.by)) return send(response, 400, WHO);
       /** A fighter asked for as its configuration: the record's by its id, or the one given whole; null where it is neither. */
       const asConfiguration = (one) => known(one) ? fighters.get(one) : one && typeof one === "object" && configurationFaults(one).length === 0 ? one : null;
       if (path === "/lapses") {
@@ -411,7 +432,7 @@ createServer(async (request, response) => {
     }
     if (request.method !== "POST") return send(response, 404, { error: "not found" });
     const body = await bodyOf(request);
-    if (typeof body.by !== "string" || !body.by || body.by === "hub") return send(response, 400, { error: "say who you are: { by }" });
+    if (!named(body.by)) return send(response, 400, WHO);
     if (id === undefined || id !== task.id) {
       const answer = id === undefined ? (body.workflow === "skill" ? skills.open(body) : { status: 400, body: { error: "the one workflow opened by a POST is \"skill\"" } })
         : action === "take" ? skills.take(id, body.by) : action === "result" ? skills.result(id, body)

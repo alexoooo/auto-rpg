@@ -1026,7 +1026,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
         return refuse(400, `design: with "to": "${FIRST_RUNS}", up to 63 settings, each [its place in the skill's Option ("skill.tuning.<setting>", "aim.<setting>"), its low, its high]`);
       if (to === FIRST_RUNS && design === undefined && repo.worktreeKey() === s.baseline.code) return refuse(409, "the working tree is its baseline's code: its moments are its baseline's own, with none to set them beside");
       // A worktree of this repository's, a worker's own: its cell's trials played there, set beside its baseline's, with nothing of the main tree touched.
-      const trees = repo.git(["worktree", "list", "--porcelain"]).split("\n").filter((line) => line.startsWith("worktree ")).map((line) => resolve(line.slice(9))).filter((one) => one !== resolve(root));
+      const trees = repo.worktrees();
       const inTree = tree === undefined ? null : trees.find((one) => one === resolve(root, String(tree))) ?? null;
       if (tree !== undefined && (!inTree || to !== CELL)) return refuse(400, `tree: a worktree of this repository's (${trees.map((one) => relative(root, one).replaceAll("\\", "/")).join(", ") || "none"}), probed to "${CELL}"`);
       holders.delete(id);
