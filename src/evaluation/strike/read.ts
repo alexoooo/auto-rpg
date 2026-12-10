@@ -4,8 +4,11 @@
  * (`BAR`), which does not decide whether the action lands. Every rung reads its trials so.
  */
 import { heldAt } from "../../core/bodies/spec/body.ts";
+import type { BuiltBody, BuiltSegment } from "../../core/bodies/build/build-body.ts";
+import type { ReadJoint } from "../../core/bodies/read-body.ts";
 import { pointOfToRef, turnOfToRef } from "../../core/bodies/read-motion.ts";
 import { Quaternion, Vector3 } from "../../core/math/vector.ts";
+import type { Vec3 } from "../../core/quantity.ts";
 import { rigidPoints } from "../../core/bodies/build/rigid.ts";
 import { jointAngles } from "../../core/bodies/build/joint-state.ts";
 import { regionSegments } from "../../skills/framework/action-aim.ts";
@@ -16,10 +19,13 @@ import { aimOf } from "../../skills/reach/hand.ts";
 import { effectorAim } from "../../control/effectors.ts";
 import { sensedPosture } from "../../skills/perception/threat.ts";
 import { ownStance, sensedStance } from "../../skills/perception/stance-numbers.ts";
-import { acos, asin, cos } from "../../core/math/real.ts";
+import { acos, cos } from "../../core/math/real.ts";
 import { covers, skillOf } from "../../skills/framework/menu.ts";
+import type { ActionStatus } from "../../skills/framework/action.ts";
+import type { Skills } from "../../skills/framework/skills.ts";
 import { faceOf } from "../../skills/strikes/shared/held-face.ts";
 import type { Mechanism } from "../../combat/rulebook.ts";
+import type { FightMember } from "../../game/arena/fight.ts";
 import type { BuiltBout } from "../bout.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
 import type { BodyView } from "../../control/body.ts";
@@ -29,8 +35,8 @@ import { type Stances } from "../../skills/framework/profile/profile.ts";
 import { placeInWindow, windowHeight } from "../../skills/intent/action-window.ts";
 import type { Reader } from "../evaluation.ts";
 import { type Side, SIDES } from "../../core/bodies/bilateral.ts";
-import { swingMotion, type SwingMotion } from "./motion.ts";
-import { swellShapes } from "./swell.ts";
+import { swingMotion, type SwingMotion, type SwingWatch } from "./motion.ts";
+import { BonkWatch, type Overhead, type OverheadBar } from "./overhead.ts";
 
 export type Mark = "high" | "middle" | "base" | "legs";
 
@@ -105,13 +111,8 @@ type Bar = {
   readonly held: { readonly energy: number; readonly point: number };
   /** A foot's blow: the foot's speed into the contact over its last `run` m, m/s. */
   readonly foot: number;
-  /**
-   * A bonk's, a club's blow at the head (`Overhead`): its `energy`, J; how high the club hand
-   * rises over the crown in the chamber (`hand`), and the swell over the point it strikes
-   * (`rise`), m; the shaft's sweep from the chamber to contact, its least and most, and its largest
-   * reversal, degrees; and how far below horizontal the swell's path comes in, degrees.
-   */
-  readonly overhead: { readonly energy: number; readonly hand: number; readonly rise: number; readonly sweep: readonly [number, number]; readonly reversal: number; readonly descent: number };
+  /** A bonk's, a club's blow at the head (`Overhead`). */
+  readonly overhead: OverheadBar;
 };
 
 /**
@@ -224,26 +225,6 @@ type StrikeContact = {
   readonly kg: number;
   /** The effective mass the contact met on the target's side, kg. */
   readonly struck: number;
-};
-
-/** A bonk's tests (`Bar.overhead`), as the drill names one it fell short of. */
-export type OverheadTest = "chamber" | "one stroke" | "descent" | "swell on the head" | "arm straight" | "full strength" | "back to guard";
-
-/**
- * **A bonk's reading**: a club's blow at the head against `Bar.overhead`. The chamber is the
- * swell's highest place between the action's start and the contact. It reads the club hand's
- * greatest height over the striker's crown up to the chamber (`hand`) and the swell's height there
- * over its place at contact (`rise`), m; the angle the shaft turned from the chamber to contact
- * (`sweep`), and the most it turned back from the farthest it had come (`reversal`), rad; how far
- * below horizontal the swell's last `run` m came in (`descent`), rad; whether the limb's first
- * touch on the target was the swell's collider on the mark (`swell`); the contact's energy over
- * the bar's (`share`); and whether the hand came back to its guard (`back`). `short` names each
- * test it did not meet.
- */
-export type Overhead = {
-  readonly hand: number; readonly rise: number; readonly sweep: number; readonly reversal: number; readonly descent: number;
-  readonly swell: boolean; readonly share: number; readonly back: boolean;
-  readonly short: readonly OverheadTest[];
 };
 
 /**
@@ -456,6 +437,826 @@ export interface StrikeAsked {
   readonly thrown: Thrown;
 }
 
+/** The length of the vector `x`, `y`, `z`. */
+const lengthOf = (x: number, y: number, z: number): number => Math.sqrt(x * x + y * y + z * z);
+
+/** A body's own origin, in its frame. */
+const ORIGIN: Vec3 = [0, 0, 0];
+
+/**
+ * **The strike point of a trial's limb**: a hand's fist, or the face of what it holds that its
+ * action meets with (`faceOf`), its item's aim where it has none such; a foot's own. It is read in
+ * the world (`toRef`) and against the segment the limb is carried from (`againstBaseToRef`).
+ */
+class StrikePoint {
+  private readonly limb: BuiltSegment;
+  private readonly base: BuiltSegment;
+  /** Where the point is on the limb, in the limb's frame at the reference pose. */
+  private at: Vec3;
+  private readonly world = new Vector3();
+  private readonly origin = new Vector3();
+  private readonly turn = new Quaternion();
+
+  constructor(limb: BuiltSegment, base: BuiltSegment, at: Vec3) {
+    this.limb = limb;
+    this.base = base;
+    this.at = at;
+  }
+
+  /** Puts the point at another place on the limb. */
+  moveTo(at: Vec3): void {
+    this.at = at;
+  }
+
+  /** The point in the world, into `out`. */
+  toRef(out: Vector3): Vector3 {
+    return pointOfToRef(this.limb, this.at, out);
+  }
+
+  /** The point against its base, in the base's turn, into `out`. */
+  againstBaseToRef(out: Vector3): Vector3 {
+    pointOfToRef(this.limb, this.at, this.world);
+    pointOfToRef(this.base, ORIGIN, this.origin);
+    turnOfToRef(this.base, this.turn);
+    return this.world.subtractToRef(this.origin, out).applyRotationQuaternionToRef(Quaternion.InverseToRef(this.turn, this.turn), out);
+  }
+}
+
+/** A hand's arm at one step: where its shoulder is, world, m; how far its elbow is from straight and its chest from upright, rad. */
+interface ArmSample {
+  readonly shoulder: Vec3;
+  readonly bend: number;
+  readonly lean: number;
+}
+
+/** **A hand's arm**, what a punch's form is read by: its shoulder, its elbow, and the chest it is carried from. */
+class Arm {
+  private readonly upperArm: BuiltSegment;
+  /** The shoulder's centre, in the upper arm's frame at the reference pose. */
+  private readonly centre: Vec3;
+  private readonly elbow: ReadJoint;
+  /** The elbow's angle at its range's straight end, rad. */
+  private readonly straight: number;
+  private readonly chest: BuiltSegment;
+  private readonly shoulder = new Vector3();
+  private readonly turn = new Quaternion();
+  private readonly up = new Vector3();
+  private readonly angles: number[] = [];
+
+  /** The arm of `body`'s hand `effector`, carried from `chest`. It throws where the hand has no shoulder or elbow. */
+  constructor(body: BuiltBody, effector: string, chest: BuiltSegment) {
+    const spec = body.spec;
+    const shoulderJoint = spec.joints.find((joint) => joint.child === limbAbove(spec, effector, 2));
+    const upperArm = shoulderJoint && body.segments.get(shoulderJoint.child);
+    const elbowJoint = spec.joints.find((joint) => joint.child === limbAbove(spec, effector, 1));
+    const elbow = elbowJoint && body.joints.get(elbowJoint.name);
+    if (!shoulderJoint || !upperArm || !elbowJoint || !elbow) {
+      throw new Error(`the striker's ${effector} has no shoulder or elbow to read a punch's form by`);
+    }
+    this.upperArm = upperArm;
+    this.centre = shoulderJoint.centre.value;
+    this.elbow = elbow;
+    this.straight = elbowJoint.dofs[0]!.min.value;
+    this.chest = chest;
+  }
+
+  /** The arm as this step left it. */
+  sample(): ArmSample {
+    pointOfToRef(this.upperArm, this.centre, this.shoulder);
+    this.up.set(0, 1, 0).applyRotationQuaternionToRef(turnOfToRef(this.chest, this.turn), this.up);
+    return {
+      shoulder: [this.shoulder.x, this.shoulder.y, this.shoulder.z],
+      bend: jointAngles(this.elbow, this.angles)[0]! - this.straight,
+      lean: acos(Math.max(-1, Math.min(1, this.up.y))),
+    };
+  }
+}
+
+/**
+ * One step of the strike point's path while its action runs: when, where the point is, world, m,
+ * and a hand's arm then; null for a limb with no arm.
+ */
+interface PathSample {
+  readonly time: number;
+  readonly point: Vec3;
+  readonly arm: ArmSample | null;
+}
+
+/** The strike point's travel into a contact: its speed, m/s, and its direction, world, a unit vector. */
+interface Travel {
+  readonly speed: number;
+  readonly direction: Vec3;
+}
+
+/** **The strike point's path**: where the point is each step its action runs (`take`), and its travel into a contact (`approach`). */
+class PathWatch {
+  private readonly point: StrikePoint;
+  private readonly arm: Arm | null;
+  /** How far back from a contact the point's travel into it is read, m (`Bar.run`). */
+  private readonly run: number;
+  private readonly samples: PathSample[] = [];
+  private readonly at = new Vector3();
+
+  constructor(point: StrikePoint, arm: Arm | null, run: number) {
+    this.point = point;
+    this.arm = arm;
+    this.run = run;
+  }
+
+  /** Reads the point as this step left it, at `time`. */
+  take(time: number): PathSample {
+    this.point.toRef(this.at);
+    const sample: PathSample = { time, point: [this.at.x, this.at.y, this.at.z], arm: this.arm ? this.arm.sample() : null };
+    this.samples.push(sample);
+    return sample;
+  }
+
+  /** The place in `samples` of the last step before `time`, or -1. */
+  private indexBefore(time: number): number {
+    let end = this.samples.length - 1;
+    while (end >= 0 && this.samples[end]!.time >= time) end--;
+    return end;
+  }
+
+  /** The last step before `time`; null where there is none. */
+  before(time: number): PathSample | null {
+    return this.samples[this.indexBefore(time)] ?? null;
+  }
+
+  /** The point's travel over its last `run` m before `time`; null where it travelled less. */
+  approach(time: number): Travel | null {
+    const end = this.indexBefore(time);
+    if (end < 0) return null;
+    const last = this.samples[end]!;
+    const [ex, ey, ez] = last.point;
+    for (let k = end - 1; k >= 0; k--) {
+      const one = this.samples[k]!;
+      const far = lengthOf(ex - one.point[0], ey - one.point[1], ez - one.point[2]);
+      if (far < this.run) continue;
+      const next = this.samples[k + 1]!;
+      const near = lengthOf(ex - next.point[0], ey - next.point[1], ez - next.point[2]);
+      const f = far === near ? 0 : (far - this.run) / (far - near);
+      const at = one.time + f * (next.time - one.time);
+      const tx = ex - (one.point[0] + f * (next.point[0] - one.point[0]));
+      const ty = ey - (one.point[1] + f * (next.point[1] - one.point[1]));
+      const tz = ez - (one.point[2] + f * (next.point[2] - one.point[2]));
+      const length = lengthOf(tx, ty, tz);
+      return { speed: this.run / (last.time - at), direction: [tx / length, ty / length, tz / length] };
+    }
+    return null;
+  }
+}
+
+/**
+ * **The watch for the limb back at its guard** (`BACK`): from the step the drill lets its action
+ * go, or else from its action's end, until the strike point is back where it was when its action
+ * began, and still.
+ */
+class GuardWatch {
+  private readonly point: StrikePoint;
+  /** The strike point against its base where its action began, as the last step left it, and as this one does. */
+  private readonly rest = new Vector3();
+  private readonly was = new Vector3();
+  private readonly held = new Vector3();
+  /** When the drill let its action go; null where it did not. */
+  private letAt: number | null = null;
+  /** When the watch began where the drill let nothing go, at the action's end. */
+  private watching: number | null = null;
+  /** When the limb was back. */
+  private again: number | null = null;
+
+  constructor(point: StrikePoint) {
+    this.point = point;
+  }
+
+  /** Takes the guard's place: where the strike point is as its action begins. */
+  rests(): void {
+    this.point.againstBaseToRef(this.rest);
+  }
+
+  /**
+   * One step of the watch, `dt` s long, ending at `time`. `letGo` says the drill lets its action
+   * go now, and `ended` when the action ended, null while it runs. It answers whether the limb
+   * came back on this step.
+   */
+  take(time: number, dt: number, letGo: boolean, ended: number | null): boolean {
+    const begun = this.letAt !== null || this.watching !== null;
+    if (!begun && letGo) {
+      this.letAt = time;
+      this.point.againstBaseToRef(this.was);
+      return false;
+    }
+    if (!begun && ended !== null) {
+      this.watching = ended;
+      this.point.againstBaseToRef(this.was);
+      return false;
+    }
+    if (!begun || this.again !== null) return false;
+    this.point.againstBaseToRef(this.held);
+    const moved = Vector3.Distance(this.held, this.was) / dt;
+    const back = Vector3.Distance(this.held, this.rest) <= BACK.within && moved <= BACK.still;
+    if (back) this.again = time;
+    this.was.copyFrom(this.held);
+    return back;
+  }
+
+  /** When the drill let its action go; null where it did not. */
+  letGo(): number | null {
+    return this.letAt;
+  }
+
+  /** When the limb was back at its guard; null where it is not yet. */
+  back(): number | null {
+    return this.again;
+  }
+
+  /** When the watch began: the let-go, or else the action's end; null where it has not. */
+  since(): number | null {
+    return this.letAt ?? this.watching;
+  }
+
+  /** From the action's end until the limb was back, s; null where it was let go, did not end or is not back. */
+  recovers(): number | null {
+    return this.watching !== null && this.again !== null ? this.again - this.watching : null;
+  }
+}
+
+/**
+ * **The watch of a target the rung lays down** (`Ending.laid`): whether it lay by the drill's
+ * first moment, and whether the striker, having sensed it down, has sensed it up again.
+ */
+class LaidWatch {
+  private readonly striker: FightMember;
+  private readonly struck: FightMember;
+  /** The target's middle trunk, and how high its centre was as built, m. */
+  private readonly trunk: { readonly centre: Vector3; update(): void };
+  private readonly built: number;
+  /** Whether it lay by the drill's first moment; null before that moment. */
+  private lay: boolean | null = null;
+  private lain = false;
+  private risen = false;
+
+  constructor(striker: FightMember, struck: FightMember) {
+    this.striker = striker;
+    this.struck = struck;
+    this.trunk = centreReading(struck.built, "middleTrunk");
+    this.trunk.update();
+    this.built = this.trunk.centre.y;
+  }
+
+  /** One step of the watch; `settled` says the drill's first moment has come. */
+  take(settled: boolean): void {
+    if (this.lay === null && settled) {
+      this.trunk.update();
+      this.lay = this.trunk.centre.y < LIES * this.built;
+    }
+    if (this.risen) return;
+    const down = this.striker.senses().others.some((one) => one.id === this.struck.id && one.down);
+    this.risen = this.lain && !down;
+    this.lain ||= down;
+  }
+
+  /** Whether the target was not lying at the drill's first moment: the fixture did not reach its case. */
+  unlaid(): boolean {
+    return this.lay === false;
+  }
+
+  /** Whether the striker has sensed the target down and then up again. */
+  stood(): boolean {
+    return this.risen;
+  }
+}
+
+/**
+ * The target as the striker sensed it at a moment of its trial (`sensedFoe`), and where the
+ * striker stood then in the window of the drill's choice.
+ */
+interface Sensed {
+  readonly phase: string;
+  readonly at: StrikeReading["foeAt"];
+  readonly window: StrikeReading["inWindow"];
+  readonly height: StrikeReading["aimHeight"];
+}
+
+/** What a trial asks of its striker: the limb, the mark, and the skill its drill Commander asks, where it names one. */
+interface Asking {
+  readonly effector: string;
+  readonly mark: Mark;
+  readonly skill: string | undefined;
+}
+
+/**
+ * **What a trial reads of its striker as a step left it**: the target as the striker senses it
+ * (`sensed`), the feet it stands on (`footing`), and the range between the two heads (`range`).
+ */
+class StrikerSenses {
+  private readonly striker: FightMember;
+  private readonly struck: FightMember;
+  private readonly skills: Skills;
+  private readonly asking: Asking;
+  /** The striker's view, where its body is under the command layers. */
+  private readonly view: BodyView | null;
+  private readonly head: { readonly centre: Vector3; update(): void };
+  private readonly theirHead: { readonly centre: Vector3; update(): void };
+  private readonly segments: readonly BuiltSegment[];
+  private readonly mass: number;
+  private readonly velocity = new Vector3();
+
+  constructor(striker: FightMember, struck: FightMember, skills: Skills, asking: Asking) {
+    this.striker = striker;
+    this.struck = struck;
+    this.skills = skills;
+    this.asking = asking;
+    this.view = striker.body.commanded?.view ?? null;
+    this.head = centreReading(striker.built, "head");
+    this.theirHead = centreReading(struck.built, struck.built.spec.marks.high);
+    this.segments = [...striker.built.segments.values()];
+    this.mass = this.segments.reduce((sum, segment) => sum + segment.rigid.mass, 0);
+  }
+
+  /** The range head to head across the ground to the target, m. */
+  range(): number {
+    this.head.update();
+    this.theirHead.update();
+    const dx = this.theirHead.centre.x - this.head.centre.x;
+    const dz = this.theirHead.centre.z - this.head.centre.z;
+    return Math.sqrt(dx * dx + dz * dz);
+  }
+
+  /** The striker's centre of mass's velocity over the ground, m/s. */
+  private moving(): { readonly x: number; readonly z: number } {
+    let x = 0;
+    let z = 0;
+    for (const segment of this.segments) {
+      segment.body.linearVelocityToRef(this.velocity);
+      x += segment.rigid.mass * this.velocity.x;
+      z += segment.rigid.mass * this.velocity.z;
+    }
+    return { x: x / this.mass, z: z / this.mass };
+  }
+
+  /**
+   * Where the striker stands in the window of the drill's choice (`placeInWindow`), as its menu
+   * reads it, and how high the window's target is over its lower sole; null where it names none.
+   */
+  private placed(): Pick<Sensed, "window" | "height"> {
+    const { view, skills, asking } = this;
+    if (!view) return { window: null, height: null };
+    const entry = skills.actions.menu().find((one) => one.limb === asking.effector && one.foe === this.struck.id
+      && covers(one.region, { kind: "mark", mark: asking.mark }) && (asking.skill === undefined || one.skill === asking.skill));
+    const ready = entry?.readiness;
+    if (!((ready?.kind === "ready" || ready?.kind === "position") && ready.window)) return { window: null, height: null };
+    const centre = view.stance.centre;
+    const window = placeInWindow(ready.window, centre.x, centre.z, skills.report.legs.heading);
+    return { window, height: windowHeight(ready.window, view) };
+  }
+
+  /**
+   * The target as the striker senses it: its phase (`sensedPhase`), posture (`sensedPosture`),
+   * how far apart the two are, and the striker's velocity against the target's sensed one, along
+   * the line between them and across it (`startVelocity`).
+   */
+  sensed(): Sensed {
+    this.head.update();
+    const at = this.striker.body.observe().centre;
+    const body: Sensing = {
+      spec: this.striker.built.spec,
+      senses: this.striker.senses(),
+      head: this.head.centre,
+      view: this.view,
+      at: { x: at[0], y: at[1], z: at[2] },
+      going: this.moving(),
+    };
+    const foe = sensedFoe(body, this.struck.id);
+    return { phase: foe.phase, at: foe.at, ...foe.at ? this.placed() : { window: null, height: null } };
+  }
+
+  /** Which feet bear on the ground, and the centre of mass's speed over it. */
+  footing(): NonNullable<StrikeReading["asked"]> {
+    const { x, z } = this.moving();
+    const contacts = this.striker.body.observe().contacts;
+    const bears = (side: Side): boolean =>
+      contacts.some((contact) => contact.segment === `foot.${side}` && contact.fixed !== null && contact.impulse > 0);
+    return { bearing: SIDES.filter(bears), speed: Math.sqrt(x * x + z * z) };
+  }
+}
+
+/** A body's arms, hand to upper arm: what a guard meets a blow with. */
+const armsOf = (spec: BodySpec): ReadonlySet<string> =>
+  new Set(SIDES.flatMap((side) => [0, 1, 2].flatMap((steps) => limbAbove(spec, `hand.${side}`, steps) ?? [])));
+
+/** A limb's striking end: the effector and what it carries (a rat's head, its jaw); what a hit is read from. */
+const endOf = (spec: BodySpec, effector: string): ReadonlySet<string> =>
+  new Set([effector, ...spec.joints.filter((joint) => joint.parent === effector).map((joint) => joint.child)]);
+
+/**
+ * A striking limb: its end (`endOf`) and the segments above it up to the segment `base` it is
+ * carried from, as a target's arm is read (`armsOf`): a hand to its upper arm, a foot to its thigh.
+ */
+function strikingOf(spec: BodySpec, effector: string, base: string): ReadonlySet<string> {
+  const striking = new Set(endOf(spec, effector));
+  for (let at = limbAbove(spec, effector, 1); at !== undefined && at !== base; at = limbAbove(spec, at, 1)) striking.add(at);
+  return striking;
+}
+
+/** A touch of the striker's on the target (`StrikeContact`), and the surface's normal there, from the striker into the target. */
+interface Touch {
+  readonly contact: StrikeContact;
+  readonly normal: Vec3;
+}
+
+/** When a trial's action began, committed, released and ended, s; null where it did not. */
+interface ActionTimes {
+  began: number | null;
+  committed: number | null;
+  released: number | null;
+  ended: number | null;
+}
+
+/** `degrees` in radians. */
+const radians = (degrees: number): number => degrees * Math.PI / 180;
+
+/** The cosine between a travel's `direction` and the line from `shoulder` to `point`. */
+function alongArm(direction: Vec3, point: Vec3, shoulder: Vec3): number {
+  const ax = point[0] - shoulder[0];
+  const ay = point[1] - shoulder[1];
+  const az = point[2] - shoulder[2];
+  const arm = lengthOf(ax, ay, az) || 1;
+  return (direction[0] * ax + direction[1] * ay + direction[2] * az) / arm;
+}
+
+/**
+ * **A strike's reader** (`readStrike`). After each step it finds the trial's action and has each
+ * watch read its part: the action's times, the strike point's path, the limb back at its guard, a
+ * laid target, a bonk's club. Its reading judges the limb's touches on the target against the bar
+ * (`hitOf`) and says how the trial came out (`outcomeOf`).
+ */
+class StrikeReader implements Reader<StrikeReading> {
+  private readonly world: BuiltBout["world"];
+  private readonly duel: BuiltBout["duel"];
+  private readonly catalog: BuiltBout["catalog"];
+  private readonly limb: Limb;
+  private readonly mark: Mark;
+  private readonly ending: Ending;
+  private readonly thrown: Thrown;
+  private readonly striker: FightMember;
+  private readonly struck: FightMember;
+  private readonly skills: Skills;
+  /** When the trial's seconds are counted from, s: the bout's start, or the step a fight's strike was first read. */
+  private readonly since: number;
+  private readonly hand: Hand | null;
+  private readonly effector: string;
+  /** The limb's segment on the striker's body. */
+  private readonly segment: BuiltSegment;
+  /** Whether the asked hand holds an item: its blow is judged by the held item's bar (`Bar.held`) and its strike point is the item's. */
+  private readonly armed: boolean;
+  private readonly bar: Bar;
+  /** The target's segments at the mark, and its arms (`armsOf`). */
+  private readonly marked: ReadonlySet<string>;
+  private readonly arms: ReadonlySet<string>;
+  /** The limb's striking end (`endOf`) and the whole striking limb (`strikingOf`). */
+  private readonly end: ReadonlySet<string>;
+  private readonly striking: ReadonlySet<string>;
+  /** The striker's view, where its body is under the command layers: where its fists were as its last step read them. */
+  private readonly view: BodyView | null;
+  private readonly point: StrikePoint;
+  private readonly senses: StrikerSenses;
+  private readonly path: PathWatch;
+  private readonly guard: GuardWatch;
+  private readonly laid: LaidWatch | null;
+  private readonly motion: SwingWatch | null;
+  /** A bonk's watch, made where the action begins and is a bonk: a blunt held blow at the high mark. */
+  private bonk: BonkWatch | null = null;
+  /** What the action asked meets the target with (`ExecutorPart.meets`), read where it begins: blunt where its executor says none. */
+  private meets: Mechanism = "blunt";
+  /** The actions the fight asked before the drill had the body. */
+  private readonly before = new Set<number>();
+  /** The trial's action (`ActionStatus.id`); null until it begins. */
+  private id: number | null = null;
+  private readonly times: ActionTimes = { began: null, committed: null, released: null, ended: null };
+  /** The drill's last phase before its action, and the reason its readiness last gave. */
+  private phase: DrillPhase = "lost";
+  private reason = "";
+  /** When the drill had the body, and whether a fight had it first. */
+  private handed: number | null = null;
+  private fought = false;
+  private ready: number | null = null;
+  private asked: StrikeReading["asked"] = null;
+  /** The target as the striker sensed it where its trial began, and where the drill had the body. */
+  private foeBegan: Sensed | null = null;
+  private atHand: Sensed | null = null;
+  private nearest: number | null = null;
+  private exit: StrikeReading["exit"] = null;
+  private down = false;
+  /** Whether the target has gone down since the action began, standing at its start (`StrikeReading.felled`). */
+  private felled: boolean | null = null;
+  private readonly tip = new Vector3();
+
+  constructor({ world, duel, catalog }: Pick<BuiltBout, "world" | "duel" | "catalog">, { asked, ending, thrown }: StrikeAsked) {
+    const strikerSide: Side = thrown.by === "fight" ? thrown.striker : "left";
+    const striker = duel.duelists[strikerSide];
+    const struck = duel.duelists[strikerSide === "left" ? "right" : "left"];
+    const skills = striker.minded.skills;
+    if (!skills) throw new Error("the striker runs no skills");
+    const effector = effectorOf(asked);
+    const hand = handOf(asked);
+    const target = struck.built.spec;
+    const segment = striker.built.segments.get(effector);
+    if (!segment) throw new Error(`the striker has no ${effector}`);
+    this.motion = ending.motion ? swingMotion(striker.built, effector) : null;
+    const spec = striker.built.spec;
+    /** The segment the effector is carried from (`EffectorSpec.base`): a hand's upper trunk, a foot's lower trunk, a rat's head's trunk. */
+    const baseName = spec.effectors?.find((one) => one.segment === effector)?.base;
+    const base = baseName === undefined ? undefined : striker.built.segments.get(baseName);
+    if (baseName === undefined || !base) throw new Error(`the striker's ${effector} has no base to read it against`);
+    const arm = hand === null ? null : new Arm(striker.built, effector, base);
+    /** The skill its drill Commander asks. */
+    const drilled = thrown.by === "fight" ? undefined : (duel.recipe.commanders?.left as { readonly skill?: string } | undefined)?.skill;
+    this.world = world;
+    this.duel = duel;
+    this.catalog = catalog;
+    this.limb = asked;
+    this.mark = asked.mark;
+    this.ending = ending;
+    this.thrown = thrown;
+    this.striker = striker;
+    this.struck = struck;
+    this.skills = skills;
+    this.since = thrown.by === "fight" ? world.time : 0;
+    this.hand = hand;
+    this.effector = effector;
+    this.segment = segment;
+    this.armed = hand !== null && heldAt(spec, effector) !== undefined;
+    this.bar = barOf(spec);
+    this.marked = new Set(regionSegments(target, { kind: "mark", mark: asked.mark }));
+    this.arms = armsOf(target);
+    this.end = endOf(spec, effector);
+    this.striking = strikingOf(spec, effector, baseName);
+    this.view = striker.body.commanded?.view ?? null;
+    const aim = rigidPoints(spec, segment.spec).get(hand === null ? effectorAim(spec, effector) : aimOf(spec, hand))!.value;
+    this.point = new StrikePoint(segment, base, aim);
+    this.path = new PathWatch(this.point, arm, this.bar.run);
+    this.guard = new GuardWatch(this.point);
+    this.laid = ending.laid ? new LaidWatch(striker, struck) : null;
+    const asking = { effector, mark: asked.mark, skill: typeof drilled === "string" ? drilled : undefined };
+    this.senses = new StrikerSenses(striker, struck, skills, asking);
+  }
+
+  afterStep(): void {
+    const { world, skills } = this;
+    const drill = this.thrown.by === "fight" ? FREE : drillOf(this.duel);
+    if (drill.phase === "fighting") {
+      this.fought = true;
+      for (const one of skills.report.actions) this.before.add(one.id);
+      return;
+    }
+    if (this.handed === null) {
+      this.handed = this.fought || this.thrown.by === "fight" ? world.time : 0;
+      this.atHand = this.senses.sensed();
+    }
+    this.laid?.take(world.time >= this.handed + this.ending.settled);
+    const action = this.actionNow(drill.phase);
+    if (action && this.id === null) this.begin(action);
+    if (action?.phase === "commit" && this.times.committed === null) this.times.committed = world.time;
+    if (action?.phase === "release" && this.times.released === null) this.times.released = world.time;
+    if (this.id !== null && this.times.ended === null && !action) this.times.ended = world.time;
+    this.motion?.take(world.time, action ? action.phase : null);
+    if (action) this.near(action.aim);
+    const back = this.guard.take(world.time, world.dt, drill.phase === "let go", this.times.ended);
+    if (back && this.guard.letGo() === null) this.exit = this.left();
+    if (this.id === null) this.waits(drill);
+    if (this.id !== null && this.times.ended === null) {
+      const sample = this.path.take(world.time);
+      this.bonk?.take(world.time, sample.point[1]);
+    }
+    this.down ||= this.striker.body.down;
+    if (this.felled === false && this.struck.body.down) this.felled = true;
+  }
+
+  /**
+   * The trial's action as this step left it; undefined where it is not under way. Until it begins
+   * it is a fight's strike by its id; or the drill's: the first with the asked limb at a body that
+   * the fight did not ask, or the fight's own that the drill carries on from its moment, under
+   * way as it takes the body.
+   */
+  private actionNow(phase: DrillPhase): ActionStatus | undefined {
+    const actions = this.skills.report.actions;
+    const { id, thrown } = this;
+    if (id !== null) return actions.find((one) => one.id === id);
+    if (thrown.by === "fight") return actions.find((one) => one.id === thrown.action);
+    const limbs = (one: ActionStatus): boolean => one.effector === this.effector && one.target.kind === "body";
+    const asked = actions.find((one) => !this.before.has(one.id) && limbs(one));
+    return asked ?? (phase === "under way" ? [...actions].reverse().find(limbs) : undefined);
+  }
+
+  /** The step the trial's action begins: what is read of the two bodies there, and what the action strikes with. */
+  private begin(action: ActionStatus): void {
+    const spec = this.striker.built.spec;
+    this.id = action.id;
+    this.times.began = this.world.time;
+    this.asked = this.senses.footing();
+    this.foeBegan ??= this.senses.sensed();
+    this.felled = this.struck.body.down ? null : false;
+    this.meets = this.meetsOf(action.action);
+    const face = this.armed && this.hand !== null ? faceOf(spec, this.hand, this.meets) : null;
+    if (face) this.point.moveTo(rigidPoints(spec, this.segment.spec).get(face.point)!.value);
+    const bonked = this.armed && this.mark === "high" && this.meets === "blunt";
+    const bodies = { striker: this.striker.built, hand: this.segment, struck: this.struck.built, marked: this.marked };
+    this.bonk = bonked ? BonkWatch.of(bodies, this.bar.overhead) : null;
+    this.guard.rests();
+  }
+
+  /** What the action `action` meets the target with (`ExecutorPart.meets`): blunt where its executor says none. */
+  private meetsOf(action: string): Mechanism {
+    const kind = skillOf(this.skills.actions.kit, action);
+    if (kind === null || !this.catalog.isKind(kind) || this.catalog.partOf({ kind }).role !== "executor") return "blunt";
+    return this.catalog.partLookup.of("executor", { kind }).meets ?? "blunt";
+  }
+
+  /** Keeps the limb's nearest approach to where its action aims, `aim`: a bare hand's by its fist as its view read it. */
+  private near(aim: ActionStatus["aim"]): void {
+    if (!aim) return;
+    const bare = this.hand !== null && !this.armed;
+    const tip = bare ? this.view?.pointMotion[this.effector]?.knuckles?.position ?? null : this.point.toRef(this.tip);
+    if (!tip) return;
+    const apart = lengthOf(tip.x - aim[0], tip.y - aim[1], tip.z - aim[2]);
+    if (this.nearest === null || apart < this.nearest) this.nearest = apart;
+  }
+
+  /** The percepts the action left the striker in, read on the step its limb is back at its guard (`StrikeReading.exit`). */
+  private left(): StrikeReading["exit"] {
+    const there = this.senses.sensed().at;
+    return { range: this.senses.range(), ...(there ? { apart: there.apart } : {}) };
+  }
+
+  /** A step before the action begins: where the drill is, and the first step it is ready to ask. */
+  private waits(drill: { readonly phase: DrillPhase; readonly reason: string }): void {
+    this.phase = drill.phase;
+    if ((drill.phase === "ready" || drill.phase === "striking") && this.ready === null) {
+      this.ready = this.world.time;
+      this.foeBegan ??= this.senses.sensed();
+    }
+    this.reason = drill.reason;
+  }
+
+  get ended(): boolean {
+    const { world, ending, times } = this;
+    if (world.time >= this.since + ending.seconds) return true;
+    const watched = this.guard.since();
+    const back = this.guard.back() !== null || watched !== null && world.time >= watched + ending.recover;
+    if (times.ended !== null && world.time >= times.ended + ending.settle && back) return true;
+    if (this.id !== null || this.handed === null) return false;
+    const refused = this.phase === "beyond" && (this.laid === null || this.laid.stood());
+    return refused || world.time >= this.handed + ending.settled + ending.patience;
+  }
+
+  /** Whether `time` is within the action: from its start to its end, or to now where it runs. */
+  private live(time: number): boolean {
+    const { began, ended } = this.times;
+    return began !== null && time >= began && time <= (ended ?? this.world.time);
+  }
+
+  /**
+   * The hit points the striker lost in its contacts with the target from `from`, any part on any
+   * part (`taken`), and those of them from the let-go until the limb was back (`opening`).
+   */
+  private lost(from: number): { readonly taken: number; readonly opening: number } {
+    const letAt = this.guard.letGo();
+    const until = this.guard.back() ?? this.world.time;
+    let taken = 0;
+    let opening = 0;
+    for (const blow of this.duel.blows) {
+      if (blow.time < from || !blow.sides.some((other) => other.fighter === this.struck.id)) continue;
+      for (const side of blow.sides) {
+        if (side.fighter !== this.striker.id) continue;
+        taken += side.damage;
+        if (letAt !== null && blow.time >= letAt && blow.time <= until) opening += side.damage;
+      }
+    }
+    return { taken, opening };
+  }
+
+  /** The striker's touches on the target's body from `from`, each with the surface's normal from the striker into the target. */
+  private touches(from: number): readonly Touch[] {
+    return this.duel.blows.flatMap((blow): Touch[] => {
+      if (blow.kind !== "impact" || blow.time < from) return [];
+      const k = blow.sides.findIndex((side) => side.fighter === this.striker.id);
+      const by = blow.sides[k];
+      const on = blow.sides[1 - k];
+      if (!by || !on || on.fighter !== this.struck.id || on.item !== null) return [];
+      const sign = k === 0 ? 1 : -1;
+      const contact: StrikeContact = {
+        time: blow.time, by: by.segment, on: on.segment, closing: blow.closing, energy: blow.energy, damage: on.damage,
+        kg: by.kg, struck: on.kg, mechanism: on.mechanism ?? "blunt",
+      };
+      return [{ contact, normal: [blow.normal[0] * sign, blow.normal[1] * sign, blow.normal[2] * sign] }];
+    });
+  }
+
+  /** How the limb's touch on the mark measures against the bar (`StrikeHit`). */
+  private hitOf({ contact, normal }: Touch): StrikeHit {
+    const { bar, hand, meets } = this;
+    const travel = this.path.approach(contact.time);
+    const at = this.path.before(contact.time);
+    const straight = travel && travel.direction[0] * normal[0] + travel.direction[1] * normal[1] + travel.direction[2] * normal[2];
+    /** The touch with every test the bar does not set its limb: null. */
+    const unjudged: StrikeHit = {
+      ...contact, speed: travel?.speed ?? null, straight, along: null, bend: null, lean: null, foot: null, held: null,
+      fast: null, heavy: null, square: null, soon: null, lined: null, extended: null, upright: null, hard: null, faced: null,
+      overhead: null,
+    };
+    // Another effector (a rat's head): no person's bar reads it. It meets the mark with what its
+    // action strikes with (its teeth's point), or not.
+    if (!("hand" in this.limb || "foot" in this.limb)) return { ...unjudged, faced: contact.mechanism === meets };
+    if (hand === null) {
+      const foot = { speed: travel?.speed ?? 0, bar: bar.foot };
+      return { ...unjudged, foot, fast: foot.speed >= foot.bar };
+    }
+    const form = at === null ? null : at.arm;
+    const along = travel === null || at === null || form === null ? null : alongArm(travel.direction, at.point, form.shoulder);
+    const bent = form === null ? Math.PI : form.bend;
+    const leaning = form === null ? Math.PI : form.lean;
+    if (this.armed) {
+      const energy = (this.bonk ? bar.overhead.energy : bar.held.energy) * pairShare(contact.kg, contact.struck, this.struck.built.spec);
+      const judged = meets === "point" ? { value: contact.closing, bar: bar.held.point } : { value: contact.energy, bar: energy };
+      const back = this.guard.recovers() !== null;
+      const overhead = this.bonk
+        ? this.bonk.reading({ time: contact.time, energy: contact.energy, bar: judged.bar, travel, bent, bend: radians(bar.bend), back })
+        : null;
+      const hard = judged.value >= judged.bar;
+      return { ...unjudged, along, bend: bent, lean: leaning, held: judged, hard, faced: contact.mechanism === meets, overhead };
+    }
+    return { ...unjudged, along, bend: bent, lean: leaning,
+      fast: travel !== null && travel.speed >= bar.speed[hand], heavy: contact.kg >= bar.mass[hand],
+      square: straight !== null && straight >= cos(radians(bar.cone)),
+      soon: this.times.began !== null && contact.time - this.times.began <= bar.within,
+      lined: along !== null && along >= cos(radians(bar.along)),
+      extended: bent <= radians(bar.bend), upright: leaning <= radians(bar.lean) };
+  }
+
+  /** How the trial came out (`StrikeOutcome`), given the hit it is read by and the limb's touches on the target while its action ran. */
+  private outcomeOf(hit: StrikeHit | null, byLimb: readonly Touch[]): StrikeOutcome {
+    if (this.handed === null) return "unreached";
+    if (this.laid?.unlaid()) return "unlaid";
+    if (this.down) return "fell";
+    if (hit) {
+      const formed = hit.overhead === null || hit.overhead.short.length === 0;
+      return hit.faced !== false && this.times.ended !== null && formed ? "landed" : "weak";
+    }
+    if (byLimb.length) return byLimb.every(({ contact }) => this.arms.has(contact.on)) ? "guarded" : "elsewhere";
+    if (this.times.committed !== null) return "missed";
+    if (this.id !== null) return "abandoned";
+    if (this.phase === "position") return "outside";
+    if (this.phase === "beyond") return "beyond";
+    if (this.phase === "waiting") return "waiting";
+    if (this.phase === "striking") return "unbegun";
+    return "refused";
+  }
+
+  /**
+   * The hit points each of the target's segments lost to the striking limb while its action ran
+   * (`StrikeReading.dealt`): to its `touches`, and to its teeth's presses held on the target (a
+   * `load`, `readLoads`), which wound as they hold, past the touch that began them.
+   */
+  private dealt(touches: readonly Touch[]): Readonly<Record<string, number>> {
+    const dealt: Record<string, number> = {};
+    for (const { contact } of touches) {
+      if (this.striking.has(contact.by) && this.live(contact.time)) dealt[contact.on] = (dealt[contact.on] ?? 0) + contact.damage;
+    }
+    for (const blow of this.duel.blows) {
+      if (blow.kind !== "load" || !this.live(blow.time)) continue;
+      const by = blow.sides.find((side) => side.fighter === this.striker.id);
+      const on = blow.sides.find((side) => side.fighter === this.struck.id);
+      if (by && on && on.item === null && this.striking.has(by.segment)) dealt[on.segment] = (dealt[on.segment] ?? 0) + on.damage;
+    }
+    return dealt;
+  }
+
+  reading(): StrikeReading {
+    const { id, times, guard } = this;
+    // The trial's blows: those from the step the drill had the body, the bout's start but in a fight, whose earlier blows are the fight's.
+    const from = this.handed ?? 0;
+    const { taken, opening } = this.lost(from);
+    const touches = this.touches(from);
+    const byLimb = touches.filter(({ contact }) => this.end.has(contact.by) && this.live(contact.time));
+    const hits = byLimb.filter(({ contact }) => this.marked.has(contact.on)).map((touch) => this.hitOf(touch));
+    const fastest = hits.reduce<StrikeHit | null>((best, one) => best === null || (one.speed ?? 0) > (best.speed ?? 0) ? one : best, null);
+    const hit = "foot" in this.limb ? fastest : hits.find((one) => one.faced !== false) ?? fastest;
+    const ledger = id === null ? undefined : this.skills.report.ledger.find((record) => record.id === id);
+    const foe = this.foeBegan ?? this.atHand;
+    const letAt = guard.letGo();
+    return {
+      outcome: this.outcomeOf(hit, byLimb), phase: this.phase, foePhase: foe?.phase ?? null, foeAt: foe?.at ?? null,
+      inWindow: foe?.window ?? null, aimHeight: foe?.height ?? null, reason: this.reason, handed: this.handed,
+      ready: this.ready ?? times.began, asked: this.asked, ...times, ending: ledger?.ending.kind ?? null, hit, bar: this.bar,
+      dealt: this.dealt(touches), taken,
+      ...(letAt === null ? {} : { letGo: { at: letAt, again: guard.back(), opening } }),
+      recovers: guard.recovers(), nearest: this.nearest, exit: this.exit, down: this.down, felled: this.felled, seconds: this.world.time,
+      ...(this.motion ? { motion: this.motion.reading() } : {}),
+    };
+  }
+}
+
 /**
  * The reader of a trial in which a striker asks one action with a limb at the other side's mark
  * (`StrikeAsked`), ending as its `ending` says, a hand's judged by its body's bar (`barOf`). A
@@ -464,337 +1265,6 @@ export interface StrikeAsked {
  * the drill's. A strike a fight threw is read the same way from the step the reader is made, its
  * `ending` seconds counted from there: a bout's strikes read as a drill's trials are.
  */
-export function readStrike({ world, duel, catalog }: Pick<BuiltBout, "world" | "duel" | "catalog">, { asked: limbAsked, ending, thrown }: StrikeAsked): Reader<StrikeReading> {
-  const strikerSide: Side = thrown.by === "fight" ? thrown.striker : "left", struck = duel.duelists[strikerSide === "left" ? "right" : "left"];
-  const striker = duel.duelists[strikerSide], skills = striker.minded.skills, since = thrown.by === "fight" ? world.time : 0;
-  if (!skills) throw new Error("the striker runs no skills");
-  const { mark } = limbAsked, hand = handOf(limbAsked), effector = effectorOf(limbAsked);
-  const target = struck.built.spec, marked = new Set(regionSegments(target, { kind: "mark", mark }));
-  /** The target's arms, hand to upper arm: what a guard meets a blow with. */
-  const arms = new Set(SIDES.flatMap((side) => [0, 1, 2].map((steps) => limbAbove(target, `hand.${side}`, steps))).filter((name) => name !== undefined));
-  const limb = striker.built.segments.get(effector);
-  if (!limb) throw new Error(`the striker has no ${effector}`);
-  const motion = ending.motion ? swingMotion(striker.built, effector) : null;
-  /** The skill its drill Commander asks. */
-  const drilled = thrown.by === "fight" ? undefined : (duel.recipe.commanders?.left as { readonly skill?: string } | undefined)?.skill;
-  const spec = striker.built.spec, points = rigidPoints(spec, limb.spec), point = new Vector3(), bar = barOf(spec);
-  /** The segment the effector is carried from (`EffectorSpec.base`): a hand's upper trunk, a foot's lower trunk, a rat's head's trunk. */
-  const baseName = spec.effectors?.find((one) => one.segment === effector)?.base;
-  /** The striking end: the effector and what it carries (a rat's head, its jaw); what a hit is read from. */
-  const end = new Set([effector, ...spec.joints.filter((joint) => joint.parent === effector).map((joint) => joint.child)]);
-  /** The striking limb: its end and the segments above it up to its base, as a target's arm is read (`arms`): a hand to its upper arm, a foot to its thigh. */
-  const striking = new Set(end);
-  for (let at = limbAbove(spec, effector, 1); at !== undefined && at !== baseName; at = limbAbove(spec, at, 1)) striking.add(at);
-  /** Whether the asked hand holds an item, its blow judged by the held item's bar (`Bar.held`) and its strike point the item's. */
-  const armed = hand !== null && heldAt(spec, effector) !== undefined;
-  /** What the action asked meets the target with (`ExecutorPart.meets`), read where it begins: blunt where its executor says none. */
-  let meets: Mechanism = "blunt";
-  /** The strike point: a hand's fist, or the face of what it holds its action meets with (`faceOf`), its item's aim where it has none such; a foot's own. */
-  let aim = points.get(hand === null ? effectorAim(spec, effector) : aimOf(spec, hand))!.value;
-  const base = baseName === undefined ? undefined : striker.built.segments.get(baseName);
-  if (!base) throw new Error(`the striker's ${effector} has no base to read it against`);
-  /** A hand's arm, what a punch's form is read by: its shoulder, its elbow and the elbow's straight end; null for a foot. */
-  const arm = hand === null ? null : (() => {
-    const shoulderJoint = spec.joints.find((joint) => joint.child === limbAbove(spec, effector, 2)), upperArm = shoulderJoint && striker.built.segments.get(shoulderJoint.child);
-    const elbowJoint = spec.joints.find((joint) => joint.child === limbAbove(spec, effector, 1)), elbow = elbowJoint && striker.built.joints.get(elbowJoint.name);
-    if (!shoulderJoint || !upperArm || !elbowJoint || !elbow) throw new Error(`the striker's ${effector} has no shoulder or elbow to read a punch's form by`);
-    return { shoulderJoint, upperArm, elbow, straight: elbowJoint.dofs[0]!.min.value };
-  })();
-  /**
-   * A bonk's watch: whether the action is a bonk (a blunt held blow at the high mark), decided where
-   * it begins; the striker's head and its crown, body frame; the swell's colliders and its shaft's
-   * ends; each step of the action (`CLUB` numbers a step): its time, the club hand's height, the
-   * crown's, the swell's place and the shaft's direction; and the limb's first touch on the target.
-   */
-  let bonked = false;
-  const headOf = striker.built.segments.get("head"), crown = spec.segments.find((one) => one.name === "head")?.distal.value;
-  const swells = armed ? swellShapes(limb.rigid) : new Set<number>(), shaftEnds = [points.get("swellFrom")?.value, points.get("swellTo")?.value] as const;
-  const club: number[] = [], CLUB = 9, grip = new Vector3(), top = new Vector3(), shaftFrom = new Vector3(), shaftTo = new Vector3();
-  const foeSegments = new Map([...struck.built.segments].map(([name, one]) => [one.body.id, name]));
-  let touch: { readonly time: number; readonly swell: boolean; readonly on: string } | null = null;
-  const angles: number[] = [];
-  const shoulder = new Vector3(), turn = new Quaternion(), up = new Vector3(), baseAt = new Vector3(), ORIGIN = [0, 0, 0] as const;
-  /** The strike point against its base, turned with it, where its action began; and as the last step left it. */
-  const rest = new Vector3(), held = new Vector3(), was = new Vector3();
-  /** The strike point against its base, in the base's turn, into `out`. */
-  const againstBase = (out: Vector3): Vector3 => {
-    pointOfToRef(limb, aim, point); pointOfToRef(base, ORIGIN, baseAt); turnOfToRef(base, turn);
-    return point.subtractToRef(baseAt, out).applyRotationQuaternionToRef(Quaternion.InverseToRef(turn, turn), out);
-  };
-  /** The strike point's path, world, a step at a time: time, the strike point's x, y, z, and a hand's shoulder's x, y, z (0 for a foot), its elbow's bend and the chest's lean, rad (0 for a foot). */
-  const path: number[] = [];
-  const STRIDE = 9;
-  const times = { began: null as number | null, committed: null as number | null, released: null as number | null, ended: null as number | null };
-  const coneCosine = cos(bar.cone * Math.PI / 180), alongCosine = cos(bar.along * Math.PI / 180), bend = bar.bend * Math.PI / 180, lean = bar.lean * Math.PI / 180;
-  let id: number | null = null, phase: DrillPhase = "lost", reason = "", down = false, handed: number | null = null, fought = false, ready: number | null = null;
-  /** Whether the target has gone down since the action began, standing at its start (`StrikeReading.felled`). */
-  let felled: boolean | null = null;
-  /** When the drill let its action go; when the watch for the limb back at its guard (`BACK`) began where it did not, at the action's end; and when it was back. */
-  let letAt: number | null = null, watching: number | null = null, again: number | null = null, nearest: number | null = null;
-  /** The laid target's middle trunk, its height as built, and whether it lay by the drill's first moment: null before that moment, or with no `laid`. */
-  const trunk = ending.laid ? centreReading(struck.built, "middleTrunk") : null;
-  trunk?.update();
-  const built = trunk ? trunk.centre.y : 0;
-  let lay: boolean | null = null;
-  /**
-   * Whether the striker has sensed the laid target down since the drill had the body, and whether
-   * it has sensed it up again since: a refusal ends the trial only once it has risen (`Ending`).
-   */
-  let lain = false, risen = false;
-  /** The striker's view, where its body is under the command layers: where its fists were as its last step read them. */
-  const view = striker.body.commanded?.view ?? null;
-  let asked: StrikeReading["asked"] = null;
-  /** The target's phase and where it was, as the striker sensed them where its trial began, and where the drill had the body. */
-  let foeBegan: Sensed | null = null, atHand: Sensed | null = null;
-  const head = centreReading(striker.built, "head"), theirHead = centreReading(struck.built, target.marks.high);
-  /** The range head to head across the ground to the target, as this step left the two, m. */
-  const range = (): number => {
-    head.update(); theirHead.update();
-    const dx = theirHead.centre.x - head.centre.x, dz = theirHead.centre.z - head.centre.z;
-    return Math.sqrt(dx * dx + dz * dz);
-  };
-  let exit: StrikeReading["exit"] = null;
-  type Sensed = { readonly phase: string; readonly at: StrikeReading["foeAt"]; readonly window: StrikeReading["inWindow"]; readonly height: StrikeReading["aimHeight"] };
-  /**
-   * Where the striker stands now in the window of the drill's choice (`placeInWindow`), as its menu
-   * reads it, and how high the window's target is over its lower sole; null where it names none.
-   */
-  const placed = (): Pick<Sensed, "window" | "height"> => {
-    if (!view) return { window: null, height: null };
-    const entry = skills.actions.menu().find((one) => one.limb === effector && one.foe === struck.id && covers(one.region, { kind: "mark", mark })
-      && (drilled === undefined || one.skill === drilled));
-    const ready = entry?.readiness;
-    if (!((ready?.kind === "ready" || ready?.kind === "position") && ready.window)) return { window: null, height: null };
-    return { window: placeInWindow(ready.window, view.stance.centre.x, view.stance.centre.z, skills.report.legs.heading), height: windowHeight(ready.window, view) };
-  };
-  const velocity = new Vector3(), segments = [...striker.built.segments.values()], mass = segments.reduce((sum, segment) => sum + segment.rigid.mass, 0);
-  /** The striker's centre of mass's velocity over the ground, as this step left it, m/s. */
-  const moving = (): { readonly x: number; readonly z: number } => {
-    let x = 0, z = 0;
-    for (const segment of segments) { segment.body.linearVelocityToRef(velocity); x += segment.rigid.mass * velocity.x; z += segment.rigid.mass * velocity.z; }
-    return { x: x / mass, z: z / mass };
-  };
-  /**
-   * The target as the striker senses it now: its phase (`sensedPhase`), posture (`sensedPosture`),
-   * how far apart the two are, and the striker's velocity against the target's sensed one, along
-   * the line between them and across it (`startVelocity`).
-   */
-  const sensed = (): Sensed => {
-    head.update();
-    const at = striker.body.observe().centre;
-    const foe = sensedFoe({ spec: striker.built.spec, senses: striker.senses(), head: head.centre, view, at: { x: at[0], y: at[1], z: at[2] }, going: moving() }, struck.id);
-    return { phase: foe.phase, at: foe.at, ...foe.at ? placed() : { window: null, height: null } };
-  };
-  /** Which feet bear on the ground, and the centre of mass's speed over it, as this step left them. */
-  const footing = (): NonNullable<StrikeReading["asked"]> => {
-    const { x, z } = moving(), contacts = striker.body.observe().contacts;
-    const bearing = SIDES.filter((side) => contacts.some((contact) => contact.segment === `foot.${side}` && contact.fixed !== null && contact.impulse > 0));
-    return { bearing, speed: Math.sqrt(x * x + z * z) };
-  };
-  /** The actions the fight asked before the drill had the body. */
-  const before = new Set<number>();
-  /** The last step before `time`'s place in `path`, or -1. */
-  const stepBefore = (time: number): number => {
-    let end = path.length - STRIDE;
-    while (end >= 0 && path[end]! >= time) end -= STRIDE;
-    return end;
-  };
-  /** The strike point's travel over its last `bar.run` m before `time`: its speed and its direction, or null where it travelled less. */
-  const approach = (time: number): { speed: number; direction: [number, number, number] } | null => {
-    const of = 1;
-    const end = stepBefore(time);
-    if (end < 0) return null;
-    const ex = path[end + of]!, ey = path[end + of + 1]!, ez = path[end + of + 2]!;
-    for (let k = end - STRIDE; k >= 0; k -= STRIDE) {
-      const dx = ex - path[k + of]!, dy = ey - path[k + of + 1]!, dz = ez - path[k + of + 2]!, far = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (far < bar.run) continue;
-      const next = k + STRIDE, nx = ex - path[next + of]!, ny = ey - path[next + of + 1]!, nz = ez - path[next + of + 2]!, near = Math.sqrt(nx * nx + ny * ny + nz * nz);
-      const f = far === near ? 0 : (far - bar.run) / (far - near), at = path[k]! + f * (path[next]! - path[k]!);
-      const sx = path[k + of]! + f * (path[next + of]! - path[k + of]!), sy = path[k + of + 1]! + f * (path[next + of + 1]! - path[k + of + 1]!), sz = path[k + of + 2]! + f * (path[next + of + 2]! - path[k + of + 2]!);
-      const tx = ex - sx, ty = ey - sy, tz = ez - sz, length = Math.sqrt(tx * tx + ty * ty + tz * tz);
-      return { speed: bar.run / (path[end]! - at), direction: [tx / length, ty / length, tz / length] };
-    }
-    return null;
-  };
-  /**
-   * The bonk's reading (`Overhead`) of a contact at `time` giving up `energy` J against `bar` J, the
-   * swell's last `run` m `travel`, the elbow `bent` from straight, rad.
-   */
-  const overheadOf = (time: number, energy: number, against: number, travel: { readonly direction: readonly number[] } | null, bent: number): Overhead => {
-    let end = club.length - CLUB, chamber = 0, hand = -Infinity, farthest = 0, reversal = 0;
-    while (end > 0 && club[end]! > time) end -= CLUB;
-    for (let k = 0; k <= end; k += CLUB) if (club[k + 4]! > club[chamber + 4]!) chamber = k;
-    for (let k = 0; k <= chamber; k += CLUB) hand = Math.max(hand, club[k + 1]! - club[k + 2]!);
-    const turned = (k: number) => acos(Math.max(-1, Math.min(1, club[chamber + 6]! * club[k + 6]! + club[chamber + 7]! * club[k + 7]! + club[chamber + 8]! * club[k + 8]!)));
-    for (let k = chamber; k <= end; k += CLUB) { const now = turned(k); farthest = Math.max(farthest, now); reversal = Math.max(reversal, farthest - now); }
-    const rise = club[chamber + 4]! - club[end + 4]!, sweep = turned(end), descent = travel ? asin(Math.max(-1, Math.min(1, -travel.direction[1]!))) : 0;
-    const swell = touch !== null && touch.swell && marked.has(touch.on), share = energy / against, back = watching !== null && again !== null;
-    const o = bar.overhead, rad = Math.PI / 180;
-    const short: OverheadTest[] = [
-      ...hand >= o.hand && rise >= o.rise ? [] : ["chamber" as const],
-      ...sweep >= o.sweep[0] * rad && sweep <= o.sweep[1] * rad && reversal <= o.reversal * rad ? [] : ["one stroke" as const],
-      ...descent >= o.descent * rad ? [] : ["descent" as const],
-      ...swell ? [] : ["swell on the head" as const],
-      ...bent <= bend ? [] : ["arm straight" as const],
-      ...share >= 1 ? [] : ["full strength" as const],
-      ...back ? [] : ["back to guard" as const]];
-    return { hand, rise, sweep, reversal, descent, swell, share, back, short };
-  };
-  return {
-    afterStep() {
-      const drill = thrown.by === "fight" ? FREE : drillOf(duel);
-      if (drill.phase === "fighting") {
-        fought = true;
-        for (const one of skills.report.actions) before.add(one.id);
-        return;
-      }
-      if (handed === null) { handed = fought || thrown.by === "fight" ? world.time : 0; atHand = sensed(); }
-      if (trunk && lay === null && world.time >= handed + ending.settled) { trunk.update(); lay = trunk.centre.y < LIES * built; }
-      if (trunk && !risen) {
-        const down = striker.senses().others.some((one) => one.id === struck.id && one.down);
-        risen = lain && !down;
-        lain ||= down;
-      }
-      // The drill's action: the first with the asked limb at a body that the fight did not ask, or
-      // the fight's own that the drill carries on from its moment (`adopts`), under way as it takes the body.
-      const action = id !== null ? skills.report.actions.find((one) => one.id === id)
-        : thrown.by === "fight" ? skills.report.actions.find((one) => one.id === thrown.action)
-        : skills.report.actions.find((one) => !before.has(one.id) && one.effector === effector && one.target.kind === "body")
-          ?? (drill.phase === "under way" ? [...skills.report.actions].reverse().find((one) => one.effector === effector && one.target.kind === "body") : undefined);
-      if (action && id === null) {
-        id = action.id; times.began = world.time; asked = footing(); foeBegan ??= sensed(); felled = struck.body.down ? null : false;
-        const kind = skillOf(skills.actions.kit, action.action);
-        const registered = kind !== null && catalog.isKind(kind) && catalog.partOf({ kind }).role === "executor";
-        meets = (registered ? catalog.partLookup.of("executor", { kind: kind! }).meets : undefined) ?? "blunt";
-        const face = armed && hand !== null ? faceOf(spec, hand, meets) : null;
-        if (face) aim = points.get(face.point)!.value;
-        bonked = armed && mark === "high" && meets === "blunt" && swells.size > 0 && headOf !== undefined && crown !== undefined && shaftEnds.every((one) => one !== undefined);
-        againstBase(rest);
-      }
-      if (action && action.id === id) {
-        if (action.phase === "commit" && times.committed === null) times.committed = world.time;
-        if (action.phase === "release" && times.released === null) times.released = world.time;
-      }
-      if (id !== null && times.ended === null && !skills.report.actions.some((one) => one.id === id)) times.ended = world.time;
-      motion?.take(world.time, action && action.id === id ? action.phase : null);
-      const aimed = action && action.id === id ? action.aim : null;
-      const tip = !aimed ? null : hand === null || armed ? pointOfToRef(limb, aim, point) : view?.pointMotion[effector]?.knuckles?.position ?? null;
-      if (aimed && tip) {
-        const dx = tip.x - aimed[0], dy = tip.y - aimed[1], dz = tip.z - aimed[2], apart = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (nearest === null || apart < nearest) nearest = apart;
-      }
-      if (drill.phase === "let go" && letAt === null && watching === null) { letAt = world.time; againstBase(was); }
-      else if (letAt === null && watching === null && times.ended !== null) { watching = times.ended; againstBase(was); }
-      else if ((letAt ?? watching) !== null && again === null) {
-        againstBase(held);
-        const moved = Vector3.Distance(held, was) / world.dt;
-        if (Vector3.Distance(held, rest) <= BACK.within && moved <= BACK.still) { again = world.time; if (letAt === null) { const there = sensed().at; exit = { range: range(), ...(there ? { apart: there.apart } : {}) }; } }
-        was.copyFrom(held);
-      }
-      if (id === null) {
-        phase = drill.phase;
-        if ((phase === "ready" || phase === "striking") && ready === null) { ready = world.time; foeBegan ??= sensed(); }
-        reason = drill.reason;
-      }
-      if (id !== null && times.ended === null) {
-        pointOfToRef(limb, aim, point);
-        if (arm) {
-          pointOfToRef(arm.upperArm, arm.shoulderJoint.centre.value, shoulder);
-          up.set(0, 1, 0).applyRotationQuaternionToRef(turnOfToRef(base, turn), up);
-          path.push(world.time, point.x, point.y, point.z, shoulder.x, shoulder.y, shoulder.z,
-            jointAngles(arm.elbow, angles)[0]! - arm.straight, acos(Math.max(-1, Math.min(1, up.y))));
-        } else {
-          path.push(world.time, point.x, point.y, point.z, 0, 0, 0, 0, 0);
-        }
-        if (bonked) {
-          pointOfToRef(limb, limb.frame.origin, grip); pointOfToRef(headOf!, crown!, top);
-          pointOfToRef(limb, shaftEnds[0]!, shaftFrom); pointOfToRef(limb, shaftEnds[1]!, shaftTo);
-          const sx = shaftTo.x - shaftFrom.x, sy = shaftTo.y - shaftFrom.y, sz = shaftTo.z - shaftFrom.z, s = Math.sqrt(sx * sx + sy * sy + sz * sz) || 1;
-          club.push(world.time, grip.y, top.y, point.x, point.y, point.z, sx / s, sy / s, sz / s);
-          if (touch === null) for (const one of world.physics.contactsOf(limb.body)) {
-            const on = one.other ? foeSegments.get(one.other.id) : undefined;
-            if (on !== undefined && one.pairs.some((pair) => pair.impulse > 0)) {
-              touch = { time: world.time, swell: one.pairs.some((pair) => pair.impulse > 0 && swells.has(pair.mine)), on };
-              break;
-            }
-          }
-        }
-      }
-      down ||= striker.body.down;
-      if (felled === false && struck.body.down) felled = true;
-    },
-    get ended() {
-      const watched = letAt ?? watching;
-      return world.time >= since + ending.seconds || times.ended !== null && world.time >= times.ended + ending.settle
-        && (again !== null || watched !== null && world.time >= watched + ending.recover)
-        || id === null && handed !== null && (phase === "beyond" && (trunk === null || risen) || world.time >= handed + ending.settled + ending.patience);
-    },
-    reading() {
-      // The trial's blows: those from the step the drill had the body, the bout's start but in a fight, whose earlier blows are the fight's.
-      const from = handed ?? 0;
-      let taken = 0, opening = 0;
-      for (const blow of duel.blows) for (const side of blow.sides)
-        if (blow.time >= from && side.fighter === striker.id && blow.sides.some((other) => other.fighter === struck.id)) {
-          taken += side.damage;
-          if (letAt !== null && blow.time >= letAt && blow.time <= (again ?? world.time)) opening += side.damage;
-        }
-      const touches = duel.blows.flatMap((blow) => {
-        if (blow.kind !== "impact" || blow.time < from) return [];
-        const k = blow.sides.findIndex((side) => side.fighter === striker.id), by = blow.sides[k], on = blow.sides[1 - k];
-        if (!by || !on || on.fighter !== struck.id || on.item !== null) return [];
-        const sign = k === 0 ? 1 : -1, normal = [blow.normal[0] * sign, blow.normal[1] * sign, blow.normal[2] * sign] as const;
-        return [{ contact: { time: blow.time, by: by.segment, on: on.segment, closing: blow.closing, energy: blow.energy, damage: on.damage, kg: by.kg, struck: on.kg,
-          mechanism: on.mechanism ?? "blunt" }, normal }];
-      });
-      const live = (time: number) => times.began !== null && time >= times.began && time <= (times.ended ?? world.time);
-      const byLimb = touches.filter(({ contact }) => end.has(contact.by) && live(contact.time));
-      const hits = byLimb.filter(({ contact }) => marked.has(contact.on)).map(({ contact, normal }): StrikeHit => {
-        const travel = approach(contact.time), at = stepBefore(contact.time);
-        const straight = travel && travel.direction[0] * normal[0] + travel.direction[1] * normal[1] + travel.direction[2] * normal[2];
-        if (!("hand" in limbAsked || "foot" in limbAsked)) {
-          // Another effector (a rat's head): no person's bar reads it; it meets the mark with what its action strikes with (its teeth's point), or not.
-          return { ...contact, speed: travel?.speed ?? null, straight, along: null, bend: null, lean: null, foot: null, held: null,
-            fast: null, heavy: null, square: null, soon: null, lined: null, extended: null, upright: null, hard: null, faced: contact.mechanism === meets, overhead: null };
-        }
-        if (hand === null) {
-          const foot = { speed: travel?.speed ?? 0, bar: bar.foot };
-          return { ...contact, speed: travel?.speed ?? null, straight, along: null, bend: null, lean: null, foot, held: null,
-            fast: foot.speed >= foot.bar, heavy: null, square: null, soon: null, lined: null, extended: null, upright: null, hard: null, faced: null, overhead: null };
-        }
-        const ax = path[at + 1]! - path[at + 4]!, ay = path[at + 2]! - path[at + 5]!, az = path[at + 3]! - path[at + 6]!, arm = Math.sqrt(ax * ax + ay * ay + az * az) || 1;
-        const along = travel && (travel.direction[0] * ax + travel.direction[1] * ay + travel.direction[2] * az) / arm;
-        const bent = at < 0 ? Math.PI : path[at + 7]!, leaning = at < 0 ? Math.PI : path[at + 8]!;
-        if (armed) {
-          const judged = meets === "point" ? { value: contact.closing, bar: bar.held.point }
-            : { value: contact.energy, bar: (bonked ? bar.overhead.energy : bar.held.energy) * pairShare(contact.kg, contact.struck, target) };
-          return { ...contact, speed: travel?.speed ?? null, straight, along, bend: bent, lean: leaning, foot: null, held: judged,
-            fast: null, heavy: null, square: null, soon: null, lined: null, extended: null, upright: null, hard: judged.value >= judged.bar,
-            faced: contact.mechanism === meets, overhead: bonked ? overheadOf(contact.time, contact.energy, judged.bar, travel, bent) : null };
-        }
-        return { ...contact, speed: travel?.speed ?? null, straight, along, bend: bent, lean: leaning, foot: null, held: null,
-          fast: travel !== null && travel.speed >= bar.speed[hand], heavy: contact.kg >= bar.mass[hand], square: straight !== null && straight >= coneCosine,
-          soon: times.began !== null && contact.time - times.began <= bar.within,
-          lined: along !== null && along >= alongCosine, extended: bent <= bend, upright: leaning <= lean, hard: null, faced: null, overhead: null };
-      });
-      const fastest = hits.reduce<StrikeHit | null>((best, one) => best === null || (one.speed ?? 0) > (best.speed ?? 0) ? one : best, null);
-      const hit = "foot" in limbAsked ? fastest : hits.find(hit => hit.faced !== false) ?? fastest;
-      const ledger = id === null ? undefined : skills.report.ledger.find((record) => record.id === id);
-      const outcome: StrikeOutcome = handed === null ? "unreached" : lay === false ? "unlaid" : down ? "fell" : hit ? hit.faced !== false && times.ended !== null && (hit.overhead === null || hit.overhead.short.length === 0) ? "landed" : "weak"
-        : byLimb.length ? byLimb.every(({ contact }) => arms.has(contact.on)) ? "guarded" : "elsewhere"
-        : times.committed !== null ? "missed" : id !== null ? "abandoned" : phase === "position" ? "outside" : phase === "beyond" ? "beyond" : phase === "waiting" ? "waiting" : phase === "striking" ? "unbegun" : "refused";
-      const foe = foeBegan ?? atHand;
-      const dealt: Record<string, number> = {};
-      for (const { contact } of touches) if (striking.has(contact.by) && live(contact.time)) dealt[contact.on] = (dealt[contact.on] ?? 0) + contact.damage;
-      // A tooth's press held on the target (a `load`, `readLoads`) wounds as it holds, past the touch that began it.
-      for (const blow of duel.blows) {
-        if (blow.kind !== "load" || !live(blow.time)) continue;
-        const by = blow.sides.find((side) => side.fighter === striker.id), on = blow.sides.find((side) => side.fighter === struck.id);
-        if (by && on && on.item === null && striking.has(by.segment)) dealt[on.segment] = (dealt[on.segment] ?? 0) + on.damage;
-      }
-      return { outcome, phase, foePhase: foe?.phase ?? null, foeAt: foe?.at ?? null, inWindow: foe?.window ?? null, aimHeight: foe?.height ?? null, reason, handed, ready: ready ?? times.began, asked, ...times, ending: ledger?.ending.kind ?? null, hit, bar, dealt, taken,
-        ...(letAt === null ? {} : { letGo: { at: letAt, again, opening } }),
-        recovers: watching !== null && again !== null ? again - watching : null, nearest, exit, down, felled, seconds: world.time,
-        ...(motion ? { motion: motion.reading() } : {}) };
-    },
-  };
+export function readStrike(built: Pick<BuiltBout, "world" | "duel" | "catalog">, asked: StrikeAsked): Reader<StrikeReading> {
+  return new StrikeReader(built, asked);
 }

@@ -1,7 +1,8 @@
 /**
  * **The bar's score of a Strike drill trial**, as the punch's searches and its trainer score it.
  */
-import type { Hand, Overhead, StrikeReading } from "./read.ts";
+import type { Overhead } from "./overhead.ts";
+import type { Hand, StrikeReading } from "./read.ts";
 
 /** `value` held within 0 and 1. */
 const unit = (value: number): number => Math.max(0, Math.min(1, value));

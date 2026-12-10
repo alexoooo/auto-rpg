@@ -863,10 +863,12 @@ The hub was not running, so the fingerprint proved these steps in place of H.3: 
 every Strike reading (`--trials 8`), the rungs no cell reads and a fight's strikes, each with no
 digest moved, and the whole table's one trial a reading.
 
-- [ ] **6.1 `readStrike` is observers and a judge** (`src/evaluation/strike/read.ts`): a
+- [x] **6.1 `readStrike` is observers and a judge** (`src/evaluation/strike/read.ts`): a
   330-line closure over about sixty locals and flat arrays read at numbered offsets. Each
   watch (the chamber, the contact, the fall) is a small observer with a named sample record; the
   outcome is one function with early returns; the bonk's watch leaves the shared reader.
+  *Landed.* The bonk's watch is its own module, `strike/overhead.ts`. No trial is struck between
+  its let-go and its limb back at guard (`letGo.opening` above 0): that sum is proved by reading alone.
 - [ ] **6.2 A rung is a named type** (`strike/cases.ts`): `stillCases` takes
   `typeof STILL & { … }` with nine optional fields; one `Rung` interface, one function for the
   limbs (built four times today), no `as unknown as StrikeSubject`. The cases it makes keep

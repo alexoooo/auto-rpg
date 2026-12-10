@@ -38,8 +38,14 @@ const xyzw = (q: Quaternion): Turn => [q.x, q.y, q.z, q.w];
 const distance = (a: Vec3, b: Vec3): number => Math.sqrt(a.reduce((sum, v, k) => sum + (v - b[k]!) * (v - b[k]!), 0));
 const angle = (a: Turn, b: Turn): number => 2 * acos(Math.min(1, Math.abs(a.reduce((sum, v, k) => sum + v * b[k]!, 0))));
 
+/** A held swing's watch: it takes each step with its executor's phase, null once that has ended, and gives the swing's motion. */
+export interface SwingWatch {
+  take(time: number, phase: Phase | null): void;
+  reading(): SwingMotion;
+}
+
 /** Native-step physical motion of one held swing, including the unowned motion after its executor ends. */
-export function swingMotion(body: BuiltBody, effector: string) {
+export function swingMotion(body: BuiltBody, effector: string): SwingWatch {
   const hand = body.segments.get(effector), chest = body.segments.get("upperTrunk");
   const wrist = [...body.joints.values()].find(joint => joint.spec.child === effector);
   if (!hand || !chest || !wrist) throw new Error(`cannot observe the swing of ${effector}`);
