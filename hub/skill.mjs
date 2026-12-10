@@ -248,7 +248,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    * is nothing to go back to.
    */
   // And a best whose skill is the code's as it stands (the same look: its code and records) is nothing to go back to: what moved since is another's, on the one tree they share.
-  // With a trade (`Trade`) a code is asked only to fight no worse than its cost, its progress the motion's (its look, its shape, its carriage): fights within it pick no best to go back to (strides was asked to undo its lift and its steady gate for -0.0031 ± 0.0028).
+  // With a trade (`Trade`) a code is asked only to fight no worse than its cost, its progress the motion's (its look, its shape, its carriage): fights within it, or not read, pick no best to go back to (strides was asked to undo its lift and its steady gate for -0.0031 ± 0.0028).
   /** Why task state `s`'s authored motion is not yet tuned, null where it may be: it passes a trial, a fresh look of the code as it stands says it is recognisably the motion however rough, and its shape is within a person's where its look reads one (`shape`, look.json). A motion broken at its root is mended by hand, never searched. */
   const unreadyToTune = (s) => {
     if (!s.baseline) return "its code is not measured";
