@@ -330,6 +330,8 @@ by real time (`World.advance`).
   runtime links and derived caches are rebuilt from the restored values.
 - **The command delay.** What a mind sends is applied `World.delay` steps later (`COMMAND_DELAY`,
   one step in the game), through a ring that is state, so a bout forks with commands in flight.
+  A body has one ring (`CommandRing`): a slot holds all a step sends, the muscles' command, the
+  assist's ask and the configuration requests, so the three keep the same step at any delay.
   Each mind reads a mirror of its body (`mirrorBody`).
 - **Minds apart.** Given a place for minds (`World.minds`), minds run on other threads and a bout
   is the same step for step, but not saved or forked.

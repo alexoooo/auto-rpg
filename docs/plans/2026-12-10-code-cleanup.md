@@ -433,7 +433,7 @@ layers (`src/minds/motor-layers.ts`), the motor (`src/control/motor.ts`) and the
   stance bears on. The scripted Mind no longer overrides `think` and `act`: it overrides whose
   turn it is (`thinkTurn`, `actTurn`). `groundReading`, `uprightness` and
   `effectorFeedback` got declared return types, which the view reader's fields need.
-- [ ] **1.5 The muscles' and the configurations' delay is one line**
+- [x] **1.5 The muscles' and the configurations' delay is one line**
   (`src/core/bodies/command-delay.ts`, `command-pipeline.ts`, `muscle/driver.ts`). The two
   lines advance and reset together; each has its own ring and counter. The assist's line does
   not: it stands still while the assist is off (`assist.ts`). *Read first*: a test in
@@ -443,6 +443,24 @@ layers (`src/minds/motor-layers.ts`), the motor (`src/control/motor.ts`) and the
   whose slot holds a step's activation, velocity and requests, made once; the assist joins it
   only if the test shows its line can advance while it is off and apply the same. Reshapes a
   body's save (see above).
+
+  *Landed.* One `CommandRing` a body (`command-delay.ts`), made by the seam (`mirrorDriven`) and
+  given to the driver and to `commandPipeline`. A slot holds the step's activation, velocity,
+  assist ask and configuration requests. The driver alone advances and empties it; `delayLine`
+  and the two other rings are gone. The assist joined: off, it writes and gives nothing as
+  before, and an assist that is off stays off (a ceiling is fixed and `withdraw` is undone only
+  by a load, which loads the ring too), so its line standing still was never read. The test
+  withdraws the assist mid-run and the other two parts keep their steps. `CommandPipeline` and
+  `BodyAssist` are declared, so `embodiment.ts` spells no `ReturnType`.
+
+  *Found by the test.* At a world's delay of d a commanding Mind's decision reaches its body
+  2d − 1 steps after it is made: d in the Mind's queue (`OwnBody.delay`) and d − 1 in the body's
+  ring (`heldSteps`). That is the world's delay only at 1, the delay every fight plays at. It is
+  pinned as it is and not changed: `Decisions the owner may want to reverse` names it.
+
+  *The save.* A body's memory is now `muscles.ring` in place of `muscles.line` and
+  `muscles.sent`, `posed` is `{ asked }`, and the assist's has no `line` or `sent`. `Duel.load`
+  refuses the banks' saves, and the hub banks such a matchup again when its forks fail (above).
 - [ ] **1.6 The muscle driver's reading is a type of its own**
   (`src/core/bodies/muscle/driver.ts`). `MuscleReading` is an interface, which `MuscleDriver`
   extends, not `Omit<MuscleDriver, …>`. `driveMuscles` becomes the joints' readings, the muscle
@@ -795,4 +813,10 @@ What the audit proposed and a closer reading refused, so that it is not proposed
   (`src/minds/mind.ts`, an edit under way on 2026-12-10).
 - **140 characters.** The owner's eye decides the number.
 - **Kept rows and banks are worth more than a recipe's shape** (left out, above).
-- **Steps 1.5 and 8.1 have the banks played again**, once, together.
+- **Steps 1.5 and 8.1 have the banks played again**, once, together. Step 1.5 landed while
+  stage 8 is held, so a matchup's bank is played again by the hub the first time its forks are
+  read after 1.5, and once more after 8.1.
+- **A decision waits 2d − 1 steps at a world's delay of d** (step 1.5's test): d in the Mind's
+  queue and d − 1 in its body's ring. Every fight plays at d = 1, where the two agree. A study
+  at another delay gets more than it asks for; making it d is a change to what the game
+  computes there and is not made here.

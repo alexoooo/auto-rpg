@@ -8,7 +8,7 @@ import { bodyDynamics, type BodyDynamics } from "../build/dynamics.ts";
 import type { Hook, StepHost } from "../step-host.ts";
 import { forceVelocityFactor, forceVelocityReach, type ForceVelocityCurve } from "./force-velocity.ts";
 import { attachment, type BuiltDof, type JointKinematics, type ReadBody, type ReadJoint, type ReadSegment } from "../read-body.ts";
-import { delayLine } from "../command-delay.ts";
+import { CommandRing } from "../command-delay.ts";
 
 /**
  * **The muscle actuator**: each freedom's muscles as a velocity motor on its joint's axis
@@ -216,10 +216,11 @@ const peakOf = (channel: MuscleChannel, side: MuscleSide): number => channel.joi
  * What a driver is made with beside its body and world, how it reads for its mind: without the
  * body's dynamics (`dynamics: false`, where its mind reads them from a mirror); and as the step is
  * prepared rather than just before its control (`prepared`, where its mind reads the body before the
- * step's controls run, `StepHost.prepare`). The steps a command waits (`delay`): the world's unless
- * given.
+ * step's controls run, `StepHost.prepare`). The ring its commands wait in (`ring`): one of its
+ * own at the world's delay, unless it is given the one its body's assist and configuration
+ * requests wait in too (`commandPipeline`).
  */
-interface DrivingOptions { readonly dynamics?: false; readonly prepared?: true; readonly delay?: number }
+interface DrivingOptions { readonly dynamics?: false; readonly prepared?: true; readonly ring?: CommandRing }
 
 /** Called every world step, before the driver sends the command and applies the one sent `delay` steps ago; `dt` is the step, s. */
 type MuscleController = (driver: MuscleDriver, dt: number) => void;
@@ -230,7 +231,7 @@ type MuscleController = (driver: MuscleDriver, dt: number) => void;
  * `full`, before its motors are zeroed.
  */
 export function driveMuscles(built: BuiltBody, world: StepHost, control?: MuscleController, idle?: () => void,
-  { dynamics: reading = undefined, prepared = undefined, delay = world.delay }: DrivingOptions = {}): MuscleDriver {
+  { dynamics: reading = undefined, prepared = undefined, ring: given = undefined }: DrivingOptions = {}): MuscleDriver {
   // Its mind reads the body through its view (`readView`): the channels' joints and the dynamics' segments are the view's.
   const read = readView(built);
   const trackers: JointTracker[] = [];
@@ -267,8 +268,10 @@ export function driveMuscles(built: BuiltBody, world: StepHost, control?: Muscle
   const motion = { spin: angularVelocity };
   let hook: Hook | null = null, reads: Hook | null = null;
   let after: Hook | null = null;
-  // The commands sent and not yet applied, a slot a step of the world's delay and one more; none where none was sent that long ago.
-  const line = delayLine(delay), none = new Float64Array(n);
+  // The commands sent and not yet applied wait in the ring; none where none was sent that long ago.
+  const ring = given ?? new CommandRing(world.delay, n);
+  if (ring.channels !== n) throw new Error(`a command ring of ${ring.channels} channels cannot hold the commands of ${n}`);
+  const none = new Float64Array(n);
   const state = {
     level: "full" as BodyLevel,
     activation: new Float64Array(n), velocity: new Float64Array(n), ceiling: new Float64Array(n), pulled: new Float64Array(n),
@@ -276,8 +279,7 @@ export function driveMuscles(built: BuiltBody, world: StepHost, control?: Muscle
     /** Each side's tendon's stretch after the last step, rad; 0 where it has none. */
     stretch: { negative: new Float64Array(n), positive: new Float64Array(n) },
     trackers: trackers.map(({ angles, speeds, rates, turning }) => ({ angles, speeds, rates, turning })),
-    line: line.state,
-    sent: { activation: Array.from({ length: line.size }, () => new Float64Array(n)), velocity: Array.from({ length: line.size }, () => new Float64Array(n)) },
+    ring: ring.state,
   };
   const driver: MuscleDriver = {
     channels, state,
@@ -299,8 +301,7 @@ export function driveMuscles(built: BuiltBody, world: StepHost, control?: Muscle
         state.activation.fill(0); state.velocity.fill(0); state.ceiling.fill(0);
         state.bounds.negative.fill(0); state.bounds.positive.fill(0);
         state.stretch.negative.fill(0); state.stretch.positive.fill(0);
-        line.reset();
-        for (const sent of [...state.sent.activation, ...state.sent.velocity]) sent.fill(0);
+        ring.reset();
         channels.forEach((c, i) => { if (isMuscleDof(c.dof.spec)) motors[i]!.setMotor(c.index, 0, 0); });
       }
       if (fixedAt(next) !== fixedAt(state.level)) {
@@ -334,11 +335,13 @@ export function driveMuscles(built: BuiltBody, world: StepHost, control?: Muscle
     if (state.level !== "full") return;
     if (!prepared) sense();
     control?.(driver, dt);
-    const slot = line.written();
-    state.sent.activation[slot]!.set(state.activation); state.sent.velocity[slot]!.set(state.velocity);
-    const due = line.applied();
-    line.advance();
-    const asked = due < 0 ? none : state.sent.activation[due]!, wanted = due < 0 ? none : state.sent.velocity[due]!;
+    const slot = ring.written();
+    slot.activation.set(state.activation);
+    slot.velocity.set(state.velocity);
+    const due = ring.applied();
+    ring.advance();
+    const asked = due === null ? none : due.activation;
+    const wanted = due === null ? none : due.velocity;
     for (let i = 0; i < n; i++) {
       const c = channels[i]!;
       if (!isMuscleDof(c.dof.spec)) {

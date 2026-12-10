@@ -2,7 +2,7 @@ import { Vector3 } from "../math/vector.ts";
 import type { BuiltBody, BuiltSegment } from "./build/build-body.ts";
 import { centreOfToRef } from "./read-motion.ts";
 import { norm } from "../math/real.ts";
-import { delayLine } from "./command-delay.ts";
+import type { CommandRing } from "./command-delay.ts";
 
 /**
  * The most an assist gives a body: a force, in the body's own weights, and a moment, in its
@@ -50,23 +50,29 @@ export function clipToRef(v: Vector3, limit: number, out: Vector3): void {
   else out.copyFrom(v).scaleInPlace(Math.min(1, limit / size));
 }
 
-/**
- * `built`'s assist under `ceiling`, on `root`; `apply` sends the step's ask and gives the one
- * sent `delay` steps ago (`World.delay`), and is the seam's to call (`embody`); `reset` drops
- * what was sent and not given, as the body leaves its mind.
- */
-export function createAssist(built: BuiltBody, root: BuiltSegment, ceiling: AssistCeiling, delay: number): {
-  assist: Assist; apply(): void; reset(): void; state: object;
-  /** What this step's ask is so far, before `apply` gives it and clears it. */
+/** **A body's assist as the seam that drives the body holds it** (`createAssist`). */
+export interface BodyAssist {
+  readonly assist: Assist;
+  /** Its memory: this step's ask, what the last step was given, the meter and whether it is withdrawn. */
+  readonly state: object;
+  /** What this step's ask is so far, before `apply` sends it and clears it. */
   readonly asked: { readonly force: Vector3; readonly moment: Vector3 };
-} {
+  /** Sends the step's ask and gives the one sent the ring's delay ago. Off, it sends and gives nothing. */
+  apply(): void;
+}
+
+/**
+ * `built`'s assist under `ceiling`, on `root`. Its asks wait in `ring` with the rest of each
+ * step's command (`CommandRing`): `apply` writes the step's ask in the ring and gives the one
+ * sent the ring's delay ago, and is the seam's to call (`embody`). The ring is emptied by
+ * whoever resets it, as the body leaves its mind.
+ */
+export function createAssist(built: BuiltBody, root: BuiltSegment, ceiling: AssistCeiling, ring: CommandRing): BodyAssist {
   const weight = [...built.segments.values()].reduce((sum, segment) => sum + segment.rigid.mass, 0) * norm(built.physics.gravity);
   const most = { force: ceiling.force * weight, moment: ceiling.moment * weight };
   const asked = { force: new Vector3(), moment: new Vector3() }, given = { force: new Vector3(), moment: new Vector3() };
   const meter = { steps: 0, force: 0, moment: 0 };
-  const line = delayLine(delay);
-  const sent = Array.from({ length: line.size }, () => ({ force: new Vector3(), moment: new Vector3() }));
-  const state = { asked, given, meter, withdrawn: false, line: line.state, sent };
+  const state = { asked, given, meter, withdrawn: false };
   const at = new Vector3();
   const on = (): boolean => !state.withdrawn && (most.force > 0 || most.moment > 0);
   const assist: Assist = {
@@ -84,20 +90,15 @@ export function createAssist(built: BuiltBody, root: BuiltSegment, ceiling: Assi
     assist, state, asked,
     apply() {
       if (!on()) { given.force.setAll(0); given.moment.setAll(0); return; }
-      const slot = sent[line.written()]!;
+      const slot = ring.written();
       slot.force.copyFrom(asked.force); slot.moment.copyFrom(asked.moment);
       asked.force.setAll(0); asked.moment.setAll(0);
-      const due = line.applied();
-      line.advance();
-      if (due < 0) { given.force.setAll(0); given.moment.setAll(0); return; }
-      assist.clipToRef(sent[due]!.force, sent[due]!.moment, given.force, given.moment);
+      const due = ring.applied();
+      if (due === null) { given.force.setAll(0); given.moment.setAll(0); return; }
+      assist.clipToRef(due.force, due.moment, given.force, given.moment);
       meter.steps += 1; meter.force += given.force.length(); meter.moment += given.moment.length();
       if (given.force.lengthSquared() > 0) root.body.applyForce(given.force, centreOfToRef(root, at));
       if (given.moment.lengthSquared() > 0) root.body.applyTorque(given.moment);
-    },
-    reset() {
-      line.reset();
-      for (const one of sent) { one.force.setAll(0); one.moment.setAll(0); }
     },
   };
 }

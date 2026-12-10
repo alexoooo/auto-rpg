@@ -3,13 +3,13 @@ import type { OwnBody } from "../../core/bodies/own-body.ts";
 import type { BuiltBody } from "../../core/bodies/build/build-body.ts";
 import type { ConfigurationRequest } from "../../core/bodies/build/configurations.ts";
 import type { ContactIdentity } from "../../core/bodies/contact-identity.ts";
-import { commandPipeline } from "../../core/bodies/command-pipeline.ts";
-import { NO_ASSIST, type AssistCeiling } from "../../core/bodies/assist.ts";
-import { driveMuscles, type MuscleDriver } from "../../core/bodies/muscle/driver.ts";
+import { commandPipeline, type CommandPipeline } from "../../core/bodies/command-pipeline.ts";
+import { NO_ASSIST, type AssistCeiling, type BodyAssist } from "../../core/bodies/assist.ts";
+import { driveMuscles, muscleChannels, type MuscleDriver } from "../../core/bodies/muscle/driver.ts";
 import type { Vector3 } from "../../core/math/vector.ts";
 import type { World } from "../../core/world/world.ts";
 import { clockSenses } from "../../core/world/senses.ts";
-import { heldSteps } from "../../core/bodies/command-delay.ts";
+import { CommandRing, heldSteps } from "../../core/bodies/command-delay.ts";
 import type { Senses } from "../../core/bodies/senses.ts";
 import type { MindHandle } from "../mind.ts";
 import { answer, think } from "../execution.ts";
@@ -89,8 +89,8 @@ export function embody<M extends MindHandle>(built: BuiltBody, world: World, mak
 /** **A body driven from its mirror's answers** (`mirrorDriven`): its muscles and assist, the segment configurations in flight, the numbers written for its mind and what they are first told, and its senses. */
 interface MirrorDriven {
   readonly muscles: MuscleDriver;
-  readonly help: ReturnType<typeof commandPipeline>["help"];
-  readonly posed: ReturnType<typeof commandPipeline>["posed"];
+  readonly help: BodyAssist;
+  readonly posed: CommandPipeline["posed"];
   readonly writer: MirrorWriter;
   readonly statics: MirrorStatics;
   readonly senses: () => Senses;
@@ -100,12 +100,14 @@ interface MirrorDriven {
  * **`built` driven by a mind that reads it from a mirror elsewhere** (`embodyApart`,
  * `src/minds/seat/create-mind.ts`): the muscles read the joints as the step is prepared, the mind's numbers
  * are written in `allocate`'s memory, and as the step's controls run, once the mind has `answered`,
- * its command is carried out as `embody` carries out a mind's, the same rings, assist and sheets;
+ * its command is carried out as `embody` carries out a mind's, the same ring, assist and sheets;
  * `idle` is called as the body leaves `full`. Written once, with the senses as nothing yet read.
  */
 export function mirrorDriven(built: BuiltBody, world: World, allocate: (length: number) => Float64Array, { answered, idle }: { answered(): void; idle(): void },
   { senses: sense = clockSenses(world), assist: ceiling = NO_ASSIST, contactIdentity, log }: Embodying = {}): MirrorDriven {
-  const way = commandPipeline(built, world.delay, ceiling);
+  // One ring holds each step's whole command: the muscles', the assist's ask and the configuration requests.
+  const ring = new CommandRing(heldSteps(world.delay), muscleChannels(built).length);
+  const way = commandPipeline(built, ring, ceiling);
   const configurations: ConfigurationRequest[] = [];
   const request: typeof way.request = log ? (segment, configuration) => { way.request(segment, configuration); configurations.push({ segment, configuration }); } : way.request;
   let writer: MirrorWriter;
@@ -114,7 +116,7 @@ export function mirrorDriven(built: BuiltBody, world: World, allocate: (length: 
     writer.carry(request);
     if (log) record(log, world.steps, driver, way.help.asked, configurations);
     way.settle();
-  }, () => { idle(); way.reset(); }, { dynamics: false, prepared: true, delay: heldSteps(world.delay) });
+  }, () => { idle(); way.reset(); }, { dynamics: false, prepared: true, ring });
   let complete = false;
   try {
   const statics = mirrorStatics(built, contactIdentity !== undefined, world.delay);
