@@ -47,19 +47,26 @@ function fillPockets(map: DungeonMap, room: Room, blocked: ReadonlySet<number>, 
   for (let z = room.min.z; z <= room.max.z; z++) for (let x = room.min.x; x <= room.max.x; x++) {
     const first = z * map.size + x;
     if (!map.floor[first] || memory.has(first) || visited.has(first)) continue;
-    const pending = [first], pocket: number[] = [];
+    const pending = [first];
+    const pocket: number[] = [];
     let enclosed = true;
     while (pending.length) {
       const key = pending.pop()!;
       if (visited.has(key)) continue;
       visited.add(key);
       pocket.push(key);
-      const cellX = key % map.size, cellZ = Math.floor(key / map.size);
+      const cellX = key % map.size;
+      const cellZ = Math.floor(key / map.size);
       if (blocked.has(key) || opaqueAt(map, cellX, cellZ)) enclosed = false;
       for (const [dx, dz] of NEIGHBOURS) {
-        const besideX = cellX + dx, besideZ = cellZ + dz, beside = besideZ * map.size + besideX;
+        const besideX = cellX + dx;
+        const besideZ = cellZ + dz;
+        const beside = besideZ * map.size + besideX;
         const outside = besideX < room.min.x || besideX > room.max.x || besideZ < room.min.z || besideZ > room.max.z;
-        if (outside || !map.floor[beside] || blocked.has(beside)) { enclosed = false; continue; }
+        if (outside || !map.floor[beside] || blocked.has(beside)) {
+          enclosed = false;
+          continue;
+        }
         if (!memory.has(beside) && !visited.has(beside)) pending.push(beside);
       }
     }

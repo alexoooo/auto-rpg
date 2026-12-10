@@ -19,7 +19,10 @@ export function screenLifetime() {
   };
 }
 
-export interface NavigationOptions { readonly replace?: boolean; readonly setup?: boolean }
+export interface NavigationOptions {
+  readonly replace?: boolean;
+  readonly setup?: boolean
+}
 
 /** The shell supplies navigation and a lifetime; the screen owns its presentation and world. */
 export interface ScreenContext {
@@ -39,13 +42,15 @@ export interface ScreenContext {
 export function paintLoading(signal: AbortSignal): Promise<void> {
   signal.throwIfAborted();
   return new Promise((resolve, reject) => {
-    let frame = 0, timer: ReturnType<typeof setTimeout> | undefined;
+    let frame = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const finish = () => {
       signal.removeEventListener("abort", cancel);
       resolve();
     };
     const cancel = () => {
-      cancelAnimationFrame(frame); clearTimeout(timer);
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
       signal.removeEventListener("abort", cancel);
       reject(signal.reason);
     };
@@ -58,10 +63,19 @@ export function paintLoading(signal: AbortSignal): Promise<void> {
 /** Navigation releases the caller immediately while late results remain owned by their screen. */
 export function screenTask<T>(pending: Promise<T>, signal: AbortSignal): Promise<T> {
   return new Promise((resolve, reject) => {
-    const cancel = () => { signal.removeEventListener("abort", cancel); reject(signal.reason); };
+    const cancel = () => {
+      signal.removeEventListener("abort", cancel);
+      reject(signal.reason);
+    };
     signal.addEventListener("abort", cancel, { once: true });
-    pending.then(value => { signal.removeEventListener("abort", cancel); resolve(value); },
-      error => { signal.removeEventListener("abort", cancel); reject(error); });
+    pending.then(value => {
+      signal.removeEventListener("abort", cancel);
+      resolve(value);
+    },
+      error => {
+        signal.removeEventListener("abort", cancel);
+        reject(error);
+      });
     if (signal.aborted) cancel();
   });
 }

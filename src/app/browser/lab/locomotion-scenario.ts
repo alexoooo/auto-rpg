@@ -52,7 +52,8 @@ const MARKS = {
   wind: { colour: new Color3(0.55, 0.85, 0.95), name: "wind" },
 };
 /** The wind arrow's length per newton, m, and its height over the ground, m. */
-const ARROW_PER_NEWTON = 0.01, ARROW_HEIGHT = 1.35;
+const ARROW_PER_NEWTON = 0.01;
+const ARROW_HEIGHT = 1.35;
 /** The pace slider's range, m/s: its notch past the fastest reads Max, the fastest the body's walk holds. */
 const PACES = { least: 0.2, most: 4.5, step: 0.1 } as const;
 const MAX = PACES.most + PACES.step;
@@ -82,11 +83,14 @@ const alone = (name: GaitName): MoveConfig => ({ ...GOING, gaits: stockGaits(par
 
 /** A flat strip along `track` on the ground, for the eye; it collides with nothing. */
 function paintTrack(scene: Scene, track: Track, material: StandardMaterial): Mesh {
-  const left: Vector3[] = [], right: Vector3[] = [];
+  const left: Vector3[] = [];
+  const right: Vector3[] = [];
   const pieces = Math.ceil(track.length / 0.05);
   for (let i = 0; i <= pieces; i++) {
     // The right of a heading h is (cos h, -sin h).
-    const p = track.at(i * track.length / pieces), rx = cos(p.heading) * LANE / 2, rz = -sin(p.heading) * LANE / 2;
+    const p = track.at(i * track.length / pieces);
+    const rx = cos(p.heading) * LANE / 2;
+    const rz = -sin(p.heading) * LANE / 2;
     left.push(new Vector3(p.x - rx, 0.004, p.z - rz));
     right.push(new Vector3(p.x + rx, 0.004, p.z + rz));
   }
@@ -123,9 +127,15 @@ export function locomotionScenario(scene: Scene, shell: LabShell): LabScenario {
     laps: { name: "Laps" }, off: { name: "Off track", unit: "cm" }, steps: { name: "Steps" },
   });
   // The pace asked: none is Max.
-  let chosen: CourseId = COURSE_IDS[0], top: number | undefined = undefined, wind = CALM, legs: Legs = "mind";
+  let chosen: CourseId = COURSE_IDS[0];
+  let top: number | undefined = undefined;
+  let wind = CALM;
+  let legs: Legs = "mind";
   /** Each course's size, m, where it comes in sizes. */
-  const sizes = new Map(COURSE_IDS.flatMap((id) => { const size = COURSES[id].size; return size ? [[id, size.metres] as const] : []; }));
+  const sizes = new Map(COURSE_IDS.flatMap((id) => {
+    const size = COURSES[id].size;
+    return size ? [[id, size.metres] as const] : [];
+  }));
   // The track painted, or on random commands the walk under way, by its command.
   let painted: { readonly id: CourseId; readonly size: number | undefined; readonly track: Track | null; readonly mesh: Mesh } | null = null;
   let leg: { readonly index: number; readonly mesh: Mesh } | null = null;
@@ -133,24 +143,40 @@ export function locomotionScenario(scene: Scene, shell: LabShell): LabScenario {
   let current: { wind: WindSettings } | null = null;
   /** The body's weight, N, for the wind's share of it. */
   let weight = 0;
-  const setWind = (settings: WindSettings): void => { wind = settings; if (current) current.wind = settings; };
+  const setWind = (settings: WindSettings): void => {
+    wind = settings;
+    if (current) current.wind = settings;
+  };
   /** Nothing, where a track has no size. */
   const unsized: Control = { element: document.createElement("div"), refresh() {} };
 
   // The chosen course's size, if it comes in sizes: made again when another course is chosen.
   const sized = following(() => chosen, (id) => {
     const size = COURSES[id].size;
-    return size ? slider(size.name, { least: size.least, most: size.most, step: 0.5, value: () => sizes.get(id)!, set: (metres) => { sizes.set(id, metres); shell.restart(); }, shown: (metres) => `${metres} m` }) : unsized;
+    return size ? slider(size.name, { least: size.least, most: size.most, step: 0.5, value: () => sizes.get(id)!, set: (metres) => {
+      sizes.set(id, metres);
+      shell.restart();
+    }, shown: (metres) => `${metres} m` }) : unsized;
   });
 
   return {
     keys: new Set(),
     panels: {
       scenario: [
-        menu("Course", COURSE_IDS.map((id) => ({ value: id, name: COURSES[id].name })), () => chosen, (id) => { chosen = id; sized.refresh(); shell.restart(); }),
-        menu("Gait", LEGS, () => legs, (value) => { legs = value; shell.restart(); }),
+        menu("Course", COURSE_IDS.map((id) => ({ value: id, name: COURSES[id].name })), () => chosen, (id) => {
+          chosen = id;
+          sized.refresh();
+          shell.restart();
+        }),
+        menu("Gait", LEGS, () => legs, (value) => {
+          legs = value;
+          shell.restart();
+        }),
         sized,
-        slider("Pace", { least: PACES.least, most: MAX, step: PACES.step, value: () => top ?? MAX, set: (pace) => { top = pace > PACES.most ? undefined : pace; shell.restart(); }, shown: (pace) => pace > PACES.most ? "Max" : `${pace.toFixed(1)} m/s` }),
+        slider("Pace", { least: PACES.least, most: MAX, step: PACES.step, value: () => top ?? MAX, set: (pace) => {
+          top = pace > PACES.most ? undefined : pace;
+          shell.restart();
+        }, shown: (pace) => pace > PACES.most ? "Max" : `${pace.toFixed(1)} m/s` }),
       ],
       controls: windControls(() => wind, setWind, () => weight),
       readout: [shown, legend([MARKS.track, MARKS.centre, MARKS.aim, MARKS.wind])],
@@ -158,7 +184,8 @@ export function locomotionScenario(scene: Scene, shell: LabShell): LabScenario {
     mind: (mind) => legs === "mind" || mind.kind !== "option" ? mind : withLegs(mind as OptionMindConfig, alone(legs)),
     timelineLabel: `The last ${HISTORY_SECONDS} seconds, one physics step a notch; dragging pauses. Arrow keys step once it has focus.`,
     start({ actor, puppet, changed, clock, address }) {
-      const { world } = actor, { built } = actor.body;
+      const { world } = actor;
+      const { built } = actor.body;
       const size = sizes.get(chosen);
       if (painted?.id !== chosen || painted.size !== size) {
         painted?.mesh.dispose();
@@ -166,7 +193,8 @@ export function locomotionScenario(scene: Scene, shell: LabShell): LabScenario {
         leg = null;
         if (chosen === "random") painted = null;
         else {
-          const info = TRACKS[chosen], track = trackOf(info.size && size !== undefined ? info.size.of(size) : info.pieces);
+          const info = TRACKS[chosen];
+          const track = trackOf(info.size && size !== undefined ? info.size.of(size) : info.pieces);
           painted = { id: chosen, size, track, mesh: paintTrack(scene, track, trackMaterial) };
         }
       }
@@ -187,7 +215,9 @@ export function locomotionScenario(scene: Scene, shell: LabShell): LabScenario {
         readout(frame: number | null): number | null {
           const moment = history.at(frame ?? history.live());
           if (!moment) return null;
-          const f = moment.frame, g = f.gait, force = hypot(f.wind[0], f.wind[1]);
+          const f = moment.frame;
+          const g = f.gait;
+          const force = hypot(f.wind[0], f.wind[1]);
           shown.write({
             state: f.fallen ? "Fallen: restart" : "On its feet",
             speed: `${f.speed.toFixed(2)} of ${f.pace.toFixed(2)}`, mean: f.mean.toFixed(2),
@@ -197,14 +227,18 @@ export function locomotionScenario(scene: Scene, shell: LabShell): LabScenario {
           if (f.leg && leg?.index !== f.leg.index) {
             // The walk under way: a straight from where it set off to its destination.
             leg?.mesh.dispose();
-            const [x0, z0] = f.leg.from, [x1, z1] = f.leg.to;
+            const [x0, z0] = f.leg.from;
+            const [x1, z1] = f.leg.to;
             const way = trackOf([{ kind: "corner", metres: 0, turn: atan2(x1 - x0, z1 - z0) }, { kind: "straight", metres: Math.max(0.01, hypot(x1 - x0, z1 - z0)) }]);
             const mesh = paintTrack(scene, way, trackMaterial);
-            mesh.position.x = x0; mesh.position.z = z0;
+            mesh.position.x = x0;
+            mesh.position.z = z0;
             leg = { index: f.leg.index, mesh };
           }
-          centreMark.position.x = moment.centre[0]; centreMark.position.z = moment.centre[1];
-          aimMark.position.x = f.aim[0]; aimMark.position.z = f.aim[1];
+          centreMark.position.x = moment.centre[0];
+          centreMark.position.z = moment.centre[1];
+          aimMark.position.x = f.aim[0];
+          aimMark.position.z = f.aim[1];
           arrow.isVisible = force > 0;
           if (force > 0) {
             // From the chest along the force, whose heading about up is atan2(x, z).

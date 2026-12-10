@@ -76,7 +76,8 @@ export function stanceScenario(scene: Scene): LabScenario {
     speed: { name: "Speed", unit: "m/s" }, height: { name: "Height / goal", unit: "m" }, off: { name: "Off its place", unit: "cm" },
     heading: { name: "Heading" },
   });
-  let walkSpeed = 0.3, impulse = 30;
+  let walkSpeed = 0.3;
+  let impulse = 30;
   // The run the controls act on: the latest one started.
   let current: (ScenarioRun & { shove(impulse: number, degrees: number): void }) | null = null;
 
@@ -93,9 +94,11 @@ export function stanceScenario(scene: Scene): LabScenario {
     },
     timelineLabel: `The last ${HISTORY_SECONDS} seconds, one physics step a notch; dragging pauses. Arrow keys step once it has focus.`,
     start({ actor, puppet, changed, clock, heard }) {
-      const { world } = actor, { built } = actor.body;
+      const { world } = actor;
+      const { built } = actor.body;
       const shoved = shoveSound(built);
-      const stance = startStance(actor, (segment, impulse, at) => heard(shoved(segment, impulse, at))), capture = new Vector3();
+      const stance = startStance(actor, (segment, impulse, at) => heard(shoved(segment, impulse, at)));
+      const capture = new Vector3();
       if (isRefused(stance)) return stance;
       const recovery = {start:null as number|null,seconds:0,active:false};
       const history = recordHistory(built, puppet, world, HISTORY_SECONDS, (): StanceMoment => {
@@ -114,10 +117,15 @@ export function stanceScenario(scene: Scene): LabScenario {
         player,
         recording: () => ({ frames: history.frames, live: history.live() }),
         drive(held: ReadonlySet<string>): void {
-          let forward = 0, right = 0, turn = 0;
+          let forward = 0;
+          let right = 0;
+          let turn = 0;
           for (const code of held) {
             const walk = WALK_KEYS[code];
-            if (walk) { forward += walk[0]; right += walk[1]; }
+            if (walk) {
+              forward += walk[0];
+              right += walk[1];
+            }
             turn += TURN_KEYS[code] ?? 0;
           }
           forward = Math.sign(forward);
@@ -140,9 +148,12 @@ export function stanceScenario(scene: Scene): LabScenario {
             recoveries: String(f.recoveries), speed: f.speed.toFixed(2), height: `${f.height.toFixed(3)} / ${f.goal.toFixed(3)}`,
             off: (100 * f.off).toFixed(1), heading: `${Math.round(f.heading * 180 / Math.PI)}°`,
           }, f.fallen ? ["state"] : []);
-          placeMark.position.x = moment.place[0]; placeMark.position.z = moment.place[1];
-          centreMark.position.x = moment.centre[0]; centreMark.position.z = moment.centre[1];
-          captureMark.position.x = moment.capture[0]; captureMark.position.z = moment.capture[1];
+          placeMark.position.x = moment.place[0];
+          placeMark.position.z = moment.place[1];
+          centreMark.position.x = moment.centre[0];
+          centreMark.position.z = moment.centre[1];
+          captureMark.position.x = moment.capture[0];
+          captureMark.position.z = moment.capture[1];
           headingMark.rotation.y = f.heading;
           headingMark.position.set(moment.centre[0] + 0.175 * sin(f.heading), 0.008, moment.centre[1] + 0.175 * cos(f.heading));
           return f.time;

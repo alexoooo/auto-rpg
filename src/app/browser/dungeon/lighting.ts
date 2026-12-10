@@ -52,7 +52,11 @@ const lightRange = (intensity: number): number => Math.sqrt(intensity / DUNGEON_
 export const nearestLights = (lights: readonly { readonly position: Vector3 }[], at: Point, count: number): number[] =>
   lights.map((light, i) => ({ i, d: Math.hypot(light.position.x - at.x, light.position.z - at.z) })).sort((a, b) => a.d - b.d).slice(0, count).map(o => o.i);
 
-export interface LookSwitches { torches: boolean; ssao: boolean; post: boolean }
+export interface LookSwitches {
+  torches: boolean;
+  ssao: boolean;
+  post: boolean
+}
 
 /** **A dungeon's light**: its ambient fill, the arena's HDRI's strength, its lantern and its grade. */
 interface DungeonLightProfile {
@@ -132,7 +136,8 @@ export function lightDungeon(scene: Scene, camera: FreeCamera, { map, torches, a
   });
   const lights = torches.map((torch, i) => {
     const light = new PointLight(`torch.light.${i}`, new Vector3(torch.light.x, torch.light.y, torch.light.z), scene);
-    light.diffuse = torch.color ? Color3.FromHexString(torch.color) : torchColor; light.intensity = torch.intensity ?? DUNGEON_LOOK.torch.intensity;
+    light.diffuse = torch.color ? Color3.FromHexString(torch.color) : torchColor;
+    light.intensity = torch.intensity ?? DUNGEON_LOOK.torch.intensity;
     light.range = lightRange((torch.intensity ?? DUNGEON_LOOK.torch.intensity) + DUNGEON_LOOK.torch.flicker);
     return light;
   });
@@ -143,20 +148,28 @@ export function lightDungeon(scene: Scene, camera: FreeCamera, { map, torches, a
     ? new ClusteredLightContainer("dungeon torches", lights, scene) : null;
   const clustered = container?.isSupported ?? false;
 
-  let ao: SSAO2RenderingPipeline | null = null, post: DefaultRenderingPipeline | null = null, zoom = 10, pitch = Math.PI / 6;
+  let ao: SSAO2RenderingPipeline | null = null;
+  let post: DefaultRenderingPipeline | null = null;
+  let zoom = 10;
+  let pitch = Math.PI / 6;
   // SSAO fades out from 0.75 of `maxZ`, so the farthest thing on screen -- the ground at the top edge, `zoom / tan`
   // beyond the target and `1 / sin` below it -- has to sit short of that.
   const setMaxZ = () => { if (ao) ao.maxZ = (Vector3.Distance(camera.position, camera.getTarget()) + 1 / Math.sin(pitch) + zoom / Math.tan(pitch)) / 0.75 + 1; };
   // Always rebuilt whole and in this order: a pipeline detached and re-attached appends its passes to the end of
   // the camera's list, and a frame-cost reading taken after that does not compare with one taken before.
   const buildPost = () => {
-    ao?.dispose(true); post?.dispose(); ao = post = null;
+    ao?.dispose(true);
+    post?.dispose();
+    ao = post = null;
     // Without SSAO there is no prepass consumer; its unrendered target cannot become ready.
     if (!presentationEnabled || !look.ssao) scene.disablePrePassRenderer();
     if (presentationEnabled && look.ssao) {
       ao = new SSAO2RenderingPipeline("dungeon.ao", scene, { ssaoRatio: DUNGEON_LOOK.ssao.ratio, blurRatio: 1 }, [camera]);
-      ao.radius = DUNGEON_LOOK.ssao.radius; ao.totalStrength = DUNGEON_LOOK.ssao.totalStrength;
-      ao.samples = DUNGEON_LOOK.ssao.samples; ao.expensiveBlur = false; setMaxZ();
+      ao.radius = DUNGEON_LOOK.ssao.radius;
+      ao.totalStrength = DUNGEON_LOOK.ssao.totalStrength;
+      ao.samples = DUNGEON_LOOK.ssao.samples;
+      ao.expensiveBlur = false;
+      setMaxZ();
     }
     if (presentationEnabled && look.post) post = postPipeline(scene, camera, profile.grade);
   };
@@ -167,7 +180,10 @@ export function lightDungeon(scene: Scene, camera: FreeCamera, { map, torches, a
   const nearest = (hero: Point) => {
     if (clustered) return;
     const order = nearestLights(lights, hero, DUNGEON_LOOK.fallbackLights);
-    lights.forEach((light, i) => { const on = look.torches && order.includes(i); if (light.isEnabled() !== on) light.setEnabled(on); });
+    lights.forEach((light, i) => {
+      const on = look.torches && order.includes(i);
+      if (light.isEnabled() !== on) light.setEnabled(on);
+    });
   };
   let lastHero: Point = { x: 0, z: 0 };
 
@@ -178,14 +194,23 @@ export function lightDungeon(scene: Scene, camera: FreeCamera, { map, torches, a
       if (isTactical(scene)) return;
       const behind = DUNGEON_LOOK.lantern.behind;
       lantern.position.set(hero.x + toward.x * behind, DUNGEON_LOOK.lantern.height, hero.z + toward.z * behind);
-      zoom = nextZoom; pitch = nextPitch; setMaxZ();
+      zoom = nextZoom;
+      pitch = nextPitch;
+      setMaxZ();
       for (const { flame } of flames) flameLook.setFade(flame, 1 - cutAway(hero, flame.position, pitch, toward));
-      if (Math.hypot(hero.x - lastHero.x, hero.z - lastHero.z) > 0.5) { lastHero = { x: hero.x, z: hero.z }; nearest(hero); }
+      if (Math.hypot(hero.x - lastHero.x, hero.z - lastHero.z) > 0.5) {
+        lastHero = { x: hero.x, z: hero.z };
+        nearest(hero);
+      }
     },
-    refreshFog(next) { explored = next; showFlames(); },
+    refreshFog(next) {
+      explored = next;
+      showFlames();
+    },
     setPresentationEnabled(enabled) {
       if (presentationEnabled === enabled) return;
-      presentationEnabled = enabled; buildPost();
+      presentationEnabled = enabled;
+      buildPost();
     },
     setLook(change) {
       const rebuild = (change.ssao !== undefined && change.ssao !== look.ssao) || (change.post !== undefined && change.post !== look.post);
@@ -200,6 +225,11 @@ export function lightDungeon(scene: Scene, camera: FreeCamera, { map, torches, a
       const time = flameLook.burn(seconds);
       lights.forEach((light, i) => light.intensity = (torches[i].intensity ?? DUNGEON_LOOK.torch.intensity) + Math.sin(time * 8 + i * 1.7) * DUNGEON_LOOK.torch.flicker);
     },
-    dispose() { flameLook.dispose(); ao?.dispose(true); post?.dispose(); ao = post = null; },
+    dispose() {
+      flameLook.dispose();
+      ao?.dispose(true);
+      post?.dispose();
+      ao = post = null;
+    },
   };
 }

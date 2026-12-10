@@ -62,7 +62,10 @@ export function toggle(name: string, on: () => boolean, flip: () => void, title?
 export function choice<T>(label: string, options: readonly Entry<T>[], selected: () => T, pick: (value: T) => void): Control {
   // Choosing one releases another: all of them are read again.
   const all = field(label, options.map(({ value, name, title }) =>
-    toggle(name, () => value === selected(), () => { if (value !== selected()) pick(value); all.refresh(); }, title)));
+    toggle(name, () => value === selected(), () => {
+      if (value !== selected()) pick(value);
+      all.refresh();
+    }, title)));
   return all;
 }
 
@@ -115,8 +118,14 @@ export function slider(label: string, { least, most, step, value, set, shown }: 
 }): Control {
   const input = Object.assign(document.createElement("input"), { type: "range", min: String(least), max: String(most), step: String(step) });
   const out = document.createElement("output");
-  const refresh = (): void => { input.value = String(value()); out.textContent = shown(value()); };
-  input.addEventListener("input", () => { set(Number(input.value)); out.textContent = shown(value()); });
+  const refresh = (): void => {
+    input.value = String(value());
+    out.textContent = shown(value());
+  };
+  input.addEventListener("input", () => {
+    set(Number(input.value));
+    out.textContent = shown(value());
+  });
   input.addEventListener("change", () => input.blur());
   const all = field(label, [{ element: input, refresh }, { element: out, refresh() {} }]);
   refresh();
@@ -127,7 +136,10 @@ export function slider(label: string, { least, most, step, value, set, shown }: 
 export function when(visible: () => boolean, control: Control): Control {
   const element = document.createElement("div");
   element.append(control.element);
-  const refresh = (): void => { element.hidden = !visible(); control.refresh(); };
+  const refresh = (): void => {
+    element.hidden = !visible();
+    control.refresh();
+  };
   refresh();
   return { element, refresh };
 }
@@ -138,7 +150,10 @@ export function following<K>(key: () => K, build: (key: K) => Control): Control 
   let made: { readonly key: K; readonly control: Control } | null = null;
   const refresh = (): void => {
     const now = key();
-    if (made?.key === now) { made.control.refresh(); return; }
+    if (made?.key === now) {
+      made.control.refresh();
+      return;
+    }
     made = { key: now, control: build(now) };
     element.replaceChildren(made.control.element);
   };
@@ -165,9 +180,12 @@ export function fold(name: string, parts: readonly Control[]): Control {
 /** A list of named readings, in `rows`' order; `write` takes every row, and marks the rows of `alert`. */
 export function readings<K extends string>(rows: Readonly<Record<K, { readonly name: string; readonly unit?: string }>>):
   Control & { write(values: Readonly<Record<K, string>>, alert?: readonly K[]): void } {
-  const element = document.createElement("dl"), cells = {} as Record<K, HTMLElement>;
+  const element = document.createElement("dl");
+  const cells = {} as Record<K, HTMLElement>;
   for (const key of Object.keys(rows) as K[]) {
-    const { name, unit } = rows[key], cell = document.createElement("span"), value = document.createElement("dd");
+    const { name, unit } = rows[key];
+    const cell = document.createElement("span");
+    const value = document.createElement("dd");
     value.append(cell, unit ? ` ${unit}` : "");
     element.append(Object.assign(document.createElement("dt"), { textContent: name }), value);
     cells[key] = cell;
@@ -190,7 +208,8 @@ export function table(columns: readonly string[]): Control & { write(rows: reado
     made.append(...cells.map((text) => Object.assign(document.createElement(tag), { textContent: text })));
     return made;
   };
-  const element = document.createElement("table"), body = document.createElement("tbody");
+  const element = document.createElement("table");
+  const body = document.createElement("tbody");
   if (columns.length > 0) element.createTHead().append(line("th", columns));
   element.append(body);
   return { ...fixed(element), write: (rows) => body.replaceChildren(...rows.map((cells) => line("td", cells))) };

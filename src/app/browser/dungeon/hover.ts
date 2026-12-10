@@ -17,17 +17,22 @@ export class EnemyHover {
   show(actor: { readonly meshes: readonly AbstractMesh[] } | null): void {
     const meshes=new Set(actor?.meshes.filter((m): m is Mesh=>m.isVisible&&m.isEnabled()&&m instanceof Mesh&&m.getTotalVertices()>0)??[]);
     const scene=meshes.values().next().value?.getScene();
-    if(scene&&scene!==this.scene){this.dispose();this.scene=scene;
+    if(scene&&scene!==this.scene){
+      this.dispose();
+      this.scene=scene;
       this.layer=new HighlightLayer("dungeon.enemy-hover",scene,{mainTextureRatio:1,blurTextureSizeRatio:1,blurHorizontalSize:1,blurVerticalSize:1});
       this.layer.innerGlow=false;
     }
     for(const mesh of this.meshes)if(!meshes.has(mesh))this.layer?.removeMesh(mesh);
     for(const mesh of meshes)if(!this.meshes.has(mesh))this.layer?.addMesh(mesh,new Color3(.96,.42,.28));
-    this.meshes=meshes;if(this.layer)this.layer.isEnabled=meshes.size>0;
+    this.meshes=meshes;
+    if(this.layer)this.layer.isEnabled=meshes.size>0;
   }
   clear(): void { this.show(null); }
   dispose(): void {
     if(this.scene&&!this.scene.isDisposed)this.layer?.dispose();
-    this.layer=null;this.scene=null;this.meshes.clear();
+    this.layer=null;
+    this.scene=null;
+    this.meshes.clear();
   }
 }

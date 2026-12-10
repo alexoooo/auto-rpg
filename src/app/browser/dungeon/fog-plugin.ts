@@ -49,7 +49,13 @@ const STONE_LOOK = Object.freeze({
 /** Which stone rules a material's fragments follow: a floor's, a wall's, or none (flat colour, and doors). */
 type StoneRole = "floor" | "wall" | null;
 
-interface FogView { size: number; hero: Point; pitch: number; toward: Point; texture: RawTexture }
+interface FogView {
+  size: number;
+  hero: Point;
+  pitch: number;
+  toward: Point;
+  texture: RawTexture
+}
 
 const f = (v: number) => v.toFixed(3);
 
@@ -146,7 +152,8 @@ class DungeonFogPlugin extends MaterialPluginBase {
 
   constructor(material: PBRMaterial, view: FogView, stone: StoneRole = null) {
     super(material, "DungeonFog", 200, { DUNGEON_FOG: false, DUNGEON_STONE: false, DUNGEON_WALL: false });
-    this.view = view; this.stone = stone;
+    this.view = view;
+    this.stone = stone;
     this.doNotSerialize = true;
     this._enable(true);
   }
@@ -155,7 +162,9 @@ class DungeonFogPlugin extends MaterialPluginBase {
   override isCompatible(shaderLanguage: ShaderLanguage): boolean { return shaderLanguage === ShaderLanguage.GLSL; }
   override prepareDefines(defines: MaterialDefines): void {
     const own = defines as MaterialDefines & { DUNGEON_FOG: boolean; DUNGEON_STONE: boolean; DUNGEON_WALL: boolean };
-    own.DUNGEON_FOG = true; own.DUNGEON_STONE = this.stone !== null; own.DUNGEON_WALL = this.stone === "wall";
+    own.DUNGEON_FOG = true;
+    own.DUNGEON_STONE = this.stone !== null;
+    own.DUNGEON_WALL = this.stone === "wall";
   }
   override getSamplers(samplers: string[]): void { samplers.push("fogMaskSampler"); }
   override getActiveTextures(activeTextures: BaseTexture[]): void { activeTextures.push(this.view.texture); }
@@ -194,16 +203,26 @@ export function dungeonFog(scene: Scene, map: DungeonMap) {
   return {
     texture, bytes, plugins,
     attach(material: PBRMaterial, stone: StoneRole = null): DungeonFogPlugin {
-      const plugin = new DungeonFogPlugin(material, view, stone); plugins.push(plugin); return plugin;
+      const plugin = new DungeonFogPlugin(material, view, stone);
+      plugins.push(plugin);
+      return plugin;
     },
     update(visible: ReadonlySet<number>, explored: ReadonlySet<number>, pitch: number, toward: Point): void {
       if (isTactical(scene)) return;
       const key=`${view.hero.x.toFixed(2)},${view.hero.z.toFixed(2)}:${explored.size}:${[...visible].join(',')}:${map.doors.map(d=>Number(d.open)).join('')}`;
-      if(key!==sceneryKey){revealScenery(map,view.hero,visible,explored,sceneryMemory);sceneryKey=key;}
-      fogMask(map, visible, sceneryMemory, bytes); texture.update(bytes); view.pitch = pitch;
+      if(key!==sceneryKey){
+        revealScenery(map,view.hero,visible,explored,sceneryMemory);
+        sceneryKey=key;
+      }
+      fogMask(map, visible, sceneryMemory, bytes);
+      texture.update(bytes);
+      view.pitch = pitch;
       view.toward = { x: toward.x, z: toward.z };
     },
-    setHero(hero: Point): void { view.hero.x = hero.x; view.hero.z = hero.z; },
+    setHero(hero: Point): void {
+      view.hero.x = hero.x;
+      view.hero.z = hero.z;
+    },
     dispose(): void { texture.dispose(); },
   };
 }

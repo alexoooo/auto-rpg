@@ -15,7 +15,8 @@ function engagementLines(engagement: Engagement): string[] {
   for (const { label, value } of engagement.details ?? []) lines.push(`${label}: ${value}`);
   if (engagement.reads?.length) lines.push(`Profiles: ${engagement.reads.map((read) => `${read.what}: ${sourceWords(read.source)}`).join(" | ")}`);
   for (const offer of engagement.offers ?? []) {
-    const terms = offer.terms, percent = (life: number) => `${(life * 100).toFixed(1)} %`;
+    const terms = offer.terms;
+    const percent = (life: number) => `${(life * 100).toFixed(1)} %`;
     lines.push(`${offer.name === engagement.phase ? "Chosen · " : ""}${offer.name} · ${terms ? `${percent(offer.worth)} · ${terms.duration.toFixed(1)} s, dealt ${percent(terms.dealt)}, taken ${percent(terms.taken)}, orders ${terms.orders.toFixed(2)} m, position ${percent(offer.moves ?? 0)} to ${terms.exit.range.toFixed(2)} m, down ${terms.exit.down.toFixed(2)}${offer.letGo ? `, let go ${percent(offer.letGo)}` : ""}`
       : offer.worth.toFixed(2)}`);
   }
@@ -31,10 +32,16 @@ function engagementLines(engagement: Engagement): string[] {
 export function actionReadout() {
   const element = document.createElement("div");
   element.className = "action-readout";
-  const decision = document.createElement("div"), activity = document.createElement("div");
+  const decision = document.createElement("div");
+  const activity = document.createElement("div");
   element.append(decision, activity);
-  let shown: Engagement | null = null, previous = "";
-  const text = (value: string) => { const row = document.createElement("p"); row.textContent = value; activity.append(row); };
+  let shown: Engagement | null = null;
+  let previous = "";
+  const text = (value: string) => {
+    const row = document.createElement("p");
+    row.textContent = value;
+    activity.append(row);
+  };
   const contacts = (record: ActionStatus | Ended) => {
     const counts = record.contacts.counts;
     const phases = (["prepare", "commit", "release"] as const).map(phase => `${phase}: ${Object.entries(counts[phase]).map(([kind, count]) => `${kind} ${count}`).join(", ")}`);
@@ -48,14 +55,17 @@ export function actionReadout() {
     const engagement = report?.engagement ?? null;
     if (shown !== engagement) {
       decision.replaceChildren(...(engagement ? engagementLines(engagement) : []).map(line => {
-        const row = document.createElement("p"); row.textContent = line; return row;
+        const row = document.createElement("p");
+        row.textContent = line;
+        return row;
       }));
       shown = engagement;
     }
     const state = JSON.stringify([report?.actions, report?.ended]);
     if (state === previous) return;
     const open = activity.querySelector("details")?.open ?? false;
-    previous = state; activity.replaceChildren();
+    previous = state;
+    activity.replaceChildren();
     if (!report) return;
     for (const action of report.actions ?? []) {
       text(`#${action.id} ${action.action} · ${action.effector} · ${action.phase}/${action.stage} · holds ${action.holds.join(", ") || "none"}`);
@@ -63,9 +73,13 @@ export function actionReadout() {
     }
     const ledger = report.ended ?? [];
     if (ledger.length) {
-      const details = document.createElement("details"), summary = document.createElement("summary"), history = document.createElement("div");
+      const details = document.createElement("details");
+      const summary = document.createElement("summary");
+      const history = document.createElement("div");
       details.open = open;
-      summary.textContent = `Recent endings (${ledger.length})`; details.append(summary, history); activity.append(details);
+      summary.textContent = `Recent endings (${ledger.length})`;
+      details.append(summary, history);
+      activity.append(details);
       for (const record of ledger) {
         const row = document.createElement("p");
         row.textContent = `#${record.id} ${record.action} · ${record.ending.kind}${record.ending.reason ? `: ${record.ending.reason}` : ""} · committed ${record.committed ? "yes" : "no"} · target ${record.contacts.counts.commit.target}, blocked ${record.contacts.counts.commit.block}, incidental ${record.contacts.counts.commit.incidental}, world ${record.contacts.counts.commit.world} · ${record.observed} onsets, ${record.observed - record.observations.length} omitted`;

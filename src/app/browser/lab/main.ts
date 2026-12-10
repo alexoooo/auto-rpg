@@ -96,7 +96,8 @@ const FLOOR = 200;
  */
 
 /** What a per cent of steadiness is: the arena's. */
-const RULES = rulebook("arena"), PERCENT = steadinessPercent(RULES);
+const RULES = rulebook("arena");
+const PERCENT = steadinessPercent(RULES);
 
 const SCENARIO: Readonly<Record<ScenarioId, (scene: Scene, shell: LabShell) => LabScenario>> = {
   stance: (scene) => stanceScenario(scene),
@@ -174,9 +175,15 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
 
   interface Loaded {
     dispose(): void;
-    readonly built: BuiltBody; readonly view: BodyShapes; readonly held: BodyShapes; readonly skin: SkinSlot; appearance: Appearance | null; readonly run: ScenarioRun;
+    readonly built: BuiltBody;
+    readonly view: BodyShapes;
+    readonly held: BodyShapes;
+    readonly skin: SkinSlot;
+    appearance: Appearance | null;
+    readonly run: ScenarioRun;
     /** The body as drawn, following the simulated one (`followBody`): everything on the page hangs on it. */
-    readonly puppet: Puppet; readonly follows: Hook;
+    readonly puppet: Puppet;
+    readonly follows: Hook;
     /** The puppet's pelvis, its root segment (`rootSegment`), and its rotation as built, facing +z: the chase camera reads the body's facing from them. */
     readonly pelvis: TransformNode;
     readonly rest: Quaternion;
@@ -193,8 +200,14 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
     heardTo: number;
   }
   let current: Loaded | null = null;
-  let skinReady: Promise<void> = Promise.resolve(), loading = false, firstFrame = true, loadRevision = 0;
-  const loadError = document.createElement("p"); loadError.className = "alert"; loadError.hidden = true; loadError.setAttribute("role", "alert");
+  let skinReady: Promise<void> = Promise.resolve();
+  let loading = false;
+  let firstFrame = true;
+  let loadRevision = 0;
+  const loadError = document.createElement("p");
+  loadError.className = "alert";
+  loadError.hidden = true;
+  loadError.setAttribute("role", "alert");
   need("sections").append(loadError);
   let shown: LabAddress = address;
   const transport = labTransport(need("transport"), scenario.timelineLabel, () => current?.run ?? null);
@@ -221,7 +234,12 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
   const shellControls = [...Object.values(controls).flat(), ...restart];
   const audio = new GameAudio({ mount: need("transport") });
   context.own(() => audio.dispose());
-  context.own(() => { disposed = true; engine.stopRenderLoop(); unload(); context.remember(labHref(shown, location.search)); });
+  context.own(() => {
+    disposed = true;
+    engine.stopRenderLoop();
+    unload();
+    context.remember(labHref(shown, location.search));
+  });
 
   /** Draw the body as `shown.view` says; until the skin has loaded, World shows the shapes. */
   function showView(): void {
@@ -246,7 +264,10 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
       loaded.appearance = to.appearance;
       skinReady = loaded.skin.replace(dresserFor(to.model, scene, { appearance: to.appearance }),
         { clothing: to, closure: hand => loaded.run.closure(hand) });
-      void skinReady.catch(error => { if (!disposed) { loadError.hidden = false; loadError.textContent = String(error); } });
+      void skinReady.catch(error => { if (!disposed) {
+        loadError.hidden = false;
+        loadError.textContent = String(error);
+      } });
     }
     showView();
     for (const control of shellControls) control.refresh();
@@ -254,9 +275,13 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
   }
 
   function unload(): void {
-    if (current) { current.dispose(); world = null; }
+    if (current) {
+      current.dispose();
+      world = null;
+    }
     current = null;
-    world?.dispose(); world = null;
+    world?.dispose();
+    world = null;
   }
 
   /** The mind a body of `spec` plays at `to`: the page's choice, as the scenario has it. */
@@ -282,10 +307,16 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
       return spec;
     }
     // Until the physics engine has loaded there is no world to make: `to` is what is loaded then.
-    if (!physicsEngine) { show(to); return; }
+    if (!physicsEngine) {
+      show(to);
+      return;
+    }
     // The scenario supplies its initial placement; ordinary starts hold the standing guard.
     const placement = scenario.placement?.(spec, to) ?? { position: [0, 0, 0] as const, joints: poseAngles(spec, guardPosture(spec)) };
-    if (isRefused(placement)) { show(to); return placement; }
+    if (isRefused(placement)) {
+      show(to);
+      return placement;
+    }
     audio.reset();
     unload();
     const scope = constructionScope();
@@ -295,7 +326,8 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
     world.physics.addFixedBox([0, -0.5, 0], [FLOOR, 1, FLOOR]);
     const built = scope.own(buildBody(spec, world, placement));
     // A limb crippled, and one cut off, from the start, where the body has it (`LabAddress.crippled`, `LabAddress.cut`).
-    const crippled = spec.wounds.limbs.find((limb) => limb.name === to.crippled), cut = spec.wounds.limbs.find((limb) => limb.name === to.cut);
+    const crippled = spec.wounds.limbs.find((limb) => limb.name === to.crippled);
+    const cut = spec.wounds.limbs.find((limb) => limb.name === to.cut);
     if (crippled) crippleLimb(built, crippled.name, RULES);
     if (cut) cutOff(built, cut.segments);
     const steadiness = built.spec.attributes.steadiness.value;
@@ -306,11 +338,14 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
     const actor = scope.own(madeActor);
     thinking.inspect(mindInspector(mind, spec, () => ({ body: actor.body, skills: actor.mind?.skills ?? null, report: actor.mind?.report ?? null }), labStaging(to.scenario)));
     // The pelvis's turn as built, before the puppet follows the body anywhere.
-    const puppet = scope.own(puppetBody(built.spec, scene)), pelvis = puppet.segments.get(rootSegment(built).spec.name)!.node;
+    const puppet = scope.own(puppetBody(built.spec, scene));
+    const pelvis = puppet.segments.get(rootSegment(built).spec.name)!.node;
     const rest = pelvis.rotationQuaternion!.clone();
     const follows = scope.own(followBody(puppet, built, world));
-    const view = scope.own(drawBody(puppet, scene, Color3.FromHexString(MODEL_DISPLAY[to.model].tint))), heldView = scope.own(drawHeld(puppet, scene));
-    const sounds = createSoundLog(world.dt, AIR_SECONDS), logging = scope.own(logSounds(world, actor.body, sounds));
+    const view = scope.own(drawBody(puppet, scene, Color3.FromHexString(MODEL_DISPLAY[to.model].tint)));
+    const heldView = scope.own(drawHeld(puppet, scene));
+    const sounds = createSoundLog(world.dt, AIR_SECONDS);
+    const logging = scope.own(logSounds(world, actor.body, sounds));
     // A new body starts live: nothing of the last one's recording is shown.
     const started = scenario.start({ scene, actor, puppet, address: to, changed: transport.showPlayhead, clock: () => performance.now(), heard: logging.heard, hears: logging.hears });
     if (isRefused(started)) return started;
@@ -325,23 +360,35 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
     current = loaded;
     show(to);
     complete = true;
-    } finally { if (!complete) { scope.dispose(); current = null; world = null; } }
+    } finally { if (!complete) {
+      scope.dispose();
+      current = null;
+      world = null;
+    } }
   }
 
   async function prepare(to: LabAddress): Promise<void> {
     if (disposed) return;
     const revision = ++loadRevision;
-    loading = true; loadError.hidden = true;
+    loading = true;
+    loadError.hidden = true;
     try {
       await loadData(dataAt(to));
       context.signal.throwIfAborted();
       if (revision !== loadRevision) return;
       const result = loadWorld(to);
-      if (result && isRefused(result)) { loadError.hidden = false; loadError.textContent = result.refused; return; }
+      if (result && isRefused(result)) {
+        loadError.hidden = false;
+        loadError.textContent = result.refused;
+        return;
+      }
       await skinReady;
       context.signal.throwIfAborted();
     } finally {
-      if (revision === loadRevision) { loading = false; firstFrame = true; }
+      if (revision === loadRevision) {
+        loading = false;
+        firstFrame = true;
+      }
     }
   }
 
@@ -349,7 +396,8 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
     const revision = loadRevision + 1;
     void prepare(to).catch(error => {
       if (disposed || revision !== loadRevision) return;
-      loadError.hidden = false; loadError.textContent = `Could not load scenario: ${String(error)}`;
+      loadError.hidden = false;
+      loadError.textContent = `Could not load scenario: ${String(error)}`;
     });
   }
 
@@ -400,10 +448,18 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
   // The shell covers the opening scene. Later edits reuse its art and lighting and only restart the run.
   await warmScene(scene, context.signal);
   engine.runRenderLoop(() => {
-    if (context.busy) { firstFrame = true; return; }
+    if (context.busy) {
+      firstFrame = true;
+      return;
+    }
     // Keep the view responsive while new mind data or a different skin loads, without stepping the run.
-    if (loading) { firstFrame = true; scene.render(); return; }
-    const seconds = firstFrame ? 0 : engine.getDeltaTime(); firstFrame = false;
+    if (loading) {
+      firstFrame = true;
+      scene.render();
+      return;
+    }
+    const seconds = firstFrame ? 0 : engine.getDeltaTime();
+    firstFrame = false;
     current?.run.drive(held);
     current?.run.player.tick(seconds * transport.speed(), performance.now() + SEEK_BUDGET_MS);
     readout();

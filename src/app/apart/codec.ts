@@ -37,7 +37,8 @@ export function encodeExact(value: unknown): string {
       } };
       return one.map(tag);
     }
-    const record = one as Record<string, unknown>, keys = Object.keys(record);
+    const record = one as Record<string, unknown>;
+    const keys = Object.keys(record);
     if (keys.length === 1 && TAGS.includes(keys[0]!)) return { $o: [[keys[0], tag(record[keys[0]!])]] };
     const out: Record<string, unknown> = Object.create(null);
     for (const key of keys) out[key] = tag(record[key]);
@@ -56,7 +57,8 @@ export function decodeExact(text: string): unknown {
       return one;
     }
     if (typeof one !== "object" || one === null) return one;
-    const record = one as Record<string, unknown>, keys = Object.keys(record);
+    const record = one as Record<string, unknown>;
+    const keys = Object.keys(record);
     if (keys.length === 1) {
       if (keys[0] === "$n") return NAMED[record.$n as string];
       if (keys[0] === "$u") return undefined;

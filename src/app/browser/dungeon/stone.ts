@@ -8,9 +8,17 @@ import { surface, type TextureFactory } from "../render/surface.ts";
 type StoneChoice = "stone" | "flat";
 
 /** A floor or wall material, and the metres its maps span, which its UVs are divided by. */
-interface StoneSurface { material: PBRMaterial; metresPerRepeat: number; textured: boolean }
+interface StoneSurface {
+  material: PBRMaterial;
+  metresPerRepeat: number;
+  textured: boolean
+}
 /** `masonry` is false for a flat wall skin, the control for what the blocks cost; it is on otherwise. */
-export interface DungeonSurfaces { floor: StoneSurface; wall: StoneSurface; masonry?: boolean }
+export interface DungeonSurfaces {
+  floor: StoneSurface;
+  wall: StoneSurface;
+  masonry?: boolean
+}
 
 const STONE: Record<"floor" | "wall", SurfaceDescriptor> = { floor: TEXTURED_SURFACES.dungeonFloor, wall: TEXTURED_SURFACES.dungeonWall };
 /** The flat colours, authored in sRGB. */
@@ -20,7 +28,9 @@ const FLAT = Object.freeze({ floor: { name: "worn flagstones", colour: "#77747a"
 export function flatStone(scene: Scene, name: string, colour: string, roughness = 0.92): PBRMaterial {
   const material = new PBRMaterial(name, scene);
   material.albedoColor = Color3.FromHexString(colour).toLinearSpace();
-  material.metallic = 0; material.roughness = roughness; material.maxSimultaneousLights = 4;
+  material.metallic = 0;
+  material.roughness = roughness;
+  material.maxSimultaneousLights = 4;
   return material;
 }
 

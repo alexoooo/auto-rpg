@@ -22,21 +22,31 @@ export function attributeEditor(character: CharacterConfig, options: {
   change?: (attributes: AttributeOverrides, resolved: ResolvedCharacter | null) => void;
   apply?: (attributes: AttributeOverrides) => void;
 } = {}): AttributeEditor {
-  let model = character.model, draft: AttributeOverrides = { ...character.attributes }, base: AttributeOverrides = {};
-  const element = document.createElement("details"), summary = document.createElement("summary");
-  element.className = "attribute-editor"; summary.textContent = "Attributes"; element.append(summary);
-  const fields = document.createElement("div"), error = document.createElement("p");
-  fields.className = "attribute-fields"; error.className = "attribute-error"; error.setAttribute("role", "alert");
+  let model = character.model;
+  let draft: AttributeOverrides = { ...character.attributes };
+  let base: AttributeOverrides = {};
+  const element = document.createElement("details");
+  const summary = document.createElement("summary");
+  element.className = "attribute-editor";
+  summary.textContent = "Attributes";
+  element.append(summary);
+  const fields = document.createElement("div");
+  const error = document.createElement("p");
+  fields.className = "attribute-fields";
+  error.className = "attribute-error";
+  error.setAttribute("role", "alert");
   const rows = new Map<AttributeName, { input: HTMLInputElement; reset: HTMLButtonElement }>();
   let apply: HTMLButtonElement | undefined;
   const validate = (): ResolvedCharacter | null => {
     const resolved = resolveCharacterChecked({ model, attributes: { ...base, ...draft } });
     if (isRefused(resolved)) {
-      error.textContent = resolved.refused; error.hidden = false;
+      error.textContent = resolved.refused;
+      error.hidden = false;
       if (apply) apply.disabled = true;
       return null;
     }
-    error.textContent = ""; error.hidden = true;
+    error.textContent = "";
+    error.hidden = true;
     if (apply) apply.disabled = false;
     return resolved;
   };
@@ -50,18 +60,23 @@ export function attributeEditor(character: CharacterConfig, options: {
     validate();
   };
   const changed = () => {
-    refresh(); options.change?.(Object.freeze({ ...draft }), validate());
+    refresh();
+    options.change?.(Object.freeze({ ...draft }), validate());
   };
   const update = (name: AttributeName, value: number | undefined) => {
     const next: Record<string, unknown> = { ...draft };
     if (value === undefined) delete next[name]; else next[name] = value;
-    draft = next as AttributeOverrides; changed();
+    draft = next as AttributeOverrides;
+    changed();
   };
   for (const name of Object.keys(CHARACTER_ATTRIBUTES) as AttributeName[]) {
-    const info = CHARACTER_ATTRIBUTES[name], row = document.createElement("div"), label = document.createElement("label");
+    const info = CHARACTER_ATTRIBUTES[name];
+    const row = document.createElement("div");
+    const label = document.createElement("label");
     row.className = "attribute-field";
     const named = `${info.label}, ${info.unit}`;
-    const text = document.createElement("span"); text.textContent = named;
+    const text = document.createElement("span");
+    text.textContent = named;
     const input = Object.assign(document.createElement("input"), { type: "number", step: "any", title: info.help });
     input.setAttribute("aria-label", named);
     input.addEventListener("input", () => update(name, input.valueAsNumber));
@@ -72,21 +87,39 @@ export function attributeEditor(character: CharacterConfig, options: {
     const value = () => draft[name] ?? base[name] ?? characterDefaults(model)[name];
     const increment = (sign: number) => update(name, Number((value() + sign * info.step).toPrecision(12)));
     row.append(label, button("−", () => increment(-1)), button("+", () => increment(1)), reset);
-    rows.set(name, { input, reset }); fields.append(row);
+    rows.set(name, { input, reset });
+    fields.append(row);
   }
-  element.append(fields, button("Reset all", () => { draft = {}; changed(); }), error);
+  element.append(fields, button("Reset all", () => {
+    draft = {};
+    changed();
+  }), error);
   const read = (): AttributeOverrides | null => {
-    if (!validate()) { element.open = true; return null; }
+    if (!validate()) {
+      element.open = true;
+      return null;
+    }
     return Object.freeze({ ...draft });
   };
   if (options.apply) {
-    apply = button("Apply and restart", () => { const attributes = read(); if (attributes) options.apply!(attributes); }); element.append(apply);
+    apply = button("Apply and restart", () => {
+      const attributes = read();
+      if (attributes) options.apply!(attributes);
+    });
+    element.append(apply);
   }
   // Controls over the canvas retain pointer release so the game's held buttons can clear.
   for (const event of ["pointerdown", "pointermove"]) element.addEventListener(event, e => e.stopPropagation());
   refresh();
   return { element, read, refresh,
-    set(character) { model = character.model; draft = { ...character.attributes }; refresh(); },
-    setBase(next) { base = { ...next }; refresh(); },
+    set(character) {
+      model = character.model;
+      draft = { ...character.attributes };
+      refresh();
+    },
+    setBase(next) {
+      base = { ...next };
+      refresh();
+    },
   };
 }

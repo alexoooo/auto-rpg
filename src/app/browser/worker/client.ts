@@ -100,7 +100,10 @@ export function arenaWorldWorker(signal: AbortSignal): ArenaWorld {
   const prepared = new Map<ArenaSeat, Set<DataKey>>();
   const create = () => {
     const worker = makeWorker();
-    worker.addEventListener("error", () => { worker.terminate(); if (current === worker) current = null; }, { once: true });
+    worker.addEventListener("error", () => {
+      worker.terminate();
+      if (current === worker) current = null;
+    }, { once: true });
     worker.postMessage({ kind: "arena" } satisfies WorldConnection);
     prepared.clear();
     return worker;
@@ -110,7 +113,8 @@ export function arenaWorldWorker(signal: AbortSignal): ArenaWorld {
   const warm = (side: ArenaSeat, keys: readonly DataKey[]) => {
     signal.throwIfAborted();
     const worker = current ??= create();
-    const known = prepared.get(side), missing = keys.filter(key => !known?.has(key));
+    const known = prepared.get(side);
+    const missing = keys.filter(key => !known?.has(key));
     if (!missing.length) return;
     prepared.set(side, new Set([...(known ?? []), ...missing]));
     worker.postMessage({ kind: "warm", side, keys: missing } satisfies WorldConnection);
@@ -121,14 +125,21 @@ export function arenaWorldWorker(signal: AbortSignal): ArenaWorld {
     const { port1, port2 } = new MessageChannel();
     try {
       worker.postMessage({ kind: "connect", port: port2 } satisfies WorldConnection, [port2]);
-    } catch (error) { port1.close(); port2.close(); throw error; }
+    } catch (error) {
+      port1.close();
+      port2.close();
+      throw error;
+    }
     port1.start();
     return linkWorld<Card>({ port: port1, worker, close() {
       try { port1.postMessage({ kind: "stop" } satisfies ToWorker); }
       finally { port1.close(); }
     } }, start, signal, playback).catch(error => {
       // A failed engine initialization is cached in this worker. Retry in a fresh one.
-      if (current === worker) { current = null; worker.terminate(); }
+      if (current === worker) {
+        current = null;
+        worker.terminate();
+      }
       throw error;
     });
   };
@@ -155,7 +166,10 @@ function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldP
   /** News that came before anything listened, told to each listener as it listens. */
   const early: StageNews[] = [];
   const tell = (news: StageNews) => {
-    if (!listeners.length) { early.push(news); return; }
+    if (!listeners.length) {
+      early.push(news);
+      return;
+    }
     for (const listener of listeners) listener.news?.(news);
   };
   /** News not yet told: each with the time of the step it came with. */
@@ -180,7 +194,8 @@ function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldP
   /** The frames counted as arrived (`received`): every one but the first, which came as the world was built. */
   let counted = 1;
   /** The ring of frames, made as the world is built, and the frames older than its newest `held` let go. */
-  let frames: FrameRing | null = null, held = 0;
+  let frames: FrameRing | null = null;
+  let held = 0;
   /** Let go of the frames older than the newest `held`: the moment shown moves up to the oldest kept, and the news up to it is told. */
   const letGo = (ring: FrameRing) => {
     const n = ring.written();
@@ -200,7 +215,8 @@ function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldP
       close();
       for (const pending of stepped.values()) pending.reject(reason);
       for (const pending of taped.values()) pending.reject(reason);
-      stepped.clear(); taped.clear();
+      stepped.clear();
+      taped.clear();
       if (!link) reject(reason);
     };
     const fail = (message: string) => {
@@ -226,11 +242,13 @@ function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldP
       if (closed) return;
       switch (data.kind) {
         case "ready": {
-          const { offsets, length } = frameLayout(data.roster), lead = Math.max(playback.lead, 1 / data.hz);
+          const { offsets, length } = frameLayout(data.roster);
+          const lead = Math.max(playback.lead, 1 / data.hz);
           const slots = Math.max(FRAMES_HELD, 2 * (Math.ceil(LEADS_HELD * lead * data.hz) + 2));
           const ring = frames = frameRing(length, slots);
           held = Math.floor(slots / 2);
-          ring.next().set(data.frame); ring.publish();
+          ring.next().set(data.frame);
+          ring.publish();
           clock.shown = data.frame[0]!;
           if (ring.shared) send({ kind: "frames", buffer: ring.buffer as SharedArrayBuffer, slots });
           const view = { from: new Float64Array(length), to: new Float64Array(length), share: 1 };
@@ -239,20 +257,32 @@ function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldP
             hz: data.hz, roster: data.roster as readonly RosterBody<Card>[], offsets,
             get newest() { return newest(); },
             run: (running) => {
-              clock.flowing = running; clock.holding = !running;
+              clock.flowing = running;
+              clock.holding = !running;
               send({ kind: "run", running, ahead: lead });
             },
             step: (steps) => new Promise((done, refused) => {
-              if (closed) { refused(closed.reason); return; }
+              if (closed) {
+                refused(closed.reason);
+                return;
+              }
               const id = request++;
-              stepped.set(id, { resolve() { clock.shown = newest()[0]!; tellUpTo(clock.shown); done(); }, reject: refused });
+              stepped.set(id, { resolve() {
+                clock.shown = newest()[0]!;
+                tellUpTo(clock.shown);
+                done();
+              }, reject: refused });
               send({ kind: "step", steps, request: id });
             }),
             input: (input) => send({ kind: "input", input }),
             tape: () => new Promise((done, refused) => {
-              if (closed) { refused(closed.reason); return; }
+              if (closed) {
+                refused(closed.reason);
+                return;
+              }
               const id = request++;
-              taped.set(id, { resolve: done, reject: refused }); send({ kind: "tape", request: id });
+              taped.set(id, { resolve: done, reject: refused });
+              send({ kind: "tape", request: id });
             }),
             burden: (ms) => send({ kind: "burden", ms }),
             between(now) {
@@ -268,17 +298,22 @@ function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldP
               let ms = 0;
               for (let k = Math.max(counted, n - slots + 1); k < n; k++) ms += ring.slot(k)[3]!;
               const out = { steps: n - counted, ms, drawn: clock.played * data.hz };
-              counted = n; clock.played = 0;
+              counted = n;
+              clock.played = 0;
               return out;
             },
-            listen(listener) { listeners.push(listener); for (const news of early) listener.news?.(news); },
+            listen(listener) {
+              listeners.push(listener);
+              for (const news of early) listener.news?.(news);
+            },
             dispose() { end(new Error("the world's worker was disposed")); },
           };
           resolve(link);
           return;
         }
         case "frame":
-          frames!.next().set(data.frame); frames!.publish();
+          frames!.next().set(data.frame);
+          frames!.publish();
           return;
         case "held":
           clock.holding = false;
@@ -344,7 +379,9 @@ function between(frames: FrameRing, held: number, clock: { shown: number; last: 
 }
 
 /** A page's slowest and fastest play, world seconds a real second, and how much faster it plays for each second held past its lead. */
-const SLOWEST = .1, FASTEST = 1.5, CATCH_UP = .5;
+const SLOWEST = .1;
+const FASTEST = 1.5;
+const CATCH_UP = .5;
 
 /**
  * **How fast a page plays its world**, world seconds a real second, with `ahead` s of frames held
@@ -365,7 +402,8 @@ const work = { from: new Quaternion(), to: new Quaternion() };
 
 /** Pose `puppet`, the body at `offset` in a frame, between `at`'s two frames; its hands, toes and attachment as the later frame has them. */
 export function posePuppet(puppet: Puppet, offset: number, at: Between): void {
-  const { from, to, share } = at, keep = 1 - share;
+  const { from, to, share } = at;
+  const keep = 1 - share;
   let k = offset + BODY_HEAD;
   for (const segment of puppet.segments.values()) {
     const node = segment.node;
@@ -383,7 +421,8 @@ export function posePuppet(puppet: Puppet, offset: number, at: Between): void {
 
 /** The body at `offset`: its life, whether it is down and out, from the later frame, and its centre between the two. */
 export function bodyBetween(offset: number, at: Between, centre: { set(x: number, y: number, z: number): unknown }) {
-  const { from, to, share } = at, keep = 1 - share;
+  const { from, to, share } = at;
+  const keep = 1 - share;
   centre.set(from[offset + 3]! * keep + to[offset + 3]! * share, from[offset + 4]! * keep + to[offset + 4]! * share,
     from[offset + 5]! * keep + to[offset + 5]! * share);
   return { life: to[offset]!, down: to[offset + 1]! === 1, out: to[offset + 2]! === 1 };

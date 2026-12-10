@@ -64,7 +64,9 @@ const WALL_PIECES: readonly string[] = ["wall","wall-pier","wall-panel","wall-re
 class CryptDamp extends MaterialPluginBase {
   private readonly centres: readonly Point[];
   constructor(material: Material, centres: readonly Point[]) {
-    super(material, "CryptDamp", 220, {}); this.centres=centres; this._enable(true);
+    super(material, "CryptDamp", 220, {});
+    this.centres=centres;
+    this._enable(true);
   }
   override getClassName() { return "CryptDamp"; }
   override getCustomCode(shaderType: string) {
@@ -94,10 +96,15 @@ export function cutawayShader(plan: CryptRoomPlan): string {
   const strips = new Map<string, { turn: number; across: number; alongX: boolean; ranges: { from: number; to: number }[] }>();
   for (const p of plan.placements) {
     if (!WALL_PIECES.includes(p.piece)) continue;
-    const alongX = Math.abs(Math.cos(p.turn)) > .5, across = alongX ? p.z : p.x, along = alongX ? p.x : p.z;
+    const alongX = Math.abs(Math.cos(p.turn)) > .5;
+    const across = alongX ? p.z : p.x;
+    const along = alongX ? p.x : p.z;
     const key = `${p.turn}:${across}`;
     let strip = strips.get(key);
-    if (!strip) { strip = { turn: p.turn, across, alongX, ranges: [] }; strips.set(key, strip); }
+    if (!strip) {
+      strip = { turn: p.turn, across, alongX, ranges: [] };
+      strips.set(key, strip);
+    }
     strip.ranges.push({ from: along - CUTAWAY.along, to: along + CUTAWAY.along });
   }
   const checks: string[] = [];
@@ -108,7 +115,8 @@ export function cutawayShader(plan: CryptRoomPlan): string {
       if (previous && range.from < previous.to) previous.to = Math.max(previous.to, range.to);
       else merged.push({ ...range });
     }
-    const along = alongX ? "x" : "z", through = alongX ? "z" : "x";
+    const along = alongX ? "x" : "z";
+    const through = alongX ? "z" : "x";
     for (const { from, to } of merged) checks.push(`if (
       dot(vec2(${Math.sin(turn).toFixed(3)},${Math.cos(turn).toFixed(3)}),cryptToward) < ${CUTAWAY.facing}
       && abs(vPositionW.${through}-${across.toFixed(3)}) < ${CUTAWAY.through}
@@ -125,7 +133,10 @@ function shadowMapSize(quality: ReferenceQuality): number {
   switch (quality) {
     case "high": return 2048;
     case "reduced": return 1024;
-    default: { const never: never = quality; throw new Error(`Unknown quality: ${String(never)}`); }
+    default: {
+      const never: never = quality;
+      throw new Error(`Unknown quality: ${String(never)}`);
+    }
   }
 }
 /** The front walls remain as low sills: a cutaway, never a change to collision. */
@@ -236,11 +247,18 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   const root=container.meshes.find(m=>m.name==="__root__");
   // The export uses game metre coordinates. Remove the loader's RH-to-LH root
   // conversion; glTF meshes retain their explicit clockwise face convention.
-  if(root){root.rotationQuaternion=Quaternion.Identity();root.scaling.setAll(1);}
+  if(root){
+    root.rotationQuaternion=Quaternion.Identity();
+    root.scaling.setAll(1);
+  }
   const sets = await Promise.all(look.families.map(family => Promise.all(["albedo", "normal", "orm"].map(channel => new Promise<Texture>((resolve, reject) => {
     const texture = new Texture(art.texture(look.map(family, channel)), scene, false, false,
-      Texture.TRILINEAR_SAMPLINGMODE, () => resolve(texture), message => { texture.dispose(); reject(new Error(message)); });
-    texture.gammaSpace = channel === "albedo"; texture.anisotropicFilteringLevel = 4;
+      Texture.TRILINEAR_SAMPLINGMODE, () => resolve(texture), message => {
+        texture.dispose();
+        reject(new Error(message));
+      });
+    texture.gammaSpace = channel === "albedo";
+    texture.anisotropicFilteringLevel = 4;
   })))));
   const maps = sets.flat();
   if (scene.isDisposed) throw new DOMException("The screen was closed", "AbortError");
@@ -254,10 +272,13 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
     material.useRoughnessFromMetallicTextureGreen = true;
     material.useMetallnessFromMetallicTextureBlue = true;
     material.useAmbientOcclusionFromMetallicTextureRed = true;
-    material.albedoTexture = channels[0]; material.bumpTexture = channels[1]; material.metallicTexture = channels[2];
+    material.albedoTexture = channels[0];
+    material.bumpTexture = channels[1];
+    material.metallicTexture = channels[2];
     // The packed map carries the authored roughness without an additional gloss multiplier.
     material.roughness = 1;
-    material.invertNormalMapX = true; material.invertNormalMapY = false;
+    material.invertNormalMapX = true;
+    material.invertNormalMapY = false;
     return material;
   };
   const trim=textured("crypt.trim", "#d6c5a5", "trim");
@@ -265,9 +286,12 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   const floor=textured("crypt.floor", "#e6e8ed", "floor");
   new CryptDamp(floor,look.damp);
   look.weather(floor);
-  const rootMat=textured("reference.root","#756247"); rootMat.roughness=1;
-  const earth=textured("reference.earth","#a5b275"); earth.roughness=1;
-  const iron=flatStone(scene,"reference.iron","#736b5b",.33);iron.metallic=.85;
+  const rootMat=textured("reference.root","#756247");
+  rootMat.roughness=1;
+  const earth=textured("reference.earth","#a5b275");
+  earth.roughness=1;
+  const iron=flatStone(scene,"reference.iron","#736b5b",.33);
+  iron.metallic=.85;
   const tomb=textured("crypt.tomb", "#ddd5c3", "trim");
   const sharedWood = () => surface(scene,TEXTURED_SURFACES.wood,browserTextures(art));
   const wood=owns("wood") ? textured("crypt.wood","#ded1be","wood") : sharedWood();
@@ -278,14 +302,23 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   const materials={wall,trim,floor,root:rootMat,earth,iron,tomb,wood,cloth};
   const fogOf = (name: string) => look.walled.includes(name) ? "wall" : null;
   for (const material of [wood, doorWood]) new CryptCutaway(material, look.cutaway, toward);
-  doorWood.maxSimultaneousLights=6;level.fog.attach(doorWood,fogOf("wood"));
-  for(const door of level.doorVisuals) { door.wood.material=doorWood;door.iron.material=iron;door.wood.receiveShadows=door.iron.receiveShadows=true; }
+  doorWood.maxSimultaneousLights=6;
+  level.fog.attach(doorWood,fogOf("wood"));
+  for(const door of level.doorVisuals) {
+    door.wood.material=doorWood;
+    door.iron.material=iron;
+    door.wood.receiveShadows=door.iron.receiveShadows=true;
+  }
   for(let i=0;i<torches.length;i++) {
     const basket=scene.getMeshByName(`torch.sconce.${i}`);
-    if(basket){basket.material=iron;basket.receiveShadows=true;}
+    if(basket){
+      basket.material=iron;
+      basket.receiveShadows=true;
+    }
   }
   for(const [name,material] of Object.entries(materials)) {
-    material.maxSimultaneousLights=6;level.fog.attach(material,fogOf(name));
+    material.maxSimultaneousLights=6;
+    level.fog.attach(material,fogOf(name));
     if (["wall", "trim", "root", "earth", "iron", "cloth"].includes(name)) new CryptCutaway(material, look.cutaway, toward);
   }
   // Retain working doors and exit; replace only the generated architectural skin.
@@ -293,7 +326,10 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   for(const mesh of container.meshes)if(mesh instanceof Mesh && mesh.getTotalVertices() && mesh.isEnabled()) {
     const name=mesh.name.replace("reference.","") as keyof typeof materials;
     if (!materials[name]) throw new Error(`Unbound reference material: ${mesh.name}`);
-    mesh.material=materials[name];mesh.overrideMaterialSideOrientation = 0;mesh.receiveShadows=true;mesh.isPickable=false;
+    mesh.material=materials[name];
+    mesh.overrideMaterialSideOrientation = 0;
+    mesh.receiveShadows=true;
+    mesh.isPickable=false;
     level.surfaces.push(mesh);
   }
   const shadows:ShadowGenerator[]=[];
@@ -308,34 +344,47 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   };
   const setAzimuth = (next: number) => {
     if (next === view.bearing) return;
-    view.bearing = next; Object.assign(toward, cameraToward(next));
+    view.bearing = next;
+    Object.assign(toward, cameraToward(next));
     showFittings();
   };
   const lights=torches.map((torch,i)=>{
     const light=new SpotLight(`reference.shadow.${i}`,new Vector3(torch.light.x,torch.light.y+TORCH_SHADOW.lift,torch.light.z),
       new Vector3(torch.facing.x,TORCH_SHADOW.down,torch.facing.z).normalize(),TORCH_SHADOW.cone,TORCH_SHADOW.exponent,scene);
-    light.diffuse=Color3.FromHexString(torch.color??TORCH_SHADOW.colour);light.intensity=torch.shadowIntensity??TORCH_SHADOW.intensity;light.range=TORCH_SHADOW.range;
-    light.shadowMinZ=TORCH_SHADOW.near;light.shadowMaxZ=TORCH_SHADOW.far;
+    light.diffuse=Color3.FromHexString(torch.color??TORCH_SHADOW.colour);
+    light.intensity=torch.shadowIntensity??TORCH_SHADOW.intensity;
+    light.range=TORCH_SHADOW.range;
+    light.shadowMinZ=TORCH_SHADOW.near;
+    light.shadowMaxZ=TORCH_SHADOW.far;
     const shadow=new ShadowGenerator(shadowMapSize(quality),light);
-    shadow.usePercentageCloserFiltering=true;shadow.bias=.001;shadow.normalBias=.018;
+    shadow.usePercentageCloserFiltering=true;
+    shadow.bias=.001;
+    shadow.normalBias=.018;
     for(const mesh of scene.meshes)if(mesh instanceof Mesh && mesh.getTotalVertices() && mesh.isEnabled() && mesh.isVisible
       && mesh.name !== "reference.floor" && mesh.name !== "reference.earth" && !mesh.name.includes("flame"))shadow.addShadowCaster(mesh);
-    shadows.push(shadow);return light;
+    shadows.push(shadow);
+    return light;
   });
   // Lighting follows the viewed room.
   const observer=scene.onBeforeRenderObservable.add(()=>{
     if (isTactical(scene)) return;
-    const target=(scene.activeCamera as import("@babylonjs/core/Cameras/targetCamera.js").TargetCamera | null)?.getTarget();if(!target)return;
+    const target=(scene.activeCamera as import("@babylonjs/core/Cameras/targetCamera.js").TargetCamera | null)?.getTarget();
+    if(!target)return;
     const nearest=nearestLights(lights,{x:target.x,z:target.z},SHADOWING_TORCHES);
     lights.forEach((light,i)=>light.setEnabled(nearest.includes(i)));
   });
   showFittings();
   return {
     setAzimuth,
-    setEnabled(enabled: boolean) { view.enabled = enabled; showFittings(); },
+    setEnabled(enabled: boolean) {
+      view.enabled = enabled;
+      showFittings();
+    },
     dispose() {
       scene.onBeforeRenderObservable.remove(observer);
-      shadows.forEach(shadow=>shadow.dispose());lights.forEach(light=>light.dispose());container.dispose();
+      shadows.forEach(shadow=>shadow.dispose());
+      lights.forEach(light=>light.dispose());
+      container.dispose();
       [...Object.values(materials), doorWood].forEach(material=>material.dispose(false,false));
       maps.forEach(texture=>texture.dispose());
     },

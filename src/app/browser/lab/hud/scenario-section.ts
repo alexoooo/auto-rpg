@@ -24,7 +24,8 @@ export function scenarioSection(page: LabPage): readonly Control[] {
     previous = next;
     const actions = strikeActions(page.spec, labMind(page.shown.mind, page.spec, "attack").plays);
     const warnings = actions ? attackTargetWarnings(page.spec, actions, page.shown.targetPart) : [];
-    feedback.textContent = warnings.join(" "); feedback.hidden = warnings.length === 0;
+    feedback.textContent = warnings.join(" ");
+    feedback.hidden = warnings.length === 0;
   } };
   return [
     menu("Physics", entries(LAB_RATES, RATES), () => page.shown.hz, (hz) => page.load({ ...page.shown, hz })),

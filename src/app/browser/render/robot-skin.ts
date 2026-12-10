@@ -34,7 +34,8 @@ const DESIGNS: Readonly<Record<Robot, RobotDesign>> = { industrial: industrialRo
 
 /** Rigid shells ride the simulated segments; only cosmetic finger articulation needs a render callback. */
 export function dressRobot(built: DrawnBody, scene: Scene, appearance: Robot, options: SkinOptions): SkinView {
-  const design = DESIGNS[appearance], prefix = `${built.spec.model}.${appearance}.${scene.getUniqueId()}`;
+  const design = DESIGNS[appearance];
+  const prefix = `${built.spec.model}.${appearance}.${scene.getUniqueId()}`;
   const materials = {} as Record<Finish, PBRMaterial>;
   for (const [finish, spec] of Object.entries(design.palette) as [Finish, NonNullable<RobotDesign["palette"][Finish]>][]) {
     const material = new PBRMaterial(`${prefix}.${finish}`, scene);
@@ -52,10 +53,12 @@ export function dressRobot(built: DrawnBody, scene: Scene, appearance: Robot, op
     design.build(part);
     if (name.startsWith("hand.")) {
       const { size } = part;
-      const hand = name.endsWith("right") ? "right" : "left", { knuckles: k, across } = handLandmarks(segment);
+      const hand = name.endsWith("right") ? "right" : "left";
+      const { knuckles: k, across } = handLandmarks(segment);
       const halfWidth = across * 1.20;
       const radius = segment.spec.shape.kind === "capsule" ? segment.spec.shape.radius.value : size.z / 2;
-      const held = heldAt(built.spec, name), holding = held !== undefined;
+      const held = heldAt(built.spec, name);
+      const holding = held !== undefined;
       const grip = held ? local(segment, held.origin.value) : null;
       const bendRadius = held?.item.grip ? held.item.grip.value + radius * .25 : radius * .90;
       for (let digit = 0; digit < 4; digit++) {
@@ -64,28 +67,40 @@ export function dressRobot(built: DrawnBody, scene: Scene, appearance: Robot, op
         for (let i = 0; i < 3; i++) {
           const mesh = new Mesh(`${prefix}.${name}.finger.${digit}.${i}`, scene);
           housing(halfWidth * .39, lengths[i], radius * .50, .24).applyToMesh(mesh);
-          mesh.parent = segment.node; mesh.material = materials[i === 1 ? "edge" : "frame"];
-          mesh.rotationQuaternion = Quaternion.Identity(); meshes.push(mesh);
+          mesh.parent = segment.node;
+          mesh.material = materials[i === 1 ? "edge" : "frame"];
+          mesh.rotationQuaternion = Quaternion.Identity();
+          meshes.push(mesh);
           fingers.push({ mesh, hand, base, lengths, index: i, holding });
         }
       }
     }
     for (const [finish, geometry] of buckets) {
-      const mesh = new Mesh(`${prefix}.${name}.${finish}`, scene), data = new VertexData();
-      Object.assign(data, geometry); data.applyToMesh(mesh);
-      mesh.parent = segment.node; mesh.material = materials[finish]; meshes.push(mesh);
+      const mesh = new Mesh(`${prefix}.${name}.${finish}`, scene);
+      const data = new VertexData();
+      Object.assign(data, geometry);
+      data.applyToMesh(mesh);
+      mesh.parent = segment.node;
+      mesh.material = materials[finish];
+      meshes.push(mesh);
     }
   }
-  for (const mesh of meshes) { mesh.isPickable = false; mesh.receiveShadows = true; }
+  for (const mesh of meshes) {
+    mesh.isPickable = false;
+    mesh.receiveShadows = true;
+  }
   const update = () => {
     if (!meshes.some(mesh => mesh.isEnabled() && mesh.isVisible)) return;
     for (const finger of fingers) {
       const closed = finger.holding ? 1 : Math.max(0, Math.min(1, options.closure(finger.hand)));
-      let y = finger.base.y, z = finger.base.z;
+      let y = finger.base.y;
+      let z = finger.base.z;
       for (let i = 0; i <= finger.index; i++) {
-        const open = .12 + i * .10, angle = open + closed * (Math.PI / 6 + i * Math.PI / 3 - open);
+        const open = .12 + i * .10;
+        const angle = open + closed * (Math.PI / 6 + i * Math.PI / 3 - open);
         const distance = finger.lengths[i] * (i === finger.index ? .5 : 1);
-        y += Math.cos(angle) * distance; z -= Math.sin(angle) * distance;
+        y += Math.cos(angle) * distance;
+        z -= Math.sin(angle) * distance;
         if (i === finger.index) Quaternion.RotationAxisToRef(Vector3.RightReadOnly, -angle, finger.mesh.rotationQuaternion!);
       }
       finger.mesh.position.set(finger.base.x, y, z);

@@ -43,7 +43,10 @@ export function createSoundLog(dt: number, seconds: number): SoundLog {
   const cues: { readonly time: number; readonly cue: SoundCue }[] = [];
   const slots = Math.round(seconds / dt);
   // The air's ring: a step's slot is its step's number, and holds its time, so one rolled past reads as not held.
-  const times = new Float64Array(slots).fill(NaN), speeds = new Float64Array(slots), xs = new Float64Array(slots), zs = new Float64Array(slots);
+  const times = new Float64Array(slots).fill(NaN);
+  const speeds = new Float64Array(slots);
+  const xs = new Float64Array(slots);
+  const zs = new Float64Array(slots);
   const slotOf = (time: number): number => ((Math.round(time / dt) % slots) + slots) % slots;
   return {
     note(time, cue) {
@@ -52,7 +55,10 @@ export function createSoundLog(dt: number, seconds: number): SoundLog {
     },
     air(time, speed, at) {
       const slot = slotOf(time);
-      times[slot] = time; speeds[slot] = speed; xs[slot] = at.x; zs[slot] = at.z;
+      times[slot] = time;
+      speeds[slot] = speed;
+      xs[slot] = at.x;
+      zs[slot] = at.z;
     },
     passed(last, now) {
       const from = Math.max(last, now - CATCH_UP_MS / 1000);
@@ -82,9 +88,13 @@ export function logSounds(world: World, body: CommandedBody, log: SoundLog): { h
   const heard = (cue: SoundCue | null): void => { if (cue) log.note(body.commanded.view.time, cue); };
   const own = { id: LAB_BODY, built: body.built };
   const touches = hearTouches(world, [own], heard);
-  const air = airOf(body.built), at = new Vector3();
+  const air = airOf(body.built);
+  const at = new Vector3();
   const airing = world.afterStep(() => log.air(body.commanded.view.time, air(at), at));
-  return { heard, hears: (built) => hearTouches(world, [{ id: LAB_OTHER, built }], heard, [own]), dispose() { touches.dispose(); airing.dispose(); } };
+  return { heard, hears: (built) => hearTouches(world, [{ id: LAB_OTHER, built }], heard, [own]), dispose() {
+    touches.dispose();
+    airing.dispose();
+  } };
 }
 
 /**

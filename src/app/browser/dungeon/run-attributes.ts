@@ -12,7 +12,8 @@ function attributeScope(participant: Participant): string {
 
 /** Shared attribute editors for the selected roster and enemy types, held only by this setup. */
 export function runAttributes(holder: HTMLElement, search: string) {
-  const query = new URLSearchParams(search), drafts = new Map<string, AttributeOverrides>();
+  const query = new URLSearchParams(search);
+  const drafts = new Map<string, AttributeOverrides>();
   const editors = new Map<string, ReturnType<typeof attributeEditor>>();
   let rows: { scope: string; model: BodyModel; label: string }[] = [];
   const scopes = [...partyIds(MOST_COMPANIONS), ...ENCOUNTER_MODELS.map(m => `enemy.${m}`)];
@@ -24,12 +25,15 @@ export function runAttributes(holder: HTMLElement, search: string) {
         ...ENCOUNTER_MODELS.map(model => ({ scope: `enemy.${model}`, model, label: "Enemies" }))];
       editors.clear();
       holder.replaceChildren(...rows.map(row => {
-        const section = document.createElement("section"), heading = document.createElement("h3");
+        const section = document.createElement("section");
+        const heading = document.createElement("h3");
         heading.textContent = `${row.label} · ${modelLabel(row.model)}`;
         const editor = attributeEditor({ model: row.model, attributes: drafts.get(row.scope) }, {
           change: values => drafts.set(row.scope, values),
         });
-        editors.set(row.scope, editor); section.append(heading, editor.element); return section;
+        editors.set(row.scope, editor);
+        section.append(heading, editor.element);
+        return section;
       }));
     },
     read(): ((participant: Participant) => AttributeOverrides) | null {

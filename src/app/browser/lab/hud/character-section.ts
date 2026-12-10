@@ -18,7 +18,10 @@ const WORN: Named<(typeof LAB_WORN)[number]> = {
 };
 
 /** A limb's name as a person reads it: `leg.front.left`, "Left front leg". */
-const limbName = (name: string): string => { const words = name.split(".").reverse().join(" "); return words[0]!.toUpperCase() + words.slice(1); };
+const limbName = (name: string): string => {
+  const words = name.split(".").reverse().join(" ");
+  return words[0]!.toUpperCase() + words.slice(1);
+};
 
 /** None, or one of `spec`'s limbs. */
 const limbChoices = (spec: BodySpec) => [{ value: null, name: "None" }, ...spec.wounds.limbs.map((limb) => ({ value: limb.name, name: limbName(limb.name) }))];
@@ -34,7 +37,10 @@ export function characterSection(page: LabPage): readonly Control[] {
   let key = JSON.stringify([page.shown.model, loadoutAttributes(page.shown)]);
   const attributeControl: Control = { element: attributes.element, refresh() {
     const next = JSON.stringify([page.shown.model, loadoutAttributes(page.shown)]);
-    if (next !== key) { key = next; attributes.set({ model: page.shown.model, attributes: loadoutAttributes(page.shown) }); }
+    if (next !== key) {
+      key = next;
+      attributes.set({ model: page.shown.model, attributes: loadoutAttributes(page.shown) });
+    }
   } };
   return [
     group("Body", [

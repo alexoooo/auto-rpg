@@ -10,7 +10,11 @@ export function valueEditor(editor: string | undefined, { text, changed, readOnl
     return regionsEditor(Array.isArray(value) && value.every(isRegion) ? value : [], { write: next => changed(JSON.stringify(next)), readOnly });
   }
   const input = document.createElement("textarea");
-  input.value = text; input.disabled = readOnly;
-  input.addEventListener("change", () => { input.blur(); changed(input.value); });
+  input.value = text;
+  input.disabled = readOnly;
+  input.addEventListener("change", () => {
+    input.blur();
+    changed(input.value);
+  });
   return input;
 }

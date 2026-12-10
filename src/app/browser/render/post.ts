@@ -9,7 +9,13 @@ import "@babylonjs/core/Rendering/depthRendererSceneComponent.js";
  * A grade's strengths, set by eye: the image's contrast and exposure, the vignette's weight, and
  * the brightness a pixel blooms from with the bloom's weight.
  */
-export interface Grade { readonly contrast: number; readonly exposure: number; readonly vignetteWeight: number; readonly bloomThreshold: number; readonly bloomWeight: number }
+export interface Grade {
+  readonly contrast: number;
+  readonly exposure: number;
+  readonly vignetteWeight: number;
+  readonly bloomThreshold: number;
+  readonly bloomWeight: number
+}
 
 /** The game's grade. */
 export const GRADE: Grade = Object.freeze({ contrast: 1.12, exposure: 1.15, vignetteWeight: 1.35, bloomThreshold: 1.1, bloomWeight: .16 });

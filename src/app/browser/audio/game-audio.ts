@@ -69,8 +69,14 @@ export class GameAudio {
   private readonly button: HTMLButtonElement;
   // Own stream: random audio variation cannot perturb any fight's RNG.
   private randomState = 0x71a3b95;
-  private random = () => { let x = this.randomState; x ^= x << 13; x ^= x >>> 17; x ^= x << 5;
-    this.randomState = x; return (x >>> 0) / 4294967296; };
+  private random = () => {
+    let x = this.randomState;
+    x ^= x << 13;
+    x ^= x >>> 17;
+    x ^= x << 5;
+    this.randomState = x;
+    return (x >>> 0) / 4294967296;
+  };
 
   /** `mount`, if given, takes the volume control in line with what it holds; without one it sits in the page's corner. */
   constructor({ dungeon = false, mount }: { readonly dungeon?: boolean; readonly mount?: HTMLElement } = {}) {
@@ -79,19 +85,38 @@ export class GameAudio {
       if (typeof saved?.muted === "boolean") this.muted = saved.muted;
       if (typeof saved?.volume === "number" && Number.isFinite(saved.volume)) this.volume = Math.max(0, Math.min(1, saved.volume));
     } catch { /* Storage is optional. */ }
-    this.panel = document.createElement("div"); this.panel.className = "game-sound";
+    this.panel = document.createElement("div");
+    this.panel.className = "game-sound";
     this.panel.style.cssText = mount ? "display:flex;align-items:center;gap:8px;font:12px system-ui;white-space:nowrap;pointer-events:auto"
       : "position:fixed;bottom:12px;right:12px;z-index:100;display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #706654;border-radius:6px;background:#181815ed;color:#e9dfc7;font:12px system-ui;pointer-events:auto";
-    this.button = document.createElement("button"); this.button.type = "button";
+    this.button = document.createElement("button");
+    this.button.type = "button";
     this.button.style.cssText = "font:inherit;color:inherit;background:transparent;border:0;cursor:pointer";
-    const label = document.createElement("label"); label.textContent = "Volume ";
+    const label = document.createElement("label");
+    label.textContent = "Volume ";
     if (mount) label.style.cssText = "display:flex;align-items:center;gap:6px";
-    const slider = document.createElement("input"); slider.type = "range"; slider.min = "0"; slider.max = "100"; slider.value = String(this.volume * 100);
-    slider.setAttribute("aria-label", "Sound volume"); slider.style.width = "80px";
-    label.append(slider); this.panel.append(this.button, label); (mount ?? document.body).append(this.panel);
+    const slider = document.createElement("input");
+    slider.type = "range";
+    slider.min = "0";
+    slider.max = "100";
+    slider.value = String(this.volume * 100);
+    slider.setAttribute("aria-label", "Sound volume");
+    slider.style.width = "80px";
+    label.append(slider);
+    this.panel.append(this.button, label);
+    (mount ?? document.body).append(this.panel);
     const signal = this.abort.signal;
-    this.button.addEventListener("click", () => { this.muted = !this.muted; this.save(); void this.unlock(); this.button.blur(); }, { signal });
-    slider.addEventListener("input", () => { this.volume = Number(slider.value) / 100; this.save(); void this.unlock(); }, { signal });
+    this.button.addEventListener("click", () => {
+      this.muted = !this.muted;
+      this.save();
+      void this.unlock();
+      this.button.blur();
+    }, { signal });
+    slider.addEventListener("input", () => {
+      this.volume = Number(slider.value) / 100;
+      this.save();
+      void this.unlock();
+    }, { signal });
     slider.addEventListener("change", () => slider.blur(), { signal });
     for (const type of ["pointerdown", "pointermove", "keydown"]) this.panel.addEventListener(type, e => e.stopPropagation(), { signal });
     // Capture unlocks even when a HUD control stops the combat gesture later.
@@ -115,13 +140,25 @@ export class GameAudio {
     try {
       if (!this.context) {
         const ctx = this.context = new AudioContext();
-        this.master = ctx.createGain(); this.master.gain.value = 0;
-        const compressor = ctx.createDynamicsCompressor(); compressor.threshold.value = MIX.compressor.threshold; compressor.ratio.value = MIX.compressor.ratio;
-        this.master.connect(compressor); compressor.connect(ctx.destination);
+        this.master = ctx.createGain();
+        this.master.gain.value = 0;
+        const compressor = ctx.createDynamicsCompressor();
+        compressor.threshold.value = MIX.compressor.threshold;
+        compressor.ratio.value = MIX.compressor.ratio;
+        this.master.connect(compressor);
+        compressor.connect(ctx.destination);
         if (this.dungeon) {
-          this.reverb = ctx.createConvolver(); const impulse = ctx.createBuffer(2, Math.ceil(ctx.sampleRate * MIX.reverb.seconds), ctx.sampleRate);
-          for (let c = 0; c < 2; c++) { const data = impulse.getChannelData(c); for (let i = 0; i < data.length; i++) data[i] = (this.random() * 2 - 1) * Math.exp(-i / ctx.sampleRate * MIX.reverb.decay) * MIX.reverb.level; }
-          this.reverb.buffer = impulse; const wet = ctx.createGain(); wet.gain.value = MIX.reverb.wet; this.reverb.connect(wet); wet.connect(this.master);
+          this.reverb = ctx.createConvolver();
+          const impulse = ctx.createBuffer(2, Math.ceil(ctx.sampleRate * MIX.reverb.seconds), ctx.sampleRate);
+          for (let c = 0; c < 2; c++) {
+            const data = impulse.getChannelData(c);
+            for (let i = 0; i < data.length; i++) data[i] = (this.random() * 2 - 1) * Math.exp(-i / ctx.sampleRate * MIX.reverb.decay) * MIX.reverb.level;
+          }
+          this.reverb.buffer = impulse;
+          const wet = ctx.createGain();
+          wet.gain.value = MIX.reverb.wet;
+          this.reverb.connect(wet);
+          wet.connect(this.master);
         }
       }
       if (this.context.state === "suspended") await this.context.resume();
@@ -129,7 +166,9 @@ export class GameAudio {
     } catch (error) { this.fail(error); }
   }
   private fail(error: unknown): void {
-    this.failed = true; this.reset(); this.refreshGain();
+    this.failed = true;
+    this.reset();
+    this.refreshGain();
     console.warn("Game audio disabled:", error);
   }
   setActive(active: boolean): void {
@@ -150,26 +189,40 @@ export class GameAudio {
    */
   swish(key: string, speed: number, point: SoundPoint): void {
     if (!this.ready()) return;
-    const strength = swishStrength(speed), air = this.airs.get(key);
-    if (air) { air.strength = strength; air.point = { x: point.x, z: point.z }; air.given = true; }
+    const strength = swishStrength(speed);
+    const air = this.airs.get(key);
+    if (air) {
+      air.strength = strength;
+      air.point = { x: point.x, z: point.z };
+      air.given = true;
+    }
     else if (strength > 0) this.airs.set(key, { voice: this.play("swish", 0, 0, true), strength, point: { x: point.x, z: point.z }, given: true });
   }
   private ready(): boolean { return this.active && !this.muted && this.volume > 0 && !this.failed && this.context?.state === "running"; }
   setView(listener: SoundPoint, toward: SoundPoint, torches: readonly SoundPoint[] = []): void {
     // Babylon Vector3 stores coordinates behind prototype getters; spread drops them.
-    this.listener = { x: listener.x, z: listener.z }; this.toward = { x: toward.x, z: toward.z };
+    this.listener = { x: listener.x, z: listener.z };
+    this.toward = { x: toward.x, z: toward.z };
     this.torches = torches.map(point => ({ x: point.x, z: point.z }));
   }
   update(): void {
     try { this.updateAudio(); } catch (error) { this.fail(error); }
   }
   private updateAudio(): void {
-    if (!this.ready()) { this.inbox.clear(); return; }
+    if (!this.ready()) {
+      this.inbox.clear();
+      return;
+    }
     const now = performance.now();
     for (const cue of this.inbox.drain(now)) this.impact(cue);
     for (const [key, air] of this.airs) {
-      const { voice } = air, at = this.context!.currentTime;
-      if (!air.given || air.strength === 0) { this.stop(voice); this.airs.delete(key); continue; }
+      const { voice } = air;
+      const at = this.context!.currentTime;
+      if (!air.given || air.strength === 0) {
+        this.stop(voice);
+        this.airs.delete(key);
+        continue;
+      }
       const place = soundPlacement(air.point, { listener: this.listener, toward: this.toward, dungeon: this.dungeon });
       voice.gain.gain.setTargetAtTime(MIX.swish.gain * air.strength * place.gain, at, MIX.swish.seconds);
       voice.source.playbackRate.setTargetAtTime(MIX.swish.least + MIX.swish.spread * air.strength, at, MIX.swish.seconds);
@@ -184,11 +237,15 @@ export class GameAudio {
     }
     const nearby = this.torches.map(p => soundPlacement(p, { listener: this.listener, toward: this.toward, dungeon: true })).sort((a, b) => b.gain - a.gain).slice(0, MIX.fires);
     for (let i = 0; i < MIX.fires; i++) {
-      const voice = this.ambience[i + 1], place = nearby[i];
+      const voice = this.ambience[i + 1];
+      const place = nearby[i];
       voice.gain.gain.setTargetAtTime((place?.gain ?? 0) * MIX.fire, this.context!.currentTime, MIX.ambienceSeconds);
       voice.pan.pan.setTargetAtTime(place?.pan ?? 0, this.context!.currentTime, MIX.ambienceSeconds);
     }
-    if (now >= this.nextDrip) { if (this.voices.size < VOICES) this.play("drip", MIX.drip.gain, 0); this.nextDrip = now + MIX.drip.next.least + this.random() * MIX.drip.next.spread; }
+    if (now >= this.nextDrip) {
+      if (this.voices.size < VOICES) this.play("drip", MIX.drip.gain, 0);
+      this.nextDrip = now + MIX.drip.next.least + this.random() * MIX.drip.next.spread;
+    }
   }
   private impact(cue: SoundCue): void {
     const place = soundPlacement(cue.point, { listener: this.listener, toward: this.toward, dungeon: this.dungeon });
@@ -199,7 +256,8 @@ export class GameAudio {
       let quietest: Voice | null = null;
       for (const voice of this.voices) if (!quietest || voice.level < quietest.level) quietest = voice;
       if (!quietest || level <= quietest.level) return;
-      this.stop(quietest); this.voices.delete(quietest);
+      this.stop(quietest);
+      this.voices.delete(quietest);
     }
     this.play(cue.kind, level, place.pan);
   }
@@ -208,71 +266,131 @@ export class GameAudio {
     switch (cue.kind) {
       case "bone": case "body": case "shield": return MIX.impact.floor + cue.strength * MIX.impact.perStrength;
       case "debris": return cue.strength * MIX.impact.debris;
-      default: { const never: never = cue.kind; throw new Error(`no gain for a cue of ${String(never)}`); }
+      default: {
+        const never: never = cue.kind;
+        throw new Error(`no gain for a cue of ${String(never)}`);
+      }
     }
   }
   private play(kind: Sound, volume: number, pan: number, loop = false): Voice {
-    const ctx = this.context!, source = ctx.createBufferSource(), gain = ctx.createGain(), panner = ctx.createStereoPanner();
+    const ctx = this.context!;
+    const source = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    const panner = ctx.createStereoPanner();
     const rate = loop ? MIX.rate.loop : MIX.rate.shot;
-    source.buffer = this.buffer(kind); source.loop = loop; source.playbackRate.value = rate.least + this.random() * rate.spread;
-    gain.gain.value = volume; panner.pan.value = pan;
-    source.connect(gain); gain.connect(panner); panner.connect(this.master!); if (this.reverb && !loop) panner.connect(this.reverb);
+    source.buffer = this.buffer(kind);
+    source.loop = loop;
+    source.playbackRate.value = rate.least + this.random() * rate.spread;
+    gain.gain.value = volume;
+    panner.pan.value = pan;
+    source.connect(gain);
+    gain.connect(panner);
+    panner.connect(this.master!);
+    if (this.reverb && !loop) panner.connect(this.reverb);
     const voice = { source, gain, pan: panner, level: volume };
     if (!loop) this.voices.add(voice);
-    source.onended = () => { this.voices.delete(voice); source.disconnect(); gain.disconnect(); panner.disconnect(); };
+    source.onended = () => {
+      this.voices.delete(voice);
+      source.disconnect();
+      gain.disconnect();
+      panner.disconnect();
+    };
     source.start(0, loop ? this.random() * source.buffer.duration : 0);
     return voice;
   }
   private buffer(kind: Sound): AudioBuffer {
-    const cached = this.buffers.get(kind); if (cached) return cached;
-    const ctx = this.context!, loop = LOOPS.has(kind);
+    const cached = this.buffers.get(kind);
+    if (cached) return cached;
+    const ctx = this.context!;
+    const loop = LOOPS.has(kind);
     const duration = SOUND_SECONDS[kind];
-    const buffer = ctx.createBuffer(1, Math.ceil(duration * ctx.sampleRate), ctx.sampleRate), data = buffer.getChannelData(0);
-    let low = 0, under = 0;
+    const buffer = ctx.createBuffer(1, Math.ceil(duration * ctx.sampleRate), ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    let low = 0;
+    let under = 0;
     for (let i = 0; i < data.length; i++) {
-      const t = i / ctx.sampleRate, noise = this.random() * 2 - 1;
+      const t = i / ctx.sampleRate;
+      const noise = this.random() * 2 - 1;
       low += (noise - low) * (kind === "air" ? .008 : .12);
       under += (noise - under) * .02;
-      const attack = Math.min(1, t / .002), tail = Math.min(1, (duration - t) / .02);
+      const attack = Math.min(1, t / .002);
+      const tail = Math.min(1, (duration - t) / .02);
       let value: number;
       // Each sound is its own formula, set by ear.
       switch (kind) {
         // What wood plays (`voiceOf`): held wood on held wood, damped by the grips and the
         // bodies behind them. A broad crack and a low thump, with no long, high partials.
-        case "shield": value = noise * .38 * Math.exp(-t * 150) + low * 1.1 * Math.exp(-t * 32)
+        case "shield":
+          value = noise * .38 * Math.exp(-t * 150) + low * 1.1 * Math.exp(-t * 32)
           + Math.sin(t * 2 * Math.PI * 145) * .3 * Math.exp(-t * 35)
           + Math.sin(t * 2 * Math.PI * 273) * .13 * Math.exp(-t * 45)
-          + Math.sin(t * 2 * Math.PI * 527) * .055 * Math.exp(-t * 65); break;
-        case "bone": value = noise * .55 * Math.exp(-t * 65) + Math.sin(t * 2 * Math.PI * 360) * .25 * Math.exp(-t * 32); break;
-        case "body": value = low * Math.exp(-t * 35) + Math.sin(t * 2 * Math.PI * 85) * .5 * Math.exp(-t * 32); break;
-        case "debris": value = noise * .3 * Math.exp(-t * 12) * (.5 + .5 * Math.sin(t * 170)); break;
-        case "drip": value = Math.sin(2 * Math.PI * (650 * t + 1800 * t * t)) * .3 * Math.exp(-t * 28); break;
-        case "air": value = low * 2; break;
-        case "fire": value = low * .35 + (this.random() > .997 ? noise * .6 : 0); break;
+          + Math.sin(t * 2 * Math.PI * 527) * .055 * Math.exp(-t * 65);
+          break;
+        case "bone":
+          value = noise * .55 * Math.exp(-t * 65) + Math.sin(t * 2 * Math.PI * 360) * .25 * Math.exp(-t * 32);
+          break;
+        case "body":
+          value = low * Math.exp(-t * 35) + Math.sin(t * 2 * Math.PI * 85) * .5 * Math.exp(-t * 32);
+          break;
+        case "debris":
+          value = noise * .3 * Math.exp(-t * 12) * (.5 + .5 * Math.sin(t * 170));
+          break;
+        case "drip":
+          value = Math.sin(2 * Math.PI * (650 * t + 1800 * t * t)) * .3 * Math.exp(-t * 28);
+          break;
+        case "air":
+          value = low * 2;
+          break;
+        case "fire":
+          value = low * .35 + (this.random() > .997 ? noise * .6 : 0);
+          break;
         // A body's air: noise between two low-passes, a band a whoosh has and a rumble or a hiss has not.
-        case "swish": value = (low - under) * 1.6; break;
-        default: { const never: never = kind; throw new Error(`no sound ${String(never)}`); }
+        case "swish":
+          value = (low - under) * 1.6;
+          break;
+        default: {
+          const never: never = kind;
+          throw new Error(`no sound ${String(never)}`);
+        }
       }
       data[i] = value * (loop ? 1 : attack * tail);
     }
     // Fade the noise loop through its seam over 50 ms, avoiding a discontinuity.
-    if (loop) { const n = Math.floor(ctx.sampleRate * .05); for (let i = 0; i < n; i++) { const a = i / n; data[i] *= a; data[data.length - 1 - i] *= a; } }
-    this.buffers.set(kind, buffer); return buffer;
+    if (loop) {
+      const n = Math.floor(ctx.sampleRate * .05);
+      for (let i = 0; i < n; i++) {
+        const a = i / n;
+        data[i] *= a;
+        data[data.length - 1 - i] *= a;
+      }
+    }
+    this.buffers.set(kind, buffer);
+    return buffer;
   }
   /** Fade `voice` out and stop it. */
   private stop(voice: Voice): void {
     const ctx = this.context;
-    if (ctx) { voice.gain.gain.cancelScheduledValues(ctx.currentTime); voice.gain.gain.setTargetAtTime(0, ctx.currentTime, MIX.fade); }
+    if (ctx) {
+      voice.gain.gain.cancelScheduledValues(ctx.currentTime);
+      voice.gain.gain.setTargetAtTime(0, ctx.currentTime, MIX.fade);
+    }
     try { voice.source.stop((ctx?.currentTime ?? 0) + MIX.stop); } catch { /* Already stopped. */ }
   }
   reset(): void {
     this.inbox.clear();
     for (const voice of [...this.voices, ...this.ambience, ...[...this.airs.values()].map((air) => air.voice)]) this.stop(voice);
-    this.voices.clear(); this.ambience = []; this.airs.clear();
+    this.voices.clear();
+    this.ambience = [];
+    this.airs.clear();
   }
   dispose(): void {
     if (this.disposed) return;
-    this.disposed = true; this.active = false; this.reset(); this.abort.abort(); this.panel.remove();
-    void this.context?.close().catch(() => {}); this.buffers.clear();
+    this.disposed = true;
+    this.active = false;
+    this.reset();
+    this.abort.abort();
+    this.panel.remove();
+    void this.context?.close().catch(() => {});
+    this.buffers.clear();
   }
 }

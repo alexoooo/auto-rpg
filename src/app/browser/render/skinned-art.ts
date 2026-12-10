@@ -56,7 +56,8 @@ interface Asset {
 
 /** A skinned creature's art from its GLB's bytes. */
 async function parseSkinnedArt(buffer: ArrayBuffer, look: SkinnedLook, art: ArtAssets): Promise<SkinnedArt> {
-  const glb = await readGlb<Asset>(buffer, look.model), { json } = glb;
+  const glb = await readGlb<Asset>(buffer, look.model);
+  const { json } = glb;
   if (json.meshes.length !== 1 || json.meshes[0]!.primitives.length !== 1 || json.skins.length !== 1) throw new Error(`${look.model} is not one skinned primitive`);
   const { attributes, indices } = json.meshes[0]!.primitives[0]!;
   return {
@@ -93,7 +94,8 @@ export function loadSkinnedArt(look: SkinnedLook): Promise<SkinnedArt> {
  * frame inverted (`skinReference`) times the segment's achieved transform.
  */
 export function dressSkinnedArt(built: DrawnBody, art: SkinnedArt, scene: Scene): SkinView {
-  const prefix = `${built.spec.model}.skin.`, { look } = art;
+  const prefix = `${built.spec.model}.skin.`;
+  const { look } = art;
   const texture = (id: string, holds: "colour" | "data") => {
     const map = new Texture(art.art.texture(id), scene, false, false, Texture.TRILINEAR_SAMPLINGMODE);
     map.gammaSpace = holds === "colour";

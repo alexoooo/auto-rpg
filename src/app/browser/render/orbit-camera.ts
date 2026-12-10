@@ -45,47 +45,65 @@ export function orbitCamera(camera: FreeCamera, initial: ViewSettings, framing: 
     free: { azimuth: ORBIT.azimuth as number, pitch: ORBIT.pitch as number },
     facing: { x: 0, z: 1 }, following: false,
   };
-  const target = new Vector3(), look = new Vector3();
+  const target = new Vector3();
+  const look = new Vector3();
   return {
     choose(view: ViewSettings) {
       if (view.camera === "free" && state.view.camera !== "free") {
-        state.azimuth = state.free.azimuth; state.pitch = state.free.pitch;
+        state.azimuth = state.free.azimuth;
+        state.pitch = state.free.pitch;
       }
       state.view = view;
     },
-    reset() { state.following = false; state.facing = { x: 0, z: 1 }; },
+    reset() {
+      state.following = false;
+      state.facing = { x: 0, z: 1 };
+    },
     orbit(dx: number, dy: number) {
       if (state.view.camera !== "free") return;
       state.azimuth += dx * ORBIT.turn;
       state.pitch = Math.min(ORBIT.highest, Math.max(ORBIT.lowest, state.pitch + dy * ORBIT.tilt));
-      state.free.azimuth = state.azimuth; state.free.pitch = state.pitch;
+      state.free.azimuth = state.azimuth;
+      state.free.pitch = state.pitch;
     },
     /** Multiply the camera's distance by `factor`, kept between its nearest and its farthest. */
     zoom(factor: number) {
       const zoomed = Math.min(ORBIT.farthest * scale, Math.max(ORBIT.nearest * scale, state.distance * factor));
-      state.shown.distance *= zoomed / state.distance; state.shown.lift *= zoomed / state.distance; state.distance = zoomed;
+      state.shown.distance *= zoomed / state.distance;
+      state.shown.lift *= zoomed / state.distance;
+      state.distance = zoomed;
     },
     get azimuth() { return Math.atan2(look.x - camera.position.x, look.z - camera.position.z); },
     get pitch() { return state.pitch; },
     get extent() { return state.shown.distance * Math.tan(camera.fov / 2); },
     /** Look at `wanted`, following `subject`'s facing where there is one; `span` is the line Side stands beside. */
     frame(wanted: Vector3, subject: CameraSubject | null, dt: number, aspect: number, span: CameraSpan | null = null) {
-      const side = state.view.camera === "side" ? sideFrame(span, camera.fov, aspect) : null, zoom = state.distance / distance;
+      const side = state.view.camera === "side" ? sideFrame(span, camera.fov, aspect) : null;
+      const zoom = state.distance / distance;
       const asked = side ? { distance: side.distance * zoom, lift: side.lift * zoom } : { distance: state.distance, lift: 0 };
-      if (!state.following) { target.copyFrom(wanted); state.shown = asked; state.following = true; }
+      if (!state.following) {
+        target.copyFrom(wanted);
+        state.shown = asked;
+        state.following = true;
+      }
       else {
         const approach = 1 - Math.exp(-dt / VIEW_CAMERA.turnSeconds);
         Vector3.LerpToRef(target, wanted, VIEW_CAMERA.follow, target);
-        state.shown.distance += (asked.distance - state.shown.distance) * approach; state.shown.lift += (asked.lift - state.shown.lift) * approach;
+        state.shown.distance += (asked.distance - state.shown.distance) * approach;
+        state.shown.lift += (asked.lift - state.shown.lift) * approach;
       }
       followCameraAngles(state.view.camera, state, subject, dt, span);
       look.set(target.x, target.y + state.shown.lift, target.z);
-      camera.position.set(...orbitPosition(look, state.azimuth, state.pitch, state.shown.distance)); camera.setTarget(look);
+      camera.position.set(...orbitPosition(look, state.azimuth, state.pitch, state.shown.distance));
+      camera.setTarget(look);
       const flat = state.view.camera === "isometric" && state.view.projection === "orthographic";
       camera.mode = flat ? Camera.ORTHOGRAPHIC_CAMERA : Camera.PERSPECTIVE_CAMERA;
       if (flat) {
         const extents = orthoExtents(state.shown.distance, camera.fov, aspect);
-        camera.orthoTop = extents.top; camera.orthoBottom = extents.bottom; camera.orthoLeft = extents.left; camera.orthoRight = extents.right;
+        camera.orthoTop = extents.top;
+        camera.orthoBottom = extents.bottom;
+        camera.orthoLeft = extents.left;
+        camera.orthoRight = extents.right;
       }
     },
   };

@@ -18,12 +18,17 @@ interface Inspector {
 export function thinkingSection(): Control & { show(log: MindLog, time: number): void; inspect(inspector: Inspector): void } {
   const { element: notes, refresh, write } = table([]);
   notes.className = "log";
-  const element = document.createElement("div"), holder = document.createElement("div");
+  const element = document.createElement("div");
+  const holder = document.createElement("div");
   element.append(holder, notes);
-  let shown: ReturnType<MindLog["upTo"]> | null = null, inspector: Inspector | null = null;
+  let shown: ReturnType<MindLog["upTo"]> | null = null;
+  let inspector: Inspector | null = null;
   return {
     element, refresh,
-    inspect(next) { inspector = next; holder.replaceChildren(next.element); },
+    inspect(next) {
+      inspector = next;
+      holder.replaceChildren(next.element);
+    },
     show(log, time) {
       inspector?.refresh();
       const notes = log.upTo(time, ROWS);

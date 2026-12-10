@@ -21,21 +21,36 @@ export async function warmScene(scene: Scene, signal: AbortSignal): Promise<void
   const state = { ready: false, elapsed: 0, resumed: performance.now(), visible: !document.hidden };
   const visibility = () => {
     if (state.visible) state.elapsed += performance.now() - state.resumed;
-    state.resumed = performance.now(); state.visible = !document.hidden;
+    state.resumed = performance.now();
+    state.visible = !document.hidden;
   };
   document.addEventListener("visibilitychange", visibility);
   const observer = scene.onAfterRenderObservable.add(() => { state.ready = drawnReady(scene); });
   try {
     await readyFrames({ signal,
-      frame: () => { signal.throwIfAborted(); scene.getEngine().resize(); scene.render(); },
+      frame: () => {
+        signal.throwIfAborted();
+        scene.getEngine().resize();
+        scene.render();
+      },
       ready: () => state.ready,
       next: async () => {
         // A hidden tab defers GPU preparation until it can actually render.
         if (document.hidden) await new Promise<void>((resolve, reject) => {
-          const finish = () => { if (!document.hidden) { clean(); resolve(); } };
-          const cancel = () => { clean(); reject(signal.reason); };
-          const clean = () => { document.removeEventListener("visibilitychange", finish); signal.removeEventListener("abort", cancel); };
-          document.addEventListener("visibilitychange", finish); signal.addEventListener("abort", cancel, { once: true });
+          const finish = () => { if (!document.hidden) {
+            clean();
+            resolve();
+          } };
+          const cancel = () => {
+            clean();
+            reject(signal.reason);
+          };
+          const clean = () => {
+            document.removeEventListener("visibilitychange", finish);
+            signal.removeEventListener("abort", cancel);
+          };
+          document.addEventListener("visibilitychange", finish);
+          signal.addEventListener("abort", cancel, { once: true });
         });
         await paintLoading(signal);
       },

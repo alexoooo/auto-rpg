@@ -21,10 +21,18 @@ export function loadSkeletonArt(): Promise<SkeletonArt> {
     const art = await loadArtAssets();
     const bytes = await modelBytes(art.model("skeleton/skeleton.glb"));
     return parseSkeletonArt(bytes.slice().buffer, (...args) => MeshoptCompression.Default.decodeGltfBufferAsync(...args));
-  })().catch((error: unknown) => { loading = null; throw error; });
+  })().catch((error: unknown) => {
+    loading = null;
+    throw error;
+  });
 }
 
-interface BindPart { readonly build: string; readonly id: string; readonly position: readonly number[]; readonly rotation: readonly number[] }
+interface BindPart {
+  readonly build: string;
+  readonly id: string;
+  readonly position: readonly number[];
+  readonly rotation: readonly number[]
+}
 /** A part's place in the body at the reference pose: the bind's fist build. */
 function bindMatrix(part: string): Matrix {
   const row = (bind as readonly BindPart[]).find((p) => p.build === "fist/fist" && p.id === `left.golem.${part}`);
@@ -44,7 +52,8 @@ function piecesOnSegments(built: DrawnBody): Map<string, { readonly segment: str
 }
 
 /** The bone and rune tints, set by eye: ivory, and amber eyes. */
-const BONE = new Color3(0.80, 0.74, 0.62), RUNE = new Color3(0.72, 0.35, 0.12);
+const BONE = new Color3(0.80, 0.74, 0.62);
+const RUNE = new Color3(0.72, 0.35, 0.12);
 /** The eye's diameter, m: a fifth of a 0.16 m head's width, scaled by 0.7. */
 const EYE = 0.16 * 0.2 * 0.7;
 
@@ -91,7 +100,11 @@ export function dressSkeleton(built: DrawnBody, art: SkeletonArt, scene: Scene):
     }
   }
 
-  const carried = new Matrix(), world = new Matrix(), turn = new Quaternion(), place = new Vector3(), unit = new Vector3();
+  const carried = new Matrix();
+  const world = new Matrix();
+  const turn = new Quaternion();
+  const place = new Vector3();
+  const unit = new Vector3();
   const update = () => {
     if (!meshes.some(mesh => mesh.isEnabled() && mesh.isVisible)) return;
     for (const { mesh, segment, held } of rows) {

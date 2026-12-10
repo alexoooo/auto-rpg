@@ -14,7 +14,8 @@ export function cameraControls(canvas: HTMLCanvasElement, options: {
   readonly orders?: () => boolean;
   readonly camera: { orbit(dx: number, dy: number): void; zoom(factor: number): void };
 }) {
-  const { signal } = options, orders = () => options.orders?.() ?? false;
+  const { signal } = options;
+  const orders = () => options.orders?.() ?? false;
   /** Each pointer that is down on the canvas and may turn the camera, with where it last was. */
   const held = new Map<number, { x: number; y: number }>();
   const release = (id: number) => { if (held.delete(id) && canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id); };
@@ -24,30 +25,39 @@ export function cameraControls(canvas: HTMLCanvasElement, options: {
   canvas.addEventListener("contextmenu", event => event.preventDefault(), { signal });
   canvas.addEventListener("pointerdown", event => {
     if (!down(event) || !options.enabled()) return;
-    canvas.focus(); held.set(event.pointerId, { x: event.clientX, y: event.clientY }); canvas.setPointerCapture(event.pointerId);
+    canvas.focus();
+    held.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    canvas.setPointerCapture(event.pointerId);
   }, { signal });
   canvas.addEventListener("pointermove", event => {
     const at = held.get(event.pointerId);
     if (!at) return;
-    if (!down(event) || !options.enabled()) { release(event.pointerId); return; }
-    const dx = event.clientX - at.x, dy = event.clientY - at.y;
+    if (!down(event) || !options.enabled()) {
+      release(event.pointerId);
+      return;
+    }
+    const dx = event.clientX - at.x;
+    const dy = event.clientY - at.y;
     if (held.size === 1) {
       // A lone finger that gives an order is the order's, not the camera's.
       if (event.pointerType === "mouse" || !orders()) options.camera.orbit(dx, dy);
     } else {
       // Two fingers: the pinch is how their distance changed, the turn how their middle moved.
       const other = [...held].find(([id]) => id !== event.pointerId)![1];
-      const before = Math.hypot(at.x - other.x, at.y - other.y), after = Math.hypot(event.clientX - other.x, event.clientY - other.y);
+      const before = Math.hypot(at.x - other.x, at.y - other.y);
+      const after = Math.hypot(event.clientX - other.x, event.clientY - other.y);
       if (before > 0 && after > 0) options.camera.zoom(before / after);
       options.camera.orbit(dx / held.size, dy / held.size);
     }
-    at.x = event.clientX; at.y = event.clientY;
+    at.x = event.clientX;
+    at.y = event.clientY;
   }, { signal });
   canvas.addEventListener("pointerup", event => { if (!down(event)) release(event.pointerId); }, { signal });
   canvas.addEventListener("pointercancel", event => release(event.pointerId), { signal });
   canvas.addEventListener("lostpointercapture", event => release(event.pointerId), { signal });
   canvas.addEventListener("wheel", event => {
-    event.preventDefault(); if (options.enabled()) options.camera.zoom(Math.exp(event.deltaY * WHEEL));
+    event.preventDefault();
+    if (options.enabled()) options.camera.zoom(Math.exp(event.deltaY * WHEEL));
   }, { passive: false, signal });
   window.addEventListener("blur", releaseAll, { signal });
   signal.addEventListener("abort", releaseAll, { once: true });

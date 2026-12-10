@@ -64,7 +64,14 @@ export interface Carried {
  * before its asks. A thread with one seat can decide as soon as it publishes its reply
  * (`decideAfterReply`). With several seats, `decide` comes after their motor asks. `stop` ends the thread.
  */
-export interface Batch { readonly seq: number; readonly asks: readonly Carried[]; readonly specs?: readonly (readonly [SpecNumber, BodySpec])[]; readonly decide?: true; readonly decideAfterReply?: true; readonly stop?: true }
+export interface Batch {
+  readonly seq: number;
+  readonly asks: readonly Carried[];
+  readonly specs?: readonly (readonly [SpecNumber, BodySpec])[];
+  readonly decide?: true;
+  readonly decideAfterReply?: true;
+  readonly stop?: true
+}
 
 /**
  * What a seat's mind says as it crosses: as it is made or answers, who has its body and the fields
@@ -79,7 +86,11 @@ export type Said = {
 } | { readonly seat: number; readonly engagement: ReportNow["engagement"] } | { readonly seat: number; readonly menu: readonly MenuEntry[] | null } | { readonly seat: number; readonly owners: SkillOwners | null };
 
 /** **A minds' thread's answer**: what a seat says with a step's answer, or a batch's, each seat it made and each menu it was asked for; or the error that stopped it. */
-export interface Reply { readonly seq: number; readonly said: readonly Said[]; readonly error?: string }
+export interface Reply {
+  readonly seq: number;
+  readonly said: readonly Said[];
+  readonly error?: string
+}
 
 /**
  * How the world waits on a minds' thread, ms: spinning `spin` first, about a step, since it has
@@ -95,7 +106,10 @@ export const WORLD_WAITING = Object.freeze({ spin: 8, timeout: 120_000 });
 export function waitPast(control: Int32Array, index: number, was: number, { spin, timeout, drain }: { readonly spin: number; readonly timeout: number; readonly drain?: () => void }): void {
   if (Atomics.load(control, index) > was) return;
   const until = performance.now() + spin;
-  while (performance.now() < until) { drain?.(); if (Atomics.load(control, index) > was) return; }
+  while (performance.now() < until) {
+    drain?.();
+    if (Atomics.load(control, index) > was) return;
+  }
   const deadline = performance.now() + timeout;
   for (let now = Atomics.load(control, index); now <= was; now = Atomics.load(control, index)) {
     const left = deadline - performance.now();

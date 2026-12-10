@@ -15,7 +15,8 @@ export interface DamageCue {
 export function damageCues(blows: () => readonly LandedBlow[], begins = 0): () => DamageCue[] {
   const state = { read: 0 };
   return () => {
-    const landed = blows(), cues: DamageCue[] = [];
+    const landed = blows();
+    const cues: DamageCue[] = [];
     state.read = Math.min(state.read, landed.length);
     for (; state.read < landed.length; state.read++) {
       const blow = landed[state.read]!;

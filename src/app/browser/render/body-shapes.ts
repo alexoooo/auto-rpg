@@ -25,7 +25,8 @@ export interface BodyShapes {
 function shapeMesh(name: string, frame: SegmentFrame, shape: ShapeSpec, scene: Scene): Mesh {
   switch (shape.kind) {
     case "capsule": {
-      const r = shape.radius.value, span = sub(shape.to.value, shape.from.value);
+      const r = shape.radius.value;
+      const span = sub(shape.to.value, shape.from.value);
       if (length(span) === 0) {
         const mesh = MeshBuilder.CreateSphere(name, { diameter: 2 * r, segments: 16 }, scene);
         mesh.position = Vector3.FromArray(localPoint(frame, shape.from.value));
@@ -58,7 +59,9 @@ function shapeMesh(name: string, frame: SegmentFrame, shape: ShapeSpec, scene: S
       // in both windings, so one of them faces out whatever the scene's handedness.
       const points = shape.points.map((p) => Vector3.FromArray(localPoint(frame, p.value)));
       const { faces, planes } = convexHull(points.map((p) => [p.x, p.y, p.z] as const));
-      const positions: number[] = [], normals: number[] = [], indices: number[] = [];
+      const positions: number[] = [];
+      const normals: number[] = [];
+      const indices: number[] = [];
       faces.forEach((corners, f) => {
         for (const order of [[0, 1, 2], [0, 2, 1]]) {
           const at = positions.length / 3;
@@ -103,7 +106,8 @@ export function drawBody(built: DrawnBody, scene: Scene, tint: Color3): BodyShap
   const regionsOf = (segment: DrawnSegment, material: StandardMaterial): Mesh[] => segment.rigid.owners.flatMap((owner, k) => {
     if (owner.kind !== "region") return [];
     const region = shapeMesh(`${segment.node.name}.contact.${owner.region.name}`, segment.frame, segment.rigid.shapes[k]!, scene);
-    region.parent = segment.node; region.material = material;
+    region.parent = segment.node;
+    region.material = material;
     return [region];
   });
   const changing: { segment: DrawnSegment; mesh: Mesh; regions: Mesh[]; rigid: DrawnSegment["rigid"] }[] = [];
@@ -132,7 +136,10 @@ export function drawBody(built: DrawnBody, scene: Scene, tint: Color3): BodyShap
       item.mesh.rotationQuaternion = replacement.rotationQuaternion ? replacement.rotationQuaternion.clone() : Quaternion.Identity();
       replacement.dispose(false, false);
       // The regions drawn again, in `meshes` in place of the last, shown as the segment's own shape is.
-      for (const region of item.regions) { meshes.splice(meshes.indexOf(region), 1); region.dispose(false, false); }
+      for (const region of item.regions) {
+        meshes.splice(meshes.indexOf(region), 1);
+        region.dispose(false, false);
+      }
       item.regions = regionsOf(item.segment, item.mesh.material as StandardMaterial);
       for (const region of item.regions) region.setEnabled(item.mesh.isEnabled(false));
       meshes.push(...item.regions);

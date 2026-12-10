@@ -81,7 +81,8 @@ function pauseTitle(status: RunStatus): string {
 export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => void {
   const location = context.address;
   const need = <T extends HTMLElement>(id: string): T => find<T>(id, context.root);
-  const canvas = need<HTMLCanvasElement>("dungeon"), start = need<HTMLButtonElement>("start");
+  const canvas = need<HTMLCanvasElement>("dungeon");
+  const start = need<HTMLButtonElement>("start");
   const partyList = need<HTMLOListElement>("party-list");
   const { heroChoices, seedInput, choice, attributePanel, loadoutPanel, mindPanel,
     scenario, quality, partyCommander, enemyCommander, writeCommanders, heroLabel } = setup;
@@ -91,13 +92,18 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
   let profile: ReturnType<typeof sceneProfile> | null = null;
   let geometry: ReturnType<typeof solidGeometry> | null = null;
   let geometryVersion = "";
-  let geometryMaskVersion = "", geometryMask = new Uint8Array(0);
+  let geometryMaskVersion = "";
+  let geometryMask = new Uint8Array(0);
   const bodies: { skin: import("../render/skin-view.ts").SkinView; shapes: ReturnType<typeof drawBody> }[] = [];
   const applyView = () => {
     profile?.setView(view.view);
-    for (const { skin, shapes } of bodies) { skin.setEnabled(view.view === "world"); for (const mesh of shapes.meshes) mesh.setEnabled(view.view === "tactical"); }
+    for (const { skin, shapes } of bodies) {
+      skin.setEnabled(view.view === "world");
+      for (const mesh of shapes.meshes) mesh.setEnabled(view.view === "tactical");
+    }
   };
-  let pitch = CAMERA_PITCH, azimuth = CAMERA_AZIMUTH;
+  let pitch = CAMERA_PITCH;
+  let azimuth = CAMERA_AZIMUTH;
   let toward = cameraToward(azimuth);
   const viewFields: Control[] = [];
   const cameraTarget = new Vector3();
@@ -183,13 +189,17 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
   function createPage(skeletonArt: Promise<SkeletonArt>): DungeonPage {
     const engine = new Engine(canvas, true, { stencil: true, antialias: true });
     engine.setHardwareScalingLevel(canvasScaling());
-    const hover = new EnemyHover(), audio = new GameAudio({ dungeon: true, mount: need("dungeon-sound") });
+    const hover = new EnemyHover();
+    const audio = new GameAudio({ dungeon: true, mount: need("dungeon-sound") });
     const meter = frameMeter(engine, context.signal);
     const panel = need("dungeon-view");
     panel.querySelector("summary")!.addEventListener("click", event => (event.currentTarget as HTMLElement).blur());
     for (const type of ["pointerdown", "pointermove", "wheel"]) panel.addEventListener(type, event => event.stopPropagation(), { signal: context.signal });
     const chooseView = (patch: Partial<ViewSettings>) => {
-      view = { ...view, ...patch }; page.rig?.choose(view); applyView(); meter.reset();
+      view = { ...view, ...patch };
+      page.rig?.choose(view);
+      applyView();
+      meter.reset();
       context.replace(viewSearch(context.address.search, view) + context.address.hash);
       for (const control of viewFields) control.refresh();
     };
@@ -237,10 +247,14 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     const hero = run.leader.feet();
     cameraTarget.set(hero.x, VIEW_CAMERA.lookHeight, hero.z);
     rig.frame(cameraTarget, page.subjects.get(run.leader) ?? null, engine.getDeltaTime() / 1000, engine.getAspectRatio(camera));
-    pitch = rig.pitch; azimuth = rig.azimuth + Math.PI;
+    pitch = rig.pitch;
+    azimuth = rig.azimuth + Math.PI;
     const nextToward = cameraToward(azimuth);
     if (run.pitch !== pitch || toward.x !== nextToward.x || toward.z !== nextToward.z) {
-      toward = nextToward; run.pitch = pitch; run.toward = toward; run.present();
+      toward = nextToward;
+      run.pitch = pitch;
+      run.toward = toward;
+      run.present();
     }
     page.referenceLook?.setAzimuth(azimuth);
     lighting.update(hero, rig.extent, pitch, toward);
@@ -270,17 +284,23 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     need("mind-view").replaceChildren();
     page.referenceLook?.dispose();
     page.referenceLook = null;
-    profile?.dispose(); profile = null;
+    profile?.dispose();
+    profile = null;
     page.lighting?.dispose();
     page.lighting = null;
-    page.routes?.dispose(); page.routes = null;
+    page.routes?.dispose();
+    page.routes = null;
     undraw(page);
     page.run?.dispose();
     page.run = null;
-    geometry?.dispose(); geometry = null; bodies.length = 0;
+    geometry?.dispose();
+    geometry = null;
+    bodies.length = 0;
     page.scene?.dispose();
     page.scene = null;
-    page.camera = null; page.rig = null; page.subjects.clear();
+    page.camera = null;
+    page.rig = null;
+    page.subjects.clear();
   }
 
   /** The scenario's opening frame and rendering scale. Camera modes belong to the shared View settings. */
@@ -309,7 +329,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     audio.reset();
     page.soundTorches = [];
     teardownRun(page);
-    page.seed = seed; page.cryptPlan = cryptPlan;
+    page.seed = seed;
+    page.cryptPlan = cryptPlan;
     const cameraSettings = cameraFor(page);
     engine.setHardwareScalingLevel(cameraSettings.scaling);
 
@@ -325,7 +346,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     camera.minZ = 0.1;
     camera.maxZ = 160;
     page.rig = orbitCamera(camera, view, { extent: cameraSettings.zoom });
-    pitch = page.rig.pitch; azimuth = CAMERA_AZIMUTH;
+    pitch = page.rig.pitch;
+    azimuth = CAMERA_AZIMUTH;
     toward = cameraToward(azimuth);
     // The skin of each model the run fields, loaded once a scene; a body whose skin did not load is drawn as its shapes.
     const dressers = new Map<BodyModel, Dresser>();
@@ -333,12 +355,15 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       dresserFor(model, scene, { skeletonArt: () => page.skeletonArt }).then((dress) => { dressers.set(model, dress); })));
     stillShown();
     const dress = (actor: ViewActor) => {
-      const puppet = actor.puppet!, hands = handsOf(puppet.configurations.state);
+      const puppet = actor.puppet!;
+      const hands = handsOf(puppet.configurations.state);
       page.subjects.set(actor, cameraSubject(puppet, actor.centre));
-      const skin = dressers.get(actor.model)!(puppet, { clothing: page.clothing, closure: hands.closure }), held = drawHeld(puppet, scene);
+      const skin = dressers.get(actor.model)!(puppet, { clothing: page.clothing, closure: hands.closure });
+      const held = drawHeld(puppet, scene);
       const shapes = drawBody(puppet, scene, Color3.FromHexString(MODEL_DISPLAY[actor.model].tint));
       bodies.push({ skin, shapes });
-      skin.setEnabled(view.view === "world"); for (const mesh of shapes.meshes) mesh.setEnabled(view.view === "tactical");
+      skin.setEnabled(view.view === "world");
+      for (const mesh of shapes.meshes) mesh.setEnabled(view.view === "tactical");
       page.drawn.push(hands, skin, held, shapes);
       actor.meshes.push(...skin.meshes, ...held.meshes, ...shapes.meshes);
     };
@@ -347,10 +372,16 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     // The run's world steps in a worker (`cryptStage`), which hears it (`hearRun`) and says what it heard.
     const participants = runParticipants(layout, fielded);
     const lead = { keys: null, walk: false };
-    const minds = Object.fromEntries(participants.flatMap((participant) => { const mind = page.mind(participant); return mind ? [[participant.id, mind]] : []; }));
+    const minds = Object.fromEntries(participants.flatMap((participant) => {
+      const mind = page.mind(participant);
+      return mind ? [[participant.id, mind]] : [];
+    }));
     const link = await openWorld<CryptCard>({ kind: "crypt", start: { seed, layout, hero: page.selectedHero, companions: page.companions, minds,
       attributes: Object.fromEntries(participants.map((participant) => [participant.id, page.attributes(participant)])),
-      loadouts: Object.fromEntries(participants.flatMap((participant) => { const loadout = page.loadout(participant); return loadout ? [[participant.id, loadout]] : []; })),
+      loadouts: Object.fromEntries(participants.flatMap((participant) => {
+        const loadout = page.loadout(participant);
+        return loadout ? [[participant.id, loadout]] : [];
+      })),
       party: page.commanders.party, enemies: page.commanders.enemies, lead } }, page.signal, readPlayback(location.search));
     // The worker is the run's from here: torn down with it, or at once where the run is not made.
     let made: RunView;
@@ -360,7 +391,10 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         map: layout, visuals: { ...dungeonStone(scene, stone.floor, stone.wall, browserTextures(art)), masonry: reference ? false : stone.masonry },
         specs: prepared.specs, mind: (card) => page.mind(card) ?? defaultMind(card.model, page.loadout(card) ?? modelLoadout(card.model)), lead, toward, built: dress, heard: (cue) => audio.cue(cue),
       });
-    } catch (error) { link.dispose(); throw error; }
+    } catch (error) {
+      link.dispose();
+      throw error;
+    }
     const run = page.run = made;
     run.pitch = pitch;
     // The look is page code no Node test loads, so the rule that it adds no collider is held here, where it runs.
@@ -404,9 +438,12 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     // time nor cut above a foot. The obstacles and doors are the level's own.
     physical.push(...run.level.solids.filter(s => s.part === "obstacle" || s.part === "door"));
     geometryVersion = "";
-    geometryMaskVersion = ""; geometryMask = new Uint8Array(run.map.size * run.map.size);
-    profile = sceneProfile(scene); profile.register("world", visualGroup(scene.meshes.filter(mesh => !run.actors.some(a => a.meshes.includes(mesh)) && !run.level.markers.some(marker => marker === mesh))));
-    geometry = solidGeometry(scene, physical); profile.register("tactical", geometry);
+    geometryMaskVersion = "";
+    geometryMask = new Uint8Array(run.map.size * run.map.size);
+    profile = sceneProfile(scene);
+    profile.register("world", visualGroup(scene.meshes.filter(mesh => !run.actors.some(a => a.meshes.includes(mesh)) && !run.level.markers.some(marker => marker === mesh))));
+    geometry = solidGeometry(scene, physical);
+    profile.register("tactical", geometry);
     profile.register("world", { setEnabled(on) { lighting.setPresentationEnabled(on); } });
     if (page.referenceLook) profile.register("world", page.referenceLook);
     applyView();
@@ -462,7 +499,10 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     };
     try {
       const result = await context.loading("Preparing your expedition", stage => buildRun(page, nextSeed, stage));
-      if (result && isRefused(result)) { showFailure(result.refused); return; }
+      if (result && isRefused(result)) {
+        showFailure(result.refused);
+        return;
+      }
       if (!page.signal.aborted) canvas.focus();
     } catch (error) {
       if (page.signal.aborted) return;
@@ -490,7 +530,11 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
       }
       seedInput.setCustomValidity("");
       const attributes = attributePanel.read();
-      if (!attributes) { need("setup-error").hidden = false; need("setup-error").textContent = "Correct the highlighted character attributes."; return; }
+      if (!attributes) {
+        need("setup-error").hidden = false;
+        need("setup-error").textContent = "Correct the highlighted character attributes.";
+        return;
+      }
       page.attributes = attributes;
       page.selectedHero = choice(heroChoices) as BodyModel;
       page.selectedScenario = scenarioOf(choice(scenario));
@@ -535,7 +579,8 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     const partyRows = () => {
       if (!page.run) return;
       partyList.replaceChildren(...page.run.party.map((member, i) => {
-        const row = document.createElement("li"), button = document.createElement("button");
+        const row = document.createElement("li");
+        const button = document.createElement("button");
         button.type = "button";
         button.dataset.member = member.id;
         button.innerHTML = `<kbd>${i + 1}</kbd><span>${member.name.replaceAll("-", " ")} <small></small></span><progress max="1" value="1"></progress>`;
@@ -657,7 +702,10 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
         if (target) return { kind: "attack", foe: target.id };
         return p.ground && run.explored.has(cellKey(run.map, p.ground)) ? { kind: "go", destination: p.ground } : null;
       },
-      order: command => { page.run?.command(command); party.partyStatus(); },
+      order: command => {
+        page.run?.command(command);
+        party.partyStatus();
+      },
     });
     canvas.addEventListener("pointermove", event => {
       page.hoverPointer = { clientX: event.clientX, clientY: event.clientY };
@@ -708,8 +756,10 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
    * body and which part of the mind holds each part of it, as the start panel chose it.
    */
   function inspectMind(page: DungeonPage, run: RunView): void {
-    const leading = run.targetOf(run.leader), target = leading?.alive ? leading : null;
-    const selected = run.selected, actor = page.hovered ?? target ?? run.party.find((member) => selected.has(member.id)) ?? run.hero;
+    const leading = run.targetOf(run.leader);
+    const target = leading?.alive ? leading : null;
+    const selected = run.selected;
+    const actor = page.hovered ?? target ?? run.party.find((member) => selected.has(member.id)) ?? run.hero;
     if (!actor.puppet) return;
     run.look(actor.id);
     if (page.inspected?.actor !== actor) {
@@ -740,7 +790,11 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
    * HUD at most ten times a second, the hover and the picture. */
   function frame(page: DungeonPage, party: Party): void {
     const { scene, run, engine, meter, audio } = page;
-    if (!scene || !run || page.launching || context.busy) { run?.play(false); meter.reset(); return; }
+    if (!scene || !run || page.launching || context.busy) {
+      run?.play(false);
+      meter.reset();
+      return;
+    }
     if (page.freshFrame) meter.reset();
     meter.frame(() => {
       const seconds = page.freshFrame ? 0 : engine.getDeltaTime() / 1000;

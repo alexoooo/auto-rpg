@@ -22,13 +22,16 @@ export function sceneProfile(scene: Scene, initial: ViewMode = "world") {
     postProcessesEnabled: scene.postProcessesEnabled, renderTargetsEnabled: scene.renderTargetsEnabled,
     particlesEnabled: scene.particlesEnabled, spritesEnabled: scene.spritesEnabled,
     lensFlaresEnabled: scene.lensFlaresEnabled, fogEnabled: scene.fogEnabled, skeletonsEnabled: scene.skeletonsEnabled };
-  const clear = scene.clearColor.clone(), ambient = scene.ambientColor.clone();
+  const clear = scene.clearColor.clone();
+  const ambient = scene.ambientColor.clone();
   let imageProcessing = scene.imageProcessingConfiguration.isEnabled;
   const entries = new Map<Presentation, ViewMode | "both">();
   const lights = new Map(scene.lights.map(light => [light, light.isEnabled()]));
   const layers = new Map<NonNullable<Scene["effectLayers"]>[number], boolean>();
   const fill = new HemisphericLight("tactical.fill", new Vector3(.3, 1, -.4), scene);
-  fill.intensity = 1; fill.groundColor = new Color3(.4, .4, .4); fill.setEnabled(false);
+  fill.intensity = 1;
+  fill.groundColor = new Color3(.4, .4, .4);
+  fill.setEnabled(false);
   const applyLayers = () => {
     for (const layer of scene.effectLayers ?? []) {
       if (!layers.has(layer)) layers.set(layer, layer.isEnabled);
@@ -65,12 +68,17 @@ export function sceneProfile(scene: Scene, initial: ViewMode = "world") {
   return {
     get view() { return state.view; }, setView,
     register(mode: ViewMode | "both", part: Presentation) {
-      entries.set(part, mode); part.setEnabled(mode === "both" || mode === state.view);
+      entries.set(part, mode);
+      part.setEnabled(mode === "both" || mode === state.view);
       return () => { entries.delete(part); };
     },
     dispose() {
-      setView("world"); entries.clear(); profiles.delete(scene);
-      scene.onNewLightAddedObservable.remove(newLight); scene.onBeforeRenderObservable.remove(before); fill.dispose();
+      setView("world");
+      entries.clear();
+      profiles.delete(scene);
+      scene.onNewLightAddedObservable.remove(newLight);
+      scene.onBeforeRenderObservable.remove(before);
+      fill.dispose();
     },
   };
 }

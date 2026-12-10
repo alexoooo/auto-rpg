@@ -54,7 +54,10 @@ function techniquesBy(own: readonly ConfigFor<"technique">[], rise: GroundRise, 
   switch (rise) {
     case "stand-up": return STAND_UP;
     case "mind": return own;
-    default: { const never: never = rise; throw new Error(`unknown rise ${String(never)}`); }
+    default: {
+      const never: never = rise;
+      throw new Error(`unknown rise ${String(never)}`);
+    }
   }
 }
 
@@ -69,7 +72,8 @@ function techniquesBy(own: readonly ConfigFor<"technique">[], rise: GroundRise, 
  */
 export function groundScenario(scene: Scene, shell: LabShell): LabScenario {
   let kit: ReturnType<typeof sceneModel> | null = null;
-  let address = labAddress("?scenario=ground"), fault = "";
+  let address = labAddress("?scenario=ground");
+  let fault = "";
   let current: { shove(): void } | null = null;
   let shown: ReturnType<Exclude<ReturnType<typeof startGround>, Refused>["frame"]> | null = null;
   const trail = note(() => shown?.trail.slice(-12).map(t => `${t.at.toFixed(2)} s: ${t.position} — ${t.controller}`).join("\n") ?? "");
@@ -79,8 +83,14 @@ export function groundScenario(scene: Scene, shell: LabShell): LabScenario {
     const spec = loadoutSpecChecked(address);
     return isRefused(spec) ? null : spec;
   };
-  const canRise = (): boolean => { const spec = preview(); return spec !== null && rises(address.mind, spec); };
-  const postures = (): ReturnType<typeof groundPostures> => { const spec = preview(); return spec ? groundPostures(spec) : []; };
+  const canRise = (): boolean => {
+    const spec = preview();
+    return spec !== null && rises(address.mind, spec);
+  };
+  const postures = (): ReturnType<typeof groundPostures> => {
+    const spec = preview();
+    return spec ? groundPostures(spec) : [];
+  };
   const fittingTechniques = () => {
     const spec = preview();
     return spec ? Object.entries(TECHNIQUES as Readonly<Record<string, TechniquePart>>)
@@ -101,7 +111,9 @@ export function groundScenario(scene: Scene, shell: LabShell): LabScenario {
       return recovery ? recovery.replace(techniquesBy(recovery.techniques, next.ground.rise, next.ground.drive)) : chosen;
     },
     placement(spec, next) {
-      address = next; shown = null; fault = "";
+      address = next;
+      shown = null;
+      fault = "";
       const start = groundPlacement(spec, next);
       if (isRefused(start)) fault = start.refused;
       return start;
@@ -143,37 +155,55 @@ export function groundScenario(scene: Scene, shell: LabShell): LabScenario {
       const physical = solidGeometry(scene, session.environment.solids);
       const unregisterPhysical = shell.profile.register("tactical", physical);
       const registrations: (() => void)[] = [];
-      const obstacles: Mesh[] = [], obstacleMaterial = new StandardMaterial("ground.obstacle", scene);
+      const obstacles: Mesh[] = [];
+      const obstacleMaterial = new StandardMaterial("ground.obstacle", scene);
       obstacleMaterial.diffuseColor.set(.5, .47, .42);
       let closed = false;
       if (session.environment.placements.length) {
         kit ??= loadArtAssets().then(art => sceneModel(art.model("crypt-kit/kit.glb"), scene)).then(container => {
           for (const mesh of container.meshes) mesh.setEnabled(false);
-          container.addAllToScene(); return container;
+          container.addAllToScene();
+          return container;
         });
         void kit.then(container => {
           if (closed) return;
-          for (const mesh of assembleCryptKit(container, session.environment.placements, { merge: false })) { mesh.material = obstacleMaterial; obstacles.push(mesh); registrations.push(shell.profile.register("world", { setEnabled(on) { mesh.setEnabled(on); } })); }
+          for (const mesh of assembleCryptKit(container, session.environment.placements, { merge: false })) {
+            mesh.material = obstacleMaterial;
+            obstacles.push(mesh);
+            registrations.push(shell.profile.register("world", { setEnabled(on) { mesh.setEnabled(on); } }));
+          }
         }).catch(error => { if (!closed) { fault = `Obstacle art unavailable: ${String(error)}`; } });
       } else for (const solid of session.environment.solids) {
         if (solid.kind !== "box") throw new Error("ground wall visual requires a box");
         const mesh = MeshBuilder.CreateBox(solid.name, { width: solid.size[0], height: solid.size[1], depth: solid.size[2] }, scene);
-        mesh.position.set(solid.centre[0], solid.centre[1], solid.centre[2]); mesh.rotation.y = solid.turn ?? 0; mesh.material = obstacleMaterial; obstacles.push(mesh); registrations.push(shell.profile.register("world", { setEnabled(on) { mesh.setEnabled(on); } }));
+        mesh.position.set(solid.centre[0], solid.centre[1], solid.centre[2]);
+        mesh.rotation.y = solid.turn ?? 0;
+        mesh.material = obstacleMaterial;
+        obstacles.push(mesh);
+        registrations.push(shell.profile.register("world", { setEnabled(on) { mesh.setEnabled(on); } }));
       }
-      const foe = session.dummy ? session.dummy.fighter.built : null, foePuppet = foe ? puppetBody(foe.spec, scene) : null;
+      const foe = session.dummy ? session.dummy.fighter.built : null;
+      const foePuppet = foe ? puppetBody(foe.spec, scene) : null;
       const foeFollows = foe && foePuppet ? followBody(foePuppet, foe, actor.world) : null;
       const dummy = foePuppet ? drawBody(foePuppet, scene, new Color3(.75, .45, .25)) : null;
       const history = recordHistory(actor.body.built, puppet, actor.world, HISTORY_SECONDS, () => session.frame());
       const foeHistory = foe && foePuppet ? recordHistory(foe, foePuppet, actor.world, HISTORY_SECONDS, () => null) : null;
-      const recording = { live: history.live, show(frame: number) { history.show(frame); foeHistory?.show(frame); } };
+      const recording = { live: history.live, show(frame: number) {
+        history.show(frame);
+        foeHistory?.show(frame);
+      } };
       const player = createPlayer({ world: actor.world, recording }, changed, clock);
       const run = {
         player, recording: () => ({ frames: history.frames, live: history.live() }), drive() {}, closure: () => 0,
-        shove() { player.goLive(); session.shove(); },
+        shove() {
+          player.goLive();
+          session.shove();
+        },
         readout(frame: number | null) {
           shown = history.at(frame ?? history.live());
           if (!shown) return null;
-          const loads = shown.loads, summary = shown.summary;
+          const loads = shown.loads;
+          const summary = shown.summary;
           const seconds = (v: number | null) => v === null ? "—" : v.toFixed(2);
           const load = (name: string) => loads[name]?.toFixed(2) ?? "—";
           meter.write({ level: GROUND_LEVELS[shown.level].label, position: shown.position, doing: shown.controller,
@@ -186,10 +216,26 @@ export function groundScenario(scene: Scene, shell: LabShell): LabScenario {
             impulse: `${shown.assist.forceImpulse.toFixed(2)} / ${shown.assist.momentImpulse.toFixed(2)}`,
             totals: `${summary.falls} / ${summary.stood} / ${seconds(summary.median)} s / ${seconds(summary.worst)} s`, status: shown.status });
           if (shown.status !== "running" && frame === null) player.setPaused(true);
-          trail.refresh(); attempts.refresh(); phases.refresh();
+          trail.refresh();
+          attempts.refresh();
+          phases.refresh();
           return shown.time;
         },
-        dispose() { closed = true; unregisterPhysical(); physical.dispose(); for (const unregister of registrations) unregister(); for (const mesh of obstacles) mesh.dispose(false, false); obstacleMaterial.dispose(); if (current === run) current = null; history.dispose(); foeHistory?.dispose(); dummy?.dispose(); foeFollows?.dispose(); foePuppet?.dispose(); session.dispose(); },
+        dispose() {
+          closed = true;
+          unregisterPhysical();
+          physical.dispose();
+          for (const unregister of registrations) unregister();
+          for (const mesh of obstacles) mesh.dispose(false, false);
+          obstacleMaterial.dispose();
+          if (current === run) current = null;
+          history.dispose();
+          foeHistory?.dispose();
+          dummy?.dispose();
+          foeFollows?.dispose();
+          foePuppet?.dispose();
+          session.dispose();
+        },
       };
       current = run;
       return run;

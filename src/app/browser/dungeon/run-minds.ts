@@ -14,7 +14,10 @@ import type { AttributeOverrides } from "../../../core/bodies/character-attribut
 const OWN = "own";
 
 /** A row of the panel: the bodies of one model on one side, which play the mind chosen in it. */
-interface Row { readonly side: Participant["side"]; readonly model: BodyModel }
+interface Row {
+  readonly side: Participant["side"];
+  readonly model: BodyModel
+}
 
 /** The minds the start panel offers a body of `model`, by id: its model's own first, then each offered (`offered`) that fits it holding what its model holds (`MINDS`). */
 function presetsFor(model: BodyModel): Readonly<Record<string, { readonly label: string; readonly config: MindConfig }>> {
@@ -39,20 +42,35 @@ export function runMinds(holder: HTMLElement, rows: readonly Row[], search: stri
   /** `url` with each row's mind (`mindText`), and none where it is its model's own. */
   write(url: URL): void;
 } {
-  const query = new URLSearchParams(search), shown = new Map<string, MindConfig>();
+  const query = new URLSearchParams(search);
+  const shown = new Map<string, MindConfig>();
   holder.replaceChildren(...rows.map((row) => {
-    const presets = presetsFor(row.model), key = mindKey(row);
+    const presets = presetsFor(row.model);
+    const key = mindKey(row);
     shown.set(key, readMind(query.get(key), presets) ?? presets[OWN]!.config);
     const label = `${modelLabel(row.model)}${row.side === "enemy" ? " (enemy)" : ""}`;
-    const section = document.createElement("section"), name = document.createElement("h3"), select = document.createElement("select");
-    section.className = "party-mind"; name.textContent = label;
+    const section = document.createElement("section");
+    const name = document.createElement("h3");
+    const select = document.createElement("select");
+    section.className = "party-mind";
+    name.textContent = label;
     select.setAttribute("aria-label", `${label}'s mind`);
     select.append(...Object.entries(presets).map(([id, { label }]) => Object.assign(document.createElement("option"), { value: id, textContent: label })),
       Object.assign(document.createElement("option"), { value: "", textContent: "Changed", disabled: true }));
-    const chosen = () => { const text = mindText(shown.get(key)!, presets); select.value = Object.hasOwn(presets, text) ? text : ""; };
+    const chosen = () => {
+      const text = mindText(shown.get(key)!, presets);
+      select.value = Object.hasOwn(presets, text) ? text : "";
+    };
     const editor = mindEditor(shown.get(key)!, { spec: bodySpec(row.model), entry: FIGHT_ENTRY, onFault: "its own mind is used",
-      onChange: (config) => { shown.set(key, config); chosen(); } });
-    select.addEventListener("change", () => { select.blur(); shown.set(key, presets[select.value]!.config); editor.set(shown.get(key)!); });
+      onChange: (config) => {
+        shown.set(key, config);
+        chosen();
+      } });
+    select.addEventListener("change", () => {
+      select.blur();
+      shown.set(key, presets[select.value]!.config);
+      editor.set(shown.get(key)!);
+    });
     chosen();
     section.append(name, select, editor.element);
     return section;

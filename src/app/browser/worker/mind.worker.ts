@@ -23,12 +23,18 @@ scope.onmessage = ({ data }) => {
     void GAME.loadData(data.keys).catch(() => {});
     return;
   }
-  const { port, control } = data, box = replyBox(data.box), asks = replyBox(data.asks);
+  const { port, control } = data;
+  const box = replyBox(data.box);
+  const asks = replyBox(data.asks);
   const answer = mindBatches({ control, send: reply => box.put(encodeExact(reply)) });
   // The batches that came by message, in order, and the wait for the next of them.
   const messaged: Batch[] = [];
   let arrived: (() => void) | null = null;
-  port.onmessage = ({ data: batch }: MessageEvent<Batch>) => { messaged.push(batch); arrived?.(); arrived = null; };
+  port.onmessage = ({ data: batch }: MessageEvent<Batch>) => {
+    messaged.push(batch);
+    arrived?.();
+    arrived = null;
+  };
   const nextMessaged = async (): Promise<Batch> => {
     while (!messaged.length) await new Promise<void>(resolve => { arrived = resolve; });
     return messaged.shift()!;
@@ -43,7 +49,10 @@ scope.onmessage = ({ data }) => {
       await posted(seq);
       const text = asks.take()!;
       const batch = text === BY_MESSAGE ? await nextMessaged() : decodeExact(text) as Batch;
-      if (batch.stop) { port.close(); return; }
+      if (batch.stop) {
+        port.close();
+        return;
+      }
       await answer(batch);
     }
   })();

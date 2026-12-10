@@ -132,7 +132,9 @@ async function played(context: GameContext, start: DuelStart, hooks: Constructor
 
 /** `duel`'s bodies as a frame packs them. */
 const framed = (duel: Duel): FramedBody[] => SIDES.map((side) => {
-  const duelist = duel.duelists[side], read = physicalReading(duelist.built), on = attachment(duelist.built);
+  const duelist = duel.duelists[side];
+  const read = physicalReading(duelist.built);
+  const on = attachment(duelist.built);
   return { segments: duelist.built.segments, attached: (name) => on(duelist.built.segments.get(name)!), life: () => duel.life(side), out: () => duel.eliminated(side),
     down: () => duelist.body.down, centre: () => read().centre };
 });
@@ -153,7 +155,8 @@ export async function duelStage(context: GameContext, start: DuelStart, { minds:
     const hits = damageCues(() => duel.blows, world.time);
     const sides = SIDES.map((side) => ({ id: side, built: duel.duelists[side].built }));
     scope.own(hearTouches(world, sides, (cue) => { cues.push(cue); }));
-    const airs = SIDES.map((side) => ({ side, air: airOf(duel.duelists[side].built) })), airAt = new Vector3();
+    const airs = SIDES.map((side) => ({ side, air: airOf(duel.duelists[side].built) }));
+    const airAt = new Vector3();
     const trace = scope.own(start.traced ? trialTrace(duel) : null);
     duel.play(start.tape);
     const leadSide = (side: Side | null): TeamOfOne | null => side ? teamOfOne(duel, side, { kind: "party", picks: false }, context.commanders) : null;
@@ -179,7 +182,9 @@ export async function duelStage(context: GameContext, start: DuelStart, { minds:
     /** A pointer ray selects a sensed opponent or a destination on the floor. */
     const pointAt = ({ origin, direction, length }: Ray) => {
       if (!led || !state.person) return;
-      const own = duel.duelists[state.person], target = rayTarget(own.senses(), origin, direction, length), floor = aimPoint(origin, direction, 0);
+      const own = duel.duelists[state.person];
+      const target = rayTarget(own.senses(), origin, direction, length);
+      const floor = aimPoint(origin, direction, 0);
       const command: Command | null = target ? { kind: "attack", foe: target.foe }
         : floor ? { kind: "go", destination: { x: floor[0], z: floor[2] } } : null;
       if (command) {
@@ -192,18 +197,25 @@ export async function duelStage(context: GameContext, start: DuelStart, { minds:
     const leading = () => {
       if (!led || !state.person) return;
       const input = state.lead;
-      if (!input) { led.lead = null; return; }
+      if (!input) {
+        led.lead = null;
+        return;
+      }
       led.lead = { keys: input.keys, walk: input.walk };
     };
     /** Whether the person's side has a new choice to hold for. */
     const chose = (): boolean => {
       if (!state.hold || !led || !state.person || duel.verdict) return false;
-      const own = duel.duelists[state.person], report = own.minded.report, menu = report?.menu;
+      const own = duel.duelists[state.person];
+      const report = own.minded.report;
+      const menu = report?.menu;
       return !!menu && watch.changed(menu, report!.ended ?? [], own.body.down, duel.clock);
     };
     const sentParts = bySeat((): FighterReading["parts"] | null => null);
     const sideNews = (side: Side): SideNews => {
-      const fighter = duel.duelists[side], mind = fighter.minded, look = looks[side];
+      const fighter = duel.duelists[side];
+      const mind = fighter.minded;
+      const look = looks[side];
       const report = mind.report ?? null;
       const actions = mind.skills?.report.actions ?? report?.actions;
       const phase = actions ? actions[0]?.stage ?? report?.phase ?? "guard / move" : mind.body.holder;
@@ -230,7 +242,10 @@ export async function duelStage(context: GameContext, start: DuelStart, { minds:
       },
       frame: (into) => packFrame(bodies, into ?? new Float64Array(length), state.taken / world.hz, state.taken),
       news() {
-        const air = airs.map(({ side, air }) => { const speed = air(airAt); return { side, speed, at: [airAt.x, airAt.y, airAt.z] as Vec3 }; });
+        const air = airs.map(({ side, air }) => {
+          const speed = air(airAt);
+          return { side, speed, at: [airAt.x, airAt.y, airAt.z] as Vec3 };
+        });
         const news: DuelNews = { clock: duel.clock, start: duel.state.start, verdict: duel.verdict, done: playback.done, choosing: state.choosing,
           sides: { left: sideNews("left"), right: sideNews("right") }, cues: cues.splice(0), air,
           trace: trace?.take() ?? null };
@@ -243,24 +258,37 @@ export async function duelStage(context: GameContext, start: DuelStart, { minds:
         switch (input.kind) {
           case "control":
             if (input.side === state.person) return;
-            led?.dispose(); led = null;
+            led?.dispose();
+            led = null;
             if (state.person) duel.order(state.person, null);
             state.person = input.side;
-            state.lead = null; state.choosing = false; watch.reset();
+            state.lead = null;
+            state.choosing = false;
+            watch.reset();
             led = leadSide(state.person);
             return;
           case "lead":
             state.lead = input.lead;
             return;
-          case "point": pointAt(input.ray); return;
+          case "point":
+            pointAt(input.ray);
+            return;
           case "attack":
             if (!led) return;
             led.hear({ kind: "attack", ...input.strike });
             watch.picked(input.among);
             return;
-          case "look": looks[input.side] = { menu: input.menu, mind: input.mind }; return;
-          case "hold": state.hold = input.hold; watch.reset(); return;
-          default: { const never: never = input; throw new Error(`unknown input ${JSON.stringify(never)}`); }
+          case "look":
+            looks[input.side] = { menu: input.menu, mind: input.mind };
+            return;
+          case "hold":
+            state.hold = input.hold;
+            watch.reset();
+            return;
+          default: {
+            const never: never = input;
+            throw new Error(`unknown input ${JSON.stringify(never)}`);
+          }
         }
       },
       tape: () => duel.tape,

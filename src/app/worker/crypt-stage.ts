@@ -118,7 +118,8 @@ export type CryptCard = Participant;
  * off where the party sees.
  */
 async function buildCryptRun(context: GameContext, start: CryptStart, { cues, minds: makeMinds }: StageRuntime & { readonly cues: SoundCue[] }) {
-  const { defaultMind } = context, { treeData, loadData } = context.catalog;
+  const { defaultMind } = context;
+  const { treeData, loadData } = context.catalog;
   const layout = structuredClone(start.layout);
   const fielded = { seed: start.seed, layout, hero: start.hero, companions: start.companions,
     attributes: (participant: Participant) => start.attributes[participant.id] ?? {},
@@ -146,11 +147,20 @@ async function buildCryptRun(context: GameContext, start: CryptStart, { cues, mi
 function cryptInput(run: DungeonRun): (input: CryptInput) => void {
   return (input) => {
     switch (input.kind) {
-      case "command": run.command(input.command); return;
-      case "select": run.select(input.ids); return;
-      case "lead": run.lead = input.lead; return;
+      case "command":
+        run.command(input.command);
+        return;
+      case "select":
+        run.select(input.ids);
+        return;
+      case "lead":
+        run.lead = input.lead;
+        return;
       case "look": return;
-      default: { const never: never = input; throw new Error(`unknown input ${JSON.stringify(never)}`); }
+      default: {
+        const never: never = input;
+        throw new Error(`unknown input ${JSON.stringify(never)}`);
+      }
     }
   };
 }
@@ -185,7 +195,8 @@ export async function cryptStage(context: GameContext, start: CryptStart, runtim
     const bodies: FramedBody[] = run.actors.map((actor, k) => {
       const spec = prepared.specs.get(actor.id)!;
       const unbuilt = new Map(spec.segments.map((segment) => [segment.name, { ...UNBUILT, spec: segment }]));
-      let reading: ReturnType<typeof physicalReading> | null = null, on: ReturnType<typeof attachment> | null = null;
+      let reading: ReturnType<typeof physicalReading> | null = null;
+      let on: ReturnType<typeof attachment> | null = null;
       const read = () => {
         if (reading) return reading();
         const built = actor.fighter!.built;
@@ -194,12 +205,18 @@ export async function cryptStage(context: GameContext, start: CryptStart, runtim
       };
       return {
         get segments() { return actor.fighter?.built.segments ?? unbuilt; },
-        attached: (name) => { const built = actor.fighter?.built; return !built || (on ??= attachment(built))(built.segments.get(name)!); },
+        attached: (name) => {
+          const built = actor.fighter?.built;
+          return !built || (on ??= attachment(built))(built.segments.get(name)!);
+        },
         life: () => actor.vitality, down: () => actor.fighter?.body.down ?? false, out: () => !actor.alive,
         centre: () => actor.fighter ? read().centre : { x: actor.home.x, y: 0, z: actor.home.z },
       };
     });
-    let looked: string | null = null, lookedNow = false, explored = 0, visible: ReadonlySet<number> | null = null;
+    let looked: string | null = null;
+    let lookedNow = false;
+    let explored = 0;
+    let visible: ReadonlySet<number> | null = null;
     const inspectedEvery = Math.round(run.world.hz / INSPECTED_HZ);
     const inspected = (): CryptNews["inspected"] => {
       const fighter = run.actors.find((actor) => actor.id === looked)?.fighter;
@@ -234,7 +251,11 @@ export async function cryptStage(context: GameContext, start: CryptStart, runtim
       news: () => ({ crypt: news(), hits: hits().filter(cue => run.visible.has(cellKey(run.map, { x: cue.point[0], z: cue.point[2] }))) }),
       over: () => run.status !== "playing",
       input(input) {
-        if (input.kind === "look") { looked = input.id; lookedNow = true; return; }
+        if (input.kind === "look") {
+          looked = input.id;
+          lookedNow = true;
+          return;
+        }
         // A run that has ended takes no more: its tape ends where it did.
         if (run.status !== "playing") return;
         tape.push({ step: run.world.steps, input: structuredClone(input) });

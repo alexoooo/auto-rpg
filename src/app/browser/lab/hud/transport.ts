@@ -33,8 +33,12 @@ interface Transport {
 
 /** Fill `bar`; `label` says what the slider steps through. */
 export function labTransport(bar: HTMLElement, label: string, run: () => ScenarioRun | null): Transport {
-  let speed = SPEEDS[0]!.value, paused = false;
-  const togglePause = (): void => { const player = run()?.player; player?.setPaused(!player.isPaused()); };
+  let speed = SPEEDS[0]!.value;
+  let paused = false;
+  const togglePause = (): void => {
+    const player = run()?.player;
+    player?.setPaused(!player.isPaused());
+  };
   const pause = toggle("Pause", () => paused, togglePause, "Pause or play the world (Space)");
   const timeline = Object.assign(document.createElement("input"), { id: "timeline", type: "range", min: "0", max: "0", step: "1", value: "0" });
   timeline.setAttribute("aria-label", label);

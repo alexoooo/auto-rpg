@@ -106,7 +106,10 @@ export class RunView {
     readonly mind: (card: CryptCard) => MindConfig; readonly lead: PlayerLead; readonly toward: Point;
     readonly built: (actor: ViewActor) => void; readonly heard: (cue: SoundCue) => void;
   }) {
-    this.scene = scene; this.link = link; this.built = options.built; this.heard = options.heard;
+    this.scene = scene;
+    this.link = link;
+    this.built = options.built;
+    this.heard = options.heard;
     this.flashes = damageFlashes(scene);
     this.map = options.map;
     this.level = buildDungeonWorld(scene, this.map, options.visuals);
@@ -132,7 +135,10 @@ export class RunView {
       this.flashes.add(news.hits ?? []);
       if (news.crypt) this.hear(news.crypt);
     },
-      fault: (message) => { this.fault = message; console.error(`The crypt's world failed: ${message}`); } });
+      fault: (message) => {
+        this.fault = message;
+        console.error(`The crypt's world failed: ${message}`);
+      } });
   }
 
   /** The party member the camera follows: the hero while it stands, then the first companion that does. */
@@ -147,7 +153,10 @@ export class RunView {
   /** Take the run's news: the bodies built since are drawn, each as its puppet is made. */
   private hear(news: CryptNews): void {
     if (this.disposed) return;
-    this.clock = news.clock; this.status = news.status; this.notice = news.notice; this.leaderId = news.leader;
+    this.clock = news.clock;
+    this.status = news.status;
+    this.notice = news.notice;
+    this.leaderId = news.leader;
     this.selected = new Set(news.selected);
     for (const cell of news.explored) this.explored.add(cell);
     if (news.visible) this.visible = new Set(news.visible);
@@ -222,8 +231,12 @@ export class RunView {
 
   /** Send the lead when it changes. */
   send(): void {
-    const lead = this.lead, text = JSON.stringify(lead);
-    if (text !== this.sentLead) { this.sentLead = text; this.link.input({ kind: "lead", lead }); }
+    const lead = this.lead;
+    const text = JSON.stringify(lead);
+    if (text !== this.sentLead) {
+      this.sentLead = text;
+      this.link.input({ kind: "lead", lead });
+    }
   }
 
   /** The fog from what the party sees and has seen, and each body shown where the party sees it. */

@@ -44,9 +44,15 @@ export function recordHistory<T>(built: BuiltBody, puppet: Puppet, world: World,
     readings[at] = read();
     let k = at * nodes.length * 7;
     for (const node of nodes) {
-      const p = node.position, q = node.rotation;
-      pose[k++] = p.x; pose[k++] = p.y; pose[k++] = p.z;
-      pose[k++] = q.x; pose[k++] = q.y; pose[k++] = q.z; pose[k++] = q.w;
+      const p = node.position;
+      const q = node.rotation;
+      pose[k++] = p.x;
+      pose[k++] = p.y;
+      pose[k++] = p.z;
+      pose[k++] = q.x;
+      pose[k++] = q.y;
+      pose[k++] = q.z;
+      pose[k++] = q.w;
     }
     written++;
   });

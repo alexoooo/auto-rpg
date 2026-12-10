@@ -15,25 +15,33 @@ interface ReplyBox {
 }
 
 /** Where the counters are: the bytes written, the bytes read. */
-const WRITTEN = 0, READ = 1, HEADER = 16;
+const WRITTEN = 0;
+const READ = 1;
+const HEADER = 16;
 
 /** A box over `buffer`, or over a new ring of `bytes`. */
 export function replyBox(from: SharedArrayBuffer | number): ReplyBox {
   const buffer = typeof from === "number" ? new SharedArrayBuffer(HEADER + from) : from;
-  const counters = new BigInt64Array(buffer, 0, 2), ring = new Uint8Array(buffer, HEADER), size = ring.length;
-  const encoder = new TextEncoder(), decoder = new TextDecoder();
+  const counters = new BigInt64Array(buffer, 0, 2);
+  const ring = new Uint8Array(buffer, HEADER);
+  const size = ring.length;
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder();
   // A text's length and bytes pass through memory of this thread's own, kept and grown as texts
   // grow, so a text allocates nothing but itself; a browser decodes no shared memory.
-  const length = new Uint8Array(4), lengths = new DataView(length.buffer);
+  const length = new Uint8Array(4);
+  const lengths = new DataView(length.buffer);
   let own = new Uint8Array(256);
   const room = (bytes: number): Uint8Array => own.length >= bytes ? own : (own = new Uint8Array(Math.max(bytes, 2 * own.length)));
   const copyIn = (bytes: Uint8Array, at: number) => {
-    const start = at % size, first = Math.min(bytes.length, size - start);
+    const start = at % size;
+    const first = Math.min(bytes.length, size - start);
     ring.set(bytes.subarray(0, first), start);
     if (first < bytes.length) ring.set(bytes.subarray(first), 0);
   };
   const copyOut = (at: number, out: Uint8Array) => {
-    const start = at % size, first = Math.min(out.length, size - start);
+    const start = at % size;
+    const first = Math.min(out.length, size - start);
     out.set(ring.subarray(start, start + first));
     if (first < out.length) out.set(ring.subarray(0, out.length - first), first);
   };
@@ -41,7 +49,9 @@ export function replyBox(from: SharedArrayBuffer | number): ReplyBox {
     buffer,
     put(text) {
       // UTF-8 takes at most three bytes for each UTF-16 unit.
-      const bytes = room(3 * text.length), body = encoder.encodeInto(text, bytes).written, need = 4 + body;
+      const bytes = room(3 * text.length);
+      const body = encoder.encodeInto(text, bytes).written;
+      const need = 4 + body;
       if (need > size) throw new Error(`a reply of ${body} bytes is larger than its box of ${size}`);
       const written = Atomics.load(counters, WRITTEN);
       for (let read = Atomics.load(counters, READ); Number(written - read) + need > size; read = Atomics.load(counters, READ)) Atomics.wait(counters, READ, read);
@@ -56,7 +66,8 @@ export function replyBox(from: SharedArrayBuffer | number): ReplyBox {
       if (read === Atomics.load(counters, WRITTEN)) return null;
       const offset = Number(read % BigInt(size));
       copyOut(offset, length);
-      const body = lengths.getUint32(0, true), bytes = room(body).subarray(0, body);
+      const body = lengths.getUint32(0, true);
+      const bytes = room(body).subarray(0, body);
       copyOut(offset + 4, bytes);
       const text = decoder.decode(bytes);
       Atomics.store(counters, READ, read + BigInt(4 + body));

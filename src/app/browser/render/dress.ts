@@ -55,7 +55,10 @@ export function dresserFor(model: BodyModel, scene: Scene,
     case "industrial": case "steampunk": case "futuristic":
       skin = Promise.resolve((built, instance) => dressRobot(built, scene, appearance, instance));
       break;
-    default: { const never: never = appearance; throw new Error(`unknown appearance ${never}`); }
+    default: {
+      const never: never = appearance;
+      throw new Error(`unknown appearance ${never}`);
+    }
   }
   return skin.catch((error: unknown) => {
     console.warn(`${model} is drawn as its shapes: its skin did not load`, error);

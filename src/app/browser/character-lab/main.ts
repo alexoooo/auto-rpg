@@ -146,7 +146,9 @@ let ready = false;
 /** Each character keeps the kit it was last given. */
 const loadouts = Object.fromEntries(IDS.map((id) => [id, { ...CHARACTERS[id].defaults }])) as Record<CharacterId, Loadout>;
 const assets = new Map<CharacterId, AssetContainer>();
-let seconds = 0, playing = true, speed = 1;
+let seconds = 0;
+let playing = true;
+let speed = 1;
 /** The clips of the pose on show: the body's, and with a bow its stave's and string's. */
 let clips: AnimationGroup[] = [];
 
@@ -158,7 +160,10 @@ function frameOf(clip: AnimationGroup): number {
   switch (pose) {
     case "inspection": return clip.from;
     case "loop": return clip.from + seconds * MOTION.framesPerSecond;
-    default: { const never: never = pose; throw new Error(`Unknown pose: ${String(never)}`); }
+    default: {
+      const never: never = pose;
+      throw new Error(`Unknown pose: ${String(never)}`);
+    }
   }
 }
 
@@ -219,7 +224,8 @@ function showControls(kit: Loadout): void {
   const count = (n: number): string => String(n).padStart(2, "0");
   need("model-count").textContent = `${count(IDS.indexOf(current) + 1)} / ${count(IDS.length)}`;
   need("equipment-note").textContent = WEAPONS[kit.weapon].note;
-  const footwear = kit.boots ? "Leather boots" : "Barefoot", armour = kit.armour ? character.armour : "Base clothing";
+  const footwear = kit.boots ? "Leather boots" : "Barefoot";
+  const armour = kit.armour ? character.armour : "Base clothing";
   need("loadout-summary").textContent = `${footwear} · ${armour} · ${WEAPONS[kit.weapon].label}`;
 }
 
@@ -251,7 +257,10 @@ function gripView(weapon: WeaponId): { alpha: number; beta: number } {
   switch (weapon) {
     case "shield": return VIEW.grip.shield;
     case "empty": case "sword": case "sword-shield": case "bow": return VIEW.grip.hand;
-    default: { const never: never = weapon; throw new Error(`Unknown weapon: ${String(never)}`); }
+    default: {
+      const never: never = weapon;
+      throw new Error(`Unknown weapon: ${String(never)}`);
+    }
   }
 }
 
@@ -276,12 +285,24 @@ function inspectGrip(): void {
 function onKey(event: KeyboardEvent): void {
   const keys = VIEW.keys;
   switch (event.key) {
-    case "ArrowLeft": camera.alpha -= keys.turn; break;
-    case "ArrowRight": camera.alpha += keys.turn; break;
-    case "ArrowUp": camera.target.y = Math.min(keys.highest, camera.target.y + keys.raise); break;
-    case "ArrowDown": camera.target.y = Math.max(keys.lowest, camera.target.y - keys.raise); break;
-    case "+": case "=": camera.radius = Math.max(VIEW.radius.least, camera.radius - keys.zoom); break;
-    case "-": camera.radius = Math.min(keys.farthest, camera.radius + keys.zoom); break;
+    case "ArrowLeft":
+      camera.alpha -= keys.turn;
+      break;
+    case "ArrowRight":
+      camera.alpha += keys.turn;
+      break;
+    case "ArrowUp":
+      camera.target.y = Math.min(keys.highest, camera.target.y + keys.raise);
+      break;
+    case "ArrowDown":
+      camera.target.y = Math.max(keys.lowest, camera.target.y - keys.raise);
+      break;
+    case "+": case "=":
+      camera.radius = Math.max(VIEW.radius.least, camera.radius - keys.zoom);
+      break;
+    case "-":
+      camera.radius = Math.min(keys.farthest, camera.radius + keys.zoom);
+      break;
     default: return;
   }
   event.preventDefault();
@@ -399,7 +420,11 @@ Object.assign(window, {
     get pose() { return pose; },
     get ready() { return ready; },
     get seconds() { return seconds; },
-    sample: (time: number) => { playing = false; sample(time); scene.render(); },
+    sample: (time: number) => {
+      playing = false;
+      sample(time);
+      scene.render();
+    },
     render: () => scene.render(),
   },
 });

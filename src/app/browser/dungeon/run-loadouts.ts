@@ -16,9 +16,11 @@ const linkKey = (slot: string): string => `${slot}.loadout`;
  * cannot hold anything holds nothing. The link carries each choice that differs from its model's.
  */
 export function runLoadouts(holder: HTMLElement, search: string) {
-  const query = new URLSearchParams(search), chosen = new Map<string, Loadout>();
+  const query = new URLSearchParams(search);
+  const chosen = new Map<string, Loadout>();
   for (const slot of SLOTS) {
-    const text = query.get(linkKey(slot)), linked = text === null ? undefined : readLoadout(text);
+    const text = query.get(linkKey(slot));
+    const linked = text === null ? undefined : readLoadout(text);
     if (linked) chosen.set(slot, linked);
   }
   let rows: { readonly slot: string; readonly model: BodyModel }[] = [];
@@ -30,14 +32,18 @@ export function runLoadouts(holder: HTMLElement, search: string) {
       const slots = partyIds(companions.length);
       rows = [hero, ...companions].map((model, i) => ({ slot: slots[i]!, model }));
       holder.replaceChildren(...rows.map(({ slot, model }, i) => {
-        const row = document.createElement("div"), name = document.createElement("span"), holds = modelHolds(model);
+        const row = document.createElement("div");
+        const name = document.createElement("span");
+        const holds = modelHolds(model);
         row.className = "loadout-row";
         name.className = "loadout-who";
         name.textContent = `${i === 0 ? "Hero" : `Companion ${i}`} · ${modelLabel(model)}`;
         row.append(name);
         for (const hand of ["left", "right"] as const) {
-          const field = document.createElement("label"), picker = document.createElement("select");
-          field.className = "field"; field.textContent = `${hand === "left" ? "Left" : "Right"} hand`;
+          const field = document.createElement("label");
+          const picker = document.createElement("select");
+          field.className = "field";
+          field.textContent = `${hand === "left" ? "Left" : "Right"} hand`;
           picker.setAttribute("aria-label", `${name.textContent}: ${hand} hand`);
           picker.append(...HELD.map((value) => Object.assign(document.createElement("option"), { value, textContent: heldName(value) })));
           picker.value = loadoutOf(slot, model)[hand];
@@ -46,7 +52,8 @@ export function runLoadouts(holder: HTMLElement, search: string) {
             picker.blur();
             chosen.set(slot, { ...loadoutOf(slot, model), [hand]: picker.value as Held });
           });
-          field.append(picker); row.append(field);
+          field.append(picker);
+          row.append(field);
         }
         return row;
       }));
@@ -60,7 +67,8 @@ export function runLoadouts(holder: HTMLElement, search: string) {
     write(url: URL): void {
       for (const slot of SLOTS) url.searchParams.delete(linkKey(slot));
       for (const { slot, model } of rows) {
-        const loadout = loadoutOf(slot, model), own = modelLoadout(model);
+        const loadout = loadoutOf(slot, model);
+        const own = modelLoadout(model);
         if (loadout.left !== own.left || loadout.right !== own.right) url.searchParams.set(linkKey(slot), loadoutKey(loadout));
       }
     },

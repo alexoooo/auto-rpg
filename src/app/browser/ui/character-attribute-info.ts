@@ -2,7 +2,12 @@ import { deepFreeze } from "../../../core/state.ts";
 import type { AttributeName } from "../../../core/bodies/character-attributes.ts";
 
 /** An attribute as the editor shows it: its label, unit, increment and help. */
-interface AttributeInfo { readonly label: string; readonly unit: string; readonly step: number; readonly help: string }
+interface AttributeInfo {
+  readonly label: string;
+  readonly unit: string;
+  readonly step: number;
+  readonly help: string
+}
 
 /** The shared editor's order, kinds, units and increments; increments guide editing without limiting precision. */
 export const CHARACTER_ATTRIBUTES = deepFreeze({

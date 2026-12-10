@@ -31,7 +31,8 @@ export interface Puppet extends DrawnBody {
  * it collides or decides anything.
  */
 export function puppetBody(spec: BodySpec, scene: Scene): Puppet {
-  const segments = new Map<string, PuppetSegment>(), state = Object.create(null) as Record<string, { applied: ConfigurationName; requested: ConfigurationName }>;
+  const segments = new Map<string, PuppetSegment>();
+  const state = Object.create(null) as Record<string, { applied: ConfigurationName; requested: ConfigurationName }>;
   for (const segmentSpec of spec.segments) {
     const { frame, initial, poses, bent, rigidAt } = segmentShapes(spec, segmentSpec);
     const node = new TransformNode(`${spec.model}.${segmentSpec.name}`, scene);
@@ -66,12 +67,14 @@ export function followBody(puppet: Puppet, body: Pick<ReadBody, "segments" | "jo
   });
   const pose = () => {
     for (const { segment, followed } of pairs) {
-      const p = followed.pose.position, q = followed.pose.rotation;
+      const p = followed.pose.position;
+      const q = followed.pose.rotation;
       segment.node.position.set(p.x, p.y, p.z);
       segment.node.rotationQuaternion!.set(q.x, q.y, q.z, q.w);
       segment.attached = on(followed);
       if (segment.configuration && followed.configuration) {
-        segment.configuration.applied = followed.configuration.applied; segment.configuration.requested = followed.configuration.requested;
+        segment.configuration.applied = followed.configuration.applied;
+        segment.configuration.requested = followed.configuration.requested;
       }
       if (segment.toes && followed.toes) segment.toes.bend = followed.toes.bend;
     }

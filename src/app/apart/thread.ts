@@ -21,19 +21,29 @@ const thrownText = (error: unknown): string => error instanceof Error && error.s
  * answered again with that error.
  */
 export function mindBatches({ control, send }: { readonly control: Int32Array; send(reply: Reply): void }): (batch: Batch) => Promise<void> {
-  const count = (index: number, value: number) => { Atomics.store(control, index, value); Atomics.notify(control, index); };
+  const count = (index: number, value: number) => {
+    Atomics.store(control, index, value);
+    Atomics.notify(control, index);
+  };
   const thread = mindThread(steps => count(ANSWERED, steps));
-  let failed: string | null = null, answered = 0;
+  let failed: string | null = null;
+  let answered = 0;
   return async (batch) => {
     answered += batch.asks.filter(({ ask }) => ask.kind === "step").length;
     let reply: Reply;
     try {
-      if (failed === null) { await loadBatchData(batch); reply = thread.handle(batch); }
+      if (failed === null) {
+        await loadBatchData(batch);
+        reply = thread.handle(batch);
+      }
       else reply = { seq: batch.seq, said: [], error: failed };
     } catch (error) { reply = { seq: batch.seq, said: [], error: thrownText(error) }; }
     if (reply.error !== undefined) failed = reply.error;
     try { if (reply.said.length || reply.error !== undefined) send(reply); }
-    catch (error) { failed = thrownText(error); send({ seq: batch.seq, said: [], error: failed }); }
+    catch (error) {
+      failed = thrownText(error);
+      send({ seq: batch.seq, said: [], error: failed });
+    }
     if (failed !== null) Atomics.store(control, FAILED, 1);
     count(ANSWERED, answered);
     count(DONE, batch.seq);
@@ -57,7 +67,8 @@ export function mindBatches({ control, send }: { readonly control: Int32Array; s
  * Sensed shapes are derived once as each spec arrives (`deriveSensed`).
  */
 export function mindThread(answered: (steps: number) => void): { handle(batch: Batch): Reply; decide(): void } {
-  const host = seatHost(MIND_CATALOGS), channels = new Map<number, MirrorChannel>();
+  const host = seatHost(MIND_CATALOGS);
+  const channels = new Map<number, MirrorChannel>();
   // The specs the world has sent, by their numbers.
   const specs = new Map<SpecNumber, BodySpec>();
   const specOf = (number: SpecNumber): BodySpec => {
@@ -73,10 +84,15 @@ export function mindThread(answered: (steps: number) => void): { handle(batch: B
   let steps = 0;
   // The seats whose step is answered and whose decision waits, in the order asked.
   const deciding: number[] = [];
-  const decide = (seat: number) => { deciding.splice(deciding.indexOf(seat), 1); host.decide(seat); };
+  const decide = (seat: number) => {
+    deciding.splice(deciding.indexOf(seat), 1);
+    host.decide(seat);
+  };
   const saying = (seat: number, replies: Said[]) => {
-    const { holder, report } = host.says(seat), last = sent.get(seat)!;
-    const said = report ? saidNow(report, last.said) : null, phase = report?.phase ?? null;
+    const { holder, report } = host.says(seat);
+    const last = sent.get(seat)!;
+    const said = report ? saidNow(report, last.said) : null;
+    const phase = report?.phase ?? null;
     const engagement = engagementSnapshot(report?.engagement ?? null, last.engagement);
     const changed = engagement !== last.engagement;
     if (said === last.said && holder === last.holder && phase === last.phase && !changed) return;
@@ -86,7 +102,9 @@ export function mindThread(answered: (steps: number) => void): { handle(batch: B
       for (const key of SAID_FIELDS) if (!last.said || said[key] !== last.said[key]) fields[key] = said[key];
     }
     replies.push({ seat, holder, report: said ? fields : null, ...(changed ? { engagementChanged: true } : {}) });
-    last.said = said; last.holder = holder; last.phase = phase;
+    last.said = said;
+    last.holder = holder;
+    last.phase = phase;
     if (changed) last.engagement = engagement;
   };
   const finishDecisions = () => { while (deciding.length > 0) decide(deciding[0]!); };
@@ -98,7 +116,10 @@ export function mindThread(answered: (steps: number) => void): { handle(batch: B
       // What each seat says crosses by copy: a value that cannot be copied fails the batch, said as its error.
       try {
         const said: Said[] = [];
-        for (const [number, spec] of batch.specs ?? []) { specs.set(number, spec); deriveSensed(spec); }
+        for (const [number, spec] of batch.specs ?? []) {
+          specs.set(number, spec);
+          deriveSensed(spec);
+        }
         for (const { seat, ask: crossing, told: tells, inbound, outbound } of batch.asks) {
           if (crossing.kind === "engagement") {
             said.push({ seat, engagement: sent.get(seat)!.engagement });
@@ -117,18 +138,30 @@ export function mindThread(answered: (steps: number) => void): { handle(batch: B
           if (inbound) channel.inbound = inbound;
           host.handle(seat, ask, channel);
           switch (ask.kind) {
-            case "make": saying(seat, said); break;
+            case "make":
+              saying(seat, said);
+              break;
             case "step":
               steps += 1;
               answered(steps);
               saying(seat, said);
               deciding.push(seat);
               break;
-            case "menu": said.push({ seat, menu: host.menu(seat) }); break;
-            case "owners": said.push({ seat, owners: host.owners(seat) }); break;
-            case "dispose": channels.delete(seat); sent.delete(seat); break;
+            case "menu":
+              said.push({ seat, menu: host.menu(seat) });
+              break;
+            case "owners":
+              said.push({ seat, owners: host.owners(seat) });
+              break;
+            case "dispose":
+              channels.delete(seat);
+              sent.delete(seat);
+              break;
             case "idle": break;
-            default: { const never: never = ask; throw new Error(`no ask ${JSON.stringify(never)}`); }
+            default: {
+              const never: never = ask;
+              throw new Error(`no ask ${JSON.stringify(never)}`);
+            }
           }
         }
         if (batch.decide) finishDecisions();

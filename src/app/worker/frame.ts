@@ -31,7 +31,10 @@ export interface RosterBody<Card = unknown> {
 export function frameLayout(roster: readonly RosterBody[]): { readonly offsets: readonly number[]; readonly length: number } {
   const offsets: number[] = [];
   let at = FRAME_HEAD;
-  for (const body of roster) { offsets.push(at); at += BODY_HEAD + SEGMENT_ROW * body.segments.length; }
+  for (const body of roster) {
+    offsets.push(at);
+    at += BODY_HEAD + SEGMENT_ROW * body.segments.length;
+  }
   return { offsets, length: at };
 }
 
@@ -55,17 +58,28 @@ export interface FramedBody {
 
 /** The frame of `bodies` as they stand at `time` after `steps`, written into `frame` and returned: speed and cost are left for the caller. */
 export function packFrame(bodies: readonly FramedBody[], frame: Float64Array, time: number, steps: number): Float64Array {
-  frame[0] = time; frame[1] = steps;
+  frame[0] = time;
+  frame[1] = steps;
   let at = FRAME_HEAD;
   for (const body of bodies) {
     const centre = body.centre();
-    frame[at] = body.life(); frame[at + 1] = body.down() ? 1 : 0; frame[at + 2] = body.out() ? 1 : 0;
-    frame[at + 3] = centre.x; frame[at + 4] = centre.y; frame[at + 5] = centre.z;
+    frame[at] = body.life();
+    frame[at + 1] = body.down() ? 1 : 0;
+    frame[at + 2] = body.out() ? 1 : 0;
+    frame[at + 3] = centre.x;
+    frame[at + 4] = centre.y;
+    frame[at + 5] = centre.z;
     at += BODY_HEAD;
     for (const [name, segment] of body.segments) {
-      const p = segment.pose.position, q = segment.pose.rotation;
-      frame[at] = p.x; frame[at + 1] = p.y; frame[at + 2] = p.z;
-      frame[at + 3] = q.x; frame[at + 4] = q.y; frame[at + 5] = q.z; frame[at + 6] = q.w;
+      const p = segment.pose.position;
+      const q = segment.pose.rotation;
+      frame[at] = p.x;
+      frame[at + 1] = p.y;
+      frame[at + 2] = p.z;
+      frame[at + 3] = q.x;
+      frame[at + 4] = q.y;
+      frame[at + 5] = q.z;
+      frame[at + 6] = q.w;
       frame[at + 7] = configurationCode(segment.spec, segment.configuration?.applied);
       frame[at + 8] = segment.toes ? segment.toes.bend : 0;
       frame[at + 9] = body.attached(name) ? 1 : 0;

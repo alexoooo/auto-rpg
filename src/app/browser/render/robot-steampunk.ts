@@ -12,7 +12,10 @@ export const steampunkRobot: RobotDesign = {
   },
   build({ name, segment, c, size, length, front, plate, bearing, orb, profile, pipe }) {
     if (name === "head") {
-      const w = size.x * .91, h = length * .86, d = size.z * .82, at = new Vector3(0, length * .55, 0);
+      const w = size.x * .91;
+      const h = length * .86;
+      const d = size.z * .82;
+      const at = new Vector3(0, length * .55, 0);
       bearing(new Vector3(0, length * .08, 0), w * .23, length * .23, "y", "frame");
       orb("edge", new Vector3(w, h, d), at);
       bearing(at.add(new Vector3(0, -h * .25, 0)), w * .43, h * .14, "y", "plate");
@@ -25,7 +28,9 @@ export const steampunkRobot: RobotDesign = {
       }
       for (const x of [-1, 0, 1]) bearing(at.add(new Vector3(x * w * .12, -h * .24, d * .42)), w * .035, h * .19, "y", "frame");
     } else if (name.endsWith("Trunk")) {
-      const w = size.x * .91, h = length * .83, d = size.z * .87;
+      const w = size.x * .91;
+      const h = length * .83;
+      const d = size.z * .87;
       bearing(new Vector3(0, length * .50, c.z), w * .21, length * 1.02, "y", "frame");
       if (name === "upperTrunk") {
         profile("plate", [[-h * .5, w * .62, d * .62], [-h * .36, w * .94, d * .92],
@@ -48,7 +53,8 @@ export const steampunkRobot: RobotDesign = {
         for (const side of [-1, 1]) bearing(c.add(new Vector3(side * w * .28, 0, -front * d * .35)), w * .11, h * .93, "y", "frame");
       } else if (name === "middleTrunk") {
         for (let row = 0; row < 5; row++) {
-          const y = h * (row / 4 - .5), width = w * (.69 - .10 * Math.abs(row - 2));
+          const y = h * (row / 4 - .5);
+          const width = w * (.69 - .10 * Math.abs(row - 2));
           profile("frame", [[y - h * .07, width, d * .68], [y + h * .07, width, d * .68]], c);
         }
         for (const side of [-1, 1]) pipe("edge", [c.add(new Vector3(side * w * .30, -h * .48, front * d * .20)),
@@ -59,7 +65,9 @@ export const steampunkRobot: RobotDesign = {
         for (const side of [-1, 1]) bearing(c.add(new Vector3(side * w * .42, 0, 0)), h * .39, w * .16, "x", "frame");
       }
     } else if (name.startsWith("foot.")) {
-      const up = Quaternion.RotationAxis(Vector3.Right(), -Math.PI / 2), h = size.z, d = size.y;
+      const up = Quaternion.RotationAxis(Vector3.Right(), -Math.PI / 2);
+      const h = size.z;
+      const d = size.y;
       profile("frame", [[-h * .49, size.x * .86, d * .93], [-h * .29, size.x * .98, d * .97]], c, up);
       profile("plate", [[-h * .29, size.x * .94, d * .95], [h * .08, size.x * .94, d * .90],
         [h * .41, size.x * .70, d * .67, -d * .08]], c, up);
@@ -67,7 +75,8 @@ export const steampunkRobot: RobotDesign = {
         c.add(new Vector3(side * size.x * .32, d * (-.29 + i * .19), -h * .15)));
     } else if (name.startsWith("hand.")) {
       const { knuckles: k, across } = handLandmarks(segment);
-      const w = across * 2.5, r = size.z / 2;
+      const w = across * 2.5;
+      const r = size.z / 2;
       orb("plate", new Vector3(w, k.y * .88, r * 1.6), new Vector3(k.x, k.y * .47, k.z));
       bearing(new Vector3(0, .005, 0), r * .78, r * 1.8, "y");
       const side = name.endsWith("right") ? 1 : -1;

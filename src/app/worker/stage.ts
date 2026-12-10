@@ -72,17 +72,21 @@ export interface TeamStart {
  * played until its aftermath past its verdict, using the runtime's minds adapter.
  */
 export async function teamStage(context: GameContext, { recipe, aftermath, engine }: TeamStart, { minds: makeMinds }: StageRuntime): Promise<Stage<TeamCard>> {
-  const { defaultMind } = context, { treeData, loadData } = context.catalog;
+  const { defaultMind } = context;
+  const { treeData, loadData } = context.catalog;
   const { buildTeamBout } = createBout(context);
   await loadData(SIDES.flatMap((side) => treeData(recipe[side].mind ?? defaultMind(recipe[side].model, recipe[side].loadout))));
   return scopedAsync(async (scope) => {
-    const minds = scope.own(await makeMinds?.()), built = scope.own(await buildTeamBout(recipe, { ...engine === undefined ? {} : { engine }, ...minds ? { minds } : {} }));
-    const { world, bout } = built, dispose = scope.dispose;
+    const minds = scope.own(await makeMinds?.());
+    const built = scope.own(await buildTeamBout(recipe, { ...engine === undefined ? {} : { engine }, ...minds ? { minds } : {} }));
+    const { world, bout } = built;
+    const dispose = scope.dispose;
     const hits = damageCues(() => bout.blows);
     const roster = bout.members.map((member) => ({ id: member.id, segments: [...member.built.segments.keys()], card: { side: member.side } }));
     const { length } = frameLayout(roster);
     const bodies: FramedBody[] = bout.members.map((member) => {
-      const read = physicalReading(member.built), on = attachment(member.built);
+      const read = physicalReading(member.built);
+      const on = attachment(member.built);
       return { segments: member.built.segments, attached: (name) => on(member.built.segments.get(name)!), life: () => bout.life(member.id), out: () => bout.eliminated(member.id),
         down: () => read().down, centre: () => read().centre };
     });

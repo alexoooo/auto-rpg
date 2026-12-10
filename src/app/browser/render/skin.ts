@@ -39,9 +39,15 @@ import type { Side } from "../../../core/bodies/bilateral.ts";
  * twist helpers follow their own segment, with no share of the next one's twist; a wrist turned far
  * shows a pinch. A part cut off is drawn apart from the body (`skinApart`).
  */
-interface RigBone { readonly host: string; readonly head: readonly number[] }
+interface RigBone {
+  readonly host: string;
+  readonly head: readonly number[]
+}
 type Grip = Readonly<Record<string, readonly number[]>>;
-interface Rig { readonly bones: Readonly<Record<string, RigBone>>; readonly grips: { readonly empty: Grip } }
+interface Rig {
+  readonly bones: Readonly<Record<string, RigBone>>;
+  readonly grips: { readonly empty: Grip }
+}
 const RIGS: Readonly<Record<HumanModel, Rig>> = {
   man: manRig as Rig,
   woman: womanRig as Rig,
@@ -86,13 +92,18 @@ const segmentMatrix = (node: TransformNode): Matrix =>
 
 /** The trunk segment whose span holds `point` (body frame), or the nearest span's. */
 function trunkSegment(built: DrawnBody, point: Vector3): DrawnSegment {
-  let best: DrawnSegment | null = null, bestOutside = Infinity;
+  let best: DrawnSegment | null = null;
+  let bestOutside = Infinity;
   for (const name of TRUNK) {
-    const segment = built.segments.get(name)!, { frame, spec } = segment;
+    const segment = built.segments.get(name)!;
+    const { frame, spec } = segment;
     const along = Vector3.Dot(point.subtract(Vector3.FromArray(frame.origin)), Vector3.FromArray(frame.y));
     const span = Vector3.Distance(Vector3.FromArray(spec.proximal.value), Vector3.FromArray(spec.distal.value));
     const outside = Math.max(0, -along, along - span);
-    if (outside < bestOutside) { best = segment; bestOutside = outside; }
+    if (outside < bestOutside) {
+      best = segment;
+      bestOutside = outside;
+    }
   }
   return best!;
 }
@@ -106,7 +117,8 @@ function trunkSegment(built: DrawnBody, point: Vector3): DrawnSegment {
 export function dressBody(built: DrawnBody, { container, scene, clothing, closure }: { readonly container: AssetContainer; readonly scene: Scene } & SkinOptions): SkinView {
   const { model } = built.spec;
   if (!isHumanModel(model)) throw new Error(`a human's skin dresses a human, not ${model}`);
-  const rig = RIGS[model], prefix = `${model}.skin.`;
+  const rig = RIGS[model];
+  const prefix = `${model}.skin.`;
   // Materials stay the container's, which the scene owns and other bodies share: a body part never
   // disposes them.
   const instance = container.instantiateModelsToScene((name) => prefix + name, false, { doNotInstantiate: true });
@@ -148,10 +160,14 @@ export function dressBody(built: DrawnBody, { container, scene, clothing, closur
   }
   // Parents come before children: `getDescendants` walks depth first.
   const rows = nodes.filter((node) => rig.bones[nameOf(node)]).map((node) => {
-    const name = nameOf(node), open = relaxed[name], shut = fist.get(name);
+    const name = nameOf(node);
+    const open = relaxed[name];
+    const shut = fist.get(name);
     if (open && shut) {
       // A finger: its rest local, turned by the grip, on its parent as achieved.
-      const scaling = new Vector3(), rotation = new Quaternion(), position = new Vector3();
+      const scaling = new Vector3();
+      const rotation = new Quaternion();
+      const position = new Vector3();
       localMatrix(node).decompose(scaling, rotation, position);
       const finger = { hand: (name.endsWith("_r") ? "right" : "left") as Side, scaling, rotation, position,
         open: gripQuaternion(open), fist: shut, grip: gripping.get(name)! };
@@ -172,8 +188,12 @@ export function dressBody(built: DrawnBody, { container, scene, clothing, closur
   const carriers = new Map(rows.map((row) => [row.node, row.finger ? `hand.${row.finger.hand}` : row.segment!.spec.name]));
   // Each worn mesh is drawn apart while it is shown; one never worn, a Character Lab weapon, never is.
   const parting = meshes.filter((mesh) => mesh.skeleton).map((mesh) => ({ mesh, part: skinApart(mesh, built,
-    mesh.skeleton!.bones.reduce<(string | null)[]>((by, bone) => { by[bone.getIndex()] = carriers.get(bone.getTransformNode() as TransformNode) ?? null; return by; }, [])) }));
-  let worn: Mesh[] = [], enabled = true;
+    mesh.skeleton!.bones.reduce<(string | null)[]>((by, bone) => {
+      by[bone.getIndex()] = carriers.get(bone.getTransformNode() as TransformNode) ?? null;
+      return by;
+    }, [])) }));
+  let worn: Mesh[] = [];
+  let enabled = true;
   const wear = (to: Clothing) => {
     worn = meshes.filter((mesh) => visiblePart(nameOf(mesh), { ...to, weapon: "empty" }));
     for (const mesh of meshes) mesh.setEnabled(enabled && worn.includes(mesh));
@@ -186,7 +206,9 @@ export function dressBody(built: DrawnBody, { container, scene, clothing, closur
   wear(clothing);
 
   const achieved = new Map<TransformNode, Matrix>();
-  const relative = new Matrix(), turn = new Quaternion(), curled = new Quaternion();
+  const relative = new Matrix();
+  const turn = new Quaternion();
+  const curled = new Quaternion();
   const update = () => {
     if (!meshes.some(mesh => mesh.isEnabled() && mesh.isVisible)) return;
     for (const { mesh, part } of parting) if (mesh.isEnabled()) part();

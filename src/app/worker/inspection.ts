@@ -42,7 +42,8 @@ export function inspectionReader() {
 
 /** **What an inspector is shown of `fighter`'s mind** as it stands (`Inspected`). */
 export function inspectedOf({ body, minded }: Pick<Combatant, "body" | "minded">): Inspected {
-  const owners = minded.owners?.(), report = minded.report ?? null;
+  const owners = minded.owners?.();
+  const report = minded.report ?? null;
   return { body: { holder: body.holder, level: body.level },
     skills: owners ? { report: owners } : null,
     report: report ? { engagement: report.engagement, actions: report.actions, ended: report.ended } : null };

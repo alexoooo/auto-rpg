@@ -8,11 +8,16 @@ import { isRegionMark, REGION_MARKS, type Region } from "../../../skills/framewo
  * once changed.
  */
 export function regionsEditor(regions: readonly Region[], { write, readOnly }: { write(regions: readonly Region[]): void; readonly readOnly: boolean }): HTMLElement {
-  const root = document.createElement("div"); root.className = "mind-slot"; root.dataset.slot = "regions";
+  const root = document.createElement("div");
+  root.className = "mind-slot";
+  root.dataset.slot = "regions";
   const select = (label: string, values: readonly string[], value: string, changed: (value: string) => void) =>
     row(label, selectInput(values.map(value => ({ value, text: value })), value, changed, { disabled: readOnly }));
   const button = (label: string, run: () => void) => buttonInput(label, run, { title: label, ariaLabel: label, disabled: readOnly });
-  const heading = document.createElement("span"); heading.className = "mind-slot-name"; heading.textContent = "Regions"; root.append(heading);
+  const heading = document.createElement("span");
+  heading.className = "mind-slot-name";
+  heading.textContent = "Regions";
+  root.append(heading);
   regions.forEach((region, i) => {
     const replace = (next: Region) => write(regions.map((other, j) => j === i ? next : other));
     root.append(select("Region", [...REGION_MARKS, "segment"], region.kind === "mark" ? region.mark : "segment", value =>

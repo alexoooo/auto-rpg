@@ -8,15 +8,21 @@
  * size changes while it is open.
  */
 export function floatingPanel(button: HTMLButtonElement, panel: HTMLElement, signal: AbortSignal): () => void {
-  panel.popover = "auto"; button.popoverTargetElement = panel; button.setAttribute("aria-expanded", "false");
+  panel.popover = "auto";
+  button.popoverTargetElement = panel;
+  button.setAttribute("aria-expanded", "false");
   const open = () => panel.matches(":popover-open");
   const place = () => {
     if (!open()) return;
-    const box = button.getBoundingClientRect(), below = box.bottom + 6;
+    const box = button.getBoundingClientRect();
+    const below = box.bottom + 6;
     panel.style.top = `${below + panel.offsetHeight <= innerHeight - 8 ? below : Math.max(8, box.top - panel.offsetHeight - 6)}px`;
     panel.style.left = `${Math.max(8, Math.min(box.left + (box.width - panel.offsetWidth) / 2, innerWidth - panel.offsetWidth - 8))}px`;
   };
-  panel.addEventListener("toggle", () => { button.setAttribute("aria-expanded", String(open())); place(); }, { signal });
+  panel.addEventListener("toggle", () => {
+    button.setAttribute("aria-expanded", String(open()));
+    place();
+  }, { signal });
   window.addEventListener("resize", place, { signal });
   document.addEventListener("scroll", place, { signal, capture: true });
   button.addEventListener("keydown", event => { if (event.key === " " || event.key === "Enter") event.stopPropagation(); }, { signal });

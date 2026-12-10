@@ -27,7 +27,8 @@ const INFLUENCES = [[VertexBuffer.MatricesIndicesKind, VertexBuffer.MatricesWeig
  * come off or back. The mesh's geometry is made its own at the first cut: a container's clones share it.
  */
 export function skinApart(mesh: Mesh, body: DrawnBody, segmentOf: readonly (string | null)[]): () => void {
-  const segments = [...body.segments.values()], parentOf = new Map(body.spec.joints.map((joint) => [joint.child, joint.parent]));
+  const segments = [...body.segments.values()];
+  const parentOf = new Map(body.spec.joints.map((joint) => [joint.child, joint.parent]));
   const shown = new Uint8Array(segments.length).fill(1);
   let authored: Authored | null = null;
 
@@ -59,7 +60,8 @@ export function skinApart(mesh: Mesh, body: DrawnBody, segmentOf: readonly (stri
       if (!pieces.has(at)) pieces.set(at, pieces.size);
       return pieces.get(at)!;
     };
-    const bonePiece = segmentOf.map(pieceOf), P = pieces.size;
+    const bonePiece = segmentOf.map(pieceOf);
+    const P = pieces.size;
     const anchor = Array.from({ length: P }, (_, p) => bonePiece.indexOf(p));
     const influences = INFLUENCES.filter(([bones, weights]) => kinds.has(bones) && kinds.has(weights))
       .map(([bones, weights]) => [kinds.get(bones)!.values, kinds.get(weights)!.values] as const);
@@ -67,24 +69,39 @@ export function skinApart(mesh: Mesh, body: DrawnBody, segmentOf: readonly (stri
     const share = new Float64Array(count * P);
     for (const [bones, weights] of influences) for (let k = 0; k < bones.length; k++) share[(k >> 2) * P + bonePiece[bones[k]!]!]! += weights[k]!;
     // Each triangle to the piece carrying most of it, the body first among equals; a vertex is copied for each piece past its first.
-    const claimed = new Int32Array(count).fill(-1), copies = new Map<number, number>(), source: number[] = [], copyPiece: number[] = [];
+    const claimed = new Int32Array(count).fill(-1);
+    const copies = new Map<number, number>();
+    const source: number[] = [];
+    const copyPiece: number[] = [];
     const indices = new Uint32Array(triangles.length);
     for (let t = 0; t < triangles.length; t += 3) {
-      let owner = 0, most = -1;
+      let owner = 0;
+      let most = -1;
       for (let p = 0; p < P; p++) {
         const sum = share[triangles[t]! * P + p]! + share[triangles[t + 1]! * P + p]! + share[triangles[t + 2]! * P + p]!;
-        if (sum > most) { most = sum; owner = p; }
+        if (sum > most) {
+          most = sum;
+          owner = p;
+        }
       }
       for (let k = t; k < t + 3; k++) {
         const v = triangles[k]!;
         if (claimed[v] === -1) claimed[v] = owner;
-        if (claimed[v] === owner) { indices[k] = v; continue; }
+        if (claimed[v] === owner) {
+          indices[k] = v;
+          continue;
+        }
         let copy = copies.get(v * P + owner);
-        if (copy === undefined) { copies.set(v * P + owner, copy = count + source.length); source.push(v); copyPiece.push(owner); }
+        if (copy === undefined) {
+          copies.set(v * P + owner, copy = count + source.length);
+          source.push(v);
+          copyPiece.push(owner);
+        }
         indices[k] = copy;
       }
     }
-    const total = count + source.length, drawn = new Map<string, Float32Array>();
+    const total = count + source.length;
+    const drawn = new Map<string, Float32Array>();
     for (const [kind, { values, stride }] of kinds) {
       const out = new Float32Array(stride * total);
       out.set(values);
@@ -96,16 +113,24 @@ export function skinApart(mesh: Mesh, body: DrawnBody, segmentOf: readonly (stri
     for (let v = 0; v < total; v++) {
       const piece = v < count ? claimed[v]! : copyPiece[v - count]!;
       if (piece < 0) continue;
-      let left = 0, dropped = 0;
+      let left = 0;
+      let dropped = 0;
       for (const [bones, weights] of kept) for (let k = 4 * v; k < 4 * v + 4; k++) {
         if (bonePiece[bones[k]!] === piece) left += weights[k]!;
-        else { dropped += weights[k]!; weights[k] = 0; }
+        else {
+          dropped += weights[k]!;
+          weights[k] = 0;
+        }
       }
       if (dropped === 0) continue;
-      if (left > 0) { for (const [, weights] of kept) for (let k = 4 * v; k < 4 * v + 4; k++) weights[k]! /= left; continue; }
+      if (left > 0) {
+        for (const [, weights] of kept) for (let k = 4 * v; k < 4 * v + 4; k++) weights[k]! /= left;
+        continue;
+      }
       if (anchor[piece]! < 0) continue;
       const [bones, weights] = kept[0]!;
-      bones[4 * v] = anchor[piece]!; weights[4 * v] = 1;
+      bones[4 * v] = anchor[piece]!;
+      weights[4 * v] = 1;
     }
     draw(total, indices, drawn);
   };
@@ -114,7 +139,10 @@ export function skinApart(mesh: Mesh, body: DrawnBody, segmentOf: readonly (stri
     let moved = false;
     for (let i = 0; i < segments.length; i++) {
       const now = segments[i]!.attached ? 1 : 0;
-      if (now !== shown[i]) { shown[i] = now; moved = true; }
+      if (now !== shown[i]) {
+        shown[i] = now;
+        moved = true;
+      }
     }
     if (!moved) return;
     const off = new Set(segments.filter((segment) => !segment.attached).map((segment) => segment.spec.name));
