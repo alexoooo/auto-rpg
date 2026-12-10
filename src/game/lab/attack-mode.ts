@@ -50,7 +50,7 @@ export function startAttack(actor: Actor, options: AttackOptions) {
       speed: options.speed ?? 0, sequence: 0, totals: { committed: 0, landed: 0, blocked: 0, missed: 0, refused: 0, stalled: 0, interrupted: 0 } };
     const targets = new Map<string, { dummy: Dummy; sound?: { dispose(): void } }>();
     const hub = scope.own(createSenses(world));
-    const senses = hub.add({ id: "attacker", side: "attacker", built, out: () => false, down: () => body.view.down });
+    const senses = hub.add({ id: "attacker", side: "attacker", built, out: () => false, down: () => body.commanded.view.down });
     const wind = startWind(built, world, options.wind ?? { rate: 0, strength: 0 }, options.seed);
     if (isRefused(wind)) return wind;
     scope.own(wind);
@@ -138,9 +138,9 @@ export function startAttack(actor: Actor, options: AttackOptions) {
     return {
       state, skills, report, wind, select,
       // A mind that reports no focus (`MindReport.engagement`) is shown at the target ordered.
-      frame: () => ({ time: body.view.time, hits: state.hits, totals: { ...state.totals }, selected: report.engagement?.focus === undefined ? state.selected : report.engagement.focus,
+      frame: () => ({ time: body.commanded.view.time, hits: state.hits, totals: { ...state.totals }, selected: report.engagement?.focus === undefined ? state.selected : report.engagement.focus,
         actions: structuredClone(skills.report.actions), ledger: structuredClone(skills.report.ledger), engagement: structuredClone(report.engagement),
-        phase: skills.report.actions[0]?.stage ?? null, down: body.view.down, wind: [...wind.state.force],
+        phase: skills.report.actions[0]?.stage ?? null, down: body.commanded.view.down, wind: [...wind.state.force],
         targets: state.targets.map((target) => {
           const dummy = targets.get(target.id)!.dummy;
           return { id: target.id, centre: [dummy.centre.x, dummy.centre.y, dummy.centre.z] as Vec3,

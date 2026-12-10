@@ -159,8 +159,8 @@ export function crouchRegain(own, view, variant = {}) {
 /** A trace's row: the time, the centre of mass's height's share of standing, the pelvis's uprightness, the fastest arm, trunk and leg segments, m/s; the regain's readings while it runs. */
 export function traceRow(m, body, control, world) {
   const o = m.observation, fastest = re => Math.max(0, ...o.segments.filter(s => re.test(s.name)).map(s => Math.hypot(...s.velocity)));
-  return { t: +world.time.toFixed(2), height: +(o.centre[1] / body.view.standing).toFixed(2), pelvisUp: +m.rootUp.toFixed(2), arms: +fastest(/arm|hand/i).toFixed(2),
-    trunk: +fastest(/trunk|head|neck/i).toFixed(2), legs: +fastest(/thigh|shank|foot/).toFixed(2), position: body.view.ground?.position ?? "-",
+  return { t: +world.time.toFixed(2), height: +(o.centre[1] / body.commanded.view.standing).toFixed(2), pelvisUp: +m.rootUp.toFixed(2), arms: +fastest(/arm|hand/i).toFixed(2),
+    trunk: +fastest(/trunk|head|neck/i).toFixed(2), legs: +fastest(/thigh|shank|foot/).toFixed(2), position: body.commanded.view.ground?.position ?? "-",
     ready: m.ready, handed: !control.on, lead: control.on ? +control.lead.toFixed(3) : "-", steps: control.steps,
     asked: control.on && control.asked !== null ? +control.asked.toFixed(2) : "-", h: +control.at.toFixed(2), short: control.on ? Math.round(control.short) : "-" };
 }

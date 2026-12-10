@@ -83,16 +83,16 @@ test("the mind can choose every enabled guard and restore the chosen posture", a
     assert.deepEqual(options.map(option => option.step(now, 1 / 120).asked.skills?.guard), guards.map(skillName), "no stage removes a guard from the chooser");
     let saved, expected;
     for (const [i, option] of options.entries()) {
-      const command = skills.command(actor.view, { ...standIntent(), ...option.step(now, 1 / 120).asked }, 1 / 120);
+      const command = skills.command(actor.commanded.view, { ...standIntent(), ...option.step(now, 1 / 120).asked }, 1 / 120);
       const config = guards[i], posture = parts.of("guard", config).posture(spec, config);
       for (const [channel, angle] of Object.entries(posture)) assert.equal(command.posture[channel], angle, `${skillName(config)} drives ${channel}`);
       if (i === 0) { saved = saveState(skills.state); expected = posture; }
     }
     loadState(skills.state, saved);
-    const restored = skills.command(actor.view, standIntent(), 1 / 120);
+    const restored = skills.command(actor.commanded.view, standIntent(), 1 / 120);
     for (const [channel, angle] of Object.entries(expected)) assert.equal(restored.posture[channel], angle, "restoring memory restores the actual guard");
-    assert.throws(() => skills.command(actor.view, { ...standIntent(), skills: { guard: "rest/rest" } }, 1 / 120), /not selected/);
-  } finally { skills?.release(actor.view, "replaced"); actor.dispose(); stand.dispose(); }
+    assert.throws(() => skills.command(actor.commanded.view, { ...standIntent(), skills: { guard: "rest/rest" } }, 1 / 120), /not selected/);
+  } finally { skills?.release(actor.commanded.view, "replaced"); actor.dispose(); stand.dispose(); }
 });
 
 /**

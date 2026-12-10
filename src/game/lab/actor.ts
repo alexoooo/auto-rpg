@@ -1,7 +1,7 @@
 import type { MindSurface, MindWiring } from "../../minds/catalog/controller.ts";
 import type { Refused } from "../../core/refusal.ts";
 import type { Rulebook } from "../../combat/rulebook.ts";
-import type { CommandedBody } from "../../minds/seat/hosted-body.ts";
+import { isCommandedBody, type CommandedBody } from "../../minds/seat/hosted-body.ts";
 import type { BuiltBody } from "../../core/bodies/build/build-body.ts";
 import type { AssistCeiling } from "../../core/bodies/assist.ts";
 import type { Experiment } from "../../control/body.ts";
@@ -81,11 +81,11 @@ interface ScriptOrdersState { memory: object | null; time: number | null; orders
  * given the same.
  */
 function scriptOrders(state: ScriptOrdersState, script: Script, watch: Watch | undefined, body: CommandedBody, world: World, skills: LabMind["skills"]): () => Orders {
-  const sight = sightOf(body, skills);
+  const sight = sightOf(body.commanded, skills);
   return () => {
-    if (state.orders === null || state.time !== body.view.time) {
-      const dt = state.time === null ? world.dt : body.view.time - state.time;
-      state.time = body.view.time;
+    if (state.orders === null || state.time !== body.commanded.view.time) {
+      const dt = state.time === null ? world.dt : body.commanded.view.time - state.time;
+      state.time = body.commanded.view.time;
       watch?.(sight, dt);
       state.orders = intentOrders(script.decide(sight, dt), skills.report.legs.heading);
     }
@@ -104,12 +104,12 @@ export function labActor(context: GameContext, built: BuiltBody, world: World, {
   const clock = clockSenses(world);
   const wiring: MindWiring = { name: "lab", rules, orders: (senses) => input.orders?.(senses) ?? null, assist, ...(experiment ? { experiment } : {}),
     senses: () => (input.senses ?? clock)(), contactIdentity: (other) => input.contactIdentity?.(other) ?? null };
-  const own = createMind(GAME, built, world, mind, wiring), skills = own.skills, report = own.report;
-  if (!skills || !report || !("view" in own.body)) {
+  const own = createMind(GAME, built, world, mind, wiring), skills = own.skills, report = own.report, body = own.body;
+  if (!skills || !report || !isCommandedBody(body)) {
     own.body.dispose();
     return { refused: `${partOf(mind).label} runs no skills the Lab can read` };
   }
-  const made: LabMind = { state: own.state, skills, report }, body = own.body as CommandedBody;
+  const made: LabMind = { state: own.state, skills, report };
   const state: Actor["state"] = { body: body.state, mind: made.state, script: null };
   return {
     state, body, world,

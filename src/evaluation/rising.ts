@@ -262,7 +262,7 @@ export const createRising = perContext((context: GameContext) => {
           if (control.end) { control.active = false; control.ended = into.time; }
         } });
     }]));
-    body.drive(view => ({ posture: guardPosture(spec), pushes: [], stance: { feet: stanceFeet(spec).map((foot) => foot.end.name), centre: null, height: supportHeight(view) - .03, heading: 0 } }));
+    body.mind.drive(view => ({ posture: guardPosture(spec), pushes: [], stance: { feet: stanceFeet(spec).map((foot) => foot.end.name), centre: null, height: supportHeight(view) - .03, heading: 0 } }));
     const trail: TrailEntry[] = [], saturation: Record<string, { peak: number; saturatedSeconds: number }> = {}, last = { phase: "", position: "" };
     let survived = false, verified = false;
       while (world.time < cap + 2.1 + (predecessor ? 8 : 0) + 4) {
@@ -273,8 +273,8 @@ export const createRising = perContext((context: GameContext) => {
           control.shoved = true;
         }
         world.step();
-        if (start === "shoved" && control.shoved && body.view.down && control.from === null) control.active = true;
-        const g = body.view.ground ?? reader.read();
+        if (start === "shoved" && control.shoved && body.commanded.view.down && control.from === null) control.active = true;
+        const g = body.commanded.view.ground ?? reader.read();
         const phase = control.predecessor === "running" ? `predecessor:${predecessor!.phase}` : run.phase;
         if (last.phase !== phase || last.position !== g.position) {
           trail.push({ at: world.time, phase, position: g.position, height: g.height, feet: [...g.footLoad], hands: spec.segments.map((s, i) => s.name.startsWith("hand.") ? g.load[i]! : 0).reduce((a, b) => a + b, 0) });
@@ -291,7 +291,7 @@ export const createRising = perContext((context: GameContext) => {
         if (control.end) {
           if (control.end !== "done") break;
           verified ||= run.reached(g, destination);
-          if (destination === "standing" ? body.view.down : g.spin > 15) break;
+          if (destination === "standing" ? body.commanded.view.down : g.spin > 15) break;
           if (world.time - control.ended! >= 2) { survived = true; break; }
         } else if (control.candidateFrom !== null && world.time - control.candidateFrom >= cap
           || control.from === null && world.time >= cap) { control.end = "timed-out"; run.end(); break; }

@@ -167,7 +167,7 @@ if (isMainThread) {
         const attempt = { id: action.id, action: action.action, effector: action.effector, target: structuredClone(action.target),
           began: "began" in action ? action.began : duel.clock, commit: null, ended: null, committed: false,
           contacts: structuredClone(action.contacts), record: null, cutByVerdict: false, recoveries: 0, down: false,
-          from: duel.duelists[side].body.view.stance.recoveries, downAt: null, wounds: [], struck: 0 };
+          from: duel.duelists[side].body.commanded.view.stance.recoveries, downAt: null, wounds: [], struck: 0 };
         byId[side].set(action.id, attempt); track[side].attempts.push(attempt); return attempt;
       };
       // When each side went down; and each decision of its mind (its offers anew).
@@ -177,18 +177,18 @@ if (isMainThread) {
       while (!duel.verdict && duel.clock < seconds) {
         world.step();
         fought.afterStep();
-        const either = SIDES.some((side) => duel.duelists[side].body.view.down);
+        const either = SIDES.some((side) => duel.duelists[side].body.commanded.view.down);
         if (either && state.groundedSince === null) state.groundedSince = duel.clock;
         else if (!either && state.groundedSince !== null) { grounded.push([state.groundedSince, duel.clock]); state.groundedSince = null; }
         for (const side of SIDES) {
-          const me = duel.duelists[side], foe = duel.duelists[side === "left" ? "right" : "left"], down = me.body.view.down;
+          const me = duel.duelists[side], foe = duel.duelists[side === "left" ? "right" : "left"], down = me.body.commanded.view.down;
           if (down && !wasDown[side]) downs[side].push(duel.clock);
           wasDown[side] = down;
           const engagement = me.minded.report.engagement, offers = engagement?.offers;
           if (offers && offers !== offered[side]) {
             offered[side] = offers;
             for (const offer of offers) if (offer.terms) for (const answer in ANSWERS) sources[answer][standingOf(offer.terms.from[answer])]++;
-            const chosen = offers.find((offer) => offer.name === engagement.phase), terms = chosen?.terms, a = me.body.view.stance.centre, b = foe.body.view.stance.centre;
+            const chosen = offers.find((offer) => offer.name === engagement.phase), terms = chosen?.terms, a = me.body.commanded.view.stance.centre, b = foe.body.commanded.view.stance.centre;
             /** An offer's terms: how long, s, and the life it deals and takes; null with none. */
             const termsOf = (t) => t ? { duration: +t.duration.toFixed(3), dealt: +t.dealt.toFixed(5), taken: +t.taken.toFixed(5) } : null;
             const hold = offers.find((offer) => offer.name === "hold")?.terms;
@@ -223,10 +223,10 @@ if (isMainThread) {
             t.phases[action.phase] += world.dt;
             const attempt = attemptOf(side, action); attempt.contacts = structuredClone(action.contacts);
             if (action.phase === "commit" && attempt.commit === null) {
-              attempt.commit = duel.clock; attempt.committed = true; attempt.from = me.body.view.stance.recoveries;
-              attempt.airborne = Object.values(me.body.view.stance.ends).some(end => end.touching === false);
+              attempt.commit = duel.clock; attempt.committed = true; attempt.from = me.body.commanded.view.stance.recoveries;
+              attempt.airborne = Object.values(me.body.commanded.view.stance.ends).some(end => end.touching === false);
               const hand = attempt.effector === "hand.left" ? "left" : attempt.effector === "hand.right" ? "right" : null;
-              attempt.leadUp = hand !== null && me.body.view.stance.ends[footOn(me.body.built.spec, hand === "left" ? "right" : "left")]?.touching === false;
+              attempt.leadUp = hand !== null && me.body.commanded.view.stance.ends[footOn(me.body.built.spec, hand === "left" ? "right" : "left")]?.touching === false;
             }
           }
           for (const record of report.ledger) if (record.sequence > t.sequence) {
@@ -235,8 +235,8 @@ if (isMainThread) {
             attempt.contacts = structuredClone(record.contacts); attempt.record = structuredClone(record); t.sequence = record.sequence;
           }
           for (const attempt of t.attempts) if (attempt.commit !== null) {
-            if (attempt.ended === null || duel.clock <= attempt.ended + RECOVERY) attempt.recoveries = me.body.view.stance.recoveries - attempt.from;
-            if (!attempt.down && duel.clock <= attempt.commit + DOWN && me.body.view.down) { attempt.down = true; attempt.downAt = duel.clock; }
+            if (attempt.ended === null || duel.clock <= attempt.ended + RECOVERY) attempt.recoveries = me.body.commanded.view.stance.recoveries - attempt.from;
+            if (!attempt.down && duel.clock <= attempt.commit + DOWN && me.body.commanded.view.down) { attempt.down = true; attempt.downAt = duel.clock; }
           }
         }
       }

@@ -52,9 +52,9 @@ async function down() {
   const steps = 240, { world, body, dispose } = await downBody();
   try {
     world.step(3 * world.hz);
-    if (!body.view.down || body.view.ground?.position !== "back") throw new Error("the allocation fixture is not lying on its back");
+    if (!body.commanded.view.down || body.commanded.view.ground?.position !== "back") throw new Error("the allocation fixture is not lying on its back");
     const { bytes } = await allocatedIn(() => world.step(steps));
-    if (!body.view.down || body.view.ground?.position !== "back") throw new Error("the body left its ground reading during the measured steps");
+    if (!body.commanded.view.down || body.commanded.view.ground?.position !== "back") throw new Error("the body left its ground reading during the measured steps");
     return bytes / steps / 1024;
   } finally { dispose(); }
 }

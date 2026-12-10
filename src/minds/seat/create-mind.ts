@@ -10,7 +10,7 @@ import type { Catalog } from "../catalog/catalog.ts";
 import { bodyHost } from "./host.ts";
 import { mirrorDriven, type Embodying } from "./embodiment.ts";
 import { isMindPlace, saidNow, type At, type MindPlace, type MindRecipe, type SaidReport, type Seat } from "./apart.ts";
-import { physicalBody, type BodyMemory, type HeldReading, type PhysicalBody } from "./physical-body.ts";
+import { SeatedBody, type BodyMemory, type HeldReading, type PhysicalBody } from "./physical-body.ts";
 import type { Orders } from "../orders.ts";
 import type { Senses } from "../../core/bodies/senses.ts";
 import type { SheetLog } from "./sheets.ts";
@@ -88,7 +88,7 @@ function mindApart(catalog: Catalog, built: BuiltBody, world: World, place: NonN
   const recipe = { config, name: wiring.name, seed: wiring.seed ?? 0, phase: wiring.phase ?? 0, rules: wiring.rules, ...(wiring.experiment ? { experiment: wiring.experiment } : {}) };
   const apart = embodyApart(built, world, place, catalog, recipe, wiring.orders, { senses: wiring.senses, assist: wiring.assist, contactIdentity: wiring.contactIdentity, log });
   return { state: MIND_APART, get report() { return apart.report; }, owners: apart.owners, kind: config.kind,
-    body: physicalBody(built, apart.held, world, apart.holder, apart.state, apart.dispose) };
+    body: new SeatedBody({ built, held: apart.held, world, holder: apart.holder, commanded: null, memory: apart.state, dispose: apart.dispose }) };
 }
 
 /** A mind's report read from what it last said (`said`, `saidNow`), and what it shows a person and its menu from `live`, which only a page reads. */

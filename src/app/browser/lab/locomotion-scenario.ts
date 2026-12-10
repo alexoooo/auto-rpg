@@ -176,7 +176,7 @@ export function locomotionScenario(scene: Scene, shell: LabShell): LabScenario {
       if (isRefused(run)) return run;
       current = run;
       const history = recordHistory(built, puppet, world, HISTORY_SECONDS, (): RunMoment => {
-        const c = run.body.view.stance.centre;
+        const c = run.body.commanded.view.stance.centre;
         return { frame: run.frame(), centre: [c.x, c.z] };
       });
       const player = createPlayer({ world, recording: history }, changed, clock);

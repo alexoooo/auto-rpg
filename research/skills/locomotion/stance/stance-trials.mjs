@@ -53,7 +53,7 @@ const SETTLE_SECONDS = [0.5, 1, 1.5, 2];
 export async function stand({ model, stance, hz = 120, steadiness = null }) {
   const { stand, body: b, feet } = await body(model, stance, hz, null, undefined, undefined, { steadiness });
   let goal = null, from = null;
-  b.drive((view) => {
+  b.mind.drive((view) => {
     const s = view.stance;
     if (!goal && view.time > 0) { goal = { feet: SIDES.map(side => footOn(b.built.spec, side)), centre: null, height: view.standing - 0.03, heading: 0 }; from = feet.map((f) => f.pose.position.clone()); }
     return { posture: GUARD, pushes: [], stance: goal };
@@ -64,12 +64,12 @@ export async function stand({ model, stance, hz = 120, steadiness = null }) {
     for (const seconds of SETTLE_SECONDS) {
       stand.step(stand.seconds(seconds - stood));
       stood = seconds;
-      settle.push(b.view.stance.velocity.length());
+      settle.push(b.commanded.view.stance.velocity.length());
     }
     stand.step(stand.seconds(3 - stood));
-    const before = b.view.stance.centre.clone();
+    const before = b.commanded.view.stance.centre.clone();
     stand.step(stand.seconds(2));
-    const s = b.view.stance;
+    const s = b.commanded.view.stance;
     return { settle, off: across(s.centre, s.support), low: Math.abs(s.centre.y - s.support.y - goal.height), drift: Vector3.Distance(s.centre, before),
       speed: s.velocity.length(), slide: Math.max(...feet.map((f, k) => across(f.pose.position, from[k]))),
       sink: Math.max(...feet.map((f, k) => from[k].y - f.pose.position.y)) };
@@ -81,7 +81,7 @@ export async function edge({ model, degrees, stance, hz = 120, steadiness = null
   const { stand, body: b, feet } = await body(model, stance, hz, null, undefined, undefined, { steadiness });
   const way = degrees * Math.PI / 180;
   let goal = null, from = null;
-  b.drive((view) => {
+  b.mind.drive((view) => {
     const s = view.stance;
     if (!goal && view.time > 0) {
       goal = { feet: SIDES.map(side => footOn(b.built.spec, side)), centre: [s.support.x + 0.3 * Math.sin(way), s.support.z + 0.3 * Math.cos(way)], height: view.standing - 0.03, heading: 0 };
@@ -91,7 +91,7 @@ export async function edge({ model, degrees, stance, hz = 120, steadiness = null
   });
   try {
     stand.step(stand.seconds(6));
-    const s = b.view.stance;
+    const s = b.commanded.view.stance;
     return { off: across(s.centre, s.place), low: Math.abs(s.centre.y - s.support.y - goal.height), speed: s.velocity.length(),
       slide: Math.max(...feet.map((f, k) => across(f.pose.position, from[k]))), fell: s.centre.y - s.support.y < goal.height - 0.25 };
   } finally { b.dispose(); stand.dispose(); }
@@ -103,7 +103,7 @@ export async function step({ model, foot, dx, dz, stance, hz = 120, steadiness =
   const other = foot === "left" ? "right" : "left";
   const turnOf = () => stand.built.segments.get(`foot.${foot}`).pose.rotation.clone();
   let goal = null, swing = null, to = null, bearing = null, lifted = null, turned = null;
-  b.drive((view) => {
+  b.mind.drive((view) => {
     const s = view.stance;
     if (!goal && view.time > 0) goal = { feet: SIDES.map(side => footOn(b.built.spec, side)), centre: null, height: view.standing - 0.03, heading: 0 };
     if (goal && !swing && view.time >= 1) {
@@ -118,7 +118,7 @@ export async function step({ model, foot, dx, dz, stance, hz = 120, steadiness =
     let landed = null, drift = 0;
     for (let i = 0; i < stand.seconds(6); i++) {
       stand.step(1);
-      const s = b.view.stance;
+      const s = b.commanded.view.stance;
       if (phases.at(-1) !== s.phase) phases.push(s.phase);
       if (s.phase === "swing" && !lifted) lifted = turnOf();
       if (phases.at(-1) === "stand" && phases.at(-2) === "swing" && !landed) {
@@ -128,7 +128,7 @@ export async function step({ model, foot, dx, dz, stance, hz = 120, steadiness =
       }
       if (bearing) drift = Math.max(drift, across(s.ends[footOn(b.built.spec, other)].middle, bearing));
     }
-    const s = b.view.stance;
+    const s = b.commanded.view.stance;
     return { phases: phases.join(" "), miss: landed ? Math.hypot(landed.x - to[0], landed.z - to[1]) : Infinity, turned, off: across(s.centre, s.place),
       low: goal.height - (s.centre.y - s.support.y), speed: s.velocity.length(), drift };
   } finally { b.dispose(); stand.dispose(); }
@@ -143,7 +143,7 @@ export async function step({ model, foot, dx, dz, stance, hz = 120, steadiness =
 export async function shove({ model, impulse, degrees, stance, hz = 120, walked = 0, held = null, watch = 4.5, actuation, physique, steadiness = null }) {
   const { stand, body: b, guard, feet } = await body(model, stance, hz, held, actuation, physique, { steadiness });
   let goal = null, pace = null;
-  b.drive((view) => {
+  b.mind.drive((view) => {
     const s = view.stance;
     if (!goal && view.time > 0) goal = { feet: SIDES.map(side => footOn(b.built.spec, side)), centre: null, height: view.standing - 0.03, heading: 0 };
     return { posture: held === null ? {} : guard, pushes: [], stance: goal && { ...goal, walk: pace } };
@@ -161,10 +161,10 @@ export async function shove({ model, impulse, degrees, stance, hz = 120, walked 
     let low = -Infinity;
     for (let i = 0; i < stand.seconds(watch); i++) {
       stand.step(1);
-      const s = b.view.stance;
+      const s = b.commanded.view.stance;
       low = Math.max(low, goal.height - (s.centre.y - s.support.y));
     }
-    const s = b.view.stance;
+    const s = b.commanded.view.stance;
     return { steps: s.recoveries, fell: low > 0.25 || !Number.isFinite(low), low: goal.height - (s.centre.y - s.support.y), speed: s.velocity.length(), apart };
   } finally { b.dispose(); stand.dispose(); }
 }
@@ -228,7 +228,7 @@ export async function walk({ model, degrees, speed, stance, hz = 120, held = nul
   if (isRefused(blowing)) { b.dispose(); stand.dispose(); throw new Error(blowing.refused); }
   const way = degrees * Math.PI / 180, ux = Math.sin(way), uz = Math.cos(way), skill = skillOf(legs, b, stride);
   let goal = null, pace = null;
-  b.drive((view, dt) => {
+  b.mind.drive((view, dt) => {
     const posture = held === null ? {} : guard;
     // The walk in the body's frame, facing +z: forward along z, right along x.
     if (skill) return skillCommand(skill, view, pace && [pace[1], pace[0]], 0, dt, posture, (next) => { goal = next ?? goal; return goal; });
@@ -246,10 +246,10 @@ export async function walk({ model, degrees, speed, stance, hz = 120, held = nul
       for (let i = 0; i < stand.seconds(seconds); i++) {
         stand.step(1);
         watch?.(b.built, stand.world.time);
-        const s = b.view.stance;
+        const s = b.commanded.view.stance;
         // The sink is read over the lower sole: the stance's support is raised with a sole that swings high, as a run's does.
         if (goal) low = Math.max(low, goal.height - (s.centre.y - Math.min(s.ends[footOn(b.built.spec, "left")].middle.y, s.ends[footOn(b.built.spec, "right")].middle.y)));
-        down ||= b.view.down;
+        down ||= b.commanded.view.down;
         facing = Math.max(facing, Math.abs(s.facing));
         if (trace) {
           const step = b.state.mind.layers.motor.stance.step;
@@ -266,23 +266,23 @@ export async function walk({ model, degrees, speed, stance, hz = 120, held = nul
         }
       }
     };
-    const soles = Object.fromEntries(SIDES.map(side => [side, b.view.stance.ends[footOn(b.built.spec, side)].middle])), stood = Math.abs((soles.left.x - soles.right.x) * uz - (soles.left.z - soles.right.z) * ux);
+    const soles = Object.fromEntries(SIDES.map(side => [side, b.commanded.view.stance.ends[footOn(b.built.spec, side)].middle])), stood = Math.abs((soles.left.x - soles.right.x) * uz - (soles.left.z - soles.right.z) * ux);
     pace = [speed * ux, speed * uz];
     run(setOff);
-    const from = b.view.stance.centre.clone();
+    const from = b.commanded.view.stance.centre.clone();
     measuring = true;
     run(3);
     measuring = false;
-    const to = b.view.stance.centre;
+    const to = b.commanded.view.stance.centre;
     const along = ((to.x - from.x) * ux + (to.z - from.z) * uz) / 3, sideways = ((to.x - from.x) * uz - (to.z - from.z) * ux) / 3;
     // The pace the stance walks at, capped by its legs, as measured.
-    const strides = b.view.stance.strides, capped = Math.hypot(b.view.stance.pace[0], b.view.stance.pace[1]);
-    const asked = b.view.stance.centre.clone(), going = b.view.stance.velocity, on = going.x * ux + going.z * uz;
+    const strides = b.commanded.view.stance.strides, capped = Math.hypot(b.commanded.view.stance.pace[0], b.commanded.view.stance.pace[1]);
+    const asked = b.commanded.view.stance.centre.clone(), going = b.commanded.view.stance.velocity, on = going.x * ux + going.z * uz;
     pace = null;
     run(rest - 2);
-    const settled = b.view.stance.strides;
+    const settled = b.commanded.view.stance.strides;
     run(2);
-    const s = b.view.stance;
+    const s = b.commanded.view.stance;
     return { strides, capped, fell: low > 0.25 || down || !Number.isFinite(low), facing, ...(trace ? { samples } : {}), along, across: sideways, speed: s.velocity.length(), phase: s.phase,
       stop: { on, went: (s.centre.x - asked.x) * ux + (s.centre.z - asked.z) * uz },
       stepped: s.strides - settled, off: across(s.centre, s.place), stood, width: widths.length ? widths.reduce((a, w) => a + w, 0) / widths.length : null };
@@ -307,7 +307,7 @@ export async function turn({ model, speed, rate, sense, stance, hz = 120, after 
   const skill = skillOf(legs, b, stride);
   const round = onto ? Math.PI / 2 : Math.PI;
   let goal = null, heading = 0, turning = false, walking = false, turned = 0;
-  b.drive((view, dt) => {
+  b.mind.drive((view, dt) => {
     if (turning && turned < round) {
       const d = Math.min(rate * dt, round - turned);
       turned += d;
@@ -327,10 +327,10 @@ export async function turn({ model, speed, rate, sense, stance, hz = 120, after 
     const run = (seconds, each) => {
       for (let i = 0; i < stand.seconds(seconds); i++) {
         stand.step(1);
-        const s = b.view.stance;
+        const s = b.commanded.view.stance;
         // The sink is read over the lower sole: the stance's support is raised with a sole that swings high, as a run's does.
         if (goal) low = Math.max(low, goal.height - (s.centre.y - Math.min(s.ends[footOn(b.built.spec, "left")].middle.y, s.ends[footOn(b.built.spec, "right")].middle.y)));
-        down ||= b.view.down;
+        down ||= b.commanded.view.down;
         each?.(s);
       }
     };
@@ -340,13 +340,13 @@ export async function turn({ model, speed, rate, sense, stance, hz = 120, after 
     turning = true;
     run(round / rate);
     // How far the body's facing lags the heading asked as the turn asked ends, rad.
-    const facing = b.view.stance.facing, lag = Math.abs(Math.atan2(Math.sin(facing - heading), Math.cos(facing - heading)));
+    const facing = b.commanded.view.stance.facing, lag = Math.abs(Math.atan2(Math.sin(facing - heading), Math.cos(facing - heading)));
     run(2);
     let off = 0;
     run(1, (s) => { if (s.velocity.length() > 0.05) off = Math.max(off, Math.abs(Math.atan2(Math.sin(Math.atan2(s.velocity.x, s.velocity.z) - heading), Math.cos(Math.atan2(s.velocity.x, s.velocity.z) - heading)))); });
     walking = false;
     run(2);
-    return { fell: low > 0.25 || down || !Number.isFinite(low), off, lag, speed: b.view.stance.velocity.length(), phase: b.view.stance.phase };
+    return { fell: low > 0.25 || down || !Number.isFinite(low), off, lag, speed: b.commanded.view.stance.velocity.length(), phase: b.commanded.view.stance.phase };
   } finally { b.dispose(); stand.dispose(); }
 }
 
@@ -368,7 +368,7 @@ export async function orders({ model, speed, seed, seconds = 30, stance, hz = 12
   let pushes = (seed * 2246822519 + 1) % 4294967296;
   const push = () => { pushes = (pushes * 1664525 + 1013904223) % 4294967296; return pushes / 4294967296; };
   let goal = null, walk = null, heading = 0;
-  b.drive((view, dt) => skillCommand(skill, view, walk, heading, dt, held === null ? {} : guard, (next) => { goal = next ?? goal; return goal; }));
+  b.mind.drive((view, dt) => skillCommand(skill, view, walk, heading, dt, held === null ? {} : guard, (next) => { goal = next ?? goal; return goal; }));
   try {
     stand.step(stand.seconds(1));
     let low = -Infinity, next = 0, shoved = 0, last = null;
@@ -380,17 +380,17 @@ export async function orders({ model, speed, seed, seconds = 30, stance, hz = 12
         else if (kind < 2 / 3) { walk = [speed, 0]; heading = way; }
         else { heading = skill.heading; walk = [speed * Math.cos(way), speed * Math.sin(way)]; }
         if (shoves && push() < ORDERS.shoved) {
-          const way = 2 * Math.PI * push(), facing = b.view.stance.facing;
+          const way = 2 * Math.PI * push(), facing = b.commanded.view.stance.facing;
           shoveTrunk(stand, shoves, way); shoved++;
-          last = { at: b.view.time, way: Math.atan2(Math.sin(way - facing), Math.cos(way - facing)), phase: b.view.stance.phase };
+          last = { at: b.commanded.view.time, way: Math.atan2(Math.sin(way - facing), Math.cos(way - facing)), phase: b.commanded.view.stance.phase };
         }
       }
       stand.step(1);
-      const s = b.view.stance;
+      const s = b.commanded.view.stance;
       if (goal) low = Math.max(low, goal.height - (s.centre.y - s.support.y));
-      if (low > 0.25 || !Number.isFinite(low)) return { fell: true, at: b.view.time, catches: b.view.stance.recoveries, shoved, last };
+      if (low > 0.25 || !Number.isFinite(low)) return { fell: true, at: b.commanded.view.time, catches: b.commanded.view.stance.recoveries, shoved, last };
     }
-    return { fell: false, at: null, catches: b.view.stance.recoveries, shoved };
+    return { fell: false, at: null, catches: b.commanded.view.stance.recoveries, shoved };
   } finally { b.dispose(); stand.dispose(); }
 }
 
@@ -424,16 +424,16 @@ export async function arrive({ model, distance, rate, stretch = "whole", near = 
   const stops = stretch === "below" ? [{ ...first, below: Infinity, rates }] : stretch === "above" ? [...own.slice(0, -1), { ...last, rates }] : [{ below: Infinity, lag: last.lag, rates }];
   const ceiling = stretch === "below" ? first.below : Infinity, braked = stretch === "below" ? first : last;
   let goal = null, walk = null;
-  b.drive((view, dt) => skillCommand(skill, view, walk, 0, dt, held === null ? {} : guard, (next) => { goal = next ?? goal; return goal; }));
+  b.mind.drive((view, dt) => skillCommand(skill, view, walk, 0, dt, held === null ? {} : guard, (next) => { goal = next ?? goal; return goal; }));
   try {
     stand.step(stand.seconds(1));
     if (walking > 0) { walk = [Math.min(walking, ceiling), 0]; stand.step(stand.seconds(2)); }
-    const at = b.view.stance.centre.z + distance, x = b.view.stance.centre.x;
+    const at = b.commanded.view.stance.centre.z + distance, x = b.commanded.view.stance.centre.x;
     let low = -Infinity, past = -Infinity, arrived = null;
-    const limits = { envelope: skill.envelope, stops }, on = b.view.stance.velocity.z;
+    const limits = { envelope: skill.envelope, stops }, on = b.commanded.view.stance.velocity.z;
     const reachable = travelSpeed(limits, { way: [1, 0], left: distance, corners: [], gone: 0, on, ceiling: Infinity, near }) >= on, samples = [];
     for (let i = 0; i < stand.seconds(seconds); i++) {
-      const s = b.view.stance, left = at - s.centre.z;
+      const s = b.commanded.view.stance, left = at - s.centre.z;
       // The place ahead, straight along the heading the body faces: the rule's way is forward.
       const speed = left > 0 ? travelSpeed(limits, { way: [1, 0], left, corners: [], gone: 0, on: s.velocity.z, ceiling, near }) : 0;
       walk = speed > 0 ? [speed, 0] : null;
@@ -442,10 +442,10 @@ export async function arrive({ model, distance, rate, stretch = "whole", near = 
       stand.step(1);
       if (goal) low = Math.max(low, goal.height - (s.centre.y - s.support.y));
       const reading = { lag: braked.lag, below: first.below, reachable, ...(trace ? { samples } : {}) };
-      if (low > 0.25 || !Number.isFinite(low) || b.view.down) return { fell: true, at: b.view.time, past, arrived, ...reading };
-      const off = b.view.stance.centre.z - at;
+      if (low > 0.25 || !Number.isFinite(low) || b.commanded.view.down) return { fell: true, at: b.commanded.view.time, past, arrived, ...reading };
+      const off = b.commanded.view.stance.centre.z - at;
       past = Math.max(past, off);
-      if (arrived === null && Math.hypot(off, b.view.stance.centre.x - x) <= ARRIVED.within && b.view.stance.velocity.length() < ARRIVED.speed) arrived = i / hz;
+      if (arrived === null && Math.hypot(off, b.commanded.view.stance.centre.x - x) <= ARRIVED.within && b.commanded.view.stance.velocity.length() < ARRIVED.speed) arrived = i / hz;
       if (i === stand.seconds(seconds) - 1) return { fell: false, past, off, arrived, ...reading };
     }
     return { fell: false, past, off: null, arrived, lag: braked.lag, below: first.below, reachable };

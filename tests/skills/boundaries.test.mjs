@@ -118,9 +118,9 @@ test("takeover clears a paced ward and staged toe support restores into a fresh 
   const host = stockBody(stand.built, stand.world, { servoSeconds: .1 });
   try {
     const guard = guardSkill(stand.built.spec, undefined, { wardSpeeds: { "hand.left": 1 } });
-    guard.command(host.view, { "hand.left": { guarded: [0, 1, 0], threat: [0, 1, 2] } });
+    guard.command(host.commanded.view, { "hand.left": { guarded: [0, 1, 0], threat: [0, 1, 2] } });
     assert.ok(guard.state.wards["hand.left"], "the actual guard command began a paced ward");
-    guard.resume(host.view);
+    guard.resume(host.commanded.view);
     assert.equal(guard.state.wards["hand.left"], null);
     const own = heldBody(host.commanded, heldCommand(host.commanded.muscles.channels.length)).own;
     const first = riseLimbs(own, RISE), fresh = riseLimbs(own, RISE);
@@ -217,10 +217,10 @@ test("replacement paw gaits normalize both travel axes and supply their own brak
     const gaits = { customTrot: gait("trot", 2, .7), customCrawl: gait("crawl", 4, 1.1) };
     const legs = PAW_MOVE.make(body.commanded, { kind: "paw-move", trot: { kind: "customTrot" }, crawl: { kind: "customCrawl" } },
       { parts: { of: (_role, config) => ({ fits: () => null, make: () => gaits[config.kind] }) } });
-    legs.goal(body.view, { walk: [1, .5], face: 0, gait: "trot" }, body.commanded.dt);
+    legs.goal(body.commanded.view, { walk: [1, .5], face: 0, gait: "trot" }, body.commanded.dt);
     assert.deepEqual(seen.trot, { move: { x: .25, z: .5 }, face: { x: 0, z: 1 }, height: null });
     assert.equal(legs.stops[0].rates[0].stopping, .7);
-    legs.goal(body.view, { walk: [1, .5], face: 0, gait: "crawl" }, body.commanded.dt);
+    legs.goal(body.commanded.view, { walk: [1, .5], face: 0, gait: "crawl" }, body.commanded.dt);
     assert.deepEqual(seen.crawl, { move: { x: .125, z: .25 }, face: { x: 0, z: 1 }, height: null });
     assert.equal(legs.stops[0].rates[0].stopping, 1.1);
   } finally { body.dispose(); stand.dispose(); }
@@ -240,8 +240,8 @@ test("idle stance reads physical foot yaw without an effector actuator or matchi
   const body = stockBody(stand.built, stand.world, { servoSeconds: .1 });
   try {
     const legs = locomotion(stanceFeetOf(spec), null, { segments: stanceSegmentsOf(spec), builtFooting: standingFooting(stand.built) });
-    const ends = Object.fromEntries(Object.entries(body.view.stance.ends).map(([name, end]) => [name, { ...end, touching: true }]));
-    const view = { ...body.view, time: 1, born: 0, stance: { ...body.view.stance, velocity: new Vector3(), ends, own: null } };
+    const ends = Object.fromEntries(Object.entries(body.commanded.view.stance.ends).map(([name, end]) => [name, { ...end, touching: true }]));
+    const view = { ...body.commanded.view, time: 1, born: 0, stance: { ...body.commanded.view.stance, velocity: new Vector3(), ends, own: null } };
     const result = legs.goal(view, { walk: null, face: 0 }, 1.05);
     assert.equal(result.goal.swing?.foot, "anchor.port", "the yawed physical support is reset by its declared end identifier");
   } finally { body.dispose(); stand.dispose(); }
@@ -325,9 +325,9 @@ test("a low quadruped clears its supporting arena floor while retaining real par
   try {
     const solids = arenaSolids(), ground = solids.find(one => one.name === "ground"), wall = solids.find(one => one.name === "room.wall.0.collider");
     assert.ok(ground && wall && wall.kind === "box", "the existing arena floor and vertical parapet fixture are present");
-    const centre = body.view.stance.centre, y = centre.y;
-    assert.ok(bodyClearance(spec) > y - body.view.stance.support.y, "the real low body reaches the former floor-overlap error");
-    const clear = stockClearance(spec), view = { ...body.view, senses: { ...body.view.senses, solids: [ground] } };
+    const centre = body.commanded.view.stance.centre, y = centre.y;
+    assert.ok(bodyClearance(spec) > y - body.commanded.view.stance.support.y, "the real low body reaches the former floor-overlap error");
+    const clear = stockClearance(spec), view = { ...body.commanded.view, senses: { ...body.commanded.view.senses, solids: [ground] } };
     assert.equal(clear.exit(view), null);
     assert.deepEqual(clear.keepClear(view, 0, [1, 0]), [1, 0]);
     view.senses.solids = [ground, wall];
@@ -382,11 +382,11 @@ test("Option skills assemble with physical feet alone and an effector named assi
     try {
       skills = makeSkills(actor.commanded, stand.world.clock, partLookup, { legs: partLookup.fitting("locomotion", spec), guards: partLookup.selected("guard", spec), navigations: [partLookup.candidates("navigation")[0]],
         actions: [], executors: [], supports: [] });
-      actor.drive((view, dt) => skills.command(view, standIntent(0), dt));
+      actor.mind.drive((view, dt) => skills.command(view, standIntent(0), dt));
       stand.step(120);
-      assert.equal(actor.view.down, false, "the assembled services hold the altered body standing");
+      assert.equal(actor.commanded.view.down, false, "the assembled services hold the altered body standing");
       for (const segment of stand.built.segments.values()) assert.ok([segment.pose.position.x, segment.pose.position.y, segment.pose.position.z].every(Number.isFinite));
-    } finally { skills?.release(actor.view, "replaced"); actor.dispose(); stand.dispose(); }
+    } finally { skills?.release(actor.commanded.view, "replaced"); actor.dispose(); stand.dispose(); }
   }
 });
 
@@ -441,13 +441,13 @@ test("default skill assembly roots the one configured memoryful aim", async () =
       supports: [], executors: [{ kind: "read-aim", name: "reader" }], actions: [{ name: "remember", executor: "reader", effectors: [], aim: { kind: "remember-aim" } }] });
     assert.equal(made, 1);
     const target = { kind: "point", at: [0, 0, 0] };
-    aim(body.view, target, "remember", "hand.left");
+    aim(body.commanded.view, target, "remember", "hand.left");
     const saved = saveState(skills.state);
-    aim(body.view, target, "remember", "hand.left"); aim(body.view, target, "remember", "hand.left");
+    aim(body.commanded.view, target, "remember", "hand.left"); aim(body.commanded.view, target, "remember", "hand.left");
     assert.deepEqual(memory, { calls: 3 });
     loadState(skills.state, saved);
     assert.deepEqual(memory, { calls: 1 });
-  } finally { skills?.release(body.view, "replaced"); body.dispose(); stand.dispose(); }
+  } finally { skills?.release(body.commanded.view, "replaced"); body.dispose(); stand.dispose(); }
 });
 
 /**
@@ -460,8 +460,8 @@ test("idle foot placement survives its own weight-shift tracking error and yield
   const body = stockBody(stand.built, stand.world, {servoSeconds:.1});
   try {
     const legs = locomotion(stanceFeetOf(stock), null, {segments:stanceSegmentsOf(stock), builtFooting:standingFooting(stand.built)});
-    const ends = Object.fromEntries(Object.entries(body.view.stance.ends).map(([name,end]) => [name,{...end,touching:true}]));
-    const view = {...body.view, time:1, born:0, down:false, stance:{...body.view.stance, phase:"stand", velocity:new Vector3(), planVelocity:new Vector3(), own:null, ends}};
+    const ends = Object.fromEntries(Object.entries(body.commanded.view.stance.ends).map(([name,end]) => [name,{...end,touching:true}]));
+    const view = {...body.commanded.view, time:1, born:0, down:false, stance:{...body.commanded.view.stance, phase:"stand", velocity:new Vector3(), planVelocity:new Vector3(), own:null, ends}};
     const first = legs.goal(view, {walk:null,face:0}, 1.05).goal;
     assert.ok(first?.swing, "the wide placed pose must request a neutral-footing step");
     const shifting = {...view, time:1.1, stance:{...view.stance, phase:"shift", planVelocity:new Vector3(.11,0,0)}};

@@ -74,7 +74,7 @@ export function reachScenario(scene: Scene): LabScenario {
       if (placeMark && place) { placeMark.position.x = place.x; placeMark.position.z = place.z; placeMark.renderingGroupId = 1; }
       let reached: number | null = null;
       const history = recordHistory(body.built, puppet, world, HISTORY_SECONDS, (): ReachMoment => {
-        const stance = body.view.stance, centre = stance.centre;
+        const stance = body.commanded.view.stance, centre = stance.centre;
         if (place && reached === null && hypot(place.x - centre.x, place.z - centre.z) <= place.within) reached = world.time;
         return { time: world.time, doing: mind.report.engagement?.phase ?? "—", down: body.down, centre: [centre.x, centre.z],
           speed: hypot(stance.velocity.x, stance.velocity.z), reached };

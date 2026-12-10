@@ -187,7 +187,7 @@ A body is a different type to each holder:
 | `ReadBody` | `src/core/bodies/read-body.ts` | a mind and its skills | the built body's readings alone; nothing in it moves a body |
 | `OwnBody` | `src/core/bodies/own-body.ts` | a mind's maker | what a mind is made with: the spec, the readings, the muscles' and assist's reading side, the first senses |
 | `Body` | `src/control/body.ts` | a mind's skills, a skill or a script | the body under motor control: a view to read; the Mind that owns its command layers hands them each command (`CommandingMind`, `src/minds/commanding-mind.ts`) |
-| `PhysicalBody` | `src/minds/seat/physical-body.ts` | a fight | the body whatever its mind: the built body, whether it is down, who has it, its level, its saved state, its disposal |
+| `PhysicalBody` | `src/minds/seat/physical-body.ts` | a fight | the body whatever its mind: the built body, whether it is down, who has it, its level, its saved state, its disposal, and the body under its mind's command layers where there is one (`commanded`, else null; `isCommandedBody`, `CommandedBody`). One class makes it for every mind (`SeatedBody`); a scripted body adds its Mind (`HostedBody.mind`) |
 
 - **Made by its config.** A `MindConfig` is plain data tagged by kind; `createMind`
   (`src/minds/seat/create-mind.ts`) makes it by the kind's `Controller` found in a `Catalog`

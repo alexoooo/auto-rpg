@@ -68,11 +68,11 @@ export function risenAt(downs, hz) {
 export function watchFall(world, built, body, watch = WATCH_SECONDS) {
   const hz = world.hz, segments = [...built.segments.values()];
   const weight = segments.reduce((sum, segment) => sum + segment.rigid.mass, 0) * Math.hypot(...world.physics.gravity);
-  const downs = [body.view.down], velocity = new Vector3(), riser = riserOf(body);
+  const downs = [body.commanded.view.down], velocity = new Vector3(), riser = riserOf(body);
   let peak = 0, asked = 0, last = 0, lie = null, was = riser?.phase, ended = riser ? false : null;
   for (let i = 1; i < Math.round(watch * hz); i++) {
     world.step();
-    downs.push(body.view.down);
+    downs.push(body.commanded.view.down);
     // A rise whose last stage is done leaves its riser idle; one given up leaves it lying slack.
     if (riser && was === "rise" && riser.phase === "idle") ended = true;
     was = riser?.phase;
@@ -82,7 +82,7 @@ export function watchFall(world, built, body, watch = WATCH_SECONDS) {
     if (i < Math.round(LYING_SECONDS * hz)) continue;
     lie ??= lieOf(body.muscles.dynamics.root.segment);
     peak = Math.max(peak, fastest);
-    const ask = body.view.stance.shortfall.force.length() / weight;
+    const ask = body.commanded.view.stance.shortfall.force.length() / weight;
     asked = Number.isFinite(ask) ? Math.max(asked, ask) : Infinity;
   }
   const seconds = risenAt(downs, hz);
@@ -124,7 +124,7 @@ export async function felled({ model, held, degrees, impulse = 1.5, level = 0, h
     const mass = [...built.segments.values()].reduce((sum, segment) => sum + segment.rigid.mass, 0);
     const way = degrees * Math.PI / 180, trunk = built.segments.get("middleTrunk");
     trunk.body.applyImpulse(new Vector3(Math.sin(way), 0, Math.cos(way)).scale(impulse * mass), centreOfToRef(trunk, new Vector3()));
-    for (let i = 0; i < Math.round(FALL_SECONDS * world.hz) && !body.view.down; i++) world.step();
+    for (let i = 0; i < Math.round(FALL_SECONDS * world.hz) && !body.commanded.view.down; i++) world.step();
   } catch (error) { dispose(); throw error; }
   return { world, built, body, dispose };
 }
@@ -167,7 +167,7 @@ export async function shoved({ mind: given, watch = WATCH_SECONDS, ...shove }) {
   const { world, built, body, dispose } = await felled(shove,
     (made, into) => createMind(GAME, made, into, mind, { rules: rulebook("arena"), name: "battery", orders: () => STAND_ORDERS }).body, mind);
   try {
-    return body.view.down ? watchFall(world, built, body, watch) : HELD;
+    return body.commanded.view.down ? watchFall(world, built, body, watch) : HELD;
   } finally { dispose(); }
 }
 
@@ -179,7 +179,7 @@ export async function shoved({ mind: given, watch = WATCH_SECONDS, ...shove }) {
 export async function boutFall({ recipe, mind, watch = WATCH_SECONDS }) {
   const { world, duel, dispose } = await buildBout(mind ? { ...recipe, minds: { left: mind, right: mind } } : recipe, { engine: BOUT_ENGINE });
   try {
-    const fallen = () => SIDES.find((side) => duel.duelists[side].body.view.down);
+    const fallen = () => SIDES.find((side) => duel.duelists[side].body.commanded.view.down);
     while (!duel.verdict && !fallen()) world.step();
     const side = fallen();
     if (!side) return null;

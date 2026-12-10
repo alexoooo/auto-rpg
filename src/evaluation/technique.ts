@@ -196,7 +196,7 @@ export const createTechnique = perContext((context: GameContext) => {
           } });
       }]);
       scope.own(body);
-      body.drive(() => ({ posture: guardPosture(spec), pushes: [], stance: { feet: stanceFeet(spec).map((foot) => foot.end.name), centre: null, height: supportHeight(body.view) - .03, heading: 0 } }));
+      body.mind.drive(() => ({ posture: guardPosture(spec), pushes: [], stance: { feet: stanceFeet(spec).map((foot) => foot.end.name), centre: null, height: supportHeight(body.commanded.view) - .03, heading: 0 } }));
       const root = built.segments.get("middleTrunk")!, mass = [...built.segments.values()].reduce((sum, part) => sum + part.rigid.mass, 0);
       scope.own(world.beforeStep(() => {
         if (one.start.kind !== "shoved" || state.shoved || world.time < 1) return;
@@ -209,15 +209,15 @@ export const createTechnique = perContext((context: GameContext) => {
         world, body: built,
         get ended() { return state.phase === "over" || world.time >= cap; },
         afterStep() {
-          if (state.shoved && body.view.down) state.down = true;
+          if (state.shoved && body.commanded.view.down) state.down = true;
           if (state.phase === "stood") {
-            if (body.view.down) { state.links[state.links.length - 1] = { ...state.links[state.links.length - 1]!, end: "fell" }; state.phase = "over"; }
+            if (body.commanded.view.down) { state.links[state.links.length - 1] = { ...state.links[state.links.length - 1]!, end: "fell" }; state.phase = "over"; }
             else if (world.time - state.since >= TECHNIQUE_LIMITS.stood) state.phase = "over";
           }
         },
         reading: () => {
           const links = [...state.links];
-          for (let k = links.length; k < one.chain.length; k++) links.push({ technique: one.chain[k]!, end: "not entered", seconds: 0, entry: null, position: body.view.ground?.position ?? "between" });
+          for (let k = links.length; k < one.chain.length; k++) links.push({ technique: one.chain[k]!, end: "not entered", seconds: 0, entry: null, position: body.commanded.view.ground?.position ?? "between" });
           return { links };
         },
         dispose: scope.dispose,

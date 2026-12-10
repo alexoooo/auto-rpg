@@ -302,7 +302,7 @@ async function witnessTrial({ move, model = "man", held = "empty", seed, u, hold
         control.time += dt;
       } });
   }]);
-  body.drive(view => ({ posture: guardPosture(spec), pushes: [], stance: { feet: SIDES.map(side => footOn(spec, side)), centre: null, height: view.standing - .03, heading: 0 } }));
+  body.mind.drive(view => ({ posture: guardPosture(spec), pushes: [], stance: { feet: SIDES.map(side => footOn(spec, side)), centre: null, height: view.standing - .03, heading: 0 } }));
   const measure = recoveryMeasurement(built, observeBody(built, body.muscles, world, clockSenses(world), { contactPatches: true }));
   const table = [], path = [], window = new Float64Array(Math.round(HELD / world.dt));
   let steps = 0, quiet = 0, verified = null, fell = false, progress = 0, last = "";

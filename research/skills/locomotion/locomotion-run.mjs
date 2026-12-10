@@ -191,7 +191,7 @@ async function runOnce({ model, hold = "empty", track: id, pace, wind, seed, sec
   const hook = stand.world.afterStep((dt) => {
     steps++;
     {
-      const r = run.body.view.stance, swing = stanceState.step.swing;
+      const r = run.body.commanded.view.stance, swing = stanceState.step.swing;
       const swung = r.phase === "swing" && swing ? stanceFeet(stand.built.spec).find(one => one.end.name === swing.foot)?.side : null;
       roleSteps.bearing += swung ? 1 : 2;
       if (swung) roleSteps.swinging++;
@@ -202,7 +202,7 @@ async function runOnce({ model, hold = "empty", track: id, pace, wind, seed, sec
       }
     }
     {
-      const r = run.body.view.stance, swing = stanceState.step.swing, h = r.facing, sh = Math.sin(h), ch = Math.cos(h);
+      const r = run.body.commanded.view.stance, swing = stanceState.step.swing, h = r.facing, sh = Math.sin(h), ch = Math.cos(h);
       const ahead = (x, z) => x * sh + z * ch, right = (x, z) => x * ch - z * sh;
       if (r.phase === "swing" && swing) swinging = swing;
       else if (swinging && r.phase !== "swing") {
@@ -215,7 +215,7 @@ async function runOnce({ model, hold = "empty", track: id, pace, wind, seed, sec
       }
       velocities.push([r.velocity.x, r.velocity.y, r.velocity.z]);
       if (velocities.length > FRICTION_WINDOW + 1) velocities.shift();
-      if (velocities.length === FRICTION_WINDOW + 1 && !run.body.view.down) {
+      if (velocities.length === FRICTION_WINDOW + 1 && !run.body.commanded.view.down) {
         const a = velocities[FRICTION_WINDOW], b = velocities[0], k = 1 / (FRICTION_WINDOW * dt);
         const across = Math.hypot(a[0] - b[0], a[2] - b[2]) * k, up = (a[1] - b[1]) * k + g;
         if (up > 0.2 * g) friction[r.phase === "swing" ? "one" : "two"].push(across / up);
@@ -232,7 +232,7 @@ async function runOnce({ model, hold = "empty", track: id, pace, wind, seed, sec
       demand[joint].most = Math.max(demand[joint].most, Math.abs(muscles.pulled[i]) / peak);
     }
     for (const joint of full) demand[joint].full++;
-    const r = run.body.view.stance;
+    const r = run.body.commanded.view.stance;
     if (r.shortfall.force.length() > 1) shortfall++;
     trail.push({ time: stand.world.time, phase: r.phase, c: [r.centre.x, r.centre.z], heading: r.facing });
     if (trail.length > 120) trail.shift();

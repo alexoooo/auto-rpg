@@ -57,7 +57,7 @@ export function watchSkills(world: World, body: CommandedBody, skills: Pick<Skil
     for (const [kind, text] of Object.entries(said(skills))) {
       if (last[kind] === text) continue;
       last[kind] = text;
-      if (text !== null) log.note(body.view.time, text);
+      if (text !== null) log.note(body.commanded.view.time, text);
     }
   });
 }
@@ -68,6 +68,6 @@ export function watchHolder(world: World, body: CommandedBody, log: MindLog): Ho
   return world.afterStep(() => {
     if (body.holder === last) return;
     last = body.holder;
-    log.note(body.view.time, `${last} has the body`);
+    log.note(body.commanded.view.time, `${last} has the body`);
   });
 }

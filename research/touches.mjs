@@ -151,7 +151,7 @@ function listen(world, bodies, counts = () => true, touches = []) {
       time: touch.time, by: touch.of.body.name, segment: of, part: partOf(touch.of, touch.point),
       on: touch.on ? { by: touch.on.body.name, segment: touch.on.segment.spec.name, part: partOf(touch.on, touch.point) } : null,
       fixed: touch.on ? null : fixedOf(touch.normal), height: touch.point[1], lever: leverOf(touch.of.segment, touch.point),
-      closing: touch.closing, energy, ofKg, onKg, down: touch.of.body.body.view.down,
+      closing: touch.closing, energy, ofKg, onKg, down: touch.of.body.body.commanded.view.down,
     });
   });
   return { touches, dispose: () => watch.dispose() };
@@ -169,7 +169,7 @@ function breathe(world, body) {
   const read = { up: { speed: 0, part: "", steps: 0 }, down: { speed: 0, part: "", steps: 0 } };
   const hook = world.afterStep(() => {
     if (world.time <= AIR_LEAD) return;
-    const speed = air(at), state = read[body.body.view.down ? "down" : "up"];
+    const speed = air(at), state = read[body.body.commanded.view.down ? "down" : "up"];
     if (speed > AIR) state.steps += 1;
     if (speed <= state.speed) return;
     // The leaf the point is of: the one whose rigid body's centre it is nearest.
@@ -202,7 +202,7 @@ async function labRun(kind, model, variant, { start, lead = 0, begin = () => {},
   const { body } = actor, { world } = stand, own = { name: model, built: stand.built, body };
   const session = start(actor, stand);
   const heard = listen(world, [own]), breath = breathe(world, { built: stand.built, body });
-  const counts = () => ({ strides: body.view.stance.strides, recoveries: body.view.stance.recoveries, x: body.view.stance.centre.x, z: body.view.stance.centre.z });
+  const counts = () => ({ strides: body.commanded.view.stance.strides, recoveries: body.commanded.view.stance.recoveries, x: body.commanded.view.stance.centre.x, z: body.commanded.view.stance.centre.z });
   try {
     stand.step(stand.seconds(lead));
     const from = world.time, early = heard.touches.length, first = counts();
@@ -211,8 +211,8 @@ async function labRun(kind, model, variant, { start, lead = 0, begin = () => {},
     let fell = null;
     for (let i = 0; i < stand.seconds(seconds(session)) && !until(session); i++) {
       stand.step(1);
-      steps[body.view.down ? "down" : "up"] += 1;
-      if (!fell && body.view.down) fell = { at: world.time - from, ...counts() };
+      steps[body.commanded.view.down ? "down" : "up"] += 1;
+      if (!fell && body.commanded.view.down) fell = { at: world.time - from, ...counts() };
     }
     const last = counts();
     const took = (to) => ({ strides: to.strides - first.strides, recoveries: to.recoveries - first.recoveries, metres: Math.hypot(to.x - first.x, to.z - first.z) });
@@ -275,7 +275,7 @@ async function boutRun([left, right]) {
     while (!duel.verdict) { world.step(); trace.take(); }
     return {
       kind: "bouts", left, right, steps: world.steps, seconds: duel.clock, winner: duel.verdict.winner ?? "none", ending: duel.verdict.ending,
-      digest: trace.digest(), fallen: SIDES.filter((side) => duel.duelists[side].body.view.down),
+      digest: trace.digest(), fallen: SIDES.filter((side) => duel.duelists[side].body.commanded.view.down),
       steadiness: SIDES.map((side) => recipe.steadiness?.[side] ?? duel.duelists[side].built.spec.attributes.steadiness.value),
       touches: heard.touches.map((touch) => ({ ...touch, at: touch.time })), air: breaths.map((breath) => breath.words()),
     };

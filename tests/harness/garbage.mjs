@@ -26,8 +26,8 @@ export async function standBodies(count, model = "skeleton") {
   const side = Math.ceil(Math.sqrt(count));
   const bodies = Array.from({ length: count }, (_, i) => {
     const body = stockBody(buildBody(spec, world, { position: [3 * (i % side), 0, 3 * Math.floor(i / side)] }), world, { servoSeconds: SERVO_SECONDS });
-    const skills = standingSkills(body);
-    body.drive(standingDriver(skills), skills.release);
+    const skills = standingSkills(body.commanded);
+    body.mind.drive(standingDriver(skills), skills.release);
     return body;
   });
   return { world, bodies, dispose() { world.dispose(); } };

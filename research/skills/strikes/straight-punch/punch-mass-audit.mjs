@@ -13,8 +13,8 @@ import {standIntent} from "../../../../src/skills/framework/intent.ts";
 import {DEFAULT_ENGINE} from "../../../../src/core/physics/engines.ts";
 async function pulse(mode,hand,impulse,hz){
  const s=await coreStand(modelSpec('man'),{engine:DEFAULT_ENGINE,hz,gravity:mode==='grounded',ground:mode==='grounded'});
- const body=stockBody(s.built,s.world,{servoSeconds:SERVO_SECONDS}),skills=standingSkills(body);
- body.drive((view,dt)=>mode==='grounded'?{...skills.command(view,standIntent(),dt),configurations:{'hand.left':'fist','hand.right':'fist'}}:
+ const body=stockBody(s.built,s.world,{servoSeconds:SERVO_SECONDS}),skills=standingSkills(body.commanded);
+ body.mind.drive((view,dt)=>mode==='grounded'?{...skills.command(view,standIntent(),dt),configurations:{'hand.left':'fist','hand.right':'fist'}}:
   {posture:{},pushes:[],stance:null,configurations:{'hand.left':'fist','hand.right':'fist'}});
  try{s.step(mode==='grounded'?2*hz:2);if(mode==='free')body.setLevel('limp');
  const segment=s.built.segments.get(`hand.${hand}`),point=pointOfToRef(segment,rigidPoints(s.built.spec,segment.spec).get('strike').value,new Vector3()),

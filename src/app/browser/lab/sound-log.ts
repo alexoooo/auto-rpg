@@ -79,11 +79,11 @@ const LAB_OTHER = "other";
  * is disposed.
  */
 export function logSounds(world: World, body: CommandedBody, log: SoundLog): { heard(cue: SoundCue | null): void; hears(built: BuiltBody): { dispose(): void }; dispose(): void } {
-  const heard = (cue: SoundCue | null): void => { if (cue) log.note(body.view.time, cue); };
+  const heard = (cue: SoundCue | null): void => { if (cue) log.note(body.commanded.view.time, cue); };
   const own = { id: LAB_BODY, built: body.built };
   const touches = hearTouches(world, [own], heard);
   const air = airOf(body.built), at = new Vector3();
-  const airing = world.afterStep(() => log.air(body.view.time, air(at), at));
+  const airing = world.afterStep(() => log.air(body.commanded.view.time, air(at), at));
   return { heard, hears: (built) => hearTouches(world, [{ id: LAB_OTHER, built }], heard, [own]), dispose() { touches.dispose(); airing.dispose(); } };
 }
 

@@ -1,8 +1,8 @@
-import type { BodyOptions, CommandedBody, HostedBody } from "./hosted-body.ts";
+import type { BodyOptions, HostedBody } from "./hosted-body.ts";
 import type { Body } from "../../control/body.ts";
 import type { BuiltBody } from "../../core/bodies/build/build-body.ts";
 import { clockOf } from "../../core/world/clock.ts";
-import { physicalBody, type PhysicalBody } from "./physical-body.ts";
+import { SeatedBody, type PhysicalBody, type SeatedBodyParts } from "./physical-body.ts";
 import type { World } from "../../core/world/world.ts";
 import type { PartLookup } from "../../parts/lookup.ts";
 import { embody, type Embodying } from "./embodiment.ts";
@@ -11,7 +11,7 @@ import type { MindWiring } from "../catalog/controller.ts";
 import { type OwnBody } from "../../core/bodies/own-body.ts";
 import type { Senses } from "../../core/bodies/senses.ts";
 import { isCommanding } from "../commanding-mind.ts";
-import { createScriptedMind, type SubMindMaker } from "../scripted-mind.ts";
+import { createScriptedMind, type ScriptedMind, type SubMindMaker } from "../scripted-mind.ts";
 
 
 /** The golden ratio's fraction, (sqrt 5 - 1) / 2: successive multiples of it fall evenly over [0, 1). */
@@ -23,26 +23,40 @@ export function phaseOf(order: number): number {
   return turns - Math.floor(turns);
 }
 
-/**
- * **`built` in `world` under the mind `make` makes**, given `given` (`Embodying`): the one way a
- * body takes a mind, in a fight or out of one. The fight's `PhysicalBody` is built the same way for
- * every mind: who has the body is the mind's (`MindHandle.holder`, its name where it hands nothing over).
- */
-function seated<M extends MindHandle>(built: BuiltBody, world: World, given: Embodying, make: (own: OwnBody) => M): { readonly made: M; readonly physical: PhysicalBody } {
-  const { held, made, state, dispose } = embody(built, world, make, given);
-  return { made, physical: physicalBody(built, held, world, () => made.holder(), state, dispose) };
+/** A mind seated on a body: the mind's handle, and what the seated body is made from. */
+interface Seating<M extends MindHandle> {
+  readonly handle: M;
+  readonly parts: SeatedBodyParts<Body | null>;
 }
 
-/** `physical` showing the command layers' view of it (`commanded`, the body under them), as a body under a commanding Mind does. */
-const commandedOver = (physical: PhysicalBody, commanded: Body): CommandedBody =>
-  Object.assign(physical, { view: commanded.view, envelope: commanded.envelope, afterPhysics: commanded.afterPhysics, commanded });
+/**
+ * Seats the mind `make` makes on `built` in `world`, given `given` (`Embodying`).
+ * This is the one way a body takes a mind, in a fight or out of one, so a seated body is made
+ * the same way for every mind. Who has the body is the mind's to say (`MindHandle.holder`), and
+ * the body is a commanded one where the mind commands it through the command layers.
+ */
+function seatMind<M extends MindHandle>(built: BuiltBody, world: World, given: Embodying, make: (own: OwnBody) => M): Seating<M> {
+  const { held, made, state, dispose } = embody(built, world, make, given);
+  const commanded = isCommanding(made) ? made.mind.body : null;
+  return { handle: made, parts: { built, held, world, holder: () => made.holder(), commanded, memory: state, dispose } };
+}
 
-/** A scripted body: explicitly configured command layers under a driver registered through its `drive`, and ranked sub-minds. */
+/** A scripted body (`HostedBody`): a seated body, and the scripted Mind seated on it. */
+class ScriptedBody extends SeatedBody<Body> implements HostedBody {
+  readonly mind: ScriptedMind;
+
+  constructor(parts: SeatedBodyParts<Body>, mind: ScriptedMind) {
+    super(parts);
+    this.mind = mind;
+  }
+}
+
+/** Builds a scripted body: `built` under a scripted Mind with the command layers `options` describe and the sub-minds `subs` make, in rank order. */
 export function commandedBody(built: BuiltBody, world: World, options: BodyOptions, subs: readonly SubMindMaker[] = []): HostedBody {
   const { senses, assist, contactIdentity, log, ...layers } = options;
-  const { made, physical } = seated(built, world, { senses, assist, contactIdentity, log }, own => createScriptedMind(own, layers, clockOf(world), subs));
-  const { mind } = made;
-  return Object.assign(commandedOver(physical, mind.body), { drive: (driver, discard) => mind.drive(driver, discard) } satisfies Pick<HostedBody, "drive">);
+  const { handle, parts } = seatMind(built, world, { senses, assist, contactIdentity, log }, (own) => createScriptedMind(own, layers, clockOf(world), subs));
+  const { mind } = handle;
+  return new ScriptedBody({ ...parts, commanded: mind.body }, mind);
 }
 
 /**
@@ -59,10 +73,9 @@ export function bodyHost(built: BuiltBody, world: World, wiring: MindWiring, par
     orders: (senses: Senses) => wiring.orders(senses), ...(wiring.experiment ? { experiment: wiring.experiment } : {}),
     take<M extends MindHandle>(make: (own: OwnBody) => M): M {
       if (physical) throw new Error("a mind takes its body once");
-      const took = seated(built, world, given, make);
-      // A Mind that commands its body through the command layers hands back the body under them.
-      physical = isCommanding(took.made) ? commandedOver(took.physical, took.made.mind.body) : took.physical;
-      return took.made;
+      const { handle, parts } = seatMind(built, world, given, make);
+      physical = new SeatedBody(parts);
+      return handle;
     },
   });
   return { host, dispose: () => physical?.dispose(), taken() {

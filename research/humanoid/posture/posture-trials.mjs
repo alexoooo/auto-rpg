@@ -1490,9 +1490,9 @@ export async function handed({ row, posture, seconds = HANDED_SECONDS, lift = LI
   const command = Object.freeze({ posture: Object.freeze({}), pushes: Object.freeze([]), stance });
   const stand = await placed(posture, { lift, solver, make: (built, world) => stockBody(built, world, { servoSeconds: SERVO_SECONDS }) });
   try {
-    stand.driving.drive(() => command);
+    stand.driving.mind.drive(() => command);
     const downs = [];
-    const seen = watch(stand.world, stand.built, byJoint(body, posture.angles), Math.round(seconds * stand.world.hz), () => downs.push(stand.driving.view.down));
+    const seen = watch(stand.world, stand.built, byJoint(body, posture.angles), Math.round(seconds * stand.world.hz), () => downs.push(stand.driving.commanded.view.down));
     const at = risenAt(downs, stand.world.hz), segments = [...stand.built.segments.values()];
     const centre = centreOfMass({ segments, mass: segments.reduce((sum, segment) => sum + segment.rigid.mass, 0) }).y;
     return {

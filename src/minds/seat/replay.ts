@@ -4,7 +4,7 @@ import type { World } from "../../core/world/world.ts";
 import { requireRecordingIdentity, type RecordingIdentity } from "../../core/world/recording.ts";
 import type { Senses } from "../../core/bodies/senses.ts";
 import type { AssistCeiling } from "../../core/bodies/assist.ts";
-import { physicalBody, type PhysicalBody } from "./physical-body.ts";
+import { SeatedBody, type PhysicalBody } from "./physical-body.ts";
 import { clockSenses } from "../../core/world/senses.ts";
 import { embody } from "./embodiment.ts";
 import { plainHandle } from "../mind.ts";
@@ -39,5 +39,5 @@ export function replayedBody(built: BuiltBody, world: World, log: SheetLog, gran
     for (const request of sheet.configurations) control.configurations.request(request.segment, request.configuration);
     state.steps++;
   } }), { senses, assist: grants.assist });
-  return physicalBody(built, embodied.held, world, embodied.made.holder, embodied.state, embodied.dispose);
+  return new SeatedBody({ built, held: embodied.held, world, holder: embodied.made.holder, commanded: null, memory: embodied.state, dispose: embodied.dispose });
 }

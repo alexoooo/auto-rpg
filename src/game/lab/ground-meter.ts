@@ -15,19 +15,19 @@ export function groundMeter(body: CommandedBody, world: World, steadiness: numbe
     forceImpulse: 0, momentImpulse: 0, forcePeak: 0, momentPeak: 0,
   };
   const sample = () => {
-    const time = body.view.time, ground = body.view.ground, active = !commandsBody(body) && body.holder !== "nobody";
-    if (body.view.down && (state.from === null || state.handback !== null)) {
+    const time = body.commanded.view.time, ground = body.commanded.view.ground, active = !commandsBody(body) && body.holder !== "nobody";
+    if (body.commanded.view.down && (state.from === null || state.handback !== null)) {
       state.from = time; state.takeover = null; state.handback = null; state.falls++;
     }
     if (active && !state.active) { state.takeover ??= time; state.attemptFrom = time; state.controller = body.holder; }
     if (state.from !== null && state.handback === null) state.downSeconds = time - state.from;
     if (active) state.phases[body.holder] = (state.phases[body.holder] ?? 0) + world.dt;
-    if (!active && state.active && !body.view.down && state.from !== null) {
+    if (!active && state.active && !body.commanded.view.down && state.from !== null) {
       state.handback = time - state.from; state.completions.push(state.handback);
       state.attempts.push({ at: state.attemptFrom, seconds: time - state.attemptFrom, controller: state.controller, end: "hand-back" });
     }
     state.active = active;
-    const position = ground?.position ?? (body.view.down ? "between" : "standing"), last = state.trail.at(-1);
+    const position = ground?.position ?? (body.commanded.view.down ? "between" : "standing"), last = state.trail.at(-1);
     if (!last || last.position !== position || last.controller !== body.holder) state.trail.push({ at: time, position, controller: body.holder });
     const force = body.assist.given.force.length(), moment = body.assist.given.moment.length();
     state.forceImpulse += force * world.dt; state.momentImpulse += moment * world.dt;
@@ -43,10 +43,10 @@ export function groundMeter(body: CommandedBody, world: World, steadiness: numbe
       if (state.active) state.attempts.push({ at: state.attemptFrom, seconds: world.time - state.attemptFrom, controller: body.holder, end: "cap" });
     },
     frame() {
-      const ground = body.view.ground;
+      const ground = body.commanded.view.ground;
       const loads = Object.fromEntries(["hand.left", "hand.right", "foot.left", "foot.right"].map(name => [name, ground?.load[indices[name]!] ?? null]));
       const sorted = [...state.completions].sort((a, b) => a - b), middle = sorted.length >> 1;
-      return { time: body.view.time, down: body.view.down, seconds: state.downSeconds, handback: state.handback,
+      return { time: body.commanded.view.time, down: body.commanded.view.down, seconds: state.downSeconds, handback: state.handback,
         controller: body.holder,
         position: ground?.position ?? "standing", loads, steadiness,
         trail: [...state.trail], attempts: [...state.attempts], phases: { ...state.phases },

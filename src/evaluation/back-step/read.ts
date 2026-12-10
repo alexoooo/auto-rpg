@@ -12,7 +12,6 @@ import { foeReach } from "../../minds/option/predictions/exchange/foe.ts";
 import { wrap } from "../../core/math/turn.ts";
 import { centreReading } from "../../control/observation.ts";
 import type { Stances } from "../../skills/framework/profile/profile.ts";
-import type { CommandedBody } from "../../minds/seat/hosted-body.ts";
 import { LANDED, sensedFoe } from "../strike/read.ts";
 import { stepBlows } from "../contest.ts";
 
@@ -151,7 +150,7 @@ type Settling = { readonly sway: Omit<Sway, "down" | "facing">; readonly facing:
  */
 function followSways(duel: Duel): { readonly sways: readonly Sway[]; afterStep(now: number, lost: number): void } {
   const subject = duel.duelists.left, attacker = duel.duelists.right;
-  const view = "view" in subject.body ? (subject.body as CommandedBody).view : null, head = centreReading(subject.built, "head"), theirHead = centreReading(attacker.built, "head");
+  const view = subject.body.commanded?.view ?? null, head = centreReading(subject.built, "head"), theirHead = centreReading(attacker.built, "head");
   const sways: Sway[] = [], settling: Settling[] = [];
   let going: Going | null = null;
   /** Where the two stand now (`Places`); null where the subject has no view or its legs no heading, or it does not see the attacker. */

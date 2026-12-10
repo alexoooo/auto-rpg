@@ -59,7 +59,7 @@ const positionOf = (view) => !view.down ? "standing" : view.ground?.position ?? 
 /** The actor of a played case, the one its drill drills: a bout's left side, a fall's riser, a lone body. */
 /** The actor's body as the physics reads it: a bout's left side, a lone body. */
 const actorOf = (built) => (built.duel?.duelists.left ?? built.combatant ?? built.body)?.built ?? null;
-const actorView = (built) => (built.duel?.duelists.left.body ?? built.combatant?.body ?? built.body?.body ?? null)?.view ?? null;
+const actorView = (built) => (built.duel?.duelists.left.body ?? built.combatant?.body ?? built.body?.body ?? null)?.commanded?.view ?? null;
 
 /** The rates a confirmation plays the cell's cases at, Hz: the game's and a finer one, the worse counting. */
 export const CONFIRM_RATES = Object.freeze([120, 480]);

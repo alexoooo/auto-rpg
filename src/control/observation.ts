@@ -54,8 +54,20 @@ export interface BodyObservation {
   };
 }
 
-/** Physical readings for trusted game code; all fields are overwritten from physics on each read. */
-export function physicalReading(built: ReadBody, down?: () => boolean) {
+/** What trusted game code reads of a body from physics alone. Each read overwrites every field. */
+export interface PhysicalReading {
+  /** The centre of mass, world. */
+  readonly centre: Vector3;
+  /** The centre of the segment aimed at high (`BodySpec.marks`), or the centre of mass where the body has none. */
+  readonly head: Vector3;
+  /** The centre of mass's height over the body's lowest point, m. */
+  height: number;
+  /** Whether the body is down, by its spec's rule (`DownSpec`) unless the reader was given another. */
+  down: boolean;
+}
+
+/** A reader of `built`'s physical reading (`PhysicalReading`): each call reads the body again into the one record it returns. */
+export function physicalReading(built: ReadBody, down?: () => boolean): () => PhysicalReading {
   const upright = uprightness(built), point = new Vector3();
   const head = built.segments.has(built.spec.marks.high) ? centreReading(built, built.spec.marks.high) : null;
   const reading = { centre: new Vector3(), head: new Vector3(), height: 0, down: false };

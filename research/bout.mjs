@@ -33,7 +33,7 @@ const LAST_STEPS = 120, OVER = { force: 0.05, moment: 5 };
  * second taken. Steps after a verdict are not for it: past a fall the ask has no bound.
  */
 function shortfallMeter(duelist, world) {
-  const weight = weightOf(duelist.built, world), { shortfall } = duelist.body.view.stance;
+  const weight = weightOf(duelist.built, world), { shortfall } = duelist.body.commanded.view.stance;
   const force = [], moment = [];
   const mean = (values) => values.reduce((sum, v) => sum + v, 0) / Math.max(1, values.length);
   return {

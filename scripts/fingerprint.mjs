@@ -271,7 +271,7 @@ async function stand(model) {
   const minded = model === "reptile" ? createMind(GAME, stand.built, stand.world, MINDS["option-base"].config, { rules: rulebook("arena"), name: "stand", orders: () => null }) : null;
   const body = minded?.body ?? stockBody(stand.built, stand.world, { servoSeconds: SERVO_SECONDS });
   try {
-    if (!minded) { const skills = standingSkills(body); body.drive(standingDriver(skills), skills.release); }
+    if (!minded) { const skills = standingSkills(body.commanded); body.mind.drive(standingDriver(skills), skills.release); }
     const trace = traceOf([stand.built]);
     for (let i = 0; i < stand.seconds(11); i++) { stand.step(); trace.take(); }
     const pose = trace.digest();

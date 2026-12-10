@@ -81,7 +81,7 @@ function valueOf(trial, variation, tuning, alone) {
 
 /** The facing of `built`'s root about the vertical, as a unit (x, z). */
 function facing(duelist) {
-  const q = duelist.body.view.root.rotation, yaw = Math.atan2(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y));
+  const q = duelist.body.commanded.view.root.rotation, yaw = Math.atan2(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y));
   return [Math.sin(yaw), Math.cos(yaw)];
 }
 
@@ -106,15 +106,15 @@ async function strip(trial, value, names, hz, whole) {
       const cast = castOf(built), me = cast[0], time = built.world.time;
       shapes ??= cast.map((one) => ({ built: one.built, shape: bodyShape(one.built.spec) }));
       // A gait is no action: it acts the whole trial, on its feet or down.
-      const actions = me.minded.skills?.report.actions ?? [], own = whole ? { id: "whole", action: names[1], stage: me.body.view.down ? "down" : "on its feet" } : actions.find((a) => names.includes(a.action));
-      if (first === null && own) { first = own.id; const c = me.body.view.stance.centre; view = { origin: [c.x, c.z], heading: facing(me) }; }
+      const actions = me.minded.skills?.report.actions ?? [], own = whole ? { id: "whole", action: names[1], stage: me.body.commanded.view.down ? "down" : "on its feet" } : actions.find((a) => names.includes(a.action));
+      if (first === null && own) { first = own.id; const c = me.body.commanded.view.stance.centre; view = { origin: [c.x, c.z], heading: facing(me) }; }
       const action = first === null || ended !== null ? undefined : whole ? own : actions.find((a) => a.id === first), acts = action ? `${action.action}:${action.stage ?? action.phase}` : "";
       if (first !== null && !action && ended === null) ended = time;
       const changed = acts !== seen && acts !== "", timed = acts && time >= nextAt, after = ended !== null && AFTER.some((a) => time >= ended + a && time - 1 / (hz ?? 120) < ended + a);
       if (first !== null && (changed || timed || after)) {
         // A gait carries its body off: its frames follow it, across the facing it set off on.
-        if (whole) { const c = me.body.view.stance.centre; view = { origin: [c.x, c.z], heading: view.heading }; }
-        frames.push({ time: +time.toFixed(3), stage: acts || (me.body.view.down ? "down" : "standing"), key: changed || after,
+        if (whole) { const c = me.body.commanded.view.stance.centre; view = { origin: [c.x, c.z], heading: view.heading }; }
+        frames.push({ time: +time.toFixed(3), stage: acts || (me.body.commanded.view.down ? "down" : "standing"), key: changed || after,
           drawn: drawBodies(shapes.map((s, k) => ({ ...s, colour: k === 0 ? [60, 110, 210] : [205, 70, 60] })), view) });
         nextAt = time + EVERY;
       }

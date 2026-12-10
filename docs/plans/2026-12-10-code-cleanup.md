@@ -300,7 +300,7 @@ layers (`src/minds/motor-layers.ts`), the motor (`src/control/motor.ts`) and the
   Mind's (`CommandingMind.body`). What a Mind lets go of as it is shut down is its `shutDown`,
   which its handle calls before it disposes the scope the Mind was built in. `OptionMind.skills`
   is public, so the builder no longer passes the skills out beside the handle.
-- [ ] **1.2 A commanded body is a declared thing** (`src/minds/seat/host.ts`, `hosted-body.ts`,
+- [x] **1.2 A commanded body is a declared thing** (`src/minds/seat/host.ts`, `hosted-body.ts`,
   `physical-body.ts`). `PhysicalBody` gets `readonly commanded: Body | null`, set as it is made
   from `isCommanding(handle)`. `commandedOver`, both `Object.assign` calls and the
   `made.body ? … : …` cast go. `CommandedBody` is `PhysicalBody` with `commanded: Body`;
@@ -310,6 +310,13 @@ layers (`src/minds/motor-layers.ts`), the motor (`src/control/motor.ts`) and the
   (`src/evaluation/back-step/read.ts`, `strike/read.ts`, `fall.ts`, `src/game/lab/actor.ts`)
   ask `body.commanded !== null`; the last two still pass the type check if missed, and then the
   fall's ground meter reads null and the Lab refuses every actor. `seated` is named `seatMind`.
+
+  *Landed.* `physicalBody`, a function that returned a literal of closures, is the class
+  `SeatedBody`, and a scripted body is its subclass with the Mind. `physicalReading` has a
+  declared return type (`PhysicalReading`). The untyped scripts were found by type-checking
+  them once with `checkJs` (a config under `.tmp/`): 112 reads in 19 files that the type
+  checker could name, and 30 more in 12 files found by reading. The research scripts cannot
+  be played from an agent's shell, so theirs are mended by reading alone.
 - [ ] **1.3 A motor takes a command** (`src/control/motor.ts`, `motor-part.ts`,
   `whole-body-motor.ts`, `supported-motor.ts`, `quadruped/paw-motor.ts`):
 

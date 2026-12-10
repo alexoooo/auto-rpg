@@ -339,9 +339,9 @@ export function startLocomotion(actor: Actor, course: Track | Commands, { top, f
   if (isRefused(blowing)) return blowing;
   const meter = startGaitMeter(body.built, world);
   const frame = (): LocomotionFrame => {
-    const s = body.view.stance, time = body.view.time;
+    const s = body.commanded.view.stance, time = body.commanded.view.time;
     return {
-      ...script.frame(time, s.centre.x, s.centre.z), time, heading: report.legs.heading, fallen: body.view.down, walking: report.legs.pace ?? 0,
+      ...script.frame(time, s.centre.x, s.centre.z), time, heading: report.legs.heading, fallen: body.commanded.view.down, walking: report.legs.pace ?? 0,
       speed: hypot(s.velocity.x, s.velocity.z), gait: meter.reading(), wind: blowing.state.force, gusts: blowing.state.count,
     };
   };

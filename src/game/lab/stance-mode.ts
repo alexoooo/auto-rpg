@@ -119,11 +119,11 @@ export function startStance(actor: Actor, pushed?: (segment: BuiltSegment, impul
   if (isRefused(shoving)) return shoving;
 
   const frame = (): StanceFrame => {
-    const s = body.view.stance, height = s.centre.y - s.support.y;
+    const s = body.commanded.view.stance, height = s.centre.y - s.support.y;
     return {
-      time: body.view.time, heading: report.legs.heading, phase: s.phase, strides: s.strides, recoveries: s.recoveries,
+      time: body.commanded.view.time, heading: report.legs.heading, phase: s.phase, strides: s.strides, recoveries: s.recoveries,
       speed: hypot(s.velocity.x, s.velocity.z), height, goal: report.legs.reference === null ? height : report.legs.reference - orders.lower,
-      off: hypot(s.centre.x - s.place.x, s.centre.z - s.place.z), fallen: body.view.down,
+      off: hypot(s.centre.x - s.place.x, s.centre.z - s.place.z), fallen: body.commanded.view.down,
     };
   };
 
@@ -133,7 +133,7 @@ export function startStance(actor: Actor, pushed?: (segment: BuiltSegment, impul
     shove: push,
     capturePointToRef(out) {
       const g = -world.physics.gravity[1];
-      const s = body.view.stance, w = Math.sqrt(g / Math.max(s.centre.y - s.support.y, 0.1));
+      const s = body.commanded.view.stance, w = Math.sqrt(g / Math.max(s.centre.y - s.support.y, 0.1));
       return out.set(s.centre.x + s.velocity.x / w, 0, s.centre.z + s.velocity.z / w);
     },
     dispose() {

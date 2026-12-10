@@ -56,7 +56,7 @@ async function row(count) {
   const young = v8.getHeapSpaceStatistics().find((space) => space.space_name === "new_space").space_size;
   const step = sum(times) / steps, collector = sum(mine.map((c) => c.ms)) / steps;
   return [
-    count, bodies.filter((b) => b.view.down).length, step.toFixed(2), sorted[Math.floor(0.99 * steps)].toFixed(2), sorted.at(-1).toFixed(2),
+    count, bodies.filter((b) => b.commanded.view.down).length, step.toFixed(2), sorted[Math.floor(0.99 * steps)].toFixed(2), sorted.at(-1).toFixed(2),
     (bytes / SAMPLED / MIB).toFixed(2), (bytes / SAMPLED / count / 1024).toFixed(0), (young / MIB).toFixed(0),
     (steps / Math.max(1, scavenges.length)).toFixed(0), scavenges.length ? (sum(scavenges.map((c) => c.ms)) / scavenges.length).toFixed(2) : "-",
     mine.length ? Math.max(...mine.map((c) => c.ms)).toFixed(2) : "-", `${whole.length} (${sum(whole.map((c) => c.ms)).toFixed(0)} ms)`,

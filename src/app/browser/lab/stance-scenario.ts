@@ -99,7 +99,7 @@ export function stanceScenario(scene: Scene): LabScenario {
       if (isRefused(stance)) return stance;
       const recovery = {start:null as number|null,seconds:0,active:false};
       const history = recordHistory(built, puppet, world, HISTORY_SECONDS, (): StanceMoment => {
-        const s = stance.body.view.stance;
+        const s = stance.body.commanded.view.stance;
         stance.capturePointToRef(capture);
         const active=!commandsBody(actor.body);
         if(active && !recovery.active)recovery.start=world.time-world.dt;

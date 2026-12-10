@@ -30,7 +30,7 @@ async function targetFall(job) {
   const { loadoutKey } = await import("../../../src/core/bodies/items/held.ts");
   const probe = { takeover: null, landed: null, slow: null, lie: null };
   const r = await risingTrial(job, { stop(world, _built, actor) {
-    const body = actor.body, g = body.view.ground;
+    const body = actor.body, g = body.commanded.view.ground;
     if (probe.takeover === null && !commandsBody(body) && body.holder !== "nobody") probe.takeover = world.time;
     if (probe.takeover === null || !g) return false;
     if (probe.landed === null && LIES.has(g.raw)) probe.landed = world.time - probe.takeover;
@@ -69,14 +69,14 @@ async function squatStance({ model, held, seed }) {
   const world = lifetime.own(createWorld(await loadEngine()));
   world.physics.addFixedBox([0, -.5, 0], [40, 1, 40]);
   const built = lifetime.own(buildBody(spec, world, placement)), body = lifetime.own(stockBody(built, world, { servoSeconds: .1 }));
-  body.drive(view => ({ posture: guardPosture(spec), pushes: [], stance: { feet: [footOn(spec, "left"), footOn(spec, "right")], centre: null, height: view.standing - .03, heading: 0 } }));
+  body.mind.drive(view => ({ posture: guardPosture(spec), pushes: [], stance: { feet: [footOn(spec, "left"), footOn(spec, "right")], centre: null, height: view.standing - .03, heading: 0 } }));
   const measure = recoveryMeasurement(built, observeBody(built, body.muscles, world, clockSenses(world), { contactPatches: true }));
   let height = null, climbed = null, quiet = 0, verified = null, fell = false;
   while (world.time < 6 && (verified === null || world.time - verified <= STAND_CHECK.standing)) {
     world.step();
     const m = measure(), y = m.observation.centre[1];
     height ??= y;
-    if (climbed === null && y >= .95 * body.view.standing) climbed = world.time;
+    if (climbed === null && y >= .95 * body.commanded.view.standing) climbed = world.time;
     if (verified === null) { quiet = m.ready ? quiet + world.dt : 0; if (quiet + 1e-9 >= STAND_CHECK.quiet) verified = world.time; }
     else if (m.observation.down) fell = true;
   }

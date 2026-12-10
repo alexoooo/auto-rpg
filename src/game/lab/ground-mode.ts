@@ -153,7 +153,7 @@ export function startGround(actor: Actor, address: LabAddress, options: {
     const hub = scope.own(createSenses(world));
     const environment = groundEnvironment(address.ground.level), fixed = addArenaSolids(world.physics, environment.solids);
     for (const collider of fixed) scope.own(collider);
-    const senses = hub.add({ id: "ground-body", side: "ground-body", built: body.built, out: () => false, down: () => body.view.down,
+    const senses = hub.add({ id: "ground-body", side: "ground-body", built: body.built, out: () => false, down: () => body.commanded.view.down,
       ...(environment.solids.length ? { solids: solidSenses(environment.solids) } : {}) });
     const dummy = scope.own(target ? hangDummy(world, target, [0, .5, address.ground.foe!], rulebook("arena")) : null);
     scope.own(dummy ? options.hears?.(dummy.fighter.built) : null);
@@ -177,7 +177,7 @@ export function startGround(actor: Actor, address: LabAddress, options: {
     const roundImpulse = targetImpulse(body.built);
     scope.own(world.afterStep(() => {
       if (address.ground.start !== "shoved") return;
-      const held = state.shoved && check.state.takeover === null && !body.view.down && state.shoves < SHOVED.most && world.time - state.shovedAt! >= SHOVED.again;
+      const held = state.shoved && check.state.takeover === null && !body.commanded.view.down && state.shoves < SHOVED.most && world.time - state.shovedAt! >= SHOVED.again;
       if (!state.shoved && world.time >= SHOVED.first || held) {
         shoving.shove(shoveImpulse(shove.impulse, state.shoves), shove.degrees); state.shoved = true; state.shovedAt = world.time; state.shoves++;
       }
@@ -200,9 +200,9 @@ export function startGround(actor: Actor, address: LabAddress, options: {
         if (state.falls.length >= ROUND_FALLS) { state.status = "round done"; return; }
         state.next = Infinity; state.verdictAt = world.time;
       }
-      if (state.next === Infinity && world.time - state.verdictAt >= ROUND_DOWN && (!commandsBody(body) || body.view.down)) { state.status = "round ended down"; return; }
+      if (state.next === Infinity && world.time - state.verdictAt >= ROUND_DOWN && (!commandsBody(body) || body.commanded.view.down)) { state.status = "round ended down"; return; }
       // The next shove comes once the body is its host's again and on its feet.
-      if (state.next === Infinity && commandsBody(body) && !body.view.down) state.next = world.time + ROUND_REST;
+      if (state.next === Infinity && commandsBody(body) && !body.commanded.view.down) state.next = world.time + ROUND_REST;
       if (state.next !== null && world.time >= state.next) {
         state.next = null; state.shovedAt = world.time; check.reset(); meter.beginFall();
         shoving.shove(roundImpulse, state.falls.length * 360 / ROUND_FALLS);
