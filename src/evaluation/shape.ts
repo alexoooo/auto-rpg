@@ -16,7 +16,12 @@ import { SHAPES, type ShapeName, type ShapeValues } from "./shapes.ts";
 
 export { SHAPES, type ShapeName, type ShapeValues } from "./shapes.ts";
 
-/** Seconds from the start before a shape is read: its body set off. */
+/**
+ * Seconds a body has been told one travel before its shape is read: a person's walk or run is its
+ * steady travel. Its start, its stop and a step to a place are footwork, read by no walk's shape:
+ * a fighter's stance walk takes short quick steps in its guard and strides once it goes steadily:
+ * it is read so, by its pace.
+ */
 const AFTER = 1;
 /**
  * Seconds its travel is averaged over, about a stride: its pace and the way it goes. A walk's
@@ -37,11 +42,11 @@ const TRUNK = ["lowerTrunk", "upperTrunk"] as const, HAND = (side: string) => `h
 
 /**
  * **A shape reader** of `body` travelling at `pace` (m/s, its low and high: a motion's, `SHAPES`), its travel averaged over a stride (`TRAVEL`),
- * read after each step (`step`, the world's seconds, and whether the body is told to travel: a
- * shape is a walk's or a run's as asked, never a shove's catch steps or a stop's) and summed up (`values`). Null where the body has no trunk, hands and knees by those names: a shape it does not
+ * read after each step (`step`, the world's seconds, and the travel the body is told, its kind, pace and gait, none where it is told none: a
+ * shape is a walk's or a run's as asked and held `AFTER` s, never a shove's catch steps, a start or a stop) and summed up (`values`). Null where the body has no trunk, hands and knees by those names: a shape it does not
  * read.
  */
-export function shapeReader(body: ReadBody, hz: number, pace: readonly [number, number]): { step(time: number, travelling: boolean): void; values(): ShapeValues } | null {
+export function shapeReader(body: ReadBody, hz: number, pace: readonly [number, number]): { step(time: number, told: string | null): void; values(): ShapeValues } | null {
   const feet = footStatesOf(body), trunk = TRUNK.map((name) => body.segments.get(name)), sides = ["left", "right"] as const;
   const hands = sides.map((side) => body.segments.get(HAND(side))), knees = sides.map((side) => body.joints.get(KNEE(side)));
   if (feet.length !== 2 || trunk.some((s) => !s) || hands.some((s) => !s) || knees.some((j) => !j)) return null;
@@ -50,17 +55,18 @@ export function shapeReader(body: ReadBody, hz: number, pace: readonly [number, 
   const touching = (side: "left" | "right") => feet.find((f) => f.side === side)!.contactParts.some((part) =>
     part.chain.every((joint) => joint.attached()) && body.physics.contactsOf(part.segment.body).some((contact) => groundContact(contact, .5)));
   const off = { left: 0, right: 0 }, kneeMost = { left: 0, right: 0 };
-  let time = 0, flight = 0, both = 0, lean = 0, landed = 0, lead = 0, landings = 0, knee = 0, stances = 0, stepped = 0, steps = 0, lastLanding = -Infinity, readSince = Infinity;
+  let time = 0, flight = 0, both = 0, lean = 0, landed = 0, lead = 0, landings = 0, knee = 0, stances = 0, stepped = 0, steps = 0, lastLanding = -Infinity, readSince = Infinity, was: string | null = null, toldAt = 0;
   // The correlation's sums: the hands' fore-and-aft difference against the feet's, opposite.
   let n = 0, sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0;
   const along = (v: Vector3, dx: number, dz: number) => v.x * dx + v.z * dz;
   return {
-    step(now, travelling) {
+    step(now, told) {
+      if (told !== was) { was = told; toldAt = now; }
       massCentreToRef(parts, mass, centre, work, velocity);
       const share = Math.min(1, 1 / (hz * TRAVEL));
       travel.x += (velocity.x - travel.x) * share; travel.z += (velocity.z - travel.z) * share;
       const speed = hypot(travel.x, travel.z), on = { left: touching("left"), right: touching("right") };
-      const reading = travelling && now >= AFTER && speed >= pace[0] && speed <= pace[1] && !upright.fallen();
+      const reading = told !== null && now - toldAt >= AFTER && speed >= pace[0] && speed <= pace[1] && !upright.fallen();
       if (!reading) readSince = Infinity;
       else readSince = Math.min(readSince, now);
       if (reading) {
