@@ -66,11 +66,29 @@ export interface EndReading {
 }
 
 /**
+ * **A support reader** (`supportReader`): what bears a body on its ends as it last read them
+ * (`state`: the centre of mass, its velocity and each end in the order given), and `read`, which
+ * reads them again from the body.
+ */
+export interface SupportReader {
+  readonly state: {
+    readonly centre: Vector3;
+    readonly velocity: Vector3;
+    readonly endpoints: EndReading[];
+  };
+  read(): void;
+}
+
+/**
  * **What bears a body on its `endpoints`**, read when asked (`read`): its centre of mass and
  * velocity, and each end as it bears (`EndReading`), a contact counted where it pushes within
  * `supportNormal` of up.
  */
-export function supportReader(built: ReadBody, endpoints: readonly SupportEndpoint[], response: Pick<Response, "supportNormal" | "contactMargin">) {
+export function supportReader(
+  built: ReadBody,
+  endpoints: readonly SupportEndpoint[],
+  response: Pick<Response, "supportNormal" | "contactMargin">,
+): SupportReader {
   const definitions = endpoints.map(e => {
     const segment = built.segments.get(e.segment), point = segment?.spec.points?.[e.point]?.value;
     if (!segment || !point) throw new Error(`unknown support endpoint ${e.segment}/${e.point}`);

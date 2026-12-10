@@ -3,10 +3,13 @@ import { standingHeight } from "../support.ts";
 import type { BodyControl } from "../../core/bodies/body-control.ts";
 import { Quaternion, Vector3 } from "../../core/math/vector.ts";
 import type { MotorPart } from "../motor-part.ts";
-import { NO_PATHS, NO_PUSHES, UNREACHABLE, type Carrying, type FreedomPath, type MotorBody, type MotorCommand, type MotorOptions, type MotorUnmet } from "../motor.ts";
+import {
+  NO_PATHS, NO_PUSHES, UNREACHABLE,
+  type Carrying, type FreedomPath, type MotorBody, type MotorCommand, type MotorOptions, type MotorUnmet,
+} from "../motor.ts";
 import { CommandedEffectors, effectorTracker } from "../effector-tracker.ts";
 import { servoAsk, servoSolve } from "../servo.ts";
-import { supportedMotor, type SupportGoal } from "../supported-motor.ts";
+import { supportedMotor, type SupportedCommand, type SupportGoal } from "../supported-motor.ts";
 import { atan2 } from "../../core/math/real.ts";
 import { angularMomentumToRef, partsOn, turnOfToRef } from "../../core/bodies/read-motion.ts";
 import { deepFreeze } from "../../core/state.ts";
@@ -34,46 +37,81 @@ const PAW_GOALS = Object.freeze(["effectors", "support", "paths"] as const);
  */
 function pawMotor(body: MotorBody, options: MotorOptions): Carrying<"effectors" | "support" | "paths"> {
   const { built, muscles } = body;
-  const endpoints = pawEndpoints(built), reader = pawReader(built), names = endpoints.map((end) => end.segment);
+  const endpoints = pawEndpoints(built);
+  const reader = pawReader(built);
+  const names = endpoints.map((end) => end.segment);
   const supported = supportedMotor({ built, muscles, assist: options.assist }, endpoints, PAW_SUPPORT, reader);
-  const root = supported.root, tracker = effectorTracker(built, root, { seedActual: true });
+  const root = supported.root;
+  const tracker = effectorTracker(built, root, { seedActual: true });
   const commanded = new CommandedEffectors(tracker);
-  const channels = muscles.channels, freedoms = channels.length;
+  const channels = muscles.channels;
+  const freedoms = channels.length;
   const unmet: MotorUnmet = { pushes: new Uint8Array(freedoms), points: 0 };
   const state = { pose: options.posture, pushes: NO_PUSHES, paths: NO_PATHS, goal: null as SupportGoal | null, sequence: -1,
     commanded: commanded.goals, motor: supported.state, tracker: tracker.state, unmet };
-  const parts = partsOn(built), turn = new Quaternion(), front = new Vector3(), forward = new Vector3(0, 0, 1);
+  const parts = partsOn(built);
+  const turn = new Quaternion();
+  const front = new Vector3();
+  const forward = new Vector3(0, 0, 1);
   const work = { offset: new Vector3(), motion: new Vector3(), local: new Vector3(), turn: new Quaternion() };
   const zero = (): StanceEnd["asked"] => ({ at: new Vector3(), force: new Vector3(), moment: new Vector3() });
   const ends: Record<string, StanceEnd> = Object.fromEntries(endpoints.map((end, i) => {
-    const paw = reader.state.endpoints[i]!, asked = zero();
+    const paw = reader.state.endpoints[i]!;
+    const asked = zero();
     return [end.segment, { middle: paw.at, get touching() { return paw.contact; }, asked }];
   }));
   const reading = {
-    centre: reader.state.centre, velocity: reader.state.velocity, momentum: new Vector3(), support: new Vector3(), facing: 0, ends,
-    place: new Vector3(), plan: new Vector3(), planVelocity: new Vector3(), phase: "stand" as StanceReading["phase"], own: null, recoveries: 0, strides: 0,
-    pace: [0, 0] as [number, number], shortfall: supported.state.shortfall,
+    centre: reader.state.centre,
+    velocity: reader.state.velocity,
+    momentum: new Vector3(),
+    support: new Vector3(),
+    facing: 0,
+    ends,
+    place: new Vector3(),
+    plan: new Vector3(),
+    planVelocity: new Vector3(),
+    phase: "stand" as StanceReading["phase"],
+    own: null,
+    recoveries: 0,
+    strides: 0,
+    pace: [0, 0] as [number, number],
+    shortfall: supported.state.shortfall,
   };
   /** Channel `i`'s path this step (`FreedomPath`), where one carries it. */
   const path = (i: number): FreedomPath | undefined => state.paths[channels[i]!.name];
-  const along = (i: number): readonly [number, number, number] | undefined => { const p = path(i); return p ? [p.angle, p.rate, p.acceleration] : undefined; };
+  const along = (i: number): readonly [number, number, number] | undefined => {
+    const p = path(i);
+    return p ? [p.angle, p.rate, p.acceleration] : undefined;
+  };
   const read = (): void => {
     supported.read();
-    turnOfToRef(root, turn); forward.applyRotationQuaternionToRef(turn, front);
+    turnOfToRef(root, turn);
+    forward.applyRotationQuaternionToRef(turn, front);
     reading.facing = atan2(front.x, front.z);
-    angularMomentumToRef(parts().segments, reading.centre, reading.velocity, reading.momentum, work.offset, work.motion, work.local, work.turn);
+    const segments = parts().segments;
+    angularMomentumToRef(segments, reading.centre, reading.velocity, reading.momentum, work.offset, work.motion, work.local, work.turn);
     let touching = 0;
     reading.support.setAll(0);
-    for (const paw of reader.state.endpoints) if (paw.contact) { reading.support.addInPlace(paw.at); touching++; }
+    for (const paw of reader.state.endpoints) if (paw.contact) {
+      reading.support.addInPlace(paw.at);
+      touching++;
+    }
     if (touching) reading.support.scaleInPlace(1 / touching); else reading.support.copyFrom(reading.centre);
     const goal = state.goal;
     if (goal) {
-      reading.place.set(goal.centre[0], 0, goal.centre[2]); reading.plan.set(...goal.centre); reading.planVelocity.set(...goal.velocity);
-      reading.pace[0] = goal.velocity[0]; reading.pace[1] = goal.velocity[2];
+      reading.place.set(goal.centre[0], 0, goal.centre[2]);
+      reading.plan.set(...goal.centre);
+      reading.planVelocity.set(...goal.velocity);
+      reading.pace[0] = goal.velocity[0];
+      reading.pace[1] = goal.velocity[2];
       reading.phase = goal.ends.every((end) => end.bearing) ? "stand" : "swing";
     } else {
-      reading.place.copyFrom(reading.centre); reading.plan.copyFrom(reading.centre); reading.planVelocity.setAll(0);
-      reading.pace[0] = 0; reading.pace[1] = 0; reading.phase = "stand";
+      reading.place.copyFrom(reading.centre);
+      reading.plan.copyFrom(reading.centre);
+      reading.planVelocity.setAll(0);
+      reading.pace[0] = 0;
+      reading.pace[1] = 0;
+      reading.phase = "stand";
     }
   };
   /** Takes `command`'s goals in place of those before. */
@@ -93,21 +131,30 @@ function pawMotor(body: MotorBody, options: MotorOptions): Carrying<"effectors" 
   };
   /** Drives the muscles a step toward the goals it holds. */
   const drive = (command: BodyControl, dt: number): void => {
-    const goal = state.goal, pushes = state.pushes;
+    const goal = state.goal;
+    const pushes = state.pushes;
     unmet.pushes.fill(0);
     if (goal) {
       goal.ends.forEach((end, i) => { if (end.swing) tracker.reach(names[i]!, end.swing); else tracker.release(names[i]!); });
       const tracked = tracker.step(muscles, state.pose, dt);
       // A support's solve drives every freedom: a push asked beside it is not carried out.
       for (const push of pushes) unmet.pushes[muscles.channel(push.channel)] = 1;
-      supported.control({ centre: goal.centre, velocity: goal.velocity, rotation: goal.rotation, endpoints: goal.ends, posture: state.pose }, command, dt,
+      const asked: SupportedCommand = {
+        centre: goal.centre,
+        velocity: goal.velocity,
+        rotation: goal.rotation,
+        endpoints: goal.ends,
+        posture: state.pose,
+      };
+      supported.control(asked, command, dt,
         (i) => along(i) ?? tracked(i), goal.hold ? PAW_SUPPORT : PAW_TRAVEL,
         (i) => path(i)?.seconds ?? tracker.response(channels[i]!.name), (i) => tracker.firm(i));
       return;
     }
     const tracked = tracker.step(muscles, state.pose, dt);
     const work = servoAsk(muscles, command.muscles, (i) => {
-      const name = channels[i]!.name, push = pushes.find((p) => p.channel === name);
+      const name = channels[i]!.name;
+      const push = pushes.find((p) => p.channel === name);
       if (!push) return path(i)?.angle ?? tracked(i)?.[0] ?? state.pose[name] ?? 0;
       command.muscles.velocity[i] = push.speed ?? push.sense * UNREACHABLE;
       command.muscles.activation[i] = push.level;
