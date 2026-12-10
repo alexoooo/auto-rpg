@@ -44,13 +44,19 @@ function downRule(built: ReadBody, spec: DownSpec, standing: number, height: () 
   switch (spec.kind) {
     case "asked": case "touch": {
       const fallen = spec.fallen.value;
-      return (asked = standing, posed = false) => Math.min(posed ? Math.max(asked, standing - fallen) : asked, standing) - height() > fallen;
+      return (asked = standing, posed = false) => {
+        const held = posed ? Math.max(asked, standing - fallen) : asked;
+        return Math.min(held, standing) - height() > fallen;
+      };
     }
     case "low": {
       const root = built.segments.get(spec.root);
       if (!root) throw new Error(`${built.spec.model} has no ${spec.root} to read its tilt by`);
-      const least = spec.up.value, low = standing * spec.height.value;
-      const turn = new Quaternion(), up = new Vector3(), vertical = new Vector3(0, 1, 0);
+      const least = spec.up.value;
+      const low = standing * spec.height.value;
+      const turn = new Quaternion();
+      const up = new Vector3();
+      const vertical = new Vector3(0, 1, 0);
       return () => {
         turnOfToRef(root, turn);
         vertical.applyRotationQuaternionToRef(turn, up);
@@ -62,7 +68,9 @@ function downRule(built: ReadBody, spec: DownSpec, standing: number, height: () 
 }
 
 /** `spec`'s rule of when a fight reads `built` down, from its own `down` and its `clearance`. */
-function fallenRule(built: ReadBody, spec: DownSpec, down: Uprightness["down"], clearance: Uprightness["clearance"]): Uprightness["fallen"] {
+function fallenRule(
+  built: ReadBody, spec: DownSpec, down: Uprightness["down"], clearance: Uprightness["clearance"],
+): Uprightness["fallen"] {
   switch (spec.kind) {
     case "asked": case "low": return () => down();
     case "touch": {
@@ -88,13 +96,19 @@ interface Low {
   readonly radius: number;
 }
 
-/** The points a shape's lowest is among, whichever way it is turned, and its fastest when it turns: a capsule's two ends, a sphere's centre, a box's corners, a hull's points. */
+/**
+ * The points a shape's lowest is among, whichever way it is turned, and its fastest when it turns:
+ * a capsule's two ends, a sphere's centre, a box's corners, a hull's points.
+ */
 export function lowsOf(shape: ShapeSpec, frame: SegmentFrame): Low[] {
   switch (shape.kind) {
     case "capsule": return [{ at: shape.from.value, radius: shape.radius.value }, { at: shape.to.value, radius: shape.radius.value }];
     case "sphere": return [{ at: shape.centre.value, radius: shape.radius.value }];
     case "box": {
-      const centre = shape.centre.value, size = shape.size.value, { x, y, z } = frame, lows: Low[] = [];
+      const centre = shape.centre.value;
+      const size = shape.size.value;
+      const { x, y, z } = frame;
+      const lows: Low[] = [];
       for (const sx of [-0.5, 0.5]) for (const sy of [-0.5, 0.5]) for (const sz of [-0.5, 0.5]) {
         const at = (k: 0 | 1 | 2): number => centre[k] + sx * size[0] * x[k] + sy * size[1] * y[k] + sz * size[2] * z[k];
         lows.push({ at: [at(0), at(1), at(2)], radius: 0 });
@@ -121,9 +135,14 @@ interface Part {
   readonly lows: Float64Array;
 }
 
-/** The height of (`vx`, `vy`, `vz`) turned by (`qx`, `qy`, `qz`, `qw`): the y `Vector3.applyRotationQuaternionToRef` writes, its sums in its order. */
+/**
+ * The height of (`vx`, `vy`, `vz`) turned by (`qx`, `qy`, `qz`, `qw`): the y
+ * `Vector3.applyRotationQuaternionToRef` writes, its sums in its order.
+ */
 function turnedY(qx: number, qy: number, qz: number, qw: number, vx: number, vy: number, vz: number): number {
-  const tx = 2 * (qy * vz - qz * vy), ty = 2 * (qz * vx - qx * vz), tz = 2 * (qx * vy - qy * vx);
+  const tx = 2 * (qy * vz - qz * vy);
+  const ty = 2 * (qz * vx - qx * vz);
+  const tz = 2 * (qx * vy - qy * vx);
   return vy + qw * ty + qz * tx - qx * tz;
 }
 
@@ -147,14 +166,23 @@ export function uprightness(built: ReadBody): Uprightness {
 }
 
 function readUprightness(built: ReadBody): Uprightness {
-  let mass = 0, moment = 0, lowest = Infinity;
+  let mass = 0;
+  let moment = 0;
+  let lowest = Infinity;
   const parts: Part[] = [];
   for (const segment of built.segments.values()) {
-    const origin = segment.frame.origin, centre = segment.rigid.centre, lows = lowsOf(segment.spec.shape, segment.frame);
+    const origin = segment.frame.origin;
+    const centre = segment.rigid.centre;
+    const lows = lowsOf(segment.spec.shape, segment.frame);
     const from = (p: Vec3): Vector3 => new Vector3(p[0] - origin[0], p[1] - origin[1], p[2] - origin[2]);
     const packed = (points: readonly Low[]): Float64Array => {
       const made = new Float64Array(4 * points.length);
-      points.forEach((low, k) => { made[4 * k] = low.at[0] - origin[0]; made[4 * k + 1] = low.at[1] - origin[1]; made[4 * k + 2] = low.at[2] - origin[2]; made[4 * k + 3] = low.radius; });
+      points.forEach((low, k) => {
+        made[4 * k] = low.at[0] - origin[0];
+        made[4 * k + 1] = low.at[1] - origin[1];
+        made[4 * k + 2] = low.at[2] - origin[2];
+        made[4 * k + 3] = low.radius;
+      });
       return made;
     };
     mass += segment.rigid.mass;
@@ -176,7 +204,8 @@ function readUprightness(built: ReadBody): Uprightness {
    * The pose `levels` were read in: each part's position and turn, seven numbers a part,
    * and the points it read (`Part.lows`, by its hand's pose). A read in that pose answers them again.
    */
-  const pose = new Float64Array(parts.length * POSE), lows: (Float64Array | null)[] = parts.map(() => null);
+  const pose = new Float64Array(parts.length * POSE);
+  const lows: (Float64Array | null)[] = parts.map(() => null);
   /** The parts on the body as `levels` were read (`partsOn`), and which of `parts` are off it: a part cut off is not the body's. */
   const on = partsOn(built);
   let kept = on();
@@ -185,7 +214,9 @@ function readUprightness(built: ReadBody): Uprightness {
   const partLow = new Float64Array(parts.length);
   const samePose = (): boolean => {
     for (let k = 0, i = 0; k < parts.length; k++, i += POSE) {
-      const part = parts[k]!, p = part.segment.pose.position, q = part.segment.pose.rotation;
+      const part = parts[k]!;
+      const p = part.segment.pose.position;
+      const q = part.segment.pose.rotation;
       if (lows[k] !== part.lows || pose[i] !== p.x || pose[i + 1] !== p.y || pose[i + 2] !== p.z
         || pose[i + 3] !== q.x || pose[i + 4] !== q.y || pose[i + 5] !== q.z || pose[i + 6] !== q.w) return false;
     }
@@ -199,17 +230,33 @@ function readUprightness(built: ReadBody): Uprightness {
       pose.fill(NaN);
     }
     if (samePose()) return levels;
-    let high = 0, low = Infinity;
+    let high = 0;
+    let low = Infinity;
     for (let k = 0, i = 0; k < parts.length; k++, i += POSE) {
       if (off[k]) continue;
-      const part = parts[k]!, { position: p, rotation: q } = part.segment.pose, points = part.lows;
-      pose[i] = p.x; pose[i + 1] = p.y; pose[i + 2] = p.z; pose[i + 3] = q.x; pose[i + 4] = q.y; pose[i + 5] = q.z; pose[i + 6] = q.w;
+      const part = parts[k]!;
+      const { position: p, rotation: q } = part.segment.pose;
+      const points = part.lows;
+      pose[i] = p.x;
+      pose[i + 1] = p.y;
+      pose[i + 2] = p.z;
+      pose[i + 3] = q.x;
+      pose[i + 4] = q.y;
+      pose[i + 5] = q.z;
+      pose[i + 6] = q.w;
       lows[k] = points;
       turnOfToRef(part.segment, turn);
-      const qx = turn.x, qy = turn.y, qz = turn.z, qw = turn.w, c = part.centre;
+      const qx = turn.x;
+      const qy = turn.y;
+      const qz = turn.z;
+      const qw = turn.w;
+      const c = part.centre;
       high += part.mass * (turnedY(qx, qy, qz, qw, c.x, c.y, c.z) + p.y);
       let own = Infinity;
-      for (let n = 0; n < points.length; n += 4) own = Math.min(own, turnedY(qx, qy, qz, qw, points[n]!, points[n + 1]!, points[n + 2]!) + p.y - points[n + 3]!);
+      for (let n = 0; n < points.length; n += 4) {
+        const y = turnedY(qx, qy, qz, qw, points[n]!, points[n + 1]!, points[n + 2]!);
+        own = Math.min(own, y + p.y - points[n + 3]!);
+      }
       partLow[k] = own;
       low = Math.min(low, own);
     }

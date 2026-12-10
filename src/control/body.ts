@@ -47,7 +47,10 @@ export interface Body {
   readonly assist: AssistReading;
   /** The steps between a decision and motor control carrying it out (`OwnBody.delay`). */
   readonly delay: number;
-  /** What a contact with another physics body is read as (`OwnBody.contactIdentity`), where the body is told; a skill that reads a touch of its own reads it so. */
+  /**
+   * What a contact with another physics body is read as (`OwnBody.contactIdentity`), where the body
+   * is told; a skill that reads a touch of its own reads it so.
+   */
   readonly contactIdentity?: ContactIdentity;
   /** Observe completed physics intervals after effector feedback is sampled, at full level under any holder (`CommandLayers.observe`). */
   afterPhysics(listener: (step: number, time: number) => void): () => void;
@@ -98,14 +101,18 @@ export function checkCommand(command: BodyCommand, motor: Carrying<"effectors">,
   // A motor asked a speed or level that is not a number would leave its body's island to the
   // engine, which gives it up. An unbounded speed is directional (`MusclePush`).
   for (const push of command.pushes) {
-    if (!Number.isFinite(push.level) || Number.isNaN(push.speed)) throw new Error(`a push on ${push.channel} needs a finite level and a speed`);
+    if (!Number.isFinite(push.level) || Number.isNaN(push.speed)) {
+      throw new Error(`a push on ${push.channel} needs a finite level and a speed`);
+    }
   }
   const refused = uncarried(command, motor);
   if (refused) throw new Error(`the command layers' motor carries no ${refused}`);
   for (const task of command.points ?? []) {
     if (command.effectors?.[task.segment]) throw new Error(`two controllers own ${task.segment}`);
     const chain = motor.effectors.find((model) => model.segment === task.segment)?.channels ?? [];
-    if (command.pushes.some((push) => chain.includes(push.channel))) throw new Error(`a push on ${task.segment}'s chain while its point is driven`);
+    if (command.pushes.some((push) => chain.includes(push.channel))) {
+      throw new Error(`a push on ${task.segment}'s chain while its point is driven`);
+    }
     if (bearsOn(command, spec, task.segment)) throw new Error(`two controllers own ${task.segment}`);
     if (!task.accel && !task.spin) throw new Error(`a point driven on ${task.segment} needs an acceleration or a spin`);
     const numbers = [...task.accel ?? [], ...task.spin ?? []];
@@ -124,6 +131,16 @@ function uncarried(command: BodyCommand, motor: Carrying<"effectors">): string |
 }
 
 /** **What a body shows the mind that commands it**, read at the start of each control step from the step before. */
+/**
+ * **An effector as a body sees it** (`BodyView.effectors`): its named points and its turn, in the
+ * body frame, and its trusted detached touch where the body reads it.
+ */
+export interface EffectorView {
+  readonly points: Readonly<Record<string, Vector3>>;
+  readonly rotation: Quaternion;
+  readonly feedback?: EffectorFeedback;
+}
+
 export interface BodyView {
   /** Every segment's current physical pose, world coordinates. */
   readonly segments: Readonly<Record<string, { readonly position: Vector3; readonly rotation: Quaternion;
@@ -133,7 +150,7 @@ export interface BodyView {
    * turn, in the body frame where its goal is set, with its trusted detached touch when the body
    * reads it (`LayerOptions.feedback`).
    */
-  readonly effectors: Readonly<Record<string, { readonly points: Readonly<Record<string, Vector3>>; readonly rotation: Quaternion; readonly feedback?: EffectorFeedback }>>;
+  readonly effectors: Readonly<Record<string, EffectorView>>;
   /** Each configurable segment: its applied configuration and the one last requested. */
   readonly configurations: Readonly<Record<string, { readonly applied: ConfigurationName; readonly requested: ConfigurationName }>>;
   /** Seconds of the world's clock. */
@@ -157,7 +174,10 @@ export interface BodyView {
    * `intoFrameToRef`.
    */
   readonly root: Frame;
-  /** The head's centre of mass, world, the segment another body aims high at (`BodySpec.marks`): where a strike's reach is measured from (`placedReach`, `src/skills/reach/arm-reach.ts`). */
+  /**
+   * The head's centre of mass, world, the segment another body aims high at (`BodySpec.marks`):
+   * where a strike's reach is measured from (`placedReach`, `src/skills/reach/arm-reach.ts`).
+   */
   readonly head: Vector3;
   /** The centre of mass, the stance's support, and what the stance last asked (`StanceReading`). */
   readonly stance: StanceReading;

@@ -7,7 +7,10 @@ import { motionAtToRef, pointOfToRef } from "../core/bodies/read-motion.ts";
 import type { BodyRef, ReadBody } from "../core/bodies/read-body.ts";
 
 export interface EffectorContact {
-  readonly target: ContactTarget; readonly point: Vec3; readonly normal: Vec3; readonly impulse: number;
+  readonly target: ContactTarget;
+  readonly point: Vec3;
+  readonly normal: Vec3;
+  readonly impulse: number;
   /** Stable detached identity for external fixed colliders or objects without a semantic target id. */
   readonly key?: string;
 }
@@ -55,7 +58,8 @@ export interface EffectorFeedbackReader {
  * hang from it (a jaw from its head), read as its own.
  */
 export function effectorFeedback(built: ReadBody, segments: readonly string[], identity?: ContactIdentity,
-  external?: (segment: string) => readonly EffectorContact[], points?: Readonly<Record<string, { readonly point: string; readonly regions?: readonly string[] }>>,
+  external?: (segment: string) => readonly EffectorContact[],
+  points?: Readonly<Record<string, { readonly point: string; readonly regions?: readonly string[] }>>,
   hung?: (segment: string) => readonly string[]): EffectorFeedbackReader {
   const make = () => ({ point: [0, 0, 0] as [number, number, number], velocity: [0, 0, 0] as [number, number, number],
     pairs: [] as EffectorContactPair[], episodes: new Map<string, boolean>(), completedStep: -1,
@@ -66,7 +70,8 @@ export function effectorFeedback(built: ReadBody, segments: readonly string[], i
   const parts = segments.map(name => {
     const segment = built.segments.get(name);
     if (!segment) throw new Error(`no feedback segment ${name}`);
-    const declared = rigidPoints(built.spec, segment.spec), point = declared.get(points?.[name]?.point ?? effectorAim(built.spec, name))?.value;
+    const declared = rigidPoints(built.spec, segment.spec);
+    const point = declared.get(points?.[name]?.point ?? effectorAim(built.spec, name))?.value;
     if (!point) throw new Error(`no feedback point ${name}`);
     const regions = points?.[name]?.regions;
     const shapes = regions && segment.rigid.owners.flatMap((owner, i) =>
@@ -77,10 +82,14 @@ export function effectorFeedback(built: ReadBody, segments: readonly string[], i
       return part.body;
     });
     const aim = segment.spec.configurations?.aim;
-    const posedPoints = aim && Object.fromEntries(Object.entries(aim).map(([configuration, name]) => [configuration, declared.get(name)?.value ?? point]));
+    const posedPoints = aim && Object.fromEntries(Object.entries(aim).map(([configuration, name]) => {
+      return [configuration, declared.get(name)?.value ?? point];
+    }));
     return { name, segment, point, shapes, posedPoints, bodies: [segment.body, ...carried] };
   });
-  const point = new Vector3(), velocity = new Vector3(), spin = new Vector3();
+  const point = new Vector3();
+  const velocity = new Vector3();
+  const spin = new Vector3();
   const present = new Map<string, EffectorContactPair>();
   const targetKey = (target: ContactTarget): string => {
     switch (target.kind) {
@@ -90,7 +99,10 @@ export function effectorFeedback(built: ReadBody, segments: readonly string[], i
         if (target.id === undefined) throw new Error("an external world contact needs a stable key");
         return JSON.stringify(["world", target.id]);
       }
-      default: { const never: never = target; throw new Error(`unknown contact target ${never}`); }
+      default: {
+        const never: never = target;
+        throw new Error(`unknown contact target ${never}`);
+      }
     }
   };
   return { state, read(completedStep?: number) {
@@ -100,7 +112,8 @@ export function effectorFeedback(built: ReadBody, segments: readonly string[], i
       if (completedStep !== undefined) out.completedStep = completedStep;
       present.clear();
       const observe = (key: string, target: ContactTarget, at: Vec3, normal: Vec3, impulse: number) => {
-        const previous = present.get(key), total = (previous?.impulse ?? 0) + impulse;
+        const previous = present.get(key);
+        const total = (previous?.impulse ?? 0) + impulse;
         const strongest = previous && previous.impulse >= impulse ? previous : { point: at, normal };
         present.set(key, { key, target: { ...target }, point: [...strongest.point], normal: [...strongest.normal],
           impulse: total, loaded: total > 0, onset: total > 0 && !out.episodes.get(key) });
@@ -110,10 +123,20 @@ export function effectorFeedback(built: ReadBody, segments: readonly string[], i
         ? item.posedPoints[configuration]! : item.point;
       pointOfToRef(item.segment, posed, point);
       motionAtToRef(item.segment, point, velocity, spin);
-      out.point[0] = point.x; out.point[1] = point.y; out.point[2] = point.z;
-      out.velocity[0] = velocity.x; out.velocity[1] = velocity.y; out.velocity[2] = velocity.z;
-      out.impulse = 0; out.contactPoint = null; if (identity || external) out.contact = null;
-      if (points) { out.obstructed = false; out.obstruction = null; out.contacts!.length = 0; }
+      out.point[0] = point.x;
+      out.point[1] = point.y;
+      out.point[2] = point.z;
+      out.velocity[0] = velocity.x;
+      out.velocity[1] = velocity.y;
+      out.velocity[2] = velocity.z;
+      out.impulse = 0;
+      out.contactPoint = null;
+      if (identity || external) out.contact = null;
+      if (points) {
+        out.obstructed = false;
+        out.obstruction = null;
+        out.contacts!.length = 0;
+      }
       let strongest = 0;
       for (let b = 0; b < item.bodies.length; b++) for (const contact of built.physics.contactsOf(item.bodies[b]!)) {
         if (contact.other && own.has(contact.other)) continue;
@@ -133,7 +156,10 @@ export function effectorFeedback(built: ReadBody, segments: readonly string[], i
         }
         for (const pair of pairs) {
           out.impulse += pair.impulse;
-          if (pair.impulse > strongest) { strongest = pair.impulse; out.contactPoint = [...pair.point]; }
+          if (pair.impulse > strongest) {
+            strongest = pair.impulse;
+            out.contactPoint = [...pair.point];
+          }
           const target = permitted;
           if (target && pair.impulse > (out.contact?.impulse ?? 0))
             out.contact = { target: { ...target }, point: [...pair.point], normal: [...pair.normal], impulse: pair.impulse };
@@ -141,11 +167,15 @@ export function effectorFeedback(built: ReadBody, segments: readonly string[], i
       }
       for (const contact of external?.(item.name) ?? []) {
         if (contact.impulse < 0 || !Number.isFinite(contact.impulse)) continue;
-        observe(JSON.stringify([item.name, contact.key ?? targetKey(contact.target)]), contact.target, contact.point, contact.normal, contact.impulse);
+        const key = JSON.stringify([item.name, contact.key ?? targetKey(contact.target)]);
+        observe(key, contact.target, contact.point, contact.normal, contact.impulse);
         if (!(contact.impulse > 0)) continue;
         if (points) out.contacts!.push({ ...contact.target });
         out.impulse += contact.impulse;
-        if (contact.impulse > strongest) { strongest = contact.impulse; out.contactPoint = [...contact.point]; }
+        if (contact.impulse > strongest) {
+          strongest = contact.impulse;
+          out.contactPoint = [...contact.point];
+        }
         if (contact.impulse > (out.contact?.impulse ?? 0))
           out.contact = { ...contact, target: { ...contact.target }, point: [...contact.point], normal: [...contact.normal] };
       }

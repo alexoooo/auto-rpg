@@ -4,7 +4,7 @@ import type { OwnBody } from "../core/bodies/own-body.ts";
 import { NOTHING_SENSED, type Senses } from "../core/bodies/senses.ts";
 import type { ReadBody, ReadSegment } from "../core/bodies/read-body.ts";
 import { dot } from "../core/bodies/spec/vec.ts";
-import type { BodyView, PointMotion } from "./body.ts";
+import type { BodyView, EffectorView, PointMotion } from "./body.ts";
 import type { EffectorFeedback } from "./effector-feedback.ts";
 import { groundReading, type GroundReader } from "./ground-reading.ts";
 import { uprightness, type Uprightness } from "./ground.ts";
@@ -30,13 +30,6 @@ interface PointSample {
   readonly name: string;
   readonly motion: PointMotion;
   update(): void;
-}
-
-/** What the view shows of one effector: its named points and its turn in the body frame, and its touch where the body reads it. */
-interface EffectorView {
-  readonly points: Record<string, Vector3>;
-  readonly rotation: Quaternion;
-  readonly feedback?: EffectorFeedback;
 }
 
 /**

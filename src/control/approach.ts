@@ -24,7 +24,10 @@ export function damping(n: number, dt: number): { readonly error: number; readon
   return { error: (1 - decay) * (1 - decay) / (dt * dt), rate: (1 - decay * decay) / dt, decay: (1 - decay) / dt };
 }
 
-/** A point at `at`, moving at `velocity` relative to its goal's, asked toward `to` at rate `n` over a step of `dt` (`damping`), into `result`. */
+/**
+ * A point at `at`, moving at `velocity` relative to its goal's, asked toward `to` at rate `n` over
+ * a step of `dt` (`damping`), into `result`.
+ */
 export function approachToRef(to: Vector3, at: Vector3, velocity: Vector3, n: number, dt: number, result: Vector3): Vector3 {
   const { error, rate } = damping(n, dt);
   return result.set(error * (to.x - at.x) - rate * velocity.x, error * (to.y - at.y) - rate * velocity.y,

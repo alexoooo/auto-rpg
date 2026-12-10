@@ -22,7 +22,10 @@ export interface Held {
 /** A hold with nothing made. */
 export const unheld = (): Held => ({ made: -Infinity, cue: "", from: [] });
 
-/** An input a held decision is made from: its numbers (a point's coordinates), and how far they may move together, a distance, before it is made again. */
+/**
+ * An input a held decision is made from: its numbers (a point's coordinates), and how far they may
+ * move together, a distance, before it is made again.
+ */
 export interface Drift {
   readonly at: readonly number[];
   readonly within: number;
@@ -38,7 +41,10 @@ export function stillHeld(held: Held, now: number, rethink: number, cue: string,
   let k = 0;
   for (const input of drift) {
     let squared = 0;
-    for (const value of input.at) { const d = value - held.from[k++]!; squared += d * d; }
+    for (const value of input.at) {
+      const d = value - held.from[k++]!;
+      squared += d * d;
+    }
     if (squared > input.within * input.within) return false;
   }
   return check();
@@ -46,11 +52,15 @@ export function stillHeld(held: Held, now: number, rethink: number, cue: string,
 
 /** Hold what was made at `now` on `cue`, from the inputs of `drift`. */
 export function hold(held: Held, now: number, cue: string, drift: readonly Drift[]): void {
-  held.made = now; held.cue = cue; held.from.length = 0;
+  held.made = now;
+  held.cue = cue;
+  held.from.length = 0;
   for (const input of drift) for (const value of input.at) held.from.push(value);
 }
 
 /** Let `held` go: the next ask makes it afresh. */
 export function letGo(held: Held): void {
-  held.made = -Infinity; held.cue = ""; held.from.length = 0;
+  held.made = -Infinity;
+  held.cue = "";
+  held.from.length = 0;
 }

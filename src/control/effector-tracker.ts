@@ -4,7 +4,9 @@ import type { Vec3 } from "../core/quantity.ts";
 import { distance } from "../core/bodies/spec/vec.ts";
 import { bodyEffectors, type EffectorModel, type Freedom } from "./effectors.ts";
 import { pointPathTargetToRef } from "./point-path.ts";
-import { pointNowToRef, reachWork, solveReach, type ReachEnd, type ReachWork, type ReachOrientation, type ReachWays } from "./kinematics.ts";
+import {
+  pointNowToRef, reachWork, solveReach, type ReachEnd, type ReachWork, type ReachOrientation, type ReachWays,
+} from "./kinematics.ts";
 import { turnBetweenToRef } from "../core/math/turn.ts";
 import { hypot } from "../core/math/real.ts";
 import type { ReadBody, ReadJoint, ReadSegment } from "../core/bodies/read-body.ts";
@@ -89,10 +91,17 @@ export const sameEffectorGoal = (a: EffectorGoal, b: EffectorGoal): boolean =>
   && a.places.every((place, i) => place.point === b.places[i]!.point && sameNumbers(place.position, b.places[i]!.position));
 
 /** A place's task as `solveReach` reads it: its point and target, written before each solve. */
-interface Task { point: Vec3; readonly target: [number, number, number] }
+interface Task {
+  point: Vec3;
+  readonly target: [number, number, number]
+}
 
 /** A held freedom of a chain: its joint's index in the chain, the freedom's, and its channel's name. */
-interface Held { readonly j: number; readonly k: number; readonly name: string }
+interface Held {
+  readonly j: number;
+  readonly k: number;
+  readonly name: string
+}
 
 /** A declared chain and the endpoint path the tracker remembers. */
 interface Effector {
@@ -133,14 +142,21 @@ interface EffectorMemory {
 }
 
 /** Endpoint solves since construction: their count, passes and capped solves. */
-interface ReachMeter { solves: number; passes: number; capped: number }
+interface ReachMeter {
+  solves: number;
+  passes: number;
+  capped: number
+}
 
 /**
  * How a tracker reads the body: `fromActual`, its held freedoms at their actual angles rather
  * than the posture's, unless a step says otherwise; `seedActual`, a goal's free freedoms begun
  * from their actual angles.
  */
-interface TrackerSettings { readonly fromActual?: boolean; readonly seedActual?: boolean }
+interface TrackerSettings {
+  readonly fromActual?: boolean;
+  readonly seedActual?: boolean
+}
 
 /**
  * Named physical endpoint paths and bounded IK, independent of a body's support controller. An
@@ -155,7 +171,9 @@ export function effectorTracker(built: ReadBody, root: ReadSegment, settings: Tr
   const limbOf = (description: typeof descriptions[number]): Effector => {
     const { segment, chain, free, points } = description;
     const held = chain.flatMap((joint, j) => free.some((f) => f.joint === j) ? [] : names(joint).map((name, k) => ({ j, k, name })));
-    const task = (): Task => ({ point: [0, 0, 0], target: [0, 0, 0] }), first = task(), angles = () => chain.map((joint) => joint.dofs.map(() => 0));
+    const task = (): Task => ({ point: [0, 0, 0], target: [0, 0, 0] });
+    const first = task();
+    const angles = () => chain.map((joint) => joint.dofs.map(() => 0));
     return { chain, segment, free, held, points, work: reachWork(free.length), tasks: [[first], [first, task()]],
       solved: [angles(), angles(), angles()], goals: free.map(() => [0, 0, 0] as [number, number, number]),
       orientation: { target: new Quaternion(), lever: distance(segment.spec.proximal.value, segment.spec.distal.value) },
@@ -166,16 +184,23 @@ export function effectorTracker(built: ReadBody, root: ReadSegment, settings: Tr
   // In declared order: no two own a freedom (`bodyEffectors`), so the order decides nothing.
   const all = [...limbs.values()];
   // A measured path's place, start, target and the scalar path's sample (`along`).
-  const finish: [number, number, number] = [0, 0, 0], target: [number, number, number] = [0, 0, 0], sample: [number, number, number] = [0, 0, 0];
+  const finish: [number, number, number] = [0, 0, 0];
+  const target: [number, number, number] = [0, 0, 0];
+  const sample: [number, number, number] = [0, 0, 0];
   const start: { position: Vec3; velocity: Vec3 } = { position: STILL, velocity: STILL };
-  const state = { effectors: Object.fromEntries([...limbs].map(([name, limb]) => [name, limb.memory])), reach: { solves: 0, passes: 0, capped: 0 } as ReachMeter };
+  const state = {
+    effectors: Object.fromEntries([...limbs].map(([name, limb]) => [name, limb.memory])),
+    reach: { solves: 0, passes: 0, capped: 0 } as ReachMeter,
+  };
   /**
    * Where the path of place `i` is at `time`: minimum jerk, 10 s^3 - 15 s^4 + 6 s^5 of the way
    * from where the point began to its place, and on `through` beyond it along that line.
    * A supplied initial velocity uses the shared quintic Hermite path instead.
    */
   const along = (m: EffectorMemory, i: number, time: number, out: Vector3): Vector3 => {
-    const { places, seconds: length, through = 0, drift } = m.goal!, position = places[i]!.position, from = m.goal!.origin ?? m.from[i]!;
+    const { places, seconds: length, through = 0, drift } = m.goal!;
+    const position = places[i]!.position;
+    const from = m.goal!.origin ?? m.from[i]!;
     const carried = drift ? time - m.time : 0;
     if (m.goal!.initialVelocity || m.goal!.terminalVelocity || m.goal!.curve) {
       const way = hypot(position[0] - from[0], position[1] - from[1], position[2] - from[2]);
@@ -187,8 +212,11 @@ export function effectorTracker(built: ReadBody, root: ReadSegment, settings: Tr
       pointPathTargetToRef(start, finish, Math.max(0, time), length, target, sample, terminal, m.goal!.curve);
       // Linear continuation preserves the endpoint rate in the IK finite differences.
       const after = terminal ? Math.max(0, time - length) : 0;
-      return out.set(target[0] + after * (terminal?.[0] ?? 0) + carried * (drift?.[0] ?? 0), target[1] + after * (terminal?.[1] ?? 0) + carried * (drift?.[1] ?? 0),
-        target[2] + after * (terminal?.[2] ?? 0) + carried * (drift?.[2] ?? 0));
+      return out.set(
+        target[0] + after * (terminal?.[0] ?? 0) + carried * (drift?.[0] ?? 0),
+        target[1] + after * (terminal?.[1] ?? 0) + carried * (drift?.[1] ?? 0),
+        target[2] + after * (terminal?.[2] ?? 0) + carried * (drift?.[2] ?? 0),
+      );
     }
     const s = Math.max(0, Math.min(1, time / length));
     let f = s * s * s * (10 - 15 * s + 6 * s * s);
@@ -196,29 +224,44 @@ export function effectorTracker(built: ReadBody, root: ReadSegment, settings: Tr
       const way = hypot(position[0] - from[0], position[1] - from[1], position[2] - from[2]);
       if (way > 0) f = f * (1 + through / way);
     }
-    return out.set(from[0] + f * (position[0] - from[0]) + carried * (drift?.[0] ?? 0), from[1] + f * (position[1] - from[1]) + carried * (drift?.[1] ?? 0),
-      from[2] + f * (position[2] - from[2]) + carried * (drift?.[2] ?? 0));
+    return out.set(
+      from[0] + f * (position[0] - from[0]) + carried * (drift?.[0] ?? 0),
+      from[1] + f * (position[1] - from[1]) + carried * (drift?.[1] ?? 0),
+      from[2] + f * (position[2] - from[2]) + carried * (drift?.[2] ?? 0),
+    );
   };
-  const at = new Vector3(), end: ReachEnd = { passes: 0, still: false };
-  const fromTurn = new Quaternion(), toTurn = new Quaternion(), turn = new Quaternion(), inverse = new Quaternion();
+  const at = new Vector3();
+  const end: ReachEnd = { passes: 0, still: false };
+  const fromTurn = new Quaternion();
+  const toTurn = new Quaternion();
+  const turn = new Quaternion();
+  const inverse = new Quaternion();
   /** The angles that put the path's places where they are at `time`, solved from the angles last solved, into `angles`. */
-  const solveAt = ({ chain, free, points, work, memory, orientation: rotational, tasks: lists }: Effector, time: number, angles: number[][]): number[][] => {
+  const solveAt = (effector: Effector, time: number, angles: number[][]): number[][] => {
+    const { chain, free, points, work, memory, orientation: rotational, tasks: lists } = effector;
     for (let j = 0; j < angles.length; j++) {
-      const row = angles[j]!, was = memory.angles[j]!;
+      const row = angles[j]!;
+      const was = memory.angles[j]!;
       for (let k = 0; k < row.length; k++) row[k] = was[k]!;
     }
-    const { places } = memory.goal!, tasks = lists[places.length - 1]!;
+    const { places } = memory.goal!;
+    const tasks = lists[places.length - 1]!;
     for (let i = 0; i < places.length; i++) {
       along(memory, i, time, at);
       const task = tasks[i]!;
       task.point = points.get(places[i]!.point)!;
-      task.target[0] = at.x; task.target[1] = at.y; task.target[2] = at.z;
+      task.target[0] = at.x;
+      task.target[1] = at.y;
+      task.target[2] = at.z;
     }
     const orientation = memory.goal!.orientation;
     if (orientation) {
-      const u = Math.max(0, Math.min(1, time / orientation.seconds)), amount = u * u * u * (10 - 15 * u + 6 * u * u);
-      const was = memory.fromRotation, to = orientation.target;
-      fromTurn.set(was[0], was[1], was[2], was[3]); toTurn.set(to[0], to[1], to[2], to[3]);
+      const u = Math.max(0, Math.min(1, time / orientation.seconds));
+      const amount = u * u * u * (10 - 15 * u + 6 * u * u);
+      const was = memory.fromRotation;
+      const to = orientation.target;
+      fromTurn.set(was[0], was[1], was[2], was[3]);
+      toTurn.set(to[0], to[1], to[2], to[3]);
       turnBetweenToRef(fromTurn, toTurn, amount, turn);
       rotational.target.copyFrom(turn);
     }
@@ -232,28 +275,37 @@ export function effectorTracker(built: ReadBody, root: ReadSegment, settings: Tr
   const reach = (segment: string, goal: EffectorGoal) => {
       const limb = limbs.get(segment);
       if (!limb) throw new Error(`no effector ${segment}`);
-      const { memory: m, points } = limb, { places } = goal;
-      if (goal.response !== undefined && (!(goal.response > 0) || !Number.isFinite(goal.response))) throw new Error("effector tracking needs finite positive response");
+      const { memory: m, points } = limb;
+      const { places } = goal;
+      if (goal.response !== undefined && (!(goal.response > 0) || !Number.isFinite(goal.response))) {
+        throw new Error("effector tracking needs finite positive response");
+      }
       if (!(goal.seconds > 0) || !Number.isFinite(goal.seconds)) throw new Error("effector path needs finite positive time");
       if (goal.orientation && (places.length !== 1 || !(goal.orientation.seconds > 0)
         || !Number.isFinite(goal.orientation.seconds) || goal.orientation.target.length !== 4
         || !goal.orientation.target.every(Number.isFinite)
         || Math.abs(goal.orientation.target.reduce((s, v) => s + v * v, 0) - 1) > 1e-8)) throw new Error("invalid effector orientation");
-      if ((goal.initialVelocity || goal.terminalVelocity || goal.curve || goal.origin || goal.drift) && places.length !== 1) throw new Error("a measured point path requires one point");
+      const measured = goal.initialVelocity || goal.terminalVelocity || goal.curve || goal.origin || goal.drift;
+      if (measured && places.length !== 1) throw new Error("a measured point path requires one point");
       if (places.length !== 1 && places.length !== 2) throw new Error(`an effector goal is one place or two, not ${places.length}`);
       for (const place of places) {
-        if (!points.has(place.point)) throw new Error(`effector ${segment} has no point ${place.point}: it has ${[...points.keys()].join(", ")}`);
+        if (!points.has(place.point)) {
+          throw new Error(`effector ${segment} has no point ${place.point}: it has ${[...points.keys()].join(", ")}`);
+        }
       }
       if (places.length === 2) {
         const [a, b] = places as [Place, Place];
-        const apart = distance(a.position, b.position), built = distance(points.get(a.point)!, points.get(b.point)!);
+        const apart = distance(a.position, b.position);
+        const built = distance(points.get(a.point)!, points.get(b.point)!);
         if (Math.abs(apart - built) > PLACES_SLACK) {
-          throw new Error(`${a.point} and ${b.point} are ${built.toFixed(3)} m apart and their places ${apart.toFixed(3)} m: one rigid body cannot be at both`);
+          const says = `${a.point} and ${b.point} are ${built.toFixed(3)} m apart and their places ${apart.toFixed(3)} m`;
+          throw new Error(`${says}: one rigid body cannot be at both`);
         }
       }
       // A goal that follows keeps the path it is the next places of: the same points, time and run beyond.
       const was = m.goal;
-      const follows = goal.follows === true && was?.follows === true && was.seconds === goal.seconds && was.through === goal.through && was.sequence === goal.sequence
+      const follows = goal.follows === true && was?.follows === true
+        && was.seconds === goal.seconds && was.through === goal.through && was.sequence === goal.sequence
         && was.places.length === places.length && was.places.every((place, i) => place.point === places[i]!.point);
       m.goal = goal;
       if (!follows) m.started = false;
@@ -263,7 +315,10 @@ export function effectorTracker(built: ReadBody, root: ReadSegment, settings: Tr
   /** Channel `i`'s goal angle, rate and acceleration this step, if a limb's path owns it. */
   const owned = (i: number): [number, number, number] | undefined => {
     const name = driving!.channels[i]!.name;
-    for (const limb of all) { const g = limb.memory.goals.get(name); if (g) return g; }
+    for (const limb of all) {
+      const g = limb.memory.goals.get(name);
+      if (g) return g;
+    }
     return undefined;
   };
   return {
@@ -278,11 +333,19 @@ export function effectorTracker(built: ReadBody, root: ReadSegment, settings: Tr
       for (const limb of all) if (limb.memory.goals.has(name)) return limb.memory.goal?.firm === true;
       return false;
     },
-    release(segment: string) { const limb = limbs.get(segment); if (!limb) throw new Error(`no effector ${segment}`); limb.memory.goal = null; },
+    release(segment: string) {
+      const limb = limbs.get(segment);
+      if (!limb) throw new Error(`no effector ${segment}`);
+      limb.memory.goal = null;
+    },
     reset() { for (const limb of all) limb.memory.goal = null; },
-    path(segment: string) { const limb = limbs.get(segment); return limb?.memory.goal ? limb.memory.point : null; },
+    path(segment: string) {
+      const limb = limbs.get(segment);
+      return limb?.memory.goal ? limb.memory.point : null;
+    },
     pointToRef(segment: string, point: string, out: Vector3) {
-      const limb = limbs.get(segment), at = limb?.points.get(point);
+      const limb = limbs.get(segment);
+      const at = limb?.points.get(point);
       if (!limb || !at) throw new Error(`no effector point ${segment}/${point}`);
       return pointNowToRef(limb.segment, root, at, out);
     },
@@ -291,7 +354,10 @@ export function effectorTracker(built: ReadBody, root: ReadSegment, settings: Tr
     for (const limb of all) {
       const m = limb.memory;
       // A limb with a goal sets every free freedom's goal below, so only one without clears them.
-      if (!m.goal) { if (m.goals.size) m.goals.clear(); continue; }
+      if (!m.goal) {
+        if (m.goals.size) m.goals.clear();
+        continue;
+      }
       // The held freedoms at the posture's angles, the free ones drawn toward it.
       const actual = fromActual || m.goal.carried;
       for (let h = 0; h < limb.held.length; h++) {
@@ -315,16 +381,24 @@ export function effectorTracker(built: ReadBody, root: ReadSegment, settings: Tr
         m.started = true;
       } else m.time += dt;
       const { solved } = limb;
-      const before = solveAt(limb, m.time - dt, solved[0]), now = solveAt(limb, m.time, solved[1]), after = solveAt(limb, m.time + dt, solved[2]);
+      const before = solveAt(limb, m.time - dt, solved[0]);
+      const now = solveAt(limb, m.time, solved[1]);
+      const after = solveAt(limb, m.time + dt, solved[2]);
       for (let j = 0; j < now.length; j++) {
-        const row = m.angles[j]!, answer = now[j]!;
+        const row = m.angles[j]!;
+        const answer = now[j]!;
         for (let k = 0; k < answer.length; k++) row[k] = answer[k]!;
       }
       along(m, 0, m.time, m.point);
       for (let c = 0; c < limb.free.length; c++) {
-        const f = limb.free[c]!, goal = limb.goals[c]!;
-        const q0 = before[f.joint]![f.k]!, q1 = now[f.joint]![f.k]!, q2 = after[f.joint]![f.k]!;
-        goal[0] = q1; goal[1] = (q2 - q0) / (2 * dt); goal[2] = (q2 - 2 * q1 + q0) / (dt * dt);
+        const f = limb.free[c]!;
+        const goal = limb.goals[c]!;
+        const q0 = before[f.joint]![f.k]!;
+        const q1 = now[f.joint]![f.k]!;
+        const q2 = after[f.joint]![f.k]!;
+        goal[0] = q1;
+        goal[1] = (q2 - q0) / (2 * dt);
+        goal[2] = (q2 - 2 * q1 + q0) / (dt * dt);
         m.goals.set(f.name, goal);
       }
     }
