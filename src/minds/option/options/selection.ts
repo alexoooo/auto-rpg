@@ -8,7 +8,7 @@ import type { Option } from "../contract/option.ts";
  * service (`Intent.skills`), and it and its sites are named after it, so the same Option by two of
  * a service's skills is two Options at two sites. Every other member is `option`'s own: its
  * state, its targets, and its model, the same function, so Options made on one model still share
- * it in a search (`space`).
+ * it in a search (`SearchSpace`).
  */
 export function choosingSkill(option: Option, config: PartConfig & Varied, service: Service): Option {
   const name = skillName(config);

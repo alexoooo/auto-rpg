@@ -3,7 +3,7 @@ import type { Situation } from "../contract/situation.ts";
 import type { Tally } from "../contract/objective.ts";
 import { exp, log } from "../../../core/math/real.ts";
 import type { Terms } from "../contract/terms.ts";
-import { type Pair, type Searched, space, type Step, UNBEGUN } from "./space.ts";
+import { type Pair, type Searched, SearchSpace, type Step, UNBEGUN } from "./space.ts";
 import type { Leaf } from "./leaves.ts";
 import { END_UNPRICED, foeSource, type Lines, type PricedLine } from "./search.ts";
 import type { PriorAt } from "../predictions/action-prior.ts";
@@ -136,7 +136,7 @@ function backedUp(node: TreeNode, best: number): number {
 
 /**
  * **The tree chooser's search at `root`**: `runs` runs of a Monte Carlo tree search over the
- * states its Options' models lead to (`space`), `stream` drawing the ways they end. A run goes down
+ * states its Options' models lead to (`SearchSpace`), `stream` drawing the ways they end. A run goes down
  * from `root`, at each state taking the first Option on offer there that no run has taken, else the
  * one of best bound (its worth and `exploration` times the spread of its siblings' worths, by how
  * few of the state's runs it has had), the fewer runs on a tie. At each Option one way it ends,
@@ -153,7 +153,7 @@ function backedUp(node: TreeNode, best: number): number {
 export function treeSearch(root: Situation, searched: Searched & { readonly runs: number; readonly exploration: number; readonly best: number; readonly stream: { next(): number }; readonly leaf: Leaf; readonly start: RootStart; readonly prior?: ((root: Situation) => PriorAt | null) | null }): PricedLine[] {
   const { runs, exploration, best, stream, start } = searched;
   root = searchRoot(root);
-  const at = space(root, searched), leafAt = searched.leaf(at, root);
+  const at = new SearchSpace(root, searched), leafAt = searched.leaf(at, root);
   const nodeAt = (state: Situation, from: Tally): TreeNode => {
     const floor = leafAt.worth(state, from);
     return { at: state, dealt: from.dealt, taken: from.taken, orders: from.orders, seconds: from.seconds, floor, runs: 0, worth: floor, edges: null };

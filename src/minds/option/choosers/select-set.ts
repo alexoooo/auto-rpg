@@ -61,7 +61,7 @@ export interface Holding {
 }
 
 /**
- * **What a selection watches of a situation** (`selectSet`): its event (`event`), a text whose
+ * **What a selection watches of a situation** (`Selection`): its event (`event`), a text whose
  * change decides afresh at once. One that learns what to watch from what its decisions read is
  * told as each decision afresh begins (`deciding`) and once it has decided (`decided`), its event
  * then read again.
@@ -72,7 +72,11 @@ export interface Cue {
   decided?(now: Situation): void;
 }
 
-/** What a selection is made of (`selectSet`): the Options it chooses among (its choices), how it prices each, when it decides, what it watches, its chance, memory kept beside its own, and how it holds another situation's price. */
+/**
+ * What a selection is made of (`Selection`): the Options it chooses among (its choices), how it
+ * prices each, when it decides, what it watches, its chance, memory kept beside its own, and how
+ * it holds another situation's price.
+ */
 interface Selecting {
   readonly choices: readonly Option[]; readonly appraise: Appraise; readonly deciding: Deciding; readonly cue: Cue;
   readonly chance: Chance; readonly memory: Readonly<Record<string, object>>; readonly holding: Holding | null;
@@ -99,64 +103,206 @@ interface Choice {
 const overlaps = (a: readonly Resource[], b: readonly Resource[]): boolean =>
   hasResource(a, BODY_RESOURCE) && b.length > 0 || hasResource(b, BODY_RESOURCE) && a.length > 0 || a.some((resource) => hasResource(b, resource));
 
+/** A selection's stream of chance: its word, kept in the selection's memory, and its next draw. */
+interface Stream {
+  readonly state: object;
+  next(): number;
+}
+
 /**
- * **The one policy**: of `choices`, the set that runs, by worth as `appraise` prices each. Once a
+ * **A selection's memory**, plain data: which choices run (their places in its choices, the first
+ * chosen first), the target each runs at or last ran at (-1 for one with no targets, or not yet
+ * run at one) and since when, when it decided, when it next rethinks, the event at the situation
+ * it chose as it decided, whether the first chosen was at its exit, the offers it chose from, its
+ * stream's word where it draws, and each other situation's best held where it holds them. What it
+ * is made with (`Selecting.memory`) is kept beside them.
+ */
+interface Remembered {
+  running: number[];
+  decided: number;
+  next: number;
+  event: string;
+  exiting: boolean;
+  offers: Offer[];
+  aims: number[];
+  since: number[];
+  random?: object;
+  others?: Record<string, { held: Held; best: number }>;
+}
+
+/** **What a selection decided, as it hands it out** (`Chosen`): one record, made once and written at each decision. */
+interface Decided {
+  readonly set: readonly Running[];
+  at: Situation;
+  fresh: boolean;
+}
+
+/**
+ * **The one policy**: of its choices, the set that runs, by worth as `appraise` prices each. Once a
  * time (`decide`), on an event (a change in what `cue` reads of the situation, `Cue`), when a choice
  * running is over or out of its entry, when the first chosen reaches its exit, or `rethink` s on,
  * it decides afresh: a running choice that does not yield keeps what it claims, and each choice
  * asked for firmly (`Option.bound`) and on offer takes what it claims that is free, unpriced; with
- * none of either, it
- * takes the situation (`now`, or one of `others`, another target) whose best choice is worth most,
- * `now` where none is worth more; then, of the choices on offer there (`onOffer`), each running one
- * raised by what letting it go costs at the target it runs at (`Offer.letGo`, else `Deciding.letGo`), it takes the best (drawn by `chance` where
- * it gives a margin), then the best of the rest whose claims are still free, the first of equals,
- * until none is left. Another situation's best is held as `holding` says, where it is not null. A
- * rest choice takes a resource nothing else is worth more on: it is chosen
- * with whichever of its claims are still free, the others all of theirs or not at all. What a
- * choice claims is what its entry last answered (`Entry.claims`). A choice begun is told its target
- * (`Option.begin`), and so is a running one chosen again at another target. Its memory
- * is which choices run (their places in `choices`, the first chosen first), the target each runs at
- * or last ran at (-1 for one with no targets, or not yet run at one) and since when, when it decided, when
- * it next rethinks, the event at the situation it chose as it decided, whether the first chosen was at its exit, the offers
- * it chose from, its stream's word where it draws, each other situation's best held, and
- * `memory`'s entries, kept beside them.
+ * none of either, it takes the situation (`now`, or one of `others`, another target) whose best
+ * choice is worth most, `now` where none is worth more; then, of the choices on offer there
+ * (`onOffer`), each running one raised by what letting it go costs at the target it runs at
+ * (`Offer.letGo`, else `Deciding.letGo`), it takes the best (drawn by `chance` where it gives a
+ * margin), then the best of the rest whose claims are still free, the first of equals, until none
+ * is left. Another situation's best is held as `holding` says, where it is not null. A rest choice
+ * takes a resource nothing else is worth more on: it is chosen with whichever of its claims are
+ * still free, the others all of theirs or not at all. What a choice claims is what its entry last
+ * answered (`Entry.claims`). A choice begun is told its target (`Option.begin`), and so is a
+ * running one chosen again at another target. Its memory is in `state` (`Remembered`).
  */
-export function selectSet({ choices, appraise, deciding, cue, chance, memory, holding }: Selecting): Chooser {
-  if (!(chance.margin >= 0) || !Number.isFinite(chance.margin)) throw new Error(`a selection's margin is finite and not negative, not ${chance.margin}`);
-  const stream = chance.margin > 0 ? randomStream(chance.seed) : null;
-  const state = { running: [] as number[], decided: -Infinity, next: -Infinity, event: "", exiting: false, offers: [] as Offer[],
-    aims: choices.map(() => -1), since: choices.map(() => -Infinity), ...(stream ? { random: stream.state } : {}),
-    ...(holding ? { others: {} as Record<string, { held: Held; best: number }> } : {}), ...memory };
-  const values: number[] = [], order: number[] = [], chosen: number[] = [], held: (readonly Resource[])[] = [], bests: number[] = [];
-  const set: Choice[] = [];
+export class Selection implements Chooser {
+  readonly state: Remembered;
+  private readonly choices: readonly Option[];
+  private readonly appraise: Appraise;
+  private readonly deciding: Deciding;
+  private readonly cue: Cue;
+  private readonly chance: Chance;
+  private readonly holding: Holding | null;
+  /** The stream it draws from; null where it draws nothing (a margin of 0). */
+  private readonly stream: Stream | null;
   /** Each choice as it runs, by its place: what it holds is what its entry last answered, nothing before its first. */
-  const records: Choice[] = choices.map((option) => ({ option, target: 0, claims: NOTHING }));
+  private readonly records: Choice[];
   /** The target the last pricing found best for each choice, -1 where it has none or none was on offer. */
-  const aimed: number[] = choices.map(() => -1);
+  private readonly aimed: number[];
+  /** Each choice's worth as the last pricing compared them, by its place: -Infinity where it is not on offer. */
+  private readonly values: number[] = [];
+  /** The choices the last pricing found on offer, the best first. */
+  private readonly order: number[] = [];
+  /** The choices taken so far at the decision under way, the first taken first. */
+  private readonly chosen: number[] = [];
+  /** What each choice taken so far holds, in the order they were taken. */
+  private readonly held: (readonly Resource[])[] = [];
+  /** Each other situation's best worth, at the decision under way. */
+  private readonly bests: number[] = [];
+  /** The set running as it is handed out: one array, filled each time it is read (`current`). */
+  private readonly set: Choice[] = [];
+  /** What it last decided, as it is handed out; null before its first decision. */
+  private result: Decided | null = null;
+
+  constructor({ choices, appraise, deciding, cue, chance, memory, holding }: Selecting) {
+    if (!(chance.margin >= 0) || !Number.isFinite(chance.margin)) {
+      throw new Error(`a selection's margin is finite and not negative, not ${chance.margin}`);
+    }
+    this.choices = choices;
+    this.appraise = appraise;
+    this.deciding = deciding;
+    this.cue = cue;
+    this.chance = chance;
+    this.holding = holding;
+    this.stream = chance.margin > 0 ? randomStream(chance.seed) : null;
+    this.state = {
+      running: [], decided: -Infinity, next: -Infinity, event: "", exiting: false, offers: [],
+      aims: choices.map(() => -1), since: choices.map(() => -Infinity),
+      ...(this.stream ? { random: this.stream.state } : {}),
+      ...(holding ? { others: {} } : {}),
+      ...memory,
+    };
+    this.records = choices.map((option) => ({ option, target: 0, claims: NOTHING }));
+    this.aimed = choices.map(() => -1);
+  }
+
+  get running(): readonly Running[] { return this.current(); }
+  get next(): number { return this.state.next; }
+  get offers(): readonly Offer[] { return this.state.offers; }
+
+  decide(now: Situation, others?: () => readonly Situation[]): Chosen {
+    const state = this.state;
+    if (state.decided === now.time) return this.decided(this.result?.at ?? now, this.result?.fresh ?? false);
+    let at = now;
+    state.decided = now.time;
+    const event = this.cue.event(now);
+    let over = false;
+    for (const i of state.running) if (this.done(i, now)) over = true;
+    const exiting = !over && this.exitingOf(now);
+    if (!over && event === state.event && now.time < state.next && exiting === state.exiting) return this.decided(now, false);
+    this.cue.deciding?.(now);
+    state.next = nextDecision(this.deciding, now.time);
+    // A choice over or out of its entry is ended: it may only be begun afresh.
+    if (over) state.running = state.running.filter((i) => !this.ended(i, now));
+    this.chosen.length = 0;
+    this.held.length = 0;
+    // A running choice that does not yield keeps what it claims.
+    for (const i of state.running) if (this.choices[i]!.status(now) === "committed") this.take(i);
+    // What is asked for firmly is carried out before anything is priced: no worth decides it.
+    for (let i = 0; i < this.choices.length; i++) if (this.firmlyAsked(i, now)) this.take(i);
+    // With nothing committed, the target whose best choice is worth most; the one at `now` where none is worth more.
+    // The others are priced before `now`, so the choices are left priced at `now` unless another wins.
+    if (others && this.chosen.length === 0) {
+      const alternatives = others();
+      this.bests.length = 0;
+      for (const other of alternatives) this.bests.push(this.otherBest(other, now.time));
+      let top = this.appraiseAt(now);
+      for (let k = 0; k < alternatives.length; k++) {
+        if (!(this.bests[k]! > top)) continue;
+        top = this.bests[k]!;
+        at = alternatives[k]!;
+      }
+      if (at !== now) this.appraiseAt(at);
+    } else this.appraiseAt(now);
+    // The first, by chance where a margin is given: one drawn among those free worth more than the best free less the margin.
+    const best = this.stream ? this.order.find(this.free) : undefined;
+    if (this.stream && best !== undefined) {
+      for (const k of this.order) if (!this.free(k)) this.values[k] = -Infinity;
+      this.take(drawn(this.values, this.values[best]! - this.chance.margin, best, this.stream.next));
+    }
+    for (const i of this.order) if (!this.chosen.includes(i) && this.free(i)) this.take(i);
+    for (const i of state.running) if (!this.chosen.includes(i)) this.choices[i]!.end();
+    // Each choice begun, or chosen again at another target, is told its target and keeps it from now (`Deciding.keep`).
+    for (const i of this.chosen) {
+      const moved = this.aimed[i]! >= 0 && this.aimed[i] !== state.aims[i];
+      if (state.running.includes(i) && !moved) continue;
+      if (this.aimed[i]! >= 0) {
+        state.aims[i] = this.aimed[i]!;
+        state.since[i] = now.time;
+      }
+      this.choices[i]!.begin(at, this.runsAt(i));
+    }
+    state.running = [...this.chosen];
+    state.exiting = this.exitingOf(at);
+    this.cue.decided?.(at);
+    state.event = this.cue.event(at);
+    return this.decided(at, true);
+  }
+
   /** The target the choice at `i` runs at, or last ran at: 0 where it has no targets, or has not run at one. */
-  const runsAt = (i: number): number => Math.max(0, state.aims[i]!);
+  private runsAt(i: number): number {
+    return Math.max(0, this.state.aims[i]!);
+  }
+
   /** Whether the choice at `i` is on offer at `target` now (`Option.entry`). What its entry says it would hold is kept. */
-  const offered = (i: number, now: Situation, target: number): boolean => {
-    const entry = choices[i]!.entry(now, target);
-    records[i]!.claims = entry.claims;
+  private offered(i: number, now: Situation, target: number): boolean {
+    const entry = this.choices[i]!.entry(now, target);
+    this.records[i]!.claims = entry.claims;
     return entry.readiness.kind === "ready";
-  };
+  }
+
   /** What letting the running choice at `i` go costs at `time` where its kind is measured (`Deciding.letGo`), else null. */
-  const measuredLetGo = (i: number, time: number): number | null => deciding.letGo?.(choices[i]!.kind, time - state.since[i]!, "any") ?? null;
+  private measuredLetGo(i: number, time: number): number | null {
+    return this.deciding.letGo?.(this.choices[i]!.kind, time - this.state.since[i]!, "any") ?? null;
+  }
+
   /**
    * What letting a running choice go for `choice`, at `i` of the choices, at its target `k` costs at
    * `time`, where a running choice other than it claims what it claims at a target of the same name
    * (`Rival`'s `same place`) and that is measured (`Deciding.letGo`); the most of those, else 0.
    */
-  const samePlaceCost = (choice: Option, i: number, k: number, time: number): number => {
+  private samePlaceCost(choice: Option, i: number, k: number, time: number): number {
+    const state = this.state;
     let cost = 0;
     for (const r of state.running) {
-      const running = choices[r]!, at = state.aims[r]!;
-      if (r === i || at < 0 || !overlaps(records[r]!.claims, records[i]!.claims) || running.targets[at] !== choice.targets[k]) continue;
-      cost = Math.max(cost, deciding.letGo?.(running.kind, time - state.since[r]!, "same place") ?? 0);
+      const running = this.choices[r]!;
+      const at = state.aims[r]!;
+      if (r === i || at < 0 || !overlaps(this.records[r]!.claims, this.records[i]!.claims)) continue;
+      if (running.targets[at] !== choice.targets[k]) continue;
+      cost = Math.max(cost, this.deciding.letGo?.(running.kind, time - state.since[r]!, "same place") ?? 0);
     }
     return cost;
-  };
+  }
+
   /**
    * The index among the targets of the choice at `i` of the one a running choice has kept since
    * less than `Deciding.keep` before `now`, by name, where the choice would claim there what the
@@ -164,153 +310,177 @@ export function selectSet({ choices, appraise, deciding, cue, chance, memory, ho
    * letting go is measured keeps none: its cost is charged instead. The choice's entry is asked
    * here, since nothing it answered at an earlier decision is kept.
    */
-  const keptTarget = (i: number, now: Situation): number => {
+  private keptTarget(i: number, now: Situation): number {
+    const state = this.state;
     for (const r of state.running) {
-      const running = choices[r]!, k = state.aims[r]!;
-      if (k < 0 || now.time - state.since[r]! >= deciding.keep || measuredLetGo(r, now.time) !== null) continue;
-      const at = choices[i]!.targets.indexOf(running.targets[k]!);
-      if (at >= 0 && overlaps(records[r]!.claims, choices[i]!.entry(now, at).claims)) return at;
+      const running = this.choices[r]!;
+      const k = state.aims[r]!;
+      if (k < 0 || now.time - state.since[r]! >= this.deciding.keep || this.measuredLetGo(r, now.time) !== null) continue;
+      const at = this.choices[i]!.targets.indexOf(running.targets[k]!);
+      if (at >= 0 && overlaps(this.records[r]!.claims, this.choices[i]!.entry(now, at).claims)) return at;
     }
     return -1;
-  };
+  }
+
   /** The set running: each choice's record, at the target it runs at. */
-  const current = (): readonly Running[] => {
-    set.length = 0;
-    for (const i of state.running) {
-      const run = records[i]!;
-      run.target = runsAt(i);
-      set.push(run);
+  private current(): readonly Running[] {
+    this.set.length = 0;
+    for (const i of this.state.running) {
+      const run = this.records[i]!;
+      run.target = this.runsAt(i);
+      this.set.push(run);
     }
-    return set;
-  };
+    return this.set;
+  }
+
   /** Whether what the choices chosen hold overlaps `claims`. */
-  const taken = (claims: readonly Resource[]): boolean => { for (const one of held) if (overlaps(one, claims)) return true; return false; };
+  private taken(claims: readonly Resource[]): boolean {
+    for (const one of this.held) if (overlaps(one, claims)) return true;
+    return false;
+  }
+
   /**
    * What the choice at `i` would hold beside those chosen: all its claims where none is taken, else
    * none; a rest choice, whichever of its claims are free (it takes what nothing else is worth more on).
    */
-  const freeOf = (i: number): readonly Resource[] => {
-    const choice = choices[i]!, claims = records[i]!.claims;
-    return choice.rest ? claims.filter((claim) => !taken([claim])) : taken(claims) ? NOTHING : claims;
-  };
-  const free = (i: number): boolean => freeOf(i).length > 0 || records[i]!.claims.length === 0;
-  const take = (i: number): void => { held.push(freeOf(i)); chosen.push(i); };
-  const exitingOf = (now: Situation): boolean => state.running.length > 0 && choices[state.running[0]!]!.status(now) === "exit";
+  private freeOf(i: number): readonly Resource[] {
+    const claims = this.records[i]!.claims;
+    if (this.choices[i]!.rest) return claims.filter((claim) => !this.taken([claim]));
+    return this.taken(claims) ? NOTHING : claims;
+  }
+
+  /**
+   * Whether the choice at `i` may be taken beside those chosen: something it claims is free for it,
+   * or it claims nothing. A field, since it is handed to `find` as it is.
+   */
+  private readonly free = (i: number): boolean => this.freeOf(i).length > 0 || this.records[i]!.claims.length === 0;
+
+  /** The choice at `i` is chosen, holding what is free for it. */
+  private take(i: number): void {
+    this.held.push(this.freeOf(i));
+    this.chosen.push(i);
+  }
+
+  /** Whether the first of the set running is at its exit at `now`. */
+  private exitingOf(now: Situation): boolean {
+    const running = this.state.running;
+    return running.length > 0 && this.choices[running[0]!]!.status(now) === "exit";
+  }
+
   /** Whether the running choice at `i` is done: over, or out of its entry at the target it runs at. */
-  const done = (i: number, now: Situation): boolean => choices[i]!.status(now) === "over" || !offered(i, now, runsAt(i));
+  private done(i: number, now: Situation): boolean {
+    return this.choices[i]!.status(now) === "over" || !this.offered(i, now, this.runsAt(i));
+  }
+
+  /** Whether the running choice at `i` is done at `now` (`done`); one that is, is ended. */
+  private ended(i: number, now: Situation): boolean {
+    if (!this.done(i, now)) return false;
+    this.choices[i]!.end();
+    return true;
+  }
+
+  /** Whether the choice at `i`, not chosen yet, is asked for firmly at `now` (`Option.bound`), on offer and free. */
+  private firmlyAsked(i: number, now: Situation): boolean {
+    const choice = this.choices[i]!;
+    if (this.chosen.includes(i) || choice.bound === null || !choice.bound(now)) return false;
+    return this.offered(i, now, this.runsAt(i)) && this.free(i);
+  }
+
   /**
    * Each choice not chosen priced at `now` (`values`, the offers), at each of its targets where it
    * has them, the best kept (`aimed`), in the order taken (`order`): the best's worth,
-   * -Infinity with none on offer. Within `Deciding.keep` of a running choice taking its target,
-   * it and each choice claiming what it claims are priced at that target alone where they have it on offer.
+   * -Infinity with none on offer.
    */
-  const appraiseAt = (now: Situation): number => {
-    state.offers = [];
-    values.length = 0; order.length = 0;
-    choices.forEach((choice, i) => {
-      values.push(-Infinity);
-      aimed[i] = -1;
-      if (chosen.includes(i)) return;
-      const targets = choice.targets.length, kept = targets > 0 ? keptTarget(i, now) : -1;
-      let best = -Infinity, at = -1;
-      for (let pass = kept >= 0 ? 0 : 1; pass < 2 && at < 0; pass++) {
-        for (let k = pass === 0 ? kept : 0; k < (pass === 0 ? kept + 1 : Math.max(1, targets)); k++) {
-          if (!offered(i, now, k)) continue;
-          // What letting it go costs raises the target it runs at alone: run at another, it is let go. Its own where its Option prices it (a strike's preparation), else its kind's measured.
-          // Another choice at the place a running one goes to is lowered by what letting that one go for it costs.
-          const offer = appraise(choice, i, now, k, records[i]!.claims);
-          if (!offer) continue;
-          const runs = state.running.includes(i) && (!targets || k === state.aims[i]);
-          const value = offer.worth + (runs ? offer.letGo || (measuredLetGo(i, now.time) ?? 0) : targets ? -samePlaceCost(choice, i, k, now.time) : 0);
-          state.offers.push(offer);
-          if (value > best) { best = value; at = k; }
-        }
-      }
-      if (at < 0) return;
-      aimed[i] = targets ? at : -1;
-      values[i] = best;
-      order.push(i);
-    });
+  private appraiseAt(now: Situation): number {
+    this.state.offers = [];
+    this.values.length = 0;
+    this.order.length = 0;
+    for (let i = 0; i < this.choices.length; i++) this.appraiseChoice(i, now);
     // Equals by rank, a rest choice before the rest: a choice takes a resource from rest only worth more.
-    order.sort((a, b) => values[b]! - values[a]! || Number(choices[b]!.rest) - Number(choices[a]!.rest) || a - b);
-    return order.length ? values[order[0]!]! : -Infinity;
-  };
+    const values = this.values;
+    const choices = this.choices;
+    this.order.sort((a, b) => values[b]! - values[a]! || Number(choices[b]!.rest) - Number(choices[a]!.rest) || a - b);
+    return this.order.length ? values[this.order[0]!]! : -Infinity;
+  }
+
+  /**
+   * The choice at `i` priced at `now`, unless it is chosen already: at each of its targets where it
+   * has them, its best worth and target kept (`values`, `aimed`) and its place added to those on
+   * offer (`order`) where it is on offer at one. Within `Deciding.keep` of a running choice taking
+   * its target, it and each choice claiming what it claims are priced at that target alone where
+   * they have it on offer.
+   */
+  private appraiseChoice(i: number, now: Situation): void {
+    const state = this.state;
+    const choice = this.choices[i]!;
+    this.values.push(-Infinity);
+    this.aimed[i] = -1;
+    if (this.chosen.includes(i)) return;
+    const targets = choice.targets.length;
+    const kept = targets > 0 ? this.keptTarget(i, now) : -1;
+    let best = -Infinity;
+    let at = -1;
+    for (let pass = kept >= 0 ? 0 : 1; pass < 2 && at < 0; pass++) {
+      const first = pass === 0 ? kept : 0;
+      const end = pass === 0 ? kept + 1 : Math.max(1, targets);
+      for (let k = first; k < end; k++) {
+        if (!this.offered(i, now, k)) continue;
+        const offer = this.appraise(choice, i, now, k, this.records[i]!.claims);
+        if (!offer) continue;
+        const value = offer.worth + this.letGoAt(offer, choice, i, k, now.time);
+        state.offers.push(offer);
+        if (!(value > best)) continue;
+        best = value;
+        at = k;
+      }
+    }
+    if (at < 0) return;
+    this.aimed[i] = targets ? at : -1;
+    this.values[i] = best;
+    this.order.push(i);
+  }
+
+  /**
+   * What `offer`, the choice at `i` priced at its target `k`, is raised or lowered by at `time`.
+   * What letting it go costs raises the target it runs at alone: run at another, it is let go. The
+   * cost is its own where its Option prices it (a strike's preparation), else its kind's measured.
+   * Another choice at the place a running one goes to is lowered by what letting that one go for it costs.
+   */
+  private letGoAt(offer: Offer, choice: Option, i: number, k: number, time: number): number {
+    const targets = choice.targets.length;
+    const runs = this.state.running.includes(i) && (!targets || k === this.state.aims[i]);
+    if (runs) return offer.letGo || (this.measuredLetGo(i, time) ?? 0);
+    return targets ? -this.samePlaceCost(choice, i, k, time) : 0;
+  }
+
   /** The best worth at `other`, another situation, at `time`: as held where `holding` holds it, else priced (`appraiseAt`) and held. */
-  const otherBest = (other: Situation, time: number): number => {
-    if (!holding) return appraiseAt(other);
-    const key = holding.key(other), event = `${cue.event(other)} ${state.running.join(",")}`, drift = holding.drift(other);
-    const others = state.others!;
+  private otherBest(other: Situation, time: number): number {
+    const holding = this.holding;
+    if (!holding) return this.appraiseAt(other);
+    const key = holding.key(other);
+    const event = `${this.cue.event(other)} ${this.state.running.join(",")}`;
+    const drift = holding.drift(other);
+    const others = this.state.others!;
     let kept = others[key];
     if (kept && stillHeld(kept.held, time, holding.rethink, event, drift, () => true)) return kept.best;
-    const best = appraiseAt(other);
-    if (!kept) others[key] = kept = { held: unheld(), best };
+    const best = this.appraiseAt(other);
+    if (!kept) {
+      kept = { held: unheld(), best };
+      others[key] = kept;
+    }
     kept.best = best;
     hold(kept.held, time, event, drift);
     return best;
-  };
-  const result = { set: set as readonly Running[], at: null as Situation | null, fresh: false };
-  /** What it decided, the set running at `at`, `fresh` where it decided afresh: one record, made once. */
-  const decided = (at: Situation, fresh: boolean): Chosen => { current(); result.at = at; result.fresh = fresh; return result as Chosen; };
-  return {
-    state,
-    get running() { return current(); },
-    get next() { return state.next; },
-    get offers() { return state.offers; },
-    decide(now, others) {
-      if (state.decided === now.time) return decided(result.at ?? now, result.fresh);
-      let at = now;
-      state.decided = now.time;
-      const event = cue.event(now);
-      let over = false;
-      for (const i of state.running) if (done(i, now)) over = true;
-      const exiting = !over && exitingOf(now);
-      if (!over && event === state.event && now.time < state.next && exiting === state.exiting) return decided(now, false);
-      cue.deciding?.(now);
-      state.next = nextDecision(deciding, now.time);
-      // A choice over or out of its entry is ended: it may only be begun afresh.
-      if (over) state.running = state.running.filter((i) => { const choice = choices[i]!, ended = done(i, now); if (ended) choice.end(); return !ended; });
-      chosen.length = 0; held.length = 0;
-      // A running choice that does not yield keeps what it claims.
-      for (const i of state.running) if (choices[i]!.status(now) === "committed") take(i);
-      // What is asked for firmly is carried out before anything is priced: no worth decides it.
-      choices.forEach((choice, i) => {
-        if (!chosen.includes(i) && choice.bound !== null && choice.bound(now) && offered(i, now, runsAt(i)) && free(i)) take(i);
-      });
-      // With nothing committed, the target whose best choice is worth most; the one at `now` where none is worth more.
-      // The others are priced before `now`, so the choices are left priced at `now` unless another wins.
-      if (others && chosen.length === 0) {
-        const alternatives = others();
-        bests.length = 0;
-        for (const other of alternatives) bests.push(otherBest(other, now.time));
-        let top = appraiseAt(now);
-        for (let k = 0; k < alternatives.length; k++) if (bests[k]! > top) { top = bests[k]!; at = alternatives[k]!; }
-        if (at !== now) appraiseAt(at);
-      } else appraiseAt(now);
-      // The first, by chance where a margin is given: one drawn among those free worth more than the best free less the margin.
-      const best = stream ? order.find(free) : undefined;
-      if (stream && best !== undefined) {
-        for (const k of order) if (!free(k)) values[k] = -Infinity;
-        take(drawn(values, values[best]! - chance.margin, best, stream.next));
-      }
-      for (const i of order) if (!chosen.includes(i) && free(i)) take(i);
-      for (const i of state.running) if (!chosen.includes(i)) choices[i]!.end();
-      // Each choice begun, or chosen again at another target, is told its target and keeps it from now (`Deciding.keep`).
-      for (const i of chosen) {
-        const moved = aimed[i]! >= 0 && aimed[i] !== state.aims[i];
-        if (state.running.includes(i) && !moved) continue;
-        if (aimed[i]! >= 0) {
-          state.aims[i] = aimed[i]!;
-          state.since[i] = now.time;
-        }
-        choices[i]!.begin(at, runsAt(i));
-      }
-      state.running = [...chosen];
-      state.exiting = exitingOf(at);
-      cue.decided?.(at);
-      state.event = cue.event(at);
-      return decided(at, true);
-    },
-  };
+  }
+
+  /** What it decided, the set running at `at`, `fresh` where it decided afresh. */
+  private decided(at: Situation, fresh: boolean): Chosen {
+    this.current();
+    const result = this.result ??= { set: this.set, at, fresh };
+    result.at = at;
+    result.fresh = fresh;
+    return result;
+  }
 }
 
 /**

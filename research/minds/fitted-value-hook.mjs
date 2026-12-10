@@ -1,10 +1,10 @@
 /**
  * The load hook `research/minds/fitted-value.mjs` registers: it hands each tree search's root, as
- * the search reads it, and the states it reads (`space`), to `globalThis.__searchRoot`. It changes
+ * the search reads it, and the states it reads (`SearchSpace`), to `globalThis.__searchRoot`. It changes
  * no result: the search goes on as it would.
  */
 /** Where the tree search makes its states and its leaf (`treeSearch`). */
-const AT = /const at = space\(root, searched\), leafAt = [^;]*;/;
+const AT = /const at = new SearchSpace\(root, searched\), leafAt = [^;]*;/;
 const textOf = (source) => typeof source === "string" ? source : new TextDecoder().decode(source);
 
 export async function load(url, context, next) {

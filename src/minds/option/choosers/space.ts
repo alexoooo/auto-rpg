@@ -1,9 +1,9 @@
 import { onOffer } from "../options/readiness.ts";
 import type { ExchangePredictor, MeasuredBrings, MeasuredGoes } from "../contract/predictors.ts";
-import { placing } from "../situation/imagined.ts";
+import { placing, type placed } from "../situation/imagined.ts";
 import type { Option } from "../contract/option.ts";
 import type { Situation } from "../contract/situation.ts";
-import type { Objective, Tally, Obedience } from "../contract/objective.ts";
+import type { Objective, Path, Tally, Obedience } from "../contract/objective.ts";
 import type { Ask, Leaves, Terms } from "../contract/terms.ts";
 import { remembered } from "../../../core/remembered.ts";
 import { unchanged } from "../options/outcomes.ts";
@@ -25,14 +25,14 @@ export interface Pair { readonly option: Option; readonly target: number; readon
 const INSTANT: Ask = Object.freeze({});
 
 /**
- * **What a leaf weighs** (`space`'s `leaf`): `whole`, where a line's last Option ends, every Option held or
+ * **What a leaf weighs** (`SearchSpace.leaf`): `whole`, where a line's last Option ends, every Option held or
  * run again and a walk to a site; `arrived`, where that walk ends, all but another walk; `held`,
  * where a run again leaves the body, the open Options only.
  */
 export type Reach = "whole" | "arrived" | "held";
 
 /**
- * **A state made from a state** (`space`'s `child`), and what tells it from another made there:
+ * **A state made from a state** (`SearchSpace.child`), and what tells it from another made there:
  * where `leaves` leave the body and after how long, each field as the state was made from it.
  */
 interface Made {
@@ -70,6 +70,18 @@ export interface Searched {
 }
 
 /**
+ * A leaf's worth as it was found (`SearchSpace.leaf`), and what it was found for: what the leaf
+ * weighs and what the path to it had brought.
+ */
+interface Scored extends Tally {
+  readonly reach: Reach;
+  readonly worth: number;
+}
+
+/** A path as a search writes it to price it (`Path`): one record, written at each price. */
+type PathWork = { -readonly [K in keyof Path]: Path[K] };
+
+/**
  * **The states a search at `root` reads** (`Situation`), over `options` priced by `objective` at
  * `obedience` over the `horizon`, s, made once a decision. A model is asked at most once a state for
  * each model and target (`Option.model`: Options made on one, as a walk's by each navigator, share
@@ -81,203 +93,321 @@ export interface Searched {
  * then at each way it ends (`Outcome`) the best single Option from there where it goes deeper
  * (`best`), and ends at a leaf (`leaf`); a line is cut at the horizon, so every worth is absolute
  * over the same seconds and lines compare alike. Each side of the life a line trades counts as the
- * objective weighs it by when it comes (`Objective.weigh`: `dealtWeight`, `takenWeight`), as
- * itself where it weighs none.
+ * objective weighs it by when it comes (`weight`), as itself where it weighs none.
  */
-export function space(root: Situation, { options, objective, obedience, horizon, exchange, carry, brings = null, goes = null }: Searched) {
-  const place = placing(exchange, carry, goes);
-  // Each situation's features are fixed within this search and shared by all its Options.
-  const damageAt = brings && remembered(brings);
-  const modelled = (option: Option, at: Situation, target: number, ask: Ask): Terms | null => {
-    const terms = option.model(at, target, ask);
-    return terms && (damageAt?.(at)?.(terms, option.open) ?? terms);
-  };
+export class SearchSpace implements Rerun {
+  readonly horizon: number;
+  private readonly root: Situation;
+  private readonly options: readonly Option[];
+  private readonly objective: Objective;
+  private readonly obedience: Obedience;
+  /** The state an Option leaves the body in, made from a state (`placing`). */
+  private readonly place: typeof placed;
+  /** How the damage an Option deals and takes is priced at a state from fight records, read once a state; null where none is measured. */
+  private readonly damageAt: MeasuredBrings | null;
   /** What a model that ends of itself is asked (`Ask`): priced to the horizon. */
-  const toHorizon: Ask = Object.freeze({ until: horizon });
-  /** What life dealt, and taken, traded evenly over `span` s from `from` s on counts for, a share (`Objective.weigh`); 1 where the objective weighs none. */
-  const dealtWeight = (from: number, span: number): number => objective.weigh ? objective.weigh("dealt", from, span, horizon) : 1;
-  const takenWeight = (from: number, span: number): number => objective.weigh ? objective.weigh("taken", from, span, horizon) : 1;
-  const sites = new Set<string>();
-  for (const option of options) if (option.sites) for (const site of option.sites) sites.add(site.name);
-  // Descriptors belong to the search; each situation owns its result row and offered list.
-  // Repeated Option identities share slots but keep their occurrences in the offered list.
-  // Options made on one model share its slots, one a target.
-  const offsets = new Map<Option, number>(), descriptors: Pair[] = [], slots = new Map<Option["model"], number>();
-  let width = 0;
-  for (const option of options) if (!offsets.has(option)) {
-    const targets = Math.max(1, option.targets.length);
-    let first = slots.get(option.model);
-    if (first === undefined) { slots.set(option.model, first = width); width += targets; }
-    offsets.set(option, descriptors.length);
-    for (let target = 0; target < targets; target++)
-      descriptors.push(Object.freeze({ option, target, slot: first + target, ask: option.open ? INSTANT : toHorizon }));
-  }
-  // A state's offers, all of them (`offered`) and those a held or an arrived leaf reads (`held`, `arrived`); and the states made from it (`children`).
-  const models = new Map<Situation, (Terms | null | undefined)[]>(), offered = new Map<Situation, readonly Pair[]>(), children = new Map<Situation, Made[]>();
-  const held = new Map<Situation, readonly Pair[]>(), arrived = new Map<Situation, readonly Pair[]>();
-  /** The search's descriptor for `option` at `target`. */
-  const pairAt = (option: Option, target: number): Pair => descriptors[offsets.get(option)! + target]!;
-  /** The model of `pair` from `at`, asked once (an open one priced as an instant). */
-  const modelAt = (pair: Pair, at: Situation): Terms | null => {
-    let row = models.get(at);
-    if (!row) models.set(at, row = new Array<Terms | null | undefined>(width));
-    const { option, slot } = pair;
-    let terms = row[slot];
-    if (terms === undefined) row[slot] = terms = modelled(option, at, pair.target, pair.ask);
-    return terms;
-  };
-  /** The Options on offer at `at`, at each of their targets, out of the pairs `asked` lets through. A pair it leaves out is not modelled. */
-  const offeredOf = (at: Situation, asked: (pair: Pair) => boolean): Pair[] => {
-    const found: Pair[] = [];
+  private readonly toHorizon: Ask;
+  /** The names of the sites the Options name (`Option.sites`). */
+  private readonly sites = new Set<string>();
+  /** Where each Option's descriptors begin among `descriptors`. An Option given twice has them once. */
+  private readonly offsets = new Map<Option, number>();
+  /** Each Option at each of its targets (`Pair`). Options made on one model share its slots, one a target. */
+  private readonly descriptors: Pair[] = [];
+  /** How many slots a state's row of models has. */
+  private readonly width: number;
+  /** Each state's row of models, one slot a model and target: not asked yet where undefined. */
+  private readonly models = new Map<Situation, (Terms | null | undefined)[]>();
+  /** Each state's offers, all of them. */
+  private readonly offered = new Map<Situation, readonly Pair[]>();
+  /** Each state's offers that a held leaf reads, and that an arrived leaf reads. */
+  private readonly held = new Map<Situation, readonly Pair[]>();
+  private readonly arrived = new Map<Situation, readonly Pair[]>();
+  /** The states made from each state. */
+  private readonly children = new Map<Situation, Made[]>();
+  /** The path being priced. */
+  private readonly path: PathWork;
+  /** A line's step is read until the line's worth is found, through its deeper lines: a frame for each depth of the line under way. */
+  private readonly frames: Work[] = [];
+  private depth = 0;
+  /**
+   * Each state's leaves as found. Different paths through one search can reach the same state with
+   * exactly the same tally.
+   */
+  private readonly scores = new Map<Situation, Scored[]>();
+
+  constructor(root: Situation, { options, objective, obedience, horizon, exchange, carry, brings = null, goes = null }: Searched) {
+    this.root = root;
+    this.options = options;
+    this.objective = objective;
+    this.obedience = obedience;
+    this.horizon = horizon;
+    this.place = placing(exchange, carry, goes);
+    // Each situation's features are fixed within this search and shared by all its Options.
+    this.damageAt = brings && remembered(brings);
+    this.toHorizon = Object.freeze({ until: horizon });
+    for (const option of options) if (option.sites) for (const site of option.sites) this.sites.add(site.name);
+    const slots = new Map<Option["model"], number>();
+    let width = 0;
     for (const option of options) {
-      if (at === root && option.targets.length === 0 && !onOffer(option, at, 0)) continue;
-      const offset = offsets.get(option)!;
-      for (let target = 0; target < Math.max(1, option.targets.length); target++) {
-        const pair = descriptors[offset + target]!;
-        if (asked(pair) && modelAt(pair, at)) found.push(pair);
+      if (this.offsets.has(option)) continue;
+      const targets = Math.max(1, option.targets.length);
+      let first = slots.get(option.model);
+      if (first === undefined) {
+        first = width;
+        slots.set(option.model, first);
+        width += targets;
       }
+      this.offsets.set(option, this.descriptors.length);
+      const ask = option.open ? INSTANT : this.toHorizon;
+      for (let target = 0; target < targets; target++) this.descriptors.push(Object.freeze({ option, target, slot: first + target, ask }));
     }
-    return found;
-  };
-  /** Every pair, for `offeredOf`. */
-  const everyPair = (): boolean => true;
-  /** Whether a pair is a walk to a site (`Option.sites`). */
-  const toSite = ({ option, target }: Pair): boolean => target < option.targets.length && sites.has(option.targets[target]!);
-  /** The pairs a leaf reads where a walk has arrived (`arrivedReads`), and where it is held (`heldReads`). */
-  const arrivedReads = (pair: Pair): boolean => !toSite(pair), heldReads = (pair: Pair): boolean => pair.option.open;
+    this.width = width;
+    this.path = { dealt: 0, taken: 0, orders: 0, seconds: 0, end: root };
+  }
+
+  /**
+   * What life on `side` of a line (`dealt`, the focus's, or `taken`, the body's own) traded evenly
+   * over `span` s from `from` s on counts for, a share (`Objective.weigh`); 1 where the objective
+   * weighs none.
+   */
+  weight(side: "dealt" | "taken", from: number, span: number): number {
+    return this.objective.weigh ? this.objective.weigh(side, from, span, this.horizon) : 1;
+  }
+
+  /** The search's descriptor for `option` at `target`. */
+  pairAt(option: Option, target: number): Pair {
+    return this.descriptors[this.offsets.get(option)! + target]!;
+  }
+
+  /** The model of `pair` from `at`, asked once (an open one priced as an instant). */
+  modelAt(pair: Pair, at: Situation): Terms | null {
+    let row = this.models.get(at);
+    if (!row) {
+      row = new Array<Terms | null | undefined>(this.width);
+      this.models.set(at, row);
+    }
+    let terms = row[pair.slot];
+    if (terms === undefined) {
+      terms = this.modelled(pair.option, at, pair.target, pair.ask);
+      row[pair.slot] = terms;
+    }
+    return terms;
+  }
+
   /** The Options on offer at `at`, at each of their targets. */
-  const pairsAt = (at: Situation): readonly Pair[] => {
-    let pairs = offered.get(at);
-    if (!pairs) offered.set(at, pairs = offeredOf(at, everyPair));
+  pairsAt(at: Situation): readonly Pair[] {
+    let pairs = this.offered.get(at);
+    if (!pairs) {
+      pairs = this.offeredOf(at, "whole");
+      this.offered.set(at, pairs);
+    }
     return pairs;
-  };
-  /** The offers a leaf that reads `reach` reads at `at`: all of them once found, else those it reads, found once. */
-  const readsAt = (at: Situation, reach: "held" | "arrived"): readonly Pair[] => {
-    const all = offered.get(at);
-    if (all) return all;
-    const known = reach === "held" ? held : arrived;
-    let pairs = known.get(at);
-    if (!pairs) known.set(at, pairs = offeredOf(at, reach === "held" ? heldReads : arrivedReads));
-    return pairs;
-  };
+  }
+
   /** The state `leaves` leaves the body in from `at` after `seconds` s, made once: the first made for alike leaves (`madeFrom`). */
-  const child = (at: Situation, leaves: Leaves, seconds: number): Situation => {
-    let made = children.get(at);
-    if (!made) children.set(at, made = []);
+  child(at: Situation, leaves: Leaves, seconds: number): Situation {
+    let made = this.children.get(at);
+    if (!made) {
+      made = [];
+      this.children.set(at, made);
+    }
     for (let i = 0; i < made.length; i++) if (madeFrom(made[i]!, leaves, seconds)) return made[i]!.state;
-    const where = leaves.where, velocity = leaves.velocity, state = place(at, leaves, seconds);
-    made.push({ x: where?.x, z: where?.z, face: where?.face, around: leaves.around, posture: leaves.posture, vx: velocity?.x, vz: velocity?.z, grace: leaves.grace, seconds, state });
+    const where = leaves.where;
+    const velocity = leaves.velocity;
+    const state = this.place(at, leaves, seconds);
+    made.push({
+      x: where?.x, z: where?.z, face: where?.face, around: leaves.around, posture: leaves.posture,
+      vx: velocity?.x, vz: velocity?.z, grace: leaves.grace, seconds, state,
+    });
     return state;
-  };
-  const path = { dealt: 0, taken: 0, orders: 0, seconds: 0, end: root };
+  }
+
   /** What the path that brought `tally` and ends at `end` is worth, priced whole (`Objective.worth`). */
-  const price = (tally: Tally, end: Situation): number => {
-    path.dealt = tally.dealt; path.taken = tally.taken; path.orders = tally.orders; path.seconds = tally.seconds; path.end = end;
-    const worth = objective.worth(path, root, obedience);
+  price(tally: Tally, end: Situation): number {
+    const path = this.path;
+    path.dealt = tally.dealt;
+    path.taken = tally.taken;
+    path.orders = tally.orders;
+    path.seconds = tally.seconds;
+    path.end = end;
+    const worth = this.objective.worth(path, this.root, this.obedience);
     if (!Number.isFinite(worth)) throw new Error(`a path is worth ${worth}`);
     return worth;
-  };
+  }
+
   /** The model a line runs `pair` by from `at`, `seconds` s into the horizon: an open one's to the horizon. */
-  const termsOf = (pair: Pair, at: Situation, seconds: number): Terms =>
-    (pair.option.open ? modelled(pair.option, at, pair.target, { until: Math.max(0, horizon - seconds) }) : modelAt(pair, at))!;
-  /**
-   * **A step of a line** (`Step`): `pair` run from `at`, after a path that brought `from`, an open
-   * one held to the horizon (`termsOf`), written into `out`.
-   */
-  const stepInto = (out: Work, pair: Pair, at: Situation, from: Tally): Step => {
-    const { dealt, taken, orders, seconds } = from, option = pair.option, terms = termsOf(pair, at, seconds), share = terms.duration > 0 ? Math.max(0, Math.min(1, (horizon - seconds) / terms.duration)) : 1;
-    let chances = 0;
-    for (let i = 0; i < terms.outcomes.length; i++) chances += terms.outcomes[i]!.chance;
-    if (Math.abs(chances - 1) > CHANCES_SUM) throw new Error(`${option.name(pair.target)}'s outcomes' chances sum to ${chances}`);
-    const after = seconds + share * terms.duration, counts = takenWeight(seconds, share * terms.duration), dealing = dealtWeight(seconds, share * terms.duration);
-    out.terms = terms; out.dealt = dealt + dealing * share * terms.dealt; out.taken = taken + counts * share * terms.taken; out.orders = orders + share * terms.orders; out.seconds = after;
-    out.cut = after >= horizon || option.open;
-    return out;
-  };
+  termsOf(pair: Pair, at: Situation, seconds: number): Terms {
+    if (!pair.option.open) return this.modelAt(pair, at)!;
+    return this.modelled(pair.option, at, pair.target, { until: Math.max(0, this.horizon - seconds) })!;
+  }
+
   /** A step of a line, made anew: what a tree's edge keeps, an open one held to the horizon. */
-  const stepOf = (pair: Pair, at: Situation, from: Tally): Step => stepInto(blankStep(), pair, at, from);
-  // A line's step is read until the line's worth is found, through its deeper lines: a frame for each depth of the line under way.
-  const frames: Work[] = [];
-  let depth = 0;
+  stepOf(pair: Pair, at: Situation, from: Tally): Step {
+    return this.stepInto(blankStep(), pair, at, from);
+  }
+
   /** What a step cut (`Step.cut`) from `at` is worth: each way it ends priced where it leaves the body, by its chance. */
-  const cutWorth = (at: Situation, step: Step): number => {
+  cutWorth(at: Situation, step: Step): number {
     let worth = 0;
     for (let i = 0; i < step.terms.outcomes.length; i++) {
       const outcome = step.terms.outcomes[i]!;
-      worth += outcome.chance * price(step, unchanged(outcome.leaves) ? at : child(at, outcome.leaves, step.terms.duration));
+      worth += outcome.chance * this.price(step, unchanged(outcome.leaves) ? at : this.child(at, outcome.leaves, step.terms.duration));
     }
     return worth;
-  };
+  }
+
   /**
-   * The worth of the line through `pair` from `at`, after what the path brought before it (`from`); then, where it ends, the best line `left` - 1 Options
-   * deep (`best`) where `left` is more than 1, else the leaf (`leaf`: whole where `left` is 1,
-   * arrived where 0).
+   * The worth of the line through `pair` from `at`, after what the path brought before it (`from`);
+   * then, where it ends, the best line `left` - 1 Options deep (`best`) where `left` is more than 1,
+   * else the leaf (`leaf`: whole where `left` is 1, arrived where 0).
    */
-  const line = (pair: Pair, at: Situation, left: number, from: Tally): number => {
-    const step = stepInto(frames[depth] ??= blankStep(), pair, at, from), terms = step.terms;
-    if (step.cut) return cutWorth(at, step);
-    depth++;
+  line(pair: Pair, at: Situation, left: number, from: Tally): number {
+    const step = this.stepInto(this.frames[this.depth] ??= blankStep(), pair, at, from);
+    const terms = step.terms;
+    if (step.cut) return this.cutWorth(at, step);
+    this.depth++;
     let worth = 0;
     for (let i = 0; i < terms.outcomes.length; i++) {
-      const outcome = terms.outcomes[i]!, end = child(at, outcome.leaves, terms.duration);
-      worth += outcome.chance * (left > 1 ? best(end, left - 1, step) : leaf(end, left === 1 ? "whole" : "arrived", step));
+      const outcome = terms.outcomes[i]!;
+      const end = this.child(at, outcome.leaves, terms.duration);
+      worth += outcome.chance * (left > 1 ? this.best(end, left - 1, step) : this.leaf(end, left === 1 ? "whole" : "arrived", step));
     }
-    depth--;
+    this.depth--;
     return worth;
-  };
-  /** The best line from `at` of any Option on offer there, `left` deep; the path as it is where none is. */
-  const best = (at: Situation, left: number, from: Tally): number => {
-    let top = -Infinity;
-    const pairs = pairsAt(at);
-    for (let i = 0; i < pairs.length; i++) top = Math.max(top, line(pairs[i]!, at, left, from));
-    return top > -Infinity ? top : price(from, at);
-  };
+  }
+
   /**
-   * **Where a line ends** (`Reach`): at `at`, the best, to the horizon, of each Option on offer
-   * there that leaves the body where it began, run again and again (an open Option, `Option.open`,
-   * held, the case of none; unless `held`, any other, `again`), and, where `whole`, of each Option
-   * reached at its sites (`Option.sites`: a walk to one, then the best there, `arrived`); the path
-   * as it is where none is.
+   * **Where a line ends** (`Reach`), worth what `score` finds there, found once for each reach and
+   * tally a state is reached with. The tally's four numbers are copied where it is found afresh: the
+   * caller can reuse the step that holds them.
    */
-  const score = (at: Situation, reach: Reach, from: Tally): number => {
-    let top = -Infinity;
-    // A leaf where a walk has arrived never walks on to a site, and a held leaf reads only open Options.
-    // Such a leaf models only the pairs it reads. Most leaves are where a walk arrives, so modelling every
-    // walk from each of them would be most of a search's cost.
-    const pairs = reach === "whole" ? pairsAt(at) : readsAt(at, reach);
-    for (let i = 0; i < pairs.length; i++) {
-      const pair = pairs[i]!;
-      if (pair.option.open) top = Math.max(top, line(pair, at, 1, from));
-      else if (reach === "held") continue;
-      else if (toSite(pair)) { if (reach === "whole") top = Math.max(top, line(pair, at, 0, from)); }
-      else top = Math.max(top, again(rerun, pair, at, from));
+  leaf(at: Situation, reach: Reach, from: Tally): number {
+    let row = this.scores.get(at);
+    if (!row) {
+      row = [];
+      this.scores.set(at, row);
     }
-    return top > -Infinity ? top : price(from, at);
-  };
-  // Different paths through one search can reach the same situation with exactly the same tally.
-  // Copy its four numbers on a miss: the caller can reuse the step that holds them.
-  const scores = new Map<Situation, (Tally & { reach: Reach; worth: number })[]>();
-  const leaf = (at: Situation, reach: Reach, from: Tally): number => {
-    let row = scores.get(at);
-    if (!row) scores.set(at, row = []);
     const { dealt, taken, orders, seconds } = from;
     for (const entry of row) {
       if (entry.reach === reach && Object.is(entry.seconds, seconds) && Object.is(entry.dealt, dealt)
         && Object.is(entry.taken, taken) && Object.is(entry.orders, orders)) return entry.worth;
     }
-    const worth = score(at, reach, from);
+    const worth = this.score(at, reach, from);
     row.push({ reach, dealt, taken, orders, seconds, worth });
     return worth;
-  };
-  /** What an Option run again from a leaf reads of the search (`Rerun`). */
-  const rerun: Rerun = { horizon, dealtWeight, takenWeight, modelAt, child, price, leaf };
-  return { horizon, dealtWeight, takenWeight, pairAt, modelAt, pairsAt, child, price, termsOf, stepOf, cutWorth, line, leaf };
+  }
+
+  /** The model of `option` at `target` from `at`, asked as `ask` says, with its damage as measured where it is (`Searched.brings`). */
+  private modelled(option: Option, at: Situation, target: number, ask: Ask): Terms | null {
+    const terms = option.model(at, target, ask);
+    return terms && (this.damageAt?.(at)?.(terms, option.open) ?? terms);
+  }
+
+  /** Whether a pair is a walk to a site (`Option.sites`). */
+  private toSite({ option, target }: Pair): boolean {
+    return target < option.targets.length && this.sites.has(option.targets[target]!);
+  }
+
+  /**
+   * Whether a leaf that reads `reach` reads `pair`: a whole one every pair, one where a walk has
+   * arrived all but a walk to a site, a held one the open Options only.
+   */
+  private reads(pair: Pair, reach: Reach): boolean {
+    return reach === "whole" || (reach === "held" ? pair.option.open : !this.toSite(pair));
+  }
+
+  /**
+   * The Options on offer at `at`, at each of their targets, out of the pairs a leaf that reads
+   * `reach` reads (`reads`). A pair it leaves out is not modelled.
+   */
+  private offeredOf(at: Situation, reach: Reach): Pair[] {
+    const found: Pair[] = [];
+    for (const option of this.options) {
+      if (at === this.root && option.targets.length === 0 && !onOffer(option, at, 0)) continue;
+      const offset = this.offsets.get(option)!;
+      for (let target = 0; target < Math.max(1, option.targets.length); target++) {
+        const pair = this.descriptors[offset + target]!;
+        if (this.reads(pair, reach) && this.modelAt(pair, at)) found.push(pair);
+      }
+    }
+    return found;
+  }
+
+  /** The offers a leaf that reads `reach` reads at `at`: all of them once found, else those it reads, found once. */
+  private readsAt(at: Situation, reach: "held" | "arrived"): readonly Pair[] {
+    const all = this.offered.get(at);
+    if (all) return all;
+    const known = reach === "held" ? this.held : this.arrived;
+    let pairs = known.get(at);
+    if (!pairs) {
+      pairs = this.offeredOf(at, reach);
+      known.set(at, pairs);
+    }
+    return pairs;
+  }
+
+  /**
+   * **A step of a line** (`Step`): `pair` run from `at`, after a path that brought `from`, an open
+   * one held to the horizon (`termsOf`), written into `out`.
+   */
+  private stepInto(out: Work, pair: Pair, at: Situation, from: Tally): Step {
+    const { dealt, taken, orders, seconds } = from;
+    const horizon = this.horizon;
+    const terms = this.termsOf(pair, at, seconds);
+    const share = terms.duration > 0 ? Math.max(0, Math.min(1, (horizon - seconds) / terms.duration)) : 1;
+    let chances = 0;
+    for (let i = 0; i < terms.outcomes.length; i++) chances += terms.outcomes[i]!.chance;
+    if (Math.abs(chances - 1) > CHANCES_SUM) throw new Error(`${pair.option.name(pair.target)}'s outcomes' chances sum to ${chances}`);
+    const after = seconds + share * terms.duration;
+    const counts = this.weight("taken", seconds, share * terms.duration);
+    const dealing = this.weight("dealt", seconds, share * terms.duration);
+    out.terms = terms;
+    out.dealt = dealt + dealing * share * terms.dealt;
+    out.taken = taken + counts * share * terms.taken;
+    out.orders = orders + share * terms.orders;
+    out.seconds = after;
+    out.cut = after >= horizon || pair.option.open;
+    return out;
+  }
+
+  /** The best line from `at` of any Option on offer there, `left` deep; the path as it is where none is. */
+  private best(at: Situation, left: number, from: Tally): number {
+    let top = -Infinity;
+    const pairs = this.pairsAt(at);
+    for (let i = 0; i < pairs.length; i++) top = Math.max(top, this.line(pairs[i]!, at, left, from));
+    return top > -Infinity ? top : this.price(from, at);
+  }
+
+  /**
+   * **What a line's end is worth** (`Reach`): at `at`, the best, to the horizon, of each Option on
+   * offer there that leaves the body where it began, run again and again (an open Option,
+   * `Option.open`, held, the case of none; unless `held`, any other, `again`), and, where `whole`,
+   * of each Option reached at its sites (`Option.sites`: a walk to one, then the best there,
+   * `arrived`); the path as it is where none is.
+   */
+  private score(at: Situation, reach: Reach, from: Tally): number {
+    let top = -Infinity;
+    // A leaf where a walk has arrived never walks on to a site, and a held leaf reads only open Options.
+    // Such a leaf models only the pairs it reads. Most leaves are where a walk arrives, so modelling every
+    // walk from each of them would be most of a search's cost.
+    const pairs = reach === "whole" ? this.pairsAt(at) : this.readsAt(at, reach);
+    for (let i = 0; i < pairs.length; i++) {
+      const pair = pairs[i]!;
+      if (pair.option.open) top = Math.max(top, this.line(pair, at, 1, from));
+      else if (reach === "held") continue;
+      else if (this.toSite(pair)) {
+        if (reach === "whole") top = Math.max(top, this.line(pair, at, 0, from));
+      } else top = Math.max(top, again(this, pair, at, from));
+    }
+    return top > -Infinity ? top : this.price(from, at);
+  }
 }
 
-/** **The states a search reads** (`space`). */
-export type Space = ReturnType<typeof space>;
-
-/** **A step of a line** (`space`'s `stepOf`): its Option's model, and what the path has brought once it has run (`Tally`), what it brings counted by the share of its time within the horizon; an open Option held to the horizon, or one the horizon cuts, ends the path (`cut`). */
+/**
+ * **A step of a line** (`SearchSpace.stepOf`): its Option's model, and what the path has brought
+ * once it has run (`Tally`), what it brings counted by the share of its time within the horizon;
+ * an open Option held to the horizon, or one the horizon cuts, ends the path (`cut`).
+ */
 export interface Step extends Tally { readonly terms: Terms; readonly cut: boolean }
 /** A step as it is written (`stepInto`). */
 type Work = { -readonly [K in keyof Step]: Step[K] };

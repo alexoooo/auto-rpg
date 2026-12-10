@@ -7,7 +7,7 @@
  * - its **deadline**: `rethink` s since it was made, the backstop, never the main trigger.
  *
  * Between triggers it costs its check. Its memory (`Held`) is plain data: when it was made, the
- * cue, and the inputs it was made from, flat. The chooser's period and cue (`selectSet`), a
+ * cue, and the inputs it was made from, flat. The chooser's period and cue (`Selection`), a
  * table kept for its period, a ground plan kept until its target drifts and a fallen body's
  * footprint kept until its centre does are each such a hold.
  */

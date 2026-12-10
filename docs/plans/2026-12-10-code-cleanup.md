@@ -776,9 +776,20 @@ this stage does not merge them. It takes out what is copied and makes each one r
   `children`; `supplies`, parts the config does not name; the flags `optional`, `skills`,
   `picked`) is decoded in two places of `src/parts/tree.ts` in two ways: one function there
   that both call. Checks add the build and the headless Arena with the mind editor open.
-- [ ] **4.6 The chooser's pieces are classes** (`choosers/select-set.ts`, `space.ts`): a
+- [x] **4.6 The chooser's pieces are classes** (`choosers/select-set.ts`, `space.ts`): a
   `Selection` and a `SearchSpace` with named fields and declared interfaces. The scratch arrays
   stay.
+
+  *Landed.* The selection is a class, `Selection`, with its memory a declared record
+  (`Remembered`) and its scratch arrays fields; the long closures are methods, and the pricing of
+  one choice (`appraiseChoice`) and what a running choice's letting go adds (`letGoAt`) are methods
+  of their own. The search space is a class, `SearchSpace`, with its tables fields and its pieces
+  methods; its two weights are one method, `weight(side, from, span)`, which is what `again` and the
+  leaves read. `Space` (a `ReturnType`) is gone. `research/option-fork-hook.mjs`,
+  `research/minds/chooser-sample.mjs` and `research/minds/fitted-value-hook.mjs` rewrite these by
+  their text: their anchors and what they put in were mended by reading (the first two read the
+  selection's fields through `this`), each anchor checked to be there once and the rewritten source
+  checked to parse; none was run.
 - [ ] **4.7 The folders import one way.** `optionApplies` moves from `assembly/config.ts` to
   `options/`; the walk's timing (`WALK_STARTS`, `options/walk.ts`) to `predictions/`; `RETHINK`
   to `contract/`; `predictions/data/registration.ts`'s type from `choosers/learned.ts` to

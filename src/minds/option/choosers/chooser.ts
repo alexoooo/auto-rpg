@@ -1,7 +1,7 @@
 import type { PartLookup } from "../../../parts/lookup.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { PartConfig } from "../../../parts/parts.ts";
-import { selectSet, type Appraise, type Chance, type Cue, type Deciding, type Holding } from "./select-set.ts";
+import { Selection, type Appraise, type Chance, type Cue, type Deciding, type Holding } from "./select-set.ts";
 import type { Chooser } from "../contract/chooser.ts";
 import type { ExchangePredictor, LetGo, MeasuredBrings, MeasuredGoes } from "../contract/predictors.ts";
 import { placed } from "../situation/imagined.ts";
@@ -27,7 +27,7 @@ function watching(): Cue & { readonly state: { watched: string[] } } {
 }
 
 /**
- * **The one policy** (`selectSet`) over `options`, priced by `appraise`, its event the cues its last
+ * **The one policy** (`Selection`) over `options`, priced by `appraise`, its event the cues its last
  * decision read (`watching`), drawn by `chance` where it gives a margin, each other foe's price held as
  * `holding` says where it is not null; its memory the selection's, what it watches, the memory of the `objective`
  * it prices by, where that keeps one (`Objective.state`), and the chooser's `own`.
@@ -37,7 +37,7 @@ export const chooser = ({ options, appraise, deciding, chance, objective, holdin
   readonly objective: Objective | null; readonly holding: Holding | null; readonly own: Readonly<Record<string, object>>;
 }): Chooser => {
   const cue = watching();
-  return selectSet({ choices: options, appraise, deciding, cue, chance,
+  return new Selection({ choices: options, appraise, deciding, cue, chance,
     memory: { cue: cue.state, ...(objective?.state ? { objective: objective.state } : {}), ...own }, holding });
 };
 

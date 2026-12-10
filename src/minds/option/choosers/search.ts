@@ -1,7 +1,7 @@
 import type { Option } from "../contract/option.ts";
 import type { Situation } from "../contract/situation.ts";
 import type { Terms } from "../contract/terms.ts";
-import { type Pair, type Searched, space, UNBEGUN } from "./space.ts";
+import { type Pair, type Searched, SearchSpace, UNBEGUN } from "./space.ts";
 import { byHand, notPriced, type Source } from "../../../skills/framework/profile/source.ts";
 
 /**
@@ -32,9 +32,15 @@ export type Lines = (option: Option, target: number) => Line | null;
 /** **A root's line as a search priced it**: its Option at its target (`Pair`), its worth and its model's terms. */
 export type PricedLine = Line & { readonly pair: Pair };
 
-/** **The valued chooser's search at `root`**: each Option's line from there at each of its targets, `depth` Options deep (`space`'s `line`). */
+/**
+ * **The valued chooser's search at `root`**: each Option's line from there at each of its
+ * targets, `depth` Options deep (`SearchSpace.line`).
+ */
 export function search(root: Situation, searched: Searched & { readonly depth: number }): Lines {
-  const at = space(root, searched), { depth } = searched, lines = new Map<Option, (Line | null)[]>(), foe = foeSource(root, searched);
+  const at = new SearchSpace(root, searched);
+  const { depth } = searched;
+  const lines = new Map<Option, (Line | null)[]>();
+  const foe = foeSource(root, searched);
   return (option, target) => {
     let byTarget = lines.get(option);
     if (!byTarget) lines.set(option, byTarget = []);
