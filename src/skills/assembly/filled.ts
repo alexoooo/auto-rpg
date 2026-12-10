@@ -16,7 +16,9 @@ import { guardConfigs, guardRepertoire, initialGuardPosture } from "./guards.ts"
  */
 export const FILLED = Object.freeze({ motor: "motor", legs: "locomotion", guard: "guard" } as const);
 
-/** What lies under a body's skills (`FILLED`), each a part's config: one an experiment passes in, else the one the body fits (`filledOf`). */
+/**
+ * What lies under a body's skills (`FILLED`), each a part's config: one an experiment passes in, else the one the body fits (`filledOf`).
+ */
 export type Filled = { readonly [K in keyof typeof FILLED]?: ConfigFor<typeof FILLED[K]> };
 
 /**
@@ -24,7 +26,12 @@ export type Filled = { readonly [K in keyof typeof FILLED]?: ConfigFor<typeof FI
  * else the part of its role fitted to the body's enabled skills (`PartLookup.fitting`). A body no single
  * part fits is no body a mind is made on: its mind's fit refused it (`Part.fits`).
  */
-export function filledOf<F extends keyof typeof FILLED>(parts: PartLookup, spec: BodySpec, filled: F, given: Filled = {}): ConfigFor<typeof FILLED[F]> {
+export function filledOf<F extends keyof typeof FILLED>(
+  parts: PartLookup,
+  spec: BodySpec,
+  filled: F,
+  given: Filled = {},
+): ConfigFor<typeof FILLED[F]> {
   const part: ConfigFor<typeof FILLED[F]> | string = given[filled] ?? parts.fitting(FILLED[filled], spec);
   if (typeof part === "string") throw new Error(`no ${filled} for ${spec.model}: ${part}`);
   return part;
@@ -64,5 +71,10 @@ export function legsOf(parts: PartLookup, body: Body, config: PartConfig): Locom
 /** The fitted motor and enabled guard repertoire, or an experiment's explicit replacements. */
 export function motorAndGuardOf(parts: PartLookup, spec: BodySpec, given: Filled = {}): MotorAndGuard {
   const guards = guardConfigs(parts, spec, given.guard);
-  return { motor: motorOf(parts, filledOf(parts, spec, "motor", given)), posture: initialGuardPosture(parts, spec, guards), guard: built => guardRepertoire(parts, built, guards), parts };
+  return {
+    motor: motorOf(parts, filledOf(parts, spec, "motor", given)),
+    posture: initialGuardPosture(parts, spec, guards),
+    guard: built => guardRepertoire(parts, built, guards),
+    parts,
+  };
 }

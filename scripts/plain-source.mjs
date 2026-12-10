@@ -39,6 +39,7 @@ export const PLAIN = Object.freeze([
   "src/core/",
   "src/entrants/",
   "src/parts/",
+  "src/skills/assembly/",
   "src/skills/framework/",
 ]);
 
