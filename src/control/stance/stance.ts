@@ -16,7 +16,7 @@ import type { BearingEnd, DofSpec } from "../../core/bodies/spec/body.ts";
 import { spinBetweenToRef, turnAboutToRef, turnBetweenToRef } from "../../core/math/turn.ts";
 import { approachToRef, damping, turnToRef } from "../approach.ts";
 import { swingBowToRef, swingPathToRef, swingProgressToRef } from "../swing-path.ts";
-import { swingShiftToRef } from "../swing-leg.ts";
+import { reachedHeight, swingShiftToRef } from "../swing-leg.ts";
 import type { BuiltDof, ReadBody } from "../../core/bodies/read-body.ts";
 
 
@@ -240,7 +240,7 @@ function heightLimits(s: Stance, goal: StanceGoal, stance: readonly FootState[],
     if (swinging) ankleAt.addInPlaceFromFloats(landing.swing.to[0] - foot.middle.x, landingHeight(landing.bearer, foot) - foot.middle.y, landing.swing.to[1] - foot.middle.z);
     if (!s.state.pose) {
       const long = legLength(foot, bend), spread = hypot(hx - ankleAt.x, hz - ankleAt.z);
-      if (spread < long) high = Math.min(high, ankleAt.y + Math.sqrt(long * long - spread * spread) + rise);
+      if (spread < long) high = Math.min(high, ankleAt.y + reachedHeight(long, spread) + rise);
     }
     if (spare !== null) {
       // The shank's turn is the foot's with the ankle's own undone (rel = D_shank^-1 D_foot).

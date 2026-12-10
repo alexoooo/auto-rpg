@@ -155,6 +155,14 @@ steps and walks to about 1.7 m/s straight (`af46f126`, `62c7a814`).
   the long steps stand up to (`StanceGoal.lowered`), the gate held one 1.39 diagonal on them 47% of
   its walk (knee 37) and another 13% (knee 48), its fastest there still under 1.39; none fell more
   (cell -0.025 ± 0.036). *Shown.*
+- **A walk's long steps vault over the bearing leg; their longest step caps them**: read with the
+  hips level at the walk's height, a long step lengthened only by crouching, and crouched less (0.05
+  m) the strides' long steps topped out at 0.58 m/s; read with the hips fallen to where the legs
+  reach the soles straight (`GaitTuning.vaults`, as the plan already lets them fall), one 1.39 m/s
+  diagonal held its long steps 45% of its walk against 13%, none falling more (cell +0.003 ±
+  0.007). Their fastest stayed 1.23 m/s at the diagonals: each landing within `longest` (0.8 of the
+  leg) of the bearing sole binds it, lifted 1.38 to 1.41, while their own step-length law asks 0.77
+  m (0.87 of the leg) there. *Shown.*
 
 ## Standing up
 

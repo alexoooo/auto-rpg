@@ -327,7 +327,7 @@ const UNSTEADY = new WeakMap<GaitTuning, GaitTuning>();
  * s with the body going at the pace the gait's own steps walk it (its velocity over the ground,
  * smoothed over the time of the step under way and its transfer, within `steadyWithin` of the walk asked, no faster than the gait's `fastestPace` that way facing
  * `heading` with the hips `hip` over the soles less its crouch, the height its long steps stand up
- * to), the same with no `stepLength`, its
+ * to), the same with no `stepLength` and not vaulting (`vaults`), its
  * steps the gait's quick ones. A body handed the long steps faster than they walk is past what
  * they brake: the strides, lengthened at 1.3 to 1.5 m/s where their long steps hold 1.24, ran on
  * to 2.5 and fell. Read as the body goes each step, not over a stride: followed over the gate's
@@ -361,7 +361,7 @@ export function steadyGait(s: Stance, gait: GaitTuning, walk: readonly [number, 
   if (gait.stepLength === undefined || gait.steadyAfter === undefined || (walk && state.steady.held > gait.steadyAfter)) return gait;
   let unsteady = UNSTEADY.get(gait);
   if (!unsteady) {
-    const { stepLength: _, ...rest } = gait;
+    const { stepLength: _, vaults: __, ...rest } = gait;
     UNSTEADY.set(gait, unsteady = Object.freeze(rest));
   }
   return unsteady;
@@ -437,7 +437,7 @@ function reachableStep({ foot, dx, dz, cx, cz, rx, rz, sign, tuning, hip, bend, 
   readonly foot: FootState; readonly dx: number; readonly dz: number; readonly cx: number; readonly cz: number; readonly rx: number; readonly rz: number;
   readonly sign: number; readonly tuning: GaitTuning; readonly hip: number; readonly bend: number | null; readonly reserve: number; readonly bends: boolean;
 }): [number, number, boolean] {
-  const [sx, sz, within] = reachableSole({ leg: foot.leg, dx, dz, cx, cz, at: foot.memory.hip, rx, rz, sign, hip: hip - foot.ankle, long: legLength(foot, bend), back: foot.back, reserve, bends });
+  const [sx, sz, within] = reachableSole({ leg: foot.leg, dx, dz, cx, cz, at: foot.memory.hip, rx, rz, sign, hip: hip - foot.ankle, long: legLength(foot, bend), back: foot.back, reserve, bends, falls: tuning.vaults === true });
   const longest = tuning.longest * (foot.lengths[0] + foot.lengths[1]), far = hypot(sx, sz);
   return far > longest ? [sx * longest / far, sz * longest / far, false] : [sx, sz, within];
 }
@@ -455,12 +455,12 @@ function landingLeanOf(foot: FootState, dx: number, dz: number, cx: number, cz: 
  * The share of the body's centre's way to (`cx`, `cz`) from the bearing sole's middle, as the other
  * foot lands, that the bearing leg of `foot` (`sign` +1 the right) keeps its sole over, 1 if all
  * of it: its hip `hip` over the sole and its knee bent no less than `bend`, within `reserve` of its
- * reach (`withinReach`), the knee bending for it. At the end of a step the trailing leg is the one
+ * reach (`withinReach`, the hip fallen to it if it `falls`), the knee bending for it. At the end of a step the trailing leg is the one
  * stretched: its hip has gone ahead of its ankle by the body's way and the ankle's set behind the
  * sole's middle.
  */
-function bearingShare(foot: FootState, cx: number, cz: number, rx: number, rz: number, sign: number, hip: number, bend: number | null, reserve: number): number {
-  return withinReach(foot.leg, 0, 0, cx / reserve, cz / reserve, foot.memory.hip, rx, rz, sign, hip - foot.ankle, legLength(foot, bend), foot.back);
+function bearingShare(foot: FootState, cx: number, cz: number, rx: number, rz: number, sign: number, hip: number, bend: number | null, reserve: number, falls: boolean): number {
+  return withinReach(foot.leg, 0, 0, cx / reserve, cz / reserve, foot.memory.hip, rx, rz, sign, hip - foot.ankle, legLength(foot, bend), foot.back, falls);
 }
 
 /**
@@ -496,7 +496,7 @@ function stepsWithin(feet: readonly FootState[], v: number, ux: number, uz: numb
     const foot = feet[k]!, bearer = feet[1 - k]!, sign = foot.side === "right" ? 1 : -1, T = stepSeconds(foot, v, tuning, v * (ux * sin(heading) + uz * cos(heading)), v * Math.abs(ux * rx + uz * rz)) + Tds;
     const W = stepWidth(foot, v * Math.abs(ux * rx + uz * rz), T, tuning), dx = v * ux * T + sign * W * rx, dz = v * uz * T + sign * W * rz;
     if (!reachableStep({ foot, dx, dz, cx: dx / 2, cz: dz / 2, rx, rz, sign, tuning, hip, bend, reserve: tuning.reserve, bends: false })[2]) return false;
-    if (bearingShare(bearer, dx / 2, dz / 2, rx, rz, -sign, hip, bend, tuning.reserve) < 1) return false;
+    if (bearingShare(bearer, dx / 2, dz / 2, rx, rz, -sign, hip, bend, tuning.reserve, tuning.vaults === true) < 1) return false;
   }
   return true;
 }

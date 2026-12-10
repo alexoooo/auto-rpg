@@ -48,6 +48,13 @@ export interface GaitTuning {
   /** The longest step, from the bearing sole's middle, as a fraction of the leg (thigh and shank). */
   readonly longest: number;
   /**
+   * Whether its steps vault over the bearing leg as a person's: each step's reach is read with the
+   * hips fallen to where the legs reach the soles straight (`reachedHeight`), as the plan lets them
+   * fall as the foot lands, not at the walk's height; a step is then bounded by the hip's range and
+   * `longest`. None, the hips are read at the walk's height, and a step lengthens only by crouching.
+   */
+  readonly vaults?: boolean;
+  /**
    * How long a walk's steps are at its pace, as a person's: the leg's length times this times the
    * root of the pace's Froude number (the pace over the root of the leg times gravity), a person's
    * about 1.2 (0.43 m at 0.5 m/s and 0.67 m at 1.2 for a leg of 0.88 m), its steps timed to it

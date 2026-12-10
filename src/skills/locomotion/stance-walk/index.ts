@@ -53,7 +53,7 @@ const QUICK_START_STEPS: GaitTuning = deepFreeze({ ...STANCE_GAIT, fallsToStart:
  * stance's 0.05, a look read the steps as a shuffle with both feet on the ground; at 0.1 the swing's
  * knee bends to 76 to 85 degrees, and none of 16 walks (eight ways at 0.5 and 1 m/s) fell.
  */
-const STRIDES_STEPS: GaitTuning = deepFreeze({ ...QUICK_START_STEPS, lift: 0.1, stepLength: 1.2, steadyAfter: 0, steadyWithin: 0.15, swingMost: 0.7 });
+const STRIDES_STEPS: GaitTuning = deepFreeze({ ...QUICK_START_STEPS, lift: 0.1, stepLength: 1.2, steadyAfter: 0, steadyWithin: 0.15, swingMost: 0.7, vaults: true });
 
 /**
  * How far the strides' arms swing against their legs while their steps are a person's
