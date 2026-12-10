@@ -264,10 +264,11 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   /**
    * Whether task state `s`'s motion has once been ready to tune: a looker said a look of it is the
    * motion, of a code that passed a trial, its shape within a person's where its cell reads one; or
-   * it has been past its development (a trial, a mirror, an install run or a search run). Its fights
-   * are read at every measure from then on.
+   * it has been tuned (a search run). Its fights are read at every measure from then on. A run
+   * alone is not that: the stance walk's strides ran its trial before the gate was, and its
+   * measures read an hour of fights on a motion no looker had passed.
    */
-  const developed = (s) => s.facts.some((f) => f.type === "ran" || f.type === "tuned") || s.facts.some((v) => {
+  const developed = (s) => s.facts.some((f) => f.type === "tuned") || s.facts.some((v) => {
     if (v.type !== "verdict" || !(v.looks || v.motion)) return false;
     const measured = s.facts.find((f) => f.type === "measured" && f.look === v.look), shape = measured ? shapeOf(v.look) : null;
     return !!measured && measured.passed >= 1 && !(s.task.cell in SHAPES && shape === null) && !(shape ?? []).some((one) => !one.met);
