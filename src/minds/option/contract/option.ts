@@ -109,7 +109,7 @@ export interface Site {
 
 /**
  * **The sites a mind's Options name** (`Option.sites`), in their order, and their names: filled
- * once every Option is made (`optionsOf`), so a walk made among them goes to each (`walkBy`).
+ * once every Option is made (`makeOptions`), so a walk made among them goes to each (`walkBy`).
  */
 export interface Sites {
   readonly all: readonly Site[];

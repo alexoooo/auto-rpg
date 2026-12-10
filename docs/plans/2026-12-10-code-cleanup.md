@@ -672,7 +672,7 @@ this stage does not merge them. It takes out what is copied and makes each one r
   (`tests/minds/contract.test.mjs` caught it). The lists are now frozen: a load puts another
   list in the slot of a frozen one (`loadState`), and a list is kept only while the slot holds
   the one built last.
-- [ ] **4.2 A config is resolved once** (`assembly/controller.ts`, `build.ts`). `resolvedFor`
+- [x] **4.2 A config is resolved once** (`assembly/controller.ts`, `build.ts`). `resolvedFor`
   runs again in `faults`, `fits`, `describe`, `strikes`, `obeys` and `create`, and `skillsOf`
   in three of them. Two of the six are given no spec, so there are two things: the resolved
   config (no spec), made once a config and kept by the config's identity, and an
@@ -680,6 +680,21 @@ this stage does not merge them. It takes out what is copied and makes each one r
   `((body) => X | null) | null` fields are resolved for the body in the plan, so `build.ts`
   reads values. The two functions named `optionsOf` (`assembly/config.ts`, `options/kinds.ts`)
   get two names. Checks add the build and the headless Arena with the mind editor open.
+
+  *Landed.* The resolved config is kept by the lookup and then the config, not by the config
+  alone: a Mind runs on a lookup of its own tree (`treeLookup`), which leaves out the kinds the
+  tree does not name, so the config alone does not say what it resolves to. A tree lookup is
+  made for each Mind and for each description, so `create` and `describe` still resolve once a
+  call; `faults`, `fits`, `strikes` and `obeys`, asked on the catalog's lookup, share one. It
+  is frozen, since one object now goes to all of them. The
+  plan is `assembly/plan.ts` (`optionMindPlan`): the config, the motor, legs and guards under
+  the skills, what the Options name of the skills, and the predictors. `Predictors`' six fields
+  are values: a predictions part makes them for a body (`PredictionsPart.make(config, body)`),
+  so the plan holds no second record of them, and they are made before the body is taken.
+  `skillsOf` still runs once in `fits`, once in `describe` and once in the plan: the first two
+  are given a spec and no host, and each is asked on its own. The `optionsOf` of
+  `options/kinds.ts` is now `makeOptions`; the one in `assembly/config.ts` keeps its name, which
+  the research scripts and the evaluations import.
 - [ ] **4.3 An Option's target is an argument** (`contract/option.ts`). `aim(index)` moves a
   cursor that changes what `name`, `entry` and `status` answer, and `claims` is a getter over a
   value `entry` wrote. `entry`, `status`, `begin` and `model` take the target; `entry` answers

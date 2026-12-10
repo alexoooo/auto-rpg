@@ -103,7 +103,7 @@ export const GUARD_OPTION = deepFreeze({ ...kind("hands-at-guard", "Hands at gua
  * The Options `configs` name, each kind's as `given.parts` finds it, made from `given`, in their
  * order; then the sites they name (`Sites`), each name once.
  */
-export function optionsOf(configs: readonly PartConfig[], given: Omit<OptionContext, "sites" | "options">): readonly Option[] {
+export function makeOptions(configs: readonly PartConfig[], given: Omit<OptionContext, "sites" | "options">): readonly Option[] {
   const all: Site[] = [], names: string[] = [], made: Option[] = [];
   const body = { ...given, options: configs, sites: { all, names } };
   for (const config of configs) if (optionApplies(config, body)) made.push(...given.parts.of("option", config).make(config, body));

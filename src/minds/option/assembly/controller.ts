@@ -1,4 +1,5 @@
 import { motorRequirementRefusal } from "../../../control/motor-part.ts";
+import { remembered } from "../../../core/remembered.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import { number, period } from "../../../parts/fields.ts";
 import { RETHINK } from "../choosers/select-set.ts";
@@ -8,8 +9,10 @@ import { partRequirements, whenEmpty } from "../../../parts/tree.ts";
 import { FILLED, filledOf, filledRefusal, motorOf } from "../../../skills/assembly/filled.ts";
 import { controller } from "../../catalog/controller.ts";
 import { buildOptionMind } from "./build.ts";
-import { isSettings, optionMindFaults, optionsOf, resolveConfig, type OptionAssembly, type OptionMindConfig } from "./config.ts";
+import { isSettings, optionMindFaults, optionsOf, resolveConfig } from "./config.ts";
+import type { OptionAssembly, OptionMindConfig, ResolvedConfig } from "./config.ts";
 import { describeOptionMind } from "./description.ts";
+import { optionMindPlan } from "./plan.ts";
 import type { PartLookup } from "../../../parts/lookup.ts";
 import type { OptionPart } from "../contract/parts.ts";
 import { skillsOf } from "./skills.ts";
@@ -18,12 +21,18 @@ import { guardConfigs, initialGuardPosture } from "../../../skills/assembly/guar
 /**
  * **Option Mind's controller**, with `assembly`'s defaults: the part of role `mind` the catalog
  * registers. Each job it names lives in a file of its own: a config and what is wrong with it
- * (`config.ts`), what a config builds, for a screen (`description.ts`), and the running mind
- * (`build.ts`). What stays here is what the catalog asks of every mind: its slots, whether a
- * body fits it, and the posture its body is built in.
+ * (`config.ts`), what a config builds, for a screen (`description.ts`), what a mind is built from
+ * on one body (`plan.ts`), and the running mind (`build.ts`). What stays here is what the catalog
+ * asks of every mind: its slots, whether a body fits it, and the posture its body is built in.
  */
 export function optionController(assembly: OptionAssembly) {
-  const resolvedFor = (config: OptionMindConfig, parts: PartLookup) => resolveConfig(config, assembly, parts);
+  /**
+   * Each config with its defaults (`resolveConfig`), by the lookup and then the config. A cache: a
+   * config is data and a lookup's parts are fixed, so the two always answer alike.
+   */
+  const resolvedBy = remembered((parts: PartLookup) => remembered((config: OptionMindConfig) => resolveConfig(config, assembly, parts)));
+  /** `config` with its defaults among `parts`, made once for the two. */
+  const resolvedFor = (config: OptionMindConfig, parts: PartLookup): ResolvedConfig => resolvedBy(parts)(config);
   const defaults: OptionMindConfig = deepFreeze({ kind: "option", chooser: assembly.chooser });
   const slots: readonly Slot[] = Object.freeze([
     slotOne("chooser", "Chooser", "chooser"), slotList("options", "Options", "option"), slotOne("predictions", "Predictions", "predictions", true),
@@ -75,6 +84,6 @@ export function optionController(assembly: OptionAssembly) {
     builtIn: (spec, config, parts) => {
       return initialGuardPosture(parts, spec, guardConfigs(parts, spec, config.tuning?.parts?.guard));
     },
-    create: (host, config) => buildOptionMind(host, resolvedFor(config, host.parts)),
+    create: (host, config) => buildOptionMind(host, optionMindPlan(resolvedFor(config, host.parts), host.spec, host.parts)),
   });
 }

@@ -2,7 +2,7 @@ import { scoped } from "../../../core/construction.ts";
 import { configuredAims } from "../../../skills/assembly/action-config.ts";
 import { aimsState } from "../../../skills/framework/aim-part.ts";
 import { motorLayerOptions, makeSkills } from "../../../skills/assembly/assembly.ts";
-import { filledOf, motorAndGuardOf } from "../../../skills/assembly/filled.ts";
+import { motorAndGuardOf } from "../../../skills/assembly/filled.ts";
 import type { SkillParts } from "../../../skills/config.ts";
 import { groundSkills } from "../../../skills/recovery/shared/skills.ts";
 import type { MindSurface } from "../../catalog/controller.ts";
@@ -13,36 +13,30 @@ import { skillsReport } from "../../report.ts";
 import { chooserOf } from "../choosers/chooser.ts";
 import { RETHINK } from "../choosers/select-set.ts";
 import { CONSIDERS } from "../situation/reader.ts";
-import type { ResolvedConfig } from "./config.ts";
-import { optionsOf } from "../options/kinds.ts";
+import type { OptionMindPlan } from "./plan.ts";
+import { makeOptions } from "../options/kinds.ts";
 import { OptionMind } from "../option-mind.ts";
 import { everyOf, Pace } from "./pace.ts";
 import { optionRecord } from "../situation/record.ts";
 import { situationReader } from "../situation/reader.ts";
-import { skillsOf } from "./skills.ts";
 import { walker } from "../options/walk.ts";
 import { CLINCHED } from "../predictions/by-hand.ts";
-import { guardConfigs } from "../../../skills/assembly/guards.ts";
 import type { Intent } from "../../../skills/framework/intent.ts";
 
 /**
- * **An Option Mind of `config` on `host`'s body** (`OptionMind`), with everything it is made of.
- * `config` has its defaults (`resolveConfig`) and has passed its checks (`optionMindFaults`, the
- * controller's `fits`).
+ * **An Option Mind built by `plan` on `host`'s body** (`OptionMind`), with everything it is made
+ * of. The plan is of the host's body and parts (`optionMindPlan`), and its config has passed its
+ * checks (`optionMindFaults`, the controller's `fits`).
  */
-export function buildOptionMind(host: BodyHost, config: ResolvedConfig): MindSurface {
+export function buildOptionMind(host: BodyHost, plan: OptionMindPlan): MindSurface {
   const { parts, spec, clock } = host;
+  const { config, motor, legs, guards, predictors } = plan;
+  const named = plan.skills;
 
-  // The parts under its skills: the one an experiment passes in, else the one the body fits.
-  const tuned = config.tuning?.parts;
-  const motor = filledOf(parts, spec, "motor", tuned);
-  const legs = filledOf(parts, spec, "legs", tuned);
-  const guard = guardConfigs(parts, spec, tuned?.guard);
-
-  // What its Options name of the body's skills, and with the parts above, what its skills are made from.
-  const named = skillsOf(parts, spec, config.options);
-  const navigation = named.navigations;
-  const skillParts: SkillParts = { legs, guards: guard, navigations: navigation, executors: named.executors, actions: named.actions, supports: named.supports };
+  // What its skills are made from: the parts under them, and what its Options name of the body's skills.
+  const skillParts: SkillParts = {
+    legs, guards, navigations: named.navigations, executors: named.executors, actions: named.actions, supports: named.supports,
+  };
 
   const layerOptions = { ...motorLayerOptions(motor, parts), ...host.experiment };
   // It decides every `every`th control step.
@@ -58,17 +52,26 @@ export function buildOptionMind(host: BodyHost, config: ResolvedConfig): MindSur
       const body = layers.body;
 
       // Its skills on that body: its ways up off the ground, its aims, then those its parts make.
-      const ground = groundSkills(body, clock, motorAndGuardOf(parts, spec, tuned), named.techniques);
+      const ground = groundSkills(body, clock, motorAndGuardOf(parts, spec, config.tuning?.parts), named.techniques);
       const aims = configuredAims(parts, spec, skillParts.actions);
       const skills = makeSkills(body, clock, parts, skillParts, ground, aims);
 
-      // What it predicts by, as its predictions part makes it; then its Options, its reader and its chooser.
-      const predictors = parts.of("predictions", config.predictions).make(config.predictions);
-      const walk = walker(spec, predictors.walkStart, predictors.walkArrivals?.(spec) ?? null), record = optionRecord();
-      const options = optionsOf(config.options, { spec, hz, rate, delay: body.delay, parts, walk, legs, guards: guard, outcomes: predictors.outcomes, guesses: predictors.guesses, tries: predictors.groundTries?.(spec) ?? null, falls: predictors.falling?.(spec) ?? CLINCHED, record });
+      // Its Options, its reader and its chooser, each made with what the plan predicts by.
+      const walk = walker(spec, predictors.walkStart, predictors.walkArrivals);
+      const record = optionRecord();
+      const options = makeOptions(config.options, {
+        spec, hz, rate, delay: body.delay, parts, walk, legs, guards, outcomes: predictors.outcomes, guesses: predictors.guesses,
+        tries: predictors.groundTries, falls: predictors.falling ?? CLINCHED, record,
+      });
       const exchange = predictors.exchange;
-      const reader = situationReader({ considers: config.considers ?? CONSIDERS, spec, hz, rate, delay: body.delay, rules: host.rules, exchange, ordersOf: (sight) => host.orders(sight.view.senses), record, parts, techniques: named.techniques });
-      const chooser = chooserOf(parts, config.chooser, { options, seed: host.seed, body: spec, exchange, rethink: config.rethink ?? RETHINK, letGo: predictors.switchCosts?.(spec) ?? null, brings: predictors.measuredBrings?.(spec) ?? null, goes: predictors.measuredGoes?.(spec) ?? null });
+      const reader = situationReader({
+        considers: config.considers ?? CONSIDERS, spec, hz, rate, delay: body.delay, rules: host.rules, exchange,
+        ordersOf: (sight) => host.orders(sight.view.senses), record, parts, techniques: named.techniques,
+      });
+      const chooser = chooserOf(parts, config.chooser, {
+        options, seed: host.seed, body: spec, exchange, rethink: config.rethink ?? RETHINK,
+        letGo: predictors.switchCosts, brings: predictors.measuredBrings, goes: predictors.measuredGoes,
+      });
 
       const mind = new OptionMind({ layers, skills, reader, options, chooser, pace: new Pace(every, host.phase, (senses) => host.orders(senses)),
         record, aims: aimsState(aims), facing: walk.facing });

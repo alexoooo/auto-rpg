@@ -96,12 +96,18 @@ export interface OptionAssembly {
   readonly predictions: ConfigFor<"predictions">;
 }
 
-/** **A config with its Options and its assembly's defaults filled in** (`resolveConfig`): what the checks, the description and the build read. */
+/**
+ * **A config with its Options and its assembly's defaults filled in** (`resolveConfig`): what the
+ * checks, the description and the plan read. It is frozen: its controller makes one a config and
+ * hands the same one to each of them.
+ */
 export type ResolvedConfig = OptionMindConfig & { readonly options: readonly ConfigFor<"option">[]; readonly predictions: ConfigFor<"predictions"> };
 
 /** `config` with its Options resolved (`optionsOf`) and `assembly`'s predictions where it names none. */
-export const resolveConfig = (config: OptionMindConfig, assembly: OptionAssembly, parts: PartLookup): ResolvedConfig => ({ ...config, options: optionsOf(config, parts),
-  predictions: config.predictions ?? assembly.predictions });
+export function resolveConfig(config: OptionMindConfig, assembly: OptionAssembly, parts: PartLookup): ResolvedConfig {
+  const options = Object.freeze(optionsOf(config, parts));
+  return Object.freeze({ ...config, options, predictions: config.predictions ?? assembly.predictions });
+}
 
 /** Whether `value` is a record of settings: an object that is no array. */
 export const isSettings = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);

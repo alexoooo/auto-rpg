@@ -262,7 +262,7 @@ the folder, and the fifth the skills' own:
 | `predictions/` | the kinds of predictions (`part.ts`), the numbers set by hand (`by-hand.ts`), the exchange predictor read from the skills' predictors (`exchange/`), the fitted value (`value/`), what a blow is predicted to cost (`damage.ts`), the kept data both read (`data/`) |
 | `options/` | each kind of Option (`kinds.ts`, `strike-kinds.ts`), and what Options share: readiness, outcomes, limbs |
 | `choosers/` | the three chooser parts (`parts.ts`), the one policy over a search's prices (`chooser.ts`), the searches, the leaves, the objectives |
-| `assembly/` | what makes a Mind from a config: `controller.ts` (`optionController`), `config.ts`, `description.ts` (what a config builds), `build.ts` (what makes the running Mind) |
+| `assembly/` | what makes a Mind from a config: `controller.ts` (`optionController`), `config.ts`, `description.ts` (what a config builds), `plan.ts` (what a Mind is built from on one body, `OptionMindPlan`), `build.ts` (what makes the running Mind from a plan) |
 
 Each folder imports from those above it in the table, and `contract/` from none. Three imports
 run the other way: `options/kinds.ts` reads `assembly/config.ts` (`optionApplies`),

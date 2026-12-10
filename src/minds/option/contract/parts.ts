@@ -88,14 +88,15 @@ export interface ObjectivePart<C extends PartConfig = PartConfig> extends Part<C
 
 /**
  * **A kind of predictions**: a part of role `predictions` that owns its config's keys and faults,
- * and makes what a Mind predicts by (`Predictors`) from what its config names (the tables a drill
- * measured, or none, so each model reads its guess; and whether it guesses at all, `Predictors.guesses`).
+ * and makes what a Mind predicts by on its body (`Predictors`) from what its config names (the
+ * tables a drill measured, or none, so each model reads its guess; and whether it guesses at all,
+ * `Predictors.guesses`).
  */
 export interface PredictionsPart<C extends PartConfig = PartConfig> extends Part<C> {
   readonly role: "predictions";
   readonly keys: KeysOf<C>;
-  /** What a Mind predicts by, as `config` says. */
-  make(config: C): Predictors;
+  /** What a Mind on a body of `body` predicts by, as `config` says. */
+  make(config: C, body: BodySpec): Predictors;
 }
 
 /** **A chooser's config**, by registered kind. */

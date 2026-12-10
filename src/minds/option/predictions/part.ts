@@ -84,15 +84,20 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
     ...config.brings === undefined || config.brings === "measured" ? [] : ["brings: measured or none"],
     ...config.goes === undefined || config.goes === "measured" ? [] : ["goes: measured or none"]],
   reads: config => ["strike-predictors", "step-predictors", "edge-predictors", ...config.pressure !== "rate" ? ["pressure"] as const : [], ...config.walks === "measured" ? ["walk-times"] as const : [], ...config.ground === "measured" ? ["ground-tries"] as const : [], ...config.switches === "measured" ? ["switch-costs"] as const : [], ...config.falls === "measured" ? ["falls"] as const : [], ...config.brings === "measured" ? ["brings"] as const : [], ...config.goes === "measured" ? ["goes"] as const : []],
-  make: config => {
+  make: (config, body) => {
     const strikes = predictorsOf("strike-predictors"), read = predicted({ strikes, steps: predictorsOf("step-predictors"), edges: predictorsOf("edge-predictors") });
     const outcomes = STRIKES_TO[config.strikesTo ?? "back"](SWAYS[config.sways ?? "range"](read)), pressure = config.pressure === "rate" ? null : measuredPressure();
-    return { outcomes, exchange: new ProfileExchange({ foe: predictedFoe(strikes, BY_HAND), pressure, guesses: BY_HAND }), walkStart: config.walkStart ?? "speed", walkArrivals: config.walks === "measured" ? measured("walk-times", validWalkTimes, walkArrivals) : null,
-      groundTries: config.ground === "measured" ? measured("ground-tries", validGroundTries, groundTries) : null,
-      switchCosts: config.switches === "measured" ? measured("switch-costs", validSwitchCosts, switchCosts) : null,
-      falling: config.falls === "measured" ? measured("falls", validFalls, falling) : null,
-      measuredBrings: config.brings === "measured" ? measured("brings", validBrings, measuredBrings) : null,
-      measuredGoes: config.goes === "measured" ? measured("goes", validGoes, measuredGoes) : null, guesses: BY_HAND };
+    return {
+      outcomes, exchange: new ProfileExchange({ foe: predictedFoe(strikes, BY_HAND), pressure, guesses: BY_HAND }),
+      walkStart: config.walkStart ?? "speed",
+      walkArrivals: config.walks === "measured" ? measured("walk-times", validWalkTimes, walkArrivals, body) : null,
+      groundTries: config.ground === "measured" ? measured("ground-tries", validGroundTries, groundTries, body) : null,
+      switchCosts: config.switches === "measured" ? measured("switch-costs", validSwitchCosts, switchCosts, body) : null,
+      falling: config.falls === "measured" ? measured("falls", validFalls, falling, body) : null,
+      measuredBrings: config.brings === "measured" ? measured("brings", validBrings, measuredBrings, body) : null,
+      measuredGoes: config.goes === "measured" ? measured("goes", validGoes, measuredGoes, body) : null,
+      guesses: BY_HAND,
+    };
   },
 });
 
@@ -104,13 +109,15 @@ function predictorsOf(key: "strike-predictors" | "step-predictors" | "edge-predi
 }
 
 /**
- * **A body's reader of the measured data `key`** (`dataOf`): `read` of it for the body asked;
- * an error where `valid` says it is not what its reader reads.
+ * **What the measured data `key` reads for `body`** (`dataOf`): `read` of it for that body; an
+ * error where `valid` says it is not what its reader reads.
  */
-function measured<K extends DataKey & keyof DataOf, R>(key: K, valid: (value: unknown) => value is DataOf[K], read: (value: DataOf[K], body: BodySpec) => R): (body: BodySpec) => R {
+function measured<K extends DataKey & keyof DataOf, R>(
+  key: K, valid: (value: unknown) => value is DataOf[K], read: (value: DataOf[K], body: BodySpec) => R, body: BodySpec,
+): R {
   const value: unknown = dataOf(key);
   if (!valid(value)) throw new Error(`${key}: not what its reader reads`);
-  return (body) => read(value, body);
+  return read(value, body);
 }
 
 /** The measured pressure (`dataOf("pressure")`), an error where it is not. */
