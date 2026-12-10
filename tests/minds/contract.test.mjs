@@ -16,7 +16,7 @@ import { embody } from "../../src/minds/seat/embodiment.ts";
 import { loadState, saveState } from "../../src/core/state.ts";
 import { freshEngine, coreStand } from "../harness/core-stand.mjs";
 import { SERVO_SECONDS } from "../../src/control/body.ts";
-import { commandedMind } from "../../src/minds/scripted-mind.ts";
+import { createScriptedMind } from "../../src/minds/scripted-mind.ts";
 import { plainHandle } from "../../src/minds/mind.ts";
 import { standingSkills } from "../../src/app/standing-skills.ts";
 import { standIntent } from "../../src/skills/framework/intent.ts";
@@ -140,9 +140,9 @@ test("a fresh physics fork resets exactly the forces pending at its save", async
 test("a commanded Mind restores its driver's memory from its own state", async () => {
   const make = async () => {
     const stand = await coreStand(modelSpec("man"));
-    const embodied = embody(stand.built, stand.world, own => commandedMind(own, { servoSeconds: SERVO_SECONDS, motor: stockMotor() }, stand.world));
-    const memory = { decisions: 0 }, skills = standingSkills(embodied.made.body);
-    embodied.made.drive({ state: { memory, skills: skills.state },
+    const embodied = embody(stand.built, stand.world, own => createScriptedMind(own, { servoSeconds: SERVO_SECONDS, motor: stockMotor() }, stand.world));
+    const memory = { decisions: 0 }, skills = standingSkills(embodied.made.mind.body);
+    embodied.made.mind.drive({ state: { memory, skills: skills.state },
       decide() { memory.decisions++; return standIntent(0); },
       carry: (view, intent, dt) => skills.command(view, intent, dt) }, skills.release);
     return { stand, embodied, memory, dispose() { embodied.dispose(); stand.dispose(); } };

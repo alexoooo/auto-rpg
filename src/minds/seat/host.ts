@@ -10,7 +10,8 @@ import type { BodyHost, MindHandle } from "../mind.ts";
 import type { MindWiring } from "../catalog/controller.ts";
 import { type OwnBody } from "../../core/bodies/own-body.ts";
 import type { Senses } from "../../core/bodies/senses.ts";
-import { commandedMind, type SubMindMaker } from "../scripted-mind.ts";
+import { isCommanding } from "../commanding-mind.ts";
+import { createScriptedMind, type SubMindMaker } from "../scripted-mind.ts";
 
 
 /** The golden ratio's fraction, (sqrt 5 - 1) / 2: successive multiples of it fall evenly over [0, 1). */
@@ -39,8 +40,9 @@ const commandedOver = (physical: PhysicalBody, commanded: Body): CommandedBody =
 /** A scripted body: explicitly configured command layers under a driver registered through its `drive`, and ranked sub-minds. */
 export function commandedBody(built: BuiltBody, world: World, options: BodyOptions, subs: readonly SubMindMaker[] = []): HostedBody {
   const { senses, assist, contactIdentity, log, ...layers } = options;
-  const { made, physical } = seated(built, world, { senses, assist, contactIdentity, log }, own => commandedMind(own, layers, clockOf(world), subs));
-  return Object.assign(commandedOver(physical, made.body), { drive: made.drive });
+  const { made, physical } = seated(built, world, { senses, assist, contactIdentity, log }, own => createScriptedMind(own, layers, clockOf(world), subs));
+  const { mind } = made;
+  return Object.assign(commandedOver(physical, mind.body), { drive: (driver, discard) => mind.drive(driver, discard) } satisfies Pick<HostedBody, "drive">);
 }
 
 /**
@@ -59,8 +61,7 @@ export function bodyHost(built: BuiltBody, world: World, wiring: MindWiring, par
       if (physical) throw new Error("a mind takes its body once");
       const took = seated(built, world, given, make);
       // A Mind that commands its body through the command layers hands back the body under them.
-      const made: MindHandle & { readonly body?: Body } = took.made;
-      physical = made.body ? commandedOver(took.physical, made.body) : took.physical;
+      physical = isCommanding(took.made) ? commandedOver(took.physical, took.made.mind.body) : took.physical;
       return took.made;
     },
   });

@@ -10,7 +10,7 @@ import { saveState, loadState } from "../src/core/state.ts";
 import { Vector3, Quaternion } from "../src/core/math/vector.ts";
 import { freshEngine, coreStand } from "./harness/core-stand.mjs";
 import { embody } from "../src/minds/seat/embodiment.ts";
-import { commandedMind } from "../src/minds/scripted-mind.ts";
+import { createScriptedMind } from "../src/minds/scripted-mind.ts";
 import { Pace } from "../src/minds/option/assembly/pace.ts";
 import { stockMotor } from "../src/app/registration/stock-motor.ts";
 import { SERVO_SECONDS } from "../src/control/body.ts";
@@ -169,14 +169,14 @@ test("command layers deliver changed tracking, bracing and moving-frame goals", 
     const made = stock.make(...args), reach = made.reach.bind(made);
     return { ...made, reach(segment, goal) { received.push(structuredClone(goal)); reach(segment, goal); } };
   } };
-  const embodied = embody(stand.built, stand.world, own => commandedMind(own, { servoSeconds: SERVO_SECONDS, motor }, stand.world));
+  const embodied = embody(stand.built, stand.world, own => createScriptedMind(own, { servoSeconds: SERVO_SECONDS, motor }, stand.world));
   try {
-    const body = embodied.made.body, segment = "hand.right", [point, at] = Object.entries(body.view.effectors[segment].points)[0];
+    const body = embodied.made.mind.body, segment = "hand.right", [point, at] = Object.entries(body.view.effectors[segment].points)[0];
     let goal = { places: [{ point, position: [at.x, at.y, at.z] }], seconds: .2 };
     const changes = [{}, { response: .1 }, { firm: true }, { unbend: true }, { origin: [.01, 0, 0] }, { drift: [.1, 0, 0] }];
     let index = 0;
     const goals = changes.map(change => Object.assign(goal = { ...goal }, change));
-    embodied.made.drive(() => ({ posture: {}, pushes: [], stance: null, effectors: { [segment]: goals[Math.min(index++, goals.length - 1)] } }));
+    embodied.made.mind.drive(() => ({ posture: {}, pushes: [], stance: null, effectors: { [segment]: goals[Math.min(index++, goals.length - 1)] } }));
     stand.step(goals.length + body.delay);
     assert.deepEqual(received, goals);
   } finally { embodied.dispose(); stand.dispose(); }

@@ -7,6 +7,7 @@ import type { SkillParts } from "../../../skills/config.ts";
 import { groundSkills } from "../../../skills/recovery/shared/skills.ts";
 import type { MindSurface } from "../../catalog/controller.ts";
 import type { BodyHost } from "../../mind.ts";
+import { commandingHandle } from "../../commanding-mind.ts";
 import { commandLayers } from "../../motor-layers.ts";
 import { skillsReport } from "../../report.ts";
 import { chooserOf } from "../choosers/chooser.ts";
@@ -48,7 +49,7 @@ export function buildOptionMind(host: BodyHost, config: ResolvedConfig): MindSur
   const hz = Math.round(1 / clock.dt), every = everyOf(config.rate, hz), rate = hz / every;
 
   // The body, taken once from its host. Taking it hooks the Mind made here to the world's step (`embody`).
-  const { mind, skills } = host.take((own) => {
+  const { mind } = host.take((own) => {
     // A part that throws while the Mind is built disposes the layers already made.
     return scoped((scope) => {
       // The command layers on its motor, which read the body as it stands before anything is made over their view.
@@ -71,9 +72,8 @@ export function buildOptionMind(host: BodyHost, config: ResolvedConfig): MindSur
 
       const mind = new OptionMind({ layers, skills, reader, options, chooser, pace: new Pace(every, host.phase, (senses) => host.orders(senses)),
         record, aims: aimsState(aims), facing: walk.facing });
-      return { mind, skills, name: layers.name, holder: () => mind.state.idle ? "nobody" : layers.name, body,
-        dispose() { skills.release(layers.view, "replaced"); scope.dispose(); } };
+      return commandingHandle(mind, scope);
     });
   });
-  return { state: mind.state, skills, report: skillsReport(skills, mind) };
+  return { state: mind.state, skills: mind.skills, report: skillsReport(mind.skills, mind) };
 }

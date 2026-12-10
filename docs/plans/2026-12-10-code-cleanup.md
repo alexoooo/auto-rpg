@@ -265,7 +265,7 @@ The seam `commandedMind` sits on. A body takes a mind through `embody`
 layers (`src/minds/motor-layers.ts`), the motor (`src/control/motor.ts`) and the delay lines
 (`src/core/bodies/command-delay.ts`).
 
-- [ ] **1.1 The scripted Mind is made plainly** (`src/minds/scripted-mind.ts`,
+- [x] **1.1 The scripted Mind is made plainly** (`src/minds/scripted-mind.ts`,
   `commanding-mind.ts`). `CommandingMind` holds what every commanding Mind has: `name` (its
   layers'), `body` (the body under its layers), `holder()` (`"nobody"` while its body is away,
   else its name) and `dispose()`. `ScriptedMind` overrides `holder()` for its sub-minds and
@@ -294,6 +294,12 @@ layers (`src/minds/motor-layers.ts`), the motor (`src/control/motor.ts`) and the
   `gives` and `leaves` are named for what they do (`thinkOwnTurn`, `actOwnTurn`, `giveUpBody`);
   `BodyDriver`'s function form is wrapped where it is registered, so `carried` and its cast go.
   `HOST` and `NOBODY` stay numbers: they are saved. Checks add `--relay 127`.
+
+  *Landed*, simpler than the sketch: a commanding Mind's handle is a plain `MindHandle`, with
+  no `body` of its own. `isCommanding(handle)` narrows the handle's Mind, and the body is the
+  Mind's (`CommandingMind.body`). What a Mind lets go of as it is shut down is its `shutDown`,
+  which its handle calls before it disposes the scope the Mind was built in. `OptionMind.skills`
+  is public, so the builder no longer passes the skills out beside the handle.
 - [ ] **1.2 A commanded body is a declared thing** (`src/minds/seat/host.ts`, `hosted-body.ts`,
   `physical-body.ts`). `PhysicalBody` gets `readonly commanded: Body | null`, set as it is made
   from `isCommanding(handle)`. `commandedOver`, both `Object.assign` calls and the

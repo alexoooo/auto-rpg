@@ -1,7 +1,7 @@
 import type { Body, LayerOptions } from "../../control/body.ts";
 import type { PhysicalBody } from "./physical-body.ts";
 import type { Embodying } from "./embodiment.ts";
-import type { Drive } from "../scripted-mind.ts";
+import type { ScriptedMind } from "../scripted-mind.ts";
 /**
  * **A body under the command layers as a fight or a screen holds it**, whichever Mind commands it
  * (`commandedOver`, `src/minds/seat/host.ts`): the built body under it (`PhysicalBody`), the layers' view of it, and the body
@@ -11,7 +11,7 @@ import type { Drive } from "../scripted-mind.ts";
 export type CommandedBody = PhysicalBody & Pick<Body, "view" | "envelope" | "afterPhysics"> & { readonly commanded: Body };
 
 /** **A scripted body as the one who built it holds it** (`commandedBody`): a `CommandedBody`, and how its driver is registered (`Drive`). */
-export type HostedBody = CommandedBody & { readonly drive: Drive };
+export type HostedBody = CommandedBody & { readonly drive: ScriptedMind["drive"] };
 
 /**
  * **What a body built outside a fight under the command layers takes** (`commandedBody`): their

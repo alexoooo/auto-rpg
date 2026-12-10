@@ -66,7 +66,8 @@ interface OptionMindState extends Commanding {
  */
 export class OptionMind extends CommandingMind<Intent> {
   // The parts it is made of. None is replaced after the Mind is built.
-  private readonly skills: Skills;
+  /** Its skills, which carry out what it decides. A screen or a test reads their report. */
+  readonly skills: Skills;
   private readonly reader: SituationReader;
   private readonly options: readonly Option[];
   private readonly chooser: Chooser;
@@ -128,6 +129,11 @@ export class OptionMind extends CommandingMind<Intent> {
 
   protected released(view: BodyView, reason: "idle" | "takeover"): void {
     this.skills.release(view, reason);
+  }
+
+  /** Shut down, its skills let go of the body as skills replaced do. */
+  shutDown(): void {
+    this.skills.release(this.layers.view, "replaced");
   }
 
   /** One decision, `dt` s after the last: what it knows, what it does, and what that asks of the skills. */

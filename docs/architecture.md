@@ -217,10 +217,13 @@ through the command layers: each step it reads the senses into the layers and qu
 decides, and when a decision comes due, after the command's delay (`World.delay`), it turns the decision into
 a body command and has the motor carry it out. A subclass says what it decides (`decide`), how a
 decision becomes a command (`carry`) and what it lets go of when its body is taken from it
-(`released`). `OptionMind` (`option-mind.ts`) is one subclass: each decision it reads its
-situation, chooses among its Options by what they are predicted to bring, and asks its skills to
-carry out what the chosen Options ask. The scripted Mind (`src/minds/scripted-mind.ts`) is the
-other.
+(`released`) or it is shut down (`shutDown`). `OptionMind` (`option-mind.ts`) is one subclass:
+each decision it reads its situation, chooses among its Options by what they are predicted to
+bring, and asks its skills to carry out what the chosen Options ask. `ScriptedMind`
+(`src/minds/scripted-mind.ts`, made by `createScriptedMind`) is the other: its deciding is a
+driver registered from outside (`drive`). Both get their handle from one function
+(`commandingHandle`), and `isCommanding` tells a handle whose Mind has a body under the command
+layers (`CommandingMind.body`).
 
 **Five ideas**, the first four interfaces in `contract/`, which imports nothing from the rest of
 the folder, and the fifth the skills' own:
