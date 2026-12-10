@@ -1,12 +1,10 @@
-import type { StanceGoal, StanceReading } from "./stance/goal.ts";
+import type { StanceReading } from "./stance/goal.ts";
 import type { BodyControl } from "../core/bodies/body-control.ts";
 import type { ContactIdentity } from "../core/bodies/contact-identity.ts";
 import type { Quaternion, Vector3 } from "../core/math/vector.ts";
 import type { AssistReading } from "../core/bodies/assist.ts";
 import type { Frame } from "./kinematics.ts";
-import type { EffectorGoal, FreedomPath, MotorUnmet, MusclePush, PointTask } from "./motor.ts";
-import type { SupportGoal } from "./supported-motor.ts";
-import type { Pose } from "../core/bodies/spec/pose.ts";
+import type { MotorCommand, MotorUnmet } from "./motor.ts";
 import type { StanceTuning } from "./stance/stance-tuning.ts";
 import type { StanceEnvelope } from "./stance/stance-envelope.ts";
 
@@ -64,39 +62,14 @@ export function commandsBody(body: { readonly holder: string; readonly level: Bo
 }
 
 /**
- * **A command is goals**: a posture for the freedoms nothing else owns, places for the effectors,
- * and the freedoms pushed flat out.
+ * **A command is goals**: what its motor is asked (`MotorCommand`: a posture for the freedoms
+ * nothing else owns, places for the effectors, the freedoms pushed flat out), and what the
+ * command layers take themselves.
  */
-export interface BodyCommand {
+export interface BodyCommand extends MotorCommand {
   readonly assist?: BodyControl["assist"];
   /** A coarse contact configuration, by the hand's segment; omitted hands retain their pending request. */
   readonly configurations?: Readonly<Partial<Record<string, ConfigurationName>>>;
-  /** Angles by channel; a freedom not named is held at its reference angle. */
-  readonly posture: Pose;
-  /**
-   * For each effector (`BodySpec.effectors`), by its segment, where named points of its rigid body
-   * go (body frame, `BodyView.root`) and in what time (`EffectorGoal`); one not named, or null,
-   * gives its chain to the posture. A goal equal to the one before keeps its path, as does one that
-   * follows it (`EffectorGoal.follows`); another starts a new one from where the points are. A
-   * foot the stance bears on cannot also reach.
-   */
-  readonly effectors?: Readonly<Record<string, EffectorGoal | null>>;
-  /** Freedoms driven by their muscles alone, whatever else would own them. */
-  readonly pushes: readonly MusclePush[];
-  /**
-   * Effectors' points driven at an acceleration, or turned, while the body stands (`PointTask`): an effector
-   * driven so has no goal and its chain no push.
-   */
-  readonly points?: readonly PointTask[];
-  /** Stand on the ground so (`stance.ts`), or null to leave the legs to the posture. */
-  readonly stance: StanceGoal | null;
-  /**
-   * Hold the body over the ends it bears on so (`SupportGoal`), for a motor that carries a support
-   * (`MotorControl.carries`) in place of a stance; absent or null, none.
-   */
-  readonly support?: SupportGoal | null;
-  /** Freedoms carried along paths (`FreedomPath`), by channel, for a motor that carries them; a freedom named here is not the posture's. */
-  readonly paths?: Readonly<Record<string, FreedomPath>>;
   /**
    * With no stance, the centre of mass's height over the ground, m, at which the body is held low
    * on purpose (a kneel): it is down only once that far under it as under its standing height

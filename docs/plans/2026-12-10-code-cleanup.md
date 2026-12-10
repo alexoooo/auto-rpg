@@ -317,7 +317,7 @@ layers (`src/minds/motor-layers.ts`), the motor (`src/control/motor.ts`) and the
   them once with `checkJs` (a config under `.tmp/`): 112 reads in 19 files that the type
   checker could name, and 30 more in 12 files found by reading. The research scripts cannot
   be played from an agent's shell, so theirs are mended by reading alone.
-- [ ] **1.3 A motor takes a command** (`src/control/motor.ts`, `motor-part.ts`,
+- [x] **1.3 A motor takes a command** (`src/control/motor.ts`, `motor-part.ts`,
   `whole-body-motor.ts`, `supported-motor.ts`, `quadruped/paw-motor.ts`):
 
   ```ts
@@ -352,6 +352,15 @@ layers (`src/minds/motor-layers.ts`), the motor (`src/control/motor.ts`) and the
   `recovery/shared/staged/regain.ts`, `recovery/righting-routes/righting-routes/routes.ts`,
   `research/skills/recovery/witness/climb.mjs`. `regain.ts` sets a posture on some steps and
   steps the motor on others: it keeps the posture it last asked in its own saved state.
+
+  *Landed.* The motor's command is `MotorCommand` (`src/control/motor.ts`), which
+  `BodyCommand` extends: a motor reads nothing of the layers' own fields. **This step reshapes
+  a body's save**, which the plan did not say: each effector's goal as last commanded was the
+  layers' (`layers.goals`) and is the motor's (`layers.motor.commanded`), since the motor now
+  tells a goal that changed from one that did not; and the regain's state has a `posture`. It
+  lands in the same run as 1.5. The layers no longer give a rest command as they are made: a
+  motor is made holding its options' posture and no goal. `stanceRegain` takes the posture it
+  holds as an argument.
 - [ ] **1.4 The command layers are named pieces** (`src/minds/motor-layers.ts`). With 1.3 in,
   `obey` is the checks and a call. The 200-line closure becomes:
   - `BodyViewReader`, a class (`src/control/body-view.ts`): what is built of the view, and

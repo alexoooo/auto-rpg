@@ -3,17 +3,12 @@ import { standingHeight } from "../support.ts";
 import type { BodyControl } from "../../core/bodies/body-control.ts";
 import { Quaternion, Vector3 } from "../../core/math/vector.ts";
 import type { MotorPart } from "../motor-part.ts";
-import { MOTOR_PATHS, MOTOR_SUPPORT } from "../motor-part.ts";
-import { UNREACHABLE, type Carrying, type FreedomPath, type MotorUnmet, type MusclePush } from "../motor.ts";
-import { effectorTracker } from "../effector-tracker.ts";
+import { NO_PATHS, NO_PUSHES, UNREACHABLE, type Carrying, type FreedomPath, type MotorBody, type MotorCommand, type MotorOptions, type MotorUnmet } from "../motor.ts";
+import { CommandedEffectors, effectorTracker } from "../effector-tracker.ts";
 import { servoAsk, servoSolve } from "../servo.ts";
 import { supportedMotor, type SupportGoal } from "../supported-motor.ts";
 import { atan2 } from "../../core/math/real.ts";
-import type { MuscleReading } from "../../core/bodies/muscle/driver.ts";
 import { angularMomentumToRef, partsOn, turnOfToRef } from "../../core/bodies/read-motion.ts";
-import type { Pose } from "../../core/bodies/spec/pose.ts";
-import type { AssistReading } from "../../core/bodies/assist.ts";
-import type { ReadBody } from "../../core/bodies/read-body.ts";
 import { deepFreeze } from "../../core/state.ts";
 import { fitsPaws } from "./fit.ts";
 import { pawEndpoints, pawReader } from "./paws.ts";
@@ -24,9 +19,6 @@ interface PawMotorConfig { readonly kind: "paw-motor" }
 
 /** The goals the paw motor carries: its effectors' places, a support over its paws and freedoms along paths. */
 const PAW_GOALS = Object.freeze(["effectors", "support", "paths"] as const);
-
-/** No freedom pushed, and none carried along a path. */
-const NO_PUSHES: readonly MusclePush[] = Object.freeze([]), NO_PATHS: Readonly<Record<string, FreedomPath>> = Object.freeze({});
 
 /**
  * **The paw motor** over a body's paws (`pawEndpoints`): its effectors' places followed by an
@@ -40,14 +32,16 @@ const NO_PUSHES: readonly MusclePush[] = Object.freeze([]), NO_PATHS: Readonly<R
  * the body as a stance reads it (`StanceReading`): a paw touches where the ground bears it; the
  * support is the touching paws' middle; the place, the plan and the pace are the support goal's.
  */
-function pawMotor(built: ReadBody, muscles: MuscleReading, posture: Pose = {}, assist: AssistReading | null = null): Carrying<"effectors" | "support" | "paths"> {
+function pawMotor(body: MotorBody, options: MotorOptions): Carrying<"effectors" | "support" | "paths"> {
+  const { built, muscles } = body;
   const endpoints = pawEndpoints(built), reader = pawReader(built), names = endpoints.map((end) => end.segment);
-  const supported = supportedMotor({ built, muscles, assist }, endpoints, PAW_SUPPORT, reader);
+  const supported = supportedMotor({ built, muscles, assist: options.assist }, endpoints, PAW_SUPPORT, reader);
   const root = supported.root, tracker = effectorTracker(built, root, { seedActual: true });
+  const commanded = new CommandedEffectors(tracker);
   const channels = muscles.channels, freedoms = channels.length;
   const unmet: MotorUnmet = { pushes: new Uint8Array(freedoms), points: 0 };
-  const state = { pose: posture, pushes: NO_PUSHES, paths: NO_PATHS, goal: null as SupportGoal | null, sequence: -1,
-    motor: supported.state, tracker: tracker.state, unmet };
+  const state = { pose: options.posture, pushes: NO_PUSHES, paths: NO_PATHS, goal: null as SupportGoal | null, sequence: -1,
+    commanded: commanded.goals, motor: supported.state, tracker: tracker.state, unmet };
   const parts = partsOn(built), turn = new Quaternion(), front = new Vector3(), forward = new Vector3(0, 0, 1);
   const work = { offset: new Vector3(), motion: new Vector3(), local: new Vector3(), turn: new Quaternion() };
   const zero = (): StanceEnd["asked"] => ({ at: new Vector3(), force: new Vector3(), moment: new Vector3() });
@@ -82,12 +76,28 @@ function pawMotor(built: ReadBody, muscles: MuscleReading, posture: Pose = {}, a
       reading.pace[0] = 0; reading.pace[1] = 0; reading.phase = "stand";
     }
   };
-  const control = (driver: MuscleReading, command: BodyControl, dt: number): void => {
+  /** Takes `command`'s goals in place of those before. */
+  const take = (command: MotorCommand): void => {
+    const support = command.support ?? null;
+    state.pose = command.posture;
+    state.pushes = command.pushes;
+    // A support of another count begins afresh: the paws' swings are let go, and the solve's motion is read anew.
+    if (support && support.sequence !== state.sequence) {
+      for (const name of names) tracker.release(name);
+      supported.resume();
+      state.sequence = support.sequence;
+    }
+    state.goal = support;
+    state.paths = command.paths ?? NO_PATHS;
+    commanded.take(command.effectors);
+  };
+  /** Drives the muscles a step toward the goals it holds. */
+  const drive = (command: BodyControl, dt: number): void => {
     const goal = state.goal, pushes = state.pushes;
     unmet.pushes.fill(0);
     if (goal) {
       goal.ends.forEach((end, i) => { if (end.swing) tracker.reach(names[i]!, end.swing); else tracker.release(names[i]!); });
-      const tracked = tracker.step(driver, state.pose, dt);
+      const tracked = tracker.step(muscles, state.pose, dt);
       // A support's solve drives every freedom: a push asked beside it is not carried out.
       for (const push of pushes) unmet.pushes[muscles.channel(push.channel)] = 1;
       supported.control({ centre: goal.centre, velocity: goal.velocity, rotation: goal.rotation, endpoints: goal.ends, posture: state.pose }, command, dt,
@@ -95,8 +105,8 @@ function pawMotor(built: ReadBody, muscles: MuscleReading, posture: Pose = {}, a
         (i) => path(i)?.seconds ?? tracker.response(channels[i]!.name), (i) => tracker.firm(i));
       return;
     }
-    const tracked = tracker.step(driver, state.pose, dt);
-    const work = servoAsk(driver, command.muscles, (i) => {
+    const tracked = tracker.step(muscles, state.pose, dt);
+    const work = servoAsk(muscles, command.muscles, (i) => {
       const name = channels[i]!.name, push = pushes.find((p) => p.channel === name);
       if (!push) return path(i)?.angle ?? tracked(i)?.[0] ?? state.pose[name] ?? 0;
       command.muscles.velocity[i] = push.speed ?? push.sense * UNREACHABLE;
@@ -107,24 +117,25 @@ function pawMotor(built: ReadBody, muscles: MuscleReading, posture: Pose = {}, a
       rate: (i) => along(i)?.[1] ?? tracked(i)?.[1] ?? 0,
       acceleration: (i) => along(i)?.[2] ?? tracked(i)?.[2] ?? 0,
     });
-    servoSolve(driver, command.muscles, work);
+    servoSolve(muscles, command.muscles, work);
   };
   read();
   return {
-    carries: PAW_GOALS, read, reading, control, root, unmet, state,
-    effectors: tracker.models, reach: tracker.reach, release: tracker.release, path: tracker.path, pointToRef: tracker.pointToRef,
-    setPosture(next) { state.pose = next; },
-    setPushes(next) { state.pushes = next; },
-    setPaths(next) { state.paths = next; },
-    setSupport(next) {
-      // A support of another count begins afresh: the paws' swings are let go, and the solve's motion is read anew.
-      if (next && next.sequence !== state.sequence) { for (const name of names) tracker.release(name); supported.resume(); state.sequence = next.sequence; }
-      state.goal = next;
+    carries: PAW_GOALS, read, reading, root, unmet, state,
+    effectors: tracker.models, path: tracker.path, pointToRef: tracker.pointToRef,
+    step(command, control, dt) {
+      if (command) take(command);
+      drive(control, dt);
     },
     get supported() { return state.goal; },
     reset() {
-      state.pushes = NO_PUSHES; state.paths = NO_PATHS; state.goal = null; state.sequence = -1;
-      tracker.reset(); supported.resume();
+      state.pushes = NO_PUSHES;
+      state.paths = NO_PATHS;
+      state.goal = null;
+      state.sequence = -1;
+      commanded.forget();
+      tracker.reset();
+      supported.resume();
     },
   };
 }
@@ -134,9 +145,9 @@ export const PAW_MOTOR = deepFreeze<MotorPart<PawMotorConfig>>({
   role: "motor", label: "Paw support", fields: [], slots: [], defaults: { kind: "paw-motor" }, keys: { kind: true },
   fits: fitsPaws, faults: () => [],
   make: () => ({
-    requirements: Object.freeze([MOTOR_SUPPORT, MOTOR_PATHS]),
+    carries: PAW_GOALS,
     reference: { fits: fitsPaws, read: standingHeight },
-    make: (built, muscles, _seconds, posture, _tuning, assist) => pawMotor(built, muscles, posture, assist),
+    make: pawMotor,
     envelope: () => null,
   }),
 });

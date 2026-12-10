@@ -12,7 +12,7 @@ import { dot } from "../core/bodies/spec/vec.ts";
 import { effectorFeedback } from "../control/effector-feedback.ts";
 import { uprightness } from "../control/ground.ts";
 import { rootFrameToRef } from "../control/kinematics.ts";
-import { carries, carrying, sameEffectorGoal, type EffectorGoal, type FreedomPath, type PointTask } from "../control/motor.ts";
+import { carries, carrying } from "../control/motor.ts";
 
 /**
  * The command layers over a body: its motor, the view of it, and the queue that holds each
@@ -70,10 +70,12 @@ export function commandLayers<D>(own: OwnBody, options: LayerOptions, clock: Clo
   const { servoSeconds, stance, feedback: feedbackEnabled, contacts, motor: makeMotor } = options;
   const { built, muscles } = own;
   // The command layers' vocabulary is every goal a motor may carry out (`BodyCommand`): its effectors' places, and whichever of the rest it carries.
-  const made = makeMotor.make(built, muscles, servoSeconds, {}, stance, own.assist);
+  const made = makeMotor.make(own, { seconds: servoSeconds, posture: {}, stance, assist: own.assist });
   const motor = carrying(made, ["effectors"], "the command layers");
-  const pointing = carries(made, "points") ? made : null, balancing = carries(made, "stance") ? made : null;
-  const supporting = carries(made, "support") ? made : null, pathing = carries(made, "paths") ? made : null;
+  const balancing = carries(made, "stance") ? made : null;
+  const supporting = carries(made, "support") ? made : null;
+  const drivesPoints = made.carries.includes("points");
+  const followsPaths = made.carries.includes("paths");
   // An effector's touch is its segment's and that of the segments that hang from it and are no effector's: a head's, its jaw's.
   const reaching = new Set(motor.effectors.map(e => e.segment));
   const hung = (segment: string): string[] => built.spec.joints.flatMap((joint) => joint.parent === segment && !reaching.has(joint.child) ? [joint.child, ...hung(joint.child)] : []);
@@ -93,7 +95,6 @@ export function commandLayers<D>(own: OwnBody, options: LayerOptions, clock: Clo
   const angles: Record<string, number> = {};
   const upright = uprightness(built);
   const ground = groundReading(built, clock.dt);
-  const goals: Record<string, EffectorGoal | null> = Object.fromEntries(motor.effectors.map(e => [e.segment, null]));
   const effectors = Object.fromEntries(motor.effectors.map(e => [e.segment, {
     points: Object.fromEntries(Object.keys(e.points).map(name => [name, new Vector3()])), rotation: new Quaternion(),
     ...(feedback ? { feedback: feedback.state[e.segment]! } : {}),
@@ -104,7 +105,7 @@ export function commandLayers<D>(own: OwnBody, options: LayerOptions, clock: Clo
   const inverse = new Quaternion(), segmentTurn = new Quaternion(), rootTurn = new Quaternion();
   // The view's own fields are the state's: between steps a view shows the step its state is of.
   const state = {
-    goals, effectors, segments, time: 0, born: null as number | null, angles,
+    effectors, segments, time: 0, born: null as number | null, angles,
     pointMotion,
     root: { position: new Vector3(), rotation: new Quaternion() },
     head: head.centre,
@@ -144,20 +145,20 @@ export function commandLayers<D>(own: OwnBody, options: LayerOptions, clock: Clo
     reading,
   };
   let current: BodyControl | null = null;
-  const obey = (command: BodyCommand, control?: BodyControl): void => {
-    if (command.assist && control) { control.assist.force.copyFrom(command.assist.force); control.assist.moment.copyFrom(command.assist.moment); }
+  /** Takes what of `command` is the layers' own (its assist, its contact configurations, its held height), refusing a command the motor cannot carry out. The motor takes the rest. */
+  const obey = (command: BodyCommand, control: BodyControl): void => {
+    if (command.assist) { control.assist.force.copyFrom(command.assist.force); control.assist.moment.copyFrom(command.assist.moment); }
     for (const [segment, goal] of Object.entries(command.effectors ?? {})) {
-      if (!(segment in goals)) throw new Error(`no effector ${segment}`);
+      if (!reaching.has(segment)) throw new Error(`no effector ${segment}`);
       if (goal && bears(command, segment)) throw new Error(`two controllers own ${segment}`);
     }
     // A motor asked a speed or level that is not a number would leave its body's island to the engine, which gives it up; an unbounded speed is directional (`MusclePush`).
     for (const push of command.pushes) if (!Number.isFinite(push.level) || Number.isNaN(push.speed)) throw new Error(`a push on ${push.channel} needs a finite level and a speed`);
-    if (command.configurations && control) for (const segment in command.configurations) {
+    if (command.configurations) for (const segment in command.configurations) {
       control.configurations.request(segment, command.configurations[segment]!);
     }
-    motor.setPosture(command.posture);
-    const refused = command.points?.length && !pointing ? "driven points" : command.stance && !balancing ? "a stance" : command.support && !supporting ? "a support"
-      : command.paths && Object.keys(command.paths).length && !pathing ? "freedoms' paths" : null;
+    const refused = command.points?.length && !drivesPoints ? "driven points" : command.stance && !balancing ? "a stance" : command.support && !supporting ? "a support"
+      : command.paths && Object.keys(command.paths).length && !followsPaths ? "freedoms' paths" : null;
     if (refused) throw new Error(`the command layers' motor carries no ${refused}`);
     for (const task of command.points ?? []) {
       if (command.effectors?.[task.segment]) throw new Error(`two controllers own ${task.segment}`);
@@ -167,20 +168,8 @@ export function commandLayers<D>(own: OwnBody, options: LayerOptions, clock: Clo
       if (!task.accel && !task.spin) throw new Error(`a point driven on ${task.segment} needs an acceleration or a spin`);
       if (![...task.accel ?? [], ...task.spin ?? []].every(Number.isFinite)) throw new Error(`a point driven on ${task.segment} needs a finite acceleration and spin`);
     }
-    motor.setPushes(command.pushes);
-    pointing?.setPoints(command.points ?? NO_POINTS);
-    balancing?.setStance(command.stance);
-    supporting?.setSupport(command.support ?? null);
-    pathing?.setPaths(command.paths ?? NO_PATHS);
     state.held = command.stance || command.support ? null : command.held ?? null;
-    for (const segment in goals) {
-      const goal = command.effectors?.[segment] ?? null, was = goals[segment];
-      if (!goal) { if (was) motor.release(segment); }
-      else if (!was || !sameEffectorGoal(goal, was)) motor.reach(segment, goal);
-      goals[segment] = goal;
-    }
   };
-  obey(restCommand());
 
   /** Read the body as it is at `time`: everything the view shows but the senses. */
   const feel = (time: number): void => {
@@ -228,7 +217,7 @@ export function commandLayers<D>(own: OwnBody, options: LayerOptions, clock: Clo
   };
   const apply = (command: BodyCommand | null, control: BodyControl): void => {
     if (command) obey(command, control);
-    motor.control(muscles, control, clock.dt);
+    motor.step(command, control, clock.dt);
     moved();
   };
   const listeners = new Set<(step: number, time: number) => void>();
@@ -262,21 +251,11 @@ export function commandLayers<D>(own: OwnBody, options: LayerOptions, clock: Clo
       state.released = true;
       state.pending.length = 0;
       motor.reset();
-      for (const segment in goals) goals[segment] = null;
     },
     resume() { state.released = false; state.resumed = true; },
     dispose() { listeners.clear(); },
   };
 }
-
-/** No point driven. */
-const NO_POINTS: readonly PointTask[] = Object.freeze([]);
-
-/** No freedom carried along a path. */
-const NO_PATHS: Readonly<Record<string, FreedomPath>> = Object.freeze({});
-
-/** A command that holds the reference pose. */
-const restCommand = (): BodyCommand => ({ posture: {}, pushes: [], stance: null });
 
 /** A segment's named point and its rigid-body velocity, without differencing corrected poses. */
 function pointMotionOf(built: ReadBody, segment: string, point: string): { motion: PointMotion; update(): void } {

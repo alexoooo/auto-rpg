@@ -1,9 +1,8 @@
 import type { ConfigFor } from "../parts/lookup.ts";
 import { slotOne } from "../parts/parts.ts";
 import { deepFreeze } from "../core/state.ts";
-import { motorControl } from "./motor.ts";
+import { motorControl, WHOLE_GOALS } from "./motor.ts";
 import type { MotorMaker, MotorPart } from "./motor-part.ts";
-import { MOTOR_PATHS, MOTOR_STANCE } from "./motor-part.ts";
 import type { BalancePart } from "./balance-part.ts";
 import type { PartConfig } from "../parts/parts.ts";
 
@@ -11,9 +10,9 @@ import type { PartConfig } from "../parts/parts.ts";
 export function wholeBodyMotor<C extends PartConfig>(part: BalancePart<C>, config: C): MotorMaker {
   const balance = part.make(config);
   return {
-    requirements: Object.freeze([MOTOR_STANCE, MOTOR_PATHS]),
+    carries: WHOLE_GOALS,
     reference: part.reference,
-    make: (built, _muscles, seconds, posture, stanceTuning, assist) => motorControl(built, seconds, posture ?? {}, stanceTuning, assist ?? null, balance),
+    make: (body, options) => motorControl(body, options, balance),
     envelope: (spec, experiment) => part.envelope(spec, config, experiment),
   };
 }

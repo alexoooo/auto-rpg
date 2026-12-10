@@ -1,6 +1,7 @@
 import { supportHeight } from "../../../../control/support-reference.ts";
 import { stanceFeetOf } from "../../../locomotion/shared/stance-feet.ts";
-import type { Carrying } from "../../../../control/motor.ts";
+import { NO_PUSHES, type Carrying } from "../../../../control/motor.ts";
+import type { Pose } from "../../../../core/bodies/spec/pose.ts";
 import { headingOf } from "../../../../core/bodies/read-motion.ts";
 import { STANCE_LOWER } from "../../../locomotion/shared/locomotion.ts";
 import type { BodyView } from "../../../../control/body.ts";
@@ -22,7 +23,7 @@ const REGAIN_OFF = .3;
  * after its first 0.5 s;
  * timed out past `REGAIN_LIMIT`.
  */
-export function stanceRegain(own: OwnBody, view: BodyView, motor: Carrying<"stance">, climb: number) {
+export function stanceRegain(own: OwnBody, view: BodyView, motor: Carrying<"stance">, posture: Pose, climb: number) {
   const feet = Object.freeze(Object.keys(stanceFeetOf(own.spec)));
   const state = { time: 0, off: 0, reached: 0, height: 0, heading: 0 };
   return {
@@ -43,8 +44,8 @@ export function stanceRegain(own: OwnBody, view: BodyView, motor: Carrying<"stan
       if (state.time > REGAIN_LIMIT) return "timed-out";
       const w = Math.min(1, state.time / climb), smooth = w * w * (3 - 2 * w), top = supportHeight(view) - STANCE_LOWER;
       motor.stance.read();
-      motor.setStance({ feet, centre: null, height: state.height + (top - state.height) * smooth, heading: state.heading });
-      motor.control(own.muscles, control, dt);
+      const stance = { feet, centre: null, height: state.height + (top - state.height) * smooth, heading: state.heading };
+      motor.step({ posture, pushes: NO_PUSHES, stance }, control, dt);
       state.reached = standReady({ down: view.down, ground: g }) ? state.reached + dt : 0;
       return state.reached + 1e-9 >= REACHED_SECONDS ? "done" : null;
     },

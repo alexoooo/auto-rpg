@@ -1,11 +1,11 @@
 import type { MotorAndGuard } from "../../../framework/motor-and-guard.ts";
 import type { BodyControl } from "../../../../core/bodies/body-control.ts";
 import { Quaternion, Vector3 } from "../../../../core/math/vector.ts";
-import type { BodyView } from "../../../../control/body.ts";
+import { SERVO_SECONDS, type BodyView } from "../../../../control/body.ts";
 import type { Clock } from "../../../../core/world/clock.ts";
 import type { Position } from "../../../../control/ground-reading.ts";
 import { chainTo, rootFrameToRef, intoFrameToRef } from "../../../../control/kinematics.ts";
-import { carries } from "../../../../control/motor.ts";
+import { carries, NO_PUSHES, type MotorCommand } from "../../../../control/motor.ts";
 import { servo } from "../../../../control/servo.ts";
 import { groundContact } from "../../../../control/support.ts";
 import type { EffectorGoal } from "../../../../control/motor.ts";
@@ -45,8 +45,8 @@ const HIP = 0, KNEE = 1;
  * A route that takes too long (`routeLimit`) is tried the other way round the trunk; it times out
  * after `recoveryLimit` s. It yields until its paws are placed.
  */
-export function rightingByRoutes(own: OwnBody, view: BodyView, clock: Clock, fitted: MotorAndGuard): TechniqueRun {
-  const motor = fitted.motor.make(own.built, own.muscles, clock.dt);
+export function rightingByRoutes(own: OwnBody, view: BodyView, _clock: Clock, fitted: MotorAndGuard): TechniqueRun {
+  const motor = fitted.motor.make(own, { seconds: SERVO_SECONDS, posture: {}, assist: null });
   if (!carries(motor, "support")) throw new Error("righting by routes needs a motor that carries a support over its paws");
   const reading = pawReader(own.built).state, feet = reading.endpoints, endpoints = pawEndpoints(own.built), root = own.muscles.dynamics.root.segment;
   const names = endpoints.map((e) => e.segment), paws = names.map((name) => own.built.segments.get(name)!);
@@ -91,6 +91,8 @@ export function rightingByRoutes(own: OwnBody, view: BodyView, clock: Clock, fit
     orientation: { target: [0, 0, 0, 1] as [number, number, number, number], seconds: T.recoveryPath } }));
   const riseEnds = state.targets.map((target, i) => ({ target, bearing: false, rotation: state.turns[i]!, swing: null as EffectorGoal | null }));
   const riseGoal = { centre: state.centre, velocity: [0, 0, 0] as [number, number, number], rotation: state.rotation, hold: true, sequence: 0, ends: riseEnds } satisfies SupportGoal;
+  /** The command its motor is given each step of the rise: the support over its paws, and nothing beside it. */
+  const riseCommand: MotorCommand = { posture: {}, pushes: NO_PUSHES, stance: null, support: riseGoal };
   /** The rise this step: the body carried up over its placed paws, each not bearing brought down where it stands; whether it is done. */
   const rise = (control: BodyControl, dt: number): TechniqueEnd | null => {
     state.centre[1] = state.ground + reference * REPTILE_CRAWL.height;
@@ -111,7 +113,7 @@ export function rightingByRoutes(own: OwnBody, view: BodyView, clock: Clock, fit
       swing.terminalVelocity[0] = descending.x; swing.terminalVelocity[1] = descending.y; swing.terminalVelocity[2] = descending.z;
       swing.orientation.target[0] = flat.x; swing.orientation.target[1] = flat.y; swing.orientation.target[2] = flat.z; swing.orientation.target[3] = flat.w;
     }
-    motor.setSupport(riseGoal); motor.control(own.muscles, control, dt);
+    motor.step(riseCommand, control, dt);
     const stable = !view.down && reading.centre.y - state.ground >= reference * T.recoveryHeight && feet.every((foot) => foot.contact && foot.flat)
       && reading.velocity.lengthSquared() < T.recoveredSpeed * T.recoveredSpeed;
     state.stable = stable ? state.stable + dt : 0;

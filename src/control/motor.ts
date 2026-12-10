@@ -1,6 +1,6 @@
 import type { StanceGoal, StanceReading } from "./stance/goal.ts";
 import type { BodyControl } from "../core/bodies/body-control.ts";
-import { effectorTracker, type EffectorGoal } from "./effector-tracker.ts";
+import { CommandedEffectors, effectorTracker, type EffectorGoal } from "./effector-tracker.ts";
 import { bodyEffectors, type EffectorModel } from "./effectors.ts";
 import { Quaternion, Vector3 } from "../core/math/vector.ts";
 import { channelName, type MuscleReading } from "../core/bodies/muscle/driver.ts";
@@ -32,7 +32,6 @@ export interface MusclePush {
 }
 
 export type { EffectorGoal } from "./effector-tracker.ts";
-export { sameEffectorGoal } from "./effector-tracker.ts";
 
 /**
  * **A point driven**: a named point of an effector's rigid body (`BodySpec.effectors`: a hand's
@@ -82,12 +81,12 @@ export interface MotorControl {
   read(): void;
   /** What its last reading found and its last command asked of what bears the body (`StanceReading`). */
   readonly reading: StanceReading;
-  /** The controller for `driveMuscles`. */
-  control(muscles: MuscleReading, control: BodyControl, dt: number): void;
-  /** Hold `pose` for every freedom no effector's goal owns, from `control`'s next call. */
-  setPosture(pose: Pose): void;
-  /** Drive `pushes` flat out from `control`'s next call, in place of those before. */
-  setPushes(pushes: readonly MusclePush[]): void;
+  /**
+   * Carries out `command` for a step of `dt` s: it writes the muscles' commands into `control`.
+   * Null keeps the goals of the last command. A goal the motor does not carry is not read:
+   * whoever gives the command checks it against `carries` first.
+   */
+  step(command: MotorCommand | null, control: BodyControl, dt: number): void;
   /** Forget what was under way: no pushes, and none of the goals it carries (`StanceControl.reset` with a stance). The posture stays. */
   reset(): void;
   /** The segment whose frame the body frame is carried by. */
@@ -114,7 +113,58 @@ export interface MotorUnmet {
  * (`Supporting`) and freedoms carried along paths (`Pathing`). A motor says which
  * (`MotorControl.carries`), and what drives it asks for those it needs where it is made (`carrying`).
  */
-type MotorGoal = "effectors" | "points" | "stance" | "support" | "paths";
+export type MotorGoal = "effectors" | "points" | "stance" | "support" | "paths";
+
+/**
+ * **What a motor is asked for a step**: a posture for the freedoms nothing else owns, the
+ * freedoms pushed flat out, and the goals a motor may carry beside them (`MotorGoal`).
+ */
+export interface MotorCommand {
+  /** Angles by channel; a freedom not named is held at its reference angle. */
+  readonly posture: Pose;
+  /**
+   * For each effector (`BodySpec.effectors`), by its segment, where named points of its rigid body
+   * go (body frame, `BodyView.root`) and in what time (`EffectorGoal`); one not named, or null,
+   * gives its chain to the posture. A goal equal to the one before keeps its path, as does one that
+   * follows it (`EffectorGoal.follows`); another starts a new one from where the points are. A
+   * foot the stance bears on cannot also reach.
+   */
+  readonly effectors?: Readonly<Record<string, EffectorGoal | null>>;
+  /** Freedoms driven by their muscles alone, whatever else would own them. */
+  readonly pushes: readonly MusclePush[];
+  /**
+   * Effectors' points driven at an acceleration, or turned, while the body stands (`PointTask`): an effector
+   * driven so has no goal and its chain no push.
+   */
+  readonly points?: readonly PointTask[];
+  /** Stand on the ground so (`stance.ts`), or null to leave the legs to the posture. */
+  readonly stance: StanceGoal | null;
+  /**
+   * Hold the body over the ends it bears on so (`SupportGoal`), for a motor that carries a support
+   * (`MotorControl.carries`) in place of a stance; absent or null, none.
+   */
+  readonly support?: SupportGoal | null;
+  /** Freedoms carried along paths (`FreedomPath`), by channel, for a motor that carries them; a freedom named here is not the posture's. */
+  readonly paths?: Readonly<Record<string, FreedomPath>>;
+}
+
+/** The body a motor is made for: what it reads, and the muscles it drives. */
+export interface MotorBody {
+  readonly built: ReadBody;
+  readonly muscles: MuscleReading;
+}
+
+/** **What a motor is made with**, beside its body. */
+export interface MotorOptions {
+  /** Its servo's time constant, s. */
+  readonly seconds: number;
+  /** The posture it holds until a command gives another. */
+  readonly posture: Pose;
+  /** Its stance's tuning, the balance's own unless given. */
+  readonly stance?: StanceTuning;
+  /** What it asks for what the ground does not give, or null where it asks no one. */
+  readonly assist: AssistReading | null;
+}
 
 /**
  * **A freedom carried along a path**: its angle, rad, its rate, rad/s, and its acceleration,
@@ -129,60 +179,41 @@ export interface FreedomPath {
   readonly firm?: boolean;
 }
 
-/** **A motor that takes effectors to places** (`EffectorGoal`). */
+/**
+ * **A motor that takes effectors to places** (`MotorCommand.effectors`). It refuses, with the
+ * reason, a goal naming a point its rigid body has not, no place or more than two, and two places
+ * whose distance apart differs from their points' by more than `PLACES_SLACK`.
+ */
 interface Reaching {
   /** What it can reach with, in declared order. */
   readonly effectors: readonly EffectorModel[];
-  /**
-   * Take the effector of `segment` to `goal`, from `control`'s next call. It refuses, with the
-   * reason, a point its rigid body has not, no place or more than two, and two places whose
-   * distance apart differs from their points' by more than `PLACES_SLACK`.
-   */
-  reach(segment: string, goal: EffectorGoal): void;
-  /** Give the chain of `segment`'s effector back to the posture. */
-  release(segment: string): void;
   /** Where the path of `segment`'s first place stands now (body frame), or null with no goal. */
   path(segment: string): Vector3 | null;
   /** Where `point` of `segment`'s rigid body is now, body frame. */
   pointToRef(segment: string, point: string, out: Vector3): Vector3;
 }
 
-/** **A motor that drives effectors' points** (`PointTask`). */
-interface Pointing {
-  /**
-   * Drive `tasks`' points from `control`'s next call, in place of those before (`PointTask`). It
-   * refuses a segment with no effector, a point its rigid body has not, and two tasks on one segment.
-   */
-  setPoints(tasks: readonly PointTask[]): void;
-}
-
-/** **A motor that stands the body on the ground**: its balance (`BalancePart`) carries out a stance goal. */
+/** **A motor that stands the body on the ground** (`MotorCommand.stance`): its balance (`BalancePart`) carries out a stance goal. */
 interface Balancing {
-  /** Stand on the ground as `goal` asks, or with null leave the legs to the posture, from `control`'s next call. */
-  setStance(goal: StanceGoal | null): void;
   /** The stance goal it was last given, or null: what the legs are asked to hold. */
   readonly standing: StanceGoal | null;
   /** Its balance: the stance's readings, as its last step left them. */
   readonly stance: StanceControl;
 }
 
-/** **A motor that holds the body over the ends it bears on** (`SupportGoal`). */
+/** **A motor that holds the body over the ends it bears on** (`MotorCommand.support`). */
 interface Supporting {
-  /** Hold the body as `goal` asks, or with null leave it to the posture, from `control`'s next call. */
-  setSupport(goal: SupportGoal | null): void;
   /** The support goal it was last given, or null. */
   readonly supported: SupportGoal | null;
 }
 
-/** **A motor that carries freedoms along paths** (`FreedomPath`). */
-interface Pathing {
-  /** Carry each freedom `paths` names, by channel, along its path from `control`'s next call, in place of those before. */
-  setPaths(paths: Readonly<Record<string, FreedomPath>>): void;
-}
-
-/** A motor with the members of each goal of `G`. */
-export type Carrying<G extends MotorGoal> = MotorControl & ("effectors" extends G ? Reaching : unknown) & ("points" extends G ? Pointing : unknown)
-  & ("stance" extends G ? Balancing : unknown) & ("support" extends G ? Supporting : unknown) & ("paths" extends G ? Pathing : unknown);
+/**
+ * A motor with what is read of each goal of `G`. Driven points (`MotorCommand.points`: it
+ * refuses a segment with no effector, a point its rigid body has not, and two tasks on one
+ * segment) and freedoms' paths (`MotorCommand.paths`) have nothing to read.
+ */
+export type Carrying<G extends MotorGoal> = MotorControl & ("effectors" extends G ? Reaching : unknown)
+  & ("stance" extends G ? Balancing : unknown) & ("support" extends G ? Supporting : unknown);
 
 /** What a person calls each goal, in a refusal. */
 const GOAL_NAMES: Readonly<Record<MotorGoal, string>> = Object.freeze({ effectors: "effectors' places", points: "driven points", stance: "a stance",
@@ -204,20 +235,22 @@ export function carrying<G extends MotorGoal>(motor: MotorControl, goals: readon
 export type WholeBody = Carrying<"effectors" | "points" | "stance" | "paths">;
 
 /** The whole-body solve's goals. */
-const WHOLE_GOALS = Object.freeze(["effectors", "points", "stance", "paths"] as const);
+export const WHOLE_GOALS = Object.freeze(["effectors", "points", "stance", "paths"] as const);
 
 /**
- * Motor control of `built`, servoing at a time constant of `seconds`; the
- * selected balance asks `assist` for what the soles miss.
+ * Motor control of `body`, servoing at `options`' time constant; the selected balance asks
+ * `options`' assist for what the soles miss.
  */
-export function motorControl(built: ReadBody, seconds: number, posture: Pose, stanceTuning: StanceTuning | undefined, assist: AssistReading | null,
-  balance: BalanceMaker): WholeBody {
-  const stance = balance(built, stanceTuning, assist);
+export function motorControl(body: MotorBody, options: MotorOptions, balance: BalanceMaker): WholeBody {
+  const { built, muscles: driver } = body;
+  const { seconds, assist } = options;
+  const stance = balance(built, options.stance, assist);
   const root = rootSegment(built);
   // A path's solve begins from the limb's angles as they are: begun from another solve's, or the
   // reference pose's, it can find a limb otherwise placed, and the servo drives the limb there
   // (a foot lifted from the ground pressed into it).
   const tracker = effectorTracker(built, root, { seedActual: true });
+  const commanded = new CommandedEffectors(tracker);
   const points = pointLimbs(built);
   const freedoms = [...built.joints.values()].reduce((count, joint) => count + joint.dofs.length, 0);
   // The solve's work, made at its first solve: a body makes motors it may never run.
@@ -226,25 +259,42 @@ export function motorControl(built: ReadBody, seconds: number, posture: Pose, st
   const unmet: MotorUnmet = { pushes: new Uint8Array(freedoms), points: 0 };
   // Each firm freedom's speed at the step's end as the servo asks it (`EffectorGoal.firm`, `FreedomPath.firm`); NaN where none is firm.
   const firm = new Float64Array(freedoms);
-  const state = { pose: posture, pushes: [] as readonly MusclePush[], points: [] as readonly PointTask[], paths: NO_PATHS, standing: null as StanceGoal | null,
-    effectors: tracker.state.effectors, reach: tracker.state.reach, stance: stance.state, unmet };
+  const state = { pose: options.posture, pushes: NO_PUSHES, points: NO_POINTS, paths: NO_PATHS, standing: null as StanceGoal | null,
+    commanded: commanded.goals, effectors: tracker.state.effectors, reach: tracker.state.reach, stance: stance.state, unmet };
   // Each channel's place by its name, and the first push of each channel this step by the channel's place (-1 for none): read
   // once a step, in place of a search of the pushes for each channel. A push on a channel the body has not drives nothing.
   let places: ReadonlyMap<string, number> | null = null, first: Int32Array | null = null;
-  const firstPushes = (driver: MuscleReading, pushes: readonly MusclePush[]): Int32Array => {
+  const firstPushes = (pushes: readonly MusclePush[]): Int32Array => {
     places ??= new Map(driver.channels.map((channel, i) => [channel.name, i]));
     first ??= new Int32Array(driver.channels.length);
     first.fill(-1);
     for (let k = 0; k < pushes.length; k++) { const i = places.get(pushes[k]!.channel); if (i !== undefined && first[i] === -1) first[i] = k; }
     return first;
   };
-  const control = (driver: MuscleReading, command: BodyControl, dt: number) => {
+  /** Takes `command`'s goals in place of those before. */
+  const take = (command: MotorCommand): void => {
+    const tasks = command.points ?? NO_POINTS;
+    for (const [k, task] of tasks.entries()) {
+      const one = points.find((limb) => limb.limb.segment.spec.name === task.segment);
+      if (!one) throw new Error(`no effector ${task.segment}`);
+      if (!one.points.has(task.point)) throw new Error(`no effector point ${task.segment}/${task.point}`);
+      if (tasks.findIndex((other) => other.segment === task.segment) !== k) throw new Error(`two points driven on ${task.segment}`);
+    }
+    state.pose = command.posture;
+    state.pushes = command.pushes;
+    state.points = tasks;
+    state.standing = command.stance;
+    state.paths = command.paths ?? NO_PATHS;
+    commanded.take(command.effectors);
+  };
+  /** Drives the muscles a step toward the goals it holds. */
+  const drive = (command: BodyControl, dt: number): void => {
     const { pose, pushes, standing } = state;
     const owned = tracker.step(driver, pose, dt, !!standing?.pose);
     const path = (i: number): FreedomPath | undefined => state.paths[driver.channels[i]!.name];
     stance.command(driver, standing, dt);
     unmet.pushes.fill(0);
-    const pushed = firstPushes(driver, pushes);
+    const pushed = firstPushes(pushes);
     const work = servoAsk(driver, command.muscles, (i) => {
       const name = driver.channels[i]!.name, k = pushed[i]!;
       const push = k < 0 ? undefined : pushes[k];
@@ -293,28 +343,18 @@ export function motorControl(built: ReadBody, seconds: number, posture: Pose, st
   };
 
   return {
-    carries: WHOLE_GOALS, control, effectors: tracker.models, reading: stance.reading, read: () => stance.read(),
-    setPosture(next) { state.pose = next; },
-    reach: tracker.reach,
-    release: tracker.release,
-    setPushes(next) { state.pushes = next; },
-    setPaths(next) { state.paths = next; },
-    setPoints(next) {
-      for (const [k, task] of next.entries()) {
-        const one = points.find((limb) => limb.limb.segment.spec.name === task.segment);
-        if (!one) throw new Error(`no effector ${task.segment}`);
-        if (!one.points.has(task.point)) throw new Error(`no effector point ${task.segment}/${task.point}`);
-        if (next.findIndex((other) => other.segment === task.segment) !== k) throw new Error(`two points driven on ${task.segment}`);
-      }
-      state.points = next;
+    carries: WHOLE_GOALS, effectors: tracker.models, reading: stance.reading, read: () => stance.read(),
+    step(command, control, dt) {
+      if (command) take(command);
+      drive(control, dt);
     },
-    setStance(next) { state.standing = next; },
     get standing() { return state.standing; },
     reset() {
       state.pushes = NO_PUSHES;
       state.points = NO_POINTS;
       state.paths = NO_PATHS;
       state.standing = null;
+      commanded.forget();
       tracker.reset();
       stance.reset();
     },
@@ -326,11 +366,11 @@ export function motorControl(built: ReadBody, seconds: number, posture: Pose, st
 }
 
 /** No freedom pushed. */
-const NO_PUSHES: readonly MusclePush[] = Object.freeze([]);
+export const NO_PUSHES: readonly MusclePush[] = Object.freeze([]);
 /** No point driven. */
 const NO_POINTS: readonly PointTask[] = Object.freeze([]);
 /** No freedom follows an explicit coordinate path. */
-const NO_PATHS: Readonly<Record<string, FreedomPath>> = Object.freeze({});
+export const NO_PATHS: Readonly<Record<string, FreedomPath>> = Object.freeze({});
 
 /** The three rows of a point's linear motion, and of its segment's spin. */
 const LINEAR: readonly Row[] = Object.freeze([Object.freeze([[3, 1]] as const), Object.freeze([[4, 1]] as const), Object.freeze([[5, 1]] as const)]);

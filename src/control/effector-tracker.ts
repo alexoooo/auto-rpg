@@ -2,7 +2,7 @@ import { Quaternion, Vector3 } from "../core/math/vector.ts";
 import { channelName, type MuscleReading } from "../core/bodies/muscle/driver.ts";
 import type { Vec3 } from "../core/quantity.ts";
 import { distance } from "../core/bodies/spec/vec.ts";
-import { bodyEffectors, type Freedom } from "./effectors.ts";
+import { bodyEffectors, type EffectorModel, type Freedom } from "./effectors.ts";
 import { pointPathTargetToRef } from "./point-path.ts";
 import { pointNowToRef, reachWork, solveReach, type ReachEnd, type ReachWork, type ReachOrientation, type ReachWays } from "./kinematics.ts";
 import { turnBetweenToRef } from "../core/math/turn.ts";
@@ -344,3 +344,45 @@ const STILL: Vec3 = Object.freeze([0, 0, 0] as const);
 
 /** The solve's ways for a goal that unbends (`EffectorGoal.unbend`). */
 const UNBEND: ReachWays = Object.freeze({ unbend: true });
+
+/** What takes an effector along a path to a goal and gives its chain back to the posture: an effector tracker. */
+interface EffectorPaths {
+  readonly models: readonly EffectorModel[];
+  reach(segment: string, goal: EffectorGoal): void;
+  release(segment: string): void;
+}
+
+/**
+ * **The effectors' goals as last commanded** over a tracker's paths. A goal equal to the one
+ * before keeps its path (`sameEffectorGoal`): only a goal that differs begins a new one, and an
+ * effector no longer named gives its chain back to the posture.
+ */
+export class CommandedEffectors {
+  /** Each effector's goal as last commanded, by its segment, or null. This record is saved. */
+  readonly goals: Record<string, EffectorGoal | null>;
+  private readonly paths: EffectorPaths;
+
+  constructor(paths: EffectorPaths) {
+    this.paths = paths;
+    this.goals = Object.fromEntries(paths.models.map((model) => [model.segment, null]));
+  }
+
+  /** Takes `asked`, each effector's goal by its segment, in place of the goals before. One not named has none. */
+  take(asked: Readonly<Record<string, EffectorGoal | null>> | undefined): void {
+    for (const segment in this.goals) {
+      const goal = asked?.[segment] ?? null;
+      const was = this.goals[segment];
+      if (!goal) {
+        if (was) this.paths.release(segment);
+      } else if (!was || !sameEffectorGoal(goal, was)) {
+        this.paths.reach(segment, goal);
+      }
+      this.goals[segment] = goal;
+    }
+  }
+
+  /** Forgets every goal without touching the paths: for whoever has reset the tracker itself. */
+  forget(): void {
+    for (const segment in this.goals) this.goals[segment] = null;
+  }
+}

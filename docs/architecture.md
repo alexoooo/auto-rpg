@@ -121,6 +121,10 @@ driven points, a stance goal) into muscle commands.
 - **The motor** is a part of role `motor` (`MOTORS`); the game's is the whole-body solve
   (`motorControl`, `solve.ts`): the bearing solve and the servo in one weighted least-squares
   problem. A body on paws has the paw support (`pawMotor`, `src/control/quadruped/paw-motor.ts`).
+  A motor is given a step's whole command at once (`MotorControl.step`, `MotorCommand`, which a
+  `BodyCommand` extends) and says which goals it carries (`carries`); whoever gives the command
+  refuses a goal the motor does not carry. A skill that holds the body with a motor of its own (a
+  way up's regain) steps it the same way.
 - **Effector goals** (`EffectorGoal`, `kinematics.ts`): named points of an effector follow
   minimum-jerk paths to places in the root's frame.
 - **Balance** is a part of role `balance` (`BALANCES`); the game's is the stance

@@ -186,8 +186,8 @@ function risePart(own: OwnBody, view: BodyView, fitted: MotorAndGuard, kind: Sta
   const cuts = part.recipe ? [] : CUTS.map(cut => ({ index: at(cut.after), at: cut.at })).filter(cut => cut.index >= first && cut.at === part.to);
   const unrolled = routeRecipes(kind, tuning)[0]!;
   const rise: StepUpRise = stagedRise(own, view, unrolled);
-  const motor = carrying(fitted.motor.make(own.built, own.muscles, SERVO_SECONDS, fitted.posture), ["stance"], "a part of step up's route");
-  const regain = stanceRegain(own, view, motor, tuning.climb);
+  const motor = carrying(fitted.motor.make(own, { seconds: SERVO_SECONDS, posture: fitted.posture, assist: null }), ["stance"], "a part of step up's route");
+  const regain = stanceRegain(own, view, motor, fitted.posture, tuning.climb);
   // `cut`: the latest of `cuts` begun, -1 for none.
   const state = { phase: "rise" as "rise" | "regain", rose: false,
     ended: null as TechniqueEnd | null, elapsed: 0, cut: -1, reached: 0, handover: 0,

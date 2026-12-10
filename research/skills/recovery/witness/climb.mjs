@@ -36,9 +36,11 @@ export function quintic(x0, v0, x1, T, t) {
  */
 export function crouchRegain(own, view, variant = {}) {
   const control = { on: true, t0: null, from: null, mid: null, depth: null, height: null, c0: null, climbed: false, ready: 0, handBack: null,
-    lead: 0, steps: 0, asked: null, at: 0, short: 0, path: null, planned: null };
+    lead: 0, steps: 0, asked: null, at: 0, short: 0, path: null, planned: null, posture: null };
   const fitted = motorAndGuardOf(partLookup, own.spec), legs = locomotion(stanceFeetOf(own.spec), null, { segments: stanceSegmentsOf(own.spec) });
-  const motor = carrying(fitted.motor.make(own.built, own.muscles, variant.servo ?? SERVO_SECONDS, fitted.posture, variant.tuning, own.assist), ["stance"], "the crouch regain");
+  const motor = carrying(fitted.motor.make(own, { seconds: variant.servo ?? SERVO_SECONDS, posture: fitted.posture, stance: variant.tuning, assist: own.assist }), ["stance"], "the crouch regain");
+  // The posture last asked of the motor: its command each step carries it.
+  control.posture = fitted.posture;
   const channels = own.muscles.channels;
   const blend = k => Object.fromEntries(channels.map((c, i) => [c.name, control.from[i] + ((fitted.posture[c.name] ?? 0) - control.from[i]) * k]));
   const feet = footStatesOf(own.built), middle = new Vector3();
@@ -58,7 +60,7 @@ export function crouchRegain(own, view, variant = {}) {
       motor.stance.read();
       const r = motor.stance.reading, h = legs.heading, fx = Math.sin(h), fz = Math.cos(h);
       control.mid ??= [r.support.x, r.support.z];
-      if (variant.ease) motor.setPosture(blend(smooth(Math.min(1, t / variant.ease))));
+      if (variant.ease) control.posture = blend(smooth(Math.min(1, t / variant.ease)));
       let goal = stanceOf(legs.goal({ ...view, born: Math.min(view.born, control.t0 ?? view.born), stance: r }, { walk: null, face: h }, dt));
       if (goal && variant.ahead && t < variant.ahead.T)
         goal = { ...goal, centre: [control.mid[0] + variant.ahead.d * fx, control.mid[1] + variant.ahead.d * fz] };
@@ -70,17 +72,17 @@ export function crouchRegain(own, view, variant = {}) {
           const pose = { ...fitted.posture };
           pose["lumbar flexion"] = (pose["lumbar flexion"] ?? 0) + (f.lumbar ?? .89) * depth;
           pose["thoracic flexion"] = (pose["thoracic flexion"] ?? 0) + (f.thoracic ?? .368) * depth;
-          motor.setPosture(pose);
+          control.posture = pose;
           goal = { feet: [footOn(own.spec, "left"), footOn(own.spec, "right")], centre: null, heading: h, height: legs.reference - LOWER - span * depth, pose: { pitch: (f.pitch ?? .9) * depth, seconds: f.response ?? .5 } };
-        } else motor.setPosture(fitted.posture);
+        } else control.posture = fitted.posture;
       }
       if (goal && variant.lift) {
         const f = variant.lift, top = legs.reference - LOWER, u = Math.min(1, t / f.T), k = smooth(u);
         control.height ??= r.centre.y - r.support.y;
         if (u < 1) {
-          motor.setPosture(blend(0));
+          control.posture = blend(0);
           goal = { feet: [footOn(own.spec, "left"), footOn(own.spec, "right")], centre: null, heading: h, height: control.height + (top - control.height) * k, pose: { pitch: f.pitch * (1 - k), seconds: f.response ?? .3 } };
-        } else motor.setPosture(fitted.posture);
+        } else control.posture = fitted.posture;
       }
       if (goal && variant.ramp) {
         // The shift, `delay` s: the height held, the centre of mass asked `d` m ahead of the feet's middle, the trunk's
@@ -98,7 +100,7 @@ export function crouchRegain(own, view, variant = {}) {
           if (/^shoulder.(left|right) flexion$/.test(c.name)) pose[c.name] += (f.reach ?? 0) * b;
           const d = c.dof.spec; pose[c.name] = Math.max(d.min.value, Math.min(d.max.value, pose[c.name]));
         }
-        motor.setPosture(pose);
+        control.posture = pose;
       }
       if (goal && variant.path && (!variant.path.gate || control.path || climbable(r, variant.path))) {
         // The planned path: the centre of mass from where it is handed over, at its speed, to standing height over the
@@ -121,13 +123,13 @@ export function crouchRegain(own, view, variant = {}) {
             if (/^shoulder.(left|right) flexion$/.test(c.name)) pose[c.name] += (f.reach ?? 0) * b;
             const d = c.dof.spec; pose[c.name] = Math.max(d.min.value, Math.min(d.max.value, pose[c.name]));
           }
-          motor.setPosture(pose);
+          control.posture = pose;
           const x = quintic(P.c[0], P.v[0], P.to[0], f.T, tp)[0], z = quintic(P.c[1], P.v[1], P.to[1], f.T, tp)[0];
           const y = quintic(P.h, P.vy, f.top ?? top, f.T, tp)[0], pitch = quintic(P.pitch, 0, f.keepPitch ? P.pitch : 0, f.T, tp)[0];
           control.planned = [x, y, z];
           goal = { feet: [footOn(own.spec, "left"), footOn(own.spec, "right")], centre: [x, z], heading: h, height: y, pose: { pitch, seconds: f.s ?? .1 } };
         } else {
-          if (!control.climbed) { control.climbed = true; motor.setPosture(fitted.posture); }
+          if (!control.climbed) { control.climbed = true; control.posture = fitted.posture; }
           goal = { ...goal, height: top };
         }
       }
@@ -141,16 +143,15 @@ export function crouchRegain(own, view, variant = {}) {
             if (/^ankle\.(left|right) dorsiflexion$/.test(c.name)) pose[c.name] -= (f.ka ?? 0) * lead;
             const d = c.dof.spec; pose[c.name] = Math.max(d.min.value, Math.min(d.max.value, pose[c.name]));
           }
-          motor.setPosture(pose); goal = null;
+          control.posture = pose; goal = null;
         } else if (!control.climbed) {
-          control.climbed = true; motor.setPosture(fitted.posture); resume(); motor.stance.read();
+          control.climbed = true; control.posture = fitted.posture; resume(); motor.stance.read();
           goal = stanceOf(legs.goal({ ...view, stance: motor.stance.reading }, { walk: null, face: legs.heading }, dt));
         }
       }
       control.lead = (r.centre.x - r.support.x) * fx + (r.centre.z - r.support.z) * fz; control.steps = r.recoveries + r.strides;
       control.asked = goal ? goal.height : null; control.at = r.centre.y - r.support.y; control.short = r.shortfall.force.length();
-      motor.setStance(goal);
-      motor.control(own.muscles, output, dt);
+      motor.step({ posture: control.posture, pushes: [], stance: goal }, output, dt);
       control.ready = standReady(view) ? control.ready + dt : 0;
       if (control.ready + 1e-9 >= READY + (variant.keep ?? 0)) { control.on = false; control.handBack = view.time; }
     } };
