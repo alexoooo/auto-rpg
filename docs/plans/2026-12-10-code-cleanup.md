@@ -114,7 +114,8 @@ problem"). While none does, a step is edited in the main checkout and committed 
 work is, and its cost to the open tasks falls when a hub next reads them, here or on the laptop
 after it pulls.
 
-While a hub does run on this machine, and until [the hub's part](#the-hubs-part) is in:
+While a hub does run on this machine (step H.1 of [the hub's part](#the-hubs-part), which
+would have ended these two rules, is dropped):
 
 - **Edits are made in a tree of their own** (`git worktree add --detach .tmp/cleanup/tree`;
   [the traps](../traps.md) on worktrees read first), not in the main checkout: a file changed
@@ -252,6 +253,21 @@ What the cleanup needs of the hub, built as the hub's own work (`hub/`, held by
   (`hub/skill.mjs`), `nextOf` (`hub/recipe.mjs`) and how a bank is found for a code
   (`hub/fights.mjs`). If carrying a baseline to a new code takes more than one rule there and
   its test, this step is dropped, the landing rules above stand, and why is written here.
+
+  *Dropped.* Read at `aee10d732`. A task's code is compared in many places: its step
+  (`skillStep`, `src/app/hub-record.ts`), what it has already read (`lookedAt`), its best, its
+  `final` runs (`ranOf`) and the files that keep each trial's and each fight state's value
+  (`.tmp/hub/<task>/drill-<code>.json`, `fights-<code>.json`). So a baseline is carried by one
+  rule only as an alias where the key is made (`codeKey`, `hub/code.mjs`), and that rule is not
+  the step. The step is also a route, a fact in the record so that a hub started again knows
+  the alias, a fingerprint at two commits (the hub makes no tree of the commit before), and a
+  look a task. Two things more stand against it. The fingerprint's compare fails on a pose and
+  only names a case whose saved state changed shape. `Duel.load` starts a mind fresh where its
+  saved memory is built otherwise, and refuses a save where a body's is, so the fights forked
+  from a bank after such a move are not the fights the carried baseline read. And a hub
+  measures only the tasks it opened (`mine`, `hub/skill.mjs`), each trial's value kept on its
+  own machine, so this machine's hub cannot check the laptop's task. The landing rules above
+  stand.
 - [ ] **H.2 A route that reads the step's time** (`research/step-time.mjs`, which an agent's
   shell is refused), on the commit named and the one before it: for step 4.1 and stage 8.
 - [ ] **H.3 A route that plays kept rows again** on the commit named and says which digests
@@ -719,8 +735,8 @@ What the audit proposed and a closer reading refused, so that it is not proposed
 ## Decisions the owner may want to reverse
 
 - **This plan opens no hub task** and proves each step by the fingerprint. A cleanup cannot be
-  a skill task: one closes only when it fights better. Until step H.1 is in, a stage that
-  lands costs each open task a measure.
+  a skill task: one closes only when it fights better. A stage that lands costs each open task
+  a measure: step H.1, which would have spared it, is dropped.
 - **`Mind` and `MindHandle` are kept**, so a commanding Mind's handle is still a record made by
   one function. Letting a Mind be its own handle would remove that record and `plainHandle`'s
   twelve users' wrapping.
