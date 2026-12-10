@@ -5,13 +5,14 @@
  * reading in a process of its own (`stepAllocation`): two skeletons standing, the Warrior lying
  * under its ground reader, the Skeleton rising from a stand-up target fall under its stand's
  * verification, and each mind fighting itself (`FOUGHT`). Node, the core world, Rapier,
- * 120 Hz. Every reading is started as the file loads, so the file takes its longest reading and
- * not their sum.
+ * 120 Hz. Every reading is queued as the file loads, and as many run at once as a run's lanes
+ * (`defaultLanes`, which `AUTO_RPG_LANES` sets), so the test takes no more of the machine than a
+ * run is let take.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { availableParallelism } from "node:os";
 import { stepAllocation } from "./harness/garbage.mjs";
+import { defaultLanes } from "../scripts/lanes.mjs";
 import { MINDS } from "../src/app/catalog.ts";
 import { controlsFor } from "../src/app/node/setup.ts";
 import { BODY_MODELS } from "../src/core/bodies/models.ts";
@@ -36,20 +37,48 @@ const FOUGHT = Object.keys(MINDS).flatMap((id) => {
   return [];
 });
 
-/** A reading under way: a failure is its test's to report when it awaits it, not an unhandled one before. */
-const started = (reading) => { reading.catch(() => {}); return reading; };
+/** How many readings run at once: a run's lanes. */
+const LANES = defaultLanes();
 
-/** Each fixture's reading, KiB a body a step; `minds` is `FOUGHT`' in their order, a lane short of the machine's at once. */
+/** The readings waiting for a lane, each a function that starts it. */
+const waiting = [];
+
+/** How many readings are running. */
+let running = 0;
+
+/** Starts the waiting readings while a lane is free. */
+function startWaiting() {
+  while (running < LANES && waiting.length > 0) {
+    running++;
+    waiting.shift()();
+  }
+}
+
+/**
+ * The reading of `fixture` with `args` (`stepAllocation`), run when a lane is free. A failure is its
+ * test's to report when it awaits it, not an unhandled one before.
+ */
+function queued(fixture, ...args) {
+  const reading = new Promise((resolve, reject) => {
+    waiting.push(() => stepAllocation(fixture, ...args).then(resolve, reject).finally(() => {
+      running--;
+      startWaiting();
+    }));
+  });
+  reading.catch(() => {});
+  startWaiting();
+  return reading;
+}
+
+/** Each fixture's reading, KiB a body a step; `minds` is `FOUGHT`' in their order. */
 const READING = {
-  standing: started(stepAllocation("standing")), array: started(stepAllocation("standing-array")),
-  down: started(stepAllocation("down")), fall: started(stepAllocation("fall")),
-  minds: started((async () => {
-    const lanes = Math.max(1, availableParallelism() - 1), readings = [];
-    for (let k = 0; k < FOUGHT.length; k += lanes)
-      readings.push(...await Promise.all(FOUGHT.slice(k, k + lanes).map(({ id, model, held }) => stepAllocation("mind", id, model, held))));
-    return readings;
-  })()),
+  standing: queued("standing"),
+  array: queued("standing-array"),
+  down: queued("down"),
+  fall: queued("fall"),
+  minds: Promise.all(FOUGHT.map(({ id, model, held }) => queued("mind", id, model, held))),
 };
+READING.minds.catch(() => {});
 
 /**
  * Two skeletons standing under the command layers: the control path every body runs. It grew from
