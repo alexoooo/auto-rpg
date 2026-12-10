@@ -5,7 +5,7 @@ import type { GroundPoint } from "../../skills/framework/movement.ts";
 import type { Command, StrikeChoice } from "../../minds/command/commands.ts";
 import type { MenuEntry } from "../../skills/framework/menu.ts";
 import { physicalReading } from "../../control/observation.ts";
-import { constructionScope } from "../../core/construction.ts";
+import { scopedAsync } from "../../core/construction.ts";
 import { attachment } from "../../core/bodies/read-body.ts";
 
 import type { Vec3 } from "../../core/quantity.ts";
@@ -143,130 +143,127 @@ const framed = (duel: Duel): FramedBody[] => SIDES.map((side) => {
  * it (`DuelNews`); a new choice for the person's side holds it, where they asked.
  */
 export async function duelStage(context: GameContext, start: DuelStart, { minds: makeMinds }: StageRuntime = {}): Promise<Stage<DuelCard, DuelInput>> {
-  const scope = constructionScope();
-  let complete = false;
-  try {
-  const cues: SoundCue[] = [];
-  const minds = scope.own(await makeMinds?.());
-  const main = scope.own(await played(context, start, { onBlow: (blow) => { cues.push(...debrisCues(blow)); } }, minds));
-  scope.own(main.playback);
-  const { world, duel, playback } = main;
-  const hits = damageCues(() => duel.blows, world.time);
-  const sides = SIDES.map((side) => ({ id: side, built: duel.duelists[side].built }));
-  scope.own(hearTouches(world, sides, (cue) => { cues.push(cue); }));
-  const airs = SIDES.map((side) => ({ side, air: airOf(duel.duelists[side].built) })), airAt = new Vector3();
-  const trace = scope.own(start.traced ? trialTrace(duel) : null);
-  duel.play(start.tape);
-  const leadSide = (side: Side | null): TeamOfOne | null => side ? teamOfOne(duel, side, { kind: "party", picks: false }, context.commanders) : null;
-  let led = leadSide(start.person);
-  scope.own({ dispose: () => led?.dispose() });
-  const readings = bySeat((side) => fighterReading(duel.duelists[side], () => duel.blows));
-  const time = () => duel.state.start + (duel.verdict?.time ?? duel.clock);
-  let feedStopped = false;
-  scope.own(world.afterStep(() => {
-    for (const side of SIDES) readings[side].sample(time(), { actions: !feedStopped });
-    if (duel.verdict) feedStopped = true;
-  }));
-  for (const side of SIDES) readings[side].sample(time(), { actions: true });
+  return scopedAsync(async (scope) => {
+    const cues: SoundCue[] = [];
+    const minds = scope.own(await makeMinds?.());
+    const main = scope.own(await played(context, start, { onBlow: (blow) => { cues.push(...debrisCues(blow)); } }, minds));
+    scope.own(main.playback);
+    const { world, duel, playback } = main;
+    const hits = damageCues(() => duel.blows, world.time);
+    const sides = SIDES.map((side) => ({ id: side, built: duel.duelists[side].built }));
+    scope.own(hearTouches(world, sides, (cue) => { cues.push(cue); }));
+    const airs = SIDES.map((side) => ({ side, air: airOf(duel.duelists[side].built) })), airAt = new Vector3();
+    const trace = scope.own(start.traced ? trialTrace(duel) : null);
+    duel.play(start.tape);
+    const leadSide = (side: Side | null): TeamOfOne | null => side ? teamOfOne(duel, side, { kind: "party", picks: false }, context.commanders) : null;
+    let led = leadSide(start.person);
+    scope.own({ dispose: () => led?.dispose() });
+    const readings = bySeat((side) => fighterReading(duel.duelists[side], () => duel.blows));
+    const time = () => duel.state.start + (duel.verdict?.time ?? duel.clock);
+    let feedStopped = false;
+    scope.own(world.afterStep(() => {
+      for (const side of SIDES) readings[side].sample(time(), { actions: !feedStopped });
+      if (duel.verdict) feedStopped = true;
+    }));
+    for (const side of SIDES) readings[side].sample(time(), { actions: true });
 
-  const roster = SIDES.map((side) => ({ id: side, segments: [...duel.duelists[side].built.segments.keys()], card: { side } }));
-  const bodies = framed(duel);
-  const { length } = frameLayout(roster);
-  const inspection = bySeat(inspectionUpdates);
-  const looks = bySeat((): { menu: boolean; mind: boolean } => ({ menu: false, mind: false }));
-  const watch = choiceWatch();
-  const state = { person: start.person, lead: null as PlayerLead | null, hold: start.hold, choosing: false, taken: 0 };
+    const roster = SIDES.map((side) => ({ id: side, segments: [...duel.duelists[side].built.segments.keys()], card: { side } }));
+    const bodies = framed(duel);
+    const { length } = frameLayout(roster);
+    const inspection = bySeat(inspectionUpdates);
+    const looks = bySeat((): { menu: boolean; mind: boolean } => ({ menu: false, mind: false }));
+    const watch = choiceWatch();
+    const state = { person: start.person, lead: null as PlayerLead | null, hold: start.hold, choosing: false, taken: 0 };
 
-  /** A pointer ray selects a sensed opponent or a destination on the floor. */
-  const pointAt = ({ origin, direction, length }: Ray) => {
-    if (!led || !state.person) return;
-    const own = duel.duelists[state.person], target = rayTarget(own.senses(), origin, direction, length), floor = aimPoint(origin, direction, 0);
-    const command: Command | null = target ? { kind: "attack", foe: target.foe }
-      : floor ? { kind: "go", destination: { x: floor[0], z: floor[2] } } : null;
-    if (command) {
-      led.hear(command);
-      if (command.kind === "attack") watch.picked([]);
-    }
-  };
-
-  /** The person's lead as the team reads it, from their input and the world as it stands. */
-  const leading = () => {
-    if (!led || !state.person) return;
-    const input = state.lead;
-    if (!input) { led.lead = null; return; }
-    led.lead = { keys: input.keys, walk: input.walk };
-  };
-  /** Whether the person's side has a new choice to hold for. */
-  const chose = (): boolean => {
-    if (!state.hold || !led || !state.person || duel.verdict) return false;
-    const own = duel.duelists[state.person], report = own.minded.report, menu = report?.menu;
-    return !!menu && watch.changed(menu, report!.ended ?? [], own.body.down, duel.clock);
-  };
-  const sentParts = bySeat((): FighterReading["parts"] | null => null);
-  const sideNews = (side: Side): SideNews => {
-    const fighter = duel.duelists[side], mind = fighter.minded, look = looks[side];
-    const report = mind.report ?? null;
-    const actions = mind.skills?.report.actions ?? report?.actions;
-    const phase = actions ? actions[0]?.stage ?? report?.phase ?? "guard / move" : mind.body.holder;
-    const centre = fighter.body.physical.centre;
-    const { parts, ...actionsHud } = readings[side].read(time());
-    const hud = sentParts[side] === parts ? actionsHud : { ...actionsHud, parts };
-    sentParts[side] = parts;
-    return { phase, holder: fighter.body.holder, down: fighter.body.down, downFor: duel.state.recovery?.[side] ?? null,
-      assisted: fighter.body.assist.on, hud,
-      feet: { x: centre.x, z: centre.z }, route: report?.navigation?.route.map(point => ({ x: point.x, z: point.z })) ?? null,
-      target: duel.state.given[side]?.foe ?? null,
-      ...look.menu ? { menu: report?.menu ?? null } : {},
-      ...look.mind ? { inspected: inspection[side](inspectedOf(fighter)) } : {} };
-  };
-  complete = true;
-  return {
-    hz: world.hz, roster,
-    step() {
-      if (!playback.done) {
-        leading();
-        world.step();
-        state.choosing = chose();
+    /** A pointer ray selects a sensed opponent or a destination on the floor. */
+    const pointAt = ({ origin, direction, length }: Ray) => {
+      if (!led || !state.person) return;
+      const own = duel.duelists[state.person], target = rayTarget(own.senses(), origin, direction, length), floor = aimPoint(origin, direction, 0);
+      const command: Command | null = target ? { kind: "attack", foe: target.foe }
+        : floor ? { kind: "go", destination: { x: floor[0], z: floor[2] } } : null;
+      if (command) {
+        led.hear(command);
+        if (command.kind === "attack") watch.picked([]);
       }
-      state.taken += 1;
-    },
-    frame: (into) => packFrame(bodies, into ?? new Float64Array(length), state.taken / world.hz, state.taken),
-    news() {
-      const air = airs.map(({ side, air }) => { const speed = air(airAt); return { side, speed, at: [airAt.x, airAt.y, airAt.z] as Vec3 }; });
-      const news: DuelNews = { clock: duel.clock, start: duel.state.start, verdict: duel.verdict, done: playback.done, choosing: state.choosing,
-        sides: { left: sideNews("left"), right: sideNews("right") }, cues: cues.splice(0), air,
-        trace: trace?.take() ?? null };
-      const held = state.choosing;
-      state.choosing = false;
-      return { ...duel.verdict ? { verdict: duel.verdict } : {}, ...held ? { held } : {}, duel: news, hits: hits() };
-    },
-    over: () => playback.done,
-    input(input) {
-      switch (input.kind) {
-        case "control":
-          if (input.side === state.person) return;
-          led?.dispose(); led = null;
-          if (state.person) duel.order(state.person, null);
-          state.person = input.side;
-          state.lead = null; state.choosing = false; watch.reset();
-          led = leadSide(state.person);
-          return;
-        case "lead":
-          state.lead = input.lead;
-          return;
-        case "point": pointAt(input.ray); return;
-        case "attack":
-          if (!led) return;
-          led.hear({ kind: "attack", ...input.strike });
-          watch.picked(input.among);
-          return;
-        case "look": looks[input.side] = { menu: input.menu, mind: input.mind }; return;
-        case "hold": state.hold = input.hold; watch.reset(); return;
-        default: { const never: never = input; throw new Error(`unknown input ${JSON.stringify(never)}`); }
-      }
-    },
-    tape: () => duel.tape,
-    dispose: scope.dispose,
-  };
-  } finally { if (!complete) scope.dispose(); }
+    };
+
+    /** The person's lead as the team reads it, from their input and the world as it stands. */
+    const leading = () => {
+      if (!led || !state.person) return;
+      const input = state.lead;
+      if (!input) { led.lead = null; return; }
+      led.lead = { keys: input.keys, walk: input.walk };
+    };
+    /** Whether the person's side has a new choice to hold for. */
+    const chose = (): boolean => {
+      if (!state.hold || !led || !state.person || duel.verdict) return false;
+      const own = duel.duelists[state.person], report = own.minded.report, menu = report?.menu;
+      return !!menu && watch.changed(menu, report!.ended ?? [], own.body.down, duel.clock);
+    };
+    const sentParts = bySeat((): FighterReading["parts"] | null => null);
+    const sideNews = (side: Side): SideNews => {
+      const fighter = duel.duelists[side], mind = fighter.minded, look = looks[side];
+      const report = mind.report ?? null;
+      const actions = mind.skills?.report.actions ?? report?.actions;
+      const phase = actions ? actions[0]?.stage ?? report?.phase ?? "guard / move" : mind.body.holder;
+      const centre = fighter.body.physical.centre;
+      const { parts, ...actionsHud } = readings[side].read(time());
+      const hud = sentParts[side] === parts ? actionsHud : { ...actionsHud, parts };
+      sentParts[side] = parts;
+      return { phase, holder: fighter.body.holder, down: fighter.body.down, downFor: duel.state.recovery?.[side] ?? null,
+        assisted: fighter.body.assist.on, hud,
+        feet: { x: centre.x, z: centre.z }, route: report?.navigation?.route.map(point => ({ x: point.x, z: point.z })) ?? null,
+        target: duel.state.given[side]?.foe ?? null,
+        ...look.menu ? { menu: report?.menu ?? null } : {},
+        ...look.mind ? { inspected: inspection[side](inspectedOf(fighter)) } : {} };
+    };
+    return {
+      hz: world.hz, roster,
+      step() {
+        if (!playback.done) {
+          leading();
+          world.step();
+          state.choosing = chose();
+        }
+        state.taken += 1;
+      },
+      frame: (into) => packFrame(bodies, into ?? new Float64Array(length), state.taken / world.hz, state.taken),
+      news() {
+        const air = airs.map(({ side, air }) => { const speed = air(airAt); return { side, speed, at: [airAt.x, airAt.y, airAt.z] as Vec3 }; });
+        const news: DuelNews = { clock: duel.clock, start: duel.state.start, verdict: duel.verdict, done: playback.done, choosing: state.choosing,
+          sides: { left: sideNews("left"), right: sideNews("right") }, cues: cues.splice(0), air,
+          trace: trace?.take() ?? null };
+        const held = state.choosing;
+        state.choosing = false;
+        return { ...duel.verdict ? { verdict: duel.verdict } : {}, ...held ? { held } : {}, duel: news, hits: hits() };
+      },
+      over: () => playback.done,
+      input(input) {
+        switch (input.kind) {
+          case "control":
+            if (input.side === state.person) return;
+            led?.dispose(); led = null;
+            if (state.person) duel.order(state.person, null);
+            state.person = input.side;
+            state.lead = null; state.choosing = false; watch.reset();
+            led = leadSide(state.person);
+            return;
+          case "lead":
+            state.lead = input.lead;
+            return;
+          case "point": pointAt(input.ray); return;
+          case "attack":
+            if (!led) return;
+            led.hear({ kind: "attack", ...input.strike });
+            watch.picked(input.among);
+            return;
+          case "look": looks[input.side] = { menu: input.menu, mind: input.mind }; return;
+          case "hold": state.hold = input.hold; watch.reset(); return;
+          default: { const never: never = input; throw new Error(`unknown input ${JSON.stringify(never)}`); }
+        }
+      },
+      tape: () => duel.tape,
+      dispose: scope.dispose,
+    };
+  });
 }

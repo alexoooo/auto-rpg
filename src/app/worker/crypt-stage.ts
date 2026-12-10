@@ -9,7 +9,7 @@ import type { Loadout } from "../../core/bodies/items/held.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
 import { type BodyModel } from "../../core/bodies/models.ts";
 import { physicalReading } from "../../control/observation.ts";
-import { constructionScope } from "../../core/construction.ts";
+import { scopedAsync } from "../../core/construction.ts";
 import { attachment } from "../../core/bodies/read-body.ts";
 import type { Vec3 } from "../../core/quantity.ts";
 import type { GameContext } from "../../game/arena/context.ts";
@@ -127,19 +127,16 @@ async function buildCryptRun(context: GameContext, start: CryptStart, { cues, mi
   const prepared = prepareDungeonCharacters(layout, fielded);
   if (isRefused(prepared)) return prepared;
   await loadData(runParticipants(fielded.layout, fielded).flatMap((participant) => treeData(mind(participant) ?? defaultMind(participant.model, start.loadouts[participant.id] ?? modelLoadout(participant.model)))));
-  const scope = constructionScope();
-  let complete = false;
-  try {
-  const minds = scope.own(await makeMinds?.());
-  const seen = (point: Vec3) => run.visible.has(cellKey(run.map, { x: point[0], z: point[2] }));
-  const run: DungeonRun = scope.own(new DungeonRun({ ...fielded, prepared, engine: await loadEngine(), mind,
-    party: start.party, enemies: start.enemies, ...minds ? { minds } : {},
-    onBlow: (blow) => { if (seen(blow.point)) cues.push(...debrisCues(blow)); } }, context));
-  const apply = cryptInput(run);
-  apply({ kind: "lead", lead: start.lead });
-  complete = true;
-  return { run, prepared, apply, dispose: scope.dispose };
-  } finally { if (!complete) scope.dispose(); }
+  return scopedAsync(async (scope) => {
+    const minds = scope.own(await makeMinds?.());
+    const seen = (point: Vec3) => run.visible.has(cellKey(run.map, { x: point[0], z: point[2] }));
+    const run: DungeonRun = scope.own(new DungeonRun({ ...fielded, prepared, engine: await loadEngine(), mind,
+      party: start.party, enemies: start.enemies, ...minds ? { minds } : {},
+      onBlow: (blow) => { if (seen(blow.point)) cues.push(...debrisCues(blow)); } }, context));
+    const apply = cryptInput(run);
+    apply({ kind: "lead", lead: start.lead });
+    return { run, prepared, apply, dispose: scope.dispose };
+  });
 }
 
 /**
@@ -173,81 +170,78 @@ const UNBUILT = Object.freeze({ pose: Object.freeze({ position: Object.freeze({ 
  * its start and its tape.
  */
 export async function cryptStage(context: GameContext, start: CryptStart, runtime: StageRuntime = {}): Promise<Stage<CryptCard, CryptInput> | Refused> {
-  const scope = constructionScope();
-  let complete = false;
-  try {
-  const cues: SoundCue[] = [];
-  const building = await buildCryptRun(context, start, { ...runtime, cues });
-  if (isRefused(building)) return building;
-  const { run, prepared, apply } = scope.own(building);
-  const hits = damageCues(() => run.blows);
-  const hearing = scope.own(hearRun(run, (cue) => { cues.push(cue); }));
-  const tape: CryptTapeEntry[] = [];
-  const roster = run.actors.map((actor) => ({ id: actor.id,
-    segments: prepared.specs.get(actor.id)!.segments.map((segment) => segment.name),
-    card: { id: actor.id, side: actor.side, model: actor.model } }));
-  const { length } = frameLayout(roster);
-  const bodies: FramedBody[] = run.actors.map((actor, k) => {
-    const spec = prepared.specs.get(actor.id)!;
-    const unbuilt = new Map(spec.segments.map((segment) => [segment.name, { ...UNBUILT, spec: segment }]));
-    let reading: ReturnType<typeof physicalReading> | null = null, on: ReturnType<typeof attachment> | null = null;
-    const read = () => {
-      if (reading) return reading();
-      const built = actor.fighter!.built;
-      if ([...built.segments.keys()].join() !== roster[k]!.segments.join()) throw new Error(`${actor.id} was built with other segments than its spec names`);
-      return (reading = physicalReading(built))();
+  return scopedAsync(async (scope) => {
+    const cues: SoundCue[] = [];
+    const building = await buildCryptRun(context, start, { ...runtime, cues });
+    if (isRefused(building)) return building;
+    const { run, prepared, apply } = scope.own(building);
+    const hits = damageCues(() => run.blows);
+    const hearing = scope.own(hearRun(run, (cue) => { cues.push(cue); }));
+    const tape: CryptTapeEntry[] = [];
+    const roster = run.actors.map((actor) => ({ id: actor.id,
+      segments: prepared.specs.get(actor.id)!.segments.map((segment) => segment.name),
+      card: { id: actor.id, side: actor.side, model: actor.model } }));
+    const { length } = frameLayout(roster);
+    const bodies: FramedBody[] = run.actors.map((actor, k) => {
+      const spec = prepared.specs.get(actor.id)!;
+      const unbuilt = new Map(spec.segments.map((segment) => [segment.name, { ...UNBUILT, spec: segment }]));
+      let reading: ReturnType<typeof physicalReading> | null = null, on: ReturnType<typeof attachment> | null = null;
+      const read = () => {
+        if (reading) return reading();
+        const built = actor.fighter!.built;
+        if ([...built.segments.keys()].join() !== roster[k]!.segments.join()) throw new Error(`${actor.id} was built with other segments than its spec names`);
+        return (reading = physicalReading(built))();
+      };
+      return {
+        get segments() { return actor.fighter?.built.segments ?? unbuilt; },
+        attached: (name) => { const built = actor.fighter?.built; return !built || (on ??= attachment(built))(built.segments.get(name)!); },
+        life: () => actor.vitality, down: () => actor.fighter?.body.down ?? false, out: () => !actor.alive,
+        centre: () => actor.fighter ? read().centre : { x: actor.home.x, y: 0, z: actor.home.z },
+      };
+    });
+    let looked: string | null = null, lookedNow = false, explored = 0, visible: ReadonlySet<number> | null = null;
+    const inspectedEvery = Math.round(run.world.hz / INSPECTED_HZ);
+    const inspected = (): CryptNews["inspected"] => {
+      const fighter = run.actors.find((actor) => actor.id === looked)?.fighter;
+      return fighter && looked !== null ? { id: looked, inspected: inspectedOf(fighter) } : null;
+    };
+    const news = (): CryptNews => {
+      const cells = run.explored.size === explored ? [] : [...run.explored].slice(explored);
+      explored = run.explored.size;
+      const seen = run.visible === visible ? null : [...run.visible];
+      visible = run.visible;
+      const air: { id: string; speed: number; at: SoundPoint }[] = [];
+      const told = lookedNow;
+      lookedNow = false;
+      hearing.airs((id, speed, at) => { air.push({ id, speed, at: { x: at.x, z: at.z } }); });
+      return {
+        clock: run.clock, status: run.status, notice: run.notice, leader: run.leader.id, selected: [...run.selected],
+        actors: run.actors.map((actor) => {
+          const report = run.report(actor);
+          return { id: actor.id, built: actor.fighter !== null, alive: actor.alive, limp: actor.fighter ? actor.limp : false, held: actor.held,
+            vitality: actor.vitality, feet: actor.feet(), target: report.target, task: report.task, forced: report.forced,
+            route: actor.navigation?.route.map((point) => ({ x: point.x, z: point.z })) ?? null };
+        }),
+        doors: run.map.doors.filter((door) => door.open).map((door) => door.id), explored: cells, visible: seen,
+        cues: cues.splice(0), air,
+        ...told || run.world.steps % inspectedEvery === 0 ? { inspected: inspected() } : {},
+      };
     };
     return {
-      get segments() { return actor.fighter?.built.segments ?? unbuilt; },
-      attached: (name) => { const built = actor.fighter?.built; return !built || (on ??= attachment(built))(built.segments.get(name)!); },
-      life: () => actor.vitality, down: () => actor.fighter?.body.down ?? false, out: () => !actor.alive,
-      centre: () => actor.fighter ? read().centre : { x: actor.home.x, y: 0, z: actor.home.z },
+      hz: run.world.hz, roster,
+      step: () => run.step(),
+      frame: (into) => packFrame(bodies, into ?? new Float64Array(length), run.world.time, run.world.steps),
+      news: () => ({ crypt: news(), hits: hits().filter(cue => run.visible.has(cellKey(run.map, { x: cue.point[0], z: cue.point[2] }))) }),
+      over: () => run.status !== "playing",
+      input(input) {
+        if (input.kind === "look") { looked = input.id; lookedNow = true; return; }
+        // A run that has ended takes no more: its tape ends where it did.
+        if (run.status !== "playing") return;
+        tape.push({ step: run.world.steps, input: structuredClone(input) });
+        apply(input);
+      },
+      tape: () => tape,
+      dispose: scope.dispose,
     };
   });
-  let looked: string | null = null, lookedNow = false, explored = 0, visible: ReadonlySet<number> | null = null;
-  const inspectedEvery = Math.round(run.world.hz / INSPECTED_HZ);
-  const inspected = (): CryptNews["inspected"] => {
-    const fighter = run.actors.find((actor) => actor.id === looked)?.fighter;
-    return fighter && looked !== null ? { id: looked, inspected: inspectedOf(fighter) } : null;
-  };
-  const news = (): CryptNews => {
-    const cells = run.explored.size === explored ? [] : [...run.explored].slice(explored);
-    explored = run.explored.size;
-    const seen = run.visible === visible ? null : [...run.visible];
-    visible = run.visible;
-    const air: { id: string; speed: number; at: SoundPoint }[] = [];
-    const told = lookedNow;
-    lookedNow = false;
-    hearing.airs((id, speed, at) => { air.push({ id, speed, at: { x: at.x, z: at.z } }); });
-    return {
-      clock: run.clock, status: run.status, notice: run.notice, leader: run.leader.id, selected: [...run.selected],
-      actors: run.actors.map((actor) => {
-        const report = run.report(actor);
-        return { id: actor.id, built: actor.fighter !== null, alive: actor.alive, limp: actor.fighter ? actor.limp : false, held: actor.held,
-          vitality: actor.vitality, feet: actor.feet(), target: report.target, task: report.task, forced: report.forced,
-          route: actor.navigation?.route.map((point) => ({ x: point.x, z: point.z })) ?? null };
-      }),
-      doors: run.map.doors.filter((door) => door.open).map((door) => door.id), explored: cells, visible: seen,
-      cues: cues.splice(0), air,
-      ...told || run.world.steps % inspectedEvery === 0 ? { inspected: inspected() } : {},
-    };
-  };
-  complete = true;
-  return {
-    hz: run.world.hz, roster,
-    step: () => run.step(),
-    frame: (into) => packFrame(bodies, into ?? new Float64Array(length), run.world.time, run.world.steps),
-    news: () => ({ crypt: news(), hits: hits().filter(cue => run.visible.has(cellKey(run.map, { x: cue.point[0], z: cue.point[2] }))) }),
-    over: () => run.status !== "playing",
-    input(input) {
-      if (input.kind === "look") { looked = input.id; lookedNow = true; return; }
-      // A run that has ended takes no more: its tape ends where it did.
-      if (run.status !== "playing") return;
-      tape.push({ step: run.world.steps, input: structuredClone(input) });
-      apply(input);
-    },
-    tape: () => tape,
-    dispose: scope.dispose,
-  };
-  } finally { if (!complete) scope.dispose(); }
 }

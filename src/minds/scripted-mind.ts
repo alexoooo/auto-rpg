@@ -1,4 +1,4 @@
-import { constructionScope } from "../core/construction.ts";
+import { scoped } from "../core/construction.ts";
 import type { Body, BodyCommand, BodyView, LayerOptions } from "../control/body.ts";
 import type { BodyControl } from "../core/bodies/body-control.ts";
 import type { Clock } from "../core/world/clock.ts";
@@ -154,16 +154,14 @@ interface CommandedMind extends MindHandle { readonly body: Body; readonly drive
 
 /** **A scripted Mind over `own`**: the command layers `options` make, no driver registered yet, and the sub-minds `subs` make in rank order. */
 export function commandedMind(own: OwnBody, options: LayerOptions, clock: Clock, subs: readonly SubMindMaker[] = []): CommandedMind {
-  const scope = constructionScope(); let complete = false;
-  try {
+  return scoped((scope) => {
     const layers = scope.own(commandLayers<unknown>(own, options, clock));
     const made: MindHandle<SubMind>[] = [];
     for (const make of subs) made.push(scope.own(make(own, layers.view, clock, layers.body.afterPhysics)));
     layers.firstLook();
     const mind = new ScriptedMind(layers, made);
-    complete = true;
     return { mind, name: layers.name, holder: () => mind.holder(), body: layers.body,
       drive: (driver, discard) => mind.drive(driver, discard),
       dispose() { mind.drive(null); layers.dispose(); for (const sub of made) sub.dispose(); } };
-  } finally { if (!complete) scope.dispose(); }
+  });
 }

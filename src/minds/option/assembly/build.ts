@@ -1,4 +1,4 @@
-import { constructionScope } from "../../../core/construction.ts";
+import { scoped } from "../../../core/construction.ts";
 import { configuredAims } from "../../../skills/assembly/action-config.ts";
 import { aimsState } from "../../../skills/framework/aim-part.ts";
 import { motorLayerOptions, makeSkills } from "../../../skills/assembly/assembly.ts";
@@ -50,8 +50,7 @@ export function buildOptionMind(host: BodyHost, config: ResolvedConfig): MindSur
   // The body, taken once from its host. Taking it hooks the Mind made here to the world's step (`embody`).
   const { mind, skills } = host.take((own) => {
     // A part that throws while the Mind is built disposes the layers already made.
-    const scope = constructionScope(); let complete = false;
-    try {
+    return scoped((scope) => {
       // The command layers on its motor, which read the body as it stands before anything is made over their view.
       const layers = scope.own(commandLayers<Intent>(own, layerOptions, clock));
       layers.firstLook();
@@ -72,10 +71,9 @@ export function buildOptionMind(host: BodyHost, config: ResolvedConfig): MindSur
 
       const mind = new OptionMind({ layers, skills, reader, options, chooser, pace: new Pace(every, host.phase, (senses) => host.orders(senses)),
         record, aims: aimsState(aims), facing: walk.facing });
-      complete = true;
       return { mind, skills, name: layers.name, holder: () => mind.state.idle ? "nobody" : layers.name, body,
         dispose() { skills.release(layers.view, "replaced"); scope.dispose(); } };
-    } finally { if (!complete) scope.dispose(); }
+    });
   });
   return { state: mind.state, skills, report: skillsReport(skills, mind) };
 }

@@ -1,5 +1,5 @@
 import { Quaternion, Vector3 } from "../../math/vector.ts";
-import { constructionScope } from "../../construction.ts";
+import { scoped } from "../../construction.ts";
 import type { ColliderShape, EngineJoint, PhysicsWorld, Pose, SegmentBody } from "../../physics/engine.ts";
 import type { ReadBody, ReadJoint, ReadSegment } from "../read-body.ts";
 import { jointKinematics } from "./joint-kinematics.ts";
@@ -186,30 +186,29 @@ function initialPoses(spec: BodySpec, placement: Placement): ReadonlyMap<string,
 /** Build `spec` at its declared initial pose, with coincident joint anchors before physics starts. */
 export function buildBody(spec: BodySpec, world: StepHost, placement: Placement): BuiltBody {
   const poses = initialPoses(spec, placement);
-  const lifetime = constructionScope();
-  try {
-  const segments = new Map<string, BuiltSegment>();
-  for (const segment of spec.segments) {
-    if (segments.has(segment.name)) throw new Error(`${spec.model} names ${segment.name} twice`);
-    const made = buildSegment(spec, segment, placement, world, poses?.get(segment.name));
-    lifetime.own({ dispose: () => world.physics.removeBody(made.body) });
-    segments.set(segment.name, made);
-  }
-  for (const held of spec.held ?? []) if (!segments.has(held.segment)) throw new Error(`${spec.model} has no ${held.segment} to hold ${held.item.name}`);
-  const joints = new Map<string, BuiltJoint>();
-  const strength = new Float64Array(spec.joints.reduce((sum, joint) => sum + joint.dofs.length, 0)).fill(1);
-  let channel = 0;
-  for (const joint of spec.joints) {
-    const parent = segments.get(joint.parent), child = segments.get(joint.child);
-    if (!parent || !child) throw new Error(`${spec.model}'s ${joint.name} joins a segment it does not have`);
-    joints.set(joint.name, buildJoint(joint, parent, child, world, strength.subarray(channel, channel += joint.dofs.length)));
-  }
-  const configurations = lifetime.own(createConfigurations(spec, segments, world));
-  const toes = lifetime.own(createToes([...segments.values()], world));
-  return {
-    spec, physics: world.physics, segments, joints,
-    configurations, toes: toes.state, strength,
-    dispose: lifetime.dispose,
-  };
-  } catch (error) { lifetime.dispose(); throw error; }
+  return scoped((lifetime) => {
+    const segments = new Map<string, BuiltSegment>();
+    for (const segment of spec.segments) {
+      if (segments.has(segment.name)) throw new Error(`${spec.model} names ${segment.name} twice`);
+      const made = buildSegment(spec, segment, placement, world, poses?.get(segment.name));
+      lifetime.own({ dispose: () => world.physics.removeBody(made.body) });
+      segments.set(segment.name, made);
+    }
+    for (const held of spec.held ?? []) if (!segments.has(held.segment)) throw new Error(`${spec.model} has no ${held.segment} to hold ${held.item.name}`);
+    const joints = new Map<string, BuiltJoint>();
+    const strength = new Float64Array(spec.joints.reduce((sum, joint) => sum + joint.dofs.length, 0)).fill(1);
+    let channel = 0;
+    for (const joint of spec.joints) {
+      const parent = segments.get(joint.parent), child = segments.get(joint.child);
+      if (!parent || !child) throw new Error(`${spec.model}'s ${joint.name} joins a segment it does not have`);
+      joints.set(joint.name, buildJoint(joint, parent, child, world, strength.subarray(channel, channel += joint.dofs.length)));
+    }
+    const configurations = lifetime.own(createConfigurations(spec, segments, world));
+    const toes = lifetime.own(createToes([...segments.values()], world));
+    return {
+      spec, physics: world.physics, segments, joints,
+      configurations, toes: toes.state, strength,
+      dispose: lifetime.dispose,
+    };
+  });
 }

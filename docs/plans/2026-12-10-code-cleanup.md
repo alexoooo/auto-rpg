@@ -7,8 +7,9 @@ and elsewhere)"; "i want you to examine the key abstractions of this game, so fa
 Mind and I think it's in an OK state"; and of `commandedMind`: "what it does and what it returns
 looks more like a de-obfuscation challange that what I would normally think of as \"code\"".
 
-*Status: nothing begun. The audit was read at `eba194bc1`, and this plan was then read by three
-fresh sessions told to refute it. What they refuted is taken out or made a "read first".*
+*Status: stage 0 is in. The audit was read at `eba194bc1`, and this plan was then read by three
+fresh sessions told to refute it. What they refuted is taken out or made a "read first". A box
+ticked is landed; what a step found that this plan did not say is written under its box.*
 
 ## What the audit found
 
@@ -150,7 +151,7 @@ mends this paragraph or that plan's step.
 
 ## 0. Rules and openers
 
-- [ ] **The rules the audit's six break, in [the code recipe](../recipes/code.md#code)**, so that
+- [x] **The rules the audit's six break, in [the code recipe](../recipes/code.md#code)**, so that
   what is cleaned stays clean. Each in one sentence, with the example this plan removes:
   - What a function makes is one named thing: a class, or a plain record with a declared
     interface. Not a literal of closures that forward to a class made a line above
@@ -170,7 +171,7 @@ mends this paragraph or that plan's step.
     value a noun. One word has one meaning in a layer.
   - A comment says first what the thing is, in a short sentence, as the comments of
     `src/minds/mind.ts` do.
-- [ ] **`scoped` and `scopedAsync`, beside `constructionScope`** (`src/core/construction.ts`).
+- [x] **`scoped` and `scopedAsync`, beside `constructionScope`** (`src/core/construction.ts`).
   Sixteen places make a scope and write `let complete = false; try { … } finally { if
   (!complete) scope.dispose(); }` around it (`grep -rn "constructionScope()" src`). Nine of them
   await inside the try, and seven return a refusal from inside it, which disposes the scope
@@ -215,16 +216,25 @@ mends this paragraph or that plan's step.
   `src/app/node/minds.ts`) are not touched. The fingerprint sees neither a failed build nor a
   refusal: `tests/layer-lifetimes.test.mjs` gets a case of each, a maker that throws, one that
   refuses and one that rejects, each leaving nothing undisposed.
-- [ ] **Dead code deleted**: `src/skills/strikes/shared/effector-strike.ts` (no importer in any
+
+  *Landed*: the fifteen sites, and `buildBody`, which wrote the same with a `catch`. Three keep
+  a scope of their own: the constructors of `Duel` and `TeamBout`, which set `readonly` fields
+  a callback cannot, and `src/evaluation/rising.ts`, whose world is disposed when its trial
+  ends whatever it returns.
+- [x] **Dead code deleted**: `src/skills/strikes/shared/effector-strike.ts` (no importer in any
   tracked file); `SegmentBody.engineMass`, `hullVertices` and `setMassProperties`
   (`src/core/physics/engine.ts`, and their bodies in `rapier.ts`; no caller).
-- [ ] **The plain-source gate**: `scripts/plain-source.mjs`, a scan of the parsed source like
+- [x] **The plain-source gate**: `scripts/plain-source.mjs`, a scan of the parsed source like
   `scripts/hand-set.mjs` (`@babel/parser`), held by a test in `tests/core-boundary.test.mjs`.
   In each folder of its list it refuses a line over 140 characters, two statements on one line,
   a declaration of two names, `ReturnType<typeof` and `as unknown as`. A file of dense numerics
   or tables this plan keeps is named in the gate with why. Its list is empty now; a folder
   joins it in the commit that cleans it and never leaves. Its test feeds it one of each fault,
   spelt as `src` spells them, and sees each refused.
+
+  *Landed*: a `for` loop's head may declare its counters together. Run on a folder
+  (`node scripts/plain-source.mjs src/minds`) it lists what is left there: 9,748 faults in
+  `src` as it joined, the most in `src/skills` (2,582) and `src/app` (1,794).
 
 ## The hub's part
 

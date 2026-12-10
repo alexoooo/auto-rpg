@@ -12,7 +12,7 @@ import type { CryptNews } from "./crypt-stage.ts";
 import type { TapeEntry } from "./protocol.ts";
 import { frameLayout, packFrame, type FramedBody, type RosterBody } from "./frame.ts";
 import type { ArenaSeat as Side } from "../../game/arena/seat.ts";
-import { constructionScope } from "../../core/construction.ts";
+import { scopedAsync } from "../../core/construction.ts";
 import { damageCues, type DamageCue } from "./damage-cues.ts";
 
 /** What a stage tells the page beside its frames. */
@@ -74,35 +74,32 @@ export async function teamStage(context: GameContext, { recipe, aftermath, engin
   const { defaultMind } = context, { treeData, loadData } = context.catalog;
   const { buildTeamBout } = createBout(context);
   await loadData(SIDES.flatMap((side) => treeData(recipe[side].mind ?? defaultMind(recipe[side].model, recipe[side].loadout))));
-  const scope = constructionScope();
-  let complete = false;
-  try {
-  const minds = scope.own(await makeMinds?.()), built = scope.own(await buildTeamBout(recipe, { ...engine === undefined ? {} : { engine }, ...minds ? { minds } : {} }));
-  const { world, bout } = built, dispose = scope.dispose;
-  const hits = damageCues(() => bout.blows);
-  const roster = bout.members.map((member) => ({ id: member.id, segments: [...member.built.segments.keys()], card: { side: member.side } }));
-  const { length } = frameLayout(roster);
-  const bodies: FramedBody[] = bout.members.map((member) => {
-    const read = physicalReading(member.built), on = attachment(member.built);
-    return { segments: member.built.segments, attached: (name) => on(member.built.segments.get(name)!), life: () => bout.life(member.id), out: () => bout.eliminated(member.id),
-      down: () => read().down, centre: () => read().centre };
+  return scopedAsync(async (scope) => {
+    const minds = scope.own(await makeMinds?.()), built = scope.own(await buildTeamBout(recipe, { ...engine === undefined ? {} : { engine }, ...minds ? { minds } : {} }));
+    const { world, bout } = built, dispose = scope.dispose;
+    const hits = damageCues(() => bout.blows);
+    const roster = bout.members.map((member) => ({ id: member.id, segments: [...member.built.segments.keys()], card: { side: member.side } }));
+    const { length } = frameLayout(roster);
+    const bodies: FramedBody[] = bout.members.map((member) => {
+      const read = physicalReading(member.built), on = attachment(member.built);
+      return { segments: member.built.segments, attached: (name) => on(member.built.segments.get(name)!), life: () => bout.life(member.id), out: () => bout.eliminated(member.id),
+        down: () => read().down, centre: () => read().centre };
+    });
+    let told = false;
+    return {
+      hz: world.hz, roster,
+      step: () => world.step(),
+      frame: (into) => packFrame(bodies, into ?? new Float64Array(length), world.time, world.steps),
+      news() {
+        const wounds = hits();
+        if (told || !bout.verdict) return wounds.length ? { hits: wounds } : null;
+        told = true;
+        return { verdict: bout.verdict, hits: wounds };
+      },
+      over: () => bout.verdict !== null && bout.clock >= bout.verdict.time + aftermath,
+      input() { throw new Error("a team bout takes no input"); },
+      tape: () => [],
+      dispose,
+    };
   });
-  let told = false;
-  complete = true;
-  return {
-    hz: world.hz, roster,
-    step: () => world.step(),
-    frame: (into) => packFrame(bodies, into ?? new Float64Array(length), world.time, world.steps),
-    news() {
-      const wounds = hits();
-      if (told || !bout.verdict) return wounds.length ? { hits: wounds } : null;
-      told = true;
-      return { verdict: bout.verdict, hits: wounds };
-    },
-    over: () => bout.verdict !== null && bout.clock >= bout.verdict.time + aftermath,
-    input() { throw new Error("a team bout takes no input"); },
-    tape: () => [],
-    dispose,
-  };
-  } finally { if (!complete) scope.dispose(); }
 }

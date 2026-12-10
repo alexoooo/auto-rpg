@@ -24,7 +24,7 @@ import { createSenses } from "../core/world/senses.ts";
 import { STAND_ORDERS } from "../minds/orders.ts";
 import type { MindReport } from "../minds/report.ts";
 import { isRefused, type Refused } from "../core/refusal.ts";
-import { constructionScope } from "../core/construction.ts";
+import { scopedAsync } from "../core/construction.ts";
 import { steadinessCeiling, steadinessPercent, rulebook } from "../combat/rulebook.ts";
 import type { BodySpec, SkillChoices } from "../core/bodies/spec/body.ts";
 import { createWorld, type World } from "../core/world/world.ts";
@@ -223,52 +223,51 @@ export const createFall = perContext((context: GameContext) => {
     if (isRefused(start)) return start;
     const { spec, placement } = start;
     if ("refused" in placement) return placement;
-    const scope = constructionScope(); let complete = false;
-    try {
-    const steadiness = fall.steadiness ?? 0, verifying = Boolean(fall.target || fall.obstacle);
-    const world = scope.own(createWorld(await loadEngine(engine), given.hz === undefined ? {} : { hz: given.hz }));
-    addArenaSolids(world.physics);
-    const body = scope.own(buildBody(spec, world, placement));
-    const address = verifying ? { ...start.address, ground: { ...start.address.ground, impulse: targetImpulse(body) } } : start.address;
-    const actor = labActor(context, body, world, { mind: fall.mind, rules: rulebook("arena"),
-      assist: steadinessCeiling(steadiness, steadinessPercent(rulebook("arena"))),
-      ...(given.experiment ? { experiment: given.experiment } : {}) });
-    if (isRefused(actor)) return actor;
-    scope.own(actor);
-    const cap = Math.min(FALL_CAP, fall.cap ?? FALL_CAP);
-    const run = startGround(actor, address, { cap });
-    if (isRefused(run)) return run;
-    scope.own(run);
-    const check = run.check.state;
-    scope.forget(actor);
-    const state = { stood: false, ended: false, read: null as FallReading | null, run: run.state, check: run.check.state, meter: run.meter.state };
-    const result: BuiltFall = {
-      world, body, actor, combatant: null, state,
-      get ended() { return state.ended; },
-      afterStep() {
-        if (verifying) {
-          if (run.check.done()) { state.stood = check.stage === "stood"; state.ended = true; }
-          else if (check.takeover === null && world.time >= SHOVED_UNFELLED) state.ended = true;
-        } else if (run.meter.state.handback !== null) { state.stood = true; state.ended = true; }
-        else if (run.state.status !== "running"
-          || run.meter.state.from !== null && world.time - run.meter.state.from >= cap
-          || run.meter.state.from === null && world.time >= SHOVED_UNFELLED) state.ended = true;
-        if (world.time >= cap + FALL_AFTER) state.ended = true;
-      },
-      reading() {
-        if (state.read) return state.read;
-        if (!state.stood) run.meter.cap();
-        const frame = run.frame();
-        state.read = { status: state.stood ? "stood" : run.state.status === "landed standing" ? "landed standing"
-          : check.takeover === null && fall.start === "shoved" ? "no takeover" : check.stage === "fell after verification" ? "fell after verification" : "failed",
-          stood: state.stood, handback: frame.handback, takeover: check.takeover, verified: check.verified, walked: check.walked,
-          trail: frame.trail as unknown as Json, attempts: frame.attempts as unknown as Json, phases: frame.phases as unknown as Json, assist: frame.assist as unknown as Json };
-        return state.read;
-      },
-      dispose: scope.dispose,
-    };
-    complete = true; return result;
-    } finally { if (!complete) scope.dispose(); }
+    return scopedAsync(async (scope) => {
+      const steadiness = fall.steadiness ?? 0, verifying = Boolean(fall.target || fall.obstacle);
+      const world = scope.own(createWorld(await loadEngine(engine), given.hz === undefined ? {} : { hz: given.hz }));
+      addArenaSolids(world.physics);
+      const body = scope.own(buildBody(spec, world, placement));
+      const address = verifying ? { ...start.address, ground: { ...start.address.ground, impulse: targetImpulse(body) } } : start.address;
+      const actor = labActor(context, body, world, { mind: fall.mind, rules: rulebook("arena"),
+        assist: steadinessCeiling(steadiness, steadinessPercent(rulebook("arena"))),
+        ...(given.experiment ? { experiment: given.experiment } : {}) });
+      if (isRefused(actor)) return actor;
+      scope.own(actor);
+      const cap = Math.min(FALL_CAP, fall.cap ?? FALL_CAP);
+      const run = startGround(actor, address, { cap });
+      if (isRefused(run)) return run;
+      scope.own(run);
+      const check = run.check.state;
+      scope.forget(actor);
+      const state = { stood: false, ended: false, read: null as FallReading | null, run: run.state, check: run.check.state, meter: run.meter.state };
+      const result: BuiltFall = {
+        world, body, actor, combatant: null, state,
+        get ended() { return state.ended; },
+        afterStep() {
+          if (verifying) {
+            if (run.check.done()) { state.stood = check.stage === "stood"; state.ended = true; }
+            else if (check.takeover === null && world.time >= SHOVED_UNFELLED) state.ended = true;
+          } else if (run.meter.state.handback !== null) { state.stood = true; state.ended = true; }
+          else if (run.state.status !== "running"
+            || run.meter.state.from !== null && world.time - run.meter.state.from >= cap
+            || run.meter.state.from === null && world.time >= SHOVED_UNFELLED) state.ended = true;
+          if (world.time >= cap + FALL_AFTER) state.ended = true;
+        },
+        reading() {
+          if (state.read) return state.read;
+          if (!state.stood) run.meter.cap();
+          const frame = run.frame();
+          state.read = { status: state.stood ? "stood" : run.state.status === "landed standing" ? "landed standing"
+            : check.takeover === null && fall.start === "shoved" ? "no takeover" : check.stage === "fell after verification" ? "fell after verification" : "failed",
+            stood: state.stood, handback: frame.handback, takeover: check.takeover, verified: check.verified, walked: check.walked,
+            trail: frame.trail as unknown as Json, attempts: frame.attempts as unknown as Json, phases: frame.phases as unknown as Json, assist: frame.assist as unknown as Json };
+          return state.read;
+        },
+        dispose: scope.dispose,
+      };
+      return result;
+    });
   }
 
   /**
@@ -291,61 +290,60 @@ export const createFall = perContext((context: GameContext) => {
     if (refused) return { refused };
     const factor = fall.factor ?? 1;
     if (!Number.isFinite(factor) || factor < 1 || factor > 2) return { refused: "research strength factor stays between 1 and 2" };
-    const scope = constructionScope(); let complete = false;
-    try {
-    const checked = modelHoldingChecked(fall.model, fall.loadout ?? { left: "empty", right: fall.held ?? "empty" }, characterOf(fall), fall.skills);
-    if (isRefused(checked)) return checked;
-    const spec = strengthSpec(checked, factor);
-    const world = scope.own(createWorld(await loadEngine(engine), hz === undefined ? {} : { hz }));
-    addArenaSolids(world.physics);
-    const environment = groundEnvironment(fall.level ?? "open");
-    for (const collider of addArenaSolids(world.physics, environment.solids)) scope.own(collider);
-    const cap = Math.min(FALL_CAP, fall.cap ?? FALL_CAP);
-    let check: ReturnType<typeof standCheck> | null = null;
-    const { approach } = environment;
-    const orders = () => approach && world.time < SHOVED.first
-      ? { ...STAND_ORDERS, move: directMovement(approach.x, approach.z), pace: STAND_CHECK.pace } : check?.orders() ?? STAND_ORDERS;
-    const fighter = enlist(world, { id: "fall", side: "fall", name: "fall", spec, rules: rulebook("arena"), mind: fall.mind, catalog: GAME, at: [0, 0, 0],
-      senses: scope.own(createSenses(world)), out: () => false, orders, steadiness: fall.steadiness ?? 0,
-      ...(environment.solids.length ? { solids: environment.solids } : {}) });
-    scope.own(fighter.built);
-    const body = scope.own(fighter.body);
-    check = standCheck({ body, world, takenOver: () => body.down, inCommand: () => true }, cap);
-    const defaults = labAddress("?scenario=ground");
-    const drawn = groundShove({ seed: fall.seed, ground: { ...defaults.ground, degrees: fall.degrees ?? null, impulse: fall.impulse ?? null } });
-    const degrees = drawn.degrees, impulse = (fall.target || fall.obstacle) && fall.impulse == null ? targetImpulse(fighter.built) : drawn.impulse;
-    const shoving = shoveBody(body, world, () => 0);
-    if (isRefused(shoving)) return shoving;
-    scope.own(shoving);
-    const wind = startWind(fighter.built, world, fall.gusts ? labGusts(fall.model) : CALM, fall.seed);
-    if (isRefused(wind)) return wind;
-    scope.own(wind);
-    const commanded = "view" in body ? body as CommandedBody : null, meter = commanded ? groundMeter(commanded, world, fall.steadiness ?? 0) : null;
-    const ledger = groundLedger(context.techniques, fighter.minded.report ?? null, () => world.time);
-    const state = { shoves: 0, shovedAt: null as number | null, ended: false, check: check.state, meter: meter?.state ?? null, ledger: ledger.state };
-    const result: BuiltFall = {
-      world, body: fighter.built, actor: null, combatant: fighter, state,
-      get ended() { return state.ended; },
-      afterStep() {
-        meter?.sample();
-        check!.sample();
-        const { takeover } = check!.state;
-        const held = state.shovedAt !== null && takeover === null && !body.down && state.shoves < SHOVED.most && world.time - state.shovedAt >= SHOVED.again;
-        if (state.shovedAt === null && world.time >= SHOVED.first || held) { shoving.shove(shoveImpulse(impulse, state.shoves), degrees); state.shovedAt = world.time; state.shoves++; }
-        ledger.sample();
-        if (check!.done() || takeover === null && world.time >= SHOVED_UNFELLED || world.time >= cap + FALL_AFTER) state.ended = true;
-      },
-      reading() {
-        const c = check!.state, stood = c.stage === "stood", frame = meter?.frame();
-        return { status: stood ? "stood" : c.takeover === null ? "no takeover" : c.stage === "fell after verification" ? "fell after verification" : "failed",
-          stood, handback: frame?.handback ?? null, takeover: c.takeover, verified: c.verified, walked: c.walked,
-          trail: (frame?.trail ?? []) as unknown as Json, attempts: (frame?.attempts?.length ? frame.attempts : ledger.attempts(world.time)) as unknown as Json, phases: (frame?.phases ?? {}) as unknown as Json,
-          assist: (frame?.assist ?? null) as unknown as Json };
-      },
-      dispose: scope.dispose,
-    };
-    complete = true; return result;
-    } finally { if (!complete) scope.dispose(); }
+    return scopedAsync(async (scope) => {
+      const checked = modelHoldingChecked(fall.model, fall.loadout ?? { left: "empty", right: fall.held ?? "empty" }, characterOf(fall), fall.skills);
+      if (isRefused(checked)) return checked;
+      const spec = strengthSpec(checked, factor);
+      const world = scope.own(createWorld(await loadEngine(engine), hz === undefined ? {} : { hz }));
+      addArenaSolids(world.physics);
+      const environment = groundEnvironment(fall.level ?? "open");
+      for (const collider of addArenaSolids(world.physics, environment.solids)) scope.own(collider);
+      const cap = Math.min(FALL_CAP, fall.cap ?? FALL_CAP);
+      let check: ReturnType<typeof standCheck> | null = null;
+      const { approach } = environment;
+      const orders = () => approach && world.time < SHOVED.first
+        ? { ...STAND_ORDERS, move: directMovement(approach.x, approach.z), pace: STAND_CHECK.pace } : check?.orders() ?? STAND_ORDERS;
+      const fighter = enlist(world, { id: "fall", side: "fall", name: "fall", spec, rules: rulebook("arena"), mind: fall.mind, catalog: GAME, at: [0, 0, 0],
+        senses: scope.own(createSenses(world)), out: () => false, orders, steadiness: fall.steadiness ?? 0,
+        ...(environment.solids.length ? { solids: environment.solids } : {}) });
+      scope.own(fighter.built);
+      const body = scope.own(fighter.body);
+      check = standCheck({ body, world, takenOver: () => body.down, inCommand: () => true }, cap);
+      const defaults = labAddress("?scenario=ground");
+      const drawn = groundShove({ seed: fall.seed, ground: { ...defaults.ground, degrees: fall.degrees ?? null, impulse: fall.impulse ?? null } });
+      const degrees = drawn.degrees, impulse = (fall.target || fall.obstacle) && fall.impulse == null ? targetImpulse(fighter.built) : drawn.impulse;
+      const shoving = shoveBody(body, world, () => 0);
+      if (isRefused(shoving)) return shoving;
+      scope.own(shoving);
+      const wind = startWind(fighter.built, world, fall.gusts ? labGusts(fall.model) : CALM, fall.seed);
+      if (isRefused(wind)) return wind;
+      scope.own(wind);
+      const commanded = "view" in body ? body as CommandedBody : null, meter = commanded ? groundMeter(commanded, world, fall.steadiness ?? 0) : null;
+      const ledger = groundLedger(context.techniques, fighter.minded.report ?? null, () => world.time);
+      const state = { shoves: 0, shovedAt: null as number | null, ended: false, check: check.state, meter: meter?.state ?? null, ledger: ledger.state };
+      const result: BuiltFall = {
+        world, body: fighter.built, actor: null, combatant: fighter, state,
+        get ended() { return state.ended; },
+        afterStep() {
+          meter?.sample();
+          check!.sample();
+          const { takeover } = check!.state;
+          const held = state.shovedAt !== null && takeover === null && !body.down && state.shoves < SHOVED.most && world.time - state.shovedAt >= SHOVED.again;
+          if (state.shovedAt === null && world.time >= SHOVED.first || held) { shoving.shove(shoveImpulse(impulse, state.shoves), degrees); state.shovedAt = world.time; state.shoves++; }
+          ledger.sample();
+          if (check!.done() || takeover === null && world.time >= SHOVED_UNFELLED || world.time >= cap + FALL_AFTER) state.ended = true;
+        },
+        reading() {
+          const c = check!.state, stood = c.stage === "stood", frame = meter?.frame();
+          return { status: stood ? "stood" : c.takeover === null ? "no takeover" : c.stage === "fell after verification" ? "fell after verification" : "failed",
+            stood, handback: frame?.handback ?? null, takeover: c.takeover, verified: c.verified, walked: c.walked,
+            trail: (frame?.trail ?? []) as unknown as Json, attempts: (frame?.attempts?.length ? frame.attempts : ledger.attempts(world.time)) as unknown as Json, phases: (frame?.phases ?? {}) as unknown as Json,
+            assist: (frame?.assist ?? null) as unknown as Json };
+        },
+        dispose: scope.dispose,
+      };
+      return result;
+    });
   }
 
   /** The fall world kind: built by `buildFall`, its one body traced, played by the world's clock. */

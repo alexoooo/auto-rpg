@@ -1,4 +1,4 @@
-import { constructionScope } from "../../core/construction.ts";
+import { scoped } from "../../core/construction.ts";
 import { isRefused } from "../../core/refusal.ts";
 import type { BuiltBody, BuiltSegment } from "../../core/bodies/build/build-body.ts";
 import { commandsBody } from "../../control/body.ts";
@@ -149,83 +149,82 @@ export function startGround(actor: Actor, address: LabAddress, options: {
 } = {}) {
   const { body, world } = actor, target = address.ground.foe ? dummySpec(body.built.spec) : null;
   if (isRefused(target)) return target;
-  const scope = constructionScope(); let complete = false;
-  try {
-  const hub = scope.own(createSenses(world));
-  const environment = groundEnvironment(address.ground.level), fixed = addArenaSolids(world.physics, environment.solids);
-  for (const collider of fixed) scope.own(collider);
-  const senses = hub.add({ id: "ground-body", side: "ground-body", built: body.built, out: () => false, down: () => body.view.down,
-    ...(environment.solids.length ? { solids: solidSenses(environment.solids) } : {}) });
-  const dummy = scope.own(target ? hangDummy(world, target, [0, .5, address.ground.foe!], rulebook("arena")) : null);
-  scope.own(dummy ? options.hears?.(dummy.fighter.built) : null);
-  if (dummy) hub.add({ id: "ground-foe", side: "ground-foe", built: dummy.fighter.built, out: () => false });
-  const check = standCheck(actorChecked(actor), options.cap ?? STAND_CHECK.cap);
-  const driven = actor.drive({ decide: () => standIntent(0) }, { senses,
-    orders: () => environment.approach && address.ground.start === "shoved" && world.time < ROUND_FIRST
-      ? { ...STAND_ORDERS, move: directMovement(environment.approach.x, environment.approach.z), pace: STAND_CHECK.pace } : check.orders() });
-  if (isRefused(driven)) return driven;
-  const { skills } = driven;
-  const shoving = shoveBody(body, world, () => skills.report.legs.heading, options.pushed), shove = groundShove(address);
-  if (isRefused(shoving)) return shoving;
-  scope.own(shoving);
-  const wind = startWind(body.built, world, address.ground.gusts ? labGusts(address.model) : CALM, address.seed);
-  if (isRefused(wind)) return wind;
-  scope.own(wind);
-  const meter = groundMeter(body, world, body.built.spec.attributes.steadiness.value);
-  const round = address.ground.start === "round";
-  const state = { actor: actor.state, check: check.state, meter: meter.state, shoving: shoving.state, wind: wind.state, status: "running" as "running" | "landed standing" | "cap" | "round done" | "round ended down", shoved: false,
-    falls: [] as RoundFall[], next: round ? ROUND_FIRST : null as number | null, shovedAt: null as number | null, verdictAt: 0, shoves: 0 };
-  const roundImpulse = targetImpulse(body.built);
-  scope.own(world.afterStep(() => {
-    if (address.ground.start !== "shoved") return;
-    const held = state.shoved && check.state.takeover === null && !body.view.down && state.shoves < SHOVED.most && world.time - state.shovedAt! >= SHOVED.again;
-    if (!state.shoved && world.time >= SHOVED.first || held) {
-      shoving.shove(shoveImpulse(shove.impulse, state.shoves), shove.degrees); state.shoved = true; state.shovedAt = world.time; state.shoves++;
-    }
-  }));
-  scope.own(world.afterStep(() => {
-    meter.sample();
-    if (address.ground.start === "dropped" && meter.state.from === null && world.time >= 3) state.status = "landed standing";
-    if (meter.state.from !== null && meter.state.handback === null && world.time - meter.state.from >= 30 && state.status === "running" && !round) {
-      state.status = "cap"; meter.cap();
-    }
-  }));
-  scope.own(world.afterStep(() => {
-    check.sample();
-    if (!round) return;
-    if (state.status !== "running") return;
-    const unfelled = check.state.takeover === null && state.shovedAt !== null && world.time - state.shovedAt >= ROUND_UNFELLED;
-    if ((check.state.takeover !== null && check.done() || unfelled) && state.next === null) {
-      state.falls.push({ degrees: state.falls.length * 360 / ROUND_FALLS, verified: check.state.stage === "stood" ? check.state.verified : null, end: check.state.stage });
-      state.shovedAt = null;
-      if (state.falls.length >= ROUND_FALLS) { state.status = "round done"; return; }
-      state.next = Infinity; state.verdictAt = world.time;
-    }
-    if (state.next === Infinity && world.time - state.verdictAt >= ROUND_DOWN && (!commandsBody(body) || body.view.down)) { state.status = "round ended down"; return; }
-    // The next shove comes once the body is its host's again and on its feet.
-    if (state.next === Infinity && commandsBody(body) && !body.view.down) state.next = world.time + ROUND_REST;
-    if (state.next !== null && world.time >= state.next) {
-      state.next = null; state.shovedAt = world.time; check.reset(); meter.beginFall();
-      shoving.shove(roundImpulse, state.falls.length * 360 / ROUND_FALLS);
-    }
-  }));
-  const roundSummary = () => {
-    const stood = state.falls.flatMap((f) => f.verified === null ? [] : [f.verified]), sorted = [...stood].sort((a, b) => a - b);
-    // Failures count at the cap, as the target's median counts them.
-    const all = state.falls.map((f) => f.verified ?? STAND_CHECK.cap).sort((a, b) => a - b), middle = all.length >> 1;
-    return { falls: state.falls.length, of: ROUND_FALLS, stood: stood.length, within: sorted.filter((t) => t <= STAND_CHECK.within).length,
-      median: all.length ? (all.length % 2 ? all[middle]! : (all[middle - 1]! + all[middle]!) / 2) : null };
-  };
-  scope.own(actor); complete = true;
-  return {
-    body, meter, dummy, state, check, environment,
-    frame: () => ({ ...meter.frame(), level: address.ground.level, status: state.status, check: { ...check.state }, round: round ? roundSummary() : null }),
-    shove() {
-      // An explicit shove replaces the pending automatic start and its retries; every click is one shove.
-      state.shoved = true; state.shovedAt = world.time; state.shoves = SHOVED.most;
-      meter.beginFall(); check.reset(); state.status = "running"; shoving.shove(shove.impulse, shove.degrees);
-    },
-    dispose: scope.dispose,
-  };
-  } finally { if (!complete) scope.dispose(); }
+  return scoped((scope) => {
+    const hub = scope.own(createSenses(world));
+    const environment = groundEnvironment(address.ground.level), fixed = addArenaSolids(world.physics, environment.solids);
+    for (const collider of fixed) scope.own(collider);
+    const senses = hub.add({ id: "ground-body", side: "ground-body", built: body.built, out: () => false, down: () => body.view.down,
+      ...(environment.solids.length ? { solids: solidSenses(environment.solids) } : {}) });
+    const dummy = scope.own(target ? hangDummy(world, target, [0, .5, address.ground.foe!], rulebook("arena")) : null);
+    scope.own(dummy ? options.hears?.(dummy.fighter.built) : null);
+    if (dummy) hub.add({ id: "ground-foe", side: "ground-foe", built: dummy.fighter.built, out: () => false });
+    const check = standCheck(actorChecked(actor), options.cap ?? STAND_CHECK.cap);
+    const driven = actor.drive({ decide: () => standIntent(0) }, { senses,
+      orders: () => environment.approach && address.ground.start === "shoved" && world.time < ROUND_FIRST
+        ? { ...STAND_ORDERS, move: directMovement(environment.approach.x, environment.approach.z), pace: STAND_CHECK.pace } : check.orders() });
+    if (isRefused(driven)) return driven;
+    const { skills } = driven;
+    const shoving = shoveBody(body, world, () => skills.report.legs.heading, options.pushed), shove = groundShove(address);
+    if (isRefused(shoving)) return shoving;
+    scope.own(shoving);
+    const wind = startWind(body.built, world, address.ground.gusts ? labGusts(address.model) : CALM, address.seed);
+    if (isRefused(wind)) return wind;
+    scope.own(wind);
+    const meter = groundMeter(body, world, body.built.spec.attributes.steadiness.value);
+    const round = address.ground.start === "round";
+    const state = { actor: actor.state, check: check.state, meter: meter.state, shoving: shoving.state, wind: wind.state, status: "running" as "running" | "landed standing" | "cap" | "round done" | "round ended down", shoved: false,
+      falls: [] as RoundFall[], next: round ? ROUND_FIRST : null as number | null, shovedAt: null as number | null, verdictAt: 0, shoves: 0 };
+    const roundImpulse = targetImpulse(body.built);
+    scope.own(world.afterStep(() => {
+      if (address.ground.start !== "shoved") return;
+      const held = state.shoved && check.state.takeover === null && !body.view.down && state.shoves < SHOVED.most && world.time - state.shovedAt! >= SHOVED.again;
+      if (!state.shoved && world.time >= SHOVED.first || held) {
+        shoving.shove(shoveImpulse(shove.impulse, state.shoves), shove.degrees); state.shoved = true; state.shovedAt = world.time; state.shoves++;
+      }
+    }));
+    scope.own(world.afterStep(() => {
+      meter.sample();
+      if (address.ground.start === "dropped" && meter.state.from === null && world.time >= 3) state.status = "landed standing";
+      if (meter.state.from !== null && meter.state.handback === null && world.time - meter.state.from >= 30 && state.status === "running" && !round) {
+        state.status = "cap"; meter.cap();
+      }
+    }));
+    scope.own(world.afterStep(() => {
+      check.sample();
+      if (!round) return;
+      if (state.status !== "running") return;
+      const unfelled = check.state.takeover === null && state.shovedAt !== null && world.time - state.shovedAt >= ROUND_UNFELLED;
+      if ((check.state.takeover !== null && check.done() || unfelled) && state.next === null) {
+        state.falls.push({ degrees: state.falls.length * 360 / ROUND_FALLS, verified: check.state.stage === "stood" ? check.state.verified : null, end: check.state.stage });
+        state.shovedAt = null;
+        if (state.falls.length >= ROUND_FALLS) { state.status = "round done"; return; }
+        state.next = Infinity; state.verdictAt = world.time;
+      }
+      if (state.next === Infinity && world.time - state.verdictAt >= ROUND_DOWN && (!commandsBody(body) || body.view.down)) { state.status = "round ended down"; return; }
+      // The next shove comes once the body is its host's again and on its feet.
+      if (state.next === Infinity && commandsBody(body) && !body.view.down) state.next = world.time + ROUND_REST;
+      if (state.next !== null && world.time >= state.next) {
+        state.next = null; state.shovedAt = world.time; check.reset(); meter.beginFall();
+        shoving.shove(roundImpulse, state.falls.length * 360 / ROUND_FALLS);
+      }
+    }));
+    const roundSummary = () => {
+      const stood = state.falls.flatMap((f) => f.verified === null ? [] : [f.verified]), sorted = [...stood].sort((a, b) => a - b);
+      // Failures count at the cap, as the target's median counts them.
+      const all = state.falls.map((f) => f.verified ?? STAND_CHECK.cap).sort((a, b) => a - b), middle = all.length >> 1;
+      return { falls: state.falls.length, of: ROUND_FALLS, stood: stood.length, within: sorted.filter((t) => t <= STAND_CHECK.within).length,
+        median: all.length ? (all.length % 2 ? all[middle]! : (all[middle - 1]! + all[middle]!) / 2) : null };
+    };
+    scope.own(actor);
+    return {
+      body, meter, dummy, state, check, environment,
+      frame: () => ({ ...meter.frame(), level: address.ground.level, status: state.status, check: { ...check.state }, round: round ? roundSummary() : null }),
+      shove() {
+        // An explicit shove replaces the pending automatic start and its retries; every click is one shove.
+        state.shoved = true; state.shovedAt = world.time; state.shoves = SHOVED.most;
+        meter.beginFall(); check.reset(); state.status = "running"; shoving.shove(shove.impulse, shove.degrees);
+      },
+      dispose: scope.dispose,
+    };
+  });
 }

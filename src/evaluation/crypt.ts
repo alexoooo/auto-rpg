@@ -1,4 +1,4 @@
-import { constructionScope } from "../core/construction.ts";
+import { scopedAsync } from "../core/construction.ts";
 import { isRefused, type Refused } from "../core/refusal.ts";
 /**
  * **A Crypt run as a case**: a laid-out level (`CryptLayout`), the party placed on it, every party
@@ -138,94 +138,92 @@ export const createCrypt = perContext((context: GameContext) => {
     const prepared = prepareDungeonCharacters(map, options);
     if (isRefused(prepared)) return prepared;
     companions.forEach((member, i) => { if (member.at) prepared.homes.set(`ally-${i}`, { ...member.at }); });
-    const scope = constructionScope(); let complete = false;
-    try {
-    const run = scope.own(new DungeonRun({ ...options, prepared, engine: await loadEngine(engine),
-      mind: (participant) => participant.side === "party" ? crypt.mind ?? null : null, party: crypt.commanders?.party, enemies: crypt.commanders?.enemies }, context));
-    const party = run.party;
-    const state = { falls: [] as { member: string; time: number }[], down: new Map<string, boolean>(), slain: new Set<string>(),
-      reached: true, leg: -1, began: 0, from: null as Point | null, pending: [] as CryptAct[], done: null as number | null, ended: false, contactSteps: 0, fallenContactSteps: 0 };
-    const member = (id: string) => {
-      const found = party.find((one) => one.id === id);
-      if (!found) throw new Error(`no party member ${id}`);
-      return found;
-    };
-    const actor = (id: string) => run.actors.find((one) => one.id === id) ?? (() => { throw new Error(`no body ${id}`); })();
-    /** Begin leg `k`: its acts given one a step, from the next. */
-    const begin = (k: number): void => {
-      state.leg = k; state.began = run.clock; state.pending = [...(crypt.script[k]?.acts ?? [])];
-      const until = crypt.script[k]?.until;
-      state.from = until?.kind === "gone" ? member(until.member).feet() : null;
-    };
-    /** Give the next act: the person's command to its members, selected first, or a member slain. */
-    const act = (): void => {
-      const next = state.pending.shift()!;
-      switch (next.kind) {
-        case "command":
-          run.select(next.members);
-          run.command(next.command);
-          return;
-        case "slain": {
-          const body = member(next.member).fighter!;
-          body.pool.slay();
-          state.slain.add(next.member);
-          return;
-        }
-        default: { const never: never = next; throw new Error(`no act ${JSON.stringify(never)}`); }
-      }
-    };
-    const met = (until: CryptUntil): boolean => {
-      switch (until.kind) {
-        case "arrived": return until.members.every((id) => { const task = run.report(member(id)).task; return task === "holding" || task === "standing"; });
-        case "gone": return distance(member(until.member).feet(), state.from!) >= until.metres;
-        case "held": { const enemy = actor(until.enemy); return enemy.alive && enemy.held === until.held; }
-        case "seconds": return run.clock - state.began >= until.seconds;
-        case "unaware": return run.clock - state.began >= until.seconds && run.report(actor(until.enemy)).target === null;
-        default: { const never: never = until; throw new Error(`no condition ${JSON.stringify(never)}`); }
-      }
-    };
-    const bodyOf = new Map<unknown, string>();
-    for (const one of party) for (const segment of one.fighter!.built.segments.values()) bodyOf.set(segment.body, one.id);
-    begin(0);
-    if (state.pending.length) act();
-    complete = true;
-    return {
-      world: run.world, run, state,
-      get ended() { return state.ended; },
-      afterStep() {
-        for (const one of party) {
-          const now = !!one.fighter?.body.down;
-          if (now && !state.down.get(one.id) && one.alive && !state.slain.has(one.id)) state.falls.push({ member: one.id, time: run.clock });
-          state.down.set(one.id, now);
-        }
-        let touched = false, touchedFallen = false;
-        for (const one of party) {
-          if (!one.fighter || !one.alive) continue;
-          for (const segment of one.fighter.built.segments.values()) for (const touch of run.world.physics.contactsOf(segment.body)) {
-            const other = touch.other === null ? undefined : bodyOf.get(touch.other);
-            if (other === undefined || other === one.id || !(touch.impulse > 0)) continue;
-            if (member(other).alive) touched = true; else touchedFallen = true;
+    return scopedAsync(async (scope) => {
+      const run = scope.own(new DungeonRun({ ...options, prepared, engine: await loadEngine(engine),
+        mind: (participant) => participant.side === "party" ? crypt.mind ?? null : null, party: crypt.commanders?.party, enemies: crypt.commanders?.enemies }, context));
+      const party = run.party;
+      const state = { falls: [] as { member: string; time: number }[], down: new Map<string, boolean>(), slain: new Set<string>(),
+        reached: true, leg: -1, began: 0, from: null as Point | null, pending: [] as CryptAct[], done: null as number | null, ended: false, contactSteps: 0, fallenContactSteps: 0 };
+      const member = (id: string) => {
+        const found = party.find((one) => one.id === id);
+        if (!found) throw new Error(`no party member ${id}`);
+        return found;
+      };
+      const actor = (id: string) => run.actors.find((one) => one.id === id) ?? (() => { throw new Error(`no body ${id}`); })();
+      /** Begin leg `k`: its acts given one a step, from the next. */
+      const begin = (k: number): void => {
+        state.leg = k; state.began = run.clock; state.pending = [...(crypt.script[k]?.acts ?? [])];
+        const until = crypt.script[k]?.until;
+        state.from = until?.kind === "gone" ? member(until.member).feet() : null;
+      };
+      /** Give the next act: the person's command to its members, selected first, or a member slain. */
+      const act = (): void => {
+        const next = state.pending.shift()!;
+        switch (next.kind) {
+          case "command":
+            run.select(next.members);
+            run.command(next.command);
+            return;
+          case "slain": {
+            const body = member(next.member).fighter!;
+            body.pool.slay();
+            state.slain.add(next.member);
+            return;
           }
+          default: { const never: never = next; throw new Error(`no act ${JSON.stringify(never)}`); }
         }
-        if (touched) state.contactSteps++;
-        if (touchedFallen) state.fallenContactSteps++;
-        if (state.ended) return;
-        if (run.status !== "playing" || run.clock >= CRYPT_CAP) { state.ended = true; return; }
-        if (state.pending.length) { act(); return; }
-        // With no script, the run plays to its end.
-        const current = crypt.script[state.leg];
-        if (!current) return;
-        if (met(current.until)) {
-          if (state.leg + 1 >= crypt.script.length) { state.done = run.clock; state.ended = true; return; }
-          begin(state.leg + 1);
-          if (state.pending.length) act();
-        } else if (run.clock - state.began > current.most) { state.ended = true; state.reached = !current.fixture; }
-      },
-      reading: () => ({ reached: state.reached, legs: state.done !== null ? crypt.script.length : state.leg, of: crypt.script.length, done: state.done, falls: state.falls.map((fall) => ({ ...fall })),
-        contactSteps: state.contactSteps, fallenContactSteps: state.fallenContactSteps, seconds: run.clock }),
-      dispose: scope.dispose,
-    };
-    } finally { if (!complete) scope.dispose(); }
+      };
+      const met = (until: CryptUntil): boolean => {
+        switch (until.kind) {
+          case "arrived": return until.members.every((id) => { const task = run.report(member(id)).task; return task === "holding" || task === "standing"; });
+          case "gone": return distance(member(until.member).feet(), state.from!) >= until.metres;
+          case "held": { const enemy = actor(until.enemy); return enemy.alive && enemy.held === until.held; }
+          case "seconds": return run.clock - state.began >= until.seconds;
+          case "unaware": return run.clock - state.began >= until.seconds && run.report(actor(until.enemy)).target === null;
+          default: { const never: never = until; throw new Error(`no condition ${JSON.stringify(never)}`); }
+        }
+      };
+      const bodyOf = new Map<unknown, string>();
+      for (const one of party) for (const segment of one.fighter!.built.segments.values()) bodyOf.set(segment.body, one.id);
+      begin(0);
+      if (state.pending.length) act();
+      return {
+        world: run.world, run, state,
+        get ended() { return state.ended; },
+        afterStep() {
+          for (const one of party) {
+            const now = !!one.fighter?.body.down;
+            if (now && !state.down.get(one.id) && one.alive && !state.slain.has(one.id)) state.falls.push({ member: one.id, time: run.clock });
+            state.down.set(one.id, now);
+          }
+          let touched = false, touchedFallen = false;
+          for (const one of party) {
+            if (!one.fighter || !one.alive) continue;
+            for (const segment of one.fighter.built.segments.values()) for (const touch of run.world.physics.contactsOf(segment.body)) {
+              const other = touch.other === null ? undefined : bodyOf.get(touch.other);
+              if (other === undefined || other === one.id || !(touch.impulse > 0)) continue;
+              if (member(other).alive) touched = true; else touchedFallen = true;
+            }
+          }
+          if (touched) state.contactSteps++;
+          if (touchedFallen) state.fallenContactSteps++;
+          if (state.ended) return;
+          if (run.status !== "playing" || run.clock >= CRYPT_CAP) { state.ended = true; return; }
+          if (state.pending.length) { act(); return; }
+          // With no script, the run plays to its end.
+          const current = crypt.script[state.leg];
+          if (!current) return;
+          if (met(current.until)) {
+            if (state.leg + 1 >= crypt.script.length) { state.done = run.clock; state.ended = true; return; }
+            begin(state.leg + 1);
+            if (state.pending.length) act();
+          } else if (run.clock - state.began > current.most) { state.ended = true; state.reached = !current.fixture; }
+        },
+        reading: () => ({ reached: state.reached, legs: state.done !== null ? crypt.script.length : state.leg, of: crypt.script.length, done: state.done, falls: state.falls.map((fall) => ({ ...fall })),
+          contactSteps: state.contactSteps, fallenContactSteps: state.fallenContactSteps, seconds: run.clock }),
+        dispose: scope.dispose,
+      };
+    });
   }
 
   /**

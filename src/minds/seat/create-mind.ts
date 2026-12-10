@@ -1,5 +1,5 @@
 import type { MindSurface, MindWiring } from "../catalog/controller.ts";
-import { constructionScope } from "../../core/construction.ts";
+import { scoped } from "../../core/construction.ts";
 import type { BuiltBody } from "../../core/bodies/build/build-body.ts";
 import { poseAngles } from "../../control/kinematics.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
@@ -132,35 +132,34 @@ function embodyApart(built: BuiltBody, world: World, place: MindPlace, catalog: 
   const at = (): At => ({ steps: world.steps, time: world.time });
   let seat: Seat | null = null, sent: string | undefined;
   const { muscles, help, posed, writer, statics, senses: sense } = mirrorDriven(built, world, place.allocate, { answered: () => seat!.answer(), idle: () => seat!.ask({ kind: "idle", at: at() }) }, given);
-  const scope = constructionScope(); scope.own(muscles); let complete = false;
-  let thinking: ReturnType<World["prepare"]> | null = null;
-  scope.own({ dispose() { try { seat?.ask({ kind: "dispose" }); } finally { thinking?.dispose(); } } });
-  try {
-  seat = place.seat(catalog, { ...recipe, statics, dt: world.dt }, writer.channel, at());
-  thinking = world.prepare(() => {
-    if (muscles.level !== "full") return;
-    // Its last step answered, what its mind may still decide on is the array of numbers it was asked with, not the one written now (`MirrorWriter.write`).
-    seat!.answer();
-    writer.write();
-    const now = orders(sense()), key = JSON.stringify(now);
-    seat!.ask({ kind: "step", at: at(), ...(key === sent ? {} : { orders: now }) });
-    sent = key;
+  return scoped((scope) => {
+    scope.own(muscles);
+    let thinking: ReturnType<World["prepare"]> | null = null;
+    scope.own({ dispose() { try { seat?.ask({ kind: "dispose" }); } finally { thinking?.dispose(); } } });
+    seat = place.seat(catalog, { ...recipe, statics, dt: world.dt }, writer.channel, at());
+    thinking = world.prepare(() => {
+      if (muscles.level !== "full") return;
+      // Its last step answered, what its mind may still decide on is the array of numbers it was asked with, not the one written now (`MirrorWriter.write`).
+      seat!.answer();
+      writer.write();
+      const now = orders(sense()), key = JSON.stringify(now);
+      seat!.ask({ kind: "step", at: at(), ...(key === sent ? {} : { orders: now }) });
+      sent = key;
+    });
+    const said = () => seat!.said().report;
+    const report: MindReport = {
+      get phase() { return said()?.phase ?? null; }, get engagement() { return seat!.engagement(); }, get prospects() { return said()?.prospects ?? null; }, get heading() { return said()?.heading ?? null; },
+      get gaits() { return said()?.gaits ?? null; }, get navigation() { return said()?.navigation ?? null; }, get running() { return said()?.running ?? null; }, get kit() { return said()?.kit ?? null; },
+      get actions() { return said()?.actions ?? null; }, get ended() { return said()?.ended ?? null; },
+      get menu() { return seat!.menu(at()); },
+    };
+    return {
+      held: { muscles, assist: help.assist, senses: sense }, get report() { return said() ? report : undefined; },
+      holder: () => seat!.said().holder, owners: () => seat!.owners(),
+      state: { muscles: muscles.state, assist: help.state, configurations: built.configurations.state, posed, toes: built.toes, strength: built.strength, mind: MIND_APART },
+      dispose: scope.dispose,
+    };
   });
-  const said = () => seat!.said().report;
-  const report: MindReport = {
-    get phase() { return said()?.phase ?? null; }, get engagement() { return seat!.engagement(); }, get prospects() { return said()?.prospects ?? null; }, get heading() { return said()?.heading ?? null; },
-    get gaits() { return said()?.gaits ?? null; }, get navigation() { return said()?.navigation ?? null; }, get running() { return said()?.running ?? null; }, get kit() { return said()?.kit ?? null; },
-    get actions() { return said()?.actions ?? null; }, get ended() { return said()?.ended ?? null; },
-    get menu() { return seat!.menu(at()); },
-  };
-  complete = true;
-  return {
-    held: { muscles, assist: help.assist, senses: sense }, get report() { return said() ? report : undefined; },
-    holder: () => seat!.said().holder, owners: () => seat!.owners(),
-    state: { muscles: muscles.state, assist: help.state, configurations: built.configurations.state, posed, toes: built.toes, strength: built.strength, mind: MIND_APART },
-    dispose: scope.dispose,
-  };
-  } finally { if (!complete) scope.dispose(); }
 }
 
 /**

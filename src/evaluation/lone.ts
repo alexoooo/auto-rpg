@@ -1,5 +1,5 @@
 import { isRefused, type Refused } from "../core/refusal.ts";
-import { constructionScope } from "../core/construction.ts";
+import { scopedAsync } from "../core/construction.ts";
 /**
  * **A lone body as a case**: one character under one mind, standing at the open stage's centre with
  * the arena's solids and no one else, for its reader to read: what a mind does alone (stands, walks
@@ -87,8 +87,7 @@ export const createLone = perContext((context: GameContext) => {
     const spec = modelHoldingChecked(lone.model, lone.loadout ?? EMPTY_LOADOUT, lone.character, lone.skills);
     if (isRefused(spec)) return spec;
     if ((lone.script ?? []).some(cue => cue.shove) && !spec.segments.some(segment => segment.name === "middleTrunk")) return { refused: "a shove needs a middle trunk" };
-    const scope = constructionScope(); let complete = false;
-    try {
+    return scopedAsync(async (scope) => {
       const world = scope.own(createWorld(await loadEngine(engine), hz === undefined ? {} : { hz }));
       if (lone.floorSize === undefined) addArenaSolids(world.physics);
       else world.physics.addFixedBox([0, -0.5, 0], [lone.floorSize, 1, lone.floorSize]);
@@ -117,10 +116,9 @@ export const createLone = perContext((context: GameContext) => {
         }
         state.steps++;
       });
-      complete = true;
       return { world, body, state: { world: world.state, script: state, body: body.body.state, mind: body.minded.state, senses: senses.state, wind: wind?.state ?? null },
         loaded() { senses.show(); world.loaded(); }, dispose: scope.dispose };
-    } finally { if (!complete) scope.dispose(); }
+    });
   }
 
   /** The lone-body world kind: built by `buildLone`, its one body traced, played by the world's clock. */

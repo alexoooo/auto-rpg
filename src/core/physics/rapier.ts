@@ -733,8 +733,6 @@ export function createRapierPhysics(R: Rapier, { hz, gravity }: PhysicsOptions, 
         applyForce(force, at) { rigid.addForceAtPoint(force, at, true); forced.add(body); },
         applyTorque(torque) { rigid.addTorque(torque, true); forced.add(body); },
         get massProperties() { return properties; },
-        setMassProperties: setMass,
-        engineMass: () => rigid.mass(),
         gripping: () => grips.some(g => g.handle !== null && (g.parent === body || g.child === body)),
         canChangeShape(k, shape) {
           const handle = colliders[k];
@@ -776,14 +774,6 @@ export function createRapierPhysics(R: Rapier, { hz, gravity }: PhysicsOptions, 
           collider.setShape(desc.shape);
           collider.setTranslationWrtParent(desc.translation);
           collider.setRotationWrtParent(desc.rotation);
-        },
-        hullVertices(k) {
-          const collider = rigid.collider(k);
-          if (collider.shape.type !== R.ShapeType.ConvexPolyhedron) return null;
-          // A hull's collider sits at the body's origin, unturned (`colliderOf`), so its own frame is the body's.
-          const vertices = collider.vertices(), out: Vec3[] = [];
-          for (let i = 0; i < vertices.length; i += 3) out.push([vertices[i]!, vertices[i + 1]!, vertices[i + 2]!]);
-          return out;
         },
         setFixed(fixed) { unread(); contactsFresh = false; rigid.setBodyType(fixed ? R.RigidBodyType.Fixed : R.RigidBodyType.Dynamic, true); },
         gapTo(point) {

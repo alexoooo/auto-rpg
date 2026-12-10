@@ -1,4 +1,4 @@
-import { constructionScope } from "../../core/construction.ts";
+import { scoped } from "../../core/construction.ts";
 import type { OwnBody } from "../../core/bodies/own-body.ts";
 import type { BuiltBody } from "../../core/bodies/build/build-body.ts";
 import type { ConfigurationRequest } from "../../core/bodies/build/configurations.ts";
@@ -60,31 +60,30 @@ export function embody<M extends MindHandle>(built: BuiltBody, world: World, mak
     idle() { made.mind.interrupt(); mirror.idle(); },
   }, { senses: sense, assist: ceiling, contactIdentity, log });
   const { muscles, help, posed, writer, statics } = driven;
-  const scope = constructionScope(); scope.own(muscles); let complete = false;
-  try {
-  mirror = mirrorBody(statics, writer.channel);
-  const own: OwnBody = { spec: built.spec, dt: world.dt, delay: world.delay,
-    built: mirror.read, muscles: mirror.muscles, assist: mirror.assist,
-    first: mirror.senses,
-    ...(mirror.contactIdentity ? { contactIdentity: mirror.contactIdentity } : {}),
-  };
-  made = scope.own(make(own));
-  const thinking = world.prepare(() => {
-    if (muscles.level !== "full") return;
-    writer.write();
-    answer(made.mind, mirror);
-    answered?.();
-    think(made.mind, mirror);
+  return scoped((scope) => {
+    scope.own(muscles);
+    mirror = mirrorBody(statics, writer.channel);
+    const own: OwnBody = { spec: built.spec, dt: world.dt, delay: world.delay,
+      built: mirror.read, muscles: mirror.muscles, assist: mirror.assist,
+      first: mirror.senses,
+      ...(mirror.contactIdentity ? { contactIdentity: mirror.contactIdentity } : {}),
+    };
+    made = scope.own(make(own));
+    const thinking = world.prepare(() => {
+      if (muscles.level !== "full") return;
+      writer.write();
+      answer(made.mind, mirror);
+      answered?.();
+      think(made.mind, mirror);
+    });
+    scope.own(thinking);
+    scope.own(world.onLoad(() => { writer.write(); mirror.refresh({ dynamics: false }); mirror.recall(); }));
+    return { own, held: { muscles, assist: help.assist, senses: sense }, made,
+      state: { muscles: muscles.state, assist: help.state, configurations: built.configurations.state, posed, toes: built.toes, strength: built.strength,
+        mind: made.mind.state, asked: mirror.command, seen: mirror.seen },
+      dispose: scope.dispose,
+    };
   });
-  scope.own(thinking);
-  scope.own(world.onLoad(() => { writer.write(); mirror.refresh({ dynamics: false }); mirror.recall(); }));
-  complete = true;
-  return { own, held: { muscles, assist: help.assist, senses: sense }, made,
-    state: { muscles: muscles.state, assist: help.state, configurations: built.configurations.state, posed, toes: built.toes, strength: built.strength,
-      mind: made.mind.state, asked: mirror.command, seen: mirror.seen },
-    dispose: scope.dispose,
-  };
-  } finally { if (!complete) scope.dispose(); }
 }
 
 /** **A body driven from its mirror's answers** (`mirrorDriven`): its muscles and assist, the segment configurations in flight, the numbers written for its mind and what they are first told, and its senses. */

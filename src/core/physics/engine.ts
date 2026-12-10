@@ -84,11 +84,6 @@ export interface SegmentBody {
   applyTorque(torque: Vector3): void;
   /** The mass properties the core set. */
   readonly massProperties: MassProperties;
-  setMassProperties(properties: MassProperties): void;
-  /** The mass the engine holds, kg, read back from it: the core's, if the engine took it. */
-  engineMass(): number;
-  /** The vertices of the body's collider `k`, if it is a hull, in the body's frame, as the engine built them; otherwise null. */
-  hullVertices(k: number): readonly Vec3[] | null;
   /** Hold the body still where it is, or let it go again. */
   setFixed(fixed: boolean): void;
   /**
