@@ -15,13 +15,13 @@
  ],
  "endedAsItMust": 31,
  "outcomes": {
-  "moving": 12,
-  "stood": 19,
+  "moving": 15,
+  "stood": 16,
   "fell": 1
  },
  "values": {
-  "moving": 3.343,
-  "stood": 2.396,
+  "moving": 3.278,
+  "stood": 2.256,
   "fell": 13.149
  },
  "shape": [
@@ -38,7 +38,7 @@
   {
    "name": "double support",
    "says": "the share of its travel on both feet",
-   "value": 0.247,
+   "value": 0.263,
    "within": [
     0.08,
     0.4
@@ -48,7 +48,7 @@
   {
    "name": "lean",
    "says": "the trunk's lean forward, deg",
-   "value": 1.501,
+   "value": 1.159,
    "within": [
     -5,
     10
@@ -58,7 +58,7 @@
   {
    "name": "landing ahead",
    "says": "how far ahead of its centre of mass a sole's middle lands, m",
-   "value": 0.177,
+   "value": 0.172,
    "within": [
     0.05,
     0.45
@@ -68,7 +68,7 @@
   {
    "name": "stance knee",
    "says": "the most the knee bends on a foot's stance, deg",
-   "value": 33.329,
+   "value": 31.2,
    "within": [
     5,
     30
@@ -78,7 +78,7 @@
   {
    "name": "counter-swing",
    "says": "how its hands swing against the opposite feet, 1 opposite them",
-   "value": 0.452,
+   "value": 0.489,
    "within": [
     0.2,
     1
@@ -88,7 +88,7 @@
   {
    "name": "step time",
    "says": "the time from one foot's landing to the next, s",
-   "value": 0.427,
+   "value": 0.411,
    "within": [
     0.45,
     0.85
@@ -103,16 +103,16 @@
    "landed": 0,
    "down": 1,
    "endedAsItMust": 31,
-   "value": 3.087,
+   "value": 3.075,
    "each": {
     "23970097": 3.3146,
     "97e15237": 2.732,
     "10e48581": 3.9175,
     "ebba9f97": 2.9644,
-    "aa024fb8": 2.9418,
-    "c7e6e8fc": 3.5408,
-    "a86817fe": 2.7213,
-    "ba65e034": 2.9116,
+    "aa024fb8": 2.9893,
+    "c7e6e8fc": 3.3216,
+    "a86817fe": 3.3978,
+    "ba65e034": 2.2375,
     "60289e5c": 2.687,
     "49f532f9": 2.5286,
     "e051782f": 4.4732,
@@ -131,10 +131,10 @@
     "d0743d12": 2.0482,
     "65d32d40": 2.8924,
     "f45ed6dd": 3.0579,
-    "85b14ecb": 3.0205,
-    "97b46961": 3.7504,
-    "fb16a10d": 3.7849,
-    "e10d4738": 2.8077,
+    "85b14ecb": 3.2419,
+    "97b46961": 3.8371,
+    "fb16a10d": 3.3396,
+    "e10d4738": 2.7389,
     "f95f957f": 2.9177,
     "625e6d6f": 3.161
    },
@@ -182,43 +182,43 @@
     },
     "aa024fb8": {
      "flight": 0,
-     "double support": 0.436,
-     "lean": -3.142,
-     "landing ahead": 0.179,
-     "landing lead": 0.373,
-     "step time": 0.382,
-     "stance knee": 40.482,
-     "counter-swing": 0.789
+     "double support": 0.382,
+     "lean": -4.204,
+     "landing ahead": 0.155,
+     "landing lead": 0.313,
+     "step time": 0.376,
+     "stance knee": 35.741,
+     "counter-swing": 0.881
     },
     "c7e6e8fc": {
-     "flight": 0.006,
-     "double support": 0.248,
-     "lean": -4.555,
-     "landing ahead": 0.23,
-     "landing lead": 0.382,
-     "step time": 0.48,
-     "stance knee": 40.024,
-     "counter-swing": 0.505
+     "flight": 0,
+     "double support": 0.38,
+     "lean": -7.724,
+     "landing ahead": 0.203,
+     "landing lead": 0.305,
+     "step time": 0.375,
+     "stance knee": 34.323,
+     "counter-swing": 0.857
     },
     "a86817fe": {
-     "flight": 0,
-     "double support": 0.294,
-     "lean": -3.609,
-     "landing ahead": 0.204,
-     "landing lead": 0.326,
-     "step time": 0.436,
-     "stance knee": 50.902,
-     "counter-swing": 0.436
+     "flight": 0.003,
+     "double support": 0.394,
+     "lean": -4.692,
+     "landing ahead": 0.196,
+     "landing lead": 0.3,
+     "step time": 0.375,
+     "stance knee": 39.664,
+     "counter-swing": 0.412
     },
     "ba65e034": {
-     "flight": 0.003,
+     "flight": 0,
      "double support": 0.334,
-     "lean": -5.143,
-     "landing ahead": 0.109,
-     "landing lead": 0.275,
-     "step time": 0.402,
-     "stance knee": 29.812,
-     "counter-swing": 0.204
+     "lean": -5.988,
+     "landing ahead": 0.091,
+     "landing lead": 0.218,
+     "step time": 0.375,
+     "stance knee": 28.038,
+     "counter-swing": 0.382
     },
     "60289e5c": {
      "flight": 0.003,
@@ -402,42 +402,42 @@
     },
     "85b14ecb": {
      "flight": 0,
-     "double support": 0.479,
-     "lean": -5.109,
-     "landing ahead": 0.173,
-     "landing lead": 0.367,
-     "step time": 0.443,
-     "stance knee": 38.436,
-     "counter-swing": 0.82
+     "double support": 0.432,
+     "lean": -2.672,
+     "landing ahead": 0.183,
+     "landing lead": 0.375,
+     "step time": 0.439,
+     "stance knee": 37.354,
+     "counter-swing": 0.748
     },
     "97b46961": {
-     "flight": 0.003,
-     "double support": 0.295,
-     "lean": -3.514,
-     "landing ahead": 0.185,
-     "landing lead": 0.326,
-     "step time": 0.48,
-     "stance knee": 44.818,
-     "counter-swing": 0.576
+     "flight": 0,
+     "double support": 0.401,
+     "lean": -3.517,
+     "landing ahead": 0.161,
+     "landing lead": 0.263,
+     "step time": 0.375,
+     "stance knee": 39.022,
+     "counter-swing": 0.568
     },
     "fb16a10d": {
      "flight": 0,
-     "double support": 0.287,
-     "lean": -3.3,
-     "landing ahead": 0.198,
-     "landing lead": 0.321,
-     "step time": 0.435,
-     "stance knee": 50.325,
-     "counter-swing": 0.373
+     "double support": 0.388,
+     "lean": -5.894,
+     "landing ahead": 0.202,
+     "landing lead": 0.309,
+     "step time": 0.436,
+     "stance knee": 37.883,
+     "counter-swing": 0.634
     },
     "e10d4738": {
      "flight": 0.003,
-     "double support": 0.328,
-     "lean": -4.919,
-     "landing ahead": 0.118,
-     "landing lead": 0.29,
-     "step time": 0.402,
-     "stance knee": 29.773,
+     "double support": 0.311,
+     "lean": -5.79,
+     "landing ahead": 0.092,
+     "landing lead": 0.225,
+     "step time": 0.375,
+     "stance knee": 27.84,
      "counter-swing": 0.69
     },
     "f95f957f": {
@@ -543,14 +543,14 @@
   },
   {
    "strip": "strip-1.png",
-   "trial": "aa024fb8",
+   "trial": "ba65e034",
    "rung": "every-twin",
    "drill": "locomotion",
    "condition": {
     "kind": "walk",
     "model": "man",
-    "way": 112.5,
-    "pace": 0.73,
+    "way": 247.5,
+    "pace": 0.5,
     "loadout": {
      "left": "empty",
      "right": "empty"
