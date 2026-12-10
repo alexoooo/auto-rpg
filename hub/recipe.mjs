@@ -187,10 +187,12 @@ export function stagesOf(s, step, code, { doing = null, queued = () => false, wi
   const run = (one, phase, ready) => {
     // One played against a panel since drawn again is as not run, whatever it found.
     const ran = last((f) => f.type === "ran" && f.run === one.run && played(s, f)), kind = `run ${one.run}`;
-    const state = doing === kind ? "now" : queued(kind) ? "queued" : one.rates && ran?.rated && !ran.rated.met ? "failed"
+    // A run that read nothing (`failed`, or rated over no bout: one recorded before a finish no fighter played was called failed) said nothing of the skill: it is run again once what stopped it is mended, not answered with a change.
+    const nothing = !!ran && (!!ran.failed || (!!ran.rated && !(ran.rated.pooled?.bouts > 0)));
+    const state = doing === kind ? "now" : queued(kind) ? "queued" : one.rates && ran?.rated && !ran.rated.met && !nothing ? "failed"
       : ranOf(s, one.run, one.final ? code : null) ? "done" : ranOf(s, one.run) ? "again"
       : ran ? "failed" : ready ? "next" : "ahead";
-    return stage(one.run, phase, state, ran, ran?.failed ?? ran?.stopped ?? ran?.said);
+    return { ...stage(one.run, phase, state, ran, ran?.failed ?? ran?.stopped ?? ran?.said), ...(nothing ? { broke: true } : {}) };
   };
   const stages = [
     develop("measure", measured, measured?.failed),
@@ -213,13 +215,13 @@ export function stagesOf(s, step, code, { doing = null, queued = () => false, wi
  * its method, path and body, `by` the caller), preceded by a take (`then` the call after it) where
  * no one holds it. The instruction says why; this says what, so an agent reads one line a turn.
  */
-export function nextOf(id, step, stages, { holder = null, fights, trade, error = null, probing = false, best = null, asked = true } = {}) {
+export function nextOf(id, step, stages, { holder = null, fights, trade, error = null, probing = false, best = null, unready = null, asked = true } = {}) {
   const post = (action, body = {}) => ({ method: "POST", path: `/tasks/${id}/${action}`, body: { by: "<you>", ...body } });
   const hub = (say) => ({ who: "hub", say: `${say}: GET /tasks/${id}?wait=${WAIT} returns once it moves`, call: null });
   // The hub stops no task and reverts nothing, so a run of changes short of the best is said here, where the next one is chosen.
   const back = best ? `. The code as it stands made no progress on the task's best, ${best.commit.slice(0, 9)}${best.fights?.gap === undefined ? "" : ` (${best.fights.gap >= 0 ? "+" : ""}${best.fights.gap} ± ${best.fights.se} in fights)`}: `
     + "go back to that code first (git revert, reported as a change; a code measured before is not measured again), unless the change you make next needs this one under it, and then say in its note why" : "";
-  const change = (why) => ({ who: "you", say: `${why}${back}. Make one change you can say in a sentence, commit it on main, and report it`,
+  const change = (why) => ({ who: "you", say: `${why}${back}. Make one change you can say in a sentence, commit it on main when no task is being measured or a measure has just begun (GET /tasks: a commit moves every task's code, and a measure under way is begun again), and report it`,
     call: post("result", { commit: "<its hash>", note: "<what it changes and why>" }) });
   const yours = (next) => holder ? next : { ...next, say: `take it, then: ${next.say}`, call: post("take"), then: next.call };
   if (step === "closed") return { who: "none", say: "it is closed", call: null };
@@ -233,7 +235,7 @@ export function nextOf(id, step, stages, { holder = null, fights, trade, error =
   // A probe is the hub's turn at a step that is otherwise an agent's: a wait on it is held as a measure's is (forty asked within a minute, each answered at once).
   if (probing) return hub("the hub is probing the working tree as it stands, its look a few minutes, its fights where it is committed about an hour");
   if (step === "look") return { who: "you", say: "have one that has made no change to it, a fresh agent given only its strips and how a person does the motion, say whether they show it",
-    call: { ...post("verdict"), body: { by: "<its looker's own name>", looks: "<true or false>", note: "<what the frames show>" } } };
+    call: { ...post("verdict"), body: { by: "<its looker's own name>", looks: "<true or false>", motion: "<where not: true or false, whether however rough it is recognisably the motion>", note: "<what the frames show>" } } };
   // A run running or asked for is the hub's turn whichever stage it is at: a run that prices the skill is run before its trial, the first stage not done (the head punch's fingerprint ran with its next saying "run its trial", yours, and a wait on it was answered at once, 2026-12-07).
   const busy = stages.find((one) => one.phase !== "develop" && (one.state === "now" || one.state === "queued"));
   if (busy) return hub(`the hub is running its ${busy.name}`);
@@ -242,8 +244,9 @@ export function nextOf(id, step, stages, { holder = null, fights, trade, error =
   const open = stages.filter((one) => one.phase !== "develop" && one.state !== "done");
   const at = open.find((one) => one.state !== "again" && one.phase !== "close") ?? open[0];
   if (!at || at.state === "ahead") return yours(change(lost ?? "its look said no to the code as it stands"));
-  if (at.state === "failed" && RUNS.find((one) => one.run === at.name)?.rates) return yours(change(`its ${at.name} says ${at.said}`));
-  if (at.name === "tune") return yours({ who: "you", say: "tune it, its search run by the hub", call: post("tune") });
+  if (at.state === "failed" && !at.broke && RUNS.find((one) => one.run === at.name)?.rates) return yours(change(`its ${at.name} says ${at.said}`));
+  // Its search waits on an authored motion that works and is recognisably the motion (`unready`, why not): until then the next is a change to it by hand.
+  if (at.name === "tune") return yours(unready ? change(unready) : { who: "you", say: "tune it, its search run by the hub", call: post("tune") });
   if (at.name === "close") return yours({ who: "you", say: "installed, its finish met: close it, done", call: post("close") });
   return yours({ who: "you", say: `${at.state === "failed" ? `its ${at.name} failed (${at.said}); fix what it needs and run it again` : `run its ${at.name}`}`, call: post("run", { run: at.name }) });
 }
@@ -261,7 +264,7 @@ export const instruction = (id, { bar = null, search = null } = {}) => [
   `2. At "look": its look is judged by one that has neither changed the skill nor probed it, the hub refusing a verdict by one that has: give a fresh agent (a sub-agent, its own name) only the images its "strips" name `
     + "(files under research/looks/, never committed: a strip is never added to git), what each is a trial of (its \"shows\", word for word: a look draws the first trial of each way one came out, so each failure is seen, "
     + "and a strip of a way 2 of 32 came out is not how the skill goes) and how a person does the motion, nothing of what you changed or hope for, and have it read them against the motion and "
-    + `POST /tasks/${id}/verdict { "by": <its name>, "looks": true or false, "note": <what the frames show> }: What it faults is yours to mend, each fault a change of its own read on its fights' first runs; a no holds back no search, run or write: what measures better is kept.`,
+    + `POST /tasks/${id}/verdict { "by": <its name>, "looks": true or false, "motion": <where it does not look like it, true or false: whether, however rough, it is recognisably the motion>, "note": <what the frames show> }: its search and learned actor wait until a look says "motion" (or "looks") true. A verdict on a look the task measured whose code has since moved is posted with "look": <its id, the folder's last part>, at any step. What it faults is yours to mend, each fault a change of its own read on its fights' first runs; a no holds back no search, run or write: what measures better is kept.`,
   `   Before a change is committed, POST /tasks/${id}/probe { "by" } has the hub look at the working tree as it stands, not committed, judging nothing: its look and counts are its "probed" fact. Its cell's count is shown and decides nothing: a change is judged on its fights and, where they do not tell, on their first runs. Its curriculum is the task's "curriculum", its levels cheapest first, "its cell" to "its fights": POST /tasks/${id}/probe { "by", "to": <a level before its fights> } plays that level and nothing above, no fights, in minutes. "to": "its cell" is its look alone, its strips drawn and its cell's trials set beside the baseline's (its "drill"). "to": "its first runs in fights" is its look and its fights' own moments: each fork of its baseline's fights in which the Mind ran the skill, played again on the working tree, not committed, to a second past the baseline's first run of it, and what its side dealt less what it took over that second set beside the baseline's (that level of its "drill"; its "moments": forks "asked" and "read", and "same", those the tree came to that run in by the baseline's own picks: in the others it ran the skill at another time or not, and the second is read all the same). It is minutes where a fight reading is most of an hour, and reads a change as its fights do over the moments its baseline chose; what the skill brings where the tree runs it and the baseline did not, it does not read, its fights do. With { "design": [[<place>, <low>, <high>], ...] } on that probe (a place in the skill's Option: "skill.tuning.<setting>", "aim.<setting>"; up to 63), each moment is played with every setting named at its low or its high, in a balanced design, and what each setting's high is worth over its low is read from the one playing ("moments.design": "worth", in the settings' order, and its "mean" over the baseline), each at twice the error a probe of one change reads its one at: many settings in the minutes one took. The same design posted again on the same tree is played with its points drawn anew and read with its earlier playings as one ("playings"): two read each setting at 0.7 of one playing's error, four at half of it, the error of a change probed alone. It is played on the tree as it stands, the baseline's own code too. A setting that reads past twice its error among many is read again before it is believed: of twenty that do nothing, one will. Try a change on its first runs; commit it for its fights once they say it is worth them. `
     + "A reading in fights is of committed code (each fork names the game it was forked on), so a probe reads fights only where nothing of the game is left uncommitted: to read a try in fights, commit it and report it, "
     + "and where it reads worse, revert it and report that. A code measured before is not measured again, so the revert costs no measure. "

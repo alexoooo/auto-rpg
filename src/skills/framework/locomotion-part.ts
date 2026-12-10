@@ -133,12 +133,14 @@ export interface Locomotion extends Skill {
  * bears on as their gait asks (`SupportGoal`, `BodyCommand.support`); or the legs driven with no
  * stance: some freedoms by their muscles alone, as pushes (`MusclePush`), and the rest by the
  * servo, toward the angles of `posture`, laid over the command's; legs that hold the body low on
- * purpose say the centre of mass's height they hold it at (`held`, `BodyCommand.held`).
+ * purpose say the centre of mass's height they hold it at (`held`, `BodyCommand.held`); and
+ * freedoms it carries along paths (`paths`, `BodyCommand.paths`), their rates fed forward, which a
+ * posture alone follows a servo's time late.
  */
 export type LegsDrive =
   | { readonly kind: "stance"; readonly goal: StanceGoal | null }
   | { readonly kind: "support"; readonly goal: SupportGoal | null }
-  | { readonly kind: "drive"; readonly posture: Pose; readonly pushes: readonly MusclePush[]; readonly held?: number; readonly assist?: BodyControl["assist"]; readonly configurations?: BodyCommand["configurations"] };
+  | { readonly kind: "drive"; readonly posture: Pose; readonly pushes: readonly MusclePush[]; readonly held?: number; readonly assist?: BodyControl["assist"]; readonly configurations?: BodyCommand["configurations"]; readonly paths?: BodyCommand["paths"] };
 
 /**
  * **How a gait stops from the speeds of one stretch** (`Locomotion.stops`): up to `below` m/s

@@ -324,12 +324,24 @@ const UNSTEADY = new WeakMap<GaitTuning, GaitTuning>();
 /**
  * The gait `gait` steps by now, the walk asked `walk` (none, standing) held in `state.steady` over
  * `dt`: its own, or, until a walk has held within `steadyWithin` of where it was for `steadyAfter`
- * s, the same with no `stepLength`, its steps the gait's quick ones.
+ * s with the body going at the pace the gait's own steps walk it (its velocity over the ground
+ * within `steadyWithin` of the walk asked, no faster than the gait's `fastestPace` that way facing
+ * `heading` with the hips `hip` over the soles less its crouch), the same with no `stepLength`, its
+ * steps the gait's quick ones. A body handed the long steps faster than they walk is past what
+ * they brake: the strides, lengthened at 1.3 to 1.5 m/s where their long steps hold 1.24, ran on
+ * to 2.5 and fell. Read as the body goes each step, not over a stride: followed over the gate's
+ * time, the strides asked 1.39 were handed the long steps with their stride's speed past them,
+ * and ran on to 1.73.
  */
-export function steadyGait(state: Pick<Stance["state"], "steady">, gait: GaitTuning, walk: readonly [number, number] | null | undefined, dt: number): GaitTuning {
-  const { from } = state.steady;
+export function steadyGait(s: Stance, gait: GaitTuning, walk: readonly [number, number] | null | undefined, heading: number, hip: number, dt: number): GaitTuning {
+  const { state } = s, { from } = state.steady, within = gait.steadyWithin ?? Infinity;
+  const going = (): boolean => {
+    const p = hypot(walk![0], walk![1]), v = state.reading.velocity;
+    const k = p > 0 ? Math.min(1, fastestPace(s.feet, walk![0] / p, walk![1] / p, heading, gait, hip - gait.crouch, s.tuning.bend) / p) : 1;
+    return hypot(walk![0] * k - v.x, walk![1] * k - v.z) <= within;
+  };
   if (!walk) from.fill(NaN);
-  else if (!(hypot(walk[0] - from[0], walk[1] - from[1]) <= (gait.steadyWithin ?? Infinity))) {
+  else if (!(hypot(walk[0] - from[0], walk[1] - from[1]) <= within) || (gait.stepLength !== undefined && gait.steadyAfter !== undefined && !going())) {
     from[0] = walk[0];
     from[1] = walk[1];
     state.steady.held = 0;
@@ -350,15 +362,15 @@ const STEP_GRAVITY = 9.81;
  * A step's swing time, s: the gait's, or longer if the swing hip needs it at the walk's `pace`,
  * m/s (`swingSeconds`); and with `stepLength`, longer by the square of the share of the pace
  * along the facing, ahead or back (`ahead`), toward the time that makes the step, swing and
- * transfer, as long as a person's at the pace, but no longer than the leg's own swing as a
- * pendulum, half its period: a person's steps lengthen with the pace ahead, and a step to the side,
+ * transfer, as long as a person's at the pace, but no longer than `swingMost`, or than the leg's own
+ * swing as a pendulum, half its period, where none: a person's steps lengthen with the pace ahead, and a step to the side,
  * the body drifting aside the longer it swings, keeps the gait's time.
  */
 function stepSeconds(foot: FootState, pace: number, tuning: GaitTuning, ahead = pace): number {
   const least = Math.max(tuning.seconds, swingSeconds(foot.leg, pace, tuning.transfer, tuning.effort));
   if (tuning.stepLength === undefined || ahead <= 0) return least;
   const leg = foot.leg.length, length = tuning.stepLength * leg * Math.sqrt(pace / Math.sqrt(STEP_GRAVITY * leg)), share = ahead / pace;
-  const person = Math.max(least, Math.min(length / pace - tuning.transfer, Math.PI * Math.sqrt(2 * leg / (3 * STEP_GRAVITY))));
+  const person = Math.max(least, Math.min(length / pace - tuning.transfer, tuning.swingMost ?? Math.PI * Math.sqrt(2 * leg / (3 * STEP_GRAVITY))));
   return least + (person - least) * share * share;
 }
 

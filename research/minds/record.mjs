@@ -39,7 +39,7 @@
  * well. Once a play's rows are written, this machine's rows that count for less than an eighth
  * are deleted (`keep`), so a matchup keeps its last four plays.
  */
-import { appendFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
+import { appendFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
 import { once } from "node:events";
 import { finished } from "node:stream/promises";
 import { createGunzip, createGzip, gzipSync } from "node:zlib";
@@ -221,6 +221,20 @@ export function weightsOf(rows) {
 /** What the game computes from (`gameFilesNow`) that differs from `gameCommit` or is untracked, each as `git status` names it. */
 export const gameChanged = () => git("status", "--porcelain", "--untracked-files=all", "--", ...GAME).split("\n")
   .filter((line) => line.length > 3 && gameFilesNow().has(line.slice(3).split(" -> ").at(-1).replace(/^"|"$/g, "")));
+
+/**
+ * **Each line of the plain `file` parsed**, its empty lines passed over, decoded a line at a time from its bytes: a
+ * bank's forks (`fights.jsonl`) grew past the longest string a script holds (0x1fffffe8
+ * characters, some 512 MB), and each reading of them failed, "Cannot create a string longer".
+ */
+export function* jsonLinesOf(file) {
+  const bytes = readFileSync(file);
+  for (let from = 0; from < bytes.length;) {
+    const end = bytes.indexOf(10, from), to = end < 0 ? bytes.length : end;
+    if (to > from) yield JSON.parse(bytes.toString("utf8", from, to));
+    from = to + 1;
+  }
+}
 
 /** Every file of rows in `folder`, compressed (`.jsonl.gz`) or not (`.jsonl`), by name. */
 const filesIn = (folder) => existsSync(folder) ? readdirSync(folder).filter((name) => /\.jsonl(\.gz)?$/.test(name)).sort().map((name) => join(folder, name)) : [];

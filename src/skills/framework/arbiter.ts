@@ -238,6 +238,7 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
       const legOwner = stanceClaim(), legsAsked = legOwner?.claim.legs;
       state.walkable = legsAsked ? legsAsked.walk === undefined && legsAsked.footing === undefined : available(resources.stance);
       const posture: Record<string, number> = {}, pushes: MusclePush[] = [], points: PointTask[] = [], effectors: Record<string, EffectorGoal | null> = {};
+      const paths: Record<string, FreedomPath> = {};
       const configurations: Partial<Record<string, ConfigurationName>> = {};
       state.defaultOwners.fill(MOTOR);
       for (let i = 0; i < guardChannels.length; i++) {
@@ -286,6 +287,13 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
               if (slot === undefined) throw new Error(`unknown locomotion channel ${channel}`);
               if (available(slot)) { posture[channel] = drive.posture[channel]!; owned(slot, LOCOMOTION); }
             }
+            // Freedoms it carries along paths, their rates and accelerations fed forward, where no action holds them.
+            for (const channel in drive.paths) {
+              if (!Object.hasOwn(drive.paths, channel)) continue;
+              const slot = resources.channel.get(channel);
+              if (slot === undefined) throw new Error(`unknown locomotion channel ${channel}`);
+              if (available(slot)) { paths[channel] = drive.paths[channel]!; owned(slot, LOCOMOTION); }
+            }
             // The legs push their own channels, and any other no action holds: legs that hold the body whole.
             for (let i = 0; i < drive.pushes.length; i++) {
               const push: MusclePush = drive.pushes[i]!;
@@ -312,7 +320,6 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
           if (swung[channel] !== undefined && available(channels[i]!)) { posture[channel] = swung[channel]!; owned(channels[i]!, LOCOMOTION); }
         }
       }
-      const paths: Record<string, FreedomPath> = {};
       for (let i = 0; i < claims.length; i++) {
         const claim = claims[i]!.claim;
         Object.assign(posture, claim.posture);

@@ -95,7 +95,9 @@ const RUN_RATES: GaitStop["rates"] = deepFreeze([{ stopping: RUN_STOPPING, past:
  * touched down still leaves the body on the other, and a run that swings that other leg drops it.
  * Once it has landed `landings` times, it gives way to the walk once the pace asked has come down `below`
  * under it, and the body's ground speed, across its heading as well
- * as along it, has slowed to the run's pace, its landings braking it until then: a walk handed a
+ * as along it, has slowed to the run's pace, its landings braking it until then, or, asked to stand,
+ * to a braking step's (`stepBrake`), which would stop it: a run's step braked to a standstill
+ * vaults the body up over its sole and lands it behind, where the walk's step stops it on the ground; a walk handed a
  * body going faster than it walks cannot catch it, nor one still going sideways off a run that drifted. A run
  * that gives way at its first landing hands the walk a body just come down from the run's first
  * flight.
@@ -199,7 +201,7 @@ export function walkRun(body: Body, given: WalkRunSettings = WALK_RUN, givenRun:
   if (!validGaitTuning({ ...stride, ...steps })) throw new Error("a travel stride needs complete valid gait settings");
   if (envelope !== undefined && !validStanceEnvelope(envelope)) throw new Error("a travel envelope needs finite nonnegative limits and ordered turn speeds");
   const k = legOf(body.built.spec) / given.leg, quick = quickness(hasteOver(body.built.spec), given.hasted);
-  const settings = scaledGait(given, k, quick), running = scaledGait(givenRun, k, quick), cycle = runCycle(body, running, legOf(body.built.spec), quick, scaledGait(braking, k, quick), { trim, steer });
+  const settings = scaledGait(given, k, quick), running = scaledGait(givenRun, k, quick), brakes = scaledGait(braking, k, quick), cycle = runCycle(body, running, legOf(body.built.spec), quick, brakes, { trim, steer });
   const steady = gaitAssist(body.assist, [...body.built.segments.values()].reduce((sum, segment) => sum + segment.rigid.mass, 0)), aim = { heading: 0, lean: 0, bank: 0 };
   const runEnvelope = envelope ? quickened(envelope, quick) : body.envelope ? quickened(walkRunEnvelope(body.built.spec), quick) : null;
   const travelStride = scaledStride({ ...stride, ...steps }, k, quick);
@@ -330,7 +332,7 @@ export function walkRun(body: Body, given: WalkRunSettings = WALK_RUN, givenRun:
       memory.unmet.fields = fieldsOf(setIn(goal, RUN_LEAVES));
       const landing = driven.landed !== null && driven.landed !== memory.landed;
       if (landing) { memory.landed = driven.landed!; memory.ran += 1; }
-      if (landing && memory.ran >= RUN_SWITCH.landings && memory.pace <= settings.run - RUN_SWITCH.below && Math.sqrt(v.x * v.x + v.z * v.z) <= settings.run) {
+      if (landing && memory.ran >= RUN_SWITCH.landings && memory.pace <= settings.run - RUN_SWITCH.below && Math.sqrt(v.x * v.x + v.z * v.z) <= Math.max(settings.run, memory.pace === 0 ? brakes.stepBrake ?? 0 : 0)) {
         walkOn(view);
         return legs.goal(view, goal, dt);
       }
@@ -339,7 +341,7 @@ export function walkRun(body: Body, given: WalkRunSettings = WALK_RUN, givenRun:
       aim.lean = cycle.state.lean;
       aim.bank = cycle.state.bank;
       const assist = steady.ask(view, aim, memory.assisted, dt);
-      return { kind: "drive", posture: driven.posture, pushes: driven.pushes, ...(assist ? { assist } : {}) };
+      return { kind: "drive", posture: driven.posture, pushes: driven.pushes, ...(driven.paths ? { paths: driven.paths } : {}), ...(assist ? { assist } : {}) };
     },
   };
 }

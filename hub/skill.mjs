@@ -85,6 +85,7 @@ import { hostname } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { barRefusal, CELL, DEAREST, fightsNow, FIRST_RUNS, foretold, judge, readNow, saidOf, skillStep, skillTasks, strongest, told } from "../src/app/hub-record.ts";
 import { hasActor, holdsNetwork, lookCode, lookDir } from "../research/look-gate.mjs";
+import { SHAPES } from "../src/evaluation/shapes.ts";
 import { notCode, repository } from "./code.mjs";
 import { designOf, effectsOf } from "./design.mjs";
 import { FIGHTS, fightReader, inFights, inMoments, momentsReader, pairedOver, subjectsOf } from "./fights.mjs";
@@ -228,6 +229,11 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const asked = (s) => !s.condition ? "" : ` of ${s.drill} asking ${Object.entries(s.condition).filter(([k, v]) => k !== "seed" && (typeof v !== "object" || v === null)).map(([k, v]) => `${k} ${term(v)}`).join(", ")}`;
     return strips.map((s) => `${s.strip}: a trial${asked(s)} that came out "${s.outcome}", as ${outcomes[s.outcome] ?? "?"} of its ${trials} did`);
   };
+  /** A look's shape (`shape` in its look.json, `research/shapes.mjs`): each reading a person's motion has, its value and whether it is within a person's. Null where it reads none. */
+  const shapeOf = (look) => {
+    const file = join(root, look ?? "", "look.json");
+    return look && existsSync(file) ? JSON.parse(readFileSync(file, "utf8")).shape ?? null : null;
+  };
   /** How far a search has gone: its generations played and its best's score, from its file. */
   const progressOf = (out) => {
     const file = join(root, out);
@@ -242,7 +248,20 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    * is nothing to go back to.
    */
   // And a best whose skill is the code's as it stands (the same look: its code and records) is nothing to go back to: what moved since is another's, on the one tree they share.
-  const backTo = (s, fights) => s.best && s.best.code !== s.baseline?.code && s.best.look !== s.baseline?.look && readNow(s, s.best.at) && !(fights?.gap > s.best.fights?.gap) ? s.best : null;
+  // With a trade (`Trade`) a code is asked only to fight no worse than its cost, its progress the motion's (its look, its shape, its carriage): fights within it, or not read, pick no best to go back to (strides was asked to undo its lift and its steady gate for -0.0031 ± 0.0028).
+  /** Why task state `s`'s authored motion is not yet tuned, null where it may be: it passes a trial, a fresh look of the code as it stands says it is recognisably the motion however rough, and its shape is within a person's where its look reads one (`shape`, look.json). A motion broken at its root is mended by hand, never searched. */
+  const unreadyToTune = (s) => {
+    if (!s.baseline) return "its code is not measured";
+    if (s.baseline.passed < 1) return "it passes none of its trials: one that succeeds on none is not tuned";
+    const said = s.facts.findLast((f) => f.type === "verdict" && f.look === s.baseline.look);
+    if (!said || !(said.looks || said.motion)) return `${said ? "its last look said it is not recognisably the motion" : "no look of the code as it stands has been judged"}: a search and a learned actor wait until a fresh looker says that, however rough, it is the motion (its verdict's "motion"). Mend the authored motion by hand until then`;
+    const shape = shapeOf(s.baseline.look);
+    if (s.task.cell in SHAPES && shape === null) return `its look reads no shape of its ${s.task.cell} (one looked before shapes were read): it is looked again as its code changes. Mend the authored motion by hand until its shape is a person's`;
+    const shaped = (shape ?? []).filter((one) => !one.met);
+    return shaped.length ? `its shape is not yet a person's: ${shaped.map((one) => `${one.name} ${one.value} where a person's is ${one.within.join(" to ")}`).join("; ")}. Mend the authored motion by hand until it is` : null;
+  };
+
+  const backTo = (s, fights) => s.task.trade !== undefined && !(fights && !fights.failed && notWinning(fights, s.task.trade)) ? null : s.best && s.best.code !== s.baseline?.code && s.best.look !== s.baseline?.look && readNow(s, s.best.at) && !(fights?.gap > s.best.fights?.gap) ? s.best : null;
 
   /** Task state `s` as the hub shows it on `code`: its step, who holds it, its input, facts, look, its code's fight reading (`fightsOn`, the one its gate decides on), how each cheaper reading of its changes foretold their fights (`foretold`) and stages. */
   const shown = (s, code = codeKey()) => {
@@ -250,7 +269,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const search = searchOf(variation, code);
     const stages = stagesOf(s, step, code, { doing: running.get(id) ?? null, queued: (kind) => jobs.has(`${kind} ${id}`), winning: !notWinning(fights, s.task.trade), search });
     return { id, workflow: "skill", step, holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null,
-      next: mine(s) ? nextOf(id, step, stages, { holder: holders.get(id) ?? null, fights, trade: s.task.trade, error: errors.get(id) ?? null, probing: running.get(id) === "probe" || jobs.has(`probe ${id}`), best: backTo(s, fights), asked: queued.has(id) || holders.get(id)?.by === "hub" }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
+      next: mine(s) ? nextOf(id, step, stages, { holder: holders.get(id) ?? null, fights, trade: s.task.trade, error: errors.get(id) ?? null, probing: running.get(id) === "probe" || jobs.has(`probe ${id}`), best: backTo(s, fights), unready: unreadyToTune(s), asked: queued.has(id) || holders.get(id)?.by === "hub" }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
       input: { instruction: instruction(id, { bar: s.task.bar, search }), body, variation, cell, hub, curriculum: LEVELS, panel: s.task.panel ?? null, bar: s.task.bar ?? null, trade: s.task.trade ?? null, search, searches: searchesOf(variation, code) },
       facts: s.facts, baseline: s.baseline, fights: fights ?? null, foretold: foretold(s.changes.map(({ before, after }) => saidOf(before, after))), candidate: offered, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
       looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], shows: looked ? showsOf(looked) : [],
@@ -520,7 +539,11 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     // A commit landed as it was measured (another task's change, on the one tree they share): what was played is no longer the code, and a fight reading begun on it reads the new game against the old bank and fails. Measured again from the start, nothing recorded of it.
     const moved = () => {
       if (codeKey() === code) return false;
-      errors.set(id, `the code moved as it was measured (${repo.head().slice(0, 9)}): measured again`);
+      // The commits that moved it, each whose code is not the one before's, and what they moved: a record commit landing after them moves nothing, and was named in their place (a report on the upright stance, taken by its worker for the cause).
+      const revs = repo.git(["rev-list", "--reverse", `${commit}..HEAD`]).split(/\s+/).filter(Boolean);
+      let was = code;
+      const by = revs.filter((rev) => { const key = codeKey(rev), moves = key !== was; was = key; return moves; }).map((rev) => rev.slice(0, 9));
+      errors.set(id, `the code moved as it was measured (${by.join(", ") || repo.head().slice(0, 9)}: ${repo.moved(commit, "HEAD").join(", ")}): measured again`);
       queue(id);
       return true;
     };
@@ -740,8 +763,11 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       mkdirSync(join(root, dir), { recursive: true });
       const log = `${dir}/${step.run}-${Date.now().toString(36)}.log`;
       writeFileSync(join(root, log), `${said}\n${played ? `${JSON.stringify(played)}\n` : ""}`);
-      record({ type: "ran", at: now(), by, task: id, run: step.run, code, args: [], log, seconds: seconds(), said, rated: { ...rated, fights } });
-      commitRecord(`${id}: its ${step.run} run done, ${said.split("\n")[0]}`);
+      // A finish none of whose fighters played read nothing of the skill (a trial whose one fighter's bouts failed to start, read as "not met" over 0 pairs): it failed, and is run again.
+      const none = !step.mirror && !(rated.fighters ?? []).some((one) => one.against);
+      const failed = none ? `no fighter played: ${rated.fighters.map((one) => `${one.fighter} ${one.failed ?? `the same fights as ${one.same}`}`).join("; ")}` : null;
+      record({ type: "ran", at: now(), by, task: id, run: step.run, code, args: [], log, seconds: seconds(), said, rated: { ...rated, fights }, ...(failed ? { failed } : {}) });
+      commitRecord(`${id}: its ${step.run} run ${failed ? `failed: ${failed}` : `done, ${said.split("\n")[0]}`}`);
     });
   }
 
@@ -835,8 +861,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     /** An agent's change: one commit on the code the hub measured, the code as it stands. */
     result(id, { by, commit, note }) {
       const s = stateOf(id);
-      // A commit whose measure began before its report arrived (any read of a task whose code moved starts it, `get`), taken as moved: the report is still the change's, who made it and why, and its measure goes on.
-      const measuring = holders.get(id)?.by === "hub" && s.pending?.by === "moved";
+      // A commit made while the hub measures the task (its measure begun as the code moved, `get`, or of the code before it, which it measures again on this), taken as moved: the report is still the change's, who made it and why, and its measure goes on. Its-way's arms were refused "take it first", made as the hub measured the code before them.
+      const measuring = holders.get(id)?.by === "hub" && stepAt(s, codeKey()) === "measure";
       // And a commit made as the code moved under it, before the hub began its measure: none holds the task then, and a take is refused "the hub is measuring it".
       const unheld = !holders.get(id) && stepAt(s, codeKey()) === "measure";
       if (!measuring && !unheld && holders.get(id)?.by !== by) return refuse(409, "take it first");
@@ -871,20 +897,33 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
      * committed. A no is the agent's to act on and holds nothing back; one on a search's best, a yes or a no,
      * writes it.
      */
-    verdict(id, { by, looks, note }) {
+    verdict(id, { by, looks, motion, note, look }) {
       const s = stateOf(id);
       if (!s) return refuse(404, "no such task");
       if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: looked at there`);
       // Every verdict on the head punch was its own agent's on its own work, and every one was yes.
       if (workedOn(s, by)) return refuse(409, `${by} has changed or probed it: its look is judged by one that has not, `
         + "a fresh agent given only its strips and how a person does the motion, its own name its by");
-      const step = stepAt(s, codeKey());
-      if (step !== "look" && step !== "change") return refuse(409, `it is ${step}: a verdict is on a code measured and kept`);
       if (typeof looks !== "boolean") return refuse(400, "say whether it looks like the motion: { looks: true or false }");
+      if (!looks && typeof motion !== "boolean") return refuse(400, "say whether, however rough, it is recognisably the motion: { motion: true or false }");
+      const rough = looks ? {} : { motion };
       if (typeof note !== "string" || !note.trim()) return refuse(400, "say what the frames show: { note }");
+      // A verdict on a look the task measured, named (`look`), at any step: its looker's reading of strips a commit since sent back to measure was refused and lost (its-way's 476f3d1753a9, strides' a08e48b8c450). It stands on that look's frames; a search waits on one of the code as it stands.
+      if (look !== undefined) {
+        // Named by its folder or by its id alone, as the record's words name a look.
+        const measured = s.facts.findLast((f) => f.type === "measured" && f.look && (f.look === look || f.look.split("/").at(-1) === look));
+        if (!measured) return refuse(400, `look: one of the looks ${id} measured, by its id or its folder, not ${look}`);
+        const named = measured.look;
+        const files = writeVerdict(s, named, named.split("/").at(-1), { by, looks, note, counted: measured });
+        record({ type: "verdict", at: now(), by, task: id, look: named, looks, ...rough, note: note.trim(), ...shownBy(named) });
+        commitRecord(`${id}: ${named.split("/").at(-1)} ${looks ? "looks like the motion" : "does not look like the motion"}`, files);
+        return answer(200, shown(stateOf(id)));
+      }
+      const step = stepAt(s, codeKey());
+      if (step !== "look" && step !== "change") return refuse(409, `it is ${step}: a verdict is on a code measured and kept, or on a look it measured, named by its id: { look }`);
       if (step === "look" && s.candidate) {
         const { look: looked, lookCode: code, counted } = s.candidate, files = writeVerdict(s, looked, `${code}, its search's best`, { by, looks, note, counted });
-        record({ type: "verdict", at: now(), by, task: id, look: looked, looks, note: note.trim(), candidate: true, ...shownBy(looked) });
+        record({ type: "verdict", at: now(), by, task: id, look: looked, looks, ...rough, note: note.trim(), candidate: true, ...shownBy(looked) });
         commitRecord(`${id}: its search's best ${looks ? "looks" : "does not look"} like the motion, to be written`, files);
         holders.delete(id);
         queueJob(id, "write", writeBest);
@@ -893,7 +932,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (!s.baseline?.look) return refuse(409, "its look failed: there is nothing to look at");
       const { measured } = s.kept.at(-1);
       const files = writeVerdict(s, measured.look, measured.look.split("/").at(-1), { by, looks, note, counted: measured });
-      record({ type: "verdict", at: now(), by, task: id, look: measured.look, looks, note: note.trim(), ...shownBy(measured.look) });
+      record({ type: "verdict", at: now(), by, task: id, look: measured.look, looks, ...rough, note: note.trim(), ...shownBy(measured.look) });
       commitRecord(`${id}: ${looks ? "looks like the motion" : "does not look like the motion"}`, files);
       holders.delete(id);
       return answer(200, shown(stateOf(id)));
@@ -907,7 +946,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (step !== "change") return refuse(409, `it is ${step}: a search begins on a code kept and looked at`);
       if (!search) return refuse(409, `${s.task.variation} has no search: one is added to SEARCHES (research/skills/skill-search.mjs) as a change`);
       if (!searches.includes(search)) return refuse(400, `search: one of ${s.task.variation}'s (${searches.join(", ")}), or none for its first`);
-      if (s.baseline.passed < 1) return refuse(409, "it passes none of its trials: one that succeeds on none is not tuned");
+      const unready = unreadyToTune(s);
+      if (unready) return refuse(409, unready);
       if (generations !== undefined && !(Number.isInteger(generations) && generations > 0)) return refuse(400, "generations: a count, or none for its plateau");
       if (refusedHours(hours)) return refusedHours(hours);
       const out = `.tmp/hub/${id}/search-${Date.now().toString(36)}.json`;
@@ -969,14 +1009,14 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
 
     /** A defect of the hub's that whoever holds task `id` (or the owner) found, reported as a fact on it (`reported`), for whoever keeps the hub; its skill's work goes on. */
     report(id, { by, note }) {
-      // A note alone, it changes nothing measured: taken whoever holds the task, the hub's own measure too (a change refused as it was measured was named so).
+      // A note alone (a defect of the hub, or a correction to a change's own report), it changes nothing measured: taken whoever holds the task, the hub's own measure too (a change refused as it was measured was named so).
       const s = stateOf(id);
       if (!s) return refuse(404, "no such task");
       if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: reported there`);
       if (typeof by !== "string" || !by.trim()) return refuse(400, "say who reports it: { by }");
       if (typeof note !== "string" || !note.trim()) return refuse(400, "say what is wrong and where: { note }");
       record({ type: "reported", at: now(), by, task: id, note: note.trim() });
-      commitRecord(`${id}: ${by} reports a defect of the hub: ${note.trim().split("\n")[0]}`);
+      commitRecord(`${id}: ${by} reports: ${note.trim().split("\n")[0]}`);
       return answer(200, shown(stateOf(id)));
     },
 

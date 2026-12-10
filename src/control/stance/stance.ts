@@ -789,7 +789,7 @@ export function stanceControl(built: ReadBody, tuning: StanceTuning, assist: Ass
       state.dt = dt;
       bindChannels(s, muscles);
       askNothing(s);
-      state.gait = steadyGait(state, goal?.gait ?? s.tuning.gait, goal && !goal.halt ? goal.walk : null, dt);
+      state.gait = steadyGait(s, goal?.gait ?? s.tuning.gait, goal && !goal.halt ? goal.walk : null, goal?.heading ?? 0, (goal?.height ?? 0) - s.rise, dt);
       state.pose = goal?.pose ?? null;
       if (goal?.pose) {
         if (!Number.isFinite(goal.pose.pitch) || !(goal.pose.seconds > 0) || !Number.isFinite(goal.pose.seconds)

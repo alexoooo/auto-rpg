@@ -112,6 +112,20 @@ steps and walks to about 1.7 m/s straight (`af46f126`, `62c7a814`).
   before a strike: in the punch's drill at a still target he landed 3 of 11 against 9, the trunk
   twisted by the punch read as facing wrong. So the turn is read from the legs' heading, and only
   an asker that names a facing has one. *Built.*
+- **The pelvis's yaw at a walk is set at the touchdowns, and a quick swing is what turns it**:
+  its-way's walk, stepping by its run's stride (each swing 0.2 s), turned its pelvis −51 to +37
+  degrees off the face asked at 1 m/s and its chest −35 to +28, against a person's ±5 to 10; its
+  soles met the ground before their swing's end, at up to 0.75 m/s down, again 0.02 s later, and
+  the body's spin about the vertical jumped 1 to 2 kg m²/s at each. The trunk turned against the
+  pelvis's yaw, or against the whole body's spin, only moved that spin between chest and pelvis;
+  the pelvis's turn asked slower fell at 3 s. Swung in 0.3 s, the pelvis held within ±9 and the
+  chest ±7 (`ee685f78`). The stance's own walks, at 0.2 s and 0.45 s, held it within ±20. *Shown.*
+- **A carriage's lowering is held through a walk unless the stance walks upright**: the staggered
+  carriage lowers the stance 0.1 m, and on `stance/stance` the strides walked bent 46 to 57 degrees
+  at both knees, which a look read as a deep crouch and a shuffle. `stance/upright` raises the walk
+  out of it (the centre 0.99 to 1.015 m against 0.91, the bearing knee −8 to +28 degrees); the
+  strides wait on upright's install for it and lift each foot 0.1 m, clear as a person's (the
+  strides' 0.1 m lift). *Shown.*
 
 ## Standing up
 

@@ -80,6 +80,7 @@ import { fighterId } from "./fighter.mjs";
 import { lapsesRead } from "./lapses.mjs";
 import { HUB, skillWorkflow } from "./skill.mjs";
 import { BUDGET_HOURS } from "./recipe.mjs";
+import { errorLine } from "./runs.mjs";
 
 const PORT = Number(process.env.AUTO_RPG_HUB_PORT ?? 5190);
 if (!Number.isInteger(PORT) || PORT <= 0) throw new Error(`AUTO_RPG_HUB_PORT is a port, not ${process.env.AUTO_RPG_HUB_PORT}`);
@@ -130,12 +131,14 @@ const shown = () => ({ ...task, results: results() });
 
 /** The fighter `configuration`'s bouts against `opponents` (`hub/play.mjs`), at the league's gaps or at `starts` of them spread over those: its answer, or `{ failed }`. */
 async function bouts(configuration, opponents, starts = null) {
-  const child = spawn(process.execPath, ["hub/play.mjs"], { cwd: ROOT, stdio: ["pipe", "pipe", "inherit"] });
+  // Its error kept with its failure: strides' trial failed "exit 1", its cause only in the hub's own output.
+  const child = spawn(process.execPath, ["hub/play.mjs"], { cwd: ROOT, stdio: ["pipe", "pipe", "pipe"] });
   child.stdin.end(JSON.stringify({ fighter: configuration, opponents, ...(starts ? { starts } : {}) }));
-  let out = "";
+  let out = "", err = "";
+  child.stderr.on("data", (chunk) => { err += chunk; process.stderr.write(chunk); });
   for await (const chunk of child.stdout) out += chunk;
   const code = await new Promise((done) => child.on("close", done));
-  return code === 0 ? JSON.parse(out.trim().split("\n").at(-1)) : { failed: `exit ${code}` };
+  return code === 0 ? JSON.parse(out.trim().split("\n").at(-1)) : { failed: errorLine({ err, exit: code }) };
 }
 
 /** The body a no-op baseline is read on: a fighter's but its mind and skills. */

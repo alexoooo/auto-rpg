@@ -25,7 +25,7 @@
  * the skill was on offer at none, it reads none (`read` 0): the skill does not come into those
  * fights. It fails where no state was forked at all.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
 
@@ -38,15 +38,14 @@ if (positionals.length < 1 || positionals.length > 2 || !flags.skill) { console.
 
 await import("../../tests/harness/preload-data.mjs");
 const { EVALUATIONS } = await import("../../src/app/node/evaluation.ts");
-const { bankFor, gameCommit, gameOf } = await import("../minds/record.mjs");
+const { bankFor, gameCommit, gameOf, jsonLinesOf } = await import("../minds/record.mjs");
 const { mean, variance } = await import("../minds/runs.mjs");
 const { firstRunsOf, ownRun, runsOf } = await import("./fight-runs.mjs");
 
 const ids = positionals.map((one) => EVALUATIONS.tournament.subjects([one])[0].id), skill = flags.skill, horizon = Number(flags.horizon), nudge = Number(flags.nudge);
 const folder = bankFor([ids[0], ids[1] ?? ids[0]], flags.bank), bank = basename(folder), file = join(folder, "fights.jsonl"), game = flags.game ?? gameCommit();
 if (!existsSync(file)) throw new Error(`no fights forked of the bank made at ${bank}: fork-bank.mjs --skill ${skill} --horizon ${horizon} first`);
-const forked = readFileSync(file, "utf8").split("\n").filter(Boolean).map((text) => JSON.parse(text))
-  .filter((line) => line.added === skill && line.horizon === horizon && line.nudge === nudge && line.against === "without");
+const forked = [...jsonLinesOf(file)].filter((line) => line.added === skill && line.horizon === horizon && line.nudge === nudge && line.against === "without");
 const linesOf = (of) => forked.filter((line) => gameOf(line, bank) === of), lines = linesOf(game);
 
 /** A fork's value: its side's bar at its end less its foe's. */
