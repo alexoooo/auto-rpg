@@ -42,7 +42,7 @@ export function shapeReader(body: ReadBody, hz: number, pace: readonly [number, 
   const touching = (side: "left" | "right") => feet.find((f) => f.side === side)!.contactParts.some((part) =>
     part.chain.every((joint) => joint.attached()) && body.physics.contactsOf(part.segment.body).some((contact) => groundContact(contact, .5)));
   const was = { left: true, right: true }, kneeMost = { left: 0, right: 0 };
-  let time = 0, flight = 0, both = 0, lean = 0, landed = 0, landings = 0, knee = 0, stances = 0;
+  let time = 0, flight = 0, both = 0, lean = 0, landed = 0, lead = 0, landings = 0, knee = 0, stances = 0;
   // The correlation's sums: the hands' fore-and-aft difference against the feet's, opposite.
   let n = 0, sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0;
   const along = (v: Vector3, dx: number, dz: number) => v.x * dx + v.z * dz;
@@ -62,7 +62,11 @@ export function shapeReader(body: ReadBody, hz: number, pace: readonly [number, 
         lean += atan2(ahead, up) * 180 / Math.PI / hz;
         for (const [k, side] of sides.entries()) {
           // Where the sole lands, its middle: the foot segment's own origin stands some 0.14 m behind it, about the ankle, which read a step landing half a step ahead as landing under the body.
-          if (on[side] && !was[side]) { soleMiddleToRef(feet.find((f) => f.side === side)!, sole); landed += along(sole, dx, dz) - along(centre, dx, dz); landings++; }
+          if (on[side] && !was[side]) {
+            soleMiddleToRef(feet.find((f) => f.side === side)!, sole);
+            const ahead = along(sole, dx, dz) - along(centre, dx, dz);
+            landed += ahead; lead += ahead / speed; landings++;
+          }
           if (on[side]) kneeMost[side] = Math.max(kneeMost[side], jointAngles(knees[k]!, angles)[0]! * 180 / Math.PI);
           else if (was[side] && kneeMost[side] > 0) { knee += kneeMost[side]; stances++; kneeMost[side] = 0; }
         }
@@ -79,6 +83,7 @@ export function shapeReader(body: ReadBody, hz: number, pace: readonly [number, 
         "double support": time > 0 ? both / time : null,
         lean: time > 0 ? lean / time : null,
         "landing ahead": landings > 0 ? landed / landings : null,
+        "landing lead": landings > 0 ? lead / landings : null,
         "stance knee": stances > 0 ? knee / stances : null,
         "counter-swing": n > 2 && spread > 0 ? (n * sab - sa * sb) / Math.sqrt(spread) : null,
       };

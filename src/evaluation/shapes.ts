@@ -10,7 +10,7 @@ export interface ShapeReading {
   readonly within: readonly [number, number];
 }
 
-export type ShapeName = "flight" | "double support" | "lean" | "landing ahead" | "stance knee" | "counter-swing";
+export type ShapeName = "flight" | "double support" | "lean" | "landing ahead" | "landing lead" | "stance knee" | "counter-swing";
 
 /** A motion's shape: the paces it is read at, m/s, its low and high (a run cell's slow trials walk, and are no run), and its readings. */
 export interface MotionShape {
@@ -23,7 +23,10 @@ export type ShapeValues = Readonly<Record<ShapeName, number | null>>;
 
 /**
  * **A person's walk and run**, by the table's cell: the shares of time in flight and on both feet,
- * the trunk's lean forward, deg, how far ahead of the centre of mass a foot lands, m, the most the
+ * the trunk's lean forward, deg, how far ahead of the centre of mass a foot lands, m, and over its
+ * speed, s (`landing lead`: a runner's grows with speed, its time near one: the landing foot's centre
+ * 0.29 to 0.37 m ahead at 3.9 to 4.8 m/s, Hanley, Bissas and Merlino 2020, and the man's own source
+ * runs 0.22 at 2.8, 0.31 at 4.0, 0.35 at 4.7, each some 0.075 s of its speed), the most the
  * stance knee bends, deg, and how the arms swing against the legs (the correlation of the hands'
  * fore-and-aft with the opposite feet's, 1 where they swing opposite them). Walking: no flight,
  * about a fifth of the stride on both feet, the trunk near upright, a heel landing ahead, the knee
@@ -44,7 +47,7 @@ export const SHAPES: Readonly<Record<string, MotionShape>> = {
     { name: "flight", says: "the share of its travel with no foot on the ground", within: [.05, .5] },
     { name: "double support", says: "the share of its travel on both feet", within: [0, .05] },
     { name: "lean", says: "the trunk's lean forward, deg", within: [5, 15] },
-    { name: "landing ahead", says: "how far ahead of its centre of mass a sole's middle lands, m", within: [0, .3] },
+    { name: "landing lead", says: "how far ahead of its centre of mass a sole's middle lands over its speed, s", within: [0, .09] },
     { name: "stance knee", says: "the most the knee bends on a foot's stance, deg", within: [20, 45] },
     { name: "counter-swing", says: "how its hands swing against the opposite feet, 1 opposite them", within: [.3, 1] },
   ] },
