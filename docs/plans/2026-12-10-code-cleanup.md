@@ -283,9 +283,23 @@ What the cleanup needs of the hub, built as the hub's own work (`hub/`, held by
   script played in a worktree is started without the hub's build identity, so it names the
   code it plays. Held by `tests/hub-logged-runs.test.mjs` with the script stood in; the route
   itself has not been run, since no hub was started to land it.
-- [ ] **H.3 A route that plays kept rows again** on the commit named and says which digests
+- [x] **H.3 A route that plays kept rows again** on the commit named and says which digests
   moved (`npm run evaluate -- <id> <subject> --fresh`, refused to an agent's shell): for stage
   6, whose readers the fingerprint plays one trial of.
+
+  *Landed.* `POST /replays { by, tree, evaluation, protocol, subjects, minutes }`
+  (`hub/replays.mjs`), its log under `.tmp/replays/`, `GET /replays` the one running. `tree` is
+  a worktree that holds the change, with `npm ci` run in it: the evaluation is played there, so
+  its rows go to the worktree's own `.cache/evaluations/` and the main checkout's are only
+  read. The main checkout itself is refused. A row is held to four things, its reading, how
+  long it played, its fault and its digest, since a reader rewritten over the same trace keeps
+  the digest and can move the reading. The log names each row that moved and which of the four
+  moved, then counts the rows played, those with a kept row and those moved. A case with no
+  kept row is counted and not compared, and none compared is said in so many words. `protocol`
+  is always named: the evaluation writes one protocol's rows to its `--json` file, so the
+  baseline, which plays every protocol, is asked one at a time. `minutes` is the evaluation's
+  own budget. Held by `tests/hub-logged-runs.test.mjs` with the evaluation stood in; the route
+  itself has not been run, since no hub was started to land it.
 
 ## 1. A body under a mind
 

@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { LoggedRuns } from "../hub/logged-runs.mjs";
 import { BUDGET_HOURS } from "../hub/recipe.mjs";
+import { askReplay } from "../hub/replays.mjs";
 import { askStepTimes } from "../hub/step-times.mjs";
 
 /** A repository of its own with one commit, and a worktree of it at `.tmp/trees/before` on that commit. */
@@ -22,7 +23,8 @@ function repositoryWithTree() {
   git("add", "-A");
   git("commit", "-qm", "start");
   git("worktree", "add", "-q", "--detach", ".tmp/trees/before");
-  return { root, git, tree: join(root, ".tmp/trees/before"), commit: git("rev-parse", "HEAD").slice(0, 9) };
+  const head = git("rev-parse", "HEAD");
+  return { root, git, tree: join(root, ".tmp/trees/before"), head, commit: head.slice(0, 9) };
 }
 
 /** A queue as the hub's server keeps one, with `settled()` to wait for every job on it. */
@@ -101,6 +103,73 @@ test("the hub reads the step's time before, after and before again, and ends a r
       "", `before: .tmp/trees/before at ${commit}`, "", `ended by the hub: past its ${hours} h`, "", "exit null", "",
     ].join("\n"));
     assert.equal(readFileSync(join(root, behind.log), "utf8"), "measured\n", "the run behind it is played once it is ended");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+/**
+ * A refactor of an evaluation's readers is proved by its kept rows played again, and the
+ * evaluation's own check of found rows compares digests alone, on a few rows. A digest is of the
+ * case's trace, so a reader that reads the same trace otherwise keeps every digest and moves a
+ * reading: the second row here. The route is the one check that would name it, an agent's shell
+ * is refused the evaluation, and no hub was started to try the route, so nothing else runs this
+ * code. The evaluation is stood in by a child that writes the rows it would. Played in the main
+ * checkout it would write over the rows it is set against, which is the refusal asserted.
+ */
+test("the hub plays kept rows again in a worktree and names each that moved, and what of it moved", async () => {
+  const { root, tree, head, commit } = repositoryWithTree();
+  try {
+    const origin = (from) => ({ commit: from, changed: false, date: "2026-12-10T00:00:00.000Z" });
+    const row = (key, reading, digest, played, from = head) => (
+      { subjects: ["man", "rat"], condition: { gap: 2 }, world: {}, key, reading, digest, played, fault: null, from: origin(from) });
+    const kept = new Map([
+      row("same", { hit: 1 }, "d1", 2), row("read", { hit: 1 }, "d2", 2), row("trace", { hit: 1 }, "d3", 2),
+      row("stale", { hit: 1 }, "d5", 2),
+    ].map((one) => [one.key, one]));
+    const written = [
+      row("same", { hit: 1 }, "d1", 2), row("read", { hit: 0 }, "d2", 2), row("trace", { hit: 1 }, "d3x", 2.5),
+      row("new", { hit: 1 }, "d4", 2), row("stale", { hit: 0 }, "d5x", 2, "an-older-commit"),
+    ];
+    const played = [];
+    const node = (args, cwd) => {
+      played.push([args, cwd]);
+      const write = "require('node:fs').writeFileSync(process.argv[1], process.argv[2]); console.log('played')";
+      const wrote = JSON.stringify({ cases: written });
+      return spawn(process.execPath, ["-e", write, args.at(-1), wrote], { cwd, stdio: ["ignore", "pipe", "pipe"] });
+    };
+    const queue = hubQueue();
+    const runs = new LoggedRuns({ root, node, queue: queue.run, now: () => "t1" });
+    const asked = [];
+    const keptRows = (evaluation) => {
+      asked.push(evaluation);
+      return kept;
+    };
+    const ask = { by: "worker", tree: ".tmp/trees/before", evaluation: "strike", protocol: "still", subjects: ["man"], minutes: 30 };
+
+    assert.deepEqual(askReplay(runs, keptRows, { ...ask, tree: "." }), { status: 400, body: { error:
+      "{ by, tree, evaluation, protocol, subjects, minutes }: tree a worktree of this repository's (.tmp/trees/before), never the main "
+      + "checkout, whose rows it is set against; evaluation and protocol as scripts/evaluate.mjs names them; subjects its names for them; "
+      + `minutes its budget, up to ${BUDGET_HOURS * 60}` } });
+    assert.deepEqual([played, asked], [[], []], "a refused replay reads and plays nothing");
+
+    const answer = askReplay(runs, keptRows, ask);
+    const log = answer.body.replaying.log;
+    assert.match(log, /^\.tmp\/replays\/[0-9a-f]{12}\.log$/);
+    assert.deepEqual(answer, { status: 202, body: { replaying: { ...ask, since: "t1", log }, then: "GET /replays" } });
+    await queue.settled();
+    const out = join(root, log.replace(/\.log$/, ".json"));
+    const args = ["scripts/evaluate.mjs", "strike", "man", "--protocol", "still", "--fresh", "--budget", "30", "--json", out];
+    assert.deepEqual([played, asked], [[[args, tree]], ["strike"]]);
+    assert.equal(readFileSync(join(root, log), "utf8"), [
+      `strike played again in .tmp/trees/before at ${commit}, against the 4 rows the main checkout keeps of it`,
+      `node ${args.join(" ")}`, "", "played", "", "exit 0", "",
+      "moved (reading): man v rat {\"gap\":2} read",
+      "moved (played, digest): man v rat {\"gap\":2} trace",
+      `rows played on ${commit}: 4; of them with a row kept in the main checkout: 3; of those moved: 2`,
+      "rows found in the worktree from other code and not compared: 1",
+      `the rows it played are in ${out}`, "",
+    ].join("\n"));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

@@ -66,6 +66,14 @@
  * and answers at once with its log, under `.tmp/step-times/`. `GET /step-times`, the one running
  * now, or none.
  *
+ * **Kept rows played again on a change** (`POST /replays { by, tree, evaluation, protocol,
+ * subjects, minutes }`, `hub/replays.mjs`): the evaluation's cases played in `tree`, a worktree
+ * that holds the change and keeps its own rows, each row then set against the one the main
+ * checkout keeps of its key. Its log, under `.tmp/replays/`, names each row that moved and what
+ * of it moved: its reading, how long it played, its fault or its digest. It refuses the main
+ * checkout, and a worktree with a file changed and not committed. `GET /replays`, the one
+ * running now, or none.
+ *
  * **This hub's name** (`GET /hub`, `{ name }`): its machine's, as each skill task it opens names it
  * (`HUB`), so its page tells its own tasks from those another machine's hub opened.
  *
@@ -82,6 +90,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import "../tests/harness/preload-data.mjs";
 import { belowFrontier, boutSearch, COMPUTE_METHOD, computeOf, describe, frontierOf, panelOf, pool, ratingHistory, ratingsOf, readRecord } from "../src/app/hub-record.ts";
+import { rowStore } from "../scripts/evaluation-rows.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { gameCommit } from "../research/minds/record.mjs";
 import { fighterId } from "./fighter.mjs";
@@ -89,6 +98,7 @@ import { lapsesRead } from "./lapses.mjs";
 import { LoggedRuns } from "./logged-runs.mjs";
 import { HUB, skillWorkflow } from "./skill.mjs";
 import { BUDGET_HOURS } from "./recipe.mjs";
+import { askReplay } from "./replays.mjs";
 import { errorLine } from "./runs.mjs";
 import { askStepTimes } from "./step-times.mjs";
 
@@ -310,8 +320,10 @@ function environmentIn(cwd) {
 }
 /** Starts the Node script `args` name in `cwd`, a checkout of the repository. */
 const nodeIn = (args, cwd) => spawn(process.execPath, args, { cwd, stdio: ["ignore", "pipe", "pipe"], env: environmentIn(cwd) });
-/** The runs a route starts and logs (`hub/logged-runs.mjs`): a measure, a reading of the step's time. */
+/** The runs a route starts and logs (`hub/logged-runs.mjs`): a measure, a reading of the step's time, kept rows played again. */
 const logged = new LoggedRuns({ root: ROOT, node: nodeIn, queue: run, now });
+/** The rows the main checkout keeps of `evaluation`, by key. */
+const keptRows = (evaluation) => rowStore(evaluation).rows;
 /** The measuring command's arguments for the measure `asked`. */
 const measureArgs = (asked) => ["research/minds/measure.mjs", ...asked.entrants, ...(asked.fits ? ["--fits", asked.fits.join(",")] : []),
   ...(asked.write ? ["--write"] : []), ...(asked.again ? ["--again"] : [])];
@@ -383,6 +395,13 @@ createServer(async (request, response) => {
       const body = await bodyOf(request);
       if (!named(body.by)) return send(response, 400, WHO);
       const answer = askStepTimes(logged, body);
+      return send(response, answer.status, answer.body);
+    }
+    if (request.method === "GET" && path === "/replays") return send(response, 200, logged.running("replays"));
+    if (request.method === "POST" && path === "/replays") {
+      const body = await bodyOf(request);
+      if (!named(body.by)) return send(response, 400, WHO);
+      const answer = askReplay(logged, keptRows, body);
       return send(response, answer.status, answer.body);
     }
     if (request.method === "POST" && path === "/measures") {
