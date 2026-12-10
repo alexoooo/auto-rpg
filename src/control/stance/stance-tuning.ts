@@ -200,7 +200,7 @@ export const STANCE_GAIT: GaitTuning = Object.freeze({ seconds: 0.3, lift: 0.05,
 export function validGaitTuning(value: unknown): value is GaitTuning {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const gait = value as GaitTuning;
-  const keys = ["seconds", "lift", "width", "longest", "reserve", "effort", "clearance", "accel", "crouch", "horizon", "transfer"] as const, optional = ["preswing", "startsToward", "fallsToStart", "stepLength", "steadyAfter", "steadyWithin"] as const;
+  const keys = ["seconds", "lift", "width", "longest", "reserve", "effort", "clearance", "accel", "crouch", "horizon", "transfer"] as const, optional = ["preswing", "startsToward", "fallsToStart", "stepLength", "swingMost", "vaults", "steadyAfter", "steadyWithin"] as const;
   if (Object.keys(gait).some(key => ![...keys, ...optional].some(known => known === key))) return false;
   if (!keys.every(key => Number.isFinite(gait[key]))) return false;
   return gait.seconds > 0 && gait.longest > 0 && gait.accel > 0 && gait.horizon > 0
@@ -213,6 +213,8 @@ export function validGaitTuning(value: unknown): value is GaitTuning {
     && (gait.startsToward === undefined || typeof gait.startsToward === "boolean")
     && (gait.fallsToStart === undefined || typeof gait.fallsToStart === "boolean")
     && (gait.stepLength === undefined || Number.isFinite(gait.stepLength) && gait.stepLength > 0)
+    && (gait.swingMost === undefined || Number.isFinite(gait.swingMost) && gait.swingMost > 0)
+    && (gait.vaults === undefined || typeof gait.vaults === "boolean")
     && (gait.steadyAfter === undefined) === (gait.steadyWithin === undefined)
     && (gait.steadyAfter === undefined || Number.isFinite(gait.steadyAfter) && gait.steadyAfter >= 0 && Number.isFinite(gait.steadyWithin) && gait.steadyWithin! > 0);
 }
