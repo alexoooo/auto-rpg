@@ -163,6 +163,18 @@ steps and walks to about 1.7 m/s straight (`af46f126`, `62c7a814`).
   0.007). Their fastest stayed 1.23 m/s at the diagonals: each landing within `longest` (0.8 of the
   leg) of the bearing sole binds it, lifted 1.38 to 1.41, while their own step-length law asks 0.77
   m (0.87 of the leg) there. *Shown.*
+- **A walk asked past its long steps is paced at their fastest, not handed back its crouch**: the
+  strides asked 1.39 m/s, past their long steps' 1.23, fell back to quick crouched steps for most
+  of their way (knees 41 to 52 degrees); paced at the long steps' fastest, read at the height they
+  stand up to both where the pace is held and where the gate holds them, the 1.39 diagonals held
+  them 52 to 62% of their way, knees 36 to 47, none falling more (cell -0.007 ± 0.042). The gate
+  holding there with the pace read at the crouch's height felled one (cell -0.28 ± 0.26): the pace
+  and the gate must read one fastest. Braking a stop on the long steps felled two, running on to
+  3.5 m/s. Taken once the body travels rather than once it has come up to their pace, the long
+  steps begin a step or two into each walk and hold 92 to 100% of it, stance knee 26.0 pooled and
+  27 to 32 on the 1.39 diagonals, every shape met, none falling more (cell -0.038 ± 0.049); taken
+  from a stand, the first step fell a long step's way before lifting, 0.6 s, and the walks kept
+  their pace worse (cell -0.124 ± 0.058). *Shown.*
 
 ## Standing up
 

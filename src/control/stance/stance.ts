@@ -809,7 +809,8 @@ export function stanceControl(built: ReadBody, tuning: StanceTuning, assist: Ass
       }
       for (const foot of feet) foot.memory.lifted = reading.ends[foot.name]!.touching ? 0 : foot.memory.lifted + dt;
       // Halted, the pace is nought within the step, whatever walk is asked, as if the gait's acceleration had no bound.
-      paceToward(s, stepsOfItself(s, goal) && !goal!.halt ? goal!.walk : null, goal?.heading ?? 0, (goal?.height ?? 0) - s.rise, goal?.halt ? Infinity : dt);
+      // Long steps are paced at the height they stand up to, as the gate reads them (`steadyGait`).
+      paceToward(s, stepsOfItself(s, goal) && !goal!.halt ? goal!.walk : null, goal?.heading ?? 0, (goal?.height ?? 0) + (reading.lengthened ? goal?.lowered ?? 0 : 0) - s.rise, goal?.halt ? Infinity : dt);
       const phasing = chooseStep(s, goal);
       const bearing = bearerOf(s, goal, phasing);
       if (!goal || !state.last || bearing.length !== state.last.length || bearing.some((end) => !state.last!.includes(end))) {

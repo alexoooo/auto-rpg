@@ -324,8 +324,8 @@ const UNSTEADY = new WeakMap<GaitTuning, GaitTuning>();
 /**
  * The gait `gait` steps by now, the walk asked `walk` (none, standing) held in `state.steady` over
  * `dt`: its own, or, until a walk has held within `steadyWithin` of where it was for `steadyAfter`
- * s with the body going at the pace the gait's own steps walk it (its velocity over the ground,
- * smoothed over the time of the step under way and its transfer, within `steadyWithin` of the walk asked, no faster than the gait's `fastestPace` that way facing
+ * s with the body travelling no faster than the gait's own steps walk it (its velocity over the ground,
+ * smoothed over the time of the step under way and its transfer, over `steadyWithin` and within it of the gait's `fastestPace` that way facing
  * `heading` with the hips `hip` over the soles less its crouch, the height its long steps stand up
  * to), the same with no `stepLength` and not vaulting (`vaults`), its
  * steps the gait's quick ones. A body handed the long steps faster than they walk is past what
@@ -337,10 +337,16 @@ const UNSTEADY = new WeakMap<GaitTuning, GaitTuning>();
  * took no long step on six walks of the look; smoothed, they took them on 35 to 49% of commands at
  * 0.5 to 0.9 m/s, none falling. Smoothed over the step under way, not the gait's quick one: a long
  * step's surge, read over 0.38 s, handed the strides at 0.5 m/s their quick steps back about each
- * second. Once steady at a walk its long steps take at its own pace, they hold until the body goes
- * faster than they walk: a long step's surge carried a walk asked 0.5 to 0.9 m/s, and the quick
- * steps it was handed back took it crouched 45 to 70 degrees at the knee. A walk faster than they
- * take keeps the gate: held there, a walk asked 1.39 slowed, surged to 2.1 and fell.
+ * second. Taken once the body travels, and held until it goes faster than they walk, a walk asked
+ * faster paced no faster than they walk (`paceToward`, at the same height). Taken only once the body
+ * had come up to their pace, a walk asked 1.39 m/s took four or five quick crouched steps first;
+ * taken from a stand, the first step, falling to start (`fallsToStart`), fell a long step's way
+ * before it lifted, 0.6 s, and the walks kept their pace worse. A long step's surge carried a
+ * walk asked 0.5 to 0.9 m/s, and the quick steps it was handed back took it crouched 45 to 70
+ * degrees at the knee; a walk asked 1.39 m/s, past their 1.23, fell back to its quick steps for
+ * most of its way, crouched 41 to 52 degrees, and held on them paced at 1.23, 52 to 62% of it,
+ * 36 to 47 degrees. Held at a walk asked faster without its pace held to theirs, one surged to 2.1
+ * m/s and fell.
  */
 export function steadyGait(s: Stance, gait: GaitTuning, walk: readonly [number, number] | null | undefined, heading: number, hip: number, dt: number): GaitTuning {
   const { state } = s, { from, going: v } = state.steady, within = gait.steadyWithin ?? Infinity, now = state.reading.velocity;
@@ -348,9 +354,8 @@ export function steadyGait(s: Stance, gait: GaitTuning, walk: readonly [number, 
   if (Number.isNaN(v[0])) { v[0] = now.x; v[1] = now.z; } else { v[0] += (now.x - v[0]) * share; v[1] += (now.z - v[1]) * share; }
   const going = (): boolean => {
     const p = hypot(walk![0], walk![1]), fastest = p > 0 ? fastestPace(s.feet, walk![0] / p, walk![1] / p, heading, gait, hip - gait.crouch, s.tuning.bend) : 0;
-    if (state.steady.held > gait.steadyAfter! && p <= fastest) return hypot(v[0], v[1]) <= fastest + within;
-    const k = p > 0 ? Math.min(1, fastest / p) : 1;
-    return hypot(walk![0] * k - v[0], walk![1] * k - v[1]) <= within;
+    const speed = hypot(v[0], v[1]);
+    return speed > within && speed <= fastest + within;
   };
   if (!walk) from.fill(NaN);
   else if (!(hypot(walk[0] - from[0], walk[1] - from[1]) <= within) || (gait.stepLength !== undefined && gait.steadyAfter !== undefined && !going())) {
