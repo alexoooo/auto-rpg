@@ -2,5 +2,6 @@
 
 Looks like the motion: no
 
-What the strips show, against how a person does it:
+In the three walk trials (0, 1, 3) the man drops into a deep crouch: thighs about 45 degrees forward, shins slanted back, hips sitting back. His hands are up in front of the chest in a guard and his trunk is roughly upright. But he never steps. The feet stay within about a foot-length of each other under the hips and shuffle in place. A foot lifts only a few centimetres, or slides flat and is set down beside or just behind the other, so there is no stride of 0.4 to 0.6 m and no visible travel in the asked direction (22.5, 112.5 or 337.5 degrees all look the same). The end frames are the same crouch with the feet slightly staggered, so there is no distinct stop. Trial 1 (stood) looks the same as the 'moving' ones. In the turn trial (2) he leaves the guard: arms swing forward and out, and he throws a long running stride with the rear leg kicked up behind. He then twists with knees buckled, pitches over sideways and ends on hands and knees. This is a guard crouch with foot shuffling, not recognisably a fighting walk in the asked direction, and the turn is a lurch into a fall rather than a pivot.
 
+By looker-strides-1209g, through the hub's task man-stance-walk-strides-mxfdvdiq (counted: 31/32 passed, 1 down, value 3.016; in fights not read, its forks against option-tuned-initiative-0.6-958c63: Error: Cannot create a string longer than 0x1fffffe8 characters).
