@@ -69,11 +69,17 @@ function intentOrders({ move, face, gait, walk, lower }: Intent, heading: number
   const kept = { face: { x: sin(face), z: cos(face) }, firm: true as const, ...(gait === undefined ? {} : { gait }), ...(walk ? { walk } : {}),
     ...(lower === undefined ? {} : { lower }) };
   if (move === null || move[0] === 0 && move[1] === 0) return { move: null, ...kept };
-  const [forward, right] = move, s = sin(heading), c = cos(heading);
+  const [forward, right] = move;
+  const s = sin(heading);
+  const c = cos(heading);
   return { move: directMovement(forward * s + right * c, forward * c - right * s), pace: hypot(forward, right), ...kept };
 }
 
-interface ScriptOrdersState { memory: object | null; time: number | null; orders: Orders | null }
+interface ScriptOrdersState {
+  memory: object | null;
+  time: number | null;
+  orders: Orders | null
+}
 
 /**
  * `script`'s orders for `made`'s mind on `body` (`intentOrders`): it decides, `watch` reading first,
@@ -99,12 +105,16 @@ function scriptOrders(state: ScriptOrdersState, script: Script, watch: Watch | u
  * script only where it carries out orders (`treeObeys`).
  */
 export function labActor(context: GameContext, built: BuiltBody, world: World, { mind, assist, experiment, rules }: ActorOptions): Actor | Refused {
-  const GAME = context.catalog, { partOf, treeObeys } = GAME;
+  const GAME = context.catalog;
+  const { partOf, treeObeys } = GAME;
   let input: Driving = {};
   const clock = clockSenses(world);
   const wiring: MindWiring = { name: "lab", rules, orders: (senses) => input.orders?.(senses) ?? null, assist, ...(experiment ? { experiment } : {}),
     senses: () => (input.senses ?? clock)(), contactIdentity: (other) => input.contactIdentity?.(other) ?? null };
-  const own = createMind(GAME, built, world, mind, wiring), skills = own.skills, report = own.report, body = own.body;
+  const own = createMind(GAME, built, world, mind, wiring);
+  const skills = own.skills;
+  const report = own.report;
+  const body = own.body;
   if (!skills || !report || !isCommandedBody(body)) {
     own.body.dispose();
     return { refused: `${partOf(mind).label} runs no skills the Lab can read` };
@@ -114,7 +124,11 @@ export function labActor(context: GameContext, built: BuiltBody, world: World, {
   return {
     state, body, world,
     drive(script, driving = {}) {
-      if (!script) { state.script = null; input = driving; return made; }
+      if (!script) {
+        state.script = null;
+        input = driving;
+        return made;
+      }
       if (!treeObeys(mind)) return { refused: `${partOf(mind).label} carries out no orders, so the Lab cannot give it a script` };
       state.script = { memory: script.state ?? null, time: null, orders: null };
       input = { ...driving, orders: scriptOrders(state.script, script, driving.watch, body, world, skills) };

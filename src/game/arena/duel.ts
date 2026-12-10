@@ -101,7 +101,9 @@ export interface DuelRecipe {
   readonly capSeconds?: number;
   /** The bout's seed, a 32-bit word, each side's mind drawing from its own (`seedOf` with the side); 0 unless given (`boutSeedOf`). */
   readonly seed?: number;
-  /** Each side's steadiness, per cent of its weight, in place of its character's (`AttributeSpec.steadiness`): an experiment's, or a link's. */
+  /**
+   * Each side's steadiness, per cent of its weight, in place of its character's (`AttributeSpec.steadiness`): an experiment's, or a link's.
+   */
   readonly steadiness?: { readonly left: number; readonly right: number };
   /** Each side's haste, per cent over a person's, in place of its character's (`AttributeSpec.haste`): an experiment's, or a link's. */
   readonly haste?: Readonly<Partial<Record<Side, number>>>;
@@ -121,9 +123,14 @@ export interface DuelRecipe {
   readonly entry?: readonly EntryRule[];
   /** What puts a side out, in order (`EndRuleConfig`, `END_RULES`): the game's (`GAME_ENDS`: damage, then the drain) unless given. */
   readonly ends?: readonly EndRuleConfig[];
-  /** Where a side stands at the start, on the floor (x, z, m), and which way it faces (rad, zero facing +z), in place of its level's spawn (`levelSpawn`): a scenario's arrangement. */
+  /**
+   * Where a side stands at the start, on the floor (x, z, m), and which way it faces (rad, zero
+   * facing +z), in place of its level's spawn (`levelSpawn`): a scenario's arrangement.
+   */
   readonly start?: Readonly<Partial<Record<Side, { readonly at?: readonly [number, number]; readonly heading?: number }>>>;
-  /** The Commander that leads a side as a team of one (`teamOfOne`), giving its orders: a drill's. A side named none is left to its mind. */
+  /**
+   * The Commander that leads a side as a team of one (`teamOfOne`), giving its orders: a drill's. A side named none is left to its mind.
+   */
   readonly commanders?: Readonly<Partial<Record<Side, CommanderConfig>>>;
   /** A shove given a side's body once (`Shove`): a drill's. */
   readonly shove?: Shove;
@@ -132,15 +139,24 @@ export interface DuelRecipe {
 /** The seed of a bout of `recipe`: the recipe's, or 0. */
 export const boutSeedOf = (recipe: Pick<DuelRecipe, "seed">): number => recipe.seed ?? 0;
 
-/** What a mind must do to enter a bout of `recipe` (`DuelRecipe.entry`): the recipe's rule, or a fight's; a page with no recipe yet plays a fight. */
+/**
+ * What a mind must do to enter a bout of `recipe` (`DuelRecipe.entry`): the recipe's rule, or a
+ * fight's; a page with no recipe yet plays a fight.
+ */
 export const entryRules = (recipe?: Pick<DuelRecipe, "entry">): readonly EntryRule[] => recipe?.entry ?? FIGHT_ENTRY;
 
-/** Each side's mind in a bout of `recipe`: the recipe's, or its body's holding what it carries there, the recipe's loadout or its model's (`loadoutIn`, `defaultMind`). */
+/**
+ * Each side's mind in a bout of `recipe`: the recipe's, or its body's holding what it carries
+ * there, the recipe's loadout or its model's (`loadoutIn`, `defaultMind`).
+ */
 export const duelMinds = (recipe: Pick<DuelRecipe, "left" | "right" | "minds" | "loadouts">, defaultMind: GameContext["defaultMind"]): Readonly<Record<Side, MindConfig>> =>
   ({ left: recipe.minds?.left ?? defaultMind(recipe.left, recipe.loadouts?.left ?? modelLoadout(recipe.left)),
     right: recipe.minds?.right ?? defaultMind(recipe.right, recipe.loadouts?.right ?? modelLoadout(recipe.right)) });
 
-/** `spec` with each segment `factors` names as stiff as its own surface times its factor, and each place on it as stiff as that place's times the same. */
+/**
+ * `spec` with each segment `factors` names as stiff as its own surface times its factor, and each
+ * place on it as stiff as that place's times the same.
+ */
 function stiffened(spec: BodySpec, factors: Readonly<Record<string, number>>): BodySpec {
   for (const name of Object.keys(factors)) if (!spec.segments.some((segment) => segment.name === name)) throw new Error(`${spec.model} has no segment ${name} to stiffen`);
   return {
@@ -161,7 +177,11 @@ const recipeKey = (recipe: DuelRecipe): string => JSON.stringify(recipe, (_, val
   typeof value === "object" && value !== null && !Array.isArray(value)
     ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)) : value);
 
-/** `side`'s character in `recipe`: the one it names, else its model's own, with the recipe's steadiness, haste and attributes over the model's own, and its skills where the recipe names them. */
+/**
+ * `side`'s character in `recipe`: the one it names, else its model's own, with the recipe's
+ * steadiness, haste and attributes over the model's own, and its skills where the recipe names
+ * them.
+ */
 const duelCharacter = (recipe: DuelRecipe, side: Side) => resolveCharacter({ model: recipe[side], ...(recipe.characters?.[side] ? { character: recipe.characters[side] } : {}), attributes: {
   ...(recipe.steadiness?.[side] !== undefined ? { steadiness: recipe.steadiness[side] } : {}),
   ...(recipe.haste?.[side] !== undefined ? { haste: recipe.haste[side] } : {}), ...recipe.attributes?.[side],
@@ -326,16 +346,20 @@ export class Duel {
     const characters = bySeat((side) => duelCharacter(recipe, side));
     const minds = duelMinds(recipe, defaultMind);
     for (const side of SIDES) {
-      const model = recipe[side], loadout = loadoutIn(recipe, side), config = minds[side];
+      const model = recipe[side];
+      const loadout = loadoutIn(recipe, side);
+      const config = minds[side];
       modelHolding(model, loadout, characters[side].config.attributes);
       const refused = modelRefusal({ model, loadout, attributes: characters[side].config.attributes, skills: characters[side].config.skills }, config, entryRules(recipe));
       if (refused !== null) throw new Error(`the ${side} mind cannot play ${model} carrying ${loadout.left},${loadout.right}: ${refused}`);
     }
     this.world = world;
     this.recipe = Object.freeze({ ...recipe, attributes: Object.freeze({ left: characters.left.config.attributes, right: characters.right.config.attributes }) });
-    const level = recipe.level ?? "open", gap = recipe.gap ?? levelDefinition(level).gap.default;
+    const level = recipe.level ?? "open";
+    const gap = recipe.gap ?? levelDefinition(level).gap.default;
     const spawns = bySeat((side) => {
-      const spawn = levelSpawn(level, side, gap), given = recipe.start?.[side];
+      const spawn = levelSpawn(level, side, gap);
+      const given = recipe.start?.[side];
       if (given?.at !== undefined && !(given.at.length === 2 && given.at.every(Number.isFinite)) || given?.heading !== undefined && !Number.isFinite(given.heading))
         throw new Error(`invalid ${side} start`);
       return { position: given?.at ? [given.at[0], spawn.position[1], given.at[1]] as Vec3 : spawn.position, heading: given?.heading ?? spawn.heading };
@@ -356,7 +380,8 @@ export class Duel {
     this.saved = recordingIdentity(BUILD_IDENTITY, SAVE_PROTOCOL, { recipe: { ...bodily, minds: null }, ...conditions });
     this.rules = rulebook("arena", recipe.rules);
     const enlistments = SIDES.map(side => {
-      const model = recipe[side], config = minds[side];
+      const model = recipe[side];
+      const config = minds[side];
       const enlisting = { id: side, side, spec: duelSpec(recipe, side, characters[side]), at: spawns[side].position, heading: spawns[side].heading, rules: this.rules,
         seed: seedOf(boutSeedOf(recipe), side), phase: phaseOf(SIDES.indexOf(side)),
         ...(recipe.steadinessPercent ? { percent: recipe.steadinessPercent } : {}),
@@ -411,7 +436,10 @@ export class Duel {
     this.watch = lifetime.own(watchBlows(world, SIDES.map((side) => duelists[side]), this.rules, hooks.onBlow));
     const sideState = ({ body, minded, pool }: Duelist): SideState => ({ body: body.state, mind: minded.state, pool: pool.state });
     // Each asked in the sensing phase after the tape's orders, as a page's team is.
-    const led = SIDES.flatMap((side) => { const config = recipe.commanders?.[side]; return config ? [[side, lifetime.own(teamOfOne(this, side, config, context.commanders))] as const] : []; });
+    const led = SIDES.flatMap((side) => {
+      const config = recipe.commanders?.[side];
+      return config ? [[side, lifetime.own(teamOfOne(this, side, config, context.commanders))] as const] : [];
+    });
     this.teams = Object.fromEntries(led);
     this.state = this.fight.stateWith({
       given, tape: [], queued: [],
@@ -425,7 +453,10 @@ export class Duel {
     this.judging = lifetime.own(world.afterStep(() => this.judge()));
     this.shoving = lifetime.own(recipe.shove ? shoveOnCue(world, duelists[recipe.shove.side].built, recipe.shove, this.state.shove!, () => this.clock) : null);
     for (const side of SIDES) hooks.onBuilt?.(duelists[side], duelists[side].built);
-    } catch (error) { lifetime.dispose(); throw error; }
+    } catch (error) {
+      lifetime.dispose();
+      throw error;
+    }
   }
 
   /** Null while the bout is on. */
@@ -491,7 +522,8 @@ export class Duel {
   load(saved: DuelSave, cold: readonly Side[] = []): readonly Side[] {
     // Two bouts of different bodies can have worlds of the same counts, which the physics would take.
     const build = requireRecordingIdentity(saved.identity, this.saved);
-    const fresh = SIDES.filter((side) => cold.includes(side) || saved.shapes[mindPart(side)] !== this.shapes[mindPart(side)]), minds = fresh.map(mindPart);
+    const fresh = SIDES.filter((side) => cold.includes(side) || saved.shapes[mindPart(side)] !== this.shapes[mindPart(side)]);
+    const minds = fresh.map(mindPart);
     const otherwise = Object.keys(this.shapes).find((part) => saved.shapes[part] !== this.shapes[part] && !minds.includes(part));
     if (otherwise !== undefined) throw new Error(`that save's memory of ${otherwise} is built otherwise by this code; it was saved on ${build}`);
     if (fresh.length > 0 && this.steps > 0)

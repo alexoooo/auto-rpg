@@ -39,10 +39,17 @@ export function arenaAttributes(search: string): Readonly<Record<Side, Attribute
   return { left: readAttributes(query, "left"), right: readAttributes(query, "right") };
 }
 
-/** Each contender's skills where its link names them (`left.skills=`, `right.skills=`, `readSkills`); a side it does not name, its character's. */
+/**
+ * Each contender's skills where its link names them (`left.skills=`, `right.skills=`,
+ * `readSkills`); a side it does not name, its character's.
+ */
 export function arenaSkills(search: string): Readonly<Partial<Record<Side, SkillChoices>>> {
-  const query = new URLSearchParams(search), skills: Partial<Record<Side, SkillChoices>> = {};
-  for (const side of SIDES) { const read = readSkills(query, side); if (read !== undefined) skills[side] = read; }
+  const query = new URLSearchParams(search);
+  const skills: Partial<Record<Side, SkillChoices>> = {};
+  for (const side of SIDES) {
+    const read = readSkills(query, side);
+    if (read !== undefined) skills[side] = read;
+  }
   return Object.freeze(skills);
 }
 
@@ -57,7 +64,8 @@ export function readMatchup(search: string): Matchup {
 
 /** The characters a bout's recipe names (`DuelRecipe.characters`): each side's where it is not its model's own. */
 function namedCharacters(matchup: Matchup): Partial<Record<Side, string>> {
-  const models = matchupModels(matchup), named: Partial<Record<Side, string>> = {};
+  const models = matchupModels(matchup);
+  const named: Partial<Record<Side, string>> = {};
   for (const side of SIDES) if (matchup[side] !== modelCharacter(models[side])) named[side] = matchup[side];
   return named;
 }
@@ -71,14 +79,17 @@ export function matchupSearch(search: string, matchup: Matchup): string {
 
 /** Each side's cosmetic choice, independent of the bout's recipe and orders. */
 export function readAppearances(search: string, matchup: Matchup): Readonly<Record<Side, Appearance>> {
-  const [left, right] = (new URLSearchParams(search).get("appearance") ?? "").split(","), models = matchupModels(matchup);
+  const [left, right] = (new URLSearchParams(search).get("appearance") ?? "").split(",");
+  const models = matchupModels(matchup);
   return { left: appearanceFor(models.left, left), right: appearanceFor(models.right, right) };
 }
 
 /** Keep compatible appearances in a shareable address; an ordinary pair needs no extra parameter. */
 export function appearanceSearch(search: string, matchup: Matchup, appearances: Readonly<Record<Side, Appearance>>): string {
-  const query = new URLSearchParams(search), models = matchupModels(matchup);
-  const left = appearanceFor(models.left, appearances.left), right = appearanceFor(models.right, appearances.right);
+  const query = new URLSearchParams(search);
+  const models = matchupModels(matchup);
+  const left = appearanceFor(models.left, appearances.left);
+  const right = appearanceFor(models.right, appearances.right);
   if (left === "default" && right === "default") query.delete("appearance");
   else query.set("appearance", `${left},${right}`);
   return `?${query.toString().replace(/%2C/g, ",")}`;
@@ -102,7 +113,8 @@ export function youSearch(search: string, you: Side | null): string {
 
 /** The hands a link assigns, empty on a fresh setup and the models' own for a named matchup. */
 export function readLoadouts(search: string): Readonly<Record<Side, Loadout>> {
-  const query = new URLSearchParams(search), models = matchupModels(readMatchup(search));
+  const query = new URLSearchParams(search);
+  const models = matchupModels(readMatchup(search));
   const defaults = query.has(MATCHUP_PARAM)
     ? { left: modelLoadout(models.left), right: modelLoadout(models.right) }
     : { left: EMPTY_LOADOUT, right: EMPTY_LOADOUT };
@@ -127,7 +139,10 @@ function readWithin(search: string, key: string, [least, most]: readonly [number
   return Number.isFinite(value) && value >= least && value <= most ? value : undefined;
 }
 
-/** How far apart an address stands the two on `level`, m: `&gap=` where the level lets them (`gapFits`); undefined, and the level's own, for anything else. */
+/**
+ * How far apart an address stands the two on `level`, m: `&gap=` where the level lets them
+ * (`gapFits`); undefined, and the level's own, for anything else.
+ */
 export function readGap(search: string, level: ArenaLevel): number | undefined {
   const gap = readWithin(search, "gap", [-Infinity, Infinity]);
   return gap !== undefined && gapFits(level, gap) ? gap : undefined;
@@ -157,10 +172,15 @@ export function createMatchup(context: GameContext) {
   /** The selectable controllers' names on the page, by id. */
   const CONTROLS: Readonly<Record<Control, string>> = Object.freeze(Object.fromEntries(Object.entries(MINDS).map(([id, mind]) => [id, mind.label])));
 
-  /** Per-side controller choices in a shareable arena recipe: the preset the link names, offered or not; where it names none, the side's default among those offered (`controlsFor`). */
+  /**
+   * Per-side controller choices in a shareable arena recipe: the preset the link names, offered or
+   * not; where it names none, the side's default among those offered (`controlsFor`).
+   */
   function readControls(search: string): Readonly<Record<Side, Control>> {
     const parts = (new URLSearchParams(search).get("control") ?? "").split(",");
-    const models = matchupModels(readMatchup(search)), loadouts = readLoadouts(search), attributes = arenaAttributes(search);
+    const models = matchupModels(readMatchup(search));
+    const loadouts = readLoadouts(search);
+    const attributes = arenaAttributes(search);
     const read = (s: string | undefined, side: Side): Control => {
       const admitted = modelHoldingChecked(models[side], loadouts[side], attributes[side]);
       const choices = controlsFor(models[side], loadouts[side], isRefused(admitted) ? undefined : attributes[side]);
@@ -187,7 +207,8 @@ export function createMatchup(context: GameContext) {
 
   /** The choice a side starts on: its model's own mind (`defaultMind`) where it is offered, else the first offered. */
   function defaultControl(model: BodyModel, loadout: Loadout = EMPTY_LOADOUT): Control {
-    const choices = controlsFor(model, loadout), own = defaultMind(model, loadout);
+    const choices = controlsFor(model, loadout);
+    const own = defaultMind(model, loadout);
     return choices.find((control) => MINDS[control]!.config === own) ?? choices[0]!;
   }
 
@@ -196,8 +217,10 @@ export function createMatchup(context: GameContext) {
    * preset `control=` names, unless the link carries the side's own tree.
    */
   function linkedMind(search: string, side: Side): LinkedMind {
-    const control = readControls(search)[side], preset = MINDS[control]!.config;
-    const model = matchupModels(readMatchup(search))[side], loadout = readLoadouts(search)[side];
+    const control = readControls(search)[side];
+    const preset = MINDS[control]!.config;
+    const model = matchupModels(readMatchup(search))[side];
+    const loadout = readLoadouts(search)[side];
     const admitted = modelHoldingChecked(model, loadout, controlCharacter(control, arenaAttributes(search)[side]));
     const fallback = isRefused(admitted) ? modelHoldingChecked(model, loadout, controlCharacter(control)) : admitted;
     if (isRefused(fallback)) return { config: preset, faults: [fallback.refused] };
@@ -218,14 +241,17 @@ export function createMatchup(context: GameContext) {
     });
   }
 
-  /** The sides' minds as `search` carries them (`linkedMind`), faults and all: a mind with one is refused where it is built, never replaced. */
+  /**
+   * The sides' minds as `search` carries them (`linkedMind`), faults and all: a mind with one is refused where it is built, never replaced.
+   */
   function readMinds(search: string): Readonly<Record<Side, MindConfig>> {
     return { left: linkedMind(search, "left").config, right: linkedMind(search, "right").config };
   }
 
   /** `search` with each side's mind written where it differs from its preset (`writeMind`), and no other. */
   function mindsSearch(search: string, minds: Readonly<Record<Side, MindConfig>>): string {
-    const query = new URLSearchParams(search), controls = readControls(search);
+    const query = new URLSearchParams(search);
+    const controls = readControls(search);
     for (const side of SIDES) {
       const text = writeMind(minds[side]);
       query.delete(mindKey(side));
@@ -244,11 +270,18 @@ export function createMatchup(context: GameContext) {
     return controlName(readControls(search)[side], readMinds(search)[side]);
   }
 
-  /** The bout `search` asks for on `level`, each side's attributes as the page holds them over its mind's character (`controlCharacter`). */
+  /**
+   * The bout `search` asks for on `level`, each side's attributes as the page holds them over its mind's character (`controlCharacter`).
+   */
   function recipeOf(search: string, attributes: Readonly<Record<Side, AttributeOverrides>>, level: ArenaLevel): DuelRecipe {
-    const matchup = readMatchup(search), gap = readGap(search, level), capSeconds = readCap(search), controls = readControls(search);
-    const seed = readSeed(search), skills = arenaSkills(search);
-    const models = matchupModels(matchup), characters = namedCharacters(matchup);
+    const matchup = readMatchup(search);
+    const gap = readGap(search, level);
+    const capSeconds = readCap(search);
+    const controls = readControls(search);
+    const seed = readSeed(search);
+    const skills = arenaSkills(search);
+    const models = matchupModels(matchup);
+    const characters = namedCharacters(matchup);
     return {
       left: models.left, right: models.right, ...(Object.keys(characters).length ? { characters } : {}), level, minds: readMinds(search),
       attributes: { left: controlCharacter(controls.left, attributes.left), right: controlCharacter(controls.right, attributes.right) },

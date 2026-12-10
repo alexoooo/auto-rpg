@@ -91,9 +91,13 @@ const allyId = (i: number): string => `ally-${i}`;
 /** The party's ids with `companions` companions, as its participants carry them: the hero's, then each companion's in turn. */
 export const partyIds = (companions: number): string[] => [HERO_ID, ...Array.from({ length: companions }, (_, i) => allyId(i))];
 
-/** Every body a run of `options` on `map` fields, as its mind is chosen (`DungeonRunOptions.mind`): the hero, the companions, then the enemies. */
+/**
+ * Every body a run of `options` on `map` fields, as its mind is chosen (`DungeonRunOptions.mind`):
+ * the hero, the companions, then the enemies.
+ */
 export function runParticipants(map: DungeonMap, options: Pick<DungeonRunOptions, "hero" | "companions" | "enemy">): Participant[] {
-  const party = [heroOf(options), ...options.companions ?? []], ids = partyIds(party.length - 1);
+  const party = [heroOf(options), ...options.companions ?? []];
+  const ids = partyIds(party.length - 1);
   return [...party.map((model, i): Participant => ({ id: ids[i]!, side: "party", model })),
     ...map.spawns.map((_, i): Participant => ({ id: `enemy-${i}`, side: "enemy", model: enemyAt(map, options, i) }))];
 }
@@ -213,35 +217,45 @@ export interface PreparedDungeonCharacters {
 }
 
 export function prepareDungeonCharacters(map: DungeonMap, options: Pick<DungeonRunOptions, "hero" | "companions" | "enemy" | "attributes" | "skills" | "loadout">): PreparedDungeonCharacters | Refused {
-  const characters = new Map<string, ResolvedCharacter>(), specs = new Map<string, BodySpec>();
+  const characters = new Map<string, ResolvedCharacter>();
+  const specs = new Map<string, BodySpec>();
   for (const participant of runParticipants(map, options)) {
     const skills = options.skills?.(participant) ?? undefined;
     const character = resolveCharacterChecked({ model: participant.model, attributes: options.attributes?.(participant) ?? {}, ...(skills ? { skills } : {}) });
     if (isRefused(character)) return character;
     const spec = withLoadoutChecked(character.spec, options.loadout?.(participant) ?? modelLoadout(participant.model));
     if (isRefused(spec)) return spec;
-    characters.set(participant.id, character); specs.set(participant.id, spec);
+    characters.set(participant.id, character);
+    specs.set(participant.id, spec);
   }
-  const heroModel = heroOf(options), hero = cryptModel(heroModel, characters.get(HERO_ID)!.spec);
+  const heroModel = heroOf(options);
+  const hero = cryptModel(heroModel, characters.get(HERO_ID)!.spec);
   const geometryChanged = (id: string) => {
-    const a = characters.get(id)!.config.attributes; return a.size !== 1 || a.weight !== 1;
+    const a = characters.get(id)!.config.attributes;
+    return a.size !== 1 || a.weight !== 1;
   };
   if (geometryChanged(HERO_ID) && (!walkable(map, map.start, hero.radius, true) || !findPath(map, map.start, map.exit, hero.radius).length))
     return { refused: "Configured hero does not fit the dungeon's start or route to the exit." };
-  const homes = new Map<string, Point>(), occupied = [{ ...map.start, radius: hero.radius }];
+  const homes = new Map<string, Point>();
+  const occupied = [{ ...map.start, radius: hero.radius }];
   const encounters = map.spawns.map((_, i) => cryptModel(enemyAt(map, options, i), characters.get(`enemy-${i}`)!.spec));
   for (const [i, at] of map.spawns.entries()) {
-    const id = `enemy-${i}`, info = encounters[i]!;
+    const id = `enemy-${i}`;
+    const info = encounters[i]!;
     const remaining = map.spawns.slice(i + 1).map((point, k) => ({ ...point, radius: encounters[i + 1 + k]!.radius }));
     const home = geometryChanged(id) ? configuredSpawn(map, at, info.radius, [...occupied, ...remaining]) : at;
     if (isRefused(home)) return home;
-    homes.set(id, home); occupied.push({ ...home, radius: info.radius });
+    homes.set(id, home);
+    occupied.push({ ...home, radius: info.radius });
   }
   const partyTaken = [{ ...map.start, radius: hero.radius }];
   for (const [i, model] of (options.companions ?? []).entries()) {
-    const id = allyId(i), info = cryptModel(model, characters.get(id)!.spec), at = companionSpawn(map, partyTaken, info.radius);
+    const id = allyId(i);
+    const info = cryptModel(model, characters.get(id)!.spec);
+    const at = companionSpawn(map, partyTaken, info.radius);
     if (!at) return { refused: `No floor beside the start for companion ${i + 1}` };
-    partyTaken.push({ ...at, radius: info.radius }); homes.set(id, at);
+    partyTaken.push({ ...at, radius: info.radius });
+    homes.set(id, at);
   }
   return { characters, specs, homes };
 }
@@ -330,12 +344,14 @@ export class DungeonRun {
     this.groundLevel = this.ground((places) => { this.visible = this.sight(places); });
     this.team = createCommander(context.commanders, { level: this.groundLevel }, options.party ?? RUN_COMMANDERS.party);
     this.foes = createCommander(context.commanders, { level: this.ground(() => {}) }, options.enemies ?? RUN_COMMANDERS.enemies);
-    this.state.team = this.team.state; this.state.foes = this.foes.state;
+    this.state.team = this.team.state;
+    this.state.foes = this.foes.state;
     // As the step is prepared, before any body's own hooks, so each body's mind reads this step's orders.
     this.lifetime.own(this.world.prepare(() => this.plan()));
     const run = this;
     const create = (id: string, model: BodyModel, at: Point, side: DungeonActor["side"]): DungeonActor => {
-      const character = characters.get(id)!, info = cryptModel(model, character.spec);
+      const character = characters.get(id)!;
+      const info = cryptModel(model, character.spec);
       const memory: ActorMemory = { outAt: null, home: { ...at }, fighter: null };
       this.state.actors[id] = memory;
       const actor: DungeonActor = {
@@ -351,12 +367,16 @@ export class DungeonRun {
         get limp() { return !this.alive && this.fighter!.body.level !== "full"; },
         get held() { return this.fighter?.body.level === "held"; },
         get vitality() { return this.fighter?.pool.bar() ?? 1; },
-        get target() { const id = run.report(this).target; return id === null ? null : run.actors.find((other) => other.id === id) ?? null; },
+        get target() {
+          const id = run.report(this).target;
+          return id === null ? null : run.actors.find((other) => other.id === id) ?? null;
+        },
         get home() { return memory.home; }, radius: info.radius,
         get navigation() { return this.fighter?.minded.report?.navigation ?? null; },
         get skills() { return (this.fighter?.minded as { readonly skills?: Skills } | undefined)?.skills ?? null; },
       };
-      this.actors.push(actor); return actor;
+      this.actors.push(actor);
+      return actor;
     };
     this.hero = create(HERO_ID, heroOf(options), this.map.start, "party");
     this.party.push(this.hero);
@@ -370,7 +390,10 @@ export class DungeonRun {
     this.visible = this.sight(this.party.map(member => member.home));
     this.lifetime.own({ dispose: () => this.watch?.dispose() });
     completed = true;
-    } finally { if (!completed) { this.watch?.dispose(); this.lifetime.dispose(); } }
+    } finally { if (!completed) {
+      this.watch?.dispose();
+      this.lifetime.dispose();
+    } }
   }
 
   /** Seconds since the run began: the world's clock. */
@@ -406,7 +429,10 @@ export class DungeonRun {
     this.watch?.dispose();
     // The party first: a touch is read from the fighter given first (`watchBlows`), and the party's bodies are the fewer.
     const fighters = [...this.party, ...this.enemies].flatMap((a) => a.fighter ? [a.fighter] : []);
-    this.watch = watchBlows(this.world, fighters, this.rules, (blow) => { this.blows.push(blow); this.options.onBlow?.(blow); });
+    this.watch = watchBlows(this.world, fighters, this.rules, (blow) => {
+      this.blows.push(blow);
+      this.options.onBlow?.(blow);
+    });
     this.state.watch = this.watch.state;
     this.options.onBuilt?.(actor, this.world);
   }
@@ -450,10 +476,12 @@ export class DungeonRun {
    */
   private warm(engine: PhysicsEngine): void {
     const apart = this.options.minds;
-    const made = new Map<BodySpec, Set<MindConfig>>(), world = createWorld(engine, apart ? { minds: apart } : {});
+    const made = new Map<BodySpec, Set<MindConfig>>();
+    const world = createWorld(engine, apart ? { minds: apart } : {});
     try {
       for (const enemy of this.enemies) {
-        const spec = this.specOf(enemy), mind = this.mindOf(enemy);
+        const spec = this.specOf(enemy);
+        const mind = this.mindOf(enemy);
         let minds = made.get(spec);
         if (!minds) made.set(spec, minds = new Set());
         if (minds.has(mind)) continue;
@@ -504,7 +532,8 @@ export class DungeonRun {
 
   /** What the party sees from where its members stand: every member's cells, one set, a cell one member sees not looked at for the next. */
   private sight(from: readonly Point[]): Set<number> {
-    const index = this.sightIndex(), visible = new Set<number>();
+    const index = this.sightIndex();
+    const visible = new Set<number>();
     for (const at of from) reveal(this.map, at, this.explored, 12, index, visible);
     return visible;
   }
@@ -555,9 +584,16 @@ export class DungeonRun {
    * search.
    */
   private ground(look: TeamLevel["look"]): TeamLevel {
-    const map = this.map, routes = new Map<string, number | null>();
+    const map = this.map;
+    const routes = new Map<string, number | null>();
     let asked = -1;
-    this.world.onLoad(() => { this.senses.show(); routes.clear(); asked = -1; this.seeing = null; this.level.refresh(); });
+    this.world.onLoad(() => {
+      this.senses.show();
+      routes.clear();
+      asked = -1;
+      this.seeing = null;
+      this.level.refresh();
+    });
     return {
       sees: (from, to, metres) => canSee(map, from, to, metres, this.sightIndex()),
       look,
@@ -569,7 +605,10 @@ export class DungeonRun {
       open: (door) => map.doors.find((d) => d.id === door)?.open ?? false,
       exit: () => this.explored.has(cellKey(map, map.exit)) ? { x: map.exit.x, z: map.exit.z } : null,
       route: (from, to, radius) => {
-        if (asked !== this.clock) { routes.clear(); asked = this.clock; }
+        if (asked !== this.clock) {
+          routes.clear();
+          asked = this.clock;
+        }
         const key = `${from.x} ${from.z} ${to.x} ${to.z} ${radius}`;
         let metres = routes.get(key);
         if (metres === undefined) routes.set(key, metres = routeLength(map, from, to, radius));

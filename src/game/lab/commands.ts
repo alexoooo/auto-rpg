@@ -35,14 +35,16 @@ export interface Commands {
 
 /** The commands over a square of `area` m from `seed`: each destination inside it and `LEAST_LEG` or more from the last. */
 export function commandsOf(area: number, seed: number): Commands {
-  const random = randomStream(seed), state = { random: random.state, drawn: [] as Command[] };
+  const random = randomStream(seed);
+  const state = { random: random.state, drawn: [] as Command[] };
   const half = area / 2;
   return {
     area, state,
     at(i) {
       while (state.drawn.length <= i) {
         const last = state.drawn[state.drawn.length - 1] ?? { x: 0, z: 0 };
-        let x: number, z: number;
+        let x: number;
+        let z: number;
         do {
           x = (2 * random.next() - 1) * half;
           z = (2 * random.next() - 1) * half;

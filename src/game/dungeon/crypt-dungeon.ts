@@ -59,7 +59,10 @@ function halfSize(kind: CryptRoomKind, pick: Pick): Point {
     case "guard":
     case "burial":
     case "rootbound": return { x: least + pick(spread), z: least + pick(spread) };
-    default: { const never: never = kind; throw new Error(`Unknown kind of crypt room: ${String(never)}`); }
+    default: {
+      const never: never = kind;
+      throw new Error(`Unknown kind of crypt room: ${String(never)}`);
+    }
   }
 }
 
@@ -77,9 +80,11 @@ function carveRoom(floor: Uint8Array, room: Room, kind: CryptRoomKind): void {
 function carveCorridor(floor: Uint8Array, a: Room, b: Room): "x" | "z" {
   const { size, corridorHalf } = CRYPT_LAYOUT;
   const axis = a.centre.z === b.centre.z ? "x" : "z";
-  const low = Math.min(a.centre[axis], b.centre[axis]), high = Math.max(a.centre[axis], b.centre[axis]);
+  const low = Math.min(a.centre[axis], b.centre[axis]);
+  const high = Math.max(a.centre[axis], b.centre[axis]);
   for (let n = low; n <= high; n++) for (let side = -corridorHalf; side <= corridorHalf; side++) {
-    const x = axis === "x" ? n : a.centre.x + side, z = axis === "z" ? n : a.centre.z + side;
+    const x = axis === "x" ? n : a.centre.x + side;
+    const z = axis === "z" ? n : a.centre.z + side;
     floor[z * size + x] = 1;
   }
   return axis;
@@ -94,7 +99,8 @@ function doorCell(room: Room, other: Room, axis: "x" | "z"): Point {
 
 /** The room the most corridors from the first, and the lowest numbered of them if several are. */
 function farthestRoom(adjacency: readonly (readonly number[])[]): number {
-  const corridors: number[] = adjacency.map((_, id) => id === 0 ? 0 : -1), queue = [0];
+  const corridors: number[] = adjacency.map((_, id) => id === 0 ? 0 : -1);
+  const queue = [0];
   for (const id of queue) for (const next of adjacency[id]) if (corridors[next] < 0) {
     corridors[next] = corridors[id] + 1;
     queue.push(next);
@@ -124,7 +130,8 @@ function encounter(map: DungeonMap, room: Room, pick: Pick): Point[] | Refused {
 
 /** Four chambers joined by a seeded spanning tree: three encounters beyond the entrance. */
 export function generateCryptDungeon(seed: number): CryptRoomPlan | Refused {
-  const random = mulberry32(seed), pick: Pick = n => Math.floor(random() * n);
+  const random = mulberry32(seed);
+  const pick: Pick = n => Math.floor(random() * n);
   const { size, first, pitch, variants, companions } = CRYPT_LAYOUT;
 
   // The entrance is a guard room; the other three kinds are shuffled over the other three rooms.
@@ -142,7 +149,8 @@ export function generateCryptDungeon(seed: number): CryptRoomPlan | Refused {
   for (const room of rooms) carveRoom(floor, room, archetypes[room.id].kind);
 
   // The four rooms' ring of neighbours, less one pair: a tree, with a door at each end of every corridor.
-  const ring = [[0, 1], [1, 3], [3, 2], [2, 0]], omitted = pick(ring.length);
+  const ring = [[0, 1], [1, 3], [3, 2], [2, 0]];
+  const omitted = pick(ring.length);
   const map: DungeonMap = { seed: seed >>> 0, size, floor, rooms, doors: [], start: { ...rooms[0].centre }, exit: { ...rooms[0].centre }, spawns: [], obstacles: [] };
   const adjacency: number[][] = rooms.map(() => []);
   for (const [i, [a, b]] of ring.entries()) {

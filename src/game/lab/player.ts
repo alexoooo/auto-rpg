@@ -94,20 +94,30 @@ export function createPlayer({ world, recording }: Stage, changed: (playhead: Pl
     setPaused(on) {
       const live = recording.live();
       switch (playhead.kind) {
-        case "live": if (on) go({ kind: "held", frame: live }); break;
-        case "replaying": if (on) go({ kind: "held", frame: playhead.frame }); break;
+        case "live":
+          if (on) go({ kind: "held", frame: live });
+          break;
+        case "replaying":
+          if (on) go({ kind: "held", frame: playhead.frame });
+          break;
         // Paused, a seek holds where the world has got to; played, the world runs on from there.
-        case "seeking": go(on ? { kind: "held", frame: live } : { kind: "live" }); break;
+        case "seeking":
+          go(on ? { kind: "held", frame: live } : { kind: "live" });
+          break;
         case "held":
           if (!on) go(playhead.frame >= live ? { kind: "live" } : { kind: "replaying", frame: playhead.frame, carry: 0 });
           break;
-        default: { const never: never = playhead; throw new Error(`unknown playhead ${JSON.stringify(never)}`); }
+        default: {
+          const never: never = playhead;
+          throw new Error(`unknown playhead ${JSON.stringify(never)}`);
+        }
       }
     },
     tick(ms, until) {
       if (playhead.kind === "live") world.advance(ms / 1000, Math.ceil(CATCH_UP_MS / step));
       else if (playhead.kind === "replaying") {
-        const carry = Math.min(playhead.carry + ms, CATCH_UP_MS), whole = Math.floor(carry / step);
+        const carry = Math.min(playhead.carry + ms, CATCH_UP_MS);
+        const whole = Math.floor(carry / step);
         const frame = playhead.frame + whole;
         if (frame >= recording.live()) go({ kind: "live" });
         else {
@@ -116,7 +126,10 @@ export function createPlayer({ world, recording }: Stage, changed: (playhead: Pl
         }
       } else if (playhead.kind === "seeking") {
         let { steps } = playhead;
-        while (steps > 0 && clock() < until) { world.step(); steps -= 1; }
+        while (steps > 0 && clock() < until) {
+          world.step();
+          steps -= 1;
+        }
         if (steps === 0) go({ kind: "held", frame: recording.live() });
         else playhead = { kind: "seeking", steps };
       }

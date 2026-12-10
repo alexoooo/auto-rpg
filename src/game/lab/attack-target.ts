@@ -14,7 +14,8 @@ export function strikeActions(context: GameContext, spec: BodySpec, mind: MindCo
 
 /** Anatomical compatibility only: readiness, reach and the planner's choices remain runtime decisions. */
 export function attackTargetWarnings(spec: BodySpec, actions: readonly ActionConfig[], requested: string): readonly string[] {
-  const part = dummyPart(spec, requested), target = dummySpec(spec, part);
+  const part = dummyPart(spec, requested);
+  const target = dummySpec(spec, part);
   if (isRefused(target)) return [target.refused];
   if (!actions.length) return ["No actions are available. Change the loadout."];
   return actions.filter(action => action.regions && !action.regions.some(region => regionSegments(target, region).length > 0))
@@ -27,15 +28,20 @@ export function attackTargetWarnings(spec: BodySpec, actions: readonly ActionCon
  * of its actions can aim at (`regionSegments`); the high part where it names no strikes.
  */
 export function attackTargetPart(context: GameContext, spec: BodySpec, mind: MindConfig): string {
-  const actions = strikeActions(context, spec, mind), parts = dummyParts(spec);
+  const actions = strikeActions(context, spec, mind);
+  const parts = dummyParts(spec);
   if (!actions || parts.length === 0) return spec.marks.high;
-  let chosen = spec.marks.high, most = -1;
+  let chosen = spec.marks.high;
+  let most = -1;
   for (const part of [spec.marks.high, ...parts]) {
     if (!parts.includes(part)) continue;
     const target = dummySpec(spec, part);
     if (isRefused(target)) continue;
     const aimed = actions.filter(action => !action.regions || action.regions.some(region => regionSegments(target, region).length > 0)).length;
-    if (aimed > most) { chosen = part; most = aimed; }
+    if (aimed > most) {
+      chosen = part;
+      most = aimed;
+    }
   }
   return chosen;
 }

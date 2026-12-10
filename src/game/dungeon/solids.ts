@@ -22,19 +22,25 @@ interface DungeonSolid {
  * `physics`, `solids` still says what it would have put there. A crypt run is built on these alone (`DungeonRun`).
  */
 export function dungeonSolids(map: DungeonMap, physics?: PhysicsWorld, opened: (door: Door) => void = () => {}) {
-  const colliders: FixedCollider[] = [], solids: DungeonSolid[] = [];
+  const colliders: FixedCollider[] = [];
+  const solids: DungeonSolid[] = [];
   const box = ({ name, part, centre, size }: Omit<DungeonSolid, "kind">): FixedCollider | null => {
     solids.push({ name, kind: "box", part, centre, size });
     if (!physics) return null;
     const collider = physics.addFixedBox(centre, size);
-    colliders.push(collider); return collider;
+    colliders.push(collider);
+    return collider;
   };
   box({ name: "dungeon slab", part: "slab", centre: [(map.size - 1) / 2, -0.5, (map.size - 1) / 2], size: [map.size, 1, map.size] });
   for (const o of map.obstacles ?? []) box({ name: o.id, part: "obstacle", centre: [o.x, o.height / 2, o.z], size: [o.width, o.height, o.depth] });
   // `wallSurface` draws the walls' outer skin; these are what a body meets.
   for (let z = 0; z < map.size; z++) for (let x = 0; x < map.size;) {
-    if (!boundary(map, x, z)) { x++; continue; }
-    const start = x; while (x < map.size && x - start < 4 && boundary(map, x, z)) x++;
+    if (!boundary(map, x, z)) {
+      x++;
+      continue;
+    }
+    const start = x;
+    while (x < map.size && x - start < 4 && boundary(map, x, z)) x++;
     box({ name: `wall.${z}.${start}`, part: "wall", centre: [(start + x - 1) / 2, WALL_HEIGHT / 2, z], size: [x - start, WALL_HEIGHT, 1] });
   }
   const doors = map.doors.map(d => d.open ? null : box({ name: `door.${d.id}`, part: "door", centre: [d.point.x, 1.25, d.point.z], size: [d.axis === "x" ? 0.35 : 3, 2.5, d.axis === "z" ? 0.35 : 3] }));

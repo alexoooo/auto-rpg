@@ -62,7 +62,8 @@ const infoOf = (scenario: ScenarioId | null): ScenarioInfo | undefined => SCENAR
 
 export const MODELS: readonly { readonly id: HumanoidModel; readonly name: string }[] = HUMANOID_MODELS.map((id) => ({ id, name: modelLabel(id) }));
 /** The hands that hold, and the clothing worn or not, as the loadout names them. */
-export const LAB_HANDS = ["right", "left"] as const, LAB_WORN = ["boots", "armour"] as const;
+export const LAB_HANDS = ["right", "left"] as const;
+export const LAB_WORN = ["boots", "armour"] as const;
 
 /**
  * What each body wears unless the address says: the Character Lab's own default loadout for
@@ -85,7 +86,10 @@ export type LabLoadout = {
   readonly attributes?: AttributeOverrides;
   /** Its character's skills in place of its own (`Character.skills`), an evaluation's fall's; none for its own. */
   readonly skills?: SkillChoices;
-  /** The body's haste, per cent over a person's speed in its legs, in place of its character's (`AttributeSpec.haste`); null is the character's. */
+  /**
+   * The body's haste, per cent over a person's speed in its legs, in place of its character's
+   * (`AttributeSpec.haste`); null is the character's.
+   */
   readonly haste: number | null;
 }
   & Loadout & Readonly<Record<(typeof LAB_WORN)[number], boolean>>;
@@ -168,13 +172,19 @@ export function createLabScenarios(context: GameContext) {
   const attackTargetPart = (spec: BodySpec, mind: MindConfig) => targetPart(context, spec, mind);
 
 
-  /** **Base** (`option-base`), what every scenario but Reach plays unless the address names another mind; it carries out the scenario's orders, or its script made orders (`Actor.drive`). */
+  /**
+   * **Base** (`option-base`), what every scenario but Reach plays unless the address names another
+   * mind; it carries out the scenario's orders, or its script made orders (`Actor.drive`).
+   */
   const LAB_MIND = MINDS["option-base"]!.config;
 
   /** **The Walker** (`walker`), what Reach plays unless the address names another mind that decides for itself; on no other menu. */
   const LAB_WALKER = MINDS.walker!.config;
 
-  /** The mind `scenario` plays unless the address names another: the Walker where it asks its body nothing (`byItself`), Option Mind elsewhere. */
+  /**
+   * The mind `scenario` plays unless the address names another: the Walker where it asks its body
+   * nothing (`byItself`), Option Mind elsewhere.
+   */
   const scenarioMind = (scenario: ScenarioId | null): MindPreset => byItself(scenario) ? MINDS.walker! : MINDS["option-base"]!;
 
   /**
@@ -233,7 +243,8 @@ export function createLabScenarios(context: GameContext) {
     const model = MODELS.find((m) => m.id === query.get("model"))?.id ?? MODELS[0].id;
     const worn = WORN[model];
     const bounded = (key: string, lo: number, hi: number, fallback: number): number => {
-      const text = query.get(key), value = text === null || text.trim() === "" ? NaN : Number(text);
+      const text = query.get(key);
+      const value = text === null || text.trim() === "" ? NaN : Number(text);
       return Number.isFinite(value) && value >= lo && value <= hi ? value : fallback;
     };
     const scenario = SCENARIOS.find((s) => s.id === query.get("scenario"))?.id ?? null;
@@ -305,7 +316,8 @@ export function createLabScenarios(context: GameContext) {
     const shown = new URLSearchParams(viewSearch("", address));
     for (const [key, value] of shown) query.set(key, value);
     if (address.targets !== LAB_TARGETS.count) query.set("targets", String(address.targets));
-    const spec = modelSpec(address.model), part = targetPartOf(spec, address.mind, address.targetPart);
+    const spec = modelSpec(address.model);
+    const part = targetPartOf(spec, address.mind, address.targetPart);
     if (part !== attackTargetPart(spec, address.mind)) query.set("targetPart", part);
     if (address.seed !== LAB_TARGETS.seed) query.set("seed", String(address.seed));
     return `?${query}`;

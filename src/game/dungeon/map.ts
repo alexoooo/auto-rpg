@@ -1,14 +1,41 @@
 import { hypot } from "../../core/math/real.ts";
 
-export interface Point { x: number; z: number }
+export interface Point {
+  x: number;
+  z: number
+}
 /** A room's floor, as inclusive fine-cell bounds; `centre` is a cell a body can stand on. */
-export interface Room { id: number; centre: Point; min: Point; max: Point }
-export interface Door { id: number; point: Point; axis: "x" | "z"; open: boolean }
-export interface DungeonObstacle { id: string; x: number; z: number; width: number; depth: number; height: number; blocksSight: boolean }
+export interface Room {
+  id: number;
+  centre: Point;
+  min: Point;
+  max: Point
+}
+export interface Door {
+  id: number;
+  point: Point;
+  axis: "x" | "z";
+  open: boolean
+}
+export interface DungeonObstacle {
+  id: string;
+  x: number;
+  z: number;
+  width: number;
+  depth: number;
+  height: number;
+  blocksSight: boolean
+}
 export interface DungeonMap {
   obstacles?: readonly DungeonObstacle[];
-  seed: number; size: number; floor: Uint8Array; rooms: Room[]; doors: Door[];
-  start: Point; exit: Point; spawns: Point[];
+  seed: number;
+  size: number;
+  floor: Uint8Array;
+  rooms: Room[];
+  doors: Door[];
+  start: Point;
+  exit: Point;
+  spawns: Point[];
   /** Optional authored/generated encounter metadata; point-only maps retain skeleton enemies. */
   encounters?: readonly { readonly room: number; readonly model: BodyModel; readonly point: Point }[];
 }
@@ -70,7 +97,8 @@ const SIGHT_RIM = 0.498;
  * index never vouches for a sample the map would stop.
  */
 export function sightIndex(map: DungeonMap): SightIndex {
-  const size = map.size, clear = new Uint8Array(size * size);
+  const size = map.size;
+  const clear = new Uint8Array(size * size);
   for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) {
     if (map.floor[z * size + x] !== 1) continue;
     if (map.obstacles?.some(o => o.blocksSight &&
@@ -84,9 +112,14 @@ export function sightIndex(map: DungeonMap): SightIndex {
 
 /** `clearSegment` for sight, its samples the same: one the index vouches for is not read from the map. */
 function clearSight(map: DungeonMap, a: Point, b: Point, index: SightIndex): boolean {
-  const steps = Math.max(1, Math.ceil(distance(a, b) / 0.2)), size = map.size, clear = index.clear;
+  const steps = Math.max(1, Math.ceil(distance(a, b) / 0.2));
+  const size = map.size;
+  const clear = index.clear;
   for (let i = 0; i <= steps; i++) {
-    const x = a.x + (b.x - a.x) * i / steps, z = a.z + (b.z - a.z) * i / steps, cx = Math.round(x), cz = Math.round(z);
+    const x = a.x + (b.x - a.x) * i / steps;
+    const z = a.z + (b.z - a.z) * i / steps;
+    const cx = Math.round(x);
+    const cz = Math.round(z);
     if (cx >= 0 && cz >= 0 && cx < size && cz < size && clear[cz * size + cx] === 1 &&
       Math.abs(x - cx) < SIGHT_RIM && Math.abs(z - cz) < SIGHT_RIM) continue;
     if (!walkable(map, { x, z }, 0, true, true)) return false;
@@ -94,7 +127,9 @@ function clearSight(map: DungeonMap, a: Point, b: Point, index: SightIndex): boo
   return true;
 }
 
-/** Whether `b` is seen from `a`: within `range`, with nothing that stops sight on the line. `index`, the map's own, answers the same faster. */
+/**
+ * Whether `b` is seen from `a`: within `range`, with nothing that stops sight on the line. `index`, the map's own, answers the same faster.
+ */
 export function canSee(map: DungeonMap, a: Point, b: Point, range = 12, index?: SightIndex): boolean {
   return distance(a, b) <= range && (index ? clearSight(map, a, b, index) : clearSegment(map, a, b, 0, true, true));
 }
@@ -109,31 +144,53 @@ export function canSee(map: DungeonMap, a: Point, b: Point, range = 12, index?: 
 export function findPath(map: DungeonMap, from: Point, to: Point, radius: number): Point[] {
   if (!walkable(map, to, radius)) return [];
   if (clearSegment(map, from, to, radius)) return [{ x: to.x, z: to.z }];
-  const start = cellKey(map, from), goal = cellKey(map, to);
+  const start = cellKey(map, from);
+  const goal = cellKey(map, to);
   const point = (key: number) => ({ x: key % map.size, z: Math.floor(key / map.size) });
-  const open = new Set([start]), cost = new Map([[start, 0]]), previous = new Map<number, number>();
+  const open = new Set([start]);
+  const cost = new Map([[start, 0]]);
+  const previous = new Map<number, number>();
   while (open.size) {
-    let current = -1, best = Infinity;
-    for (const key of open) { const score = cost.get(key)! + distance(point(key), to); if (score < best) { best = score; current = key; } }
+    let current = -1;
+    let best = Infinity;
+    for (const key of open) {
+      const score = cost.get(key)! + distance(point(key), to);
+      if (score < best) {
+        best = score;
+        current = key;
+      }
+    }
     if (current === goal) {
-      const reverse = [to]; let key = current;
-      while (key !== start) { reverse.push(point(key)); key = previous.get(key)!; }
-      const raw = reverse.reverse(), result: Point[] = []; let anchor = from;
+      const reverse = [to];
+      let key = current;
+      while (key !== start) {
+        reverse.push(point(key));
+        key = previous.get(key)!;
+      }
+      const raw = reverse.reverse();
+      const result: Point[] = [];
+      let anchor = from;
       for (let i = 0; i < raw.length;) {
         let end = i;
         while (end + 1 < raw.length && clearSegment(map, anchor, raw[end + 1], radius)) end++;
-        result.push(raw[end]); anchor = raw[end]; i = end + 1;
+        result.push(raw[end]);
+        anchor = raw[end];
+        i = end + 1;
       }
       return result;
     }
-    open.delete(current); const p = point(current);
+    open.delete(current);
+    const p = point(current);
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const next = { x: p.x + dx, z: p.z + dz }, key = cellKey(map, next);
+      const next = { x: p.x + dx, z: p.z + dz };
+      const key = cellKey(map, next);
       if (!walkable(map, next, radius)) continue;
       if (!clearSegment(map, p, next, radius) && !(current === start && clearSegment(map, from, next, radius))) continue;
       const candidate = cost.get(current)! + 1;
       if (candidate >= (cost.get(key) ?? Infinity)) continue;
-      cost.set(key, candidate); previous.set(key, current); open.add(key);
+      cost.set(key, candidate);
+      previous.set(key, current);
+      open.add(key);
     }
   }
   return [];
@@ -149,17 +206,28 @@ export function reveal(map: DungeonMap, hero: Point, explored: Set<number>, rang
   for (let z = Math.max(0, Math.floor(hero.z - range)); z <= Math.min(map.size - 1, hero.z + range); z++)
     for (let x = Math.max(0, Math.floor(hero.x - range)); x <= Math.min(map.size - 1, hero.x + range); x++) {
       if (!isFloor(map, x, z) || seen?.has(z * map.size + x)) continue;
-      const p = { x, z }; if (canSee(map, hero, p, range, index)) { const key = cellKey(map, p); visible.add(key); explored.add(key); }
+      const p = { x, z };
+      if (canSee(map, hero, p, range, index)) {
+        const key = cellKey(map, p);
+        visible.add(key);
+        explored.add(key);
+      }
     }
   return visible;
 }
 
-/** The length of the route a body of `radius` walks from `from` to `to` (`findPath`, doors opened on the way), m; null where there is none. */
+/**
+ * The length of the route a body of `radius` walks from `from` to `to` (`findPath`, doors opened on the way), m; null where there is none.
+ */
 export function routeLength(map: DungeonMap, from: Point, to: Point, radius: number): number | null {
   const path = findPath(map, from, to, radius);
   if (path.length === 0) return null;
-  let metres = 0, at = from;
-  for (const point of path) { metres += distance(at, point); at = point; }
+  let metres = 0;
+  let at = from;
+  for (const point of path) {
+    metres += distance(at, point);
+    at = point;
+  }
   return metres;
 }
 

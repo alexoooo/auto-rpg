@@ -33,19 +33,30 @@ export interface TrialTrace {
  * is the same bout.
  */
 export function trialTrace(duel: Duel) {
-  const striker = duel.duelists.left, target = duel.duelists.right;
+  const striker = duel.duelists.left;
+  const target = duel.duelists.right;
   const segmentsOf = (region: Region) => regionSegments(target.built.spec, region).map((name) => target.built.segments.get(name)!).filter(Boolean);
-  let region = MIDDLE, targeted = segmentsOf(region), blowsRead = 0;
+  let region = MIDDLE;
+  let targeted = segmentsOf(region);
+  let blowsRead = 0;
   /** The effectors the striker's actions have used: a contact made with one is struck. */
-  const struckWith = new Set<string>(), at = new Vector3(), centre = new Vector3();
+  const struckWith = new Set<string>();
+  const at = new Vector3();
+  const centre = new Vector3();
   let trace = { target: [] as Vec3[], effectors: [] as { id: number; at: Vec3 }[], aims: [] as Vec3[], contacts: [] as { struck: boolean; at: Vec3 }[] };
   const hook = duel.world.afterStep(() => {
     for (const action of striker.minded.report?.actions ?? []) {
       if (action.target.kind !== "body") continue;
-      if (JSON.stringify(action.target.region) !== JSON.stringify(region)) { region = action.target.region; targeted = segmentsOf(region); }
+      if (JSON.stringify(action.target.region) !== JSON.stringify(region)) {
+        region = action.target.region;
+        targeted = segmentsOf(region);
+      }
       struckWith.add(action.effector);
       const segment = striker.built.segments.get(action.effector);
-      if (segment) { centreOfToRef(segment, at); trace.effectors.push({ id: action.id, at: [at.x, at.y, at.z] }); }
+      if (segment) {
+        centreOfToRef(segment, at);
+        trace.effectors.push({ id: action.id, at: [at.x, at.y, at.z] });
+      }
       if (action.aim) trace.aims.push([action.aim[0], action.aim[1], action.aim[2]]);
     }
     if (targeted.length) {
@@ -56,7 +67,9 @@ export function trialTrace(duel: Duel) {
     }
     const blows = duel.blows;
     for (; blowsRead < blows.length; blowsRead++) {
-      const blow = blows[blowsRead]!, by = blow.sides.find((side) => side.fighter === striker.side), on = blow.sides.find((side) => side.fighter === target.side);
+      const blow = blows[blowsRead]!;
+      const by = blow.sides.find((side) => side.fighter === striker.side);
+      const on = blow.sides.find((side) => side.fighter === target.side);
       if (by && on) trace.contacts.push({ struck: struckWith.has(by.segment), at: [blow.point[0], blow.point[1], blow.point[2]] });
     }
   });

@@ -53,6 +53,11 @@ export function hearRun(run: DungeonRun, heard: (cue: SoundCue) => void): RunHea
         given(id, air(at), at);
       }
     },
-    dispose() { listening.dispose(); touches?.dispose(); touches = null; bodies = []; },
+    dispose() {
+      listening.dispose();
+      touches?.dispose();
+      touches = null;
+      bodies = [];
+    },
   };
 }

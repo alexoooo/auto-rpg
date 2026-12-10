@@ -21,7 +21,12 @@ export function choiceWatch() {
     ended: null as number | null, foes: new Set<string>(), down: null as boolean | null };
   return {
     reset(): void {
-      state.since.clear(); state.offered.clear(); state.picked.clear(); state.ended = null; state.foes.clear(); state.down = null;
+      state.since.clear();
+      state.offered.clear();
+      state.picked.clear();
+      state.ended = null;
+      state.foes.clear();
+      state.down = null;
     },
     /** The person picked among `entries`: their readiness asks for no choice. */
     picked(entries: readonly MenuEntry[]): void { state.picked = new Set(entries.map(choiceKey)); },
@@ -30,16 +35,25 @@ export function choiceWatch() {
       let changed = false;
       const ready = new Set<string>();
       for (const entry of menu) if (entry.readiness.kind === "ready" && orderable(entry)) ready.add(choiceKey(entry));
-      for (const key of [...state.since.keys()]) if (!ready.has(key)) { state.since.delete(key); state.offered.delete(key); }
+      for (const key of [...state.since.keys()]) if (!ready.has(key)) {
+        state.since.delete(key);
+        state.offered.delete(key);
+      }
       for (const key of ready) {
         const since = state.since.get(key) ?? time;
         state.since.set(key, since);
-        if (time - since >= HOLD && !state.offered.has(key)) { state.offered.add(key); changed ||= !state.picked.has(key); }
+        if (time - since >= HOLD && !state.offered.has(key)) {
+          state.offered.add(key);
+          changed ||= !state.picked.has(key);
+        }
       }
       const last = ended.reduce((most, record) => record.ending.kind === "refused" ? most : Math.max(most, record.sequence), state.ended ?? 0);
       if (!first && last > (state.ended ?? 0)) changed = true;
       state.ended = last;
-      for (const entry of menu) if (entry.foe !== null && !state.foes.has(entry.foe)) { state.foes.add(entry.foe); changed ||= !first; }
+      for (const entry of menu) if (entry.foe !== null && !state.foes.has(entry.foe)) {
+        state.foes.add(entry.foe);
+        changed ||= !first;
+      }
       if (!first && down !== state.down) changed = true;
       state.down = down;
       return changed;

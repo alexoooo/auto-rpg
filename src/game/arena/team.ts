@@ -42,9 +42,14 @@ export interface TeamOfOne {
  * raw orders so a reached combat approach can resume without a fresh Commander decision.
  */
 export function teamOfOne(duel: Duel, side: Side, config: CommanderConfig, commanders: CommanderRegistry): TeamOfOne {
-  const commander = createCommander(commanders, { level: OPEN_GROUND }, config), other: Side = otherSide(side);
-  const duelist = duel.duelists[side], { radius, attackMetres } = cryptModel(duelist.model);
-  const at = (of: Side) => { const c = duel.duelists[of].body.physical.centre; return { x: c.x, z: c.z }; };
+  const commander = createCommander(commanders, { level: OPEN_GROUND }, config);
+  const other: Side = otherSide(side);
+  const duelist = duel.duelists[side];
+  const { radius, attackMetres } = cryptModel(duelist.model);
+  const at = (of: Side) => {
+    const c = duel.duelists[of].body.physical.centre;
+    return { x: c.x, z: c.z };
+  };
   const home = at(side);
   const state = { commander: commander.state, orders: null as Orders | null };
   const team: TeamOfOne = {
@@ -65,7 +70,8 @@ export function teamOfOne(duel: Duel, side: Side, config: CommanderConfig, comma
   };
   const leading: Hook = duel.world.sense(() => {
     if (duel.verdict) return;
-    const current = view(), orders = commander.decide(current).orders.get(side);
+    const current = view();
+    const orders = commander.decide(current).orders.get(side);
     if (orders && !sameOrders(state.orders, orders)) state.orders = JSON.parse(JSON.stringify(orders)) as Orders;
     const given = state.orders;
     if (given) duel.order(side, releaseCombatApproach(given, current.members[0]!.at,

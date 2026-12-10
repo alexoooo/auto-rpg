@@ -47,7 +47,10 @@ export function startGaitMeter(built: BuiltBody, world: World): GaitMeter {
   const hook = world.afterStep((dt) => {
     let down = 0;
     for (const { side, segment } of feet) {
-      if (!built.physics.contactsOf(segment.body).some((c) => groundContact(c, 0.5))) { state.off[side] += dt; continue; }
+      if (!built.physics.contactsOf(segment.body).some((c) => groundContact(c, 0.5))) {
+        state.off[side] += dt;
+        continue;
+      }
       down++;
       if (state.off[side] >= AIRBORNE) {
         const p = segment.pose.position;

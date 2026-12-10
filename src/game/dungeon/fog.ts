@@ -28,7 +28,10 @@ export function fogMask(map: DungeonMap, visible: ReadonlySet<number>, explored:
     visible.has(key) ? FOG.visible : explored.has(key) ? FOG.remembered : FOG.unexplored;
   for (let z = 0; z < map.size; z++) for (let x = 0; x < map.size; x++) {
     const key = z * map.size + x;
-    if (map.floor[key] === 1) { into[key] = floorValue(key); continue; }
+    if (map.floor[key] === 1) {
+      into[key] = floorValue(key);
+      continue;
+    }
     let brightest: number = FOG.unexplored;
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++)
       if ((dx || dz) && isFloor(map, x + dx, z + dz)) brightest = Math.max(brightest, floorValue((z + dz) * map.size + x + dx));
@@ -46,8 +49,10 @@ export function fogMask(map: DungeonMap, visible: ReadonlySet<number>, explored:
   // from the surrounding floor, just like a wall; otherwise the column AND its
   // paving disappear as an isolated black square in a completely explored room.
   for(const o of map.obstacles??[])if(o.blocksSight){
-    const minX=Math.max(0,Math.floor(o.x-o.width/2+.5)),maxX=Math.min(map.size-1,Math.floor(o.x+o.width/2+.5));
-    const minZ=Math.max(0,Math.floor(o.z-o.depth/2+.5)),maxZ=Math.min(map.size-1,Math.floor(o.z+o.depth/2+.5));
+    const minX=Math.max(0,Math.floor(o.x-o.width/2+.5));
+    const maxX=Math.min(map.size-1,Math.floor(o.x+o.width/2+.5));
+    const minZ=Math.max(0,Math.floor(o.z-o.depth/2+.5));
+    const maxZ=Math.min(map.size-1,Math.floor(o.z+o.depth/2+.5));
     let brightest=0;
     for(let z=minZ-1;z<=maxZ+1;z++)for(let x=minX-1;x<=maxX+1;x++)
       if(isFloor(map,x,z)&&(x<minX||x>maxX||z<minZ||z>maxZ))brightest=Math.max(brightest,floorValue(z*map.size+x));
@@ -94,7 +99,10 @@ export const CUT_AWAY = Object.freeze({
   foot: Object.freeze([0.1, 0.5] as const),
 });
 
-const smoothstep = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+const smoothstep = (a: number, b: number, v: number) => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
 
 /**
  * The share of a wall's pixels at `at` that the cut-away drops, 0 to `CUT_AWAY.most`, with the camera at `pitch`
@@ -103,8 +111,10 @@ const smoothstep = (a: number, b: number, v: number) => { const t = Math.min(1, 
  */
 export function cutAway(hero: Point, at: { x: number; y: number; z: number }, pitch: number,
   toward: Point = cameraToward(CAMERA_AZIMUTH)): number {
-  const dx = at.x - hero.x, dz = at.z - hero.z;
-  const along = dx * toward.x + dz * toward.z, across = dx * toward.z - dz * toward.x;
+  const dx = at.x - hero.x;
+  const dz = at.z - hero.z;
+  const along = dx * toward.x + dz * toward.z;
+  const across = dx * toward.z - dz * toward.x;
   const up = (at.y - CUT_AWAY.centre) * cos(pitch) - along * sin(pitch);
   const r = hypot(across / CUT_AWAY.across, up / CUT_AWAY.up);
   return CUT_AWAY.most * (1 - smoothstep(CUT_AWAY.soft, 1, r)) * smoothstep(0, CUT_AWAY.ahead, along)
@@ -117,7 +127,10 @@ export function boundary(map: DungeonMap, x: number, z: number): boolean {
 }
 
 export type WallFace = "top" | "x+" | "x-" | "z+" | "z-";
-interface WallQuad { cell: Point; face: WallFace }
+interface WallQuad {
+  cell: Point;
+  face: WallFace
+}
 const SIDE_FACES = Object.freeze([
   { face: "x+", dx: 1, dz: 0 }, { face: "x-", dx: -1, dz: 0 }, { face: "z+", dx: 0, dz: 1 }, { face: "z-", dx: 0, dz: -1 },
 ] as const);

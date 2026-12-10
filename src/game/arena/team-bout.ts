@@ -129,7 +129,8 @@ export class TeamBout {
     if (faults.length) throw new Error(faults.join("; "));
     this.world = world;
     this.recipe = recipe;
-    const level = recipe.level ?? "open", gap = recipe.gap ?? levelDefinition(level).gap.default;
+    const level = recipe.level ?? "open";
+    const gap = recipe.gap ?? levelDefinition(level).gap.default;
     this.rules = rulebook("arena");
     this.fight = new Fight(world, recipe, () => 0);
     const solids = solidSenses(hooks.solids ?? arenaSolids(level));
@@ -138,10 +139,13 @@ export class TeamBout {
     this.senses = lifetime.own(createSenses(world, this.fight.span));
     let order = 0;
     for (const side of SIDES) {
-      const { model, count, mind, loadout } = recipe[side], config = mind ?? defaultMind(model, loadout);
-      const spec = teamSpec(recipe[side]), spawn = levelSpawn(level, side, gap);
+      const { model, count, mind, loadout } = recipe[side];
+      const config = mind ?? defaultMind(model, loadout);
+      const spec = teamSpec(recipe[side]);
+      const spawn = levelSpawn(level, side, gap);
       for (let index = 0; index < count; index++) {
-        const id = memberId(side, index), across = (index - (count - 1) / 2) * TEAM_SPACING;
+        const id = memberId(side, index);
+        const across = (index - (count - 1) / 2) * TEAM_SPACING;
         const at: Vec3 = [spawn.position[0], spawn.position[1], spawn.position[2] + across];
         const member = this.fight.enlist({
           id, side, model, spec, at, heading: spawn.heading, rules: this.rules, seed: seedOf(recipe.seed ?? 0, id), phase: phaseOf(order++),
@@ -168,7 +172,10 @@ export class TeamBout {
     });
     this.judging = lifetime.own(world.afterStep(() => this.fight.judge()));
     for (const member of members) hooks.onBuilt?.(member, member.built);
-    } catch (error) { lifetime.dispose(); throw error; }
+    } catch (error) {
+      lifetime.dispose();
+      throw error;
+    }
   }
 
   /** Every body, the left line's then the right's, each in its line's order. */
@@ -193,7 +200,10 @@ export class TeamBout {
     this.judging.dispose();
     this.watch.dispose();
     this.senses.dispose();
-    for (const member of this.members) { member.body.dispose(); member.built.dispose(); }
+    for (const member of this.members) {
+      member.body.dispose();
+      member.built.dispose();
+    }
   }
 }
 

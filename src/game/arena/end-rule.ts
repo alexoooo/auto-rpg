@@ -15,7 +15,10 @@ import type { DuelRecipe } from "./duel.ts";
 /** An end rule as a recipe names it: its kind (`END_RULES`) and its settings, plain data. */
 export interface EndRuleConfig { readonly kind: string }
 
-/** A side as an end rule reads it: its pool, its life (`Duel.life`), its body, and how long it has been down without a break, s (0 where the bout keeps no such count). */
+/**
+ * A side as an end rule reads it: its pool, its life (`Duel.life`), its body, and how long it has
+ * been down without a break, s (0 where the bout keeps no such count).
+ */
 interface EndContestant {
   readonly pool: Pool;
   readonly life: number;

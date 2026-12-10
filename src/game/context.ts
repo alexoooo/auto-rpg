@@ -7,7 +7,10 @@ import type { Catalog, EntryRule } from "../minds/catalog/catalog.ts";
 import type { TechniquePart } from "../skills/recovery/shared/technique.ts";
 import type { BodySpec, SkillChoices } from "../core/bodies/spec/body.ts";
 
-/** **A body as a mind is asked to play it**: its model, what it carries, and its character's attributes and skills where they are not its model's own. */
+/**
+ * **A body as a mind is asked to play it**: its model, what it carries, and its character's
+ * attributes and skills where they are not its model's own.
+ */
 export interface BodyAsked {
   readonly model: BodyModel;
   readonly loadout: Loadout;

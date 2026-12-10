@@ -18,7 +18,10 @@ function groupAs(attacker: BodySpec, part: string): Omit<WoundSpec, "hp"> {
     case "vital": return { vital: [part], whole: group.whole ? [part] : [], limbs: [] };
     case "trunk": return { vital: [], whole: [], limbs: [] };
     case "limb": return { vital: [], whole: [], limbs: [{ ...group.limb, segments: [part] }] };
-    default: { const never: never = group; throw new Error(`no group ${JSON.stringify(never)}`); }
+    default: {
+      const never: never = group;
+      throw new Error(`no group ${JSON.stringify(never)}`);
+    }
   }
 }
 

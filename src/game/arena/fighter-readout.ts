@@ -73,10 +73,14 @@ function damageReadout(fighter: Fighter, blows: () => readonly LandedBlow[]) {
   const { pool } = fighter;
   const parts = damageDiagram(fighter.built.spec).map(({ name }) => ({ name, limb: pool.limbOf(name), remaining: 1, attached: true, crippled: false, flashUntil: -Infinity }));
   const byName = new Map(parts.map((part) => [part.name, part]));
-  let read = 0, changed = true;
+  let read = 0;
+  let changed = true;
   let snapshot: FighterReading["parts"] = [];
   return { read(): FighterReading["parts"] {
-    if (changed) { snapshot = parts.map(part => ({ ...part })); changed = false; }
+    if (changed) {
+      snapshot = parts.map(part => ({ ...part }));
+      changed = false;
+    }
     return snapshot;
   }, sample(time: number): void {
     const landed = blows();
@@ -90,9 +94,13 @@ function damageReadout(fighter: Fighter, blows: () => readonly LandedBlow[]) {
     const life = pool.bar();
     for (const part of parts) {
       const limb = part.limb === null ? null : pool.limb(part.limb);
-      const remaining = limb ? limb.bar / limb.full : life, attached = pool.attached(part.name), crippled = limb?.crippled ?? false;
+      const remaining = limb ? limb.bar / limb.full : life;
+      const attached = pool.attached(part.name);
+      const crippled = limb?.crippled ?? false;
       if (part.remaining !== remaining || part.attached !== attached || part.crippled !== crippled) {
-        part.remaining = remaining; part.attached = attached; part.crippled = crippled;
+        part.remaining = remaining;
+        part.attached = attached;
+        part.crippled = crippled;
         changed = true;
       }
     }
@@ -128,7 +136,10 @@ function result(record: Ended): string {
     case "lost": return contact ? `${contact} · lost control` : "Lost control";
     case "stalled": return contact ? `${contact} · stalled` : "Stalled";
     case "refused": return "Refused";
-    default: { const never: never = record.ending.kind; throw new Error(`Unknown ending ${never}`); }
+    default: {
+      const never: never = record.ending.kind;
+      throw new Error(`Unknown ending ${never}`);
+    }
   }
 }
 
@@ -146,7 +157,11 @@ const actionLabel = (action: Pick<ActionStatus, "action" | "effector">) => `${ti
  */
 function actionFeed() {
   const state = { entries: [] as FeedEntry[], sequence: 0, time: -Infinity };
-  const reset = () => { state.entries.length = 0; state.sequence = 0; state.time = -Infinity; };
+  const reset = () => {
+    state.entries.length = 0;
+    state.sequence = 0;
+    state.time = -Infinity;
+  };
   const prune = (time: number) => {
     for (let i = state.entries.length - 1; i >= 0; i--) {
       const entry = state.entries[i]!;
@@ -156,7 +171,8 @@ function actionFeed() {
   return { reset,
     sample(report: Pick<MindReport, "actions" | "ended" | "kit"> | undefined, time: number): void {
       if (time < state.time) reset();
-      state.time = time; prune(time);
+      state.time = time;
+      prune(time);
       if (!report) return;
       // The skill an action is by, whose part has its picture: its kit's, else the action's own name.
       const skill = (action: string): string => skillOf(report.kit ?? [], action) ?? action;
@@ -169,18 +185,33 @@ function actionFeed() {
         }
         entry.state = action.phase;
         switch (action.phase) {
-          case "prepare": entry.detail = "Preparing"; break;
-          case "commit": entry.detail = "Executing"; break;
-          case "release": entry.detail = "Recovering"; break;
-          default: { const never: never = action.phase; throw new Error(`Unknown phase ${never}`); }
+          case "prepare":
+            entry.detail = "Preparing";
+            break;
+          case "commit":
+            entry.detail = "Executing";
+            break;
+          case "release":
+            entry.detail = "Recovering";
+            break;
+          default: {
+            const never: never = action.phase;
+            throw new Error(`Unknown phase ${never}`);
+          }
         }
       }
       for (const record of report.ended ?? []) {
         if (record.sequence <= state.sequence) continue;
         state.sequence = record.sequence;
         if (record.ending.kind === "refused") continue;
-        const key = `action:${record.id}`, entry = state.entries.find(row => row.key === key);
-        if (entry) { entry.active = false; entry.time = record.ended; entry.detail = result(record); entry.state = ending(record); }
+        const key = `action:${record.id}`;
+        const entry = state.entries.find(row => row.key === key);
+        if (entry) {
+          entry.active = false;
+          entry.time = record.ended;
+          entry.detail = result(record);
+          entry.state = ending(record);
+        }
         else if (time - record.ended < 6) state.entries.unshift({ key, label: actionLabel(record), skill: skill(record.action), limb: record.effector,
           state: ending(record), detail: result(record), time: record.ended, active: false });
       }
@@ -203,16 +234,23 @@ type FeedLine = ReturnType<ReturnType<typeof actionFeed>["read"]>[number];
  * does not command its body; and whether its mind reports at all.
  */
 export interface FighterReading {
-  /** Each part: the limb it is in (null for none), what is left of that limb's bar or of the body's life, whether it is on, whether its limb is crippled, and until when it flashes. */
+  /**
+   * Each part: the limb it is in (null for none), what is left of that limb's bar or of the body's
+   * life, whether it is on, whether its limb is crippled, and until when it flashes.
+   */
   readonly parts: readonly { readonly name: string; readonly limb: string | null; readonly remaining: number; readonly attached: boolean; readonly crippled: boolean; readonly flashUntil: number }[];
   readonly feed: readonly FeedLine[];
   readonly now: readonly Running[];
   readonly reports: boolean;
 }
 
-/** `fighter`'s damage, by its pool and the blows of `blows`, and its recent actions, sampled after each step (`sample`) and read as its HUD shows them (`read`). */
+/**
+ * `fighter`'s damage, by its pool and the blows of `blows`, and its recent actions, sampled after
+ * each step (`sample`) and read as its HUD shows them (`read`).
+ */
 export function fighterReading(fighter: Combatant, blows: () => readonly LandedBlow[]) {
-  const damage = damageReadout(fighter, blows), history = actionFeed();
+  const damage = damageReadout(fighter, blows);
+  const history = actionFeed();
   return {
     /** Sample at `time`, the bout's s; the actions too where `actions` (a feed stopped samples none). */
     sample(time: number, { actions }: { readonly actions: boolean }): void {

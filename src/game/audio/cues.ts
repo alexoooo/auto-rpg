@@ -5,12 +5,20 @@ import { hypot, square } from "../../core/math/real.ts";
 
 /** The voices a touch has: on bone, on flesh, and on hard equipment. */
 export type SoundKind = "bone" | "body" | "shield";
-export interface SoundPoint { x: number; z: number }
+export interface SoundPoint {
+  x: number;
+  z: number
+}
 /**
  * A sound to play: the pair it is of (`key`), its voice, how loud from 0 to 1, and where. Its
  * voice is a touch's, or `debris`: what a blow took off, scattering (`debrisCues`).
  */
-export interface SoundCue { key: string; kind: SoundKind | "debris"; strength: number; point: SoundPoint }
+export interface SoundCue {
+  key: string;
+  kind: SoundKind | "debris";
+  strength: number;
+  point: SoundPoint
+}
 /**
  * How loud a touch is: its strength is the square root of its energy over `joules`, J, capped at 1,
  * and one weaker than `floor` makes no sound. `joules` is a hard fall's landing, which a club blow
@@ -51,7 +59,10 @@ export function voiceOf(a: Substance, b: Substance): SoundKind {
     case "wood":
     case "metal": return "shield";
     case "stone": throw new Error("stone on stone has no voice: nothing fixed meets something fixed");
-    default: { const never: never = softer; throw new Error(`no voice for a thing of ${String(never)}`); }
+    default: {
+      const never: never = softer;
+      throw new Error(`no voice for a thing of ${String(never)}`);
+    }
   }
 }
 
@@ -126,7 +137,8 @@ export class CueInbox {
  * with distance to nothing at `reach`, and in an arena is whole.
  */
 export function soundPlacement(point: SoundPoint, { listener, toward, dungeon }: { readonly listener: SoundPoint; readonly toward: SoundPoint; readonly dungeon: boolean }) {
-  const dx = point.x - listener.x, dz = point.z - listener.z;
+  const dx = point.x - listener.x;
+  const dz = point.z - listener.z;
   const length = hypot(toward.x, toward.z) || 1;
   return { pan: Math.max(-PLACEMENT.panMost, Math.min(PLACEMENT.panMost, (-dx * toward.z + dz * toward.x) / length / PLACEMENT.panMetres)),
     gain: dungeon ? square(Math.max(0, 1 - hypot(dx, dz) / PLACEMENT.reach)) : 1 };

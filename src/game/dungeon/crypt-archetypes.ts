@@ -3,7 +3,12 @@ import type { CryptPlacement } from "./crypt-plan.ts";
 import { CRYPT_FURNITURE, cryptFurnishing } from "../environment/furniture.ts";
 
 export type CryptRoomKind = "guard" | "burial" | "chapel" | "rootbound";
-export interface CryptArchetype { room: number; kind: CryptRoomKind; variant: number; turn: number }
+export interface CryptArchetype {
+  room: number;
+  kind: CryptRoomKind;
+  variant: number;
+  turn: number
+}
 type Furnishing = keyof typeof CRYPT_FURNITURE;
 
 /**
@@ -68,8 +73,10 @@ const arrangeRootbound: Arrange = (_variant, shift, _room, add) => {
 
 /** A room's furniture: each piece as an obstacle of the map and as a placement of the art, sharing an id. */
 export function cryptFurniture(room: Room, type: CryptArchetype): { obstacles: DungeonObstacle[]; placements: CryptPlacement[] } {
-  const obstacles: DungeonObstacle[] = [], placements: CryptPlacement[] = [];
-  const mirror = type.turn === 0 ? 1 : -1, shift = (type.variant - 1) * CRYPT_ARRANGEMENT.shift;
+  const obstacles: DungeonObstacle[] = [];
+  const placements: CryptPlacement[] = [];
+  const mirror = type.turn === 0 ? 1 : -1;
+  const shift = (type.variant - 1) * CRYPT_ARRANGEMENT.shift;
   const add: Add = (piece, x, z, turn = 0) => {
     const at = { x: room.centre.x + x * mirror, z: room.centre.z + z * mirror };
     const id = `crypt.${room.id}.${piece}.${obstacles.length}`;
@@ -78,11 +85,22 @@ export function cryptFurniture(room: Room, type: CryptArchetype): { obstacles: D
     placements.push(furnishing.placement);
   };
   switch (type.kind) {
-    case "guard": arrangeGuard(type.variant, shift, room, add); break;
-    case "burial": arrangeBurial(type.variant, shift, room, add); break;
-    case "chapel": arrangeChapel(type.variant, shift, room, add); break;
-    case "rootbound": arrangeRootbound(type.variant, shift, room, add); break;
-    default: { const never: never = type.kind; throw new Error(`Unknown kind of crypt room: ${String(never)}`); }
+    case "guard":
+      arrangeGuard(type.variant, shift, room, add);
+      break;
+    case "burial":
+      arrangeBurial(type.variant, shift, room, add);
+      break;
+    case "chapel":
+      arrangeChapel(type.variant, shift, room, add);
+      break;
+    case "rootbound":
+      arrangeRootbound(type.variant, shift, room, add);
+      break;
+    default: {
+      const never: never = type.kind;
+      throw new Error(`Unknown kind of crypt room: ${String(never)}`);
+    }
   }
   return { obstacles, placements };
 }
@@ -90,15 +108,20 @@ export function cryptFurniture(room: Room, type: CryptArchetype): { obstacles: D
 /** One kind of room's look. */
 interface CryptRoomLook {
   /** The odds of a niche in a stretch of wall, of roots on a piece of wall, and of scatter before a niche. */
-  readonly niches: number; readonly roots: number; readonly scatter: number;
+  readonly niches: number;
+  readonly roots: number;
+  readonly scatter: number;
   /** The odds that a cell's paving is first tried as a large slab. */
   readonly largeSlab: number;
   /** Whether its floor is wet under its torches. */
   readonly damp: boolean;
   /** Its torches' colour, their strength, and the strength of the lights that cast its shadows. */
-  readonly color: string; readonly intensity: number; readonly shadow: number;
+  readonly color: string;
+  readonly intensity: number;
+  readonly shadow: number;
   /** The colour its paving's stains take, linear red, green and blue, and how strong they are, 0 to 1. */
-  readonly soil: readonly [number, number, number]; readonly strength: number;
+  readonly soil: readonly [number, number, number];
+  readonly strength: number;
 }
 /** Each kind of room's look, set by eye. */
 export const CRYPT_ROOM_LOOK: Readonly<Record<CryptRoomKind, CryptRoomLook>> = {

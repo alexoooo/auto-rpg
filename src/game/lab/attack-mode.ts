@@ -42,8 +42,11 @@ interface AttackOptions {
  * move by impulses until contact, then give way freely and disappear after a short delay.
  */
 export function startAttack(actor: Actor, options: AttackOptions) {
-  const { world, body } = actor, { built } = body;
-  const random = randomStream(options.seed), spec = dummySpec(built.spec, dummyPart(built.spec, options.targetPart)), rules = rulebook("arena");
+  const { world, body } = actor;
+  const { built } = body;
+  const random = randomStream(options.seed);
+  const spec = dummySpec(built.spec, dummyPart(built.spec, options.targetPart));
+  const rules = rulebook("arena");
   if (isRefused(spec)) return spec;
   return scoped((scope) => {
     const state = { actor: actor.state, wind: null as object | null, random: random.state, targets: [] as TargetState[], selected: null as string | null, next: 0, hits: 0,
@@ -56,7 +59,8 @@ export function startAttack(actor: Actor, options: AttackOptions) {
     scope.own(wind);
     state.wind = wind.state;
     const actorBodies = new Set([...built.segments.values()].map((segment) => segment.body));
-    const velocity = new Vector3(), impulse = new Vector3();
+    const velocity = new Vector3();
+    const impulse = new Vector3();
 
     const spawn = (): boolean => {
       const radius = spec.segments[0]!.shape.kind === "sphere" ? spec.segments[0]!.shape.radius.value : 0;
@@ -66,7 +70,8 @@ export function startAttack(actor: Actor, options: AttackOptions) {
           built.spec.stature.value * (0.5 + 0.4 * random.next()), (random.next() * 2 - 1) * FIELD];
         if ([...actorBodies].some((segment) => segment.gapTo(at) < radius + CLEARANCE)) continue;
         if ([...targets.values()].some(({ dummy }) => Vector3.DistanceSquared(dummy.centre, new Vector3(at[0], at[1], at[2])) < square(2 * radius + CLEARANCE))) continue;
-        const id = `target-${state.next++}`, dummy = hangDummy(world, spec, at, rules);
+        const id = `target-${state.next++}`;
+        const dummy = hangDummy(world, spec, at, rules);
         const angle = random.next() * Math.PI * 2;
         const target: TargetState = { id, direction: [sin(angle), cos(angle)], hit: null };
         state.targets.push(target);
@@ -108,7 +113,8 @@ export function startAttack(actor: Actor, options: AttackOptions) {
       while (state.targets.length < options.count) if (!spawn()) break;
         for (const target of state.targets) {
         if (target.hit !== null) continue;
-        const dummy = targets.get(target.id)!.dummy, at = dummy.centre;
+        const dummy = targets.get(target.id)!.dummy;
+        const at = dummy.centre;
         const segment = dummy.fighter.built.segments.values().next().value!;
         if (at.x > FIELD && target.direction[0] > 0 || at.x < -FIELD && target.direction[0] < 0) target.direction[0] *= -1;
         if (at.z > FIELD && target.direction[1] > 0 || at.z < -FIELD && target.direction[1] < 0) target.direction[1] *= -1;
@@ -121,7 +127,9 @@ export function startAttack(actor: Actor, options: AttackOptions) {
     const contacts = world.afterStep(() => {
       for (const record of skills.report.ledger) if (record.sequence > state.sequence) {
         state.totals.committed += Number(record.committed);
-        state.totals.landed += Number(landed(record)); state.totals.blocked += Number(blocked(record)); state.totals.missed += Number(cleanMiss(record));
+        state.totals.landed += Number(landed(record));
+        state.totals.blocked += Number(blocked(record));
+        state.totals.missed += Number(cleanMiss(record));
         if (record.ending.kind === "refused" || record.ending.kind === "stalled" || record.ending.kind === "interrupted") state.totals[record.ending.kind]++;
         state.sequence = record.sequence;
       }
@@ -134,7 +142,8 @@ export function startAttack(actor: Actor, options: AttackOptions) {
         }
       }
       });
-    scope.own(contacts); scope.own(actor);
+    scope.own(contacts);
+    scope.own(actor);
     return {
       state, skills, report, wind, select,
       // A mind that reports no focus (`MindReport.engagement`) is shown at the target ordered.

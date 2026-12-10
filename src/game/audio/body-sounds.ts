@@ -69,7 +69,12 @@ export function airOf(built: BuiltBody): (at: Vector3) => number {
       .map(({ at }) => new Vector3(at[0] - centre[0], at[1] - centre[1], at[2] - centre[2]));
     return { segment, levers };
   });
-  const turn = new Quaternion(), velocity = new Vector3(), spin = new Vector3(), centre = new Vector3(), lever = new Vector3(), across = new Vector3();
+  const turn = new Quaternion();
+  const velocity = new Vector3();
+  const spin = new Vector3();
+  const centre = new Vector3();
+  const lever = new Vector3();
+  const across = new Vector3();
   return (at) => {
     let fastest = 0;
     at.setAll(0);
@@ -81,7 +86,10 @@ export function airOf(built: BuiltBody): (at: Vector3) => number {
       for (const from of levers) {
         from.applyRotationQuaternionToRef(turn, lever);
         const speed = Vector3.CrossToRef(spin, lever, across).addInPlace(velocity).length();
-        if (speed > fastest) { fastest = speed; centre.addToRef(lever, at); }
+        if (speed > fastest) {
+          fastest = speed;
+          centre.addToRef(lever, at);
+        }
       }
     }
     return fastest;

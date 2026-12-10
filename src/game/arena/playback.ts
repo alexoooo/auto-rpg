@@ -13,9 +13,13 @@ const AFTERMATH_LEVELS = Object.freeze({ wake: 0, rest: 0, company: 0, clear: 0,
  * stopped. Whoever steps the bout stops where it is `done`.
  */
 export function arenaPlayback(duel: Duel, until = Infinity) {
-  const { world } = duel, state = { verdict: null as Verdict | null };
+  const { world } = duel;
+  const state = { verdict: null as Verdict | null };
   const settle = () => {
-    if (!duel.verdict) { state.verdict = null; return; }
+    if (!duel.verdict) {
+      state.verdict = null;
+      return;
+    }
     if (state.verdict === duel.verdict) return;
     state.verdict = duel.verdict;
     const { winner, ending } = state.verdict;

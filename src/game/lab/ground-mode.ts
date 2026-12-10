@@ -48,7 +48,9 @@ export const ROUND_FALLS = 16;
  * When a round's first shove comes, s; how long after a verified stand, or a body back on its
  * feet, the next does; and how long after a shove a body not taken over is counted as not felled.
  */
-const ROUND_FIRST = 1, ROUND_REST = 1, ROUND_UNFELLED = 3;
+const ROUND_FIRST = 1;
+const ROUND_REST = 1;
+const ROUND_UNFELLED = 3;
 /**
  * A shoved start's shove, given at 1 s, is given again with doubled impulse the same way
  * `again` s after the last while the body holds it, at most `most` shoves in all: the target's falls are falls, and a body whose
@@ -63,7 +65,8 @@ const ROUND_DOWN = STAND_CHECK.cap;
 /** Reproducible disturbance parameters, with explicit controls taking precedence over the draw. */
 export function groundShove(address: Pick<LabAddress, "seed" | "ground">) {
   const random = mulberry32(address.seed);
-  const degrees = random() * 360, impulse = 40 + random() * 50;
+  const degrees = random() * 360;
+  const impulse = 40 + random() * 50;
   return { degrees: address.ground.degrees ?? degrees, impulse: address.ground.impulse ?? impulse };
 }
 
@@ -76,7 +79,10 @@ export const targetImpulse = (built: BuiltBody): number => TARGET_SHOVE * [...bu
  */
 type CheckStage = "standing" | "rising" | "holding" | "walking" | "stood" | "fell after verification" | "failed" | "cap";
 
-/** What a stand's verification reads of a body: it, its muscles and world, when its rise has taken it over, and whether its host has it at the end. */
+/**
+ * What a stand's verification reads of a body: it, its muscles and world, when its rise has taken
+ * it over, and whether its host has it at the end.
+ */
 interface Checked {
   readonly body: Pick<CommandedBody, "built" | "muscles">;
   readonly world: World;
@@ -97,7 +103,8 @@ const actorChecked = ({ body, world }: Actor): Checked =>
  * mind: standing, then the walk.
  */
 export function standCheck(checked: Checked, cap: number) {
-  const { body, world } = checked, built = body.built;
+  const { body, world } = checked;
+  const built = body.built;
   const measure = recoveryMeasurement(built, observeBody(built, body.muscles, world, clockSenses(world), { contactPatches: true }));
   const fresh = () => ({ takeover: null as number | null, verifiedAt: null as number | null, verified: null as number | null, quiet: 0,
     walkFrom: null as readonly number[] | null, walked: null as number | null, stage: "standing" as CheckStage, orders: STAND_ORDERS as Orders });
@@ -110,21 +117,35 @@ export function standCheck(checked: Checked, cap: number) {
     reset() { Object.assign(state, fresh()); },
     sample() {
       if (done()) return;
-      if (state.takeover === null && checked.takenOver()) { state.takeover = world.time; state.stage = "rising"; }
+      if (state.takeover === null && checked.takenOver()) {
+        state.takeover = world.time;
+        state.stage = "rising";
+      }
       const reading = measure();
       if (state.takeover !== null && state.verifiedAt === null) {
         state.quiet = reading.ready ? state.quiet + world.dt : 0;
-        if (state.quiet + 1e-9 >= STAND_CHECK.quiet) { state.verifiedAt = world.time; state.verified = world.time - state.takeover; state.stage = "holding"; }
+        if (state.quiet + 1e-9 >= STAND_CHECK.quiet) {
+          state.verifiedAt = world.time;
+          state.verified = world.time - state.takeover;
+          state.stage = "holding";
+        }
       } else if (state.verifiedAt !== null) {
-        if (reading.observation.down) { state.stage = "fell after verification"; state.orders = STAND_ORDERS; return; }
+        if (reading.observation.down) {
+          state.stage = "fell after verification";
+          state.orders = STAND_ORDERS;
+          return;
+        }
         if (world.time - state.verifiedAt + 1e-9 >= STAND_CHECK.standing) {
           state.walkFrom ??= [...reading.observation.centre];
-          state.orders = { ...STAND_ORDERS, move: { kind: "direct", direction: { x: 0, z: 1 } }, pace: STAND_CHECK.pace }; state.stage = "walking";
+          state.orders = { ...STAND_ORDERS, move: { kind: "direct", direction: { x: 0, z: 1 } }, pace: STAND_CHECK.pace };
+          state.stage = "walking";
         }
         if (world.time - state.verifiedAt + 1e-9 >= STAND_CHECK.standing + STAND_CHECK.walking) {
-          const centre = reading.observation.centre, from = state.walkFrom!;
+          const centre = reading.observation.centre;
+          const from = state.walkFrom!;
           state.walked = hypot(centre[0] - from[0], centre[2] - from[2]);
-          state.stage = checked.inCommand() ? "stood" : "failed"; state.orders = STAND_ORDERS;
+          state.stage = checked.inCommand() ? "stood" : "failed";
+          state.orders = STAND_ORDERS;
           return;
         }
       }
@@ -133,8 +154,15 @@ export function standCheck(checked: Checked, cap: number) {
   };
 }
 
-/** One fall of a round: its direction, the time from takeover to a verified stand (null where it failed), and how it ended: not felled, or the check's verdict. */
-interface RoundFall { readonly degrees: number; readonly verified: number | null; readonly end: CheckStage }
+/**
+ * One fall of a round: its direction, the time from takeover to a verified stand (null where it
+ * failed), and how it ended: not felled, or the check's verdict.
+ */
+interface RoundFall {
+  readonly degrees: number;
+  readonly verified: number | null;
+  readonly end: CheckStage
+}
 
 /**
  * Run a placed, dropped or shoved body through its own selected mind and read its ground history.
@@ -147,11 +175,13 @@ export function startGround(actor: Actor, address: LabAddress, options: {
   readonly hears?: (built: BuiltBody) => { dispose(): void };
   readonly cap?: number;
 } = {}) {
-  const { body, world } = actor, target = address.ground.foe ? dummySpec(body.built.spec) : null;
+  const { body, world } = actor;
+  const target = address.ground.foe ? dummySpec(body.built.spec) : null;
   if (isRefused(target)) return target;
   return scoped((scope) => {
     const hub = scope.own(createSenses(world));
-    const environment = groundEnvironment(address.ground.level), fixed = addArenaSolids(world.physics, environment.solids);
+    const environment = groundEnvironment(address.ground.level);
+    const fixed = addArenaSolids(world.physics, environment.solids);
     for (const collider of fixed) scope.own(collider);
     const senses = hub.add({ id: "ground-body", side: "ground-body", built: body.built, out: () => false, down: () => body.commanded.view.down,
       ...(environment.solids.length ? { solids: solidSenses(environment.solids) } : {}) });
@@ -164,7 +194,8 @@ export function startGround(actor: Actor, address: LabAddress, options: {
         ? { ...STAND_ORDERS, move: directMovement(environment.approach.x, environment.approach.z), pace: STAND_CHECK.pace } : check.orders() });
     if (isRefused(driven)) return driven;
     const { skills } = driven;
-    const shoving = shoveBody(body, world, () => skills.report.legs.heading, options.pushed), shove = groundShove(address);
+    const shoving = shoveBody(body, world, () => skills.report.legs.heading, options.pushed);
+    const shove = groundShove(address);
     if (isRefused(shoving)) return shoving;
     scope.own(shoving);
     const wind = startWind(body.built, world, address.ground.gusts ? labGusts(address.model) : CALM, address.seed);
@@ -179,14 +210,18 @@ export function startGround(actor: Actor, address: LabAddress, options: {
       if (address.ground.start !== "shoved") return;
       const held = state.shoved && check.state.takeover === null && !body.commanded.view.down && state.shoves < SHOVED.most && world.time - state.shovedAt! >= SHOVED.again;
       if (!state.shoved && world.time >= SHOVED.first || held) {
-        shoving.shove(shoveImpulse(shove.impulse, state.shoves), shove.degrees); state.shoved = true; state.shovedAt = world.time; state.shoves++;
+        shoving.shove(shoveImpulse(shove.impulse, state.shoves), shove.degrees);
+        state.shoved = true;
+        state.shovedAt = world.time;
+        state.shoves++;
       }
     }));
     scope.own(world.afterStep(() => {
       meter.sample();
       if (address.ground.start === "dropped" && meter.state.from === null && world.time >= 3) state.status = "landed standing";
       if (meter.state.from !== null && meter.state.handback === null && world.time - meter.state.from >= 30 && state.status === "running" && !round) {
-        state.status = "cap"; meter.cap();
+        state.status = "cap";
+        meter.cap();
       }
     }));
     scope.own(world.afterStep(() => {
@@ -197,21 +232,33 @@ export function startGround(actor: Actor, address: LabAddress, options: {
       if ((check.state.takeover !== null && check.done() || unfelled) && state.next === null) {
         state.falls.push({ degrees: state.falls.length * 360 / ROUND_FALLS, verified: check.state.stage === "stood" ? check.state.verified : null, end: check.state.stage });
         state.shovedAt = null;
-        if (state.falls.length >= ROUND_FALLS) { state.status = "round done"; return; }
-        state.next = Infinity; state.verdictAt = world.time;
+        if (state.falls.length >= ROUND_FALLS) {
+          state.status = "round done";
+          return;
+        }
+        state.next = Infinity;
+        state.verdictAt = world.time;
       }
-      if (state.next === Infinity && world.time - state.verdictAt >= ROUND_DOWN && (!commandsBody(body) || body.commanded.view.down)) { state.status = "round ended down"; return; }
+      if (state.next === Infinity && world.time - state.verdictAt >= ROUND_DOWN && (!commandsBody(body) || body.commanded.view.down)) {
+        state.status = "round ended down";
+        return;
+      }
       // The next shove comes once the body is its host's again and on its feet.
       if (state.next === Infinity && commandsBody(body) && !body.commanded.view.down) state.next = world.time + ROUND_REST;
       if (state.next !== null && world.time >= state.next) {
-        state.next = null; state.shovedAt = world.time; check.reset(); meter.beginFall();
+        state.next = null;
+        state.shovedAt = world.time;
+        check.reset();
+        meter.beginFall();
         shoving.shove(roundImpulse, state.falls.length * 360 / ROUND_FALLS);
       }
     }));
     const roundSummary = () => {
-      const stood = state.falls.flatMap((f) => f.verified === null ? [] : [f.verified]), sorted = [...stood].sort((a, b) => a - b);
+      const stood = state.falls.flatMap((f) => f.verified === null ? [] : [f.verified]);
+      const sorted = [...stood].sort((a, b) => a - b);
       // Failures count at the cap, as the target's median counts them.
-      const all = state.falls.map((f) => f.verified ?? STAND_CHECK.cap).sort((a, b) => a - b), middle = all.length >> 1;
+      const all = state.falls.map((f) => f.verified ?? STAND_CHECK.cap).sort((a, b) => a - b);
+      const middle = all.length >> 1;
       return { falls: state.falls.length, of: ROUND_FALLS, stood: stood.length, within: sorted.filter((t) => t <= STAND_CHECK.within).length,
         median: all.length ? (all.length % 2 ? all[middle]! : (all[middle - 1]! + all[middle]!) / 2) : null };
     };
@@ -221,8 +268,13 @@ export function startGround(actor: Actor, address: LabAddress, options: {
       frame: () => ({ ...meter.frame(), level: address.ground.level, status: state.status, check: { ...check.state }, round: round ? roundSummary() : null }),
       shove() {
         // An explicit shove replaces the pending automatic start and its retries; every click is one shove.
-        state.shoved = true; state.shovedAt = world.time; state.shoves = SHOVED.most;
-        meter.beginFall(); check.reset(); state.status = "running"; shoving.shove(shove.impulse, shove.degrees);
+        state.shoved = true;
+        state.shovedAt = world.time;
+        state.shoves = SHOVED.most;
+        meter.beginFall();
+        check.reset();
+        state.status = "running";
+        shoving.shove(shove.impulse, shove.degrees);
       },
       dispose: scope.dispose,
     };

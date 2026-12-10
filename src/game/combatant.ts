@@ -69,7 +69,8 @@ export interface Combatant extends Fighter {
 export function combatantRecordingIdentity(world: Pick<World, "hz" | "actuation" | "delay"> & {
   readonly physics: Pick<World["physics"], "engine" | "revision" | "gravity">;
 }, enlisting: Pick<Enlistment, "id" | "side" | "spec" | "at" | "heading" | "rules" | "steadiness" | "percent" | "recording">): RecordingIdentity {
-  const { id, side, spec, rules } = enlisting, heading = enlisting.heading ?? 0;
+  const { id, side, spec, rules } = enlisting;
+  const heading = enlisting.heading ?? 0;
   if (!Number.isFinite(heading)) throw new Error("invalid combatant heading");
   const assist = steadinessCeiling(enlisting.steadiness ?? spec.attributes.steadiness.value, enlisting.percent ?? steadinessPercent(rules));
   return recordingIdentity(enlisting.recording?.build ?? "", "muscle-sheets/1", {
@@ -94,17 +95,22 @@ export function enlist(world: World, enlisting: Enlistment): Combatant {
   if (enlisting.replay) requireRecordingIdentity(enlisting.replay.identity, identity!);
   const built = buildBody(spec, world, { position: enlisting.at, joints: builtAngles(enlisting.catalog, spec, mind),
     ...(heading ? { rotation: [0, sin(heading / 2), 0, cos(heading / 2)] as const } : {}) });
-  let completed = false, carried = false;
+  let completed = false;
+  let carried = false;
   try {
   const pool = createPool(spec, rules);
   // The mind is made after the senses carry its body; it is asked whether the body is down from the first step.
   let minded: Minded | null = null;
   const sensed = { id, side, built, out: enlisting.out, down: () => minded?.body.down ?? false,
     life: enlisting.life ? () => enlisting.life!(pool) : () => pool.bar() };
-  let source: readonly SolidSense[] | undefined, granted: readonly SolidSense[] | undefined;
+  let source: readonly SolidSense[] | undefined;
+  let granted: readonly SolidSense[] | undefined;
   if (enlisting.solids) Object.defineProperty(sensed, "solids", { enumerable: true, get() {
     const current = typeof enlisting.solids === "function" ? enlisting.solids() : enlisting.solids;
-    if (current !== source) { source = current; granted = current ? solidSenses(current) : undefined; }
+    if (current !== source) {
+      source = current;
+      granted = current ? solidSenses(current) : undefined;
+    }
     return granted;
   } });
   const senses = enlisting.senses.add(sensed);
@@ -120,6 +126,9 @@ export function enlist(world: World, enlisting: Enlistment): Combatant {
   completed = true;
   return { id, side, built, pool, minded, mind, senses, body: minded.body, muscles: minded.body.muscles, sheets };
   } finally {
-    if (!completed) { if (carried) enlisting.senses.remove(id); built.dispose(); }
+    if (!completed) {
+      if (carried) enlisting.senses.remove(id);
+      built.dispose();
+    }
   }
 }

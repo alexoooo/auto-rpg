@@ -29,7 +29,8 @@ export function populateEncounters(map: DungeonMap): Refused | null {
   const rooms = map.rooms.filter(room => !contains(room, map.start) && map.spawns.some(point => contains(room, point)));
   const encounters: NonNullable<DungeonMap["encounters"]>[number][] = [];
   for (const [index, room] of rooms.entries()) {
-    const model = ENCOUNTER_MODELS[index % ENCOUNTER_MODELS.length]!, radius = cryptModel(model).radius;
+    const model = ENCOUNTER_MODELS[index % ENCOUNTER_MODELS.length]!;
+    const radius = cryptModel(model).radius;
     const existing = map.spawns.filter(point => contains(room, point));
     if (model === "skeleton") {
       for (const point of existing) encounters.push({ room: room.id, model, point: { ...point } });

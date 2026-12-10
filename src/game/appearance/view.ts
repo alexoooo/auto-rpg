@@ -30,6 +30,8 @@ export function readViewSettings(search: string, defaults: ViewSettings = DEFAUL
 /** Write the common presentation choices while preserving the screen's other address fields. */
 export function viewSearch(search: string, view: ViewSettings): string {
   const query = new URLSearchParams(search);
-  query.set("view", view.view); query.set("camera", view.camera); query.set("projection", view.projection);
+  query.set("view", view.view);
+  query.set("camera", view.camera);
+  query.set("projection", view.projection);
   return `?${query.toString().replace(/%2C/g, ",")}`;
 }

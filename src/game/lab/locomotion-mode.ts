@@ -189,7 +189,9 @@ function trackScript(track: Track, { top, pace: most, turn, facing }: TrackOptio
   return {
     state,
     decide({ view, report, legs: { envelope } }, dt): Intent {
-      const c = view.stance.centre, v = view.stance.velocity, fastest = Math.min(top ?? fastestOf(envelope, facing), most ?? Infinity);
+      const c = view.stance.centre;
+      const v = view.stance.velocity;
+      const fastest = Math.min(top ?? fastestOf(envelope, facing), most ?? Infinity);
       if (view.time > 0) {
         state.setOff ??= view.time;
         const s = track.nearest(c.x, c.z, state.along);
@@ -216,14 +218,16 @@ function trackScript(track: Track, { top, pace: most, turn, facing }: TrackOptio
         let bend = Infinity;
         const early = LEAD * Math.sqrt(v.x * v.x + v.z * v.z);
         for (let d = 0; d <= early + fastest * fastest / (2 * BRAKE); d += LOOK_STEP) {
-          const k = Math.abs(track.at(state.along + d).curvature), radius = k === 0 ? Infinity : 1 / k;
+          const k = Math.abs(track.at(state.along + d).curvature);
+          const radius = k === 0 ? Infinity : 1 / k;
           const at = Math.min(paceRoundTo(envelope, radius, top), carried(turning, radius));
           bend = Math.min(bend, Math.sqrt(at * at + 2 * BRAKE * Math.max(0, d - early)));
         }
         const corner = Math.max(CORNER_PACE, Math.sqrt(2 * BRAKE * toCorner(track, state.along)));
         // Facing along the track, no faster than its turns carry it round the arc from its heading to the point it aims at.
         if (facing === undefined) {
-          const lag = Math.abs(wrap(toward - report.legs.heading)), reach = Math.sqrt((to.x - c.x) * (to.x - c.x) + (to.z - c.z) * (to.z - c.z));
+          const lag = Math.abs(wrap(toward - report.legs.heading));
+          const reach = Math.sqrt((to.x - c.x) * (to.x - c.x) + (to.z - c.z) * (to.z - c.z));
           const radius = radiusTo(lag, reach);
           bend = Math.min(bend, paceRoundTo(envelope, radius, top), carried(turning, radius));
         }
@@ -241,7 +245,8 @@ function trackScript(track: Track, { top, pace: most, turn, facing }: TrackOptio
       return { move: facing === undefined ? [state.pace, 0] : state.move, face: state.face, guard: NO_COVER, actions: [] };
     },
     frame(time, x, z) {
-      const running = state.setOff === null ? 0 : time - state.setOff, on = track.at(state.along);
+      const running = state.setOff === null ? 0 : time - state.setOff;
+      const on = track.at(state.along);
       const pieces = state.onPiece.flatMap((on, i) => track.lengths[i]! > 0 ? [on.seconds > 0 ? on.metres / on.seconds : null] : []);
       return { along: state.along, travelled: state.travelled, laps: state.laps, lastLap: state.lastLap, pace: state.pace, bending: state.bending, mean: running > 0 ? state.travelled / running : 0, pieces, aim: state.aim,
         off: hypot(x - on.x, z - on.z), leg: null };
@@ -249,7 +254,10 @@ function trackScript(track: Track, { top, pace: most, turn, facing }: TrackOptio
   };
 }
 
-/** The radius of the arc from a heading `lag` rad off the way to a point `reach` m away to that point, m: a half turn or more, the arc of half the reach. */
+/**
+ * The radius of the arc from a heading `lag` rad off the way to a point `reach` m away to that
+ * point, m: a half turn or more, the arc of half the reach.
+ */
 function radiusTo(lag: number, reach: number): number {
   return lag === 0 ? Infinity : reach / (2 * (lag < Math.PI / 2 ? sin(lag) : 1));
 }
@@ -268,7 +276,9 @@ function commandsScript(commands: Commands, { top }: { readonly top?: number } =
     state,
     decide({ view, report, legs: { envelope } }): Intent {
       if (view.time <= 0) return stand();
-      const c = view.stance.centre, v = view.stance.velocity, dt = state.last === null ? 0 : view.time - state.last;
+      const c = view.stance.centre;
+      const v = view.stance.velocity;
+      const dt = state.last === null ? 0 : view.time - state.last;
       state.last = view.time;
       if (state.standUntil !== null) {
         if (view.time < state.standUntil) return stand();
@@ -278,7 +288,10 @@ function commandsScript(commands: Commands, { top }: { readonly top?: number } =
         state.legFrom = view.time;
       }
       state.walked += dt;
-      const to = commands.at(state.index), dx = to.x - c.x, dz = to.z - c.z, d = Math.sqrt(dx * dx + dz * dz);
+      const to = commands.at(state.index);
+      const dx = to.x - c.x;
+      const dz = to.z - c.z;
+      const d = Math.sqrt(dx * dx + dz * dz);
       const length = hypot(to.x - state.from[0], to.z - state.from[1]);
       state.progress = Math.max(0, Math.min(length, length - d));
       if (d < ARRIVED) {
@@ -291,8 +304,10 @@ function commandsScript(commands: Commands, { top }: { readonly top?: number } =
         state.bending = false;
         return stand();
       }
-      const fastest = top ?? fastestOf(envelope, undefined), toward = atan2(dx, dz);
-      // Braking to arrive at the corner's pace, from `LEAD` early at the body's own speed; no faster than its turns carry it round to the destination.
+      const fastest = top ?? fastestOf(envelope, undefined);
+      const toward = atan2(dx, dz);
+      // Braking to arrive at the corner's pace, from `LEAD` early at the body's own speed; no
+      // faster than its turns carry it round to the destination.
       const early = LEAD * Math.sqrt(v.x * v.x + v.z * v.z);
       const arrive = Math.sqrt(CORNER_PACE * CORNER_PACE + 2 * BRAKE * Math.max(0, d - ARRIVED - early));
       const turning = paceRoundTo(envelope, radiusTo(Math.abs(wrap(toward - report.legs.heading)), d), top);
@@ -304,7 +319,9 @@ function commandsScript(commands: Commands, { top }: { readonly top?: number } =
     frame(_time, x, z) {
       const to = commands.at(state.index);
       // Off the straight from where it set off to the destination, m.
-      const ux = to.x - state.from[0], uz = to.z - state.from[1], length = hypot(ux, uz);
+      const ux = to.x - state.from[0];
+      const uz = to.z - state.from[1];
+      const length = hypot(ux, uz);
       const off = length === 0 ? hypot(x - state.from[0], z - state.from[1]) : Math.abs((x - state.from[0]) * uz - (z - state.from[1]) * ux) / length;
       return { along: state.progress, travelled: state.done + state.progress, laps: state.reached, lastLap: state.lastLeg, pace: state.pace, bending: state.bending,
         mean: state.walked > 0 ? (state.done + state.progress) / state.walked : 0, pieces: [], aim: [to.x, to.z], off, leg: { from: state.from, to: [to.x, to.z], index: state.index } };
@@ -339,7 +356,8 @@ export function startLocomotion(actor: Actor, course: Track | Commands, { top, f
   if (isRefused(blowing)) return blowing;
   const meter = startGaitMeter(body.built, world);
   const frame = (): LocomotionFrame => {
-    const s = body.commanded.view.stance, time = body.commanded.view.time;
+    const s = body.commanded.view.stance;
+    const time = body.commanded.view.time;
     return {
       ...script.frame(time, s.centre.x, s.centre.z), time, heading: report.legs.heading, fallen: body.commanded.view.down, walking: report.legs.pace ?? 0,
       speed: hypot(s.velocity.x, s.velocity.z), gait: meter.reading(), wind: blowing.state.force, gusts: blowing.state.count,
@@ -349,6 +367,10 @@ export function startLocomotion(actor: Actor, course: Track | Commands, { top, f
     state: { actor: actor.state, gait: meter.state, wind: blowing.state }, body, frame,
     get wind() { return blowing.settings; },
     set wind(settings) { blowing.settings = settings; },
-    dispose: () => { meter.dispose(); blowing.dispose(); actor.dispose(); },
+    dispose: () => {
+      meter.dispose();
+      blowing.dispose();
+      actor.dispose();
+    },
   };
 }

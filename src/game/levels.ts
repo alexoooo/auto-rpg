@@ -29,12 +29,17 @@ export interface LevelAsk {
   readonly waiting: boolean;
 }
 
-/** A fight's distances. Each pair is a line to cross coming and a farther one going, so a body on a line is not held and let go by turns. */
+/**
+ * A fight's distances. Each pair is a line to cross coming and a farther one going, so a body on a line is not held and let go by turns.
+ */
 export interface LevelRule {
   /** A held body in the fight is let go with a foe nearer than `wake`, m, and a waiting one is held with every foe beyond `rest`. */
   readonly wake: number;
   readonly rest: number;
-  /** The same two for a body going somewhere, m: a held body is let go with one nearer than `company`, and held with every one beyond `clear`. */
+  /**
+   * The same two for a body going somewhere, m: a held body is let go with one nearer than
+   * `company`, and held with every one beyond `clear`.
+   */
   readonly company: number;
   readonly clear: number;
   /** How long a body out of the fight lies loose before it may be held, s: long enough for its fall to end. */
@@ -43,7 +48,8 @@ export interface LevelRule {
 
 /** The ground distance between two places, m. */
 const apart = (a: LevelAsk["at"], b: LevelAsk["at"]): number => {
-  const x = a.x - b.x, z = a.z - b.z;
+  const x = a.x - b.x;
+  const z = a.z - b.z;
   return Math.sqrt(x * x + z * z);
 };
 
@@ -68,7 +74,8 @@ function near(at: LevelAsk["at"], side: string, fighting: boolean, self: LevelAs
 /** Each body's level, in `bodies`' order. */
 export function levelsOf(bodies: readonly LevelAsk[], rule: LevelRule): BodyLevel[] {
   return bodies.map((body) => {
-    const fighting = body.out === null, held = body.level === "held";
+    const fighting = body.out === null;
+    const held = body.level === "held";
     const idle = fighting ? body.waiting : body.out! >= rule.settle;
     const nearby = near(body.at, body.side, fighting, body, bodies, held ? rule.company : rule.clear, held ? rule.wake : rule.rest);
     return idle && !nearby ? "held" : fighting ? "full" : "limp";
