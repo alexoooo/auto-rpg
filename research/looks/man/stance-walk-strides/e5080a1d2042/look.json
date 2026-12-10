@@ -485,59 +485,59 @@
    "frames": [
     {
      "time": 0.008,
-     "stage": "walk:on its feet"
+     "stage": "walk:told to stand"
     },
     {
      "time": 0.108,
-     "stage": "walk:on its feet"
+     "stage": "walk:told to stand"
     },
     {
-     "time": 0.808,
-     "stage": "walk:on its feet"
+     "time": 0.908,
+     "stage": "walk:told to stand"
     },
     {
-     "time": 1.525,
-     "stage": "walk:on its feet"
+     "time": 1.008,
+     "stage": "walk:travelling"
     },
     {
-     "time": 2.233,
-     "stage": "walk:on its feet"
+     "time": 1.833,
+     "stage": "walk:travelling"
     },
     {
-     "time": 2.95,
-     "stage": "walk:on its feet"
+     "time": 2.65,
+     "stage": "walk:travelling"
     },
     {
-     "time": 3.675,
-     "stage": "walk:on its feet"
+     "time": 3.458,
+     "stage": "walk:travelling"
     },
     {
-     "time": 4.375,
-     "stage": "walk:on its feet"
+     "time": 4.275,
+     "stage": "walk:travelling"
     },
     {
-     "time": 5.075,
-     "stage": "walk:on its feet"
+     "time": 5.008,
+     "stage": "walk:told to stand"
     },
     {
-     "time": 5.775,
-     "stage": "walk:on its feet"
+     "time": 5.108,
+     "stage": "walk:told to stand"
     },
     {
-     "time": 6.475,
-     "stage": "walk:on its feet"
+     "time": 5.908,
+     "stage": "walk:told to stand"
     },
     {
-     "time": 7.175,
-     "stage": "walk:on its feet"
+     "time": 6.708,
+     "stage": "walk:told to stand"
     },
     {
-     "time": 7.875,
-     "stage": "walk:on its feet"
+     "time": 7.508,
+     "stage": "walk:told to stand"
     },
     {
-     "time": 8.575,
-     "stage": "walk:on its feet"
+     "time": 8.308,
+     "stage": "walk:told to stand"
     }
    ]
   },
@@ -562,59 +562,59 @@
    "frames": [
     {
      "time": 0.008,
-     "stage": "walk:on its feet"
+     "stage": "walk:told to stand"
     },
     {
      "time": 0.108,
-     "stage": "walk:on its feet"
+     "stage": "walk:told to stand"
     },
     {
-     "time": 0.808,
-     "stage": "walk:on its feet"
+     "time": 0.908,
+     "stage": "walk:told to stand"
     },
     {
-     "time": 1.525,
-     "stage": "walk:on its feet"
+     "time": 1.008,
+     "stage": "walk:travelling"
     },
     {
-     "time": 2.233,
-     "stage": "walk:on its feet"
+     "time": 1.833,
+     "stage": "walk:travelling"
     },
     {
-     "time": 2.95,
-     "stage": "walk:on its feet"
+     "time": 2.65,
+     "stage": "walk:travelling"
     },
     {
-     "time": 3.675,
-     "stage": "walk:on its feet"
+     "time": 3.458,
+     "stage": "walk:travelling"
     },
     {
-     "time": 4.375,
-     "stage": "walk:on its feet"
+     "time": 4.275,
+     "stage": "walk:travelling"
     },
     {
-     "time": 5.075,
-     "stage": "walk:on its feet"
+     "time": 5.008,
+     "stage": "walk:told to stand"
     },
     {
-     "time": 5.775,
-     "stage": "walk:on its feet"
+     "time": 5.108,
+     "stage": "walk:told to stand"
     },
     {
-     "time": 6.475,
-     "stage": "walk:on its feet"
+     "time": 5.908,
+     "stage": "walk:told to stand"
     },
     {
-     "time": 7.175,
-     "stage": "walk:on its feet"
+     "time": 6.708,
+     "stage": "walk:told to stand"
     },
     {
-     "time": 7.875,
-     "stage": "walk:on its feet"
+     "time": 7.508,
+     "stage": "walk:told to stand"
     },
     {
-     "time": 8.575,
-     "stage": "walk:on its feet"
+     "time": 8.308,
+     "stage": "walk:told to stand"
     }
    ]
   },
@@ -638,27 +638,31 @@
    "frames": [
     {
      "time": 0.008,
-     "stage": "walk:on its feet"
+     "stage": "walk:told to stand"
     },
     {
      "time": 0.108,
-     "stage": "walk:on its feet"
+     "stage": "walk:told to stand"
     },
     {
-     "time": 1.417,
-     "stage": "walk:on its feet"
+     "time": 1.008,
+     "stage": "walk:travelling"
     },
     {
-     "time": 2.75,
-     "stage": "walk:on its feet"
+     "time": 1.625,
+     "stage": "walk:travelling"
     },
     {
-     "time": 4.075,
-     "stage": "walk:on its feet"
+     "time": 3.058,
+     "stage": "walk:travelling"
     },
     {
-     "time": 5.375,
-     "stage": "walk:on its feet"
+     "time": 4.475,
+     "stage": "walk:travelling"
+    },
+    {
+     "time": 5.875,
+     "stage": "walk:travelling"
     },
     {
      "time": 6.65,
@@ -666,30 +670,26 @@
     },
     {
      "time": 6.658,
-     "stage": "walk:on its feet"
-    },
-    {
-     "time": 6.758,
-     "stage": "walk:on its feet"
+     "stage": "walk:travelling"
     },
     {
      "time": 7.042,
      "stage": "walk:down"
     },
     {
-     "time": 8.142,
+     "time": 7.442,
      "stage": "walk:down"
     },
     {
-     "time": 9.442,
+     "time": 8.842,
      "stage": "walk:down"
     },
     {
-     "time": 10.742,
+     "time": 10.242,
      "stage": "walk:down"
     },
     {
-     "time": 12.042,
+     "time": 11.642,
      "stage": "walk:down"
     }
    ]
@@ -715,59 +715,59 @@
    "frames": [
     {
      "time": 0.008,
-     "stage": "walk:on its feet"
+     "stage": "walk:told to stand"
     },
     {
      "time": 0.108,
-     "stage": "walk:on its feet"
+     "stage": "walk:told to stand"
     },
     {
-     "time": 0.808,
-     "stage": "walk:on its feet"
+     "time": 0.908,
+     "stage": "walk:told to stand"
     },
     {
-     "time": 1.525,
-     "stage": "walk:on its feet"
+     "time": 1.008,
+     "stage": "walk:travelling"
     },
     {
-     "time": 2.233,
-     "stage": "walk:on its feet"
+     "time": 1.833,
+     "stage": "walk:travelling"
     },
     {
-     "time": 2.95,
-     "stage": "walk:on its feet"
+     "time": 2.65,
+     "stage": "walk:travelling"
     },
     {
-     "time": 3.675,
-     "stage": "walk:on its feet"
+     "time": 3.458,
+     "stage": "walk:travelling"
     },
     {
-     "time": 4.375,
-     "stage": "walk:on its feet"
+     "time": 4.275,
+     "stage": "walk:travelling"
     },
     {
-     "time": 5.075,
-     "stage": "walk:on its feet"
+     "time": 5.008,
+     "stage": "walk:told to stand"
     },
     {
-     "time": 5.775,
-     "stage": "walk:on its feet"
+     "time": 5.108,
+     "stage": "walk:told to stand"
     },
     {
-     "time": 6.475,
-     "stage": "walk:on its feet"
+     "time": 5.908,
+     "stage": "walk:told to stand"
     },
     {
-     "time": 7.175,
-     "stage": "walk:on its feet"
+     "time": 6.708,
+     "stage": "walk:told to stand"
     },
     {
-     "time": 7.875,
-     "stage": "walk:on its feet"
+     "time": 7.508,
+     "stage": "walk:told to stand"
     },
     {
-     "time": 8.575,
-     "stage": "walk:on its feet"
+     "time": 8.308,
+     "stage": "walk:told to stand"
     }
    ]
   }
