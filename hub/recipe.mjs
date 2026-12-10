@@ -221,7 +221,7 @@ export function nextOf(id, step, stages, { holder = null, fights, trade, error =
   // The hub stops no task and reverts nothing, so a run of changes short of the best is said here, where the next one is chosen.
   const back = best ? `. The code as it stands made no progress on the task's best, ${best.commit.slice(0, 9)}${best.fights?.gap === undefined ? "" : ` (${best.fights.gap >= 0 ? "+" : ""}${best.fights.gap} ± ${best.fights.se} in fights)`}: `
     + "go back to that code first (git revert, reported as a change; a code measured before is not measured again), unless the change you make next needs this one under it, and then say in its note why" : "";
-  const change = (why) => ({ who: "you", say: `${why}${back}. Make one change you can say in a sentence, commit it on main, and report it`,
+  const change = (why) => ({ who: "you", say: `${why}${back}. Make one change you can say in a sentence, commit it on main when no task is being measured or a measure has just begun (GET /tasks: a commit moves every task's code, and a measure under way is begun again), and report it`,
     call: post("result", { commit: "<its hash>", note: "<what it changes and why>" }) });
   const yours = (next) => holder ? next : { ...next, say: `take it, then: ${next.say}`, call: post("take"), then: next.call };
   if (step === "closed") return { who: "none", say: "it is closed", call: null };
