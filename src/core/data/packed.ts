@@ -11,7 +11,9 @@
  */
 
 /** The column a number goes to: the shape holds this in its place. */
-const INT = 0, SINGLE = 1, DOUBLE = 2;
+const INT = 0;
+const SINGLE = 1;
+const DOUBLE = 2;
 
 const padded = (bytes: number): number => Math.ceil(bytes / 8) * 8;
 
@@ -32,7 +34,8 @@ export function pack(value: unknown): Uint8Array {
     return column;
   }));
   const lengths = [shape.length, columns[INT].length, columns[SINGLE].length, columns[DOUBLE].length] as const;
-  const at = layout(...lengths), buffer = new ArrayBuffer(at[4]);
+  const at = layout(...lengths);
+  const buffer = new ArrayBuffer(at[4]);
   new Uint32Array(buffer, 0, 4).set(lengths);
   new Uint8Array(buffer).set(shape, at[0]);
   new Int32Array(buffer, at[1], columns[INT].length).set(columns[INT]);

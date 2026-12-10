@@ -34,8 +34,11 @@ export function loadData(keys: Iterable<DataKey>, loaders: DataLoaders): Promise
     if (!pending) {
       const load = loaders[key];
       if (!load) throw new Error(`mind data ${JSON.stringify(key)} has no registered loader`);
-      pending = load().then(
-        (data) => { loaded.set(key, deepFreeze(data)); if (load.identity) identities.set(key, load.identity); })
+      pending = load()
+        .then((data) => {
+          loaded.set(key, deepFreeze(data));
+          if (load.identity) identities.set(key, load.identity);
+        })
         .finally(() => { loading.delete(key); });
       loading.set(key, pending);
     }
@@ -45,7 +48,11 @@ export function loadData(keys: Iterable<DataKey>, loaders: DataLoaders): Promise
 
 /** `key`'s data; throws, naming `loadData` and `tests/harness/preload-data.mjs`, when it is not loaded. */
 export function dataOf<K extends DataKey & keyof DataOf>(key: K): DataOf[K] {
-  if (!loaded.has(key)) throw new Error(`mind data ${JSON.stringify(key)} is not loaded: a screen loads it with loadData(treeData(config)) before building the mind, and Node with tests/harness/preload-data.mjs`);
+  if (!loaded.has(key)) {
+    const screen = "a screen loads it with loadData(treeData(config)) before building the mind";
+    const node = "Node with tests/harness/preload-data.mjs";
+    throw new Error(`mind data ${JSON.stringify(key)} is not loaded: ${screen}, and ${node}`);
+  }
   return loaded.get(key) as DataOf[K];
 }
 
