@@ -1,6 +1,5 @@
 import { hasResource, BODY_RESOURCE, type Resource } from "../../../skills/framework/action.ts";
 import { randomStream } from "../../../core/math/random.ts";
-import { handSet } from "../../../core/hand-set.ts";
 import { hold, stillHeld, unheld, type Drift, type Held } from "../../../control/held.ts";
 import type { Offer } from "../../engagement.ts";
 import type { Chooser, Chosen, Running } from "../contract/chooser.ts";
@@ -25,16 +24,6 @@ import { NOTHING } from "../options/readiness.ts";
  */
 export interface Deciding { readonly rethink: number; readonly keep: number; readonly letGo?: LetGo | null }
 
-/**
- * How often an Option Mind's chooser rethinks (`Deciding.rethink`), s, unless the Mind's config says
- * (`OptionMindConfig.rethink`). A foe's mind is taken for one rethinking this often, its config
- * not being seen (`Pressure.latency`).
- */
-export const RETHINK = handSet({
-  name: "RETHINK", sort: "preference", field: "rethink",
-  says: "How often an Option Mind's chooser rethinks, s.",
-  value: .2,
-});
 
 /** **When `deciding` next decides with no event**, deciding at `now` s: the first period's start at least half a period on (`Deciding`). */
 function nextDecision(deciding: Deciding, now: number): number {

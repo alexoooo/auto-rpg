@@ -1,8 +1,7 @@
 import type { GaitName } from "../../../skills/framework/skill.ts";
 import type { ConfigFor } from "../../../parts/lookup.ts";
-import { optionApplies } from "../assembly/config.ts";
 import type { OptionContext } from "../contract/context.ts";
-import type { OptionPart } from "../contract/parts.ts";
+import type { OptionBody, OptionPart } from "../contract/parts.ts";
 import { optionalChoice } from "../../../parts/fields.ts";
 import { anyBody, slotOne, type KeysOf, type PartConfig } from "../../../parts/parts.ts";
 import { gaitChoices } from "../../../skills/locomotion/move/gaits.ts";
@@ -98,6 +97,17 @@ export const HOLD_OPTION = deepFreeze({ ...kind("hold-position", "Hold the posit
 export const GUARD_OPTION = deepFreeze({ ...kind("hands-at-guard", "Hands at guard", given => given.guards.map(config =>
   choosingSkill(guardOf(given.spec, given.parts.of("guard", config).covers?.(given.spec, config) ?? [], given.falls), config, "guard"))),
   stands: true });
+
+/**
+ * Construction and editors use the same static Option admission, independent of a fight's state: a
+ * config that stands for several (`OptionPart.each`) applies where one of them does.
+ */
+export function optionApplies(config: PartConfig, body: OptionBody): boolean {
+  const { spec, parts, options } = body;
+  const part = parts.of("option", config);
+  return (part.each?.(config, parts) ?? [config]).some((one) => part.fits(spec, one, parts) === null
+    && part.skills?.(one, spec, parts, options) !== null && (part.applicable?.(one, body) ?? true));
+}
 
 /**
  * The Options `configs` name, each kind's as `given.parts` finds it, made from `given`, in their

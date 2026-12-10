@@ -7,7 +7,7 @@ import { given, notPriced, weakest, type Read, type Source } from "../../../../s
 import type { Guesses, Placing } from "../../contract/predictors.ts";
 import type { Pressure, Seen, Situation, Span } from "../../contract/situation.ts";
 import { pressureCurve, type PairPressure } from "./pressure-model.ts";
-import { RETHINK } from "../../choosers/select-set.ts";
+import { RETHINK } from "../../contract/chooser.ts";
 import type { Model } from "./foe.ts";
 import { within } from "../../situation/reach-memory.ts";
 

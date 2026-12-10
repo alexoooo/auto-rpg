@@ -790,12 +790,19 @@ this stage does not merge them. It takes out what is copied and makes each one r
   their text: their anchors and what they put in were mended by reading (the first two read the
   selection's fields through `this`), each anchor checked to be there once and the rewritten source
   checked to parse; none was run.
-- [ ] **4.7 The folders import one way.** `optionApplies` moves from `assembly/config.ts` to
+- [x] **4.7 The folders import one way.** `optionApplies` moves from `assembly/config.ts` to
   `options/`; the walk's timing (`WALK_STARTS`, `options/walk.ts`) to `predictions/`; `RETHINK`
   to `contract/`; `predictions/data/registration.ts`'s type from `choosers/learned.ts` to
   `contract/`. [The architecture](../architecture.md#minds)'s sentence about three imports the
   other way goes, and it says four chooser parts. `RETHINK` is a hand-set entry and the
   registry is in load order: checks add the inventory.
+
+  *Landed.* `optionApplies` is in `options/kinds.ts`, beside `makeOptions`, its one user in the
+  Mind; the mind editor imports it from there. The walk's start rules are
+  `predictions/walk-start.ts`. `RETHINK` and `OptionValues` are in `contract/chooser.ts`. Every
+  import in `src/minds/option/` now reads its own folder or one above it in the architecture's
+  table; `index.ts` and `option-mind.ts`, at the top, read any. The inventory names no row moved:
+  `RETHINK` registers from its new module with the same value.
 - [ ] **4.8 A Commander's config is typed** (`src/minds/command/kind.ts`). `CommanderConfig`'s
   `[setting: string]: unknown`, with key checks and casts written by hand in `party.ts` and
   `drill.ts`, becomes a config type a kind, checked through one generic maker as a mind's

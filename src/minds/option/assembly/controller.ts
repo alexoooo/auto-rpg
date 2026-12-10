@@ -2,7 +2,7 @@ import { motorRequirementRefusal } from "../../../control/motor-part.ts";
 import { remembered } from "../../../core/remembered.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import { number, period } from "../../../parts/fields.ts";
-import { RETHINK } from "../choosers/select-set.ts";
+import { RETHINK } from "../contract/chooser.ts";
 import { CONSIDERS } from "../situation/reader.ts";
 import { slotList, slotOne, type PartConfig, type Slot } from "../../../parts/parts.ts";
 import { partRequirements, whenEmpty } from "../../../parts/tree.ts";

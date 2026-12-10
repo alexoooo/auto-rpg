@@ -257,17 +257,14 @@ the folder, and the fifth the skills' own:
 
 | Folder | Holds |
 | --- | --- |
-| `contract/` | the interfaces above, and the roles a Mind's parts have (`parts.ts`) |
+| `contract/` | the interfaces above, the roles a Mind's parts have (`parts.ts`), and how often a chooser rethinks unless its config says (`RETHINK`) |
 | `situation/` | what reads the body's situation each decision (`reader.ts`, `percepts.ts`), the state an Option is imagined to leave (`imagined.ts`), and what the reader remembers of reach and of rising |
-| `predictions/` | the kinds of predictions (`part.ts`), the numbers set by hand (`by-hand.ts`), the exchange predictor read from the skills' predictors (`exchange/`), the fitted value (`value/`), what a blow is predicted to cost (`damage.ts`), the kept data both read (`data/`) |
+| `predictions/` | the kinds of predictions (`part.ts`), the numbers set by hand (`by-hand.ts`), the exchange predictor read from the skills' predictors (`exchange/`), how a walk is priced as starting (`walk-start.ts`), the fitted value (`value/`), what a blow is predicted to cost (`damage.ts`), the kept data both read (`data/`) |
 | `options/` | each kind of Option (`kinds.ts`, `strike-kinds.ts`), and what Options share: readiness, outcomes, limbs |
-| `choosers/` | the three chooser parts (`parts.ts`), the one policy over a search's prices (`chooser.ts`), the searches, the leaves, the objectives |
+| `choosers/` | the four chooser parts (`parts.ts`), the one policy over a search's prices (`chooser.ts`), the searches, the leaves, the objectives |
 | `assembly/` | what makes a Mind from a config: `controller.ts` (`optionController`), `config.ts`, `description.ts` (what a config builds), `plan.ts` (what a Mind is built from on one body, `OptionMindPlan`), `build.ts` (what makes the running Mind from a plan) |
 
-Each folder imports from those above it in the table, and `contract/` from none. Three imports
-run the other way: `options/kinds.ts` reads `assembly/config.ts` (`optionApplies`),
-`predictions/part.ts` reads `options/walk.ts` (`WALK_STARTS`), and
-`predictions/exchange/pressure.ts` reads `choosers/select-set.ts` (`RETHINK`).
+Each folder imports from those above it in the table, and `contract/` from none.
 
 **Its memory is one tree.** A part that remembers has a `state`, one plain object it makes and
 owns; the Option Mind's constructor points its own `state` at its parts' (`OptionMindState`), and

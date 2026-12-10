@@ -1,14 +1,6 @@
 import type { Situation } from "../contract/situation.ts";
+import type { OptionValues } from "../contract/chooser.ts";
 import type { Appraise } from "./select-set.ts";
-
-/** Coefficients fitted by research/minds/fit-chooser.py to the state at a decision.
- * Each descriptor contributes a value in the same units as the teacher's root worth. */
-export interface OptionValues {
-  readonly numeric: readonly ("range" | "apart" | "around" | "lead" | "lateness")[];
-  readonly knots: readonly number[];
-  readonly categories: readonly (readonly ["posture" | "foePosture" | "phase", string])[];
-  readonly weights: Readonly<Record<string, readonly number[]>>;
-}
 
 /** One state basis per decision and foe. Descriptors shared by offers are priced once there.
  * A novel Option retains its kind, claims, and any target for which the fit has observations. */

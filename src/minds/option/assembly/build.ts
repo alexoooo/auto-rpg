@@ -11,7 +11,7 @@ import { commandingHandle } from "../../commanding-mind.ts";
 import { CommandLayers } from "../../motor-layers.ts";
 import { skillsReport } from "../../report.ts";
 import { chooserOf } from "../choosers/chooser.ts";
-import { RETHINK } from "../choosers/select-set.ts";
+import { RETHINK } from "../contract/chooser.ts";
 import { CONSIDERS } from "../situation/reader.ts";
 import type { OptionMindPlan } from "./plan.ts";
 import { makeOptions } from "../options/kinds.ts";

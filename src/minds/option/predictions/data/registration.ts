@@ -9,7 +9,7 @@ import type { Goes } from "../goes.ts";
 import type { WalkTimes } from "../walk-times.ts";
 import type { FittedValue } from "../value/fitted-value.ts";
 import type { ActionPrior } from "../action-prior.ts";
-import type { OptionValues } from "../../choosers/learned.ts";
+import type { OptionValues } from "../../contract/chooser.ts";
 
 
 declare module "../../../../core/data/store.ts" {

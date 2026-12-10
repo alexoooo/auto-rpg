@@ -1,7 +1,30 @@
+import { handSet } from "../../../core/hand-set.ts";
 import type { Resource } from "../../../skills/framework/action.ts";
 import type { Offer } from "../../engagement.ts";
 import type { Option } from "./option.ts";
 import type { Situation } from "./situation.ts";
+
+/**
+ * How often an Option Mind's chooser rethinks (`Deciding.rethink`), s, unless the Mind's config says
+ * (`OptionMindConfig.rethink`). A foe's mind is taken for one rethinking this often, its config
+ * not being seen (`Pressure.latency`).
+ */
+export const RETHINK = handSet({
+  name: "RETHINK", sort: "preference", field: "rethink",
+  says: "How often an Option Mind's chooser rethinks, s.",
+  value: .2,
+});
+
+/**
+ * Coefficients fitted by research/minds/fit-chooser.py to the state at a decision (`learnedValues`).
+ * Each descriptor contributes a value in the same units as the teacher's root worth.
+ */
+export interface OptionValues {
+  readonly numeric: readonly ("range" | "apart" | "around" | "lead" | "lateness")[];
+  readonly knots: readonly number[];
+  readonly categories: readonly (readonly ["posture" | "foePosture" | "phase", string])[];
+  readonly weights: Readonly<Record<string, readonly number[]>>;
+}
 
 /**
  * **A choice running**: its Option, the target it runs at (0 where it has none), and what it

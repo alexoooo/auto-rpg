@@ -11,7 +11,7 @@ import { atExit, ownSteps, predicted, type OutcomeModel } from "../../../skills/
 import { validPredictors } from "../../../skills/framework/predictor/predictor.ts";
 import { optionalChoice } from "../../../parts/fields.ts";
 import type { WalkStart } from "../contract/context.ts";
-import { WALK_STARTS } from "../options/walk.ts";
+import { WALK_STARTS } from "./walk-start.ts";
 import { validWalkTimes, walkArrivals } from "./walk-times.ts";
 import { groundTries, validGroundTries } from "./ground-tries.ts";
 import { switchCosts, validSwitchCosts } from "./switch-costs.ts";
