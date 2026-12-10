@@ -869,10 +869,12 @@ digest moved, and the whole table's one trial a reading.
   outcome is one function with early returns; the bonk's watch leaves the shared reader.
   *Landed.* The bonk's watch is its own module, `strike/overhead.ts`. No trial is struck between
   its let-go and its limb back at guard (`letGo.opening` above 0): that sum is proved by reading alone.
-- [ ] **6.2 A rung is a named type** (`strike/cases.ts`): `stillCases` takes
+- [x] **6.2 A rung is a named type** (`strike/cases.ts`): `stillCases` takes
   `typeof STILL & { … }` with nine optional fields; one `Rung` interface, one function for the
   limbs (built four times today), no `as unknown as StrikeSubject`. The cases it makes keep
   their keys: the test for it compares every case's key before and after.
+  *Landed.* The keys were compared by a throwaway script, not a test: a test needs a regression
+  seen (tests/README.md). A rung whose starts are drawn is its own type, `DrawnRung`.
 - [ ] **6.3 A judge is an object** (`table/judge.ts`): four switches over `Judge`, and a kept
   array whose places mean something else for each. One object a judge with `keep`, `value` and
   `figures`, which names the places of its own array. The array a row keeps (`played.kept`)

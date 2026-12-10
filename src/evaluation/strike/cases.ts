@@ -50,6 +50,21 @@ import { between } from "../twin.ts";
 export type StrikeSubject = { readonly mind: MindConfig; readonly skill: string; readonly held?: Loadout; readonly bodies?: readonly BodyModel[] };
 
 /**
+ * Whether `value` is a subject's value in its outline: an object that names the skill it drills
+ * (`StrikeSubject`). Its mind, what it holds and its bodies are taken as given: `faultsOf` checks them.
+ */
+function isStrikeSubject(value: unknown): value is StrikeSubject {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  return "skill" in value && typeof value.skill === "string";
+}
+
+/** The subject's value as a subject (`isStrikeSubject`). A value that is none is no case of a rung, and throws. */
+function subjectOf(value: unknown): StrikeSubject {
+  if (!isStrikeSubject(value)) throw new Error("a subject is a mind and the skill it drills");
+  return value;
+}
+
+/**
  * A bout recipe's `loadouts` for the striker holding what `subject` names, the target empty-handed;
  * none for a subject that names nothing, so an empty-handed subject's world names no loadouts.
  */
@@ -71,7 +86,58 @@ export function striker({ mind, skill }: StrikeSubject, effector: string, mark: 
   return deepFreeze({ mind, commander });
 }
 
-/** A recipe's `minds` and `commanders` for `drilled` striking (`striker`) on the left and `foe` on the right. */
+/**
+ * **The limbs a rung throws with**: its hands, its feet (`feet`) and its other effectors
+ * (`effectors`, a rat's head), none where it names none.
+ */
+type RungLimbs = { readonly hands: readonly Hand[]; readonly feet?: readonly Hand[]; readonly effectors?: readonly string[] };
+
+/** A rung's limbs, its hands then its feet then its other effectors. */
+const limbsOf = (rung: RungLimbs): Limb[] => [
+  ...rung.hands.map((hand) => ({ hand })),
+  ...(rung.feet ?? []).map((foot) => ({ foot })),
+  ...(rung.effectors ?? []).map((effector) => ({ effector })),
+];
+
+/**
+ * **A rung at a target**: the still rung's settings (`STILL`), and what another rung adds to
+ * them: how a walk-rung trial asks (`starts`), the target's mind (`opponent`), where the drill
+ * lets its strike go (`letGo`), the bodies struck (`targets`), how the target is laid down
+ * (`laid`), whether the trial reads the swing's motion (`motion`), and the bout's physics rate
+ * and command delay (`timing`). It is plain data: a case's key holds it whole (`Cases.play`).
+ */
+type Rung = RungLimbs & {
+  readonly models: readonly BodyModel[];
+  readonly gaps: readonly number[];
+  readonly across: readonly number[];
+  readonly toward: string;
+  readonly marks: readonly Mark[];
+  readonly settled: number;
+  readonly pace: number;
+  readonly patience: number;
+  readonly seconds: number;
+  readonly settle: number;
+  readonly recover: number;
+  readonly starts?: readonly Start[];
+  readonly opponent?: string;
+  readonly letGo?: readonly number[];
+  readonly targets?: readonly BodyModel[];
+  readonly laid?: Laid;
+  readonly motion?: true;
+  readonly timing?: BoutTiming;
+};
+
+/**
+ * **A rung whose starts are drawn** (`SAMPLED`): `trials` starts from the stream `seed`, the gap
+ * stepping in drawn from `closer`, and the approach's speed and time from `speeds` and `times`.
+ */
+type DrawnRung = Rung & {
+  readonly trials: number;
+  readonly seed: number;
+  readonly closer: readonly number[];
+  readonly speeds: readonly number[];
+  readonly times: readonly number[];
+};
 
 /**
  * A still target: the strikers' bodies; how far ahead the target's centre stands at the
@@ -176,6 +242,9 @@ const LETTING_GO_PUNCHED = deepFreeze({ ...NEAR, opponent: "drill-punch", letGo:
  */
 const LAID = deepFreeze({ segment: "middleTrunk", speed: .5 });
 
+/** How a rung lays its target down (`LAID`): at which segment, and how fast of its whole mass, m/s. */
+type Laid = { readonly segment: string; readonly speed: number };
+
 /**
  * **The middle, every limb**: the still rung's trials on the Warrior's body at a standing Warrior's
  * middle mark, thrown with each hand and each foot (`feet`), so a blow by hand and one by foot are
@@ -250,9 +319,9 @@ export const limbOf = (condition: StrikeCondition): string => effectorOf(conditi
  * in turn from one stream, the same for every body, each drawn to the millimetre and the
  * hundredth; its limbs, its hands then its feet, by turns, and its marks and targets by turns of them.
  */
-function sampledConditions(protocol: typeof SAMPLED & { readonly feet?: readonly Hand[]; readonly effectors?: readonly string[]; readonly targets?: readonly BodyModel[] }): StillCondition[] {
+function sampledConditions(protocol: DrawnRung): StillCondition[] {
   const conditions: StillCondition[] = [], within = ([low, high]: readonly number[], at: number) => low! + at * (high! - low!);
-  const limbs: Limb[] = [...protocol.hands.map((hand) => ({ hand })), ...(protocol.feet ?? []).map((foot) => ({ foot })), ...(protocol.effectors ?? []).map((effector) => ({ effector }))];
+  const limbs = limbsOf(protocol);
   for (const model of protocol.models) {
     const stream = randomStream(protocol.seed);
     for (let k = 0; k < protocol.trials; k++) {
@@ -306,7 +375,8 @@ const FIGHTS_JUDGE = deepFreeze({ ...FIGHTS_DRAWN, seed: 4 });
  * each moment.
  */
 function fightGrid(protocol: typeof FIGHT & { readonly feet?: readonly Hand[]; readonly gaps?: readonly number[] }): FightCondition[] {
-  const conditions: FightCondition[] = [], limbs: Limb[] = [...protocol.hands.map((hand) => ({ hand })), ...(protocol.feet ?? []).map((foot) => ({ foot }))];
+  const conditions: FightCondition[] = [];
+  const limbs = limbsOf(protocol);
   for (const model of protocol.models) for (const foe of protocol.foes) for (const gap of protocol.gaps ?? [undefined]) for (const mark of protocol.marks) for (const limb of limbs)
     for (const moment of protocol.moments) conditions.push({ model, foe, mark, ...limb, moment, ...(gap === undefined ? {} : { gap }) });
   return conditions;
@@ -319,7 +389,8 @@ function fightGrid(protocol: typeof FIGHT & { readonly feet?: readonly Hand[]; r
  * and moment already has is drawn again, so every trial is a fight of its own.
  */
 function drawnFights(protocol: typeof FIGHTS_DRAWN): FightCondition[] {
-  const conditions: FightCondition[] = [], limbs: Limb[] = [...protocol.hands.map((hand) => ({ hand })), ...protocol.feet.map((foot) => ({ foot }))];
+  const conditions: FightCondition[] = [];
+  const limbs = limbsOf(protocol);
   const [low, high] = protocol.gaps, kinds = limbs.length * protocol.marks.length * protocol.moments.length;
   for (const model of protocol.models) for (const foe of protocol.foes) {
     const stream = randomStream(protocol.seed), had = new Set<string>();
@@ -387,8 +458,8 @@ export const createStrikeCases = perContext((context: GameContext) => {
 
   /** Why `value` is no subject, or what keeps its mind from `model` holding what it names (`mindFaults`). */
   function faultsOf(value: Json, model: BodyModel, subject?: Subject): readonly string[] {
-    const given = value as Partial<StrikeSubject> | null;
-    if (!given || typeof given !== "object" || Array.isArray(given) || typeof given.skill !== "string") return ["a subject is a mind and the skill it drills"];
+    if (!isStrikeSubject(value)) return ["a subject is a mind and the skill it drills"];
+    const given = value;
     if (given.held !== undefined) {
       const faults = loadoutFaults(given.held);
       if (faults.length) return faults.map((fault) => `held: ${fault}`);
@@ -396,9 +467,9 @@ export const createStrikeCases = perContext((context: GameContext) => {
     const kind = (given.mind as { kind?: unknown } | undefined)?.kind;
     if (typeof kind !== "string" || !Object.hasOwn(CONTROLLERS, kind)) return [`no mind: a config names its kind (${Object.keys(CONTROLLERS).join(", ")})`];
     if (!presetFitsModel(subject ?? {}, model)) return [`named calibration allows ${subject?.models?.join(", ") || "no bodies"}; ${model} is unavailable`];
-    if (!treeObeys(given.mind!)) return [`a ${kind} mind carries out no orders, so no drill leads it`];
+    if (!treeObeys(given.mind)) return [`a ${kind} mind carries out no orders, so no drill leads it`];
     const held = given.held ?? EMPTY_LOADOUT;
-    return mindFaults(given.mind!, seatBody(model, held, subject), { entry: [] })
+    return mindFaults(given.mind, seatBody(model, held, subject), { entry: [] })
       .map((fault) => `${model}${given.held === undefined ? "" : ` holding ${loadoutKey(held)}`}: ${fault}`);
   }
 
@@ -427,7 +498,7 @@ export const createStrikeCases = perContext((context: GameContext) => {
   function caseFaults(value: Json, condition: StrikeCondition, subject?: Subject): readonly string[] {
     const faults = faultsOf(value, condition.model, subject);
     if (faults.length) return faults;
-    const { mind, skill, held, bodies } = value as unknown as StrikeSubject;
+    const { mind, skill, held, bodies } = subjectOf(value);
     // The still rungs' struck body is its target, the man where it names none; a fight's is its foe's, which the striker's limit does not reach.
     const outside = bodies && [condition.model, ...("foe" in condition ? [] : [condition.target ?? "man"])].find((body) => !bodies.includes(body));
     if (outside) return [`its trials are played on ${bodies.join(", ")}; ${outside} is not`];
@@ -445,11 +516,10 @@ export const createStrikeCases = perContext((context: GameContext) => {
     return kit === null || kit.some((entry) => entry.kind === skill && entry.limbs.length > 0 && entry.regions.length > 0);
   }
 
-  function stillCases(protocol: typeof STILL & { readonly starts?: readonly Start[]; readonly opponent?: string; readonly letGo?: readonly number[];
-    readonly feet?: readonly Hand[]; readonly effectors?: readonly string[]; readonly targets?: readonly BodyModel[]; readonly laid?: typeof LAID; readonly motion?: true; readonly timing?: BoutTiming },
-    drawn?: readonly StillCondition[]): Cases<StrikeCondition, StrikeReading> {
+  /** **A still rung's cases** (`Rung`): its grid of places and limbs, or the starts `drawn` for it (`sampledConditions`). */
+  function stillCases(protocol: Rung, drawn?: readonly StillCondition[]): Cases<StrikeCondition, StrikeReading> {
     const conditions: StillCondition[] = drawn ? [...drawn] : [];
-    const limbs: Limb[] = [...protocol.hands.map((hand) => ({ hand })), ...(protocol.feet ?? []).map((foot) => ({ foot })), ...(protocol.effectors ?? []).map((effector) => ({ effector }))];
+    const limbs = limbsOf(protocol);
     // Each starting place meets one target, the targets taken in turn from one place to the next, so
     // a new target body adds no trials: each target gets about the same share of places.
     if (!drawn) for (const model of protocol.models) for (const mark of protocol.marks) for (const limb of limbs)
@@ -459,22 +529,24 @@ export const createStrikeCases = perContext((context: GameContext) => {
       }
     return {
       arity: 1,
-      play: protocol as unknown as Json,
+      play: protocol,
       ...protocol.timing === undefined ? {} : { timing: protocol.timing },
       conditions,
       seconds: protocol.seconds,
       faults: (value, condition, subject) => [...caseFaults(value, condition, subject),
-        ...protocol.motion && (value as unknown as StrikeSubject).held?.[handOf(condition)!] !== "club" ? ["swing motion observes the hand holding a club"] : []],
+        ...protocol.motion && isStrikeSubject(value) && value.held?.[handOf(condition)!] !== "club"
+          ? ["swing motion observes the hand holding a club"] : []],
       world: ([value], condition, engine, [seat]) => {
         const { model, gap, across, mark, target, start, approach, letGo } = condition as StillCondition, hand = handOf(condition as StillCondition);
         const side = protocol.toward === "hand" && hand === "left" ? across : -across;
-        const leading = opposed(striker(value as unknown as StrikeSubject, effectorOf(condition), mark, { after: protocol.settled, pace: protocol.pace,
+        const subject = subjectOf(value);
+        const leading = opposed(striker(subject, effectorOf(condition), mark, { after: protocol.settled, pace: protocol.pace,
           walking: start === "walking" || approach !== undefined, ...(approach === undefined ? {} : { approach }), ...(letGo === undefined ? {} : { letGo }) }), opponentOf(protocol.opponent ?? STANDING)!);
         return { kind: "bout", engine, tape: [], ...protocol.timing === undefined ? {} : { timing: protocol.timing },
         // A drill, not a fight: no attack is asked of either side, and nothing ends it but its reader.
         recipe: { left: model, right: target ?? "man", capSeconds: protocol.seconds + 1, recoverySeconds: null, entry: [], ends: [], ...sideCharacters({ left: model, right: target ?? "man" }, { left: seat, ...foeSeat(protocol.opponent ?? STANDING) }),
           ...(protocol.motion ? { steadiness: { left: 0, right: 0 } } : {}),
-          ...loadoutsOf(value as unknown as StrikeSubject),
+          ...loadoutsOf(subject),
           // Along +x, as the open stage's spawns are: a body facing +x has its right toward -z.
           start: { left: { at: [-gap / 2, 0], heading: Math.PI / 2 }, right: { at: [gap / 2, side], heading: -Math.PI / 2 } },
           ...leading,
@@ -490,17 +562,20 @@ export const createStrikeCases = perContext((context: GameContext) => {
   function fightCases(protocol: typeof FIGHT, conditions: readonly FightCondition[]): Cases<StrikeCondition, StrikeReading> {
     return {
       arity: 1,
-      play: protocol as unknown as Json,
+      play: protocol,
       conditions,
       seconds: protocol.seconds,
       faults: caseFaults,
       world: ([value], condition, engine, [seat]) => {
         const { model, foe, mark, moment, gap } = condition as FightCondition;
+        const subject = subjectOf(value);
         // A fight on the open stage from its spawns (its gap's, where the rung names one), nothing ending it but the reader.
         return { kind: "bout", engine, tape: [],
           recipe: { left: model, right: "man", capSeconds: protocol.seconds + 1, recoverySeconds: null, entry: [], ends: [],
-            ...sideCharacters({ left: model, right: "man" }, { left: seat, right: MINDS[foe]! }), ...loadoutsOf(value as unknown as StrikeSubject),
-            ...opposed(striker(value as unknown as StrikeSubject, effectorOf(condition as FightCondition), mark, { after: 0, pace: protocol.pace, walking: true, moment }), opponentOf(foe)!),
+            ...sideCharacters({ left: model, right: "man" }, { left: seat, right: MINDS[foe]! }), ...loadoutsOf(subject),
+            ...opposed(
+              striker(subject, effectorOf(condition as FightCondition), mark, { after: 0, pace: protocol.pace, walking: true, moment }),
+              opponentOf(foe)!),
             ...(gap === undefined ? {} : { gap }) } };
       },
       read: (built, condition) => readStrike(built, { asked: condition, ending: protocol, thrown: DRILLED }),
@@ -513,7 +588,7 @@ export const createStrikeCases = perContext((context: GameContext) => {
    * A rung a table cell reads, `name`, beside its training twin, `<name>-twin`: the rung's places
    * drawn between its gaps and its offsets across, as many (`between`), research's to tune on.
    */
-  const twinned = (name: string, rung: Parameters<typeof stillCases>[0]): Record<string, Cases<StrikeCondition, StrikeReading>> =>
+  const twinned = (name: string, rung: Rung): Record<string, Cases<StrikeCondition, StrikeReading>> =>
     ({ [name]: { ...stillCases(rung), twin: `${name}-twin` }, [`${name}-twin`]: stillCases(deepFreeze({ ...rung, gaps: between(rung.gaps), across: between(rung.across) })) });
 
   /** Every protocol the Strike drill may be played on, by name: its rungs. */
