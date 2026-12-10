@@ -16,7 +16,10 @@ export type HandSetSort =
   | { readonly sort: "preference"; readonly field: string }
   | { readonly sort: "own" };
 
-/** One number set by hand, or a few that belong together: the constant it is (`name`), its sort, what it says in one sentence, and its value. */
+/**
+ * One number set by hand, or a few that belong together: the constant it is (`name`), its sort,
+ * what it says in one sentence, and its value.
+ */
 export type HandSet<T = unknown> = HandSetSort & { readonly name: string; readonly says: string; readonly value: T };
 
 /**

@@ -15,8 +15,11 @@ type Source =
   | { readonly kind: "asset"; readonly file: string; readonly what: string }
   | { readonly kind: "tuned"; readonly for: string; readonly said?: string };
 
+/** The sources of `T` named `owner-...`, each held to quote the words that set it (`said`). */
+type OwnerQuoted<T> = { readonly [K in keyof T as K extends `owner-${string}` ? K : never]: { readonly said: string } };
+
 /** `sources` as they are, each one named `owner-...` refused by the type check unless it quotes the words that set it (`said`). */
-const ownerQuoted = <T extends Readonly<Record<string, Source>>>(sources: T & { readonly [K in keyof T as K extends `owner-${string}` ? K : never]: { readonly said: string } }): T => sources;
+const ownerQuoted = <T extends Readonly<Record<string, Source>>>(sources: T & OwnerQuoted<T>): T => sources;
 
 const SOURCES = Object.freeze(ownerQuoted({
   "owner-authored-first": {
@@ -57,11 +60,23 @@ const SOURCES = Object.freeze(ownerQuoted({
   },
   "rat-anatomy": {
     kind: "asset", file: "assets/rat/body.json",
-    what: "The rat's anatomy fitted to Poly Haven's Street Rat (scripts/rat/fit.mjs): trunk, head, jaw, legs under the trunk and tail where the art's are, the head and jaw carried .5 rad above the art's so the open jaw clears the floor (HEAD_RAISE, scripts/rat/landmarks.mjs), and the body standing .08 m above the art on stretched legs (LEG_RAISE); mass, joint ranges, teeth and paw footprint the authored quadruped's (assets/quadruped/authored-body.json), but the hips' second and third axes at ±1.6 rad, the range its righting needs to lever it off its side; the legs' muscles twice the authored torques at 40 rad/s and the weight carried forward to the head (LEG_STRENGTH, LEG_SPEED, WEIGHTS, scripts/rat/fit.mjs), set for a trot at 1 m/s; the neck's torque scaled by the head and jaw's weighted lever about it.",
+    what: "The rat's anatomy fitted to Poly Haven's Street Rat (scripts/rat/fit.mjs): trunk, head, jaw, legs under "
+      + "the trunk and tail where the art's are, the head and jaw carried .5 rad above the art's so the open jaw "
+      + "clears the floor (HEAD_RAISE, scripts/rat/landmarks.mjs), and the body standing .08 m above the art on "
+      + "stretched legs (LEG_RAISE); mass, joint ranges, teeth and paw footprint the authored quadruped's "
+      + "(assets/quadruped/authored-body.json), but the hips' second and third axes at ±1.6 rad, the range its "
+      + "righting needs to lever it off its side; the legs' muscles twice the authored torques at 40 rad/s and the "
+      + "weight carried forward to the head (LEG_STRENGTH, LEG_SPEED, WEIGHTS, scripts/rat/fit.mjs), set for a trot "
+      + "at 1 m/s; the neck's torque scaled by the head and jaw's weighted lever about it.",
   },
   "reptile-anatomy": {
     kind: "asset", file: "assets/reptile/body.json",
-    what: "The 8 kg sprawling reptile fitted to the grass lizard scan (scripts/reptile/fit.mjs): trunk, head, jaw, legs and tail where the posed art's are, its tail shortened to .28 of the scan's so its footprint fits a Crypt room three times, and light (weights .15 and .08, peaks 1.5 and .6 N m) so the trot is not dragged to a stop. Mass weights, joint limits, muscle ceilings, teeth and paw footprint are the authored quadruped's estimates (assets/quadruped/authored-body.json), the leg joints' unloaded speed (20 rad/s) set for travel at 1.0 m/s or more, the neck's torque scaled by the head and jaw's weighted lever about it.",
+    what: "The 8 kg sprawling reptile fitted to the grass lizard scan (scripts/reptile/fit.mjs): trunk, head, jaw, "
+      + "legs and tail where the posed art's are, its tail shortened to .28 of the scan's so its footprint fits a "
+      + "Crypt room three times, and light (weights .15 and .08, peaks 1.5 and .6 N m) so the trot is not dragged to "
+      + "a stop. Mass weights, joint limits, muscle ceilings, teeth and paw footprint are the authored quadruped's "
+      + "estimates (assets/quadruped/authored-body.json), the leg joints' unloaded speed (20 rad/s) set for travel "
+      + "at 1.0 m/s or more, the neck's torque scaled by the head and jaw's weighted lever about it.",
   },
   "de-leva-1996": {
     kind: "literature",
@@ -473,11 +488,13 @@ const SOURCES = Object.freeze(ownerQuoted({
   },
   "travel-training-ceiling": {
     kind: "tuned",
-    for: "Opens the experimental travel command envelope to the curriculum's requested paces; operating limits are established by travel confirmation.",
+    for: "Opens the experimental travel command envelope to the curriculum's requested paces; operating limits are "
+      + "established by travel confirmation.",
   },
   "walk-run-envelope": {
     kind: "asset", file: "assets/skills/locomotion/walk-run/walk-run-envelope.json",
-    what: "How fast the walk and run (src/skills/locomotion/walk-run/walk-run/walk-run.ts) free to run walked each way with each body as a fight "
+    what: "How fast the walk and run (src/skills/locomotion/walk-run/walk-run/walk-run.ts) free to run walked each "
+      + "way with each body as a fight "
       + "plays it, with each thing held: the fastest speed, 0.2-4.5 m/s, at which every walk held, calm and in the lab's "
       + "5 N gusts on four seeds; written by research/skills/locomotion/stance/stance-envelope.mjs --legs walk-run --walks "
       + "--gusts 1:5:1,2,3,4 --write, whose harness it names. It measured no turns.",
