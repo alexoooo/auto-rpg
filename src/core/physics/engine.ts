@@ -214,9 +214,40 @@ export interface Contact {
  * with its points' count, then its points.
  */
 export interface ContactSink {
-  contact(other: SegmentBody | null, fixed: number | null, impulse: number, px: number, py: number, pz: number, nx: number, ny: number, nz: number, pairs: number): void;
-  pair(mine: number, theirs: number, impulse: number, px: number, py: number, pz: number, nx: number, ny: number, nz: number): void;
-  manifold(other: SegmentBody | null, fixed: number | null, mine: number, theirs: number, nx: number, ny: number, nz: number, impulse: number, points: number): void;
+  contact(
+    other: SegmentBody | null,
+    fixed: number | null,
+    impulse: number,
+    px: number,
+    py: number,
+    pz: number,
+    nx: number,
+    ny: number,
+    nz: number,
+    pairs: number,
+  ): void;
+  pair(
+    mine: number,
+    theirs: number,
+    impulse: number,
+    px: number,
+    py: number,
+    pz: number,
+    nx: number,
+    ny: number,
+    nz: number,
+  ): void;
+  manifold(
+    other: SegmentBody | null,
+    fixed: number | null,
+    mine: number,
+    theirs: number,
+    nx: number,
+    ny: number,
+    nz: number,
+    impulse: number,
+    points: number,
+  ): void;
   point(x: number, y: number, z: number, distance: number): void;
 }
 
@@ -232,6 +263,14 @@ export interface ContactManifold {
   readonly points: readonly { readonly point: Vec3; readonly distance: number }[];
   /** Sum of normal impulses on current solver contacts, excluding discarded cached points; not substep-integrated work. */
   readonly impulse: number;
+}
+
+/** **What a body is added with beyond its shapes and its mass** (`PhysicsWorld.addBody`). */
+export interface BodyOptions {
+  /** Continuous collision detection against moving colliders too; off unless true. */
+  readonly ccd?: boolean;
+  /** Each shape's own contact material, in the shapes' order. */
+  readonly materials?: readonly ContactMaterial[];
 }
 
 /** Something fixed in the world: the ground, a wall. */
@@ -252,8 +291,7 @@ export interface PhysicsWorld {
    * Rapier sweeps a fast body against fixed colliders by default; `ccd` adds continuous
    * collision detection against moving colliders too.
    */
-  addBody(pose: Pose, shapes: readonly ColliderShape[], mass: MassProperties,
-    options?: { readonly ccd?: boolean; readonly materials?: readonly ContactMaterial[] }): SegmentBody;
+  addBody(pose: Pose, shapes: readonly ColliderShape[], mass: MassProperties, options?: BodyOptions): SegmentBody;
   addJoint(parent: SegmentBody, child: SegmentBody, frames: JointFrames): EngineJoint;
   /** Register a detached grip slot. Slots persist across release and snapshot restoration. */
   addGrip(parent: SegmentBody, child: SegmentBody, frames: Omit<JointFrames, "limits">): EngineGrip;

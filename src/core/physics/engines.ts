@@ -16,7 +16,8 @@ const ENGINES = {
   // and one twist constraint to each group of at most four contacts (the vendored binding's
   // `pointContactFriction` selector).
   "rapier-coulomb": () => import("./rapier.ts").then((m) => m.loadRapier({ pointContactFriction: true })),
-  "rapier-coordinate-coulomb": () => import("./rapier.ts").then((m) => m.loadRapier({ coordinateAngularLimits: true, pointContactFriction: true })),
+  "rapier-coordinate-coulomb": () => import("./rapier.ts")
+    .then((m) => m.loadRapier({ coordinateAngularLimits: true, pointContactFriction: true })),
 } as const satisfies Readonly<Record<string, () => Promise<PhysicsEngine>>>;
 
 export type EngineName = keyof typeof ENGINES;
