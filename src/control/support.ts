@@ -14,12 +14,17 @@ import { SUPPORT_INSET } from "./stance/stance-tuning.ts";
 import { CONTACT_FRICTION, STANDARD_GRAVITY } from "../core/constants.ts";
 import { acos, asin, atan2, cos, hypot } from "../core/math/real.ts";
 import { wrap } from "../core/math/turn.ts";
-import { segmentOf, type BearingEnd, type BodySpec, type FootLimb, type JointSpec, type MuscleSpec, type SegmentSpec } from "../core/bodies/spec/body.ts";
+import {
+  segmentOf, type BearingEnd, type BodySpec, type FootLimb, type JointSpec, type MuscleSpec, type SegmentSpec,
+} from "../core/bodies/spec/body.ts";
 import type { ReadBody, ReadJoint, ReadSegment, ReadContact } from "../core/bodies/read-body.ts";
 import { dot } from "../core/bodies/spec/vec.ts";
 import type { Side } from "../core/bodies/bilateral.ts";
 
-/** Whether `contact` is the ground bearing a body: a fixed collider that pushed this step, its normal (from the body into it) more than `minUp` down. */
+/**
+ * Whether `contact` is the ground bearing a body: a fixed collider that pushed this step, its
+ * normal (from the body into it) more than `minUp` down.
+ */
 export const groundContact = (contact: ReadContact, minUp: number): boolean =>
   contact.fixed !== null && contact.impulse > 0 && contact.normal[1] < -minUp;
 
@@ -145,7 +150,13 @@ export interface FootState {
    * at the whole weight (`full`) and at half (`half`): the whole, flat; its toe half, landed on the
    * toes; its heel half, landed on the heel.
    */
-  readonly held: { readonly points: Vector3[]; readonly under: Vector3; readonly ankle: Vector3; readonly full: HeldRegions; readonly half: HeldRegions };
+  readonly held: {
+    readonly points: Vector3[];
+    readonly under: Vector3;
+    readonly ankle: Vector3;
+    readonly full: HeldRegions;
+    readonly half: HeldRegions;
+  };
   /** The thigh's and the shank's lengths, hip to knee and knee to ankle, in the reference pose. */
   readonly lengths: readonly [number, number];
   /** The knee's flexion, rad, at which the leg is straight: less its bend in the reference pose. */
@@ -181,10 +192,15 @@ export interface FootState {
 }
 
 /** What of a foot is read from its sole, reference pose (`soleFit`). */
-type SoleFit = Pick<FootState, "sole" | "ankleHold" | "hold" | "holdReach" | "width" | "reach" | "ahead" | "flat" | "stand" | "ankle" | "back">;
+type SoleFit = Pick<FootState,
+  "sole" | "ankleHold" | "hold" | "holdReach" | "width" | "reach" | "ahead" | "flat" | "stand" | "ankle" | "back">;
 
 /** A foot's fits (`FootState.fits`). */
-interface SoleFits { readonly flat: SoleFit; readonly bent: SoleFit; readonly within: number }
+interface SoleFits {
+  readonly flat: SoleFit;
+  readonly bent: SoleFit;
+  readonly within: number
+}
 
 /** The regions a foot's ankle holds at one load: the whole, and its toe and heel halves from under the ankle (`FootState.held`). */
 interface HeldRegions {
@@ -202,8 +218,14 @@ const FEET = new WeakMap<BodySpec, readonly { readonly end: FootLimb; readonly s
  */
 export function stanceFeet(spec: BodySpec): readonly { readonly end: FootLimb; readonly side: Side }[] {
   let feet = FEET.get(spec);
-  if (!feet) FEET.set(spec, feet = Object.freeze((spec.ends ?? []).flatMap((end) => end.kind === "foot"
-    ? [Object.freeze({ end, side: (segmentOf(spec, end.segment)?.centreOfMass.value[0] ?? 0) < 0 ? "left" as const : "right" as const })] : [])));
+  if (!feet) {
+    const found = (spec.ends ?? []).flatMap((end) => {
+      if (end.kind !== "foot") return [];
+      const x = segmentOf(spec, end.segment)?.centreOfMass.value[0] ?? 0;
+      return [Object.freeze({ end, side: x < 0 ? "left" as const : "right" as const })];
+    });
+    FEET.set(spec, feet = Object.freeze(found));
+  }
   return feet;
 }
 
@@ -217,7 +239,10 @@ export function footOn(spec: BodySpec, side: Side): BearingEnd {
 /** Each spec's sole refusal (`soleRefusal`), found once: a spec is immutable. */
 const SOLES = new WeakMap<BodySpec, string | null>();
 
-/** What a body of `spec` lacks for the stance to stand it, a sentence, or null where it has a left and a right foot (`stanceFeet`), each with a box sole. */
+/**
+ * What a body of `spec` lacks for the stance to stand it, a sentence, or null where it has a left
+ * and a right foot (`stanceFeet`), each with a box sole.
+ */
 export function soleRefusal(spec: BodySpec): string | null {
   let refused = SOLES.get(spec);
   if (refused === undefined) SOLES.set(spec, refused = soleRefusalOf(spec));
@@ -227,12 +252,19 @@ export function soleRefusal(spec: BodySpec): string | null {
 /** `soleRefusal`, read anew. */
 function soleRefusalOf(spec: BodySpec): string | null {
   const feet = stanceFeet(spec);
-  if (!(feet.length === 2 && feet[0]!.side === "left" && feet[1]!.side === "right" && feet.every(foot => segmentOf(spec, foot.end.segment)?.shape.kind === "box"))) return "needs a left and a right foot, each with a box sole";
+  const paired = feet.length === 2 && feet[0]!.side === "left" && feet[1]!.side === "right";
+  if (!(paired && feet.every(foot => segmentOf(spec, foot.end.segment)?.shape.kind === "box"))) {
+    return "needs a left and a right foot, each with a box sole";
+  }
   for (const { end } of feet) {
     const chain = specChainTo(spec, end.segment);
-    if (chain.length !== 3 || chain[0]!.spec.name !== end.from || chain[0]!.dofs.length < 3 || chain[1]!.dofs.length < 1 || chain[2]!.dofs.length < 2) return `stance foot ${end.name} needs a root-to-foot hip, knee and ankle chain with three, one and two freedoms`;
+    if (chain.length !== 3 || chain[0]!.spec.name !== end.from
+      || chain[0]!.dofs.length < 3 || chain[1]!.dofs.length < 1 || chain[2]!.dofs.length < 2) {
+      return `stance foot ${end.name} needs a root-to-foot hip, knee and ankle chain with three, one and two freedoms`;
+    }
     for (let i = 0; i < 2; i++) {
-      const a = chain[i]!.spec.centre.value, b = chain[i + 1]!.spec.centre.value;
+      const a = chain[i]!.spec.centre.value;
+      const b = chain[i + 1]!.spec.centre.value;
       if (!(hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) > 0)) return `stance foot ${end.name} needs nonzero thigh and shank lengths`;
     }
   }
@@ -245,11 +277,13 @@ function soleRefusalOf(spec: BodySpec): string | null {
  * corners, its heel's height flat) is the reference pose's, whatever pose the body is in.
  */
 export function footStatesOf(built: ReadBody, inset = SUPPORT_INSET): FootState[] {
-  const parts = partsOn(built), weight = parts().mass * STANDARD_GRAVITY.value;
+  const parts = partsOn(built);
+  const weight = parts().mass * STANDARD_GRAVITY.value;
   const feet = stanceFeet(built.spec).map(({ end, side }): FootState => {
     const segment = built.segments.get(end.segment);
     if (!segment) throw new Error(`${built.spec.model} has no segment ${end.segment} for its foot ${end.name}`);
-    const chain = chainTo(built, segment), strength = new Float64Array(chain.reduce((sum, joint) => sum + joint.dofs.length, 0));
+    const chain = chainTo(built, segment);
+    const strength = new Float64Array(chain.reduce((sum, joint) => sum + joint.dofs.length, 0));
     const contactParts: { segment: ReadSegment; chain: readonly ReadJoint[] }[] = [{ segment, chain: [] }];
     for (let i = 0; i < contactParts.length; i++) {
       const part = contactParts[i]!;
@@ -257,14 +291,35 @@ export function footStatesOf(built: ReadBody, inset = SUPPORT_INSET): FootState[
         contactParts.push({ segment: joint.child, chain: [...part.chain, joint] });
     }
     strengthOf(chain, strength);
-    const fits = fitsOf(segment, chain, weight, inset), flat = fits.flat;
+    const fits = fitsOf(segment, chain, weight, inset);
+    const flat = fits.flat;
     const held = flat.hold.map(() => new Vector3());
-    const regions = (o: number): HeldRegions => ({ all: { corners: held.slice(o, o + 4) }, toe: { corners: [held[o]!, held[o + 1]!, held[o + 4]!, held[o + 5]!] }, heel: { corners: [held[o + 2]!, held[o + 3]!, held[o + 4]!, held[o + 5]!] } });
-    return { ...flat, fits, read: { parts, weight, inset, strength }, toesFlat: true, turns: turnsOf(chain[0]!), name: end.name, side, segment, chain, contactParts,
+    const regions = (o: number): HeldRegions => ({
+      all: { corners: held.slice(o, o + 4) },
+      toe: { corners: [held[o]!, held[o + 1]!, held[o + 4]!, held[o + 5]!] },
+      heel: { corners: [held[o + 2]!, held[o + 3]!, held[o + 4]!, held[o + 5]!] },
+    });
+    return {
+      ...flat,
+      fits,
+      read: { parts, weight, inset, strength },
+      toesFlat: true,
+      turns: turnsOf(chain[0]!),
+      name: end.name,
+      side,
+      segment,
+      chain,
+      contactParts,
       memory: { channels: [] as number[], rolled: null, hip: new Vector3(), ground: 0, lifted: 0 },
-      corners: flat.sole.map(() => new Vector3()), lengths: lengthsOf(chain),
+      corners: flat.sole.map(() => new Vector3()),
+      lengths: lengthsOf(chain),
       held: { points: held, under: new Vector3(), ankle: held[12]!, full: regions(0), half: regions(6) },
-      straight: -referenceBendOf(chain), leg: swingLegOf(chain), middle: new Vector3(), ends: { front: soleEdge(), heel: soleEdge() }, heel: 0 };
+      straight: -referenceBendOf(chain),
+      leg: swingLegOf(chain),
+      middle: new Vector3(),
+      ends: { front: soleEdge(), heel: soleEdge() },
+      heel: 0,
+    };
   });
   for (const foot of feet) {
     soleMiddleToRef(foot, foot.middle);
@@ -277,16 +332,28 @@ export function footStatesOf(built: ReadBody, inset = SUPPORT_INSET): FootState[
 
 /** `segment`'s fits (`FootState.fits`), a foot on `chain`, at `weight` and `inset` and its ankle's strength now. */
 function fitsOf(segment: ReadSegment, chain: readonly ReadJoint[], weight: number, inset: number): SoleFits {
-  const flat = fitOf(segment, chain, { weight, inset, toes: "flat" }), toes = segment.spec.toes?.length.value;
-  return { flat, bent: toes === undefined ? flat : fitOf(segment, chain, { weight, inset, toes: "bent" }), within: toes === undefined ? Infinity : asin(Math.min(DOWN / toes, 1)) };
+  const flat = fitOf(segment, chain, { weight, inset, toes: "flat" });
+  const toes = segment.spec.toes?.length.value;
+  return {
+    flat,
+    bent: toes === undefined ? flat : fitOf(segment, chain, { weight, inset, toes: "bent" }),
+    within: toes === undefined ? Infinity : asin(Math.min(DOWN / toes, 1)),
+  };
 }
 
-/** Each freedom of `chain`'s strength now (`ReadJoint.strength`), in its joints' order, into `out`; whether any differs from what `out` held. */
+/**
+ * Each freedom of `chain`'s strength now (`ReadJoint.strength`), in its joints' order, into `out`;
+ * whether any differs from what `out` held.
+ */
 function strengthOf(chain: readonly ReadJoint[], out: Float64Array): boolean {
-  let k = 0, moved = false;
+  let k = 0;
+  let moved = false;
   for (const joint of chain) for (let dof = 0; dof < joint.dofs.length; dof++, k++) {
     const now = joint.strength(dof);
-    if (now !== out[k]) { out[k] = now; moved = true; }
+    if (now !== out[k]) {
+      out[k] = now;
+      moved = true;
+    }
   }
   return moved;
 }
@@ -299,7 +366,11 @@ function strengthOf(chain: readonly ReadJoint[], out: Float64Array): boolean {
 const FITS = new WeakMap<SegmentSpec, WeakMap<JointSpec, Map<string, SoleFit>>>();
 
 /** How a sole is read (`soleFit`): at the body's `weight`, its edges drawn in by `inset`, its `toes` flat or bent (`soleCorners`). */
-interface SoleRead { readonly weight: number; readonly inset: number; readonly toes: "flat" | "bent" }
+interface SoleRead {
+  readonly weight: number;
+  readonly inset: number;
+  readonly toes: "flat" | "bent"
+}
 
 /** `soleFit`, read once for each foot's spec, ankle's spec, and way it is read. */
 function fitOf(segment: ReadSegment, chain: readonly ReadJoint[], read: SoleRead): SoleFit {
@@ -307,7 +378,8 @@ function fitOf(segment: ReadSegment, chain: readonly ReadJoint[], read: SoleRead
   if (!byAnkle) FITS.set(segment.spec, byAnkle = new WeakMap());
   let byRead = byAnkle.get(chain[2]!.spec);
   if (!byRead) byAnkle.set(chain[2]!.spec, byRead = new Map());
-  const ankle = chain[2]!, key = `${read.weight} ${read.inset} ${read.toes} ${ankle.dofs.map((_, dof) => ankle.strength(dof)).join(" ")}`;
+  const ankle = chain[2]!;
+  const key = `${read.weight} ${read.inset} ${read.toes} ${ankle.dofs.map((_, dof) => ankle.strength(dof)).join(" ")}`;
   let fit = byRead.get(key);
   if (!fit) byRead.set(key, fit = Object.freeze(soleFit(segment, chain, read)));
   return fit;
@@ -319,8 +391,11 @@ function fitOf(segment: ReadSegment, chain: readonly ReadJoint[], read: SoleRead
  * (`holdOf`), and its measures.
  */
 function soleFit(segment: ReadSegment, chain: readonly ReadJoint[], { weight, inset, toes }: SoleRead): SoleFit {
-  const corners = soleCorners(segment, toes), sole = soleOf(segment, corners);
-  const ankle = chain[2]!.spec.centre.value, ahead = aheadOf(corners, ankle), [mx, mz] = ankleToMiddle(corners, ankle);
+  const corners = soleCorners(segment, toes);
+  const sole = soleOf(segment, corners);
+  const ankle = chain[2]!.spec.centre.value;
+  const ahead = aheadOf(corners, ankle);
+  const [mx, mz] = ankleToMiddle(corners, ankle);
   const { points, reach: holdReach, hold: ankleHold } = holdOf(corners, ahead, ankle, chain[2]!, weight, inset);
   return { sole, hold: soleOf(segment, points), holdReach, ankleHold, ahead,
     width: Math.max(...sole.map((q) => q.x)) - Math.min(...sole.map((q) => q.x)),
@@ -337,7 +412,8 @@ function soleFit(segment: ReadSegment, chain: readonly ReadJoint[], { weight, in
  * weighs, has changed since.
  */
 function fitSole(foot: FootState): void {
-  const weight = foot.read.parts().mass * STANDARD_GRAVITY.value, weighed = weight !== foot.read.weight;
+  const weight = foot.read.parts().mass * STANDARD_GRAVITY.value;
+  const weighed = weight !== foot.read.weight;
   const weakened = strengthOf(foot.chain, foot.read.strength) || weighed;
   if (weakened) {
     foot.read.weight = weight;
@@ -351,6 +427,16 @@ function fitSole(foot: FootState): void {
 }
 
 /**
+ * **What `ankleStrength` is asked**: the muscles' `strength` (`ReadJoint.strength`), the `sense`
+ * they pull toward, and whether the load is `across` the sole.
+ */
+interface AnklePull {
+  readonly strength: number;
+  readonly sense: "peakPositive" | "peakNegative";
+  readonly across: boolean;
+}
+
+/**
  * What an ankle's muscles toward `sense` hold against a load that pushes the other way, N m: their
  * isometric peak at their `strength` (`ReadJoint.strength`), and across the sole (`across`) that times their lengthening ceiling
  * (`MuscleSpec`'s speed, `eccentricCeiling`). Across, a load that pushes the sole onto its edge
@@ -358,7 +444,7 @@ function fitSole(foot: FootState): void {
  * (Thelen 2003). Along it, a sole held past its peak tips onto its toes or its heel, which the
  * stance reads and plans on (`bearingEnd`).
  */
-function ankleStrength(muscle: MuscleSpec, { strength, sense, across }: { readonly strength: number; readonly sense: "peakPositive" | "peakNegative"; readonly across: boolean }): number {
+function ankleStrength(muscle: MuscleSpec, { strength, sense, across }: AnklePull): number {
   const curve = sense === "peakPositive" ? muscle.speedPositive : muscle.speedNegative;
   return strength * muscle[sense].value * (across ? curve.eccentricCeiling.value : 1);
 }
@@ -376,12 +462,22 @@ function ankleStrength(muscle: MuscleSpec, { strength, sense, across }: { readon
  * the sole about to roll; drawn in, the ankle has the rest to bring it back. The hold is the
  * ankle's strength each way (`ankleStrength`).
  */
-function holdOf(corners: readonly Vec3[], ahead: readonly number[], ankle: Vec3, joint: ReadJoint, weight: number, inset: number): { points: Vec3[]; reach: FootState["holdReach"]; hold: AnkleHold } {
+function holdOf(
+  corners: readonly Vec3[], ahead: readonly number[], ankle: Vec3, joint: ReadJoint, weight: number, inset: number,
+): { points: Vec3[]; reach: FootState["holdReach"]; hold: AnkleHold } {
   const mid = (a: Vec3, b: Vec3): Vec3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
-  const front = mid(corners[ahead[0]!]!, corners[ahead[1]!]!), heel = mid(corners[ahead[2]!]!, corners[ahead[3]!]!);
-  const fx = front[0] - heel[0], fz = front[2] - heel[2], along = hypot(fx, fz), ux = fx / along, uz = fz / along;
-  const ground = corners.reduce((sum, q) => sum + q[1], 0) / corners.length, ax = ankle[0], az = ankle[2];
-  const toeEdge = (front[0] - ax) * ux + (front[2] - az) * uz, heelEdge = (ax - heel[0]) * ux + (az - heel[2]) * uz;
+  const front = mid(corners[ahead[0]!]!, corners[ahead[1]!]!);
+  const heel = mid(corners[ahead[2]!]!, corners[ahead[3]!]!);
+  const fx = front[0] - heel[0];
+  const fz = front[2] - heel[2];
+  const along = hypot(fx, fz);
+  const ux = fx / along;
+  const uz = fz / along;
+  const ground = corners.reduce((sum, q) => sum + q[1], 0) / corners.length;
+  const ax = ankle[0];
+  const az = ankle[2];
+  const toeEdge = (front[0] - ax) * ux + (front[2] - az) * uz;
+  const heelEdge = (ax - heel[0]) * ux + (az - heel[2]) * uz;
   const halfWidth = hypot(corners[ahead[0]!]![0] - corners[ahead[1]!]![0], corners[ahead[0]!]![2] - corners[ahead[1]!]![2]) / 2;
   const strength = (name: string, sense: "peakPositive" | "peakNegative"): number => {
     const dof = joint.dofs.findIndex((d) => d.spec.positive === name);
@@ -394,7 +490,11 @@ function holdOf(corners: readonly Vec3[], ahead: readonly number[], ankle: Vec3,
     side: Math.min(strength("inversion", "peakPositive"), strength("inversion", "peakNegative")) };
   const at = (d: number, w: number): Vec3 => [ax + d * ux - w * uz, ground, az + d * uz + w * ux];
   const drawn = 1 - inset;
-  const reachAt = (load: number): FootState["holdReach"] => ({ toe: Math.min(drawn * toeEdge, hold.toe / load), heel: Math.min(drawn * heelEdge, hold.heel / load), side: Math.min(drawn * halfWidth, hold.side / load) });
+  const reachAt = (load: number): FootState["holdReach"] => ({
+    toe: Math.min(drawn * toeEdge, hold.toe / load),
+    heel: Math.min(drawn * heelEdge, hold.heel / load),
+    side: Math.min(drawn * halfWidth, hold.side / load),
+  });
   const region = (load: number): Vec3[] => {
     const { toe, heel, side } = reachAt(load);
     return [at(toe, side), at(toe, -side), at(-heel, -side), at(-heel, side), at(0, -side), at(0, side)];
@@ -409,7 +509,9 @@ function holdOf(corners: readonly Vec3[], ahead: readonly number[], ankle: Vec3,
  */
 function turnsOf(hip: ReadJoint): [number, number] {
   const dof = hip.dofs.reduce((best, d) => Math.abs(d.spec.axis.value[1]) > Math.abs(best.spec.axis.value[1]) ? d : best);
-  const up = dof.spec.axis.value[1], a = -up * dof.spec.min.value, b = -up * dof.spec.max.value;
+  const up = dof.spec.axis.value[1];
+  const a = -up * dof.spec.min.value;
+  const b = -up * dof.spec.max.value;
   return [Math.min(a, b), Math.max(a, b)];
 }
 
@@ -426,7 +528,9 @@ function facingOf(foot: FootState): number {
  * the pelvis to serve both, its hips at their stops, and the next step cannot turn it further.
  */
 export function landingHeading(bearer: FootState, heading: number): number {
-  const off = wrap(facingOf(bearer) - heading), lo = off + bearer.turns[0], hi = off + bearer.turns[1];
+  const off = wrap(facingOf(bearer) - heading);
+  const lo = off + bearer.turns[0];
+  const hi = off + bearer.turns[1];
   return lo > 0 ? heading + lo : hi < 0 ? heading + hi : heading;
 }
 
@@ -437,17 +541,23 @@ export function landingHeading(bearer: FootState, heading: number): number {
  * foot's box's lowest corners (`soleCorners`), a paw's point it bears at.
  */
 export function standingHeight(built: ReadBody): number {
-  let mass = 0, moment = 0;
+  let mass = 0;
+  let moment = 0;
   for (const segment of built.segments.values()) {
     mass += segment.rigid.mass;
     moment += segment.rigid.mass * segment.rigid.centre[1];
   }
-  let sole = 0, count = 0;
+  let sole = 0;
+  let count = 0;
   for (const end of built.spec.ends ?? []) {
     if (end.kind !== "foot" && end.kind !== "paw") continue;
     const segment = built.segments.get(end.segment);
     if (!segment) throw new Error(`${built.spec.model} has no segment ${end.segment} for its end ${end.name}`);
-    if (end.kind === "paw") { sole += segment.spec.points![end.point]!.value[1]; count += 1; continue; }
+    if (end.kind === "paw") {
+      sole += segment.spec.points![end.point]!.value[1];
+      count += 1;
+      continue;
+    }
     for (const corner of soleCorners(segment, "flat")) {
       sole += corner[1];
       count += 1;
@@ -465,13 +575,20 @@ export function standingFooting(built: ReadBody): { offsets: Record<Side, readon
     return [corners.reduce((sum, corner) => sum + corner[0], 0) / corners.length,
       corners.reduce((sum, corner) => sum + corner[2], 0) / corners.length];
   };
-  const left = middle("left"), right = middle("right"), x = (left[0] + right[0]) / 2, z = (left[1] + right[1]) / 2;
+  const left = middle("left");
+  const right = middle("right");
+  const x = (left[0] + right[0]) / 2;
+  const z = (left[1] + right[1]) / 2;
   const length = (side: Side): number => {
-    const foot = built.segments.get(stanceFeet(built.spec).find(foot => foot.side === side)!.end.segment)!, shape = foot.spec.shape;
+    const foot = built.segments.get(stanceFeet(built.spec).find(foot => foot.side === side)!.end.segment)!;
+    const shape = foot.spec.shape;
     if (shape.kind !== "box") throw new Error("standing footing requires box soles");
     return shape.size.value[1] + (foot.spec.toes?.length.value ?? 0);
   };
-  return { offsets: { left: [left[0] - x, left[1] - z], right: [right[0] - x, right[1] - z] }, length: Math.min(length("left"), length("right")) };
+  return {
+    offsets: { left: [left[0] - x, left[1] - z], right: [right[0] - x, right[1] - z] },
+    length: Math.min(length("left"), length("right")),
+  };
 }
 
 /** `foot`'s leg's length, hip to ankle, with its knee bent by `bend` rad from straight (null, straight), m. */
@@ -482,7 +599,8 @@ export function legLength(foot: FootState, bend: number | null): number {
 
 /** How far apart `feet`'s soles' middles stand across the ground, m, read now. */
 export function restWidth(feet: readonly FootState[]): number {
-  const a = soleMiddleToRef(feet[0]!, new Vector3()), b = soleMiddleToRef(feet[1]!, new Vector3());
+  const a = soleMiddleToRef(feet[0]!, new Vector3());
+  const b = soleMiddleToRef(feet[1]!, new Vector3());
   return hypot(b.x - a.x, b.z - a.z);
 }
 
@@ -536,12 +654,19 @@ export function pivotWithin(soles: readonly Sole[], fx: number, fz: number, x: n
   const drawn = drawnOutline(soles, inset);
   if (drawn.length === 1) return [drawn[0]![0], drawn[0]![1]];
   // The line from the capture point (s = 0) to the pivot asked (s = 1), cut to the inside of each edge.
-  const dx = x - fx, dz = z - fz;
-  let s0 = 0, s1 = 1;
+  const dx = x - fx;
+  const dz = z - fz;
+  let s0 = 0;
+  let s1 = 1;
   for (let k = 0; k < drawn.length && s0 <= s1; k++) {
-    const [ax, az] = drawn[k]!, [bx, bz] = drawn[(k + 1) % drawn.length]!;
-    const outAt = (bz - az) * (fx - ax) + (ax - bx) * (fz - az), outBy = (bz - az) * dx + (ax - bx) * dz;
-    if (outBy === 0) { if (outAt > 0) s1 = -1; continue; }
+    const [ax, az] = drawn[k]!;
+    const [bx, bz] = drawn[(k + 1) % drawn.length]!;
+    const outAt = (bz - az) * (fx - ax) + (ax - bx) * (fz - az);
+    const outBy = (bz - az) * dx + (ax - bx) * dz;
+    if (outBy === 0) {
+      if (outAt > 0) s1 = -1;
+      continue;
+    }
     const s = -outAt / outBy;
     if (outBy > 0) s1 = Math.min(s1, s); else s0 = Math.max(s0, s);
   }
@@ -550,17 +675,29 @@ export function pivotWithin(soles: readonly Sole[], fx: number, fz: number, x: n
   return nearestWithin(drawn, x, z);
 }
 
-/** The point (x, z) if it lies inside the anticlockwise outline `drawn`, else the outline's nearest point to it; one point is its own nearest. */
+/**
+ * The point (x, z) if it lies inside the anticlockwise outline `drawn`, else the outline's nearest
+ * point to it; one point is its own nearest.
+ */
 function nearestWithin(drawn: readonly (readonly [number, number])[], x: number, z: number): [number, number] {
   if (drawn.length === 1) return [drawn[0]![0], drawn[0]![1]];
-  let best: [number, number] = [x, z], far = 0;
+  let best: [number, number] = [x, z];
+  let far = 0;
   for (let k = 0; k < drawn.length; k++) {
-    const [ax, az] = drawn[k]!, [bx, bz] = drawn[(k + 1) % drawn.length]!;
+    const [ax, az] = drawn[k]!;
+    const [bx, bz] = drawn[(k + 1) % drawn.length]!;
     if ((bz - az) * (x - ax) + (ax - bx) * (z - az) <= 0) continue;
     // Outside this edge: the nearest point of the outline is on an edge the point is outside of.
-    const ex = bx - ax, ez = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez)));
-    const px = ax + t * ex, pz = az + t * ez, d = hypot(x - px, z - pz);
-    if (far === 0 || d < far) { best = [px, pz]; far = d; }
+    const ex = bx - ax;
+    const ez = bz - az;
+    const t = Math.min(1, Math.max(0, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez)));
+    const px = ax + t * ex;
+    const pz = az + t * ez;
+    const d = hypot(x - px, z - pz);
+    if (far === 0 || d < far) {
+      best = [px, pz];
+      far = d;
+    }
   }
   return best;
 }
@@ -571,7 +708,8 @@ type Sole = { readonly corners: readonly Vector3[] };
 /** The middle of `foot`'s sole's corners, world, now. */
 export function soleMiddleToRef(foot: FootState, out: Vector3): Vector3 {
   fitSole(foot);
-  const turn = foot.segment.pose.rotation, at = foot.segment.pose.position;
+  const turn = foot.segment.pose.rotation;
+  const at = foot.segment.pose.position;
   out.setAll(0);
   foot.sole.forEach((corner, k) => { out.addInPlace(corner.applyRotationQuaternionToRef(turn, foot.corners[k]!).addInPlace(at)); });
   return out.scaleInPlace(1 / foot.sole.length);
@@ -580,7 +718,8 @@ export function soleMiddleToRef(foot: FootState, out: Vector3): Vector3 {
 /** The convex hull of `soles`' corners (x, z), drawn toward its vertices' middle by `inset`, anticlockwise. */
 function drawnOutline(soles: readonly Sole[], inset: number): [number, number][] {
   const hull = outline(soles.flatMap((sole) => sole.corners.map((q): [number, number] => [q.x, q.z])));
-  const mx = hull.reduce((sum, q) => sum + q[0], 0) / hull.length, mz = hull.reduce((sum, q) => sum + q[1], 0) / hull.length;
+  const mx = hull.reduce((sum, q) => sum + q[0], 0) / hull.length;
+  const mz = hull.reduce((sum, q) => sum + q[1], 0) / hull.length;
   return hull.map(([px, pz]): [number, number] => [mx + (1 - inset) * (px - mx), mz + (1 - inset) * (pz - mz)]);
 }
 
@@ -588,9 +727,12 @@ function drawnOutline(soles: readonly Sole[], inset: number): [number, number][]
 function outline(points: [number, number][]): [number, number][] {
   const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   // Points that are all one are their own hull: the chain gives none of them, or the one twice.
-  const first = sorted[0], last = sorted[sorted.length - 1];
+  const first = sorted[0];
+  const last = sorted[sorted.length - 1];
   if (first && last && first[0] === last[0] && first[1] === last[1]) return [first];
-  const turn = (o: [number, number], a: [number, number], b: [number, number]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const turn = (o: [number, number], a: [number, number], b: [number, number]) => {
+    return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  };
   const chain = (from: [number, number][]) => {
     const out: [number, number][] = [];
     for (const q of from) {
@@ -612,7 +754,10 @@ const scratch = { b: new Quaternion(), forward: new Vector3() };
  */
 export const clearAcross = (foot: FootState, clearance: number): number => foot.width + clearance;
 
-/** How far a swinging `foot`'s sole's middle keeps from `bearer`'s sole's middle along the bearing sole, m: the two soles' half-lengths and the swing's `clearance` (`clearAcross`). */
+/**
+ * How far a swinging `foot`'s sole's middle keeps from `bearer`'s sole's middle along the bearing
+ * sole, m: the two soles' half-lengths and the swing's `clearance` (`clearAcross`).
+ */
 export const clearAlong = (bearer: FootState, foot: FootState, clearance: number): number => bearer.reach + foot.reach + clearance;
 
 /**
@@ -629,11 +774,22 @@ export function bearingSole(foot: FootState, keep: number): BearingSole {
   const along = foot.ends.front.middle.subtract(foot.ends.heel.middle);
   along.y = 0;
   along.normalize();
-  const { ankle } = foot.held, hold = foot.ankleHold, width = keep * foot.width / 2;
+  const { ankle } = foot.held;
+  const hold = foot.ankleHold;
+  const width = keep * foot.width / 2;
   const landed = foot.memory.rolled === null ? landedOn(foot) : null;
   if (landed !== null) {
-    const reach = landed === "front" ? foot.holdReach.toe / 2 : -foot.holdReach.heel / 2, under = foot.held.under;
-    return { kind: "sole", middle: new Vector3(under.x + along.x * reach, under.y, under.z + along.z * reach), along, length: keep * Math.abs(reach), width, ankle, hold };
+    const reach = landed === "front" ? foot.holdReach.toe / 2 : -foot.holdReach.heel / 2;
+    const under = foot.held.under;
+    return {
+      kind: "sole",
+      middle: new Vector3(under.x + along.x * reach, under.y, under.z + along.z * reach),
+      along,
+      length: keep * Math.abs(reach),
+      width,
+      ankle,
+      hold,
+    };
   }
   const end = bearingEnd(foot);
   if (end !== null) return { kind: "sole", middle: foot.ends[end].middle, along, length: (1 - keep) * foot.reach, width, ankle, hold };
@@ -646,7 +802,8 @@ export function bearingSole(foot: FootState, keep: number): BearingSole {
  * ends are at the ground, however unevenly the sole has sunk into it, or both are in the air.
  */
 function standingOn(foot: FootState): SoleEnd | null {
-  const front = foot.ends.front.middle.y - foot.memory.ground > DOWN, heel = foot.ends.heel.middle.y - foot.memory.ground > DOWN;
+  const front = foot.ends.front.middle.y - foot.memory.ground > DOWN;
+  const heel = foot.ends.heel.middle.y - foot.memory.ground > DOWN;
   return front === heel ? null : front ? "heel" : "front";
 }
 
@@ -662,7 +819,10 @@ function landedOn(foot: FootState): SoleEnd | null {
   return end !== null && Math.abs(foot.heel - foot.flat) <= foot.reach ? end : null;
 }
 
-/** The end of its sole `foot` bears on, the other in the air: the one it is rolled onto (`FootMemory.rolled`) or stands on (`standingOn`); null, the sole is flat. */
+/**
+ * The end of its sole `foot` bears on, the other in the air: the one it is rolled onto
+ * (`FootMemory.rolled`) or stands on (`standingOn`); null, the sole is flat.
+ */
 export function bearingEnd(foot: FootState): SoleEnd | null {
   return foot.memory.rolled ?? standingOn(foot);
 }
@@ -718,7 +878,9 @@ function heldRegion(foot: FootState, regions: HeldRegions): Sole {
 export function heldBy(feet: readonly FootState[]): readonly Sole[] {
   if (feet.length < 2) return feet.map(bearingOf);
   const [first, second] = feet as [FootState, FootState];
-  const a = heldRegion(first, first.held.half).corners, b = heldRegion(second, second.held.half).corners, { corners } = between;
+  const a = heldRegion(first, first.held.half).corners;
+  const b = heldRegion(second, second.held.half).corners;
+  const { corners } = between;
   for (let i = 0; i < 4; i++) {
     const q = a[i % a.length]!;
     for (let j = 0; j < 4; j++) {
@@ -754,7 +916,9 @@ export function rolledEdge(foot: FootState): SoleEdge | null {
  */
 export function endPast(foot: FootState, x: number, z: number): SoleEnd | null {
   for (const end of ENDS) {
-    const edge = foot.ends[end].middle, ox = edge.x - foot.middle.x, oz = edge.z - foot.middle.z;
+    const edge = foot.ends[end].middle;
+    const ox = edge.x - foot.middle.x;
+    const oz = edge.z - foot.middle.z;
     if ((x - edge.x) * ox + (z - edge.z) * oz >= 0) return end;
   }
   return null;
@@ -789,7 +953,9 @@ function edgeOf(foot: FootState): void {
 
 /** `foot`'s held regions (`FootState.hold`) where the foot is now, into its `held` points and the point under the ankle. */
 function heldOf(foot: FootState): void {
-  const turn = foot.segment.pose.rotation, at = foot.segment.pose.position, { points, under } = foot.held;
+  const turn = foot.segment.pose.rotation;
+  const at = foot.segment.pose.position;
+  const { points, under } = foot.held;
   foot.hold.forEach((point, k) => { point.applyRotationQuaternionToRef(turn, points[k]!).addInPlace(at); });
   under.copyFrom(points[4]!).addInPlace(points[5]!).scaleInPlace(0.5);
 }
@@ -812,7 +978,8 @@ export const GROUND_FRICTION = CONTACT_FRICTION;
 /** The knee's bend in the reference pose, rad: the shank's line (knee to ankle) from the thigh's (hip to knee). */
 function referenceBendOf(chain: readonly ReadJoint[]): number {
   const [hip, knee, ankle] = chain.map((joint) => joint.spec.centre.value);
-  const t = [knee![0] - hip![0], knee![1] - hip![1], knee![2] - hip![2]], h = [ankle![0] - knee![0], ankle![1] - knee![1], ankle![2] - knee![2]];
+  const t = [knee![0] - hip![0], knee![1] - hip![1], knee![2] - hip![2]];
+  const h = [ankle![0] - knee![0], ankle![1] - knee![1], ankle![2] - knee![2]];
   const dot = t[0]! * h[0]! + t[1]! * h[1]! + t[2]! * h[2]!;
   return acos(Math.max(-1, Math.min(1, dot / (hypot(t[0]!, t[1]!, t[2]!) * hypot(h[0]!, h[1]!, h[2]!)))));
 }
@@ -832,7 +999,9 @@ function lengthsOf(chain: readonly ReadJoint[]): [number, number] {
 function soleCorners(foot: ReadSegment, toes: "flat" | "bent"): Vec3[] {
   const shape = foot.spec.shape;
   if (shape.kind !== "box") throw new Error(`${foot.spec.name} is a ${shape.kind}; a stance reads a box's sole`);
-  const { x, y, z } = foot.frame, centre = shape.centre.value, size = shape.size.value;
+  const { x, y, z } = foot.frame;
+  const centre = shape.centre.value;
+  const size = shape.size.value;
   const tips = toes === "flat" ? foot.spec.toes?.length.value ?? 0 : 0;
   const corners: Vec3[] = [];
   for (const sx of [-0.5, 0.5]) for (const sy of [-0.5, 0.5]) for (const sz of [-0.5, 0.5]) {

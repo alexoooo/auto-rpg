@@ -2,7 +2,9 @@
 import type { Vector3 } from "../core/math/vector.ts";
 import { hypot } from "../core/math/real.ts";
 
-/** The peak of a swing's acceleration along its path, as a multiple of the way over the time squared: minimum jerk's (`swingProgressToRef`). */
+/**
+ * The peak of a swing's acceleration along its path, as a multiple of the way over the time squared: minimum jerk's (`swingProgressToRef`).
+ */
 export const SWING_PEAK = 10 / Math.sqrt(3);
 
 /**
@@ -12,7 +14,11 @@ export const SWING_PEAK = 10 / Math.sqrt(3);
  */
 export function swingProgressToRef(tau: number, out: Vector3): Vector3 {
   if (tau >= 1) return out.set(1, 0, 0);
-  return out.set(tau * tau * tau * (10 - 15 * tau + 6 * tau * tau), 30 * tau * tau * (1 - tau) * (1 - tau), 60 * tau * (1 - tau) * (1 - 2 * tau));
+  return out.set(
+    tau * tau * tau * (10 - 15 * tau + 6 * tau * tau),
+    30 * tau * tau * (1 - tau) * (1 - tau),
+    60 * tau * (1 - tau) * (1 - 2 * tau),
+  );
 }
 
 /**
@@ -60,22 +66,43 @@ function wayOut(across: number, along: number, clear: number, reach: number, end
  * where the bend is nothing: the bow owes only what the way between the ends adds, or a hair of
  * the landing's in the box asks a bend of metres.
  */
-export function swingBowToRef(from: Vector3, to: readonly [number, number], bearer: Vector3, front: Vector3, heel: Vector3, reach: number, clear: number,
-  side: readonly [number, number], out: SwingBow): void {
-  const dx = to[0] - from.x, dz = to[1] - from.z, lx = front.x - heel.x, lz = front.z - heel.z, long = hypot(lx, lz);
-  out.aside[0] = 0; out.aside[1] = 0; out.at = 0.5;
+export function swingBowToRef(
+  from: Vector3, to: readonly [number, number], bearer: Vector3, front: Vector3, heel: Vector3, reach: number, clear: number,
+  side: readonly [number, number], out: SwingBow,
+): void {
+  const dx = to[0] - from.x;
+  const dz = to[1] - from.z;
+  const lx = front.x - heel.x;
+  const lz = front.z - heel.z;
+  const long = hypot(lx, lz);
+  out.aside[0] = 0;
+  out.aside[1] = 0;
+  out.at = 0.5;
   if (long < 1e-6) return;
-  const ax = lx / long, az = lz / long;
-  let cx = az, cz = -ax;
-  if (cx * side[0] + cz * side[1] < 0) { cx = -cx; cz = -cz; }
-  const tx = to[0] - bearer.x, tz = to[1] - bearer.z, end = tx * cx + tz * cz >= clear ? 0 : tx * ax + tz * az < 0 ? -1 : 1;
-  const nc = end === 0 ? 1 : clear / hypot(clear, reach), na = end === 0 ? 0 : end * reach / hypot(clear, reach);
-  const fx = from.x - bearer.x, fz = from.z - bearer.z;
-  const lent = wayOut(fx * cx + fz * cz, fx * ax + fz * az, clear, reach, end, nc, na), lands = wayOut(tx * cx + tz * cz, tx * ax + tz * az, clear, reach, end, nc, na);
+  const ax = lx / long;
+  const az = lz / long;
+  let cx = az;
+  let cz = -ax;
+  if (cx * side[0] + cz * side[1] < 0) {
+    cx = -cx;
+    cz = -cz;
+  }
+  const tx = to[0] - bearer.x;
+  const tz = to[1] - bearer.z;
+  const end = tx * cx + tz * cz >= clear ? 0 : tx * ax + tz * az < 0 ? -1 : 1;
+  const nc = end === 0 ? 1 : clear / hypot(clear, reach);
+  const na = end === 0 ? 0 : end * reach / hypot(clear, reach);
+  const fx = from.x - bearer.x;
+  const fz = from.z - bearer.z;
+  const lent = wayOut(fx * cx + fz * cz, fx * ax + fz * az, clear, reach, end, nc, na);
+  const lands = wayOut(tx * cx + tz * cz, tx * ax + tz * az, clear, reach, end, nc, na);
   const step = (1 - 2 * BOW_END) / (BOW_SAMPLES - 1);
-  let first = -1, last = -1;
+  let first = -1;
+  let last = -1;
   for (let k = 0; k < BOW_SAMPLES; k++) {
-    const u = BOW_END + step * k, px = fx + dx * u, pz = fz + dz * u;
+    const u = BOW_END + step * k;
+    const px = fx + dx * u;
+    const pz = fz + dz * u;
     if (wayOut(px * cx + pz * cz, px * ax + pz * az, clear, reach, end, nc, na) <= lent * (1 - u) + lands * u) continue;
     if (first < 0) first = k;
     last = k;
@@ -84,14 +111,17 @@ export function swingBowToRef(from: Vector3, to: readonly [number, number], bear
   const at = BOW_END + step * (first + last) / 2;
   let most = 0;
   for (let k = first; k <= last; k++) {
-    const u = BOW_END + step * k, px = fx + dx * u, pz = fz + dz * u;
+    const u = BOW_END + step * k;
+    const px = fx + dx * u;
+    const pz = fz + dz * u;
     const owed = wayOut(px * cx + pz * cz, px * ax + pz * az, clear, reach, end, nc, na) - lent * (1 - u) - lands * u;
     if (owed <= 0) continue;
     const bend = owed / eased(u <= at ? u / at : (1 - u) / (1 - at));
     if (bend > most) most = bend;
   }
   out.at = at;
-  out.aside[0] = (cx * nc + ax * na) * most; out.aside[1] = (cz * nc + az * na) * most;
+  out.aside[0] = (cx * nc + ax * na) * most;
+  out.aside[1] = (cz * nc + az * na) * most;
 }
 
 /**
@@ -102,15 +132,25 @@ export function swingBowToRef(from: Vector3, to: readonly [number, number], bear
  * `ddu`, per second. `work` carries nothing between calls. The path keeps the height the foot left
  * at; the swing carries its sole's lowest corner from there to the ground (`swingFoot`).
  */
-export function swingPathToRef(from: Vector3, to: readonly [number, number], lift: number, bow: SwingBow, tau: number, T: number, u: number, du: number, ddu: number,
-  point: Vector3, velocity: Vector3, accel: Vector3, work: Vector3): void {
-  const dx = to[0] - from.x, dz = to[1] - from.z;
-  const bump = 16 * tau * tau * (1 - tau) * (1 - tau), dbump = 32 * tau * (1 - tau) * (1 - 2 * tau) / T, ddbump = tau < 1 ? 32 * (1 - 6 * tau + 6 * tau * tau) / (T * T) : 0;
+export function swingPathToRef(
+  from: Vector3, to: readonly [number, number], lift: number, bow: SwingBow, tau: number, T: number, u: number, du: number, ddu: number,
+  point: Vector3, velocity: Vector3, accel: Vector3, work: Vector3,
+): void {
+  const dx = to[0] - from.x;
+  const dz = to[1] - from.z;
+  const bump = 16 * tau * tau * (1 - tau) * (1 - tau);
+  const dbump = 32 * tau * (1 - tau) * (1 - 2 * tau) / T;
+  const ddbump = tau < 1 ? 32 * (1 - 6 * tau + 6 * tau * tau) / (T * T) : 0;
   // The bow's share of its height, by the way's share of the way to its peak or from it, and that share's rates by u.
-  const rising = u <= bow.at, span = rising ? bow.at : 1 - bow.at, s = rising ? u / span : (1 - u) / span;
+  const rising = u <= bow.at;
+  const span = rising ? bow.at : 1 - bow.at;
+  const s = rising ? u / span : (1 - u) / span;
   swingProgressToRef(s, work);
-  const q = work.x, dq = (rising ? 1 : -1) * work.y / span, ddq = work.z / (span * span);
-  const [bx, bz] = bow.aside, ddb = ddq * du * du + dq * ddu;
+  const q = work.x;
+  const dq = (rising ? 1 : -1) * work.y / span;
+  const ddq = work.z / (span * span);
+  const [bx, bz] = bow.aside;
+  const ddb = ddq * du * du + dq * ddu;
   point.set(from.x + dx * u + bx * q, from.y + lift * bump, from.z + dz * u + bz * q);
   velocity.set(dx * du + bx * dq * du, lift * dbump, dz * du + bz * dq * du);
   accel.set(dx * ddu + bx * ddb, lift * ddbump, dz * ddu + bz * ddb);

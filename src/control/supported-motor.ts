@@ -16,14 +16,25 @@ import { approachToRef, damping, turnToRef } from "./approach.ts";
 import { channelName } from "../core/bodies/muscle/driver.ts";
 
 /** Named anatomical endpoints; no assumption about the number or names of supporting limbs. */
-export interface SupportEndpoint { readonly segment: string; readonly point: string; readonly sole?: boolean }
+export interface SupportEndpoint {
+  readonly segment: string;
+  readonly point: string;
+  readonly sole?: boolean;
+}
+
+/** **An end as a support is asked it**: its place, world, whether it bears, and its turn where one is asked. */
+interface SupportedEnd {
+  readonly target: Vec3;
+  readonly bearing: boolean;
+  readonly rotation?: readonly [number, number, number, number];
+}
 
 /** Physical acceleration goals, interpreted through the body's own muscles and contact patches. */
 export interface SupportedCommand {
   readonly centre: Vec3;
   readonly velocity: Vec3;
   readonly rotation: readonly [number, number, number, number];
-  readonly endpoints: readonly { readonly target: Vec3; readonly bearing: boolean; readonly rotation?: readonly [number, number, number, number] }[];
+  readonly endpoints: readonly SupportedEnd[];
   readonly posture: Readonly<Record<string, number>>;
 }
 
@@ -35,17 +46,32 @@ export interface SupportedCommand {
  * (the motor's holding response) or travels (its travelling one); and the support's count
  * (`sequence`), whose change begins it afresh: what was under way of the support before is over.
  */
+/** **An end of a support goal** (`SupportGoal.ends`): as a support is asked it, with its sole's path where the ground does not bear it. */
+interface SupportGoalEnd extends SupportedEnd {
+  readonly swing: EffectorGoal | null;
+}
+
 export interface SupportGoal {
   readonly centre: Vec3;
   readonly velocity: Vec3;
   readonly rotation: readonly [number, number, number, number];
-  readonly ends: readonly { readonly target: Vec3; readonly bearing: boolean; readonly rotation?: readonly [number, number, number, number]; readonly swing: EffectorGoal | null }[];
+  readonly ends: readonly SupportGoalEnd[];
   readonly hold: boolean;
   readonly sequence: number;
 }
 
 /** Response settings are controller inputs, separate from anatomical strength. */
-interface Response { readonly centre: number; readonly endpoint: number; readonly turn: number; readonly posture: number; readonly lever: number; readonly damping: number; readonly rootMotion: number; readonly supportNormal: number; readonly contactMargin: number }
+interface Response {
+  readonly centre: number;
+  readonly endpoint: number;
+  readonly turn: number;
+  readonly posture: number;
+  readonly lever: number;
+  readonly damping: number;
+  readonly rootMotion: number;
+  readonly supportNormal: number;
+  readonly contactMargin: number
+}
 
 /**
  * **An end as it bears**: its point and its motion, world; where the ground bears it (the
@@ -90,16 +116,27 @@ export function supportReader(
   response: Pick<Response, "supportNormal" | "contactMargin">,
 ): SupportReader {
   const definitions = endpoints.map(e => {
-    const segment = built.segments.get(e.segment), point = segment?.spec.points?.[e.point]?.value;
+    const segment = built.segments.get(e.segment);
+    const point = segment?.spec.points?.[e.point]?.value;
     if (!segment || !point) throw new Error(`unknown support endpoint ${e.segment}/${e.point}`);
     return { segment, point, lows: lowsOf(segment.spec.shape, frameOf(segment.spec)) };
   });
   const state = {
-    centre: new Vector3(), velocity: new Vector3(),
-    endpoints: definitions.map((): EndReading => ({ at: new Vector3(), velocity: new Vector3(), contactAt: new Vector3(), contactVelocity: new Vector3(),
-      contact: false, flat: false, low: 0, ground: 0 })),
+    centre: new Vector3(),
+    velocity: new Vector3(),
+    endpoints: definitions.map((): EndReading => ({
+      at: new Vector3(),
+      velocity: new Vector3(),
+      contactAt: new Vector3(),
+      contactVelocity: new Vector3(),
+      contact: false,
+      flat: false,
+      low: 0,
+      ground: 0,
+    })),
   };
-  const parts = partsOn(built), scratch = { at: new Vector3(), up: new Vector3(), angular: new Vector3() };
+  const parts = partsOn(built);
+  const scratch = { at: new Vector3(), up: new Vector3(), angular: new Vector3() };
   const read = () => {
     const { segments, mass } = parts();
     massCentreToRef(segments, mass, state.centre, scratch.at, state.velocity);
@@ -110,12 +147,21 @@ export function supportReader(
       e.contactAt.setAll(0);
       let impulse = 0;
       for (const c of built.physics.contactsOf(d.segment.body)) if (groundContact(c, response.supportNormal)) {
-        e.contactAt.x += c.point[0] * c.impulse; e.contactAt.y += c.point[1] * c.impulse; e.contactAt.z += c.point[2] * c.impulse; impulse += c.impulse;
+        e.contactAt.x += c.point[0] * c.impulse;
+        e.contactAt.y += c.point[1] * c.impulse;
+        e.contactAt.z += c.point[2] * c.impulse;
+        impulse += c.impulse;
       }
       e.contact = impulse > 0;
       e.low = Infinity;
-      for (const low of d.lows) { pointOfToRef(d.segment, low.at, scratch.at); e.low = Math.min(e.low, scratch.at.y - low.radius); }
-      if (impulse) { e.contactAt.scaleInPlace(1 / impulse); e.ground = e.contactAt.y; } else e.contactAt.copyFrom(e.at);
+      for (const low of d.lows) {
+        pointOfToRef(d.segment, low.at, scratch.at);
+        e.low = Math.min(e.low, scratch.at.y - low.radius);
+      }
+      if (impulse) {
+        e.contactAt.scaleInPlace(1 / impulse);
+        e.ground = e.contactAt.y;
+      } else e.contactAt.copyFrom(e.at);
       motionAtToRef(d.segment, e.contactAt, e.contactVelocity, scratch.angular);
       scratch.at.set(0, 1, 0).applyRotationQuaternionToRef(d.segment.pose.rotation, scratch.up);
       e.flat = e.contact && Math.abs(scratch.up.y) >= response.supportNormal && Math.abs(e.at.y - e.contactAt.y) <= response.contactMargin;
@@ -128,18 +174,27 @@ export function supportReader(
  * Arbitrary support chains share the ordinary floating-base bearing solve and joint servo; what
  * bears the body is read by `reader` (its own over `endpoints` unless given, which reads them so).
  */
-export function supportedMotor(own: Pick<OwnBody, "built" | "muscles"> & { readonly assist: OwnBody["assist"] | null }, endpoints: readonly SupportEndpoint[], response: Response,
-  reader = supportReader(own.built, endpoints, response)) {
-  const { built, muscles } = own, root = muscles.dynamics.root.segment;
-  if (!endpoints.length || new Set(endpoints.map(e => e.segment)).size !== endpoints.length) throw new Error("support endpoints must be distinct");
+export function supportedMotor(
+  own: Pick<OwnBody, "built" | "muscles"> & { readonly assist: OwnBody["assist"] | null },
+  endpoints: readonly SupportEndpoint[],
+  response: Response,
+  reader = supportReader(own.built, endpoints, response),
+) {
+  const { built, muscles } = own;
+  const root = muscles.dynamics.root.segment;
+  if (!endpoints.length || new Set(endpoints.map(e => e.segment)).size !== endpoints.length) {
+    throw new Error("support endpoints must be distinct");
+  }
   const definitions = endpoints.map(e => {
-    const segment = built.segments.get(e.segment), point = segment?.spec.points?.[e.point]?.value;
+    const segment = built.segments.get(e.segment);
+    const point = segment?.spec.points?.[e.point]?.value;
     if (!segment || !point) throw new Error(`unknown support endpoint ${e.segment}/${e.point}`);
     const chain = chainTo(built, segment);
     const channels = chain.flatMap(j => j.dofs.map((_, k) => muscles.channel(channelName(j, k))));
     const shape = segment.spec.shape;
     if (e.sole && shape.kind !== "box") throw new Error("a rectangular support sole needs a box");
-    return { segment, point, channels, stem: [] as number[], sole: e.sole && shape.kind === "box" ? { width: shape.size.value[0] / 2, length: shape.size.value[2] / 2 } : null };
+    const sole = e.sole && shape.kind === "box" ? { width: shape.size.value[0] / 2, length: shape.size.value[2] / 2 } : null;
+    return { segment, point, channels, stem: [] as number[], sole };
   });
   const uses = new Map<number, number>();
   for (const definition of definitions) for (const channel of definition.channels) uses.set(channel, (uses.get(channel) ?? 0) + 1);
@@ -150,36 +205,78 @@ export function supportedMotor(own: Pick<OwnBody, "built" | "muscles"> & { reado
     definition.channels = definition.channels.slice(shared);
   }
   const state = {
-    centre: reader.state.centre, velocity: reader.state.velocity,
+    centre: reader.state.centre,
+    velocity: reader.state.velocity,
     motion: { started: false, velocity: new Float64Array(6), acceleration: new Float64Array(6) },
     endpoints: reader.state.endpoints,
-    tasks: definitions.map(d => ({ on: true, bearing: false, linear: new Vector3(), angular: new Vector3(), accel: new Float64Array(d.channels.length) })),
+    tasks: definitions.map(d => ({
+      on: true,
+      bearing: false,
+      linear: new Vector3(),
+      angular: new Vector3(),
+      accel: new Float64Array(d.channels.length),
+    })),
     aim: { centre: new Vector3(), spin: new Vector3(), root: new Float64Array(6) },
-    helped: { force: new Vector3(), moment: new Vector3() }, held: { channels: [] as number[], z0: [] as number[], Z: [] as number[][] },
+    helped: { force: new Vector3(), moment: new Vector3() },
+    held: { channels: [] as number[], z0: [] as number[], Z: [] as number[][] },
     shortfall: { force: new Vector3(), moment: new Vector3() },
   };
-  const soles = definitions.map((d, i) => d.sole ? { kind: "sole" as const, middle: state.endpoints[i]!.at, along: new Vector3(), ankle: state.endpoints[i]!.at, hold: UNHELD, ...d.sole } : null);
+  const soles = definitions.map((d, i) => {
+    if (!d.sole) return null;
+    const at = state.endpoints[i]!.at;
+    return { kind: "sole" as const, middle: at, along: new Vector3(), ankle: at, hold: UNHELD, ...d.sole };
+  });
   const points = definitions.map((_d, i) => ({ kind: "point" as const, at: state.endpoints[i]!.contactAt }));
   const positionRows: Limb["work"]["rows"] = [[[3, 1]], [[4, 1]], [[5, 1]]];
   const toward = definitions.map(d => d.channels.map(() => 0));
-  const limbs: Limb[] = definitions.map((d, i) => ({ segment: d.segment, memory: { channels: d.channels }, stem: d.stem, reach: response.lever,
-    task: state.tasks[i]!, work: { at: state.endpoints[i]!.contactAt, rows: positionRows, ahead: d.channels.map(() => NaN),
-      toward: toward[i]!, patch: points[i]!, share: 1 } }));
-  const bearing = makeBearing(own.assist, limbs, { root: state.aim.root, helped: state.helped, held: state.held, shortfall: state.shortfall }, { effort: true, damping: response.damping });
-  const scratch = { at: new Vector3(), velocity: new Vector3(), angular: new Vector3(), target: new Quaternion(), moved: new Uint8Array(muscles.channels.length),
-    firm: new Float64Array(muscles.channels.length) };
+  const limbs: Limb[] = definitions.map((d, i) => ({
+    segment: d.segment,
+    memory: { channels: d.channels },
+    stem: d.stem,
+    reach: response.lever,
+    task: state.tasks[i]!,
+    work: {
+      at: state.endpoints[i]!.contactAt,
+      rows: positionRows,
+      ahead: d.channels.map(() => NaN),
+      toward: toward[i]!,
+      patch: points[i]!,
+      share: 1,
+    },
+  }));
+  const out = { root: state.aim.root, helped: state.helped, held: state.held, shortfall: state.shortfall };
+  const bearing = makeBearing(own.assist, limbs, out, { effort: true, damping: response.damping });
+  const scratch = {
+    at: new Vector3(),
+    velocity: new Vector3(),
+    angular: new Vector3(),
+    target: new Quaternion(),
+    moved: new Uint8Array(muscles.channels.length),
+    firm: new Float64Array(muscles.channels.length),
+  };
   const read = () => {
     reader.read();
     definitions.forEach((d, i) => {
       const sole = soles[i];
       if (!sole) return;
       scratch.at.set(0, 0, 1).applyRotationQuaternionToRef(d.segment.pose.rotation, sole.along);
-      sole.along.y = 0; sole.along.normalize();
+      sole.along.y = 0;
+      sole.along.normalize();
     });
   };
   read();
-  return { state, root, read, resume() { state.motion.started = false; state.motion.acceleration.fill(0); }, control(command: SupportedCommand, control: BodyControl, dt: number, tracked: (channel: number) => readonly [number, number, number] | undefined = () => undefined, timing: Pick<Response, "centre" | "endpoint" | "turn" | "posture"> = response,
-    trackingSeconds?: (channel: number) => number | undefined, firm?: (channel: number) => boolean) {
+  return { state, root, read, resume() {
+    state.motion.started = false;
+    state.motion.acceleration.fill(0);
+  }, control(
+    command: SupportedCommand,
+    control: BodyControl,
+    dt: number,
+    tracked: (channel: number) => readonly [number, number, number] | undefined = () => undefined,
+    timing: Pick<Response, "centre" | "endpoint" | "turn" | "posture"> = response,
+    trackingSeconds?: (channel: number) => number | undefined,
+    firm?: (channel: number) => boolean,
+  ) {
     if (command.endpoints.length !== limbs.length) throw new Error("support goal count differs from anatomy");
     const endpoint = damping(1 / timing.endpoint, dt);
     scratch.velocity.copyFrom(state.velocity).subtractInPlace(scratch.at.set(...command.velocity));
@@ -187,25 +284,36 @@ export function supportedMotor(own: Pick<OwnBody, "built" | "muscles"> & { reado
     scratch.target.set(...command.rotation);
     turnToRef(root.pose.rotation, scratch.target, timing.turn, root.body.angularVelocityToRef(scratch.angular), dt, state.aim.spin);
     limbs.forEach((limb, i) => {
-      const goal = command.endpoints[i]!, actual = state.endpoints[i]!, task = limb.task;
-      task.bearing = goal.bearing && actual.contact; task.on = task.bearing;
+      const goal = command.endpoints[i]!;
+      const actual = state.endpoints[i]!;
+      const task = limb.task;
+      task.bearing = goal.bearing && actual.contact;
+      task.on = task.bearing;
       task.linear.copyFrom(actual.contactVelocity).scaleInPlace(-endpoint.rate);
       limb.work.rows = goal.rotation || actual.flat && soles[i] ? null : positionRows;
       limb.work.patch = actual.flat && soles[i] ? soles[i]! : points[i]!;
       limb.segment.body.angularVelocityToRef(scratch.angular);
-      if (goal.rotation) turnToRef(limb.segment.pose.rotation, scratch.target.set(...goal.rotation), timing.endpoint, scratch.angular, dt, task.angular);
-      else task.angular.copyFrom(scratch.angular).scaleInPlace(-endpoint.rate);
+      if (goal.rotation) {
+        turnToRef(limb.segment.pose.rotation, scratch.target.set(...goal.rotation), timing.endpoint, scratch.angular, dt, task.angular);
+      } else {
+        task.angular.copyFrom(scratch.angular).scaleInPlace(-endpoint.rate);
+      }
     });
-    const work = servoAsk(muscles, control.muscles, i => tracked(i)?.[0] ?? command.posture[muscles.channels[i]!.name] ?? 0, timing.posture, dt,
-      { rate: i => tracked(i)?.[1] ?? 0, acceleration: i => tracked(i)?.[2] ?? 0,
-        seconds: i => trackingSeconds?.(i) ?? timing.posture });
+    const angle = (i: number) => tracked(i)?.[0] ?? command.posture[muscles.channels[i]!.name] ?? 0;
+    const work = servoAsk(muscles, control.muscles, angle, timing.posture, dt, {
+      rate: i => tracked(i)?.[1] ?? 0,
+      acceleration: i => tracked(i)?.[2] ?? 0,
+      seconds: i => trackingSeconds?.(i) ?? timing.posture,
+    });
     definitions.forEach((d, i) => { for (let k = 0; k < d.channels.length; k++) toward[i]![k] = work.accel[d.channels[k]!]!; });
     carryRoot(bearing, muscles, work, state.aim, response.lever);
     limbMotion(bearing, work, scratch.moved);
     // A free chain compensates the root motion observed in physics. The support plan's root
     // acceleration is an ask; using it as achieved motion drives a free paw away when support yields.
-    const motion = state.motion, weight = dt / (response.rootMotion + dt);
-    root.body.angularVelocityToRef(scratch.angular); root.body.linearVelocityToRef(scratch.velocity);
+    const motion = state.motion;
+    const weight = dt / (response.rootMotion + dt);
+    root.body.angularVelocityToRef(scratch.angular);
+    root.body.linearVelocityToRef(scratch.velocity);
     for (let k = 0; k < 6; k++) {
       const v = k === 0 ? scratch.angular.x : k === 1 ? scratch.angular.y : k === 2 ? scratch.angular.z
         : k === 3 ? scratch.velocity.x : k === 4 ? scratch.velocity.y : scratch.velocity.z;

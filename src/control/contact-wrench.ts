@@ -214,10 +214,17 @@ export function shareGroundWrench(
   prepareGroundWrench(work, patches, centre, friction, lever, out, miss, parts, effort)(force, moment);
 }
 
+/**
+ * **A prepared share of the ground's wrench** (`prepareGroundWrench`): each call shares `force` and
+ * `moment` among the patches it was prepared for, into the outputs it was given.
+ */
+export type GroundWrenchShare = (force: Vector3, moment: Vector3) => void;
+
 /** Prepare the contacts once. Each call shares a fresh wrench into the given outputs.
  * The geometry, weights and effort stay fixed until the caller prepares this work again. */
 export function prepareGroundWrench(work: GroundWrenchWork, patches: readonly Patch[], centre: Vector3,
-  friction: number, lever: number, out: PatchWrench[], miss?: PatchWrench, parts?: readonly number[], effort?: ShareEffort) {
+  friction: number, lever: number, out: PatchWrench[], miss?: PatchWrench, parts?: readonly number[], effort?: ShareEffort,
+): GroundWrenchShare {
   for (const factor of work.factors) factor.valid = false;
   const { first, A, b, Q, D, H, g, C, d, x } = work;
   // Each patch's first column: the widths before it; and the count of limits.

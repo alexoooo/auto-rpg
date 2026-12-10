@@ -6,7 +6,11 @@ export const MOTOR_STANCE = "motor-stance";
 export const MOTOR_SUPPORT = "motor-support";
 export const MOTOR_PATHS = "motor-paths";
 declare module "../parts/parts.ts" {
-  interface Requirements { readonly [MOTOR_STANCE]: true; readonly [MOTOR_SUPPORT]: true; readonly [MOTOR_PATHS]: true }
+  interface Requirements {
+    readonly [MOTOR_STANCE]: true;
+    readonly [MOTOR_SUPPORT]: true;
+    readonly [MOTOR_PATHS]: true
+  }
 }
 import type { MotorBody, MotorControl, MotorGoal, MotorOptions } from "./motor.ts";
 import type { BodySpec } from "../core/bodies/spec/body.ts";

@@ -44,7 +44,9 @@ import { Vector3 } from "../core/math/vector.ts";
 import type { MuscleReading } from "../core/bodies/muscle/driver.ts";
 import type { AssistReading } from "../core/bodies/assist.ts";
 import { bearsNow, carried, give, jacobianTo, keepRows, type Limb, type Row } from "./bearing.ts";
-import { groundWrenchWork, patchPlace, prepareGroundWrench, type GroundWrenchWork, type Patch } from "./contact-wrench.ts";
+import {
+  groundWrenchWork, patchPlace, prepareGroundWrench, type GroundWrenchShare, type GroundWrenchWork, type Patch,
+} from "./contact-wrench.ts";
 import type { ServoWork } from "./servo.ts";
 import { GROUND_FRICTION } from "./support.ts";
 import { linearWork, solveLinearTo, type LinearWork } from "../core/math/flat.ts";
@@ -67,7 +69,7 @@ export interface WholeBodyAsk {
 }
 
 /** **What the solve works in**: each value is written by a call before that call reads it. */
-interface WholeBody {
+export interface WholeBodyWork {
   /** The freedoms, and the unknowns: six for the root, then one a freedom. */
   readonly count: number;
   readonly size: number;
@@ -76,7 +78,9 @@ interface WholeBody {
   readonly A: Float64Array;
   readonly y: Float64Array;
   readonly w: Float64Array;
-  /** By column: the acceleration known of it, or NaN for an unknown's; the unknowns' columns; and the accelerations found, every column's. */
+  /**
+   * By column: the acceleration known of it, or NaN for an unknown's; the unknowns' columns; and the accelerations found, every column's.
+   */
   readonly known: Float64Array;
   readonly unknown: Int32Array;
   /** One row's nonzero unknown coefficients, in reduced column order. */
@@ -104,12 +108,18 @@ interface WholeBody {
   /** The wrench the root's rows ask of the ground, and the one they are held to. */
   readonly W: Float64Array;
   readonly given: Float64Array;
-  /** The root's block of the mass matrix (6 by 6), the wrench missed, the root's motion it changes as the body moves rigidly, and a solve's work. */
+  /**
+   * The root's block of the mass matrix (6 by 6), the wrench missed, the root's motion it changes
+   * as the body moves rigidly, and a solve's work.
+   */
   readonly rigid: Float64Array;
   readonly lost: Float64Array;
   readonly turn: Float64Array;
   readonly linear: LinearWork;
-  /** A limb's Jacobian at its point (6 by its chain), its stem's, the root's B, the point's asked motion less its drift, and the rows of each the task keeps. */
+  /**
+   * A limb's Jacobian at its point (6 by its chain), its stem's, the root's B, the point's asked
+   * motion less its drift, and the rows of each the task keeps.
+   */
   readonly J: Float64Array;
   readonly S: Float64Array;
   readonly B: Float64Array;
@@ -133,21 +143,61 @@ interface WholeBody {
 }
 
 /** The solve of a body of `count` freedoms driven through up to `limbs` limbs that may bear and `free` more that never do. */
-export function makeWholeBody(count: number, limbs: number, free = 0): WholeBody {
-  const size = 6 + count, f = (n: number) => new Float64Array(n);
+export function makeWholeBody(count: number, limbs: number, free = 0): WholeBodyWork {
+  const size = 6 + count;
+  const f = (n: number) => new Float64Array(n);
   // Six root aims, six a limb and one ahead and one toward a freedom of it, a torque row a pushed
   // freedom, six root rows held, and a pinned row a freedom.
   const capacity = 6 + 8 * (limbs + free) * count + count + 6 + count;
   return {
-    count, size, capacity, A: f(capacity * size), y: f(capacity), w: f(capacity),
-    known: f(size), unknown: new Int32Array(size), rowColumns: new Int32Array(size), rowValues: f(size),
-    x: f(size), H: f(size * size), L: f(size * size), g: f(size), z: f(size), xs: f(size),
-    inLimb: new Uint8Array(count), free: new Uint8Array(count), carries: new Uint8Array(count), stopped: new Uint8Array(count), pinned: f(count), contact: f(count), torque: f(count), W: f(6), given: f(6), rigid: f(36), lost: f(6), turn: f(6), linear: linearWork(6),
-    J: f(6 * count), S: f(6 * count), B: f(36), k0: f(6), rowsJ: f(6 * count), rowsS: f(6 * count), rowsB: f(36), rowsK: f(6),
-    wrench: groundWrenchWork(limbs, 0), bearing: [], patches: [], parts: [],
+    count,
+    size,
+    capacity,
+    A: f(capacity * size),
+    y: f(capacity),
+    w: f(capacity),
+    known: f(size),
+    unknown: new Int32Array(size),
+    rowColumns: new Int32Array(size),
+    rowValues: f(size),
+    x: f(size),
+    H: f(size * size),
+    L: f(size * size),
+    g: f(size),
+    z: f(size),
+    xs: f(size),
+    inLimb: new Uint8Array(count),
+    free: new Uint8Array(count),
+    carries: new Uint8Array(count),
+    stopped: new Uint8Array(count),
+    pinned: f(count),
+    contact: f(count),
+    torque: f(count),
+    W: f(6),
+    given: f(6),
+    rigid: f(36),
+    lost: f(6),
+    turn: f(6),
+    linear: linearWork(6),
+    J: f(6 * count),
+    S: f(6 * count),
+    B: f(36),
+    k0: f(6),
+    rowsJ: f(6 * count),
+    rowsS: f(6 * count),
+    rowsB: f(36),
+    rowsK: f(6),
+    wrench: groundWrenchWork(limbs, 0),
+    bearing: [],
+    patches: [],
+    parts: [],
     shares: Array.from({ length: limbs }, () => ({ force: new Vector3(), moment: new Vector3() })),
     missed: { force: new Vector3(), moment: new Vector3() },
-    at: new Vector3(), force: new Vector3(), moment: new Vector3(), lin: new Vector3(), ang: new Vector3(),
+    at: new Vector3(),
+    force: new Vector3(),
+    moment: new Vector3(),
+    lin: new Vector3(),
+    ang: new Vector3(),
   };
 }
 
@@ -202,16 +252,27 @@ const MISSED = 1e-12;
  * torques it holds, within the ground's, the assist's and the muscles' bounds, and every freedom
  * no push holds given its torque. `assist` is asked for what the ground misses.
  */
-export function solveBody(b: WholeBody, muscles: MuscleReading, control: BodyControl, work: ServoWork, ask: WholeBodyAsk, assist: AssistReading | null): void {
-  const dynamics = muscles.dynamics, R = dynamics.root, n = b.count, { inLimb, free, carries, pinned, known, x } = b;
+export function solveBody(
+  b: WholeBodyWork, muscles: MuscleReading, control: BodyControl, work: ServoWork, ask: WholeBodyAsk, assist: AssistReading | null,
+): void {
+  const dynamics = muscles.dynamics;
+  const R = dynamics.root;
+  const n = b.count;
+  const { inLimb, free, carries, pinned, known, x } = b;
   inLimb.fill(0);
   free.fill(0);
   carries.fill(0);
   let freed = false;
   for (const limb of ask.limbs) {
     if (!limb.task.on) continue;
-    for (const i of limb.memory.channels) { inLimb[i] = 1; if (limb.task.bearing) carries[i] = 1; }
-    if (limb.task.bearing) for (const i of limb.stem) { inLimb[i] = 1; carries[i] = 1; }
+    for (const i of limb.memory.channels) {
+      inLimb[i] = 1;
+      if (limb.task.bearing) carries[i] = 1;
+    }
+    if (limb.task.bearing) for (const i of limb.stem) {
+      inLimb[i] = 1;
+      carries[i] = 1;
+    }
     if (!limb.task.bearing && limb.work.toward) {
       freed = true;
       for (const i of limb.memory.channels) free[i] = 1;
@@ -228,7 +289,8 @@ export function solveBody(b: WholeBody, muscles: MuscleReading, control: BodyCon
   const share = bearing.length ? prepareShares(b, bearing, R, ask.lever) : null;
   // Nothing bearing, the ground gives no wrench and the root goes as gravity
   // and the limbs have it: its rows are held to none from the first pass.
-  let held = bearing.length === 0, asked = false;
+  let held = bearing.length === 0;
+  let asked = false;
   b.given.fill(0);
   const passes = PASSES + (freed ? FREE_PASSES : 0);
   for (let pass = 0; pass < passes; pass++) {
@@ -238,7 +300,10 @@ export function solveBody(b: WholeBody, muscles: MuscleReading, control: BodyCon
     // and with nothing bearing, nothing.
     for (let r = 0; r < 6; r++) b.w[r] = held ? (r < 3 && bearing.length ? WEIGHT.spin : 0) : WEIGHT.aim;
     if (held) rows = rootRows(b, rows, R, ask.lever);
-    for (let i = 0; i < n; i++) if (!Number.isNaN(pinned[i]!)) { known[6 + i] = NaN; rows = torqueRow(b, rows, muscles, i, pinned[i]!, b.contact[i]!); }
+    for (let i = 0; i < n; i++) if (!Number.isNaN(pinned[i]!)) {
+      known[6 + i] = NaN;
+      rows = torqueRow(b, rows, muscles, i, pinned[i]!, b.contact[i]!);
+    }
     solveRows(b, rows);
     while (holdStops(b, muscles)) solveRows(b, rows);
     groundWrenchTo(b, R);
@@ -249,10 +314,16 @@ export function solveBody(b: WholeBody, muscles: MuscleReading, control: BodyCon
       // around what the ground gives or a pinned torque shares only for the torques.
       if (!asked && !shortfall(b, share, ask, assist) && !last) {
         // The root is asked for the motion the ground and the assist give together.
-        held = true; asked = true;
-        const { force, moment } = b.missed, { W, given } = b;
-        given[0] = W[0]! + moment.x; given[1] = W[1]! + moment.y; given[2] = W[2]! + moment.z;
-        given[3] = W[3]! + force.x; given[4] = W[4]! + force.y; given[5] = W[5]! + force.z;
+        held = true;
+        asked = true;
+        const { force, moment } = b.missed;
+        const { W, given } = b;
+        given[0] = W[0]! + moment.x;
+        given[1] = W[1]! + moment.y;
+        given[2] = W[2]! + moment.z;
+        given[3] = W[3]! + force.x;
+        given[4] = W[4]! + force.y;
+        given[5] = W[5]! + force.z;
         rigidTurn(b, R, x);
         continue;
       }
@@ -262,33 +333,53 @@ export function solveBody(b: WholeBody, muscles: MuscleReading, control: BodyCon
       b.moment.set(b.W[0]! - ask.helped.moment.x, b.W[1]! - ask.helped.moment.y, b.W[2]! - ask.helped.moment.z);
       share(b.force, b.moment);
     } else {
-      ask.shortfall.force.setAll(0); ask.shortfall.moment.setAll(0);
-      ask.helped.force.setAll(0); ask.helped.moment.setAll(0);
+      ask.shortfall.force.setAll(0);
+      ask.shortfall.moment.setAll(0);
+      ask.helped.force.setAll(0);
+      ask.helped.moment.setAll(0);
     }
     torques(b, muscles, bearing);
     let clipped = false;
     for (let i = 0; i < n; i++) {
       if ((work.fixed[i] && !inLimb[i]) || !Number.isNaN(pinned[i]!) || b.carries[i] || b.stopped[i]) continue;
-      const t = b.torque[i]!, sense = t >= 0 ? 1 : -1, strength = muscles.strength(i, sense);
-      if (Math.abs(t) > strength) { pinned[i] = sense * strength; clipped = true; }
+      const t = b.torque[i]!;
+      const sense = t >= 0 ? 1 : -1;
+      const strength = muscles.strength(i, sense);
+      if (Math.abs(t) > strength) {
+        pinned[i] = sense * strength;
+        clipped = true;
+      }
     }
     if (!clipped || last) break;
   }
   // The commands: every freedom but a pushed one.
   for (let i = 0; i < n; i++) if (!(work.fixed[i] && !inLimb[i])) give(muscles, control.muscles, i, b.torque[i]!);
   for (let k = 0; k < ask.limbs.length; k++) {
-    const limb = ask.limbs[k]!, { task } = limb, channels = limb.memory.channels, out = ask.asked[k]!;
+    const limb = ask.limbs[k]!;
+    const { task } = limb;
+    const channels = limb.memory.channels;
+    const out = ask.asked[k]!;
     const share = bearsNow(limb) ? b.shares[b.bearing.indexOf(limb)]! : null;
     for (let c = 0; c < channels.length; c++) {
       const i = channels[c]!;
       task.accel[c] = x[6 + i]!;
     }
-    if (share) { out.at.copyFrom(patchPlace(limb.work.patch!)); out.force.copyFrom(share.force); out.moment.copyFrom(share.moment); }
-    else { out.force.setAll(0); out.moment.setAll(0); }
+    if (share) {
+      out.at.copyFrom(patchPlace(limb.work.patch!));
+      out.force.copyFrom(share.force);
+      out.moment.copyFrom(share.moment);
+    }
+    else {
+      out.force.setAll(0);
+      out.moment.setAll(0);
+    }
   }
   for (let r = 0; r < 6; r++) ask.root[r] = x[r]!;
   for (let i = 0; i < n; i++) work.accel[i] = x[6 + i]!;
-  if (assist?.on) { control.assist.force.copyFrom(ask.helped.force); control.assist.moment.copyFrom(ask.helped.moment); }
+  if (assist?.on) {
+    control.assist.force.copyFrom(ask.helped.force);
+    control.assist.moment.copyFrom(ask.helped.moment);
+  }
 }
 
 /**
@@ -296,13 +387,19 @@ export function solveBody(b: WholeBody, muscles: MuscleReading, control: BodyCon
  * that it stands at (`STOP_NEAR`), held there: its acceleration known, none (`stopped`). Whether
  * any was.
  */
-function holdStops(b: WholeBody, muscles: MuscleReading): boolean {
+function holdStops(b: WholeBodyWork, muscles: MuscleReading): boolean {
   const { inLimb, stopped, pinned, known, x } = b;
   let held = false;
   for (let i = 0; i < b.count; i++) {
     if (!inLimb[i] || stopped[i] || !Number.isNaN(pinned[i]!)) continue;
-    const { min, max } = muscles.channels[i]!.dof.spec, angle = muscles.angle(i), a = x[6 + i]!;
-    if ((a > 0 && angle >= max.value - STOP_NEAR) || (a < 0 && angle <= min.value + STOP_NEAR)) { stopped[i] = 1; known[6 + i] = 0; held = true; }
+    const { min, max } = muscles.channels[i]!.dof.spec;
+    const angle = muscles.angle(i);
+    const a = x[6 + i]!;
+    if ((a > 0 && angle >= max.value - STOP_NEAR) || (a < 0 && angle <= min.value + STOP_NEAR)) {
+      stopped[i] = 1;
+      known[6 + i] = 0;
+      held = true;
+    }
   }
   return held;
 }
@@ -315,20 +412,25 @@ function holdStops(b: WholeBody, muscles: MuscleReading): boolean {
  * Its stem is not pinned: a pinned freedom is an unknown, and a trunk of unknowns lets the root
  * spin to give the point what the arm does not. Whether any was.
  */
-function pinFree(b: WholeBody, muscles: MuscleReading, work: ServoWork): boolean {
+function pinFree(b: WholeBodyWork, muscles: MuscleReading, work: ServoWork): boolean {
   const { free, inLimb, pinned, stopped, torque } = b;
   torques(b, muscles, NONE);
   let clipped = false;
   for (let i = 0; i < b.count; i++) {
     if (!free[i] || (work.fixed[i] && !inLimb[i]) || !Number.isNaN(pinned[i]!) || stopped[i]) continue;
-    const t = torque[i]!, sense = t >= 0 ? 1 : -1, strength = muscles.strength(i, sense);
-    if (Math.abs(t) > strength) { pinned[i] = sense * strength; clipped = true; }
+    const t = torque[i]!;
+    const sense = t >= 0 ? 1 : -1;
+    const strength = muscles.strength(i, sense);
+    if (Math.abs(t) > strength) {
+      pinned[i] = sense * strength;
+      clipped = true;
+    }
   }
   return clipped;
 }
 
 /** The driven limbs that bear, in the limbs' order, into the scratch's `bearing`. */
-function bearingLimbs(b: WholeBody, limbs: readonly Limb[]): Limb[] {
+function bearingLimbs(b: WholeBodyWork, limbs: readonly Limb[]): Limb[] {
   const { bearing } = b;
   let count = 0;
   for (const limb of limbs) if (bearsNow(limb)) bearing[count++] = limb;
@@ -337,7 +439,7 @@ function bearingLimbs(b: WholeBody, limbs: readonly Limb[]): Limb[] {
 }
 
 /** Row `r` of `A` zeroed, with target `y` and weight `w`: the next row to write. */
-function openRow(b: WholeBody, r: number, y: number, w: number): number {
+function openRow(b: WholeBodyWork, r: number, y: number, w: number): number {
   if (r >= b.capacity) throw new Error(`a solve of more than ${b.capacity} rows`);
   b.A.fill(0, r * b.size, (r + 1) * b.size);
   b.y[r] = y;
@@ -349,18 +451,23 @@ function openRow(b: WholeBody, r: number, y: number, w: number): number {
  * The rows every pass solves, from the first: the root's aims, the limbs' tasks and the pushed
  * freedoms' torques. Returns how many.
  */
-function baseRows(b: WholeBody, muscles: MuscleReading, work: ServoWork, ask: WholeBodyAsk): number {
-  const dynamics = muscles.dynamics, R = dynamics.root, n = b.count, { A, inLimb } = b;
+function baseRows(b: WholeBodyWork, muscles: MuscleReading, work: ServoWork, ask: WholeBodyAsk): number {
+  const dynamics = muscles.dynamics;
+  const R = dynamics.root;
+  const n = b.count;
+  const { A, inLimb } = b;
   let rows = 0;
   // The root's spin, and the centre of mass: the root's linear rows are the whole body's momentum's,
   // M c'' = root.mass a_root + coupling u' + root.bias.
-  const { spin, centre } = ask.aim, mass = R.mass[3]![3]!;
+  const { spin, centre } = ask.aim;
+  const mass = R.mass[3]![3]!;
   for (let k = 0; k < 3; k++) {
     const at = openRow(b, rows++, k === 0 ? spin.x : k === 1 ? spin.y : spin.z, WEIGHT.aim);
     A[at + k] = 1;
   }
   for (let k = 0; k < 3; k++) {
-    const aim = k === 0 ? centre.x : k === 1 ? centre.y : centre.z, r = 3 + k;
+    const aim = k === 0 ? centre.x : k === 1 ? centre.y : centre.z;
+    const r = 3 + k;
     const at = openRow(b, rows++, aim - R.bias[r]! / mass, WEIGHT.aim);
     for (let c = 0; c < 6; c++) A[at + c] = R.mass[r]![c]! / mass;
     const coupling = R.coupling[r]!;
@@ -378,33 +485,56 @@ function baseRows(b: WholeBody, muscles: MuscleReading, work: ServoWork, ask: Wh
  * rows the task keeps of the six; each freedom asked ahead of the task held to it; and with
  * `toward`, each of the others drawn toward it.
  */
-function limbRows(b: WholeBody, rows: number, muscles: MuscleReading, R: MuscleReading["dynamics"]["root"], limb: Limb): number {
-  const { task, work } = limb, { at, ahead } = work, channels = limb.memory.channels, stem = limb.stem, m = channels.length, s = stem.length;
-  const { A, J, S, B, k0, lin, ang } = b, p0 = R.centre;
+function limbRows(b: WholeBodyWork, rows: number, muscles: MuscleReading, R: MuscleReading["dynamics"]["root"], limb: Limb): number {
+  const { task, work } = limb;
+  const { at, ahead } = work;
+  const channels = limb.memory.channels;
+  const stem = limb.stem;
+  const m = channels.length;
+  const s = stem.length;
+  const { A, J, S, B, k0, lin, ang } = b;
+  const p0 = R.centre;
   jacobianTo(channels, at, muscles, J);
   if (s) jacobianTo(stem, at, muscles, S);
   muscles.dynamics.driftToRef(limb.segment, at, lin, ang);
-  k0[0] = task.angular.x - ang.x; k0[1] = task.angular.y - ang.y; k0[2] = task.angular.z - ang.z;
-  k0[3] = task.linear.x - lin.x; k0[4] = task.linear.y - lin.y; k0[5] = task.linear.z - lin.z;
+  k0[0] = task.angular.x - ang.x;
+  k0[1] = task.angular.y - ang.y;
+  k0[2] = task.angular.z - ang.z;
+  k0[3] = task.linear.x - lin.x;
+  k0[4] = task.linear.y - lin.y;
+  k0[5] = task.linear.z - lin.z;
   // B a_root: the point's motion from the root's, its spin and a + alpha x r; (alpha x r)_i = -[r]x alpha.
-  const r0 = at.x - p0[0], r1 = at.y - p0[1], r2 = at.z - p0[2];
+  const r0 = at.x - p0[0];
+  const r1 = at.y - p0[1];
+  const r2 = at.z - p0[2];
   B.fill(0);
   for (let i = 0; i < 6; i++) B[i * 6 + i] = 1;
-  B[3 * 6 + 1] = r2; B[3 * 6 + 2] = -r1;
-  B[4 * 6 + 0] = -r2; B[4 * 6 + 2] = r0;
-  B[5 * 6 + 0] = r1; B[5 * 6 + 1] = -r0;
-  let Jr = J, Sr = S, Br = B, y = k0, q = 6;
+  B[3 * 6 + 1] = r2;
+  B[3 * 6 + 2] = -r1;
+  B[4 * 6 + 0] = -r2;
+  B[4 * 6 + 2] = r0;
+  B[5 * 6 + 0] = r1;
+  B[5 * 6 + 1] = -r0;
+  let Jr = J;
+  let Sr = S;
+  let Br = B;
+  let y = k0;
+  let q = 6;
   if (work.rows) {
     q = work.rows.length;
     keepRows(work.rows, J, m, b.rowsJ);
     if (s) keepRows(work.rows, S, s, b.rowsS);
     keepRows(work.rows, B, 6, b.rowsB);
     keepRows(work.rows, k0, 1, b.rowsK);
-    Jr = b.rowsJ; Sr = b.rowsS; Br = b.rowsB; y = b.rowsK;
+    Jr = b.rowsJ;
+    Sr = b.rowsS;
+    Br = b.rowsB;
+    y = b.rowsK;
   }
   for (let r = 0; r < q; r++) {
     // A spin's row is weighed at the limb's reach, as the motion it gives a point there.
-    const k = (work.rows ? spinRow(work.rows[r]!) : r < 3) ? limb.reach : 1, at = openRow(b, rows++, y[r]! * k, WEIGHT.foot);
+    const k = (work.rows ? spinRow(work.rows[r]!) : r < 3) ? limb.reach : 1;
+    const at = openRow(b, rows++, y[r]! * k, WEIGHT.foot);
     for (let c = 0; c < 6; c++) A[at + c] = Br[r * 6 + c]! * k;
     for (let c = 0; c < m; c++) A[at + 6 + channels[c]!] = Jr[r * m + c]! * k;
     for (let c = 0; c < s; c++) A[at + 6 + stem[c]!] = Sr[r * s + c]! * k;
@@ -434,8 +564,11 @@ function spinRow(row: Row): boolean {
  * Freedom `i`'s torque held at `torque`, as a row: C_i' a_root + M_i u' = torque - bias_i +
  * gravity_i + contact_i, in units of its strength (the greater way, or 1 with none).
  */
-function torqueRow(b: WholeBody, rows: number, muscles: MuscleReading, i: number, torque: number, contact: number): number {
-  const dynamics = muscles.dynamics, R = dynamics.root, n = b.count, { A } = b;
+function torqueRow(b: WholeBodyWork, rows: number, muscles: MuscleReading, i: number, torque: number, contact: number): number {
+  const dynamics = muscles.dynamics;
+  const R = dynamics.root;
+  const n = b.count;
+  const { A } = b;
   const scale = 1 / (Math.max(muscles.strength(i, 1), muscles.strength(i, -1)) || 1);
   const at = openRow(b, rows++, (torque - dynamics.bias[i]! + dynamics.gravity[i]! + contact) * scale, WEIGHT.torque);
   for (let r = 0; r < 6; r++) A[at + r] = R.coupling[r]![i]! * scale;
@@ -448,8 +581,10 @@ function torqueRow(b: WholeBody, rows: number, muscles: MuscleReading, i: number
  * The root's rows held to the wrench `given`: root.mass a_root + coupling u' = given + gravity -
  * bias, each in the body's weight, a moment's at `lever`.
  */
-function rootRows(b: WholeBody, rows: number, R: MuscleReading["dynamics"]["root"], lever: number): number {
-  const n = b.count, { A, given } = b, g = R.gravity;
+function rootRows(b: WholeBodyWork, rows: number, R: MuscleReading["dynamics"]["root"], lever: number): number {
+  const n = b.count;
+  const { A, given } = b;
+  const g = R.gravity;
   const weight = Math.sqrt(g[3]! * g[3]! + g[4]! * g[4]! + g[5]! * g[5]!);
   for (let r = 0; r < 6; r++) {
     const scale = 1 / (r < 3 ? weight * lever : weight);
@@ -466,24 +601,33 @@ function rootRows(b: WholeBody, rows: number, R: MuscleReading["dynamics"]["root
  * A' W A + d E over the unknowns' columns by Cholesky, each row's target less what its known
  * columns give.
  */
-function solveRows(b: WholeBody, rows: number): void {
-  const N = b.size, { A, y, w, H, L, g, z, x, xs, known, unknown, rowColumns, rowValues } = b;
+function solveRows(b: WholeBodyWork, rows: number): void {
+  const N = b.size;
+  const { A, y, w, H, L, g, z, x, xs, known, unknown, rowColumns, rowValues } = b;
   let m = 0;
   for (let c = 0; c < N; c++) if (Number.isNaN(known[c]!)) unknown[m++] = c;
   H.fill(0, 0, m * m);
   g.fill(0, 0, m);
   for (let r = 0; r < rows; r++) {
-    const at = r * N, weight = w[r]!;
-    let target = y[r]!, count = 0, column = 0;
+    const at = r * N;
+    const weight = w[r]!;
+    let target = y[r]!;
+    let count = 0;
+    let column = 0;
     for (let c = 0; c < N; c++) {
       const ac = A[at + c]!;
       if (Number.isNaN(known[c]!)) {
-        if (ac !== 0) { rowColumns[count] = column; rowValues[count++] = ac; }
+        if (ac !== 0) {
+          rowColumns[count] = column;
+          rowValues[count++] = ac;
+        }
         column++;
       } else if (ac !== 0) target -= ac * known[c]!;
     }
     for (let a = 0; a < count; a++) {
-      const i = rowColumns[a]!, wi = weight * rowValues[a]!, offset = i * m;
+      const i = rowColumns[a]!;
+      const wi = weight * rowValues[a]!;
+      const offset = i * m;
       g[i] = g[i]! + wi * target;
       for (let b = 0; b <= a; b++) {
         const index = offset + rowColumns[b]!;
@@ -497,8 +641,16 @@ function solveRows(b: WholeBody, rows: number): void {
     for (let k = 0; k < j; k++) sum -= L[i * m + k]! * L[j * m + k]!;
     L[i * m + j] = i === j ? Math.sqrt(sum) : sum / L[j * m + j]!;
   }
-  for (let i = 0; i < m; i++) { let sum = g[i]!; for (let k = 0; k < i; k++) sum -= L[i * m + k]! * z[k]!; z[i] = sum / L[i * m + i]!; }
-  for (let i = m - 1; i >= 0; i--) { let sum = z[i]!; for (let k = i + 1; k < m; k++) sum -= L[k * m + i]! * xs[k]!; xs[i] = sum / L[i * m + i]!; }
+  for (let i = 0; i < m; i++) {
+    let sum = g[i]!;
+    for (let k = 0; k < i; k++) sum -= L[i * m + k]! * z[k]!;
+    z[i] = sum / L[i * m + i]!;
+  }
+  for (let i = m - 1; i >= 0; i--) {
+    let sum = z[i]!;
+    for (let k = i + 1; k < m; k++) sum -= L[k * m + i]! * xs[k]!;
+    xs[i] = sum / L[i * m + i]!;
+  }
   for (let c = 0; c < N; c++) x[c] = known[c]!;
   for (let i = 0; i < m; i++) x[unknown[i]!] = xs[i]!;
 }
@@ -508,18 +660,23 @@ function solveRows(b: WholeBody, rows: number): void {
  * spin found, `x`, turned as the wrench missed (the scratch's `missed`) turns the body moving as a
  * rigid one, the root's block of the mass matrix the body's inertia.
  */
-function rigidTurn(b: WholeBody, R: MuscleReading["dynamics"]["root"], x: Float64Array): void {
+function rigidTurn(b: WholeBodyWork, R: MuscleReading["dynamics"]["root"], x: Float64Array): void {
   const { rigid, lost, turn, missed } = b;
   for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) rigid[r * 6 + c] = R.mass[r]![c]!;
-  lost[0] = missed.moment.x; lost[1] = missed.moment.y; lost[2] = missed.moment.z;
-  lost[3] = missed.force.x; lost[4] = missed.force.y; lost[5] = missed.force.z;
+  lost[0] = missed.moment.x;
+  lost[1] = missed.moment.y;
+  lost[2] = missed.moment.z;
+  lost[3] = missed.force.x;
+  lost[4] = missed.force.y;
+  lost[5] = missed.force.z;
   solveLinearTo(b.linear, rigid, lost, 6, turn);
   for (let r = 0; r < 3; r++) b.y[r] = x[r]! + turn[r]!;
 }
 
 /** The wrench the ground must give for the motion found, about the root's centre, into `W`: the root's rows less gravity's. */
-function groundWrenchTo(b: WholeBody, R: MuscleReading["dynamics"]["root"]): void {
-  const n = b.count, { x, W } = b;
+function groundWrenchTo(b: WholeBodyWork, R: MuscleReading["dynamics"]["root"]): void {
+  const n = b.count;
+  const { x, W } = b;
   for (let r = 0; r < 6; r++) {
     let sum = R.bias[r]! - R.gravity[r]!;
     for (let c = 0; c < 6; c++) sum += R.mass[r]![c]! * x[c]!;
@@ -530,9 +687,12 @@ function groundWrenchTo(b: WholeBody, R: MuscleReading["dynamics"]["root"]): voi
 }
 
 /** Prepare the bearing contacts shared by every pass of this motor update. */
-function prepareShares(b: WholeBody, bearing: readonly Limb[], R: MuscleReading["dynamics"]["root"], lever: number) {
+function prepareShares(b: WholeBodyWork, bearing: readonly Limb[], R: MuscleReading["dynamics"]["root"], lever: number): GroundWrenchShare {
   const { wrench, patches, parts, shares, missed, at } = b;
-  for (let k = 0; k < bearing.length; k++) { patches[k] = bearing[k]!.work.patch!; parts[k] = bearing[k]!.work.share; }
+  for (let k = 0; k < bearing.length; k++) {
+    patches[k] = bearing[k]!.work.patch!;
+    parts[k] = bearing[k]!.work.share;
+  }
   patches.length = bearing.length;
   parts.length = bearing.length;
   at.set(R.centre[0], R.centre[1], R.centre[2]);
@@ -544,7 +704,7 @@ function prepareShares(b: WholeBody, bearing: readonly Limb[], R: MuscleReading[
  * gives of it into its `helped`; the scratch's `missed` is left as what the two give beyond what
  * was asked. Returns whether the two give it all.
  */
-function shortfall(b: WholeBody, share: ReturnType<typeof prepareGroundWrench>, ask: WholeBodyAsk, assist: AssistReading | null): boolean {
+function shortfall(b: WholeBodyWork, share: GroundWrenchShare, ask: WholeBodyAsk, assist: AssistReading | null): boolean {
   const { W, missed } = b;
   b.force.set(W[3]!, W[4]!, W[5]!);
   b.moment.set(W[0]!, W[1]!, W[2]!);
@@ -556,7 +716,10 @@ function shortfall(b: WholeBody, share: ReturnType<typeof prepareGroundWrench>, 
     assist.clipToRef(ask.shortfall.force, ask.shortfall.moment, ask.helped.force, ask.helped.moment);
     missed.force.addInPlace(ask.helped.force);
     missed.moment.addInPlace(ask.helped.moment);
-  } else { ask.helped.force.setAll(0); ask.helped.moment.setAll(0); }
+  } else {
+    ask.helped.force.setAll(0);
+    ask.helped.moment.setAll(0);
+  }
   return missed.force.lengthSquared() + missed.moment.lengthSquared() <= MISSED;
 }
 
@@ -564,11 +727,15 @@ function shortfall(b: WholeBody, share: ReturnType<typeof prepareGroundWrench>, 
  * Every freedom's torque for the motion found, into the scratch's `torque`: its inverse dynamics,
  * less the ground's wrench on each bearing limb that carries it, from its patch (`contact`).
  */
-function torques(b: WholeBody, muscles: MuscleReading, bearing: readonly Limb[]): void {
-  const dynamics = muscles.dynamics, R = dynamics.root, n = b.count, { x, contact, torque, shares } = b;
+function torques(b: WholeBodyWork, muscles: MuscleReading, bearing: readonly Limb[]): void {
+  const dynamics = muscles.dynamics;
+  const R = dynamics.root;
+  const n = b.count;
+  const { x, contact, torque, shares } = b;
   contact.fill(0);
   for (let k = 0; k < bearing.length; k++) {
-    const limb = bearing[k]!, share = shares[k]!;
+    const limb = bearing[k]!;
+    const share = shares[k]!;
     for (const i of limb.memory.channels) contact[i] = contact[i]! + carried(dynamics, i, limb, share);
     for (const i of limb.stem) contact[i] = contact[i]! + carried(dynamics, i, limb, share);
   }

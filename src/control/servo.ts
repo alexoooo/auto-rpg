@@ -50,8 +50,10 @@ import { damping } from "./approach.ts";
  * hands in its rate and acceleration (`ServoFeed`), and is followed with the error's damped motion
  * about it.
  */
-export function servo(driver: MuscleReading, command: MuscleCommand, goal: (channel: number) => number | undefined, seconds: number, dt: number,
-  feed?: ServoFeed): void {
+export function servo(
+  driver: MuscleReading, command: MuscleCommand, goal: (channel: number) => number | undefined, seconds: number, dt: number,
+  feed?: ServoFeed,
+): void {
   servoSolve(driver, command, servoAsk(driver, command, goal, seconds, dt, feed));
 }
 
@@ -59,8 +61,10 @@ export function servo(driver: MuscleReading, command: MuscleCommand, goal: (chan
  * The servo's first half: each servoed freedom's acceleration asked over the step, and each freedom
  * the goal leaves be marked fixed at its command's torque (`ServoWork`).
  */
-export function servoAsk(driver: MuscleReading, command: MuscleCommand, goal: (channel: number) => number | undefined, seconds: number, dt: number,
-  feed?: ServoFeed): ServoWork {
+export function servoAsk(
+  driver: MuscleReading, command: MuscleCommand, goal: (channel: number) => number | undefined, seconds: number, dt: number,
+  feed?: ServoFeed,
+): ServoWork {
   const count = driver.channels.length;
   let work = scratch.get(driver);
   if (!work) scratch.set(driver, (work = { change: new Float64Array(count), accel: new Float64Array(count),
@@ -70,20 +74,26 @@ export function servoAsk(driver: MuscleReading, command: MuscleCommand, goal: (c
   // The change of each freedom's rate asked over the step; NaN where the goal leaves a channel be,
   // whose torque is then its command's.
   for (let i = 0; i < count; i++) {
-    const g = goal(i), { error, rate } = damping(1 / (feed?.seconds?.(i) ?? seconds), dt);
+    const g = goal(i);
+    const { error, rate } = damping(1 / (feed?.seconds?.(i) ?? seconds), dt);
     fixed[i] = g === undefined ? 1 : 0;
     change[i] = g === undefined ? NaN : feed
       ? dt * (feed.acceleration(i) + error * (g - driver.angle(i)) + rate * (feed.rate(i) - driver.rate(i)))
       : dt * (error * (g - driver.angle(i)) - rate * driver.rate(i));
     if (g === undefined) {
-      const push = command.velocity[i]! - driver.speed(i), sense = push >= 0 ? 1 : -1;
+      const push = command.velocity[i]! - driver.speed(i);
+      const sense = push >= 0 ? 1 : -1;
       torque[i] = sense * Math.max(0, Math.min(1, command.activation[i]!)) * driver.strength(i, sense);
     }
   }
   // Each servoed freedom's acceleration: its joint's changes of rate, turned into its speed.
   for (let i = 0; i < count; i++) {
-    if (fixed[i]) { accel[i] = 0; continue; }
-    const c = driver.channels[i]!, first = i - c.index;
+    if (fixed[i]) {
+      accel[i] = 0;
+      continue;
+    }
+    const c = driver.channels[i]!;
+    const first = i - c.index;
     let du = 0;
     for (let k = 0; k < c.joint.dofs.length; k++) {
       const asked = change[first + k]!;
@@ -103,11 +113,18 @@ export function servoAsk(driver: MuscleReading, command: MuscleCommand, goal: (c
  * bearing limb's and its stem's, `limbMotion`, `bearing.ts`): their accelerations are taken as
  * `work` has them, and none is held at its strength here, its torque being that solve's to give.
  */
-export function servoSolve(driver: MuscleReading, command: MuscleCommand, work: ServoWork, root?: ArrayLike<number>, moved?: ArrayLike<number>): void {
+export function servoSolve(
+  driver: MuscleReading, command: MuscleCommand, work: ServoWork, root?: ArrayLike<number>, moved?: ArrayLike<number>,
+): void {
   const count = driver.channels.length;
   let solving = solves.get(work);
   if (!solving) {
-    solving = { fixed: new Int32Array(count), free: new Int32Array(count), factor: new Float64Array(count * count), rhs: new Float64Array(count) };
+    solving = {
+      fixed: new Int32Array(count),
+      free: new Int32Array(count),
+      factor: new Float64Array(count * count),
+      rhs: new Float64Array(count),
+    };
     solves.set(work, solving);
   }
   const { mass, gravity } = driver.dynamics;
@@ -117,7 +134,11 @@ export function servoSolve(driver: MuscleReading, command: MuscleCommand, work: 
   bias.set(driver.dynamics.bias);
   if (root) {
     const coupling = driver.dynamics.root.coupling;
-    for (let r = 0; r < 6; r++) { const a = root[r]!, row = coupling[r]!; if (a !== 0) for (let i = 0; i < count; i++) bias[i] += row[i]! * a; }
+    for (let r = 0; r < 6; r++) {
+      const a = root[r]!;
+      const row = coupling[r]!;
+      if (a !== 0) for (let i = 0; i < count; i++) bias[i] += row[i]! * a;
+    }
   }
   // The torques, solved around the fixed ones; a torque the muscles cannot give is held at their
   // strength and the rest solved again.
@@ -126,14 +147,20 @@ export function servoSolve(driver: MuscleReading, command: MuscleCommand, work: 
     let clipped = false;
     for (let i = 0; i < count; i++) {
       if (fixed[i] || moved?.[i]) continue;
-      const sense = torque[i]! >= 0 ? 1 : -1, strength = driver.strength(i, sense);
-      if (Math.abs(torque[i]!) > strength) { torque[i] = sense * strength; fixed[i] = 1; clipped = true; }
+      const sense = torque[i]! >= 0 ? 1 : -1;
+      const strength = driver.strength(i, sense);
+      if (Math.abs(torque[i]!) > strength) {
+        torque[i] = sense * strength;
+        fixed[i] = 1;
+        clipped = true;
+      }
     }
     if (!clipped) break;
   }
   for (let i = 0; i < count; i++) {
     if (!Number.isNaN(change[i]!)) {
-      const sense = torque[i]! >= 0 ? 1 : -1, strength = driver.strength(i, sense);
+      const sense = torque[i]! >= 0 ? 1 : -1;
+      const strength = driver.strength(i, sense);
       command.velocity[i] = sense * Infinity;
       command.activation[i] = strength > 0 ? Math.min(1, Math.abs(torque[i]!) / strength) : 0;
     }
@@ -156,9 +183,20 @@ interface ServoFeed {
  * The servo's working state between its halves, by channel: the change of rate asked (NaN where the
  * goal leaves the channel be), the acceleration, the torque, and whether it is fixed.
  */
-export interface ServoWork { change: Float64Array; accel: Float64Array; torque: Float64Array; fixed: Uint8Array; bias: Float64Array }
+export interface ServoWork {
+  change: Float64Array;
+  accel: Float64Array;
+  torque: Float64Array;
+  fixed: Uint8Array;
+  bias: Float64Array
+}
 const scratch = new WeakMap<MuscleReading, ServoWork>();
-interface SolveWork { readonly fixed: Int32Array; readonly free: Int32Array; readonly factor: Float64Array; readonly rhs: Float64Array }
+interface SolveWork {
+  readonly fixed: Int32Array;
+  readonly free: Int32Array;
+  readonly factor: Float64Array;
+  readonly rhs: Float64Array
+}
 const solves = new WeakMap<ServoWork, SolveWork>();
 
 /**
@@ -171,16 +209,23 @@ const solves = new WeakMap<ServoWork, SolveWork>();
  */
 function solveAround(mass: readonly Float64Array[], gravity: Float64Array, bias: Float64Array, fixed: Uint8Array,
   torque: Float64Array, accel: Float64Array, count: number, work: SolveWork): void {
-  const F = work.fixed, S = work.free;
-  let nf = 0, ns = 0;
+  const F = work.fixed;
+  const S = work.free;
+  let nf = 0;
+  let ns = 0;
   for (let i = 0; i < count; i++) { if (fixed[i]) F[nf++] = i; else S[ns++] = i; }
   if (nf) {
     // M_FF a_F = torque_F + gravity_F - bias_F - M_FS a_S
-    const m = nf, L = work.factor, b = work.rhs;
+    const m = nf;
+    const L = work.factor;
+    const b = work.rhs;
     for (let r = 0; r < m; r++) {
       const f = F[r]!;
       let rhs = torque[f]! + gravity[f]! - bias[f]!;
-      for (let k = 0; k < ns; k++) { const s = S[k]!; rhs -= mass[f]![s]! * accel[s]!; }
+      for (let k = 0; k < ns; k++) {
+        const s = S[k]!;
+        rhs -= mass[f]![s]! * accel[s]!;
+      }
       b[r] = rhs;
     }
     for (let r = 0; r < m; r++) for (let c = 0; c <= r; c++) {
@@ -188,8 +233,16 @@ function solveAround(mass: readonly Float64Array[], gravity: Float64Array, bias:
       for (let k = 0; k < c; k++) sum -= L[r * m + k]! * L[c * m + k]!;
       L[r * m + c] = r === c ? Math.sqrt(sum) : sum / L[c * m + c]!;
     }
-    for (let r = 0; r < m; r++) { let sum = b[r]!; for (let k = 0; k < r; k++) sum -= L[r * m + k]! * b[k]!; b[r] = sum / L[r * m + r]!; }
-    for (let r = m - 1; r >= 0; r--) { let sum = b[r]!; for (let k = r + 1; k < m; k++) sum -= L[k * m + r]! * b[k]!; b[r] = sum / L[r * m + r]!; }
+    for (let r = 0; r < m; r++) {
+      let sum = b[r]!;
+      for (let k = 0; k < r; k++) sum -= L[r * m + k]! * b[k]!;
+      b[r] = sum / L[r * m + r]!;
+    }
+    for (let r = m - 1; r >= 0; r--) {
+      let sum = b[r]!;
+      for (let k = r + 1; k < m; k++) sum -= L[k * m + r]! * b[k]!;
+      b[r] = sum / L[r * m + r]!;
+    }
     for (let r = 0; r < m; r++) accel[F[r]!] = b[r]!;
   }
   for (let k = 0; k < ns; k++) {

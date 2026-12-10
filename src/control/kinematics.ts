@@ -1,6 +1,8 @@
 import { Quaternion, Vector3 } from "../core/math/vector.ts";
 import { jointKinematics } from "../core/bodies/build/joint-kinematics.ts";
-import { halfTansToRef, motionAxesOfHalfTansToRef, rotationOfHalfTansToRef, rotationOfToRef, turningOfHalfTansToRef } from "../core/bodies/build/joint-state.ts";
+import {
+  halfTansToRef, motionAxesOfHalfTansToRef, rotationOfHalfTansToRef, rotationOfToRef, turningOfHalfTansToRef,
+} from "../core/bodies/build/joint-state.ts";
 import type { BodySpec } from "../core/bodies/spec/body.ts";
 import type { Vec3 } from "../core/quantity.ts";
 import type { Pose } from "../core/bodies/spec/pose.ts";
@@ -33,7 +35,10 @@ export function chainTo(built: ReadBody, segment: ReadSegment): ReadJoint[] {
   return chain;
 }
 
-/** The joints from `spec`'s root out to its segment `segment`, root first, as `chainTo` walks a built body's: what a pose is solved in before the body is built. */
+/**
+ * The joints from `spec`'s root out to its segment `segment`, root first, as `chainTo` walks a
+ * built body's: what a pose is solved in before the body is built.
+ */
 export function specChainTo(spec: BodySpec, segment: string): JointKinematics[] {
   const byChild = new Map(spec.joints.map((joint) => [joint.child, joint]));
   const chain: JointKinematics[] = [];
@@ -49,7 +54,8 @@ export function specChainTo(spec: BodySpec, segment: string): JointKinematics[] 
 export function poseAngles(spec: BodySpec, pose: Pose): Record<string, number[]> {
   const angles: Record<string, number[]> = {};
   for (const joint of spec.joints) {
-    const kinematics = jointKinematics(joint), named = joint.dofs.map((_, k) => pose[channelName(kinematics, k)]);
+    const kinematics = jointKinematics(joint);
+    const named = joint.dofs.map((_, k) => pose[channelName(kinematics, k)]);
     if (named.every((angle) => angle === undefined)) continue;
     angles[joint.name] = joint.dofs.map((dof, k) => Math.min(dof.max.value, Math.max(dof.min.value, named[k] ?? 0)));
   }
@@ -72,13 +78,16 @@ function engineAngle(joint: JointKinematics, angles: readonly number[], k: numbe
  * Where `point` (body frame, reference pose, on the chain's last segment) is in the root's frame
  * with the chain's joints at `angles` (by joint, in the chain's order).
  */
-export function pointAtToRef(chain: readonly JointKinematics[], angles: readonly (readonly number[])[], point: Vec3, out: Vector3): Vector3 {
+export function pointAtToRef(
+  chain: readonly JointKinematics[], angles: readonly (readonly number[])[], point: Vec3, out: Vector3,
+): Vector3 {
   const turn = scratch.d.copyFromFloats(0, 0, 0, 1);
   const first = chain[0]!.spec.centre.value;
   out.set(first[0], first[1], first[2]);
   chain.forEach((joint, j) => {
     turn.multiplyInPlace(rotationAtToRef(joint, angles[j]!, scratch.b));
-    const centre = joint.spec.centre.value, next = j + 1 < chain.length ? chain[j + 1]!.spec.centre.value : point;
+    const centre = joint.spec.centre.value;
+    const next = j + 1 < chain.length ? chain[j + 1]!.spec.centre.value : point;
     scratch.v.set(next[0] - centre[0], next[1] - centre[1], next[2] - centre[2]).applyRotationQuaternionToRef(turn, scratch.v);
     out.addInPlace(scratch.v);
   });
@@ -113,13 +122,17 @@ function chainWalk(): ChainWalk {
  * which leans a two-freedom joint's as its lock asks) summed by what each freedom's speed is for a
  * unit of this one's rate (`turningToRef`), turned by everything before the joint.
  */
-function walkTo(walk: ChainWalk, chain: readonly JointKinematics[], angles: readonly (readonly number[])[], free: readonly ReachFreedom[]): void {
+function walkTo(
+  walk: ChainWalk, chain: readonly JointKinematics[], angles: readonly (readonly number[])[], free: readonly ReachFreedom[],
+): void {
   const { before, centre, last, spin, axes, turning } = walk;
   if (walk.half.length < 3 * chain.length) walk.half = new Float64Array(3 * chain.length);
   const { half } = walk;
   last.copyFromFloats(0, 0, 0, 1);
   for (let j = 0; j < chain.length; j++) {
-    const joint = chain[j]!, at = (centre[j] ??= new Vector3()), c = joint.spec.centre.value;
+    const joint = chain[j]!;
+    const at = (centre[j] ??= new Vector3());
+    const c = joint.spec.centre.value;
     (before[j] ??= new Quaternion()).copyFrom(last);
     if (j === 0) at.set(c[0], c[1], c[2]);
     else {
@@ -132,16 +145,24 @@ function walkTo(walk: ChainWalk, chain: readonly JointKinematics[], angles: read
   }
   let read = -1;
   for (let c = 0; c < free.length; c++) {
-    const f = free[c]!, joint = chain[f.joint]!, jointAxes = (axes[f.joint] ??= []), jointTurning = (turning[f.joint] ??= []);
+    const f = free[c]!;
+    const joint = chain[f.joint]!;
+    const jointAxes = (axes[f.joint] ??= []);
+    const jointTurning = (turning[f.joint] ??= []);
     if (f.joint !== read) {
       motionAxesOfHalfTansToRef(joint, half, 3 * f.joint, jointAxes);
       turningOfHalfTansToRef(joint, half, 3 * f.joint, jointTurning);
       read = f.joint;
     }
-    let x = 0, y = 0, z = 0;
+    let x = 0;
+    let y = 0;
+    let z = 0;
     for (let i = 0; i < joint.dofs.length; i++) {
-      const axis = jointAxes[i]!, share = jointTurning[i]![f.k]!;
-      x += axis[0] * share; y += axis[1] * share; z += axis[2] * share;
+      const axis = jointAxes[i]!;
+      const share = jointTurning[i]![f.k]!;
+      x += axis[0] * share;
+      y += axis[1] * share;
+      z += axis[2] * share;
     }
     (spin[c] ??= new Vector3()).set(x, y, z).applyRotationQuaternionToRef(before[f.joint]!, spin[c]!);
   }
@@ -149,15 +170,25 @@ function walkTo(walk: ChainWalk, chain: readonly JointKinematics[], angles: read
 
 /** Where `point` of the last segment of the chain walked into `walk` is, root's frame: `pointAtToRef`'s answer, by the walk's sums. */
 function walkedPointToRef(walk: ChainWalk, chain: readonly JointKinematics[], point: Vec3, out: Vector3): Vector3 {
-  const end = chain.length - 1, c = chain[end]!.spec.centre.value;
+  const end = chain.length - 1;
+  const c = chain[end]!.spec.centre.value;
   scratch.v.set(point[0] - c[0], point[1] - c[1], point[2] - c[2]).applyRotationQuaternionToRef(walk.last, scratch.v);
   return out.copyFrom(walk.centre[end]!).addInPlace(scratch.v);
 }
 
-/** How a point at `at` moves for a unit of the walked chain's freedom `c` of joint `joint`: its spin crossed with the arm from the joint's centre, into `out` from `from` on. */
+/**
+ * How a point at `at` moves for a unit of the walked chain's freedom `c` of joint `joint`: its spin
+ * crossed with the arm from the joint's centre, into `out` from `from` on.
+ */
 function walkedColumn(walk: ChainWalk, c: number, joint: number, at: Vector3, out: number[] | Float64Array, from: number): void {
-  const w = walk.spin[c]!, centre = walk.centre[joint]!, x = at.x - centre.x, y = at.y - centre.y, z = at.z - centre.z;
-  out[from] = w.y * z - w.z * y; out[from + 1] = w.z * x - w.x * z; out[from + 2] = w.x * y - w.y * x;
+  const w = walk.spin[c]!;
+  const centre = walk.centre[joint]!;
+  const x = at.x - centre.x;
+  const y = at.y - centre.y;
+  const z = at.z - centre.z;
+  out[from] = w.y * z - w.z * y;
+  out[from + 1] = w.z * x - w.x * z;
+  out[from + 2] = w.x * y - w.y * x;
 }
 
 /**
@@ -169,7 +200,9 @@ export function pointNowToRef(segment: ReadSegment, root: ReadSegment, point: Ve
   const origin = segment.frame.origin;
   Quaternion.InverseToRef(segment.rest, scratch.a);
   segment.pose.rotation.multiplyToRef(scratch.a, scratch.d);
-  out.set(point[0] - origin[0], point[1] - origin[1], point[2] - origin[2]).applyRotationQuaternionToRef(scratch.d, out).addInPlace(segment.pose.position);
+  out.set(point[0] - origin[0], point[1] - origin[1], point[2] - origin[2])
+    .applyRotationQuaternionToRef(scratch.d, out)
+    .addInPlace(segment.pose.position);
   // Into the root's frame: its turn undone about its position.
   out.subtractInPlace(root.pose.position);
   root.rest.multiplyToRef(Quaternion.InverseToRef(root.pose.rotation, scratch.a), scratch.d);
@@ -220,11 +253,20 @@ interface ReachFreedom {
 /** What a solve may do beside its passes: take a chain straight at a stop off it where the place is nearer (`unbent`). */
 export interface ReachWays { readonly unbend?: boolean }
 
-/** How a solve ended: the passes it took, and whether it stopped of itself (no angle moved `IK_TOLERANCE` in its last pass) or at `IK_PASSES`. */
-export interface ReachEnd { passes: number; still: boolean }
+/**
+ * How a solve ended: the passes it took, and whether it stopped of itself (no angle moved
+ * `IK_TOLERANCE` in its last pass) or at `IK_PASSES`.
+ */
+export interface ReachEnd {
+  passes: number;
+  still: boolean
+}
 
 /** Segment turn since reference, in the root frame, with a positional lever for angular rows. */
-export interface ReachOrientation { readonly target: Quaternion; readonly lever: number }
+export interface ReachOrientation {
+  readonly target: Quaternion;
+  readonly lever: number
+}
 
 /** The rows a reach of `tasks` tasks asks: one point's three, and a second point's two more. */
 function rowsOf(tasks: number): number {
@@ -267,10 +309,28 @@ export interface ReachWork {
 export function reachWork(freedoms: number): ReachWork {
   const stride = 6;
   return {
-    freedoms, stride, walk: chainWalk(), J: new Float64Array(freedoms * stride), least: new Float64Array(freedoms), most: new Float64Array(freedoms),
-    stuck: new Uint8Array(freedoms), steps: new Float64Array(freedoms), toward: new Float64Array(freedoms), e: new Float64Array(stride),
-    JJ: new Float64Array(stride * stride), A: new Float64Array(stride * stride), Jp: new Float64Array(stride), y: new Float64Array(stride), z: new Float64Array(stride),
-    line: new Float64Array(3), square: new Float64Array(3), column: new Float64Array(3), goal: new Float64Array(6), linear: linearWork(stride), at: new Vector3(), at2: new Vector3(),
+    freedoms,
+    stride,
+    walk: chainWalk(),
+    J: new Float64Array(freedoms * stride),
+    least: new Float64Array(freedoms),
+    most: new Float64Array(freedoms),
+    stuck: new Uint8Array(freedoms),
+    steps: new Float64Array(freedoms),
+    toward: new Float64Array(freedoms),
+    e: new Float64Array(stride),
+    JJ: new Float64Array(stride * stride),
+    A: new Float64Array(stride * stride),
+    Jp: new Float64Array(stride),
+    y: new Float64Array(stride),
+    z: new Float64Array(stride),
+    line: new Float64Array(3),
+    square: new Float64Array(3),
+    column: new Float64Array(3),
+    goal: new Float64Array(6),
+    linear: linearWork(stride),
+    at: new Vector3(),
+    at2: new Vector3(),
   };
 }
 
@@ -310,20 +370,28 @@ export function reachWork(freedoms: number): ReachWork {
  * With `ways.unbend`, a chain straight at a stop is first taken off it where the place is nearer
  * (`unbent`).
  */
-export function solveReach(chain: readonly JointKinematics[], angles: number[][], free: readonly ReachFreedom[], tasks: readonly ReachTask[],
-  end?: ReachEnd, work: ReachWork = reachWork(free.length), orientation?: ReachOrientation, ways?: ReachWays): number {
+export function solveReach(
+  chain: readonly JointKinematics[], angles: number[][], free: readonly ReachFreedom[], tasks: readonly ReachTask[],
+  end?: ReachEnd, work: ReachWork = reachWork(free.length), orientation?: ReachOrientation, ways?: ReachWays,
+): number {
   if (tasks.length !== 1 && tasks.length !== 2) throw new Error(`a reach is one task or two, not ${tasks.length}`);
-  if (orientation && (tasks.length !== 1 || !(orientation.lever > 0))) throw new Error("an oriented reach needs one point and a positive lever");
+  if (orientation && (tasks.length !== 1 || !(orientation.lever > 0))) {
+    throw new Error("an oriented reach needs one point and a positive lever");
+  }
   const n = free.length;
   if (n > work.freedoms) throw new Error(`a reach of ${n} freedoms in a work made for ${work.freedoms}`);
   const [first, second] = tasks as readonly [ReachTask, ReachTask?];
-  const rows = orientation ? 6 : rowsOf(tasks.length), { stride, walk, J, least, most, stuck, steps, toward, e, JJ, A, Jp, y, z, line, square, column, goal, at, at2 } = work;
+  const rows = orientation ? 6 : rowsOf(tasks.length);
+  const { stride, walk, J, least, most, stuck, steps, toward, e, JJ, A, Jp, y, z, line, square, column, goal, at, at2 } = work;
   // Each freedom's range, kept short of the half turn its joint's measure reads within.
   for (let k = 0; k < n; k++) {
     least[k] = Math.max(free[k]!.min, IK_SHORT - Math.PI);
     most[k] = Math.min(free[k]!.max, Math.PI - IK_SHORT);
   }
-  let left = Infinity, taken = 0, still = false, near = false;
+  let left = Infinity;
+  let taken = 0;
+  let still = false;
+  let near = false;
   while (taken < IK_PASSES && !still) {
     taken++;
     walkTo(walk, chain, angles, free);
@@ -334,26 +402,48 @@ export function solveReach(chain: readonly JointKinematics[], angles: number[][]
       if (ways?.unbend && unbent(work, chain, free, angles, first.point, at)) walkTo(walk, chain, angles, free);
     }
     walkedPointToRef(walk, chain, first.point, at);
-    e[0] = goal[0]! - at.x; e[1] = goal[1]! - at.y; e[2] = goal[2]! - at.z;
+    e[0] = goal[0]! - at.x;
+    e[1] = goal[1]! - at.y;
+    e[2] = goal[2]! - at.z;
     left = hypot(first.target[0] - at.x, first.target[1] - at.y, first.target[2] - at.z);
     // The second point's two directions, a and b: square to the line from the first point to it, as they lie.
-    let ax = 0, ay = 0, az = 0, bx = 0, by = 0, bz = 0;
+    let ax = 0;
+    let ay = 0;
+    let az = 0;
+    let bx = 0;
+    let by = 0;
+    let bz = 0;
     if (second) {
       walkedPointToRef(walk, chain, second.point, at2);
       unitTo(at2.x - at.x, at2.y - at.y, at2.z - at.z, line);
-      const lx = line[0]!, ly = line[1]!, lz = line[2]!;
+      const lx = line[0]!;
+      const ly = line[1]!;
+      const lz = line[2]!;
       // The axis the line leans least toward, less its part along the line.
-      const flat = Math.abs(ly) < Math.abs(lx), px = flat ? 0 : 1, py = flat ? 1 : 0, pz = 0, along = px * lx + py * ly + pz * lz;
+      const flat = Math.abs(ly) < Math.abs(lx);
+      const px = flat ? 0 : 1;
+      const py = flat ? 1 : 0;
+      const pz = 0;
+      const along = px * lx + py * ly + pz * lz;
       unitTo(px - lx * along, py - ly * along, pz - lz * along, square);
-      ax = square[0]!; ay = square[1]!; az = square[2]!;
-      bx = ly * az - lz * ay; by = lz * ax - lx * az; bz = lx * ay - ly * ax;
-      const ex = goal[3]! - at2.x, ey = goal[4]! - at2.y, ez = goal[5]! - at2.z;
-      e[3] = ex * ax + ey * ay + ez * az; e[4] = ex * bx + ey * by + ez * bz;
+      ax = square[0]!;
+      ay = square[1]!;
+      az = square[2]!;
+      bx = ly * az - lz * ay;
+      by = lz * ax - lx * az;
+      bz = lx * ay - ly * ax;
+      const ex = goal[3]! - at2.x;
+      const ey = goal[4]! - at2.y;
+      const ez = goal[5]! - at2.z;
+      e[3] = ex * ax + ey * ay + ez * az;
+      e[4] = ex * bx + ey * by + ez * bz;
       left = Math.max(left, hypot(second.target[0] - at2.x, second.target[1] - at2.y, second.target[2] - at2.z));
     }
     if (orientation) {
       spinBetweenToRef(walk.last, orientation.target, 1, at2);
-      e[3] = at2.x * orientation.lever; e[4] = at2.y * orientation.lever; e[5] = at2.z * orientation.lever;
+      e[3] = at2.x * orientation.lever;
+      e[4] = at2.y * orientation.lever;
+      e[5] = at2.z * orientation.lever;
       left = Math.max(left, hypot(e[3]!, e[4]!, e[5]!));
     }
     for (let c = 0; c < n; c++) {
@@ -391,13 +481,17 @@ export function solveReach(chain: readonly JointKinematics[], angles: number[][]
       }
       solveTo(work, rows, A, e, y);
       if (moving > rows && !near) {
-        for (let k = 0; k < n; k++) toward[k] = stuck[k] ? 0 : IK_POSTURE_PULL * (free[k]!.preferred - angles[free[k]!.joint]![free[k]!.k]!);
+        for (let k = 0; k < n; k++) {
+          toward[k] = stuck[k] ? 0 : IK_POSTURE_PULL * (free[k]!.preferred - angles[free[k]!.joint]![free[k]!.k]!);
+        }
         for (let r = 0; r < rows; r++) {
           let sum = 0;
           for (let k = 0; k < n; k++) sum = sum + J[k * stride + r]! * toward[k]!;
           Jp[r] = sum;
         }
-        for (let r = 0; r < rows; r++) for (let c = 0; c < rows; c++) A[r * rows + c] = JJ[r * rows + c]! + (r === c ? IK_BLIND * IK_BLIND : 0);
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < rows; c++) A[r * rows + c] = JJ[r * rows + c]! + (r === c ? IK_BLIND * IK_BLIND : 0);
+        }
         solveTo(work, rows, A, Jp, z);
         for (let k = 0; k < n; k++) steps[k] = across(J, stride, k, y, rows) + toward[k]! - across(J, stride, k, z, rows);
       } else for (let k = 0; k < n; k++) steps[k] = across(J, stride, k, y, rows);
@@ -421,7 +515,8 @@ export function solveReach(chain: readonly JointKinematics[], angles: number[][]
     const scale = Math.min(1, IK_TURN / biggest);
     let largest = 0;
     for (let k = 0; k < n; k++) {
-      const f = free[k]!, row = angles[f.joint]!;
+      const f = free[k]!;
+      const row = angles[f.joint]!;
       const was = row[f.k]!;
       row[f.k] = Math.max(least[k]!, Math.min(most[k]!, was + scale * steps[k]!));
       largest = Math.max(largest, Math.abs(row[f.k]! - was));
@@ -430,7 +525,10 @@ export function solveReach(chain: readonly JointKinematics[], angles: number[][]
     // solve's unfinished drift along the posture's pull.
     still = largest < IK_TOLERANCE;
   }
-  if (end) { end.passes = taken; end.still = still; }
+  if (end) {
+    end.passes = taken;
+    end.still = still;
+  }
   return left;
 }
 
@@ -446,31 +544,55 @@ export function solveReach(chain: readonly JointKinematics[], angles: number[][]
  * moves with it. Elsewhere the places are the tasks' own. A chain of one joint keeps its places.
  */
 function placesTo(work: ReachWork, chain: readonly JointKinematics[], free: readonly ReachFreedom[], tasks: readonly ReachTask[]): boolean {
-  const { goal, walk } = work, [first, second] = tasks as readonly [ReachTask, ReachTask?];
-  let base = chain.length - 1, near = false, scale = 1;
+  const { goal, walk } = work;
+  const [first, second] = tasks as readonly [ReachTask, ReachTask?];
+  let base = chain.length - 1;
+  let near = false;
+  let scale = 1;
   for (let k = 0; k < free.length; k++) base = Math.min(base, free[k]!.joint);
-  const from = walk.centre[base]!, dx = first.target[0] - from.x, dy = first.target[1] - from.y, dz = first.target[2] - from.z;
+  const from = walk.centre[base]!;
+  const dx = first.target[0] - from.x;
+  const dy = first.target[1] - from.y;
+  const dz = first.target[2] - from.z;
   if (base < chain.length - 1) {
-    let stretch = 0, link = 0;
+    let stretch = 0;
+    let link = 0;
     for (let j = base; j < chain.length; j++) {
-      const c = chain[j]!.spec.centre.value, next = j + 1 < chain.length ? chain[j + 1]!.spec.centre.value : first.point;
+      const c = chain[j]!.spec.centre.value;
+      const next = j + 1 < chain.length ? chain[j + 1]!.spec.centre.value : first.point;
       link = hypot(next[0] - c[0], next[1] - c[1], next[2] - c[2]);
       stretch += link;
     }
-    const apart = hypot(dx, dy, dz), short = IK_STRETCH * link, eased = stretch - 2 * short;
+    const apart = hypot(dx, dy, dz);
+    const short = IK_STRETCH * link;
+    const eased = stretch - 2 * short;
     near = apart > stretch - IK_NEAR * link;
     // Past `eased` the distance from the base is brought in smoothly: its rate falls from one to
     // none as it nears the stretch less `short`.
     if (eased > 0 && apart > eased) scale = (stretch - short - short * short / (apart - stretch + 3 * short)) / apart;
   }
   if (scale === 1) {
-    goal[0] = first.target[0]; goal[1] = first.target[1]; goal[2] = first.target[2];
-    if (second) { goal[3] = second.target[0]; goal[4] = second.target[1]; goal[5] = second.target[2]; }
+    goal[0] = first.target[0];
+    goal[1] = first.target[1];
+    goal[2] = first.target[2];
+    if (second) {
+      goal[3] = second.target[0];
+      goal[4] = second.target[1];
+      goal[5] = second.target[2];
+    }
     return near;
   }
-  const shiftX = dx * (scale - 1), shiftY = dy * (scale - 1), shiftZ = dz * (scale - 1);
-  goal[0] = first.target[0] + shiftX; goal[1] = first.target[1] + shiftY; goal[2] = first.target[2] + shiftZ;
-  if (second) { goal[3] = second.target[0] + shiftX; goal[4] = second.target[1] + shiftY; goal[5] = second.target[2] + shiftZ; }
+  const shiftX = dx * (scale - 1);
+  const shiftY = dy * (scale - 1);
+  const shiftZ = dz * (scale - 1);
+  goal[0] = first.target[0] + shiftX;
+  goal[1] = first.target[1] + shiftY;
+  goal[2] = first.target[2] + shiftZ;
+  if (second) {
+    goal[3] = second.target[0] + shiftX;
+    goal[4] = second.target[1] + shiftY;
+    goal[5] = second.target[2] + shiftZ;
+  }
   return near;
 }
 
@@ -482,22 +604,29 @@ function placesTo(work: ReachWork, chain: readonly JointKinematics[], free: read
  * is nearer the base than it, each free freedom at an end of its range whose preferred angle lies
  * inside it is begun `IK_ESCAPE` toward it; the solve takes the way from there.
  */
-function unbent(work: ReachWork, chain: readonly JointKinematics[], free: readonly ReachFreedom[], angles: number[][], point: Vec3, at: Vector3): boolean {
+function unbent(
+  work: ReachWork, chain: readonly JointKinematics[], free: readonly ReachFreedom[], angles: number[][], point: Vec3, at: Vector3,
+): boolean {
   const { goal, walk, least, most } = work;
   let base = chain.length - 1;
   for (let k = 0; k < free.length; k++) base = Math.min(base, free[k]!.joint);
   if (base === chain.length - 1) return false;
-  let stretch = 0, link = 0;
+  let stretch = 0;
+  let link = 0;
   for (let j = base; j < chain.length; j++) {
-    const c = chain[j]!.spec.centre.value, next = j + 1 < chain.length ? chain[j + 1]!.spec.centre.value : point;
+    const c = chain[j]!.spec.centre.value;
+    const next = j + 1 < chain.length ? chain[j + 1]!.spec.centre.value : point;
     link = hypot(next[0] - c[0], next[1] - c[1], next[2] - c[2]);
     stretch += link;
   }
-  const from = walk.centre[base]!, apart = hypot(at.x - from.x, at.y - from.y, at.z - from.z);
+  const from = walk.centre[base]!;
+  const apart = hypot(at.x - from.x, at.y - from.y, at.z - from.z);
   if (!(apart > stretch - IK_NEAR * link) || !(hypot(goal[0]! - from.x, goal[1]! - from.y, goal[2]! - from.z) < apart)) return false;
   let moved = false;
   for (let k = 0; k < free.length; k++) {
-    const f = free[k]!, row = angles[f.joint]!, angle = row[f.k]!;
+    const f = free[k]!;
+    const row = angles[f.joint]!;
+    const angle = row[f.k]!;
     if (angle <= least[k]! && f.preferred > least[k]!) row[f.k] = Math.min(least[k]! + IK_ESCAPE, f.preferred);
     else if (angle >= most[k]! && f.preferred < most[k]!) row[f.k] = Math.max(most[k]! - IK_ESCAPE, f.preferred);
     else continue;
@@ -511,7 +640,9 @@ function unitTo(x: number, y: number, z: number, out: Float64Array): void {
   const length = hypot(x, y, z);
   if (!(length > 0)) throw new Error("cannot normalize a zero vector");
   const s = 1 / length;
-  out[0] = x * s; out[1] = y * s; out[2] = z * s;
+  out[0] = x * s;
+  out[1] = y * s;
+  out[2] = z * s;
 }
 
 /** Freedom `k`'s column of `J` against `x`, summed in the rows' order. */
@@ -546,11 +677,19 @@ function solveTo(work: ReachWork, rows: number, A: Float64Array, y: Float64Array
  * Last, how far inside its range a freedom at a stop is begun where the place asks the chain
  * shorter (`unbent`), rad.
  */
-const IK_PASSES = 200, IK_TOLERANCE = 1e-10, IK_DAMPING = 0.01, IK_SHORT = 0.1, IK_BLIND = 1e-5;
-const IK_NEAR = 0.2, IK_STRETCH = 0.04, IK_DAMPING_GROWTH = 0.1, IK_ESCAPE = 0.05;
+const IK_PASSES = 200;
+const IK_TOLERANCE = 1e-10;
+const IK_DAMPING = 0.01;
+const IK_SHORT = 0.1;
+const IK_BLIND = 1e-5;
+const IK_NEAR = 0.2;
+const IK_STRETCH = 0.04;
+const IK_DAMPING_GROWTH = 0.1;
+const IK_ESCAPE = 0.05;
 /**
  * What shapes the path an arm takes to a place: the share of the way to the preferred angles each
  * pass asks in the null space, and the most any angle turns in one pass (rad), the whole step
  * scaled alike. They shape the path, not where it ends.
  */
-const IK_POSTURE_PULL = 0.5, IK_TURN = 0.2;
+const IK_POSTURE_PULL = 0.5;
+const IK_TURN = 0.2;

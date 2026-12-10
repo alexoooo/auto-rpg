@@ -8,7 +8,7 @@ import type { Vec3 } from "../core/quantity.ts";
 import type { AssistReading } from "../core/bodies/assist.ts";
 import type { Limb, Row } from "./bearing.ts";
 import { servoAsk, servoSolve, type ServoWork } from "./servo.ts";
-import { makeWholeBody, solveBody, type WholeBodyAsk } from "./solve.ts";
+import { makeWholeBody, solveBody, type WholeBodyAsk, type WholeBodyWork } from "./solve.ts";
 import { type StanceControl } from "./stance/stance.ts";
 import type { SupportGoal } from "./supported-motor.ts";
 import type { BalanceMaker } from "./balance-part.ts";
@@ -216,8 +216,13 @@ export type Carrying<G extends MotorGoal> = MotorControl & ("effectors" extends 
   & ("stance" extends G ? Balancing : unknown) & ("support" extends G ? Supporting : unknown);
 
 /** What a person calls each goal, in a refusal. */
-const GOAL_NAMES: Readonly<Record<MotorGoal, string>> = Object.freeze({ effectors: "effectors' places", points: "driven points", stance: "a stance",
-  support: "a support over its ends", paths: "freedoms' paths" });
+const GOAL_NAMES: Readonly<Record<MotorGoal, string>> = Object.freeze({
+  effectors: "effectors' places",
+  points: "driven points",
+  stance: "a stance",
+  support: "a support over its ends",
+  paths: "freedoms' paths",
+});
 
 /** Whether `motor` carries `goal`: it is then a motor with that goal's members. */
 export const carries = <G extends MotorGoal>(motor: MotorControl, goal: G): motor is Carrying<G> => motor.carries.includes(goal);
@@ -254,7 +259,7 @@ export function motorControl(body: MotorBody, options: MotorOptions, balance: Ba
   const points = pointLimbs(built);
   const freedoms = [...built.joints.values()].reduce((count, joint) => count + joint.dofs.length, 0);
   // The solve's work, made at its first solve: a body makes motors it may never run.
-  let whole: ReturnType<typeof makeWholeBody> | null = null;
+  let whole: WholeBodyWork | null = null;
   let driven: WholeBodyAsk | null = null;
   const unmet: MotorUnmet = { pushes: new Uint8Array(freedoms), points: 0 };
   // Each firm freedom's speed at the step's end as the servo asks it (`EffectorGoal.firm`, `FreedomPath.firm`); NaN where none is firm.
@@ -263,12 +268,16 @@ export function motorControl(body: MotorBody, options: MotorOptions, balance: Ba
     commanded: commanded.goals, effectors: tracker.state.effectors, reach: tracker.state.reach, stance: stance.state, unmet };
   // Each channel's place by its name, and the first push of each channel this step by the channel's place (-1 for none): read
   // once a step, in place of a search of the pushes for each channel. A push on a channel the body has not drives nothing.
-  let places: ReadonlyMap<string, number> | null = null, first: Int32Array | null = null;
+  let places: ReadonlyMap<string, number> | null = null;
+  let first: Int32Array | null = null;
   const firstPushes = (pushes: readonly MusclePush[]): Int32Array => {
     places ??= new Map(driver.channels.map((channel, i) => [channel.name, i]));
     first ??= new Int32Array(driver.channels.length);
     first.fill(-1);
-    for (let k = 0; k < pushes.length; k++) { const i = places.get(pushes[k]!.channel); if (i !== undefined && first[i] === -1) first[i] = k; }
+    for (let k = 0; k < pushes.length; k++) {
+      const i = places.get(pushes[k]!.channel);
+      if (i !== undefined && first[i] === -1) first[i] = k;
+    }
     return first;
   };
   /** Takes `command`'s goals in place of those before. */
@@ -296,7 +305,8 @@ export function motorControl(body: MotorBody, options: MotorOptions, balance: Ba
     unmet.pushes.fill(0);
     const pushed = firstPushes(pushes);
     const work = servoAsk(driver, command.muscles, (i) => {
-      const name = driver.channels[i]!.name, k = pushed[i]!;
+      const name = driver.channels[i]!.name;
+      const k = pushed[i]!;
       const push = k < 0 ? undefined : pushes[k];
       if (!push) return standing && stance.owned[i] ? undefined : path(i)?.angle ?? owned(i)?.[0] ?? pose[name] ?? 0;
       // The stance's solve gives a freedom its legs drive its own torque, over the push.
@@ -318,7 +328,8 @@ export function motorControl(body: MotorBody, options: MotorOptions, balance: Ba
     for (let i = 0; i < freedoms; i++) {
       // A path is followed where the stance does not own its freedom (above).
       const pathed = standing && stance.owned[i] ? undefined : path(i);
-      firm[i] = !work.fixed[i] && (pathed ? pathed.firm === true : !path(i) && owned(i) && tracker.firm(i)) ? driver.speed(i) + work.accel[i]! * dt : NaN;
+      const firmly = !work.fixed[i] && (pathed ? pathed.firm === true : !path(i) && owned(i) && tracker.firm(i));
+      firm[i] = firmly ? driver.speed(i) + work.accel[i]! * dt : NaN;
       if (!Number.isNaN(firm[i]!)) anyFirm = true;
     }
     const ask = standing ? stance.ask(driver) : null;
@@ -373,8 +384,16 @@ const NO_POINTS: readonly PointTask[] = Object.freeze([]);
 export const NO_PATHS: Readonly<Record<string, FreedomPath>> = Object.freeze({});
 
 /** The three rows of a point's linear motion, and of its segment's spin. */
-const LINEAR: readonly Row[] = Object.freeze([Object.freeze([[3, 1]] as const), Object.freeze([[4, 1]] as const), Object.freeze([[5, 1]] as const)]);
-const ANGULAR: readonly Row[] = Object.freeze([Object.freeze([[0, 1]] as const), Object.freeze([[1, 1]] as const), Object.freeze([[2, 1]] as const)]);
+const LINEAR: readonly Row[] = Object.freeze([
+  Object.freeze([[3, 1]] as const),
+  Object.freeze([[4, 1]] as const),
+  Object.freeze([[5, 1]] as const),
+]);
+const ANGULAR: readonly Row[] = Object.freeze([
+  Object.freeze([[0, 1]] as const),
+  Object.freeze([[1, 1]] as const),
+  Object.freeze([[2, 1]] as const),
+]);
 
 /**
  * **An effector as the solve drives its point**: its limb, its rigid body's named points
@@ -382,7 +401,11 @@ const ANGULAR: readonly Row[] = Object.freeze([Object.freeze([[0, 1]] as const),
  * as the driver numbers them at its first task.
  */
 interface PointLimb {
-  readonly limb: Limb & { readonly memory: { channels: number[] }; readonly stem: number[]; readonly work: { readonly ahead: number[]; toward: number[] | null } };
+  readonly limb: Limb & {
+    readonly memory: { channels: number[] };
+    readonly stem: number[];
+    readonly work: { readonly ahead: number[]; toward: number[] | null };
+  };
   readonly points: ReadonlyMap<string, Vec3>;
   readonly chain: readonly string[];
   readonly stem: readonly string[];
@@ -399,7 +422,14 @@ function pointLimbs(built: ReadBody): PointLimb[] {
       limb: {
         segment, memory: { channels: [] }, stem: [], reach: 1,
         task: { on: false, bearing: false, linear: new Vector3(), angular: new Vector3(), accel: new Float64Array(m) },
-        work: { at: new Vector3(), rows: LINEAR, ahead: new Array<number>(m).fill(NaN), toward: new Array<number>(m).fill(0), patch: null, share: 1 },
+        work: {
+          at: new Vector3(),
+          rows: LINEAR,
+          ahead: new Array<number>(m).fill(NaN),
+          toward: new Array<number>(m).fill(0),
+          patch: null,
+          share: 1,
+        },
       },
       points, chain: free.map((f) => f.name),
       stem: chain.slice(0, free[0]!.joint).flatMap((joint) => joint.dofs.map((_, k) => channelName(joint, k))),
@@ -409,8 +439,15 @@ function pointLimbs(built: ReadBody): PointLimb[] {
 
 /** The stance's ask with the effectors' limbs after its own, sharing its records. */
 function drivenAsk(ask: WholeBodyAsk, points: readonly PointLimb[]): WholeBodyAsk {
-  return { aim: ask.aim, limbs: [...ask.limbs, ...points.map((one) => one.limb)], lever: ask.lever, root: ask.root, helped: ask.helped,
-    shortfall: ask.shortfall, asked: [...ask.asked, ...points.map(() => ({ at: new Vector3(), force: new Vector3(), moment: new Vector3() }))] };
+  return {
+    aim: ask.aim,
+    limbs: [...ask.limbs, ...points.map((one) => one.limb)],
+    lever: ask.lever,
+    root: ask.root,
+    helped: ask.helped,
+    shortfall: ask.shortfall,
+    asked: [...ask.asked, ...points.map(() => ({ at: new Vector3(), force: new Vector3(), moment: new Vector3() }))],
+  };
 }
 
 /**
@@ -418,7 +455,8 @@ function drivenAsk(ask: WholeBodyAsk, points: readonly PointLimb[]): WholeBodyAs
  * it is and its acceleration asked, its freedoms drawn toward what the servo asks them; off with none.
  */
 function aimPoint(one: PointLimb, tasks: readonly PointTask[], driver: MuscleReading, work: ServoWork): void {
-  const { limb } = one, task = tasks.find((t) => t.segment === limb.segment.spec.name);
+  const { limb } = one;
+  const task = tasks.find((t) => t.segment === limb.segment.spec.name);
   limb.task.on = task !== undefined;
   if (!task) return;
   if (limb.memory.channels.length !== one.chain.length) {
@@ -430,17 +468,21 @@ function aimPoint(one: PointLimb, tasks: readonly PointTask[], driver: MuscleRea
   limb.work.rows = accel && spin ? null : accel ? LINEAR : ANGULAR;
   if (accel) limb.task.linear.set(accel[0], accel[1], accel[2]);
   if (spin) limb.task.angular.set(spin[0], spin[1], spin[2]);
-  const toward = limb.work.toward!, channels = limb.memory.channels;
+  const toward = limb.work.toward!;
+  const channels = limb.memory.channels;
   for (let c = 0; c < channels.length; c++) toward[c] = work.accel[channels[c]!]!;
 }
 
 const turned = new Quaternion();
 /** Where `point` (reference pose, body frame) of `segment` is now, world, into `at`. */
 function pointNow(segment: ReadSegment, point: Vec3, at: Vector3): void {
-  const origin = segment.frame.origin, pose = segment.pose;
+  const origin = segment.frame.origin;
+  const pose = segment.pose;
   Quaternion.InverseToRef(segment.rest, turned);
   pose.rotation.multiplyToRef(turned, turned);
-  at.set(point[0] - origin[0], point[1] - origin[1], point[2] - origin[2]).applyRotationQuaternionToRef(turned, at).addInPlace(pose.position);
+  at.set(point[0] - origin[0], point[1] - origin[1], point[2] - origin[2])
+    .applyRotationQuaternionToRef(turned, at)
+    .addInPlace(pose.position);
 }
 
 /**
