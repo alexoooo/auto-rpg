@@ -322,6 +322,11 @@ test("an agent alone takes a skill from not written to installed through the hub
     // A search waits on a look of the code as it stands saying, however rough, it is the motion: the push kick was searched for days with no one looking, its frames a body flinging itself back.
     ok(hub.verdict(id, { by: looker, looks: false, motion: false, note: "no kick at all" })); await settled(); ok(hub.take(id, agent));
     assert.match(hub.tune(id, { by: agent }).body.error, /not recognisably the motion/, "a search waits on a look of its code saying it is the motion, however rough");
+    // A verdict on a look the task measured, named, is taken at any step: its-way's and strides' lookers' readings were refused and lost when a commit sent their tasks back to measure.
+    const earlier = facts.find((f) => f.type === "measured" && f.look).look;
+    assert.equal(hub.verdict(id, { by: looker, looks: false, motion: true, note: "x", look: "research/looks/none" }).status, 400, "a look it never measured is refused");
+    ok(hub.verdict(id, { by: looker, looks: false, motion: true, note: "an earlier kick", look: earlier })); await settled(); ok(hub.take(id, agent));
+    assert.equal(facts.findLast((f) => f.type === "verdict").look, earlier, "and kept on the look it names");
     await verdict("a kick, to be tuned"); ok(hub.take(id, agent));
     ok(hub.tune(id, { by: agent }));
     await settled();
@@ -418,7 +423,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       "verdict looker true",
       "changed agent", "measured change", "judged true same",
       "reported agent", "changed moved", "measured change", "judged true worse", "verdict looker true", "probed agent",
-      "ran mirror agent", "ran mirror agent", "ran trial agent", "verdict looker false", "verdict looker true", "tuning agent", "priced", "tuned best", "verdict looker false",
+      "ran mirror agent", "ran mirror agent", "ran trial agent", "verdict looker false", "verdict looker false", "verdict looker true", "tuning agent", "priced", "tuned best", "verdict looker false",
       "changed search", "measured change", "judged true",
       "tuning owner", "priced", "tuned best", "verdict hub false",
       "changed search", "measured change", "judged true same",

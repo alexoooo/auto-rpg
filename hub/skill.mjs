@@ -884,19 +884,28 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
      * committed. A no is the agent's to act on and holds nothing back; one on a search's best, a yes or a no,
      * writes it.
      */
-    verdict(id, { by, looks, motion, note }) {
+    verdict(id, { by, looks, motion, note, look }) {
       const s = stateOf(id);
       if (!s) return refuse(404, "no such task");
       if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: looked at there`);
       // Every verdict on the head punch was its own agent's on its own work, and every one was yes.
       if (workedOn(s, by)) return refuse(409, `${by} has changed or probed it: its look is judged by one that has not, `
         + "a fresh agent given only its strips and how a person does the motion, its own name its by");
-      const step = stepAt(s, codeKey());
-      if (step !== "look" && step !== "change") return refuse(409, `it is ${step}: a verdict is on a code measured and kept`);
       if (typeof looks !== "boolean") return refuse(400, "say whether it looks like the motion: { looks: true or false }");
       if (!looks && typeof motion !== "boolean") return refuse(400, "say whether, however rough, it is recognisably the motion: { motion: true or false }");
       const rough = looks ? {} : { motion };
       if (typeof note !== "string" || !note.trim()) return refuse(400, "say what the frames show: { note }");
+      // A verdict on a look the task measured, named (`look`), at any step: its looker's reading of strips a commit since sent back to measure was refused and lost (its-way's 476f3d1753a9, strides' a08e48b8c450). It stands on that look's frames; a search waits on one of the code as it stands.
+      if (look !== undefined) {
+        const measured = s.facts.findLast((f) => f.type === "measured" && f.look === look);
+        if (!measured) return refuse(400, `look: one of the looks ${id} measured (its "looked"), not ${look}`);
+        const files = writeVerdict(s, look, look.split("/").at(-1), { by, looks, note, counted: measured });
+        record({ type: "verdict", at: now(), by, task: id, look, looks, ...rough, note: note.trim(), ...shownBy(look) });
+        commitRecord(`${id}: ${look.split("/").at(-1)} ${looks ? "looks like the motion" : "does not look like the motion"}`, files);
+        return answer(200, shown(stateOf(id)));
+      }
+      const step = stepAt(s, codeKey());
+      if (step !== "look" && step !== "change") return refuse(409, `it is ${step}: a verdict is on a code measured and kept, or on a look it measured, named: { look }`);
       if (step === "look" && s.candidate) {
         const { look: looked, lookCode: code, counted } = s.candidate, files = writeVerdict(s, looked, `${code}, its search's best`, { by, looks, note, counted });
         record({ type: "verdict", at: now(), by, task: id, look: looked, looks, ...rough, note: note.trim(), candidate: true, ...shownBy(looked) });
