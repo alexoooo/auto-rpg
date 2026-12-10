@@ -28,7 +28,7 @@ npm run evaluate -- table # the grid from saved results; plays nothing (its flag
 npm run measure -- <entrant> [<entrant>]  # one matchup (mind/body/left,right; one is its mirror) into the fight record, then its fits; --write keeps them; stopped by its PID, run again to go on
 npm run hub               # the hub, http://localhost:5190: GET /tasks gives each task and the steps an agent takes
 npm run clean             # delete crash dumps, bytecode, day-old .tmp/ work and the oldest banks' saves past their budget; list the record's size and the strays
-node scripts/fingerprint.mjs          # what the game computes: --json <file> before a change, --compare <file> after names every fight, mirror bout and table reading it moved
+node scripts/fingerprint.mjs          # what the game computes, a few minutes: --json <file> before a change, --compare <file> after names every fight, mirror bout and table trial it moved; plays nothing a run on the same code kept; --full plays every case, over half an hour
 node scripts/inventory.mjs            # what each body's Mind reads to price a fight, and where each reading comes from; plays no bout: --json <file> before a change, --compare <file> after names every row it moved
 ```
 

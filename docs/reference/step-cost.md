@@ -19,7 +19,8 @@ when a change affects them.
   steady clock, and tells the stage's news as the moment drawn reaches its step. The frame meter's
   steps/s are those drawn; its panel gives those that arrived beside them.
 - **A speed rewrite** moves no pose in the fingerprint (`node scripts/fingerprint.mjs --json
-  <before>`, then `--compare <before>`), and where it touches a mind or its saved state,
+  <before>`, then `--compare <before>`; both with `--full` where it rewrites arithmetic, since
+  the sample's short fights reach fewer states), and where it touches a mind or its saved state,
   `research/minds-apart.mjs --fork` plays the same to the bit. Its time is read paired with
   `research/step-time.mjs`: the code before and after played alternately, each warmed, against a
   noise band from the same reading taken twice on the code before. It is kept when its time is

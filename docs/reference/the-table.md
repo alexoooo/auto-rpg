@@ -42,9 +42,10 @@ game's own terms. The cells and their readings are `src/evaluation/table/cells.t
   scores on ([the skill recipe](../recipes/skill.md#research-scores-on-its-drill)). The table itself reads
   120 Hz only.
 - **A reading stands as it was read**, shown with its commit and date, until its cell is asked
-  for again: a change to the code asks for no replay. The fingerprint names the readings a change
-  moves, a trial of each (`node scripts/fingerprint.mjs`, its `table` cases), to play again with
-  `--fresh`.
+  for again: a change to the code asks for no replay. The fingerprint names the skills whose
+  readings a change moves, by a trial of the first reading of each skill's drill on each body
+  (`node scripts/fingerprint.mjs`, its `table` cases; `--full`, a trial of every reading), to
+  play again with `--fresh`.
 
 ## Commands
 
