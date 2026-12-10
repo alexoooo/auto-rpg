@@ -861,8 +861,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     /** An agent's change: one commit on the code the hub measured, the code as it stands. */
     result(id, { by, commit, note }) {
       const s = stateOf(id);
-      // A commit whose measure began before its report arrived (any read of a task whose code moved starts it, `get`), taken as moved: the report is still the change's, who made it and why, and its measure goes on.
-      const measuring = holders.get(id)?.by === "hub" && s.pending?.by === "moved";
+      // A commit made while the hub measures the task (its measure begun as the code moved, `get`, or of the code before it, which it measures again on this), taken as moved: the report is still the change's, who made it and why, and its measure goes on. Its-way's arms were refused "take it first", made as the hub measured the code before them.
+      const measuring = holders.get(id)?.by === "hub" && stepAt(s, codeKey()) === "measure";
       // And a commit made as the code moved under it, before the hub began its measure: none holds the task then, and a take is refused "the hub is measuring it".
       const unheld = !holders.get(id) && stepAt(s, codeKey()) === "measure";
       if (!measuring && !unheld && holders.get(id)?.by !== by) return refuse(409, "take it first");
