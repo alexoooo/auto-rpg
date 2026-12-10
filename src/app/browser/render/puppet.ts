@@ -54,9 +54,10 @@ export function puppetBody(spec: BodySpec, scene: Scene): Puppet {
 
 /**
  * **`puppet` following `body`**, a body `world` steps on the page: each segment's pose and whether
- * it is on the body (`attachment`), each segment's configuration and toes, now and after every step until the hook is disposed. The page draws the
- * puppet and never hangs anything on the simulated body; what it writes on the puppet (a past frame,
- * `recordHistory`, `src/app/browser/lab/history.ts`) the simulation never reads.
+ * it is on the body (`attachment`), each segment's configuration and toes, now and after every step
+ * until the hook is disposed. The page draws the puppet and never hangs anything on the simulated
+ * body; what it writes on the puppet (a past frame, `recordHistory`,
+ * `src/app/browser/lab/history.ts`) the simulation never reads.
  */
 export function followBody(puppet: Puppet, body: Pick<ReadBody, "segments" | "joints">, world: Pick<World, "afterStep">): Hook {
   const on = attachment(body);

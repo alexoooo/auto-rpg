@@ -22,7 +22,10 @@ const byMessage = (batch: Batch): boolean => {
   return false;
 };
 
-/** A fresh bout's channel and shared buffers on an initialized mind worker: its counters, the box for its replies and the box for the world's batches. */
+/**
+ * A fresh bout's channel and shared buffers on an initialized mind worker: its counters, the box
+ * for its replies and the box for the world's batches.
+ */
 export interface MindWorkerStart {
   readonly kind: "start";
   readonly port: MessagePort;

@@ -14,7 +14,9 @@ import type { MindWorkerReady, MindWorkerRequest } from "./minds.ts";
  */
 const scope = self as unknown as { onmessage: ((event: MessageEvent<MindWorkerRequest>) => void) | null; postMessage(message: MindWorkerReady): void };
 
-/** How long a worker sleeps on the world's count before it lets its other messages in, ms: many steps, so a running bout never waits on it. */
+/**
+ * How long a worker sleeps on the world's count before it lets its other messages in, ms: many steps, so a running bout never waits on it.
+ */
 const IDLE_MS = 50;
 
 scope.onmessage = ({ data }) => {

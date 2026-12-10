@@ -23,7 +23,10 @@ export interface ThreadLink {
   stop(): void;
 }
 
-/** One minds' thread as the world holds it: its link, the asks not yet sent and whose they are, the batches posted, the step asks queued, and whether it was asked a step since the last dispatch. */
+/**
+ * One minds' thread as the world holds it: its link, the asks not yet sent and whose they are, the
+ * batches posted, the step asks queued, and whether it was asked a step since the last dispatch.
+ */
 interface Thread {
   readonly link: ThreadLink;
   readonly queue: Carried[];
@@ -34,7 +37,12 @@ interface Thread {
   stepping: boolean;
 }
 
-/** One seat as the world holds it: its thread, its channel, what of the channel its thread has, the batch its last ask went in or that it waits to be sent, its last step ask's count on its thread, what its mind last said, each field as it last said it, and the engagement, menu and owners last fetched for it. */
+/**
+ * One seat as the world holds it: its thread, its channel, what of the channel its thread has, the
+ * batch its last ask went in or that it waits to be sent, its last step ask's count on its thread,
+ * what its mind last said, each field as it last said it, and the engagement, menu and owners last
+ * fetched for it.
+ */
 interface Held {
   readonly thread: Thread;
   readonly channel: MirrorChannel;
@@ -58,9 +66,10 @@ interface Held {
  * with one seat starts its decision as soon as its motor reply is available. A body's command
  * and what its mind says with it wait for its step's answer alone (`Seat.answer`, `Seat.said`), so
  * the world carries the commands out and reads the minds while they decide; otherwise the world
- * waits on a seat only for the batch that carries its last ask. A spec goes to every thread the first time any ask names it, in a batch of its own
- * ahead of that ask, so a thread has every spec a fight has named before a mind of it senses a body
- * of it, and derives what it needs of it as it arrives.
+ * waits on a seat only for the batch that carries its last ask. A spec goes to every thread the
+ * first time any ask names it, in a batch of its own ahead of that ask, so a thread has every spec
+ * a fight has named before a mind of it senses a body of it, and derives what it needs of it as it
+ * arrives.
  */
 export function mindThreads(links: readonly ThreadLink[]): MindPlace {
   if (links.length === 0) throw new Error("minds run apart on one thread or more");

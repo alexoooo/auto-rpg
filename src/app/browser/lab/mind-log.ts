@@ -50,7 +50,10 @@ function said({ report }: Pick<Skills, "report">): Readonly<Record<string, strin
   };
 }
 
-/** Note in `log`, after each of `world`'s steps, each thing said of `skills`' report that is not what was last said of its kind, at the time `body`'s mind saw. */
+/**
+ * Note in `log`, after each of `world`'s steps, each thing said of `skills`' report that is not
+ * what was last said of its kind, at the time `body`'s mind saw.
+ */
 export function watchSkills(world: World, body: CommandedBody, skills: Pick<Skills, "report">, log: MindLog): Hook {
   const last: Record<string, string | null> = {};
   return world.afterStep(() => {
@@ -62,7 +65,10 @@ export function watchSkills(world: World, body: CommandedBody, skills: Pick<Skil
   });
 }
 
-/** Note in `log` who has `body` (`PhysicalBody.holder`) whenever it is not who last had it, after each of `world`'s steps, at the time its mind saw. */
+/**
+ * Note in `log` who has `body` (`PhysicalBody.holder`) whenever it is not who last had it, after
+ * each of `world`'s steps, at the time its mind saw.
+ */
 export function watchHolder(world: World, body: CommandedBody, log: MindLog): Hook {
   let last = body.holder;
   return world.afterStep(() => {

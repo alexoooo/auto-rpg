@@ -27,7 +27,10 @@ export const FAILED = 3;
 /** The counters a minds' thread and the world share. */
 export const COUNTERS = 4;
 
-/** What stands for a batch that crosses by message where the rest cross as text (`src/app/browser/worker/minds.ts`): no batch's text is empty. */
+/**
+ * What stands for a batch that crosses by message where the rest cross as text
+ * (`src/app/browser/worker/minds.ts`): no batch's text is empty.
+ */
 export const BY_MESSAGE = "";
 
 /** Numbers both threads share. */
@@ -50,7 +53,10 @@ export type ThreadAsk = SeatAsk | { readonly kind: "engagement" };
 export type AskCrossing = Exclude<ThreadAsk, { readonly kind: "make" }>
   | { readonly kind: "make"; readonly recipe: Omit<Extract<SeatAsk, { readonly kind: "make" }>["recipe"], "statics"> & { readonly statics: Omit<MirrorStatics, "spec"> & { readonly spec: SpecNumber } }; readonly at: At };
 
-/** What of its channel goes with an ask: the specs the thread has not had, the told entries since the last ask, and its numbers where they were made anew. */
+/**
+ * What of its channel goes with an ask: the specs the thread has not had, the told entries since
+ * the last ask, and its numbers where they were made anew.
+ */
 export interface Carried {
   readonly seat: number;
   readonly ask: AskCrossing;
@@ -85,7 +91,10 @@ export type Said = {
   readonly engagementChanged?: true;
 } | { readonly seat: number; readonly engagement: ReportNow["engagement"] } | { readonly seat: number; readonly menu: readonly MenuEntry[] | null } | { readonly seat: number; readonly owners: SkillOwners | null };
 
-/** **A minds' thread's answer**: what a seat says with a step's answer, or a batch's, each seat it made and each menu it was asked for; or the error that stopped it. */
+/**
+ * **A minds' thread's answer**: what a seat says with a step's answer, or a batch's, each seat it
+ * made and each menu it was asked for; or the error that stopped it.
+ */
 export interface Reply {
   readonly seq: number;
   readonly said: readonly Said[];

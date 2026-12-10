@@ -47,7 +47,10 @@ function dungeonSetup(context: ScreenContext) {
   const setupQuery = new URLSearchParams(location.search);
   const linkedSeed = setupQuery.get("seed");
   seedInput.value = linkedSeed !== null && isSeedText(linkedSeed) ? linkedSeed : String(randomSeed());
-  /** The heroes a person can lead, in the order companions are drawn from: each is a body, and each carries what its model holds (`ModelInfo.held`). */
+  /**
+   * The heroes a person can lead, in the order companions are drawn from: each is a body, and each
+   * carries what its model holds (`ModelInfo.held`).
+   */
   const HEROES: readonly { readonly model: BodyModel; readonly label: string }[] = [{ model: "man", label: modelLabel("man") }, { model: "woman", label: modelLabel("woman") }];
   /** The companions for a hero: the next heroes on the list after the hero's own, in turn. */
   const companionModels = (hero: BodyModel, count: number): BodyModel[] => {

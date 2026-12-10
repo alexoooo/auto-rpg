@@ -18,7 +18,10 @@ import type { DungeonSurfaces } from "./stone.ts";
 import { buildDungeonWorld } from "./world.ts";
 import { damageFlashes } from "../render/damage-flashes.ts";
 
-/** A body of a run as its page draws it: who it is, its spec and mind as the worker built it, its puppet once built, and the latest news of it. */
+/**
+ * A body of a run as its page draws it: who it is, its spec and mind as the worker built it, its
+ * puppet once built, and the latest news of it.
+ */
 export interface ViewActor {
   readonly id: string;
   readonly name: string;

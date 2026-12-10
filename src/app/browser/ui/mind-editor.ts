@@ -26,7 +26,10 @@ interface MindEditor {
 interface EditorOptions {
   /** The body the mind is for: Options use the skills this body can build; other incompatible parts show their refusal. */
   readonly spec: BodySpec;
-  /** What the screen's scenario asks of a mind beyond fitting the body (`EntryRule`): a mind that does not meet it has that fault. Nothing unless given. */
+  /**
+   * What the screen's scenario asks of a mind beyond fitting the body (`EntryRule`): a mind that
+   * does not meet it has that fault. Nothing unless given.
+   */
   readonly entry?: readonly EntryRule[];
   /** Called after each change a person makes. */
   readonly onChange?: (config: MindConfig) => void;

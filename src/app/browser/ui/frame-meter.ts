@@ -102,7 +102,10 @@ export function frameMeter(engine: AbstractEngine, signal: AbortSignal) {
       sample.steps += steps();
       sample.physics += performance.now() - started;
     },
-    /** Counts the steps a worker sent, the worker's time for them, ms, the steps of world time drawn, and the world's speed now; inside `frame`. */
+    /**
+     * Counts the steps a worker sent, the worker's time for them, ms, the steps of world time
+     * drawn, and the world's speed now; inside `frame`.
+     */
     world(received: { readonly steps: number; readonly ms: number; readonly drawn: number }, speed: number): void {
       sample.worker += received.ms;
       sample.steps += received.steps;

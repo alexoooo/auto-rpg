@@ -3,8 +3,8 @@
  * be taken at once (a browser thread reads another's answer from shared memory): JSON, but each
  * number JSON cannot write (NaN, an infinity, negative zero) and each `undefined` written as a
  * tagged object, sparse arrays by their length and present indices, and repeated objects by their index
- * in this message. Offers often cite the same source for many estimates. A finite number's JSON is its shortest exact form, so it reads back to the bit.
- * Maps, sets and typed arrays are refused.
+ * in this message. Offers often cite the same source for many estimates. A finite number's JSON is
+ * its shortest exact form, so it reads back to the bit. Maps, sets and typed arrays are refused.
  */
 
 /** Tags for the primitives JSON cannot express. */

@@ -117,7 +117,10 @@ export interface DuelCard {
   readonly side: Side;
 }
 
-/** A bout built and played as the Arena plays it: its verdict's aftermath shown with the defeated loose (`arenaPlayback`), stopped at `played`. */
+/**
+ * A bout built and played as the Arena plays it: its verdict's aftermath shown with the defeated
+ * loose (`arenaPlayback`), stopped at `played`.
+ */
 async function played(context: GameContext, start: DuelStart, hooks: ConstructorParameters<typeof Duel>[3], minds?: MindPlace) {
   const { duelKeys, buildBout } = createBout(context);
   await context.catalog.loadData(duelKeys(start.recipe));

@@ -400,7 +400,9 @@ function playRate(ahead: number, lead: number, flowing: boolean): number {
 
 const work = { from: new Quaternion(), to: new Quaternion() };
 
-/** Pose `puppet`, the body at `offset` in a frame, between `at`'s two frames; its hands, toes and attachment as the later frame has them. */
+/**
+ * Pose `puppet`, the body at `offset` in a frame, between `at`'s two frames; its hands, toes and attachment as the later frame has them.
+ */
 export function posePuppet(puppet: Puppet, offset: number, at: Between): void {
   const { from, to, share } = at;
   const keep = 1 - share;

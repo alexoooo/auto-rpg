@@ -184,10 +184,16 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
     /** The body as drawn, following the simulated one (`followBody`): everything on the page hangs on it. */
     readonly puppet: Puppet;
     readonly follows: Hook;
-    /** The puppet's pelvis, its root segment (`rootSegment`), and its rotation as built, facing +z: the chase camera reads the body's facing from them. */
+    /**
+     * The puppet's pelvis, its root segment (`rootSegment`), and its rotation as built, facing +z:
+     * the chase camera reads the body's facing from them.
+     */
     readonly pelvis: TransformNode;
     readonly rest: Quaternion;
-    /** Its steadiness, per cent of its weight, if its assist has one, and its haste, per cent over a person's, if it is hasted: every figure read under them is read beside them. */
+    /**
+     * Its steadiness, per cent of its weight, if its assist has one, and its haste, per cent over a
+     * person's, if it is hasted: every figure read under them is read beside them.
+     */
     readonly helped: number | null;
     readonly hasted: number | null;
     /** What its mind has done, and the watches that note in it who has the body and what its skills are doing. */

@@ -20,7 +20,9 @@ const FRAME_HEAD = 4;
 export const BODY_HEAD = 6;
 export const SEGMENT_ROW = 10;
 
-/** A body of a worker's world as the page is told of it once: its id, its segments in built order, and what the page makes its spec from. */
+/**
+ * A body of a worker's world as the page is told of it once: its id, its segments in built order, and what the page makes its spec from.
+ */
 export interface RosterBody<Card = unknown> {
   readonly id: string;
   readonly segments: readonly string[];
@@ -56,7 +58,9 @@ export interface FramedBody {
   centre(): { readonly x: number; readonly y: number; readonly z: number };
 }
 
-/** The frame of `bodies` as they stand at `time` after `steps`, written into `frame` and returned: speed and cost are left for the caller. */
+/**
+ * The frame of `bodies` as they stand at `time` after `steps`, written into `frame` and returned: speed and cost are left for the caller.
+ */
 export function packFrame(bodies: readonly FramedBody[], frame: Float64Array, time: number, steps: number): Float64Array {
   frame[0] = time;
   frame[1] = steps;

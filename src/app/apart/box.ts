@@ -1,9 +1,10 @@
 /**
  * **A reply box**: texts one thread writes and another reads, in order, in memory both share. A
  * browser thread cannot take a message while it waits, so in the browser a minds' thread's
- * answers cross here, and the world's batches to it the other way (`src/app/browser/worker/minds.ts`). Its two counters are the bytes written and read since it was made, and a
- * text is its length (4 bytes) and its UTF-8 bytes, written round the ring. A writer with no room
- * waits for the reader.
+ * answers cross here, and the world's batches to it the other way
+ * (`src/app/browser/worker/minds.ts`). Its two counters are the bytes written and read since it was
+ * made, and a text is its length (4 bytes) and its UTF-8 bytes, written round the ring. A writer
+ * with no room waits for the reader.
  */
 interface ReplyBox {
   /** The memory both threads share: the counters, then the ring. */

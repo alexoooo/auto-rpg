@@ -1,7 +1,10 @@
 import type { GroundPoint } from "../../../skills/framework/movement.ts";
 import type { PlayerLead } from "../../../game/player-input.ts";
 
-/** How long a finger rests before it orders, ms. A second finger that lands within it makes the two a camera gesture, and nothing is ordered. */
+/**
+ * How long a finger rests before it orders, ms. A second finger that lands within it makes the two
+ * a camera gesture, and nothing is ordered.
+ */
 const TOUCH_BEAT_MS = 120;
 
 /**

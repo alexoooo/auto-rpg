@@ -87,7 +87,8 @@ export function loadSkinnedArt(look: SkinnedLook): Promise<SkinnedArt> {
  * **A skinned creature as the world sees it**: one mesh skinned to the body's segments. Each bone
  * follows its segment: at the reference pose the mesh is the art as authored, and every bone is its
  * segment's achieved transform after its reference frame, so the surface bends at the joints instead
- * of parting, and opens where a part is cut off (`skinApart`). It reads the segments' transforms and nothing else, owns no collision and decides nothing.
+ * of parting, and opens where a part is cut off (`skinApart`). It reads the segments' transforms
+ * and nothing else, owns no collision and decides nothing.
  *
  * The GLB is read without a glTF loader (`readGlb`): one primitive whose bones are named by the segments, each at the
  * body frame's origin with an identity inverse bind, so before each render a bone is set to its segment's reference
