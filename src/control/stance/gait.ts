@@ -366,10 +366,10 @@ const STEP_GRAVITY = 9.81;
 /**
  * A step's swing time, s: the gait's, or longer if the swing hip needs it at the walk's `pace`,
  * m/s (`swingSeconds`); and with `stepLength`, longer by the square of the share of the pace
- * along the facing, ahead or back (`ahead`), toward the time that makes the step, swing and
+ * ahead along the facing (`ahead`, negative back), toward the time that makes the step, swing and
  * transfer, as long as a person's at the pace, but no longer than `swingMost`, or than the leg's own
  * swing as a pendulum, half its period, where none: a person's steps lengthen with the pace ahead, and a step to the side,
- * the body drifting aside the longer it swings, keeps the gait's time. Nor longer than the leg
+ * the body drifting aside the longer it swings, and one back keep the gait's time. Nor longer than the leg
  * reaches the step, the pace `aside` across the facing as well (`reachSeconds`): past it the steps
  * quicken instead, as a person's cadence rises with the pace.
  */
@@ -486,7 +486,7 @@ function centreAtLanding(b: Vector3, centre: Vector3, velocity: Vector3, w: numb
 function stepsWithin(feet: readonly FootState[], v: number, ux: number, uz: number, heading: number, tuning: GaitTuning, hip: number, bend: number | null): boolean {
   const rx = cos(heading), rz = -sin(heading), Tds = tuning.transfer;
   for (let k = 0; k < feet.length; k++) {
-    const foot = feet[k]!, bearer = feet[1 - k]!, sign = foot.side === "right" ? 1 : -1, T = stepSeconds(foot, v, tuning, v * Math.abs(ux * sin(heading) + uz * cos(heading)), v * Math.abs(ux * rx + uz * rz)) + Tds;
+    const foot = feet[k]!, bearer = feet[1 - k]!, sign = foot.side === "right" ? 1 : -1, T = stepSeconds(foot, v, tuning, v * (ux * sin(heading) + uz * cos(heading)), v * Math.abs(ux * rx + uz * rz)) + Tds;
     const W = stepWidth(foot, v * Math.abs(ux * rx + uz * rz), T, tuning), dx = v * ux * T + sign * W * rx, dz = v * uz * T + sign * W * rz;
     if (!reachableStep({ foot, dx, dz, cx: dx / 2, cz: dz / 2, rx, rz, sign, tuning, hip, bend, reserve: tuning.reserve, bends: false })[2]) return false;
     if (bearingShare(bearer, dx / 2, dz / 2, rx, rz, -sign, hip, bend, tuning.reserve) < 1) return false;
@@ -552,7 +552,7 @@ function startingSide(feet: readonly FootState[], walk: readonly [number, number
   const split = (right.middle.x - left.middle.x) * fx + (right.middle.z - left.middle.z) * fz, ahead = walk[0] * fx + walk[1] * fz;
   const pace = hypot(walk[0], walk[1]);
   if (tuning.startsToward && pace > 0) {
-    const aside = walk[0] * fz - walk[1] * fx, T = stepSeconds(right, pace, tuning, Math.abs(walk[0] * fx + walk[1] * fz), Math.abs(aside)), W = stepWidth(right, Math.abs(aside), T, tuning);
+    const aside = walk[0] * fz - walk[1] * fx, T = stepSeconds(right, pace, tuning, walk[0] * fx + walk[1] * fz, Math.abs(aside)), W = stepWidth(right, Math.abs(aside), T, tuning);
     const wide = (right.middle.x - left.middle.x) * fz - (right.middle.z - left.middle.z) * fx;
     const further = ((wide - W) * aside + split * ahead) / pace;
     if (Math.abs(further) > START_EVEN) return further > 0 ? "left" : "right";
@@ -587,7 +587,7 @@ function walkStep(ask: WalkAsk): Planned {
   const foot = feet.find((f) => f.side === side)!, bearer = feet.find((f) => f !== foot)!, b = bearer.middle, sign = side === "right" ? 1 : -1;
   // The pelvis's right across the ground at the heading the step lands facing: +x at heading 0.
   const facing = landingHeading(bearer, heading), rx = cos(facing), rz = -sin(facing);
-  const T = stepSeconds(foot, hypot(walk[0], walk[1]), tuning, Math.abs(walk[1] * rx - walk[0] * rz), Math.abs(walk[0] * rx + walk[1] * rz)), w = pendulumRate(g, centre.y - b.y), grow = exp(w * T);
+  const T = stepSeconds(foot, hypot(walk[0], walk[1]), tuning, walk[1] * rx - walk[0] * rz, Math.abs(walk[0] * rx + walk[1] * rz)), w = pendulumRate(g, centre.y - b.y), grow = exp(w * T);
   const W = stepWidth(foot, Math.abs(walk[0] * rx + walk[1] * rz), T, tuning);
   // Under way, the capture point runs from the pivot the body falls about for what is left of the
   // swing; the pivot is chosen while no less than the horizon is left, and held after
@@ -651,7 +651,7 @@ function transferStep({ feet, centre, velocity, g, walk, heading, tuning, hip, h
   const side: Side = under ? named(feet, under.foot).side : last === "left" ? "right" : "left";
   const foot = feet.find((f) => f.side === side)!, bearer = feet.find((f) => f !== foot)!, b = bearer.middle, sign = side === "right" ? 1 : -1;
   const facing = landingHeading(bearer, heading), rx = cos(facing), rz = -sin(facing);
-  const Tss = stepSeconds(foot, hypot(walk[0], walk[1]), tuning, Math.abs(walk[1] * rx - walk[0] * rz), Math.abs(walk[0] * rx + walk[1] * rz)), Tds = tuning.transfer, T = Tss + Tds, w = pendulumRate(g, centre.y - b.y);
+  const Tss = stepSeconds(foot, hypot(walk[0], walk[1]), tuning, walk[1] * rx - walk[0] * rz, Math.abs(walk[0] * rx + walk[1] * rz)), Tds = tuning.transfer, T = Tss + Tds, w = pendulumRate(g, centre.y - b.y);
   const W = stepWidth(foot, Math.abs(walk[0] * rx + walk[1] * rz), T, tuning);
   const E = exp(-w * Tss), F = exp(-w * Tds), G = (1 - F) / (w * Tds) - F;
   /** The capture point's reference as the foot lands at (x, z): at the end of the swing, on the bearing sole. */
