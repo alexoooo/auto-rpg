@@ -120,7 +120,7 @@ export function steerChannels(hand: Side, leg: number, layout: SteerLayout): Ste
  * heading, centre ahead and centre across are, and the walk's keep (-1 with none), and the hand's
  * side, 1 right and -1 left.
  */
-interface SteerChannels {
+export interface SteerChannels {
   readonly readings: readonly number[];
   readonly inputs: readonly (string | null)[];
   readonly inputSenses: readonly number[];

@@ -614,12 +614,22 @@ this stage does not merge them. It takes out what is copied and makes each one r
   tries one then the other, written in `assembly.ts`, `gait-choice/index.ts` and
   `src/minds/option/options/places.ts`, is one exported function. Held until the walk's tasks
   close.
-- [ ] **3.5 The straight drive is a class** (`strikes/shared/straight-drive.ts`).
+- [x] **3.5 The straight drive is a class** (`strikes/shared/straight-drive.ts`).
   `straightTechnique` is a closure of 240 lines that returns thirteen functions, typed
   `ReturnType<typeof straightTechnique>`, with a nine-verb `Throw` called in order. It becomes a
   class with named fields and a declared interface, and `Throw` the fewest calls its order
   allows. Its settings (`StraightDrive`: 18 optional fields, six of them flags that combine)
   keep their stored shape: a record on disk keys the rows kept for it.
+
+  *Landed.* `StraightTechnique` is a class: its memory is `state` (`DriveMotion`, the same keys
+  in the same order), its parts are fields, and it keeps its skill's steer, so no caller hands
+  one in. `limbOf` is a function of its own. `Throw` went from nine verbs to seven calls. What
+  is fixed for a hand is data (`holds`, `leaves`), and `effectors` is required and null where
+  a throw gives none. The seven stay apart because each is asked at its own time: `quiet` each
+  step of the preparation and `begin` once as the commit begins; `touches` and `done` each
+  step of the commit, the executor counting the touch between them; `drive`, `effectors` and
+  `legs` as it commands. The executor is the one caller and the order is written there.
+  `StraightDrive` is not touched.
 - [ ] **3.6 A strike's skill is declared by one helper.** `strikes/straight-punch/index.ts` is 86
   lines of wiring over nine hand-composed helpers (`src/skills/framework/variations.ts`). One
   `strikeSkill({ name, label, variations, records, fits })` there composes them, and each

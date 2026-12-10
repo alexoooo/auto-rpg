@@ -43,7 +43,7 @@ const borneOf = (body: Body, hands: readonly Side[]): ReadonlySet<string> => new
  * the other hand too, in every phase, at the guard's own place for it before the head
  * (`guardRestOf`), so neither the trunk's turn nor its lean takes it from the face.
  */
-export const MOVING_THROW: ThrowMaker = ({ body, guard, technique, settings, policy }) => {
+export const MOVING_THROW: ThrowMaker = ({ body, guard, technique, settings }) => {
   const guarded = settings.guarded === true;
   const sides = { left: [segmentResource("hand.left"), TRUNK_RESOURCE, ...(guarded ? [segmentResource("hand.right")] : [])],
     right: [segmentResource("hand.right"), TRUNK_RESOURCE, ...(guarded ? [segmentResource("hand.left")] : [])] };
@@ -54,19 +54,19 @@ export const MOVING_THROW: ThrowMaker = ({ body, guard, technique, settings, pol
   const state: StrokeAt["kept"] = { near: null }, stroke = strokeOf(settings);
   return {
     state,
-    holds: (hand) => sides[hand],
+    holds: sides,
+    leaves: borne,
     quiet: () => true,
     begin() { state.near = null; },
     touches: (met) => !(met?.kind === "body" && met.guard),
     drive(view, hand, since, touched, pushes) {
       const posture = drive({ view, since, touched, guard, kept: state, through: settings.through, elbow: settings.elbow, stroke, reach: (out, trunk) => technique.reach(view, hand, { out, trunk }) }, pushes);
-      if (settings.steered) technique.steer(view, hand, since, pushes, policy);
+      if (settings.steered) technique.steer(view, hand, since, pushes);
       return posture;
     },
     done: (since, touched) => touched !== null ? touched >= settings.follow : since >= settings.longest,
-    leaves: (hand) => borne[hand],
+    effectors: (view, hand) => rests ? { [hand === "left" ? "hand.right" : "hand.left"]: rests[hand](view) } : null,
     legs: () => null,
-    ...(rests ? { effectors: (view: BodyView, hand: Side) => ({ [hand === "left" ? "hand.right" : "hand.left"]: rests[hand](view) }) } : {}),
   };
 };
 
