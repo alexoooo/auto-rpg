@@ -1,4 +1,5 @@
 import { BOUT_WORLD, buildBout, EVALUATIONS } from "../../src/app/node/evaluation.ts";
+import { mindWorkers } from "../../src/app/node/minds.ts";
 import { DEFAULT_ENGINE } from "../../src/core/physics/engines.ts";
 import { recipeOf } from "../../src/app/node/setup.ts";
 import { reportNow } from "../../src/minds/seat/apart.ts";
@@ -390,6 +391,38 @@ test("a bout whose minds' menus are read every step plays as it does unread", as
   const unread = await play(false), read = await play(true);
   assert.ok(read.offered > 0, "the fixture must read menus offering blows at a foe");
   assert.deepEqual({ digest: read.digest, steps: read.steps }, { digest: unread.digest, steps: unread.steps });
+});
+
+/**
+ * A mind on a worker thread reads its body and its foe from the numbers the world writes for its
+ * mirror, while the world goes on. With the world writing every time into one array
+ * (`mirrorWriter.write` without its second), a mind apart read a foe's numbers half written and
+ * failed, and the same bout with its minds in the world's thread played every pose as before.
+ * Every other test and the fingerprint run minds in the world's thread, so nothing in the gate
+ * showed it. Every pose of a bare-handed Option Mind bout with its minds on two worker threads
+ * against the bout with them in the world's thread.
+ */
+test("a bout plays to the same poses with its minds on worker threads as in the world's thread", async () => {
+  const recipe = { ...recipeOf("?matchup=man,man&control=option-base,option-base&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open"), capSeconds: 4 };
+  // Every pose of the bout, its minds on `threads` worker threads, or in the world's thread where that is none.
+  const play = async (threads) => {
+    const place = threads > 0 ? mindWorkers(threads) : null;
+    try {
+      const bout = await buildBout(recipe, place ? { minds: place } : {});
+      const trace = traceOf(["left", "right"].map((side) => bout.duel.duelists[side].built));
+      try {
+        while (bout.duel.verdict === null) {
+          bout.world.step();
+          trace.take();
+        }
+        return { digest: trace.digest(), steps: bout.world.steps, blows: bout.duel.blows.length };
+      } finally { bout.dispose(); }
+    } finally { place?.dispose(); }
+  };
+  const here = await play(0);
+  const apart = await play(2);
+  assert.ok(here.blows > 0, "the fixture's minds must close and land a blow, so the bout turns on what each senses of the other");
+  assert.deepEqual(apart, here);
 });
 
 /**
