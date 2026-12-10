@@ -7,7 +7,7 @@ import type { Pose } from "../../../../core/bodies/spec/pose.ts";
 import { acos, atan2, cos, hypot, sin } from "../../../../core/math/real.ts";
 import { STANDARD_GRAVITY } from "../../../../core/constants.ts";
 import { spinBetweenToRef, turnAboutToRef } from "../../../../core/math/turn.ts";
-import { armSwing } from "./arm-swing.ts";
+import { armSwing } from "../../shared/arm-swing.ts";
 import { footOn } from "../../../../control/support.ts";
 import { type Side, otherSide, SIDES } from "../../../../core/bodies/bilateral.ts";
 import { channelSpeed } from "../../../../core/bodies/muscle/driver.ts";

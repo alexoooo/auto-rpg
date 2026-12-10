@@ -1,12 +1,12 @@
-import type { SwingGoal } from "../../../../control/stance/goal.ts";
-import { Vector3 } from "../../../../core/math/vector.ts";
-import type { BodyView } from "../../../../control/body.ts";
-import { swingProgressToRef } from "../../../../control/swing-path.ts";
-import type { Pose } from "../../../../core/bodies/spec/pose.ts";
-import type { BodySpec } from "../../../../core/bodies/spec/body.ts";
-import { footOn } from "../../../../control/support.ts";
-import { sin, cos } from "../../../../core/math/real.ts";
-import { type Side, otherSide } from "../../../../core/bodies/bilateral.ts";
+import type { SwingGoal } from "../../../control/stance/goal.ts";
+import { Vector3 } from "../../../core/math/vector.ts";
+import type { BodyView } from "../../../control/body.ts";
+import { swingProgressToRef } from "../../../control/swing-path.ts";
+import type { Pose } from "../../../core/bodies/spec/pose.ts";
+import type { BodySpec } from "../../../core/bodies/spec/body.ts";
+import { footOn } from "../../../control/support.ts";
+import { sin, cos } from "../../../core/math/real.ts";
+import { type Side, otherSide } from "../../../core/bodies/bilateral.ts";
 
 /**
  * **The arms swinging** against the legs: each shoulder's flexion from the arm hanging, turned
