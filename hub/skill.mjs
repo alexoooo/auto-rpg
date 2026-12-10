@@ -1036,10 +1036,12 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
 
     /** Probe the working tree for whoever holds the task or the owner: a look at it as it stands, judging nothing (`probed`), to the level `to` of its curriculum where given (`LEVELS`), else its look and its fights. */
     probe(id, { by, to, design, tree, trace }) {
-      const s = stateOf(id), refused = refusedTo(s, by, "probed");
+      // A worker's own tree probed to its cell, by one who has worked on the skill, runs beside the hub's own work on it (its measure or search): it plays nothing the hub reads and judges nothing, on its lane apart (`queueJob`). The run's worker was refused each probe for the hour its measure held the task.
+      const s = stateOf(id), beside = !!s && holders.get(id)?.by === "hub" && tree !== undefined && to === CELL && workedOn(s, by);
+      const refused = beside ? (mine(s) ? null : refuse(409, `it is ${s.task.hub}'s: probed there`)) : refusedTo(s, by, "probed");
       if (refused) return refused;
       const step = stepAt(s, codeKey());
-      if (step !== "change" && step !== "look") return refuse(409, `it is ${step}: a probe is of the code as it is worked on`);
+      if (!beside && step !== "change" && step !== "look") return refuse(409, `it is ${step}: a probe is of the code as it is worked on`);
       if (to !== undefined && !LEVELS.includes(to)) return refuse(400, `its curriculum has no level "${to}": ${LEVELS.map((level) => `"${level}"`).join(", ")}`);
       if (to === FIRST_RUNS && !fightsOn(s)?.read) return refuse(409, "its baseline read no fights: the moments it would play are those fights'");
       if (design !== undefined && (to !== FIRST_RUNS || !Array.isArray(design) || !design.length || design.length > 63 || !design.every((one) => Array.isArray(one) && one.length === 3 && typeof one[0] === "string" && /^[a-z]+([.][A-Za-z]+)+$/.test(one[0]) && Number.isFinite(one[1]) && Number.isFinite(one[2]) && one[1] !== one[2])))
@@ -1053,7 +1055,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       const words = (x, most) => Array.isArray(x) && x.length > 0 && x.length <= most && x.every((one) => typeof one === "string" && one.length > 0 && one.length <= 200);
       if (trace !== undefined && (to !== CELL || typeof trace !== "object" || !words(trace.trials, 4) || !words(trace.paths, 40) || (trace.every !== undefined && !(Number.isInteger(trace.every) && trace.every >= 1))))
         return refuse(400, `trace: probed to "${CELL}", { trials: [up to 4 of its trials' names], paths: [up to 40 dotted paths of a case's state: world, script, body, mind, senses], every: <each how many steps, 1 where none> }; its trace.json holds the names that state holds, to find a path by`);
-      holders.delete(id);
+      if (!beside) holders.delete(id);
       queueJob(id, "probe", (task) => probe(task, by, to ?? null, design ?? null, inTree, trace ?? null));
       return answer(200, shown(stateOf(id)));
     },
