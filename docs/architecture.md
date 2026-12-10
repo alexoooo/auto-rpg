@@ -116,8 +116,13 @@ whole-world save and in-place load, refused by a world built otherwise.
 Motor control (`src/control/`) turns a `BodyCommand` (a posture, effector goals, timed pushes,
 driven points, a stance goal) into muscle commands.
 
-- **The command layers** (`commandLayers`) are what a mind builds on its own body, read each step
-  through a `BodyView` (`src/control/body.ts`); they are independent of skills and of whatever decides.
+- **The command layers** (`CommandLayers`, `src/minds/motor-layers.ts`) are what a mind builds
+  on its own body, read each step through a `BodyView` (`src/control/body.ts`); they are
+  independent of skills and of whatever decides. They are three pieces and the calls that join
+  them: the motor, the reader of the view (`BodyViewReader`, `src/control/body-view.ts`) and the
+  queue of decisions waiting the command's delay (`DecisionQueue`,
+  `src/minds/decision-queue.ts`). A command is checked before it is obeyed (`checkCommand`).
+  The order of the layers' calls in a step is written once, in `CommandingMind`.
 - **The motor** is a part of role `motor` (`MOTORS`); the game's is the whole-body solve
   (`motorControl`, `solve.ts`): the bearing solve and the servo in one weighted least-squares
   problem. A body on paws has the paw support (`pawMotor`, `src/control/quadruped/paw-motor.ts`).

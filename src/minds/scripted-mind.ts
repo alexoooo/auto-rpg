@@ -5,7 +5,7 @@ import type { Clock } from "../core/world/clock.ts";
 import type { OwnBody } from "../core/bodies/own-body.ts";
 import type { Senses } from "../core/bodies/senses.ts";
 import { CommandingMind, commandingHandle, type Commanding } from "./commanding-mind.ts";
-import { commandLayers, type CommandLayers } from "./motor-layers.ts";
+import { CommandLayers } from "./motor-layers.ts";
 import type { Mind, MindHandle } from "./mind.ts";
 
 /** A computation that can take a body from its host. */
@@ -71,8 +71,8 @@ interface ScriptedState extends Commanding {
 /**
  * A Mind whose deciding is a driver registered from outside (`drive`): a test's, a study's or a
  * task's. Its sub-minds, in rank order, may take the body from the driver. A sub-mind takes it
- * between the senses being read and the driver thinking, so this class decides who has the body
- * before the base class's own turn.
+ * between the senses being read and the driver thinking, so this class decides who has the
+ * step's turn (`thinkTurn`, `actTurn`): the driver, a sub-mind or nobody.
  */
 export class ScriptedMind extends CommandingMind<unknown> {
   readonly state: ScriptedState;
@@ -97,7 +97,7 @@ export class ScriptedMind extends CommandingMind<unknown> {
     const split = typeof next === "function" ? wholeCommandDriver(next) : next;
     if (this.driver && split?.decide !== this.driver.decide) {
       this.discard?.(this.layers.view, "replaced");
-      this.layers.forget();
+      this.layers.dropDecisions();
     }
     this.driver = split;
     this.state.driver = split === null ? null : split.state;
@@ -112,9 +112,8 @@ export class ScriptedMind extends CommandingMind<unknown> {
     return this.subs[has]!.name;
   }
 
-  override think(senses: Senses): void {
-    const { layers, state, subs } = this;
-    layers.look(senses);
+  protected override thinkTurn(senses: Senses): void {
+    const { state, subs } = this;
     // A sub-mind that holds the body keeps it while it still wants it; else the first in rank that wants it has it, else the driver.
     const held = state.has >= 0 ? subs[state.has]!.mind : null;
     const holder = held?.holds && held.wants(senses) && held.holds() ? state.has : -1;
@@ -128,9 +127,8 @@ export class ScriptedMind extends CommandingMind<unknown> {
     else subs[want]!.mind.think(senses);
   }
 
-  override act(control: BodyControl): void {
+  protected override actTurn(control: BodyControl): void {
     const { layers, state } = this;
-    layers.observe(control);
     if (state.has === HOST) {
       this.actOwnTurn(control);
     } else if (state.has >= 0) {
@@ -176,7 +174,7 @@ export class ScriptedMind extends CommandingMind<unknown> {
 export function createScriptedMind(own: OwnBody, options: LayerOptions, clock: Clock,
   makers: readonly SubMindMaker[] = []): MindHandle<ScriptedMind> {
   return scoped((scope) => {
-    const layers = scope.own(commandLayers<unknown>(own, options, clock));
+    const layers = scope.own(new CommandLayers<unknown>(own, options, clock));
     const subs = makers.map((make) => scope.own(make(own, layers.view, clock, layers.body.afterPhysics)));
     layers.firstLook();
     return commandingHandle(new ScriptedMind(layers, subs), scope);

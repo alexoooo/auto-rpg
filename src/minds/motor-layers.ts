@@ -1,283 +1,195 @@
-import { rigidPoints } from "../core/bodies/build/rigid.ts";
 import type { BodyControl } from "../core/bodies/body-control.ts";
-import { Quaternion, Vector3 } from "../core/math/vector.ts";
-import { COMMAND, type Body, type BodyCommand, type BodyView, type PointMotion, type LayerOptions } from "../control/body.ts";
+import { checkCommand, COMMAND, type Body, type BodyCommand, type BodyView, type LayerOptions } from "../control/body.ts";
+import { BodyViewReader } from "../control/body-view.ts";
 import type { Clock } from "../core/world/clock.ts";
 import type { OwnBody } from "../core/bodies/own-body.ts";
-import { NOTHING_SENSED, type Senses } from "../core/bodies/senses.ts";
-import { centreReading } from "../control/observation.ts";
-import type { ReadBody, ReadSegment } from "../core/bodies/read-body.ts";
-import { groundReading } from "../control/ground-reading.ts";
-import { dot } from "../core/bodies/spec/vec.ts";
-import { effectorFeedback } from "../control/effector-feedback.ts";
-import { uprightness } from "../control/ground.ts";
-import { rootFrameToRef } from "../control/kinematics.ts";
-import { carries, carrying } from "../control/motor.ts";
+import type { Senses } from "../core/bodies/senses.ts";
+import { effectorFeedback, type EffectorFeedbackReader } from "../control/effector-feedback.ts";
+import { carrying, type Carrying } from "../control/motor.ts";
+import { DecisionQueue } from "./decision-queue.ts";
+
+/** Told of each physics step once it is completed (`Body.afterPhysics`). */
+type StepListener = (step: number, time: number) => void;
 
 /**
- * The command layers over a body: its motor, the view of it, and the queue that holds each
- * decision for the command's delay (`World.delay`). They are a tool with steps and decide nothing. The Mind
- * that owns them (`CommandingMind`) calls the steps in order each control step; `D` is what that
- * Mind decides.
+ * **The command layers over a body**: its motor, the reader of its view (`BodyViewReader`), and
+ * the queue that holds each decision for the command's delay (`DecisionQueue`, `World.delay`).
+ * They are a tool with steps and decide nothing. The Mind that owns them (`CommandingMind`)
+ * calls the steps in order each control step; `D` is what that Mind decides.
+ *
+ * The body holds its reference pose until a command is applied. The motor is of the maker the
+ * options name; what it cannot drive it refuses as it is made (the stance a body without soles),
+ * and a command that asks a goal it does not carry (`MotorControl.carries`) is refused as it is
+ * given (`checkCommand`). The effectors' touch is read where the options ask for it
+ * (`LayerOptions.feedback`), labelled by the body's own contact labels
+ * (`OwnBody.contactIdentity`), before each full-level action (`observe`) and so before any
+ * observer added after the layers.
  */
-export interface CommandLayers<D> {
-  readonly name: string;
-  /** All they remember, saved under the Mind that owns them. */
-  readonly state: object;
-  /** The view as the last step left it, or as built before the first. */
-  readonly view: BodyView;
+export class CommandLayers<D> {
+  /** The name the layers hold the body by (`MindHandle.name`). */
+  readonly name = COMMAND;
+  /** All they remember, saved under the Mind that owns them: the view's, the motor's and the decisions waiting. */
+  readonly state: { readonly view: object; readonly motor: object; readonly decisions: object };
   /** The body under them: the one to hand a mind's skills, a skill or a script. */
   readonly body: Body;
+  private readonly own: OwnBody;
+  private readonly clock: Clock;
+  private readonly motor: Carrying<"effectors">;
+  private readonly reader: BodyViewReader;
+  private readonly queue: DecisionQueue<D>;
+  private readonly feedback: EffectorFeedbackReader | null;
+  private readonly listeners = new Set<StepListener>();
+  // What the body's holder wrote this step, for `Body.readCommand`. It is written again every
+  // step before it is read, so it is no memory.
+  private current: BodyControl | null = null;
+
+  constructor(own: OwnBody, options: LayerOptions, clock: Clock) {
+    const { built } = own;
+    const maker = options.motor;
+    const made = maker.make(own, { seconds: options.servoSeconds, posture: {}, stance: options.stance, assist: own.assist });
+    const motor = carrying(made, ["effectors"], "the command layers");
+    const reaching = new Set(motor.effectors.map((model) => model.segment));
+    // An effector's touch is its segment's and that of the segments that hang from it and are no effector's: a head's, its jaw's.
+    const hung = (segment: string): string[] => built.spec.joints.flatMap((joint) => {
+      return joint.parent === segment && !reaching.has(joint.child) ? [joint.child, ...hung(joint.child)] : [];
+    });
+    const contacts = options.contacts;
+    this.feedback = options.feedback
+      ? effectorFeedback(built, [...reaching], own.contactIdentity, (segment) => contacts?.(segment) ?? [], undefined, hung)
+      : null;
+    this.own = own;
+    this.clock = clock;
+    this.motor = motor;
+    this.reader = new BodyViewReader(own, {
+      motor,
+      standing: maker.reference?.read(built) ?? null,
+      feedback: this.feedback?.state ?? null,
+      dt: clock.dt,
+    });
+    this.queue = new DecisionQueue<D>(own.delay);
+    this.state = { view: this.reader.state, motor: motor.state, decisions: this.queue.state };
+    this.body = {
+      dt: clock.dt,
+      built,
+      muscles: own.muscles,
+      assist: own.assist,
+      view: this.reader.view,
+      envelope: maker.envelope(own.spec, options),
+      delay: own.delay,
+      readCommand: (out) => {
+        const { current } = this;
+        if (!current) {
+          out.muscles.activation.fill(0);
+          out.muscles.velocity.fill(0);
+          out.assist.force.setAll(0);
+          out.assist.moment.setAll(0);
+          return;
+        }
+        out.muscles.activation.set(current.muscles.activation);
+        out.muscles.velocity.set(current.muscles.velocity);
+        out.assist.force.copyFrom(current.assist.force);
+        out.assist.moment.copyFrom(current.assist.moment);
+      },
+      afterPhysics: (listener) => {
+        this.listeners.add(listener);
+        return () => {
+          this.listeners.delete(listener);
+        };
+      },
+      ...(own.contactIdentity ? { contactIdentity: own.contactIdentity } : {}),
+    };
+  }
+
+  /** The view as the last step left it, or as built before the first. */
+  get view(): BodyView {
+    return this.reader.view;
+  }
+
   /**
-   * Read the body as it stands, once, before the first step: the view its Mind first finds. Called
+   * Reads the body as it stands, once, before the first step: the view its Mind first finds. Called
    * after whatever is made over the view, which so finds it as built.
    */
-  firstLook(): void;
-  /** Show `senses` in the view, and read the body too unless `take` or `feel` read it this step. */
-  look(senses: Senses): void;
-  /** Sample the effectors' touch and tell the listeners of the physics just completed, before any holder acts. */
-  observe(control: BodyControl): void;
-  /** Read the body for this step while another holder acts on it. */
-  feel(): void;
-  /** Queue what was decided this step, to be carried out once the body's delay has passed. A null keeps the command the body already has. */
-  decided(decision: D | null): void;
-  /** Read the body for this step and hand back the decision that is now due. Null where none is due yet, or the one due keeps the command. */
-  take(control: BodyControl): D | null;
-  /** Obey `command` where there is one, then have the motor write the muscles for this step. */
-  apply(command: BodyCommand | null, control: BodyControl): void;
-  /** Drop the decisions queued and not yet carried out. The motor keeps its goals. */
-  forget(): void;
-  /** Let the body go, to another holder or to nobody: the queue is dropped and the motor's goals are cleared. */
-  release(): void;
-  /** Take the body back. The view says so until the next decision is queued (`BodyView.resumed`). */
-  resume(): void;
-  dispose(): void;
-}
+  firstLook(): void {
+    this.feedback?.read(this.clock.steps);
+    this.reader.show(this.own.first);
+  }
 
-/**
- * **The command layers over `own`** (`CommandLayers`), holding its reference pose until a
- * command is applied, on `clock`: motor control of the maker `options` names, the view, and the effectors'
- * touch where `options` asks for it (`LayerOptions.feedback`),
- * labelled by the body's own contact labels (`OwnBody.contactIdentity`). They read the body as its
- * spec has it: motion of each effector's named points, the head where another body aims
- * high (`BodySpec.marks`), and what bears it on the ground (`groundReading`); what their motor
- * cannot drive, it refuses as it is made (the stance a body without soles), and a command that
- * asks a goal their motor does not carry (`MotorControl.carries`), as it is given. Their touch is read
- * before each full-level action (`CommandLayers.observe`), before any observer added after
- * them.
- */
-export function commandLayers<D>(own: OwnBody, options: LayerOptions, clock: Clock): CommandLayers<D> {
-  const { servoSeconds, stance, feedback: feedbackEnabled, contacts, motor: makeMotor } = options;
-  const { built, muscles } = own;
-  // The command layers' vocabulary is every goal a motor may carry out (`BodyCommand`): its effectors' places, and whichever of the rest it carries.
-  const made = makeMotor.make(own, { seconds: servoSeconds, posture: {}, stance, assist: own.assist });
-  const motor = carrying(made, ["effectors"], "the command layers");
-  const balancing = carries(made, "stance") ? made : null;
-  const supporting = carries(made, "support") ? made : null;
-  const drivesPoints = made.carries.includes("points");
-  const followsPaths = made.carries.includes("paths");
-  // An effector's touch is its segment's and that of the segments that hang from it and are no effector's: a head's, its jaw's.
-  const reaching = new Set(motor.effectors.map(e => e.segment));
-  const hung = (segment: string): string[] => built.spec.joints.flatMap((joint) => joint.parent === segment && !reaching.has(joint.child) ? [joint.child, ...hung(joint.child)] : []);
-  const feedback = feedbackEnabled ? effectorFeedback(built, motor.effectors.map(e => e.segment), own.contactIdentity,
-    segment => contacts?.(segment) ?? [], undefined, hung) : null;
-  const points = (own.spec.effectors ?? []).flatMap((effector) => {
-    const segment = built.segments.get(effector.segment);
-    if (!segment) throw new Error(`no effector segment ${effector.segment}`);
-    return [...rigidPoints(own.spec, segment.spec).keys()]
-      .map((name) => ({ segment: effector.segment, name, sample: pointMotionOf(built, effector.segment, name) }));
-  });
-  const pointMotion = Object.fromEntries((own.spec.effectors ?? []).map((effector) => [effector.segment,
-    Object.fromEntries(points.filter((point) => point.segment === effector.segment).map((point) => [point.name, point.sample.motion]))]));
-  const endSegments = new Map((own.spec.ends ?? []).map((end) => [end.name, end.segment]));
-  const bears = (command: BodyCommand, segment: string): boolean => command.stance?.feet.some((end) => endSegments.get(end) === segment) ?? false;
-  const head = centreReading(built, own.spec.marks.high);
-  const angles: Record<string, number> = {};
-  const upright = uprightness(built);
-  const ground = groundReading(built, clock.dt);
-  const effectors = Object.fromEntries(motor.effectors.map(e => [e.segment, {
-    points: Object.fromEntries(Object.keys(e.points).map(name => [name, new Vector3()])), rotation: new Quaternion(),
-    ...(feedback ? { feedback: feedback.state[e.segment]! } : {}),
-  }]));
-  const segments = Object.fromEntries([...built.segments.keys()].map(name => [name, { position: new Vector3(), rotation: new Quaternion() }]));
-  const observedSegments = Object.fromEntries([...built.segments].map(([name, segment]) => [name, { ...segments[name]!,
-    rest: Object.freeze({ x: segment.rest.x, y: segment.rest.y, z: segment.rest.z, w: segment.rest.w }) }]));
-  const inverse = new Quaternion(), segmentTurn = new Quaternion(), rootTurn = new Quaternion();
-  // The view's own fields are the state's: between steps a view shows the step its state is of.
-  const state = {
-    effectors, segments, time: 0, born: null as number | null, angles,
-    pointMotion,
-    root: { position: new Vector3(), rotation: new Quaternion() },
-    head: head.centre,
-    motor: motor.state,
-    down: false,
-    /** The height the last command held the body low at with no stance (`BodyCommand.held`), m, or null. */
-    held: null as number | null,
-    ground: ground.state,
-    /** Whether the layers are released (`CommandLayers.release`): another has the body, and the ground is read whatever the stance. */
-    released: false,
-    groundActive: false,
-    resumed: false,
-    /** At a delay, what was decided and is not yet carried out, oldest first: null keeps the command. */
-    pending: [] as (D | null)[],
-    /** Whether the body was read this step, by the motor part before the look. */
-    felt: false,
-  };
-  // The step's reading: its stamp moves wherever the view may, so it is no state and carries nothing on.
-  let stamp = 0;
-  const moved = (): void => { stamp++; };
-  const reading = { get stamp() { return stamp; } };
-  const view = {
-    configurations: built.configurations.state, effectors, segments: observedSegments,
-    get time() { return state.time; },
-    get born() { return state.born ?? state.time; },
-    senses: NOTHING_SENSED,
-    angles,
-    pointMotion: state.pointMotion,
-    root: state.root,
-    head: head.centre,
-    stance: motor.reading,
-    unmet: motor.unmet,
-    standing: makeMotor.reference?.read(built) ?? null,
-    get down() { return state.down; },
-    get ground() { return state.groundActive ? ground.state.reading : null; },
-    get resumed() { return state.resumed; },
-    reading,
-  };
-  let current: BodyControl | null = null;
-  /** Takes what of `command` is the layers' own (its assist, its contact configurations, its held height), refusing a command the motor cannot carry out. The motor takes the rest. */
-  const obey = (command: BodyCommand, control: BodyControl): void => {
-    if (command.assist) { control.assist.force.copyFrom(command.assist.force); control.assist.moment.copyFrom(command.assist.moment); }
-    for (const [segment, goal] of Object.entries(command.effectors ?? {})) {
-      if (!reaching.has(segment)) throw new Error(`no effector ${segment}`);
-      if (goal && bears(command, segment)) throw new Error(`two controllers own ${segment}`);
-    }
-    // A motor asked a speed or level that is not a number would leave its body's island to the engine, which gives it up; an unbounded speed is directional (`MusclePush`).
-    for (const push of command.pushes) if (!Number.isFinite(push.level) || Number.isNaN(push.speed)) throw new Error(`a push on ${push.channel} needs a finite level and a speed`);
-    if (command.configurations) for (const segment in command.configurations) {
-      control.configurations.request(segment, command.configurations[segment]!);
-    }
-    const refused = command.points?.length && !drivesPoints ? "driven points" : command.stance && !balancing ? "a stance" : command.support && !supporting ? "a support"
-      : command.paths && Object.keys(command.paths).length && !followsPaths ? "freedoms' paths" : null;
-    if (refused) throw new Error(`the command layers' motor carries no ${refused}`);
-    for (const task of command.points ?? []) {
-      if (command.effectors?.[task.segment]) throw new Error(`two controllers own ${task.segment}`);
-      const chain = motor.effectors.find((model) => model.segment === task.segment)?.channels ?? [];
-      if (command.pushes.some((push) => chain.includes(push.channel))) throw new Error(`a push on ${task.segment}'s chain while its point is driven`);
-      if (bears(command, task.segment)) throw new Error(`two controllers own ${task.segment}`);
-      if (!task.accel && !task.spin) throw new Error(`a point driven on ${task.segment} needs an acceleration or a spin`);
-      if (![...task.accel ?? [], ...task.spin ?? []].every(Number.isFinite)) throw new Error(`a point driven on ${task.segment} needs a finite acceleration and spin`);
-    }
-    state.held = command.stance || command.support ? null : command.held ?? null;
-  };
+  /** Shows `senses` in the view, and reads the body too unless `take` or `feel` read it this step. */
+  look(senses: Senses): void {
+    this.reader.show(senses);
+  }
 
-  /** Read the body as it is at `time`: everything the view shows but the senses. */
-  const feel = (time: number): void => {
-    moved();
-    state.time = time;
-    muscles.channels.forEach((c, i) => { angles[c.name] = muscles.angle(i); });
-    for (let i = 0; i < points.length; i++) points[i]!.sample.update();
-    rootFrameToRef(motor.root, state.root);
-    for (const name in segments) { const pose = built.segments.get(name)!.pose; segments[name]!.position.copyFrom(pose.position); segments[name]!.rotation.copyFrom(pose.rotation); }
-    for (const segment in effectors) {
-      const out = effectors[segment]!, part = built.segments.get(segment)!;
-      for (const name in out.points) motor.pointToRef(segment, name, out.points[name]!);
-      part.pose.rotation.multiplyToRef(Quaternion.InverseToRef(part.rest, inverse), segmentTurn);
-      Quaternion.InverseToRef(state.root.rotation, rootTurn).multiplyToRef(segmentTurn, out.rotation).normalize();
-    }
-    head.update();
-    motor.read();
-    const standing = balancing?.standing ?? null, held = standing !== null || (supporting?.supported ?? null) !== null;
-    state.down = upright.down(standing ? standing.height : state.held ?? undefined, standing?.pose !== undefined);
-    state.groundActive = state.down || state.released || state.groundActive && !held;
-    if (!state.groundActive) ground.reset();
-    else ground.read();
-  };
-  const look = (senses: Senses): void => {
-    // At a delay the motor part read the body before the look.
-    if (state.felt) moved();
-    else feel(senses.time);
-    state.felt = false;
-    view.senses = senses;
-  };
-  const decided = (decision: D | null): void => {
-    state.pending.push(decision);
-    state.resumed = false;
-    moved();
-  };
-  const take = (control: BodyControl): D | null => {
-    current = control;
-    feel(clock.time);
-    state.felt = true;
-    if (state.pending.length < own.delay) return null;
-    const due = state.pending.shift() ?? null;
+  /** Samples the effectors' touch and tells the listeners of the physics just completed, before any holder acts. */
+  observe(control: BodyControl): void {
+    const { clock } = this;
+    this.current = control;
+    this.reader.moved();
+    this.feedback?.read(clock.steps);
+    for (const listener of this.listeners) listener(clock.steps, clock.time);
+  }
+
+  /** Reads the body for this step while another holder acts on it. */
+  feel(): void {
+    this.reader.read(this.clock.time);
+  }
+
+  /** Queues what was decided this step, to be carried out once the body's delay has passed. A null keeps the body's command. */
+  decided(decision: D | null): void {
+    this.queue.push(decision);
+    this.reader.decided();
+  }
+
+  /** Reads the body for this step and hands back the decision now due. Null where none is due yet, or the one due keeps the command. */
+  take(control: BodyControl): D | null {
+    const time = this.clock.time;
+    this.current = control;
+    this.reader.read(time);
+    const due = this.queue.takeDue();
     // At a delay the body is born on the first step a decision is carried out.
-    if (due !== null) state.born ??= clock.time;
+    if (due !== null) this.reader.bornAt(time);
     return due;
-  };
-  const apply = (command: BodyCommand | null, control: BodyControl): void => {
-    if (command) obey(command, control);
-    motor.step(command, control, clock.dt);
-    moved();
-  };
-  const listeners = new Set<(step: number, time: number) => void>();
-  const afterPhysics: Body["afterPhysics"] = listener => { listeners.add(listener); return () => { listeners.delete(listener); }; };
-  const envelope = makeMotor.envelope(own.spec, options);
-  const body: Body = { dt: clock.dt,
-    readCommand(out) {
-      if (!current) { out.muscles.activation.fill(0); out.muscles.velocity.fill(0); out.assist.force.setAll(0); out.assist.moment.setAll(0); return; }
-      out.muscles.activation.set(current.muscles.activation); out.muscles.velocity.set(current.muscles.velocity);
-      out.assist.force.copyFrom(current.assist.force); out.assist.moment.copyFrom(current.assist.moment);
-    }, built, muscles, assist: own.assist, view, envelope, afterPhysics, delay: own.delay,
-    ...(own.contactIdentity ? { contactIdentity: own.contactIdentity } : {}) };
-  return {
-    name: COMMAND,
-    view, body, look, decided, take, apply, state,
-    observe(control) {
-      current = control;
-      moved(); feedback?.read(clock.steps);
-      for (const listener of listeners) listener(clock.steps, clock.time);
-    },
-    feel() {
-      feel(clock.time);
-      state.felt = true;
-    },
-    firstLook() {
-      feedback?.read(clock.steps);
-      look(own.first);
-    },
-    forget() { state.pending.length = 0; },
-    release() {
-      state.released = true;
-      state.pending.length = 0;
-      motor.reset();
-    },
-    resume() { state.released = false; state.resumed = true; },
-    dispose() { listeners.clear(); },
-  };
-}
+  }
 
-/** A segment's named point and its rigid-body velocity, without differencing corrected poses. */
-function pointMotionOf(built: ReadBody, segment: string, point: string): { motion: PointMotion; update(): void } {
-  const part: ReadSegment | undefined = built.segments.get(segment);
-  const named = part && rigidPoints(built.spec, part.spec).get(point);
-  if (!part || !named) throw new Error(`${built.spec.model} has no point ${point} at ${segment}`);
-  const { origin, x, y, z } = part.frame;
-  const local = (p: readonly number[]) => { const o = p.map((c, i) => c - origin[i]!); return new Vector3(dot(o, x), dot(o, y), dot(o, z)); };
-  // The rigid body's centre, and from it to the named point, in the segment's frame.
-  const centre = local(part.rigid.centre);
-  const arm = local(named.value).subtractInPlace(centre);
-  const lever = new Vector3(), angular = new Vector3();
-  const motion: PointMotion = { position: new Vector3(), velocity: new Vector3() };
-  return {
-    motion,
-    update() {
-      const turn = part.pose.rotation;
-      arm.applyRotationQuaternionToRef(turn, lever);
-      centre.applyRotationQuaternionToRef(turn, motion.position).addInPlace(part.pose.position).addInPlace(lever);
-      part.body.linearVelocityToRef(motion.velocity);
-      part.body.angularVelocityToRef(angular);
-      motion.velocity.addInPlace(Vector3.CrossToRef(angular, lever, angular));
-    },
-  };
+  /** Obeys `command` where there is one, then has the motor write the muscles for this step. */
+  apply(command: BodyCommand | null, control: BodyControl): void {
+    if (command) {
+      checkCommand(command, this.motor, this.own.spec);
+      this.takeOwn(command, control);
+    }
+    this.motor.step(command, control, this.clock.dt);
+    this.reader.moved();
+  }
+
+  /** Drops the decisions queued and not yet carried out. The motor keeps its goals. */
+  dropDecisions(): void {
+    this.queue.clear();
+  }
+
+  /** Lets the body go, to another holder or to nobody: the queue is dropped and the motor's goals are cleared. */
+  release(): void {
+    this.reader.givenAway();
+    this.queue.clear();
+    this.motor.reset();
+  }
+
+  /** Takes the body back. The view says so until the next decision is queued (`BodyView.resumed`). */
+  resume(): void {
+    this.reader.takenBack();
+  }
+
+  dispose(): void {
+    this.listeners.clear();
+  }
+
+  /** Takes what of a checked `command` is the layers' own and no motor's: its assist, its contact configurations and its held height. */
+  private takeOwn(command: BodyCommand, control: BodyControl): void {
+    if (command.assist) {
+      control.assist.force.copyFrom(command.assist.force);
+      control.assist.moment.copyFrom(command.assist.moment);
+    }
+    if (command.configurations) {
+      for (const segment in command.configurations) control.configurations.request(segment, command.configurations[segment]!);
+    }
+    this.reader.holdLow(command.stance || command.support ? null : command.held ?? null);
+  }
 }

@@ -8,7 +8,7 @@ import { groundSkills } from "../../../skills/recovery/shared/skills.ts";
 import type { MindSurface } from "../../catalog/controller.ts";
 import type { BodyHost } from "../../mind.ts";
 import { commandingHandle } from "../../commanding-mind.ts";
-import { commandLayers } from "../../motor-layers.ts";
+import { CommandLayers } from "../../motor-layers.ts";
 import { skillsReport } from "../../report.ts";
 import { chooserOf } from "../choosers/chooser.ts";
 import { RETHINK } from "../choosers/select-set.ts";
@@ -53,7 +53,7 @@ export function buildOptionMind(host: BodyHost, config: ResolvedConfig): MindSur
     // A part that throws while the Mind is built disposes the layers already made.
     return scoped((scope) => {
       // The command layers on its motor, which read the body as it stands before anything is made over their view.
-      const layers = scope.own(commandLayers<Intent>(own, layerOptions, clock));
+      const layers = scope.own(new CommandLayers<Intent>(own, layerOptions, clock));
       layers.firstLook();
       const body = layers.body;
 

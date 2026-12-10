@@ -145,7 +145,7 @@ skipped and come back to. Within a stage the steps are in order, each landable a
 
 [Deciding apart](2026-12-09-deciding-apart.md) works in the same class (`CommandingMind`) and the
 same queue (`CommandLayers.decided`, `take`); its step 1 splits the same Mind state steps 1.1 and
-1.4 touch, and its step 2 names `CommandLayers.forget`, which 1.4 renames. Its boxes are all open.
+1.4 touch, and its step 2 names `CommandLayers.dropDecisions` (`forget` before 1.4). Its boxes are all open.
 Whichever of the two reaches `commanding-mind.ts` second reads the other's commits first and
 mends this paragraph or that plan's step.
 
@@ -361,7 +361,7 @@ layers (`src/minds/motor-layers.ts`), the motor (`src/control/motor.ts`) and the
   lands in the same run as 1.5. The layers no longer give a rest command as they are made: a
   motor is made holding its options' posture and no goal. `stanceRegain` takes the posture it
   holds as an argument.
-- [ ] **1.4 The command layers are named pieces** (`src/minds/motor-layers.ts`). With 1.3 in,
+- [x] **1.4 The command layers are named pieces** (`src/minds/motor-layers.ts`). With 1.3 in,
   `obey` is the checks and a call. The 200-line closure becomes:
   - `BodyViewReader`, a class (`src/control/body-view.ts`): what is built of the view, and
     `read(time)` and `show(senses)`;
@@ -374,6 +374,14 @@ layers (`src/minds/motor-layers.ts`), the motor (`src/control/motor.ts`) and the
   is written: `CommandLayers` keeps one call for each thing a step or a change of holder does,
   and `CommandingMind`'s `act` and `think` are the one place their order is read. The state
   keeps its paths (`layers.motor`, `layers.pending`).
+
+  *Landed.* `CommandLayers` is a class. `layers.motor` keeps its path; the view's fields are
+  under `layers.view` and the queue's under `layers.decisions.pending`, since each piece owns
+  its memory and a load puts a new array in a slot whose length changed, which the queue must
+  reach through its own state. `checkCommand` takes the body's spec as well, for the ends a
+  stance bears on. The scripted Mind no longer overrides `think` and `act`: it overrides whose
+  turn it is (`thinkTurn`, `actTurn`). `groundReading`, `uprightness` and
+  `effectorFeedback` got declared return types, which the view reader's fields need.
 - [ ] **1.5 The muscles' and the configurations' delay is one line**
   (`src/core/bodies/command-delay.ts`, `command-pipeline.ts`, `muscle/driver.ts`). The two
   lines advance and reset together; each has its own ring and counter. The assist's line does

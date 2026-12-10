@@ -124,8 +124,18 @@ function bearersOf(built: ReadBody, parts: readonly ReadSegment[], feet: readonl
   };
 }
 
+/** **A reader of what bears a body on the ground** (`groundReading`). */
+export interface GroundReader {
+  /** Its memory: the reading, and the position it is settling on. */
+  readonly state: { readonly reading: GroundReading; candidate: Position; steps: number };
+  /** Forgets the position it was settling on. Called between periods of ground ownership. */
+  reset(): void;
+  /** Reads the body into the one reading it returns. */
+  read(): GroundReading;
+}
+
 /** Read fixed support and body geometry once per step, on any body: what bears it by its spec's ends (`bearersOf`). Reset between periods of ground ownership. */
-export function groundReading(built: ReadBody, dt: number) {
+export function groundReading(built: ReadBody, dt: number): GroundReader {
   if (!(dt > 0 && Number.isFinite(dt))) throw new Error("a ground reading needs a positive step time");
   const parts = built.spec.segments.map(s => built.segments.get(s.name)!);
   const feet = footStatesOf(built), indices = feet.map(f => parts.indexOf(f.segment));

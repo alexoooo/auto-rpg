@@ -15,7 +15,7 @@ import { guardRepertoire } from "./guards.ts";
 import { navigationRepertoire } from "./navigations.ts";
 import { supportRepertoire } from "./supports.ts";
 
-/** The options of the command layers (`commandLayers`) a body's skills run on: all action instances share its effectors' touch (`LayerOptions.feedback`) and body-local ledger; its motor `motor`, as `parts` finds it. */
+/** The options of the command layers (`CommandLayers`) a body's skills run on: all action instances share its effectors' touch (`LayerOptions.feedback`) and body-local ledger; its motor `motor`, as `parts` finds it. */
 export function motorLayerOptions(motor: PartConfig, parts: PartLookup): LayerOptions {
   return { servoSeconds: SERVO_SECONDS, feedback: true, motor: motorOf(parts, motor) };
 }

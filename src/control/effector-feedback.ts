@@ -41,6 +41,14 @@ export interface EffectorFeedback {
   readonly completedStep?: number;
 }
 
+/** **A sampler of effectors' touch** (`effectorFeedback`). */
+export interface EffectorFeedbackReader {
+  /** Its memory: each endpoint's touch as last sampled, by its segment. */
+  readonly state: Readonly<Record<string, EffectorFeedback>>;
+  /** Samples every endpoint. Given the world step just completed, an endpoint already sampled for that step is left as it is. */
+  read(completedStep?: number): void;
+}
+
 /**
  * Trusted contact and motion sampler for any declared physical endpoint and its completed physics
  * interval; each endpoint's touch is its segment's and, where `hung` names them, the segments that
@@ -48,7 +56,7 @@ export interface EffectorFeedback {
  */
 export function effectorFeedback(built: ReadBody, segments: readonly string[], identity?: ContactIdentity,
   external?: (segment: string) => readonly EffectorContact[], points?: Readonly<Record<string, { readonly point: string; readonly regions?: readonly string[] }>>,
-  hung?: (segment: string) => readonly string[]) {
+  hung?: (segment: string) => readonly string[]): EffectorFeedbackReader {
   const make = () => ({ point: [0, 0, 0] as [number, number, number], velocity: [0, 0, 0] as [number, number, number],
     pairs: [] as EffectorContactPair[], episodes: new Map<string, boolean>(), completedStep: -1,
     impulse: 0, contactPoint: null as Vec3 | null, ...(identity || external ? { contact: null as EffectorContact | null } : {}),

@@ -42,13 +42,25 @@ export abstract class CommandingMind<D> implements Mind {
     return this.state.idle ? "nobody" : this.name;
   }
 
+  /** The step's thinking: the layers show the senses, then whoever has the turn thinks. */
   think(senses: Senses): void {
     this.layers.look(senses);
+    this.thinkTurn(senses);
+  }
+
+  /** The step's acting: the layers observe the physics just completed, then whoever has the turn acts. */
+  act(control: BodyControl): void {
+    this.layers.observe(control);
+    this.actTurn(control);
+  }
+
+  /** The turn to think, the senses already shown: its own, unless a subclass gives the turn to another holder. */
+  protected thinkTurn(_senses: Senses): void {
     this.thinkOwnTurn();
   }
 
-  act(control: BodyControl): void {
-    this.layers.observe(control);
+  /** The turn to act, the body already observed: its own, unless a subclass gives the turn to another holder. */
+  protected actTurn(control: BodyControl): void {
     this.actOwnTurn(control);
   }
 

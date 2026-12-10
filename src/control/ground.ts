@@ -13,7 +13,7 @@ import type { ReadBody, ReadSegment } from "../core/bodies/read-body.ts";
  * **How upright a body is, as the body itself can tell**: its centre of mass's height over its
  * lowest point. The ground is level, y up, and a body on it touches it at its lowest point.
  */
-interface Uprightness {
+export interface Uprightness {
   /** The centre of mass's height over the body's lowest point, m, now. */
   height(): number;
   /** The height of the body's lowest point, world, m, now: the ground's level under a body that touches it. */
