@@ -120,12 +120,14 @@ steps and walks to about 1.7 m/s straight (`af46f126`, `62c7a814`).
   pelvis's yaw, or against the whole body's spin, only moved that spin between chest and pelvis;
   the pelvis's turn asked slower fell at 3 s. Swung in 0.3 s, the pelvis held within ±9 and the
   chest ±7 (`ee685f78`). The stance's own walks, at 0.2 s and 0.45 s, held it within ±20. *Shown.*
-- **A carriage's lowering is held through a walk unless the stance walks upright**: the staggered
-  carriage lowers the stance 0.1 m, and on `stance/stance` the strides walked bent 46 to 57 degrees
-  at both knees, which a look read as a deep crouch and a shuffle. `stance/upright` raises the walk
-  out of it (the centre 0.99 to 1.015 m against 0.91, the bearing knee −8 to +28 degrees); the
-  strides wait on upright's install for it and lift each foot 0.1 m, clear as a person's (the
-  strides' 0.1 m lift). *Shown.*
+- **A carriage's lowering is held through a walk unless the stance walks upright or strides**: the
+  staggered carriage lowers the stance 0.1 m, and on `stance/stance` the strides walked bent 46 to
+  57 degrees at both knees, which a look read as a deep crouch and a shuffle. `stance/upright` raises
+  the walk out of it (the centre 0.99 to 1.015 m against 0.91, the bearing knee −8 to +28 degrees);
+  so does any walk while its steps are lengthened as a person's (`GaitTuning.stepLength`), its
+  footwork crouched in the carriage: the strides' stance knee on their look's steady travel went
+  from 54 to 34 degrees (a person's 5 to 30), none falling more. The strides lift each foot 0.1 m,
+  clear as a person's. *Shown.*
 
 ## Standing up
 

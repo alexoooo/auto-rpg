@@ -198,8 +198,10 @@ function planAcross(s: Stance, goal: StanceGoal, stance: readonly FootState[], p
 
 /**
  * The plan's height limits. No higher than the goal's height (walking upright, `StanceTuning.upright`,
- * raised by what it is lowered for a carriage: `StanceGoal.lowered`) less the walk's crouch for its steps
- * (`paceToward`), nor than each leg reaches with its knee bent by
+ * or by steps lengthened as a person's, `GaitTuning.stepLength`, raised by what it is lowered for a
+ * carriage: `StanceGoal.lowered`) less the walk's crouch for its steps (`paceToward`): a person
+ * striding stands up out of a fighting crouch, which the strides held at 54 to 56 degrees of stance
+ * knee against a person's 5 to 30, nor than each leg reaches with its knee bent by
  * `STANCE_KNEE_BEND`, its hip carried as the plan carries the centre of mass: a stance leg from its
  * ankle, a swinging leg from where its ankle will be when its sole lands, its hip where the plan
  * will have it then (the pendulum about the place, over the swing's time left). Taken from the hip
@@ -218,7 +220,7 @@ function heightLimits(s: Stance, goal: StanceGoal, stance: readonly FootState[],
   { high: number; floors: [FootState, number, SoleEnd][] } {
   const { feet } = s, { plan, reading, step } = s.state, { bend, spare, upright } = s.tuning, { hipAt, ankleAt, kneeAt, shank, footTurn } = s.scratch;
   const r = plan.at, u = plan.velocity, c = reading.centre;
-  const walking = upright && goal.lowered !== undefined && !goal.halt && stepsOfItself(s, goal) && !!goal.walk;
+  const walking = (upright || s.state.gait.stepLength !== undefined) && goal.lowered !== undefined && !goal.halt && stepsOfItself(s, goal) && !!goal.walk;
   let high = goal.height + (walking ? goal.lowered! : 0) - s.state.crouch;
   const floors: [FootState, number, SoleEnd][] = [];
   let landX = r.x, landZ = r.z;
