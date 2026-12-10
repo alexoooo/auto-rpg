@@ -1,6 +1,7 @@
-# man's walk-run/its-way at d4962af4ad7e, its actor off
+# man's walk-run/its-way at d4962af4ad7e
 
 Looks like the motion: no
 
-What the strips show, against how a person does it:
+Walk at pace 1 (strips 0 and 2, nearly identical with and without gusts): after the first frames he sinks into a crouch, with the hips and knees bent some 30-40 degrees and the trunk hunched slightly forward. Both forearms are held up in front like a guard and never swing. He shuffles with very short alternating steps, the feet only some 0.2-0.3 m apart and both nearly always flat on the ground, well short of a 0.6-0.7 m upright stride. He does not fall, and in the last two frames he straightens to an upright, balanced stand. Run at pace 4 (strips 1 and 3): the trunk leans forward some 10-20 degrees and the legs alternate. The stance foot lands roughly under the hips, and the trailing leg is kicked far back with the shank near horizontal and the foot high (frames 5-12). A few frames show both feet just off the ground, so there are short flights. The stance knee stays fairly straight rather than taking a clear 20-45 degree yield. The arms are held forward in the same guard with no opposite swing. The stop is abrupt: one frame he is mid-stride, the next he stands upright, with no slowing over steps. Neither strip shows a fall. Rough as it is, it is recognisably a crouched shuffling walk and a run.
 
+By looker-itsway-1210b, through the hub's task man-walk-run-its-way-mxf4i7a5 (counted: 5/32 passed, 4 down, value 8.514; with its actor, 5/32 passed, 3 down, value 6.777; in fights not read, its forks against option-tuned-initiative-0.6-958c63: Error: Cannot create a string longer than 0x1fffffe8 characters).
