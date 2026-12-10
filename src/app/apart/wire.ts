@@ -43,15 +43,24 @@ export const SHARED_NUMBERS = (length: number): Float64Array => new Float64Array
  */
 export type SpecNumber = number;
 
+/** Each kind of `T` as it crosses: one that has a spec has it by its number. */
+type SpecByNumber<T> = T extends { readonly spec: BodySpec } ? Omit<T, "spec"> & { readonly spec: SpecNumber } : T;
+
 /** What the world tells a mirror, as it crosses: a spec by its number. */
-export type ToldCrossing = MirrorChannel["told"][number] extends infer T ? T extends { readonly spec: BodySpec } ? Omit<T, "spec"> & { readonly spec: SpecNumber } : T : never;
+export type ToldCrossing = SpecByNumber<MirrorChannel["told"][number]>;
 
 /** A request to a mind or for the engagement retained by its worker. */
 export type ThreadAsk = SeatAsk | { readonly kind: "engagement" };
 
+/** The recipe a mind is made from, as the world asks for it. */
+type MakeRecipe = Extract<SeatAsk, { readonly kind: "make" }>["recipe"];
+
+/** A recipe as it crosses: its statics' spec by its number. */
+type RecipeCrossing = Omit<MakeRecipe, "statics"> & { readonly statics: Omit<MirrorStatics, "spec"> & { readonly spec: SpecNumber } };
+
 /** An ask as it crosses: a recipe's spec by its number. */
 export type AskCrossing = Exclude<ThreadAsk, { readonly kind: "make" }>
-  | { readonly kind: "make"; readonly recipe: Omit<Extract<SeatAsk, { readonly kind: "make" }>["recipe"], "statics"> & { readonly statics: Omit<MirrorStatics, "spec"> & { readonly spec: SpecNumber } }; readonly at: At };
+  | { readonly kind: "make"; readonly recipe: RecipeCrossing; readonly at: At };
 
 /**
  * What of its channel goes with an ask: the specs the thread has not had, the told entries since
@@ -84,12 +93,16 @@ export interface Batch {
  * of its report it has replaced since it last said them (`saidNow`), all of them as it is made.
  * The detailed engagement, menu and skill owners cross when a reader requests them.
  */
-export type Said = {
-  readonly seat: number;
-  readonly holder: string;
-  readonly report: Partial<Omit<ReportNow, "engagement">> | null;
-  readonly engagementChanged?: true;
-} | { readonly seat: number; readonly engagement: ReportNow["engagement"] } | { readonly seat: number; readonly menu: readonly MenuEntry[] | null } | { readonly seat: number; readonly owners: SkillOwners | null };
+export type Said =
+  | {
+    readonly seat: number;
+    readonly holder: string;
+    readonly report: Partial<Omit<ReportNow, "engagement">> | null;
+    readonly engagementChanged?: true;
+  }
+  | { readonly seat: number; readonly engagement: ReportNow["engagement"] }
+  | { readonly seat: number; readonly menu: readonly MenuEntry[] | null }
+  | { readonly seat: number; readonly owners: SkillOwners | null };
 
 /**
  * **A minds' thread's answer**: what a seat says with a step's answer, or a batch's, each seat it
@@ -108,11 +121,21 @@ export interface Reply {
  */
 export const WORLD_WAITING = Object.freeze({ spin: 8, timeout: 120_000 });
 
+/** How `waitPast` waits, ms. */
+interface Waiting {
+  /** How long it spins before it sleeps. */
+  readonly spin: number;
+  /** How long the thread may take to answer. */
+  readonly timeout: number;
+  /** What the waiter does between looks, where it has something to take in meanwhile. */
+  readonly drain?: () => void;
+}
+
 /**
  * Wait until `control[index]` is past `was`: spinning up to `spin` ms first, then sleeping until
  * notified; a thread that does not answer in `timeout` ms is a defect.
  */
-export function waitPast(control: Int32Array, index: number, was: number, { spin, timeout, drain }: { readonly spin: number; readonly timeout: number; readonly drain?: () => void }): void {
+export function waitPast(control: Int32Array, index: number, was: number, { spin, timeout, drain }: Waiting): void {
   if (Atomics.load(control, index) > was) return;
   const until = performance.now() + spin;
   while (performance.now() < until) {

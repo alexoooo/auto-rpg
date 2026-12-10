@@ -55,7 +55,9 @@ export function replyBox(from: SharedArrayBuffer | number): ReplyBox {
       const need = 4 + body;
       if (need > size) throw new Error(`a reply of ${body} bytes is larger than its box of ${size}`);
       const written = Atomics.load(counters, WRITTEN);
-      for (let read = Atomics.load(counters, READ); Number(written - read) + need > size; read = Atomics.load(counters, READ)) Atomics.wait(counters, READ, read);
+      for (let read = Atomics.load(counters, READ); Number(written - read) + need > size; read = Atomics.load(counters, READ)) {
+        Atomics.wait(counters, READ, read);
+      }
       lengths.setUint32(0, body, true);
       const offset = Number(written % BigInt(size));
       copyIn(length, offset);

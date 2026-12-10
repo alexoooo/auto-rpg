@@ -4,7 +4,9 @@ import type { SkillOwners } from "../../skills/framework/skills.ts";
 import type { MirrorChannel, MirrorStatics } from "../../minds/seat/mirror-channel.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
 import { MIND_CATALOGS } from "./catalogs.ts";
-import { SHARED_NUMBERS, type AskCrossing, type Batch, type Carried, type Reply, type SpecNumber, type ThreadAsk, type ToldCrossing } from "./wire.ts";
+import {
+  SHARED_NUMBERS, type AskCrossing, type Batch, type Carried, type Reply, type SpecNumber, type ThreadAsk, type ToldCrossing,
+} from "./wire.ts";
 
 /**
  * **One minds' thread as the world reaches it**, whatever carries the batches (Node's worker
@@ -55,6 +57,15 @@ interface Held {
   engagement?: ReportNow["engagement"];
   menu: readonly MenuEntry[] | null;
   owners?: SkillOwners | null;
+}
+
+/** An ask the world queues for a seat's thread, with what of the seat's channel goes with it, each spec still itself. */
+interface Queued {
+  readonly seat: number;
+  readonly ask: ThreadAsk;
+  readonly told?: readonly MirrorChannel["told"][number][];
+  readonly inbound?: Float64Array;
+  readonly outbound?: Float64Array;
 }
 
 /**
@@ -119,7 +130,8 @@ export function mindThreads(links: readonly ThreadLink[]): MindPlace {
         }
         if (said.engagementChanged) delete one.engagement;
         // What crossed is what changed since it last said: the rest stands as it was.
-        one.says = { holder: said.holder, report: said.report ? { ...one.says.report, ...said.report } as NonNullable<SeatSays["report"]> : null };
+        const report = said.report ? { ...one.says.report, ...said.report } as NonNullable<SeatSays["report"]> : null;
+        one.says = { holder: said.holder, report };
       }
     }
   };
@@ -133,7 +145,7 @@ export function mindThreads(links: readonly ThreadLink[]): MindPlace {
     return number;
   };
   // Asks queued for `thread`, each spec they name by its number.
-  const queue = (thread: Thread, asks: readonly { readonly seat: number; readonly ask: ThreadAsk; readonly told?: readonly MirrorChannel["told"][number][]; readonly inbound?: Float64Array; readonly outbound?: Float64Array }[]) => {
+  const queue = (thread: Thread, asks: readonly Queued[]) => {
     const statics = (of: MirrorStatics) => ({ ...of, spec: numbered(of.spec) });
     for (const { seat, ask, told, inbound, outbound } of asks) {
       if (ask.kind === "step") thread.steps += 1;
@@ -167,10 +179,28 @@ export function mindThreads(links: readonly ThreadLink[]): MindPlace {
       if (disposed) throw new Error("the minds' threads were stopped");
       const seat = next++;
       const thread = pool[seat % pool.length]!;
-      const held: Held = { thread, channel, told: channel.told.length, sent: 0, stepped: 0, queued: true, inbound: channel.inbound, says: { holder: recipe.name, report: null }, engagement: null, menu: null };
+      const held: Held = {
+        thread,
+        channel,
+        told: channel.told.length,
+        sent: 0,
+        stepped: 0,
+        queued: true,
+        inbound: channel.inbound,
+        says: { holder: recipe.name, report: null },
+        engagement: null,
+        menu: null,
+      };
       seats.set(seat, held);
       thread.occupants++;
-      queue(thread, [{ seat, ask: { kind: "make", recipe: { ...recipe, catalog: catalogName(MIND_CATALOGS, catalog) }, at }, told: channel.told.slice(), inbound: channel.inbound, outbound: channel.outbound }]);
+      const made = { ...recipe, catalog: catalogName(MIND_CATALOGS, catalog) };
+      queue(thread, [{
+        seat,
+        ask: { kind: "make", recipe: made, at },
+        told: channel.told.slice(),
+        inbound: channel.inbound,
+        outbound: channel.outbound,
+      }]);
       thread.asking.push(held);
       // Sent at once: its thread makes it while the world goes on, and the world waits for it only where it needs it.
       flush(thread);
@@ -228,8 +258,17 @@ export function mindThreads(links: readonly ThreadLink[]): MindPlace {
       for (const thread of pool) {
         // A seat of its own, below every fight's, made, stepped once and let go in one batch that nothing waits on.
         const seat = warming--;
-        queue(thread, [{ seat, ask: { kind: "make", recipe: made, at }, told: channel.told.slice(), inbound: channel.inbound, outbound: new Float64Array(channel.outbound.length) },
-          { seat, ask: { kind: "step", at } }, { seat, ask: { kind: "dispose" } }]);
+        queue(thread, [
+          {
+            seat,
+            ask: { kind: "make", recipe: made, at },
+            told: channel.told.slice(),
+            inbound: channel.inbound,
+            outbound: new Float64Array(channel.outbound.length),
+          },
+          { seat, ask: { kind: "step", at } },
+          { seat, ask: { kind: "dispose" } },
+        ]);
         flush(thread);
       }
     },

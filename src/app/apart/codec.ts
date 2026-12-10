@@ -13,6 +13,10 @@ type Tagged = { readonly $n: "NaN" | "Infinity" | "-Infinity" | "-0" } | { reado
 const NAMED: Readonly<Record<string, number>> = Object.freeze({ NaN: NaN, Infinity: Infinity, "-Infinity": -Infinity, "-0": -0 });
 const TAGS: readonly string[] = Object.freeze(["$n", "$u", "$r", "$o", "$a"]);
 
+/** Whether `key` names an index of an array of `length`: a whole number from 0, written its one way. */
+const isIndex = (key: string, length: number): boolean =>
+  Number.isInteger(Number(key)) && String(Number(key)) === key && Number(key) >= 0 && Number(key) < length;
+
 /** Encode a report, writing each object once in traversal order. */
 export function encodeExact(value: unknown): string {
   const seen = new Map<object, number>();
@@ -29,12 +33,15 @@ export function encodeExact(value: unknown): string {
     const ref = seen.get(one);
     if (ref !== undefined) return { $r: ref };
     seen.set(one, seen.size);
-    if (one instanceof Map || one instanceof Set || ArrayBuffer.isView(one)) throw new Error("a map, a set or a typed array does not cross as text");
+    if (one instanceof Map || one instanceof Set || ArrayBuffer.isView(one)) {
+      throw new Error("a map, a set or a typed array does not cross as text");
+    }
     if (Array.isArray(one)) {
-      for (let i = 0; i < one.length; i++) if (!Object.hasOwn(one, i)) return { $a: {
-        length: one.length, entries: Object.getOwnPropertyNames(one).filter(key => Number.isInteger(Number(key)) && String(Number(key)) === key && Number(key) >= 0 && Number(key) < one.length)
-          .map(key => [Number(key), tag(one[Number(key)])]),
-      } };
+      for (let i = 0; i < one.length; i++) {
+        if (Object.hasOwn(one, i)) continue;
+        const present = Object.getOwnPropertyNames(one).filter(key => isIndex(key, one.length));
+        return { $a: { length: one.length, entries: present.map(key => [Number(key), tag(one[Number(key)])]) } };
+      }
       return one.map(tag);
     }
     const record = one as Record<string, unknown>;

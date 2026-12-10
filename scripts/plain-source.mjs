@@ -33,6 +33,7 @@ export const LINE = 140;
 
 /** The folders held plain, each a path from the repository's root ending in a slash. */
 export const PLAIN = Object.freeze([
+  "src/app/apart/",
   "src/app/browser/arena/",
   "src/app/browser/audio/",
   "src/app/browser/worker/",

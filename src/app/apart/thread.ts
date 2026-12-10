@@ -11,6 +11,25 @@ import { sensedSpec } from "../../core/bodies/senses.ts";
 /** What a minds' thread says of a value thrown: its stack, where it has one. */
 const thrownText = (error: unknown): string => error instanceof Error && error.stack !== undefined ? error.stack : String(error);
 
+/** What `mindBatches` is given. */
+interface MindBatchesOptions {
+  /** The counters the thread shares with the world. */
+  readonly control: Int32Array;
+  /** Sends an answer to the world. */
+  send(reply: Reply): void;
+}
+
+/**
+ * What a seat last said, as its thread keeps it: its report's fields, who has its body, its phase
+ * and its engagement's snapshot.
+ */
+interface Sent {
+  said: SaidReport | null;
+  holder: string | null;
+  phase: string | null;
+  engagement: ReportNow["engagement"];
+}
+
 /**
  * **A minds' thread answering its batches, whatever carries them** (Node's worker threads,
  * `src/app/node/mind-worker.ts`; the browser's workers, `src/app/browser/worker/mind.worker.ts`):
@@ -20,7 +39,7 @@ const thrownText = (error: unknown): string => error instanceof Error && error.s
  * step asks counted. What each seat says crosses by copy: an answer `send` cannot carry is
  * answered again with that error.
  */
-export function mindBatches({ control, send }: { readonly control: Int32Array; send(reply: Reply): void }): (batch: Batch) => Promise<void> {
+export function mindBatches({ control, send }: MindBatchesOptions): (batch: Batch) => Promise<void> {
   const count = (index: number, value: number) => {
     Atomics.store(control, index, value);
     Atomics.notify(control, index);
@@ -76,10 +95,16 @@ export function mindThread(answered: (steps: number) => void): { handle(batch: B
     if (!spec) throw new Error(`no spec ${number} was sent`);
     return spec;
   };
-  const asked = (ask: Exclude<AskCrossing, { kind: "engagement" }>): SeatAsk => ask.kind === "make" ? { ...ask, recipe: { ...ask.recipe, statics: { ...ask.recipe.statics, spec: specOf(ask.recipe.statics.spec) } } } : ask;
-  const told = (entry: ToldCrossing): MirrorChannel["told"][number] => entry.kind === "other" ? { ...entry, spec: sensedSpec(specOf(entry.spec)) } : entry;
+  const asked = (ask: Exclude<AskCrossing, { kind: "engagement" }>): SeatAsk => {
+    if (ask.kind !== "make") return ask;
+    return { ...ask, recipe: { ...ask.recipe, statics: { ...ask.recipe.statics, spec: specOf(ask.recipe.statics.spec) } } };
+  };
+  const told = (entry: ToldCrossing): MirrorChannel["told"][number] => {
+    if (entry.kind !== "other") return entry;
+    return { ...entry, spec: sensedSpec(specOf(entry.spec)) };
+  };
   // The detailed engagement stays here until read. Its top-level getters can change on the same object.
-  const sent = new Map<number, { said: SaidReport | null; holder: string | null; phase: string | null; engagement: ReportNow["engagement"] }>();
+  const sent = new Map<number, Sent>();
   // The step asks carried out, ever: every one of a batch once it is answered, failed or not.
   let steps = 0;
   // The seats whose step is answered and whose decision waits, in the order asked.
