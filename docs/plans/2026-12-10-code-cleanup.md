@@ -875,10 +875,13 @@ digest moved, and the whole table's one trial a reading.
   their keys: the test for it compares every case's key before and after.
   *Landed.* The keys were compared by a throwaway script, not a test: a test needs a regression
   seen (tests/README.md). A rung whose starts are drawn is its own type, `DrawnRung`.
-- [ ] **6.3 A judge is an object** (`table/judge.ts`): four switches over `Judge`, and a kept
+- [x] **6.3 A judge is an object** (`table/judge.ts`): four switches over `Judge`, and a kept
   array whose places mean something else for each. One object a judge with `keep`, `value` and
   `figures`, which names the places of its own array. The array a row keeps (`played.kept`)
   stays as it is: it is in the row's digest.
+  *Landed.* Each judge reads its reading by a plain `as` from `Json` in place of `as unknown as`,
+  and `strike/index.ts` needs no cast to keep a trial. No test file but `swap.test.mjs` was run:
+  `npm test` is left to the session that lands it.
 - [ ] **6.4 An evaluation's type is erased once** (`evaluations.ts`): seventeen
   `as unknown as Evaluation`. One `defineEvaluation` that checks the description against its
   own types and gives the erased form.

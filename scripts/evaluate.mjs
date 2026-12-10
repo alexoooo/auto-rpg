@@ -54,7 +54,7 @@ import { MINDS } from "../src/app/catalog.ts";
 import { caseName, harnessOf, rounded, roundedEstimate, withResult, withStandings } from "../src/evaluation/results.ts";
 import { oldestOf } from "../src/evaluation/rows.ts";
 import { standingsOf } from "../src/evaluation/standings.ts";
-import { keep } from "../src/evaluation/table/judge.ts";
+import { JUDGES } from "../src/evaluation/table/judge.ts";
 import { COMMAND_DELAY } from "../src/core/world/world.ts";
 import { boutSeedsOf, casesOf, figuresOf, runEvaluation, runOrder, tableOf } from "../src/evaluation/run.ts";
 import { batteryComparison, panelReport, slotsOf, verdictOf } from "../src/evaluation/compare.ts";
@@ -354,7 +354,7 @@ function trialRows(evaluation, rows, judged) {
     return at >= 0 ? at : outcomes.push({ label: outcome.label, passed: outcome.passed }) - 1;
   };
   const trials = rows.map((row) => row.fault !== null ? null
-    : [row.played === null ? null : rounded(row.played), evaluation.outcome ? indexOf(evaluation.outcome(row.reading)) : null, ...(judged ? keep(judged, row.reading) : [])]);
+    : [row.played === null ? null : rounded(row.played), evaluation.outcome ? indexOf(evaluation.outcome(row.reading)) : null, ...(judged ? JUDGES[judged.judge].keep(row.reading, judged.hit) : [])]);
   return { outcomes, trials };
 }
 

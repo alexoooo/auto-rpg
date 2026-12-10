@@ -405,7 +405,7 @@ path for Node, its workers and a page; `scripts/evaluate.mjs` runs it.
   plays the panel selected by `--against default` or repeated `--against <id>`, with Bradley-Terry
   ratings from `rating.ts`), `unseen`.
 - **The table** (`src/evaluation/table/`): the drills' Option Mind (`option-ranked`) on every body
-  by loadout by skill, each trial valued in the game's terms (`trialValue`), a fall at a fixed
+  by loadout by skill, each trial valued in the game's terms by its judge (`JUDGES`), a fall at a fixed
   price (`FALL_PRICE`), a cell compared with its baseline paired by condition
   ([the table](reference/the-table.md)).
 - **Falls** (`fall.ts`): one body felled on one bed (`buildFall`); each way up is read on the

@@ -4,7 +4,7 @@
  * twins (`twin`, `Cases.twin`): the conditions the drill's own admission gives the cell's subject on
  * the cell's body and loadout (`casesOf`, `casesOn`), each a plain record a worker can take. A trial
  * is played with a subject's value given whole (the cell's subject with a candidate's settings in
- * it), at the game's rate or a finer one, and valued as the cell values it (`trialValue`, a fall at
+ * it), at the game's rate or a finer one, and valued as the cell values it (its judge's, `JUDGES`, a fall at
  * `FALL_PRICE`), its reading beside the value; a search scores it by `searchScore`, the value
  * graded. A search works a body's row (`rowOf`), its trials played on worker threads (`trialPool`,
  * `scoreOn`), and its record is kept on the row's confirmation (`confirmRow`).
@@ -32,7 +32,7 @@ import { SHAPES, shapeReader } from "../src/evaluation/shape.ts";
 import { optionsOf } from "../src/minds/option/assembly/config.ts";
 import { casesOf } from "../src/evaluation/run.ts";
 import { caseName } from "../src/evaluation/results.ts";
-import { casesOn, FALL_PRICE, keep, trialValue, unitOf } from "../src/evaluation/table/judge.ts";
+import { casesOn, FALL_PRICE, JUDGES } from "../src/evaluation/table/judge.ts";
 
 /**
  * **What doing nothing scores**, by judge: what a trial whose actor ends outside its skill's ends
@@ -145,8 +145,9 @@ export async function playTrial(trial, value, { hz, watch, shape } = {}) {
   if (isRefused(world)) throw new Error(`${trial.drill}/${trial.protocol} ${trial.name}: ${world.refused}`);
   const played = await playCase(world, cases.seconds, (built) => cases.read(built, trial.condition), { ...(hz === undefined ? {} : { hz }), watch: seen });
   if (isRefused(played)) throw new Error(`${trial.drill}/${trial.protocol} ${trial.name}: ${played.refused}`);
-  const kept = keep(trial.judge, played.reading), judged = evaluation.outcome?.(played.reading), outcome = judged?.label ?? null, passed = judged?.passed ?? false;
-  return { name: trial.name, reading: played.reading, kept, outcome, passed, ended, value: trialValue(trial.judge.judge, { kept, outcome }, FALL_PRICE), ...(shape ? { shape: shaped?.values() ?? null } : {}) };
+  const judge = JUDGES[trial.judge.judge];
+  const kept = judge.keep(played.reading, trial.judge.hit), judged = evaluation.outcome?.(played.reading), outcome = judged?.label ?? null, passed = judged?.passed ?? false;
+  return { name: trial.name, reading: played.reading, kept, outcome, passed, ended, value: judge.value(kept, outcome, FALL_PRICE), ...(shape ? { shape: shaped?.values() ?? null } : {}) };
 }
 
 /** The mean value of `played` trials that count (a fall not made, a blow whose fixture did not reach its case, does not), null where none does. */
@@ -162,7 +163,7 @@ export function meanValue(played) {
  * record is kept on, so a fit to the engine's step at the game's rate is caught at the finer one.
  */
 export async function confirm(cell, valueOf, { rates = CONFIRM_RATES, play = playTrial } = {}) {
-  const trials = drillTrials(cell, "cell"), unit = unitOf(cell.readings[0].judge), byRate = {};
+  const trials = drillTrials(cell, "cell"), unit = JUDGES[cell.readings[0].judge].unit, byRate = {};
   for (const hz of rates) byRate[hz] = meanValue(await Promise.all(trials.map((trial) => play(trial, valueOf(trial), { hz }))));
   const values = Object.values(byRate);
   const worse = values.includes(null) ? null : unit.better === "higher" ? Math.min(...values) : Math.max(...values);
@@ -220,7 +221,7 @@ export function searchScore(trial, { value, reading, outcome, ended }) {
   const judge = trial.judge.judge, score = judge === "strike" ? graded(value, reading, "hand" in trial.condition ? trial.condition.hand : null, outcome === "landed") : value;
   const ends = endsOf(trial.skill), floor = NOTHING[judge];
   if (floor === undefined || ended === null || ends.includes(ended)) return score;
-  return unitOf(judge).better === "higher" ? Math.min(score, floor) : Math.max(score, floor);
+  return JUDGES[judge].unit.better === "higher" ? Math.min(score, floor) : Math.max(score, floor);
 }
 
 /** Whether a trial's `reading` went down: a blow's or a cover's `down`, a move's `fell`, a travel's or a stand's `fellAt`. */

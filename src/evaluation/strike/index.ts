@@ -20,7 +20,7 @@ import { sha256Text } from "../sha256.ts";
 import type { StrikeReading } from "./read.ts";
 import { stepBlows } from "../contest.ts";
 import { barScore, graded, releasedScore } from "./score.ts";
-import { FALL_PRICE, keep, trialValue } from "../table/judge.ts";
+import { FALL_PRICE, JUDGES } from "../table/judge.ts";
 import { createStrikeCases, limbOf, type StrikeCondition } from "./cases.ts";
 import { type GameContext, perContext } from "../../game/context.ts";
 
@@ -113,7 +113,7 @@ export const createStrikeIndex = perContext((context: GameContext) => {
     subjects: (choice) => strikeSubjects(choice, DRILLED),
     outcome: strikeOutcome,
     /**
-     * A learning environment's terms: `value`, the trial's value as its cell reads it (`trialValue`,
+     * A learning environment's terms: `value`, the trial's value as its cell reads it (`JUDGES`,
      * a fall at `FALL_PRICE`), graded as research scores it (`graded`), null where the trial does not
      * count; the human-reference comparison score, a bonk's as its swing lets go (`releasedScore`),
      * whether the completed action landed physically, and, where the limb met nothing on the mark,
@@ -121,7 +121,8 @@ export const createStrikeIndex = perContext((context: GameContext) => {
      */
     terms: {
       value: (reading, condition) => {
-        const { label } = strikeOutcome(reading), value = trialValue("strike", { kept: keep({ judge: "strike" }, reading as unknown as Json), outcome: label }, FALL_PRICE);
+        const { label } = strikeOutcome(reading);
+        const value = JUDGES.strike.value(JUDGES.strike.keep(reading, undefined), label, FALL_PRICE);
         return value === null ? null : graded(value, reading, "hand" in condition ? condition.hand : null, label === "landed");
       },
       score: (reading, condition) => barScore(reading, "hand" in condition ? condition.hand : null),

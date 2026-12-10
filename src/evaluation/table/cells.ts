@@ -29,7 +29,7 @@ export const TABLE_LOADOUTS: readonly Loadout[] = REPRESENTATIVE;
 const TABLE_MIND = "option-ranked";
 
 /**
- * **How a reading is valued** (`trialValue`): a way up's seconds an attempt (`way-up`); a move's
+ * **How a reading is valued** (its judge, `JUDGES`, `judge.ts`): a way up's seconds an attempt (`way-up`); a move's
  * seconds lost against its orders (`orders`); a blow's life traded a second of its cycle
  * (`strike`); a cover's life lost to the opponent's blows (`cover`).
  */

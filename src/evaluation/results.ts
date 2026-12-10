@@ -63,7 +63,7 @@ export interface Result {
   readonly outcomes?: readonly Outcome[];
   /**
    * A trial's row: how long it played, s (where a watcher stops it); its outcome, by its index in
-   * `outcomes`; then what the table's judge keeps of it (`keep`, `src/evaluation/table/judge.ts`),
+   * `outcomes`; then what the table's judge keeps of it (`JUDGES`, `src/evaluation/table/judge.ts`),
    * where the table reads the subject. Null for a trial that ended in a fault.
    */
   readonly trials?: readonly (Kept | null)[];

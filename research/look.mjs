@@ -10,7 +10,7 @@
  * skill never acts, drawn whole, its approach. Such trials are counted by the first term of their
  * window they missed as they ended (`outside`: `near`, `far`, `aside`, `facing`, `fast`; the
  * drill's last reason, `WindowMiss`); those whose limb touched and not as its drill asks (`elsewhere`, `guarded`) by the place of
- * the target it wounded most (`met`), those that landed by the segment of it they wounded most (`struck`), the mean value of the trials of each outcome that count (`values`: what a landed trial is worth there and what a guarded or a missed one costs) and what that value is made of (`trades`: the life such a trial took from its target and the life its striker lost, hp, and its cycle, s, each its mean: a rung that trades at a loss says whether its blows deal little or its striker takes much) and how its blows met the mark (`hits`: over the outcome's trials whose limb touched the mark, how many, and the mean of the strike point's speed, m/s, of the cosine between its travel and the surface's normal and between it and the arm's line, of the elbow's bend from straight and the chest's lean, rad, of the touch's closing speed, m/s, and energy, J, and of the effective mass on each side, kg (`hitOf`, `drill-trials.mjs`): whether a soft blow came slow, glancing or at the arm's end), and those thrown that touched nothing (`missed`) by how near the limb came to its aim (`nearest`, its quartiles, m). A trial counts where its cell values it (`trialValue`: a strike offered, a fall with an
+ * the target it wounded most (`met`), those that landed by the segment of it they wounded most (`struck`), the mean value of the trials of each outcome that count (`values`: what a landed trial is worth there and what a guarded or a missed one costs) and what that value is made of (`trades`: the life such a trial took from its target and the life its striker lost, hp, and its cycle, s, each its mean: a rung that trades at a loss says whether its blows deal little or its striker takes much) and how its blows met the mark (`hits`: over the outcome's trials whose limb touched the mark, how many, and the mean of the strike point's speed, m/s, of the cosine between its travel and the surface's normal and between it and the arm's line, of the elbow's bend from straight and the chest's lean, rad, of the touch's closing speed, m/s, and energy, J, and of the effective mass on each side, kg (`hitOf`, `drill-trials.mjs`): whether a soft blow came slow, glancing or at the arm's end), and those thrown that touched nothing (`missed`) by how near the limb came to its aim (`nearest`, its quartiles, m). A trial counts where its cell values it (its judge, `JUDGES`: a strike offered, a fall with an
  * attempt at its way up). It is kept in `research/looks/<body>/<variation>/<code>/`,
  * `<code>` the hash of the skill's code and records (`lookCode`, `look-gate.mjs`): `look.json` (the counts and each
  * strip's frames, their time and stage, where its drill names its gates, how many trials fell short of each: `short`, and where its cell is a walk or a run, its motion's shape against a person's: `shape`, `src/evaluation/shape.ts`) and `strip-<k>.png`, which Git does not keep: this redraws it. Beside them, `verdict.md`, written by
@@ -39,7 +39,7 @@ import { hasActor, holdsNetwork, lookCode, lookDir } from "./look-gate.mjs";
 import { stockGaits } from "../src/skills/locomotion/move/gaits.ts";
 import { moveValue } from "./skills/locomotion/move-drill.mjs";
 import { partLookup } from "../src/app/catalog.ts";
-import { unitOf } from "../src/evaluation/table/judge.ts";
+import { JUDGES } from "../src/evaluation/table/judge.ts";
 import { meanShape, SHAPES, shapeAgainst } from "../src/evaluation/shape.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -149,7 +149,7 @@ async function main() {
   const shaping = cell.skill in SHAPES;
   try { played = await Promise.all(trials.map((trial) => pool.play(trial, valueOf(trial, variation, tuning, alone), { hz, ...(shaping ? { shape: cell.skill } : {}) }))); }
   finally { await pool.terminate().catch(() => {}); }
-  // Its counts and strips are of the trials its cell values (`trialValue`): a target outside what a strike strikes, a fall with no attempt at the way up, is no trial of it.
+  // Its counts and strips are of the trials its cell values (`JUDGES`): a target outside what a strike strikes, a fall with no attempt at the way up, is no trial of it.
   const whole = partLookup.any({ kind: variation.split("/")[0] })?.role === "gait", names = [variation.split("/")[0], cell.skill], counted = played.map((one) => one.value !== null), shownOf = played.map((_, k) => k).filter((k) => counted[k] && (!args.includes("--down") || played[k].down));
   // Its strips: the first trial of each way a trial came out, so each failure is seen, then spread over the rest; a trial its skill never acted in (a target never in its window) is drawn whole, its approach.
   const firsts = [...new Map(shownOf.map((at) => [played[at].outcome, at]).reverse()).values()];
@@ -185,8 +185,8 @@ async function main() {
   };
   const came = cameOut(played), { outcomes } = came;
   const ends = endsOf(trials[0].skill);
-  // Each rung's own counts over the trials that count, a cell reading more than one (the kick's middle and base), its mean value as its cell values a trial (`trialValue`),
-  // and each of those trials' value by its name (`each`), the look saying which way a value is better (`better`, `unitOf`): two codes' looks are set side by side trial by trial (the hub's `drillSaid`), which tells a change a count of those passed cannot.
+  // Each rung's own counts over the trials that count, a cell reading more than one (the kick's middle and base), its mean value as its cell values a trial (`JUDGES`),
+  // and each of those trials' value by its name (`each`), the look saying which way a value is better (`better`, its judge's `unit`): two codes' looks are set side by side trial by trial (the hub's `drillSaid`), which tells a change a count of those passed cannot.
   const rungs = {};
   played.forEach((one, k) => {
     if (one.value === null) return;
@@ -204,7 +204,7 @@ async function main() {
   for (const one of struck) for (const gate of one.short ?? []) shortOf[gate] = (shortOf[gate] ?? 0) + 1;
   // Its shape over the trials that count and read one, each reading against a person's (`shapeAgainst`): what of its motion is broken at its root, which a search waits on (the hub's `tune`).
   const shapes = struck.map((one) => one.shape).filter(Boolean), shape = shaping && shapes.length ? shapeAgainst(cell.skill, meanShape(shapes)) : null;
-  const look = { body, variation, code, tuning, alone, better: unitOf(trials[0].judge.judge).better, cell: `${cell.body} ${cell.skill} ${trials[0].drill}/${trials[0].protocol}`, trials: struck.length,
+  const look = { body, variation, code, tuning, alone, better: JUDGES[trials[0].judge.judge].unit.better, cell: `${cell.body} ${cell.skill} ${trials[0].drill}/${trials[0].protocol}`, trials: struck.length,
     passed: struck.filter((one) => one.passed).length, landed: struck.filter(reached).length, down: struck.filter((one) => one.down).length,
     ends, endedAsItMust: struck.filter((one) => ends.includes(one.ended)).length, ...came, ...(Object.keys(shortOf).length ? { short: shortOf } : {}), ...(shape ? { shape } : {}), rungs, strips: shown };
   writeFileSync(join(dir, withActor ? "actor.json" : "look.json"), JSON.stringify(look, null, 1) + "\n");
