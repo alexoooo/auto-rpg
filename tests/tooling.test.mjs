@@ -100,3 +100,19 @@ test("research worker exit after a completed sibling rejects and closes all work
   assert.equal(workers.length, 2);
   assert.ok(workers.every(worker => worker.threadId === -1));
 });
+
+/**
+ * A bank's forks grew past the longest string a script holds (some 512 MB), and every fight
+ * reading of it failed; its lines are now read from its bytes one at a time. Verify they are the
+ * file's: empty lines passed over, the last line without its newline read, text past one byte a
+ * character kept whole.
+ */
+test("a record's lines are read from its bytes, each whole", async () => {
+  const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs"), { join } = await import("node:path"), { tmpdir } = await import("node:os");
+  const { jsonLinesOf } = await import("../research/minds/record.mjs");
+  const folder = mkdtempSync(join(tmpdir(), "lines-")), file = join(folder, "fights.jsonl");
+  try {
+    writeFileSync(file, '{"a":1}\n\n{"b":"côté — 足"}\n{"c":[2,3]}');
+    assert.deepEqual([...jsonLinesOf(file)], [{ a: 1 }, { b: "côté — 足" }, { c: [2, 3] }]);
+  } finally { rmSync(folder, { recursive: true, force: true }); }
+});

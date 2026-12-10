@@ -123,7 +123,7 @@ import { rolloutPool } from "../rollout-pool.mjs";
 import { MEASURE, nudgesOf } from "../rollouts.mjs";
 import { firstRunOf, firstRunsOf, landedOf, passesOf, SPAN } from "../skills/fight-runs.mjs";
 import { recordsOf } from "../skills/skill-records.mjs";
-import { bankFor, gameChanged, gameCommit, gameOf } from "./record.mjs";
+import { bankFor, gameChanged, gameCommit, gameOf, jsonLinesOf } from "./record.mjs";
 
 const USAGE = "usage: node research/minds/fork-bank.mjs <entrant> [<entrant>] [--bank <sha>] [--skill <skill/variation>] [--only <regex>] [--pick] [--before <s>] [--cap 6] [--until 3] [--nudges 4] [--nudge 0.5] [--states N] [--total N] [--horizon H] [--moments <game>] [--points <file.json>] [--workers N]";
 const { values: flags, positionals } = parseArgs({ allowPositionals: true, options: {
@@ -179,7 +179,7 @@ if (added !== null && !/^[a-z][a-z-]*\/[a-z][a-z-]*$/.test(added)) throw new Err
 const same = (line) => horizon !== null ? gameOf(line, commit) === game && line.horizon === horizon && line.nudge === nudge && line.added === added && line.against === "without" : gameOf(line, commit) === game && line.measure === MEASURE && line.cap === cap && line.until === until && line.nudge === nudge && (line.added ?? null) === added && (line.only ?? null) === only && (line.picked ?? false) === picked;
 // Each state's nudges forked so far, and under `--horizon` the states the skill was on offer at (`had`).
 const done = new Map(), had = new Set();
-if (existsSync(out)) for (const line of readFileSync(out, "utf8").split("\n").filter(Boolean).map((text) => JSON.parse(text))) if (same(line)) {
+if (existsSync(out)) for (const line of jsonLinesOf(out)) if (same(line)) {
   done.set(line.file, Math.max(done.get(line.file) ?? 0, line.trials[1]));
   if (line.free?.length) had.add(line.file);
 }
@@ -263,8 +263,7 @@ const forkRow = ({ key, name, trial, without = false }, row, side) => ({ key: ke
 
 // The moments of game `moments`'s fights, by themselves (`--moments`): nothing written, and nothing below run.
 if (moments !== null) {
-  const read = existsSync(out) ? readFileSync(out, "utf8").split("\n").filter(Boolean).map((text) => JSON.parse(text))
-    .filter((line) => gameOf(line, commit) === moments && line.horizon === horizon && line.nudge === nudge && line.added === added && line.against === "without") : [];
+  const read = existsSync(out) ? [...jsonLinesOf(out)].filter((line) => gameOf(line, commit) === moments && line.horizon === horizon && line.nudge === nudge && line.added === added && line.against === "without") : [];
   const saved = new Map(states.map((state) => [state.file, state]));
   const asked = read.flatMap((line) => (line.free ?? []).flatMap((fork) => { const first = firstRunOf(fork, added, horizon); return first ? [{ state: saved.get(line.file), trial: fork.trial, first, picks: fork.picks }] : []; }));
   if (!asked.length) throw new Error(`no fork of the bank made at ${commit}, on the game at ${moments}, ran ${added} with ${SPAN} s of its ${horizon} s left: read it in fights first`);
@@ -347,7 +346,7 @@ try {
   // What each Mind priced its Options at, at each state forked on this game that has no line of it yet (`offers.jsonl`).
   if (horizon !== null) {
     const offers = join(folder, "offers.jsonl"), priced = new Set();
-    if (existsSync(offers)) for (const line of readFileSync(offers, "utf8").split("\n").filter(Boolean).map((text) => JSON.parse(text))) if (gameOf(line, commit) === game && line.added === added) priced.add(line.file);
+    if (existsSync(offers)) for (const line of jsonLinesOf(offers)) if (gameOf(line, commit) === game && line.added === added) priced.add(line.file);
     const owed = states.filter((state) => (had.has(state.file) || now.has(state.file)) && !priced.has(state.file));
     for (let b = 0; b < owed.length; b += lanes) {
       const batch = owed.slice(b, b + lanes).map((state) => ({ state, save: deserialize(gunzipSync(readFileSync(join(folder, state.file)))) }));
