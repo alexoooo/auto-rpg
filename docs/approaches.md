@@ -128,6 +128,14 @@ steps and walks to about 1.7 m/s straight (`af46f126`, `62c7a814`).
   footwork crouched in the carriage: the strides' stance knee on their look's steady travel went
   from 54 to 34 degrees (a person's 5 to 30), none falling more. The strides lift each foot 0.1 m,
   clear as a person's. *Shown.*
+- **A person's step lengthens only as far as the leg reaches it; past that it quickens**: the
+  strides' long steps were held to `longest` of the leg (0.8 of thigh and shank, about 0.53 m from
+  the bearing sole), so their fastest walk 22.5 degrees from ahead was 0.96 m/s, and at 1.39 the
+  body, past that, went back to the quick steps after one long step, bent 44 to 47 degrees. Neither
+  the reach reserve (no change) nor `longest` 0.85 (1.03 m/s, a 1.39 walk falling) mends it. A
+  lengthened step no longer than the leg reaches, its time cut to fit (`reachSeconds`), held them
+  at 1.39 for the whole walk at the quick steps' 1.23 m/s, the centre 0.92 to about 0.97 m, its
+  cell better by 0.089 ± 0.041 over 32 trials, none falling more. *Shown.*
 
 ## Standing up
 
