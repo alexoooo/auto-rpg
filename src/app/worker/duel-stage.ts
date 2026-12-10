@@ -128,12 +128,13 @@ export interface DuelCard {
 async function played(context: GameContext, start: DuelStart, hooks: ConstructorParameters<typeof Duel>[3], minds?: MindPlace) {
   const { duelKeys, buildBout } = createBout(context);
   await context.catalog.loadData(duelKeys(start.recipe));
-  const built = await buildBout(start.recipe, { ...start.engine === undefined ? {} : { engine: start.engine }, ...start.timing, hooks, minds });
+  const engine = start.engine === undefined ? {} : { engine: start.engine };
+  const built = await buildBout(start.recipe, { ...engine, ...start.timing, hooks, minds });
   let complete = false;
   try {
-  const playback = arenaPlayback(built.duel, start.played ?? Infinity);
-  complete = true;
-  return { ...built, playback };
+    const playback = arenaPlayback(built.duel, start.played ?? Infinity);
+    complete = true;
+    return { ...built, playback };
   } finally { if (!complete) built.dispose(); }
 }
 
@@ -142,8 +143,14 @@ const framed = (duel: Duel): FramedBody[] => SIDES.map((side) => {
   const duelist = duel.duelists[side];
   const read = physicalReading(duelist.built);
   const on = attachment(duelist.built);
-  return { segments: duelist.built.segments, attached: (name) => on(duelist.built.segments.get(name)!), life: () => duel.life(side), out: () => duel.eliminated(side),
-    down: () => duelist.body.down, centre: () => read().centre };
+  return {
+    segments: duelist.built.segments,
+    attached: (name) => on(duelist.built.segments.get(name)!),
+    life: () => duel.life(side),
+    out: () => duel.eliminated(side),
+    down: () => duelist.body.down,
+    centre: () => read().centre,
+  };
 });
 
 /**
@@ -152,7 +159,11 @@ const framed = (duel: Duel): FramedBody[] => SIDES.map((side) => {
  * led as a team of one, whose orders go on its tape. Each step's news is what the Arena shows of
  * it (`DuelNews`); a new choice for the person's side holds it, where they asked.
  */
-export async function duelStage(context: GameContext, start: DuelStart, { minds: makeMinds }: StageRuntime = {}): Promise<Stage<DuelCard, DuelInput>> {
+export async function duelStage(
+  context: GameContext,
+  start: DuelStart,
+  { minds: makeMinds }: StageRuntime = {},
+): Promise<Stage<DuelCard, DuelInput>> {
   return scopedAsync(async (scope) => {
     const cues: SoundCue[] = [];
     const minds = scope.own(await makeMinds?.());
@@ -253,9 +264,17 @@ export async function duelStage(context: GameContext, start: DuelStart, { minds:
           const speed = air(airAt);
           return { side, speed, at: [airAt.x, airAt.y, airAt.z] as Vec3 };
         });
-        const news: DuelNews = { clock: duel.clock, start: duel.state.start, verdict: duel.verdict, done: playback.done, choosing: state.choosing,
-          sides: { left: sideNews("left"), right: sideNews("right") }, cues: cues.splice(0), air,
-          trace: trace?.take() ?? null };
+        const news: DuelNews = {
+          clock: duel.clock,
+          start: duel.state.start,
+          verdict: duel.verdict,
+          done: playback.done,
+          choosing: state.choosing,
+          sides: { left: sideNews("left"), right: sideNews("right") },
+          cues: cues.splice(0),
+          air,
+          trace: trace?.take() ?? null,
+        };
         const held = state.choosing;
         state.choosing = false;
         return { ...duel.verdict ? { verdict: duel.verdict } : {}, ...held ? { held } : {}, duel: news, hits: hits() };

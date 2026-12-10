@@ -8,9 +8,9 @@ import type { GroundPoint } from "../../skills/framework/movement.ts";
 import type { Loadout } from "../../core/bodies/items/held.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
 import { type BodyModel } from "../../core/bodies/models.ts";
-import { physicalReading } from "../../control/observation.ts";
+import { physicalReading, type PhysicalReading } from "../../control/observation.ts";
 import { scopedAsync } from "../../core/construction.ts";
-import { attachment } from "../../core/bodies/read-body.ts";
+import { attachment, type ReadSegment } from "../../core/bodies/read-body.ts";
 import type { Vec3 } from "../../core/quantity.ts";
 import type { GameContext } from "../../game/context.ts";
 import { debrisCues, type SoundCue, type SoundPoint } from "../../game/audio/cues.ts";
@@ -111,13 +111,18 @@ export interface CryptNews {
 /** A body of a Crypt stage as the page draws it: who it is. */
 export type CryptCard = Participant;
 
+/** What a Crypt run is built with beside its start: its stage's runtime, and where what a blow takes off is put. */
+interface CryptRuntime extends StageRuntime {
+  readonly cues: SoundCue[];
+}
+
 /**
  * `start`'s run built as its page plays it, with no look,
  * its minds' data loaded first, using the supplied minds adapter, and the
  * person's lead applied; `cues` is given what a blow takes
  * off where the party sees.
  */
-async function buildCryptRun(context: GameContext, start: CryptStart, { cues, minds: makeMinds }: StageRuntime & { readonly cues: SoundCue[] }) {
+async function buildCryptRun(context: GameContext, start: CryptStart, { cues, minds: makeMinds }: CryptRuntime) {
   const { defaultMind } = context;
   const { treeData, loadData } = context.catalog;
   const layout = structuredClone(start.layout);
@@ -127,7 +132,10 @@ async function buildCryptRun(context: GameContext, start: CryptStart, { cues, mi
   const mind = (participant: Participant) => start.minds[participant.id] ?? null;
   const prepared = prepareDungeonCharacters(layout, fielded);
   if (isRefused(prepared)) return prepared;
-  await loadData(runParticipants(fielded.layout, fielded).flatMap((participant) => treeData(mind(participant) ?? defaultMind(participant.model, start.loadouts[participant.id] ?? modelLoadout(participant.model)))));
+  // The mind `participant` plays with: the one its page gave, or its model's with the loadout it carries.
+  const mindOf = (participant: Participant) =>
+    mind(participant) ?? defaultMind(participant.model, start.loadouts[participant.id] ?? modelLoadout(participant.model));
+  await loadData(runParticipants(fielded.layout, fielded).flatMap((participant) => treeData(mindOf(participant))));
   return scopedAsync(async (scope) => {
     const minds = scope.own(await makeMinds?.());
     const seen = (point: Vec3) => run.visible.has(cellKey(run.map, { x: point[0], z: point[2] }));
@@ -179,7 +187,11 @@ const UNBUILT = Object.freeze({ pose: Object.freeze({ position: Object.freeze({ 
  * applied before the next step and kept on the run's tape, so a run a person played replays from
  * its start and its tape.
  */
-export async function cryptStage(context: GameContext, start: CryptStart, runtime: StageRuntime = {}): Promise<Stage<CryptCard, CryptInput> | Refused> {
+export async function cryptStage(
+  context: GameContext,
+  start: CryptStart,
+  runtime: StageRuntime = {},
+): Promise<Stage<CryptCard, CryptInput> | Refused> {
   return scopedAsync(async (scope) => {
     const cues: SoundCue[] = [];
     const building = await buildCryptRun(context, start, { ...runtime, cues });
@@ -195,12 +207,14 @@ export async function cryptStage(context: GameContext, start: CryptStart, runtim
     const bodies: FramedBody[] = run.actors.map((actor, k) => {
       const spec = prepared.specs.get(actor.id)!;
       const unbuilt = new Map(spec.segments.map((segment) => [segment.name, { ...UNBUILT, spec: segment }]));
-      let reading: ReturnType<typeof physicalReading> | null = null;
-      let on: ReturnType<typeof attachment> | null = null;
+      let reading: (() => PhysicalReading) | null = null;
+      let on: ((segment: ReadSegment) => boolean) | null = null;
       const read = () => {
         if (reading) return reading();
         const built = actor.fighter!.built;
-        if ([...built.segments.keys()].join() !== roster[k]!.segments.join()) throw new Error(`${actor.id} was built with other segments than its spec names`);
+        if ([...built.segments.keys()].join() !== roster[k]!.segments.join()) {
+          throw new Error(`${actor.id} was built with other segments than its spec names`);
+        }
         return (reading = physicalReading(built))();
       };
       return {
@@ -235,9 +249,19 @@ export async function cryptStage(context: GameContext, start: CryptStart, runtim
         clock: run.clock, status: run.status, notice: run.notice, leader: run.leader.id, selected: [...run.selected],
         actors: run.actors.map((actor) => {
           const report = run.report(actor);
-          return { id: actor.id, built: actor.fighter !== null, alive: actor.alive, limp: actor.fighter ? actor.limp : false, held: actor.held,
-            vitality: actor.vitality, feet: actor.feet(), target: report.target, task: report.task, forced: report.forced,
-            route: actor.navigation?.route.map((point) => ({ x: point.x, z: point.z })) ?? null };
+          return {
+            id: actor.id,
+            built: actor.fighter !== null,
+            alive: actor.alive,
+            limp: actor.fighter ? actor.limp : false,
+            held: actor.held,
+            vitality: actor.vitality,
+            feet: actor.feet(),
+            target: report.target,
+            task: report.task,
+            forced: report.forced,
+            route: actor.navigation?.route.map((point) => ({ x: point.x, z: point.z })) ?? null,
+          };
         }),
         doors: run.map.doors.filter((door) => door.open).map((door) => door.id), explored: cells, visible: seen,
         cues: cues.splice(0), air,

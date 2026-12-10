@@ -71,7 +71,11 @@ export interface TeamStart {
  * **A team bout's stage**: `start`'s bout built by `buildTeamBout`, its minds' data loaded first,
  * played until its aftermath past its verdict, using the runtime's minds adapter.
  */
-export async function teamStage(context: GameContext, { recipe, aftermath, engine }: TeamStart, { minds: makeMinds }: StageRuntime): Promise<Stage<TeamCard>> {
+export async function teamStage(
+  context: GameContext,
+  { recipe, aftermath, engine }: TeamStart,
+  { minds: makeMinds }: StageRuntime,
+): Promise<Stage<TeamCard>> {
   const { defaultMind } = context;
   const { treeData, loadData } = context.catalog;
   const { buildTeamBout } = createBout(context);
@@ -82,13 +86,23 @@ export async function teamStage(context: GameContext, { recipe, aftermath, engin
     const { world, bout } = built;
     const dispose = scope.dispose;
     const hits = damageCues(() => bout.blows);
-    const roster = bout.members.map((member) => ({ id: member.id, segments: [...member.built.segments.keys()], card: { side: member.side } }));
+    const roster = bout.members.map((member) => ({
+      id: member.id,
+      segments: [...member.built.segments.keys()],
+      card: { side: member.side },
+    }));
     const { length } = frameLayout(roster);
     const bodies: FramedBody[] = bout.members.map((member) => {
       const read = physicalReading(member.built);
       const on = attachment(member.built);
-      return { segments: member.built.segments, attached: (name) => on(member.built.segments.get(name)!), life: () => bout.life(member.id), out: () => bout.eliminated(member.id),
-        down: () => read().down, centre: () => read().centre };
+      return {
+        segments: member.built.segments,
+        attached: (name) => on(member.built.segments.get(name)!),
+        life: () => bout.life(member.id),
+        out: () => bout.eliminated(member.id),
+        down: () => read().down,
+        centre: () => read().centre,
+      };
     });
     let told = false;
     return {
