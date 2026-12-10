@@ -130,7 +130,7 @@ const designText = (design) => {
 };
 
 /** A fight reading in words. */
-export const inFights = (f) => !f ? "" : f.failed ? `; in fights not read, ${f.failed}`
+export const inFights = (f) => !f ? "" : f.waits ? "; its fights wait on its motion" : f.failed ? `; in fights not read, ${f.failed}`
   : `; in fights, holding it, ${f.value} bar ahead after ${f.horizon} s against ${f.without} without (gap ${f.gap} ± ${f.se}, the fight changed at ${Math.round(f.moved * 100)}% of ${f.read} states, for the better at ${Math.round(f.beats * 100)}%`
     + (f.against ? `; ${f.against.mean >= 0 ? "+" : ""}${f.against.mean} ± ${f.against.se} against its baseline at ${f.against.states} of them` : "")
     + (f.opponents ? `; by opponent, ${Object.entries(f.opponents).map(([o, r]) => r.read ? `${o} ${r.gap >= 0 ? "+" : ""}${r.gap} ± ${r.se ?? "?"} at ${r.read}` : r.same ? `${o} the same fights as ${r.same}, read once` : `${o} on offer at none of ${r.forked}`).join(", ")}` : "")

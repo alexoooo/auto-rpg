@@ -229,8 +229,8 @@ export function nextOf(id, step, stages, { holder = null, fights, trade, error =
   if (step === "measure" && error) return { who: "you", say: `the hub's measure of the code as it stands stopped: ${error}. Mend what it names where that is yours (a file changed and not committed: the hub then measures as the task is read), `
     + "report it where it is the hub's, then take the task: its answer says the hub is measuring it, which it then is", call: post("take") };
   // A measure no one has asked for is not under way: the hub measures a task for whoever works it, not for being started or its tasks listed.
-  if (step === "measure" && !asked) return { who: "you", say: `its code has moved since the hub measured it, and no one has worked it since: GET /tasks/${id}?wait=${WAIT} has the hub measure it, its look and its fights, about an hour where its fights are not read yet`, call: null };
-  if (step === "measure") return hub("the hub is measuring the code as it stands, its look and its fights, about an hour where its fights are not read yet");
+  if (step === "measure" && !asked) return { who: "you", say: `its code has moved since the hub measured it, and no one has worked it since: GET /tasks/${id}?wait=${WAIT} has the hub measure it: its look, minutes, and once its motion has been ready to tune its fights too, about an hour where they are not read yet`, call: null };
+  if (step === "measure") return hub("the hub is measuring the code as it stands: its look, minutes, and once its motion has been ready to tune its fights too, about an hour where they are not read yet");
   if (step === "tune") return hub("the hub is tuning it");
   // A probe is the hub's turn at a step that is otherwise an agent's: a wait on it is held as a measure's is (forty asked within a minute, each answered at once).
   if (probing) return hub("the hub is probing the working tree as it stands, its look a few minutes, its fights where it is committed about an hour");
@@ -243,7 +243,7 @@ export function nextOf(id, step, stages, { holder = null, fights, trade, error =
   // The first stage not done. A run to run again on the code as it stands waits until no other is left: each run that writes moves the code, and asks it again.
   const open = stages.filter((one) => one.phase !== "develop" && one.state !== "done");
   const at = open.find((one) => one.state !== "again" && one.phase !== "close") ?? open[0];
-  if (!at || at.state === "ahead") return yours(change(lost ?? "its look said no to the code as it stands"));
+  if (!at || at.state === "ahead") return yours(change(unready ?? lost ?? "its look said no to the code as it stands"));
   if (at.state === "failed" && !at.broke && RUNS.find((one) => one.run === at.name)?.rates) return yours(change(`its ${at.name} says ${at.said}`));
   // Its search waits on an authored motion that works and is recognisably the motion (`unready`, why not): until then the next is a change to it by hand.
   if (at.name === "tune") return yours(unready ? change(unready) : { who: "you", say: "tune it, its search run by the hub", call: post("tune") });

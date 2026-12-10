@@ -315,14 +315,17 @@ export const FIGHT_HORIZON = 6;
  * beside the task's runs, not here. Read on its task's strongest fighter against the others of its
  * panel (`hub/fights.mjs`), each opponent's own states, gap, error and bank (`opponents`); one read
  * before, of its body's Warrior's mirror bank alone (`bank`). A change is judged on it (`judge`), and a skill is trialled and
- * installed only once it shows the skill helps (`notWinning`, `hub/recipe.mjs`).
+ * installed only once it shows the skill helps (`notWinning`, `hub/recipe.mjs`). One that `waits`
+ * was not read: the skill's motion was not yet ready to tune, why said, and its fights are read
+ * once it is (`readFights`, `hub/skill.mjs`).
  */
 export type FightReading =
   | { readonly bank?: string; readonly game: string; readonly horizon: number; readonly read: number; readonly value: number; readonly without: number; readonly gap: number; readonly se: number; readonly moved: number; readonly beats: number;
       readonly opponents?: Readonly<Record<string, { readonly read: number; readonly gap?: number; readonly se?: number | null; readonly forked?: number; readonly same?: string; readonly bank: string }>>;
       /** A change's: how the skill's value moved from its baseline's, state by state over the states both read. */
       readonly against?: { readonly states: number; readonly mean: number; readonly se: number } }
-  | { readonly failed: string };
+  | { readonly failed: string }
+  | { readonly waits: string };
 
 export interface Changed {
   readonly type: "changed";
@@ -968,7 +971,7 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
 }
 
 /** A fight reading that read something. */
-export type FightRead = Exclude<FightReading, { readonly failed: string }>;
+export type FightRead = Exclude<FightReading, { readonly failed: string } | { readonly waits: string }>;
 
 /** Whether a fight reading is read as they are read now: at `FIGHT_HORIZON`. */
 export const fightsNow = (fights: FightRead): boolean => fights.horizon === FIGHT_HORIZON;
@@ -987,7 +990,7 @@ export function skillStep(state: SkillTaskState, code: string): SkillStep {
   if (state.pending) return "measure";
   if (state.tuning || (state.candidate && state.approved !== null)) return "tune";
   const fights = state.baseline?.fights;
-  if (state.baseline?.code !== code || (state.baseline.look !== null && (fights === undefined || !readNow(state, state.baseline.at) || (!("failed" in fights) && !fightsNow(fights))))) return "measure";
+  if (state.baseline?.code !== code || (state.baseline.look !== null && (fights === undefined || !readNow(state, state.baseline.at) || (!("failed" in fights) && !("waits" in fights) && !fightsNow(fights))))) return "measure";
   if (state.candidate && state.approved === null) return "look";
   return state.baseline.look !== null && !state.verdicts.has(state.baseline.look) ? "look" : "change";
 }

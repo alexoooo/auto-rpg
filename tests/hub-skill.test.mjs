@@ -169,13 +169,13 @@ test("an agent alone takes a skill from not written to installed through the hub
     await settled();
     assert.equal(step(), "change", "a skill not written yet is a baseline counting nothing, there to be written");
     assert.deepEqual(next(), ["take", "result"], "its next call says so: take it, then report a change");
-    await change("src/skill.json", skill(0, 0, 0.1), "write it");
+    await change("src/skill.json", skill(1, 0, 0.1), "write it");
     assert.match(hub.verdict(id, { by: agent, looks: true, note: "a kick" }).body.error, /agent has changed or probed it/,
       "its agent does not judge its own work: every verdict on the head punch was its agent's, and every one yes");
     assert.equal(step(), "look");
     await verdict("a kick");
-    await change("src/skill.json", skill(0, 0, 0.05), "a worse one");
-    assert.deepEqual([judged(), readFileSync(join(root, "src/skill.json"), "utf8")], [{ kept: true, did: "worse", progress: "worse" }, skill(0, 0, 0.05)],
+    await change("src/skill.json", skill(1, 0, 0.05), "a worse one");
+    assert.deepEqual([judged(), readFileSync(join(root, "src/skill.json"), "utf8")], [{ kept: true, did: "worse", progress: "worse" }, skill(1, 0, 0.05)],
       "the hub says a worse change is worse, and reverts nothing: what to keep is the agent's");
     const before = looks;
     await revert("the worse one reverted");
@@ -205,6 +205,8 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.deepEqual(ok(hub.get(id)).input.curriculum, ["its cell", FIRST_RUNS, "its fights"], "a task names its curriculum, its levels easiest first, its fights' own moments before its fights");
     ok(hub.take(id, agent));
     assert.match(hub.probe(id, { by: agent, to: "its attic" }).body.error, /its curriculum has no level "its attic": "its cell", "its first runs in fights", "its fights"/, "a level its curriculum does not hold is refused, with those it does");
+    assert.match(hub.probe(id, { by: agent, to: "its cell", tree: "elsewhere" }).body.error, /tree: a worktree of this repository's \(none\), probed to "its cell"/,
+      "a probe of a worker's own tree is of a worktree of this repository's, to its cell: the worker of the run built its tables by hand, twice from a stale tree");
     const readBefore = fightsRead;
     ok(hub.probe(id, { by: agent, to: "its cell" }));
     await settled();
@@ -410,6 +412,8 @@ test("an agent alone takes a skill from not written to installed through the hub
       "measured baseline failed",
       "changed agent", "measured change", "judged true",
       "verdict looker true",
+      // Its fights waited on its motion until a looker said it is the motion: then the hub read them.
+      "probed hub",
       "changed agent", "measured change", "judged true worse",
       "changed agent", "measured change", "judged true",
       "changed agent", "measured change", "judged true same",
