@@ -8,7 +8,16 @@ type Air = { voice: Voice; strength: number; point: SoundPoint; given: boolean }
 /** Everything the page synthesizes: a touch's surface, what a severed part scatters, a body's air, and the crypt's air, fire and drips. */
 type Sound = SoundKind | "air" | "fire" | "drip" | "debris" | "swish";
 /** Each sound's length, s; a loop's is its period. Set by ear. */
-const SOUND_SECONDS: Readonly<Record<Sound, number>> = { bone: .26, body: .26, shield: .26, debris: .4, drip: .26, air: 6, fire: 6, swish: 3 };
+const SOUND_SECONDS: Readonly<Record<Sound, number>> = {
+  bone: .26,
+  body: .26,
+  shield: .26,
+  debris: .4,
+  drip: .26,
+  air: 6,
+  fire: 6,
+  swish: 3,
+};
 /** The sounds that loop: their buffers have no attack or tail, and fade through their seam. */
 const LOOPS: ReadonlySet<Sound> = new Set<Sound>(["air", "fire", "swish"]);
 /**
@@ -42,6 +51,11 @@ const MIX = Object.freeze({
 });
 /** The most one-shot voices at once: a numeric setting, which bounds the work and not the mix. */
 const VOICES = 12;
+/** The volume control's style in line with what a mount holds. */
+const MOUNTED_STYLE = "display:flex;align-items:center;gap:8px;font:12px system-ui;white-space:nowrap;pointer-events:auto";
+/** The volume control's style in the page's corner. */
+const CORNER_STYLE = "position:fixed;bottom:12px;right:12px;z-index:100;display:flex;align-items:center;gap:8px;padding:7px 10px;"
+  + "border:1px solid #706654;border-radius:6px;background:#181815ed;color:#e9dfc7;font:12px system-ui;pointer-events:auto";
 
 /** The page's sound: one per browser page. No import from a body, mind or headless harness. */
 export class GameAudio {
@@ -87,8 +101,7 @@ export class GameAudio {
     } catch { /* Storage is optional. */ }
     this.panel = document.createElement("div");
     this.panel.className = "game-sound";
-    this.panel.style.cssText = mount ? "display:flex;align-items:center;gap:8px;font:12px system-ui;white-space:nowrap;pointer-events:auto"
-      : "position:fixed;bottom:12px;right:12px;z-index:100;display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #706654;border-radius:6px;background:#181815ed;color:#e9dfc7;font:12px system-ui;pointer-events:auto";
+    this.panel.style.cssText = mount ? MOUNTED_STYLE : CORNER_STYLE;
     this.button = document.createElement("button");
     this.button.type = "button";
     this.button.style.cssText = "font:inherit;color:inherit;background:transparent;border:0;cursor:pointer";
@@ -133,7 +146,10 @@ export class GameAudio {
   private refreshGain(): void {
     this.button.textContent = this.failed ? "Sound unavailable" : this.muted ? "Sound off" : "Sound on";
     this.button.setAttribute("aria-pressed", String(!this.muted && !this.failed));
-    if (this.context && this.master) this.master.gain.setTargetAtTime(this.active && !this.muted && !this.failed ? this.volume * MIX.master : 0, this.context.currentTime, MIX.masterSeconds);
+    if (this.context && this.master) {
+      const gain = this.active && !this.muted && !this.failed ? this.volume * MIX.master : 0;
+      this.master.gain.setTargetAtTime(gain, this.context.currentTime, MIX.masterSeconds);
+    }
   }
   private async unlock(): Promise<void> {
     if (this.disposed || this.failed || this.muted || !this.volume) return;
@@ -152,7 +168,10 @@ export class GameAudio {
           const impulse = ctx.createBuffer(2, Math.ceil(ctx.sampleRate * MIX.reverb.seconds), ctx.sampleRate);
           for (let c = 0; c < 2; c++) {
             const data = impulse.getChannelData(c);
-            for (let i = 0; i < data.length; i++) data[i] = (this.random() * 2 - 1) * Math.exp(-i / ctx.sampleRate * MIX.reverb.decay) * MIX.reverb.level;
+            for (let i = 0; i < data.length; i++) {
+              const noise = this.random() * 2 - 1;
+              data[i] = noise * Math.exp(-i / ctx.sampleRate * MIX.reverb.decay) * MIX.reverb.level;
+            }
           }
           this.reverb.buffer = impulse;
           const wet = ctx.createGain();
@@ -196,7 +215,10 @@ export class GameAudio {
       air.point = { x: point.x, z: point.z };
       air.given = true;
     }
-    else if (strength > 0) this.airs.set(key, { voice: this.play("swish", 0, 0, true), strength, point: { x: point.x, z: point.z }, given: true });
+    else if (strength > 0) {
+      const voice = this.play("swish", 0, 0, true);
+      this.airs.set(key, { voice, strength, point: { x: point.x, z: point.z }, given: true });
+    }
   }
   private ready(): boolean { return this.active && !this.muted && this.volume > 0 && !this.failed && this.context?.state === "running"; }
   setView(listener: SoundPoint, toward: SoundPoint, torches: readonly SoundPoint[] = []): void {
@@ -235,7 +257,10 @@ export class GameAudio {
       for (let i = 0; i < MIX.fires; i++) this.ambience.push(this.play("fire", 0, 0, true));
       this.nextDrip = now + MIX.drip.first.least + this.random() * MIX.drip.first.spread;
     }
-    const nearby = this.torches.map(p => soundPlacement(p, { listener: this.listener, toward: this.toward, dungeon: true })).sort((a, b) => b.gain - a.gain).slice(0, MIX.fires);
+    const nearby = this.torches
+      .map(p => soundPlacement(p, { listener: this.listener, toward: this.toward, dungeon: true }))
+      .sort((a, b) => b.gain - a.gain)
+      .slice(0, MIX.fires);
     for (let i = 0; i < MIX.fires; i++) {
       const voice = this.ambience[i + 1];
       const place = nearby[i];
