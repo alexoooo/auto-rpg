@@ -17,7 +17,7 @@ import type { GroundLevel } from "../../game/lab/ground-environment.ts";
 import { type GameContext, mindFaultsOf, perContext } from "../../game/arena/context.ts";
 import type { TechniqueName } from "../../skills/recovery/shared/technique.ts";
 import { mindOf, seatBody, seatCharacter, type Cases, type Json, type Subject } from "../evaluation.ts";
-import { FALL_AFTER, FALL_CAP, fallCases, readFall, type BuiltFall, type FallReading } from "../fall.ts";
+import { FALL_AFTER, FALL_CAP, fallCases, readFall, type FallBedFall, type FallReading } from "../fall.ts";
 import { declaredWaysUp } from "../../minds/option/options/rise.ts";
 import { optionsOf, type OptionMindConfig } from "../../minds/option/assembly/config.ts";
 import { FRESH_OFFSET, risingJobs } from "../rising.ts";
@@ -62,7 +62,7 @@ export const createWayUpCases = perContext((context: GameContext) => {
   const wayOf = (config: unknown): string | null => declaredWaysUp(parts, config ? optionsOf(config as OptionMindConfig, parts) : [])[0]?.kind ?? null;
 
   /** `conditions` risen by a way-up subject's mind, refused where the mind or its way up does not fit the body holding the fall's loadout. */
-  function wayUpCases(play: Json, conditions: readonly WayUpCondition[]): Cases<WayUpCondition, WayUpReading, BuiltFall> {
+  function wayUpCases(play: Json, conditions: readonly WayUpCondition[]): Cases<WayUpCondition, WayUpReading, FallBedFall> {
     const inner = fallCases(play, conditions);
     return { ...inner,
       faults: (value, condition, subject) => {
@@ -75,7 +75,7 @@ export const createWayUpCases = perContext((context: GameContext) => {
         return world.kind === "fall" ? { ...world, fall: { ...world.fall, ...seatCharacter(world.fall.model, seats[0]) } } : world;
       },
       read: (built) => {
-        const fall = readFall(built), way = wayOf(built.combatant?.mind);
+        const fall = readFall(built), way = wayOf(built.combatant.mind);
         return { afterStep: () => fall.afterStep(), get ended() { return fall.ended; }, reading: () => ({ ...fall.reading(), way }) };
       } };
   }
@@ -94,7 +94,7 @@ export const createWayUpCases = perContext((context: GameContext) => {
   }
 
   const bouts = { suite: "the way-up drill's falls from bouts", wait: BOUT_SECONDS - FALL_CAP - FALL_AFTER, cap: FALL_CAP, after: FALL_AFTER };
-  const WAY_UP_CASES: Readonly<Record<string, Cases<WayUpCase, WayUpReading, BuiltFall | BuiltBout>>> = Object.freeze({
+  const WAY_UP_CASES: Readonly<Record<string, Cases<WayUpCase, WayUpReading, FallBedFall | BuiltBout>>> = Object.freeze({
     standard: { ...wayUpCases({ suite: "the way-up drill", cap: FALL_CAP, after: FALL_AFTER }, wayUpFalls(0)), twin: "fresh" },
     fresh: wayUpCases({ suite: "the way-up drill's fresh falls", cap: FALL_CAP, after: FALL_AFTER }, wayUpFalls(FRESH_OFFSET)),
     bouts: { ...boutCases({ ...bouts, places: BOUT_PLACES }, boutFalls(BOUT_PLACES)), twin: "bouts-fresh" },

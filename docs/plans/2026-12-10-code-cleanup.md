@@ -688,11 +688,13 @@ this stage does not merge them. It takes out what is copied and makes each one r
   hook to the world: its bout judges it after each step, as it did itself. `TeamBout`'s `Member`
   is `FightMember`, and its `sideLife`, which nothing read, is the fight's own. The fingerprint's
   duel from its tape is also played back from its order sheets.
-- [ ] **5.2 A fall's bed returns one thing** (`src/evaluation/fall.ts`). Its two beds return
+- [x] **5.2 A fall's bed returns one thing** (`src/evaluation/fall.ts`). Its two beds return
   `actor: Actor | null; combatant: Combatant | null`; they return a union by kind. The other
   ways a body gets its mind stay as they are: the Lab's actor (`src/game/lab/actor.ts`) has no
   pool and reads the clock's senses, and a way up's drill (`src/evaluation/rising.ts`,
   `technique.ts`) drives a sub-mind with no mind config, so neither is an `enlist`.
+  *Landed.* `BuiltFall` is `StandBedFall | FallBedFall`, and each bed returns its own. The
+  untyped readers read `combatant` through `??` or from the fall bed alone, so none changed.
 - [ ] **5.3 The context is the game's, not the Arena's.** `GameContext` and `perContext` move
   from `src/game/arena/context.ts` to `src/game/`, which the dungeon, the Lab and evaluation
   read them from. `createBout` stays in `src/evaluation/bout.ts`: it is made of evaluation's

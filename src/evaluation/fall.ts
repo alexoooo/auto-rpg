@@ -127,20 +127,34 @@ function characterOf(fall: Pick<FallCase, "character">): AttributeOverrides {
   return character;
 }
 
-/** A fall's world, played a step at a time: after each step `afterStep`, until `ended`; then its `reading`. */
-export interface BuiltFall {
+/** What either bed gives of a fall's world, played a step at a time: after each step `afterStep`, until `ended`; then its `reading`. */
+interface FallPlay {
   readonly world: World;
   readonly state: object;
   readonly body: BuiltBody;
-  /** The Lab's actor on the stand bed; null on the fall bed. */
-  readonly actor: Actor | null;
-  /** The riser on the fall bed, its mind's state and its body's view as a trace reads them (`research/skills/recovery/implementations/staged/rise-trace.mjs`); null on the stand bed. */
-  readonly combatant: Combatant | null;
   readonly ended: boolean;
   afterStep(): void;
   reading(): FallReading;
   dispose(): void;
 }
+
+/** A fall on the Lab's stand bed (`buildStandFall`): the Lab's actor rises. */
+export interface StandBedFall extends FallPlay {
+  readonly kind: "stand";
+  readonly actor: Actor;
+}
+
+/**
+ * A fall on the fall bed (`buildFall`): the riser is enlisted as a fight enlists it. A trace reads
+ * its mind's state and its body's view (`research/skills/recovery/implementations/staged/rise-trace.mjs`).
+ */
+export interface FallBedFall extends FallPlay {
+  readonly kind: "fall";
+  readonly combatant: Combatant;
+}
+
+/** A fall's world, by the bed that built it. */
+export type BuiltFall = StandBedFall | FallBedFall;
 
 /** Why the fall bed cannot play `fall`, each a sentence: a start other than a shove. */
 function bedFaults(fall: Pick<FallCase, "start">): readonly string[] {
@@ -218,7 +232,11 @@ export const createFall = perContext((context: GameContext) => {
    * It ends once the stand is verified or failed (`target`, `obstacle`),
    * else at hand-back or when the run stops; at `FALL_AFTER` s past the cap in any case.
    */
-  async function buildStandFall(fall: FallCase, engine: EngineName, given: { start?: Exclude<ReturnType<typeof fallStart>, Refused>; experiment?: Experiment; hz?: number } = {}): Promise<BuiltFall | Refused> {
+  async function buildStandFall(
+    fall: FallCase,
+    engine: EngineName,
+    given: { start?: Exclude<ReturnType<typeof fallStart>, Refused>; experiment?: Experiment; hz?: number } = {},
+  ): Promise<StandBedFall | Refused> {
     const { start = fallStart(fall) } = given;
     if (isRefused(start)) return start;
     const { spec, placement } = start;
@@ -241,8 +259,8 @@ export const createFall = perContext((context: GameContext) => {
       const check = run.check.state;
       scope.forget(actor);
       const state = { stood: false, ended: false, read: null as FallReading | null, run: run.state, check: run.check.state, meter: run.meter.state };
-      const result: BuiltFall = {
-        world, body, actor, combatant: null, state,
+      const result: StandBedFall = {
+        kind: "stand", world, body, actor, state,
         get ended() { return state.ended; },
         afterStep() {
           if (verifying) {
@@ -285,7 +303,7 @@ export const createFall = perContext((context: GameContext) => {
    * takeover"). Its ground history (`groundMeter`) is read where its mind hosts a body (a view); its
    * assist is metered either way. At `hz` steps a second where given (a confirmation's finer rate), else the game's.
    */
-  async function buildFall(fall: FallCase, engine: EngineName, { hz }: { readonly hz?: number } = {}): Promise<BuiltFall | Refused> {
+  async function buildFall(fall: FallCase, engine: EngineName, { hz }: { readonly hz?: number } = {}): Promise<FallBedFall | Refused> {
     const refused = checkFall(fall) ?? bedFaults(fall)[0];
     if (refused) return { refused };
     const factor = fall.factor ?? 1;
@@ -321,8 +339,8 @@ export const createFall = perContext((context: GameContext) => {
       const commanded = isCommandedBody(body) ? body : null, meter = commanded ? groundMeter(commanded, world, fall.steadiness ?? 0) : null;
       const ledger = groundLedger(context.techniques, fighter.minded.report ?? null, () => world.time);
       const state = { shoves: 0, shovedAt: null as number | null, ended: false, check: check.state, meter: meter?.state ?? null, ledger: ledger.state };
-      const result: BuiltFall = {
-        world, body: fighter.built, actor: null, combatant: fighter, state,
+      const result: FallBedFall = {
+        kind: "fall", world, body: fighter.built, combatant: fighter, state,
         get ended() { return state.ended; },
         afterStep() {
           meter?.sample();
@@ -347,7 +365,7 @@ export const createFall = perContext((context: GameContext) => {
   }
 
   /** The fall world kind: built by `buildFall`, its one body traced, played by the world's clock. */
-  const FALL_WORLD: WorldKind<Extract<CaseWorld, { readonly kind: "fall" }>, BuiltFall> = {
+  const FALL_WORLD: WorldKind<Extract<CaseWorld, { readonly kind: "fall" }>, FallBedFall> = {
     build: (world, options) => buildFall(world.fall, world.engine, options?.hz === undefined ? {} : { hz: options.hz }),
     loads: ({ fall }) => ({ models: [fall.model], keys: GAME.treeData(fall.mind) }),
     traced: (built) => [built.body],

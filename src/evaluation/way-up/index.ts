@@ -10,7 +10,7 @@ import { HUMANOID_MODELS, modelHolding } from "../../core/bodies/models.ts";
 import { type GameContext, perContext } from "../../game/arena/context.ts";
 import { isWayUp, type TechniqueName } from "../../skills/recovery/shared/technique.ts";
 import { mindJson, type Evaluation, type Figure, type Json, type Subject, type SubjectChoice, type Table } from "../evaluation.ts";
-import type { BuiltFall } from "../fall.ts";
+import type { FallBedFall } from "../fall.ts";
 import type { BuiltBout } from "../bout.ts";
 import { REPRESENTATIVE } from "../loadouts.ts";
 import { mean } from "../stats.ts";
@@ -74,7 +74,7 @@ export const createWayUpIndex = perContext((context: GameContext) => {
     return { lines, json: JSON.parse(JSON.stringify(reports)) as Json };
   }
 
-  const WAY_UP: Evaluation<WayUpCase, WayUpReading, BuiltFall | BuiltBout> = {
+  const WAY_UP: Evaluation<WayUpCase, WayUpReading, FallBedFall | BuiltBout> = {
     id: "way-up",
     title: "The way-up drill",
     group: "skills",
