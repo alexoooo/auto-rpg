@@ -108,24 +108,32 @@ Four tasks are open on 2026-12-10: `man-stance-walk-strides`, `man-stance-uprigh
 `man-walk-run-its-way` on this machine's hub, and `man-low-kick-front` on the laptop's
 (`ao-d2`), which this machine's hub does not show.
 
-So, until [the hub's part](#the-hubs-part) is in:
+No hub runs on this machine on 2026-12-10 (the owner: "it's not running here, that's not a
+problem"). While none does, a step is edited in the main checkout and committed on main as any
+work is, and its cost to the open tasks falls when a hub next reads them, here or on the laptop
+after it pulls.
+
+While a hub does run on this machine, and until [the hub's part](#the-hubs-part) is in:
 
 - **Edits are made in a tree of their own** (`git worktree add --detach .tmp/cleanup/tree`;
-  [the traps](../traps.md) on worktrees read first), never in the main checkout: a file changed
+  [the traps](../traps.md) on worktrees read first), not in the main checkout: a file changed
   and not committed there stops every measure (`unclean`, `hub/skill.mjs`).
 - **A stage reaches main as one run of commits**, rebased onto main's head in the tree and taken
   by main with `git merge --ff-only`, at the moment the hub's own instruction gives its workers:
   when no task is being measured or a measure has just begun, and no task is at `measure` with
   a change waiting, a probe, a tune or a run under way. That is read from the running hub
-  (`GET /tasks`, port 5190) or from `hub/log.jsonl`. No second hub is started to ask: a hub
-  takes up its searches and writes as it starts.
+  (`GET /tasks`, port 5190). No second hub is started to ask: a hub takes up its searches and
+  writes as it starts.
+
+Hub or no hub:
+
 - **A stage that rewrites a file a task's worker is changing waits for that task**, and another
   stage is done meanwhile: stage 8 and step 3.4 for the stance's and the walk's tasks, the kick
   in step 3.1 for the low kick's.
-- **After a stage lands, each open task's next line is read.** A move the hub tells apart from
-  its baseline means the stage changed the game: the stage is reverted and the cause found. A
-  move told apart by chance alone is said on the task (`report`), so that no worker reverts
-  the stage to get back to its best.
+- **Once a hub has read the open tasks on a stage's code, each task's next line is read.** A
+  move the hub tells apart from its baseline means the stage changed the game: the stage is
+  reverted and the cause found. A move told apart by chance alone is said on the task
+  (`report`), so that no worker reverts the stage to get back to its best.
 
 ## Order
 
