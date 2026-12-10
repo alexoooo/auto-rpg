@@ -11,7 +11,11 @@ import { deepFreeze } from "../../core/state.ts";
  * of its lines by their runs (`best` 0), at aggression 4, a blow's worth falling by 0.3 a second
  * along a line (`initiative`).
  */
-const OPTION_DEFAULTS: OptionMindConfig = deepFreeze({ kind: "option", chooser: { kind: "tree", leaf: "fitted-when", best: 0, objective: { kind: "few-terms", aggression: 4, initiative: .3 } }, rate: 60 });
+const OPTION_DEFAULTS: OptionMindConfig = deepFreeze({
+  kind: "option",
+  chooser: { kind: "tree", leaf: "fitted-when", best: 0, objective: { kind: "few-terms", aggression: 4, initiative: .3 } },
+  rate: 60,
+});
 
 /**
  * **The settings every body shares** (`option-standard`). A fix, or a gain in scale or speed, is
@@ -42,7 +46,20 @@ const OPTION_DEFAULTS: OptionMindConfig = deepFreeze({ kind: "option", chooser: 
  * 60 Hz every 0.2 s (`docs/approaches.md`).
  */
 const SHARED = deepFreeze({
-  kind: "option", chooser: { kind: "tree", leaf: "fitted-when", carry: .5, keeps: .5, prior: "took" }, predictions: { kind: "measured", walkStart: "signed", sways: "own", brings: "measured", falls: "measured", ground: "measured", strikesTo: "exit", goes: "measured" }, rate: 20, rethink: .1,
+  kind: "option",
+  chooser: { kind: "tree", leaf: "fitted-when", carry: .5, keeps: .5, prior: "took" },
+  predictions: {
+    kind: "measured",
+    walkStart: "signed",
+    sways: "own",
+    brings: "measured",
+    falls: "measured",
+    ground: "measured",
+    strikesTo: "exit",
+    goes: "measured",
+  },
+  rate: 20,
+  rethink: .1,
 }) satisfies OptionMindConfig;
 
 /**
@@ -52,12 +69,17 @@ const SHARED = deepFreeze({
  * which plays as 50 do.
  */
 const LEAN = deepFreeze({
-  ...SHARED, chooser: { ...SHARED.chooser, best: 0, runs: 10, objective: { kind: "few-terms", aggression: 4, initiative: .3 } }, predictions: { ...SHARED.predictions, walks: "measured" },
+  ...SHARED,
+  chooser: { ...SHARED.chooser, best: 0, runs: 10, objective: { kind: "few-terms", aggression: 4, initiative: .3 } },
+  predictions: { ...SHARED.predictions, walks: "measured" },
 }) satisfies OptionMindConfig;
 
 /** `option-tuned` with one of its chooser's settings, its objective's or its own (`OptionMindConfig`) set to `value`. */
 const chooserSet = (key: string, value: number): OptionMindConfig => ({ ...LEAN, chooser: { ...LEAN.chooser, [key]: value } });
-const objectiveSet = (key: string, value: number): OptionMindConfig => ({ ...LEAN, chooser: { ...LEAN.chooser, objective: { ...LEAN.chooser.objective, [key]: value } } });
+const objectiveSet = (key: string, value: number): OptionMindConfig => {
+  const objective = { ...LEAN.chooser.objective, [key]: value };
+  return { ...LEAN, chooser: { ...LEAN.chooser, objective } };
+};
 const mindSet = (key: string, value: number): OptionMindConfig => ({ ...LEAN, [key]: value });
 
 /**
@@ -67,9 +89,17 @@ const mindSet = (key: string, value: number): OptionMindConfig => ({ ...LEAN, [k
  * kept (`keeps`), how often it searches (`rethink`, s) and looks (`rate`, Hz).
  */
 const ONE_SETTING: Readonly<Record<string, MindPreset>> = Object.fromEntries(([
-  ["aggression", [3, 5, 6], objectiveSet], ["initiative", [.15, .5, .6], objectiveSet], ["best", [.5, 1], chooserSet], ["runs", [5, 20], chooserSet],
-  ["carry", [.25, .75], chooserSet], ["keeps", [.25, .75], chooserSet], ["rethink", [.05, .2], mindSet], ["rate", [10, 40], mindSet],
-] as const).flatMap(([setting, values, set]) => values.map((value) => [`option-tuned-${setting}-${value}`, { label: `Tuned, ${setting} ${value}`, config: set(setting, value) }])));
+  ["aggression", [3, 5, 6], objectiveSet],
+  ["initiative", [.15, .5, .6], objectiveSet],
+  ["best", [.5, 1], chooserSet],
+  ["runs", [5, 20], chooserSet],
+  ["carry", [.25, .75], chooserSet],
+  ["keeps", [.25, .75], chooserSet],
+  ["rethink", [.05, .2], mindSet],
+  ["rate", [10, 40], mindSet],
+] as const).flatMap(([setting, values, set]) => values.map((value) => {
+  return [`option-tuned-${setting}-${value}`, { label: `Tuned, ${setting} ${value}`, config: set(setting, value) }];
+})));
 
 /**
  * **`option-tuned` without one of what it reads measured**, each its own preset
@@ -82,8 +112,14 @@ const ONE_SETTING: Readonly<Record<string, MindPreset>> = Object.fromEntries(([
  * go costs as forks measured it, in place of keeping its target a while.
  */
 const WITHOUT: Readonly<Record<string, MindPreset>> = Object.fromEntries([
-  ...(["brings", "goes", "falls", "ground", "walks"] as const).map((reading) => { const { [reading]: _measured, ...predictions } = LEAN.predictions; return [reading, { ...LEAN, predictions }] as const; }),
-  (() => { const { prior: _took, ...chooser } = LEAN.chooser; return ["prior", { ...LEAN, chooser }] as const; })(),
+  ...(["brings", "goes", "falls", "ground", "walks"] as const).map((reading) => {
+    const { [reading]: _measured, ...predictions } = LEAN.predictions;
+    return [reading, { ...LEAN, predictions }] as const;
+  }),
+  (() => {
+    const { prior: _took, ...chooser } = LEAN.chooser;
+    return ["prior", { ...LEAN, chooser }] as const;
+  })(),
 ].map(([reading, config]) => [`option-tuned-without-${reading}`, { label: `Tuned, without measured ${reading}`, config }]));
 
 /**
@@ -107,16 +143,42 @@ const WITHOUT: Readonly<Record<string, MindPreset>> = Object.fromEntries([
  */
 export const OPTION_PRESETS: Readonly<Record<string, MindPreset>> = deepFreeze({
   "option-base": { label: "Base", config: OPTION_DEFAULTS },
-  "option-ranked": { label: "Ranked (drills)", config: { ...OPTION_DEFAULTS, chooser: { kind: "ranked" }, predictions: { kind: "prior" } }, offered: false },
+  "option-ranked": {
+    label: "Ranked (drills)",
+    config: { ...OPTION_DEFAULTS, chooser: { kind: "ranked" }, predictions: { kind: "prior" } },
+    offered: false,
+  },
   "option-standard": { label: "Standard", config: SHARED },
-  "option-aggressive": { label: "Aggressive (tuned on the rat)", config: { ...SHARED, chooser: { ...SHARED.chooser, best: 1, objective: { kind: "few-terms", aggression: 5, initiative: .3 } } } },
+  "option-aggressive": {
+    label: "Aggressive (tuned on the rat)",
+    config: { ...SHARED, chooser: { ...SHARED.chooser, best: 1, objective: { kind: "few-terms", aggression: 5, initiative: .3 } } },
+  },
   "option-original": { label: "Original (yardstick)", config: { ...OPTION_DEFAULTS, chooser: { kind: "tree" } } },
   "option-tuned": { label: "Tuned (on the Warrior)", config: LEAN },
   ...ONE_SETTING,
   ...WITHOUT,
-  "option-tuned-with-switches": { label: "Tuned, with measured switch costs", config: { ...LEAN, predictions: { ...LEAN.predictions, switches: "measured" } } },
+  "option-tuned-with-switches": {
+    label: "Tuned, with measured switch costs",
+    config: { ...LEAN, predictions: { ...LEAN.predictions, switches: "measured" } },
+  },
   "option-imitator": { label: "Learned from tree (unarmed Warrior)", models: ["man"], config: { ...LEAN, chooser: { kind: "learned" } } },
-  "option-relabelled": { label: "Learned from tree on learner decisions (unarmed Warrior)", models: ["man"], config: { ...LEAN, chooser: { kind: "learned", fit: "learner-states" } } },
-  "option-outcomes": { label: "Learned from outcomes (unarmed Warrior)", models: ["man"], config: { ...LEAN, chooser: { kind: "learned", fit: "outcomes" } } },
-  "option-premeasured": { label: "Tuned, before measurement", config: { kind: "option", chooser: { kind: "tree", leaf: "fitted", best: 0, objective: { kind: "few-terms", aggression: 4, initiative: .3 }, carry: .5 }, rate: 10, predictions: { kind: "measured", walkStart: "signed", sways: "own" } } },
+  "option-relabelled": {
+    label: "Learned from tree on learner decisions (unarmed Warrior)",
+    models: ["man"],
+    config: { ...LEAN, chooser: { kind: "learned", fit: "learner-states" } },
+  },
+  "option-outcomes": {
+    label: "Learned from outcomes (unarmed Warrior)",
+    models: ["man"],
+    config: { ...LEAN, chooser: { kind: "learned", fit: "outcomes" } },
+  },
+  "option-premeasured": {
+    label: "Tuned, before measurement",
+    config: {
+      kind: "option",
+      chooser: { kind: "tree", leaf: "fitted", best: 0, objective: { kind: "few-terms", aggression: 4, initiative: .3 }, carry: .5 },
+      rate: 10,
+      predictions: { kind: "measured", walkStart: "signed", sways: "own" },
+    },
+  },
 });
