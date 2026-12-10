@@ -59,7 +59,11 @@ export function json<C, K extends keyof C & string>(key: K, label: string, edito
 }
 
 /** The string-valued field `key` of a config, from `options`. */
-export function choice<C, K extends keyof C & string>(key: K, label: string, options: (parts: PartLookup) => readonly Option<C[K] & string>[]): ChoiceField<C> {
+export function choice<C, K extends keyof C & string>(
+  key: K,
+  label: string,
+  options: (parts: PartLookup) => readonly Option<C[K] & string>[],
+): ChoiceField<C> {
   return {
     kind: "choice", key, label, options,
     read: (config) => String(config[key]),
@@ -68,7 +72,12 @@ export function choice<C, K extends keyof C & string>(key: K, label: string, opt
 }
 
 /** The string-valued field `key` of a config that may leave it out, from `options`, or `none`, named as given, where it does. */
-export function optionalChoice<C, K extends keyof C & string>(key: K, label: string, none: string, options: (parts: PartLookup) => readonly Option<NonNullable<C[K]> & string>[]): ChoiceField<C> {
+export function optionalChoice<C, K extends keyof C & string>(
+  key: K,
+  label: string,
+  none: string,
+  options: (parts: PartLookup) => readonly Option<NonNullable<C[K]> & string>[],
+): ChoiceField<C> {
   return {
     kind: "choice", key, label, options: (parts) => [["", none], ...options(parts)],
     read: (config) => config[key] === undefined ? "" : String(config[key]),
@@ -100,7 +109,15 @@ export function period<C, K extends keyof C & string>(key: K, label: string, lea
  * The numeric field `key` of a config, from `least` to `most`; given `preset`, the value an absent
  * key means, shown where it is absent and written as absent, so a config at it equals one without it.
  */
-export function number<C, K extends keyof C & string>(key: K, label: string, least: number, most: number, step: number, unit: string, preset?: number): NumberField<C> {
+export function number<C, K extends keyof C & string>(
+  key: K,
+  label: string,
+  least: number,
+  most: number,
+  step: number,
+  unit: string,
+  preset?: number,
+): NumberField<C> {
   return {
     kind: "number", key, label, least, most, step, unit,
     read: (config) => String(config[key] ?? preset),

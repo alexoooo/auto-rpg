@@ -34,6 +34,7 @@ export const LINE = 140;
 /** The folders held plain, each a path from the repository's root ending in a slash. */
 export const PLAIN = Object.freeze([
   "src/app/browser/arena/",
+  "src/parts/",
 ]);
 
 /** The rules a kept file may be let off: its lines' length, its statements a line, its names a declaration. */

@@ -34,7 +34,9 @@ export interface PartLookup {
   of<R extends Role>(role: R, config: PartConfig): RoleParts[R];
   /** The part `value` names, whatever its role; null where it is no part's config. */
   any(value: unknown): Part | null;
-  /** The part `value` names where it is the config of a part of `role`; null where it is not, as a tree with a fault may hold (`eachPart`). */
+  /**
+   * The part `value` names where it is the config of a part of `role`; null where it is not, as a tree with a fault may hold (`eachPart`).
+   */
   find<R extends Role>(role: R, value: unknown): RoleParts[R] | null;
   /**
    * **A single service fitted to a body**: enabled skill variations and game infrastructure that

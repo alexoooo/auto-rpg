@@ -100,7 +100,7 @@ export interface Part<C extends PartConfig = PartConfig> extends Edited<C> {
    * picks among by the body (`picked`) is passed over on a body it does not fit, as a skill in an
    * optional slot is (`Slot.skills`), and is its part's to answer for (`fits`).
    */
-  children?(config: C): readonly { readonly path: readonly (string | number)[]; readonly role: Role; readonly config: unknown; readonly picked?: true }[];
+  children?(config: C): readonly Child[];
   /**
    * The parts it runs that `config` does not say (`Supplied`): what an empty slot runs, a default
    * where the config names none, and each part it picks among by the body. This is the one place
@@ -125,11 +125,25 @@ export interface Part<C extends PartConfig = PartConfig> extends Edited<C> {
   faults(config: C, parts: PartLookup): readonly string[];
 
   // The data it reads.
-  /** The mind data a part of `config` reads when built (`dataOf`); none where absent. Its slots' parts answer for their own (`treeData`). */
+  /**
+   * The mind data a part of `config` reads when built (`dataOf`); none where absent. Its slots' parts answer for their own (`treeData`).
+   */
   reads?(config: C): readonly DataKey[];
   /** Data compatibility checks read before construction: loaded before a screen offers this part. */
   readonly fitReads?: readonly DataKey[];
 }
+
+/** A configured part outside its holder's slots (`Part.children`): where it is in the holder's config, its role and its config. */
+export interface Child {
+  readonly path: readonly (string | number)[];
+  readonly role: Role;
+  readonly config: unknown;
+  /** Its holder picks among such parts by the body. */
+  readonly picked?: true;
+}
+
+/** What a part's `fits` is: null for a body of `spec` that a part of `config` fits, or why it does not. */
+export type Fits<C = PartConfig> = (spec: BodySpec, config: C, parts: PartLookup) => string | null;
 
 /** Every key of `C`, each `true`: the keys a config of it may hold, a key missing or extra refused by the compiler. */
 export type KeysOf<C> = { readonly [P in keyof C]-?: true };
@@ -138,28 +152,35 @@ export type KeysOf<C> = { readonly [P in keyof C]-?: true };
 export const slotList = (key: string, label: string, role: Role): Slot => Object.freeze({ key, label, role, many: true, optional: true });
 
 /** A slot of one skill of `role`, used on a body that can use it (`Slot.skills`). */
-export const slotSkill = (key: string, label: string, role: Role): Slot => Object.freeze({ key, label, role, many: false, optional: false, skills: true });
+export const slotSkill = (key: string, label: string, role: Role): Slot => {
+  return Object.freeze({ key, label, role, many: false, optional: false, skills: true });
+};
 
 /** A slot of one part of `role`, or of none where it is `optional`. */
-export const slotOne = (key: string, label: string, role: Role, optional = false): Slot => Object.freeze({ key, label, role, many: false, optional });
+export const slotOne = (key: string, label: string, role: Role, optional = false): Slot => {
+  return Object.freeze({ key, label, role, many: false, optional });
+};
 
-/** A part's `fits` for every body. Each of these is a function declaration, which a module that imports it in a cycle can call as it loads. */
+/**
+ * A part's `fits` for every body. Each of these is a function declaration, which a module that imports it in a cycle can call as it loads.
+ */
 export function anyBody(): string | null {
   return null;
 }
 
 /** A part's `fits` for a body `test` passes, refusing any other for `reason`. */
-export function fitsWhen<C = PartConfig>(test: (spec: BodySpec, config: C, parts: PartLookup) => boolean, reason: string): (spec: BodySpec, config: C, parts: PartLookup) => string | null {
+export function fitsWhen<C = PartConfig>(test: (spec: BodySpec, config: C, parts: PartLookup) => boolean, reason: string): Fits<C> {
   return (spec, config, parts) => test(spec, config, parts) ? null : reason;
 }
 
 /** A part's `fits` for a body with one of `effectors` at least: what an executor strikes with. */
 export function strikesWithOneOf(...effectors: readonly string[]): (spec: BodySpec) => string | null {
-  return (spec) => effectors.some((name) => spec.effectors?.some((effector) => effector.segment === name)) ? null : `needs ${effectors.join(" or ")} to strike with`;
+  const has = (spec: BodySpec, name: string) => spec.effectors?.some((effector) => effector.segment === name);
+  return (spec) => effectors.some((name) => has(spec, name)) ? null : `needs ${effectors.join(" or ")} to strike with`;
 }
 
 /** A part's `fits` that refuses where the first of `fits` refuses, for its reason. */
-export function fitsAll<C = PartConfig>(...fits: readonly ((spec: BodySpec, config: C, parts: PartLookup) => string | null)[]): (spec: BodySpec, config: C, parts: PartLookup) => string | null {
+export function fitsAll<C = PartConfig>(...fits: readonly Fits<C>[]): Fits<C> {
   return (spec, config, parts) => {
     for (const one of fits) {
       const refused = one(spec, config, parts);
