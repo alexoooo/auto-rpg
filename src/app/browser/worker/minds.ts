@@ -36,11 +36,21 @@ export interface MindWorkerStart {
 export type MindWorkerRequest = MindWorkerStart | { readonly kind: "warm"; readonly keys: readonly DataKey[] };
 export interface MindWorkerReady { readonly kind: "ready" }
 
+/** The started mind workers (`startMindWorkers`): their modules and loaded data live until disposal. */
+export interface MindWorkers {
+  /** Has the worker at `index` load the data `keys` before it gets a fighter. */
+  warm(index: number, keys: readonly DataKey[]): void;
+  /** Seats a new fight on the same workers. */
+  open(): MindPlace;
+  /** Ends every worker. */
+  dispose(): void;
+}
+
 /**
  * Start the module workers before the world can block waiting for a mind. Their modules and
  * loaded data live until disposal. Each call to `open` seats a new fight on the same workers.
  */
-export async function startMindWorkers(threads: number) {
+export async function startMindWorkers(threads: number): Promise<MindWorkers> {
   if (!(Number.isInteger(threads) && threads >= 1)) throw new Error(`minds run on a whole number of threads, one or more, not ${threads}`);
   const workers: Worker[] = [];
   const ready: Promise<void>[] = [];
@@ -96,7 +106,10 @@ function connectMind(worker: Worker): ThreadLink {
   const box = replyBox(BOX_BYTES);
   const asks = replyBox(ASKS_BYTES);
   const { port1, port2 } = new MessageChannel();
-  try { worker.postMessage({ kind: "start", port: port2, control, box: box.buffer, asks: asks.buffer } satisfies MindWorkerStart, [port2]); }
+  try {
+    const start: MindWorkerStart = { kind: "start", port: port2, control, box: box.buffer, asks: asks.buffer };
+    worker.postMessage(start, [port2]);
+  }
   catch (error) {
     port1.close();
     port2.close();
@@ -151,4 +164,7 @@ const mindThreadCount = (): number => Math.max(1, Math.min(4, (globalThis.naviga
  * where the page is cross-origin isolated and so may share memory; else in the world's own thread
  * (none), the same bout. Its fight disposes it.
  */
-export const pageMinds = (): Promise<MindPlace> | undefined => globalThis.crossOriginIsolated === true ? browserMindWorkers(mindThreadCount()) : undefined;
+export const pageMinds = (): Promise<MindPlace> | undefined => {
+  if (globalThis.crossOriginIsolated !== true) return undefined;
+  return browserMindWorkers(mindThreadCount());
+};

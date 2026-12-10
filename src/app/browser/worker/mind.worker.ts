@@ -11,15 +11,18 @@ import type { MindWorkerReady, MindWorkerRequest } from "./minds.ts";
  * each from the asks' box, or from its port where the box marks one that came by message. Its
  * batches are answered in order in its reply box, and motor commands are written directly into
  * shared memory.
+ *
+ * The type check reads a worker's scope (`self`) as a window's. The two members used here, its
+ * `onmessage` and its `postMessage` of one argument, are the same on both, so what each carries
+ * is said where it is used.
  */
-const scope = self as unknown as { onmessage: ((event: MessageEvent<MindWorkerRequest>) => void) | null; postMessage(message: MindWorkerReady): void };
 
 /**
  * How long a worker sleeps on the world's count before it lets its other messages in, ms: many steps, so a running bout never waits on it.
  */
 const IDLE_MS = 50;
 
-scope.onmessage = ({ data }) => {
+self.onmessage = ({ data }: MessageEvent<MindWorkerRequest>) => {
   if (data.kind === "warm") {
     // Making the selected mind awaits these same loads and retries a failed prefetch.
     void GAME.loadData(data.keys).catch(() => {});
@@ -59,4 +62,4 @@ scope.onmessage = ({ data }) => {
     }
   })();
 };
-scope.postMessage({ kind: "ready" });
+self.postMessage({ kind: "ready" } satisfies MindWorkerReady);

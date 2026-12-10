@@ -35,6 +35,7 @@ export const LINE = 140;
 export const PLAIN = Object.freeze([
   "src/app/browser/arena/",
   "src/app/browser/audio/",
+  "src/app/browser/worker/",
   "src/combat/",
   "src/control/",
   "src/core/",

@@ -2,7 +2,7 @@ import type { FromWorker, ToWorker, WorldInput } from "../../worker/protocol.ts"
 import { teamStage, type Stage } from "../../worker/stage.ts";
 import { duelStage } from "../../worker/duel-stage.ts";
 import { cryptStage } from "../../worker/crypt-stage.ts";
-import { pageMinds, startMindWorkers } from "./minds.ts";
+import { pageMinds, startMindWorkers, type MindWorkers } from "./minds.ts";
 import { ARENA_SEATS, type ArenaSeat } from "../../../game/arena/seat.ts";
 import { CONTEXT } from "../context.ts";
 import { isRefused, type Refused } from "../../../core/refusal.ts";
@@ -11,10 +11,13 @@ import { frameLayout } from "../../worker/frame.ts";
 import { frameRing, type FrameRing } from "../../worker/frame-ring.ts";
 import type { DataKey } from "../../../core/data/store.ts";
 
-export type WorldConnection = { kind: "connect"; port: MessagePort } | { kind: "arena" } | { kind: "warm"; side: ArenaSeat; keys: readonly DataKey[] };
+export type WorldConnection =
+  | { kind: "connect"; port: MessagePort }
+  | { kind: "arena" }
+  | { kind: "warm"; side: ArenaSeat; keys: readonly DataKey[] };
 
 // The Arena's world worker owns its nested workers until the screen closes. Every duel opens fresh seats on them.
-let arenaPool: ReturnType<typeof startMindWorkers> | undefined;
+let arenaPool: Promise<MindWorkers> | undefined;
 function arenaWorkers() {
   if (!globalThis.crossOriginIsolated) return undefined;
   return arenaPool ??= startMindWorkers(ARENA_SEATS.length).catch(error => {
@@ -55,7 +58,7 @@ export function serve(port: Port, close: () => void): void {
   /** The page's ring of frames, where it shares one; the time of the newest frame, s, which news between steps is told at. */
   let ring: FrameRing | null = null;
   let latest = 0;
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let timer: number | undefined;
   let immediate: MessageChannel | undefined;
   let generation = 0;
   let stopped = false;

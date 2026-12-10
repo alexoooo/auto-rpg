@@ -155,7 +155,11 @@ export function openWorld<Card>(start: WorldStart, signal: AbortSignal, playback
 
 interface WorldPort {
   postMessage(message: ToWorker): void;
-  addEventListener(type: "message" | "messageerror", listener: (event: MessageEvent<FromWorker>) => void, options: AddEventListenerOptions): void;
+  addEventListener(
+    type: "message" | "messageerror",
+    listener: (event: MessageEvent<FromWorker>) => void,
+    options: AddEventListenerOptions,
+  ): void;
 }
 
 function linkWorld<Card>({ worker, port, close }: { worker: Worker; port: WorldPort; close(): void },
