@@ -146,6 +146,12 @@ export interface RunCycleSettings {
    * elbows held at `elbow`.
    */
   readonly elbowSwing?: number;
+  /**
+   * The stance ankle's offset while its sole bears, rad (+ dorsiflexion), beside `ankleAdd`: a
+   * runner's plantarflexors take the shank's roll over the foot from early stance and push through
+   * late, where an ankle on the cycle's angle and rate alone lets them idle until late. None, none.
+   */
+  readonly ankleBear?: number;
   /** The arms' swing against the legs (`armSwing`) and the elbows' bend. */
   readonly arms: number;
   readonly elbow: number;
@@ -179,7 +185,7 @@ export function runCycleSettings(tuning: Partial<RunCycleSettings> = {}, base: R
 }
 
 /** The run's settings none of its records name, set together or not at all: none, the run's own swing. */
-const OPTIONAL_RUN = ["place", "placeAhead", "placeGain", "pitchPlace", "pitchLead", "pitchLean", "travels", "stepBrake", "flies", "armPaths", "elbowSwing"] as const;
+const OPTIONAL_RUN = ["place", "placeAhead", "placeGain", "pitchPlace", "pitchLead", "pitchLean", "travels", "stepBrake", "flies", "armPaths", "elbowSwing", "ankleBear"] as const;
 
 /** Whether a run's settings are each finite and none missing or more, its times, its pace's rates and lead and the cycle's positive, and its shares of strength and `short` within (0, 1] and [0, 1]. */
 export function validRunCycle(run: RunCycleSettings): boolean {
@@ -188,7 +194,7 @@ export function validRunCycle(run: RunCycleSettings): boolean {
   return Object.keys(run).every((key) => Object.hasOwn(RUN_CYCLE, key) || OPTIONAL_RUN.some((known) => known === key)) && Object.keys(RUN_CYCLE).every(key => Object.hasOwn(run, key))
     && (Object.values(run) as number[]).every(Number.isFinite) && (run.place === undefined) === (run.placeAhead === undefined) && (run.place === undefined || run.place >= 0 && run.place <= 1)
     && [settle, pelvis, period, accel, brake, ahead, contact].every((x) => x > 0) && [stance, swing, ankle, hold].every((x) => x > 0 && x <= 1)
-    && (run.travels === undefined || run.travels > 0 && run.travels <= 1) && (run.stepBrake === undefined || run.stepBrake > 0) && (run.flies === undefined || run.flies > 0) && (run.armPaths === undefined || run.armPaths > 0) && (run.elbowSwing === undefined || run.elbowSwing > 0) && early > 0 && early < 0.5 && wait >= 0 && paceMost >= 0 && leanMost >= 0 && short >= 0 && short <= 1;
+    && (run.travels === undefined || run.travels > 0 && run.travels <= 1) && (run.stepBrake === undefined || run.stepBrake > 0) && (run.flies === undefined || run.flies > 0) && (run.armPaths === undefined || run.armPaths > 0) && (run.elbowSwing === undefined || run.elbowSwing > 0) && (run.ankleBear === undefined || Number.isFinite(run.ankleBear)) && early > 0 && early < 0.5 && wait >= 0 && paceMost >= 0 && leanMost >= 0 && short >= 0 && short <= 1;
 }
 
 /** A clip's cycle as `research/skills/locomotion/walk-run/run-cycle.mjs` writes it (`assets/skills/locomotion/cycle-run/run-cycle.json`): its leg's three series and when its sole leaves. */
@@ -521,7 +527,7 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
       // The leg on the stance side: knee and ankle on the cycle; its hip holds the pelvis while its sole bears.
       at(os);
       drive(st.names.knee, st.knee, angle("knee") - st.bind.knee + (bearing ? p.kneeAdd : 0) + steer.stanceKnee, p.stance, rate("knee"));
-      drive(st.names.ankle[0], st.ankle[0], angle("ankle") - st.bind.ankle + p.ankleAdd + steer.stanceAnkle, p.ankle, rate("ankle"));
+      drive(st.names.ankle[0], st.ankle[0], angle("ankle") - st.bind.ankle + p.ankleAdd + (bearing ? p.ankleBear ?? 0 : 0) + steer.stanceAnkle, p.ankle, rate("ankle"));
       drive(st.names.ankle[1], st.ankle[1], p.cvAnkleSide * across * out + steer.stanceRoll, p.ankle);
       if (bearing) {
         const asked = p.lean - Math.max(-p.leanMost, Math.min(p.leanMost, p.leanGain * error)) + steer.lean, lean = asked - (p.pitchLean ?? 0) * tipped;
