@@ -6,6 +6,8 @@ import { type ColliderShape, type Contact, type ContactMaterial, type ContactMan
   type PhysicsEngine, type PhysicsOptions, type PhysicsWorld, type Pose, type SegmentBody } from "./engine.ts";
 import { sin, cos, hypot } from "../math/real.ts";
 import { turnAboutToRef } from "../math/turn.ts";
+import { readSave, restorePoses, WorldMakeup, writeSave, type SavedWorld } from "./rapier-save.ts";
+import { ShapeChanges } from "./rapier-shape.ts";
 
 /**
  * **The core's physics engine: Rapier**, the SIMD build of its WebAssembly (`@dimforge/rapier3d-simd-compat`,
@@ -26,9 +28,10 @@ import { turnAboutToRef } from "../math/turn.ts";
  * a load (`rebinds`, `joints`), each link's joint checked to be of its type between its bodies. The poses
  * are in it because Rapier holds a pose in single precision: a pose the solver has written is its
  * body's, and a pose before its first step is as it was built, in double. A save names the world it
- * was made in by a digest of what the world holds as it was asked for (`worldDigest`): the snapshot
- * carries its own shapes, frictions and joints, so a save loaded into a world built otherwise would
- * bring back the other world's, and is refused.
+ * was made in by a digest of what the world holds as it was asked for (`WorldMakeup.digest`): the
+ * snapshot carries its own shapes, frictions and joints, so a save loaded into a world built
+ * otherwise would bring back the other world's, and is refused. The save's layout and a load's
+ * checks are `rapier-save.ts`'s.
  */
 type Rapier = typeof RAPIER;
 
@@ -76,31 +79,6 @@ const SOLVER = {
 
 /** More shapes than any body has: what orders a contact's pairs by this body's shape, then the other's. A numeric setting. */
 const SHAPES_MOST = 65536;
-/**
- * How far apart, m, two shapes' bounding spheres stand beyond their radii for an overlap test of
- * them to be skipped as one that cannot meet: a margin over the single precision Rapier holds a
- * shape in. A numeric setting.
- */
-const SHAPE_TEST_MARGIN = 0.01;
-/** A body's saved numbers: its position, turn and its place among the next step's force resets. */
-const SAVED_BODY = 8;
-
-/** A save's header, in doubles: its version (`SAVE_VERSION`), the body count, the grip count, the anatomical joint count and the world's digest. */
-const HEADER = 5;
-const SAVE_VERSION = -6;
-
-/** A 53-bit digest of `text` (cyrb53): exact in a double, and the same in every engine. */
-function digest(text: string): number {
-  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
-  for (let i = 0; i < text.length; i++) {
-    const c = text.charCodeAt(i);
-    h1 = Math.imul(h1 ^ c, 2654435761);
-    h2 = Math.imul(h2 ^ c, 1597334677);
-  }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
-}
 
 /** A contact read that finds nothing: one list, never written. */
 const NONE: readonly never[] = Object.freeze([]);
@@ -122,7 +100,7 @@ const MOTOR = 7;
 /** The kinds of motor command `jointSetMotors` takes. */
 const MOTOR_KIND = { velocity: 0, bounded: 1, spring: 2 } as const;
 /** A Rapier body: the contract's, and Rapier's own for a probe of Rapier (`research/rapier-probe.mjs`). */
-interface RapierBody extends SegmentBody {
+export interface RapierBody extends SegmentBody {
   /** Rapier's own body: a velocity written to it is read from the next step on (`linearVelocityToRef`). */
   readonly rigid: RAPIER.RigidBody;
 }
@@ -137,7 +115,7 @@ interface RapierJoint extends EngineJoint {
  * bodies, its impulse joint's type and handle while attached, and whether its pair is still kept
  * from colliding after a release, until their shapes clear one another.
  */
-interface Link { readonly parent: RapierBody; readonly child: RapierBody; readonly type: RAPIER.JointType; handle: number | null; suppressed: boolean }
+export interface Link { readonly parent: RapierBody; readonly child: RapierBody; readonly type: RAPIER.JointType; handle: number | null; suppressed: boolean }
 
 /** Whether `link`'s pair is kept from colliding: while attached, and after a release until its shapes clear. */
 const excluded = (link: Link): boolean => link.handle !== null || link.suppressed;
@@ -518,58 +496,21 @@ export function createRapierPhysics(R: Rapier, { hz, gravity }: PhysicsOptions, 
     }
   };
 
-  /** Each shape a body's collider has been asked whether it can take (`canChangeShape`), made once. */
-  const asked = new WeakMap<ColliderShape, RAPIER.ColliderDesc>();
-  /** Each Rapier shape's bounding radius about its own origin, m, found once; null for a kind not bounded here. */
-  const bounds = new WeakMap<RAPIER.Shape, number | null>();
-  const boundOf = (shape: RAPIER.Shape): number | null => {
-    let radius = bounds.get(shape);
-    if (radius !== undefined) return radius;
-    switch (shape.type) {
-      case R.ShapeType.Ball: radius = (shape as RAPIER.Ball).radius; break;
-      case R.ShapeType.Capsule: { const capsule = shape as RAPIER.Capsule; radius = capsule.halfHeight + capsule.radius; break; }
-      case R.ShapeType.Cuboid: { const h = (shape as RAPIER.Cuboid).halfExtents; radius = Math.sqrt(h.x * h.x + h.y * h.y + h.z * h.z); break; }
-      case R.ShapeType.ConvexPolyhedron: {
-        const v = (shape as RAPIER.ConvexPolyhedron).vertices;
-        let most = 0;
-        for (let i = 0; i + 2 < v.length; i += 3) most = Math.max(most, v[i]! * v[i]! + v[i + 1]! * v[i + 1]! + v[i + 2]! * v[i + 2]!);
-        radius = Math.sqrt(most);
-        break;
-      }
-      default: radius = null;
-    }
-    bounds.set(shape, radius);
-    return radius;
-  };
-
-  /**
-   * What the world holds, each as it was asked for, in the order made: every body's shapes, mass and
-   * materials, every joint's frames and every grip slot by the bodies they join, every fixed
-   * collider. A save names its world by their digest (`worldDigest`). A hand's shape changed, a mass
-   * set or a grip taken after a body is made is state, not how the world was built.
-   */
-  const made = {
-    bodies: new Map<RapierBody, string>(),
-    joints: new Map<object, { readonly parent: RapierBody; readonly child: RapierBody; readonly asked: string }>(),
-    grips: new Map<object, { readonly parent: RapierBody; readonly child: RapierBody }>(),
-    fixed: new Map<number, string>(),
-  };
-  let named: number | null = null;
-  const worldDigest = () => {
-    if (named !== null) return named;
-    const order = [...made.bodies.keys()], at = (body: RapierBody) => order.indexOf(body);
-    return named = digest([revision, JSON.stringify({ gravity: g, hz }), ...made.bodies.values(),
-      ...[...made.joints.values()].map(({ parent, child, asked }) => `joint ${at(parent)} ${at(child)} ${asked}`),
-      ...[...made.grips.values()].map(({ parent, child }) => `grip ${at(parent)} ${at(child)}`),
-      ...made.fixed.values()].join("\n"));
-  };
+  /** Whether a body's collider can take another shape where it is (`SegmentBody.canChangeShape`). */
+  const shapeChanges = new ShapeChanges(R, colliderOf);
+  /** What the world holds, as it was asked for: a save names its world by its digest. */
+  const makeup = new WorldMakeup(revision, { gravity: g, hz });
+  /** The world as a save reads it now: a load replaces Rapier's world, so it is made at each save and load. */
+  const savedWorld = (): SavedWorld => ({
+    raw, bodies, grips, joints: jointSlots, forced, digest: makeup.digest(), coordinateAngularLimits, pointContactFriction,
+  });
 
   /** A collider with no body: fixed in the world, under the contract's contact. */
   const fixed = (desc: RAPIER.ColliderDesc, asked: unknown): FixedCollider => {
     const handle = raw.createCollider(contact(desc)).handle;
-    made.fixed.set(handle, JSON.stringify(["fixed", asked])); named = null;
+    makeup.addFixed(handle, ["fixed", asked]);
     let gone = false;
-    return { id: handle, dispose() { if (gone || freed) return; gone = true; made.fixed.delete(handle); named = null; raw.removeCollider(raw.getCollider(handle), false); } };
+    return { id: handle, dispose() { if (gone || freed) return; gone = true; makeup.removeFixed(handle); raw.removeCollider(raw.getCollider(handle), false); } };
   };
   /** Every body's pose from its body, and its velocities as read at this moment, out of Rapier in one call. */
   const writePoses = () => {
@@ -589,73 +530,13 @@ export function createRapierPhysics(R: Rapier, { hz, gravity }: PhysicsOptions, 
     engine: profileName(coordinateAngularLimits, pointContactFriction), revision, rapier: R, get raw() { setMotors(); return raw; }, gravity: g,
     save() {
       setMotors();
-      // Rapier's snapshot follows the header, body poses and pending-force resets, and each link's handle and release exclusion, grips then
-      // joints: the solver holds a pose in single precision, and a pose before its first step is as it was built.
-      const links = [...grips, ...jointSlots];
-      const forceOrder = new Map([...forced].map((body, i) => [body, i + 1]));
-      const snapshot = raw.takeSnapshot(), poses = new Float64Array(HEADER + SAVED_BODY * bodies.size + 2 * links.length);
-      poses[0] = SAVE_VERSION; poses[1] = bodies.size; poses[2] = grips.length; poses[3] = jointSlots.length; poses[4] = worldDigest();
-      let k = HEADER;
-      for (const body of bodies) {
-        const { pose } = body;
-        const p = pose.position, q = pose.rotation;
-        poses[k++] = p.x; poses[k++] = p.y; poses[k++] = p.z;
-        poses[k++] = q.x; poses[k++] = q.y; poses[k++] = q.z; poses[k++] = q.w;
-        poses[k++] = forceOrder.get(body) ?? 0;
-      }
-      for (const link of links) poses[k++] = link.handle ?? -1;
-      for (const link of links) poses[k++] = link.suppressed ? 1 : 0;
-      const bytes = new Uint8Array(poses.byteLength + snapshot.length);
-      bytes.set(new Uint8Array(poses.buffer));
-      bytes.set(snapshot, poses.byteLength);
-      return bytes;
+      return writeSave(savedWorld());
     },
     load(bytes) {
       // Compatibility is checked before pending motor commands reach the solver.
-      const header = bytes.length >= 8 * HEADER ? new Float64Array(bytes.slice(0, 8 * HEADER).buffer) : [];
-      const count = header[1] ?? NaN, gripCount = header[2] ?? NaN, jointCount = header[3] ?? NaN;
-      if (header[0]! < 0 && header[0]! > SAVE_VERSION) throw new Error("that save is in an older format: make it again");
-      if (header[0] === SAVE_VERSION && header[4] !== worldDigest()) throw new Error("that save has other bodies, joints or colliders, or a different physics configuration: it was made in a world built otherwise");
-      const isCount = (n: number): boolean => Number.isInteger(n) && n >= 0;
-      const links = [...grips, ...jointSlots], linkCount = gripCount + jointCount, head = 8 * (HEADER + SAVED_BODY * count + 2 * linkCount);
-      const next = header[0] === SAVE_VERSION && isCount(count) && isCount(gripCount) && isCount(jointCount)
-        && head < bytes.length ? R.World.restoreSnapshot(bytes.subarray(head)) : null;
-      if (!next) throw new Error("these bytes are not a Rapier world");
-      const bodyData = new Float64Array(bytes.slice(8 * HEADER, 8 * (HEADER + SAVED_BODY * count)).buffer);
-      const linkData = new Float64Array(bytes.slice(8 * (HEADER + SAVED_BODY * count), head).buffer);
-      const handles = linkData.subarray(0, linkCount), suppressed = linkData.subarray(linkCount);
-      const restored = [...handles].filter((h) => h !== -1);
-      // Every impulse joint the save holds is one of its links, of the type the link was made with, between its two bodies.
-      let same = next.bodies.len() === raw.bodies.len() && next.colliders.len() === raw.colliders.len()
-        && next.integrationParameters.coordinateAngularLimits === coordinateAngularLimits
-        && next.integrationParameters.pointContactFriction === pointContactFriction
-        && count === bodies.size && gripCount === grips.length && jointCount === jointSlots.length
-        && new Set(restored).size === restored.length && next.impulseJoints.len() === restored.length;
-      const pending: RapierBody[] = [];
-      let bodyIndex = 0;
-      for (const body of bodies) {
-        const order = bodyData[bodyIndex++ * SAVED_BODY + SAVED_BODY - 1]!;
-        if (!Number.isInteger(order) || order < 0 || order > count || (order > 0 && pending[order - 1] !== undefined)) { same = false; break; }
-        if (order > 0) pending[order - 1] = body;
-      }
-      for (let i = 0; same && i < pending.length; i++) same &&= pending[i] !== undefined;
-      // Rapier's own set reads a handle whole; its JavaScript set reads the index alone, and takes a body made in a removed one's place for it.
-      for (const body of bodies) same &&= next.bodies.raw.contains(body.rigid.handle);
-      for (let i = 0; same && i < links.length; i++) {
-        const handle = handles[i]!, link = links[i]!;
-        same &&= (suppressed[i] === 0 || suppressed[i] === 1) && (handle === -1 || suppressed[i] === 0);
-        if (handle === -1) continue;
-        same &&= next.impulseJoints.raw.contains(handle);
-        if (same) {
-          const joint = next.getImpulseJoint(handle);
-          same &&= joint.type() === link.type
-            && joint.body1().handle === link.parent.rigid.handle && joint.body2().handle === link.child.rigid.handle;
-        }
-      }
-      if (!same) {
-        next.free();
-        throw new Error("that save has other bodies, joints or colliders, or a different physics configuration");
-      }
+      const read = readSave(R, bytes, savedWorld());
+      const { next, handles, suppressed, pending } = read;
+      const links = [...grips, ...jointSlots];
       setMotors();
       raw.free();
       raw = next;
@@ -670,13 +551,7 @@ export function createRapierPhysics(R: Rapier, { hz, gravity }: PhysicsOptions, 
       // Reset exactly the pending bodies in request order, including an explicit zero ask.
       forced.clear();
       for (const body of pending) forced.add(body);
-      let k = 0;
-      for (const body of bodies) {
-        const { pose } = body;
-        pose.position.set(bodyData[k++]!, bodyData[k++]!, bodyData[k++]!);
-        pose.rotation.set(bodyData[k++]!, bodyData[k++]!, bodyData[k++]!, bodyData[k++]!);
-        k++;
-      }
+      restorePoses(read, bodies);
     },
     addBody(pose, shapes, mass, { ccd = false, materials: givenMaterials = [] } = {}) {
       if (typeof ccd !== "boolean") throw new Error("CCD must be a boolean");
@@ -737,35 +612,10 @@ export function createRapierPhysics(R: Rapier, { hz, gravity }: PhysicsOptions, 
         canChangeShape(k, shape) {
           const handle = colliders[k];
           if (handle === undefined) throw new Error("unknown collider index");
-          let desc = asked.get(shape);
-          if (!desc) asked.set(shape, desc = colliderOf(shape));
-          const position = new Vector3(desc.translation.x, desc.translation.y, desc.translation.z);
-          const rotation = new Quaternion(desc.rotation.x, desc.rotation.y, desc.rotation.z, desc.rotation.w);
-          const currentTurn = rigid.rotation(), turn = new Quaternion(currentTurn.x, currentTurn.y, currentTurn.z, currentTurn.w);
-          position.applyRotationQuaternionToRef(turn, position);
-          const origin = rigid.translation(); position.addInPlaceFromFloats(origin.x, origin.y, origin.z);
-          turn.multiplyToRef(rotation, rotation);
-          const reach = boundOf(desc.shape);
-          let clear = true;
-          // The new shape as the engine tests it, made at the first test and let go after the last: made, a hull is its whole hull.
-          let tested = null as { shape: ReturnType<RAPIER.Shape["intoRaw"]>; at: ReturnType<typeof RAPIER.VectorOps.intoRaw>; turn: ReturnType<typeof RAPIER.RotationOps.intoRaw> } | null;
-          try {
-            raw.colliders.forEach(other => {
-              if (!clear || bodyOf(other.handle) === body || other.isSensor()
-                || hooks.filterContactPair(handle, other.handle, rigid.handle, other.parent()?.handle ?? 0) === null) return;
-              // Shapes whose bounding spheres stand apart cannot meet, so only those near are tested.
-              const theirs = boundOf(other.shape);
-              if (reach !== null && theirs !== null) {
-                const at = other.translation(), dx = at.x - position.x, dy = at.y - position.y, dz = at.z - position.z, apart = reach + theirs + SHAPE_TEST_MARGIN;
-                if (dx * dx + dy * dy + dz * dz > apart * apart) return;
-              }
-              tested ??= { shape: desc.shape.intoRaw(), at: R.VectorOps.intoRaw(position), turn: R.RotationOps.intoRaw(rotation) };
-              if (raw.colliders.raw.coIntersectsShape(other.handle, tested.shape, tested.at, tested.turn)) clear = false;
-            });
-          } finally {
-            if (tested) { tested.shape.free(); tested.at.free(); tested.turn.free(); }
-          }
-          return clear;
+          // What the new shape is not tested against: the body's own colliders, a sensor, a pair kept from colliding.
+          const passes = (other: RAPIER.Collider): boolean => bodyOf(other.handle) === body || other.isSensor()
+            || hooks.filterContactPair(handle, other.handle, rigid.handle, other.parent()?.handle ?? 0) === null;
+          return shapeChanges.clear(raw, rigid, shape, passes);
         },
         changeShape(k, shape) {
           const handle = colliders[k];
@@ -790,7 +640,7 @@ export function createRapierPhysics(R: Rapier, { hz, gravity }: PhysicsOptions, 
         },
       };
       bodies.add(body);
-      made.bodies.set(body, JSON.stringify(["body", shapes, mass, ccd, preparedMaterials])); named = null;
+      makeup.addBody(body, ["body", shapes, mass, ccd, preparedMaterials]);
       for (const collider of colliders) owners.body[ownerAt(collider)] = body;
       rebinds.set(body, () => { rigid = raw.getRigidBody(handle); });
       colliderHandles.set(body, colliders);
@@ -811,7 +661,7 @@ export function createRapierPhysics(R: Rapier, { hz, gravity }: PhysicsOptions, 
       const locked = M.LinX | M.LinY | M.LinZ | (n < 2 ? M.AngY : 0) | (n < 3 ? M.AngZ : 0);
       const data = R.JointData.generic(xyz(frames.anchorParent), xyz(frames.anchorChild), { x: 1, y: 0, z: 0 }, locked);
       const joint = raw.createImpulseJoint(data, parent.rigid, child.rigid, true);
-      made.joints.set(joint, { parent, child, asked: JSON.stringify(frames) }); named = null;
+      makeup.addJoint(joint, parent, child, frames);
       joint.setLocalFrame1(xyz(frames.anchorParent), xyzw(frames.frameParent));
       joint.setLocalFrame2(xyz(frames.anchorChild), xyzw(frames.frameChild));
       joint.setContactsEnabled(false);
@@ -879,7 +729,7 @@ export function createRapierPhysics(R: Rapier, { hz, gravity }: PhysicsOptions, 
         throw new Error("invalid grip frame");
       }
       const slot: Link = { parent, child, type: R.JointType.Fixed, handle: null, suppressed: false };
-      made.grips.set(slot, { parent, child }); named = null;
+      makeup.addGrip(slot, parent, child);
       enableFilter(parent); enableFilter(child, true);
       grips.push(slot);
       return {
@@ -919,7 +769,7 @@ export function createRapierPhysics(R: Rapier, { hz, gravity }: PhysicsOptions, 
           slot.suppressed = false;
           const index = grips.indexOf(slot);
           if (index >= 0) grips.splice(index, 1);
-          made.grips.delete(slot); named = null;
+          makeup.removeGrip(slot);
         },
       };
     },
@@ -980,10 +830,7 @@ export function createRapierPhysics(R: Rapier, { hz, gravity }: PhysicsOptions, 
       listed = null; contactsFresh = false;
       velocities.delete(body);
       slotOf.delete(body);
-      made.bodies.delete(body);
-      for (const [key, { parent, child }] of made.joints) if (parent === body || child === body) made.joints.delete(key);
-      for (const [key, { parent, child }] of made.grips) if (parent === body || child === body) made.grips.delete(key);
-      named = null;
+      makeup.removeBody(body);
       for (const handle of colliderHandles.get(body)!) { const at = ownerAt(handle); owners.body[at] = undefined; owners.generation[at] = -1; }
       colliderHandles.delete(body);
       forced.delete(body);

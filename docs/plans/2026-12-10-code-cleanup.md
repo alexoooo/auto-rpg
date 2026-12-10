@@ -736,8 +736,13 @@ taken is proved by the hub's route H.3: kept rows played again, no digest moved.
   the page does is written as a list in `.tmp/cleanup/` (each control, each panel, the mind
   editor, a link opened, a fight recorded and played back) and walked headless before and
   after.
-- [ ] **7.3 Rapier's cold code leaves the closure** (`src/core/physics/rapier.ts`): the save's
+- [x] **7.3 Rapier's cold code leaves the closure** (`src/core/physics/rapier.ts`): the save's
   checks and `canChangeShape` become modules beside it. The contact loop stays as it is.
+
+  *Landed.* `rapier-save.ts` has the save's layout, `WorldMakeup` (what the world holds and its
+  digest), `writeSave`, `readSave` (a load's checks, which leave the world untouched where they
+  refuse) and `restorePoses`. `rapier-shape.ts` has `ShapeChanges`. `rapier.ts` is 150 lines
+  shorter and exports `RapierBody` and `Link` for the two to read.
 
 ## 8. The stance and the motor's insides
 

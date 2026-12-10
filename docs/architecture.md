@@ -113,7 +113,9 @@ whole-world save and in-place load, refused by a world built otherwise.
   that imports one. A new engine runs the core's tests by `CORE_ENGINE=<name> npm test`; how
   Rapier was chosen: [the bake-off's report](../research/physics-bakeoff/REPORT.md).
 - `rapier.ts` implements it, its wasm loaded once a realm (`rapierModule`), its solver
-  conditioning named `SOLVER`.
+  conditioning named `SOLVER`. Beside it are what a step does not run: a save's layout, the
+  digest that names the world it was made in and a load's checks (`rapier-save.ts`), and
+  whether a collider can take another shape where it is (`rapier-shape.ts`).
 
 ## Motor control
 
