@@ -1,0 +1,684 @@
+# Cleaning up the code
+
+**Begun 2026-12-10.** The owner: "my goal is to have a clean architecture with high quality code,
+where things are done in a simple and general way"; "the only reason to sacrifice code readability
+is for hot-path performance, for example reducing or eliminating gc pressure in the game loop (Mind
+and elsewhere)"; "i want you to examine the key abstractions of this game, so far I've looked at
+Mind and I think it's in an OK state"; and of `commandedMind`: "what it does and what it returns
+looks more like a de-obfuscation challange that what I would normally think of as \"code\"".
+
+*Status: nothing begun. The audit was read at `eba194bc1`, and this plan was then read by three
+fresh sessions told to refute it. What they refuted is taken out or made a "read first".*
+
+## What the audit found
+
+Five read-only readings, one a layer, on 2026-12-10. The layering holds and the data at the edges
+is good: `Mind`, `src/core/state.ts`, the engine contract, `Quantity`, `BodySpec`, `Rulebook`,
+`Intent` and the action records, the Option Mind's five ideas and its small contract types, the
+evaluation loop (`playCase`, rows), the worker `Stage`, the registries. The trouble is at the
+seams between layers, and it is the same six things each time:
+
+1. **A call order in place of a value.** An interface of one-verb methods that are only right in
+   one order, with flags that remember who called what: `CommandLayers` (eleven verbs and
+   `state.felt`), the motor's setters then `control`, `Option.aim`, the support's `walks`,
+   `carries`, `tick`, `lay`.
+2. **One idea in several forms.** A command is a `BodyCommand` and also the motor's setters; a
+   motor's capabilities are said three ways; four strike families each keep their actions'
+   instances by hand; `TeamBout` copies `Duel`; a setting of a part is declared five times.
+3. **A whole module in one closure.** `commandLayers` (200 lines), `driveMuscles`,
+   `createRapierPhysics` (870), `straightTechnique` (240), `readStrike` (330), `bootArena` (840).
+   Their types are `ReturnType<typeof …>`, 99 times in `src`.
+4. **Objects put together by grafting and sniffing.** `Object.assign` onto another object, a
+   literal of closures that forward to a class, a member looked for to learn a kind
+   (`made.body`, `"view" in body`, `Locomotion`'s nine optionals), 128 `as unknown as` in `src`.
+5. **An experiment's field in the thing every kind shares.** `DuelRecipe`'s optional fields, the
+   straight drive's flags, the strike rungs, the biped stance's types standing for any motor.
+6. **Dense text.** About 4,000 of 94,000 lines of `src` are over 140 characters; several
+   statements and several declarations share a line; `held` means six things; names are bare
+   participles (`seated`, `made`, `given`, `took`); comments say how things relate and not what
+   the thing is.
+
+Performance pays for almost none of it. The numerics of the solve, Rapier's contact arrays, the
+flat sense frames and the rise tables are dense for a reason and stay.
+
+## What every step keeps
+
+- **No step changes what the game computes.** Each is proved by the fingerprint: read before the
+  step's first edit, compared after.
+
+  ```powershell
+  node scripts/fingerprint.mjs --json .tmp/cleanup/before.json
+  npm run check
+  npm test
+  node scripts/fingerprint.mjs --compare .tmp/cleanup/before.json
+  ```
+
+  `--compare` fails on a pose. It names a case whose saved state changed shape ("reshaped")
+  without failing: a step says which cases it means to reshape, and no other is named. A step
+  that moves what a Mind or a skill remembers adds `--relay 127`. A step that moves what a Mind
+  reads to price a fight adds the inventory (`node scripts/inventory.mjs --json` before,
+  `--compare` after, no row moved). A step that changes what a config resolves to adds
+  `npm run build` and a headless look at the Arena with the mind editor open. A step in the
+  step's dear path keeps the allocation ceilings (`tests/core-step-cost.test.mjs`).
+- **The fingerprint's sample plays no crowd fight, no tape or replay, no mind run apart and no
+  Crypt save.** A step that touches one of those adds its case to the fingerprint first, in a
+  commit of its own, or names the test that covers it.
+- **A step that cannot be made without moving a pose is not made here.** It is written under
+  [left out](#left-out) with the case it moved.
+- **What is kept on disk keeps its shape**, because kept things are found by it:
+  - a recipe (`DuelRecipe`) is in every bout case's key (`src/evaluation/run.ts`) and in a
+    save's identity: reshaped, about 14,500 kept rows (`.cache/evaluations`) are no longer
+    found and every bank save (`.cache/bank`, 2.6 GB) is refused;
+  - a skill's record under `assets/skills/` is in the key of every case its body plays;
+  - a row's kept numbers (`played.kept`) are in its digest.
+- **A step that reshapes what a body's save holds says so.** `Duel.load` refuses a save whose
+  body's memory is not shaped as the loading bout's, so the banks are played again. Steps 1.5
+  and 8.1 do; they land in one run. *Read first, at the first of them*: what the hub does with
+  a bank whose saves are refused (`hub/fights.mjs`). If it does not bank again by itself, the
+  step waits for the hub's part below.
+- **A piece of state that moves keeps its path where it can.** Research scripts read saved
+  state by path (`state.mind.layers.motor…` in `research/skills/locomotion/` and
+  `research/step-time.mjs`), and a grep for a name does not find them.
+- **`Mind` and `MindHandle` stay as they are** (`src/minds/mind.ts`): the owner has read them.
+- **Nothing a person can pick, and nothing measured or collected, is removed.** Dead code (an
+  export with no importer) is.
+- **No flag, cast, optional parameter or second copy is added** to get a step through
+  ([the code recipe](../recipes/code.md#what-a-change-does-not-add)). The old form is deleted in
+  the commit that lands the new one.
+- **`research/`, `scripts/` and `tests/` are `.mjs` and the type check does not read them.** A
+  step that renames or reshapes anything greps all three for the old name and mends each use.
+- **A step's "read first" comes first.** The claim it rests on was read and not proved; the step
+  proves it, or is dropped and why is written here.
+
+## Beside the hub's work
+
+This plan develops no skill and no Mind, so it is no change of a hub task. It does move the code
+the hub measures, and the hub has one code for every task: the content of every file its look and
+its fights read (`repository`, `hub/code.mjs`; "a commit moves every task's code",
+`hub/recipe.mjs`). Nearly all of `src` outside the pages is among them. So a commit of this plan:
+
+- drops the judgement of a change waiting to be measured ("not judged, the code moved past it");
+- begins again a measure under way;
+- has each open task measured again when it is next read, a look and, for a task ready to tune,
+  about an hour of fights, and the move judged as a change (`by: "moved"`, in the name of
+  whoever holds the task). If that reads short of the task's best, the task's next line tells
+  its worker to go back to its best code by `git revert`.
+
+Four tasks are open on 2026-12-10: `man-stance-walk-strides`, `man-stance-upright` and
+`man-walk-run-its-way` on this machine's hub, and `man-low-kick-front` on the laptop's
+(`ao-d2`), which this machine's hub does not show.
+
+So, until [the hub's part](#the-hubs-part) is in:
+
+- **Edits are made in a tree of their own** (`git worktree add --detach .tmp/cleanup/tree`;
+  [the traps](../traps.md) on worktrees read first), never in the main checkout: a file changed
+  and not committed there stops every measure (`unclean`, `hub/skill.mjs`).
+- **A stage reaches main as one run of commits**, rebased onto main's head in the tree and taken
+  by main with `git merge --ff-only`, at the moment the hub's own instruction gives its workers:
+  when no task is being measured or a measure has just begun, and no task is at `measure` with
+  a change waiting, a probe, a tune or a run under way. That is read from the running hub
+  (`GET /tasks`, port 5190) or from `hub/log.jsonl`. No second hub is started to ask: a hub
+  takes up its searches and writes as it starts.
+- **A stage that rewrites a file a task's worker is changing waits for that task**, and another
+  stage is done meanwhile: stage 8 and step 3.4 for the stance's and the walk's tasks, the kick
+  in step 3.1 for the low kick's.
+- **After a stage lands, each open task's next line is read.** A move the hub tells apart from
+  its baseline means the stage changed the game: the stage is reverted and the cause found. A
+  move told apart by chance alone is said on the task (`report`), so that no worker reverts
+  the stage to get back to its best.
+
+## Order
+
+Stage 0, then the hub's part, then the stages in number order, a stage held by an open task
+skipped and come back to. Within a stage the steps are in order, each landable alone. Stages 5 to
+7 depend on none of 1 to 4. Each stage ends with the plain-source pass on the folders it touched
+(stage 9's rules).
+
+[Deciding apart](2026-12-09-deciding-apart.md) works in the same class (`CommandingMind`) and the
+same queue (`CommandLayers.decided`, `take`); its step 1 splits the same Mind state steps 1.1 and
+1.4 touch, and its step 2 names `CommandLayers.forget`, which 1.4 renames. Its boxes are all open.
+Whichever of the two reaches `commanding-mind.ts` second reads the other's commits first and
+mends this paragraph or that plan's step.
+
+## 0. Rules and openers
+
+- [ ] **The rules the audit's six break, in [the code recipe](../recipes/code.md#code)**, so that
+  what is cleaned stays clean. Each in one sentence, with the example this plan removes:
+  - What a function makes is one named thing: a class, or a plain record with a declared
+    interface. Not a literal of closures that forward to a class made a line above
+    (`commandedMind`), and not `ReturnType<typeof …>`.
+  - An object is not widened by `Object.assign`, a spread with getters, or a cast, and a kind is
+    not learnt by looking for a member (`"view" in body`). What one kind has and another has not
+    is a required field that is null where it has none.
+  - Where calls are only right in one order, the order is written once, in one caller, and each
+    call does one job. A flag that remembers which call came first is state with a name and a
+    comment that says who sets it and who clears it.
+  - A closure over more than a screen of locals is a class or several functions, each named for
+    its one job.
+  - One statement a line, one name a declaration, a line at most 140 characters, a function's
+    parameters as named fields past three (already a rule). The step's dear path may keep
+    scalars, and says so.
+  - A name says what the thing is: a function a verb and its object (`createScriptedMind`), a
+    value a noun. One word has one meaning in a layer.
+  - A comment says first what the thing is, in a short sentence, as the comments of
+    `src/minds/mind.ts` do.
+- [ ] **`scoped` and `scopedAsync`, beside `constructionScope`** (`src/core/construction.ts`).
+  Sixteen places make a scope and write `let complete = false; try { … } finally { if
+  (!complete) scope.dispose(); }` around it (`grep -rn "constructionScope()" src`). Nine of them
+  await inside the try, and seven return a refusal from inside it, which disposes the scope
+  today. So there are two, and a refusal disposes:
+
+  ```ts
+  /**
+   * Runs `make` with a scope that owns what it builds.
+   * If `make` throws or answers with a refusal, everything the scope owns is disposed.
+   * Otherwise the scope belongs to what was made, which disposes it later.
+   */
+  export function scoped<T>(make: (scope: ConstructionScope) => T): T {
+    const scope = constructionScope();
+    let kept = false;
+    try {
+      const result = make(scope);
+      kept = !isRefused(result);
+      return result;
+    } finally {
+      if (!kept) scope.dispose();
+    }
+  }
+
+  /** `scoped` for a maker that awaits: the scope is kept only once the promise has an answer that is no refusal. */
+  export async function scopedAsync<T>(make: (scope: ConstructionScope) => Promise<T>): Promise<T> {
+    const scope = constructionScope();
+    let kept = false;
+    try {
+      const result = await make(scope);
+      kept = !isRefused(result);
+      return result;
+    } finally {
+      if (!kept) scope.dispose();
+    }
+  }
+  ```
+
+  `ConstructionScope` is the declared interface of what `constructionScope` returns; `isRefused`
+  is `src/core/refusal.ts`'s. A site whose `finally` does more than dispose its scope
+  (`src/app/browser/lab/main.ts`) keeps its own. The four places that write the same flag over
+  something that is no scope (`duel-stage.ts`, `mirrorDriven`, `apart.ts`,
+  `src/app/node/minds.ts`) are not touched. The fingerprint sees neither a failed build nor a
+  refusal: `tests/layer-lifetimes.test.mjs` gets a case of each, a maker that throws, one that
+  refuses and one that rejects, each leaving nothing undisposed.
+- [ ] **Dead code deleted**: `src/skills/strikes/shared/effector-strike.ts` (no importer in any
+  tracked file); `SegmentBody.engineMass`, `hullVertices` and `setMassProperties`
+  (`src/core/physics/engine.ts`, and their bodies in `rapier.ts`; no caller).
+- [ ] **The plain-source gate**: `scripts/plain-source.mjs`, a scan of the parsed source like
+  `scripts/hand-set.mjs` (`@babel/parser`), held by a test in `tests/core-boundary.test.mjs`.
+  In each folder of its list it refuses a line over 140 characters, two statements on one line,
+  a declaration of two names, `ReturnType<typeof` and `as unknown as`. A file of dense numerics
+  or tables this plan keeps is named in the gate with why. Its list is empty now; a folder
+  joins it in the commit that cleans it and never leaves. Its test feeds it one of each fault,
+  spelt as `src` spells them, and sees each refused.
+
+## The hub's part
+
+What the cleanup needs of the hub, built as the hub's own work (`hub/`, held by
+`tests/hub-skill.test.mjs`), each a route an agent calls and the hub runs within a budget.
+
+- [ ] **H.1 A move that moves no pose is not judged.** Reported with its commits
+  (`POST /refactors { by, from, to }`), the hub reads the fingerprint at both
+  (`scripts/fingerprint.mjs --json`, `--compare`), and plays each open task's look on the new
+  code. Where no pose moved and each look reads as its baseline's, trial for trial, each open
+  task's baseline and best are read as the new code's: no fights are played, nothing is judged
+  in anyone's name, and no next line tells a worker to go back. Where a pose or a look moved,
+  the report is refused with the cases, and the move is judged as any other. The fingerprint
+  and the gate join the referee's files (`REFEREE`). *Read first*: `measured` and `stepAt`
+  (`hub/skill.mjs`), `nextOf` (`hub/recipe.mjs`) and how a bank is found for a code
+  (`hub/fights.mjs`). If carrying a baseline to a new code takes more than one rule there and
+  its test, this step is dropped, the landing rules above stand, and why is written here.
+- [ ] **H.2 A route that reads the step's time** (`research/step-time.mjs`, which an agent's
+  shell is refused), on the commit named and the one before it: for step 4.1 and stage 8.
+- [ ] **H.3 A route that plays kept rows again** on the commit named and says which digests
+  moved (`npm run evaluate -- <id> <subject> --fresh`, refused to an agent's shell): for stage
+  6, whose readers the fingerprint plays one trial of.
+
+## 1. A body under a mind
+
+The seam `commandedMind` sits on. A body takes a mind through `embody`
+(`src/minds/seat/embodiment.ts`); a mind that commands its body does so through the command
+layers (`src/minds/motor-layers.ts`), the motor (`src/control/motor.ts`) and the delay lines
+(`src/core/bodies/command-delay.ts`).
+
+- [ ] **1.1 The scripted Mind is made plainly** (`src/minds/scripted-mind.ts`,
+  `commanding-mind.ts`). `CommandingMind` holds what every commanding Mind has: `name` (its
+  layers'), `body` (the body under its layers), `holder()` (`"nobody"` while its body is away,
+  else its name) and `dispose()`. `ScriptedMind` overrides `holder()` for its sub-minds and
+  keeps `drive`. One function in `commanding-mind.ts` gives any commanding Mind's handle, and
+  `isCommanding(handle)` is its predicate:
+
+  ```ts
+  /** The handle of a commanding Mind: the mind, and the body under its command layers. */
+  export interface CommandingHandle<M extends CommandingMind<unknown>> extends MindHandle<M> {
+    readonly body: Body;
+  }
+
+  export function createScriptedMind(own: OwnBody, options: LayerOptions, clock: Clock,
+    makers: readonly SubMindMaker[] = []): CommandingHandle<ScriptedMind> {
+    return scoped((scope) => {
+      const layers = scope.own(commandLayers<unknown>(own, options, clock));
+      const subs = makers.map((make) => scope.own(make(own, layers.view, clock, layers.body.afterPhysics)));
+      layers.firstLook();
+      return commandingHandle(new ScriptedMind(layers, subs), scope);
+    });
+  }
+  ```
+
+  `buildOptionMind` (`src/minds/option/assembly/build.ts`) makes its handle by the same
+  `commandingHandle`, its `holder` no longer written apart. In the classes, `thinks`, `acts`,
+  `gives` and `leaves` are named for what they do (`thinkOwnTurn`, `actOwnTurn`, `giveUpBody`);
+  `BodyDriver`'s function form is wrapped where it is registered, so `carried` and its cast go.
+  `HOST` and `NOBODY` stay numbers: they are saved. Checks add `--relay 127`.
+- [ ] **1.2 A commanded body is a declared thing** (`src/minds/seat/host.ts`, `hosted-body.ts`,
+  `physical-body.ts`). `PhysicalBody` gets `readonly commanded: Body | null`, set as it is made
+  from `isCommanding(handle)`. `commandedOver`, both `Object.assign` calls and the
+  `made.body ? … : …` cast go. `CommandedBody` is `PhysicalBody` with `commanded: Body`;
+  `HostedBody` adds `mind: ScriptedMind`. A use of `.view`, `.envelope`, `.afterPhysics` or
+  `.drive(…)` on one becomes `.commanded.view` and `.mind.drive(…)`: about 35 files, most of
+  them tests and research scripts. The four places that ask `"view" in body`
+  (`src/evaluation/back-step/read.ts`, `strike/read.ts`, `fall.ts`, `src/game/lab/actor.ts`)
+  ask `body.commanded !== null`; the last two still pass the type check if missed, and then the
+  fall's ground meter reads null and the Lab refuses every actor. `seated` is named `seatMind`.
+- [ ] **1.3 A motor takes a command** (`src/control/motor.ts`, `motor-part.ts`,
+  `whole-body-motor.ts`, `supported-motor.ts`, `quadruped/paw-motor.ts`):
+
+  ```ts
+  export interface MotorControl {
+    /** The goals it can carry out beside a posture and pushes. */
+    readonly carries: readonly MotorGoal[];
+    /** Reads the body as it stands, before its mind decides. */
+    read(): void;
+    /** Carries out `command` this step. Null keeps the goals of the last command. */
+    step(command: BodyCommand | null, control: BodyControl, dt: number): void;
+    /** Forgets every goal but the posture. */
+    reset(): void;
+    …
+  }
+
+  export interface MotorMaker {
+    readonly carries: readonly MotorGoal[];
+    make(body: { readonly built: ReadBody; readonly muscles: MuscleReading }, options: MotorOptions): MotorControl;
+    …
+  }
+  ```
+
+  The setters (`setPosture`, `setPushes`, `setPoints`, `setStance`, `setSupport`, `setPaths`,
+  `reach`, `release`) leave the interface; the motors keep them inside, with the diffing of
+  effector goals (`sameEffectorGoal`) `obey` does today. What is read of a motor (`effectors`,
+  `pointToRef`, `path`, `standing`, `supported`, `stance`) stays on `Carrying<G>` until step
+  8.2. `MotorOptions` is `{ seconds, posture, stance, assist }`, the assist null where a motor
+  is made with none today (`recovery/shared/staged/techniques.ts`, `righting-routes/…/routes.ts`),
+  and `routes.ts` no longer passes `clock.dt` as a servo's time. `MotorMaker.requirements` is
+  read from `carries`; `SUPPORT_REFERENCE` stays apart. A refusal's words stay as they are.
+  The setters' callers: `motor-layers.ts`, `src/skills/recovery/regain/regain/regain.ts`,
+  `recovery/shared/staged/regain.ts`, `recovery/righting-routes/righting-routes/routes.ts`,
+  `research/skills/recovery/witness/climb.mjs`. `regain.ts` sets a posture on some steps and
+  steps the motor on others: it keeps the posture it last asked in its own saved state.
+- [ ] **1.4 The command layers are named pieces** (`src/minds/motor-layers.ts`). With 1.3 in,
+  `obey` is the checks and a call. The 200-line closure becomes:
+  - `BodyViewReader`, a class (`src/control/body-view.ts`): what is built of the view, and
+    `read(time)` and `show(senses)`;
+  - `DecisionQueue<D>`, a class (`src/minds/decision-queue.ts`): `push`, `due`, `clear`;
+  - `checkCommand(command, motor)` (`src/control/body.ts`): the refusals `obey` throws, alone.
+
+  The order of the calls stays, since each writes what the next reads (`born` as a decision
+  comes due, `resumed` until the next is queued, `released` while another has the body, `held`
+  from the last command, and `felt`, a saved flag that `show` clears). What changes is where it
+  is written: `CommandLayers` keeps one call for each thing a step or a change of holder does,
+  and `CommandingMind`'s `act` and `think` are the one place their order is read. The state
+  keeps its paths (`layers.motor`, `layers.pending`).
+- [ ] **1.5 The muscles' and the configurations' delay is one line**
+  (`src/core/bodies/command-delay.ts`, `command-pipeline.ts`, `muscle/driver.ts`). The two
+  lines advance and reset together; each has its own ring and counter. The assist's line does
+  not: it stands still while the assist is off (`assist.ts`). *Read first*: a test in
+  `tests/minds/contract.test.mjs` that pins, at a world delay of 1, 2 and 3, the step on which
+  a decision's muscles, its assist and its configuration requests each reach the body, the
+  decision queue's wait (`own.delay`) and the rings' (`heldSteps`) counted apart. Then one ring
+  whose slot holds a step's activation, velocity and requests, made once; the assist joins it
+  only if the test shows its line can advance while it is off and apply the same. Reshapes a
+  body's save (see above).
+- [ ] **1.6 The muscle driver's reading is a type of its own**
+  (`src/core/bodies/muscle/driver.ts`). `MuscleReading` is an interface, which `MuscleDriver`
+  extends, not `Omit<MuscleDriver, …>`. `driveMuscles` becomes the joints' readings, the muscle
+  law (the per-channel loop as it is) and the body's level, three named pieces in the one
+  maker. Its options stay: `research/humanoid/posture/posture-trials.mjs` calls it on its
+  defaults. *Read first*: what `src/game/dungeon/run.ts` reads of `driver.dynamics` where the
+  game makes its drivers with `dynamics: false`.
+
+## 2. Loading a world
+
+- [ ] **A load is one function** (`src/core/world/world.ts`). `physics.load`, `loadState`,
+  `senses.show()` and `world.loaded()` are called in that order by `Duel.load`
+  (`src/game/arena/duel.ts`), `src/evaluation/lone.ts`, `tests/harness/core-stand.mjs` and
+  `scripts/skills/recovery/righting/righting-worker.mjs`, with the comment "whoever loads the
+  state calls this" on `show`. One `loadWorld(world, senses, root, saved, kept)` beside the
+  world runs the four; the root stays the caller's, and `Duel.load` passes what it keeps for
+  fresh minds as now. The senses hub does not register a load hook of its own: hooks run in
+  the order they were made, and a hub is sometimes made after the bodies. Checks add
+  `--relay 127`.
+- [ ] **Sense frames by named offsets** (`src/core/world/senses.ts`,
+  `src/minds/seat/mirror-channel.ts`). The layout written three times as matching `k++` runs
+  (`frameLength`, `read`, `show`) is one table of offsets, as `rapier.ts` has for its contacts.
+  The arrays stay flat. Minds run apart read these frames: the test that plays a bout apart
+  and in one thread to the same poses is named in the commit, or written first.
+
+## 3. Skills
+
+Registration is already one shape (`Part`, `asSkill`, `variations`). Running is seven:
+`Executor`, `GuardSkill`, `Locomotion` and `LowSupportSkill` extend `Skill`
+(`src/skills/framework/skill.ts`, one method, `resume`); `Navigator`, `Aim` and `TechniqueRun`
+extend nothing. The audit proposed one contract for all seven. Read closely, they are not one
+thing: within a step the navigation rewrites the Intent, the actions step, the legs take an
+action's legs goal and the support's as input, and the defaults are laid one over another. So
+this stage does not merge them. It takes out what is copied and makes each one readable.
+
+- [ ] **3.1 An executor's bookkeeping is the framework's.** Each strike family keeps its
+  instances by id, passes each its request, and turns what happened into `LifecycleUpdate`s, by
+  hand: `strikes/shared/straight-drive.ts`, `swing.ts`, `kick.ts` and
+  `recovery/shared/skills.ts`, with `sideOf` and `AIM_SPEED` written in each of the first two
+  and the same prepare limit under two names (`PREPARE_LIMIT`, `SWING_PREPARE_LIMIT`). *Read
+  first*: the four `update` bodies side by side. What is the same in all four is what the
+  runner takes, and nothing more: the families differ in what ends a phase (a drive and a swing
+  end at once when withdrawn in release, a kick runs to its plant; a kick has seven stages with
+  a limit each; a drive counts only its throw's touches; a way up has neither touch nor
+  limit), and each keeps its own stages, limits and touch rule. The runner
+  (`src/skills/framework/`) implements `Executor` over a stroke:
+
+  ```ts
+  /** One kind of action as its family writes it. The runner keeps the instances and reports them. */
+  export interface Stroke<S> {
+    needs(action: string, effector: string): readonly Resource[];
+    /** Runs every step, with an instance live or not: what `readiness` reads. */
+    read(view: BodyView, around: ActionAround): void;
+    readiness(view: BodyView, action: string, effector: string, target: TargetRef, around: ActionAround): Readiness;
+    /** A new instance's memory, plain data, kept under the executor's `state`. */
+    begin(view: BodyView, request: ActionRequest, around: ActionAround): S;
+    /** One step of one instance. `request` is null once it is withdrawn. */
+    step(view: BodyView, state: S, request: ActionRequest | null, around: ActionAround, dt: number): StrokeStep;
+    command(view: BodyView, state: S, around: ActionAround): ActionClaim;
+  }
+
+  /** Where an instance stands after a step, or how it ended. */
+  export type StrokeStep =
+    | { readonly phase: Phase; readonly stage: string; readonly holds: readonly Resource[]; readonly aim: readonly [number, number, number] | null }
+    | { readonly ending: ActionEnding };
+  ```
+
+  One family a commit, the straight drive first. If the read finds the four share less than the
+  instance map, the step is `sideOf`, `AIM_SPEED` and the prepare limit exported once from
+  `strikes/shared/`, and no runner. Checks add `--relay 127`.
+- [ ] **3.2 A way up comes in by the door strikes do.** `TechniquePart` and `TechniqueRun`
+  (`recovery/shared/technique.ts`) reach the skills through `makeSkills`' `more` parameter
+  (`src/skills/assembly/assembly.ts`, from `groundSkills` in `build.ts`), because
+  `TechniquePart.make` needs two things `ExecutorMaking` has not: the mind's motor and guard,
+  and the one ground body every technique shares. *Read first*: whether every executor's maker
+  can be given those two as what every executor is given (a strike reads neither). If so the
+  ways up register in the executors' config (`SkillParts`, `src/skills/config.ts`), after the
+  configured ones as now, and `more`, `MoreSkills` and `NO_MORE` go. If it takes a field only
+  ways up read, the step is dropped and that is written here.
+- [ ] **3.3 The arbiter's step reads as its stages** (`skillSet.command`,
+  `src/skills/framework/arbiter.ts`, 130 lines). It becomes named functions in the order it
+  runs today: the navigation rewrites the Intent; the actions step; the legs take the actions'
+  legs goal and the support's; the defaults are laid in their order (guard, legs, support, arm
+  swing); the command is checked and frozen (`immutableCommand`). The support's four calls in a
+  set order (`walks`, `carries`, `tick`, `lay`) become one. The order, the layering and the
+  freeze are behaviour and do not move. The two types named `SkillParts` (`arbiter.ts`,
+  `src/skills/config.ts`) get two names.
+- [ ] **3.4 Legs say what they can do in one record** (`src/skills/framework/locomotion-part.ts`).
+  `Locomotion`'s nine optional members become one required report with nulls. The two types
+  named `Gait` are different things (there a record of a gait on offer, in
+  `locomotion/shared/quadruped/parts.ts` a running skill) and get two names. The roles stay
+  two (`GaitPart`, `PawGaitPart`: they are made from different bodies), and the lookup that
+  tries one then the other, written in `assembly.ts`, `gait-choice/index.ts` and
+  `src/minds/option/options/places.ts`, is one exported function. Held until the walk's tasks
+  close.
+- [ ] **3.5 The straight drive is a class** (`strikes/shared/straight-drive.ts`).
+  `straightTechnique` is a closure of 240 lines that returns thirteen functions, typed
+  `ReturnType<typeof straightTechnique>`, with a nine-verb `Throw` called in order. It becomes a
+  class with named fields and a declared interface, and `Throw` the fewest calls its order
+  allows. Its settings (`StraightDrive`: 18 optional fields, six of them flags that combine)
+  keep their stored shape: a record on disk keys the rows kept for it.
+- [ ] **3.6 A strike's skill is declared by one helper.** `strikes/straight-punch/index.ts` is 86
+  lines of wiring over nine hand-composed helpers (`src/skills/framework/variations.ts`). One
+  `strikeSkill({ name, label, variations, records, fits })` there composes them, and each
+  strike's `index.ts` is its call. The Option kinds (`src/app/registration/option-kinds.ts`)
+  stay a list written in order: the order is what a Mind that names no Options takes them in,
+  and a strike's folder cannot import the Mind's layer.
+
+## 4. The Option Mind
+
+- [ ] **4.1 What a decision rebuilds for its report** (`src/minds/option/option-mind.ts`).
+  `state.said.details` and `state.said.reads` are built again every decision. *Read first*:
+  their share of a decision's time ([step cost](../reference/step-cost.md)'s method). Under one
+  part in a hundred, the step is dropped. Otherwise they are built only on a decision that
+  changed what they are built from, and stay saved state holding the same values (an
+  engagement is compared by identity, so a getter that makes a new array each read would say
+  it changed every answer). The same read for `strike.ts`'s `structuredClone` of the target
+  each step of a blow.
+- [ ] **4.2 A config is resolved once** (`assembly/controller.ts`, `build.ts`). `resolvedFor`
+  runs again in `faults`, `fits`, `describe`, `strikes`, `obeys` and `create`, and `skillsOf`
+  in three of them. Two of the six are given no spec, so there are two things: the resolved
+  config (no spec), made once a config and kept by the config's identity, and an
+  `OptionMindPlan` made once in `create` from it, the spec and the parts. `Predictors`' six
+  `((body) => X | null) | null` fields are resolved for the body in the plan, so `build.ts`
+  reads values. The two functions named `optionsOf` (`assembly/config.ts`, `options/kinds.ts`)
+  get two names. Checks add the build and the headless Arena with the mind editor open.
+- [ ] **4.3 An Option's target is an argument** (`contract/option.ts`). `aim(index)` moves a
+  cursor that changes what `name`, `entry` and `status` answer, and `claims` is a getter over a
+  value `entry` wrote. `entry`, `status`, `begin` and `model` take the target; `entry` answers
+  with its claims; `aim` and the cursor go:
+
+  ```ts
+  export interface Option {
+    readonly kind: string;
+    /** Its memory, plain data: what it keeps while it runs and between runs. */
+    readonly state: object;
+    /** The targets it may run at, by name. One with no choice has one. */
+    readonly targets: readonly string[];
+    name(target: number): string;
+    /** Whether it can begin or go on at `target` now, and what it would hold. */
+    entry(now: Situation, target: number): { readonly readiness: Readiness; readonly claims: readonly Resource[] };
+    model(at: Situation, target: number, ask: Ask): Terms | null;
+    begin(now: Situation, target: number): void;
+    status(now: Situation): Status;
+    step(now: Situation, dt: number): Step;
+    end(): void;
+    …
+  }
+  ```
+
+  An Option stays one object with its `state`: a strike writes what it has learnt while it is
+  priced and not running (`state.sides`, `state.leaves`), and prices a blow under way from its
+  state. The optional members (`rest`, `bound`, `open`, `sites`, `reads`, `rate`) are required,
+  with null or false where a kind has none. `options/selection.ts`'s wrapping by spread goes
+  with the cursor. *Read first*: what the second `appraiseAt` of `select-set.ts` rebuilds when
+  another foe's situation wins; it stays where it does more than aim. Checks add `--relay 127`
+  and the inventory.
+- [ ] **4.4 A situation is a class** (`situation/percepts.ts`, `reader.ts`, `imagined.ts`). A
+  percept's getter is defined on an object made by `Object.create(base)` and cast to
+  `Situation`, through one shared mutable descriptor. `Situation` becomes a class with a lazy
+  field a percept (the `PERCEPTS` table stays) and an imagined one that holds its parent and
+  what it overrides. Which percepts the last decision read stays (`asked`): it is behaviour,
+  since a Mind is woken only by the cues its Options read. It becomes a field of the situation,
+  not a closure's variable. `cues.event` compares fields in place of `JSON.stringify`.
+- [ ] **4.5 A setting is declared once** (`src/parts/parts.ts`). A part's setting is written in
+  its interface, `keys`, `fields`, `faults` and `make` (worst: `predictions/part.ts`,
+  `choosers/parts.ts`). One schema a setting (key, label, kind, default, its own check), from
+  which the keys, the defaults, the editor's field and that setting's fault are read; `faults`
+  stays for what relates two settings. How a part holds parts (`slots`, read with no config;
+  `children`; `supplies`, parts the config does not name; the flags `optional`, `skills`,
+  `picked`) is decoded in two places of `src/parts/tree.ts` in two ways: one function there
+  that both call. Checks add the build and the headless Arena with the mind editor open.
+- [ ] **4.6 The chooser's pieces are classes** (`choosers/select-set.ts`, `space.ts`): a
+  `Selection` and a `SearchSpace` with named fields and declared interfaces. The scratch arrays
+  stay.
+- [ ] **4.7 The folders import one way.** `optionApplies` moves from `assembly/config.ts` to
+  `options/`; the walk's timing (`WALK_STARTS`, `options/walk.ts`) to `predictions/`; `RETHINK`
+  to `contract/`; `predictions/data/registration.ts`'s type from `choosers/learned.ts` to
+  `contract/`. [The architecture](../architecture.md#minds)'s sentence about three imports the
+  other way goes, and it says four chooser parts. `RETHINK` is a hand-set entry and the
+  registry is in load order: checks add the inventory.
+- [ ] **4.8 A Commander's config is typed** (`src/minds/command/kind.ts`). `CommanderConfig`'s
+  `[setting: string]: unknown`, with key checks and casts written by hand in `party.ts` and
+  `drill.ts`, becomes a config type a kind, checked through one generic maker as a mind's
+  kind is (`controller`, `src/minds/catalog/controller.ts`). A Commander is not a part: it is
+  fitted to no body. The drill's phase, written into `MemberReport.task` as a string and read
+  back out of it by `src/evaluation/strike/read.ts`, is a field of the report.
+
+## 5. Fights
+
+- [ ] **5.1 One fight under `Duel` and `TeamBout`** (`src/game/arena/duel.ts`, `team-bout.ts`).
+  The end rules' set-up, `lifeOf`, who is out and why, the verdict and the contact labels are
+  written in both. *First, in a commit of its own*: a crowd fight, and a duel recorded and
+  played back from its tape, join the fingerprint's cases; it plays neither today. Then a
+  `Fight` of sides with any number of members holds what is written twice. It is given each
+  member's id by its caller and owns neither the seeds nor the layout of the saved state: a
+  duel seeds by `side` and a crowd by `left-0`, a duel counts `downFor` and a crowd does not,
+  and a duel's state names its save's parts. Those stay where they are.
+- [ ] **5.2 A fall's bed returns one thing** (`src/evaluation/fall.ts`). Its two beds return
+  `actor: Actor | null; combatant: Combatant | null`; they return a union by kind. The other
+  ways a body gets its mind stay as they are: the Lab's actor (`src/game/lab/actor.ts`) has no
+  pool and reads the clock's senses, and a way up's drill (`src/evaluation/rising.ts`,
+  `technique.ts`) drives a sub-mind with no mind config, so neither is an `enlist`.
+- [ ] **5.3 The context is the game's, not the Arena's.** `GameContext` and `perContext` move
+  from `src/game/arena/context.ts` to `src/game/`, which the dungeon, the Lab and evaluation
+  read them from. `createBout` stays in `src/evaluation/bout.ts`: it is made of evaluation's
+  types (`CaseWorld`), and the game ranks below evaluation.
+
+## 6. Evaluation
+
+The fingerprint plays one trial of each reading. A step here that rewrites how a reading is
+taken is proved by the hub's route H.3: kept rows played again, no digest moved.
+
+- [ ] **6.1 `readStrike` is observers and a judge** (`src/evaluation/strike/read.ts`): a
+  330-line closure over about sixty locals and flat arrays read at numbered offsets. Each
+  watch (the chamber, the contact, the fall) is a small observer with a named sample record; the
+  outcome is one function with early returns; the bonk's watch leaves the shared reader.
+- [ ] **6.2 A rung is a named type** (`strike/cases.ts`): `stillCases` takes
+  `typeof STILL & { … }` with nine optional fields; one `Rung` interface, one function for the
+  limbs (built four times today), no `as unknown as StrikeSubject`. The cases it makes keep
+  their keys: the test for it compares every case's key before and after.
+- [ ] **6.3 A judge is an object** (`table/judge.ts`): four switches over `Judge`, and a kept
+  array whose places mean something else for each. One object a judge with `keep`, `value` and
+  `figures`, which names the places of its own array. The array a row keeps (`played.kept`)
+  stays as it is: it is in the row's digest.
+- [ ] **6.4 An evaluation's type is erased once** (`evaluations.ts`): seventeen
+  `as unknown as Evaluation`. One `defineEvaluation` that checks the description against its
+  own types and gives the erased form.
+
+## 7. The application
+
+- [ ] **7.1 The hub's record is its own folder.** `src/app/hub-record.ts` (996 lines: about
+  twenty kinds of fact and everything worked out from them) becomes `src/app/hub/` with
+  `facts.ts`, `ratings.ts` and `skill-task.ts`. `REFEREE` (`hub/recipe.mjs`) matches by the
+  start of a path and names the folder in the same commit. A hub that is running keeps the
+  list it started with: the commit message says it is to be started again.
+- [ ] **7.2 The Arena page is named functions over a page**, as the Crypt's is
+  (`src/app/browser/dungeon/main.ts`, `DungeonPage`): `bootArena`
+  (`src/app/browser/arena/main.ts`) is one function of 840 lines. Before the first edit, what
+  the page does is written as a list in `.tmp/cleanup/` (each control, each panel, the mind
+  editor, a link opened, a fight recorded and played back) and walked headless before and
+  after.
+- [ ] **7.3 Rapier's cold code leaves the closure** (`src/core/physics/rapier.ts`): the save's
+  checks and `canChangeShape` become modules beside it. The contact loop stays as it is.
+
+## 8. The stance and the motor's insides
+
+Held until no task is open on the stance or the walk. Every step here is arithmetic every bout
+runs: its fingerprint is `--full`, it keeps the allocation ceilings, and it reads its time
+before and after by the hub's route H.2. The fingerprint plays no rat's fight with a mind run
+apart and no Crypt save: a step that touches the paw motor names the test that covers it.
+
+- [ ] **8.1 A step of the stance is one value** (`src/control/stance/state.ts`, `gait.ts`,
+  `stance.ts`). The step is kept in `reading.phase`, `reading.own` and `step.swing`, with
+  `stride`, `striding`, `catching`, `recovering`, `lifted`, `pivoted` and `met` beside them, and
+  `reset` clears about twenty fields by hand. One `step` in the state, a union by phase that
+  also says whose step it is: a swing a skill commanded has no owner and a step the gait took
+  has one, and the kick and the back-step read that difference. The reading is worked out
+  from it. Reshapes a body's save. Checks add `--relay 127`.
+- [ ] **8.2 A motor's reading is not the stance's.** `MotorControl.reading: StanceReading`,
+  `BodyView.stance`, `Body.envelope` and `LayerOptions.stance` put the biped's stance in every
+  motor's type, and the paw motor makes one up (`quadruped/paw-motor.ts`). The motor reads a
+  `SupportReading` (the centre of mass and what bears the body); what only the stance has
+  (phase, step, strides) is a reading its skills ask of the stance. `Carrying<G>`'s readers
+  (step 1.3) move to it, and the regain reads the stance through it.
+- [ ] **8.3 A goal's kind is a field.** `StanceGoal` (pose, walk or swing, by which optional is
+  there), `SwingGoal` and `EffectorGoal` (thirteen optionals for three kinds of path) become
+  unions. Whether two effector goals are one path is an id the goal carries, not a compare of
+  thirteen fields a step.
+- [ ] **8.4 Who drives a freedom is written once a motor** (`src/control/motor.ts`,
+  `paw-motor.ts`, `supported-motor.ts`). A chain such as
+  `path(i)?.angle ?? owned(i)?.[0] ?? pose[name] ?? 0` is written for the angle, the rate, the
+  acceleration, the seconds and the firmness, and makes closures every step. The five are not
+  one rule: the angle falls through path, tracker and pose and yields to the stance; the
+  seconds stop at a path and do not ask the stance; the rate and the acceleration ask neither
+  the pushes nor the stance; and the paw motor's seconds do fall through. *Read first*: the
+  five chains of each of the three motors written out as a table in this step. Then each
+  motor fills one table by channel once a step, into arrays made once, each column by its own
+  rule as written out. Where a motor's rule differs from another's with no reason found, it is
+  left and named under [left out](#left-out).
+- [ ] **8.5 One Cholesky** (`src/core/math/flat.ts`, `src/control/solve.ts`). The bearing's
+  solve (`dampedSolveTo`, over J Jᵀ + d²E) and the stance's (`solveRows`, over AᵀWA + dE) each
+  write the factoring and the two triangular solves out. They are not the same problem and
+  stay two solves. *Read first*: that the two write the same operations in the same order. If
+  so the loops are one function in `flat.ts` both call; if not, the step is dropped.
+
+## 9. Plain source, folder by folder
+
+The pass each stage ends with, and here for the folders no stage touched. A folder joins the
+gate's list (stage 0) in the commit that passes it.
+
+- [ ] One statement a line, one name a declaration and lines within 140 characters, by hand: a
+  long line is usually a signature to turn into named fields or an expression to name, not a
+  line to wrap.
+- [ ] One meaning a word. `held` is an item in a hand, a body's level, the steps a ring keeps, a
+  part in a config and a variation a character has: each gets its own word (`carried`, `fixed`,
+  `kept`, `chosen`, `has`). `Part` is a mind's component and never a body's segment. A function
+  named by a bare participle or noun (`seated`, `carried`, `embody`'s `given`) is named for
+  what it does. A word that is a key of saved state or of a stored file keeps its spelling
+  there.
+- [ ] A comment's first sentence says what the thing is. A sentence about another layer
+  (`embody` in a core comment) goes or moves to that layer.
+- [ ] [The architecture](../architecture.md) is corrected as each stage lands, in the same
+  commit: what a type is and where it lives.
+
+## Left out
+
+What the audit proposed and a closer reading refused, so that it is not proposed again unread.
+
+- **A recipe as its sides.** `DuelRecipe`'s nine records by side would read better as
+  `sides: Record<Side, SideRecipe>`, with what only a drill sets in one block. The recipe is
+  in every bout case's key and every save's identity: the change orphans about 14,500 kept
+  rows and 2.6 GB of banks. It is the owner's to ask for, with those played again.
+- **One contract for every running skill** (step 3.3): the seven are not claims of equal
+  standing; the step's order among them is behaviour.
+- **A straight drive's variations as kinds** (step 3.5): its flags combine, and its stored
+  settings key kept rows.
+- **A strike registered in one place** (step 3.6): the order of the Option kinds is behaviour,
+  and a strike's folder cannot import the Mind's or evaluation's layer.
+- **Every body through `enlist`** (step 5.2): the Lab's actor and a way up's drill are not
+  fighters with a mind config.
+- **One floating-base solve for every body** (step 8.5): two problems; it would change what
+  the game computes.
+
+## Decisions the owner may want to reverse
+
+- **This plan opens no hub task** and proves each step by the fingerprint. A cleanup cannot be
+  a skill task: one closes only when it fights better. Until step H.1 is in, a stage that
+  lands costs each open task a measure.
+- **`Mind` and `MindHandle` are kept**, so a commanding Mind's handle is still a record made by
+  one function. Letting a Mind be its own handle would remove that record and `plainHandle`'s
+  twelve users' wrapping.
+- **The gate is a scan of our own, fixed by hand,** not a formatter. Prettier would do the line
+  rules in one commit; it also sets blank lines its own way, where the owner sets them by hand
+  (`src/minds/mind.ts`, an edit under way on 2026-12-10).
+- **140 characters.** The owner's eye decides the number.
+- **Kept rows and banks are worth more than a recipe's shape** (left out, above).
+- **Steps 1.5 and 8.1 have the banks played again**, once, together.
