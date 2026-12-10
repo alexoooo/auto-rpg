@@ -143,6 +143,18 @@ steps and walks to about 1.7 m/s straight (`af46f126`, `62c7a814`).
   each 0.5 m/s walk's end, stance knee 22 to 30 degrees, step time 0.71 s, landing 0.19 to 0.24 m
   ahead, none falling more (cell -0.057 ± 0.037). Held at a walk faster than the long steps take,
   a 1.39 m/s walk slowed, surged to 2.1 m/s and fell. *Shown.*
+- **A walk's swinging arms hang, the guard yielding them whole**: swung at the shoulder alone,
+  the strides' elbows held the guard's 74 degrees, and a look read the arms as locked in the guard;
+  hanging (`ARMS_HANGING`) on the long steps, counter-swing 0.25 to 0.54, stance knee 31.9 to
+  27.6 degrees pooled, none falling more (cell -0.038 ± 0.038). Hanging as the arms lowered hang,
+  the trunk stopped each upper arm short and the hip swinging by pressed the forearm straight to
+  its stop; held 0.2 rad further out, the elbow keeps its bend within 6 degrees (cell -0.036 ±
+  0.039). Turning the pelvis into a diagonal walk's way did not
+  lengthen the 1.39 m/s diagonals' steps (knees 46 to 54 against 40 to 49): their long steps top
+  out about 1.24 m/s at the crouch's hip height whichever way the pelvis faces. Read at the height
+  the long steps stand up to (`StanceGoal.lowered`), the gate held one 1.39 diagonal on them 47% of
+  its walk (knee 37) and another 13% (knee 48), its fastest there still under 1.39; none fell more
+  (cell -0.025 ± 0.036). *Shown.*
 
 ## Standing up
 

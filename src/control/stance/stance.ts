@@ -791,7 +791,7 @@ export function stanceControl(built: ReadBody, tuning: StanceTuning, assist: Ass
       state.dt = dt;
       bindChannels(s, muscles);
       askNothing(s);
-      state.gait = steadyGait(s, goal?.gait ?? s.tuning.gait, goal && !goal.halt ? goal.walk : null, goal?.heading ?? 0, (goal?.height ?? 0) - s.rise, dt);
+      state.gait = steadyGait(s, goal?.gait ?? s.tuning.gait, goal && !goal.halt ? goal.walk : null, goal?.heading ?? 0, (goal?.height ?? 0) + (goal?.lowered ?? 0) - s.rise, dt);
       reading.lengthened = state.gait.stepLength !== undefined;
       reading.swung = state.step.lifted ? state.step.time : 0;
       state.pose = goal?.pose ?? null;

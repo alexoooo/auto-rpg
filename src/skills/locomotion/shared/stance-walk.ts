@@ -5,12 +5,14 @@ import type { GaitStop } from "../../framework/locomotion-part.ts";
 import { stanceFeetOf, stanceSegmentsOf } from "./stance-feet.ts";
 import { locomotion, type Carriage, type TurnStartup } from "./locomotion.ts";
 import { armSwing } from "./arm-swing.ts";
+import { ARMS_HANGING } from "../../framework/guard.ts";
+import type { Pose } from "../../../core/bodies/spec/pose.ts";
 
 /**
  * What a walk in the stance is given: a heading-speed ceiling, rad/s, and one while setting off
  * (`TurnStartup`); the carriage it holds (`Carriage`, the square stance where none); and how it
- * stops (`Locomotion.stops`; the stance's unmeasured stop where none); and how far its arms swing
- * while its steps are a person's (`armSwing`'s gain; none, they stay in the guard).
+ * stops (`Locomotion.stops`; the stance's unmeasured stop where none); and how far its arms swing,
+ * hanging, while its steps are a person's (`armSwing`'s gain; none, they stay in the guard).
  */
 export interface StanceWalkSettings { readonly turnLimit?: number; readonly turnStartup?: TurnStartup; readonly turnStep?: number; readonly carriage?: Carriage; readonly stops?: readonly GaitStop[]; readonly arms?: number }
 
@@ -18,4 +20,15 @@ export interface StanceWalkSettings { readonly turnLimit?: number; readonly turn
 export const stanceWalk = (body: Body, settings: StanceWalkSettings, steps?: GaitTuning) => locomotion(stanceFeetOf(body.built.spec), body.envelope, {
   turnLimit: settings.turnLimit, turnStartup: settings.turnStartup, turnStep: settings.turnStep, carriage: settings.carriage, segments: stanceSegmentsOf(body.built.spec),
   builtFooting: standingFooting(body.built), ...(steps ? { gait: () => steps } : {}), ...(settings.stops ? { stops: settings.stops } : {}),
-  ...(settings.arms === undefined ? {} : { arms: armSwing(body.built.spec, settings.arms) }) });
+  ...(settings.arms === undefined ? {} : { arms: hanging(armSwing(body.built.spec, settings.arms)) }) });
+
+/**
+ * The arms hanging as they swing at a walk (`ARMS_HANGING`), each upper arm held out of the trunk's
+ * way, rad of abduction from the reference pose: at the hanging's -0.5, and at -0.4, the man's trunk
+ * stopped the upper arm short, at -0.30 to -0.44, and the hip swinging by pressed the forearm straight, its
+ * elbow at its stop past the bend asked; at -0.3 the elbow holds that bend within 6 degrees.
+ */
+const SWINGING: Pose = Object.freeze({ ...ARMS_HANGING, "shoulder.left abduction": -0.3, "shoulder.right abduction": -0.3 });
+
+/** `swing` with the rest of each arm hanging (`SWINGING`), as a person's swings at a walk, not held up in the guard. */
+const hanging = (swing: ReturnType<typeof armSwing>): ReturnType<typeof armSwing> => (view, heading, swinging) => ({ ...SWINGING, ...swing(view, heading, swinging) });

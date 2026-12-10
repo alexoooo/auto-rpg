@@ -326,7 +326,8 @@ const UNSTEADY = new WeakMap<GaitTuning, GaitTuning>();
  * `dt`: its own, or, until a walk has held within `steadyWithin` of where it was for `steadyAfter`
  * s with the body going at the pace the gait's own steps walk it (its velocity over the ground,
  * smoothed over the time of the step under way and its transfer, within `steadyWithin` of the walk asked, no faster than the gait's `fastestPace` that way facing
- * `heading` with the hips `hip` over the soles less its crouch), the same with no `stepLength`, its
+ * `heading` with the hips `hip` over the soles less its crouch, the height its long steps stand up
+ * to), the same with no `stepLength`, its
  * steps the gait's quick ones. A body handed the long steps faster than they walk is past what
  * they brake: the strides, lengthened at 1.3 to 1.5 m/s where their long steps hold 1.24, ran on
  * to 2.5 and fell. Read as the body goes each step, not over a stride: followed over the gate's
