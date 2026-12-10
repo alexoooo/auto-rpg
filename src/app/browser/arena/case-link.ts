@@ -1,5 +1,6 @@
 /**
- * **A subject's trials in an Arena link**: `?play=arena#reel=<evaluation>&protocol=<name>&subject=<id>&cases=<name,…>&at=<index>&auto=<0|1>&back=<address>`,
+ * **A subject's trials in an Arena link**:
+ * `?play=arena#reel=<evaluation>&protocol=<name>&subject=<id>&cases=<name,…>&at=<index>&auto=<0|1>&back=<address>`,
  * a reel of the bout cases of a subject's result by their conditions' names (`caseName`), the one at
  * `at` shown first; with auto-play each case plays after the last in the same screen. A single case
  * is a reel of one. The Arena plays each case's recipe and tape as this build's code builds them
@@ -35,24 +36,31 @@ const REEL_KEY = "reel";
 
 /** The fragment that opens `reel` (`readReel`). */
 export function reelHash({ evaluation, protocol, subject, cases, at, auto, back }: LinkedReel): string {
-  return `#${new URLSearchParams({ [REEL_KEY]: evaluation, protocol, subject, cases: cases.join(","), at: String(at), auto: auto ? "1" : "0", ...(back === null ? {} : { back }) })}`;
+  const fields = { [REEL_KEY]: evaluation, protocol, subject, cases: cases.join(","), at: String(at), auto: auto ? "1" : "0" };
+  return `#${new URLSearchParams({ ...fields, ...(back === null ? {} : { back }) })}`;
 }
 
 /** The reel `hash` carries; null where it carries none, and a refusal where what it carries is no reel. */
 export function readReel(hash: string): LinkedReel | Refused | null {
-  const fragment = new URLSearchParams(hash.replace(/^#/, "")), evaluation = fragment.get(REEL_KEY);
+  const fragment = new URLSearchParams(hash.replace(/^#/, ""));
+  const evaluation = fragment.get(REEL_KEY);
   if (evaluation === null) return null;
-  const protocol = fragment.get("protocol"), subject = fragment.get("subject");
+  const protocol = fragment.get("protocol");
+  const subject = fragment.get("subject");
   if (protocol === null || subject === null) return { refused: "the reel names no protocol or subject" };
-  const cases = (fragment.get("cases") ?? "").split(",").filter((name) => name.length > 0), at = Number(fragment.get("at") ?? 0);
+  const cases = (fragment.get("cases") ?? "").split(",").filter((name) => name.length > 0);
+  const at = Number(fragment.get("at") ?? 0);
   if (cases.length === 0) return { refused: "the reel names no case" };
   if (!Number.isSafeInteger(at) || at < 0 || at >= cases.length) return { refused: `the reel has no case ${fragment.get("at")}` };
   const back = fragment.get("back");
-  return { evaluation, protocol, subject, cases, at, auto: fragment.get("auto") !== "0", back: back !== null && back.startsWith("?play=ratings") ? back : null };
+  const ratings = back !== null && back.startsWith("?play=ratings") ? back : null;
+  return { evaluation, protocol, subject, cases, at, auto: fragment.get("auto") !== "0", back: ratings };
 }
 
 /** The recipe's fields the pickers show (`caseSearch`). */
-const SHOWN: ReadonlySet<string> = new Set(["left", "right", "characters", "level", "gap", "capSeconds", "loadouts", "attributes", "skills", "minds"] satisfies (keyof DuelRecipe)[]);
+const SHOWN: ReadonlySet<string> = new Set([
+  "left", "right", "characters", "level", "gap", "capSeconds", "loadouts", "attributes", "skills", "minds",
+] satisfies (keyof DuelRecipe)[]);
 
 /** What `recipe` sets that the pickers do not show, by its field's name: every field but those they show. */
 export const unshown = (recipe: DuelRecipe): string[] =>
@@ -74,11 +82,16 @@ export function caseSearch(recipe: DuelRecipe): string {
     writeSkills(query, side, recipe.skills?.[side]);
   }
   const controls = SIDES.map((side) => {
-    const mind = recipe.minds?.[side], loadout = recipe.loadouts?.[side];
+    const mind = recipe.minds?.[side];
+    const loadout = recipe.loadouts?.[side];
     const preset = mind && Object.keys(MINDS).find((id) => recordingKey(MINDS[id]!.config) === recordingKey(mind));
     return preset ?? defaultControl(recipe[side], loadout);
   });
   query.set("control", controls.join(","));
-  const search = matchupSearch(`?${query}`, { left: recipe.characters?.left ?? modelCharacter(recipe.left), right: recipe.characters?.right ?? modelCharacter(recipe.right) });
+  const characters = {
+    left: recipe.characters?.left ?? modelCharacter(recipe.left),
+    right: recipe.characters?.right ?? modelCharacter(recipe.right),
+  };
+  const search = matchupSearch(`?${query}`, characters);
   return recipe.minds ? mindsSearch(search, recipe.minds) : search;
 }

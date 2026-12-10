@@ -63,7 +63,8 @@ const CARTESIAN_AXES = Object.freeze(["x", "y", "z"] as const);
 
 /** The parapet's sections as placements: drawn where `arenaWalls` stands them, each naming its collider. */
 const roomWalls = (): readonly RoomPlacement[] => arenaWalls().map(({ index, collider, centre, turn }) => {
-  const c = cos(turn), s = sin(turn);
+  const c = cos(turn);
+  const s = sin(turn);
   return {
     name: `room.wall.${index}`, role: "wall", solid: true, collider, position: centre, rotationY: turn,
     halfExtent: [Math.abs(c) * ROOM.wallWidth / 2 + Math.abs(s) * ROOM.wallThickness / 2,
@@ -101,7 +102,10 @@ export const ROOM_GROUPS: readonly RoomGroup[] = Object.freeze([
 /** The name of every collider the arena has (`arenaSolids`). */
 const existingColliders = new Set(arenaSolids().map((solid) => solid.name));
 
-export function validateRoomPlacements(groups: readonly RoomGroup[], registeredColliders: ReadonlySet<string> = existingColliders): string[] {
+export function validateRoomPlacements(
+  groups: readonly RoomGroup[],
+  registeredColliders: ReadonlySet<string> = existingColliders,
+): string[] {
   const failures: string[] = [];
   for (const group of groups) {
     for (const placement of group.placements) {
@@ -168,8 +172,12 @@ function mapUvsInMetres(mesh: Mesh, metresPerRepeat: number): void {
   for (let vertex = 0; vertex < positions.length / 3; vertex += 1) {
     const p = vertex * 3;
     const uv = vertex * 2;
-    const x = positions[p]; const y = positions[p + 1]; const z = positions[p + 2];
-    const nx = Math.abs(normals[p]); const ny = Math.abs(normals[p + 1]); const nz = Math.abs(normals[p + 2]);
+    const x = positions[p];
+    const y = positions[p + 1];
+    const z = positions[p + 2];
+    const nx = Math.abs(normals[p]);
+    const ny = Math.abs(normals[p + 1]);
+    const nz = Math.abs(normals[p + 2]);
     if (ny >= nx && ny >= nz) [uvs[uv], uvs[uv + 1]] = [x / metresPerRepeat, z / metresPerRepeat];
     else if (nx >= nz) [uvs[uv], uvs[uv + 1]] = [z / metresPerRepeat, y / metresPerRepeat];
     else [uvs[uv], uvs[uv + 1]] = [x / metresPerRepeat, y / metresPerRepeat];
@@ -185,7 +193,9 @@ function roomSource(scene: Scene, group: RoomGroup): Mesh {
     case "wall":
       mesh = MeshBuilder.CreateBox(name, { width: ROOM.wallWidth, height: ROOM.wallHeight, depth: ROOM.wallThickness }, scene);
       break;
-    case "banner": mesh = MeshBuilder.CreatePlane(name, { width: 1.2, height: 1.8, sideOrientation: 2 }, scene); break;
+    case "banner":
+      mesh = MeshBuilder.CreatePlane(name, { width: 1.2, height: 1.8, sideOrientation: 2 }, scene);
+      break;
     case "furniture": throw new Error("furniture geometry comes from the Crypt kit");
     default: {
       const never: never = group.role;
@@ -313,7 +323,8 @@ function buildCosmeticRoom(
   const refused = validateRoomPlacements(groups);
   if (refused.length) throw new Error(refused.join("\n"));
   const meshes: AbstractMesh[] = [];
-  const floor = MeshBuilder.CreateDisc("room.floor", { radius: ROOM.wallHalfExtent + ROOM.wallThickness, tessellation: 96, sideOrientation: 2 }, scene);
+  const radius = ROOM.wallHalfExtent + ROOM.wallThickness;
+  const floor = MeshBuilder.CreateDisc("room.floor", { radius, tessellation: 96, sideOrientation: 2 }, scene);
   floor.rotation.x = Math.PI / 2;
   floor.position.y = 0.003;
   floor.material = materials.ground;
@@ -358,7 +369,8 @@ function buildCosmeticRoom(
   };
 }
 
-interface ArenaWorld {
+/** The Arena's room and its solids' meshes in a scene (`buildArenaWorld`). */
+export interface ArenaRoom {
   setLevel(level: ArenaLevel, kit: AssetContainer | undefined): readonly AbstractMesh[];
   updateOcclusion(camera: { x: number; y: number; z: number }, targets: readonly RoomOcclusionTarget[]): void;
 }
@@ -367,7 +379,7 @@ export function buildArenaWorld(
   scene: Scene,
   materials: RoomMaterials,
   shadows: ShadowRegistry,
-): ArenaWorld {
+): ArenaRoom {
   const colliders = buildArenaColliders(scene, materials, shadows);
   const room = buildCosmeticRoom(scene, materials, shadows);
   const alignmentFailures = validateVisualColliderPairs(scene, [...colliders.pairs, ...room.pairs]);
@@ -379,7 +391,11 @@ export function buildArenaWorld(
   let removeFurniture: (() => void) | undefined;
   const setLevel = (level: ArenaLevel, kit: AssetContainer | undefined) => {
     const placements = levelDefinition(level).furniture;
-    if (!placements.length) { removeFurniture?.(); removeFurniture = undefined; return []; }
+    if (!placements.length) {
+      removeFurniture?.();
+      removeFurniture = undefined;
+      return [];
+    }
     if (!kit) throw new Error(`${level} needs the Crypt kit`);
     const solids = placements.map(entry => entry.solid);
     if (solids.some(solid => solid.kind !== "box")) throw new Error("Crypt furniture must have a box footprint");
@@ -387,16 +403,24 @@ export function buildArenaWorld(
     const boxes = buildArenaColliders(scene, materials, shadows, solids);
     const pairs = props.map(mesh => {
       const placement = mesh.metadata.kitPlacement;
-      mesh.material = materials.wall; mesh.receiveShadows = true; shadows.add(mesh);
+      mesh.material = materials.wall;
+      mesh.receiveShadows = true;
+      shadows.add(mesh);
       mesh.metadata = { ...mesh.metadata, roomPlacement: { role: "furniture", solid: true, collider: placement.obstacleId } };
       return { visual: mesh.name, collider: placement.obstacleId as string };
     });
     const dispose = () => {
-      for (const mesh of props) { shadows.remove(mesh); mesh.dispose(false, false); }
+      for (const mesh of props) {
+        shadows.remove(mesh);
+        mesh.dispose(false, false);
+      }
       boxes.dispose();
     };
     const faults = validateVisualColliderPairs(scene, pairs);
-    if (faults.length) { dispose(); throw new Error(faults.join("\n")); }
+    if (faults.length) {
+      dispose();
+      throw new Error(faults.join("\n"));
+    }
     removeFurniture?.();
     removeFurniture = dispose;
     return [...boxes.meshes, ...props];

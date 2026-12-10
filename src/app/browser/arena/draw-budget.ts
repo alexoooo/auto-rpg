@@ -10,17 +10,40 @@ const LEVELS = [
   { fps: 18, scale: 2, shadowScale: .5 },
   { fps: 15, scale: 2, shadowScale: .25 },
 ] as const;
-const SAMPLE_MS = 500, RECOVER_MS = 6000;
+const SAMPLE_MS = 500;
+const RECOVER_MS = 6000;
 
 export type ArenaDrawing = "full" | "adaptive";
 
-export function arenaDrawBudget({ engine, signal, mode, effects }: {
-  engine: Engine; signal: AbortSignal; mode: ArenaDrawing; effects: (shadowScale: number, fullPost: boolean) => void;
-}) {
+/** What holds an adaptive Arena's drawing to its budget (`arenaDrawBudget`). */
+export interface DrawBudget {
+  /** Begins a new measurement on resume. Pauses, menus and verdicts draw at full quality. */
+  reset(): void;
+  /** Takes the world's newest `step` at `hz`, the `workerMs` it cost since the last sample, and the time `now`, ms. */
+  sample(step: number, hz: number, workerMs: number, now: number): void;
+}
+
+/** What `arenaDrawBudget` is given. */
+interface DrawBudgetOptions {
+  engine: Engine;
+  signal: AbortSignal;
+  mode: ArenaDrawing;
+  /** Sets the shadows' scale and whether the full post-processing runs. */
+  effects: (shadowScale: number, fullPost: boolean) => void;
+}
+
+export function arenaDrawBudget({ engine, signal, mode, effects }: DrawBudgetOptions): DrawBudget | null {
   const canvas = engine.getRenderingCanvas()!;
-  let level = 0, since = 0, firstStep = -1, healthy = 0, workMs = 0;
+  let level = 0;
+  let since = 0;
+  let firstStep = -1;
+  let healthy = 0;
+  let workMs = 0;
   const resize = () => {
-    if (mode === "full") { engine.resize(); return; }
+    if (mode === "full") {
+      engine.resize();
+      return;
+    }
     const native = Math.max(1, canvas.clientWidth / 1920, canvas.clientHeight / 1080);
     engine.setHardwareScalingLevel(native * LEVELS[level]!.scale);
   };
@@ -37,21 +60,40 @@ export function arenaDrawBudget({ engine, signal, mode, effects }: {
     effects(LEVELS[level]!.shadowScale, level < LEVELS.length - 1);
   };
   return {
-    /** Begin a new measurement on resume. Pauses, menus and verdicts draw at full quality. */
-    reset() { firstStep = -1; healthy = 0; workMs = 0; apply(0); },
+    reset() {
+      firstStep = -1;
+      healthy = 0;
+      workMs = 0;
+      apply(0);
+    },
     sample(step: number, hz: number, workerMs: number, now: number) {
-      if (firstStep < 0 || step < firstStep) { firstStep = step; since = now; healthy = 0; workMs = 0; return; }
+      if (firstStep < 0 || step < firstStep) {
+        firstStep = step;
+        since = now;
+        healthy = 0;
+        workMs = 0;
+        return;
+      }
       workMs += workerMs;
       const elapsed = now - since;
       if (elapsed < SAMPLE_MS) return;
-      const simulatedMs = (step - firstStep) * 1000 / hz, speed = simulatedMs / elapsed;
+      const simulatedMs = (step - firstStep) * 1000 / hz;
+      const speed = simulatedMs / elapsed;
       // Near the step deadline, leave room for the next decision before the clock falls behind.
       const cost = simulatedMs > 0 ? workMs / simulatedMs : 0;
-      firstStep = step; since = now; workMs = 0;
-      if (speed < .97 || cost > .90) { healthy = 0; apply(Math.min(level + 1, LEVELS.length - 1)); }
+      firstStep = step;
+      since = now;
+      workMs = 0;
+      if (speed < .97 || cost > .90) {
+        healthy = 0;
+        apply(Math.min(level + 1, LEVELS.length - 1));
+      }
       else if (speed >= .99 && cost < .75) {
         healthy += elapsed;
-        if (healthy >= RECOVER_MS) { healthy = 0; apply(Math.max(0, level - 1)); }
+        if (healthy >= RECOVER_MS) {
+          healthy = 0;
+          apply(Math.max(0, level - 1));
+        }
       } else healthy = 0;
     },
   };

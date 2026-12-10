@@ -1,4 +1,4 @@
-import { arenaDrawBudget, type ArenaDrawing } from "./draw-budget.ts";
+import { arenaDrawBudget, type ArenaDrawing, type DrawBudget } from "./draw-budget.ts";
 import { publicAssetUrl } from "../asset-url.ts";
 import { Scene } from "@babylonjs/core/scene.js";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
@@ -9,15 +9,17 @@ import { HDRCubeTexture } from "@babylonjs/core/Materials/Textures/hdrCubeTextur
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { Engine } from "@babylonjs/core/Engines/engine.js";
+import type { AssetContainer } from "@babylonjs/core/assetContainer.js";
+import type { DefaultRenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js";
 
-import { dressForgeRoom, paintArenaBanners } from "./forge-room.ts";
+import { dressForgeRoom, paintArenaBanners, type ForgeFire } from "./forge-room.ts";
 import { loadForgeStyle, paveForge } from "./forge-style.ts";
 import { GRADE, postPipeline } from "../render/post.ts";
-import { buildArenaWorld, type RoomMaterials, type RoomOcclusionTarget } from "./room.ts";
+import { buildArenaWorld, type ArenaRoom, type RoomMaterials, type RoomOcclusionTarget } from "./room.ts";
 import { sceneModel } from "../render/asset-cache.ts";
 import { loadArtAssets } from "../render/art-assets.ts";
 import { levelDefinition, type ArenaLevel } from "../../../game/arena/levels.ts";
-import { visualGroup } from "../render/scene-profile.ts";
+import { visualGroup, type Presentation } from "../render/scene-profile.ts";
 
 // Side effects: the PBR pipeline and shadow support register themselves on import.
 import "@babylonjs/core/Materials/Textures/Loaders/hdrTextureLoader.js";
@@ -31,7 +33,7 @@ export interface Arena {
   scene: Scene;
   camera: FreeCamera;
   shadows: ShadowGenerator;
-  drawing: ReturnType<typeof arenaDrawBudget>;
+  drawing: DrawBudget | null;
   setLevel(level: ArenaLevel): Promise<void>;
   setEnabled(on: boolean): void;
   /** Hide a parapet section only while it crosses the protected combat sight lines. */
@@ -89,7 +91,8 @@ export function buildArena(engine: Engine, signal: AbortSignal, mode: ArenaDrawi
   shadows.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
   shadows.bias = ARENA_LIGHT.shadow.bias;
   shadows.normalBias = ARENA_LIGHT.shadow.normalBias;
-  let post: ReturnType<typeof postPipeline> | undefined, fullSamples = 1;
+  let post: DefaultRenderingPipeline | undefined;
+  let fullSamples = 1;
   const drawing = arenaDrawBudget({ engine, signal, mode, effects(shadowScale, fullPost) {
     const size = ARENA_LIGHT.shadow.size * shadowScale;
     if (shadows.mapSize !== size) shadows.mapSize = size;
@@ -102,11 +105,14 @@ export function buildArena(engine: Engine, signal: AbortSignal, mode: ArenaDrawi
     }
   } });
 
-  let world: ReturnType<typeof buildArenaWorld> | undefined, fire: ReturnType<typeof dressForgeRoom> | undefined;
-  let roomVisuals: ReturnType<typeof visualGroup> | undefined, props: ReturnType<typeof visualGroup> | undefined;
+  let world: ArenaRoom | undefined;
+  let fire: ForgeFire | undefined;
+  let roomVisuals: Presentation | undefined;
+  let props: Presentation | undefined;
   let shown = true;
   const loadRoom = async () => {
-    scene.environmentTexture = new HDRCubeTexture(publicAssetUrl("/assets/env.hdr"), scene, ARENA_LIGHT.environment.size, false, true, false, true);
+    const { size } = ARENA_LIGHT.environment;
+    scene.environmentTexture = new HDRCubeTexture(publicAssetUrl("/assets/env.hdr"), scene, size, false, true, false, true);
     scene.environmentIntensity = ARENA_LIGHT.environment.intensity;
     const forge = await loadForgeStyle(scene);
     signal.throwIfAborted();
@@ -126,8 +132,10 @@ export function buildArena(engine: Engine, signal: AbortSignal, mode: ArenaDrawi
     roomVisuals.setEnabled(shown);
     return world;
   };
-  let room: Promise<ReturnType<typeof buildArenaWorld>> | undefined, kit: ReturnType<typeof sceneModel> | undefined;
-  let level: ArenaLevel = "open", request = 0;
+  let room: Promise<ArenaRoom> | undefined;
+  let kit: Promise<AssetContainer> | undefined;
+  let level: ArenaLevel = "open";
+  let request = 0;
 
   return {
     scene, camera, shadows, drawing,
@@ -135,7 +143,10 @@ export function buildArena(engine: Engine, signal: AbortSignal, mode: ArenaDrawi
       const revision = ++request;
       const templates = levelDefinition(next).furniture.length
         ? kit ??= loadArtAssets().then(art => sceneModel(art.model("crypt-kit/kit.glb"), scene))
-          .catch(error => { kit = undefined; throw error; }) : undefined;
+          .catch(error => {
+            kit = undefined;
+            throw error;
+          }) : undefined;
       const [ready, models] = await Promise.all([room ??= loadRoom(), templates]);
       signal.throwIfAborted();
       if (revision !== request || next === level) return;
@@ -143,7 +154,11 @@ export function buildArena(engine: Engine, signal: AbortSignal, mode: ArenaDrawi
       props.setEnabled(shown);
       level = next;
     },
-    setEnabled(on) { shown = on; roomVisuals?.setEnabled(on); props?.setEnabled(on); },
+    setEnabled(on) {
+      shown = on;
+      roomVisuals?.setEnabled(on);
+      props?.setEnabled(on);
+    },
     burn(seconds) { fire?.burn(seconds); },
     updateRoomOcclusion: targets => world?.updateOcclusion(camera.position, targets),
   };

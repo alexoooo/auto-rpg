@@ -1,7 +1,9 @@
 import "./style.css";
 import "./forge-ui.css";
 import { characterNamed, CHARACTERS } from "../../../core/bodies/models.ts";
-import { appearanceSearch, MATCHUP_PARAM, matchupSearch, readAppearances, readLoadouts, readMatchup, type Matchup } from "../../../game/arena/matchup.ts";
+import {
+  appearanceSearch, MATCHUP_PARAM, matchupSearch, readAppearances, readLoadouts, readMatchup, type Matchup,
+} from "../../../game/arena/matchup.ts";
 import { writeSkills } from "../../../game/skill-link.ts";
 import { ARENA_SEATS, bySeat, type ArenaSeat } from "../../../game/arena/seat.ts";
 import { publicAssetUrl } from "../asset-url.ts";
@@ -38,18 +40,35 @@ export function arenaContenders(context: ScreenContext, matchup: Matchup = readM
   const contenders = bySeat((side): Contender => {
     const { label, colour } = ARENA_SIDES[side];
     const panel = document.createElement("section");
-    panel.className = "contender"; panel.dataset.side = side; panel.id = `contender-${side}`;
+    panel.className = "contender";
+    panel.dataset.side = side;
+    panel.id = `contender-${side}`;
     panel.style.setProperty("--side-colour", colour);
-    const head = document.createElement("header"), title = document.createElement("h2");
-    head.className = "contender-head"; title.textContent = label; head.append(title);
-    const card = document.createElement("button"), cardSide = document.createElement("span"), cardName = document.createElement("span");
-    card.type = "button"; card.className = "contender-card"; card.dataset.side = side;
-    card.setAttribute("aria-controls", panel.id); card.style.setProperty("--side-colour", colour);
-    cardSide.className = "contender-side"; cardSide.textContent = label; cardName.className = "contender-name";
+    const head = document.createElement("header");
+    const title = document.createElement("h2");
+    head.className = "contender-head";
+    title.textContent = label;
+    head.append(title);
+    const card = document.createElement("button");
+    const cardSide = document.createElement("span");
+    const cardName = document.createElement("span");
+    card.type = "button";
+    card.className = "contender-card";
+    card.dataset.side = side;
+    card.setAttribute("aria-controls", panel.id);
+    card.style.setProperty("--side-colour", colour);
+    cardSide.className = "contender-side";
+    cardSide.textContent = label;
+    cardName.className = "contender-name";
     const portrait = document.createElement("div");
-    portrait.className = "contender-portrait"; portrait.setAttribute("aria-hidden", "true");
-    const field = document.createElement("label"), name = document.createElement("span"), select = document.createElement("select");
-    field.className = "field"; name.className = "field-name"; name.textContent = "Character";
+    portrait.className = "contender-portrait";
+    portrait.setAttribute("aria-hidden", "true");
+    const field = document.createElement("label");
+    const name = document.createElement("span");
+    const select = document.createElement("select");
+    field.className = "field";
+    name.className = "field-name";
+    name.textContent = "Character";
     select.setAttribute("aria-label", `${side === "left" ? "Left" : "Right"} character`);
     for (const character of CHARACTERS) select.append(new Option(characterNamed(character).label, character));
     select.value = matchup[side];
@@ -60,12 +79,21 @@ export function arenaContenders(context: ScreenContext, matchup: Matchup = readM
     };
     paint();
     let changed = false;
-    select.addEventListener("change", () => { changed = true; paint(); }, { signal: context.signal });
-    const choices = document.createElement("div"), picks = document.createElement("div");
-    choices.className = "contender-choices"; picks.className = "contender-picks";
-    field.append(name, select); picks.append(field); choices.append(picks); panel.append(head, choices);
+    select.addEventListener("change", () => {
+      changed = true;
+      paint();
+    }, { signal: context.signal });
+    const choices = document.createElement("div");
+    const picks = document.createElement("div");
+    choices.className = "contender-choices";
+    picks.className = "contender-picks";
+    field.append(name, select);
+    picks.append(field);
+    choices.append(picks);
+    panel.append(head, choices);
     card.append(cardSide, portrait, cardName);
-    need("contenders", context.root).append(card); need("matchup", context.root).append(panel);
+    need("contenders", context.root).append(card);
+    need("matchup", context.root).append(panel);
     return { select, portrait, choices, picks, card, panel, paint, get changed() { return changed; } };
   });
   const choose = (chosen: ArenaSeat) => {
@@ -80,10 +108,14 @@ export function arenaContenders(context: ScreenContext, matchup: Matchup = readM
   context.signal.addEventListener("abort", () => {
     if (!ARENA_SEATS.some(side => contenders[side].changed)) return;
     const selected = bySeat(side => contenders[side].select.value);
-    const query = new URLSearchParams(context.address.search), loadouts = readLoadouts(context.address.search);
+    const query = new URLSearchParams(context.address.search);
+    const loadouts = readLoadouts(context.address.search);
     const appearances = { ...readAppearances(context.address.search, selected) };
     for (const side of ARENA_SEATS) {
-      if (contenders[side].changed) { writeSkills(query, side, undefined); appearances[side] = "default"; }
+      if (contenders[side].changed) {
+        writeSkills(query, side, undefined);
+        appearances[side] = "default";
+      }
       query.set(`${side}.loadout`, `${loadouts[side].left},${loadouts[side].right}`);
     }
     context.remember(appearanceSearch(matchupSearch(query.toString(), selected), selected, appearances));

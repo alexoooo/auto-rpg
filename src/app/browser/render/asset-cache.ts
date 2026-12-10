@@ -1,4 +1,5 @@
 import { LoadAssetContainerAsync } from "@babylonjs/core/Loading/sceneLoader.js";
+import type { AssetContainer } from "@babylonjs/core/assetContainer.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 
 const downloads = new Map<string, Promise<Uint8Array>>();
@@ -17,7 +18,7 @@ export function modelBytes(url: string): Promise<Uint8Array> {
 }
 
 /** Decode shared bytes into objects owned exclusively by this scene. */
-export async function sceneModel(url: string, scene: Scene) {
+export async function sceneModel(url: string, scene: Scene): Promise<AssetContainer> {
   const bytes = await modelBytes(url);
   if (scene.isDisposed) throw new DOMException("The screen was closed", "AbortError");
   const split = url.lastIndexOf("/");

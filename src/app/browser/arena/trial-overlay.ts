@@ -42,22 +42,33 @@ export interface TrialOverlay {
 export function trialOverlay(scene: Scene): TrialOverlay {
   // Over the bodies, clearing the depth they leave but not the stencil the sides' highlights draw by.
   scene.setRenderingAutoClearDepthStencil(OVER, true, true, false);
-  const targetPath: Vector3[] = [], aims: Vector3[] = [], effectors = new Map<number, Vector3[]>();
+  const targetPath: Vector3[] = [];
+  const aims: Vector3[] = [];
+  const effectors = new Map<number, Vector3[]>();
   const contacts: TrialTrace["contacts"][number][] = [];
-  let dirty = true, contactsDrawn = 0, lines: LinesMesh | null = null;
-  const marks: Mesh[] = [], materials = new Map<string, StandardMaterial>();
+  let dirty = true;
+  let contactsDrawn = 0;
+  let lines: LinesMesh | null = null;
+  const marks: Mesh[] = [];
+  const materials = new Map<string, StandardMaterial>();
   const materialOf = (name: keyof typeof COLOURS) => {
     let material = materials.get(name);
     if (!material) {
       material = new StandardMaterial(`trial.overlay.${name}`, scene);
-      material.diffuseColor = COLOURS[name]; material.emissiveColor = COLOURS[name]; material.specularColor = Color3.Black(); material.disableLighting = true;
+      material.diffuseColor = COLOURS[name];
+      material.emissiveColor = COLOURS[name];
+      material.specularColor = Color3.Black();
+      material.disableLighting = true;
       materials.set(name, material);
     }
     return material;
   };
   const mark = (name: keyof typeof COLOURS, point: Vector3, size: number): Mesh => {
     const mesh = MeshBuilder.CreateSphere(`trial.overlay.${name}.${marks.length}`, { diameter: size, segments: 8 }, scene);
-    mesh.material = materialOf(name); mesh.position.copyFrom(point); mesh.isPickable = false; mesh.renderingGroupId = OVER;
+    mesh.material = materialOf(name);
+    mesh.position.copyFrom(point);
+    mesh.isPickable = false;
+    mesh.renderingGroupId = OVER;
     marks.push(mesh);
     return mesh;
   };
@@ -79,15 +90,25 @@ export function trialOverlay(scene: Scene): TrialOverlay {
     update(): void {
       if (!dirty) return;
       dirty = false;
-      const drawn = [{ path: targetPath, colour: COLOURS.target }, ...[...effectors.values()].map((path) => ({ path, colour: COLOURS.effector })), { path: aims, colour: COLOURS.aim }]
-        .filter(({ path }) => path.length > 1);
-      lines?.dispose(); lines = null;
+      const paths = [
+        { path: targetPath, colour: COLOURS.target },
+        ...[...effectors.values()].map((path) => ({ path, colour: COLOURS.effector })),
+        { path: aims, colour: COLOURS.aim },
+      ];
+      const drawn = paths.filter(({ path }) => path.length > 1);
+      lines?.dispose();
+      lines = null;
       if (drawn.length) {
-        lines = MeshBuilder.CreateLineSystem("trial.overlay.paths", { lines: drawn.map(({ path }) => path), colors: drawn.map(({ path, colour }) => path.map(() => Color4.FromColor3(colour))) }, scene);
-        lines.isPickable = false; lines.renderingGroupId = OVER;
+        const colors = drawn.map(({ path, colour }) => path.map(() => Color4.FromColor3(colour)));
+        lines = MeshBuilder.CreateLineSystem("trial.overlay.paths", { lines: drawn.map(({ path }) => path), colors }, scene);
+        lines.isPickable = false;
+        lines.renderingGroupId = OVER;
       }
       const aim = aims.at(-1);
-      if (aim) { aimMark ??= mark("aim", aim, MARK.aim); aimMark.position.copyFrom(aim); }
+      if (aim) {
+        aimMark ??= mark("aim", aim, MARK.aim);
+        aimMark.position.copyFrom(aim);
+      }
       for (; contactsDrawn < contacts.length; contactsDrawn++) {
         const contact = contacts[contactsDrawn]!;
         mark(contact.struck ? "struck" : "touched", Vector3.FromArray(contact.at), MARK.contact);

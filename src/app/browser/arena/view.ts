@@ -10,7 +10,10 @@ export function cameraFocuses(camera: CameraMode): readonly ArenaFocus[] {
     case "free": case "isometric": return ["both", "left", "right"];
     case "chase": return ["left", "right"];
     case "side": return ["both"];
-    default: { const never: never = camera; throw new Error(`no camera ${never}`); }
+    default: {
+      const never: never = camera;
+      throw new Error(`no camera ${never}`);
+    }
   }
 }
 
@@ -19,7 +22,8 @@ export function cameraFocuses(camera: CameraMode): readonly ArenaFocus[] {
  * the player, or the left fighter for a spectator, and entering Side frames both.
  */
 export function normalizeArenaView(view: ArenaView, you: Side | null): ArenaView {
-  const offered = cameraFocuses(view.camera), own = you ?? "left";
+  const offered = cameraFocuses(view.camera);
+  const own = you ?? "left";
   return offered.includes(view.focus) ? view : { ...view, focus: offered.includes(own) ? own : offered[0]! };
 }
 
