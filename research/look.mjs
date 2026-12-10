@@ -147,13 +147,13 @@ async function main() {
   let played;
   // Where its cell is a motion a person's shape is known of (`SHAPES`: a walk, a run), each trial's shape as it travelled at that motion's paces.
   const shaping = cell.skill in SHAPES;
-  // With `--trace <file>` (`{ trials, paths, every }`), the trials it names are traced tick by tick (`playTrial`'s `trace`), kept in `trace.json` beside the look.
+  // With `--trace <file>` (`{ trials, paths, every }`), the trials it names are traced tick by tick (`playTrial`'s `trace`), kept in `trace.json` beside the look, or `actor-trace.json` played with its actor (`--actor`), as `look.json` and `actor.json` are apart: the run's actor's trace was read as its authored part's.
   const tracing = flag("trace", null) === null ? null : JSON.parse(readFileSync(flag("trace"), "utf8"));
   const traceOf = (trial) => tracing?.trials.includes(trial.name) ? { trace: { paths: tracing.paths, every: tracing.every ?? 1 } } : {};
   try { played = await Promise.all(trials.map((trial) => pool.play(trial, valueOf(trial, variation, tuning, alone), { hz, ...(shaping ? { shape: cell.skill } : {}), ...traceOf(trial) }))); }
   finally { await pool.terminate().catch(() => {}); }
   if (tracing) {
-    writeFileSync(join(dir, "trace.json"), JSON.stringify(Object.fromEntries(played.filter((one) => one.trace).map((one) => [one.name, one.trace]))) + "\n");
+    writeFileSync(join(dir, withActor ? "actor-trace.json" : "trace.json"), JSON.stringify(Object.fromEntries(played.filter((one) => one.trace).map((one) => [one.name, one.trace]))) + "\n");
     for (const one of played) delete one.trace;
   }
   // Its counts and strips are of the trials its cell values (`trialValue`): a target outside what a strike strikes, a fall with no attempt at the way up, is no trial of it.
