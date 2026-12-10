@@ -576,6 +576,20 @@ this stage does not merge them. It takes out what is copied and makes each one r
   ways up register in the executors' config (`SkillParts`, `src/skills/config.ts`), after the
   configured ones as now, and `more`, `MoreSkills` and `NO_MORE` go. If it takes a field only
   ways up read, the step is dropped and that is written here.
+
+  *Dropped.* Read at `19b3dc2b5`. It takes fields only ways up read, and three of them. A
+  technique's maker (`TechniquePart.make`) is given the mind's motor and guard (`MotorAndGuard`:
+  what makes a motor, the first posture, a guard made for a body, the parts) and the one ground
+  body's own body and its `afterPhysics` (`groundBody`, `recovery/shared/skills.ts`). An
+  executor's maker is given a guard's posture (`ExecutorMaking.guard`) and no motor, and no
+  strike reads more. The motor and guard are made from the mind's tuning (`motorAndGuardOf` in
+  `build.ts`), which `makeSkills` and the skills' config do not hold, so they would be a new
+  parameter of `makeSkills` and a new field of `ExecutorMaking` for the ways up alone. The
+  ground body is one for all the techniques and is made before any of them, with the list of
+  every run so that each forgets when another begins: it has no place in a maker that makes
+  one executor. And a technique is a part of role `technique`, named in the mind's config
+  beside the executors and not among them, so the lookup an executor is found by
+  (`parts.of("executor", …)`) does not find it. `more`, `MoreSkills` and `NO_MORE` stay.
 - [ ] **3.3 The arbiter's step reads as its stages** (`skillSet.command`,
   `src/skills/framework/arbiter.ts`, 130 lines). It becomes named functions in the order it
   runs today: the navigation rewrites the Intent; the actions step; the legs take the actions'
