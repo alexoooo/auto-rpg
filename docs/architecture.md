@@ -323,9 +323,11 @@ one solver step and the clock; the post-physics observations
 (`World.afterPhysics`); the after-step hooks (`World.afterStep`: blows, readings). A page advances
 by real time (`World.advance`).
 
-- **State.** Bouts serialize their registered state roots through `saveState` and restore them
-  through `loadState` (`src/core/state.ts`). Durable simulation values must be reachable from
-  those roots; runtime links and derived caches are rebuilt from the restored values.
+- **State.** Bouts serialize their registered state roots through `saveState`
+  (`src/core/state.ts`). A world is put back by `loadWorld` (`world.ts`), which writes the order
+  of a load once: the physics, the state roots (`loadState`), the senses shown again, then the
+  load hooks (`World.onLoad`). Durable simulation values must be reachable from those roots;
+  runtime links and derived caches are rebuilt from the restored values.
 - **The command delay.** What a mind sends is applied `World.delay` steps later (`COMMAND_DELAY`,
   one step in the game), through a ring that is state, so a bout forks with commands in flight.
   Each mind reads a mirror of its body (`mirrorBody`).

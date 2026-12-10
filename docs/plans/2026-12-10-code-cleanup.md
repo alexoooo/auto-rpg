@@ -453,7 +453,7 @@ layers (`src/minds/motor-layers.ts`), the motor (`src/control/motor.ts`) and the
 
 ## 2. Loading a world
 
-- [ ] **A load is one function** (`src/core/world/world.ts`). `physics.load`, `loadState`,
+- [x] **A load is one function** (`src/core/world/world.ts`). `physics.load`, `loadState`,
   `senses.show()` and `world.loaded()` are called in that order by `Duel.load`
   (`src/game/arena/duel.ts`), `src/evaluation/lone.ts`, `tests/harness/core-stand.mjs` and
   `scripts/skills/recovery/righting/righting-worker.mjs`, with the comment "whoever loads the
@@ -462,6 +462,13 @@ layers (`src/minds/motor-layers.ts`), the motor (`src/control/motor.ts`) and the
   fresh minds as now. The senses hub does not register a load hook of its own: hooks run in
   the order they were made, and a hub is sometimes made after the bodies. Checks add
   `--relay 127`.
+
+  *Landed.* It is `loadWorld(world, saved, { root, senses, kept })`: named fields past three
+  positionals, as the code recipe asks. `tests/harness/core-stand.mjs` called three of the
+  four: a stand has no senses hub, so `senses` is null there. `BuiltLone` gives its `senses`
+  in place of a `loaded()` of its own. `Run` (`src/game/dungeon/run.ts`) shows its senses in a
+  load hook of its own; no tracked file loads a Crypt run, so that hook does not run. It is
+  left as it is.
 - [ ] **Sense frames by named offsets** (`src/core/world/senses.ts`,
   `src/minds/seat/mirror-channel.ts`). The layout written three times as matching `k++` runs
   (`frameLength`, `read`, `show`) is one table of offsets, as `rapier.ts` has for its contacts.

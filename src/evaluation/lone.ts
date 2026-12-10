@@ -16,15 +16,15 @@ import { EMPTY_LOADOUT, type Loadout } from "../core/bodies/items/held.ts";
 import type { MindConfig } from "../minds/catalog/config.ts";
 import type { Orders } from "../minds/orders.ts";
 import { cos, sin } from "../core/math/real.ts";
-import { createSenses } from "../core/world/senses.ts";
+import { createSenses, type SensesHub } from "../core/world/senses.ts";
 import { modelHoldingChecked, type BodyModel } from "../core/bodies/models.ts";
 import type { SkillChoices } from "../core/bodies/spec/body.ts";
 import { rulebook } from "../combat/rulebook.ts";
-import { createWorld, type World } from "../core/world/world.ts";
+import { createWorld, loadWorld, type World, type WorldSave } from "../core/world/world.ts";
 import type { CaseWorld, WorldKind } from "./evaluation.ts";
 import { labGusts, startWind } from "../game/lab/wind.ts";
 import { type GameContext, perContext } from "../game/arena/context.ts";
-import { saveState, loadState, type Saved } from "../core/state.ts";
+import { saveState } from "../core/state.ts";
 
 /**
  * A cue of a lone body's script, `at` s into the case: the orders it is given from then on (none
@@ -68,8 +68,8 @@ export interface BuiltLone {
   readonly world: World;
   readonly state: object;
   readonly body: Combatant;
-  /** Refresh perception and body views after the world's physics and state are restored. */
-  loaded(): void;
+  /** The world's senses hub, which a load shows again (`loadWorld`). */
+  readonly senses: SensesHub;
   dispose(): void;
 }
 
@@ -117,7 +117,7 @@ export const createLone = perContext((context: GameContext) => {
         state.steps++;
       });
       return { world, body, state: { world: world.state, script: state, body: body.body.state, mind: body.minded.state, senses: senses.state, wind: wind?.state ?? null },
-        loaded() { senses.show(); world.loaded(); }, dispose: scope.dispose };
+        senses, dispose: scope.dispose };
     });
   }
 
@@ -128,13 +128,8 @@ export const createLone = perContext((context: GameContext) => {
     traced: (built) => [built.body.built],
     clock: (built) => built.world.time,
     hosted: (built) => [built.body.minded],
-    save: built => ({ physics: built.world.physics.save(), state: saveState(built.state) }),
-    load: (built, saved) => {
-      const snapshot = saved as { readonly physics: ReturnType<World["physics"]["save"]>; readonly state: Saved };
-      built.world.physics.load(snapshot.physics);
-      loadState(built.state, snapshot.state);
-      built.loaded();
-    },
+    save: (built): WorldSave => ({ physics: built.world.physics.save(), state: saveState(built.state) }),
+    load: (built, saved) => loadWorld(built.world, saved as WorldSave, { root: built.state, senses: built.senses, kept: [] }),
   };
 
   return { LONE_WORLD };

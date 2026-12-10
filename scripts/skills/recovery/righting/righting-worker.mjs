@@ -15,7 +15,7 @@ import { quadrupedSpec } from "../../../../src/core/bodies/quadruped/spec.ts";
 import { modelSpec } from "../../../../src/core/bodies/models.ts";
 import { STAND_ORDERS } from "../../../../src/minds/orders.ts";
 import { buildBout } from "../../../../src/app/node/evaluation.ts";
-import { loadState } from "../../../../src/core/state.ts";
+import { loadWorld } from "../../../../src/core/world/world.ts";
 import { deserialize } from "node:v8";
 import { readFileSync } from "node:fs";
 
@@ -57,7 +57,7 @@ async function fightTrial(model, recipe, file, fork, seconds) {
   const { gap, held, save } = forksRead.get(file)[fork];
   const { duel, world, dispose } = await buildBout(forkBout(model, gap, recipe, held));
   try {
-  world.physics.load(save.physics); loadState(duel.state, save.state); duel.senses.show(); world.loaded();
+  loadWorld(world, save, { root: duel.state, senses: duel.senses, kept: [] });
   const body = duel.duelists.left.body, righting = rightingOf(duel.duelists.left.minded), trunk = body.built.segments.get("trunk"), rest = Quaternion.Inverse(trunk.rest), up = new Vector3();
   const from = duel.clock, last = 2;
   let played = false, handed = null, down = 0, lie = null, plays = 0, was = righting.phase;

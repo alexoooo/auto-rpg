@@ -36,7 +36,7 @@ export interface SensesHub {
   /**
    * Show every body again from its frames. What the others are shown of a body is written each
    * step from its frames; after a load of the state it would show the step before the load until
-   * the next step, so whoever loads the state calls this.
+   * the next step, so a load calls this (`loadWorld`).
    */
   show(): void;
   dispose(): void;

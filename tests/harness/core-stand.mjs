@@ -9,11 +9,10 @@
 import "./preload-data.mjs";
 import { Vector3, Quaternion } from "../../src/core/math/vector.ts";
 import { DEFAULT_ENGINE, isEngineName, loadEngine } from "../../src/core/physics/engines.ts";
-import { PHYSICS_HZ } from "../../src/core/world/world.ts";
-import { createWorld } from "../../src/core/world/world.ts";
+import { PHYSICS_HZ, createWorld, loadWorld } from "../../src/core/world/world.ts";
 import { buildBody } from "../../src/core/bodies/build/build-body.ts";
 import { poseAngles } from "../../src/control/kinematics.ts";
-import { loadState, saveState } from "../../src/core/state.ts";
+import { saveState } from "../../src/core/state.ts";
 
 /** The stand runs the game's engine; `CORE_ENGINE` names another only to compare engines. */
 export const CORE_ENGINE = process.env.CORE_ENGINE || DEFAULT_ENGINE;
@@ -56,11 +55,12 @@ export async function coreStand(spec, { gravity = true, ground = true, position 
  */
 export const saveStand = (world, states) => ({ physics: world.physics.save(), state: saveState({ world: world.state, ...states }) });
 
-/** Put a stand where `saved` (a `saveStand` of a stand built alike) left one: the next step is the step that followed the save. */
+/**
+ * Put a stand where `saved` (a `saveStand` of a stand built alike) left one: the next step is the
+ * step that followed the save. A stand has no senses hub.
+ */
 export function loadStand(world, states, saved) {
-  world.physics.load(saved.physics);
-  loadState({ world: world.state, ...states }, saved.state);
-  world.loaded();
+  loadWorld(world, saved, { root: { world: world.state, ...states }, senses: null, kept: [] });
 }
 
 /**

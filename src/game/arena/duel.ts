@@ -26,8 +26,8 @@ import { rulebook, type Rulebook, type RulebookOverride } from "../../combat/rul
 import type { BodySpec, SegmentSpec, SkillChoices } from "../../core/bodies/spec/body.ts";
 import { derive, type Vec3 } from "../../core/quantity.ts";
 import type { BuiltBody } from "../../core/bodies/build/build-body.ts";
-import { loadState, saveState, stateShape, type Saved } from "../../core/state.ts";
-import type { World } from "../../core/world/world.ts";
+import { saveState, stateShape, type Saved } from "../../core/state.ts";
+import { loadWorld, type World } from "../../core/world/world.ts";
 import { sensedBounds } from "../../skills/locomotion/shared/navigation/sensed-bounds.ts";
 import { arenaSolids } from "./solids.ts";
 import { levelDefinition, levelSpawn, spawnClearanceFaults, type ArenaLevel } from "./levels.ts";
@@ -528,10 +528,9 @@ export class Duel {
     if (otherwise !== undefined) throw new Error(`that save's memory of ${otherwise} is built otherwise by this code; it was saved on ${build}`);
     if (fresh.length > 0 && this.steps > 0)
       throw new Error(`that save's memory of ${minds.join(" and ")} is built otherwise by this code; a bout that has not stepped loads it, the mind starting fresh`);
-    this.world.physics.load(saved.physics);
-    loadState(this.state, saved.state, fresh.flatMap((side) => mindMemory(this.state[side])));
-    this.senses.show();
-    this.world.loaded();
+    // A fresh mind's memory stays as this bout built it.
+    const kept = fresh.flatMap((side) => mindMemory(this.state[side]));
+    loadWorld(this.world, saved, { root: this.state, senses: this.senses, kept });
     return fresh;
   }
 

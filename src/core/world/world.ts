@@ -1,6 +1,8 @@
 import type { PhysicsEngine } from "../physics/engine.ts";
 import type { Hook, StepHook, StepHost } from "../bodies/step-host.ts";
 import { sourced, type Quantity } from "../quantity.ts";
+import { loadState, type Saved } from "../state.ts";
+import type { SensesHub } from "./senses.ts";
 
 /** The fixed step's rate: physics and control run at 120 Hz. */
 export const PHYSICS_HZ: Quantity<number> = sourced(120, "Hz", "physics-rate", "physics and control at 120 Hz");
@@ -64,8 +66,9 @@ export interface World extends StepHost {
   /** Run `hook` each time the world is put back where a save left it (`loaded`), after the hooks added before it. */
   onLoad(hook: StepHook): Hook;
   /**
-   * The world and what hangs on it has been put back where a save left it, its physics and its
-   * state: what shows its bodies to their minds (`Mirror`) shows them again.
+   * Run the load hooks. The world and what hangs on it has been put back where a save left it, its
+   * physics and its state: what shows its bodies to their minds (`Mirror`) shows them again.
+   * `loadWorld` calls this as the last part of a load, and nothing else does.
    */
   loaded(): void;
   /** Take `n` steps. */
@@ -157,6 +160,42 @@ export function createWorld(engine: PhysicsEngine, { hz = PHYSICS_HZ.value, grav
     },
   };
   return world;
+}
+
+/** A world saved whole: its physics (`PhysicsWorld.save`) and the state under its root (`saveState`). */
+export interface WorldSave {
+  readonly physics: Uint8Array;
+  readonly state: Saved;
+}
+
+/** Where a world's save is put (`loadWorld`): what hangs on the world and is not the world's own. */
+export interface WorldLoad {
+  /** The state root the save's state was saved from. It is the caller's: a bout's, a lone body's, a stand's. */
+  readonly root: object;
+  /** The world's senses hub, or null where its bodies sense no other (a stand). */
+  readonly senses: SensesHub | null;
+  /** Objects under the root that stay as they are, whatever was saved in their slots (`loadState`). */
+  readonly kept: readonly object[];
+}
+
+/**
+ * **Put `world` back where `saved` left one**, so that the next step is the step that followed the
+ * save. It is the only way a world is loaded, because its four parts are only right in this order:
+ *
+ * 1. the physics is loaded, which puts every body's pose back;
+ * 2. the state under the root is loaded, the senses' frames among it;
+ * 3. the senses show each body again from its loaded frames;
+ * 4. the world's load hooks run (`World.onLoad`), which write each body for its mind from the
+ *    poses and from what the senses now show.
+ *
+ * The senses are shown here and not by a load hook of the hub's. Hooks run in the order they were
+ * added, and a hub is sometimes made after the bodies, so its hook would run after theirs.
+ */
+export function loadWorld(world: World, saved: WorldSave, { root, senses, kept }: WorldLoad): void {
+  world.physics.load(saved.physics);
+  loadState(root, saved.state, kept);
+  senses?.show();
+  world.loaded();
 }
 
 interface HookEntry { readonly run: StepHook; live: boolean }
