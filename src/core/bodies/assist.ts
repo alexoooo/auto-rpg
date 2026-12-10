@@ -9,7 +9,10 @@ import type { CommandRing } from "./command-delay.ts";
  * weights times a metre. Scaled by the body so one ceiling is the same help to a light body and a
  * heavy one.
  */
-export interface AssistCeiling { readonly force: number; readonly moment: number }
+export interface AssistCeiling {
+  readonly force: number;
+  readonly moment: number;
+}
 
 export const NO_ASSIST: AssistCeiling = Object.freeze({ force: 0, moment: 0 });
 
@@ -70,7 +73,8 @@ export interface BodyAssist {
 export function createAssist(built: BuiltBody, root: BuiltSegment, ceiling: AssistCeiling, ring: CommandRing): BodyAssist {
   const weight = [...built.segments.values()].reduce((sum, segment) => sum + segment.rigid.mass, 0) * norm(built.physics.gravity);
   const most = { force: ceiling.force * weight, moment: ceiling.moment * weight };
-  const asked = { force: new Vector3(), moment: new Vector3() }, given = { force: new Vector3(), moment: new Vector3() };
+  const asked = { force: new Vector3(), moment: new Vector3() };
+  const given = { force: new Vector3(), moment: new Vector3() };
   const meter = { steps: 0, force: 0, moment: 0 };
   const state = { asked, given, meter, withdrawn: false };
   const at = new Vector3();
@@ -83,20 +87,35 @@ export function createAssist(built: BuiltBody, root: BuiltSegment, ceiling: Assi
       clipToRef(force, state.withdrawn ? 0 : most.force, givenForce);
       clipToRef(moment, state.withdrawn ? 0 : most.moment, givenMoment);
     },
-    ask(force, moment) { asked.force.copyFrom(force); asked.moment.copyFrom(moment); },
+    ask(force, moment) {
+      asked.force.copyFrom(force);
+      asked.moment.copyFrom(moment);
+    },
     withdraw() { state.withdrawn = true; },
   };
   return {
     assist, state, asked,
     apply() {
-      if (!on()) { given.force.setAll(0); given.moment.setAll(0); return; }
+      if (!on()) {
+        given.force.setAll(0);
+        given.moment.setAll(0);
+        return;
+      }
       const slot = ring.written();
-      slot.force.copyFrom(asked.force); slot.moment.copyFrom(asked.moment);
-      asked.force.setAll(0); asked.moment.setAll(0);
+      slot.force.copyFrom(asked.force);
+      slot.moment.copyFrom(asked.moment);
+      asked.force.setAll(0);
+      asked.moment.setAll(0);
       const due = ring.applied();
-      if (due === null) { given.force.setAll(0); given.moment.setAll(0); return; }
+      if (due === null) {
+        given.force.setAll(0);
+        given.moment.setAll(0);
+        return;
+      }
       assist.clipToRef(due.force, due.moment, given.force, given.moment);
-      meter.steps += 1; meter.force += given.force.length(); meter.moment += given.moment.length();
+      meter.steps += 1;
+      meter.force += given.force.length();
+      meter.moment += given.moment.length();
       if (given.force.lengthSquared() > 0) root.body.applyForce(given.force, centreOfToRef(root, at));
       if (given.moment.lengthSquared() > 0) root.body.applyTorque(given.moment);
     },

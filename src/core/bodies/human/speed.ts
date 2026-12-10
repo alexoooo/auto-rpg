@@ -36,8 +36,9 @@ import type { Exertion } from "./tables/joint-torques.ts";
  *   fighters take 1.4.
  *
  * The figure's column is its sex's. Speed is not scaled to size: a geometrically similar body turns
- * its joints at the same rate. What a leg's joints are set to turn at in use over the curve read (`IN_USE`), and every other joint's (`UPPER_SPEED_IN_USE`), multiplies the unloaded
- * speed, and so does the figure's speed, where it has one.
+ * its joints at the same rate. What a leg's joints are set to turn at in use over the curve read
+ * (`IN_USE`), and every other joint's (`UPPER_SPEED_IN_USE`), multiplies the unloaded speed, and so
+ * does the figure's speed, where it has one.
  */
 export function jointSpeed(figure: HumanFigure, exertion: Exertion): ForceVelocitySpec {
   const { sex } = figure;
@@ -45,10 +46,22 @@ export function jointSpeed(figure: HumanFigure, exertion: Exertion): ForceVeloci
   const own = shortening(measured, sex);
   const borrowed = (q: Quantity<number>) => measured === exertion ? q
     : derive(q.unit, `${measured}'s, taken for ${exertion}: a stated assumption (BORROWED, src/core/bodies/human/speed.ts)`, [q], (v) => v);
-  const curvature = borrowed(own.curvature), read = borrowed(own.unloadedSpeed), inUse = IN_USE[exertion];
-  const unloaded = inUse ? derive("rad/s", "the leg's unloaded speed times its in use over the curve read, and one plus its haste over a human's", [read, inUse, si(figure.haste)],
-    (w, f, h) => w * f * (1 + h))
-    : derive("rad/s", "the arm's, trunk's or neck's unloaded speed times its in use over the curve read", [read, UPPER_SPEED_IN_USE], (w, f) => w * f);
+  const curvature = borrowed(own.curvature);
+  const read = borrowed(own.unloadedSpeed);
+  const inUse = IN_USE[exertion];
+  const unloaded = inUse
+    ? derive(
+      "rad/s",
+      "the leg's unloaded speed times its in use over the curve read, and one plus its haste over a human's",
+      [read, inUse, si(figure.haste)],
+      (w, f, h) => w * f * (1 + h),
+    )
+    : derive(
+      "rad/s",
+      "the arm's, trunk's or neck's unloaded speed times its in use over the curve read",
+      [read, UPPER_SPEED_IN_USE],
+      (w, f) => w * f,
+    );
   const unloadedSpeed = figure.speed
     ? derive("rad/s", "the unloaded speed times the figure's speed", [unloaded, figure.speed], (w, s) => w * s) : unloaded;
   return {
@@ -94,7 +107,10 @@ function shortening(direction: Measured, sex: Sex): Pick<ForceVelocitySpec, "unl
       return atCurvatureThroughTwoPoints(direction, sex);
     case "elbowFlexion": case "elbowExtension":
       return fittedAtCurvature(direction, sex);
-    default: { const never: never = direction; throw new Error(`no curve for ${String(never)}`); }
+    default: {
+      const never: never = direction;
+      throw new Error(`no curve for ${String(never)}`);
+    }
   }
 }
 
@@ -137,9 +153,11 @@ function fittedAtCurvature(direction: FreyLawDirection, sex: Sex): Pick<ForceVel
       + "the linear form to a column of torques at speeds, the first isometric", inputs,
     (k: number, ...pairs: number[]) => {
       const isometric = pairs[1];
-      let num = 0, den = 0;
+      let num = 0;
+      let den = 0;
       for (let i = 2; i < pairs.length; i += 2) {
-        const w = pairs[i], f = pairs[i + 1] / isometric;
+        const w = pairs[i];
+        const f = pairs[i + 1] / isometric;
         num += (1 - f) * (w + f * w / k);
         den += (1 - f) * (1 - f);
       }

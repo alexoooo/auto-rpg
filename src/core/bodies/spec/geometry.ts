@@ -24,7 +24,8 @@ export function capsuleRadius(volume: number, length: number): number {
   const invalid = capsuleError(volume, length);
   if (invalid) throw new Error(invalid);
   const held = (r: number) => Math.PI * r * r * length - (2 / 3) * Math.PI * r * r * r;
-  let low = 0, high = length / 2;
+  let low = 0;
+  let high = length / 2;
   while (high - low > Number.EPSILON * high) {
     const mid = (low + high) / 2;
     if (mid === low || mid === high) break;

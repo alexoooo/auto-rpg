@@ -112,7 +112,8 @@ interface BodyMotion {
 }
 
 export function bodyDynamics(built: ReadBody, gravity: Vec3): BodyDynamics {
-  const joints = [...built.joints.values()], segments = [...built.segments.values()];
+  const joints = [...built.joints.values()];
+  const segments = [...built.segments.values()];
   const index = new Map(segments.map((segment, i) => [segment, i]));
   const carried = (root: ReadSegment): number[] =>
     [index.get(root)!, ...joints.filter((joint) => joint.parent === root).flatMap((joint) => carried(joint.child))];
@@ -124,8 +125,10 @@ export function bodyDynamics(built: ReadBody, gravity: Vec3): BodyDynamics {
   // if its parent held it, and nothing of the body; one on moves only what is on.
   const on = partsOn(built);
   let kept: Parts | null = null;
-  const off = new Uint8Array(segments.length), cut = new Uint8Array(joints.length);
-  const beyond = carriedWhole.map((list) => [...list]), shared = sharedWhole.map((row) => [...row]);
+  const off = new Uint8Array(segments.length);
+  const cut = new Uint8Array(joints.length);
+  const beyond = carriedWhole.map((list) => [...list]);
+  const shared = sharedWhole.map((row) => [...row]);
   // The segments that are on, by index.
   let onSegments: readonly number[] = [];
   const mask = (): void => {
@@ -137,7 +140,9 @@ export function bodyDynamics(built: ReadBody, gravity: Vec3): BodyDynamics {
       cut[j] = off[index.get(joints[j]!.child)!]!;
       beyond[j] = cut[j] ? [...carriedWhole[j]!] : carriedWhole[j]!.filter((i) => !off[i]);
     }
-    for (let a = 0; a < joints.length; a++) for (let b = 0; b < joints.length; b++) shared[a]![b] = cut[a] === cut[b] ? sharedWhole[a]![b]! : -1;
+    for (let a = 0; a < joints.length; a++) {
+      for (let b = 0; b < joints.length; b++) shared[a]![b] = cut[a] === cut[b] ? sharedWhole[a]![b]! : -1;
+    }
     onSegments = segments.flatMap((_, i) => off[i] ? [] : [i]);
   };
   const freedoms = joints.flatMap((joint, j) => joint.dofs.map((_, k) => ({ joint: j, k })));
@@ -151,17 +156,23 @@ export function bodyDynamics(built: ReadBody, gravity: Vec3): BodyDynamics {
   const bias = new Float64Array(n);
   // From the root out: each joint after the one its parent hangs from.
   const byChild = new Map(joints.map((joint, j) => [joint.child, j]));
-  const depth = (j: number): number => { const up = byChild.get(joints[j]!.parent); return up === undefined ? 0 : 1 + depth(up); };
+  const depth = (j: number): number => {
+    const up = byChild.get(joints[j]!.parent);
+    return up === undefined ? 0 : 1 + depth(up);
+  };
   const outward = joints.map((_, j) => j).sort((a, b) => depth(a) - depth(b));
-  const parentOf = joints.map((joint) => index.get(joint.parent)!), childOf = joints.map((joint) => index.get(joint.child)!);
+  const parentOf = joints.map((joint) => index.get(joint.parent)!);
+  const childOf = joints.map((joint) => index.get(joint.child)!);
   const rootIndex = index.get(rootSegment(built))!;
   const root = { segment: segments[rootIndex]!, centre: [0, 0, 0] as Point, mass: [0, 1, 2, 3, 4, 5].map(() => new Float64Array(6)),
     coupling: [0, 1, 2, 3, 4, 5].map(() => new Float64Array(n)), gravity: new Float64Array(6), bias: new Float64Array(6) };
   const whole = { centre: [0, 0, 0] as Point, inertia: new Float64Array(6), mass: 0 };
   // Each segment's spin, and its angular and linear acceleration and inertial wrench with every joint's speed held.
   const spins = segments.map((): Point => [0, 0, 0]);
-  const alpha = segments.map((): Point => [0, 0, 0]), accel = segments.map((): Point => [0, 0, 0]);
-  const force = segments.map((): Point => [0, 0, 0]), moment = segments.map((): Point => [0, 0, 0]);
+  const alpha = segments.map((): Point => [0, 0, 0]);
+  const accel = segments.map((): Point => [0, 0, 0]);
+  const force = segments.map((): Point => [0, 0, 0]);
+  const moment = segments.map((): Point => [0, 0, 0]);
 
   const centreOfMass = segments.map((segment) => localPoint(segment.frame, segment.rigid.centre));
   const pivot = joints.map((joint) => localPoint(joint.child.frame, joint.spec.centre.value));
@@ -184,27 +195,57 @@ export function bodyDynamics(built: ReadBody, gravity: Vec3): BodyDynamics {
    * m (|d|^2 E - d d').
    */
   const gather = (body: { mass: number; readonly centre: Point; readonly inertia: Float64Array }, members: readonly number[]): void => {
-    const C = body.centre, I = body.inertia;
-    let totalMass = 0, weightedX = 0, weightedY = 0, weightedZ = 0;
+    const C = body.centre;
+    const I = body.inertia;
+    let totalMass = 0;
+    let weightedX = 0;
+    let weightedY = 0;
+    let weightedZ = 0;
     for (const i of members) {
-      const m = segmentMass[i]!, c = centres[i]!;
+      const m = segmentMass[i]!;
+      const c = centres[i]!;
       totalMass += m;
-      weightedX += m * c[0]; weightedY += m * c[1]; weightedZ += m * c[2];
+      weightedX += m * c[0];
+      weightedY += m * c[1];
+      weightedZ += m * c[2];
     }
     body.mass = totalMass;
-    C[0] = weightedX / totalMass; C[1] = weightedY / totalMass; C[2] = weightedZ / totalMass;
-    let xx = 0, yy = 0, zz = 0, xy = 0, xz = 0, yz = 0;
+    C[0] = weightedX / totalMass;
+    C[1] = weightedY / totalMass;
+    C[2] = weightedZ / totalMass;
+    let xx = 0;
+    let yy = 0;
+    let zz = 0;
+    let xy = 0;
+    let xz = 0;
+    let yz = 0;
     for (const i of members) {
-      const m = segmentMass[i]!, c = centres[i]!, own = inertias[i]!;
-      const d0 = c[0] - C[0], d1 = c[1] - C[1], d2 = c[2] - C[2], dd = d0 * d0 + d1 * d1 + d2 * d2;
-      xx += own[0] + m * (dd - d0 * d0); yy += own[1] + m * (dd - d1 * d1); zz += own[2] + m * (dd - d2 * d2);
-      xy += own[3] - m * d0 * d1; xz += own[4] - m * d0 * d2; yz += own[5] - m * d1 * d2;
+      const m = segmentMass[i]!;
+      const c = centres[i]!;
+      const own = inertias[i]!;
+      const d0 = c[0] - C[0];
+      const d1 = c[1] - C[1];
+      const d2 = c[2] - C[2];
+      const dd = d0 * d0 + d1 * d1 + d2 * d2;
+      xx += own[0] + m * (dd - d0 * d0);
+      yy += own[1] + m * (dd - d1 * d1);
+      zz += own[2] + m * (dd - d2 * d2);
+      xy += own[3] - m * d0 * d1;
+      xz += own[4] - m * d0 * d2;
+      yz += own[5] - m * d1 * d2;
     }
-    I[0] = xx; I[1] = yy; I[2] = zz; I[3] = xy; I[4] = xz; I[5] = yz;
+    I[0] = xx;
+    I[1] = yy;
+    I[2] = zz;
+    I[3] = xy;
+    I[4] = xz;
+    I[5] = yz;
   };
   const toWorld = (rotation: Quaternion, a: Vec3, out: Point): Point => {
     scratch.v.set(a[0], a[1], a[2]).applyRotationQuaternionToRef(rotation, scratch.v);
-    out[0] = scratch.v.x; out[1] = scratch.v.y; out[2] = scratch.v.z;
+    out[0] = scratch.v.x;
+    out[1] = scratch.v.y;
+    out[2] = scratch.v.z;
     return out;
   };
   const turned: Point[] = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
@@ -217,17 +258,27 @@ export function bodyDynamics(built: ReadBody, gravity: Vec3): BodyDynamics {
   const velocityProducts = ({ spin }: BodyMotion): void => {
     const { a: u, b: v, c: w, d: x, e: y } = work;
     for (let i = 0; i < segments.length; i++) {
-      const s = spin(segments[i]!), o = spins[i]!;
-      o[0] = s.x; o[1] = s.y; o[2] = s.z;
+      const s = spin(segments[i]!);
+      const o = spins[i]!;
+      o[0] = s.x;
+      o[1] = s.y;
+      o[2] = s.z;
     }
-    alpha[rootIndex]!.fill(0); accel[rootIndex]!.fill(0);
+    alpha[rootIndex]!.fill(0);
+    accel[rootIndex]!.fill(0);
     for (const j of outward) {
-      const p = parentOf[j]!, c = childOf[j]!, P = pivots[j]!;
-      const wp = spins[p]!, wc = spins[c]!;
+      const p = parentOf[j]!;
+      const c = childOf[j]!;
+      const P = pivots[j]!;
+      const wp = spins[p]!;
+      const wc = spins[c]!;
       // The child's spin changes as the parent carries the joint's axes round.
       const turn = crossTo(wp, subTo(wc, wp, u), v);
-      const a = alpha[c]!, ap = alpha[p]!;
-      a[0] = ap[0] + turn[0]; a[1] = ap[1] + turn[1]; a[2] = ap[2] + turn[2];
+      const a = alpha[c]!;
+      const ap = alpha[p]!;
+      a[0] = ap[0] + turn[0];
+      a[1] = ap[1] + turn[1];
+      a[2] = ap[2] + turn[2];
       // The joint centre as the parent swings it, then the child's centre about it.
       const fromParent = subTo(P, centres[p]!, u);
       const at = addTo(accel[p]!, addTo(crossTo(ap, fromParent, v), crossTo(wp, crossTo(wp, fromParent, w), x), y), w);
@@ -235,28 +286,51 @@ export function bodyDynamics(built: ReadBody, gravity: Vec3): BodyDynamics {
       addTo(at, addTo(crossTo(a, toChild, v), crossTo(wc, crossTo(wc, toChild, x), y), x), accel[c]!);
     }
     for (let i = 0; i < segments.length; i++) {
-      const m = segmentMass[i]!, a = accel[i]!, F = force[i]!, N = moment[i]!;
-      F[0] = m * a[0]; F[1] = m * a[1]; F[2] = m * a[2];
+      const m = segmentMass[i]!;
+      const a = accel[i]!;
+      const F = force[i]!;
+      const N = moment[i]!;
+      F[0] = m * a[0];
+      F[1] = m * a[1];
+      F[2] = m * a[2];
       // I a + w x I w: the engine's bodies keep their angular momentum.
-      const Ia = inertiaTimesTo(inertias[i]!, alpha[i]!, u), s = spins[i]!, gyro = crossTo(s, inertiaTimesTo(inertias[i]!, s, v), w);
-      N[0] = Ia[0] + gyro[0]; N[1] = Ia[1] + gyro[1]; N[2] = Ia[2] + gyro[2];
+      const Ia = inertiaTimesTo(inertias[i]!, alpha[i]!, u);
+      const s = spins[i]!;
+      const gyro = crossTo(s, inertiaTimesTo(inertias[i]!, s, v), w);
+      N[0] = Ia[0] + gyro[0];
+      N[1] = Ia[1] + gyro[1];
+      N[2] = Ia[2] + gyro[2];
     }
     for (let f = 0; f < n; f++) {
-      const { joint: j, k } = freedoms[f]!, mf = axes[j]![k]!, P = pivots[j]!;
-      let wx = 0, wy = 0, wz = 0;
+      const { joint: j, k } = freedoms[f]!;
+      const mf = axes[j]![k]!;
+      const P = pivots[j]!;
+      let wx = 0;
+      let wy = 0;
+      let wz = 0;
       for (const i of beyond[j]!) {
-        const rf = crossTo(subTo(centres[i]!, P, u), force[i]!, v), N = moment[i]!;
-        wx += rf[0] + N[0]; wy += rf[1] + N[1]; wz += rf[2] + N[2];
+        const rf = crossTo(subTo(centres[i]!, P, u), force[i]!, v);
+        const N = moment[i]!;
+        wx += rf[0] + N[0];
+        wy += rf[1] + N[1];
+        wz += rf[2] + N[2];
       }
       bias[f] = mf[0] * wx + mf[1] * wy + mf[2] * wz;
     }
-    const b = root.bias, p0 = root.centre;
+    const b = root.bias;
+    const p0 = root.centre;
     b.fill(0);
     for (let i = 0; i < segments.length; i++) {
       if (off[i]) continue;
-      const F = force[i]!, rf = crossTo(subTo(centres[i]!, p0, u), F, v), N = moment[i]!;
-      b[0] += rf[0] + N[0]; b[1] += rf[1] + N[1]; b[2] += rf[2] + N[2];
-      b[3] += F[0]; b[4] += F[1]; b[5] += F[2];
+      const F = force[i]!;
+      const rf = crossTo(subTo(centres[i]!, p0, u), F, v);
+      const N = moment[i]!;
+      b[0] += rf[0] + N[0];
+      b[1] += rf[1] + N[1];
+      b[2] += rf[2] + N[2];
+      b[3] += F[0];
+      b[4] += F[1];
+      b[5] += F[2];
     }
   };
 
@@ -268,8 +342,15 @@ export function bodyDynamics(built: ReadBody, gravity: Vec3): BodyDynamics {
     axis: (f) => axes[freedoms[f]!.joint]![freedoms[f]!.k]!,
     pivot: (f) => pivots[freedoms[f]!.joint]!,
     driftToRef(segment, point, linear, angular) {
-      const i = index.get(segment)!, c = centres[i]!, a = accel[i]!, al = alpha[i]!, w = spins[i]!, r = work.a;
-      r[0] = point.x - c[0]; r[1] = point.y - c[1]; r[2] = point.z - c[2];
+      const i = index.get(segment)!;
+      const c = centres[i]!;
+      const a = accel[i]!;
+      const al = alpha[i]!;
+      const w = spins[i]!;
+      const r = work.a;
+      r[0] = point.x - c[0];
+      r[1] = point.y - c[1];
+      r[2] = point.z - c[2];
       const turn = addTo(crossTo(al, r, work.b), crossTo(w, crossTo(w, r, work.c), work.d), work.e);
       linear.set(a[0] + turn[0], a[1] + turn[1], a[2] + turn[2]);
       angular.set(al[0], al[1], al[2]);
@@ -277,33 +358,53 @@ export function bodyDynamics(built: ReadBody, gravity: Vec3): BodyDynamics {
     update(angles, motion) {
       mask();
       for (let i = 0; i < segments.length; i++) {
-        const segment = segments[i]!, rigid = segment.rigid, rotation = segment.pose.rotation, p = segment.pose.position;
+        const segment = segments[i]!;
+        const rigid = segment.rigid;
+        const rotation = segment.pose.rotation;
+        const p = segment.pose.position;
         segmentMass[i] = rigid.mass;
         const c = toWorld(rotation, centreOfMass[i]!, centres[i]!);
-        c[0] += p.x; c[1] += p.y; c[2] += p.z;
+        c[0] += p.x;
+        c[1] += p.y;
+        c[2] += p.z;
         // R T R' from the segment frame's axes as they are now: each entry's two axes' outer product.
-        const T = rigid.tensor, I = inertias[i]!;
+        const T = rigid.tensor;
+        const I = inertias[i]!;
         I.fill(0);
         for (let k = 0; k < 3; k++) toWorld(rotation, k === 0 ? X : k === 1 ? Y : Z, turned[k]!);
         for (let k = 0; k < 3; k++) {
-          const a = turned[k]!, m = T[k]!;
-          I[0] += m * a[0] * a[0]; I[1] += m * a[1] * a[1]; I[2] += m * a[2] * a[2];
-          I[3] += m * a[0] * a[1]; I[4] += m * a[0] * a[2]; I[5] += m * a[1] * a[2];
+          const a = turned[k]!;
+          const m = T[k]!;
+          I[0] += m * a[0] * a[0];
+          I[1] += m * a[1] * a[1];
+          I[2] += m * a[2] * a[2];
+          I[3] += m * a[0] * a[1];
+          I[4] += m * a[0] * a[2];
+          I[5] += m * a[1] * a[2];
         }
         if (hasProducts(T)) {
           for (const [k, l, e] of PRODUCTS) {
-            const a = turned[k]!, b = turned[l]!, m = T[e]!;
+            const a = turned[k]!;
+            const b = turned[l]!;
+            const m = T[e]!;
             // The entry and its mirror: m (a b' + b a').
-            I[0] += 2 * m * a[0] * b[0]; I[1] += 2 * m * a[1] * b[1]; I[2] += 2 * m * a[2] * b[2];
-            I[3] += m * (a[0] * b[1] + b[0] * a[1]); I[4] += m * (a[0] * b[2] + b[0] * a[2]); I[5] += m * (a[1] * b[2] + b[1] * a[2]);
+            I[0] += 2 * m * a[0] * b[0];
+            I[1] += 2 * m * a[1] * b[1];
+            I[2] += 2 * m * a[2] * b[2];
+            I[3] += m * (a[0] * b[1] + b[0] * a[1]);
+            I[4] += m * (a[0] * b[2] + b[0] * a[2]);
+            I[5] += m * (a[1] * b[2] + b[1] * a[2]);
           }
         }
       }
       for (let j = 0; j < joints.length; j++) {
         const joint = joints[j]!;
         gather(composite[j]!, beyond[j]!);
-        const centre = toWorld(joint.child.pose.rotation, pivot[j]!, pivots[j]!), at = joint.child.pose.position;
-        centre[0] += at.x; centre[1] += at.y; centre[2] += at.z;
+        const centre = toWorld(joint.child.pose.rotation, pivot[j]!, pivots[j]!);
+        const at = joint.child.pose.position;
+        centre[0] += at.x;
+        centre[1] += at.y;
+        centre[2] += at.z;
         // A body-frame axis as the parent now carries it: P P0^-1 (`joint-state.ts` turns the other way).
         Quaternion.InverseToRef(joint.parent.rest, scratch.q);
         joint.parent.pose.rotation.multiplyToRef(scratch.q, scratch.carry);
@@ -311,25 +412,47 @@ export function bodyDynamics(built: ReadBody, gravity: Vec3): BodyDynamics {
         for (let k = 0; k < bodyAxes.length; k++) toWorld(scratch.carry, bodyAxes[k]!, axes[j]![k]!);
       }
       for (let f = 0; f < n; f++) {
-        const { joint, k } = freedoms[f]!, axis = axes[joint]![k]!, body = composite[joint]!, column = columns[f]!;
+        const { joint, k } = freedoms[f]!;
+        const axis = axes[joint]![k]!;
+        const body = composite[joint]!;
+        const column = columns[f]!;
         crossTo(axis, subTo(body.centre, pivots[joint]!, work.a), column.swept);
         inertiaTimesTo(body.inertia, axis, column.angular);
       }
       // The whole body about its centre of mass, and the root's rows about the root's centre.
       {
         gather(whole, onSegments);
-        const C = whole.centre, I = whole.inertia;
-        const p0 = root.centre, c0 = centres[rootIndex]!, M = whole.mass;
-        p0[0] = c0[0]; p0[1] = c0[1]; p0[2] = c0[2];
-        const d = subTo(C, p0, work.a), dd = dot3(d, d), A = root.mass;
+        const C = whole.centre;
+        const I = whole.inertia;
+        const p0 = root.centre;
+        const c0 = centres[rootIndex]!;
+        const M = whole.mass;
+        p0[0] = c0[0];
+        p0[1] = c0[1];
+        p0[2] = c0[2];
+        const d = subTo(C, p0, work.a);
+        const dd = dot3(d, d);
+        const A = root.mass;
         // The spin's rows: the inertia about the root's centre, and M [d]x against the velocity.
         const { full, skew } = work;
-        full[0]![0] = I[0]!; full[0]![1] = I[3]!; full[0]![2] = I[4]!;
-        full[1]![0] = I[3]!; full[1]![1] = I[1]!; full[1]![2] = I[5]!;
-        full[2]![0] = I[4]!; full[2]![1] = I[5]!; full[2]![2] = I[2]!;
-        skew[0]![0] = 0; skew[0]![1] = -d[2]; skew[0]![2] = d[1];
-        skew[1]![0] = d[2]; skew[1]![1] = 0; skew[1]![2] = -d[0];
-        skew[2]![0] = -d[1]; skew[2]![1] = d[0]; skew[2]![2] = 0;
+        full[0]![0] = I[0]!;
+        full[0]![1] = I[3]!;
+        full[0]![2] = I[4]!;
+        full[1]![0] = I[3]!;
+        full[1]![1] = I[1]!;
+        full[1]![2] = I[5]!;
+        full[2]![0] = I[4]!;
+        full[2]![1] = I[5]!;
+        full[2]![2] = I[2]!;
+        skew[0]![0] = 0;
+        skew[0]![1] = -d[2];
+        skew[0]![2] = d[1];
+        skew[1]![0] = d[2];
+        skew[1]![1] = 0;
+        skew[1]![2] = -d[0];
+        skew[2]![0] = -d[1];
+        skew[2]![1] = d[0];
+        skew[2]![2] = 0;
         for (let r = 0; r < 3; r++) for (let s = 0; s < 3; s++) {
           A[r]![s] = full[r]![s]! + M * ((r === s ? dd : 0) - d[r]! * d[s]!);
           A[r]![3 + s] = M * skew[r]![s]!;
@@ -337,42 +460,69 @@ export function bodyDynamics(built: ReadBody, gravity: Vec3): BodyDynamics {
           A[3 + r]![3 + s] = r === s ? M : 0;
         }
         const weightMoment = crossTo(d, gravity, work.b);
-        for (let r = 0; r < 3; r++) { root.gravity[r] = M * weightMoment[r]!; root.gravity[3 + r] = M * gravity[r]!; }
+        for (let r = 0; r < 3; r++) {
+          root.gravity[r] = M * weightMoment[r]!;
+          root.gravity[3 + r] = M * gravity[r]!;
+        }
         for (let f = 0; f < n; f++) {
           // What freedom f moves, as one body: its momentum per unit speed, and that momentum's moment
           // about the root's centre with the body's own spin.
-          const j = freedoms[f]!.joint, body = composite[j]!;
-          if (cut[j]) { for (let r = 0; r < 6; r++) root.coupling[r]![f] = 0; continue; }
-          const { swept, angular } = columns[f]!, lin = work.c;
-          lin[0] = body.mass * swept[0]; lin[1] = body.mass * swept[1]; lin[2] = body.mass * swept[2];
+          const j = freedoms[f]!.joint;
+          const body = composite[j]!;
+          if (cut[j]) {
+            for (let r = 0; r < 6; r++) root.coupling[r]![f] = 0;
+            continue;
+          }
+          const { swept, angular } = columns[f]!;
+          const lin = work.c;
+          lin[0] = body.mass * swept[0];
+          lin[1] = body.mass * swept[1];
+          lin[2] = body.mass * swept[2];
           const ang = addTo(angular, crossTo(subTo(body.centre, p0, work.d), lin, work.e), work.d);
-          for (let r = 0; r < 3; r++) { root.coupling[r]![f] = ang[r]!; root.coupling[3 + r]![f] = lin[r]!; }
+          for (let r = 0; r < 3; r++) {
+            root.coupling[r]![f] = ang[r]!;
+            root.coupling[3 + r]![f] = lin[r]!;
+          }
         }
       }
       if (motion) velocityProducts(motion);
-      else { bias.fill(0); root.bias.fill(0); for (const a of accel) a.fill(0); for (const a of alpha) a.fill(0); spins.forEach((s) => s.fill(0)); }
+      else {
+        bias.fill(0);
+        root.bias.fill(0);
+        for (const a of accel) a.fill(0);
+        for (const a of alpha) a.fill(0);
+        spins.forEach((s) => s.fill(0));
+      }
       // Known internal spring forces move to the bias side; they exert no net root wrench.
       for (const { f, j, k, spring, parent, child } of passive) {
         if (!joints[j]!.attached()) continue;
-        const u = spins[child]!, v = spins[parent]!, axis = axes[j]![k]!;
+        const u = spins[child]!;
+        const v = spins[parent]!;
+        const axis = axes[j]![k]!;
         const speed = (u[0] - v[0]) * axis[0] + (u[1] - v[1]) * axis[1] + (u[2] - v[2]) * axis[2];
         bias[f] += spring.stiffness.value * (angles[j]![k]! - spring.rest.value) + spring.damping.value * speed;
       }
       for (let f = 0; f < n; f++) {
-        const { joint: a, k } = freedoms[f]!, mf = axes[a]![k]!, pf = pivots[a]!;
+        const { joint: a, k } = freedoms[f]!;
+        const mf = axes[a]![k]!;
+        const pf = pivots[a]!;
         const own = composite[a]!;
         weight[f] = own.mass * dot3(gravity, columns[f]!.swept);
         for (let g = f; g < n; g++) {
-          const { joint: b, k: l } = freedoms[g]!, D = shared[a]![b]!;
+          const { joint: b, k: l } = freedoms[g]!;
+          const D = shared[a]![b]!;
           let value = 0;
           if (D >= 0) {
-            const body = composite[D]!, mg = axes[b]![l]!, pg = pivots[b]!;
+            const body = composite[D]!;
+            const mg = axes[b]![l]!;
+            const pg = pivots[b]!;
             const Img = D === b ? columns[g]!.angular : inertiaTimesTo(body.inertia, mg, work.a);
             const vf = D === a ? columns[f]!.swept : crossTo(mf, subTo(body.centre, pf, work.b), work.c);
             const vg = D === b ? columns[g]!.swept : crossTo(mg, subTo(body.centre, pg, work.b), work.d);
             value = dot3(mf, Img) + body.mass * dot3(vf, vg);
           }
-          mass[f]![g] = value; mass[g]![f] = value;
+          mass[f]![g] = value;
+          mass[g]![f] = value;
         }
       }
     },
@@ -382,32 +532,50 @@ export function bodyDynamics(built: ReadBody, gravity: Vec3): BodyDynamics {
 /** A working vector, written in place. */
 type Point = [number, number, number];
 
-const X: Vec3 = [1, 0, 0], Y: Vec3 = [0, 1, 0], Z: Vec3 = [0, 0, 1];
+const X: Vec3 = [1, 0, 0];
+const Y: Vec3 = [0, 1, 0];
+const Z: Vec3 = [0, 0, 1];
 /** A tensor's products: the two axes each is between, and its entry (`Tensor`). */
 const PRODUCTS = [[0, 1, 3], [0, 2, 4], [1, 2, 5]] as const;
 
 const dot3 = (a: Vec3, b: Vec3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 /** a + b, into `out`. */
 function addTo(a: Vec3, b: Vec3, out: Point): Point {
-  const x = a[0] + b[0], y = a[1] + b[1], z = a[2] + b[2];
-  out[0] = x; out[1] = y; out[2] = z;
+  const x = a[0] + b[0];
+  const y = a[1] + b[1];
+  const z = a[2] + b[2];
+  out[0] = x;
+  out[1] = y;
+  out[2] = z;
   return out;
 }
 /** a - b, into `out`. */
 function subTo(a: Vec3, b: Vec3, out: Point): Point {
-  const x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2];
-  out[0] = x; out[1] = y; out[2] = z;
+  const x = a[0] - b[0];
+  const y = a[1] - b[1];
+  const z = a[2] - b[2];
+  out[0] = x;
+  out[1] = y;
+  out[2] = z;
   return out;
 }
 /** a x b, into `out`. */
 function crossTo(a: Vec3, b: Vec3, out: Point): Point {
-  const x = a[1] * b[2] - a[2] * b[1], y = a[2] * b[0] - a[0] * b[2], z = a[0] * b[1] - a[1] * b[0];
-  out[0] = x; out[1] = y; out[2] = z;
+  const x = a[1] * b[2] - a[2] * b[1];
+  const y = a[2] * b[0] - a[0] * b[2];
+  const z = a[0] * b[1] - a[1] * b[0];
+  out[0] = x;
+  out[1] = y;
+  out[2] = z;
   return out;
 }
 /** A symmetric inertia (xx, yy, zz, xy, xz, yz) times a vector, into `out`. */
 function inertiaTimesTo(I: Float64Array, v: Vec3, out: Point): Point {
-  const x = I[0]! * v[0] + I[3]! * v[1] + I[4]! * v[2], y = I[3]! * v[0] + I[1]! * v[1] + I[5]! * v[2], z = I[4]! * v[0] + I[5]! * v[1] + I[2]! * v[2];
-  out[0] = x; out[1] = y; out[2] = z;
+  const x = I[0]! * v[0] + I[3]! * v[1] + I[4]! * v[2];
+  const y = I[3]! * v[0] + I[1]! * v[1] + I[5]! * v[2];
+  const z = I[4]! * v[0] + I[5]! * v[1] + I[2]! * v[2];
+  out[0] = x;
+  out[1] = y;
+  out[2] = z;
   return out;
 }

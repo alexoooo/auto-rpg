@@ -21,7 +21,8 @@ export function solidSenses(definitions: readonly SolidSense[]): readonly SolidS
 }
 
 function copiedSolids(definitions: readonly SolidSense[]): readonly SolidSense[] {
-  const ids = new Set<string>(), tuple = (v: Vec3) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
+  const ids = new Set<string>();
+  const tuple = (v: Vec3) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
   for (const solid of definitions) {
     if (!solid.name || ids.has(solid.name) || !tuple(solid.centre)) throw new Error("invalid sensed solid identity or position");
     ids.add(solid.name);
@@ -32,7 +33,10 @@ function copiedSolids(definitions: readonly SolidSense[]): readonly SolidSense[]
       case "hull":
         if (solid.points.length < 4 || solid.points.some(v => !tuple(v))) throw new Error("invalid sensed hull");
         break;
-      default: { const never: never = solid; throw new Error(`unknown sensed solid ${never}`); }
+      default: {
+        const never: never = solid;
+        throw new Error(`unknown sensed solid ${never}`);
+      }
     }
   }
   return deepFreeze(structuredClone(definitions));

@@ -126,7 +126,9 @@ export function attachment(body: Pick<ReadBody, "segments" | "joints">): (segmen
 }
 
 /** The segment no joint carries: the root, whose frame is the body frame a goal is set in. */
-export function rootSegment<S extends ReadSegment>(body: { readonly spec: BodySpec; readonly segments: ReadonlyMap<string, S>; readonly joints: ReadonlyMap<string, ReadJoint> }): S {
+export function rootSegment<S extends ReadSegment>(
+  body: { readonly spec: BodySpec; readonly segments: ReadonlyMap<string, S>; readonly joints: ReadonlyMap<string, ReadJoint> },
+): S {
   const carried = new Set<ReadSegment>([...body.joints.values()].map((joint) => joint.child));
   const roots = [...body.segments.values()].filter((segment) => !carried.has(segment));
   if (roots.length !== 1) throw new Error(`${body.spec.model} has ${roots.length} segments no joint carries, not one`);

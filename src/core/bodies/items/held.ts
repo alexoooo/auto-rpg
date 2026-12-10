@@ -57,7 +57,8 @@ export function heldItem(held: Held): ItemSpec | null {
 }
 
 /** The segments of `spec` holding an item with a covering face (`ItemSpec.coverNormal`), which a guard wards with. */
-export const facedHands = (spec: BodySpec): readonly string[] => (spec.held ?? []).filter(({ item }) => item.coverNormal !== undefined).map(({ segment }) => segment);
+export const facedHands = (spec: BodySpec): readonly string[] =>
+  (spec.held ?? []).filter(({ item }) => item.coverNormal !== undefined).map(({ segment }) => segment);
 
 /** What `hand` of `spec` holds, by `HELD`'s name; null for an item none of them names. */
 export function heldIn(spec: BodySpec, hand: Side): Held | null {
@@ -68,7 +69,10 @@ export function heldIn(spec: BodySpec, hand: Side): Held | null {
 /** Whether the `hand` of `spec` can hold `held`: anything can hold nothing, and only a hand that closes on a haft (`canHold`) a club. */
 const canHoldIn = (spec: BodySpec, hand: Side, held: Held): boolean => held === "empty" || canHold(spec, hand);
 
-/** Each spec armed (`armedWith`), by hand and what it holds: specs are data, so every body armed alike has one spec, and what is derived from a spec is derived once. */
+/**
+ * Each spec armed (`armedWith`), by hand and what it holds: specs are data, so every body armed
+ * alike has one spec, and what is derived from a spec is derived once.
+ */
 const ARMED = new WeakMap<BodySpec, Map<string, BodySpec>>();
 
 /** `spec` with `held` in its `hand`; a body whose hand cannot hold it is refused (`canHoldIn`). */
@@ -83,7 +87,8 @@ export function armedWith(spec: BodySpec, hand: Side, held: Held): BodySpec {
 }
 
 function armedAnew(spec: BodySpec, hand: Side, held: Held): BodySpec {
-  const item = heldItem(held), kept = (spec.held ?? []).filter(({ segment }) => segment !== `hand.${hand}`);
+  const item = heldItem(held);
+  const kept = (spec.held ?? []).filter(({ segment }) => segment !== `hand.${hand}`);
   const bare = kept.length === (spec.held ?? []).length ? spec : { ...spec, held: kept };
   return item ? armed(bare, hand, item) : bare;
 }
@@ -99,6 +104,8 @@ export function withLoadout(spec: BodySpec, loadout: Loadout): BodySpec {
 export function withLoadoutChecked(spec: BodySpec, loadout: Loadout): BodySpec | Refused {
   const faults = loadoutFaults(loadout);
   if (faults.length) return { refused: faults.join("; ") };
-  for (const hand of SIDES) if (!canHoldIn(spec, hand, loadout[hand])) return { refused: `${spec.model}'s ${hand} hand cannot hold ${loadout[hand]}` };
+  for (const hand of SIDES) {
+    if (!canHoldIn(spec, hand, loadout[hand])) return { refused: `${spec.model}'s ${hand} hand cannot hold ${loadout[hand]}` };
+  }
   return withLoadout(spec, loadout);
 }

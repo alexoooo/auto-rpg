@@ -58,7 +58,9 @@ function eccentric(r: number, curve: ForceVelocityCurve): number {
  * reaches zero far past the unloaded speed.
  */
 export function forceVelocityReach(shortening: number, curve: ForceVelocityCurve): number {
-  const w0 = curve.unloadedSpeed, k = curve.curvature, r = Math.max(0, shortening / w0);
+  const w0 = curve.unloadedSpeed;
+  const k = curve.curvature;
+  const r = Math.max(0, shortening / w0);
   if (r >= 1) return shortening;
   return r * w0 + w0 * (1 - r) * (1 + r / k) / (1 + 1 / k);
 }

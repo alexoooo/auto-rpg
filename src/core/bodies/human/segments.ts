@@ -15,7 +15,10 @@ import { CONTACT_STIFFNESS, SKULL_STIFFNESS } from "./tables/contact-stiffness.t
 import { SEGMENT_DENSITY, type DensitySegment } from "./tables/densities.ts";
 import { type Side, SIDES } from "../bilateral.ts";
 
-/** A foot's grip on what it stands on, the coefficient of friction: set so the run reaches 3 to 4 m/s, the value it is fastest and surest at. */
+/**
+ * A foot's grip on what it stands on, the coefficient of friction: set so the run reaches 3 to 4
+ * m/s, the value it is fastest and surest at.
+ */
 const FOOT_FRICTION = sourced(0.8, "1", "run-body", "the foot's coefficient of friction");
 
 /**
@@ -40,11 +43,11 @@ const STRIDE_ROOM = sourced(0.03, "m", "stride-room", "the room between the thig
  *   across the segment; the two transverse radii are his, a stated assumption.
  * - **Shape.** The head and the limbs are capsules as long as the segment that hold its mass at
  *   Dempster's density, a thigh's no wider than leaves the stride's room between the two
- *   (`STRIDE_ROOM`), and a limb no wider than its figure leaves it (`HumanFigure.widest`). A trunk segment is the convex hull of its stretch of the figure (a human
- *   model's clothed envelope), not a box on its extents, whose corners stand out of the body where
- *   a driven upper arm passes. A foot is a box on its extents (the boot), short of the toe by its
- *   toes where the figure has them (`HumanFigure.toes`), which bend ahead of it. A shape carries no mass
- *   (`SegmentSpec.shape`).
+ *   (`STRIDE_ROOM`), and a limb no wider than its figure leaves it (`HumanFigure.widest`). A trunk
+ *   segment is the convex hull of its stretch of the figure (a human model's clothed envelope), not
+ *   a box on its extents, whose corners stand out of the body where a driven upper arm passes. A
+ *   foot is a box on its extents (the boot), short of the toe by its toes where the figure has them
+ *   (`HumanFigure.toes`), which bend ahead of it. A shape carries no mass (`SegmentSpec.shape`).
  * - **A fitted figure** (`HumanFigure.fitted`, the skeleton's bones) keeps de Leva's share of the
  *   mass in each segment, and gives it its centre of mass at its solid's centroid and its inertia
  *   from the solid's spread about the segment frame's axes (the products between them are left
@@ -119,21 +122,55 @@ function plans(figure: HumanFigure): Plan[] {
     plan({ name: "lowerTrunk", row: "lowerTrunk", proximal: OMPH, distal: MIDH, shape: { kind: "hull", points: figure.hulls.lower } }),
   ];
   for (const side of SIDES) {
-    const { SJC, EJC, WJC, DAC3, MET3, HJC, KJC, AJC, HEEL, TTIP, handRight, little } = figure.limbs[side], hand = figure.hands?.[side];
-    // A toed foot's box ends where its toes begin, back from the boot's toe along the body's forward axis, which the foot's frame lies along.
-    const boot = figure.feet[side], toes = figure.toes;
+    const { SJC, EJC, WJC, DAC3, MET3, HJC, KJC, AJC, HEEL, TTIP, handRight, little } = figure.limbs[side];
+    const hand = figure.hands?.[side];
+    // A toed foot's box ends where its toes begin, back from the boot's toe along the body's
+    // forward axis, which the foot's frame lies along.
+    const boot = figure.feet[side];
+    const toes = figure.toes;
     const foot: Extents = !toes ? boot : { ...boot, z: { min: boot.z.min, max: figure.scale
-      ? derive("m", "the boot's toe less the toes, at the figure's authored size", [boot.z.max, toes.length, figure.scale], (front, length, s) => front - length / s)
+      ? derive(
+        "m",
+        "the boot's toe less the toes, at the figure's authored size",
+        [boot.z.max, toes.length, figure.scale],
+        (front, length, s) => front - length / s,
+      )
       : derive("m", "the boot's toe less the toes", [boot.z.max, toes.length], (front, length) => front - length) } };
     out.push(
-      plan({ name: segmentName("upperArm", side), row: "upperArm", proximal: SJC, distal: EJC, shape: { kind: "capsule", density: "upperArm" } }),
-      plan({ name: segmentName("forearm", side), row: "forearm", proximal: EJC, distal: WJC, shape: { kind: "capsule", density: "forearm" } }),
-      plan({ name: segmentName("hand", side), row: "hand", proximal: WJC, distal: DAC3, shape: { kind: "capsule", density: "hand" }, right: handRight,
+      plan({
+        name: segmentName("upperArm", side),
+        row: "upperArm",
+        proximal: SJC,
+        distal: EJC,
+        shape: { kind: "capsule", density: "upperArm" },
+      }),
+      plan({
+        name: segmentName("forearm", side),
+        row: "forearm",
+        proximal: EJC,
+        distal: WJC,
+        shape: { kind: "capsule", density: "forearm" },
+      }),
+      plan({
+        name: segmentName("hand", side),
+        row: "hand",
+        proximal: WJC,
+        distal: DAC3,
+        shape: { kind: "capsule", density: "hand" },
+        right: handRight,
         points: hand ? { knuckles: MET3, ...(little && { little }), strike: hand.fist.strike, palm: hand.palm.centre }
-          : little ? { knuckles: MET3, little } : { knuckles: MET3 }, ...(hand && { hand }) }),
+          : little ? { knuckles: MET3, little } : { knuckles: MET3 },
+        ...(hand && { hand }),
+      }),
       plan({ name: segmentName("thigh", side), row: "thigh", proximal: HJC, distal: KJC, shape: { kind: "capsule", density: "thigh" } }),
       plan({ name: segmentName("shank", side), row: "shank", proximal: KJC, distal: AJC, shape: { kind: "capsule", density: "shank" } }),
-      plan({ name: segmentName("foot", side), row: "foot", proximal: HEEL, distal: TTIP, shape: { kind: "box in the body frame", extents: foot } }),
+      plan({
+        name: segmentName("foot", side),
+        row: "foot",
+        proximal: HEEL,
+        distal: TTIP,
+        shape: { kind: "box in the body frame", extents: foot },
+      }),
     );
   }
   return out;
@@ -147,7 +184,10 @@ interface Fit {
   readonly right: Quantity<Vec3> | undefined;
 }
 
-/** What a segment's shape is made from beside its plan: its ends at x1, its mass, the widest its figure leaves it, and its fit where it has one. */
+/**
+ * What a segment's shape is made from beside its plan: its ends at x1, its mass, the widest its
+ * figure leaves it, and its fit where it has one.
+ */
 interface Measure {
   readonly proximal: Quantity<Vec3>;
   readonly distal: Quantity<Vec3>;
@@ -160,7 +200,9 @@ function shapeOf(figure: HumanFigure, plan: Plan, { proximal, distal, mass, wide
   const shape = plan.shape;
   switch (shape.kind) {
     case "capsule": {
-      const invalid = fit ? null : capsuleError(mass.value / si(SEGMENT_DENSITY[shape.density]).value, distance(proximal.value, distal.value));
+      const invalid = fit
+        ? null
+        : capsuleError(mass.value / si(SEGMENT_DENSITY[shape.density]).value, distance(proximal.value, distal.value));
       if (invalid) return { refused: invalid };
       const radius = fit ? fittedRadius(figure, fit) : widest
         ? derive("m", "the capsule as long as the segment that holds its mass at its density, no wider than its figure leaves it room",
@@ -173,8 +215,18 @@ function shapeOf(figure: HumanFigure, plan: Plan, { proximal, distal, mass, wide
           (m, density, p, d) => capsuleError(m / density, distance(p, d)));
       return {
         kind: "capsule", radius,
-        from: derive("m", "the proximal end, in by the radius", [proximal, distal, radius], (p, d, r) => add(p, scale(normalize(sub(d, p)), r))),
-        to: derive("m", "the distal end, in by the radius", [proximal, distal, radius], (p, d, r) => add(d, scale(normalize(sub(p, d)), r))),
+        from: derive(
+          "m",
+          "the proximal end, in by the radius",
+          [proximal, distal, radius],
+          (p, d, r) => add(p, scale(normalize(sub(d, p)), r)),
+        ),
+        to: derive(
+          "m",
+          "the distal end, in by the radius",
+          [proximal, distal, radius],
+          (p, d, r) => add(d, scale(normalize(sub(p, d)), r)),
+        ),
       };
     }
     case "hull":
@@ -210,9 +262,13 @@ function shapeOf(figure: HumanFigure, plan: Plan, { proximal, distal, mass, wide
  * its breadth squared, each axis's moment the sum of the two square to it.
  */
 function fittedInertia(figure: HumanFigure, fit: Fit, mass: Quantity<number>): Quantity<Vec3> {
-  return derive("kg m2", "the mass times the solid's spread along the segment frame's axes, at the scale squared and broadened across by the breadth squared,"
-    + " each axis's moment the sum of the other two's spreads", [mass, spreadAlong(figure, fit)],
-  (m, [x, y, z]) => [m * (y + z), m * (x + z), m * (x + y)]);
+  return derive(
+    "kg m2",
+    "the mass times the solid's spread along the segment frame's axes, at the scale squared and broadened across by the breadth squared,"
+      + " each axis's moment the sum of the other two's spreads",
+    [mass, spreadAlong(figure, fit)],
+    (m, [x, y, z]) => [m * (y + z), m * (x + z), m * (x + y)],
+  );
 }
 
 /**
@@ -220,8 +276,12 @@ function fittedInertia(figure: HumanFigure, fit: Fit, mass: Quantity<number>): Q
  * solid's, the square root of twice the spread along the segment frame's x and z.
  */
 function fittedRadius(figure: HumanFigure, fit: Fit): Quantity<number> {
-  return derive("m", "the uniform cylinder's radius whose spread across it is the solid's: the square root of twice the spread along x and z",
-    [spreadAlong(figure, fit)], ([x, , z]) => Math.sqrt(2 * (x + z)));
+  return derive(
+    "m",
+    "the uniform cylinder's radius whose spread across it is the solid's: the square root of twice the spread along x and z",
+    [spreadAlong(figure, fit)],
+    ([x, , z]) => Math.sqrt(2 * (x + z)),
+  );
 }
 
 /**
@@ -230,16 +290,31 @@ function fittedRadius(figure: HumanFigure, fit: Fit): Quantity<number> {
  */
 function spreadAlong(figure: HumanFigure, { solid, proximal, distal, right }: Fit): Quantity<Vec3> {
   const { scale: size, breadth } = figure;
-  const inputs = [proximal, distal, solid.spread.diagonal, solid.spread.off, ...(right ? [right] : []), ...(size ? [size] : []), ...(breadth ? [breadth] : [])];
-  return derive("m2", "the solid's spread along the segment frame's axes, at the scale squared and broadened across by the breadth squared", inputs, (...values) => {
-    const [p, d, diagonal, off] = values as [Vec3, Vec3, Vec3, Vec3];
-    let at = 4;
-    const r = right ? values[at++] as Vec3 : undefined, s = size ? values[at++] as number : 1, k = breadth ? values[at++] as number : 1;
-    const frame = segmentFrame(p, d, r);
-    const along = (a: Vec3) => diagonal[0] * a[0] * a[0] + diagonal[1] * a[1] * a[1] + diagonal[2] * a[2] * a[2]
-      + 2 * (off[0] * a[0] * a[1] + off[1] * a[1] * a[2] + off[2] * a[2] * a[0]);
-    return [along(frame.x) * s * s * k * k, along(frame.y) * s * s, along(frame.z) * s * s * k * k];
-  });
+  const inputs = [
+    proximal,
+    distal,
+    solid.spread.diagonal,
+    solid.spread.off,
+    ...(right ? [right] : []),
+    ...(size ? [size] : []),
+    ...(breadth ? [breadth] : []),
+  ];
+  return derive(
+    "m2",
+    "the solid's spread along the segment frame's axes, at the scale squared and broadened across by the breadth squared",
+    inputs,
+    (...values) => {
+      const [p, d, diagonal, off] = values as [Vec3, Vec3, Vec3, Vec3];
+      let at = 4;
+      const r = right ? values[at++] as Vec3 : undefined;
+      const s = size ? values[at++] as number : 1;
+      const k = breadth ? values[at++] as number : 1;
+      const frame = segmentFrame(p, d, r);
+      const along = (a: Vec3) => diagonal[0] * a[0] * a[0] + diagonal[1] * a[1] * a[1] + diagonal[2] * a[2] * a[2]
+        + 2 * (off[0] * a[0] * a[1] + off[1] * a[1] * a[2] + off[2] * a[2] * a[0]);
+      return [along(frame.x) * s * s * k * k, along(frame.y) * s * s, along(frame.z) * s * s * k * k];
+    },
+  );
 }
 
 /** A fitted segment's collider: its hull at the figure's scale, broadened by its breadth about the segment's line. */
@@ -254,8 +329,18 @@ const FACE_DEPTH = sourced(0.5, "1", "face", "the face is the front half of the 
 function foreAndAft(shape: ShapeSpec): { readonly back: Quantity<number>; readonly front: Quantity<number> } {
   switch (shape.kind) {
     case "capsule": return {
-      back: derive("m", "the capsule's rearmost", [shape.from, shape.to, shape.radius], (from, to, radius) => Math.min(from[2], to[2]) - radius),
-      front: derive("m", "the capsule's foremost", [shape.from, shape.to, shape.radius], (from, to, radius) => Math.max(from[2], to[2]) + radius),
+      back: derive(
+        "m",
+        "the capsule's rearmost",
+        [shape.from, shape.to, shape.radius],
+        (from, to, radius) => Math.min(from[2], to[2]) - radius,
+      ),
+      front: derive(
+        "m",
+        "the capsule's foremost",
+        [shape.from, shape.to, shape.radius],
+        (from, to, radius) => Math.max(from[2], to[2]) + radius,
+      ),
     };
     case "hull": return {
       back: derive("m", "the hull's rearmost", shape.points, (...points) => Math.min(...points.map((point) => point[2]))),
@@ -274,7 +359,12 @@ function foreAndAft(shape: ShapeSpec): { readonly back: Quantity<number>; readon
 function skullPlace(shape: ShapeSpec, centreOfMass: Quantity<Vec3>): PlaceSpec {
   const { back, front } = foreAndAft(shape);
   const brow = derive("m", "the height of the head's centre of mass", [centreOfMass], (centre) => centre[1]);
-  const face = derive("m", "the head's foremost, less the face's share of its depth", [back, front, FACE_DEPTH], (rear, fore, share) => fore - share * (fore - rear));
+  const face = derive(
+    "m",
+    "the head's foremost, less the face's share of its depth",
+    [back, front, FACE_DEPTH],
+    (rear, fore, share) => fore - share * (fore - rear),
+  );
   return { name: "skull", within: [{ y: { min: brow } }, { z: { max: face } }], surface: { stiffness: si(SKULL_STIFFNESS) } };
 }
 
@@ -283,7 +373,8 @@ export function humanSegments(figure: HumanFigure): SegmentSpec[] | Refused {
   const table = DE_LEVA_1996[figure.sex];
   const all = plans(figure);
   const shares = all.map((plan) => table[plan.row].mass);
-  const body = figure.mass, atFit = atScale(figure);
+  const body = figure.mass;
+  const atFit = atScale(figure);
   const thigh = derive("m", "half the distance between the hip joint centres, less half the stride's room",
     [atFit(figure.limbs.left.HJC), atFit(figure.limbs.right.HJC), STRIDE_ROOM], (l, r, room) => (distance(l, r) - room) / 2);
   const widestOf = (plan: Plan): Quantity<number> | undefined => plan.row !== "thigh" ? figure.widest?.[plan.row]
@@ -295,16 +386,29 @@ export function humanSegments(figure: HumanFigure): SegmentSpec[] | Refused {
   });
   const segments = all.map((plan, i) => {
     const row: DeLevaRow = table[plan.row];
-    const proximal = atFit(plan.proximal), distal = atFit(plan.distal);
-    const origin = atFit(plan.origin), end = atFit(plan.end);
-    const solid = fitted?.[i], fit = solid && { solid, proximal, distal, right: plan.right };
+    const proximal = atFit(plan.proximal);
+    const distal = atFit(plan.distal);
+    const origin = atFit(plan.origin);
+    const end = atFit(plan.end);
+    const solid = fitted?.[i];
+    const fit = solid && { solid, proximal, distal, right: plan.right };
     const mass = derive("kg", "de Leva's share of the body's mass, the printed shares normalised to sum to one",
       [body, shares[i]!, ...shares], (m, share, ...every) => massShare(m, share, every));
     const centreOfMass = solid ? atFit(solid.centroid)
-      : derive("m", "de Leva's centre of mass, along the row from its origin", [origin, end, si(row.centreOfMass)], (o, e, fraction) => lerp(o, e, fraction));
+      : derive(
+        "m",
+        "de Leva's centre of mass, along the row from its origin",
+        [origin, end, si(row.centreOfMass)],
+        (o, e, fraction) => lerp(o, e, fraction),
+      );
     const inertia = fit ? fittedInertia(figure, fit, mass) : (() => {
       const longitudinalRadius = figure.breadth
-        ? derive("1", "de Leva's longitudinal radius of gyration times the figure's breadth", [si(row.radiusLongitudinal), figure.breadth], (r, b) => r * b)
+        ? derive(
+          "1",
+          "de Leva's longitudinal radius of gyration times the figure's breadth",
+          [si(row.radiusLongitudinal), figure.breadth],
+          (r, b) => r * b,
+        )
         : si(row.radiusLongitudinal);
       return derive("kg m2", "m (r L)^2 about the transverse, longitudinal and sagittal axes",
         [mass, proximal, distal, si(row.radiusTransverse), longitudinalRadius, si(row.radiusSagittal)],
@@ -317,7 +421,10 @@ export function humanSegments(figure: HumanFigure): SegmentSpec[] | Refused {
       : shapeOf(figure, plan, { proximal, distal, mass, widest: widestOf(plan), fit });
     if (isRefused(shape)) return shape;
     const segment: SegmentSpec = { name: plan.name, proximal, distal, mass, centreOfMass, inertia, shape,
-      surface: { stiffness: si(CONTACT_STIFFNESS[figure.substance][plan.row]), ...(plan.row === "foot" ? { friction: FOOT_FRICTION } : {}) },
+      surface: {
+        stiffness: si(CONTACT_STIFFNESS[figure.substance][plan.row]),
+        ...(plan.row === "foot" ? { friction: FOOT_FRICTION } : {}),
+      },
       ...(plan.row === "head" && { places: [skullPlace(shape, centreOfMass)] }),
       ...(plan.row === "foot" && figure.toes && { toes: figure.toes }) };
     const points = plan.points && Object.fromEntries(Object.entries(plan.points).map(([name, point]) => [name, atFit(point)]));
@@ -341,7 +448,12 @@ export function humanSegments(figure: HumanFigure): SegmentSpec[] | Refused {
       }
       points.strike = derive("m", "the closed capsule's distal surface, beyond the metacarpal head by its radius",
         [proximal, distal, points.knuckles, open.radius], (p, d, k, r) => add(k, scale(normalize(sub(d, p)), r)));
-      return { ...segment, ...(plan.right && { right: plan.right }), points, configurations: handConfigurations({ open, fist, grip: fist }) };
+      return {
+        ...segment,
+        ...(plan.right && { right: plan.right }),
+        points,
+        configurations: handConfigurations({ open, fist, grip: fist }),
+      };
     }
     return { ...segment, ...(plan.right && { right: plan.right }), ...(points && { points }) };
   });

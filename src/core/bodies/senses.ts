@@ -115,14 +115,30 @@ export interface ShownSegments {
  * gives the map, made again only where a mark has changed it.
  */
 export function shownSegments(names: readonly string[]): ShownSegments {
-  const all = names.map((name): [string, ShownSegment] => [name, { position: new Vector3(), rotation: new Quaternion(), centre: new Vector3(), velocity: new Vector3(), spin: new Vector3() }]);
+  const all = names.map((name): [string, ShownSegment] => [name, {
+    position: new Vector3(),
+    rotation: new Quaternion(),
+    centre: new Vector3(),
+    velocity: new Vector3(),
+    spin: new Vector3(),
+  }]);
   const on = new Uint8Array(all.length).fill(1);
-  let map: ReadonlyMap<string, SegmentSense> = new Map(all), moved = false;
+  let map: ReadonlyMap<string, SegmentSense> = new Map(all);
+  let moved = false;
   return {
     all: all.map(([, sense]) => sense),
-    mark(i: number, now: boolean): void { const next = now ? 1 : 0; if (on[i] !== next) { on[i] = next; moved = true; } },
+    mark(i: number, now: boolean): void {
+      const next = now ? 1 : 0;
+      if (on[i] !== next) {
+        on[i] = next;
+        moved = true;
+      }
+    },
     settle(): ReadonlyMap<string, SegmentSense> {
-      if (moved) { map = new Map(all.filter((_, i) => on[i] === 1)); moved = false; }
+      if (moved) {
+        map = new Map(all.filter((_, i) => on[i] === 1));
+        moved = false;
+      }
       return map;
     },
   };
@@ -131,7 +147,10 @@ export function shownSegments(names: readonly string[]): ShownSegments {
 /** A body's reaction time unless its character sets another (`AttributeSpec.reaction`): every body's, in every family. */
 export const REACTION = sourced(0.15, "s", "reaction-time", "every other body seen 0.15 s late");
 
-/** How many whole steps late a body of `spec` sees every other body in a world stepping `hz` times a second: its reaction time (`AttributeSpec.reaction`), to the nearest step. */
+/**
+ * How many whole steps late a body of `spec` sees every other body in a world stepping `hz` times a
+ * second: its reaction time (`AttributeSpec.reaction`), to the nearest step.
+ */
 export function reactionSteps(spec: BodySpec, hz: number): number {
   return Math.round(spec.attributes.reaction.value * hz);
 }

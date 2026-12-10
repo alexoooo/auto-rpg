@@ -4,7 +4,16 @@ import type { ColliderShape, EngineJoint, PhysicsWorld, Pose, SegmentBody } from
 import type { ReadBody, ReadJoint, ReadSegment } from "../read-body.ts";
 import { jointKinematics } from "./joint-kinematics.ts";
 import type { StepHost } from "../step-host.ts";
-import { frameOf, localDirection, localPoint, type BodySpec, type ConfigurationName, type JointSpec, type SegmentFrame, type SegmentSpec } from "../spec/body.ts";
+import {
+  frameOf,
+  localDirection,
+  localPoint,
+  type BodySpec,
+  type ConfigurationName,
+  type JointSpec,
+  type SegmentFrame,
+  type SegmentSpec,
+} from "../spec/body.ts";
 import type { Vec3 } from "../../quantity.ts";
 import { hasProducts, principalOf, type Rigid } from "./rigid.ts";
 import { segmentShapes } from "./segment-shapes.ts";
@@ -77,7 +86,10 @@ interface Placement {
   /** Initial angles by joint, in each freedom's declared sense; omitted joints start at zero. */
   readonly joints?: Readonly<Record<string, readonly number[]>>;
 }
-interface InitialPose { readonly position: Vector3; readonly rotation: Quaternion }
+interface InitialPose {
+  readonly position: Vector3;
+  readonly rotation: Quaternion;
+}
 
 const v3 = (v: Vec3): Vector3 => new Vector3(v[0], v[1], v[2]);
 
@@ -86,7 +98,10 @@ function buildSegment(body: BodySpec, spec: SegmentSpec, placement: Placement, w
   const pose: Pose = { name: `${body.model}.${spec.name}`, position: v3(frame.origin).addInPlace(v3(placement.position)),
     rotation: Quaternion.RotationQuaternionFromAxis(v3(frame.x), v3(frame.y), v3(frame.z)) };
   const rest = pose.rotation.clone();
-  if (start) { pose.position.copyFrom(start.position); pose.rotation.copyFrom(start.rotation); }
+  if (start) {
+    pose.position.copyFrom(start.position);
+    pose.rotation.copyFrom(start.rotation);
+  }
   // A configured segment's collider is its initial pose's from the first step, as `configuration.applied` says.
   const shapes = poses ? poses[initial!]!.rigid.shapes : rigid.shapes;
   const [xx, yy, zz] = rigid.tensor;
@@ -105,7 +120,10 @@ function buildSegment(body: BodySpec, spec: SegmentSpec, placement: Placement, w
         case "region": return owner.region.surface;
         case "held": return undefined;
         case "held-region": return owner.region.surface;
-        default: { const never: never = owner; throw new Error(`unknown material owner ${JSON.stringify(never)}`); }
+        default: {
+          const never: never = owner;
+          throw new Error(`unknown material owner ${JSON.stringify(never)}`);
+        }
       }
     })();
     return {
@@ -113,15 +131,25 @@ function buildSegment(body: BodySpec, spec: SegmentSpec, placement: Placement, w
   }) });
   const configuration = spec.configurations ? { applied: initial!, requested: initial! } : undefined;
   const toes = spec.toes ? flatToes() : undefined;
-  return { spec, frame, pose, body: physics, rest, ...(configuration ? { configuration } : {}), ...(poses ? { poses } : {}), ...(toes && bent ? { toes, bent } : {}),
-    get rigid() { return rigidAt(configuration?.applied, toes); } };
+  return {
+    spec,
+    frame,
+    pose,
+    body: physics,
+    rest,
+    ...(configuration ? { configuration } : {}),
+    ...(poses ? { poses } : {}),
+    ...(toes && bent ? { toes, bent } : {}),
+    get rigid() { return rigidAt(configuration?.applied, toes); },
+  };
 }
 
 /** The rotation taking a frame's own x, y and z onto `x`, `y` and `z`, given in that frame. */
 const frameRotation = (x: Vec3, y: Vec3, z: Vec3): Quaternion => Quaternion.RotationQuaternionFromAxis(v3(x), v3(y), v3(z));
 
 function buildJoint(spec: JointSpec, parent: BuiltSegment, child: BuiltSegment, world: StepHost, strength: Float64Array): BuiltJoint {
-  const { dofs, axes } = jointKinematics(spec), { x, y, z } = axes;
+  const { dofs, axes } = jointKinematics(spec);
+  const { x, y, z } = axes;
   const centre = spec.centre.value;
   const inFrame = (frame: SegmentFrame) => frameRotation(localDirection(frame, x), localDirection(frame, y), localDirection(frame, z));
   const joint = world.physics.addJoint(parent.body, child.body, {
@@ -146,7 +174,8 @@ function initialPoses(spec: BodySpec, placement: Placement): ReadonlyMap<string,
   if (components.length !== 4 || !Array.from(components).every(Number.isFinite)
     || !(lengthSquared > 0) || !Number.isFinite(lengthSquared)) throw new Error("invalid initial body rotation");
   const rotation = new Quaternion(...components).normalize();
-  const segments = new Map(spec.segments.map((s) => [s.name, s])), joints = new Map(spec.joints.map((j) => [j.name, j]));
+  const segments = new Map(spec.segments.map((s) => [s.name, s]));
+  const joints = new Map(spec.joints.map((j) => [j.name, j]));
   const parent = new Map(spec.joints.map((j) => [j.child, j]));
   if (segments.size !== spec.segments.length || joints.size !== spec.joints.length || parent.size !== spec.joints.length
     || spec.joints.some((j) => !segments.has(j.parent) || !segments.has(j.child))) throw new Error("initial pose requires a body tree");
@@ -155,29 +184,43 @@ function initialPoses(spec: BodySpec, placement: Placement): ReadonlyMap<string,
   for (const [name, angles] of Object.entries(placement.joints ?? {})) {
     const joint = joints.get(name);
     if (!joint || !Array.isArray(angles) || angles.length !== joint.dofs.length
-      || !angles.every((v, i) => Number.isFinite(v) && v >= joint.dofs[i]!.min.value && v <= joint.dofs[i]!.max.value)) throw new Error(`invalid initial angles for ${name}`);
+      || !angles.every((v, i) => Number.isFinite(v) && v >= joint.dofs[i]!.min.value && v <= joint.dofs[i]!.max.value)) {
+      throw new Error(`invalid initial angles for ${name}`);
+    }
   }
   const frames = new Map(spec.segments.map((s) => [s.name, frameOf(s)]));
-  const poses = new Map<string, InitialPose>(), visiting = new Set<string>();
+  const poses = new Map<string, InitialPose>();
+  const visiting = new Set<string>();
   const poseOf = (name: string): InitialPose => {
-    const existing = poses.get(name); if (existing) return existing;
+    const existing = poses.get(name);
+    if (existing) return existing;
     if (visiting.has(name)) throw new Error("initial pose contains a joint cycle");
     visiting.add(name);
-    const frame = frames.get(name)!, rest = frameRotation(frame.x, frame.y, frame.z), joint = parent.get(name);
-    let position: Vector3, turn: Quaternion;
+    const frame = frames.get(name)!;
+    const rest = frameRotation(frame.x, frame.y, frame.z);
+    const joint = parent.get(name);
+    let position: Vector3;
+    let turn: Quaternion;
     if (!joint) {
       position = v3(frame.origin).applyRotationQuaternionToRef(rotation, new Vector3()).addInPlace(v3(placement.position));
       turn = rotation.multiply(rest);
     } else {
-      const above = poseOf(joint.parent), parentFrame = frames.get(joint.parent)!;
+      const above = poseOf(joint.parent);
+      const parentFrame = frames.get(joint.parent)!;
       const carry = above.rotation.multiply(Quaternion.Inverse(frameRotation(parentFrame.x, parentFrame.y, parentFrame.z)));
-      const { axes, dofs } = jointKinematics(joint), angles = placement.joints?.[joint.name] ?? joint.dofs.map(() => 0);
+      const { axes, dofs } = jointKinematics(joint);
+      const angles = placement.joints?.[joint.name] ?? joint.dofs.map(() => 0);
       const native = [0, 1, 2].map((i) => i < angles.length ? dofs[i]!.sign * angles[i]! : 0);
       turn = carry.multiply(rotationOfToRef(axes, native[0]!, native[1]!, native[2]!, new Quaternion())).multiply(rest);
-      position = v3(localPoint(parentFrame, joint.centre.value)).applyRotationQuaternionToRef(above.rotation, new Vector3()).addInPlace(above.position);
+      position = v3(localPoint(parentFrame, joint.centre.value))
+        .applyRotationQuaternionToRef(above.rotation, new Vector3())
+        .addInPlace(above.position);
       position.subtractInPlace(v3(localPoint(frame, joint.centre.value)).applyRotationQuaternionToRef(turn, new Vector3()));
     }
-    const result = { position, rotation: turn }; poses.set(name, result); visiting.delete(name); return result;
+    const result = { position, rotation: turn };
+    poses.set(name, result);
+    visiting.delete(name);
+    return result;
   };
   for (const segment of spec.segments) poseOf(segment.name);
   return poses;
@@ -194,12 +237,15 @@ export function buildBody(spec: BodySpec, world: StepHost, placement: Placement)
       lifetime.own({ dispose: () => world.physics.removeBody(made.body) });
       segments.set(segment.name, made);
     }
-    for (const held of spec.held ?? []) if (!segments.has(held.segment)) throw new Error(`${spec.model} has no ${held.segment} to hold ${held.item.name}`);
+    for (const held of spec.held ?? []) {
+      if (!segments.has(held.segment)) throw new Error(`${spec.model} has no ${held.segment} to hold ${held.item.name}`);
+    }
     const joints = new Map<string, BuiltJoint>();
     const strength = new Float64Array(spec.joints.reduce((sum, joint) => sum + joint.dofs.length, 0)).fill(1);
     let channel = 0;
     for (const joint of spec.joints) {
-      const parent = segments.get(joint.parent), child = segments.get(joint.child);
+      const parent = segments.get(joint.parent);
+      const child = segments.get(joint.child);
       if (!parent || !child) throw new Error(`${spec.model}'s ${joint.name} joins a segment it does not have`);
       joints.set(joint.name, buildJoint(joint, parent, child, world, strength.subarray(channel, channel += joint.dofs.length)));
     }

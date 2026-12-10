@@ -18,7 +18,12 @@ export const armsAndLegs = (arm: number, leg: number): LimbSpec[] => SIDES.flatM
  * **A human model's wounds** (`life`, `HumanFigure.wounds`): its head vital and its brain's, its
  * arms (0.25 of full life each) fighting on without them and its legs (0.35) not.
  */
-export const HUMAN_WOUNDS: HumanFigure["wounds"] = Object.freeze({ vital: ["head"], whole: [], limbs: armsAndLegs(0.25, 0.35), brain: ["head"] });
+export const HUMAN_WOUNDS: HumanFigure["wounds"] = Object.freeze({
+  vital: ["head"],
+  whole: [],
+  limbs: armsAndLegs(0.25, 0.35),
+  brain: ["head"],
+});
 
 /** **What a human figure's wounds are**: its hit points and its wounds (`HumanFigure`), its hands and feet bare extremities. */
 export function humanWounds(figure: HumanFigure): WoundSpec {
@@ -32,6 +37,9 @@ export function humanHitPoints(model: HumanModel): Quantity<number> {
   switch (model) {
     case "man": return sourced(6, "HP", "hp-pool", "Warrior 6");
     case "woman": return sourced(4, "HP", "hp-pool", "Rogue 4");
-    default: { const never: never = model; throw new Error(`no hit points for ${String(never)}`); }
+    default: {
+      const never: never = model;
+      throw new Error(`no hit points for ${String(never)}`);
+    }
   }
 }

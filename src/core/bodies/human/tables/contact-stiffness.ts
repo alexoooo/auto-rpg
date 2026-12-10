@@ -18,7 +18,12 @@ const head = sourced(201, "N/mm", "cormier-2009", "Table 14, nasal bone, seconda
  * The forehead under the same impactor, read the same way (`cormier-2009`): the skull, which is
  * the head wherever it is not its face (`skullPlace`, `segments.ts`).
  */
-export const SKULL_STIFFNESS = sourced(731, "N/mm", "cormier-2009", "Table 10, frontal bone, stiffness between 20 and 80 % of peak force, mean");
+export const SKULL_STIFFNESS = sourced(
+  731,
+  "N/mm",
+  "cormier-2009",
+  "Table 10, frontal bone, stiffness between 20 and 80 % of peak force, mean",
+);
 
 /** The intact chest under a hub pressed into the sternum (`kent-2005`). */
 const chest = sourced(170.0, "N/cm", "kent-2005", "Table 3, effective stiffness, hub, intact, average");
@@ -40,11 +45,17 @@ const thigh = derive("N/mm", "the load at failure over the deflection at failure
  * One joint of the lower spine, two vertebrae with the disc and the ligaments between them,
  * pushed front to back with no load down the spine (`gardner-morse-2004`).
  */
-const lumbar = sourced(251, "N/mm", "gardner-morse-2004", "Table 1, intact motion segments, no preload, anterior-posterior shear, mean of 8");
+const lumbar = sourced(
+  251,
+  "N/mm",
+  "gardner-morse-2004",
+  "Table 1, intact motion segments, no preload, anterior-posterior shear, mean of 8",
+);
 
 /** A bare hip bone loaded on the crest of its wing, ten of them: the mean (`guillemot-1998`). */
 const pelvis = derive("N/mm", "the mean of the ten",
-  [206, 129, 211, 206, 155, 72, 46, 88, 141, 105].map((stiffness, k) => sourced(stiffness, "N/mm", "guillemot-1998", `Table 3, iliac wing, pelvis ${k + 1}`)),
+  [206, 129, 211, 206, 155, 72, 46, 88, 141, 105]
+    .map((stiffness, k) => sourced(stiffness, "N/mm", "guillemot-1998", `Table 3, iliac wing, pelvis ${k + 1}`)),
   (...each) => each.reduce((sum, one) => sum + one) / each.length);
 
 /**

@@ -29,7 +29,8 @@ export function pointOfToRef(segment: ReadSegment, point: Vec3, out: Vector3): V
 
 /** `point` (world, on `segment`) where it is in the body frame at the reference pose: `pointOfToRef` undone. */
 export function referencePointToRef(segment: ReadSegment, point: Vec3, out: Vector3): Vector3 {
-  const origin = segment.frame.origin, back = Quaternion.InverseToRef(turnOfToRef(segment, scratch.b), scratch.b);
+  const origin = segment.frame.origin;
+  const back = Quaternion.InverseToRef(turnOfToRef(segment, scratch.b), scratch.b);
   return out.set(point[0], point[1], point[2]).subtractInPlace(segment.pose.position)
     .applyRotationQuaternionToRef(back, out).addInPlaceFromFloats(origin[0], origin[1], origin[2]);
 }
@@ -40,7 +41,10 @@ export const centreOfToRef = (segment: ReadSegment, out: Vector3): Vector3 => po
 export const massOf = (parts: readonly ReadSegment[]): number => parts.reduce((sum, part) => sum + part.rigid.mass, 0);
 
 /** A body's parts on it (`attachment`), in its segments' order, and their mass, kg (`massOf`). */
-export interface Parts { readonly segments: readonly ReadSegment[]; readonly mass: number }
+export interface Parts {
+  readonly segments: readonly ReadSegment[];
+  readonly mass: number;
+}
 
 /**
  * **The parts on `body` now** (`Parts`), as a reading made once a reader: each call reads its
@@ -48,16 +52,24 @@ export interface Parts { readonly segments: readonly ReadSegment[]; readonly mas
  * a whole body's parts are all its segments, its mass theirs.
  */
 export function partsOn(body: Pick<ReadBody, "segments" | "joints">): () => Parts {
-  const on = attachment(body), all = [...body.segments.values()], joints = [...body.joints.values()];
+  const on = attachment(body);
+  const all = [...body.segments.values()];
+  const joints = [...body.joints.values()];
   const attached = new Uint8Array(joints.length).fill(1);
   let parts: Parts = { segments: all, mass: massOf(all) };
   return () => {
     let moved = false;
     for (let j = 0; j < joints.length; j++) {
       const now = joints[j]!.attached() ? 1 : 0;
-      if (now !== attached[j]) { attached[j] = now; moved = true; }
+      if (now !== attached[j]) {
+        attached[j] = now;
+        moved = true;
+      }
     }
-    if (moved) { const segments = all.filter(on); parts = { segments, mass: massOf(segments) }; }
+    if (moved) {
+      const segments = all.filter(on);
+      parts = { segments, mass: massOf(segments) };
+    }
     return parts;
   };
 }
@@ -68,12 +80,14 @@ export function partsOn(body: Pick<ReadBody, "segments" | "joints">): () => Part
  * carries nothing between calls.
  */
 export function massCentreToRef(parts: readonly ReadSegment[], mass: number, centre: Vector3, work: Vector3, velocity?: Vector3): void {
-  centre.setAll(0); velocity?.setAll(0);
+  centre.setAll(0);
+  velocity?.setAll(0);
   for (const part of parts) {
     centre.addInPlace(centreOfToRef(part, work).scaleInPlace(part.rigid.mass));
     if (velocity) velocity.addInPlace(part.body.linearVelocityToRef(work).scaleInPlace(part.rigid.mass));
   }
-  centre.scaleInPlace(1 / mass); velocity?.scaleInPlace(1 / mass);
+  centre.scaleInPlace(1 / mass);
+  velocity?.scaleInPlace(1 / mass);
 }
 
 /**
@@ -87,7 +101,8 @@ export function angularMomentumToRef(parts: readonly ReadSegment[], centre: Vect
   offset: Vector3, motion: Vector3, local: Vector3, turn: Quaternion): void {
   out.setAll(0);
   for (const part of parts) {
-    const { mass, tensor: T } = part.rigid, rotation = part.pose.rotation;
+    const { mass, tensor: T } = part.rigid;
+    const rotation = part.pose.rotation;
     centreOfToRef(part, offset).subtractInPlace(centre);
     part.body.linearVelocityToRef(motion).subtractInPlace(velocity).scaleInPlace(mass);
     out.addInPlace(Vector3.CrossToRef(offset, motion, local));
@@ -103,7 +118,8 @@ export function angularMomentumToRef(parts: readonly ReadSegment[], centre: Vect
 
 /** `segment`'s point `at` (world): its velocity into `linear`, and the segment's spin into `angular`. */
 export function motionAtToRef(segment: ReadSegment, at: Vector3, linear: Vector3, angular: Vector3): void {
-  const body = segment.body, c = centreOfToRef(segment, motionWork.centre);
+  const body = segment.body;
+  const c = centreOfToRef(segment, motionWork.centre);
   body.linearVelocityToRef(linear);
   body.angularVelocityToRef(angular);
   linear.addInPlace(Vector3.CrossToRef(angular, at.subtractToRef(c, motionWork.offset), motionWork.turning));

@@ -5,7 +5,10 @@ import type { ColliderShape } from "../../physics/engine.ts";
 import type { StepHost } from "../step-host.ts";
 
 /** A segment's requested collision configuration. */
-export interface ConfigurationRequest { readonly segment: string; readonly configuration: ConfigurationName }
+export interface ConfigurationRequest {
+  readonly segment: string;
+  readonly configuration: ConfigurationName;
+}
 
 const NAMES = new WeakMap<SegmentSpec, readonly ConfigurationName[]>();
 
@@ -13,7 +16,8 @@ const NAMES = new WeakMap<SegmentSpec, readonly ConfigurationName[]>();
 export function configurationFaults(segment: SegmentSpec): string[] {
   const declared = segment.configurations;
   if (!declared) return [];
-  const faults: string[] = [], names = Object.keys(declared.shapes);
+  const faults: string[] = [];
+  const names = Object.keys(declared.shapes);
   const named = (name: unknown): name is string => typeof name === "string" && name.trim().length > 0;
   const known = (name: unknown): boolean => named(name) && Object.hasOwn(declared.shapes, name);
   for (const name of names) if (!named(name)) faults.push("a configuration needs a nonempty name");
@@ -57,7 +61,8 @@ export function configurationModel(segments: readonly SegmentSpec[]): Configurat
     const faults = configurationFaults(segment);
     if (faults.length) throw new Error(`${segment.name}: ${faults.join("; ")}`);
   }
-  return deepFreeze(segments.filter(segment => segment.configurations).map(segment => ({ segment: segment.name, configurations: configurationNames(segment) })));
+  const configured = segments.filter(segment => segment.configurations);
+  return deepFreeze(configured.map(segment => ({ segment: segment.name, configurations: configurationNames(segment) })));
 }
 
 /** The segment's command code, after checking its declared configurations. */
@@ -90,10 +95,14 @@ export function createConfigurations(spec: BodySpec, segments: ReadonlyMap<strin
       if (desired === configuration.applied) continue;
       const collider = poses[desired]!.collider;
       if (configurationBlocked(world, part, collider)) continue;
-      part.body.changeShape(0, collider); configuration.applied = desired;
+      part.body.changeShape(0, collider);
+      configuration.applied = desired;
     }
   });
   return { model, state,
-    requestOne(segment, configuration) { checkConfiguration(model, segment, configuration); state[segment]!.requested = configuration; },
+    requestOne(segment, configuration) {
+      checkConfiguration(model, segment, configuration);
+      state[segment]!.requested = configuration;
+    },
     dispose: () => hook?.dispose() };
 }

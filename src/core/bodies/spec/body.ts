@@ -1,7 +1,9 @@
 import type { Quantity, Vec3 } from "../../quantity.ts";
 import { add, cross, dot, normalize, orthogonalTo, scale, sub } from "./vec.ts";
 
-/** An end a body bears its weight on, by its name among its spec's ends (`BodySpec.ends`): a human's `foot.left`, `hand.right`, `shin.left`. */
+/**
+ * An end a body bears its weight on, by its name among its spec's ends (`BodySpec.ends`): a human's `foot.left`, `hand.right`, `shin.left`.
+ */
 export type BearingEnd = string;
 
 /**
@@ -181,7 +183,10 @@ export function heldVariations(spec: Pick<BodySpec, "skills">, skill: string): r
   let bySkill = HELD.get(spec);
   if (!bySkill) HELD.set(spec, bySkill = new Map());
   let held = bySkill.get(skill);
-  if (!held) bySkill.set(skill, held = Object.freeze((spec.skills ?? []).flatMap((name) => name.startsWith(`${skill}/`) ? [name.slice(skill.length + 1)] : [])));
+  if (!held) {
+    const named = (spec.skills ?? []).flatMap((name) => name.startsWith(`${skill}/`) ? [name.slice(skill.length + 1)] : []);
+    bySkill.set(skill, held = Object.freeze(named));
+  }
   return held;
 }
 
@@ -194,8 +199,15 @@ const skillOf = (name: string): string => name.slice(0, name.indexOf("/"));
  * as `skills` has it; a skill `skills` holds none of, last.
  */
 export function withVariations(skills: SkillChoices, chosen: SkillChoices): SkillChoices {
-  const named = new Set(chosen.map(skillOf)), placed = new Set<string>(), out: string[] = [];
-  const place = (skill: string) => { if (!placed.has(skill)) { placed.add(skill); out.push(...chosen.filter((name) => skillOf(name) === skill)); } };
+  const named = new Set(chosen.map(skillOf));
+  const placed = new Set<string>();
+  const out: string[] = [];
+  const place = (skill: string) => {
+    if (!placed.has(skill)) {
+      placed.add(skill);
+      out.push(...chosen.filter((name) => skillOf(name) === skill));
+    }
+  };
   for (const name of skills) if (named.has(skillOf(name))) place(skillOf(name)); else out.push(name);
   for (const name of chosen) place(skillOf(name));
   return Object.freeze(out);
@@ -364,7 +376,9 @@ export function segmentOf(spec: BodySpec, name: string): SegmentSpec | undefined
   let named = SEGMENTS.get(spec);
   if (!named) {
     const found = new Map<string, SegmentSpec>();
-    for (let i = 0; i < spec.segments.length; i++) if (!found.has(spec.segments[i]!.name)) found.set(spec.segments[i]!.name, spec.segments[i]!);
+    for (let i = 0; i < spec.segments.length; i++) {
+      if (!found.has(spec.segments[i]!.name)) found.set(spec.segments[i]!.name, spec.segments[i]!);
+    }
     SEGMENTS.set(spec, named = found);
   }
   return named.get(name);
@@ -383,9 +397,11 @@ export function bellyOf(spec: BodySpec): Vec3 {
   let belly = BELLIES.get(spec);
   if (!belly) {
     const carried = new Set(spec.joints.map((joint) => joint.child));
-    const root = spec.segments.find((segment) => !carried.has(segment.name)), high = segmentOf(spec, spec.marks.high);
+    const root = spec.segments.find((segment) => !carried.has(segment.name));
+    const high = segmentOf(spec, spec.marks.high);
     if (!root || !high) throw new Error(`${spec.model} has no root or no ${spec.marks.high} to tell its belly by`);
-    const up = high.centreOfMass.value[1] - root.centreOfMass.value[1], ahead = high.centreOfMass.value[2] - root.centreOfMass.value[2];
+    const up = high.centreOfMass.value[1] - root.centreOfMass.value[1];
+    const ahead = high.centreOfMass.value[2] - root.centreOfMass.value[2];
     // x cross y is z; x cross z is -y.
     const facing: Vec3 = Math.abs(up) >= Math.abs(ahead) ? [0, 0, Math.sign(up)] : [0, -Math.sign(ahead), 0];
     belly = Object.freeze(facing);
@@ -467,7 +483,12 @@ export interface FaceSpec {
    * frame for equipment. A held point states its `depth`, m, how far behind its tip it can go in
    * (`pointWound`).
    */
-  readonly directed?: { readonly mechanism: "point" | "edge"; readonly direction: Quantity<Vec3>; readonly alignment: Quantity<number>; readonly depth?: Quantity<number> };
+  readonly directed?: {
+    readonly mechanism: "point" | "edge";
+    readonly direction: Quantity<Vec3>;
+    readonly alignment: Quantity<number>;
+    readonly depth?: Quantity<number>;
+  };
   /** Its coefficient of friction, where it grips better than the engine's default (`ContactMaterial.friction`). */
   readonly friction?: Quantity<number>;
 }
@@ -536,7 +557,8 @@ interface PassiveSpringSpec {
 }
 
 /** Whether this coordinate has a muscle actuator. */
-export const isMuscleDof = (dof: DofSpec): dof is RotationalDofSpec & { readonly muscle: MuscleSpec; readonly passive?: never } => dof.muscle !== undefined;
+export const isMuscleDof = (dof: DofSpec): dof is RotationalDofSpec & { readonly muscle: MuscleSpec; readonly passive?: never } =>
+  dof.muscle !== undefined;
 
 /**
  * The muscles acting on one freedom, lumped: what the joint can do, not which muscle does it. The

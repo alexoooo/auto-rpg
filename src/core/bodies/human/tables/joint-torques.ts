@@ -70,7 +70,8 @@ interface Printed {
 }
 
 const ds = (where: string, male: number, female: number): Printed => ({ cohort: "ds2009", where: `${where}, 20-29 y`, male, female });
-const pan = (where: string, male: number, female: number): Printed => ({ cohort: "pan", where: `Results, isometric, ${where}, median`, male, female });
+const pan = (where: string, male: number, female: number): Printed =>
+  ({ cohort: "pan", where: `Results, isometric, ${where}, median`, male, female });
 const vasavada = (where: string, male: number, female: number): Printed =>
   ({ cohort: "vasavada", where: `Table 2, ${where}, resolved at C7-T1`, male, female });
 

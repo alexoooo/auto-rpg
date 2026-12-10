@@ -39,24 +39,39 @@ export function toesRegion(segment: SegmentSpec, frame: SegmentFrame, bend: numb
   const { shape, toes } = segment;
   if (shape.kind !== "box" || !toes) throw new Error(`${segment.name} has no box with toes`);
   if (toes.length.value > shape.size.value[2]) throw new Error(`${segment.name}'s toes are longer than its box is high`);
-  const c = localPoint(frame, shape.centre.value), s = shape.size.value, ball = c[1] + s[1] / 2, sole = c[2] + s[2] / 2;
-  const y = cos(bend), z = -sin(bend), length = toes.length.value, thick = toes.thickness.value;
+  const c = localPoint(frame, shape.centre.value);
+  const s = shape.size.value;
+  const ball = c[1] + s[1] / 2;
+  const sole = c[2] + s[2] / 2;
+  const y = cos(bend);
+  const z = -sin(bend);
+  const length = toes.length.value;
+  const thick = toes.thickness.value;
   // Its corners: across the box's width, from the ball out along the toes, and from the sole up through their thickness.
   const corners: Vec3[] = [];
   for (const x of [c[0] - s[0] / 2, c[0] + s[0] / 2]) for (const a of [0, length]) for (const b of [0, thick])
     corners.push(bodyPoint(frame, [x, ball + a * y + b * z, sole + a * z - b * y]));
-  return { name: "toes", surface: segment.surface,
-    shape: { kind: "hull", points: corners.map((p) => derive("m", "a foot's toes as they bend", [shape.centre, shape.size, toes.length, toes.thickness], () => p)) } };
+  const points = corners.map((p) =>
+    derive("m", "a foot's toes as they bend", [shape.centre, shape.size, toes.length, toes.thickness], () => p));
+  return { name: "toes", surface: segment.surface, shape: { kind: "hull", points } };
 }
 
 /** A foot's toes at each bend (`ToesState.bend`): their region, the foot's rigid body with it, and their collider, each made once. */
-export function toesOf(segment: SegmentSpec, frame: SegmentFrame, base: Rigid): (bend: number) => { readonly rigid: Rigid; readonly collider: ColliderShape } {
-  const k = toesShape(segment), made = new Map<number, { rigid: Rigid; collider: ColliderShape }>();
+export function toesOf(
+  segment: SegmentSpec,
+  frame: SegmentFrame,
+  base: Rigid,
+): (bend: number) => { readonly rigid: Rigid; readonly collider: ColliderShape } {
+  const k = toesShape(segment);
+  const made = new Map<number, { rigid: Rigid; collider: ColliderShape }>();
   return (bend) => {
     let at = made.get(bend);
     if (!at) {
-      const region = toesRegion(segment, frame, bend), shapes = [...base.shapes], owners = [...base.owners];
-      shapes[k] = region.shape; owners[k] = { kind: "region", region };
+      const region = toesRegion(segment, frame, bend);
+      const shapes = [...base.shapes];
+      const owners = [...base.owners];
+      shapes[k] = region.shape;
+      owners[k] = { kind: "region", region };
       at = { rigid: bend === 0 ? base : { ...base, shapes, owners }, collider: colliderOf(frame, region.shape) };
       made.set(bend, at);
     }
@@ -75,7 +90,8 @@ const work = { up: new Vector3(), turn: new Quaternion() };
 function bendOf(rotation: Quaternion): number {
   // The world's up in the foot's frame: its pose's axes are the frame's.
   const up = Vector3.UpReadOnly.applyRotationQuaternionToRef(Quaternion.InverseToRef(rotation, work.turn), work.up);
-  const upright = Math.sqrt(up.y * up.y + up.z * up.z), tip = Math.min(Math.max(atan2(-up.y, -up.z), 0), Math.PI / 2);
+  const upright = Math.sqrt(up.y * up.y + up.z * up.z);
+  const tip = Math.min(Math.max(atan2(-up.y, -up.z), 0), Math.PI / 2);
   return Math.round(tip * upright / TOE_STEP) * TOE_STEP;
 }
 
@@ -89,7 +105,10 @@ interface Toed {
 }
 
 /** The toes of the feet among `segments`, each bent to lie along the ground before every world step. */
-export function createToes(segments: readonly Toed[], world: StepHost): { readonly state: Readonly<Record<string, ToesState>>; dispose(): void } {
+export function createToes(
+  segments: readonly Toed[],
+  world: StepHost,
+): { readonly state: Readonly<Record<string, ToesState>>; dispose(): void } {
   const feet = segments.filter((segment) => segment.toes && segment.bent);
   const hook = feet.length === 0 ? null : world.prepare(() => {
     for (const foot of feet) {

@@ -32,9 +32,11 @@ export type RangeRow =
   | "hipFlexion" | "hipExtension" | "hipAbduction" | "hipAdduction" | "hipExternalRotation" | "hipInternalRotation"
   | "kneeFlexion" | "kneeHyperextension"
   | "ankleDorsiflexion" | "anklePlantarflexion" | "footInversion" | "footEversion"
-  | "neckFlexion" | "neckExtension" | "neckLateralFlexionRight" | "neckLateralFlexionLeft" | "neckRotationRight" | "neckRotationLeft"
+  | "neckFlexion" | "neckExtension" | "neckLateralFlexionRight" | "neckLateralFlexionLeft"
+  | "neckRotationRight" | "neckRotationLeft"
   | "thoracicFlexion" | "thoracicExtension" | "thoracicLateralFlexion" | "thoracicRotation"
-  | "lumbarFlexion" | "lumbarExtension" | "lumbarLateralFlexionRight" | "lumbarLateralFlexionLeft" | "lumbarRotationRight" | "lumbarRotationLeft";
+  | "lumbarFlexion" | "lumbarExtension" | "lumbarLateralFlexionRight" | "lumbarLateralFlexionLeft"
+  | "lumbarRotationRight" | "lumbarRotationLeft";
 
 type BySide = { readonly left: number; readonly right: number };
 type Cell = number | BySide;
@@ -82,12 +84,18 @@ const PRINTED: Readonly<Record<RangeRow, Printed>> = {
   anklePlantarflexion: moromizato("Ankle plantar flexion", 50.1, 54.1),
   footInversion: { source: "hallaceli-2014", where: "Table 4, inversion, passive", male: 34.56, female: 32.85 },
   footEversion: { source: "hallaceli-2014", where: "Table 4, eversion, passive", male: 19.05, female: 20.76 },
-  neckFlexion: oneSample("niewiadomski-2019", "Abstract and results, active, head on thorax, flexion", 65.3, "both sexes pooled"),
-  neckExtension: oneSample("niewiadomski-2019", "Abstract and results, active, head on thorax, extension", 60.9, "both sexes pooled"),
-  neckLateralFlexionRight: oneSample("niewiadomski-2019", "Abstract and results, active, head on thorax, lateral bending, right", 43.3, "both sexes pooled"),
-  neckLateralFlexionLeft: oneSample("niewiadomski-2019", "Abstract and results, active, head on thorax, lateral bending, left", 45.3, "both sexes pooled"),
-  neckRotationRight: oneSample("niewiadomski-2019", "Abstract and results, active, head on thorax, rotation, right", 71.2, "both sexes pooled"),
-  neckRotationLeft: oneSample("niewiadomski-2019", "Abstract and results, active, head on thorax, rotation, left", 74.5, "both sexes pooled"),
+  neckFlexion:
+    oneSample("niewiadomski-2019", "Abstract and results, active, head on thorax, flexion", 65.3, "both sexes pooled"),
+  neckExtension:
+    oneSample("niewiadomski-2019", "Abstract and results, active, head on thorax, extension", 60.9, "both sexes pooled"),
+  neckLateralFlexionRight:
+    oneSample("niewiadomski-2019", "Abstract and results, active, head on thorax, lateral bending, right", 43.3, "both sexes pooled"),
+  neckLateralFlexionLeft:
+    oneSample("niewiadomski-2019", "Abstract and results, active, head on thorax, lateral bending, left", 45.3, "both sexes pooled"),
+  neckRotationRight:
+    oneSample("niewiadomski-2019", "Abstract and results, active, head on thorax, rotation, right", 71.2, "both sexes pooled"),
+  neckRotationLeft:
+    oneSample("niewiadomski-2019", "Abstract and results, active, head on thorax, rotation, left", 74.5, "both sexes pooled"),
   thoracicFlexion: { source: "jiang-2025", where: "Tables 1-3, thoracic flexion, natural neck, Vicon", male: 21.1, female: 22.2 },
   thoracicExtension: { source: "jiang-2025", where: "Tables 1-3, thoracic extension, natural neck, Vicon", male: 13.7, female: 13.8 },
   thoracicLateralFlexion: oneSample("fujimori-2014", "Abstract, lateral bending of T1 on L1, one side", 15.6, "15 men"),

@@ -16,8 +16,15 @@ import type { Side } from "../bilateral.ts";
  */
 export type TrunkSegment = "upper" | "middle" | "lower";
 
-export interface Extent { readonly min: Quantity<number>; readonly max: Quantity<number> }
-export interface Extents { readonly x: Extent; readonly y: Extent; readonly z: Extent }
+export interface Extent {
+  readonly min: Quantity<number>;
+  readonly max: Quantity<number>;
+}
+export interface Extents {
+  readonly x: Extent;
+  readonly y: Extent;
+  readonly z: Extent;
+}
 interface HumanEnvelope {
   /** Each trunk segment's hull corners. */
   readonly trunk: Readonly<Record<TrunkSegment, readonly Quantity<Vec3>[]>>;

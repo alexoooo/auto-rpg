@@ -37,7 +37,12 @@ export interface CharacterConfig {
 
 /** A resolved recipe and its sourced anatomy, shared by previews, fights and saved setups. */
 export interface ResolvedCharacter {
-  readonly config: { readonly model: BodyModel; readonly character: string; readonly attributes: CharacterAttributes; readonly skills: SkillChoices };
+  readonly config: {
+    readonly model: BodyModel;
+    readonly character: string;
+    readonly attributes: CharacterAttributes;
+    readonly skills: SkillChoices;
+  };
   readonly spec: BodySpec;
 }
 
@@ -47,16 +52,26 @@ interface Family {
   physique(model: BodyModel, original: BodySpec, physique: Physique, haste: number): BodySpec | Refused;
 }
 
-const HUMANOID: Family = deepFreeze({ spec: (model: BodyModel) => humanoidSpec(model as HumanoidModel),
-  physique: (model: BodyModel, _original: BodySpec, physique: Physique, haste: number) => humanoidSpecChecked(model as HumanoidModel, physique, haste) });
+const HUMANOID: Family = deepFreeze({
+  spec: (model: BodyModel) => humanoidSpec(model as HumanoidModel),
+  physique: (model: BodyModel, _original: BodySpec, physique: Physique, haste: number) =>
+    humanoidSpecChecked(model as HumanoidModel, physique, haste),
+});
 /** A quadruped's family over its body file: the reptile's sprawl, or the rat's legs under its trunk. */
 const quadruped = (data: Parameters<typeof quadrupedSpec>[0], source: Parameters<typeof quadrupedSpec>[2]): Family => deepFreeze({
   spec: (model: BodyModel) => quadrupedSpec(data, model, source),
   physique: (_model: BodyModel, original: BodySpec, physique: Physique, haste: number) => quadrupedPhysique(original, physique, haste) });
-const REPTILE = quadruped(reptileBody, "reptile-anatomy"), RAT = quadruped(ratBody, "rat-anatomy");
+const REPTILE = quadruped(reptileBody, "reptile-anatomy");
+const RAT = quadruped(ratBody, "rat-anatomy");
 
 /** **Every model's family**: the one list a body family is added to in the core. */
-const FAMILIES: Readonly<Record<BodyModel, Family>> = Object.freeze({ man: HUMANOID, woman: HUMANOID, skeleton: HUMANOID, reptile: REPTILE, rat: RAT });
+const FAMILIES: Readonly<Record<BodyModel, Family>> = Object.freeze({
+  man: HUMANOID,
+  woman: HUMANOID,
+  skeleton: HUMANOID,
+  reptile: REPTILE,
+  rat: RAT,
+});
 
 /** The family of a trusted model from `BODY_MODELS`. */
 function familyOf(model: BodyModel): Family {
@@ -73,7 +88,10 @@ export interface Character {
   readonly skills: SkillChoices;
 }
 
-/** **The characters and each model's own** (`assets/characters/characters.json`): as many characters on a model as it likes, one of them the model's. */
+/**
+ * **The characters and each model's own** (`assets/characters/characters.json`): as many characters
+ * on a model as it likes, one of them the model's.
+ */
 interface CharacterRegistry {
   readonly characters: Readonly<Record<string, Character>>;
   readonly models: Readonly<Record<BodyModel, string>>;
@@ -81,24 +99,36 @@ interface CharacterRegistry {
 
 /** The characters' file as it is read, before `checkRegistry` admits it. */
 interface RegistryFile {
-  readonly characters: Readonly<Record<string, { readonly model: string; readonly label: string; readonly portrait?: string; readonly skills: unknown }>>;
+  readonly characters: Readonly<Record<string, {
+    readonly model: string;
+    readonly label: string;
+    readonly portrait?: string;
+    readonly skills: unknown;
+  }>>;
   readonly models: Readonly<Record<string, string>>;
 }
 
-/** Why `registry` is no registry of characters, or null: each character on a known model holding skills (`skillsError`), each model's own one of its characters. */
+/**
+ * Why `registry` is no registry of characters, or null: each character on a known model holding
+ * skills (`skillsError`), each model's own one of its characters.
+ */
 function registryError(registry: RegistryFile): string | null {
   for (const [name, character] of Object.entries(registry.characters)) {
     if (!/^[a-z][a-z-]*$/.test(name)) return `character ${name}: a name of lower-case words`;
     if (!Object.hasOwn(FAMILIES, character.model)) return `character ${name}: unknown model ${String(character.model)}`;
     if (typeof character.label !== "string" || !character.label) return `character ${name}: no label`;
-    if (character.portrait !== undefined && (typeof character.portrait !== "string" || !character.portrait)) return `character ${name}: invalid portrait`;
+    if (character.portrait !== undefined && (typeof character.portrait !== "string" || !character.portrait)) {
+      return `character ${name}: invalid portrait`;
+    }
     const skills = skillsError(character.skills);
     if (skills) return `character ${name}: ${skills}`;
   }
   for (const model of BODY_MODELS) {
     const name = Object.hasOwn(registry.models, model) ? registry.models[model] : undefined;
     if (name === undefined) return `model ${model} has no character`;
-    if (!Object.hasOwn(registry.characters, name) || registry.characters[name]!.model !== model) return `model ${model}'s character ${name} is no character on it`;
+    if (!Object.hasOwn(registry.characters, name) || registry.characters[name]!.model !== model) {
+      return `model ${model}'s character ${name} is no character on it`;
+    }
   }
   return null;
 }
@@ -174,7 +204,8 @@ const checkedGeometry = new Map<BodyModel, Set<string>>();
 const arithmeticTemplates = new Map<BodyModel, Map<string, BodySpec>>();
 
 function scalingRefusal(model: BodyModel, physique: Physique, haste: number, defaultHaste: number): Refused | null {
-  const keys = Object.keys(physique), key = keys.join(",") + (haste === defaultHaste ? "" : ",haste");
+  const keys = Object.keys(physique);
+  const key = keys.join(",") + (haste === defaultHaste ? "" : ",haste");
   let templates = arithmeticTemplates.get(model);
   if (!templates) arithmeticTemplates.set(model, templates = new Map());
   let template = templates.get(key);
@@ -195,16 +226,20 @@ function scalingRefusal(model: BodyModel, physique: Physique, haste: number, def
   }, (quantity, value) => {
     // These positive physical capacities cannot disappear when every supplied factor is positive.
     if (!["kg", "kg m2", "m3", "N m", "rad/s"].includes(quantity.unit)) return null;
-    const before = quantity.value, vanished = typeof before === "number" && typeof value === "number"
+    const before = quantity.value;
+    const vanished = typeof before === "number" && typeof value === "number"
       ? before > 0 && value === 0
       : Array.isArray(before) && Array.isArray(value) && before.some((number, k) => number > 0 && value[k] === 0);
-    return vanished ? `${quantity.provenance.kind === "derived" ? quantity.provenance.rule : quantity.provenance.where} underflows a positive physical quantity` : null;
+    if (!vanished) return null;
+    const what = quantity.provenance.kind === "derived" ? quantity.provenance.rule : quantity.provenance.where;
+    return `${what} underflows a positive physical quantity`;
   });
 }
 
 /** Resolve supplied character settings, returning unsupported attributes or geometry before construction. */
 export function resolveCharacterChecked(character: CharacterConfig): ResolvedCharacter | Refused {
-  const { model } = character, overrides = character.attributes ?? {};
+  const { model } = character;
+  const overrides = character.attributes ?? {};
   if (!Object.hasOwn(FAMILIES, model)) return { refused: `unknown model ${String(model)}` };
   const name = character.character ?? modelCharacter(model);
   if (!Object.hasOwn(REGISTRY.characters, name)) return { refused: `unknown character ${String(name)}` };
@@ -212,7 +247,8 @@ export function resolveCharacterChecked(character: CharacterConfig): ResolvedCha
   const invalid = attributesError(overrides) ?? (character.skills === undefined ? null : skillsError(character.skills));
   if (invalid) return { refused: invalid };
   const skills = character.skills === undefined ? REGISTRY.characters[name]!.skills : deepFreeze([...character.skills]);
-  const defaults = characterDefaults(model), attributes = Object.freeze({ ...defaults,
+  const defaults = characterDefaults(model);
+  const attributes = Object.freeze({ ...defaults,
     ...Object.fromEntries(Object.entries(overrides).filter(([, value]) => value !== undefined)) }) as CharacterAttributes;
   const physique = Object.fromEntries(PHYSIQUE_ATTRIBUTES.filter(key => attributes[key] !== 1).map(key => [key, attributes[key]]));
   const changed = Object.keys(physique).length > 0 || attributes.haste !== defaults.haste;
@@ -222,9 +258,18 @@ export function resolveCharacterChecked(character: CharacterConfig): ResolvedCha
   }
   let spec = !changed ? specOf(model) : familyOf(model).physique(model, specOf(model), physique, attributes.haste);
   if (isRefused(spec)) return spec;
-  if (attributes.hp !== defaults.hp) spec = { ...spec, wounds: { ...spec.wounds, hp: sourced(attributes.hp, "HP", "hp-pool", "a character's configured hit points") } };
-  if (attributes.steadiness !== defaults.steadiness) spec = { ...spec, attributes: { ...spec.attributes, steadiness: sourced(attributes.steadiness, "%", "steadiness", "a character's configured steadiness") } };
-  if (attributes.reaction !== defaults.reaction) spec = { ...spec, attributes: { ...spec.attributes, reaction: sourced(attributes.reaction, "s", "reaction-time", "a character's configured reaction time") } };
+  if (attributes.hp !== defaults.hp) {
+    const hp = sourced(attributes.hp, "HP", "hp-pool", "a character's configured hit points");
+    spec = { ...spec, wounds: { ...spec.wounds, hp } };
+  }
+  if (attributes.steadiness !== defaults.steadiness) {
+    const steadiness = sourced(attributes.steadiness, "%", "steadiness", "a character's configured steadiness");
+    spec = { ...spec, attributes: { ...spec.attributes, steadiness } };
+  }
+  if (attributes.reaction !== defaults.reaction) {
+    const reaction = sourced(attributes.reaction, "s", "reaction-time", "a character's configured reaction time");
+    spec = { ...spec, attributes: { ...spec.attributes, reaction } };
+  }
   if (attributes.size !== 1 || attributes.weight !== 1) {
     let checked = checkedGeometry.get(model);
     if (!checked) checkedGeometry.set(model, checked = new Set());
@@ -287,7 +332,16 @@ export function modelHolding(model: BodyModel, loadout: Loadout, attributes?: At
 }
 
 /** Resolve external character settings (`attributes`, `skills` in place of its own) and equipment before any world or body is made. */
-export function modelHoldingChecked(model: BodyModel, loadout: Loadout, attributes?: AttributeOverrides, skills?: SkillChoices): BodySpec | Refused {
-  const character = resolveCharacterChecked({ model, ...(attributes === undefined ? {} : { attributes }), ...(skills === undefined ? {} : { skills }) });
+export function modelHoldingChecked(
+  model: BodyModel,
+  loadout: Loadout,
+  attributes?: AttributeOverrides,
+  skills?: SkillChoices,
+): BodySpec | Refused {
+  const character = resolveCharacterChecked({
+    model,
+    ...(attributes === undefined ? {} : { attributes }),
+    ...(skills === undefined ? {} : { skills }),
+  });
   return isRefused(character) ? character : withLoadoutChecked(character.spec, loadout);
 }

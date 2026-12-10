@@ -80,9 +80,11 @@ interface Yield {
 }
 
 export function contactMass(built: BuiltBody): ContactMass {
-  const whole = articulatedMass(built), joints = [...built.joints.values()];
+  const whole = articulatedMass(built);
+  const joints = [...built.joints.values()];
   const topology = joints.map((joint) => joint.attached());
-  let initialized = false, components: ContactMass[] = [whole];
+  let initialized = false;
+  let components: ContactMass[] = [whole];
   const owner = new Map<BuiltSegment, { readonly mass: ContactMass; readonly joints: ReadonlySet<string> }>();
   const at = (segment: BuiltSegment): ContactMass => owner.get(segment)?.mass ?? whole;
   return {
@@ -90,24 +92,31 @@ export function contactMass(built: BuiltBody): ContactMass {
       let changed = !initialized;
       for (let k = 0; k < joints.length; k++) {
         const attached = joints[k]!.attached();
-        if (attached !== topology[k]) { topology[k] = attached; changed = true; }
+        if (attached !== topology[k]) {
+          topology[k] = attached;
+          changed = true;
+        }
       }
       initialized = true;
       if (changed) {
-        owner.clear(); components = [];
+        owner.clear();
+        components = [];
         if (topology.every(Boolean)) components.push(whole);
         else {
           const unseen = new Set(built.segments.values());
           while (unseen.size) {
-            const first = unseen.values().next().value!, members = new Set([first]);
+            const first = unseen.values().next().value!;
+            const members = new Set([first]);
             unseen.delete(first);
             for (const segment of members) for (const joint of joints) {
               if (!joint.attached()) continue;
               const other = joint.parent === segment ? joint.child : joint.child === segment ? joint.parent : null;
               if (other && unseen.delete(other)) members.add(other);
             }
-            const attached = new Map([...built.joints].filter(([, joint]) => joint.attached() && members.has(joint.parent) && members.has(joint.child)));
-            const mass = articulatedMass({ ...built, segments: new Map([...built.segments].filter(([, segment]) => members.has(segment))), joints: attached });
+            const attached = new Map([...built.joints]
+              .filter(([, joint]) => joint.attached() && members.has(joint.parent) && members.has(joint.child)));
+            const within = new Map([...built.segments].filter(([, segment]) => members.has(segment)));
+            const mass = articulatedMass({ ...built, segments: within, joints: attached });
             const component = { mass, joints: new Set(attached.keys()) };
             components.push(mass);
             for (const segment of members) owner.set(segment, component);
@@ -120,14 +129,17 @@ export function contactMass(built: BuiltBody): ContactMass {
     mobility: (segment, point) => at(segment).mobility(segment, point),
     yielding(segment, point, direction, holds, most) {
       const component = owner.get(segment);
-      return at(segment).yielding(segment, point, direction, component ? holds.filter((hold) => component.joints.has(hold.joint.spec.name)) : holds, most);
+      const mass = at(segment);
+      const within = component ? holds.filter((hold) => component.joints.has(hold.joint.spec.name)) : holds;
+      return mass.yielding(segment, point, direction, within, most);
     },
   };
 }
 
 /** One connected tree's floating mass, retaining its independent root speeds. */
 function articulatedMass(built: BuiltBody): ContactMass {
-  const segments = [...built.segments.values()], joints = [...built.joints.values()];
+  const segments = [...built.segments.values()];
+  const joints = [...built.joints.values()];
   const index = new Map(segments.map((segment, i) => [segment, i]));
   const jointIndex = new Map(joints.map((joint, j) => [joint.spec.name, j]));
   const byChild = new Map(joints.map((joint, j) => [joint.child, j]));
@@ -137,7 +149,10 @@ function articulatedMass(built: BuiltBody): ContactMass {
   // Each freedom's column, from 6; and each segment's freedoms, its joints' and its ancestors'.
   const firstColumn: number[] = [];
   let n = 6;
-  for (const joint of joints) { firstColumn.push(n); n += joint.dofs.length; }
+  for (const joint of joints) {
+    firstColumn.push(n);
+    n += joint.dofs.length;
+  }
   const lineage = segments.map((segment) => {
     const out: number[] = [];
     for (let at = byChild.get(segment); at !== undefined; at = byChild.get(joints[at]!.parent)) out.push(at);
@@ -153,12 +168,19 @@ function articulatedMass(built: BuiltBody): ContactMass {
   const axes: Vec3[][] = joints.map(() => []);
   const origin: [number, number, number] = [0, 0, 0];
   const square = (size = n) => Array.from({ length: size }, () => new Array<number>(size).fill(0));
-  const M = square(), factor = square(), rows6 = Array.from({ length: 6 }, () => new Array<number>(n).fill(0)), Iw = rows6.slice(0, 3).map(() => new Array<number>(n).fill(0));
-  const R = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], local = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  const M = square();
+  const factor = square();
+  const rows6 = Array.from({ length: 6 }, () => new Array<number>(n).fill(0));
+  const Iw = rows6.slice(0, 3).map(() => new Array<number>(n).fill(0));
+  const R = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  const local = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
   // M^-1's columns asked of the pose since `update`, by column; and the factor a yield's held block is worked in, grown as needed.
   const inverseColumns = new Map<number, number[]>();
   let lower: number[][] = [];
-  const v = new Vector3(), q = new Quaternion(), carry = new Quaternion(), bodyAxes: [number, number, number][] = [];
+  const v = new Vector3();
+  const q = new Quaternion();
+  const carry = new Quaternion();
+  const bodyAxes: [number, number, number][] = [];
 
   /** The rows of J at `point` on segment `i`, its velocity in the speeds, written in `J`'s first three rows. */
   const velocityRows = (i: number, point: Vec3, J: number[][]): number[][] => {
@@ -166,11 +188,15 @@ function articulatedMass(built: BuiltBody): ContactMass {
     const r = [point[0] - origin[0], point[1] - origin[1], point[2] - origin[2]];
     // The root's velocity, and its spin across the point: w x r = -r x w.
     for (let k = 0; k < 3; k++) J[k]![k] = 1;
-    J[0]![4] = r[2]!; J[0]![5] = -r[1]!;
-    J[1]![3] = -r[2]!; J[1]![5] = r[0]!;
-    J[2]![3] = r[1]!; J[2]![4] = -r[0]!;
+    J[0]![4] = r[2]!;
+    J[0]![5] = -r[1]!;
+    J[1]![3] = -r[2]!;
+    J[1]![5] = r[0]!;
+    J[2]![3] = r[1]!;
+    J[2]![4] = -r[0]!;
     for (const j of lineage[i]!) {
-      const p = pivots[j]!, d = [point[0] - p[0], point[1] - p[1], point[2] - p[2]];
+      const p = pivots[j]!;
+      const d = [point[0] - p[0], point[1] - p[1], point[2] - p[2]];
       axes[j]!.forEach((a, k) => {
         const col = firstColumn[j]! + k;
         J[0]![col] = a[1] * d[2]! - a[2] * d[1]!;
@@ -187,7 +213,9 @@ function articulatedMass(built: BuiltBody): ContactMass {
     for (const j of lineage[i]!) {
       axes[j]!.forEach((a, k) => {
         const col = firstColumn[j]! + k;
-        J[3]![col] = a[0]; J[4]![col] = a[1]; J[5]![col] = a[2];
+        J[3]![col] = a[0];
+        J[4]![col] = a[1];
+        J[5]![col] = a[2];
       });
     }
     return J;
@@ -195,8 +223,16 @@ function articulatedMass(built: BuiltBody): ContactMass {
   /** M^-1 b, from the Cholesky factor. */
   const solve = (b: number[]): number[] => {
     const y = b.slice();
-    for (let i = 0; i < n; i++) { let s = y[i]!; for (let k = 0; k < i; k++) s -= factor[i]![k]! * y[k]!; y[i] = s / factor[i]![i]!; }
-    for (let i = n - 1; i >= 0; i--) { let s = y[i]!; for (let k = i + 1; k < n; k++) s -= factor[k]![i]! * y[k]!; y[i] = s / factor[i]![i]!; }
+    for (let i = 0; i < n; i++) {
+      let s = y[i]!;
+      for (let k = 0; k < i; k++) s -= factor[i]![k]! * y[k]!;
+      y[i] = s / factor[i]![i]!;
+    }
+    for (let i = n - 1; i >= 0; i--) {
+      let s = y[i]!;
+      for (let k = i + 1; k < n; k++) s -= factor[k]![i]! * y[k]!;
+      y[i] = s / factor[i]![i]!;
+    }
     return y;
   };
   const segmentIndex = (segment: BuiltSegment): number => {
@@ -217,15 +253,25 @@ function articulatedMass(built: BuiltBody): ContactMass {
         const rotation = segment.pose.rotation;
         localCentre[i]!.applyRotationQuaternionToRef(rotation, v).addInPlace(segment.pose.position);
         const centre = centres[i]!;
-        centre[0] = v.x; centre[1] = v.y; centre[2] = v.z;
+        centre[0] = v.x;
+        centre[1] = v.y;
+        centre[2] = v.z;
         // R T R' with R's columns the segment frame's axes as they are now.
         const T = segment.rigid.tensor;
-        local[0]![0] = T[0]; local[0]![1] = T[3]; local[0]![2] = T[4];
-        local[1]![0] = T[3]; local[1]![1] = T[1]; local[1]![2] = T[5];
-        local[2]![0] = T[4]; local[2]![1] = T[5]; local[2]![2] = T[2];
+        local[0]![0] = T[0];
+        local[0]![1] = T[3];
+        local[0]![2] = T[4];
+        local[1]![0] = T[3];
+        local[1]![1] = T[1];
+        local[1]![2] = T[5];
+        local[2]![0] = T[4];
+        local[2]![1] = T[5];
+        local[2]![2] = T[2];
         for (let k = 0; k < 3; k++) {
           v.set(k === 0 ? 1 : 0, k === 1 ? 1 : 0, k === 2 ? 1 : 0).applyRotationQuaternionToRef(rotation, v);
-          R[k]![0] = v.x; R[k]![1] = v.y; R[k]![2] = v.z;
+          R[k]![0] = v.x;
+          R[k]![1] = v.y;
+          R[k]![2] = v.z;
         }
         const inertia = inertias[i]!;
         for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) {
@@ -237,7 +283,9 @@ function articulatedMass(built: BuiltBody): ContactMass {
       joints.forEach((joint, j) => {
         localPivot[j]!.applyRotationQuaternionToRef(joint.child.pose.rotation, v).addInPlace(joint.child.pose.position);
         const pivot = pivots[j]!;
-        pivot[0] = v.x; pivot[1] = v.y; pivot[2] = v.z;
+        pivot[0] = v.x;
+        pivot[1] = v.y;
+        pivot[2] = v.z;
         // A body-frame axis as the parent now carries it: P P0^-1.
         Quaternion.InverseToRef(joint.parent.rest, q);
         joint.parent.pose.rotation.multiplyToRef(q, carry);
@@ -247,12 +295,18 @@ function articulatedMass(built: BuiltBody): ContactMass {
         });
       });
       const c = centres[index.get(root)!]!;
-      origin[0] = c[0]; origin[1] = c[1]; origin[2] = c[2];
+      origin[0] = c[0];
+      origin[1] = c[1];
+      origin[2] = c[2];
       // M = sum of m Jv' Jv + Jw' I Jw over the segments, at their centres.
       for (const row of M) row.fill(0);
       segments.forEach((segment, i) => {
-        const J = spinRows(i, velocityRows(i, centres[i]!, rows6)), m = segment.rigid.mass, I = inertias[i]!;
-        for (let a = 0; a < 3; a++) for (let col = 0; col < n; col++) Iw[a]![col] = I[a]![0]! * J[3]![col]! + I[a]![1]! * J[4]![col]! + I[a]![2]! * J[5]![col]!;
+        const J = spinRows(i, velocityRows(i, centres[i]!, rows6));
+        const m = segment.rigid.mass;
+        const I = inertias[i]!;
+        for (let a = 0; a < 3; a++) {
+          for (let col = 0; col < n; col++) Iw[a]![col] = I[a]![0]! * J[3]![col]! + I[a]![1]! * J[4]![col]! + I[a]![2]! * J[5]![col]!;
+        }
         for (let a = 0; a < n; a++) {
           for (let b = a; b < n; b++) {
             const value = m * (J[0]![a]! * J[0]![b]! + J[1]![a]! * J[1]![b]! + J[2]![a]! * J[2]![b]!)
@@ -276,12 +330,14 @@ function articulatedMass(built: BuiltBody): ContactMass {
       }
     },
     along(segment, point, normal) {
-      const g = pushRow(segment, point, normal), x = solve(g);
+      const g = pushRow(segment, point, normal);
+      const x = solve(g);
       return 1 / g.reduce((sum, gi, k) => sum + gi * x[k]!, 0);
     },
     mobility,
     yielding(segment, point, direction, holds, most) {
-      const g = pushRow(segment, point, direction), Ag = solve(g);
+      const g = pushRow(segment, point, direction);
+      const Ag = solve(g);
       const a = g.reduce((sum, gi, k) => sum + gi * Ag[k]!, 0);
       const held = holds.filter((hold) => hold.negative > 0 || hold.positive > 0).map((hold) => {
         const j = jointIndex.get(hold.joint.spec.name);
@@ -331,18 +387,25 @@ function yieldPath({ a, c, K, low, high, most, L }: {
   readonly a: number; readonly c: readonly number[]; readonly K: readonly (readonly number[])[]; readonly low: readonly number[];
   readonly high: readonly number[]; readonly most: number; readonly L: number[][];
 }): Yield {
-  const h = c.length, given = new Array<number>(h).fill(0), turning = new Array<number>(h).fill(0);
+  const h = c.length;
+  const given = new Array<number>(h).fill(0);
+  const turning = new Array<number>(h).fill(0);
   // 0 holds; +1 gives at its high bound, -1 at its low.
   const at = new Array<number>(h).fill(0);
-  const impulse = [0], change = [0];
-  const holding: number[] = [], rate = new Array<number>(h).fill(0), dGiven = new Array<number>(h).fill(0), dTurning = new Array<number>(h).fill(0);
+  const impulse = [0];
+  const change = [0];
+  const holding: number[] = [];
+  const rate = new Array<number>(h).fill(0);
+  const dGiven = new Array<number>(h).fill(0);
+  const dTurning = new Array<number>(h).fill(0);
   let P = 0;
   for (let leg = 0; leg <= 4 * h + 8; leg++) {
     holding.length = 0;
     for (let i = 0; i < h; i++) if (at[i] === 0) holding.push(i);
     // What the holding freedoms give per newton second: K_HH r = -c_H.
     heldSolve(K, c, holding, L, rate);
-    dGiven.fill(0); dTurning.fill(0);
+    dGiven.fill(0);
+    dTurning.fill(0);
     holding.forEach((i, k) => { dGiven[i] = rate[k]!; });
     let slope = a;
     for (const i of holding) slope += c[i]! * dGiven[i]!;
@@ -353,26 +416,36 @@ function yieldPath({ a, c, K, low, high, most, L }: {
       for (const k of holding) d += K[i]![k]! * dGiven[k]!;
       dTurning[i] = d;
     }
-    let next = Infinity, which = -1;
+    let next = Infinity;
+    let which = -1;
     for (let i = 0; i < h; i++) {
       let t = Infinity;
       if (at[i] === 0) {
         if (dGiven[i]! > 0) t = (high[i]! - given[i]!) / dGiven[i]!;
         else if (dGiven[i]! < 0) t = (low[i]! - given[i]!) / dGiven[i]!;
       } else if (at[i]! > 0 ? dTurning[i]! > 0 : dTurning[i]! < 0) t = -turning[i]! / dTurning[i]!;
-      if (t < next) { next = t; which = i; }
+      if (t < next) {
+        next = t;
+        which = i;
+      }
     }
     if (which < 0) return { impulse, change, slope };
     const t = Math.max(0, next);
     P += t;
-    for (let i = 0; i < h; i++) { given[i] = given[i]! + dGiven[i]! * t; turning[i] = turning[i]! + dTurning[i]! * t; }
-    if (at[which] === 0) { at[which] = dGiven[which]! > 0 ? 1 : -1; given[which] = at[which]! > 0 ? high[which]! : low[which]!; }
-    else at[which] = 0;
+    for (let i = 0; i < h; i++) {
+      given[i] = given[i]! + dGiven[i]! * t;
+      turning[i] = turning[i]! + dTurning[i]! * t;
+    }
+    if (at[which] === 0) {
+      at[which] = dGiven[which]! > 0 ? 1 : -1;
+      given[which] = at[which]! > 0 ? high[which]! : low[which]!;
+    } else at[which] = 0;
     turning[which] = 0;
     if (t > 0) {
       let v = a * P;
       for (let i = 0; i < h; i++) v += c[i]! * given[i]!;
-      impulse.push(P); change.push(v);
+      impulse.push(P);
+      change.push(v);
     }
   }
   throw new Error("a push against held freedoms changed them over more than four times as often as there are freedoms");
@@ -385,7 +458,8 @@ function yieldPath({ a, c, K, low, high, most, L }: {
 function heldSolve(K: readonly (readonly number[])[], c: readonly number[], holding: readonly number[], L: number[][], y: number[]): void {
   const m = holding.length;
   for (let i = 0; i < m; i++) {
-    const Ki = K[holding[i]!]!, Li = L[i]!;
+    const Ki = K[holding[i]!]!;
+    const Li = L[i]!;
     for (let j = 0; j <= i; j++) {
       let s = Ki[holding[j]!]!;
       const Lj = L[j]!;
@@ -397,8 +471,16 @@ function heldSolve(K: readonly (readonly number[])[], c: readonly number[], hold
     }
   }
   for (let i = 0; i < m; i++) y[i] = -c[holding[i]!]!;
-  for (let i = 0; i < m; i++) { let s = y[i]!; for (let k = 0; k < i; k++) s -= L[i]![k]! * y[k]!; y[i] = s / L[i]![i]!; }
-  for (let i = m - 1; i >= 0; i--) { let s = y[i]!; for (let k = i + 1; k < m; k++) s -= L[k]![i]! * y[k]!; y[i] = s / L[i]![i]!; }
+  for (let i = 0; i < m; i++) {
+    let s = y[i]!;
+    for (let k = 0; k < i; k++) s -= L[i]![k]! * y[k]!;
+    y[i] = s / L[i]![i]!;
+  }
+  for (let i = m - 1; i >= 0; i--) {
+    let s = y[i]!;
+    for (let k = i + 1; k < m; k++) s -= L[k]![i]! * y[k]!;
+    y[i] = s / L[i]![i]!;
+  }
 }
 
 /** A contact's time, half the period of the mass `mu` on the stiffness `stiffness`: pi sqrt(mu / k), s. */
@@ -421,19 +503,22 @@ function changeAt(y: Yield, P: number): number {
   if (P >= y.impulse[last]!) return y.change[last]! + y.slope * (P - y.impulse[last]!);
   let k = 0;
   while (y.impulse[k + 1]! < P) k++;
-  const P0 = y.impulse[k]!, P1 = y.impulse[k + 1]!;
+  const P0 = y.impulse[k]!;
+  const P1 = y.impulse[k + 1]!;
   return y.change[k]! + (y.change[k + 1]! - y.change[k]!) * (P - P0) / (P1 - P0);
 }
 
 /** The impulse at which the changes of `a` and `b` together come to `v`: both rise, so there is one. */
 function impulseFor(a: Yield, b: Yield, v: number): number {
   const corners = [...a.impulse, ...b.impulse].sort((x, y) => x - y);
-  let P0 = 0, v0 = 0;
+  let P0 = 0;
+  let v0 = 0;
   for (const P1 of corners) {
     if (!(P1 > P0)) continue;
     const v1 = changeAt(a, P1) + changeAt(b, P1);
     if (v1 >= v) return P0 + (P1 - P0) * (v - v0) / (v1 - v0);
-    P0 = P1; v0 = v1;
+    P0 = P1;
+    v0 = v1;
   }
   return P0 + (v - v0) / (a.slope + b.slope);
 }
@@ -447,9 +532,16 @@ function impulseFor(a: Yield, b: Yield, v: number): number {
  * answer raises the other, to where they agree. A contact with no compliance lasts no time, and
  * meets the free masses.
  */
-export function contactGive(a: Yield, b: Yield, closing: number, stiffness: number): { readonly impulse: number; readonly aKg: number; readonly bKg: number } {
+export function contactGive(
+  a: Yield,
+  b: Yield,
+  closing: number,
+  stiffness: number,
+): { readonly impulse: number; readonly aKg: number; readonly bKg: number } {
   if (!(closing > 0) || !(stiffness < Infinity)) return { impulse: 0, aKg: 1 / a.slope, bKg: 1 / b.slope };
-  let mu = 1 / (a.slope + b.slope), x = 0, T = 0;
+  let mu = 1 / (a.slope + b.slope);
+  let x = 0;
+  let T = 0;
   for (let round = 0; round < 32; round++) {
     T = contactSeconds(mu, stiffness);
     x = impulseFor(a, b, closing / T);
@@ -458,5 +550,9 @@ export function contactGive(a: Yield, b: Yield, closing: number, stiffness: numb
     mu = next;
   }
   // A side that holds nothing meets its free mass exactly.
-  return { impulse: T * x, aKg: a.impulse.length > 1 ? x / changeAt(a, x) : 1 / a.slope, bKg: b.impulse.length > 1 ? x / changeAt(b, x) : 1 / b.slope };
+  return {
+    impulse: T * x,
+    aKg: a.impulse.length > 1 ? x / changeAt(a, x) : 1 / a.slope,
+    bKg: b.impulse.length > 1 ? x / changeAt(b, x) : 1 / b.slope,
+  };
 }

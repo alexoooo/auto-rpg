@@ -34,10 +34,7 @@ export const LINE = 140;
 /** The folders held plain, each a path from the repository's root ending in a slash. */
 export const PLAIN = Object.freeze([
   "src/app/browser/arena/",
-  "src/core/data/",
-  "src/core/math/",
-  "src/core/physics/",
-  "src/core/world/",
+  "src/core/",
   "src/entrants/",
   "src/parts/",
 ]);

@@ -15,17 +15,23 @@ const views = new WeakMap<BuiltBody, ReadBody>();
 function refOf(body: SegmentBody | null): BodyRef | null {
   if (body === null) return null;
   let ref = refs.get(body);
-  if (!ref) { ref = Object.freeze({ id: body.id, pose: Object.freeze({ name: body.pose.name }) }); refs.set(body, ref); }
+  if (!ref) {
+    ref = Object.freeze({ id: body.id, pose: Object.freeze({ name: body.pose.name }) });
+    refs.set(body, ref);
+  }
   return ref;
 }
 
 /** A detached identity projection; cached engine records retain their engine bodies. */
-function named<C extends Contact | ContactManifold>(contacts: readonly C[]): readonly (Omit<C, "other"> & { readonly other: BodyRef | null })[] {
+function named<C extends Contact | ContactManifold>(
+  contacts: readonly C[],
+): readonly (Omit<C, "other"> & { readonly other: BodyRef | null })[] {
   return contacts.map((contact) => ({ ...contact, other: refOf(contact.other) }));
 }
 
 function segmentView(segment: BuiltSegment): ReadSegment {
-  const real = segment.pose, body = segment.body;
+  const real = segment.pose;
+  const body = segment.body;
   const pose = Object.freeze({
     name: real.name,
     get position(): Vector3 { return real.position; },
@@ -40,10 +46,22 @@ function segmentView(segment: BuiltSegment): ReadSegment {
   engineOf.set(readBody, body);
   refs.set(body, readBody);
   const configured = segment.configuration;
-  const configuration = configured ? Object.freeze({ get applied(): ConfigurationName { return configured.applied; }, get requested(): ConfigurationName { return configured.requested; } }) : undefined;
+  const configuration = configured
+    ? Object.freeze({
+      get applied(): ConfigurationName { return configured.applied; },
+      get requested(): ConfigurationName { return configured.requested; },
+    })
+    : undefined;
   return Object.freeze({
-    spec: segment.spec, frame: segment.frame, pose, body: readBody, rest: segment.rest, get rigid() { return segment.rigid; },
-    ...(configuration ? { configuration } : {}), ...(segment.poses ? { poses: segment.poses } : {}), ...(segment.toes ? { toes: segment.toes } : {}),
+    spec: segment.spec,
+    frame: segment.frame,
+    pose,
+    body: readBody,
+    rest: segment.rest,
+    get rigid() { return segment.rigid; },
+    ...(configuration ? { configuration } : {}),
+    ...(segment.poses ? { poses: segment.poses } : {}),
+    ...(segment.toes ? { toes: segment.toes } : {}),
   });
 }
 
@@ -65,7 +83,13 @@ export function readView(built: BuiltBody): ReadBody {
   }
   const joints = new Map<string, ReadJoint>();
   for (const [name, joint] of built.joints) joints.set(name, Object.freeze({
-    spec: joint.spec, dofs: joint.dofs, axes: joint.axes, parent: byBuilt.get(joint.parent)!, child: byBuilt.get(joint.child)!, strength: joint.strength, attached: joint.attached,
+    spec: joint.spec,
+    dofs: joint.dofs,
+    axes: joint.axes,
+    parent: byBuilt.get(joint.parent)!,
+    child: byBuilt.get(joint.child)!,
+    strength: joint.strength,
+    attached: joint.attached,
   }));
   const physics = built.physics;
   const engine = (body: ReadSegmentBody): SegmentBody => {
@@ -82,8 +106,13 @@ export function readView(built: BuiltBody): ReadBody {
       named(physics.contactManifoldsOf(engine(body), wantedOf(wanted)) as ContactManifold[]),
   });
   const poses = built.configurations;
-  const state = Object.freeze(Object.fromEntries(Object.entries(poses.state).map(([segment, pose]) => [segment,
-    Object.freeze({ get applied(): ConfigurationName { return pose.applied; }, get requested(): ConfigurationName { return pose.requested; } })])));
+  const state = Object.freeze(Object.fromEntries(Object.entries(poses.state).map(([segment, pose]) => [
+    segment,
+    Object.freeze({
+      get applied(): ConfigurationName { return pose.applied; },
+      get requested(): ConfigurationName { return pose.requested; },
+    }),
+  ])));
   const view: ReadBody = Object.freeze({
     spec: built.spec, physics: read, segments, joints, configurations: Object.freeze({ model: poses.model, state }),
   });

@@ -38,6 +38,7 @@ export const orthogonalTo = (a: Vec3, along: Vec3): Vec3 => normalize(sub(a, sca
  * rotation about `axis` has.
  */
 export function angleAbout(axis: Vec3, from: Vec3, to: Vec3): number {
-  const f = orthogonalTo(from, axis), t = orthogonalTo(to, axis);
+  const f = orthogonalTo(from, axis);
+  const t = orthogonalTo(to, axis);
   return atan2(dot(cross(f, t), axis), dot(f, t));
 }

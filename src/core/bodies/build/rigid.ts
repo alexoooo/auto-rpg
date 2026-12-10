@@ -1,4 +1,18 @@
-import { bodyPoint, frameOf, heldBy, localDirection, segmentFrame, type BodySpec, type ContactRegionSpec, type FaceSpec, type HeldSpec, type ItemShape, type SegmentFrame, type SegmentSpec, type ShapeSpec } from "../spec/body.ts";
+import {
+  bodyPoint,
+  frameOf,
+  heldBy,
+  localDirection,
+  segmentFrame,
+  type BodySpec,
+  type ContactRegionSpec,
+  type FaceSpec,
+  type HeldSpec,
+  type ItemShape,
+  type SegmentFrame,
+  type SegmentSpec,
+  type ShapeSpec,
+} from "../spec/body.ts";
 import { derive, type Quantity, type Vec3 } from "../../quantity.ts";
 import { add, cross, dot, scale, sub } from "../spec/vec.ts";
 import { toesRegion } from "./toes.ts";
@@ -85,14 +99,25 @@ export function rigidOf(spec: BodySpec, segment: SegmentSpec): Rigid {
   const holding = heldBy(spec, segment.name);
   const [ix, iy, iz] = segment.inertia.value;
   if (holding.length === 0) {
-    return { mass: segment.mass.value, centre: segment.centreOfMass.value, tensor: [ix, iy, iz, 0, 0, 0], shapes: [segment.shape, ...regionsOf(segment).map(c => c.shape)], owners: [{ kind: "segment" }, ...regionsOf(segment).map(region => ({ kind: "region" as const, region }))] };
+    return {
+      mass: segment.mass.value,
+      centre: segment.centreOfMass.value,
+      tensor: [ix, iy, iz, 0, 0, 0],
+      shapes: [segment.shape, ...regionsOf(segment).map(c => c.shape)],
+      owners: [{ kind: "segment" }, ...regionsOf(segment).map(region => ({ kind: "region" as const, region }))],
+    };
   }
   const own = frameOf(segment);
   const pieces = [
     { mass: segment.mass.value, centre: segment.centreOfMass.value, moments: segment.inertia.value, frame: own },
     ...holding.map((held) => {
       const frame = heldFrame(held);
-      return { mass: held.item.mass.value, centre: bodyPoint(frame, held.item.centreOfMass.value), moments: held.item.inertia.value, frame };
+      return {
+        mass: held.item.mass.value,
+        centre: bodyPoint(frame, held.item.centreOfMass.value),
+        moments: held.item.inertia.value,
+        frame,
+      };
     }),
   ];
   const mass = pieces.reduce((sum, p) => sum + p.mass, 0);
@@ -101,21 +126,43 @@ export function rigidOf(spec: BodySpec, segment: SegmentSpec): Rigid {
   const inOwn = (v: Vec3): Vec3 => localDirection(own, v);
   const t: [number, number, number, number, number, number] = [0, 0, 0, 0, 0, 0];
   const addOuter = (k: number, a: Vec3, b: Vec3) => {
-    t[0]! += k * a[0] * b[0]; t[1]! += k * a[1] * b[1]; t[2]! += k * a[2] * b[2];
-    t[3]! += k * a[0] * b[1]; t[4]! += k * a[0] * b[2]; t[5]! += k * a[1] * b[2];
+    t[0]! += k * a[0] * b[0];
+    t[1]! += k * a[1] * b[1];
+    t[2]! += k * a[2] * b[2];
+    t[3]! += k * a[0] * b[1];
+    t[4]! += k * a[0] * b[2];
+    t[5]! += k * a[1] * b[2];
   };
   for (const piece of pieces) {
-    [piece.frame.x, piece.frame.y, piece.frame.z].forEach((axis, k) => { const a = inOwn(axis); addOuter(piece.moments[k]!, a, a); });
-    const d = inOwn(sub(piece.centre, centre)), dd = dot(d, d);
-    t[0]! += piece.mass * dd; t[1]! += piece.mass * dd; t[2]! += piece.mass * dd;
+    [piece.frame.x, piece.frame.y, piece.frame.z].forEach((axis, k) => {
+      const a = inOwn(axis);
+      addOuter(piece.moments[k]!, a, a);
+    });
+    const d = inOwn(sub(piece.centre, centre));
+    const dd = dot(d, d);
+    t[0]! += piece.mass * dd;
+    t[1]! += piece.mass * dd;
+    t[2]! += piece.mass * dd;
     addOuter(-piece.mass, d, d);
   }
   return {
-    mass, centre, tensor: t,
-    shapes: [segment.shape, ...regionsOf(segment).map(c => c.shape), ...holding.flatMap((held) =>
-      [...held.item.shapes, ...(held.item.contacts ?? []).map(region => region.shape)].map(shape => placedShape(held, shape)))],
-    owners: [{ kind: "segment" }, ...regionsOf(segment).map(region => ({ kind: "region" as const, region })), ...holding.flatMap((held): ShapeOwner[] =>
-      [...held.item.shapes.map((): ShapeOwner => ({ kind: "held", held })), ...(held.item.contacts ?? []).map(region => ({ kind: "held-region" as const, held, region }))])],
+    mass,
+    centre,
+    tensor: t,
+    shapes: [
+      segment.shape,
+      ...regionsOf(segment).map(c => c.shape),
+      ...holding.flatMap((held) =>
+        [...held.item.shapes, ...(held.item.contacts ?? []).map(region => region.shape)].map(shape => placedShape(held, shape))),
+    ],
+    owners: [
+      { kind: "segment" },
+      ...regionsOf(segment).map(region => ({ kind: "region" as const, region })),
+      ...holding.flatMap((held): ShapeOwner[] => [
+        ...held.item.shapes.map((): ShapeOwner => ({ kind: "held", held })),
+        ...(held.item.contacts ?? []).map(region => ({ kind: "held-region" as const, held, region })),
+      ]),
+    ],
   };
 }
 
@@ -139,13 +186,30 @@ export function principalOf(tensor: Tensor): { readonly moments: Vec3; readonly 
       if (apq === 0) continue;
       const theta = (a[q]![q]! - a[p]![p]!) / (2 * apq);
       const t = (theta >= 0 ? 1 : -1) / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
-      const c = 1 / Math.sqrt(t * t + 1), s = t * c;
-      for (let k = 0; k < 3; k++) { const kp = a[k]![p]!, kq = a[k]![q]!; a[k]![p] = c * kp - s * kq; a[k]![q] = s * kp + c * kq; }
-      for (let k = 0; k < 3; k++) { const pk = a[p]![k]!, qk = a[q]![k]!; a[p]![k] = c * pk - s * qk; a[q]![k] = s * pk + c * qk; }
-      for (let k = 0; k < 3; k++) { const kp = v[k]![p]!, kq = v[k]![q]!; v[k]![p] = c * kp - s * kq; v[k]![q] = s * kp + c * kq; }
+      const c = 1 / Math.sqrt(t * t + 1);
+      const s = t * c;
+      for (let k = 0; k < 3; k++) {
+        const kp = a[k]![p]!;
+        const kq = a[k]![q]!;
+        a[k]![p] = c * kp - s * kq;
+        a[k]![q] = s * kp + c * kq;
+      }
+      for (let k = 0; k < 3; k++) {
+        const pk = a[p]![k]!;
+        const qk = a[q]![k]!;
+        a[p]![k] = c * pk - s * qk;
+        a[q]![k] = s * pk + c * qk;
+      }
+      for (let k = 0; k < 3; k++) {
+        const kp = v[k]![p]!;
+        const kq = v[k]![q]!;
+        v[k]![p] = c * kp - s * kq;
+        v[k]![q] = s * kp + c * kq;
+      }
     }
   }
   const column = (j: number): Vec3 => [v[0]![j]!, v[1]![j]!, v[2]![j]!];
-  const x = column(0), y = column(1);
+  const x = column(0);
+  const y = column(1);
   return { moments: [a[0]![0]!, a[1]![1]!, a[2]![2]!], axes: [x, y, cross(x, y)] };
 }

@@ -7,7 +7,8 @@ type Value = Quantity["value"];
 /** Check authored rules under supplied source values before constructing the resulting anatomy. */
 export function quantityAdmission(root: object, sourceValue: (quantity: Quantity) => Value | undefined,
   accept: (quantity: Quantity, value: Value) => string | null): Refused | null {
-  const values = new Map<Quantity, Value>(), seen = new Set<object>();
+  const values = new Map<Quantity, Value>();
+  const seen = new Set<object>();
   const evaluate = (quantity: Quantity): Value | Refused => {
     const known = values.get(quantity);
     if (known !== undefined) return known;
@@ -27,7 +28,9 @@ export function quantityAdmission(root: object, sourceValue: (quantity: Quantity
       value = provenance.compute(...inputs as never[]);
     }
     const name = provenance.kind === "derived" ? provenance.rule : `${provenance.source} ${provenance.where}`;
-    if (!(typeof value === "number" ? Number.isFinite(value) : value.every(Number.isFinite))) return { refused: `${name} is outside finite numeric representation` };
+    if (!(typeof value === "number" ? Number.isFinite(value) : value.every(Number.isFinite))) {
+      return { refused: `${name} is outside finite numeric representation` };
+    }
     const invalid = accept(quantity, value);
     if (invalid) return { refused: invalid };
     values.set(quantity, value);
