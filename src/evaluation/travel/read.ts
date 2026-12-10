@@ -49,7 +49,8 @@ export function readTravel({ world, body }: BuiltLone, c: TravelCondition): Read
       const time = steps / hz;
       massCentreToRef(parts, mass, centre, work, velocity);
       const yaw = yawOf(root.pose.rotation, inverse), faced = face === root ? yaw : yawOf(face.pose.rotation, faceInverse);
-      const down = upright.fallen();
+      // Fallen as a fight reads it, or down at its standing height: a run's start collapsed onto hands and feet, its centre at 0.24 m for 4 s, touched with nothing but its bearers and read as no fall, the run's "down" 2 of 32 where 4 fell.
+      const down = upright.fallen() || upright.down();
       if (down && fellAt === null) fellAt = time;
       orders.step(centre, velocity, down);
       const touched = { left: contacts("left"), right: contacts("right") };
