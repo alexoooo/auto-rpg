@@ -194,6 +194,8 @@ async function main() {
     rung.trials++; rung.value += one.value; rung.passed += one.passed ? 1 : 0; rung.landed += reached(one) ? 1 : 0; rung.down += one.down ? 1 : 0; rung.endedAsItMust += ends.includes(one.ended) ? 1 : 0; rung.each[trials[k].name] = +one.value.toFixed(4);
     // And each trial's gates it fell short of (a travel case's `short`), by its name: which trial misses on one thing only.
     if (one.short?.length) rung.missed[trials[k].name] = one.short;
+    // And each trial's shape by its name (`shapes`), its readings rounded: which trials read a shape outside a person's, where the look's mean is of every travel mode its cell plays (its-way's lean of 16.6 against its runs' 12 to 13 alone).
+    if (one.shape) (rung.shapes ??= {})[trials[k].name] = Object.fromEntries(Object.entries(one.shape).map(([name, value]) => [name, value === null ? null : +value.toFixed(3)]));
   });
   for (const rung of Object.values(rungs)) rung.value = +(rung.value / rung.trials).toFixed(3);
   const struck = played.filter((_, k) => counted[k]);
