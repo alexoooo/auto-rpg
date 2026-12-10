@@ -95,6 +95,15 @@ export interface RunCycleSettings {
   /** A sole landing within `early` of its own phase's end sets its phase to 0; one not down by then holds the phase for at most `wait`. */
   readonly early: number;
   readonly wait: number;
+  /**
+   * A bearing sole's phase on at the body's speed over the cycle's own (the clip's stride, shortened
+   * as `short` shortens it, over the cycle's time), not the clock's: its push comes as the hip has
+   * passed over the sole as far as the clip's had, the leg pointing back, at any speed. No slower
+   * than this share of the clock's rate, so a body that stalls over its sole still lifts it, nor
+   * faster than the clock. None, the clock's: a run begun at a walking speed from a clip of 2.8 m/s
+   * pushes before its hip is past its sole, and the push throws the body up, not on.
+   */
+  readonly travels?: number;
   /** The arms' swing against the legs (`armSwing`) and the elbows' bend. */
   readonly arms: number;
   readonly elbow: number;
@@ -128,7 +137,7 @@ export function runCycleSettings(tuning: Partial<RunCycleSettings> = {}, base: R
 }
 
 /** The run's settings none of its records name, set together or not at all: none, the run's own swing. */
-const OPTIONAL_RUN = ["place", "placeAhead", "pitchPlace", "pitchLead", "pitchLean"] as const;
+const OPTIONAL_RUN = ["place", "placeAhead", "pitchPlace", "pitchLead", "pitchLean", "travels"] as const;
 
 /** Whether a run's settings are each finite and none missing or more, its times, its pace's rates and lead and the cycle's positive, and its shares of strength and `short` within (0, 1] and [0, 1]. */
 export function validRunCycle(run: RunCycleSettings): boolean {
@@ -137,7 +146,7 @@ export function validRunCycle(run: RunCycleSettings): boolean {
   return Object.keys(run).every((key) => Object.hasOwn(RUN_CYCLE, key) || OPTIONAL_RUN.some((known) => known === key)) && Object.keys(RUN_CYCLE).every(key => Object.hasOwn(run, key))
     && (Object.values(run) as number[]).every(Number.isFinite) && (run.place === undefined) === (run.placeAhead === undefined) && (run.place === undefined || run.place >= 0 && run.place <= 1)
     && [settle, pelvis, period, accel, brake, ahead, contact].every((x) => x > 0) && [stance, swing, ankle, hold].every((x) => x > 0 && x <= 1)
-    && early > 0 && early < 0.5 && wait >= 0 && paceMost >= 0 && leanMost >= 0 && short >= 0 && short <= 1;
+    && (run.travels === undefined || run.travels > 0 && run.travels <= 1) && early > 0 && early < 0.5 && wait >= 0 && paceMost >= 0 && leanMost >= 0 && short >= 0 && short <= 1;
 }
 
 /** A clip's cycle as `research/skills/locomotion/walk-run/run-cycle.mjs` writes it (`assets/skills/locomotion/cycle-run/run-cycle.json`): its leg's three series and when its sole leaves. */
@@ -249,8 +258,8 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
   const slowSpeed = speeds[0]!, slowPeriod = periods[0]!;
   const terms = CYCLES[0]!.hip.length;
   const series = { hip: new Float64Array(terms), knee: new Float64Array(terms), ankle: new Float64Array(terms) };
-  /** The cycle at `pace`: the blended series, its time, s, when its sole leaves and its lean. */
-  const blended = { period: 0, leaves: 0, lean: 0 };
+  /** The cycle at `pace`: the blended series, its time, s, when its sole leaves, its lean and the speed it runs at, m/s. */
+  const blended = { period: 0, leaves: 0, lean: 0, speed: 0 };
   const blend = (pace: number, p: RunCycleSettings): void => {
     // The two clips whose paces bracket the pace, the slowest two under the slowest and the fastest two past the fastest.
     let i = 0;
@@ -265,6 +274,7 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
     blended.period = Math.max(slowPeriod / 2, periods[i]! + w * (periods[i + 1]! - periods[i]!)) * p.period / (1 + p.cadenceGain * past);
     blended.leaves = slow.leaves + w * (fast.leaves - slow.leaves);
     blended.lean = slow.lean + w * (fast.lean - slow.lean);
+    blended.speed = (speeds[i]! + w * (speeds[i + 1]! - speeds[i]!)) * (periods[i]! + w * (periods[i + 1]! - periods[i]!)) * under / blended.period;
   };
   // The harmonics' cosines and sines at a phase, by the angle sum from the first.
   const harmonics = { cos: new Float64Array(terms), sin: new Float64Array(terms) };
@@ -356,7 +366,9 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
       memory.pace += Math.max(-p.brake * dt, Math.min(p.accel * dt, Math.min(asked, along + p.ahead) - memory.pace));
       blend(memory.pace + steer.pace, p);
       // The phase: on at the cycle's rate, set to a landing near its own, held a while for one late.
-      let next = memory.phase + dt * (1 + steer.cadence) / blended.period, landed: Side | null = null;
+      const bears = own("left") < 0.5 ? "left" : "right", travel = p.travels !== undefined && touching(view, bears) && own(bears) < blended.leaves
+        ? Math.max(p.travels, Math.min(1, along / blended.speed)) : 1;
+      let next = memory.phase + dt * travel * (1 + steer.cadence) / blended.period, landed: Side | null = null;
       for (const side of SIDES) {
         const o = own(side);
         if (touching(view, side) && !memory.touching[side]) {

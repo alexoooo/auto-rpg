@@ -1,6 +1,6 @@
 {
   "man": {
-    "made": "The walk and run's man row (its made: \"Travel actor in training on the game's orders (places through the navigator, paces from a stand, corners, a changed order) beside every earlier stage, from the slowing stage's actor; checkpoint at 13.0 M decisions, a candidate under development.\"), its run's arms swung as a runner's (arms 2.4, elbow 1.2: edce06eee, d836d58d9), its run leant into its pace (lean 0.6, leanGain 0.4, leanMost 0.3: d1bd7776d), its braking with the arms alone (af57ce003), its swinging leg not yet placed (place 0, placeAhead 0.04, for its search to move); then its run leant as the walk and run's (lean 0.33, no lean with the pace: leanGain 0, leanMost 0), its swinging leg placed three tenths of the way late in its swing (place 0.3, placeAhead 0.04), and the lean asked taken back by as much as the pelvis has pitched past it (pitchLean 1), its trunk's balance, which its actor gave it, as its-way's own record, apart from the walk and run's; and its walk's steps swung in 0.3 s, not the run's stride's 0.2, so its pelvis turns no more than a person's; and its run leant 0.2 rad, not 0.33, and its swinging foot placed 0.2 s of its speed ahead of its centre, not 0.04, so its trunk leans as a person's and its feet land ahead of it; and its stance knee bent 0.2 rad less than its clip's, not 0.026 more, so it bears as a person's does.",
+    "made": "The walk and run's man row (its made: \"Travel actor in training on the game's orders (places through the navigator, paces from a stand, corners, a changed order) beside every earlier stage, from the slowing stage's actor; checkpoint at 13.0 M decisions, a candidate under development.\"), its run's arms swung as a runner's (arms 2.4, elbow 1.2: edce06eee, d836d58d9), its run leant into its pace (lean 0.6, leanGain 0.4, leanMost 0.3: d1bd7776d), its braking with the arms alone (af57ce003), its swinging leg not yet placed (place 0, placeAhead 0.04, for its search to move); then its run leant as the walk and run's (lean 0.33, no lean with the pace: leanGain 0, leanMost 0), its swinging leg placed three tenths of the way late in its swing (place 0.3, placeAhead 0.04), and the lean asked taken back by as much as the pelvis has pitched past it (pitchLean 1), its trunk's balance, which its actor gave it, as its-way's own record, apart from the walk and run's; and its walk's steps swung in 0.3 s, not the run's stride's 0.2, so its pelvis turns no more than a person's; and its run leant 0.2 rad, not 0.33, and its swinging foot placed 0.2 s of its speed ahead of its centre, not 0.04, so its trunk leans as a person's and its feet land ahead of it; and its stance knee bent 0.2 rad less than its clip's, not 0.026 more, so it bears as a person's does; and its bearing sole's phase on at its speed over its cycle's, no slower than half the clock's (travels 0.5), its pace led up to 1 m/s past it, not 0.39, so a run begun at a walking speed pushes as its hip has passed its sole, not up.",
     "settings": {
       "walk": {
         "run": 0.9543,
@@ -19,7 +19,7 @@
         "period": 1.0187128799299576,
         "accel": 2.5,
         "brake": 1.2731,
-        "ahead": 0.3904415827975877,
+        "ahead": 1,
         "lean": 0.2,
         "pelvis": 0.1761,
         "leanGain": 0,
@@ -49,7 +49,8 @@
         "elbow": 1.2,
         "place": 0.3,
         "placeAhead": 0.2,
-        "pitchLean": 1
+        "pitchLean": 1,
+        "travels": 0.5
       },
       "braking": {
         "blend": 0.6302,
