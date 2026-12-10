@@ -3,6 +3,12 @@ import type { Vec3 } from "../../core/quantity.ts";
 import type { GaitTuning } from "./stance-tuning.ts";
 import { Vector3 } from "../../core/math/vector.ts";
 
+/** **A captured bearing sole**: its place, world, m, and its rotation since the reference pose. */
+interface SoleAnchor {
+  readonly position: Vec3;
+  readonly rotation: readonly [number, number, number, number];
+}
+
 /**
  * **What a stance is asked for**: which feet bear the body, where its centre of mass goes, and which
  * way its pelvis faces. A foot is named by its end (`BearingEnd`, `FootState.name`): a human's `foot.left`.
@@ -28,9 +34,12 @@ export interface StanceGoal {
    * taken, and a walk or swing with it is refused. The body still reports a fall from it: a posed
    * body is asked no lower than its fall bar under its standing height (`uprightness`, `down`).
    */
-  readonly pose?: { readonly pitch: number; readonly seconds: number;
+  readonly pose?: {
+    readonly pitch: number;
+    readonly seconds: number;
     /** Captured bearing soles, world position and rotation since reference; errors are corrected through muscles. */
-    readonly anchors?: Readonly<Partial<Record<BearingEnd, { readonly position: Vec3; readonly rotation: readonly [number, number, number, number] }>>> };
+    readonly anchors?: Readonly<Partial<Record<BearingEnd, SoleAnchor>>>;
+  };
   /** A foot not in `feet` carried to a landing place; none, and the other leg is left to the posture. */
   readonly swing?: SwingGoal | null;
   /**
@@ -81,8 +90,9 @@ export interface SwingGoal {
   /**
    * A walk's double support before the lift, s (`transferStep`): both soles bear, and the foot lifts
    * when it is over, not on the capture point; the plan brings its capture point to `handover` by then.
-   * A step from a stand that falls to start (`walkStep`, `GaitTuning.fallsToStart`) has a `handover` and no double support: its shift falls about
-   * both soles toward it, and the foot lifts on reaching it or once the swing's time has gone.
+   * A step from a stand that falls to start (`walkStep`, `GaitTuning.fallsToStart`) has a
+   * `handover` and no double support: its shift falls about both soles toward it, and the foot
+   * lifts on reaching it or once the swing's time has gone.
    */
   readonly transfer?: number;
   readonly handover?: readonly [number, number];
@@ -107,7 +117,10 @@ export interface StanceReading {
   /** The centre of mass and its velocity, world. */
   readonly centre: Vector3;
   readonly velocity: Vector3;
-  /** The body's angular momentum about its centre of mass, world, kg m^2/s (`angularMomentumToRef`): what a recovery reads its capture point with (`carriedVelocity`). */
+  /**
+   * The body's angular momentum about its centre of mass, world, kg m^2/s (`angularMomentumToRef`):
+   * what a recovery reads its capture point with (`carriedVelocity`).
+   */
   readonly momentum: Vector3;
   /** The middle of the stance feet's soles, world; with no stance, of both feet. */
   readonly support: Vector3;

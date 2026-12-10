@@ -50,7 +50,8 @@ export function validStanceEnvelope(value: unknown): value is StanceEnvelope {
     && tried.speeds.every(speed => quantity(speed, "m/s")) && !!tried.held
     && WAYS.every(way => {
       const counts = tried.held[way];
-      return Array.isArray(counts) && counts.length === tried.speeds.length && counts.every(count => quantity(count, "1") && count.value <= tried.trials.value);
+      return Array.isArray(counts) && counts.length === tried.speeds.length
+        && counts.every(count => quantity(count, "1") && count.value <= tried.trials.value);
     });
 }
 
@@ -63,19 +64,25 @@ export function validStanceEnvelope(value: unknown): value is StanceEnvelope {
  * is faster than the rule's: the pace a caller asks that accepts the rest falling.
  */
 export function heldPace(envelope: StanceEnvelope, forward: number, right: number, share = 1): number {
-  const along = risked(envelope, forward >= 0 ? "forward" : "back", share), across = risked(envelope, right >= 0 ? "right" : "left", share);
+  const along = risked(envelope, forward >= 0 ? "forward" : "back", share);
+  const across = risked(envelope, right >= 0 ? "right" : "left", share);
   if (along === across) return along;
   const speed = Math.sqrt(forward * forward + right * right);
   if (speed === 0) return Math.min(along, across);
-  const u = forward / along, v = right / across;
+  const u = forward / along;
+  const v = right / across;
   return speed / Math.sqrt((forward === 0 ? 0 : u * u) + (right === 0 ? 0 : v * v));
 }
 
-/** The fastest walk `way` that held at least `share` of its trials at its speed, or by the rule (`StanceEnvelope.ways`) where that is faster, m/s. */
+/**
+ * The fastest walk `way` that held at least `share` of its trials at its speed, or by the rule
+ * (`StanceEnvelope.ways`) where that is faster, m/s.
+ */
 function risked({ ways, tried }: StanceEnvelope, way: Way, share: number): number {
   let fastest = ways[way].value;
   if (share >= 1 || !tried) return fastest;
-  const held = tried.held[way], trials = tried.trials.value;
+  const held = tried.held[way];
+  const trials = tried.trials.value;
   for (let i = 0; i < held.length; i++) if (held[i]!.value >= share * trials) fastest = Math.max(fastest, tried.speeds[i]!.value);
   return fastest;
 }
@@ -131,7 +138,9 @@ export function carried(turn: number, radius: number): number {
  */
 export function quickened(envelope: StanceEnvelope, quick: number): StanceEnvelope {
   if (quick === 1) return envelope;
-  const faster = (q: Quantity<number>): Quantity<number> => derive(q.unit, "quickened as the gait is by the body's haste", [q], (v) => v * quick);
+  const faster = (q: Quantity<number>): Quantity<number> => {
+    return derive(q.unit, "quickened as the gait is by the body's haste", [q], (v) => v * quick);
+  };
   const { ways, tried, turns } = envelope;
   return {
     ways: { forward: faster(ways.forward), right: faster(ways.right), back: faster(ways.back), left: faster(ways.left) },
