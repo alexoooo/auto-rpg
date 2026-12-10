@@ -10,7 +10,7 @@ import { Vector3 } from "../core/math/vector.ts";
 import { massCentreToRef, massOf } from "../core/bodies/read-motion.ts";
 import { jointAngles } from "../core/bodies/build/joint-state.ts";
 import { uprightness } from "../control/ground.ts";
-import { footStatesOf, groundContact } from "../control/support.ts";
+import { footStatesOf, groundContact, soleMiddleToRef } from "../control/support.ts";
 import { atan2, hypot } from "../core/math/real.ts";
 import { SHAPES, type ShapeName, type ShapeValues } from "./shapes.ts";
 
@@ -38,7 +38,7 @@ export function shapeReader(body: ReadBody, hz: number, pace: readonly [number, 
   const hands = sides.map((side) => body.segments.get(HAND(side))), knees = sides.map((side) => body.joints.get(KNEE(side)));
   if (feet.length !== 2 || trunk.some((s) => !s) || hands.some((s) => !s) || knees.some((j) => !j)) return null;
   const parts = [...body.segments.values()], mass = massOf(parts), upright = uprightness(body);
-  const centre = new Vector3(), velocity = new Vector3(), work = new Vector3(), travel = { x: 0, z: 0 }, angles: number[] = [];
+  const centre = new Vector3(), velocity = new Vector3(), work = new Vector3(), travel = { x: 0, z: 0 }, sole = new Vector3(), angles: number[] = [];
   const touching = (side: "left" | "right") => feet.find((f) => f.side === side)!.contactParts.some((part) =>
     part.chain.every((joint) => joint.attached()) && body.physics.contactsOf(part.segment.body).some((contact) => groundContact(contact, .5)));
   const was = { left: true, right: true }, kneeMost = { left: 0, right: 0 };
@@ -61,8 +61,8 @@ export function shapeReader(body: ReadBody, hz: number, pace: readonly [number, 
         const [low, high] = [trunk[0]!.pose.position, trunk[1]!.pose.position], up = high.y - low.y, ahead = along(high, dx, dz) - along(low, dx, dz);
         lean += atan2(ahead, up) * 180 / Math.PI / hz;
         for (const [k, side] of sides.entries()) {
-          const foot = feet.find((f) => f.side === side)!.segment.pose.position;
-          if (on[side] && !was[side]) { landed += along(foot, dx, dz) - along(centre, dx, dz); landings++; }
+          // Where the sole lands, its middle: the foot segment's own origin stands some 0.14 m behind it, about the ankle, which read a step landing half a step ahead as landing under the body.
+          if (on[side] && !was[side]) { soleMiddleToRef(feet.find((f) => f.side === side)!, sole); landed += along(sole, dx, dz) - along(centre, dx, dz); landings++; }
           if (on[side]) kneeMost[side] = Math.max(kneeMost[side], jointAngles(knees[k]!, angles)[0]! * 180 / Math.PI);
           else if (was[side] && kneeMost[side] > 0) { knee += kneeMost[side]; stances++; kneeMost[side] = 0; }
         }
