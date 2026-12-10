@@ -45,14 +45,15 @@ const QUICK_START_STEPS: GaitTuning = deepFreeze({ ...STANCE_GAIT, fallsToStart:
  * 0.41 s from landing to landing on its look's steady travel, under a person's 0.45 to 0.85; from
  * the tick it goes at the pace, 0.44, its cell's value 0.06 worse; lengthened whenever a walk is
  * asked, 0.45, its cell's value 0.21 worse, more of its walks still moving at their trials' ends
- * (14 of 32 against 11). Each swing takes 0.45 s at most (`swingMost`), as a person's: with
- * the leg's own swing as the longest (0.65 to 0.77 s), a walk asked 0.5 m/s ahead ran to 1.7 and
- * fell, and one asked 1.39 reached 0.71; at 0.45 s, none of 15 ways and paces fell and 1.39 reached
- * 0.96. Each foot is lifted 0.1 m at the swing's middle (`lift`), clear as a person's: lifted the
+ * (14 of 32 against 11). Each swing takes 0.7 s at most (`swingMost`), so a slow walk's step is a
+ * person's length (0.36 m at 0.5 m/s, swung in 0.64 s): held to 0.45 s, it was 0.27 m, and a look
+ * read the walk as small lifts in place under the hips. With the leg's own swing as the longest
+ * (0.65 to 0.77 s), before the steady gate held the long steps to their pace, a walk asked 0.5 m/s
+ * ahead ran to 1.7 and fell. Each foot is lifted 0.1 m at the swing's middle (`lift`), clear as a person's: lifted the
  * stance's 0.05, a look read the steps as a shuffle with both feet on the ground; at 0.1 the swing's
  * knee bends to 76 to 85 degrees, and none of 16 walks (eight ways at 0.5 and 1 m/s) fell.
  */
-const STRIDES_STEPS: GaitTuning = deepFreeze({ ...QUICK_START_STEPS, lift: 0.1, stepLength: 1.2, steadyAfter: 0, steadyWithin: 0.15, swingMost: 0.45 });
+const STRIDES_STEPS: GaitTuning = deepFreeze({ ...QUICK_START_STEPS, lift: 0.1, stepLength: 1.2, steadyAfter: 0, steadyWithin: 0.15, swingMost: 0.7 });
 
 /**
  * How far the strides' arms swing against their legs while their steps are a person's

@@ -325,7 +325,7 @@ const UNSTEADY = new WeakMap<GaitTuning, GaitTuning>();
  * The gait `gait` steps by now, the walk asked `walk` (none, standing) held in `state.steady` over
  * `dt`: its own, or, until a walk has held within `steadyWithin` of where it was for `steadyAfter`
  * s with the body going at the pace the gait's own steps walk it (its velocity over the ground,
- * smoothed over a step's time, `seconds` and `transfer`, within `steadyWithin` of the walk asked, no faster than the gait's `fastestPace` that way facing
+ * smoothed over the time of the step under way and its transfer, within `steadyWithin` of the walk asked, no faster than the gait's `fastestPace` that way facing
  * `heading` with the hips `hip` over the soles less its crouch), the same with no `stepLength`, its
  * steps the gait's quick ones. A body handed the long steps faster than they walk is past what
  * they brake: the strides, lengthened at 1.3 to 1.5 m/s where their long steps hold 1.24, ran on
@@ -334,15 +334,21 @@ const UNSTEADY = new WeakMap<GaitTuning, GaitTuning>();
  * and ran on to 1.73. Smoothed, as the body's centre surges and slows each step: read at each
  * tick, a walk's centre missed the pace by 0.16 to 0.31 m/s at its steps' median, and the strides
  * took no long step on six walks of the look; smoothed, they took them on 35 to 49% of commands at
- * 0.5 to 0.9 m/s, none falling.
+ * 0.5 to 0.9 m/s, none falling. Smoothed over the step under way, not the gait's quick one: a long
+ * step's surge, read over 0.38 s, handed the strides at 0.5 m/s their quick steps back about each
+ * second. Once steady at a walk its long steps take at its own pace, they hold until the body goes
+ * faster than they walk: a long step's surge carried a walk asked 0.5 to 0.9 m/s, and the quick
+ * steps it was handed back took it crouched 45 to 70 degrees at the knee. A walk faster than they
+ * take keeps the gate: held there, a walk asked 1.39 slowed, surged to 2.1 and fell.
  */
 export function steadyGait(s: Stance, gait: GaitTuning, walk: readonly [number, number] | null | undefined, heading: number, hip: number, dt: number): GaitTuning {
   const { state } = s, { from, going: v } = state.steady, within = gait.steadyWithin ?? Infinity, now = state.reading.velocity;
-  const share = Math.min(1, dt / (gait.seconds + gait.transfer));
+  const share = Math.min(1, dt / ((state.reading.own?.seconds ?? gait.seconds) + gait.transfer));
   if (Number.isNaN(v[0])) { v[0] = now.x; v[1] = now.z; } else { v[0] += (now.x - v[0]) * share; v[1] += (now.z - v[1]) * share; }
   const going = (): boolean => {
-    const p = hypot(walk![0], walk![1]);
-    const k = p > 0 ? Math.min(1, fastestPace(s.feet, walk![0] / p, walk![1] / p, heading, gait, hip - gait.crouch, s.tuning.bend) / p) : 1;
+    const p = hypot(walk![0], walk![1]), fastest = p > 0 ? fastestPace(s.feet, walk![0] / p, walk![1] / p, heading, gait, hip - gait.crouch, s.tuning.bend) : 0;
+    if (state.steady.held > gait.steadyAfter! && p <= fastest) return hypot(v[0], v[1]) <= fastest + within;
+    const k = p > 0 ? Math.min(1, fastest / p) : 1;
     return hypot(walk![0] * k - v[0], walk![1] * k - v[1]) <= within;
   };
   if (!walk) from.fill(NaN);

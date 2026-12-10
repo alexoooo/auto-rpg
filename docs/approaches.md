@@ -136,6 +136,13 @@ steps and walks to about 1.7 m/s straight (`af46f126`, `62c7a814`).
   lengthened step no longer than the leg reaches, its time cut to fit (`reachSeconds`), held them
   at 1.39 for the whole walk at the quick steps' 1.23 m/s, the centre 0.92 to about 0.97 m, its
   cell better by 0.089 ± 0.041 over 32 trials, none falling more. *Shown.*
+- **A slow walk's stride is a person's length, held through its surge**: swung 0.45 s at most,
+  the strides at 0.5 m/s stepped 0.27 m and a look read small lifts in place under the hips; swung
+  as long as a person's step at the pace (0.64 s, 0.36 m), their steadiness read over the step
+  under way and held while the body goes no faster than the long steps walk, they kept them to
+  each 0.5 m/s walk's end, stance knee 22 to 30 degrees, step time 0.71 s, landing 0.19 to 0.24 m
+  ahead, none falling more (cell -0.057 ± 0.037). Held at a walk faster than the long steps take,
+  a 1.39 m/s walk slowed, surged to 2.1 m/s and fell. *Shown.*
 
 ## Standing up
 
