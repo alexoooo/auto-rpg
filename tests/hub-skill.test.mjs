@@ -207,6 +207,8 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.match(hub.probe(id, { by: agent, to: "its attic" }).body.error, /its curriculum has no level "its attic": "its cell", "its first runs in fights", "its fights"/, "a level its curriculum does not hold is refused, with those it does");
     assert.match(hub.probe(id, { by: agent, to: "its cell", tree: "elsewhere" }).body.error, /tree: a worktree of this repository's \(none\), probed to "its cell"/,
       "a probe of a worker's own tree is of a worktree of this repository's, to its cell: the worker of the run built its tables by hand, twice from a stale tree");
+    assert.match(hub.probe(id, { by: agent, trace: { trials: ["trial 0"], paths: ["mind"] } }).body.error, /trace: probed to "its cell"/,
+      "a trace plays named trials tick by tick, a probe to its cell's: a gate the strides' worker could not see without playing by hand");
     const readBefore = fightsRead;
     ok(hub.probe(id, { by: agent, to: "its cell" }));
     await settled();

@@ -330,10 +330,10 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    * with its actor and counted beside them (`actor`), what it does as it fights. The head punch's
    * record given a network probed the same to the digit as without one, the network never run.
    */
-  async function lookOnce(body, variation, cell, tuning = null, into = null, tree = root) {
+  async function lookOnce(body, variation, cell, tuning = null, into = null, tree = root, trace = null) {
     const file = tuning === null ? null : join(root, ".tmp", "hub", `look-${Date.now()}.json`);
     if (file) { mkdirSync(join(root, ".tmp", "hub"), { recursive: true }); writeFileSync(file, JSON.stringify(tuning)); }
-    const args = ["research/look.mjs", body, variation, "--cell", cell, ...(file ? ["--tuning", file] : []), ...(into ? ["--dir", join(root, into)] : [])];
+    const args = ["research/look.mjs", body, variation, "--cell", cell, ...(file ? ["--tuning", file] : []), ...(into ? ["--dir", join(root, into)] : []), ...(trace ? ["--trace", trace] : [])];
     const ran = await ranNode(args, tree);
     if (ran.exit !== 0) return { failed: errorLine(ran) };
     const code = lookCode(variation, tuning), dir = into ? join(root, into) : lookDir(body, variation, code), kept = join(dir, "look.json"), acted = join(dir, "actor.json");
@@ -492,17 +492,20 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    * minutes; with a `design`, each moment under one of its points, many settings read from the one
    * playing. Either reads no fights.
    */
-  async function probe(id, by, to = null, design = null, tree = null) {
+  async function probe(id, by, to = null, design = null, tree = null, trace = null) {
     const s = stateOf(id);
     if (!s || !mine(s)) return;
     const at = tree ? repository(tree, [LOOK, ...FIGHTS]) : repo, { body, variation, cell } = s.task, code = at.worktreeKey(), files = at.changed(), seconds = clock();
     const short = to === CELL || to === FIRST_RUNS;
     await asHub(id, async () => {
-      const stands = s.baseline?.code === code ? lookedAt(s, code) : null, looked = stands?.look ? stands : await look(body, variation, cell, null, probeDir(id, code), tree ?? root);
+      // A trace is played, never a look that stands: its trials traced tick by tick, kept beside the probe's look (`trace.json`).
+      const traceFile = trace ? join(root, ".tmp", "hub", id, `trace-${Date.now()}.json`) : null;
+      if (traceFile) { mkdirSync(dirname(traceFile), { recursive: true }); writeFileSync(traceFile, JSON.stringify(trace)); }
+      const stands = s.baseline?.code === code && !trace ? lookedAt(s, code) : null, looked = stands?.look ? stands : await look(body, variation, cell, null, probeDir(id, code), tree ?? root, traceFile);
       const fought = looked.failed || short ? null : await fightsAt(s.task, code, s.baseline?.code === code ? null : fightsOn(s)?.game ?? null);
       const played = looked.failed || to !== FIRST_RUNS ? null : await momentsAt(s.task, code, fightsOn(s), design, design && keptEach(id, s.baseline.code)?.[FIRST_RUNS]);
       const failed = looked.failed ?? played?.failed ?? (at.worktreeKey() !== code ? "the working tree changed while it was looked at" : null), drill = failed ? [] : drillSaid(id, code, looked, s.baseline, fightsOn(s)?.game ?? null);
-      record({ type: "probed", at: now(), by, task: id, code, ...(tree ? { tree: relative(root, tree).replaceAll("\\", "/") } : {}), files, ...(short ? { to } : {}), seconds: seconds(), ...(failed ? { failed } : { look: looked.look, count: looked.count, ...(played ? { moments: played } : {}), ...(drill.length ? { drill } : {}), ...(short ? {} : { fights: fought }) }) });
+      record({ type: "probed", at: now(), by, task: id, code, ...(tree ? { tree: relative(root, tree).replaceAll("\\", "/") } : {}), ...(trace && !looked.failed ? { trace: `${probeDir(id, code)}/trace.json` } : {}), files, ...(short ? { to } : {}), seconds: seconds(), ...(failed ? { failed } : { look: looked.look, count: looked.count, ...(played ? { moments: played } : {}), ...(drill.length ? { drill } : {}), ...(short ? {} : { fights: fought }) }) });
       commitRecord(`${id}: probed by ${by}${short ? ` to ${to}` : ""}${tree ? ` in ${relative(root, tree).replaceAll("\\", "/")}` : ""}${files.length ? ` (${files.length} files not committed)` : ""}: ${failed ? `failed, ${failed}` : counts({ ...looked.count, fights: fought }) + byTrial(drill) + inMoments(played)}`);
     });
   }
@@ -1015,7 +1018,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     },
 
     /** Probe the working tree for whoever holds the task or the owner: a look at it as it stands, judging nothing (`probed`), to the level `to` of its curriculum where given (`LEVELS`), else its look and its fights. */
-    probe(id, { by, to, design, tree }) {
+    probe(id, { by, to, design, tree, trace }) {
       const s = stateOf(id), refused = refusedTo(s, by, "probed");
       if (refused) return refused;
       const step = stepAt(s, codeKey());
@@ -1029,8 +1032,12 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       const trees = repo.git(["worktree", "list", "--porcelain"]).split("\n").filter((line) => line.startsWith("worktree ")).map((line) => resolve(line.slice(9))).filter((one) => one !== resolve(root));
       const inTree = tree === undefined ? null : trees.find((one) => one === resolve(root, String(tree))) ?? null;
       if (tree !== undefined && (!inTree || to !== CELL)) return refuse(400, `tree: a worktree of this repository's (${trees.map((one) => relative(root, one).replaceAll("\\", "/")).join(", ") || "none"}), probed to "${CELL}"`);
+      // A trace: up to four of its cell's trials by name, each step's value (every `every`th) at up to forty dotted paths of the case's state (`playTrial`'s `trace`). What a gate did tick by tick, read without playing by hand.
+      const words = (x, most) => Array.isArray(x) && x.length > 0 && x.length <= most && x.every((one) => typeof one === "string" && one.length > 0 && one.length <= 200);
+      if (trace !== undefined && (to !== CELL || typeof trace !== "object" || !words(trace.trials, 4) || !words(trace.paths, 40) || (trace.every !== undefined && !(Number.isInteger(trace.every) && trace.every >= 1))))
+        return refuse(400, `trace: probed to "${CELL}", { trials: [up to 4 of its trials' names], paths: [up to 40 dotted paths of a case's state: world, script, body, mind, senses], every: <each how many steps, 1 where none> }; its trace.json holds the names that state holds, to find a path by`);
       holders.delete(id);
-      queueJob(id, "probe", (task) => probe(task, by, to ?? null, design ?? null, inTree));
+      queueJob(id, "probe", (task) => probe(task, by, to ?? null, design ?? null, inTree, trace ?? null));
       return answer(200, shown(stateOf(id)));
     },
 
