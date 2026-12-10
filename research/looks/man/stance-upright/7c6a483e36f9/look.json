@@ -22,6 +22,68 @@
   "stood": 1.846,
   "moving": 2.062
  },
+ "shape": [
+  {
+   "name": "flight",
+   "says": "the share of its travel with no foot on the ground",
+   "value": 0.006,
+   "within": [
+    0,
+    0.02
+   ],
+   "met": true
+  },
+  {
+   "name": "double support",
+   "says": "the share of its travel on both feet",
+   "value": 0.433,
+   "within": [
+    0.08,
+    0.4
+   ],
+   "met": false
+  },
+  {
+   "name": "lean",
+   "says": "the trunk's lean forward, deg",
+   "value": 1.699,
+   "within": [
+    -5,
+    10
+   ],
+   "met": true
+  },
+  {
+   "name": "landing ahead",
+   "says": "how far ahead of its centre of mass a foot lands, m",
+   "value": 0.018,
+   "within": [
+    0.05,
+    0.45
+   ],
+   "met": false
+  },
+  {
+   "name": "stance knee",
+   "says": "the most the knee bends on a foot's stance, deg",
+   "value": 23.984,
+   "within": [
+    5,
+    30
+   ],
+   "met": true
+  },
+  {
+   "name": "counter-swing",
+   "says": "how its hands swing against the opposite feet, 1 opposite them",
+   "value": 0.168,
+   "within": [
+    0.2,
+    1
+   ],
+   "met": false
+  }
+ ],
  "rungs": {
   "every-twin": {
    "trials": 32,
@@ -63,7 +125,8 @@
     "e10d4738": 2.5428,
     "f95f957f": 1.604,
     "625e6d6f": 1.7017
-   }
+   },
+   "missed": {}
   }
  },
  "strips": [
