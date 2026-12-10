@@ -139,6 +139,13 @@ export interface RunCycleSettings {
    * a running cycle behind the legs, and the arms do not counter them. None, as posture.
    */
   readonly armPaths?: number;
+  /**
+   * The elbows' bend with the swing, rad for each rad of their shoulder's flexion asked: a runner's
+   * elbow closes as its arm swings forward and opens as it swings back, its hand down by its hip
+   * behind and up by its chest before. Carried along the shoulders' paths where they are. None, the
+   * elbows held at `elbow`.
+   */
+  readonly elbowSwing?: number;
   /** The arms' swing against the legs (`armSwing`) and the elbows' bend. */
   readonly arms: number;
   readonly elbow: number;
@@ -172,7 +179,7 @@ export function runCycleSettings(tuning: Partial<RunCycleSettings> = {}, base: R
 }
 
 /** The run's settings none of its records name, set together or not at all: none, the run's own swing. */
-const OPTIONAL_RUN = ["place", "placeAhead", "placeGain", "pitchPlace", "pitchLead", "pitchLean", "travels", "stepBrake", "flies", "armPaths"] as const;
+const OPTIONAL_RUN = ["place", "placeAhead", "placeGain", "pitchPlace", "pitchLead", "pitchLean", "travels", "stepBrake", "flies", "armPaths", "elbowSwing"] as const;
 
 /** Whether a run's settings are each finite and none missing or more, its times, its pace's rates and lead and the cycle's positive, and its shares of strength and `short` within (0, 1] and [0, 1]. */
 export function validRunCycle(run: RunCycleSettings): boolean {
@@ -181,7 +188,7 @@ export function validRunCycle(run: RunCycleSettings): boolean {
   return Object.keys(run).every((key) => Object.hasOwn(RUN_CYCLE, key) || OPTIONAL_RUN.some((known) => known === key)) && Object.keys(RUN_CYCLE).every(key => Object.hasOwn(run, key))
     && (Object.values(run) as number[]).every(Number.isFinite) && (run.place === undefined) === (run.placeAhead === undefined) && (run.place === undefined || run.place >= 0 && run.place <= 1)
     && [settle, pelvis, period, accel, brake, ahead, contact].every((x) => x > 0) && [stance, swing, ankle, hold].every((x) => x > 0 && x <= 1)
-    && (run.travels === undefined || run.travels > 0 && run.travels <= 1) && (run.stepBrake === undefined || run.stepBrake > 0) && (run.flies === undefined || run.flies > 0) && (run.armPaths === undefined || run.armPaths > 0) && early > 0 && early < 0.5 && wait >= 0 && paceMost >= 0 && leanMost >= 0 && short >= 0 && short <= 1;
+    && (run.travels === undefined || run.travels > 0 && run.travels <= 1) && (run.stepBrake === undefined || run.stepBrake > 0) && (run.flies === undefined || run.flies > 0) && (run.armPaths === undefined || run.armPaths > 0) && (run.elbowSwing === undefined || run.elbowSwing > 0) && early > 0 && early < 0.5 && wait >= 0 && paceMost >= 0 && leanMost >= 0 && short >= 0 && short <= 1;
 }
 
 /** A clip's cycle as `research/skills/locomotion/walk-run/run-cycle.mjs` writes it (`assets/skills/locomotion/cycle-run/run-cycle.json`): its leg's three series and when its sole leaves. */
@@ -547,9 +554,12 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
       }
       // The arms swing at the sides, neither drawn in nor out (`RUN_ARMS`), whatever the guard holds.
       const swung = (p === braking ? brakeRunner : runner)(view, heading, { step: null, swung: 0, off: false });
-      const arms: Pose = { "shoulder.left abduction": RUN_ARMS.abduction, "shoulder.right abduction": RUN_ARMS.abduction, "elbow.left flexion": p.elbow, "elbow.right flexion": p.elbow };
+      // Each elbow bent with its shoulder's swing (`elbowSwing`), no straighter than straight.
+      const bend = (flexion: number): number => Math.max(0, p.elbow + (p.elbowSwing ?? 0) * flexion);
+      const arms: Pose = { "shoulder.left abduction": RUN_ARMS.abduction, "shoulder.right abduction": RUN_ARMS.abduction, ...(p.elbowSwing === undefined ? { "elbow.left flexion": p.elbow, "elbow.right flexion": p.elbow } : {}) };
       if (p.armPaths === undefined) {
-        const posture: Pose = { "shoulder.left flexion": swung["shoulder.left flexion"]!, "shoulder.right flexion": swung["shoulder.right flexion"]!, ...arms };
+        const left = swung["shoulder.left flexion"]!, right = swung["shoulder.right flexion"]!;
+        const posture: Pose = { "shoulder.left flexion": left, "shoulder.right flexion": right, "elbow.left flexion": bend(left), "elbow.right flexion": bend(right), ...arms };
         return { posture, pushes, landed };
       }
       // Carried along paths (`armPaths`), each rate and acceleration by the step's difference, from rest where its swing changed.
@@ -558,7 +568,11 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
       for (const side of SIDES) {
         const name = `shoulder.${side} flexion`, angle = swung[name]!, last = memory.arms[side];
         const rate = fresh || !Number.isFinite(last.angle) ? 0 : (angle - last.angle) / dt;
-        paths[name] = { angle, rate, acceleration: fresh || !Number.isFinite(last.rate) ? 0 : (rate - last.rate) / dt, seconds: p.armPaths };
+        const acceleration = fresh || !Number.isFinite(last.rate) ? 0 : (rate - last.rate) / dt;
+        paths[name] = { angle, rate, acceleration, seconds: p.armPaths };
+        // The elbow on the shoulder's path, its rate and acceleration the shoulder's times `elbowSwing`.
+        const elbow = bend(angle), swings = elbow > 0 ? p.elbowSwing : 0;
+        if (swings !== undefined) paths[`elbow.${side} flexion`] = { angle: elbow, rate: swings * rate, acceleration: swings * acceleration, seconds: p.armPaths };
         last.angle = angle;
         last.rate = rate;
       }
