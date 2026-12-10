@@ -131,13 +131,24 @@ export const offered = (trial, value) => (EVALUATIONS[trial.drill].protocols[tri
  * `SHAPES`: a walk, a run), its actor's shape as it travelled at that motion's paces (`shapeReader`, `src/evaluation/shape.ts`), null where its body reads none.
  */
 /**
+ * The motion of `SHAPES` `orders` name: their gait where it is one; else their pace's, the motion whose paces hold it; else, told no pace, as fast as
+ * the body goes, the fastest motion's. Null where they name none of them (a gait of another name, a pace between them).
+ */
+const motionOf = (orders) => {
+  const motions = Object.keys(SHAPES);
+  if (orders.gait !== undefined) return motions.includes(orders.gait) ? orders.gait : null;
+  if (orders.pace !== undefined) return motions.find((name) => orders.pace >= SHAPES[name].pace[0] && orders.pace <= SHAPES[name].pace[1]) ?? null;
+  return motions.reduce((a, b) => SHAPES[b].pace[1] > SHAPES[a].pace[1] ? b : a);
+};
+/**
  * The travel a played case's body is told, read as `shape` (a motion of `SHAPES`): a lone body's script's orders that move it, by their kind, pace and gait
- * (a turning way's is the same travel), none where they do not (a standing or a stopped body's, a shove's) or name another of those motions for its gait (a
- * walk cell's turn told to run: its runs read a walk's flight 0.258); a body without a script travels as it will.
+ * (a turning way's is the same travel), none where they do not (a standing or a stopped body's, a shove's) or name another of those motions (`motionOf`: a
+ * walk cell's turn, told no pace, goes as fast as it will, a run, which read a walk's flight 0.258); a body without a script travels as it will.
  */
 const travelling = (built, shape) => {
-  const orders = built.state?.script ? built.state.script.orders : { move: { kind: "free" } };
-  return orders?.move && !(orders.gait !== shape && orders.gait in SHAPES) ? `${orders.move.kind} ${orders.pace ?? ""} ${orders.gait ?? ""}` : null;
+  if (!built.state?.script) return "free";
+  const orders = built.state.script.orders, motion = orders?.move ? motionOf(orders) : null;
+  return orders?.move && (motion === null || motion === shape) ? `${orders.move.kind} ${orders.pace ?? ""} ${orders.gait ?? ""}` : null;
 };
 
 /** The value at dotted `path` in `root`: a Map's by its key, an array's by its index. */
