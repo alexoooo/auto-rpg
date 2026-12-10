@@ -543,6 +543,27 @@ test("a fight reading banks its matchups not banked whole, at once", async () =>
     const once = await fightReader({ facts: () => facts, ranNode, bank, changed: () => [] })(task);
     assert.deepEqual([once.read, once.opponents["option-imitator-forked"]], [20, { read: 0, same: "option-outcomes", bank: "option-imitator-forked" }],
       "two opponents whose banks hold the same fights are one, read once: the head punch's reading counted 61 of its 249 states twice, carry-0.25's and carry-0.75's");
+    // A bank of an older game whose saves the game in hand refuses: its forks fail until the matchup is banked on the game in hand.
+    banks.length = 0;
+    const stale = new Set(["option-outcomes"]), forks = [];
+    const refusing = async (args) => {
+      const [script, , opponent] = args, mind = opponent.split("/")[0];
+      if (script.endsWith("fork-bank.mjs")) {
+        forks.push(mind);
+        if (stale.has(mind)) return { exit: 1, out: "", err: "Error: that save's memory of muscles is built otherwise by this code" };
+      }
+      if (script.endsWith("bank.mjs") && !script.endsWith("fork-bank.mjs")) stale.delete(mind);
+      return ranNode(args);
+    };
+    const again = await fightReader({ facts: () => facts, ranNode: refusing, bank, changed: () => [], game: () => "the game in hand" })(task);
+    const whole = `--every 10 --bouts ${FIGHT_BOUTS} --workers ${defaultLanes()}`;
+    assert.deepEqual([banks, forks, again.read], [[["bare", whole], ["option-outcomes", whole]], ["option-outcomes", "option-outcomes", "bare"], 20],
+      "a matchup whose forks fail on a bank of another game is banked again on the game in hand, after the bank not whole is played on, then forked and read");
+    banks.length = 0;
+    const current = await fightReader({ facts: () => facts, ranNode: async (args) => args[0].endsWith("fork-bank.mjs") ? { exit: 1, out: "", err: "Error: no" } : ranNode(args),
+      bank, changed: () => [], game: () => "option-outcomes" })(task);
+    assert.deepEqual([banks, current.failed], [[["bare", whole]], "its forks against option-outcomes: Error: no"],
+      "forks that fail on the bank of the game in hand are a failure, and that matchup is not banked again");
     banks.length = 0;
     const dirty = await fightReader({ facts: () => facts, ranNode, bank, changed: () => [" M assets/skill.json"] })(task);
     assert.deepEqual([banks, dirty.failed.includes("assets/skill.json changed and not committed")], [[], true],

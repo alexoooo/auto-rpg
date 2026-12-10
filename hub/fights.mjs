@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { entrantOf, FIGHT_HORIZON, pool } from "../src/app/hub-record.ts";
 import { withVariations } from "../src/core/bodies/spec/body.ts";
-import { bankFor, gameChanged } from "../research/minds/record.mjs";
+import { bankFor, gameChanged, gameCommit } from "../research/minds/record.mjs";
 import { FIGHT_BOUTS, FIGHT_GATE, FIGHT_NUDGES } from "../research/skills/fight-gate.mjs";
 import { addedRuns, landedText, runsText } from "../research/skills/fight-runs.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
@@ -200,15 +200,22 @@ const fightsIn = (entrants, bank) => {
  * forked on, so where a file of the game is changed and not committed (`changed`, `gameChanged`)
  * there is none, said at once and its scripts not run: a probe of such a tree found it out from
  * its bank's refusal, then from its forks'.
+ *
+ * A bank is forked on whatever game is in hand, and a game may no longer load an older game's
+ * saves (`Duel.load`: a body's memory it builds otherwise, poses it no longer starts on). So where
+ * a matchup's forks fail on a bank of another game than the one in hand (`game`), that matchup is
+ * banked again on the game in hand and forked again, once: no route banked a whole bank again, and
+ * a task whose saves were refused went on with its fights not read.
  */
-export const fightReader = ({ facts, ranNode, bank = bankFor, changed = gameChanged }) => async (task, beside = null) => {
+export const fightReader = ({ facts, ranNode, bank = bankFor, changed = gameChanged, game = gameCommit }) => async (task, beside = null) => {
   const told = new Map();
   const matchups = fightMatchups(facts(), task), reads = [], { variation } = task;
   if (!matchups.length) return { failed: "its panel's strongest fighter, or every opponent of it, has no name as an entrant" };
   const dirty = changed().map((line) => line.slice(3));
   if (dirty.length) return { failed: `a fight reading is of committed code, each fork naming the game it was forked on: ${dirty.join(", ")} changed and not committed. Commit it and report it to read it in fights` };
   const toBank = matchups.filter(({ entrants }) => !banked(entrants, bank)), lanes = Math.max(1, Math.floor(defaultLanes() / toBank.length));
-  const banks = await Promise.all(toBank.map(({ entrants }) => ranNode(["research/minds/bank.mjs", ...entrants, "--every", "10", "--bouts", String(FIGHT_BOUTS), "--workers", String(lanes)])));
+  const playBank = (entrants, workers) => ranNode(["research/minds/bank.mjs", ...entrants, "--every", "10", "--bouts", String(FIGHT_BOUTS), "--workers", String(workers)]);
+  const banks = await Promise.all(toBank.map(({ entrants }) => playBank(entrants, lanes)));
   const unbanked = banks.findIndex((ran) => ran.exit !== 0);
   if (unbanked >= 0) return { failed: `its bank against ${toBank[unbanked].opponent}: ${errorLine(banks[unbanked])}` };
   // Each opponent whose fights an earlier one's bank holds is that one.
@@ -222,8 +229,15 @@ export const fightReader = ({ facts, ranNode, bank = bankFor, changed = gameChan
   let gate = FIGHT_GATE;
   for (const [k, { opponent, entrants }] of distinct.entries()) {
     const total = Math.ceil(gate / (distinct.length - k));
-    const ran = await ranNode(["research/minds/fork-bank.mjs", ...entrants, "--skill", variation, "--total", String(total),
+    const fork = () => ranNode(["research/minds/fork-bank.mjs", ...entrants, "--skill", variation, "--total", String(total),
       "--nudges", String(FIGHT_NUDGES), "--horizon", String(FIGHT_HORIZON)]);
+    let ran = await fork();
+    // Forks that fail on a bank of another game: the matchup is banked on the game in hand, alone on the machine's lanes, and forked again.
+    if (ran.exit !== 0 && basename(bank(entrants)) !== game()) {
+      const again = await playBank(entrants, defaultLanes());
+      if (again.exit !== 0) return { failed: `its bank against ${opponent}, played again on the game in hand: ${errorLine(again)}` };
+      ran = await fork();
+    }
     if (ran.exit !== 0) return { failed: `its forks against ${opponent}: ${errorLine(ran)}` };
     const { forked } = JSON.parse(ran.out.trim().split("\n").at(-1));
     gate = Math.max(0, gate - forked.total);

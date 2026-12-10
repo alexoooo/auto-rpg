@@ -77,6 +77,14 @@ flat sense frames and the rise tables are dense for a reason and stay.
   and 8.1 do; they land in one run. *Read first, at the first of them*: what the hub does with
   a bank whose saves are refused (`hub/fights.mjs`). If it does not bank again by itself, the
   step waits for the hub's part below.
+
+  *Read.* It did not: a matchup with a whole bank was never banked again (`banked` counts
+  bouts), its forks failed on `Duel.load`'s refusal, and the task went on with "its fights are
+  not read". Now the fight reader banks a matchup again on the game in hand, once, where its
+  forks fail on a bank of another game (`fightReader`, held by `tests/hub-skill.test.mjs` with
+  the scripts stood in; not run for real, since no hub runs here). A mind's memory built
+  otherwise is not refused: that mind starts fresh from the saved bodies, so steps 1.3 and 1.4,
+  which reshape only the Mind's part of a save, refuse no bank. Step 1.5 reshapes the body's.
 - **A piece of state that moves keeps its path where it can.** Research scripts read saved
   state by path (`state.mind.layers.motor…` in `research/skills/locomotion/` and
   `research/step-time.mjs`), and a grep for a name does not find them.
