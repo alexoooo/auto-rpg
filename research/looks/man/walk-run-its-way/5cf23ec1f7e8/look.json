@@ -93,6 +93,16 @@
     1
    ],
    "met": true
+  },
+  {
+   "name": "step time",
+   "says": "the time from one foot's landing to the next, s",
+   "value": 0.361,
+   "within": [
+    0.3,
+    0.4
+   ],
+   "met": true
   }
  ],
  "rungs": {
@@ -288,6 +298,7 @@
      "lean": 13.04,
      "landing ahead": 0.331,
      "landing lead": 0.101,
+     "step time": 0.365,
      "stance knee": 36.363,
      "counter-swing": 0.71
     },
@@ -297,6 +308,7 @@
      "lean": null,
      "landing ahead": null,
      "landing lead": null,
+     "step time": null,
      "stance knee": null,
      "counter-swing": null
     },
@@ -306,6 +318,7 @@
      "lean": 12.807,
      "landing ahead": 0.323,
      "landing lead": 0.098,
+     "step time": 0.365,
      "stance knee": 37.469,
      "counter-swing": 0.701
     },
@@ -315,6 +328,7 @@
      "lean": null,
      "landing ahead": null,
      "landing lead": null,
+     "step time": null,
      "stance knee": null,
      "counter-swing": null
     },
@@ -324,6 +338,7 @@
      "lean": 13.623,
      "landing ahead": 0.335,
      "landing lead": 0.101,
+     "step time": 0.363,
      "stance knee": 36.981,
      "counter-swing": 0.739
     },
@@ -333,6 +348,7 @@
      "lean": null,
      "landing ahead": null,
      "landing lead": null,
+     "step time": null,
      "stance knee": null,
      "counter-swing": null
     },
@@ -342,6 +358,7 @@
      "lean": 13.129,
      "landing ahead": 0.335,
      "landing lead": 0.102,
+     "step time": 0.365,
      "stance knee": 36.133,
      "counter-swing": 0.732
     },
@@ -351,6 +368,7 @@
      "lean": null,
      "landing ahead": null,
      "landing lead": null,
+     "step time": null,
      "stance knee": null,
      "counter-swing": null
     },
@@ -360,6 +378,7 @@
      "lean": 13.61,
      "landing ahead": 0.32,
      "landing lead": 0.096,
+     "step time": 0.36,
      "stance knee": 37.817,
      "counter-swing": 0.722
     },
@@ -369,6 +388,7 @@
      "lean": null,
      "landing ahead": null,
      "landing lead": null,
+     "step time": null,
      "stance knee": null,
      "counter-swing": null
     },
@@ -378,6 +398,7 @@
      "lean": 13.659,
      "landing ahead": 0.331,
      "landing lead": 0.097,
+     "step time": 0.362,
      "stance knee": 36.953,
      "counter-swing": 0.74
     },
@@ -387,6 +408,7 @@
      "lean": null,
      "landing ahead": null,
      "landing lead": null,
+     "step time": null,
      "stance knee": null,
      "counter-swing": null
     },
@@ -396,6 +418,7 @@
      "lean": 12.926,
      "landing ahead": 0.331,
      "landing lead": 0.102,
+     "step time": 0.368,
      "stance knee": 35.458,
      "counter-swing": 0.753
     },
@@ -405,6 +428,7 @@
      "lean": null,
      "landing ahead": null,
      "landing lead": null,
+     "step time": null,
      "stance knee": null,
      "counter-swing": null
     },
@@ -414,6 +438,7 @@
      "lean": 13.025,
      "landing ahead": 0.317,
      "landing lead": 0.096,
+     "step time": 0.362,
      "stance knee": 37.09,
      "counter-swing": 0.712
     },
@@ -423,6 +448,7 @@
      "lean": null,
      "landing ahead": null,
      "landing lead": null,
+     "step time": null,
      "stance knee": null,
      "counter-swing": null
     },
@@ -432,6 +458,7 @@
      "lean": 13.39,
      "landing ahead": 0.341,
      "landing lead": 0.103,
+     "step time": 0.365,
      "stance knee": 36.813,
      "counter-swing": 0.745
     },
@@ -441,6 +468,7 @@
      "lean": null,
      "landing ahead": null,
      "landing lead": null,
+     "step time": null,
      "stance knee": null,
      "counter-swing": null
     },
@@ -450,6 +478,7 @@
      "lean": 13.403,
      "landing ahead": 0.323,
      "landing lead": 0.098,
+     "step time": 0.368,
      "stance knee": 35.983,
      "counter-swing": 0.71
     },
@@ -459,6 +488,7 @@
      "lean": null,
      "landing ahead": null,
      "landing lead": null,
+     "step time": null,
      "stance knee": null,
      "counter-swing": null
     },
@@ -468,6 +498,7 @@
      "lean": 14.693,
      "landing ahead": 0.342,
      "landing lead": 0.1,
+     "step time": 0.364,
      "stance knee": 35.257,
      "counter-swing": 0.757
     },
@@ -477,6 +508,7 @@
      "lean": null,
      "landing ahead": null,
      "landing lead": null,
+     "step time": null,
      "stance knee": null,
      "counter-swing": null
     },
@@ -486,6 +518,7 @@
      "lean": 13.063,
      "landing ahead": 0.321,
      "landing lead": 0.098,
+     "step time": 0.364,
      "stance knee": 37.374,
      "counter-swing": 0.719
     },
@@ -495,6 +528,7 @@
      "lean": null,
      "landing ahead": null,
      "landing lead": null,
+     "step time": null,
      "stance knee": null,
      "counter-swing": null
     },
@@ -504,6 +538,7 @@
      "lean": 29.241,
      "landing ahead": -0.081,
      "landing lead": -0.024,
+     "step time": 0.328,
      "stance knee": 45.685,
      "counter-swing": 0.416
     },
@@ -513,6 +548,7 @@
      "lean": null,
      "landing ahead": null,
      "landing lead": null,
+     "step time": null,
      "stance knee": null,
      "counter-swing": null
     },
@@ -522,6 +558,7 @@
      "lean": 13.356,
      "landing ahead": 0.322,
      "landing lead": 0.097,
+     "step time": 0.359,
      "stance knee": 37.071,
      "counter-swing": 0.729
     },
@@ -531,6 +568,7 @@
      "lean": null,
      "landing ahead": null,
      "landing lead": null,
+     "step time": null,
      "stance knee": null,
      "counter-swing": null
     },
@@ -540,6 +578,7 @@
      "lean": 14.516,
      "landing ahead": 0.352,
      "landing lead": 0.102,
+     "step time": 0.362,
      "stance knee": 37.094,
      "counter-swing": 0.766
     },
@@ -549,6 +588,7 @@
      "lean": null,
      "landing ahead": null,
      "landing lead": null,
+     "step time": null,
      "stance knee": null,
      "counter-swing": null
     },
@@ -558,6 +598,7 @@
      "lean": 14.308,
      "landing ahead": 0.342,
      "landing lead": 0.101,
+     "step time": 0.364,
      "stance knee": 36.62,
      "counter-swing": 0.765
     },
@@ -567,6 +608,7 @@
      "lean": null,
      "landing ahead": null,
      "landing lead": null,
+     "step time": null,
      "stance knee": null,
      "counter-swing": null
     }
