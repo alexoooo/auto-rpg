@@ -13,7 +13,7 @@ import { createLocomotionIndex } from "../locomotion/index.ts";
 import { createScorecardCases, type ScorecardCondition } from "./cases.ts";
 import { firstStrike, KICK_FALL, kickFalls, kicksAt, LOW_DOWN, longestUnlanded, lowStruck, readingSilence, type Fall, type Lay, type Prices, type ScorecardReading } from "./read.ts";
 import { KNOCKOUT_WITHIN } from "../contest.ts";
-import { type GameContext, perContext } from "../../game/arena/context.ts";
+import { type GameContext, perContext } from "../../game/context.ts";
 
 /** Whether a bout ended by a body's life, not by the clock or another rule. */
 const knockedOut = (r: ScorecardReading): boolean => r.bars.some((bar) => bar <= 0);

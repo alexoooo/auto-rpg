@@ -37,7 +37,7 @@ import { createUnseenIndex } from "../evaluation/unseen/index.ts";
 import { createWayUpCases } from "../evaluation/way-up/cases.ts";
 import { createWayUpIndex } from "../evaluation/way-up/index.ts";
 import { createWorlds } from "../evaluation/world-builders.ts";
-import type { GameContext } from "../game/arena/context.ts";
+import type { GameContext } from "../game/context.ts";
 
 /** Evaluation definitions and builders bound to the application choices. */
 export function evaluationApplication(context: GameContext) {

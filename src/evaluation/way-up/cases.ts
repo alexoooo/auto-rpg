@@ -14,7 +14,7 @@ import type { Loadout } from "../../core/bodies/items/held.ts";
 import type { HumanoidModel } from "../../core/bodies/models.ts";
 import { isRefused } from "../../core/refusal.ts";
 import type { GroundLevel } from "../../game/lab/ground-environment.ts";
-import { type GameContext, mindFaultsOf, perContext } from "../../game/arena/context.ts";
+import { type GameContext, mindFaultsOf, perContext } from "../../game/context.ts";
 import type { TechniqueName } from "../../skills/recovery/shared/technique.ts";
 import { mindOf, seatBody, seatCharacter, type Cases, type Json, type Subject } from "../evaluation.ts";
 import { FALL_AFTER, FALL_CAP, fallCases, readFall, type FallBedFall, type FallReading } from "../fall.ts";

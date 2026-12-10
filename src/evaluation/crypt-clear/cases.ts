@@ -17,7 +17,7 @@ import { generateEncounterLevel } from "../../game/dungeon/encounters.ts";
 import { distance, routeLength, walkable } from "../../game/dungeon/map.ts";
 import { CRYPT_CAP, floorRows, type BuiltCrypt, type CryptLayout } from "../crypt.ts";
 import type { Cases, Json } from "../evaluation.ts";
-import { type GameContext, perContext } from "../../game/arena/context.ts";
+import { type GameContext, perContext } from "../../game/context.ts";
 
 /**
  * The protocol: the levels' seeds, the trials of each, the enemies' Commanders, the hero's model and

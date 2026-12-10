@@ -14,7 +14,7 @@ import { readBout, type BoutReading } from "../contest.ts";
 import { mindOf, seatBody, sideCharacters, type Cases, type Json, type Subject } from "../evaluation.ts";
 import { FIGHT_ENTRY } from "../../minds/catalog/catalog.ts";
 import { drawnGap, WARRIOR_GAPS } from "../scorecard/cases.ts";
-import { type GameContext, mindFaultsOf, perContext } from "../../game/arena/context.ts";
+import { type GameContext, mindFaultsOf, perContext } from "../../game/context.ts";
 
 /**
  * What a match plays: the body pairings (`pairingsOf`), each loadout, and each level at each of its

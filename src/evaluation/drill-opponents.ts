@@ -5,7 +5,7 @@ import { optionsOf, standingOptions, type OptionMindConfig } from "../minds/opti
 import { ORDERS_OPTION } from "../minds/option/options/kinds.ts";
 import { BONK_OPTION, STRAIGHT_PUNCH_OPTION, SWORD_THRUST_OPTION, type StrikeKindPart } from "../minds/option/options/strike-kinds.ts";
 import { deepFreeze } from "../core/state.ts";
-import { type GameContext, perContext } from "../game/arena/context.ts";
+import { type GameContext, perContext } from "../game/context.ts";
 
 /** On a rhythm: a strike ordered for 2 s, then a stand for 1 s. */
 const RHYTHM = [{ seconds: 2, move: { kind: "strike" } }, { seconds: 1, move: { kind: "stand" } }] as const;

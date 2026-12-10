@@ -14,7 +14,7 @@ import { mindOf, seatBody, sideCharacters, type Cases, type Json, type Subject }
 import { readCover, type CoverReading } from "./read.ts";
 import { createDrillOpponents, opposed } from "../drill-opponents.ts";
 import { between } from "../twin.ts";
-import { type GameContext, mindFaultsOf, perContext } from "../../game/arena/context.ts";
+import { type GameContext, mindFaultsOf, perContext } from "../../game/context.ts";
 
 /** What the subject holds in its right hand: nothing, a club or a sword. */
 type CoverHeld = "empty" | "club" | "sword";

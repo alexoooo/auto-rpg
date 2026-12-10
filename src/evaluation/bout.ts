@@ -6,7 +6,7 @@ import type { PhysicsEngine } from "../core/physics/engine.ts";
 import { DEFAULT_ENGINE, loadEngine, type EngineName } from "../core/physics/engines.ts";
 import { createWorld, type World } from "../core/world/world.ts";
 import type { MindPlace } from "../minds/seat/apart.ts";
-import { type GameContext, perContext } from "../game/arena/context.ts";
+import { type GameContext, perContext } from "../game/context.ts";
 import type { Catalog } from "../minds/catalog/catalog.ts";
 
 /** How a bout's world is built beside its recipe. */

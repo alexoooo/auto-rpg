@@ -15,7 +15,7 @@ import { createLocomotionIndex, LOCOMOTION_FIGURES, locomotionSummary } from "..
 import { createRisingTargetIndex, FALL_FIGURES } from "../rising-target/index.ts";
 import { createStrikeIndex } from "../strike/index.ts";
 import { createBaselineCases, OPPONENTS, type BaselineFight, type BaselinePart, type BaselineReading, type FightReading } from "./cases.ts";
-import { type GameContext, perContext } from "../../game/arena/context.ts";
+import { type GameContext, perContext } from "../../game/context.ts";
 
 /** `figures` read on `part`'s readings alone, each named for its competence. */
 function partFigures<R>(part: BaselinePart, figures: readonly Figure<R & Json>[]): Figure<BaselineReading>[] {

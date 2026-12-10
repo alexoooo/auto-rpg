@@ -7,7 +7,7 @@
 import type { BodyModel } from "../../core/bodies/models.ts";
 import { FIGHT_ENTRY } from "../../minds/catalog/catalog.ts";
 import { mindOf, seatBody, sideCharacters, type Cases, type Json } from "../evaluation.ts";
-import { type GameContext, mindFaultsOf, perContext } from "../../game/arena/context.ts";
+import { type GameContext, mindFaultsOf, perContext } from "../../game/context.ts";
 import { bySeat } from "../../game/arena/seat.ts";
 import { readScorecard, type ScorecardReading } from "./read.ts";
 

@@ -37,7 +37,7 @@ import { deepFreeze } from "../../core/state.ts";
 import { seatBody, sideCharacters, type BoutTiming, type Cases, type Json, type Seat, type Subject } from "../evaluation.ts";
 import { DRILLED, drillOf, effectorOf, handOf, readStrike, type Hand, type Limb, type Mark, type StrikeReading } from "./read.ts";
 import { createDrillOpponents, opposed } from "../drill-opponents.ts";
-import { type GameContext, mindFaultsOf, perContext } from "../../game/arena/context.ts";
+import { type GameContext, mindFaultsOf, perContext } from "../../game/context.ts";
 import { SIDES } from "../../core/bodies/bilateral.ts";
 import { between } from "../twin.ts";
 

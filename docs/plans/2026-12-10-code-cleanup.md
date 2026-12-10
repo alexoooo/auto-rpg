@@ -695,10 +695,12 @@ this stage does not merge them. It takes out what is copied and makes each one r
   `technique.ts`) drives a sub-mind with no mind config, so neither is an `enlist`.
   *Landed.* `BuiltFall` is `StandBedFall | FallBedFall`, and each bed returns its own. The
   untyped readers read `combatant` through `??` or from the fall bed alone, so none changed.
-- [ ] **5.3 The context is the game's, not the Arena's.** `GameContext` and `perContext` move
+- [x] **5.3 The context is the game's, not the Arena's.** `GameContext` and `perContext` move
   from `src/game/arena/context.ts` to `src/game/`, which the dungeon, the Lab and evaluation
   read them from. `createBout` stays in `src/evaluation/bout.ts`: it is made of evaluation's
   types (`CaseWorld`), and the game ranks below evaluation.
+  *Landed.* The whole file moved to `src/game/context.ts`: `BodyAsked` is a part of the context's
+  shape, and `mindFaultsOf` is made of `perContext` and reads nothing of the Arena.
 
 ## 6. Evaluation
 

@@ -5,7 +5,7 @@ import { isCommandedBody, type CommandedBody } from "../../minds/seat/hosted-bod
 import type { BuiltBody } from "../../core/bodies/build/build-body.ts";
 import type { AssistCeiling } from "../../core/bodies/assist.ts";
 import type { Experiment } from "../../control/body.ts";
-import type { GameContext } from "../arena/context.ts";
+import type { GameContext } from "../context.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
 import { createMind } from "../../minds/seat/create-mind.ts";
 import { clockSenses } from "../../core/world/senses.ts";

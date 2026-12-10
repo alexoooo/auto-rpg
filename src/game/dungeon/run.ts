@@ -41,7 +41,7 @@ export const RUN_COMMANDERS: Readonly<Record<"party" | "enemies", CommanderConfi
 import type { Commander, MemberReport, MemberView, SensedBody, TeamLevel, TeamView } from "../../minds/command/team.ts";
 import type { Command } from "../../minds/command/commands.ts";
 import { doorApproach } from "./door-approach.ts";
-import type { GameContext } from "../arena/context.ts";
+import type { GameContext } from "../context.ts";
 
 /**
  * **A crypt run**: the level's colliders are fixed boxes in a world

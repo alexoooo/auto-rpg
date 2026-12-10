@@ -20,7 +20,7 @@ import type { World } from "../core/world/world.ts";
 import { distance, type Door, type DungeonMap, type DungeonObstacle, type Point } from "../game/dungeon/map.ts";
 import { DungeonRun, prepareDungeonCharacters, runParticipants } from "../game/dungeon/run.ts";
 import type { CaseWorld, WorldKind } from "./evaluation.ts";
-import { type GameContext, perContext } from "../game/arena/context.ts";
+import { type GameContext, perContext } from "../game/context.ts";
 import { modelLoadout } from "../game/model-loadouts.ts";
 
 /**

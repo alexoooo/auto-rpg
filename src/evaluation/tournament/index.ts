@@ -8,7 +8,7 @@ import type { Evaluation, Table } from "../evaluation.ts";
 import { ratingTable, type Game } from "../rating.ts";
 import { TOURNAMENT_CASES, type TournamentCondition } from "./cases.ts";
 import { createTournamentEntrants } from "./entrants.ts";
-import { type GameContext, perContext } from "../../game/arena/context.ts";
+import { type GameContext, perContext } from "../../game/context.ts";
 
 /** Each subject's rating over a table's bouts. */
 export function tableRatings({ subjects, cases }: Pick<Table<TournamentCondition, BoutReading>, "subjects" | "cases">) {

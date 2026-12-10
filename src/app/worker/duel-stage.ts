@@ -9,7 +9,7 @@ import { scopedAsync } from "../../core/construction.ts";
 import { attachment } from "../../core/bodies/read-body.ts";
 
 import type { Vec3 } from "../../core/quantity.ts";
-import type { GameContext } from "../../game/arena/context.ts";
+import type { GameContext } from "../../game/context.ts";
 import { SIDES, type Duel, type DuelRecipe, type OrdersEntry } from "../../game/arena/duel.ts";
 import type { Verdict } from "../../game/arena/fight.ts";
 import { arenaPlayback } from "../../game/arena/playback.ts";

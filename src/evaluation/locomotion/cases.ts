@@ -46,7 +46,7 @@ import type { Cases, Json, Subject } from "../evaluation.ts";
 import { OPEN_FLOOR, type BuiltLone, type LoneCue } from "../lone.ts";
 import { readLocomotion, type LocomotionReading } from "./read.ts";
 import { between, later, turned } from "../twin.ts";
-import { type GameContext, perContext } from "../../game/arena/context.ts";
+import { type GameContext, perContext } from "../../game/context.ts";
 import { ARRIVAL } from "../../minds/command/goals.ts";
 import { ARRIVED, placeMovement } from "../../skills/framework/movement.ts";
 

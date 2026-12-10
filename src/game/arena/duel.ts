@@ -8,7 +8,7 @@ import type { AssistCeiling } from "../../core/bodies/assist.ts";
 import { modelHolding, resolveCharacter, type BodyModel } from "../../core/bodies/models.ts";
 import { modelLoadout } from "../model-loadouts.ts";
 import { FIGHT_ENTRY, type EntryRule } from "../../minds/catalog/catalog.ts";
-import type { GameContext } from "./context.ts";
+import type { GameContext } from "../context.ts";
 import type { AttributeOverrides } from "../../core/bodies/character-attributes.ts";
 import { EMPTY_LOADOUT, withLoadout, type Loadout } from "../../core/bodies/items/held.ts";
 import { combatantRecordingIdentity } from "../combatant.ts";

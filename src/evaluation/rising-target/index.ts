@@ -10,7 +10,7 @@ import { FALL_CAP, timeToStand, type BuiltFall, type FallReading } from "../fall
 import { createLocomotionIndex } from "../locomotion/index.ts";
 import { createRising, STAND_WITHIN, type RisingRow } from "../rising.ts";
 import { createRisingTargetCases, type TargetCondition } from "./cases.ts";
-import { type GameContext, perContext } from "../../game/arena/context.ts";
+import { type GameContext, perContext } from "../../game/context.ts";
 
 /** A riser as a subject: its id, the label shown, and its mind whole. */
 const riserSubject = mindSubject;

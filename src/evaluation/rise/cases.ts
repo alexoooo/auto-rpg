@@ -17,7 +17,7 @@ import type { Held } from "../../core/bodies/items/held.ts";
 import type { GROUND_POSTURES } from "../../game/lab/ground-starts.ts";
 import type { Cases, Json } from "../evaluation.ts";
 import { readTechnique, techniquePlacement, TECHNIQUE_LIMITS, type BuiltTechnique, type TechniqueCase, type TechniqueReading } from "../technique.ts";
-import { type GameContext, perContext } from "../../game/arena/context.ts";
+import { type GameContext, perContext } from "../../game/context.ts";
 
 /** An edge drilled, by its technique; the edge before it on the route, none for the first. */
 export const EDGES: Readonly<Record<string, TechniqueName | null>> = Object.freeze({

@@ -2,7 +2,7 @@ import { crowdFight as crowd } from "../game/arena/team-bout.ts";
 import { createDungeonRun as dungeonRun } from "../game/dungeon/run.ts";
 import { labActor as actor } from "../game/lab/actor.ts";
 import { strikeActions as actions } from "../game/lab/attack-target.ts";
-import type { GameContext } from "../game/arena/context.ts";
+import type { GameContext } from "../game/context.ts";
 
 /** Application constructors over the same immutable gameplay context. */
 export function gameApplication(context: GameContext) {

@@ -3,7 +3,7 @@ import { constructionScope } from "../../core/construction.ts";
 import { solidSenses, type SolidSense } from "../../core/bodies/object-senses.ts";
 import { modelHolding, resolveCharacter, type BodyModel } from "../../core/bodies/models.ts";
 import { FIGHT_ENTRY } from "../../minds/catalog/catalog.ts";
-import type { GameContext } from "./context.ts";
+import type { GameContext } from "../context.ts";
 import { withLoadout, type Loadout } from "../../core/bodies/items/held.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
 import { createSenses, type SensesHub } from "../../core/world/senses.ts";

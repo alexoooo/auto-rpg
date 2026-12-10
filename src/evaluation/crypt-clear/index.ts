@@ -12,7 +12,7 @@ import { sha256Text } from "../sha256.ts";
 import type { BuiltCrypt } from "../crypt.ts";
 import { medianOf } from "../stats.ts";
 import { createCryptClearCases, type CryptCondition, type ClearReading } from "./cases.ts";
-import { type GameContext, perContext } from "../../game/arena/context.ts";
+import { type GameContext, perContext } from "../../game/context.ts";
 
 /** A Commander as a subject. */
 const commanderSubject = (id: string, label: string, value: Json): Subject => ({ id, label, value });

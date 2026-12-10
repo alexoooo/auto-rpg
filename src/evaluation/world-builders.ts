@@ -1,6 +1,6 @@
 import { dataIdentity, type DataKey } from "../core/data/store.ts";
 import { recordingKey } from "../core/world/recording.ts";
-import { type GameContext, perContext } from "../game/arena/context.ts";
+import { type GameContext, perContext } from "../game/context.ts";
 import type { CaseWorld, Json, WorldKind } from "./evaluation.ts";
 import { sha256Text } from "./sha256.ts";
 import { WORLD_FACTORIES } from "./worlds.ts";

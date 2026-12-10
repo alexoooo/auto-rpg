@@ -36,9 +36,10 @@ are ranked too, general below specific.
 
 Every module outside `node/` or `browser/` is runtime-neutral, including what it imports.
 `src/app/node/` reads build identity and hosts Node workers; `src/app/browser/` owns DOM, rendering,
-input and browser workers. Gameplay and evaluations receive the `GameContext` (catalog, Commander
-registry, build identity, default mind) as an argument. Registrations of motors, balances, gaits,
-guards, executors, techniques and Commanders live in `src/app/registration/`.
+input and browser workers. Gameplay and evaluations receive the `GameContext` (`src/game/context.ts`:
+catalog, Commander registry, build identity, default mind) as an argument. Registrations of
+motors, balances, gaits, guards, executors, techniques and Commanders live in
+`src/app/registration/`.
 
 Shared libraries never import entrants; application composition imports their public manifests.
 A skill's variation

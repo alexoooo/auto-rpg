@@ -39,7 +39,7 @@ import { directMovement } from "../skills/framework/movement.ts";
 import { loadoutSpecChecked } from "../game/lab/loadout.ts";
 import type { CaseWorld, Cases, Json, Reader, WorldKind } from "./evaluation.ts";
 import { createLabScenarios, type LabAddress } from "../game/lab/scenarios.ts";
-import { type GameContext, perContext } from "../game/arena/context.ts";
+import { type GameContext, perContext } from "../game/context.ts";
 
 /**
  * One fall, as plain data: the body (a model with an item in its right hand, or a loadout), the start and its seed, the level, the assists, and the riser's mind in full. `target`

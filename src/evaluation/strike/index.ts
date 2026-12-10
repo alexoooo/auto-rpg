@@ -22,7 +22,7 @@ import { stepBlows } from "../contest.ts";
 import { barScore, graded, releasedScore } from "./score.ts";
 import { FALL_PRICE, keep, trialValue } from "../table/judge.ts";
 import { createStrikeCases, limbOf, type StrikeCondition } from "./cases.ts";
-import { type GameContext, perContext } from "../../game/arena/context.ts";
+import { type GameContext, perContext } from "../../game/context.ts";
 
 /** Where a trial was thrown: the still rung's offset and gap (and its target, and how its striker first moves, where it names them), or a fight's foe and moment. */
 const whereOf = (condition: StrikeCondition) => "foe" in condition ? `${condition.foe}, ${condition.gap === undefined ? "" : `gap ${condition.gap} m, `}moment ${condition.moment}`

@@ -11,7 +11,7 @@ import { sha256Text } from "../sha256.ts";
 import { inReach, struckOf, type BackStepReading } from "./read.ts";
 import { createLocomotionIndex } from "../locomotion/index.ts";
 import { createBackStepCases, type BackStepCondition } from "./cases.ts";
-import { type GameContext, perContext } from "../../game/arena/context.ts";
+import { type GameContext, perContext } from "../../game/context.ts";
 
 /** What the strip shows a trial as: down, or how many punches took a landed blow's life. */
 const backStepOutcome = (reading: BackStepReading) => reading.down ? { label: "fell", passed: false }

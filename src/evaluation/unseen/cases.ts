@@ -12,7 +12,7 @@ import { mindOf, sideCharacters, type Cases, type Json, type Reader } from "../e
 import { TOURNAMENT } from "../tournament/cases.ts";
 
 import { FIGHT_ENTRY } from "../../minds/catalog/catalog.ts";
-import { type GameContext, perContext } from "../../game/arena/context.ts";
+import { type GameContext, perContext } from "../../game/context.ts";
 import { type ArenaSeat as Side, otherSeat as otherSide } from "../../game/arena/seat.ts";
 
 /** The opponent: Option Mind with sword and buckler, the sword-and-buckler reference. */

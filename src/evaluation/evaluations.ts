@@ -16,7 +16,7 @@ import { createStrikeIndex } from "./strike/index.ts";
 import { createTournamentIndex } from "./tournament/index.ts";
 import { createUnseenIndex } from "./unseen/index.ts";
 import { createWayUpIndex } from "./way-up/index.ts";
-import { type GameContext, perContext } from "../game/arena/context.ts";
+import { type GameContext, perContext } from "../game/context.ts";
 
 export const createEvaluations = perContext((context: GameContext) => {
   const { BASELINE } = createBaselineIndex(context);

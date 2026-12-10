@@ -2,7 +2,7 @@ import { isRefused } from "../../core/refusal.ts";
 import { characterNamed, modelCharacter, modelHolding, modelHoldingChecked, modelHolds, readCharacter, type BodyModel } from "../../core/bodies/models.ts";
 import { modelLoadout } from "../model-loadouts.ts";
 import { FIGHT_ENTRY } from "../../minds/catalog/catalog.ts";
-import type { GameContext } from "./context.ts";
+import type { GameContext } from "../context.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
 import { presetFitsModel } from "../../minds/catalog/controller.ts";
 import { SIDES, type DuelRecipe } from "./duel.ts";

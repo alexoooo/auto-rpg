@@ -35,7 +35,7 @@ import type { LabAddress } from "../game/lab/scenarios.ts";
 import { cos, sin } from "../core/math/real.ts";
 import { mean, medianOf } from "./stats.ts";
 import { createFall, checkFall, STAND_WITHIN, strengthSpec, type FallCase, type FallReading } from "./fall.ts";
-import { type GameContext, perContext } from "../game/arena/context.ts";
+import { type GameContext, perContext } from "../game/context.ts";
 
 /**
  * A job of the bed: a fall (`FallCase`, its mind given or Option Mind getting up by `techniques`), or with

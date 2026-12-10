@@ -1,11 +1,11 @@
-import type { CommanderRegistry } from "../../minds/command/commander.ts";
-import type { AttributeOverrides } from "../../core/bodies/character-attributes.ts";
-import type { Loadout } from "../../core/bodies/items/held.ts";
-import type { MindConfig } from "../../minds/catalog/config.ts";
-import type { BodyModel } from "../../core/bodies/models.ts";
-import type { Catalog, EntryRule } from "../../minds/catalog/catalog.ts";
-import type { TechniquePart } from "../../skills/recovery/shared/technique.ts";
-import type { BodySpec, SkillChoices } from "../../core/bodies/spec/body.ts";
+import type { CommanderRegistry } from "../minds/command/commander.ts";
+import type { AttributeOverrides } from "../core/bodies/character-attributes.ts";
+import type { Loadout } from "../core/bodies/items/held.ts";
+import type { MindConfig } from "../minds/catalog/config.ts";
+import type { BodyModel } from "../core/bodies/models.ts";
+import type { Catalog, EntryRule } from "../minds/catalog/catalog.ts";
+import type { TechniquePart } from "../skills/recovery/shared/technique.ts";
+import type { BodySpec, SkillChoices } from "../core/bodies/spec/body.ts";
 
 /** **A body as a mind is asked to play it**: its model, what it carries, and its character's attributes and skills where they are not its model's own. */
 export interface BodyAsked {

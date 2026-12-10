@@ -7,7 +7,7 @@ import { loadoutKey } from "../../core/bodies/items/held.ts";
 import { offered } from "../../minds/catalog/controller.ts";
 import { mindSubject, type Evaluation } from "../evaluation.ts";
 import { createUnseenCases, type UnseenCondition, type UnseenReading } from "./cases.ts";
-import { type GameContext, perContext } from "../../game/arena/context.ts";
+import { type GameContext, perContext } from "../../game/context.ts";
 
 type RecordRow = { mind: string; on: string; bouts: number; won: number; drawn: number; lost: number };
 

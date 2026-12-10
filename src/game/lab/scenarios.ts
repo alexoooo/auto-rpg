@@ -4,7 +4,7 @@ import { playHref } from "../route.ts";
 import { CHARACTERS } from "../appearance/characters.ts";
 import { HUMANOID_MODELS, modelLabel, modelSpec, type HumanoidModel } from "../../core/bodies/models.ts";
 import { HELD, type Loadout } from "../../core/bodies/items/held.ts";
-import type { GameContext } from "../arena/context.ts";
+import type { GameContext } from "../context.ts";
 import { offered, presetFitsModel, type MindPreset } from "../../minds/catalog/controller.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
 import type { BodySpec, SkillChoices } from "../../core/bodies/spec/body.ts";

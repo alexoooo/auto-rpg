@@ -21,7 +21,7 @@ import { GOING } from "../../skills/locomotion/move/index.ts";
 import { stockGaits } from "../../skills/locomotion/move/gaits.ts";
 import type { Gait } from "../../skills/framework/locomotion-part.ts";
 import { STAGGERED } from "../../skills/locomotion/shared/locomotion.ts";
-import { type GameContext, mindFaultsOf, perContext } from "../../game/arena/context.ts";
+import { type GameContext, mindFaultsOf, perContext } from "../../game/context.ts";
 import { EMPTY_LOADOUT } from "../../core/bodies/items/held.ts";
 
 /** Who throws the punches: the drill's walked-in attacker, or the Warrior's own Mind. */

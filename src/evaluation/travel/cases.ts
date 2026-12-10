@@ -1,7 +1,7 @@
 import { mindOf, seatCharacter } from "../evaluation.ts";
 import type { Cases, Json } from "../evaluation.ts";
 import { OPEN_FLOOR, type BuiltLone } from "../lone.ts";
-import { type GameContext, perContext } from "../../game/arena/context.ts";
+import { type GameContext, perContext } from "../../game/context.ts";
 import { REPRESENTATIVE } from "../loadouts.ts";
 import { DEFAULT_ENGINE } from "../../core/physics/engines.ts";
 import { deepFreeze } from "../../core/state.ts";

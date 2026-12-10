@@ -23,7 +23,7 @@ import type { Hand, Mark } from "../strike/read.ts";
 import { readStand, type StandReading } from "./read.ts";
 import { createDrillOpponents, opposed } from "../drill-opponents.ts";
 import { createStrikeCases, loadoutsOf, striker, type StrikeSubject } from "../strike/cases.ts";
-import { type GameContext, perContext } from "../../game/arena/context.ts";
+import { type GameContext, perContext } from "../../game/context.ts";
 import { SIDES } from "../../core/bodies/bilateral.ts";
 
 /** Where on the trunk a shove meets the body: its lower, middle or upper trunk's centre of mass. */

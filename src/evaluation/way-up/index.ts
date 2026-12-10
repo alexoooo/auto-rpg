@@ -7,7 +7,7 @@
  */
 import { loadoutKey } from "../../core/bodies/items/held.ts";
 import { HUMANOID_MODELS, modelHolding } from "../../core/bodies/models.ts";
-import { type GameContext, perContext } from "../../game/arena/context.ts";
+import { type GameContext, perContext } from "../../game/context.ts";
 import { isWayUp, type TechniqueName } from "../../skills/recovery/shared/technique.ts";
 import { mindJson, type Evaluation, type Figure, type Json, type Subject, type SubjectChoice, type Table } from "../evaluation.ts";
 import type { FallBedFall } from "../fall.ts";

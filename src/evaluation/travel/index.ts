@@ -1,6 +1,6 @@
 import type { Evaluation, Json } from "../evaluation.ts";
 import type { BuiltLone } from "../lone.ts";
-import { type GameContext, perContext } from "../../game/arena/context.ts";
+import { type GameContext, perContext } from "../../game/context.ts";
 import { createLocomotionIndex } from "../locomotion/index.ts";
 import { createTravelCases } from "./cases.ts";
 import type { TravelCondition } from "./protocol.ts";

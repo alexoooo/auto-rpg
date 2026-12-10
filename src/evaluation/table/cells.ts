@@ -17,7 +17,7 @@ import { createStrikeCases } from "../strike/cases.ts";
 import { createLocomotionCases } from "../locomotion/cases.ts";
 import { createWayUpCases } from "../way-up/cases.ts";
 import { ATTEMPT_CAP } from "../way-up/read.ts";
-import { type GameContext, perContext } from "../../game/arena/context.ts";
+import { type GameContext, perContext } from "../../game/context.ts";
 
 /** The bodies the table reads: the Warrior, the Rogue, the Skeleton and the rat. */
 export const TABLE_BODIES: readonly BodyModel[] = Object.freeze(["man", "woman", "skeleton", "rat"]);

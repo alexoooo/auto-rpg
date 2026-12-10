@@ -1,7 +1,7 @@
 import { describeMind } from "../../minds/catalog/catalog.ts";
 import { isRefused } from "../../core/refusal.ts";
 import { regionSegments } from "../../skills/framework/action-aim.ts";
-import type { GameContext } from "../arena/context.ts";
+import type { GameContext } from "../context.ts";
 import type { ActionConfig } from "../../skills/config.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
 import { dummyPart, dummyParts, dummySpec } from "./dummy-spec.ts";

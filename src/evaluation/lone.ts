@@ -23,7 +23,7 @@ import { rulebook } from "../combat/rulebook.ts";
 import { createWorld, loadWorld, type World, type WorldSave } from "../core/world/world.ts";
 import type { CaseWorld, WorldKind } from "./evaluation.ts";
 import { labGusts, startWind } from "../game/lab/wind.ts";
-import { type GameContext, perContext } from "../game/arena/context.ts";
+import { type GameContext, perContext } from "../game/context.ts";
 import { saveState } from "../core/state.ts";
 
 /**

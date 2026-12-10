@@ -23,7 +23,7 @@ import { groundPlacement, type GROUND_POSTURES } from "../game/lab/ground-starts
 import type { LabAddress } from "../game/lab/scenarios.ts";
 import type { CaseWorld, Json, Reader, WorldKind } from "./evaluation.ts";
 import type { PartConfig } from "../parts/parts.ts";
-import { type GameContext, perContext } from "../game/arena/context.ts";
+import { type GameContext, perContext } from "../game/context.ts";
 
 /**
  * One case, as plain data: the body, what its right hand holds and its left (empty where it names none), its start (placed in `posture`, or
