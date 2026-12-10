@@ -50,7 +50,7 @@ export function shapeReader(body: ReadBody, hz: number, pace: readonly [number, 
   const touching = (side: "left" | "right") => feet.find((f) => f.side === side)!.contactParts.some((part) =>
     part.chain.every((joint) => joint.attached()) && body.physics.contactsOf(part.segment.body).some((contact) => groundContact(contact, .5)));
   const off = { left: 0, right: 0 }, kneeMost = { left: 0, right: 0 };
-  let time = 0, flight = 0, both = 0, lean = 0, landed = 0, lead = 0, landings = 0, knee = 0, stances = 0;
+  let time = 0, flight = 0, both = 0, lean = 0, landed = 0, lead = 0, landings = 0, knee = 0, stances = 0, stepped = 0, steps = 0, lastLanding = -Infinity, readSince = Infinity;
   // The correlation's sums: the hands' fore-and-aft difference against the feet's, opposite.
   let n = 0, sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0;
   const along = (v: Vector3, dx: number, dz: number) => v.x * dx + v.z * dz;
@@ -61,6 +61,8 @@ export function shapeReader(body: ReadBody, hz: number, pace: readonly [number, 
       travel.x += (velocity.x - travel.x) * share; travel.z += (velocity.z - travel.z) * share;
       const speed = hypot(travel.x, travel.z), on = { left: touching("left"), right: touching("right") };
       const reading = travelling && now >= AFTER && speed >= pace[0] && speed <= pace[1] && !upright.fallen();
+      if (!reading) readSince = Infinity;
+      else readSince = Math.min(readSince, now);
       if (reading) {
         const dx = travel.x / speed, dz = travel.z / speed;
         time += 1 / hz;
@@ -74,6 +76,9 @@ export function shapeReader(body: ReadBody, hz: number, pace: readonly [number, 
             soleMiddleToRef(feet.find((f) => f.side === side)!, sole);
             const ahead = along(sole, dx, dz) - along(centre, dx, dz);
             landed += ahead; lead += ahead / speed; landings++;
+            // A step's time, from the last landing where both were read in one travel: one before a pause, a stop or a gap out of its paces is no step's start.
+            if (lastLanding >= readSince) { stepped += now - lastLanding; steps++; }
+            lastLanding = now;
           }
           if (on[side]) kneeMost[side] = Math.max(kneeMost[side], jointAngles(knees[k]!, angles)[0]! * 180 / Math.PI);
           else if (off[side] + 1 / hz >= SWING && kneeMost[side] > 0) { knee += kneeMost[side]; stances++; kneeMost[side] = 0; }
@@ -92,6 +97,7 @@ export function shapeReader(body: ReadBody, hz: number, pace: readonly [number, 
         lean: time > 0 ? lean / time : null,
         "landing ahead": landings > 0 ? landed / landings : null,
         "landing lead": landings > 0 ? lead / landings : null,
+        "step time": steps > 0 ? stepped / steps : null,
         "stance knee": stances > 0 ? knee / stances : null,
         "counter-swing": n > 2 && spread > 0 ? (n * sab - sa * sb) / Math.sqrt(spread) : null,
       };
