@@ -55,8 +55,8 @@
   },
   {
    "name": "landing ahead",
-   "says": "how far ahead of its centre of mass a foot lands, m",
-   "value": 0.018,
+   "says": "how far ahead of its centre of mass a sole's middle lands, m",
+   "value": 0.04,
    "within": [
     0.05,
     0.45
