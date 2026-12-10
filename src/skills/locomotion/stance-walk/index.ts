@@ -55,6 +55,14 @@ const QUICK_START_STEPS: GaitTuning = deepFreeze({ ...STANCE_GAIT, fallsToStart:
 const STRIDES_STEPS: GaitTuning = deepFreeze({ ...QUICK_START_STEPS, lift: 0.1, stepLength: 1.2, steadyAfter: 0, steadyWithin: 0.15, swingMost: 0.45 });
 
 /**
+ * How far the strides' arms swing against their legs while their steps are a person's
+ * (`armSwing`'s gain, rad of each shoulder's flexion a metre the other sole leads its own, halved):
+ * at a person's step at 1 m/s, about 0.6 m, each arm swings about 0.3 rad either way, a person's
+ * walk's; while the steps are short, the guard holds them.
+ */
+const STRIDES_ARMS = 1;
+
+/**
  * How far each placement of a turn on the spot turns, rad (`WalkOptions.turnStep`), authored: the
  * empty-handed man in the guard, asked to face a quarter round standing, faces within 0.2 rad of it
  * in 1.7 s by three steps, and half round in 4.3 s by six, none falling; at 1 rad a step, a quarter
@@ -64,11 +72,12 @@ const TURN_STEP = 1.6;
 
 /**
  * The walk in the stance (`stanceWalk`) of the variation `variation` as `config` sets it, by the
- * stance's own steps or by `steps`, stopping as that variation was measured to (`measuredStops`).
+ * stance's own steps or by `steps`, its arms swung by `arms` while those are a person's, stopping as
+ * that variation was measured to (`measuredStops`).
  */
-const walk = (body: Body, config: StanceWalkConfig, variation: string, steps?: GaitTuning) =>
+const walk = (body: Body, config: StanceWalkConfig, variation: string, steps?: GaitTuning, arms?: number) =>
   stanceWalk(body, { turnLimit: config.tuning?.turnLimit, turnStartup: config.tuning?.turnStartup, turnStep: config.tuning?.turnStep ?? TURN_STEP, carriage: config.carriage,
-    stops: measuredStops(body.built.spec, `stance-walk/${variation}`) ?? undefined }, steps);
+    stops: measuredStops(body.built.spec, `stance-walk/${variation}`) ?? undefined, ...(arms === undefined ? {} : { arms }) }, steps);
 
 /**
  * Walk in the stance's variations: the walk in the stance, by the steps the stance has; the
@@ -77,14 +86,14 @@ const walk = (body: Body, config: StanceWalkConfig, variation: string, steps?: G
  * staggered carriage (`STAGGERED`) where its config names none; and the quick start, the walk
  * by steps that fall to start (`QUICK_START_STEPS`); and the strides, the man's fighting walk,
  * the quick start's steps in the staggered carriage, with a full stride once the walk is steady
- * (`STRIDES_STEPS`), developed toward a person's.
+ * (`STRIDES_STEPS`) and the arms swinging with it (`STRIDES_ARMS`), developed toward a person's.
  */
 const VARIATIONS = {
   "stance-walk": (body: Body, config: StanceWalkConfig) => walk(body, config, "stance-walk"),
   "footwork": (body: Body, config: StanceWalkConfig) => walk(body, config, "footwork", FOOTWORK_STEPS),
   "staggered": (body: Body, config: StanceWalkConfig) => walk(body, { ...config, carriage: config.carriage ?? STAGGERED }, "staggered"),
   "quick-start": (body: Body, config: StanceWalkConfig) => walk(body, config, "quick-start", QUICK_START_STEPS),
-  strides: (body: Body, config: StanceWalkConfig) => walk(body, { ...config, carriage: config.carriage ?? STAGGERED }, "strides", STRIDES_STEPS),
+  strides: (body: Body, config: StanceWalkConfig) => walk(body, { ...config, carriage: config.carriage ?? STAGGERED }, "strides", STRIDES_STEPS, STRIDES_ARMS),
 };
 
 /** **Walk in the stance** (`locomotion`): it holds the body's stance envelope (`Body.envelope`) and stops as its variation was measured to (`measuredStops`). */

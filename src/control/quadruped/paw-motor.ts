@@ -57,7 +57,7 @@ function pawMotor(built: ReadBody, muscles: MuscleReading, posture: Pose = {}, a
   }));
   const reading = {
     centre: reader.state.centre, velocity: reader.state.velocity, momentum: new Vector3(), support: new Vector3(), facing: 0, ends,
-    place: new Vector3(), plan: new Vector3(), planVelocity: new Vector3(), phase: "stand" as StanceReading["phase"], own: null, recoveries: 0, strides: 0,
+    place: new Vector3(), plan: new Vector3(), planVelocity: new Vector3(), phase: "stand" as StanceReading["phase"], own: null, recoveries: 0, strides: 0, lengthened: false, swung: 0,
     pace: [0, 0] as [number, number], shortfall: supported.state.shortfall,
   };
   /** Channel `i`'s path this step (`FreedomPath`), where one carries it. */

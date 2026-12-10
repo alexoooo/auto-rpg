@@ -187,7 +187,7 @@ export function makeStance(built: ReadBody, tuning: StanceTuning, assist: Assist
     plan: { on: false, at: new Vector3(), velocity: new Vector3(), missed: new Vector3() },
     reading: { centre: new Vector3(), velocity: new Vector3(), momentum: new Vector3(), support: new Vector3(), place: new Vector3(),
       plan: new Vector3(), planVelocity: new Vector3(),
-      facing: 0, phase: "stand", own: null, recoveries: 0, strides: 0, pace,
+      facing: 0, phase: "stand", own: null, recoveries: 0, strides: 0, lengthened: false, swung: 0, pace,
       shortfall: { force: new Vector3(), moment: new Vector3() },
       ends: Object.fromEntries(feet.map((foot) => [foot.name, { middle: foot.middle, touching: false, asked: { at: new Vector3(), force: new Vector3(), moment: new Vector3() } }])) },
     aim: { on: false, spin: new Vector3(), centre: new Vector3(), root: new Float64Array(6) },

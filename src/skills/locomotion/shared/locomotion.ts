@@ -9,6 +9,7 @@ import type { BearingEnd } from "../../../core/bodies/spec/body.ts";
 import { STANCE_GAIT, type GaitTuning } from "../../../control/stance/stance-tuning.ts";
 import { atan2, sin, cos, hypot } from "../../../core/math/real.ts";
 import { wrap } from "../../../core/math/turn.ts";
+import type { armSwing } from "./arm-swing.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import { onStanceFeet, type SidedAsk, type StanceFeet } from "./stance-feet.ts";
 import { ALL_MET, FIELD_BIT, fieldsOf, setIn, type LegsField } from "../../framework/skill.ts";
@@ -201,6 +202,11 @@ interface WalkOptions {
   readonly builtFooting: { readonly offsets: Footing; readonly length: number };
   /** How it stops (`Locomotion.stops`): its gait's as measured; `STANCE_STOPS` where none is given. */
   readonly stops?: readonly GaitStop[];
+  /**
+   * The arms' swing against the legs (`armSwing`) while its steps are lengthened as a person's
+   * (`StanceReading.lengthened`): a stride's; none, and while its steps are short, the guard holds them.
+   */
+  readonly arms?: ReturnType<typeof armSwing>;
 }
 
 
@@ -307,7 +313,7 @@ export function validTurnStartup(startup?: TurnStartup): boolean {
     && Number.isFinite(startup.limit) && startup.limit > 0);
 }
 
-export function locomotion(feet: StanceFeet, limits: StanceEnvelope | null | (() => StanceEnvelope | null), { gait, turnLimit, turnStartup, turnStep, carriage = CARRIAGES.square, builtFooting, segments, stops = STANCE_STOPS }: WalkOptions): StanceWalk {
+export function locomotion(feet: StanceFeet, limits: StanceEnvelope | null | (() => StanceEnvelope | null), { gait, turnLimit, turnStartup, turnStep, carriage = CARRIAGES.square, builtFooting, segments, stops = STANCE_STOPS, arms }: WalkOptions): StanceWalk {
   const envelopeNow = (): StanceEnvelope | null => typeof limits === "function" ? limits() : limits;
   if (!validTurnLimit(turnLimit)) throw new Error("locomotion turn limit must be finite and positive");
   if (!validTurnStartup(turnStartup)) throw new Error("locomotion turn startup needs a finite positive interval and ceiling");
@@ -385,6 +391,7 @@ export function locomotion(feet: StanceFeet, limits: StanceEnvelope | null | (()
     get reference() { return state.reference; },
     get placed() { return state.placed; },
     get unmet() { return state.unmet; },
+    ...(arms ? { arms: (view: BodyView) => view.stance.lengthened ? arms(view, state.heading, { step: view.stance.own, swung: view.stance.swung, off: view.stance.swung > 0 }) : null } : {}),
     resume(view, heading = facing(view)) {
       state.heading = heading;
       state.pace = 0;
