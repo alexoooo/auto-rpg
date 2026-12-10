@@ -850,7 +850,7 @@ function holdPose(s: Stance, goal: StanceGoal, pose: NonNullable<StanceGoal["pos
   const bearing = goal.feet.length === feet.length ? feet : feet.filter(foot => goal.feet.includes(foot.name));
   readSupport(feet, bearing, reading.support);
   reading.phase = "stand"; reading.own = null; state.plan.on = false; state.last = goal.feet;
-  state.step.swing = null; state.step.catching = false; state.step.recovering = false; state.stride = null; state.striding = null; state.pace.fill(0); state.steady.from.fill(NaN);
+  state.step.swing = null; state.step.catching = false; state.step.recovering = false; state.stride = null; state.striding = null; state.pace.fill(0); state.steady.from.fill(NaN); state.steady.going.fill(NaN);
   const c = reading.centre, v = reading.velocity, p = reading.support;
   const [x, z] = goal.centre ? withinSupport(heldBy(bearing), goal.centre[0], goal.centre[1], 0) : [p.x, p.z];
   approachToRef(s.scratch.p.set(x, p.y + goal.height, z), c, v, n, dt, aim.centre);
