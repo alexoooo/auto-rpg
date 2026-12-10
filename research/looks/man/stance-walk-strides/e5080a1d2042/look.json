@@ -28,17 +28,17 @@
   {
    "name": "flight",
    "says": "the share of its travel with no foot on the ground",
-   "value": 0.013,
+   "value": 0.029,
    "within": [
     0,
     0.02
    ],
-   "met": true
+   "met": false
   },
   {
    "name": "double support",
    "says": "the share of its travel on both feet",
-   "value": 0.263,
+   "value": 0.214,
    "within": [
     0.08,
     0.4
@@ -48,7 +48,7 @@
   {
    "name": "lean",
    "says": "the trunk's lean forward, deg",
-   "value": 1.159,
+   "value": 5.125,
    "within": [
     -5,
     10
@@ -58,7 +58,7 @@
   {
    "name": "landing ahead",
    "says": "how far ahead of its centre of mass a sole's middle lands, m",
-   "value": 0.172,
+   "value": 0.205,
    "within": [
     0.05,
     0.45
@@ -68,17 +68,17 @@
   {
    "name": "stance knee",
    "says": "the most the knee bends on a foot's stance, deg",
-   "value": 31.2,
+   "value": 29.468,
    "within": [
     5,
     30
    ],
-   "met": false
+   "met": true
   },
   {
    "name": "counter-swing",
    "says": "how its hands swing against the opposite feet, 1 opposite them",
-   "value": 0.489,
+   "value": 0.431,
    "within": [
     0.2,
     1
@@ -88,7 +88,7 @@
   {
    "name": "step time",
    "says": "the time from one foot's landing to the next, s",
-   "value": 0.411,
+   "value": 0.443,
    "within": [
     0.45,
     0.85
@@ -142,13 +142,13 @@
    "shapes": {
     "23970097": {
      "flight": 0,
-     "double support": 0.261,
-     "lean": 6.534,
-     "landing ahead": 0.283,
-     "landing lead": 0.307,
-     "step time": 0.37,
-     "stance knee": 41.522,
-     "counter-swing": 0.596
+     "double support": 0.239,
+     "lean": 6.61,
+     "landing ahead": 0.281,
+     "landing lead": 0.311,
+     "step time": 0.367,
+     "stance knee": 41.432,
+     "counter-swing": 0.51
     },
     "97e15237": {
      "flight": 0,
@@ -172,63 +172,63 @@
     },
     "ebba9f97": {
      "flight": 0,
-     "double support": 0.226,
-     "lean": 2.927,
-     "landing ahead": 0.142,
-     "landing lead": 0.266,
-     "step time": 0.36,
-     "stance knee": 29.823,
-     "counter-swing": 0.185
+     "double support": 0.267,
+     "lean": 1.234,
+     "landing ahead": null,
+     "landing lead": null,
+     "step time": null,
+     "stance knee": null,
+     "counter-swing": -0.23
     },
     "aa024fb8": {
-     "flight": 0,
-     "double support": 0.382,
-     "lean": -4.204,
-     "landing ahead": 0.155,
-     "landing lead": 0.313,
-     "step time": 0.376,
-     "stance knee": 35.741,
-     "counter-swing": 0.881
+     "flight": null,
+     "double support": null,
+     "lean": null,
+     "landing ahead": null,
+     "landing lead": null,
+     "step time": null,
+     "stance knee": null,
+     "counter-swing": null
     },
     "c7e6e8fc": {
-     "flight": 0,
-     "double support": 0.38,
-     "lean": -7.724,
-     "landing ahead": 0.203,
-     "landing lead": 0.305,
-     "step time": 0.375,
-     "stance knee": 34.323,
-     "counter-swing": 0.857
+     "flight": null,
+     "double support": null,
+     "lean": null,
+     "landing ahead": null,
+     "landing lead": null,
+     "step time": null,
+     "stance knee": null,
+     "counter-swing": null
     },
     "a86817fe": {
-     "flight": 0.003,
-     "double support": 0.394,
-     "lean": -4.692,
-     "landing ahead": 0.196,
-     "landing lead": 0.3,
-     "step time": 0.375,
-     "stance knee": 39.664,
-     "counter-swing": 0.412
+     "flight": null,
+     "double support": null,
+     "lean": null,
+     "landing ahead": null,
+     "landing lead": null,
+     "step time": null,
+     "stance knee": null,
+     "counter-swing": null
     },
     "ba65e034": {
-     "flight": 0,
-     "double support": 0.334,
-     "lean": -5.988,
-     "landing ahead": 0.091,
-     "landing lead": 0.218,
-     "step time": 0.375,
-     "stance knee": 28.038,
-     "counter-swing": 0.382
+     "flight": null,
+     "double support": null,
+     "lean": null,
+     "landing ahead": null,
+     "landing lead": null,
+     "step time": null,
+     "stance knee": null,
+     "counter-swing": null
     },
     "60289e5c": {
-     "flight": 0.003,
-     "double support": 0.245,
-     "lean": 2.209,
-     "landing ahead": 0.113,
-     "landing lead": 0.263,
-     "step time": 0.402,
-     "stance knee": 24.156,
-     "counter-swing": 0.319
+     "flight": null,
+     "double support": null,
+     "lean": null,
+     "landing ahead": null,
+     "landing lead": null,
+     "step time": null,
+     "stance knee": null,
+     "counter-swing": null
     },
     "49f532f9": {
      "flight": 0,
@@ -242,13 +242,13 @@
     },
     "e051782f": {
      "flight": 0,
-     "double support": 0.253,
-     "lean": 5.673,
+     "double support": 0.261,
+     "lean": 5.669,
      "landing ahead": 0.271,
      "landing lead": 0.346,
-     "step time": 0.364,
-     "stance knee": 49.061,
-     "counter-swing": 0.7
+     "step time": 0.362,
+     "stance knee": 49.011,
+     "counter-swing": 0.69
     },
     "e9cf90d0": {
      "flight": 0.258,
@@ -391,64 +391,64 @@
      "counter-swing": 0.391
     },
     "f45ed6dd": {
-     "flight": 0.003,
-     "double support": 0.243,
-     "lean": 3.299,
-     "landing ahead": 0.136,
-     "landing lead": 0.259,
-     "step time": 0.38,
-     "stance knee": 32.051,
-     "counter-swing": 0.213
+     "flight": 0.063,
+     "double support": 0.563,
+     "lean": 1.772,
+     "landing ahead": null,
+     "landing lead": null,
+     "step time": null,
+     "stance knee": null,
+     "counter-swing": 0.714
     },
     "85b14ecb": {
-     "flight": 0,
-     "double support": 0.432,
-     "lean": -2.672,
-     "landing ahead": 0.183,
-     "landing lead": 0.375,
-     "step time": 0.439,
-     "stance knee": 37.354,
-     "counter-swing": 0.748
+     "flight": null,
+     "double support": null,
+     "lean": null,
+     "landing ahead": null,
+     "landing lead": null,
+     "step time": null,
+     "stance knee": null,
+     "counter-swing": null
     },
     "97b46961": {
-     "flight": 0,
-     "double support": 0.401,
-     "lean": -3.517,
-     "landing ahead": 0.161,
-     "landing lead": 0.263,
-     "step time": 0.375,
-     "stance knee": 39.022,
-     "counter-swing": 0.568
+     "flight": null,
+     "double support": null,
+     "lean": null,
+     "landing ahead": null,
+     "landing lead": null,
+     "step time": null,
+     "stance knee": null,
+     "counter-swing": null
     },
     "fb16a10d": {
-     "flight": 0,
-     "double support": 0.388,
-     "lean": -5.894,
-     "landing ahead": 0.202,
-     "landing lead": 0.309,
-     "step time": 0.436,
-     "stance knee": 37.883,
-     "counter-swing": 0.634
+     "flight": null,
+     "double support": null,
+     "lean": null,
+     "landing ahead": null,
+     "landing lead": null,
+     "step time": null,
+     "stance knee": null,
+     "counter-swing": null
     },
     "e10d4738": {
-     "flight": 0.003,
-     "double support": 0.311,
-     "lean": -5.79,
-     "landing ahead": 0.092,
-     "landing lead": 0.225,
-     "step time": 0.375,
-     "stance knee": 27.84,
-     "counter-swing": 0.69
+     "flight": null,
+     "double support": null,
+     "lean": null,
+     "landing ahead": null,
+     "landing lead": null,
+     "step time": null,
+     "stance knee": null,
+     "counter-swing": null
     },
     "f95f957f": {
-     "flight": 0,
-     "double support": 0.24,
-     "lean": 3.078,
-     "landing ahead": 0.122,
-     "landing lead": 0.276,
-     "step time": 0.4,
-     "stance knee": 23.956,
-     "counter-swing": 0.021
+     "flight": null,
+     "double support": null,
+     "lean": null,
+     "landing ahead": null,
+     "landing lead": null,
+     "step time": null,
+     "stance knee": null,
+     "counter-swing": null
     },
     "625e6d6f": {
      "flight": 0,
