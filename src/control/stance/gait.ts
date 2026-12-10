@@ -351,7 +351,7 @@ export function steadyGait(s: Stance, gait: GaitTuning, walk: readonly [number, 
     from[1] = walk[1];
     state.steady.held = 0;
   } else state.steady.held += dt;
-  if (gait.stepLength === undefined || gait.steadyAfter === undefined || (walk && state.steady.held >= gait.steadyAfter)) return gait;
+  if (gait.stepLength === undefined || gait.steadyAfter === undefined || (walk && state.steady.held > gait.steadyAfter)) return gait;
   let unsteady = UNSTEADY.get(gait);
   if (!unsteady) {
     const { stepLength: _, ...rest } = gait;

@@ -62,10 +62,10 @@ export interface GaitTuning {
    */
   readonly swingMost?: number;
   /**
-   * How long, s, the walk asked must have held within `steadyWithin` m/s of where it was, with the
+   * How long, s, the walk asked must have held, and longer, within `steadyWithin` m/s of where it was, with the
    * body going within `steadyWithin` of it, before its steps lengthen by `stepLength` (`steadyGait`):
    * a person steps short and quick while they adjust, and takes a full stride once the walk is
-   * steady. None, the steps lengthen at once.
+   * steady. 0, from the first tick it is; none, the steps lengthen at once.
    */
   readonly steadyAfter?: number;
   readonly steadyWithin?: number;

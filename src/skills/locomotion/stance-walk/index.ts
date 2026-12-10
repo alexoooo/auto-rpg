@@ -41,10 +41,11 @@ const QUICK_START_STEPS: GaitTuning = deepFreeze({ ...STANCE_GAIT, fallsToStart:
  * The strides' steps: the quick start's (`QUICK_START_STEPS`), lengthened as a person's are
  * (`GaitTuning.stepLength`) as soon as the body goes within 0.15 m/s of the walk asked
  * (`steadyAfter` 0, `steadyWithin`): a stance walk in range is footwork, short quick steps, and
- * once it travels steadily it takes a person's stride. Held to 0.75 s at
- * that pace, its steps read 0.41 s from landing to landing on its look's steady travel, under a
- * person's 0.45 to 0.85; at once, 0.45, its cell's value 0.21 worse, more of its walks still moving at
- * their trials' ends (14 of 32 against 11). Each swing takes 0.45 s at most (`swingMost`), as a person's: with
+ * once it travels steadily it takes a person's stride. Held to 0.75 s at that pace, its steps read
+ * 0.41 s from landing to landing on its look's steady travel, under a person's 0.45 to 0.85; from
+ * the tick it goes at the pace, 0.44, its cell's value 0.06 worse; lengthened whenever a walk is
+ * asked, 0.45, its cell's value 0.21 worse, more of its walks still moving at their trials' ends
+ * (14 of 32 against 11). Each swing takes 0.45 s at most (`swingMost`), as a person's: with
  * the leg's own swing as the longest (0.65 to 0.77 s), a walk asked 0.5 m/s ahead ran to 1.7 and
  * fell, and one asked 1.39 reached 0.71; at 0.45 s, none of 15 ways and paces fell and 1.39 reached
  * 0.96. Each foot is lifted 0.1 m at the swing's middle (`lift`), clear as a person's: lifted the
