@@ -2,7 +2,7 @@ import { sameResource, LEG_RESOURCE, LEGS } from "../../../skills/framework/acti
 import { NO_COVER } from "../../../skills/framework/intent.ts";
 import { orderedIntent } from "../../ordered.ts";
 import { legsReadiness } from "../../../skills/locomotion/shared/locomotion.ts";
-import { asking, blocked, READY, standing } from "./readiness.ts";
+import { asking, blocked, PLAIN_OPTION, READY, standing } from "./readiness.ts";
 import type { Option } from "../contract/option.ts";
 import type { Situation } from "../contract/situation.ts";
 import { threatened } from "../situation/reach-memory.ts";
@@ -53,7 +53,6 @@ const ORDERED: TermSources = Object.freeze({
  */
 export function followOrders(gaits: readonly GaitName[], walk: Pick<Walker, "obeying" | "kept">): Option {
   const UNORDERED = blocked("no orders to move, stand or face");
-  const claims = LEGS;
   /** The gait it goes by at `now`, and how fast that carries out the orders, m/s. */
   const by = (now: Situation): { readonly gait: GaitName | null; readonly speed: number } => {
     const named = now.orders?.gait;
@@ -63,11 +62,10 @@ export function followOrders(gaits: readonly GaitName[], walk: Pick<Walker, "obe
     return best;
   };
   return {
-    name: "follow orders", kind: "orders", claims, state: {},
+    ...PLAIN_OPTION, name: () => "follow orders", kind: "orders", state: {},
     entry: (now) => {
       const legs = legsReadiness(now.sight.view);
-      if (legs.kind !== "ready") return legs;
-      return ordered(now) ? READY : UNORDERED;
+      return { readiness: legs.kind !== "ready" ? legs : ordered(now) ? READY : UNORDERED, claims: LEGS };
     },
     // Firm orders to move or stand keep the legs: nothing of its own takes them over.
     status: (now) => now.orders?.firm && now.orders.move !== undefined && now.orders.foe === undefined ? "committed" : "yields",

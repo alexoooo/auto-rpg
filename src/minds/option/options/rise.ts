@@ -1,4 +1,4 @@
-import { refused, type TargetRef } from "../../../skills/framework/action.ts";
+import { refused, type Readiness, type TargetRef } from "../../../skills/framework/action.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { ConfigFor, PartLookup } from "../../../parts/lookup.ts";
 import { deepFreeze } from "../../../core/state.ts";
@@ -9,7 +9,7 @@ import { isWayUp, type TechniqueName, type TechniquePart } from "../../../skills
 import { edgeExpected } from "../../../skills/recovery/data/profiles.ts";
 import { anyBody, slotSkill, type KeysOf, type PartConfig } from "../../../parts/parts.ts";
 import { optionalChoice } from "../../../parts/fields.ts";
-import { WHOLE, asking, blocked, READY } from "./readiness.ts";
+import { WHOLE, asking, blocked, PLAIN_OPTION, READY } from "./readiness.ts";
 import type { Status, Option, Step } from "../contract/option.ts";
 import { brace } from "./rest.ts";
 import type { Situation } from "../contract/situation.ts";
@@ -129,7 +129,7 @@ function asks(now: Situation, memory: Asking, action: string, sides: (start: str
  * lying in a posture `toward` goes from.
  */
 function attempt(given: OptionContext, part: TechniquePart, skill: PartConfig, edges: readonly Edge[], toward: (from: Position, g: GroundReading | null) => Position | null,
-  way: (at: Situation, from: Position, to: Position) => Way | null, extra: { readonly reads?: Option["reads"] }): Option {
+  way: (at: Situation, from: Position, to: Position) => Way | null, reads: Option["reads"]): Option {
   const name = part.defaults.kind as string, memory: Asking = { id: null, start: part.starts[0]!, from: null }, record = given.record, sides = bindingSegments(part, given.spec, skill);
   const UNOFFERED = blocked(`${name} does not admit the body as it lies`);
   const fromOf = (g: GroundReading): Position => part.moving && edges.some((edge) => edge.from === g.raw) ? g.raw : g.position;
@@ -139,15 +139,17 @@ function attempt(given: OptionContext, part: TechniquePart, skill: PartConfig, e
     return null;
   };
   const note = (done: boolean): void => { if (memory.from !== null) record.note(name, memory.from, done); memory.from = null; };
+  /** Whether it can begin or go on now. */
+  const readiness = (now: Situation): Readiness => {
+    // Begun, it runs on until it ends, however the body is read.
+    if (memory.id !== null) return READY;
+    const g = now.ground;
+    if (!g) return UNOFFERED;
+    return g.settled && (part.moving || calm(now, g)) && toward(fromOf(g), g) !== null && beginningOf(now, g) !== null ? READY : UNOFFERED;
+  };
   return {
-    name, kind: "way up", claims: WHOLE, state: memory, ...extra,
-    entry(now) {
-      // Begun, it runs on until it ends, however the body is read.
-      if (memory.id !== null) return READY;
-      const g = now.ground;
-      if (!g) return UNOFFERED;
-      return g.settled && (part.moving || calm(now, g)) && toward(fromOf(g), g) !== null && beginningOf(now, g) !== null ? READY : UNOFFERED;
-    },
+    ...PLAIN_OPTION, name: () => name, kind: "way up", state: memory, reads,
+    entry: (now) => ({ readiness: readiness(now), claims: WHOLE }),
     status(now): Status {
       // Begun, it is asked at its first step.
       if (memory.id === null) return "committed";
@@ -203,7 +205,7 @@ function groundWay(given: OptionContext, skill: PartConfig, name: string, kind: 
 /** A way up's `attempt` of `part` over `edges`, priced by its profile on the body where one is measured, by its Mind's guess of a way up else (`groundWay`). */
 function wayUp(given: OptionContext, config: GroundConfig<string>, part: TechniquePart, edges: readonly Edge[]): Option {
   const { way, reads } = groundWay(given, skillOf(config), part.defaults.kind as string, "way");
-  return attempt(given, part, skillOf(config), edges, (from) => edges.find((edge) => edge.from === from)?.to ?? null, way, { reads });
+  return attempt(given, part, skillOf(config), edges, (from) => edges.find((edge) => edge.from === from)?.to ?? null, way, reads);
 }
 
 /**
@@ -265,7 +267,11 @@ interface FlattenConfig extends GroundConfig<"flattening"> { readonly already?: 
 /** The flatten groundKind makes, its config read as a flatten's. */
 const FLATTEN = groundKind("flattening", "Flatten", "flatten", null, (given, config: FlattenConfig, part) => {
   const { way, reads } = groundWay(given, skillOf(config), part.defaults.kind as string, "way"), lain = config.already === "not";
-  return [attempt(given, part, skillOf(config), [], (from, g) => { const lie = g?.lie ?? null; return lain && lie === from ? null : lie; }, way, { reads })];
+  const toward = (from: Position, g: GroundReading | null): Position | null => {
+    const lie = g?.lie ?? null;
+    return lain && lie === from ? null : lie;
+  };
+  return [attempt(given, part, skillOf(config), [], toward, way, reads)];
 });
 
 /**
@@ -291,8 +297,8 @@ export const REGAIN_OPTION = groundKind("regaining", "Regain", "regain", null, (
   const name = part.defaults.kind as string, record = given.record, { way, reads } = groundWay(given, skillOf(config), name, "regain");
   const memory = { id: null as number | null, start: part.starts[0]!,  from: null, regained: 0 }, sides = bindingSegments(part, given.spec, skillOf(config)), NOT_ON_FEET = blocked("not on its feet in a rise");
   return [{
-    name: "regain", kind: "regain", claims: WHOLE, state: memory, reads,
-    entry: (now) => { const g = now.ground; return g && onFeet(g) ? READY : NOT_ON_FEET; },
+    ...PLAIN_OPTION, name: () => "regain", kind: "regain", state: memory, reads,
+    entry: (now) => { const g = now.ground; return { readiness: g && onFeet(g) ? READY : NOT_ON_FEET, claims: WHOLE }; },
     status(now): Status {
       if (now.rising) return "yields";
       if (memory.id !== null) { record.note(name, now.posture, true); memory.id = null; }
@@ -319,8 +325,11 @@ export const REGAIN_OPTION = groundKind("regaining", "Regain", "regain", null, (
 export const LAND_OPTION = groundKind("landing", "Land", "land", null, (given, config, part) => {
   const name = part.defaults.kind as string, memory = { id: null as number | null, start: part.starts[0]!,  from: null }, sides = bindingSegments(part, given.spec, skillOf(config)), NOT_LANDING = blocked("not landing");
   return [{
-    name, kind: "land", claims: WHOLE, state: memory,
-    entry: (now) => { const g = now.ground; return g && !onFeet(g) && !g.settled && calm(now, g) ? READY : NOT_LANDING; },
+    ...PLAIN_OPTION, name: () => name, kind: "land", state: memory,
+    entry: (now) => {
+      const g = now.ground;
+      return { readiness: g && !onFeet(g) && !g.settled && calm(now, g) ? READY : NOT_LANDING, claims: WHOLE };
+    },
     status: () => "yields",
     model: (at) => at.ground ? downTerms(at, 1 / given.hz, UNMOVED, A_STEP) : null,
     begin() { memory.id = null; }, end() { memory.id = null; },
@@ -355,8 +364,11 @@ export const BRACE_TUMBLING_OPTION = groundKind("brace-tumbling", "Brace while t
     return begins;
   };
   return [{
-    name: "brace while tumbling", kind: "brace", claims: WHOLE, state: memory, reads,
-    entry: (now) => { const g = now.ground; return g && !onFeet(g) && (!calm(now, g) || g.settled && unready(now, g)) ? READY : NOT_MOVING; },
+    ...PLAIN_OPTION, name: () => "brace while tumbling", kind: "brace", state: memory, reads,
+    entry: (now) => {
+      const g = now.ground;
+      return { readiness: g && !onFeet(g) && (!calm(now, g) || g.settled && unready(now, g)) ? READY : NOT_MOVING, claims: WHOLE };
+    },
     status: () => "yields",
     model(at) {
       const g = at.ground;

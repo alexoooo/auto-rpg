@@ -449,7 +449,7 @@ test("a fallback recovery Option does not count its own transition as an ordinar
   assert.ok(option, "the fallback constructor must produce its transition Option");
   const ground = { settled: true, position: from, raw: from, side: "left", velocity: new Vector3(), spin: 0 };
   const now = { ground, sight: { view: { ground }, actions: { around: { heading: 0, placed: false, lower: 0, support: null, walk: null }, readiness: () => ({ kind: "ready" }) } } };
-  assert.deepEqual(option.entry(now), { kind: "ready" }, "a ready uncovered start must retain the fallback's own transition");
+  assert.deepEqual(option.entry(now, 0).readiness, { kind: "ready" }, "a ready uncovered start must retain the fallback's own transition");
   assert.deepEqual(waysUpIn(GAME.partLookup, spec, [fallback]), []);
   const ascent = { ...WAY_UP_OPTION, defaults: { kind: "fixture:ascent", skill: fallback.skill } };
   const catalog = catalogOf(() => ({ ...toolkitLists(), entrants: [{ name: "fixture", parts: [ascent], presets: {} }] }));

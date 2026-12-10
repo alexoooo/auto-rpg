@@ -19,7 +19,10 @@ const CHANCES_SUM = handSet({
 });
 
 /** An Option and target (0 where it has none), with its slot in each situation's model row, and what its model is asked there (`Option.model`): the same each time, so made once. */
-export interface Pair { readonly option: Option; readonly target: number; readonly slot: number; readonly ask: Readonly<{ target: number; until?: number }> }
+export interface Pair { readonly option: Option; readonly target: number; readonly slot: number; readonly ask: Ask }
+
+/** What an open Option's model is asked where it is priced as an instant (`Ask`): no time. */
+const INSTANT: Ask = Object.freeze({});
 
 /**
  * **What a leaf weighs** (`space`'s `leaf`): `whole`, where a line's last Option ends, every Option held or
@@ -85,10 +88,12 @@ export function space(root: Situation, { options, objective, obedience, horizon,
   const place = placing(exchange, carry, goes);
   // Each situation's features are fixed within this search and shared by all its Options.
   const damageAt = brings && remembered(brings);
-  const modelled = (option: Option, at: Situation, ask: Ask): Terms | null => {
-    const terms = option.model(at, ask);
-    return terms && (damageAt?.(at)?.(terms, option.open === true) ?? terms);
+  const modelled = (option: Option, at: Situation, target: number, ask: Ask): Terms | null => {
+    const terms = option.model(at, target, ask);
+    return terms && (damageAt?.(at)?.(terms, option.open) ?? terms);
   };
+  /** What a model that ends of itself is asked (`Ask`): priced to the horizon. */
+  const toHorizon: Ask = Object.freeze({ until: horizon });
   /** What life dealt, and taken, traded evenly over `span` s from `from` s on counts for, a share (`Objective.weigh`); 1 where the objective weighs none. */
   const dealtWeight = (from: number, span: number): number => objective.weigh ? objective.weigh("dealt", from, span, horizon) : 1;
   const takenWeight = (from: number, span: number): number => objective.weigh ? objective.weigh("taken", from, span, horizon) : 1;
@@ -100,12 +105,12 @@ export function space(root: Situation, { options, objective, obedience, horizon,
   const offsets = new Map<Option, number>(), descriptors: Pair[] = [], slots = new Map<Option["model"], number>();
   let width = 0;
   for (const option of options) if (!offsets.has(option)) {
-    const targets = Math.max(1, option.targets?.length ?? 0);
+    const targets = Math.max(1, option.targets.length);
     let first = slots.get(option.model);
     if (first === undefined) { slots.set(option.model, first = width); width += targets; }
     offsets.set(option, descriptors.length);
     for (let target = 0; target < targets; target++)
-      descriptors.push(Object.freeze({ option, target, slot: first + target, ask: Object.freeze(option.open ? { target } : { target, until: horizon }) }));
+      descriptors.push(Object.freeze({ option, target, slot: first + target, ask: option.open ? INSTANT : toHorizon }));
   }
   // A state's offers, all of them (`offered`) and those a held or an arrived leaf reads (`held`, `arrived`); and the states made from it (`children`).
   const models = new Map<Situation, (Terms | null | undefined)[]>(), offered = new Map<Situation, readonly Pair[]>(), children = new Map<Situation, Made[]>();
@@ -118,16 +123,16 @@ export function space(root: Situation, { options, objective, obedience, horizon,
     if (!row) models.set(at, row = new Array<Terms | null | undefined>(width));
     const { option, slot } = pair;
     let terms = row[slot];
-    if (terms === undefined) row[slot] = terms = modelled(option, at, pair.ask);
+    if (terms === undefined) row[slot] = terms = modelled(option, at, pair.target, pair.ask);
     return terms;
   };
   /** The Options on offer at `at`, at each of their targets, out of the pairs `asked` lets through. A pair it leaves out is not modelled. */
   const offeredOf = (at: Situation, asked: (pair: Pair) => boolean): Pair[] => {
     const found: Pair[] = [];
     for (const option of options) {
-      if (at === root && !option.targets && !onOffer(option, at)) continue;
+      if (at === root && option.targets.length === 0 && !onOffer(option, at, 0)) continue;
       const offset = offsets.get(option)!;
-      for (let target = 0; target < Math.max(1, option.targets?.length ?? 0); target++) {
+      for (let target = 0; target < Math.max(1, option.targets.length); target++) {
         const pair = descriptors[offset + target]!;
         if (asked(pair) && modelAt(pair, at)) found.push(pair);
       }
@@ -137,9 +142,9 @@ export function space(root: Situation, { options, objective, obedience, horizon,
   /** Every pair, for `offeredOf`. */
   const everyPair = (): boolean => true;
   /** Whether a pair is a walk to a site (`Option.sites`). */
-  const toSite = ({ option, target }: Pair): boolean => option.targets !== undefined && sites.has(option.targets[target]!);
+  const toSite = ({ option, target }: Pair): boolean => target < option.targets.length && sites.has(option.targets[target]!);
   /** The pairs a leaf reads where a walk has arrived (`arrivedReads`), and where it is held (`heldReads`). */
-  const arrivedReads = (pair: Pair): boolean => !toSite(pair), heldReads = (pair: Pair): boolean => pair.option.open === true;
+  const arrivedReads = (pair: Pair): boolean => !toSite(pair), heldReads = (pair: Pair): boolean => pair.option.open;
   /** The Options on offer at `at`, at each of their targets. */
   const pairsAt = (at: Situation): readonly Pair[] => {
     let pairs = offered.get(at);
@@ -174,7 +179,7 @@ export function space(root: Situation, { options, objective, obedience, horizon,
   };
   /** The model a line runs `pair` by from `at`, `seconds` s into the horizon: an open one's to the horizon. */
   const termsOf = (pair: Pair, at: Situation, seconds: number): Terms =>
-    (pair.option.open ? modelled(pair.option, at, { target: pair.target, until: Math.max(0, horizon - seconds) }) : modelAt(pair, at))!;
+    (pair.option.open ? modelled(pair.option, at, pair.target, { until: Math.max(0, horizon - seconds) }) : modelAt(pair, at))!;
   /**
    * **A step of a line** (`Step`): `pair` run from `at`, after a path that brought `from`, an open
    * one held to the horizon (`termsOf`), written into `out`.
@@ -183,10 +188,10 @@ export function space(root: Situation, { options, objective, obedience, horizon,
     const { dealt, taken, orders, seconds } = from, option = pair.option, terms = termsOf(pair, at, seconds), share = terms.duration > 0 ? Math.max(0, Math.min(1, (horizon - seconds) / terms.duration)) : 1;
     let chances = 0;
     for (let i = 0; i < terms.outcomes.length; i++) chances += terms.outcomes[i]!.chance;
-    if (Math.abs(chances - 1) > CHANCES_SUM) throw new Error(`${option.name}'s outcomes' chances sum to ${chances}`);
+    if (Math.abs(chances - 1) > CHANCES_SUM) throw new Error(`${option.name(pair.target)}'s outcomes' chances sum to ${chances}`);
     const after = seconds + share * terms.duration, counts = takenWeight(seconds, share * terms.duration), dealing = dealtWeight(seconds, share * terms.duration);
     out.terms = terms; out.dealt = dealt + dealing * share * terms.dealt; out.taken = taken + counts * share * terms.taken; out.orders = orders + share * terms.orders; out.seconds = after;
-    out.cut = after >= horizon || option.open === true;
+    out.cut = after >= horizon || option.open;
     return out;
   };
   /** A step of a line, made anew: what a tree's edge keeps, an open one held to the horizon. */

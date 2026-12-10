@@ -3,7 +3,7 @@ import { cos, sin } from "../../../core/math/real.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { coveringHand } from "./cover-hand.ts";
 import { STOPS } from "../predictions/by-hand.ts";
-import { blocked, READY, NOTHING } from "./readiness.ts";
+import { blocked, READY, NOTHING, PLAIN_OPTION } from "./readiness.ts";
 import type { Situation } from "../contract/situation.ts";
 import type { Option } from "../contract/option.ts";
 import type { Falling } from "../contract/predictors.ts";
@@ -56,16 +56,17 @@ export function covers(spec: BodySpec, hands: readonly string[], falls: Falling)
   const claims: Readonly<Record<Side, readonly Resource[]>> = { left: claimsOf("left"), right: claimsOf("right") };
   const sides = sidesWith(spec, "hand").filter((side) => hands.includes(pairedSegment("hand", side)));
   const option: Option = {
-    name: "cover", kind: "cover", state,
-    /** The guard, and the hand on the blow's side as the entry last read it. */
-    get claims() { return state.hand ? claims[state.hand] : GUARDING; },
+    ...PLAIN_OPTION, name: () => "cover", kind: "cover", state,
+    // It would hold the guard, and the hand on the blow's side where the blow has one.
     entry: (now) => {
       const side = handAt(now);
-      if (side === null || !sides.includes(side)) return OFF;
-      return now.sight.report.actions.some((action) => hasResource(action.holds, segmentResource(pairedSegment("hand", side)))) ? HELD : READY;
+      const held = side === null ? GUARDING : claims[side];
+      if (side === null || !sides.includes(side)) return { readiness: OFF, claims: held };
+      const busy = now.sight.report.actions.some((action) => hasResource(action.holds, segmentResource(pairedSegment("hand", side))));
+      return { readiness: busy ? HELD : READY, claims: held };
     },
     open: true, status: () => "yields", begin() {}, end() {},
-    model: (at, ask) => at.incoming ? holding(at, ask, falls, COVERED) : null,
+    model: (at, _target, ask) => at.incoming ? holding(at, ask, falls, COVERED) : null,
     step: (now) => {
       const hand = pairedSegment("hand", handAt(now)!);
       return { asked: { move: null, face: now.sight.report.legs.heading, actions: [], guard: { [hand]: now.incoming! } }, holds: NOTHING };

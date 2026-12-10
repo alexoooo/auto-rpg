@@ -1,19 +1,30 @@
+import type { Resource } from "../../../skills/framework/action.ts";
 import type { Offer } from "../../engagement.ts";
 import type { Option } from "./option.ts";
 import type { Situation } from "./situation.ts";
+
+/**
+ * **A choice running**: its Option, the target it runs at (0 where it has none), and what it
+ * holds, as its entry last answered (`Option.entry`).
+ */
+export interface Running {
+  readonly option: Option;
+  readonly target: number;
+  readonly claims: readonly Resource[];
+}
 
 /**
  * **What a chooser decided**: the set running, the first chosen first (empty with none), the
  * situation it runs at, and whether it decided afresh at that time, pricing its Options.
  */
 export interface Chosen {
-  readonly set: readonly Option[];
+  readonly set: readonly Running[];
   readonly at: Situation;
   readonly fresh: boolean;
 }
 
 /**
- * **A chooser**: of a body's Options, the set it runs, whose claims (`Option.claims`) do not
+ * **A chooser**: of a body's Options, the set it runs, whose claims (`Entry.claims`) do not
  * overlap. Its memory is in `state`, plain data.
  */
 export interface Chooser {
@@ -28,7 +39,7 @@ export interface Chooser {
   /** When it next decides afresh unasked, s of the world's clock (`Deciding.rethink`): at once before its first decision. */
   readonly next: number;
   /** The set running, as the last decision left it. */
-  readonly running: readonly Option[];
+  readonly running: readonly Running[];
   /** What it chose among at its last decision. */
   readonly offers: readonly Offer[];
 }

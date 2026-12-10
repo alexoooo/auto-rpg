@@ -10,8 +10,20 @@ export const NOTHING: readonly Resource[] = Object.freeze([]);
 /** All the resources as a claim: it overlaps every other (`overlaps`). */
 export const WHOLE: readonly Resource[] = Object.freeze([BODY_RESOURCE]);
 
-/** Whether `choice` is on offer now: its entry admits. */
-export const onOffer = (choice: Option, now: Situation): boolean => choice.entry(now).kind === "ready";
+/** Whether `choice` is on offer at `target` now: its entry admits. */
+export const onOffer = (choice: Option, now: Situation, target: number): boolean => choice.entry(now, target).readiness.kind === "ready";
+
+/** The targets of an Option with no choice of them (`Option.targets`): none. */
+const NO_TARGETS: readonly string[] = Object.freeze([]);
+
+/**
+ * **What an Option has where its kind has nothing to say** (`Option`): no choice of targets, not
+ * a rest Option, not open, never asked for firmly, no sites, no reads and no rate. A kind's
+ * Option begins with these and names after them what it has.
+ */
+export const PLAIN_OPTION: Pick<Option, "targets" | "rest" | "open" | "bound" | "sites" | "reads" | "rate"> = Object.freeze({
+  targets: NO_TARGETS, rest: false, open: false, bound: null, sites: null, reads: null, rate: null,
+});
 
 /**
  * **Whether the body stands at `at`**: not down, and borne by its feet with no rise of its own

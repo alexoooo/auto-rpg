@@ -272,7 +272,8 @@ export const RANKED_CHOOSER = deepFreeze<ChooserPart<RankedConfig>>({
   role: "chooser", label: "By rank", offered: false, fields: [], slots: [],
   defaults: { kind: "ranked" }, keys: { kind: true }, fits: anyBody, faults: () => [],
   make: ({ options, seed, rethink }) =>
-    chooser({ options, appraise: (option, i) => ({ name: option.name, kind: option.kind, worth: options.length - i, terms: null, moves: null, letGo: 0 }),
+    chooser({ options, appraise: (option, i, _now, target) =>
+      ({ name: option.name(target), kind: option.kind, worth: options.length - i, terms: null, moves: null, letGo: 0 }),
       deciding: { rethink, keep: 0 }, chance: { margin: 0, seed }, objective: null, holding: null, own: {} }),
 });
 

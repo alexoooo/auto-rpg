@@ -143,8 +143,11 @@ export class OptionMind extends CommandingMind<Intent> {
     };
     const chooser = parts.chooser;
     this.engagement = {
-      get phase() { return chooser.running[0]?.name ?? "hold"; },
-      get kind() { return chooser.running[0]?.kind ?? "hold"; },
+      get phase() {
+        const first = chooser.running[0];
+        return first ? first.option.name(first.target) : "hold";
+      },
+      get kind() { return chooser.running[0]?.option.kind ?? "hold"; },
       get offers() { return chooser.offers; },
       get foe() { return state.said.foe; },
       get details() { return state.said.details; },
@@ -183,7 +186,7 @@ export class OptionMind extends CommandingMind<Intent> {
     if (chosen.fresh) said.prospects = this.prospectsAt(read, priced);
     this.reader.keep(chosen.at);
     // Each chosen Option's step, made one intent: the walk and facing of the one that claims the legs, else no walk, facing as the Mind faces.
-    const intent = intentOfSet(chosen.set.map((option) => ({ claims: option.claims, ...option.step(chosen.at, dt) })),
+    const intent = intentOfSet(chosen.set.map((run) => ({ claims: run.claims, ...run.option.step(chosen.at, dt) })),
       () => ({ move: null, face: this.facing(chosen.at) }));
     this.report(chosen.at);
     return intent;

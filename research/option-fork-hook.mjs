@@ -18,7 +18,7 @@
  * - `force(index, target)`: take that Option at that target first instead. It is taken only where
  *   the selection priced it at this decision, its claims are free, the target is one the
  *   selection would price it at (`Deciding.keep`) and it is on offer and priced there; it says
- *   whether it was. Refused, it leaves the decision and the Option's aim as the game's.
+ *   whether it was. Refused, it leaves the decision as the game's.
  *
  * And once that decision has made its set, the set is handed to `globalThis.__optionSet`: `side`,
  * `time`, `now` and `running`, each choice that runs from then on, the same three, whether it ran on
@@ -28,7 +28,7 @@
  *
  * And as a decision afresh ends a running choice that is over or out of its entry, before it ends
  * it, that is handed to `globalThis.__optionEnded`: `side`, `time`, the choice's place and target,
- * and what it says of itself there, aimed as it ran: its status and its entry (`Readiness`).
+ * and what it says of itself there, at the target it ran at: its status and its entry (`Readiness`).
  *
  * An Option is named by its place in the Mind's Options and its target, as the warm start keys it
  * (`warmStart`, `tree-search.ts`). A chance draw the selection makes is still made, so a forced
@@ -53,26 +53,22 @@ const BRANCHED = `      const best = stream ? order.find(free) : undefined;
         for (const k of order) if (!free(k)) values[k] = -Infinity;
         drawnFirst = drawn(values, values[best]! - chance.margin, best, stream.next);
       }
-      const keyOf = (i) => [i, Math.max(0, aimed[i]), choices[i].name], pick = drawnFirst ?? order.find(free);
+      const keyOf = (i) => [i, Math.max(0, aimed[i]), choices[i].name(Math.max(0, aimed[i]))], pick = drawnFirst ?? order.find(free);
       globalThis.__optionDecision?.({ side: now.sight.view.senses.side, time: now.time, now, choice: (i) => choices[i], offered: order.filter(free).map(keyOf),
-        worths: order.filter(free).map((k) => values[k]), overlaps: (i, j) => overlaps(choices[i].claims, choices[j].claims),
+        worths: order.filter(free).map((k) => values[k]), overlaps: (i, j) => overlaps(records[i].claims, records[j].claims),
         valueAt: (i, k) => {
-          const choice = choices[i], targets = choice?.targets?.length ?? 0;
+          const choice = choices[i], targets = choice?.targets.length ?? 0;
           if (!choice) return null;
-          if (targets) choice.aim(k);
-          const offer = onOffer(choice, at) ? appraise(choice, i, at, k) : null;
-          if (targets) choice.aim(Math.max(0, aimed[i]));
+          const offer = offered(i, at, k) ? appraise(choice, i, at, k, records[i].claims) : null;
           return offer ? offer.worth + (state.running.includes(i) && (!targets || k === state.aims[i]) ? offer.letGo : 0) : null;
         },
         pick: pick === undefined ? null : keyOf(pick), running: state.running.map((i) => [i, Math.max(0, state.aims[i]), choices[i].status(now), choices[i].open === true, state.since[i], choices[i].kind]), force: (i, k) => {
-          const choice = choices[i], targets = choice?.targets?.length ?? 0;
+          const choice = choices[i], targets = choice?.targets.length ?? 0;
           if (!choice || !order.includes(i) || !free(i) || !(Number.isInteger(k) && k >= 0 && k < Math.max(1, targets))) return false;
           // Within the keep of a running choice's target, priced there alone where it has it on offer (\`Deciding.keep\`).
-          const kept = targets ? keptTarget(choice, now.time) : -1;
+          const kept = targets ? keptTarget(i, at) : -1;
           if (kept >= 0 && aimed[i] === kept && k !== kept) return false;
-          if (targets) choice.aim(k);
-          if (onOffer(choice, at) && appraise(choice, i, at, k)) { aimed[i] = targets ? k : -1; forced = i; return true; }
-          if (targets) choice.aim(aimed[i]);
+          if (offered(i, at, k) && appraise(choice, i, at, k, records[i].claims)) { aimed[i] = targets ? k : -1; forced = i; return true; }
           return false;
         } });
       if ((forced ?? drawnFirst) !== undefined) take(forced ?? drawnFirst);
@@ -84,17 +80,17 @@ const SET = `      state.running = [...chosen];
 
 /** The same, handed to `__optionSet` once made, before it replaces the set that ran. */
 const SET_TOLD = `      globalThis.__optionSet?.({ side: now.sight.view.senses.side, time: now.time, now,
-        running: chosen.map((i) => [i, Math.max(0, state.aims[i]), choices[i].name, state.running.includes(i), choices[i].kind]) });
+        running: chosen.map((i) => [i, Math.max(0, state.aims[i]), choices[i].name(Math.max(0, state.aims[i])), state.running.includes(i), choices[i].kind]) });
       state.running = [...chosen];
 `;
 
 /** Where a decision afresh ends the running choices that are over or out of their entries. */
-const ENDS = `      if (over) state.running = state.running.filter((i) => { const choice = choices[i]!, ended = done(choice, now); if (ended) choice.end(); return !ended; });
+const ENDS = `      if (over) state.running = state.running.filter((i) => { const choice = choices[i]!, ended = done(i, now); if (ended) choice.end(); return !ended; });
 `;
 
 /** The same, each handed to `__optionEnded` before it is ended. */
-const ENDS_TOLD = `      if (over) state.running = state.running.filter((i) => { const choice = choices[i]!, ended = done(choice, now);
-        if (ended) { globalThis.__optionEnded?.({ side: now.sight.view.senses.side, time: now.time, index: i, target: Math.max(0, state.aims[i]), status: choice.status(now), entry: choice.entry(now) }); choice.end(); }
+const ENDS_TOLD = `      if (over) state.running = state.running.filter((i) => { const choice = choices[i]!, ended = done(i, now);
+        if (ended) { globalThis.__optionEnded?.({ side: now.sight.view.senses.side, time: now.time, index: i, target: Math.max(0, state.aims[i]), status: choice.status(now), entry: choice.entry(now, Math.max(0, state.aims[i])).readiness }); choice.end(); }
         return !ended; });
 `;
 

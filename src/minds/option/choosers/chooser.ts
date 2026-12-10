@@ -76,7 +76,7 @@ export function searching(make: (now: Situation) => Lines): Appraise {
       range += outcome.chance * end.range; down += outcome.chance * (end.down ? 1 : 0);
     }
     const letGo = terms.letGo ? Math.max(0, terms.letGo.taken - threatened(now, terms.letGo.seconds)) : 0;
-    return { name: option.name, kind: option.kind, worth, terms: { open: option.open === true, duration: terms.duration, dealt: terms.dealt, taken: terms.taken, orders: terms.orders, exit: { range, down }, from },
+    return { name: option.name(target), kind: option.kind, worth, terms: { open: option.open, duration: terms.duration, dealt: terms.dealt, taken: terms.taken, orders: terms.orders, exit: { range, down }, from },
       moves: worth - (terms.dealt - terms.taken), letGo };
   };
 }

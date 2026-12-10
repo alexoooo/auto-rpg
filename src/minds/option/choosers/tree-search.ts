@@ -167,8 +167,8 @@ export function treeSearch(root: Situation, searched: Searched & { readonly runs
   /** Each of `edges`' chance at `node` (`TreeEdge.chance`): the prior's where it reads the state, else each alike. */
   const chancesOf = (node: TreeNode, edges: TreeEdge[]): void => {
     const offered: Offered[] = [];
-    if (prior && edges.length > 1) for (const pair of at.pairsAt(node.at)) { const terms = at.modelAt(pair, node.at); if (terms) offered.push(offeredOf(pair.option.kind, pair.option.open === true, terms)); }
-    const chances = prior && edges.length > 1 ? prior(node.at, node.at.grace ?? grace, offered, edges.map(({ pair, step }) => ({ open: pair.option.open === true,
+    if (prior && edges.length > 1) for (const pair of at.pairsAt(node.at)) { const terms = at.modelAt(pair, node.at); if (terms) offered.push(offeredOf(pair.option.kind, pair.option.open, terms)); }
+    const chances = prior && edges.length > 1 ? prior(node.at, node.at.grace ?? grace, offered, edges.map(({ pair, step }) => ({ open: pair.option.open,
       seconds: step.terms.duration, dealt: step.terms.dealt, taken: step.terms.taken, price: at.price(step, node.at),
       where: step.terms.outcomes.reduce((a, b) => b.chance > a.chance ? b : a).leaves.where ?? null }))) : null;
     for (let i = 0; i < edges.length; i++) edges[i]!.chance = chances ? chances[i]! : 1 / edges.length;

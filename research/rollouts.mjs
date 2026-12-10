@@ -278,7 +278,7 @@ export async function rollout({ recipe, tape = [], from, branch = [], steps, nud
         const own = searches[0]?.root.time === decision.time ? searches[0] : null;
         if (own) {
           const pair = own.space.pairAt(choice, target);
-          predicted = { kind: choice.kind, open, ...termsOf(open ? choice.model(own.root, { target, until: measure.until }) : own.space.modelAt(pair, own.root)),
+          predicted = { kind: choice.kind, open, ...termsOf(open ? choice.model(own.root, target, { until: measure.until }) : own.space.modelAt(pair, own.root)),
             searched: termsOf(own.space.termsOf(pair, own.root, 0)), reading: rootReading(own.root, own.space) };
         }
       };

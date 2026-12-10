@@ -70,7 +70,7 @@ function predictedLeaf(value: ValuePredictor, weighing: Weighing): Leaf {
       let followed = byLeft.get(left);
       if (followed === undefined) {
         const offered: Offered[] = [];
-        for (const pair of search.pairsAt(at)) { const terms = search.modelAt(pair, at); if (terms) offered.push(offeredOf(pair.option.kind, pair.option.open === true, terms)); }
+        for (const pair of search.pairsAt(at)) { const terms = search.modelAt(pair, at); if (terms) offered.push(offeredOf(pair.option.kind, pair.option.open, terms)); }
         byLeft.set(left, followed = read(at, at.grace ?? grace, offered, left));
       }
       return followed;

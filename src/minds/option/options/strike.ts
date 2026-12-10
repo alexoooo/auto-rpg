@@ -12,7 +12,7 @@ import type { ActOutcomes } from "../../../skills/framework/outcomes.ts";
 import { standIn } from "../predictions/by-hand.ts";
 import type { OptionContext, Walker } from "../contract/context.ts";
 import type { Falling, GuessedStrike, Guesses } from "../contract/predictors.ts";
-import { asking, blocked, READY, standing } from "./readiness.ts";
+import { asking, blocked, NOTHING, PLAIN_OPTION, READY, standing } from "./readiness.ts";
 import { exitOutcomes, PRESSED } from "./outcomes.ts";
 import type { Asked, Option, Site } from "../contract/option.ts";
 import type { Situation } from "../contract/situation.ts";
@@ -62,7 +62,7 @@ export const strikeMeasure = ({ spec, outcomes, hz, rate = hz, delay, falls }: P
  * cell of its profile takes at the focus's phase from any start (`ProfileReading.peak`) where its
  * model reads its profile now, else its guess's (`Guesses.strike`), 0 with neither.
  */
-type StrikeOption = Option & Required<Pick<Option, "reads" | "rate" | "sites">>;
+type StrikeOption = Option & { readonly [K in "reads" | "rate" | "sites"]: NonNullable<Option[K]> };
 
 /**
  * **A strike's site as last read with the body up**, for the focus `focus` standing at `foe` (x, z):
@@ -237,20 +237,27 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
   const UNFIT = blocked("no focus to strike"), UNAIMED = blocked("the focus has none of its regions"), UNREADY = blocked("no limb in its entry");
   /** Whether the focus and its blow under way leave it a target to strike. */
   const unfit = (now: Situation): boolean => !now.focus || state.target !== null && state.target.body !== now.focus.id;
-  /**
-   * What it claims (`Option.claims`), as its entry last read it: what its blow needs with the limb it strikes with. A reading,
-   * not memory: every entry reads it again, and the list is the actions' own, which a load writing into `state` would overwrite.
-   */
-  const claimed = { claims: Object.freeze([]) as readonly Resource[] };
-  const claim = (now: Situation, limb: string | undefined): void => { if (limb !== undefined) claimed.claims = now.sight.actions.needs(action.name, limb); };
-  const entry = (now: Situation): Readiness => {
-    const running = live(now);
-    if (running) { claim(now, running.effector); return READY; }
+  /** Whether it can begin or go on now (`Entry.readiness`). */
+  const readinessAt = (now: Situation): Readiness => {
+    if (live(now)) return READY;
     if (unfit(now)) return UNFIT;
-    const { target, ready, placed } = offer(now);
-    if (target === null) return UNAIMED;
-    claim(now, ready?.limb ?? placed?.limb);
-    return ready?.readiness ?? UNREADY;
+    const { target, ready } = offer(now);
+    return target === null ? UNAIMED : ready?.readiness ?? UNREADY;
+  };
+  /**
+   * The limb it strikes with now: its blow under way's; else the first ready, else the first with
+   * a window to walk to; else its first, where it has a limb at all.
+   */
+  const limbAt = (now: Situation): string | undefined => {
+    const running = live(now);
+    if (running) return running.effector;
+    const offered = unfit(now) ? null : offer(now);
+    return offered?.ready?.limb ?? offered?.placed?.limb ?? action.effectors[0];
+  };
+  /** What it would hold now (`Entry.claims`): what its blow needs with the limb it strikes with (`limbAt`), the actions' own list. */
+  const claimsAt = (now: Situation): readonly Resource[] => {
+    const limb = limbAt(now);
+    return limb === undefined ? NOTHING : now.sight.actions.needs(action.name, limb);
   };
   /** Whether firm orders at the focus ask for it at `now` (`Option.bound`). */
   const bound = (now: Situation): boolean => {
@@ -345,8 +352,9 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
       && kept.spot.x === where.x && kept.spot.z === where.z && kept.spot.face === where.face);
   };
   return {
-    name, kind: "strike", get claims() { return claimed.claims; }, state,
-    entry, bound,
+    ...PLAIN_OPTION, name: () => name, kind: "strike", state,
+    entry: (now) => ({ readiness: readinessAt(now), claims: claimsAt(now) }),
+    bound,
     status: (now) => { if (state.over) return "over"; const phase = live(now)?.phase; return phase === "release" ? "exit" : phase === "commit" ? "committed" : "yields"; },
     sites,
     begin(now) { state.target = targetOf(now); state.id = null; state.since = now.time; state.over = false; state.began = null; state.place = null; },
@@ -358,7 +366,7 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
     model(at) {
       if (!at.focus || !standing(at)) return null;
       const where = at.where, centre = at.sight.view.stance.centre;
-      if (where.x === centre.x && where.z === centre.z) return entry(at).kind === "ready" ? priceOf(at, placeOf(at)) : null;
+      if (where.x === centre.x && where.z === centre.z) return readinessAt(at).kind === "ready" ? priceOf(at, placeOf(at)) : null;
       const site = atSite(at);
       if (site) return priceOf(at, site.place);
       const window = windowAny(at);

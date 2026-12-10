@@ -64,7 +64,7 @@ async function collect(mindPath, protocol, from, to, out) {
       const f = root.focus, v = root.velocity ?? { x: 0, z: 0 };
       rows.push({ s: f.side === "left" ? "right" : "left", t: r3(duel.clock), w: [r3(root.where.x), r3(root.where.z)], v: [r3(v.x), r3(v.z)],
         c: [r3(f.centre.x), r3(f.centre.z)], fv: [r3(f.velocity.x), r3(f.velocity.z)], ch: endOf(root, chosen.step.terms), st: endOf(root, step.step.terms),
-        o: chosen.pair.option.name, k: chosen.pair.option.kind, g: chosen.pair.target });
+        o: chosen.pair.option.name(chosen.pair.target), k: chosen.pair.option.kind, g: chosen.pair.target });
     };
     const played = await playCase(world, cases.seconds, (built) => {
       duel = built.duel; const reader = cases.read(built, cases.conditions[n]);

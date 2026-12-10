@@ -79,12 +79,10 @@ export interface Terms {
 }
 
 /**
- * **What an Option is asked to price** besides the state: the target it runs at, by its place in
- * its `targets` (its first unless given), so a search prices each without aiming it (`Option.aim`);
- * and the chooser's horizon in seconds. An Option that runs as long as it is held (`Option.open`)
- * is priced over that time (as an instant unless given); a finite walk uses it to bound sampling.
+ * **What an Option is asked to price** besides the state and the target: the chooser's horizon in
+ * seconds. An Option that runs as long as it is held (`Option.open`) is priced over that time (as
+ * an instant unless given); a finite walk uses it to bound sampling.
  */
 export interface Ask {
-  readonly target?: number;
   readonly until?: number;
 }

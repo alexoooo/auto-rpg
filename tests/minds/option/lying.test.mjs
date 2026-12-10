@@ -22,10 +22,10 @@ test("lying retains an opportunity cost against a foe with no modelled hand atta
     focus: { spec: foe, centre: new Vector3(0, 0.3, away), velocity: new Vector3(), segments: new Map(), down: false, time: 0 },
     sight: { view: { down, ground: down ? { position: "back" } : null, head: new Vector3(0, down ? 0.2 : 1.7, 0), stance: { centre: new Vector3(), velocity: new Vector3() },
       senses: { life: 1 }, time: 0.15 }, report: { legs: {}, ledger: [], actions: [] } } });
-  const lying = at(true, 1), lies = (seconds) => brace(null, CLINCHED).model(lying, { until: seconds }).taken;
+  const lying = at(true, 1), lies = (seconds) => brace(null, CLINCHED).model(lying, 0, { until: seconds }).taken;
   assert.equal(lying.posture, "back", "the fixture lies on its back");
   assert.ok(lies(2) > 0, "losing the ability to attack must still make lying down costly");
   assert.ok(lies(4) > lies(2), "lying longer loses more opportunity");
-  const standing = hold({}, CLINCHED).model(at(false, 10), { until: 2 });
+  const standing = hold({}, CLINCHED).model(at(false, 10), 0, { until: 2 });
   assert.ok(standing !== null && lies(2) > standing.taken, `lying 2 s costs more than standing as long out of reach: ${lies(2)} against ${standing?.taken}`);
 });

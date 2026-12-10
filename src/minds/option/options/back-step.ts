@@ -6,10 +6,10 @@ import { legsReadiness } from "../../../skills/locomotion/shared/locomotion.ts";
 import { gaitStance } from "../../../skills/locomotion/move/gaits.ts";
 import { BACK_STEP_GAIT, BACK_STEP_SECONDS, SWAYS_FROM } from "../../../skills/locomotion/back-step/index.ts";
 import type { Status, Option } from "../contract/option.ts";
-import { blocked, READY, standing } from "./readiness.ts";
+import { blocked, PLAIN_OPTION, READY, standing } from "./readiness.ts";
 import { exitOutcomes, NO_BLOW, STILL, takenFrom } from "./outcomes.ts";
 import type { Situation } from "../contract/situation.ts";
-import { LEGS } from "../../../skills/framework/action.ts";
+import { LEGS, type Readiness } from "../../../skills/framework/action.ts";
 import { startOf } from "../situation/start.ts";
 import type { Outcome, Terms, TermSources } from "../contract/terms.ts";
 import type { FoePhase } from "../../../skills/perception/threat.ts";
@@ -67,16 +67,18 @@ export function backStepping({ spec, outcomes, walk, hz, rate, delay, falls }: P
    */
   const fromOf = remembered((source: Source): TermSources => Object.freeze({ duration: source, dealt: NO_BLOW, taken: takenFrom(source), leaves: source }));
   const NO_FOE = blocked("no foe within the back step's measured range"), CARRIAGE = blocked("not standing in the back step's carriage");
+  /** Whether it can begin or go on now. */
+  const readiness = (now: Situation): Readiness => {
+    const legs = legsReadiness(now.sight.view);
+    if (legs.kind !== "ready") return legs;
+    // Begun, it goes on wherever the sway takes the two.
+    if (state.since !== null) return READY;
+    if (!standing(now) || now.stances.own !== carriage) return CARRIAGE;
+    return expected(now) ? READY : NO_FOE;
+  };
   return [{
-    name: "back step", kind: "back step", state, claims: LEGS,
-    entry: (now) => {
-      const legs = legsReadiness(now.sight.view);
-      if (legs.kind !== "ready") return legs;
-      // Begun, it goes on wherever the sway takes the two.
-      if (state.since !== null) return READY;
-      if (!standing(now) || now.stances.own !== carriage) return CARRIAGE;
-      return expected(now) ? READY : NO_FOE;
-    },
+    ...PLAIN_OPTION, name: () => "back step", kind: "back step", state,
+    entry: (now) => ({ readiness: readiness(now), claims: LEGS }),
     status: (now): Status => state.since === null || now.time < state.since + BACK_STEP_SECONDS.swayed ? "committed" : now.time < state.since + BACK_STEP_SECONDS.held ? "yields" : "over",
     begin(now) { state.since = now.time; },
     end() { state.since = null; },

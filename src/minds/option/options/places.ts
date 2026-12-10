@@ -9,7 +9,7 @@ import { PROFILE_SPANS } from "../../../skills/framework/profile/nearest.ts";
 import { startVelocity } from "../../../skills/framework/profile/numbers.ts";
 import { type StanceNumbers } from "../../../skills/framework/profile/profile.ts";
 import { legsReadiness } from "../../../skills/locomotion/shared/locomotion.ts";
-import { blocked, READY, standing, still } from "./readiness.ts";
+import { blocked, PLAIN_OPTION, READY, standing, still } from "./readiness.ts";
 import type { Option, Sites, Status } from "../contract/option.ts";
 import type { Situation } from "../contract/situation.ts";
 import { LEGS } from "../../../skills/framework/action.ts";
@@ -143,8 +143,8 @@ const awayAt = (sites: Sites["all"]) => (at: Situation, k: number): Spot | null 
  */
 export function walkModel(gait: GaitOf, { all: sites }: Sites, walk: Walker, spec: BodySpec, falls: Falling): Option["model"] {
   const stance = gaitStance(gait.legs as { readonly kind: string; readonly variation?: string }, spec), away = awayAt(sites);
-  return (at, ask) => {
-    const spot = standing(at) ? away(at, ask.target ?? 0) : null;
+  return (at, target) => {
+    const spot = standing(at) ? away(at, target) : null;
     return spot ? walkTerms(at, spot, gait, walk, falls, stance) : null;
   };
 }
@@ -170,16 +170,16 @@ const NOWHERE = blocked("no site to walk to"), THERE = blocked("at its site"), N
 export function walkBy(gait: GaitOf, { all: sites, names }: Sites, walk: Walker, model: Option["model"], stopping = false): Option {
   const state = { at: 0 }, label = keyOf(gait.label), away = awayAt(sites);
   return {
-    get name() { return `${label} to ${names[state.at] ?? "nowhere"}`; },
-    kind: "walk", claims: LEGS, state, targets: names,
-    aim(index) { state.at = index; },
-    entry: (now) => {
+    ...PLAIN_OPTION, kind: "walk", state, targets: names,
+    name: (target) => `${label} to ${names[target] ?? "nowhere"}`,
+    entry: (now, target) => {
       const legs = legsReadiness(now.sight.view);
-      return legs.kind !== "ready" ? legs : !(walk.pace(now, gait.name) > 0) ? NO_PACE
-        : away(now, state.at) ? READY : sites[state.at]?.spot(now) ? THERE : NOWHERE;
+      const readiness = legs.kind !== "ready" ? legs : !(walk.pace(now, gait.name) > 0) ? NO_PACE
+        : away(now, target) ? READY : sites[target]?.spot(now) ? THERE : NOWHERE;
+      return { readiness, claims: LEGS };
     },
     status: (now): Status => away(now, state.at) ? "yields" : "over",
-    begin() {},
+    begin(_now, target) { state.at = target; },
     end() {},
     model,
     step: (now) => {

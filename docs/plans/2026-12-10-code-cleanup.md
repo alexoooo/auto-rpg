@@ -695,7 +695,7 @@ this stage does not merge them. It takes out what is copied and makes each one r
   are given a spec and no host, and each is asked on its own. The `optionsOf` of
   `options/kinds.ts` is now `makeOptions`; the one in `assembly/config.ts` keeps its name, which
   the research scripts and the evaluations import.
-- [ ] **4.3 An Option's target is an argument** (`contract/option.ts`). `aim(index)` moves a
+- [x] **4.3 An Option's target is an argument** (`contract/option.ts`). `aim(index)` moves a
   cursor that changes what `name`, `entry` and `status` answer, and `claims` is a getter over a
   value `entry` wrote. `entry`, `status`, `begin` and `model` take the target; `entry` answers
   with its claims; `aim` and the cursor go:
@@ -726,6 +726,24 @@ this stage does not merge them. It takes out what is copied and makes each one r
   with the cursor. *Read first*: what the second `appraiseAt` of `select-set.ts` rebuilds when
   another foe's situation wins; it stays where it does more than aim. Checks add `--relay 127`
   and the inventory.
+
+  *Landed.* An Option with no choice of target has no targets, not one, and is asked and run at
+  target 0. The selection keeps a target (`aims`, `since`, the keep, the same-place cost) only for a
+  choice that has a choice of them, and the learned chooser prices a target by its name, so one
+  unnamed target would have changed what both read. `status` and `step` take no target: an Option
+  runs at the target `begin` last told it, and `begin` is called again when a running choice is
+  chosen at another target. A walk's saved `at` is therefore the target it runs at, where it was the
+  target last priced: the fingerprint names 55 cases reshaped, and two bouts' saved states compared
+  path by path differ in walks' `at` and nowhere else. What a choice claims is kept by the selection
+  for one decision, as its entry answers (`Running.claims`), and `Appraise` is handed it. Nothing of
+  it is kept between decisions: where the kept target needs a choice's claims before the choice is
+  priced, its entry is asked there (a relay every 127 steps differed in 35 fights until it was). A
+  walk whose Mind names no site is asked its entry at a search's root, as any Option with no targets
+  is; it was never on offer either way. The second `appraiseAt` prices every offer, value and order
+  again at the situation that won, so it stays. `research/option-fork-hook.mjs` and
+  `research/minds/chooser-sample.mjs` rewrite the selection's source by its text: their anchors and
+  what they put in were mended by reading, with `rollouts.mjs`, `minds/record-worker.mjs` and
+  `minds/foe-placement.mjs`, and none of the five was run.
 - [ ] **4.4 A situation is a class** (`situation/percepts.ts`, `reader.ts`, `imagined.ts`). A
   percept's getter is defined on an object made by `Object.create(base)` and cast to
   `Situation`, through one shared mutable descriptor. `Situation` becomes a class with a lazy
