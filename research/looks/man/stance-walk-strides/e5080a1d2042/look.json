@@ -28,17 +28,17 @@
   {
    "name": "flight",
    "says": "the share of its travel with no foot on the ground",
-   "value": 0.029,
+   "value": 0.006,
    "within": [
     0,
     0.02
    ],
-   "met": false
+   "met": true
   },
   {
    "name": "double support",
    "says": "the share of its travel on both feet",
-   "value": 0.214,
+   "value": 0.235,
    "within": [
     0.08,
     0.4
@@ -48,7 +48,7 @@
   {
    "name": "lean",
    "says": "the trunk's lean forward, deg",
-   "value": 5.125,
+   "value": 5.052,
    "within": [
     -5,
     10
@@ -58,7 +58,7 @@
   {
    "name": "landing ahead",
    "says": "how far ahead of its centre of mass a sole's middle lands, m",
-   "value": 0.205,
+   "value": 0.204,
    "within": [
     0.05,
     0.45
@@ -68,7 +68,7 @@
   {
    "name": "stance knee",
    "says": "the most the knee bends on a foot's stance, deg",
-   "value": 29.468,
+   "value": 27.545,
    "within": [
     5,
     30
@@ -78,7 +78,7 @@
   {
    "name": "counter-swing",
    "says": "how its hands swing against the opposite feet, 1 opposite them",
-   "value": 0.431,
+   "value": 0.385,
    "within": [
     0.2,
     1
@@ -88,7 +88,7 @@
   {
    "name": "step time",
    "says": "the time from one foot's landing to the next, s",
-   "value": 0.443,
+   "value": 0.449,
    "within": [
     0.45,
     0.85
@@ -251,14 +251,14 @@
      "counter-swing": 0.69
     },
     "e9cf90d0": {
-     "flight": 0.258,
-     "double support": 0.005,
-     "lean": 5.854,
-     "landing ahead": 0.207,
-     "landing lead": 0.241,
-     "step time": 0.4,
-     "stance knee": 44.854,
-     "counter-swing": 0.901
+     "flight": null,
+     "double support": null,
+     "lean": null,
+     "landing ahead": null,
+     "landing lead": null,
+     "step time": null,
+     "stance knee": null,
+     "counter-swing": null
     },
     "0d157604": {
      "flight": null,
