@@ -11,7 +11,8 @@ type Rows = readonly (readonly number[])[];
 
 /** Solve `A x = y` by elimination with partial pivoting; `A` and `y` are left as they were. */
 export function solveLinear(A: Rows, y: readonly number[]): number[] {
-  const n = y.length, M = A.map((row, i) => [...row, y[i]!]);
+  const n = y.length;
+  const M = A.map((row, i) => [...row, y[i]!]);
   for (let c = 0; c < n; c++) {
     let p = c;
     for (let r = c + 1; r < n; r++) if (Math.abs(M[r]![c]!) > Math.abs(M[p]![c]!)) p = r;
