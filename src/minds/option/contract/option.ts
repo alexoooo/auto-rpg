@@ -83,7 +83,9 @@ export interface Option {
    * What its model reads for the body and its focus now, and where each reading comes from
    * (`Read`): its measured profile, saying whose rows they are and what has changed since they
    * were measured; else its Mind's guess, saying why nothing measured reads. It says what its lookups find, not whether a trial of its profile
-   * reads at one state. Absent where it reads no profile.
+   * reads at one state. It finds them by the focus's body, the posture the focus is in and how late
+   * the senses show it, and by nothing else of `now`: its Mind asks again only when one of those
+   * changes. Absent where it reads no profile.
    */
   reads?(now: Situation): readonly Read[];
   /**

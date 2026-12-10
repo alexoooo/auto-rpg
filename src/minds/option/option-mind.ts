@@ -1,8 +1,10 @@
 import type { BodyCommand, BodyView } from "../../control/body.ts";
+import type { Position } from "../../control/ground-reading.ts";
 import type { MotorUnmet } from "../../control/motor.ts";
+import type { BodySpec } from "../../core/bodies/spec/body.ts";
 import type { Ended } from "../../skills/framework/action.ts";
 import { intentOfSet, type Intent } from "../../skills/framework/intent.ts";
-import { LEGS_FIELDS, type LegsUnmet } from "../../skills/framework/skill.ts";
+import { fieldsOf, maskOf, type LegsField } from "../../skills/framework/skill.ts";
 import type { Skills } from "../../skills/framework/skills.ts";
 import type { Read } from "../../skills/framework/profile/source.ts";
 import { CommandingMind, type Commanding } from "../commanding-mind.ts";
@@ -61,6 +63,34 @@ interface OptionMindState extends Commanding {
 }
 
 /**
+ * The lists an Option Mind last built for its report (`OptionMindState.said`'s `details` and
+ * `reads`), and what it built each from. A decision that reads the same builds neither again, so
+ * the report a screen or another thread compares by identity stays the one object while it says
+ * the same. Each list is frozen, so a load never writes into it and puts another list in its slot
+ * (`loadState`): a list is kept only while the slot still holds the one built here.
+ */
+interface SaidFrom {
+  /** The details it built, null before the first. */
+  details: readonly EngagementDetail[] | null;
+  /** What the legs and the motor had left undone when it built them. */
+  unmet: Unmet;
+  /** The reads it built, null before the first. */
+  reads: readonly Read[] | null;
+  /** The focus's body when it built them, null with no focus. */
+  focus: BodySpec | null;
+  /** The posture the focus was in as sensed, and how late the senses showed it. */
+  posture: Position;
+  reaction: number | null;
+}
+
+/** What the legs and the motor left undone, in numbers: the legs' fields as a mask (`maskOf`), the motor's pushes and its points. */
+interface Unmet {
+  readonly legs: number;
+  readonly pushes: number;
+  readonly points: number;
+}
+
+/**
  * An Option Mind. Each decision it reads its situation, chooses among its Options by what they
  * are predicted to bring, and asks its skills to carry out what the chosen Options ask.
  */
@@ -81,6 +111,13 @@ export class OptionMind extends CommandingMind<Intent> {
    * forked with its body. Anything it keeps outside is a cache: dropping it changes no result.
    */
   readonly state: OptionMindState;
+
+  /**
+   * The lists it last built for its report, and what it built them from (`SaidFrom`). A cache:
+   * the report itself is saved, and built again from the same readings it holds the same values.
+   * A Mind that starts with none, or one whose state was loaded, builds it once more and says the same.
+   */
+  private readonly saidFrom: SaidFrom = { details: null, unmet: NONE_UNMET, reads: null, focus: null, posture: "standing", reaction: null };
 
   /** What it reports doing, for screens and Commanders. The rules never read it. */
   readonly engagement: Engagement;
@@ -148,9 +185,34 @@ export class OptionMind extends CommandingMind<Intent> {
     // Each chosen Option's step, made one intent: the walk and facing of the one that claims the legs, else no walk, facing as the Mind faces.
     const intent = intentOfSet(chosen.set.map((option) => ({ claims: option.claims, ...option.step(chosen.at, dt) })),
       () => ({ move: null, face: this.facing(chosen.at) }));
-    said.details = [unmetDetail(this.sight.report.legs.unmet, this.sight.view.unmet)];
-    said.reads = readsAt(this.options, chosen.at);
+    this.report(chosen.at);
     return intent;
+  }
+
+  /**
+   * Brings its report up to the decision at `now`: what the legs and the motor left undone
+   * (`details`), and what it reads to price the fight (`reads`). Each is built again only where
+   * what it is built from has changed, or the list in the report is not the one built last (`SaidFrom`).
+   */
+  private report(now: Situation): void {
+    const said = this.state.said;
+    const from = this.saidFrom;
+    const unmet = unmetOf(this.sight.report.legs.unmet.fields, this.sight.view.unmet);
+    if (said.details !== from.details || unmet.legs !== from.unmet.legs || unmet.pushes !== from.unmet.pushes || unmet.points !== from.unmet.points) {
+      from.unmet = unmet;
+      from.details = Object.freeze([unmetDetail(unmet)]);
+      said.details = from.details;
+    }
+    const focus = now.focus?.spec ?? null;
+    const posture = now.foePosture;
+    const reaction = now.reaction;
+    if (said.reads !== from.reads || focus !== from.focus || posture !== from.posture || !Object.is(reaction, from.reaction)) {
+      from.focus = focus;
+      from.posture = posture;
+      from.reaction = reaction;
+      from.reads = Object.freeze(readsAt(this.options, now));
+      said.reads = from.reads;
+    }
   }
 
   /** Its prospects with what it expects of the focus at `read`, and of each other foe it priced (`priced`). */
@@ -165,14 +227,18 @@ export class OptionMind extends CommandingMind<Intent> {
 /** No other foe's situation read. */
 const NONE: readonly Situation[] = Object.freeze([]);
 
+/** Nothing left undone. */
+const NONE_UNMET: Unmet = Object.freeze({ legs: 0, pushes: 0, points: 0 });
+
 /** The last action `ledger` says ended (`Ended.sequence`), 0 for none. */
 const lastEnded = (ledger: readonly Ended[]): number => ledger.length ? ledger[ledger.length - 1]!.sequence : 0;
 
 /**
  * **What a decision at `now` reads to price the fight** (`Engagement.reads`): what each of
  * `options` that reads a profile reads (`Option.reads`), then what the focus's pressure reads
- * (`Pressure.reads`), each of those named as the foe's. They are reported, so each decision makes
- * a new list.
+ * (`Pressure.reads`), each of those named as the foe's. Every one is found by the focus's body,
+ * the posture the focus is in and how late the senses show it, and by nothing else of `now`
+ * (`Option.reads`, `Pressure.reads`). They are reported, so a change is a new list.
  */
 function readsAt(options: readonly Option[], now: Situation): readonly Read[] {
   const reads: Read[] = [];
@@ -200,11 +266,18 @@ function prospect(prospects: readonly Prospect[], options: readonly Option[], no
   return next;
 }
 
-/** What the legs and the motor left undone, as an engagement's detail. */
-function unmetDetail(legs: LegsUnmet, motor: MotorUnmet): EngagementDetail {
+/** What the legs left undone of `fields` and what `motor` left undone, in numbers (`Unmet`). */
+function unmetOf(fields: readonly LegsField[], motor: MotorUnmet): Unmet {
   let pushes = 0;
   for (const pushed of motor.pushes) pushes += pushed;
-  const parts = [...legs.fields.length ? [`legs: ${LEGS_FIELDS.filter((field) => legs.fields.includes(field)).join(", ")}`] : [],
-    ...pushes ? [`${pushes} ${pushes === 1 ? "push" : "pushes"}`] : [], ...motor.points ? [`${motor.points} ${motor.points === 1 ? "point" : "points"}`] : []];
+  return { legs: maskOf(fields), pushes, points: motor.points };
+}
+
+/** What the legs and the motor left undone (`unmet`), as an engagement's detail. */
+function unmetDetail({ legs, pushes, points }: Unmet): EngagementDetail {
+  const parts: string[] = [];
+  if (legs) parts.push(`legs: ${fieldsOf(legs).join(", ")}`);
+  if (pushes) parts.push(`${pushes} ${pushes === 1 ? "push" : "pushes"}`);
+  if (points) parts.push(`${points} ${points === 1 ? "point" : "points"}`);
   return { label: "Unmet", value: parts.length ? parts.join("; ") : "none" };
 }

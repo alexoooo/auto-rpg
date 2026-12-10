@@ -166,7 +166,11 @@ export interface Pressure {
   readonly latency: number;
   /** The most it takes in a second, the struck body's life, for a report. */
   readonly peak: number;
-  /** Each thing it is priced by, and where that reading comes from (`Read`), for a report. None with no focus. */
+  /**
+   * Each thing it is priced by, and where that reading comes from (`Read`), for a report. None
+   * with no focus. They are found by the focus's body and the posture it is in, and by nothing
+   * else of the step: a Mind's report asks again only when one of those changes.
+   */
   readonly reads: readonly Read[];
   /**
    * Where the life it takes comes from, said once: the weakest of what it is priced by (`weakest`

@@ -647,7 +647,7 @@ this stage does not merge them. It takes out what is copied and makes each one r
 
 ## 4. The Option Mind
 
-- [ ] **4.1 What a decision rebuilds for its report** (`src/minds/option/option-mind.ts`).
+- [x] **4.1 What a decision rebuilds for its report** (`src/minds/option/option-mind.ts`).
   `state.said.details` and `state.said.reads` are built again every decision. *Read first*:
   their share of a decision's time ([step cost](../reference/step-cost.md)'s method). Under one
   part in a hundred, the step is dropped. Otherwise they are built only on a decision that
@@ -655,6 +655,23 @@ this stage does not merge them. It takes out what is copied and makes each one r
   engagement is compared by identity, so a getter that makes a new array each read would say
   it changed every answer). The same read for `strike.ts`'s `structuredClone` of the target
   each step of a blow.
+
+  *Landed.* Read with Node's profiler on the fingerprint (`node --cpu-prof scripts/fingerprint.mjs
+  --fresh --workers 1 --only` on `arena man v woman` and `mirror man, empty, 1.2 m`), not by the
+  hub's route: no hub runs here. Of the 3,459 samples in a decision (`choose`), `readsAt` took 70
+  (2.0%), `unmetDetail` 2 (0.06%) and the strike's `structuredClone` 2 (0.06%). So the clone is
+  left as it is, and the report is built only on a change, after which it takes 14 of 2,960
+  (0.5%). A Mind decides every step and prices only every `rethink` s, so most decisions built
+  the list and read the foe's pressure for nothing else. What the reads are built from is the
+  focus's body, the posture it is in and how late the senses show it; the detail, the legs'
+  fields left undone and the motor's pushes and points. `Option.reads` and `Pressure.reads` now
+  say so. Every fight of the fingerprint was played once with each decision's report compared
+  with one built afresh, and none differed. What the lists were built from is kept beside the
+  state, and a load writes saved values into the state's own lists, so a bout put back to its
+  save kept the report of the step it was put back from
+  (`tests/minds/contract.test.mjs` caught it). The lists are now frozen: a load puts another
+  list in the slot of a frozen one (`loadState`), and a list is kept only while the slot holds
+  the one built last.
 - [ ] **4.2 A config is resolved once** (`assembly/controller.ts`, `build.ts`). `resolvedFor`
   runs again in `faults`, `fits`, `describe`, `strikes`, `obeys` and `create`, and `skillsOf`
   in three of them. Two of the six are given no spec, so there are two things: the resolved
