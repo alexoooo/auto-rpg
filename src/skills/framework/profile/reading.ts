@@ -31,7 +31,10 @@ export interface Expected {
   readonly recovers: number;
   readonly down: number;
   readonly ends: readonly { readonly at: string; readonly share: number }[];
-  /** What letting it go at the progress asked cost, from the let-go trials nearest it; absent where no progress was asked, or none was let go. */
+  /**
+   * What letting it go at the progress asked cost, from the let-go trials nearest it; absent where
+   * no progress was asked, or none was let go.
+   */
   readonly letGo?: { readonly seconds: number; readonly taken: number };
   /** Where it is expected to leave the two (`Exit`); absent where its trials record none. */
   readonly exit?: Exit;
@@ -49,13 +52,23 @@ export interface Expected {
 export interface ProfileReading {
   /** The farthest range it reads at for a body in `phase`, m: its farthest trial's start; -Infinity with none. */
   reach(phase: string): number;
-  /** What it expects from `at` against `struck` (none for a skill with no foe): its trials nearest `at` (`NEAREST`), within its reach; null beyond, or asked at a progress, what letting it go there cost. */
+  /**
+   * What it expects from `at` against `struck` (none for a skill with no foe): its trials nearest
+   * `at` (`NEAREST`), within its reach; null beyond, or asked at a progress, what letting it go
+   * there cost.
+   */
   expect(at: Asked & { readonly progress?: number }, struck: BodySpec | null): Expected | null;
-  /** What it expects from `at` to take of `struck`'s life a second: its nearest trials' dealt over their cycle, null where it expects nothing. */
+  /**
+   * What it expects from `at` to take of `struck`'s life a second: its nearest trials' dealt over
+   * their cycle, null where it expects nothing.
+   */
   rate(at: Asked, struck: BodySpec | null): number | null;
   /** The most of `struck`'s life a second it takes from any start of its trials for a body in `phase` (`rate` there); 0 with none. */
   peak(phase: string, struck: BodySpec): number;
-  /** The fewest seconds it runs from any start of its trials for a body in `phase` where it takes life: its fastest blow; Infinity with none. */
+  /**
+   * The fewest seconds it runs from any start of its trials for a body in `phase` where it takes
+   * life: its fastest blow; Infinity with none.
+   */
   fastest(phase: string): number;
   /**
    * Where it comes from, read against `struck` (`Source`). Its body's rows are its own where
@@ -83,22 +96,29 @@ export type ReadsProfile = (profile: Profile, striker: BodySpec, postures?: Post
  * striker's spec and the postures read at, own then target, as a profile and a spec are immutable.
  */
 export function profileReader(runs: RunReader): ReadsProfile {
-  const readings = remembered((profile: Profile) => remembered((striker: BodySpec) => remembered((own: string) => remembered((target: string) =>
-    acrossBodies(profile, striker, profileReading(profile, striker, { own, target }, runs))))));
+  const readings = remembered((profile: Profile) =>
+    remembered((striker: BodySpec) =>
+      remembered((own: string) =>
+        remembered((target: string) => acrossBodies(profile, striker, profileReading(profile, striker, { own, target }, runs))))));
   return (profile, striker, postures = STANDING) => readings(profile)(striker)(postures.own)(postures.target);
 }
 
 /** **`profile` read for a skill of a body of `striker`** (`ProfileReading`) at `postures`, by its trials nearest a start (`nearestRun`). */
 export const readProfile: ReadsProfile = profileReader(nearestRun);
 
-/** What a body's trials in one phase are read by: those its skill ran from (`run`), those it let go by the progress let go at (`letGo`), and its reach. */
+/**
+ * What a body's trials in one phase are read by: those its skill ran from (`run`), those it let go
+ * by the progress let go at (`letGo`), and its reach.
+ */
 interface Phase {
   readonly run: Sample;
   readonly letGo: ReadonlyMap<number, Sample>;
   readonly reach: number;
 }
 
-/** The hit points a start deals and its cycle, s: the seconds it runs, and those with the seconds until its limb is back (`Trial.recovers`). */
+/**
+ * The hit points a start deals and its cycle, s: the seconds it runs, and those with the seconds until its limb is back (`Trial.recovers`).
+ */
 export type Cycle = { readonly dealt: number; readonly cycle: number; readonly seconds: number };
 
 /**
@@ -119,34 +139,68 @@ export function nearestRun(run: Sample, own: number): RunReading {
   return {
     expect(at, levels, struck) {
       const shares = new Map<string, number>();
-      let done = 0, dealt = 0, taken = 0, seconds = 0, recovered = 0, recovers = 0, down = 0;
-      const exits: { -readonly [K in keyof Exit]: number } = {}, exited: { -readonly [K in keyof Exit]: number } = {};
+      let done = 0;
+      let dealt = 0;
+      let taken = 0;
+      let seconds = 0;
+      let recovered = 0;
+      let recovers = 0;
+      let down = 0;
+      const exits: { -readonly [K in keyof Exit]: number } = {};
+      const exited: { -readonly [K in keyof Exit]: number } = {};
       const n = eachNearest(run, at, levels, (trial) => {
         if (trial.done) done++;
         if (trial.down) down++;
-        dealt += trial.dealt; taken += trial.taken; seconds += trial.seconds;
-        if (trial.recovers !== null) { recovered++; recovers += trial.recovers; }
+        dealt += trial.dealt;
+        taken += trial.taken;
+        seconds += trial.seconds;
+        if (trial.recovers !== null) {
+          recovered++;
+          recovers += trial.recovers;
+        }
         if (trial.end !== undefined) shares.set(trial.end, (shares.get(trial.end) ?? 0) + 1);
         if (trial.exit) for (const key of EXIT_KEYS) {
           const value = trial.exit[key];
-          if (value !== undefined) { exits[key] = (exits[key] ?? 0) + value; exited[key] = (exited[key] ?? 0) + 1; }
+          if (value !== undefined) {
+            exits[key] = (exits[key] ?? 0) + value;
+            exited[key] = (exited[key] ?? 0) + 1;
+          }
         }
       });
       if (n === 0) return null;
-      return { done: done / n, dealt: struck ? dealt / n / struck.wounds.hp.value : 0, taken: taken / n / own, seconds: seconds / n, recovers: recovered ? recovers / recovered : 0, down: down / n,
+      return {
+        done: done / n,
+        dealt: struck ? dealt / n / struck.wounds.hp.value : 0,
+        taken: taken / n / own,
+        seconds: seconds / n,
+        recovers: recovered ? recovers / recovered : 0,
+        down: down / n,
         ends: [...shares].map(([end, count]) => ({ at: end, share: count / n })),
-        ...(Object.keys(exits).length ? { exit: Object.fromEntries(EXIT_KEYS.flatMap((key) => exits[key] === undefined ? [] : [[key, exits[key] / exited[key]!]])) } : {}) };
+        ...(Object.keys(exits).length
+          ? { exit: Object.fromEntries(EXIT_KEYS.flatMap((key) => exits[key] === undefined ? [] : [[key, exits[key] / exited[key]!]])) }
+          : {}),
+      };
     },
     cycle: (at, levels) => cycleAt(run, at, levels),
   };
 }
 
-/** **The hit points `sample`'s trials nearest `at` deal, and their cycle**, s: the mean seconds they ran and, of those that recorded it, until their limb was back (`Trial.recovers`). */
+/**
+ * **The hit points `sample`'s trials nearest `at` deal, and their cycle**, s: the mean seconds they
+ * ran and, of those that recorded it, until their limb was back (`Trial.recovers`).
+ */
 function cycleAt(sample: Sample, at: Asked, asked: Float64Array): Cycle | null {
-  let dealt = 0, seconds = 0, recovered = 0, recovers = 0;
+  let dealt = 0;
+  let seconds = 0;
+  let recovered = 0;
+  let recovers = 0;
   const n = eachNearest(sample, at, asked, (trial) => {
-    dealt += trial.dealt; seconds += trial.seconds;
-    if (trial.recovers !== null) { recovered++; recovers += trial.recovers; }
+    dealt += trial.dealt;
+    seconds += trial.seconds;
+    if (trial.recovers !== null) {
+      recovered++;
+      recovers += trial.recovers;
+    }
   });
   return n === 0 ? null : { dealt: dealt / n, seconds: seconds / n, cycle: seconds / n + (recovered ? recovers / recovered : 0) };
 }
@@ -161,27 +215,42 @@ function profileReading(profile: Profile, striker: BodySpec, postures: Postures,
   const own = striker.wounds.hp.value;
   const trials = profile.trials.filter((trial) => startedAt(trial.start, postures));
   const numbers = bodyNumbers(trials);
-  /** The body numbers a reading against `struck` is asked at (`bodyNumbers`): the striker's and `struck`'s, as their specs have them; found once a struck body. */
-  const asked = remembered((struck: BodySpec | null): Float64Array => numbers.length ? Float64Array.from(numbers, (number) => number.asked(striker, struck)) : NO_NUMBERS);
+  /**
+   * The body numbers a reading against `struck` is asked at (`bodyNumbers`): the striker's and
+   * `struck`'s, as their specs have them; found once a struck body.
+   */
+  const asked = remembered((struck: BodySpec | null): Float64Array =>
+    numbers.length ? Float64Array.from(numbers, (number) => number.asked(striker, struck)) : NO_NUMBERS);
   const phaseOf = (phase: string): string => trials.some((trial) => trial.start.phase === phase) ? phase : "clear";
   /** The trials a body in `phase` reads (`phaseOf`); found once a phase. */
   const read = remembered((phase: string): Phase => {
-    const at = phaseOf(phase), of = trials.filter((trial) => trial.start.phase === at), run = of.filter((trial) => !trial.letGo);
+    const at = phaseOf(phase);
+    const of = trials.filter((trial) => trial.start.phase === at);
+    const run = of.filter((trial) => !trial.letGo);
     const byProgress = new Map<number, Trial[]>();
     for (const trial of of) if (trial.letGo) byProgress.set(trial.letGo.progress, [...byProgress.get(trial.letGo.progress) ?? [], trial]);
     let reach = -Infinity;
     for (const trial of run) reach = Math.max(reach, trial.start.range);
-    return { run: sampleOf(run, numbers), letGo: new Map([...byProgress].map(([progress, those]) => [progress, sampleOf(those, numbers)])), reach };
+    return {
+      run: sampleOf(run, numbers),
+      letGo: new Map([...byProgress].map(([progress, those]) => [progress, sampleOf(those, numbers)])),
+      reach,
+    };
   });
   /** A phase's run trials as its reading reads them (`RunReader`); made once a phase's. */
   const runsOf = remembered((of: Phase): RunReading => runs(of.run, own));
-  /** The most hit points a second, and the fewest seconds of a start that deals any, of any start of a phase's trials (`ProfileReading.peak`, `fastest`); found once a phase's. */
+  /**
+   * The most hit points a second, and the fewest seconds of a start that deals any, of any start of
+   * a phase's trials (`ProfileReading.peak`, `fastest`); found once a phase's.
+   */
   const extremes = remembered((of: Phase): { readonly peak: number; readonly fastest: number } => {
-    let peak = 0, fastest = Infinity;
+    let peak = 0;
+    let fastest = Infinity;
     for (const trial of of.run.trials) {
       const at = cycleAt(of.run, trial.start, numbers.length ? numbersAt(trial.start, numbers) : NO_NUMBERS);
       if (!at || at.dealt <= 0 || at.cycle <= 0) continue;
-      peak = Math.max(peak, at.dealt / at.cycle); fastest = Math.min(fastest, at.seconds);
+      peak = Math.max(peak, at.dealt / at.cycle);
+      fastest = Math.min(fastest, at.seconds);
     }
     return { peak, fastest };
   });
@@ -192,7 +261,8 @@ function profileReading(profile: Profile, striker: BodySpec, postures: Postures,
     expect(at, struck) {
       const of = read(at.phase);
       if (at.range > of.reach) return null;
-      const levels = asked(struck), run = runsOf(of).expect(at, levels, struck);
+      const levels = asked(struck);
+      const run = runsOf(of).expect(at, levels, struck);
       if (!run || at.progress === undefined) return run;
       const letGo = letGoAt(of, at, levels, at.progress);
       return letGo ? { ...run, letGo: { seconds: letGo.seconds, taken: letGo.taken / own } } : run;
@@ -207,25 +277,39 @@ function profileReading(profile: Profile, striker: BodySpec, postures: Postures,
     fastest: (phase) => extremes(read(phase)).fastest,
     source: remembered((struck: BodySpec | null): Source => {
       const on = profile.measured;
-      const own = [gapIn("stature, m", on.stature, striker.stature.value, STRUCK_SPANS.stature), heldPast(trials, "own", striker)].filter((gap) => gap !== null);
+      const own = [
+        gapIn("stature, m", on.stature, striker.stature.value, STRUCK_SPANS.stature),
+        heldPast(trials, "own", striker),
+      ].filter((gap) => gap !== null);
       const body: Side = { own: own.length === 0, of: on.body, by: "numbers", gaps: own };
       // A profile of a skill at a foe is one whose trials record the body they struck.
       const was = struck ? trials.find((trial) => trial.start.struck)?.start.struck : undefined;
       if (!struck || !was) return measuredFrom({ body, target: null });
       const now = struckNumbers(struck);
-      const far = [gapIn("stature, m", was.stature, now.stature, STRUCK_SPANS.stature), gapIn("mass, kg", was.mass, now.mass, STRUCK_SPANS.mass), heldPast(trials, "target", struck)]
-        .filter((gap) => gap !== null);
-      return measuredFrom({ body, target: { own: far.length === 0, of: `a body of ${was.stature} m and ${was.mass} kg`, by: "numbers", gaps: far } });
+      const far = [
+        gapIn("stature, m", was.stature, now.stature, STRUCK_SPANS.stature),
+        gapIn("mass, kg", was.mass, now.mass, STRUCK_SPANS.mass),
+        heldPast(trials, "target", struck),
+      ].filter((gap) => gap !== null);
+      const target: Side = { own: far.length === 0, of: `a body of ${was.stature} m and ${was.mass} kg`, by: "numbers", gaps: far };
+      return measuredFrom({ body, target });
     }),
   };
 }
 
-/** **What letting go at `progress` cost** from `at`: of the trials of `of` let go at the progress nearest it, the mean of those nearest `at`; null where none was let go. */
+/**
+ * **What letting go at `progress` cost** from `at`: of the trials of `of` let go at the progress
+ * nearest it, the mean of those nearest `at`; null where none was let go.
+ */
 function letGoAt(of: Phase, at: Asked, asked: Float64Array, progress: number): { readonly seconds: number; readonly taken: number } | null {
   let nearest: number | null = null;
   for (const one of of.letGo.keys()) if (nearest === null || Math.abs(one - progress) < Math.abs(nearest - progress)) nearest = one;
   if (nearest === null) return null;
-  let seconds = 0, taken = 0;
-  const n = eachNearest(of.letGo.get(nearest)!, at, asked, (trial) => { seconds += trial.letGo!.seconds; taken += trial.letGo!.taken; });
+  let seconds = 0;
+  let taken = 0;
+  const n = eachNearest(of.letGo.get(nearest)!, at, asked, (trial) => {
+    seconds += trial.letGo!.seconds;
+    taken += trial.letGo!.taken;
+  });
   return n === 0 ? null : { seconds: seconds / n, taken: taken / n };
 }

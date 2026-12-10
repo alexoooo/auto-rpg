@@ -19,7 +19,8 @@ export interface KitEntry {
 }
 
 /** **The skill `action` of `kit` is by** (`KitEntry.kind`), null where the kit has no such action. */
-export const skillOf = (kit: readonly KitEntry[], action: string): string | null => kit.find((entry) => entry.action === action)?.kind ?? null;
+export const skillOf = (kit: readonly KitEntry[], action: string): string | null =>
+  kit.find((entry) => entry.action === action)?.kind ?? null;
 
 /**
  * **A choice a body has now**: a skill it has (`KitEntry.kind`, what an order names) with one of its
@@ -38,7 +39,10 @@ export interface MenuEntry {
   readonly spot?: Spot;
 }
 
-/** The refusal of a choice out of position whose window is over a body lying, with no place beside that body clearing the feet (`SpotFinder`). */
+/**
+ * The refusal of a choice out of position whose window is over a body lying, with no place beside
+ * that body clearing the feet (`SpotFinder`).
+ */
 const NO_PLACE: Readiness = deepFreeze({ kind: "blocked", reason: "no place beside the body lying clears the feet" });
 
 /** The target of an action on the body itself: none; its executor reads the body. */
@@ -56,12 +60,18 @@ export const sameRegion = (a: Region | null, b: Region | null): boolean => a !==
 export const covers = (offered: Region | null, asked: Region | null): boolean =>
   offered !== null && asked !== null && (offered.kind === "mark" && offered.mark === "any" || sameRegion(offered, asked));
 
-/** **Whether `kit` offers `skill` with `limb` at `region`**: whether its menu holds a choice at a foe that takes that order (`covers`), read from the kit alone. */
+/**
+ * **Whether `kit` offers `skill` with `limb` at `region`**: whether its menu holds a choice at a
+ * foe that takes that order (`covers`), read from the kit alone.
+ */
 export const kitOffers = (kit: readonly KitEntry[], skill: string, limb: string, region: Region): boolean =>
   kit.some((entry) => entry.kind === skill && entry.limbs.includes(limb) && entry.regions.some((one) => covers(one, region)));
 
 /** The kit `actions` make with `executors`: each action with its executor's kind and variation, its limbs and its regions. */
-export function kitOf(executors: readonly Pick<ExecutorBinding, "name" | "kind" | "variation">[], actions: readonly ActionBinding[]): readonly KitEntry[] {
+export function kitOf(
+  executors: readonly Pick<ExecutorBinding, "name" | "kind" | "variation">[],
+  actions: readonly ActionBinding[],
+): readonly KitEntry[] {
   const named = new Map(executors.map((one) => [one.name, one]));
   return deepFreeze(actions.map((action): KitEntry => {
     const executor = named.get(action.executor);
@@ -82,19 +92,28 @@ export function kitOf(executors: readonly Pick<ExecutorBinding, "name" | "kind" 
 export function menuOf(kit: readonly KitEntry[], view: BodyView, around: ActionAround,
   readiness: (view: BodyView, action: string, effector: string, target: TargetRef, around: ActionAround) => Readiness, spot: SpotFinder,
   going: MovementRequest | null): readonly MenuEntry[] {
-  const foes = view.senses.others.filter((other) => !other.out && other.side !== view.senses.side), entries: MenuEntry[] = [];
+  const foes = view.senses.others.filter((other) => !other.out && other.side !== view.senses.side);
+  const entries: MenuEntry[] = [];
   const listed = (skill: string, limb: string, foe: string | null, region: Region | null): boolean =>
-    entries.some((entry) => entry.skill === skill && entry.limb === limb && entry.foe === foe && JSON.stringify(entry.region) === JSON.stringify(region));
+    entries.some((entry) => entry.skill === skill && entry.limb === limb && entry.foe === foe
+      && JSON.stringify(entry.region) === JSON.stringify(region));
   for (const { action, kind: skill, limbs, regions } of kit) for (const limb of limbs) {
     if (regions.length === 0) {
-      if (!listed(skill, limb, null, null)) entries.push({ skill, limb, foe: null, region: null, readiness: readiness(view, action, limb, SELF, around) });
+      if (!listed(skill, limb, null, null)) {
+        entries.push({ skill, limb, foe: null, region: null, readiness: readiness(view, action, limb, SELF, around) });
+      }
       continue;
     }
     for (const foe of foes) for (const region of regions) {
       if (listed(skill, limb, foe.id, region)) continue;
       const ready = readiness(view, action, limb, { kind: "body", body: foe.id, region }, around);
-      const place = ready.kind === "position" || ready.kind === "ready" && ready.window ? spot(view, ready.window!, around.heading, going) : null;
-      if (ready.kind === "position" && !place) { entries.push({ skill, limb, foe: foe.id, region, readiness: NO_PLACE }); continue; }
+      const place = ready.kind === "position" || ready.kind === "ready" && ready.window
+        ? spot(view, ready.window!, around.heading, going)
+        : null;
+      if (ready.kind === "position" && !place) {
+        entries.push({ skill, limb, foe: foe.id, region, readiness: NO_PLACE });
+        continue;
+      }
       entries.push({ skill, limb, foe: foe.id, region, readiness: ready, ...(place ? { spot: place } : {}) });
     }
   }

@@ -21,15 +21,18 @@ export interface MeasuredBody {
 
 /** **`spec` as numbers** (`MeasuredBody`); found once a spec. */
 export const measuredBody = remembered((spec: BodySpec): MeasuredBody => {
-  const { stature, mass } = struckNumbers(spec), held = heldNumbers(spec);
+  const { stature, mass } = struckNumbers(spec);
+  const held = heldNumbers(spec);
   return Object.freeze(held ? { stature, mass, held } : { stature, mass });
 });
 
 /** Whether `body` is a body as numbers (`MeasuredBody`), as an asset writes one. */
 export function validMeasuredBody(body: unknown): body is MeasuredBody {
-  const b = body as MeasuredBody | null, finite = (x: unknown): boolean => typeof x === "number" && Number.isFinite(x);
+  const b = body as MeasuredBody | null;
+  const finite = (x: unknown): boolean => typeof x === "number" && Number.isFinite(x);
   return !!b && typeof b === "object" && finite(b.stature) && finite(b.mass)
-    && (b.held === undefined || (!!b.held && typeof b.held === "object" && Object.values(b.held).every((item) => !!item && finite(item.mass) && finite(item.reach))));
+    && (b.held === undefined || (!!b.held && typeof b.held === "object"
+      && Object.values(b.held).every((item) => !!item && finite(item.mass) && finite(item.reach))));
 }
 
 /** Whether `bodies` are bodies as numbers (`MeasuredBody`), as a fitted asset lists those it was fitted on. */
@@ -48,11 +51,16 @@ export const bodiesApart = (a: MeasuredBody, b: MeasuredBody): number => holdsAl
  * is false, what the body holds is set aside, for a reading of what holding does not change.
  */
 export function nearestBody<B extends MeasuredBody>(measured: readonly B[], spec: BodySpec, holding = true): B | null {
-  const { held: _held, ...bare } = measuredBody(spec), asked = holding ? measuredBody(spec) : bare;
-  let found: B | null = null, least = Infinity;
+  const { held: _held, ...bare } = measuredBody(spec);
+  const asked = holding ? measuredBody(spec) : bare;
+  let found: B | null = null;
+  let least = Infinity;
   for (const body of measured) {
     const far = bodiesApart(body, asked);
-    if (far < least) { found = body; least = far; }
+    if (far < least) {
+      found = body;
+      least = far;
+    }
   }
   return found;
 }
@@ -66,6 +74,9 @@ export const bodyWords = (body: MeasuredBody): string => `a body of ${body.statu
  */
 export function bodySide(measured: MeasuredBody, spec: BodySpec): Side {
   const now = measuredBody(spec);
-  const gaps = [gapIn("stature, m", measured.stature, now.stature, STRUCK_SPANS.stature), gapIn("mass, kg", measured.mass, now.mass, STRUCK_SPANS.mass)].filter((gap) => gap !== null);
+  const gaps = [
+    gapIn("stature, m", measured.stature, now.stature, STRUCK_SPANS.stature),
+    gapIn("mass, kg", measured.mass, now.mass, STRUCK_SPANS.mass),
+  ].filter((gap) => gap !== null);
   return { own: gaps.length === 0, of: bodyWords(measured), by: "numbers", gaps };
 }

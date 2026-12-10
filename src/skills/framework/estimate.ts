@@ -2,4 +2,7 @@
 export type EstimateUnit = string;
 
 /** Only estimates whose declared units agree may be compared numerically. */
-export interface Estimate { readonly unit: EstimateUnit; readonly value: number }
+export interface Estimate {
+  readonly unit: EstimateUnit;
+  readonly value: number
+}

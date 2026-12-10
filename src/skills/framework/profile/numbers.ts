@@ -35,8 +35,12 @@ export function trialExit(exit: { readonly range: number; readonly apart?: numbe
 }
 
 /** **A body of `spec` as a trial records it struck** (`StruckNumbers`), at the 4 places a trial is written at; found once a spec. */
-export const struckNumbers = remembered((spec: BodySpec): StruckNumbers => Object.freeze({ stature: asWritten(spec.stature.value), mass: asWritten(spec.mass.value),
-  steadiness: spec.attributes.steadiness.value, haste: spec.attributes.haste.value }));
+export const struckNumbers = remembered((spec: BodySpec): StruckNumbers => Object.freeze({
+  stature: asWritten(spec.stature.value),
+  mass: asWritten(spec.mass.value),
+  steadiness: spec.attributes.steadiness.value,
+  haste: spec.attributes.haste.value,
+}));
 
 /** The farthest any point of `shape` lies from its frame's origin, m. */
 function shapeReach(shape: ItemSpec["shapes"][number]): number {
@@ -45,7 +49,10 @@ function shapeReach(shape: ItemSpec["shapes"][number]): number {
     case "capsule": return Math.max(norm(shape.from.value), norm(shape.to.value)) + shape.radius.value;
     case "sphere": return norm(shape.centre.value) + shape.radius.value;
     case "hull": return Math.max(0, ...shape.points.map((point) => norm(point.value)));
-    default: { const never: never = shape; throw new Error(`no reach of a shape ${String((never as { kind: unknown }).kind)}`); }
+    default: {
+      const never: never = shape;
+      throw new Error(`no reach of a shape ${String((never as { kind: unknown }).kind)}`);
+    }
   }
 }
 
@@ -61,13 +68,16 @@ export const heldNumbers = remembered((spec: Pick<BodySpec, "held">): BodyHeld |
 
 /** Whether two bodies hold alike (`BodyHeld`): the same segments, each item's numbers the same; holding nothing is undefined. */
 export function holdsAlike(a: BodyHeld | undefined, b: BodyHeld | undefined): boolean {
-  const as = Object.keys(a ?? {}), bs = Object.keys(b ?? {});
-  return as.length === bs.length && as.every((segment) => b?.[segment] !== undefined && a![segment]!.mass === b[segment]!.mass && a![segment]!.reach === b[segment]!.reach);
+  const as = Object.keys(a ?? {});
+  const bs = Object.keys(b ?? {});
+  return as.length === bs.length && as.every((segment) =>
+    b?.[segment] !== undefined && a![segment]!.mass === b[segment]!.mass && a![segment]!.reach === b[segment]!.reach);
 }
 
 /** **What a trial of `own` against `target` records its bodies held** (`Start.held`); undefined where neither held anything. */
 export function startHeld(own: BodySpec, target: BodySpec | null): Held | undefined {
-  const mine = heldNumbers(own), its = target ? heldNumbers(target) : undefined;
+  const mine = heldNumbers(own);
+  const its = target ? heldNumbers(target) : undefined;
   return mine || its ? { ...(mine ? { own: mine } : {}), ...(its ? { target: its } : {}) } : undefined;
 }
 
@@ -77,9 +87,13 @@ export function startHeld(own: BodySpec, target: BodySpec | null): Held | undefi
  * target), and across that line (positive to the body's right as it faces the target). The two
  * read the same from either body, each taken as the other's target.
  */
-export function startVelocity(to: { readonly x: number; readonly z: number }, relative: { readonly x: number; readonly z: number }): [number, number] {
+export function startVelocity(
+  to: { readonly x: number; readonly z: number },
+  relative: { readonly x: number; readonly z: number },
+): [number, number] {
   const length = hypot(to.x, to.z);
   if (length === 0) return [0, 0];
-  const ux = to.x / length, uz = to.z / length;
+  const ux = to.x / length;
+  const uz = to.z / length;
   return [relative.x * ux + relative.z * uz, relative.x * uz - relative.z * ux];
 }

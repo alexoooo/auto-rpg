@@ -70,7 +70,13 @@ export interface Change {
  *   it is held, and a walk throws no blow. `why` says what makes it so.
  */
 export type Source =
-  | { readonly kind: "measured"; readonly body: Side; readonly target: Side | null; readonly pairing: boolean; readonly stale: readonly Change[] }
+  | {
+    readonly kind: "measured";
+    readonly body: Side;
+    readonly target: Side | null;
+    readonly pairing: boolean;
+    readonly stale: readonly Change[];
+  }
   | { readonly kind: "hand"; readonly entries: readonly string[]; readonly why: string }
   | { readonly kind: "none"; readonly why: string }
   | { readonly kind: "given"; readonly why: string };
@@ -87,10 +93,23 @@ export const gapIn = (number: string, measured: number, asked: number, span: num
   measured === asked ? null : { number, measured, asked, spans: Math.abs(measured - asked) / span };
 
 /** A measured source (`Source`) of these sides: no table of a pairing and nothing changed since, unless said. */
-export const measuredFrom = (parts: { readonly body: Side; readonly target: Side | null; readonly pairing?: boolean; readonly stale?: readonly Change[] }): Source =>
-  deepFreeze({ kind: "measured", body: parts.body, target: parts.target, pairing: parts.pairing ?? false, stale: parts.stale ?? [] });
+export const measuredFrom = (parts: {
+  readonly body: Side;
+  readonly target: Side | null;
+  readonly pairing?: boolean;
+  readonly stale?: readonly Change[];
+}): Source => deepFreeze({
+  kind: "measured",
+  body: parts.body,
+  target: parts.target,
+  pairing: parts.pairing ?? false,
+  stale: parts.stale ?? [],
+});
 
-/** `source` with `stale` added to what has changed since it was measured. A source that is not measured has nothing to go stale, and is given back as it is. */
+/**
+ * `source` with `stale` added to what has changed since it was measured. A source that is not
+ * measured has nothing to go stale, and is given back as it is.
+ */
 export const staler = (source: Source, stale: readonly Change[]): Source =>
   source.kind !== "measured" || stale.length === 0 ? source : deepFreeze({ ...source, stale: [...source.stale, ...stale] });
 
@@ -116,7 +135,13 @@ export const given = (why: string): Source => deepFreeze({ kind: "given", why })
 export const STANDINGS = ["given", "own", "borrowed", "hand", "none"] as const;
 export type Standing = typeof STANDINGS[number];
 /** Each standing in words, for a listing. */
-export const STANDING_WORDS: Readonly<Record<Standing, string>> = Object.freeze({ given: "given", own: "its own", borrowed: "borrowed", hand: "by hand", none: "not priced" });
+export const STANDING_WORDS: Readonly<Record<Standing, string>> = Object.freeze({
+  given: "given",
+  own: "its own",
+  borrowed: "borrowed",
+  hand: "by hand",
+  none: "not priced",
+});
 
 /** The standing of `source` (`STANDINGS`). A measured source is the body's own only where the rows of both its sides are. */
 export const standingOf = (source: Source): Standing =>
@@ -125,7 +150,10 @@ export const standingOf = (source: Source): Standing =>
 /** The ways a side's rows are found (`Side.by`), the most general first. */
 const FOUND: readonly Side["by"][] = Object.freeze(["numbers", "name", "rule"]);
 
-/** How narrowly a measured source was found: by its less general side (`FOUND`), and past them all where it was measured for the one pairing. 0 of a source that is not measured. */
+/**
+ * How narrowly a measured source was found: by its less general side (`FOUND`), and past them all
+ * where it was measured for the one pairing. 0 of a source that is not measured.
+ */
 const narrowness = (source: Source): number => source.kind !== "measured" ? 0 : source.pairing ? FOUND.length
   : Math.max(FOUND.indexOf(source.body.by), source.target ? FOUND.indexOf(source.target.by) : 0);
 
@@ -146,7 +174,10 @@ export function weakest(reads: readonly Read[]): Source | null {
   return worst;
 }
 
-/** A number as a readout words it: at the places a trial's numbers are written at (`asWritten`), so a stature computed from a build does not print sixteen digits. */
+/**
+ * A number as a readout words it: at the places a trial's numbers are written at (`asWritten`), so
+ * a stature computed from a build does not print sixteen digits.
+ */
 const worded = (value: number | string | null): string => typeof value === "number" ? String(asWritten(value)) : String(value);
 
 /** One side in words: `its own rows, by name`, or `rows of man, by numbers, stature, m 1.8 read at 1.6`. */
@@ -161,6 +192,10 @@ export function sourceWords(source: Source): string {
   if (source.kind === "none") return `not priced, ${source.why}`;
   if (source.kind === "given") return `given, ${source.why}`;
   const stale = source.stale.map((change) => `${change.what} ${worded(change.measured)} read at ${worded(change.asked)}`);
-  return [`measured${source.pairing ? " for the pairing" : ""}`, `its body ${sideWords(source.body)}`, ...source.target ? [`its target ${sideWords(source.target)}`] : [],
-    ...stale.length ? [`stale: ${stale.join(", ")}`] : []].join("; ");
+  return [
+    `measured${source.pairing ? " for the pairing" : ""}`,
+    `its body ${sideWords(source.body)}`,
+    ...source.target ? [`its target ${sideWords(source.target)}`] : [],
+    ...stale.length ? [`stale: ${stale.join(", ")}`] : [],
+  ].join("; ");
 }

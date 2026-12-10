@@ -39,14 +39,18 @@ export const BODY_RESOURCE: Resource = Object.freeze({ kind: "service", name: "*
 
 /** Resources compare by declared value across copied and restored state. */
 export const sameResource = (a: Resource, b: Resource): boolean => a.kind === b.kind && a.name === b.name;
-export const hasResource = (resources: readonly Resource[], wanted: Resource): boolean => resources.some(resource => sameResource(resource, wanted));
+export const hasResource = (resources: readonly Resource[], wanted: Resource): boolean =>
+  resources.some(resource => sameResource(resource, wanted));
 export type Phase = "prepare" | "commit" | "release";
 export type ContactKind = "target" | "block" | "incidental" | "world";
 
 /** The entry geometry an approach controller must satisfy before admission. */
 export interface Window {
   readonly at: Vec3;
-  /** The body its target is on, where the executor names it: a walk into the window keeps its feet off that body where it lies (`windowSpot`). */
+  /**
+   * The body its target is on, where the executor names it: a walk into the window keeps its feet
+   * off that body where it lies (`windowSpot`).
+   */
   readonly on?: string;
   readonly along: readonly [number, number];
   readonly across: readonly [number, number];
@@ -66,7 +70,9 @@ export interface Window {
  * walked to, where it says, why the body is not in it (`reason`: the first of its terms it misses,
  * `WindowMiss`, or `quiet`, not yet still enough to strike).
  */
-export type Readiness = { readonly kind: "ready"; readonly window?: Window } | { readonly kind: "position"; readonly window: Window; readonly reason?: string }
+export type Readiness =
+  | { readonly kind: "ready"; readonly window?: Window }
+  | { readonly kind: "position"; readonly window: Window; readonly reason?: string }
   /**
    * Waiting; refused (`blocked`); or refused as `beyond`, the target outside what the skill strikes
    * at all, as its body is now and wherever it stands (out of a kick's leg's reach): an Option takes its
@@ -90,15 +96,20 @@ export function copyActionTarget(target: TargetRef): TargetRef {
   switch (target.kind) {
     case "body": return { ...target, region: { ...target.region } };
     case "point": return { ...target, at: [...target.at], ...(target.direction ? { direction: [...target.direction] } : {}) };
-    default: { const never: never = target; throw new Error(`unknown target ${JSON.stringify(never)}`); }
+    default: {
+      const never: never = target;
+      throw new Error(`unknown target ${JSON.stringify(never)}`);
+    }
   }
 }
 
 /** Immutable identity excludes only a point's moving coordinates and contact direction. */
 export function sameActionIdentity(a: Omit<ActionRequest, "id">, b: Omit<ActionRequest, "id">): boolean {
-  if (a.action !== b.action || a.effector !== b.effector || a.target.kind !== b.target.kind || a.target.body !== b.target.body) return false;
+  if (a.action !== b.action || a.effector !== b.effector) return false;
+  if (a.target.kind !== b.target.kind || a.target.body !== b.target.body) return false;
   if (a.target.kind === "point" || b.target.kind === "point") return true;
-  const left = a.target.region, right = b.target.region;
+  const left = a.target.region;
+  const right = b.target.region;
   return left.kind === right.kind && (left.kind === "mark" && right.kind === "mark" ? left.mark === right.mark
     : left.kind === "segment" && right.kind === "segment" && left.segment === right.segment);
 }
@@ -149,7 +160,14 @@ export interface Ended extends ActionRequest {
 }
 
 /** An executor can relinquish controls, but never acquire new ones after admission. */
-export type LifecycleUpdate = { readonly id: number; readonly phase: Phase; readonly stage: string; readonly holds: readonly Resource[]; readonly aim?: readonly [number, number, number] }
+export type LifecycleUpdate =
+  | {
+    readonly id: number;
+    readonly phase: Phase;
+    readonly stage: string;
+    readonly holds: readonly Resource[];
+    readonly aim?: readonly [number, number, number];
+  }
   | { readonly id: number; readonly ending: ActionEnding };
 
 /** Sparse writes owned by one instance; a held control it leaves unwritten is the defaults' (`skillSet`). */

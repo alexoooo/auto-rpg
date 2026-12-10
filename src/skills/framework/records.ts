@@ -33,8 +33,15 @@ export interface Tuned<S> {
  * under `config`, or null: no record of its own among `bodies` and no whole research tuning in its
  * place (`whole`).
  */
-export function recordFault<T>(skill: string, bodies: readonly string[], whole: (tuning: T) => boolean): (spec: BodySpec, config: { readonly tuning?: T }) => string | null {
-  return (spec, config) => bodies.includes(spec.model) || config.tuning !== undefined && whole(config.tuning) ? null : `the ${skill} is not tuned for ${spec.model}`;
+export function recordFault<T>(
+  skill: string,
+  bodies: readonly string[],
+  whole: (tuning: T) => boolean,
+): (spec: BodySpec, config: { readonly tuning?: T }) => string | null {
+  return (spec, config) => {
+    const tuned = bodies.includes(spec.model) || config.tuning !== undefined && whole(config.tuning);
+    return tuned ? null : `the ${skill} is not tuned for ${spec.model}`;
+  };
 }
 
 /** The settings a skill throws on a body of `spec`: its record's among `records`, with `config`'s research tuning over them. */

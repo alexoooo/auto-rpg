@@ -88,39 +88,72 @@ type DefaultOwner = "motor" | "guard" | "locomotion" | "support";
 
 /** A slot's default owner as its state holds it: its place here, 0 for none. */
 const DEFAULTS: readonly (DefaultOwner | null)[] = Object.freeze([null, "motor", "guard", "locomotion", "support"]);
-const MOTOR = 1, GUARD = 2, LOCOMOTION = 3, SUPPORT = 4;
+const MOTOR = 1;
+const GUARD = 2;
+const LOCOMOTION = 3;
+const SUPPORT = 4;
 /** A slot's holder as its state holds it where no action does: none yet, or the defaults. */
-const UNHELD = -1, DEFAULT = -2;
+const UNHELD = -1;
+const DEFAULT = -2;
 
 /** Admit, update and compose all commitments through the same anatomical ownership map. */
 export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelope" | "afterPhysics">, services: MadeSkills) {
   const { executors, actions } = services;
-  const { legs, guard } = services, support = services.support ?? null;
+  const { legs, guard } = services;
+  const support = services.support ?? null;
   const navigation = services.navigation;
   /** Each service by its name (`Service`), what a mind's chosen skill is selected in. */
-  const chosen: Readonly<Record<Service, { select?(name: string | undefined, view: BodyView): void } | null>> = { guard, navigation, support };
-  const models = bodyEffectors(body.built).map(e => e.model), feet = legs.supports.map(name => {
+  const chosen: Readonly<Record<Service, { select?(name: string | undefined, view: BodyView): void } | null>> = {
+    guard,
+    navigation,
+    support,
+  };
+  const models = bodyEffectors(body.built).map(e => e.model);
+  const feet = legs.supports.map(name => {
     const end = body.built.spec.ends?.find(end => end.name === name);
     if (!end) throw new Error(`unknown locomotion support ${name}`);
     const chain = chainTo(body.built, body.built.segments.get(end.segment)!);
     const from = "from" in end ? chain.findIndex(joint => joint.spec.name === end.from) : 0;
-    return { name, segment: end.segment, channels: chain.slice(Math.max(0, from)).flatMap(joint => joint.dofs.map((_dof, k) => channelName(joint, k))) };
+    const channels = chain.slice(Math.max(0, from)).flatMap(joint => joint.dofs.map((_dof, k) => channelName(joint, k)));
+    return { name, segment: end.segment, channels };
   });
-  const resources = actionResources(body.muscles.channels.map(c => c.name), models, feet, body.built.configurations.model.map(hand => hand.segment),
-    [...body.built.segments.values()].map(segment => ({ segment: segment.spec.name, channels: chainTo(body.built, segment).flatMap(joint => joint.dofs.map((_dof, k) => channelName(joint, k))) })));
+  const resources = actionResources(
+    body.muscles.channels.map(c => c.name),
+    models,
+    feet,
+    body.built.configurations.model.map(hand => hand.segment),
+    [...body.built.segments.values()].map(segment => ({
+      segment: segment.spec.name,
+      channels: chainTo(body.built, segment).flatMap(joint => joint.dofs.map((_dof, k) => channelName(joint, k))),
+    })),
+  );
   // Each control by its slot (`ResourceMap.slots`); the legs' slots, each marked 1 in `legsHeld`.
-  const slots = resources.slots, count = slots.length, legsSlots = resources.slotsOf([LEG_RESOURCE]), legsHeld = new Uint8Array(count);
+  const slots = resources.slots;
+  const count = slots.length;
+  const legsSlots = resources.slotsOf([LEG_RESOURCE]);
+  const legsHeld = new Uint8Array(count);
   for (let i = 0; i < legsSlots.length; i++) legsHeld[legsSlots[i]!] = 1;
   const on = attachment(body.built);
-  const instances = actionInstances(executors, actions, resources, { attached: (effector) => on(body.built.segments.get(effector)!) }), guarding = guard.posture;
-  // The channels a guard may write are fixed, so their slots are found once, as are the slots of the guard's hands and of each effector's chain. Its posture is one
-  // object, which choosing another guard rewrites in place (`guardRepertoire`): held once, read each step.
-  const guardChannels = guard.channels ?? Object.keys(guarding), guardSlots = guardChannels.map((channel) => resources.channel.get(channel) ?? -1);
-  const guardEffectors = guard.effectors.map((hand) => resources.effector.get(hand) ?? -1), guardPoses = guard.effectors.map((hand) => resources.pose.get(hand) ?? -1);
+  const instances = actionInstances(executors, actions, resources, { attached: (effector) => on(body.built.segments.get(effector)!) });
+  const guarding = guard.posture;
+  // The channels a guard may write are fixed, so their slots are found once, as are the slots of
+  // the guard's hands and of each effector's chain. Its posture is one object, which choosing
+  // another guard rewrites in place (`guardRepertoire`): held once, read each step.
+  const guardChannels = guard.channels ?? Object.keys(guarding);
+  const guardSlots = guardChannels.map((channel) => resources.channel.get(channel) ?? -1);
+  const guardEffectors = guard.effectors.map((hand) => resources.effector.get(hand) ?? -1);
+  const guardPoses = guard.effectors.map((hand) => resources.pose.get(hand) ?? -1);
   const modelEffectors = models.map((model) => resources.effector.get(model.segment) ?? -1);
   const modelChannels = models.map((model) => model.channels.map((channel) => resources.channel.get(channel) ?? -1));
-  const assisting = resources.ids.get("assist") ?? -1, writes = writerOf(slots, models, resources.channel, legsHeld);
-  const state = { actions: instances.state, aims: services.aims ? aimsState(services.aims) : [], legs: legs.state, navigation: navigation?.state ?? null, guard: guard.state ?? null, support: support?.state ?? null,
+  const assisting = resources.ids.get("assist") ?? -1;
+  const writes = writerOf(slots, models, resources.channel, legsHeld);
+  const state = {
+    actions: instances.state,
+    aims: services.aims ? aimsState(services.aims) : [],
+    legs: legs.state,
+    navigation: navigation?.state ?? null,
+    guard: guard.state ?? null,
+    support: support?.state ?? null,
     command: { posture: guarding, pushes: [], stance: null } as BodyCommand,
     /** Each slot's holder: an action's id, the defaults (`DEFAULT`) or none yet (`UNHELD`). */
     owners: new Float64Array(count).fill(UNHELD),
@@ -157,35 +190,71 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
     }
     instances.observe(step, time, contacts);
   });
-  // The skills always on as last read (`Running`): a new array where the gait, the navigation, the guard or which is at work has changed since, so a report holds what it read.
+  // The skills always on as last read (`Running`): a new array where the gait, the navigation, the
+  // guard or which is at work has changed since, so a report holds what it read.
   let running: readonly Running[] | null = null;
-  const ran = { gait: null as NonNullable<MadeSkills["gaits"]>[number] | null, navigation: null as VariedConfig | null, guard: null as VariedConfig | null, walking: false, moving: false, covering: false };
+  const ran = {
+    gait: null as NonNullable<MadeSkills["gaits"]>[number] | null,
+    navigation: null as VariedConfig | null,
+    guard: null as VariedConfig | null,
+    walking: false,
+    moving: false,
+    covering: false,
+  };
   const runningNow = (): readonly Running[] => {
-    const gait = (legs.gait !== undefined && services.gaits?.find((one) => one.name === legs.gait)) || null, planner = navigation?.selected ?? null, selected = guard.selected ?? null;
-    const walking = (legs.pace ?? 0) > 0, moving = navigation?.report.status === "moving", covering = state.covering.length > 0;
-    if (running && gait === ran.gait && planner === ran.navigation && selected === ran.guard && walking === ran.walking && moving === ran.moving && covering === ran.covering) return running;
-    ran.gait = gait; ran.navigation = planner; ran.guard = selected; ran.walking = walking; ran.moving = moving; ran.covering = covering;
-    const of = (config: VariedConfig) => ({ kind: config.kind, ...(config.variation === undefined ? {} : { variation: config.variation }) });
-    return running = [...(gait ? [{ service: "legs" as const, ...of(gait.legs), label: gait.label, working: walking || !gait.travels }] : []),
+    const gait = (legs.gait !== undefined && services.gaits?.find((one) => one.name === legs.gait)) || null;
+    const planner = navigation?.selected ?? null;
+    const selected = guard.selected ?? null;
+    const walking = (legs.pace ?? 0) > 0;
+    const moving = navigation?.report.status === "moving";
+    const covering = state.covering.length > 0;
+    const unchanged = gait === ran.gait && planner === ran.navigation && selected === ran.guard
+      && walking === ran.walking && moving === ran.moving && covering === ran.covering;
+    if (running && unchanged) return running;
+    ran.gait = gait;
+    ran.navigation = planner;
+    ran.guard = selected;
+    ran.walking = walking;
+    ran.moving = moving;
+    ran.covering = covering;
+    const of = (config: VariedConfig) => ({
+      kind: config.kind,
+      ...(config.variation === undefined ? {} : { variation: config.variation }),
+    });
+    running = [
+      ...(gait ? [{ service: "legs" as const, ...of(gait.legs), label: gait.label, working: walking || !gait.travels }] : []),
       ...(planner ? [{ service: "navigation" as const, ...of(planner), working: moving }] : []),
-      ...(selected ? [{ service: "guard" as const, ...of(selected), working: covering }] : [])];
+      ...(selected ? [{ service: "guard" as const, ...of(selected), working: covering }] : []),
+    ];
+    return running;
   };
   const report = {
     get running() { return runningNow(); },
-    legs: { get heading() { return legs.heading; }, get pace() { return legs.pace; }, get reference() { return legs.reference ?? null; }, get unmet() { return legs.unmet ?? ALL_MET; } },
+    legs: {
+      get heading() { return legs.heading; },
+      get pace() { return legs.pace; },
+      get reference() { return legs.reference ?? null; },
+      get unmet() { return legs.unmet ?? ALL_MET; },
+    },
     guard: { get covering() { return state.covering; } },
     get navigation() { return navigation?.report; },
     get actions() { return instances.live; }, get ledger() { return instances.ledger; },
     /** The holders by slot name (`Holders`), made when read. */
     get holders(): Holders {
       const by: Holders = {};
-      for (let i = 0; i < count; i++) { const holder = state.owners[i]!; if (holder !== UNHELD) by[slots[i]!] = holder === DEFAULT ? "default" : holder; }
+      for (let i = 0; i < count; i++) {
+        const holder = state.owners[i]!;
+        if (holder !== UNHELD) by[slots[i]!] = holder === DEFAULT ? "default" : holder;
+      }
       return by;
     },
     /** The default owners by slot name (`DefaultOwners`), made when read. */
     get defaultOwners(): DefaultOwners {
       const by: DefaultOwners = {};
-      for (let i = 0; i < count; i++) { const owner = DEFAULTS[state.defaultOwners[i]!]; if (owner) by[slots[i]!] = owner; }
+      for (let i = 0; i < count; i++) {
+        const owner = DEFAULTS[state.defaultOwners[i]!];
+        if (owner) by[slots[i]!] = owner;
+      }
       return by;
     },
   };
@@ -203,21 +272,27 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
   // The gaits' limits as last read: a new array where a limit has changed since, so a report holds what it read.
   // An envelope's quantities carry the rule that computed them, a function, so a gait's is copied as
   // data (as `structuredClone` copies, its enumerable fields) once for each envelope the legs give.
-  let limits: readonly GaitLimits[] = [], envelopes: readonly (StanceEnvelope | null)[] = [];
+  let limits: readonly GaitLimits[] = [];
+  let envelopes: readonly (StanceEnvelope | null)[] = [];
   const gaitLimits = (): readonly GaitLimits[] => {
-    const names = legs.gaits && legs.limitsOf ? legs.gaits : null, count = names ? names.length : 1;
+    const names = legs.gaits && legs.limitsOf ? legs.gaits : null;
+    const count = names ? names.length : 1;
     // A gait the legs have no limits for reads as none: no envelope, no stop. A gait's stops are data the legs keep, read as they are.
     const of = (i: number): Partial<GaitLimits> | null => names ? legs.limitsOf!(names[i]!) : legs;
     let same = limits.length === count;
     for (let i = 0; same && i < count; i++) {
-      const was = limits[i]!, one = of(i);
+      const was = limits[i]!;
+      const one = of(i);
       same = envelopes[i] === (one?.envelope ?? null) && was.stops === (one?.stops ?? NO_STOPS);
     }
     if (!same) {
       const given = Array.from({ length: count }, (_, i) => of(i)?.envelope ?? null);
       limits = given.map((envelope, i) => {
         const one = of(i);
-        return { envelope: envelope === envelopes[i] ? limits[i]!.envelope : envelope && structuredClone(envelope), stops: one?.stops ?? NO_STOPS };
+        return {
+          envelope: envelope === envelopes[i] ? limits[i]!.envelope : envelope && structuredClone(envelope),
+          stops: one?.stops ?? NO_STOPS,
+        };
       });
       envelopes = given;
     }
@@ -481,14 +556,20 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
     },
     navigation: { clearance: services.clearance },
     actions: {
-      kit, menu: () => keepingNothing(services.aims, () => menuOf(kit, body.view, around, instances.readiness, services.spot, navigation?.report.request ?? null)),
+      kit,
+      menu: () => keepingNothing(
+        services.aims,
+        () => menuOf(kit, body.view, around, instances.readiness, services.spot, navigation?.report.request ?? null),
+      ),
       instance: instances.instance, readiness: instances.readiness, needs: instances.needs, around,
     },
     release(view: BodyView, reason: "takeover" | "idle" | "replaced" = "takeover") {
       instances.interrupt(view, reason);
       resumeServices(view);
       if (reason === "replaced") stopObserving();
-      state.reservations.fill(UNHELD); state.owners.fill(DEFAULT); state.defaultOwners.fill(MOTOR);
+      state.reservations.fill(UNHELD);
+      state.owners.fill(DEFAULT);
+      state.defaultOwners.fill(MOTOR);
       state.walkable = true;
       state.unstanced = false;
     },
@@ -517,8 +598,18 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
 }
 
 /** What a slot controls, its kind, read from its name (`channel:<name>`, `stance`). */
-const CHANNEL = 0, EFFECTOR = 1, POSE = 2, STANCE = 3, ASSIST = 4;
-const KINDS: Readonly<Record<string, number>> = Object.freeze({ channel: CHANNEL, effector: EFFECTOR, pose: POSE, stance: STANCE, assist: ASSIST });
+const CHANNEL = 0;
+const EFFECTOR = 1;
+const POSE = 2;
+const STANCE = 3;
+const ASSIST = 4;
+const KINDS: Readonly<Record<string, number>> = Object.freeze({
+  channel: CHANNEL,
+  effector: EFFECTOR,
+  pose: POSE,
+  stance: STANCE,
+  assist: ASSIST,
+});
 
 /**
  * **Whether a claim writes a slot**, read from each slot's kind and name, found once: `slots` the
@@ -528,13 +619,23 @@ const KINDS: Readonly<Record<string, number>> = Object.freeze({ channel: CHANNEL
  * hand's pose; a legs goal writes every control of the legs (the stance and its feet's chains),
  * which the legs complete.
  */
-function writerOf(slots: readonly string[], models: readonly { readonly segment: string; readonly channels: readonly string[] }[], channel: ReadonlyMap<string, number>,
-  legs: Uint8Array): (claim: ActionClaim, slot: number) => boolean {
-  const kinds = new Uint8Array(slots.length), names: string[] = [], chains: (readonly number[])[] = [];
+function writerOf(
+  slots: readonly string[],
+  models: readonly { readonly segment: string; readonly channels: readonly string[] }[],
+  channel: ReadonlyMap<string, number>,
+  legs: Uint8Array,
+): (claim: ActionClaim, slot: number) => boolean {
+  const kinds = new Uint8Array(slots.length);
+  const names: string[] = [];
+  const chains: (readonly number[])[] = [];
   for (let id = 0; id < slots.length; id++) {
-    const slot = slots[id]!, colon = slot.indexOf(":"), kind = KINDS[colon < 0 ? slot : slot.slice(0, colon)], name = slot.slice(colon + 1);
+    const slot = slots[id]!;
+    const colon = slot.indexOf(":");
+    const kind = KINDS[colon < 0 ? slot : slot.slice(0, colon)];
+    const name = slot.slice(colon + 1);
     if (kind === undefined) throw new Error(`no control ${slot}`);
-    kinds[id] = kind; names.push(name);
+    kinds[id] = kind;
+    names.push(name);
     const model = kind === EFFECTOR ? models.find((one) => one.segment === name) : undefined;
     chains.push(model ? model.channels.map((one) => channel.get(one)!) : []);
   }
@@ -571,16 +672,31 @@ function writerOf(slots: readonly string[], models: readonly { readonly segment:
  * (`waiting`) a walk waits for it to rise. Standing where a walk arrived (`Intent.rest`), on both
  * feet with no centre, pose or swing asked, the centre of mass is held over the place it arrived at.
  */
-function legsGoal(asked: LegsGoal, intent: Pick<Intent, "move" | "face" | "facing" | "lower" | "destination" | "gait" | "rest">, view: Pick<BodyView, "standing">, heading: number,
-  fold: { readonly waiting: boolean }): LegsAsked {
+function legsGoal(
+  asked: LegsGoal,
+  intent: Pick<Intent, "move" | "face" | "facing" | "lower" | "destination" | "gait" | "rest">,
+  view: Pick<BodyView, "standing">,
+  heading: number,
+  fold: { readonly waiting: boolean },
+): LegsAsked {
   const height = asked.height ?? (intent.lower === undefined || view.standing === null ? undefined : view.standing - intent.lower);
-  const gait = asked.gait ?? intent.gait, named = gait === undefined ? {} : { gait };
+  const gait = asked.gait ?? intent.gait;
+  const named = gait === undefined ? {} : { gait };
   if (asked.footing) return { ...asked, walk: null, face: heading, height, ...named };
   const walk = fold.waiting ? null : asked.walk !== undefined ? asked.walk : intent.move;
-  const rests = walk === null && intent.rest !== undefined && asked.centre === undefined && asked.feet === undefined && asked.pose === undefined && asked.swing === undefined;
+  const rests = walk === null && intent.rest !== undefined
+    && asked.centre === undefined && asked.feet === undefined && asked.pose === undefined && asked.swing === undefined;
   const facing = asked.facing ?? intent.facing;
-  return { ...asked, walk, face: asked.face ?? intent.face, ...(facing === undefined ? {} : { facing }), height, destination: asked.destination ?? intent.destination, ...named,
-    ...(rests ? { centre: intent.rest } : {}) };
+  return {
+    ...asked,
+    walk,
+    face: asked.face ?? intent.face,
+    ...(facing === undefined ? {} : { facing }),
+    height,
+    destination: asked.destination ?? intent.destination,
+    ...named,
+    ...(rests ? { centre: intent.rest } : {}),
+  };
 }
 
 /**
@@ -592,30 +708,52 @@ function legsGoal(asked: LegsGoal, intent: Pick<Intent, "move" | "face" | "facin
  * with no navigation the walk goes as asked.
  */
 function navigated(navigation: Navigator | null, { sight, legs, envelope, requested, dt, available }: {
-  readonly sight: NavigationSight; readonly legs: Pick<Locomotion, "heading" | "envelope" | "stops">; readonly envelope: StanceEnvelope | null;
-  readonly requested: Intent; readonly dt: number; readonly available: boolean;
+  readonly sight: NavigationSight;
+  readonly legs: Pick<Locomotion, "heading" | "envelope" | "stops">;
+  readonly envelope: StanceEnvelope | null;
+  readonly requested: Intent;
+  readonly dt: number;
+  readonly available: boolean;
 }): Intent {
-  const { view } = sight, h = legs.heading, velocity = requested.move;
-  const request = requested.movement ?? (velocity ? directMovement(velocity[0] * sin(h) + velocity[1] * cos(h), velocity[0] * cos(h) - velocity[1] * sin(h)) : null);
+  const { view } = sight;
+  const h = legs.heading;
+  const velocity = requested.move;
+  const request = requested.movement
+    ?? (velocity ? directMovement(velocity[0] * sin(h) + velocity[1] * cos(h), velocity[0] * cos(h) - velocity[1] * sin(h)) : null);
   const ceiling = Math.min(requested.pace ?? (velocity && !requested.movement ? hypot(velocity[0], velocity[1]) : Infinity),
     requested.walk && envelope ? envelope.ways.forward.value : Infinity);
   const result = navigation?.step({ sight, request, gait: legs, ceiling, dt, available }) ?? null;
-  if (requested.movement && result) return { ...requested, move: result.move,
-    face: facesTravel(requested.travelFacing, result.destination) ? result.face ?? requested.face : requested.face,
-    ...(result.destination === undefined ? {} : { destination: result.destination }), ...(result.rest === undefined ? {} : { rest: result.rest }) };
+  if (requested.movement && result) {
+    return {
+      ...requested,
+      move: result.move,
+      face: facesTravel(requested.travelFacing, result.destination) ? result.face ?? requested.face : requested.face,
+      ...(result.destination === undefined ? {} : { destination: result.destination }),
+      ...(result.rest === undefined ? {} : { rest: result.rest }),
+    };
+  }
   if (navigation && view.senses.solids?.length && velocity) return { ...requested, move: navigation.steer(view, h, velocity) };
   return requested;
 }
 
-/** The step's command frozen through: its readers share it without freezing an executor's own motion state. Its numbers are finite, but a push's speed, which may be unbounded (`MusclePush`). */
+/**
+ * The step's command frozen through: its readers share it without freezing an executor's own motion
+ * state. Its numbers are finite, but a push's speed, which may be unbounded (`MusclePush`).
+ */
 function immutableCommand(command: BodyCommand): Readonly<BodyCommand> {
   // What a value copied is: the command's, its pushes (each a push), or a push's speed, which may be unbounded.
   const copy = <T>(value: T, kind: "command" | "pushes" | "speed"): T => {
-    if (typeof value === "number" && (kind === "speed" ? Number.isNaN(value) : !Number.isFinite(value))) throw new Error("an action command needs finite numbers");
+    if (typeof value === "number" && (kind === "speed" ? Number.isNaN(value) : !Number.isFinite(value))) {
+      throw new Error("an action command needs finite numbers");
+    }
     if (Array.isArray(value)) return Object.freeze(value.map(item => copy(item, kind === "pushes" ? "pushes" : "command"))) as T;
     if (value !== null && typeof value === "object") {
       const result: Record<string, unknown> = {};
-      for (const key in value) if (Object.hasOwn(value, key)) result[key] = copy(value[key], key === "pushes" ? "pushes" : kind === "pushes" && key === "speed" ? "speed" : "command");
+      for (const key in value) {
+        if (Object.hasOwn(value, key)) {
+          result[key] = copy(value[key], key === "pushes" ? "pushes" : kind === "pushes" && key === "speed" ? "speed" : "command");
+        }
+      }
       return Object.freeze(result) as T;
     }
     return value;

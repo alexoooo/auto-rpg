@@ -27,7 +27,10 @@ export interface Intent {
   readonly travelFacing?: true | number;
   /** Face this way, rad about up (0 faces +z, growing to the right); the body turns toward it as its walk allows. */
   readonly face: number;
-  /** Face within this of `face`, rad: standing, legs that turn on the spot step round to it (`LegsGoal.facing`); absent, they turn only as they walk. */
+  /**
+   * Face within this of `face`, rad: standing, legs that turn on the spot step round to it
+   * (`LegsGoal.facing`); absent, they turn only as they walk.
+   */
   readonly facing?: number;
   /**
    * What each hand covers (`Cover`), by the hand's segment; a hand not named, or null, holds the
@@ -35,7 +38,10 @@ export interface Intent {
    * guarded (`src/skills/guard/shared/guard.ts`); a hand an attack has does not guard.
    */
   readonly guard: Readonly<Partial<Record<string, Cover | null>>>;
-  /** The enabled skill chosen of each service it names, by its `skill/variation` name (`skillName`); a service not named keeps the one it has. */
+  /**
+   * The enabled skill chosen of each service it names, by its `skill/variation` name (`skillName`);
+   * a service not named keeps the one it has.
+   */
   readonly skills?: Readonly<Partial<Record<Service, string>>>;
   /** How far under its standing height to hold the centre of mass, m; `STANCE_LOWER` when not given. */
   readonly lower?: number;
@@ -46,7 +52,10 @@ export interface Intent {
    * cannot be stopped at once runs its course (`Executor.interrupt`).
    */
   readonly interrupt?: readonly number[];
-  /** How far the body is from where its walk is taking it, m; absent where it is taking it nowhere. Its locomotion may choose its gait by it (`move`). */
+  /**
+   * How far the body is from where its walk is taking it, m; absent where it is taking it nowhere.
+   * Its locomotion may choose its gait by it (`move`).
+   */
   readonly destination?: number;
   /**
    * Where the body stands, its walk arrived: the place it was taken to, world (x, z), m, which the
@@ -105,7 +114,9 @@ export const claimsLegs = (claims: readonly Resource[]): boolean => hasResource(
 export function intentOfSet(set: readonly SelectedAsk[], idle: () => Omit<Intent, "guard" | "actions">): Intent {
   let legs: SelectedAsk["asked"] | null = null;
   const skills: Partial<Record<Service, string>> = {};
-  const actions: ActionRequest[] = [], held: Resource[] = [], guard: Record<string, Cover> = {};
+  const actions: ActionRequest[] = [];
+  const held: Resource[] = [];
+  const guard: Record<string, Cover> = {};
   for (const { claims, holds, asked } of set) {
     for (const action of asked.actions) actions.push(action);
     for (const resource of holds) if (!hasResource(held, resource)) held.push(resource);

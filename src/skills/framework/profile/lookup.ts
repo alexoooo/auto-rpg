@@ -9,7 +9,10 @@ import { chosenVariation } from "../variations.ts";
 import type { Measured } from "./profile.ts";
 import type { Change } from "./source.ts";
 
-/** The settings a profile is measured at, as a profile records them (`Measured`): a mind's rate and a command's delay are absent where they are the world's rate and none. */
+/**
+ * The settings a profile is measured at, as a profile records them (`Measured`): a mind's rate and
+ * a command's delay are absent where they are the world's rate and none.
+ */
 export type Settings = Pick<Measured, "hz" | "reaction" | "rate" | "delay">;
 
 /** **The steps a body's command waited** where `measured` was measured: its `delay`, else none. */
@@ -19,7 +22,8 @@ const delayOf = (measured: Settings): number => measured.delay ?? 0;
 const rateOf = (measured: Settings): number => measured.rate ?? measured.hz;
 
 /** The executor among `executors` that `action` names; undefined where it names none of them. */
-const executorOf = (executors: readonly ExecutorEntry[], action: ActionConfig): ExecutorEntry | undefined => executors.find((entry) => entry.name === action.executor);
+const executorOf = (executors: readonly ExecutorEntry[], action: ActionConfig): ExecutorEntry | undefined =>
+  executors.find((entry) => entry.name === action.executor);
 
 /**
  * **The skill a strike's profile is found by** (`Measured.skill`): the skill `action`'s executor
@@ -32,8 +36,12 @@ export function strikeSkill(spec: BodySpec, executors: readonly ExecutorEntry[],
   return executor ? `${executor.kind}/${chosenVariation(spec, executor.kind, executor) ?? ""}` : action.executor;
 }
 
-/** **The skill a ground technique's profile is found by** (`Measured.skill`): `technique`'s kind and the variation of it a body of `spec` runs, as its character holds it (`skill/variation`). */
-export const techniqueSkill = (spec: BodySpec, technique: PartConfig): string => `${technique.kind}/${chosenVariation(spec, technique.kind, technique) ?? ""}`;
+/**
+ * **The skill a ground technique's profile is found by** (`Measured.skill`): `technique`'s kind and
+ * the variation of it a body of `spec` runs, as its character holds it (`skill/variation`).
+ */
+export const techniqueSkill = (spec: BodySpec, technique: PartConfig): string =>
+  `${technique.kind}/${chosenVariation(spec, technique.kind, technique) ?? ""}`;
 
 /** **What a profile is asked of**: its skill (`strikeSkill`, `techniqueSkill`), and the limb it is thrown with, null with none. */
 export interface SkillAsked {
@@ -41,7 +49,10 @@ export interface SkillAsked {
   readonly limb: string | null;
 }
 
-/** **What a body is measured at**: its world's rate, Hz; its senses' reaction time, s (null for none); its mind's driver's rate, Hz; its command's delay, steps. */
+/**
+ * **What a body is measured at**: its world's rate, Hz; its senses' reaction time, s (null for
+ * none); its mind's driver's rate, Hz; its command's delay, steps.
+ */
 export interface MeasuredAt {
   readonly hz: number;
   readonly reaction: number | null;
@@ -51,11 +62,21 @@ export interface MeasuredAt {
 
 /** The question (`Measured`) a profile asked of `asked` (`SkillAsked`) answers for a body of `spec` measured at `at` (`MeasuredAt`). */
 export function measuredOn(spec: BodySpec, { skill, limb }: SkillAsked, { hz, reaction, rate, delay }: MeasuredAt): Measured {
-  return { body: spec.model, stature: spec.stature.value, skill, ...(limb === null ? {} : { limb }), hz, reaction, ...(rate !== hz ? { rate } : {}), ...(delay !== 0 ? { delay } : {}) };
+  return {
+    body: spec.model,
+    stature: spec.stature.value,
+    skill,
+    ...(limb === null ? {} : { limb }),
+    hz,
+    reaction,
+    ...(rate !== hz ? { rate } : {}),
+    ...(delay !== 0 ? { delay } : {}),
+  };
 }
 
 /** **Whether a reaction time `now` s reads as `was` s** at `hz`: within half a step, or either unknown. */
-export const sameReaction = (was: number | null, now: number | null, hz: number): boolean => was === null || now === null || Math.abs(was - now) <= 1 / 2 / hz;
+export const sameReaction = (was: number | null, now: number | null, hz: number): boolean =>
+  was === null || now === null || Math.abs(was - now) <= 1 / 2 / hz;
 
 /** Nothing has changed since a profile was measured. */
 const NO_CHANGE: readonly Change[] = Object.freeze([]);

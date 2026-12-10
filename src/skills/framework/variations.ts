@@ -62,9 +62,15 @@ export function variationReads(variations: Variations<Recorded>): (config: Varie
  * names the variation where the skill has several), a research tuning in its place whole by
  * `whole` for that variation.
  */
-export function variationRecordFault<T>(skill: string, label: string, variations: Variations<Recorded>, whole: (tuning: T, variation: string) => boolean): (spec: BodySpec, config: VariedConfig & { readonly tuning?: T }) => string | null {
+export function variationRecordFault<T>(
+  skill: string,
+  label: string,
+  variations: Variations<Recorded>,
+  whole: (tuning: T, variation: string) => boolean,
+): (spec: BodySpec, config: VariedConfig & { readonly tuning?: T }) => string | null {
   const several = Object.keys(variations).length > 1;
-  const faults = new Map(Object.entries(variations).map(([name, one]) => [name, recordFault(several ? `${label} ${name}` : label, one.bodies, (tuning: T) => whole(tuning, name))]));
+  const faults = new Map(Object.entries(variations).map(([name, one]) =>
+    [name, recordFault(several ? `${label} ${name}` : label, one.bodies, (tuning: T) => whole(tuning, name))]));
   return (spec, config) => {
     const named = config.variation;
     for (const variation of named !== undefined ? [named] : heldVariations(spec, skill)) {
@@ -75,7 +81,9 @@ export function variationRecordFault<T>(skill: string, label: string, variations
   };
 }
 
-/** **A config of a skill with variations**: the variation it runs; absent, the one its body holds where it holds one (`chosenVariation`). */
+/**
+ * **A config of a skill with variations**: the variation it runs; absent, the one its body holds where it holds one (`chosenVariation`).
+ */
 export interface Varied {
   readonly variation?: string;
 }
@@ -102,7 +110,11 @@ export function chosenVariation(spec: Pick<BodySpec, "skills">, skill: string, c
  * `skill` (its `label`) as `config` names it, or null: its character holds no variation of it, not
  * the one `config` names, or one it has no code for.
  */
-export function variationFault<C extends VariedConfig>(skill: string, label: string, variations: Variations<unknown> | readonly string[]): (spec: BodySpec, config: C) => string | null {
+export function variationFault<C extends VariedConfig>(
+  skill: string,
+  label: string,
+  variations: Variations<unknown> | readonly string[],
+): (spec: BodySpec, config: C) => string | null {
   const known: readonly string[] = Array.isArray(variations) ? variations : Object.keys(variations);
   return (spec, config) => {
     const named = config.variation;
@@ -119,9 +131,16 @@ export function variationFault<C extends VariedConfig>(skill: string, label: str
  * `variationFault` refused the rest): what its part makes of it. A body holding several must be
  * given the one in its config.
  */
-export function heldVariation<V>(spec: Pick<BodySpec, "skills" | "model">, skill: string, config: VariedConfig, variations: Variations<V>): V {
+export function heldVariation<V>(
+  spec: Pick<BodySpec, "skills" | "model">,
+  skill: string,
+  config: VariedConfig,
+  variations: Variations<V>,
+): V {
   const chosen = chosenVariation(spec, skill, config);
-  if (chosen === undefined || !Object.hasOwn(variations, chosen)) throw new Error(`${spec.model}'s character runs no one variation of ${skill} it has: name it`);
+  if (chosen === undefined || !Object.hasOwn(variations, chosen)) {
+    throw new Error(`${spec.model}'s character runs no one variation of ${skill} it has: name it`);
+  }
   return variations[chosen]!;
 }
 
@@ -141,7 +160,10 @@ export function varied<A extends unknown[], R, C extends VariedConfig>({ skill, 
 }): { readonly fits: Fits<C>; readonly make: (...args: A) => R; readonly variations: readonly string[] } {
   return {
     fits: fitsAll<C>(variationFault(skill, label, variations), ...fits),
-    make: (...args) => { const [spec, config] = of(...args); return heldVariation(spec, skill, config, variations)(...args); },
+    make: (...args) => {
+      const [spec, config] = of(...args);
+      return heldVariation(spec, skill, config, variations)(...args);
+    },
     variations: Object.keys(variations),
   };
 }
