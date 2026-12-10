@@ -18,6 +18,7 @@ import { bodiesClear, clearAhead, quietToStrike, strikeWindow } from "./strike-w
 import { sensedActionTarget } from "../../framework/action-aim.ts";
 import { timedPushes, validPush, type TimedPush } from "./timed-push.ts";
 import { otherSide, type Side, SIDES } from "../../../core/bodies/bilateral.ts";
+import { moveAim, PREPARE_LIMIT, strikingHand } from "./striking-hand.ts";
 
 /**
  * **A swing's settings.** It is admitted with the body moving no faster than `pace` m/s, facing
@@ -100,17 +101,11 @@ export const SWING_SETTINGS: StrikeSettings<Swing> = Object.freeze({ keys: SWING
 export const swingStrike = (making: HeldStrikeMaking<Swing>): Executor =>
   swingExecutor(making.body, making.guard, making.actions, making.settings, making.resolve, making.faces, making);
 
-/** The longest a swing waits for its stance to be quiet and its windup reached before it gives up, s. */
-const SWING_PREPARE_LIMIT = 6;
-
 /**
  * When a wound channel has reached its windup: within `WOUND_WITHIN` rad of its angle, or turning
  * slower than `WOUND_STILL` rad/s, as near as the muscles hold it against the item's weight.
  */
 const WOUND_WITHIN = 0.1, WOUND_STILL = 0.5;
-
-/** The most a component of the target's velocity counts in what a steer reads, m/s: a foe's lunge is under it, an aim's jump from one opening to another is cut to it. */
-const AIM_SPEED = 4;
 
 /**
  * **A swing**: a held item's blow thrown on an arc that meets the target with the item's face
@@ -134,11 +129,7 @@ export function swingExecutor(body: Body, guard: Pose, actions: readonly string[
     readonly policy?: (inputs: readonly number[]) => readonly number[] } = {}): Executor {
   const spec = body.built.spec, clear = bodiesClear(spec), steering = layout ? faceSteering(body, faces, layout) : null;
   const sides = { left: [segmentResource("hand.left"), TRUNK_RESOURCE, LEG_RESOURCE], right: [segmentResource("hand.right"), TRUNK_RESOURCE, LEG_RESOURCE] } as const;
-  const sideOf = (effector: string): Side => {
-    if (effector === "hand.left") return "left";
-    if (effector === "hand.right") return "right";
-    throw new Error(`a swing has no effector ${effector}`);
-  };
+  const sideOf = (effector: string): Side => strikingHand(effector, "a swing");
   const state = {
     live: null as null | { request: ActionRequest; hand: Side; phase: "prepare" | "commit" | "release"; stage: "admitting" | "set" | "settle" | "swing" | "return";
       time: number; step: number; quiet: number; lower: number; withdrawn: boolean; ending: ActionEnding;
@@ -150,7 +141,7 @@ export function swingExecutor(body: Body, guard: Pose, actions: readonly string[
       heading: number;
       /** Each wound channel's angle last step, rad, by name: how fast it still turns toward its windup. */
       last: Record<string, number>;
-      /** Where the target is sensed, world, and how fast it moved over the last step, m/s, each axis within `AIM_SPEED`: what a steer reads. */
+      /** Where the target is sensed, world, and how fast it moved over the last step, m/s (`moveAim`): what a steer reads. */
       sensed: [number, number, number]; aimed: [number, number, number];
       /** Whether a steered swing has read itself before its swing (its one decision over the windup). */
       opened: boolean },
@@ -216,10 +207,7 @@ export function swingExecutor(body: Body, guard: Pose, actions: readonly string[
         live.target[0] = at[0]; live.target[1] = at[1]; live.target[2] = at[2];
         live.face = atan2(at[0] - view.head.x, at[2] - view.head.z);
       }
-      if (at) for (let i = 0; i < 3; i++) {
-        live.aimed[i] = dt > 0 ? Math.max(-AIM_SPEED, Math.min(AIM_SPEED, (at[i]! - live.sensed[i]!) / dt)) : 0;
-        live.sensed[i] = at[i]!;
-      }
+      if (at) moveAim(live.sensed, live.aimed, at, dt);
       live.time += dt; live.step = dt;
       if (live.phase === "prepare") {
         // The feet are placed before the stance settles; the legs say so a step after they were asked.
@@ -232,7 +220,7 @@ export function swingExecutor(body: Body, guard: Pose, actions: readonly string[
           live.last[channel] = now;
         }
         live.quiet = set && quietToStrike(view) && reached ? live.quiet + dt : 0;
-        if (live.time >= SWING_PREPARE_LIMIT) release({ kind: "stalled", reason: "settling deadline" });
+        if (live.time >= PREPARE_LIMIT) release({ kind: "stalled", reason: "settling deadline" });
         else if (live.quiet >= settings.settle) {
           live.phase = "commit"; live.stage = "swing"; live.time = 0; live.touched = null;
           live.touching = (view.effectors[live.request.effector]?.feedback?.impulse ?? 0) > 0;

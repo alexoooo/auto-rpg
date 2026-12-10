@@ -518,7 +518,7 @@ thing: within a step the navigation rewrites the Intent, the actions step, the l
 action's legs goal and the support's as input, and the defaults are laid one over another. So
 this stage does not merge them. It takes out what is copied and makes each one readable.
 
-- [ ] **3.1 An executor's bookkeeping is the framework's.** Each strike family keeps its
+- [x] **3.1 An executor's bookkeeping is the framework's.** Each strike family keeps its
   instances by id, passes each its request, and turns what happened into `LifecycleUpdate`s, by
   hand: `strikes/shared/straight-drive.ts`, `swing.ts`, `kick.ts` and
   `recovery/shared/skills.ts`, with `sideOf` and `AIM_SPEED` written in each of the first two
@@ -553,6 +553,20 @@ this stage does not merge them. It takes out what is copied and makes each one r
   One family a commit, the straight drive first. If the read finds the four share less than the
   instance map, the step is `sideOf`, `AIM_SPEED` and the prepare limit exported once from
   `strikes/shared/`, and no runner. Checks add `--relay 127`.
+
+  *Landed* as the smaller step: no runner. Read side by side, no family keeps a map of
+  instances. Each keeps one slot (`state.live`) and refuses a second. What the four `update`
+  bodies share is three lines: none live returns nothing, the instance's request is looked for
+  in `continued` by its id, and one update is returned under that id. Every other use of the
+  slot differs. A drive and a swing remember a withdrawal and a way up ends on it at once. A
+  way up keeps the id and not the request. Letting go is the technique's end, the learner's
+  stop, nothing, or the run's end and the shared ground body's drop. A kick cannot be
+  interrupted. A way up's readiness does not wait on the slot. A drive reads its technique
+  with none live. A stroke written for the runner would have had the executor's seven members
+  and two more (what ends an instance, what a resume drops), to save about six lines a family.
+  So `strikingHand`, `moveAim` (the aim's speed and its cap) and `PREPARE_LIMIT` are exported
+  once from `strikes/shared/striking-hand.ts`, and the drive and the swing read them. The kick
+  is not touched: its `sideOf` names a foot.
 - [ ] **3.2 A way up comes in by the door strikes do.** `TechniquePart` and `TechniqueRun`
   (`recovery/shared/technique.ts`) reach the skills through `makeSkills`' `more` parameter
   (`src/skills/assembly/assembly.ts`, from `groundSkills` in `build.ts`), because

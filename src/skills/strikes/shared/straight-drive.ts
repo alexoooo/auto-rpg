@@ -29,6 +29,7 @@ import { fistOn } from "../../../core/bodies/human/endpoints.ts";
 import { heldFrame } from "../../../core/bodies/build/rigid.ts";
 import { faceAligner } from "./face-aligner.ts";
 import { type Side, otherSide, SIDES } from "../../../core/bodies/bilateral.ts";
+import { moveAim, PREPARE_LIMIT, strikingHand } from "./striking-hand.ts";
 
 /** The turn about up that brings `hand`'s shoulder forward: a turn of a positive angle about up carries a body's right (+x) back (-z). */
 const turnSense = (hand: Side): 1 | -1 => hand === "right" ? -1 : 1;
@@ -193,9 +194,6 @@ interface Limb {
 type Phase = "settle" | "swing" | "return";
 
 const HANDS: readonly Side[] = SIDES;
-
-/** The most a component of the target's velocity counts, m/s: a foe's lunge is under it, the aim's jump from one opening to another is cut to it. */
-const AIM_SPEED = 4;
 
 const facingWork = new Vector3();
 /**
@@ -530,12 +528,7 @@ function straightTechnique(body: Body, guard: Pose, settings: StraightDrive, { l
       }
   };
   /** Aims at `at`, world, and reads how fast the target moved since it aimed `dt` s before (at rest with none). */
-  const aimAt = (at: readonly number[], dt = 0): void => {
-    for (let i = 0; i < 3; i++) {
-      state.aimed[i] = dt > 0 ? Math.max(-AIM_SPEED, Math.min(AIM_SPEED, (at[i]! - state.target[i]!) / dt)) : 0;
-      state.target[i] = at[i]!;
-    }
-  };
+  const aimAt = (at: readonly number[], dt = 0): void => moveAim(state.target, state.aimed, at, dt);
   /**
    * The arm's pose that puts its striking point `out(apart, along)` m from the shoulder on the line
    * to the target (`apart` m from it, the striking point now `along` m along it), the elbow drawn
@@ -594,9 +587,6 @@ export const DRIVE_THROW: ThrowMaker = ({ technique, settings, policy }) => {
   };
 };
 
-/** A stopped approach must establish its local stroke within this many seconds. */
-const PREPARE_LIMIT = 6;
-
 /**
  * Whether `hand`'s straight drive at `at` (`technique`'s, with `settings`) can be thrown from where
  * the body stands, facing `heading`: blocked out of the arm's height band; else ready within its
@@ -631,11 +621,7 @@ export function straightDriveExecutor(body: Body, guard: Pose, actions: readonly
   const alignerOf = (hand: Side) => faces?.[hand] ? faceAligner(body.built.spec, hand, faces[hand]!) : null;
   const aligners = { left: alignerOf("left"), right: alignerOf("right") }, aimed = new Vector3(), toward = new Float64Array(3);
   const sides = { left: throws.holds("left"), right: throws.holds("right") } as const;
-  const sideOf = (effector: string): Side => {
-    if (effector === "hand.left") return "left";
-    if (effector === "hand.right") return "right";
-    throw new Error(`${label} has no effector ${effector}`);
-  };
+  const sideOf = (effector: string): Side => strikingHand(effector, label);
   const state = { motion, throws: throws.state, live: null as null | { request: ActionRequest; hand: Side; phase: "prepare" | "commit" | "release";
     stage: "admitting" | "settle" | "swing" | "return"; time: number; quiet: number; lower: number;
     withdrawn: boolean; ending: ActionEnding } };
