@@ -44,7 +44,7 @@ game's own terms. The cells and their readings are `src/evaluation/table/cells.t
 - **A reading stands as it was read**, shown with its commit and date, until its cell is asked
   for again: a change to the code asks for no replay. The fingerprint names the skills whose
   readings a change moves, by a trial of the first reading of each skill's drill on each body
-  (`node scripts/fingerprint.mjs`, its `table` cases; `--full`, a trial of every reading), to
+  (`node scripts/fingerprint.mjs`, its `table` cases; `--full`, a trial of every reading; `--trials <n>`, that many of each), to
   play again with `--fresh`.
 
 ## Commands

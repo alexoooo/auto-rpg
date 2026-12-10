@@ -859,6 +859,10 @@ this stage does not merge them. It takes out what is copied and makes each one r
 The fingerprint plays one trial of each reading. A step here that rewrites how a reading is
 taken is proved by the hub's route H.3: kept rows played again, no digest moved.
 
+The hub was not running, so the fingerprint proved these steps in place of H.3: every trial of
+every Strike reading (`--trials 8`), the rungs no cell reads and a fight's strikes, each with no
+digest moved, and the whole table's one trial a reading.
+
 - [ ] **6.1 `readStrike` is observers and a judge** (`src/evaluation/strike/read.ts`): a
   330-line closure over about sixty locals and flat arrays read at numbered offsets. Each
   watch (the chamber, the contact, the fall) is a small observer with a named sample record; the
