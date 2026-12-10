@@ -38,11 +38,13 @@ node scripts/inventory.mjs            # what each body's Mind reads to price a f
   or build config, also `npm run build`; something to see, a brief look in a browser, and a change
   to what a config resolves to, a headless one at the Arena with the mind editor open (the pages
   build Minds from the same configs, so code checks alone do not show they open); a change to
-  what a Mind or a skill does, or a refactor claiming none, the fingerprint, each case it moves
-  named; a change to what a Mind reads to price a fight (a lookup, a measured asset, a number
-  set by hand, a body's default config), the inventory, each row it moves named; a change to
-  what a Mind or a skill remembers, the fingerprint with `--relay 127`; prose only,
-  `node --test tests/documents.test.mjs` (the links) and `git diff --check`, nothing more.
+  what a Mind or a skill does, or a refactor that moves or rewrites their logic and claims no
+  change, the fingerprint, each case it moves named (a rename, a comment or a type's shape is
+  proved by the type check and gets no fingerprint); a change to what a Mind reads to price a
+  fight (a lookup, a measured asset, a number set by hand, a body's default config), the
+  inventory, each row it moves named; a change to what a Mind or a skill remembers, the
+  fingerprint with `--relay 127`; prose only, `node --test tests/documents.test.mjs` (the links)
+  and `git diff --check`, nothing more.
 - **Landing**: commit each landable change on main, naming the checks run and any failure left.
   No push and no branch unless the owner asks: a push to main publishes the README's Play link.
 - **Pull and merge** with `npm run pull:merge`; resolve conflicts by meaning, stage only those
