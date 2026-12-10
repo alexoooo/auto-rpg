@@ -32,7 +32,7 @@ import "../tests/harness/preload-data.mjs";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { cellOf, drillTrials, endsOf, offered, playTrial, subjectOf, trialPool, withTuning } from "./drill-trials.mjs";
+import { cellOf, drillTrials, endsOf, offered, playTrial, subjectOf, toldToTravel, trialPool, withTuning } from "./drill-trials.mjs";
 import { bodyShape, drawBodies, stripPng } from "./look-image.mjs";
 import { belowNormal, defaultLanes } from "../scripts/lanes.mjs";
 import { hasActor, holdsNetwork, lookCode, lookDir } from "./look-gate.mjs";
@@ -105,8 +105,8 @@ async function strip(trial, value, names, hz, whole) {
     watch: (built) => {
       const cast = castOf(built), me = cast[0], time = built.world.time;
       shapes ??= cast.map((one) => ({ built: one.built, shape: bodyShape(one.built.spec) }));
-      // A gait is no action: it acts the whole trial, on its feet or down.
-      const actions = me.minded.skills?.report.actions ?? [], own = whole ? { id: "whole", action: names[1], stage: me.body.view.down ? "down" : "on its feet" } : actions.find((a) => names.includes(a.action));
+      // A gait is no action: it acts the whole trial, down, or on its feet told to travel or not, so a looker knows which frames are its travel (`showsOf`, the hub's).
+      const actions = me.minded.skills?.report.actions ?? [], own = whole ? { id: "whole", action: names[1], stage: me.body.view.down ? "down" : toldToTravel(built) ? "travelling" : "told to stand" } : actions.find((a) => names.includes(a.action));
       if (first === null && own) { first = own.id; const c = me.body.view.stance.centre; view = { origin: [c.x, c.z], heading: facing(me) }; }
       const action = first === null || ended !== null ? undefined : whole ? own : actions.find((a) => a.id === first), acts = action ? `${action.action}:${action.stage ?? action.phase}` : "";
       if (first !== null && !action && ended === null) ended = time;

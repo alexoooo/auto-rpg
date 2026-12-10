@@ -145,14 +145,30 @@ const motionOf = (orders) => {
  * (a turning way's is the same travel), none where they do not (a standing or a stopped body's, a shove's) or name another of those motions (`motionOf`: a
  * walk cell's turn, told no pace, goes as fast as it will, a run, which read a walk's flight 0.258); a body without a script travels as it will.
  */
+/** Whether a played case's body is told to travel: its script's orders move it, or it has no script and travels as it will. */
+export const toldToTravel = (built) => !built.state?.script || !!built.state.script.orders?.move;
 const travelling = (built, shape) => {
   if (!built.state?.script) return "free";
   const orders = built.state.script.orders, motion = orders?.move ? motionOf(orders) : null;
   return orders?.move && (motion === null || motion === shape) ? `${orders.move.kind} ${orders.pace ?? ""} ${orders.gait ?? ""}` : null;
 };
 
-/** The value at dotted `path` in `root`: a Map's by its key, an array's by its index. */
-const valueAt = (root, path) => path.split(".").reduce((x, key) => x === null || x === undefined ? undefined : x instanceof Map ? x.get(key) : x[key], root);
+/**
+ * The value at dotted `path` in `root`: a Map's by its key, an array's by its index. A key may hold a dot (a joint's angle, `knee.left flexion`): at each
+ * level the longest run of the path's parts that is one key there is taken.
+ */
+const valueAt = (root, path) => {
+  const parts = path.split("."), has = (x, key) => x instanceof Map ? x.has(key) : typeof x === "object" && key in x;
+  let x = root;
+  for (let at = 0; at < parts.length && x !== null && x !== undefined;) {
+    let end = parts.length;
+    while (end > at + 1 && !has(x, parts.slice(at, end).join("."))) end--;
+    const key = parts.slice(at, end).join(".");
+    x = x instanceof Map ? x.get(key) : x[key];
+    at = end;
+  }
+  return x;
+};
 /** A traced value as a row holds it: a number to four places, a flag or a word as it is, anything else its JSON's start. */
 const traceCell = (x) => typeof x === "number" ? +x.toFixed(4) : x === undefined || x === null || typeof x === "boolean" || typeof x === "string" ? x ?? null : JSON.stringify(x).slice(0, 200);
 /** The names in `x` to `depth`, each leaf its type: where a traced path is found. */

@@ -227,7 +227,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const { strips, outcomes = {}, trials } = JSON.parse(readFileSync(file, "utf8"));
     const term = (v) => typeof v === "number" ? +v.toFixed(3) : v;
     const asked = (s) => !s.condition ? "" : ` of ${s.drill} asking ${Object.entries(s.condition).filter(([k, v]) => k !== "seed" && (typeof v !== "object" || v === null)).map(([k, v]) => `${k} ${term(v)}`).join(", ")}`;
-    return strips.map((s) => `${s.strip}: a trial${asked(s)} that came out "${s.outcome}", as ${outcomes[s.outcome] ?? "?"} of its ${trials} did`);
+    // Which of its frames are its travel, where its frames say (a gait's: `look.mjs`): a stance walk's strip drew 9 of its 14 frames standing before and after its walk, read by its looker as the walk.
+    const travel = (s) => { const at = (s.frames ?? []).flatMap((f, k) => f.stage?.endsWith(":travelling") ? [k + 1] : []); return at.length ? `; its frames ${at.join(", ")} of ${s.frames.length} told to travel, the others told to stand or down` : ""; };
+    return strips.map((s) => `${s.strip}: a trial${asked(s)} that came out "${s.outcome}", as ${outcomes[s.outcome] ?? "?"} of its ${trials} did${travel(s)}`);
   };
   /** A look's shape (`shape` in its look.json, `research/shapes.mjs`): each reading a person's motion has, its value and whether it is within a person's. Null where it reads none. */
   const shapeOf = (look) => {
