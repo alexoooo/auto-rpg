@@ -28,6 +28,10 @@ import type { Stage, StageRuntime } from "./stage.ts";
 import type { MindPlace } from "../../minds/seat/apart.ts";
 import { bySeat, type ArenaSeat as Side } from "../../game/arena/seat.ts";
 import { damageCues } from "./damage-cues.ts";
+import type { PartyConfig } from "../../minds/command/party.ts";
+
+/** The Commander a person leads a side by: the party's, each member fighting only the foe it is told to. */
+const LED: PartyConfig = Object.freeze({ kind: "party", picks: false });
 
 /** **A duel as the Arena plays it** (`duelStage`): a drill's trial, or a bout a person may lead a side of. */
 export interface DuelStart {
@@ -162,7 +166,7 @@ export async function duelStage(context: GameContext, start: DuelStart, { minds:
     const airAt = new Vector3();
     const trace = scope.own(start.traced ? trialTrace(duel) : null);
     duel.play(start.tape);
-    const leadSide = (side: Side | null): TeamOfOne | null => side ? teamOfOne(duel, side, { kind: "party", picks: false }, context.commanders) : null;
+    const leadSide = (side: Side | null): TeamOfOne | null => side ? teamOfOne(duel, side, LED, context.commanders) : null;
     let led = leadSide(start.person);
     scope.own({ dispose: () => led?.dispose() });
     const readings = bySeat((side) => fighterReading(duel.duelists[side], () => duel.blows));

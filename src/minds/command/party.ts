@@ -1,5 +1,4 @@
-import { deepFreeze } from "../../core/state.ts";
-import type { CommanderConfig, CommanderEntry } from "./kind.ts";
+import { commanderEntry } from "./kind.ts";
 import { cos, sin } from "../../core/math/real.ts";
 import { directMovement, placeMovement, type GroundPoint, type MovementRequest } from "../../skills/framework/movement.ts";
 import { STAND_ORDERS, type Orders } from "../orders.ts";
@@ -59,7 +58,7 @@ interface Memory {
 }
 
 /** **The party's config**: whether a member takes on a foe it sees untold (`picks`, the default), or fights only the foe it is told to. */
-interface PartyConfig {
+export interface PartyConfig {
   readonly kind: "party";
   readonly picks?: boolean;
 }
@@ -352,7 +351,8 @@ function partyCommander(host: TeamHost, config: PartyConfig): Commander {
     idle: () => false,
     report(member: string): MemberReport {
       const mind = state.members[member], order = mind?.order ?? IDLE;
-      return { target: mind?.target ?? null, task: task(order, { post: mind?.post ?? null, leads: member === state.leader }), forced: order.kind === "force",
+      return { target: mind?.target ?? null, task: task(order, { post: mind?.post ?? null, leads: member === state.leader }), drill: null,
+        forced: order.kind === "force",
         selected: state.selected === null || state.selected.includes(member) };
     },
     get notice() { return state.notice; },
@@ -360,9 +360,8 @@ function partyCommander(host: TeamHost, config: PartyConfig): Commander {
 }
 
 /** **A person's party** (`partyCommander`): the leader where its person steers, the others after it or where they were sent. */
-export const PARTY = deepFreeze<CommanderEntry>({
-  label: "Led by you", sides: ["party"], defaults: { kind: "party" },
-  faults: (config: CommanderConfig) => Object.entries(config).flatMap(([key, value]) => key === "kind" ? []
-    : key !== "picks" ? [`${key}: not a setting of ${config.kind}`] : typeof value === "boolean" ? [] : ["picks: true or false"]),
-  create: (host: TeamHost, config: CommanderConfig) => partyCommander(host, config as PartyConfig),
+export const PARTY = commanderEntry<PartyConfig>({
+  label: "Led by you", sides: ["party"], defaults: { kind: "party" }, keys: { kind: true, picks: true },
+  faults: (config) => config.picks === undefined || typeof config.picks === "boolean" ? [] : ["picks: true or false"],
+  create: (host, config) => partyCommander(host, config),
 });

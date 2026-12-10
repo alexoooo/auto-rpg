@@ -1,5 +1,4 @@
-import { deepFreeze } from "../../core/state.ts";
-import { kindOnly, type CommanderEntry } from "./kind.ts";
+import { commanderEntry } from "./kind.ts";
 import { placeMovement, type GroundPoint, type MovementRequest } from "../../skills/framework/movement.ts";
 import { STAND_ORDERS, type Orders } from "../orders.ts";
 import { ARRIVAL, approach, direction, distance, lyingSince, throughDoors, worthFighting, type Opening } from "./goals.ts";
@@ -77,14 +76,14 @@ function independentCommander(host: TeamHost): Commander {
       return !mind || mind.target === null && mind.alertedUntil <= time;
     },
     report(member: string): MemberReport {
-      return { target: state.members[member]?.target ?? null, task: "", forced: false, selected: false };
+      return { target: state.members[member]?.target ?? null, task: "", drill: null, forced: false, selected: false };
     },
     get notice() { return ""; },
   };
 }
 
 /** **Independent members** (`independentCommander`): each at the nearest foe it sees. */
-export const INDEPENDENT = deepFreeze<CommanderEntry>({
-  label: "Independent", sides: ["enemies"], defaults: { kind: "independent" }, faults: kindOnly,
+export const INDEPENDENT = commanderEntry<{ readonly kind: "independent" }>({
+  label: "Independent", sides: ["enemies"], defaults: { kind: "independent" }, keys: { kind: true }, faults: () => [],
   create: (host: TeamHost) => independentCommander(host),
 });

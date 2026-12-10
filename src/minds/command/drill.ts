@@ -6,7 +6,7 @@ import type { ActionStatus, Readiness, Region, Window } from "../../skills/frame
 import { covers, skillOf, type KitEntry, type MenuEntry, type Spot } from "../../skills/framework/menu.ts";
 import { deepFreeze } from "../../core/state.ts";
 import { hold, letGo, stillHeld, unheld } from "../../control/held.ts";
-import type { CommanderConfig, CommanderEntry } from "./kind.ts";
+import { commanderEntry, type CommanderConfig } from "./kind.ts";
 import type { Commander, MemberReport, MemberView, SensedBody, TeamDecision, TeamView } from "./team.ts";
 
 /**
@@ -61,14 +61,20 @@ export type Approach = { readonly way: number; readonly speed: number; readonly 
  */
 export type DrillPhase = "fighting" | "settling" | "going" | "lost" | Readiness["kind"] | "striking" | "under way" | "let go" | "done";
 
-/** What a drill says its member does (`MemberReport.task`): its phase, and why where its choice is refused, waits or is out of its window. */
-const taskOf = (phase: DrillPhase, reason: string): string => reason && (phase === "blocked" || phase === "beyond" || phase === "waiting" || phase === "position") ? `${phase}: ${reason}` : phase;
-
-/** A drill's phase and reason from what it says its member does (`taskOf`). */
-export function drillTask(task: string): { readonly phase: DrillPhase; readonly reason: string } {
-  const at = task.indexOf(": ");
-  return at < 0 ? { phase: task as DrillPhase, reason: "" } : { phase: task.slice(0, at) as DrillPhase, reason: task.slice(at + 2) };
+/**
+ * **Where a drill is with its member** (`MemberReport.drill`): its phase, and why where its choice
+ * is refused, waits or is out of its window ("" where not).
+ */
+export interface DrillStatus {
+  readonly phase: DrillPhase;
+  readonly reason: string;
 }
+
+/** Whether a drill in `phase` says why (`DrillStatus.reason`): where its choice is refused, waits or is out of its window. */
+const saysWhy = (phase: DrillPhase): boolean => phase === "blocked" || phase === "beyond" || phase === "waiting" || phase === "position";
+
+/** What a drill says its member does for a person (`MemberReport.task`): its phase, and why where it says. */
+const taskOf = (phase: DrillPhase, reason: string): string => reason && saysWhy(phase) ? `${phase}: ${reason}` : phase;
 
 /** A ground heading of `angle`, rad from +z toward +x. */
 const heading = (angle: number) => ({ x: sin(angle), z: cos(angle) });
@@ -261,7 +267,11 @@ function drillCommander(config: DrillCommanderConfig): Commander {
       return decided(member, strike(foe.id, face));
     },
     idle() { return false; },
-    report(): MemberReport { return { target: state.focus, task: taskOf(state.phase, state.reason), forced: false, selected: false }; },
+    report(): MemberReport {
+      const reason = state.reason && saysWhy(state.phase) ? state.reason : "";
+      const drill = { phase: state.phase, reason };
+      return { target: state.focus, task: taskOf(state.phase, state.reason), drill, forced: false, selected: false };
+    },
     get notice() { return ""; },
   };
 
@@ -282,12 +292,13 @@ const approachFine = (value: unknown): boolean => {
 const time = (value: unknown): boolean => typeof value === "number" && Number.isFinite(value) && value >= 0;
 
 /** **A drill** (`drillCommander`): one skill with one limb at one region of the nearest foe. It leads no side of a Crypt run. */
-export const DRILL = deepFreeze<CommanderEntry>({
+export const DRILL = commanderEntry<DrillCommanderConfig>({
   label: "Drill", sides: [], defaults: { kind: "drill", after: .5, pace: 1 },
-  faults: (config: CommanderConfig) => {
-    const given = config as Partial<DrillCommanderConfig>, keys = ["kind", "skill", "limb", "region", "after", "pace", "walking", "approach", "letGo", "moment"];
+  keys: {
+    kind: true, skill: true, limb: true, region: true, after: true, pace: true, walking: true, approach: true, letGo: true, moment: true,
+  },
+  faults: (given) => {
     return [
-      ...Object.keys(config).filter((key) => !keys.includes(key)).map((key) => `${key}: not a setting of drill`),
       ...given.skill === undefined || named(given.skill) ? [] : ["skill: a skill's kind, or absent"],
       ...given.limb === undefined || named(given.limb) ? [] : ["limb: an effector, or absent"],
       ...given.region === undefined || isRegion(given.region) ? [] : ["region: a mark (high, middle, legs, any) or a segment, or absent"],
@@ -299,5 +310,5 @@ export const DRILL = deepFreeze<CommanderEntry>({
       ...given.moment === undefined || Number.isSafeInteger(given.moment) && given.moment >= 1 ? [] : ["moment: a count from 1, of its member's actions"],
     ];
   },
-  create: (_host, config) => drillCommander(config as DrillCommanderConfig),
+  create: (_host, config) => drillCommander(config),
 });

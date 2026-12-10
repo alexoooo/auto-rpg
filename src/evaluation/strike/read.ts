@@ -9,7 +9,7 @@ import { Quaternion, Vector3 } from "../../core/math/vector.ts";
 import { rigidPoints } from "../../core/bodies/build/rigid.ts";
 import { jointAngles } from "../../core/bodies/build/joint-state.ts";
 import { regionSegments } from "../../skills/framework/action-aim.ts";
-import { drillTask, type DrillPhase } from "../../minds/command/drill.ts";
+import type { DrillPhase, DrillStatus } from "../../minds/command/drill.ts";
 import { sensedPhase } from "../../skills/perception/threat.ts";
 import { centreReading } from "../../control/observation.ts";
 import { aimOf } from "../../skills/reach/hand.ts";
@@ -431,10 +431,10 @@ interface Ending {
 const LIES = 1 / 3;
 
 /** A strike a fight threw has no drill: lost, as a drill that says nothing is (`Thrown`). */
-const FREE = drillTask("lost");
+const FREE: DrillStatus = Object.freeze({ phase: "lost", reason: "" });
 
-/** Where the striker's drill is (`drillTask`), as its Commander says of its member; lost where it says nothing yet. */
-export const drillOf = (duel: BuiltBout["duel"]): ReturnType<typeof drillTask> => drillTask(duel.commanded("left")?.task ?? "lost");
+/** Where the striker's drill is (`DrillStatus`), as its Commander says of its member; lost where it says nothing yet. */
+export const drillOf = (duel: BuiltBout["duel"]): DrillStatus => duel.commanded("left")?.drill ?? FREE;
 
 /**
  * **How a trial's strike is thrown**: by the bout's left side as its drill Commander asks
@@ -460,7 +460,7 @@ export interface StrikeAsked {
  * The reader of a trial in which a striker asks one action with a limb at the other side's mark
  * (`StrikeAsked`), ending as its `ending` says, a hand's judged by its body's bar (`barOf`). A
  * drill's striker is the bout's left side, led by the drill Commander (`Duel.commanded`,
- * `drillTask`), and its actions while its drill is fighting (`DrillPhase`) are the fight's, not
+ * `drillOf`), and its actions while its drill is fighting (`DrillPhase`) are the fight's, not
  * the drill's. A strike a fight threw is read the same way from the step the reader is made, its
  * `ending` seconds counted from there: a bout's strikes read as a drill's trials are.
  */

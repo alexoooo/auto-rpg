@@ -1,5 +1,4 @@
-import { deepFreeze } from "../../core/state.ts";
-import { kindOnly, type CommanderEntry } from "./kind.ts";
+import { commanderEntry } from "./kind.ts";
 import { direction, distance } from "./goals.ts";
 import type { Orders } from "../orders.ts";
 import type { Commander, MemberReport, SensedBody, TeamDecision, TeamView } from "./team.ts";
@@ -29,13 +28,15 @@ function standCommander(): Commander {
       return { orders, looked: true };
     },
     idle() { return false; },
-    report(member: string): MemberReport { return { target: state.targets[member] ?? null, task: "standing", forced: false, selected: false }; },
+    report(member: string): MemberReport {
+      return { target: state.targets[member] ?? null, task: "standing", drill: null, forced: false, selected: false };
+    },
     get notice() { return ""; },
   };
 }
 
 /** **Stand** (`standCommander`): what the Cover drill leads its subject by. It leads no side of a Crypt run. */
-export const STAND = deepFreeze<CommanderEntry>({
-  label: "Stand", sides: [], defaults: { kind: "stand" }, faults: kindOnly,
+export const STAND = commanderEntry<{ readonly kind: "stand" }>({
+  label: "Stand", sides: [], defaults: { kind: "stand" }, keys: { kind: true }, faults: () => [],
   create: () => standCommander(),
 });

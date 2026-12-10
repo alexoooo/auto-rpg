@@ -803,12 +803,25 @@ this stage does not merge them. It takes out what is copied and makes each one r
   import in `src/minds/option/` now reads its own folder or one above it in the architecture's
   table; `index.ts` and `option-mind.ts`, at the top, read any. The inventory names no row moved:
   `RETHINK` registers from its new module with the same value.
-- [ ] **4.8 A Commander's config is typed** (`src/minds/command/kind.ts`). `CommanderConfig`'s
+- [x] **4.8 A Commander's config is typed** (`src/minds/command/kind.ts`). `CommanderConfig`'s
   `[setting: string]: unknown`, with key checks and casts written by hand in `party.ts` and
   `drill.ts`, becomes a config type a kind, checked through one generic maker as a mind's
   kind is (`controller`, `src/minds/catalog/controller.ts`). A Commander is not a part: it is
   fitted to no body. The drill's phase, written into `MemberReport.task` as a string and read
   back out of it by `src/evaluation/strike/read.ts`, is a field of the report.
+
+  *Landed.* A kind of Commander is a `CommanderEntry<C>` of its own config type, written through
+  `commanderEntry` (`src/minds/command/kind.ts`), which freezes it; it holds the keys its config may
+  hold (`keys`, a `KeysOf<C>` as a part's), and `commanderFaults` names every other key once for
+  all kinds, so `kindOnly` and the hand-written key lists of the party, the drill, the sway and the
+  beats are gone. Its own `faults` and `create` read a `C`, with no cast. `CommanderConfig` is
+  `{ kind }` alone; a place that builds a config writes its kind's type (`PartyConfig` is exported
+  for the Arena's led side). No cast is needed to hold a `CommanderEntry<C>` as a
+  `CommanderEntry`: its members that take a config are methods. A party config's faults now list
+  stray keys before a bad `picks`, where they came in the config's order. A member's report has a
+  `drill` field, `DrillStatus` (its phase and reason) under a drill and null under any other; the
+  strike evaluation reads it (`drillOf`) and no longer parses `task`, which stays the text a
+  person reads.
 
 ## 5. Fights
 

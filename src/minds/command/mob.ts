@@ -1,5 +1,4 @@
-import { deepFreeze } from "../../core/state.ts";
-import { kindOnly, type CommanderEntry } from "./kind.ts";
+import { commanderEntry } from "./kind.ts";
 import { atan2, cos, sin } from "../../core/math/real.ts";
 import { placeMovement, type GroundPoint, type MovementRequest } from "../../skills/framework/movement.ts";
 import { STAND_ORDERS, type Orders } from "../orders.ts";
@@ -129,14 +128,14 @@ function mobCommander(host: TeamHost): Commander {
       return !mind || mind.target === null && mind.alertedUntil <= time;
     },
     report(member: string): MemberReport {
-      return { target: state.members[member]?.target ?? null, task: "", forced: false, selected: false };
+      return { target: state.members[member]?.target ?? null, task: "", drill: null, forced: false, selected: false };
     },
     get notice() { return ""; },
   };
 }
 
 /** **A mob** (`mobCommander`): its members spread over the foes they see, and round each. */
-export const MOB = deepFreeze<CommanderEntry>({
-  label: "Mob", sides: ["enemies"], defaults: { kind: "mob" }, faults: kindOnly,
+export const MOB = commanderEntry<{ readonly kind: "mob" }>({
+  label: "Mob", sides: ["enemies"], defaults: { kind: "mob" }, keys: { kind: true }, faults: () => [],
   create: (host: TeamHost) => mobCommander(host),
 });

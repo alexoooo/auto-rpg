@@ -1,5 +1,4 @@
-import { deepFreeze } from "../../core/state.ts";
-import { kindOnly, type CommanderEntry } from "./kind.ts";
+import { commanderEntry } from "./kind.ts";
 import { placeMovement, type GroundPoint, type MovementRequest } from "../../skills/framework/movement.ts";
 import { STAND_ORDERS, type Orders } from "../orders.ts";
 import { ARRIVAL, approach, arrived, direction, distance, lyingSince, reportOf, roomy, throughDoors, worthFighting, type Opening } from "./goals.ts";
@@ -240,14 +239,14 @@ function clearerCommander(host: TeamHost): Commander {
     },
     idle: () => false,
     report(member: string): MemberReport {
-      return { target: state.members[member]?.target ?? null, task: task(member), forced: false, selected: false };
+      return { target: state.members[member]?.target ?? null, task: task(member), drill: null, forced: false, selected: false };
     },
     get notice() { return ""; },
   };
 }
 
 /** **A level-clearer** (`clearerCommander`): a party clearing a level by itself. */
-export const CLEARER = deepFreeze<CommanderEntry>({
-  label: "Level-clearer (AI)", sides: ["party"], defaults: { kind: "clearer" }, faults: kindOnly,
+export const CLEARER = commanderEntry<{ readonly kind: "clearer" }>({
+  label: "Level-clearer (AI)", sides: ["party"], defaults: { kind: "clearer" }, keys: { kind: true }, faults: () => [],
   create: (host: TeamHost) => clearerCommander(host),
 });
