@@ -87,10 +87,12 @@ test("the hub reads the step's time before, after and before again, and ends a r
       "", `before again: .tmp/trees/before at ${commit}`, "timed", "", "exit 0", "",
     ].join("\n"));
 
-    // A reading whose script never ends, and a run asked behind it on the queue.
+    // A reading whose script never ends, and a run asked behind it on the queue. Its hours are two
+    // seconds: they begin as the run does, before Git is asked what each checkout stands on, and on
+    // a busy machine a third of a second was spent there before the first script was played.
     endless = true;
     played.length = 0;
-    const hours = 0.3 / 3600;
+    const hours = 2 / 3600;
     const stuck = askStepTimes(runs, { ...ask, hours }).body.timing;
     const behind = runs.start("measures", { by: "worker" }, 1, (said) => said.say("measured"));
     await new Promise((done) => setTimeout(done, 50));
