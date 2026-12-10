@@ -1,6 +1,15 @@
-# man's walk-run/its-way at 5cf23ec1f7e8, its actor off
+# man's walk-run/its-way at 5cf23ec1f7e8
 
 Looks like the motion: no
 
-What the strips show, against how a person does it:
+strip-0 (facing, pace 1, gusts, short): after the start pose (arms out front) the man drops into a crouched, knees-bent stance with the trunk upright to slightly hunched and both forearms raised to the chest in a fixed guard. From frame 3 on he takes small alternating steps: the feet stay flat and close (a step about a foot length), one foot always down, no heel-first contact, no visible heel lift or toe-off, no arm swing at all. It reads as a short-stepping shuffle rather than a walk with a stride. Near the end the steps shrink and the last two frames show him standing with the feet together and legs overlapped, upright, no fall or stumble.
 
+strip-1 (forward, pace 4, unentered): from the stand he leans forward about 15 to 20 degrees and runs. The legs are clearly a run: the rear shin comes up to horizontal behind (heel kicked up) in frames 5, 7, 10 and later, the swing knee comes through bent, the push-off leg extends behind, and frames 4, 6 and 9 show both feet at or just off the ground, a short flight or near-flight. Foot landing looks near under or slightly ahead of the hips with a bent knee. The arms do not run: both stay bent and held up in front of the chest, the hands near the face, with only small fore-aft jitter and no clear opposite-to-leg swing back to the hip. The trunk lean is at the high end and the posture a little hunched. The stop over the last three or four frames comes in a couple of shortening steps to an upright stand with the feet apart, no fall.
+
+strip-2 (facing, pace 1, no gusts, met): almost frame for frame the same as strip-0: crouched knees-bent shuffle with small flat-footed alternating steps, one foot always down, upright trunk, forearms fixed up at the chest in guard with no swing, no heel strike. Ends standing upright with the feet together, no fall. Recognisably stepping, but stiff and short-strided, not a natural walk or jog.
+
+strip-3 (forward, pace 4, heading 4.32, unentered): the same run as strip-1: forward lean about 15 to 20 degrees, strong heel-up kick behind with the rear shin horizontal (frames 4, 7, 9, 10), knee drive forward, push-off extension behind, a few frames with both feet off or barely touching (flight). Arms again held bent up in front of the chest in a guard, hands by the face, not swinging opposite the legs. The stop is two or three shortening steps to an upright stand with the feet apart, no stumble or fall.
+
+Overall: the pace-4 legs are a recognisable run with flight and heel kick, and the pace-1 trials are recognisable small steps, so motion holds; but the arms are frozen in a raised guard in every trial with no counter-swing, the run trunk is hunched forward, and the walk is a crouched flat-footed shuffle without heel strike or stride, so it does not yet look like a person walking or running.
+
+By looker-itsway-1210e, through the hub's task man-walk-run-its-way-mxf4i7a5 (counted: 5/32 passed, 2 down, value 6.44; with its actor, 5/32 passed, 3 down, value 6.412; its fights wait on its motion).
