@@ -61,9 +61,10 @@ flat sense frames and the rise tables are dense for a reason and stay.
   `--compare` after, no row moved). A step that changes what a config resolves to adds
   `npm run build` and a headless look at the Arena with the mind editor open. A step in the
   step's dear path keeps the allocation ceilings (`tests/core-step-cost.test.mjs`).
-- **The fingerprint's sample plays no crowd fight, no tape or replay, no mind run apart and no
-  Crypt save.** A step that touches one of those adds its case to the fingerprint first, in a
-  commit of its own, or names the test that covers it.
+- **The fingerprint's sample plays no mind run apart and no Crypt save.** A step that touches
+  one of those adds its case to the fingerprint first, in a commit of its own, or names the
+  test that covers it. It plays two short crowd fights and a duel played back from its tape and
+  from its order sheets since step 5.1.
 - **A step that cannot be made without moving a pose is not made here.** It is written under
   [left out](#left-out) with the case it moved.
 - **What is kept on disk keeps its shape**, because kept things are found by it:

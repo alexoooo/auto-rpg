@@ -99,7 +99,8 @@ of a test.
   speed rewrite does the same operations in the same order, moves no fingerprint, and reads its
   time before and after ([step cost](../reference/step-cost.md)).
 - **The fingerprint reads a change bout by bout**: its fixed fights and scenes, a fight of every
-  mind, the game's Mind against itself over the ranges it fights at, and a trial of each skill's
+  mind, the game's Mind against itself over the ranges it fights at, two short crowd fights, a
+  duel played back from the orders it kept and from its order sheets, and a trial of each skill's
   drill on each body, each a case `--compare` names where it moved. That is its sample, sized to
   be run on every such change: fights of 6 s, a few minutes in all, and nothing played where the
   code and data are those of a run already kept. `--full` plays every loadout, 25 ranges and
