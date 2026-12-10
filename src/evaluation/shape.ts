@@ -25,15 +25,23 @@ const AFTER = 1;
  * (strides' counter-swing read -0.84 where along its mean way it was 0.57).
  */
 const TRAVEL = 1;
+/**
+ * Seconds a foot is off the ground before its next touch is a landing, and its stance has ended: a
+ * swing. A foot that slaps flat bounces, touching again 0.01 to 0.07 s after it landed and a little
+ * further back each time, and each touch read as a landing read the upright walk's steps landing
+ * 0.14 to 0.18 m ahead where its swung steps landed 0.26 to 0.29.
+ */
+const SWING = .1;
 /** The segments a trunk's lean is read between, and a body's hands, by side. */
 const TRUNK = ["lowerTrunk", "upperTrunk"] as const, HAND = (side: string) => `hand.${side}`, KNEE = (side: string) => `knee.${side}`;
 
 /**
  * **A shape reader** of `body` travelling at `pace` (m/s, its low and high: a motion's, `SHAPES`), its travel averaged over a stride (`TRAVEL`),
- * read after each step (`step`, the world's seconds) and summed up (`values`). Null where the body has no trunk, hands and knees by those names: a shape it does not
+ * read after each step (`step`, the world's seconds, and whether the body is told to travel: a
+ * shape is a walk's or a run's as asked, never a shove's catch steps or a stop's) and summed up (`values`). Null where the body has no trunk, hands and knees by those names: a shape it does not
  * read.
  */
-export function shapeReader(body: ReadBody, hz: number, pace: readonly [number, number]): { step(time: number): void; values(): ShapeValues } | null {
+export function shapeReader(body: ReadBody, hz: number, pace: readonly [number, number]): { step(time: number, travelling: boolean): void; values(): ShapeValues } | null {
   const feet = footStatesOf(body), trunk = TRUNK.map((name) => body.segments.get(name)), sides = ["left", "right"] as const;
   const hands = sides.map((side) => body.segments.get(HAND(side))), knees = sides.map((side) => body.joints.get(KNEE(side)));
   if (feet.length !== 2 || trunk.some((s) => !s) || hands.some((s) => !s) || knees.some((j) => !j)) return null;
@@ -41,18 +49,18 @@ export function shapeReader(body: ReadBody, hz: number, pace: readonly [number, 
   const centre = new Vector3(), velocity = new Vector3(), work = new Vector3(), travel = { x: 0, z: 0 }, sole = new Vector3(), angles: number[] = [];
   const touching = (side: "left" | "right") => feet.find((f) => f.side === side)!.contactParts.some((part) =>
     part.chain.every((joint) => joint.attached()) && body.physics.contactsOf(part.segment.body).some((contact) => groundContact(contact, .5)));
-  const was = { left: true, right: true }, kneeMost = { left: 0, right: 0 };
+  const off = { left: 0, right: 0 }, kneeMost = { left: 0, right: 0 };
   let time = 0, flight = 0, both = 0, lean = 0, landed = 0, lead = 0, landings = 0, knee = 0, stances = 0;
   // The correlation's sums: the hands' fore-and-aft difference against the feet's, opposite.
   let n = 0, sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0;
   const along = (v: Vector3, dx: number, dz: number) => v.x * dx + v.z * dz;
   return {
-    step(now) {
+    step(now, travelling) {
       massCentreToRef(parts, mass, centre, work, velocity);
       const share = Math.min(1, 1 / (hz * TRAVEL));
       travel.x += (velocity.x - travel.x) * share; travel.z += (velocity.z - travel.z) * share;
       const speed = hypot(travel.x, travel.z), on = { left: touching("left"), right: touching("right") };
-      const reading = now >= AFTER && speed >= pace[0] && speed <= pace[1] && !upright.fallen();
+      const reading = travelling && now >= AFTER && speed >= pace[0] && speed <= pace[1] && !upright.fallen();
       if (reading) {
         const dx = travel.x / speed, dz = travel.z / speed;
         time += 1 / hz;
@@ -62,19 +70,19 @@ export function shapeReader(body: ReadBody, hz: number, pace: readonly [number, 
         lean += atan2(ahead, up) * 180 / Math.PI / hz;
         for (const [k, side] of sides.entries()) {
           // Where the sole lands, its middle: the foot segment's own origin stands some 0.14 m behind it, about the ankle, which read a step landing half a step ahead as landing under the body.
-          if (on[side] && !was[side]) {
+          if (on[side] && off[side] >= SWING) {
             soleMiddleToRef(feet.find((f) => f.side === side)!, sole);
             const ahead = along(sole, dx, dz) - along(centre, dx, dz);
             landed += ahead; lead += ahead / speed; landings++;
           }
           if (on[side]) kneeMost[side] = Math.max(kneeMost[side], jointAngles(knees[k]!, angles)[0]! * 180 / Math.PI);
-          else if (was[side] && kneeMost[side] > 0) { knee += kneeMost[side]; stances++; kneeMost[side] = 0; }
+          else if (off[side] + 1 / hz >= SWING && kneeMost[side] > 0) { knee += kneeMost[side]; stances++; kneeMost[side] = 0; }
         }
         const footAt = (side: "left" | "right") => along(feet.find((f) => f.side === side)!.segment.pose.position, dx, dz);
         const a = along(hands[0]!.pose.position, dx, dz) - along(hands[1]!.pose.position, dx, dz), b = footAt("right") - footAt("left");
         n++; sa += a; sb += b; saa += a * a; sbb += b * b; sab += a * b;
       }
-      was.left = on.left; was.right = on.right;
+      for (const side of sides) off[side] = on[side] ? 0 : off[side] + 1 / hz;
     },
     values() {
       const spread = (n * saa - sa * sa) * (n * sbb - sb * sb);

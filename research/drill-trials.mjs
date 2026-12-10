@@ -130,11 +130,14 @@ export const offered = (trial, value) => (EVALUATIONS[trial.drill].protocols[tri
  * values it, and where its actor ended (`ended`, a `Position`). `watch(built)` where given sees the case after each step (`look.mjs`); with `shape` (a motion of
  * `SHAPES`: a walk, a run), its actor's shape as it travelled at that motion's paces (`shapeReader`, `src/evaluation/shape.ts`), null where its body reads none.
  */
+/** Whether a played case's body is told to travel: a lone body's script's orders move it (a standing or a stopped body's, a shove's, do not); a body without a script is. */
+const travelling = (built) => !built.state?.script || !!built.state.script.orders?.move;
+
 export async function playTrial(trial, value, { hz, watch, shape } = {}) {
   let ended = null, shaped;
   const seen = (built) => {
     const view = actorView(built); if (view) ended = positionOf(view);
-    if (shape) { const actor = actorOf(built); shaped ??= actor ? shapeReader(actor, built.world.hz, SHAPES[shape].pace) : null; shaped?.step(built.world.time); }
+    if (shape) { const actor = actorOf(built); shaped ??= actor ? shapeReader(actor, built.world.hz, SHAPES[shape].pace) : null; shaped?.step(built.world.time, travelling(built)); }
     watch?.(built);
   };
   const evaluation = EVALUATIONS[trial.drill], cases = evaluation.protocols[trial.protocol], subject = seatedOf(trial, value);
