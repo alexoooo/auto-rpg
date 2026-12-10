@@ -1,6 +1,7 @@
 /**
- * **The hub's jobs, in the order asked** (`scheduler`): a job of a skill task (`task`, its id) runs
- * beside another task's, `most` at once, and never beside its own task's; a job of no task (the
+ * **The hub's jobs, in the order asked** (`scheduler`): a skill job (`task`, its lane: a task's id, or
+ * its probes' apart from it) runs beside another lane's, `most` at once, and never beside its own
+ * lane's; a job of no lane (the
  * ratings' bouts, compute readings and lapses) runs alone, so nothing of the hub's runs beside a
  * reading of compute. A job that may not start yet waits and keeps its place: one alone holds back
  * those asked after it, so it is never passed over. One task's look waited an hour behind

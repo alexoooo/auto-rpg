@@ -25,8 +25,9 @@
  *   a rematch: its bouts add to those it played before, its compute readings to its others; on the
  *   same game against the same opponents it is not played again, a bout being fixed by its recipe.
  *
- * Its bouts run alone, so nothing of its own runs beside a reading of compute, and two skill tasks'
- * jobs run at once, one task's look never waiting on another's fight reading (`hub/schedule.mjs`); its rating bouts and looks take `defaultLanes` workers (`AUTO_RPG_LANES` where the
+ * Its bouts run alone, so nothing of its own runs beside a reading of compute, and three skill
+ * jobs run at once, a probe beside its own task's measure, one task's look never waiting on another's
+ * fight reading (`hub/schedule.mjs`); its rating bouts and looks take `defaultLanes` workers (`AUTO_RPG_LANES` where the
  * machine sets it).
  *
  * **Each bout, to play again** (`GET /bouts/<fighter>`): every bout a fighter played, as the fighter
@@ -243,8 +244,8 @@ function boutsOf(id) {
 const CONFIGURATION = { body: "string", physique: "object", attributes: "object", loadout: "object", skills: "object", mind: "string" };
 const configurationFaults = (c) => Object.entries(CONFIGURATION).filter(([k, type]) => typeof c[k] !== type || c[k] === null).map(([k]) => k);
 
-/** The hub's bouts and looks in their turn (`scheduler`): two skill tasks' jobs at once, a ratings job alone; what goes wrong is logged, so the server stays up. */
-const run = scheduler(2);
+/** The hub's bouts and looks in their turn (`scheduler`): three skill jobs at once, a ratings job alone; what goes wrong is logged, so the server stays up. */
+const run = scheduler(3);
 
 /** The lapses being read now (`POST /lapses`), or asked for and waiting their turn: who asked, of which fighter against whom, since when. */
 const reading = [];

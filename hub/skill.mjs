@@ -171,11 +171,18 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   };
   /** The search of `variation` at `code` a tune runs where none is named: its first, or null where it has none. */
   const searchOf = (variation, code = codeKey()) => searchesOf(variation, code)[0] ?? null;
-  /** Do `work` with the hub holding task `id`, let go when it ends. */
+  /** Do `work` with the hub holding task `id`, let go when the last of its works ends (a probe may run beside its own task's measure or search). */
+  const hubWorks = new Map();
   const asHub = async (id, work) => {
-    holders.set(id, { by: "hub", since: now() });
-    try { return await work(); } finally { holders.delete(id); }
+    hubWorks.set(id, (hubWorks.get(id) ?? 0) + 1);
+    if (holders.get(id)?.by !== "hub") holders.set(id, { by: "hub", since: now() });
+    try { return await work(); } finally {
+      const left = hubWorks.get(id) - 1;
+      if (left > 0) hubWorks.set(id, left); else { hubWorks.delete(id); holders.delete(id); }
+    }
   };
+  /** The kind of job task `id` has running, one other than a probe where it has one (a measure runs as no kind): null where none. */
+  const doingOf = (id) => { const kinds = running.get(id) ?? []; return kinds.find((kind) => kind !== "probe") ?? kinds[0] ?? null; };
 
   /** Measure task `id` on the hub's queue, once however often asked. */
   function queue(id) {
@@ -188,11 +195,15 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const key = `${kind} ${id}`;
     if (jobs.has(key)) return;
     jobs.add(key);
+    // A probe plays a worker's tree into a folder of its own and judges nothing, so it runs beside its own task's measure or search: the run's worker waited an hour behind its measure's fights for each probe.
     run(async () => {
       jobs.delete(key);
-      running.set(id, kind);
-      try { await job(id); } finally { running.delete(id); }
-    }, id);
+      running.set(id, [...(running.get(id) ?? []), kind]);
+      try { await job(id); } finally {
+        const kinds = running.get(id) ?? [], left = kinds.filter((_, k) => k !== kinds.indexOf(kind));
+        if (left.length) running.set(id, left); else running.delete(id);
+      }
+    }, kind === "probe" ? `${id} probe` : id);
   }
 
   /**
@@ -298,9 +309,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   const shown = (s, code = codeKey()) => {
     const { task: id, body, variation, cell, hub } = s.task, offered = s.candidate, looked = offered?.look ?? s.baseline?.look ?? null, step = stepOf(s, code), fights = fightsOn(s);
     const search = searchOf(variation, code);
-    const stages = stagesOf(s, step, code, { doing: running.get(id) ?? null, queued: (kind) => jobs.has(`${kind} ${id}`), winning: !notWinning(fights, s.task.trade), search });
+    const stages = stagesOf(s, step, code, { doing: doingOf(id), queued: (kind) => jobs.has(`${kind} ${id}`), winning: !notWinning(fights, s.task.trade), search });
     return { id, workflow: "skill", step, holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null,
-      next: mine(s) ? nextOf(id, step, stages, { holder: holders.get(id) ?? null, fights, trade: s.task.trade, error: errors.get(id) ?? null, probing: running.get(id) === "probe" || jobs.has(`probe ${id}`), best: backTo(s, fights), unready: unreadyToTune(s), asked: queued.has(id) || holders.get(id)?.by === "hub" }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
+      next: mine(s) ? nextOf(id, step, stages, { holder: holders.get(id) ?? null, fights, trade: s.task.trade, error: errors.get(id) ?? null, probing: !!running.get(id)?.includes("probe") || jobs.has(`probe ${id}`), best: backTo(s, fights), unready: unreadyToTune(s), asked: queued.has(id) || holders.get(id)?.by === "hub" }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
       input: { instruction: instruction(id, { bar: s.task.bar, search }), body, variation, cell, hub, curriculum: LEVELS, panel: s.task.panel ?? null, bar: s.task.bar ?? null, trade: s.task.trade ?? null, search, searches: searchesOf(variation, code) },
       facts: s.facts, baseline: s.baseline, fights: fights ?? null, foretold: foretold(s.changes.map(({ before, after }) => saidOf(before, after))), candidate: offered, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
       looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], shows: looked ? showsOf(looked) : [],
