@@ -13,7 +13,7 @@ import { add, cross, dot, length, scale, sub } from "./vec.ts";
  * lying in a face or an edge; such a vertex's faces turn about fewer than three directions, so it
  * is dropped and the hull built again, until every vertex is a corner.
  */
-interface Hull {
+export interface Hull {
   /** Indices into the points of the hull's corners, ascending. */
   readonly vertices: readonly number[];
   /** Triangles of point indices, counter-clockwise seen from outside. */
