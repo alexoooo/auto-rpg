@@ -1009,14 +1009,14 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
 
     /** A defect of the hub's that whoever holds task `id` (or the owner) found, reported as a fact on it (`reported`), for whoever keeps the hub; its skill's work goes on. */
     report(id, { by, note }) {
-      // A note alone, it changes nothing measured: taken whoever holds the task, the hub's own measure too (a change refused as it was measured was named so).
+      // A note alone (a defect of the hub, or a correction to a change's own report), it changes nothing measured: taken whoever holds the task, the hub's own measure too (a change refused as it was measured was named so).
       const s = stateOf(id);
       if (!s) return refuse(404, "no such task");
       if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: reported there`);
       if (typeof by !== "string" || !by.trim()) return refuse(400, "say who reports it: { by }");
       if (typeof note !== "string" || !note.trim()) return refuse(400, "say what is wrong and where: { note }");
       record({ type: "reported", at: now(), by, task: id, note: note.trim() });
-      commitRecord(`${id}: ${by} reports a defect of the hub: ${note.trim().split("\n")[0]}`);
+      commitRecord(`${id}: ${by} reports: ${note.trim().split("\n")[0]}`);
       return answer(200, shown(stateOf(id)));
     },
 
