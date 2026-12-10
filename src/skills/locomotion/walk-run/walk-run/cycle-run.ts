@@ -106,7 +106,9 @@ export interface RunCycleSettings {
   readonly wait: number;
   /**
    * A bearing sole's phase on at the body's speed over the cycle's own (the clip's stride, shortened
-   * as `short` shortens it, over the cycle's time), not the clock's: its push comes as the hip has
+   * as `short` shortens it, over the cycle's time), at most the slowest clip's, not the clock's: a
+   * body slower than any clip runs pushes as its hip has passed its sole, and one at a clip's speed
+   * steps at its clip's rate, its pace led on by `ahead` though it is. Its push comes as the hip has
    * passed over the sole as far as the clip's had, the leg pointing back, at any speed. No slower
    * than this share of the clock's rate, so a body that stalls over its sole still lifts it, nor
    * faster than the clock. None, the clock's: a run begun at a walking speed from a clip of 2.8 m/s
@@ -114,8 +116,10 @@ export interface RunCycleSettings {
    */
   readonly travels?: number;
   /**
-   * On the order to stand, the pace of each step, set as its sole lands, is the body's speed less
-   * `stepBrake` m/s, held to the next landing: each swing is timed for the body its stance will
+   * On the order to stand, the pace of each step whose swing began after it, set as its sole lands,
+   * is the body's speed less `stepBrake` m/s, held to the next landing; the steps the order finds,
+   * its stance and the swing coming down, keep their pace: a sole already swung for the run, braked
+   * so, sinks under a running body. Each swing is timed for the body its stance will
    * leave, not for a pace come down by the clock. A pace dropped to a standstill's in a stride
    * times the next swing for a body that is not there yet, and it lands short and late. None, the
    * pace as `brake` brings it down.
@@ -240,6 +244,8 @@ interface RunCycleMemory {
   /** The centre of mass's height as a sole last landed, m, NaN none yet; and the pace held from that landing on the order to stand (`stepBrake`), NaN none. */
   landed: number;
   stepPace: number;
+  /** The soles landed since the order to stand (`stepBrake`). */
+  stopLandings: number;
   /** Each shoulder's flexion carried last step (`armPaths`) and its rate, NaN none, and whether by the braking cycle's swing. */
   arms: Record<Side, { angle: number; rate: number }>;
   armsBraking: boolean;
@@ -352,7 +358,7 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
   const legs = { left: limbOf("left"), right: limbOf("right") };
   const legChannels = SIDES.flatMap(side => [...legs[side].hip, legs[side].knee, ...legs[side].ankle]);
   const neutral = (): RunSteer => ({ swingHip: 0, swingOut: 0, swingKnee: 0, swingAnkle: 0, stanceKnee: 0, stanceAnkle: 0, stanceRoll: 0, lean: 0, bank: 0, cadence: 0, pace: 0, effort: 0 });
-  const memory: RunCycleMemory = { phase: 0, waited: 0, pace: 0, trim: 0, trimOrder: null, pitch: 0, asked: 0, touching: { left: true, right: true }, root: new Quaternion(), heading: 0, lean: 0, bank: 0, steer: neutral(), steps: 0, landed: NaN, stepPace: NaN, arms: { left: { angle: NaN, rate: NaN }, right: { angle: NaN, rate: NaN } }, armsBraking: false };
+  const memory: RunCycleMemory = { phase: 0, waited: 0, pace: 0, trim: 0, trimOrder: null, pitch: 0, asked: 0, touching: { left: true, right: true }, root: new Quaternion(), heading: 0, lean: 0, bank: 0, steer: neutral(), steps: 0, landed: NaN, stepPace: NaN, stopLandings: 0, arms: { left: { angle: NaN, rate: NaN }, right: { angle: NaN, rate: NaN } }, armsBraking: false };
   const scratch = { up: new Vector3(), spin: new Vector3(), target: new Quaternion(), pitch: new Quaternion(), roll: new Quaternion(), error: new Vector3(), relative: new Vector3(),
     speeds: [0, 0, 0] as [number, number, number], rates: new Float64Array(muscles.channels.length), pushes: new Int32Array(muscles.channels.length) };
   const runner = armSwing(spec, settings.arms), brakeRunner = armSwing(spec, braking.arms), feet = { left: footOn(spec, "left"), right: footOn(spec, "right") };
@@ -393,6 +399,7 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
       memory.steps = 0;
       memory.landed = NaN;
       memory.stepPace = NaN;
+      memory.stopLandings = 0;
       for (const side of SIDES) memory.arms[side].angle = memory.arms[side].rate = NaN;
     },
     drive(view, dt, heading, asked) {
@@ -405,18 +412,19 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
       const p = asked === 0 || asked < memory.pace ? braking : settings;
       memory.pace += Math.max(-p.brake * dt, Math.min(p.accel * dt, Math.min(asked, along + p.ahead) - memory.pace));
       // On the order to stand, each step's pace is the body's as its sole lands less a step's brake
-      // (`stepBrake`); the stance the order finds keeps the pace it had, at most the body's.
+      // (`stepBrake`), from the second landing after the order: the steps it finds keep the pace they had, at most the body's.
       const stopping = asked <= 0, lands = SIDES.some((side) => touching(view, side) && !memory.touching[side]);
-      if (!stopping || p.stepBrake === undefined) memory.stepPace = NaN;
+      if (!stopping || p.stepBrake === undefined) { memory.stepPace = NaN; memory.stopLandings = 0; }
       else {
-        if (lands) memory.stepPace = Math.max(0, along - p.stepBrake);
-        else if (!Number.isFinite(memory.stepPace)) memory.stepPace = Math.min(memory.pace, along);
+        if (!Number.isFinite(memory.stepPace)) memory.stepPace = Math.min(memory.pace, along);
+        else if (lands && ++memory.stopLandings < 2) memory.stepPace = Math.min(memory.stepPace, along);
+        else if (lands) memory.stepPace = Math.max(0, along - p.stepBrake);
         memory.pace = memory.stepPace;
       }
       blend(memory.pace + steer.pace, p);
       // The phase: on at the cycle's rate, set to a landing near its own, held a while for one late.
       const bears = own("left") < 0.5 ? "left" : "right", travel = p.travels !== undefined && touching(view, bears) && own(bears) < blended.leaves
-        ? Math.max(p.travels, Math.min(1, along / blended.speed)) : 1;
+        ? Math.max(p.travels, Math.min(1, along / Math.min(blended.speed, slowSpeed))) : 1;
       // In the air, the swing timed to land as the body comes down (`flies`).
       let fly = 1;
       if (p.flies !== undefined && !touching(view, "left") && !touching(view, "right") && Number.isFinite(memory.landed)) {
