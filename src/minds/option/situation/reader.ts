@@ -5,16 +5,16 @@ import type { Orders } from "../../orders.ts";
 import type { BodySense } from "../../../core/bodies/senses.ts";
 import type { Sight } from "../../decider.ts";
 import { READINGS, threatReader } from "../../../skills/perception/threat.ts";
-import type { Situation, SituationReader } from "../contract/situation.ts";
+import type { ReachMemory, Situation, SituationReader } from "../contract/situation.ts";
 import type { PartLookup } from "../../../parts/lookup.ts";
 import type { PartConfig } from "../../../parts/parts.ts";
-import { perceiver, type ReaderSeen } from "./percepts.ts";
+import { Perceiver, type ReaderSeen } from "./percepts.ts";
 import { reachMemory } from "./reach-memory.ts";
 import type { ExchangePredictor } from "../contract/predictors.ts";
 import type { OptionRecord } from "../contract/context.ts";
 import { optionRecord } from "./record.ts";
 import { handSet } from "../../../core/hand-set.ts";
-import { riseMemory } from "./rise-memory.ts";
+import { riseMemory, type RiseMemory } from "./rise-memory.ts";
 
 /**
  * What a situation reader reads with: the body's `spec`, the world's rate `hz`, the fight's `rules`
@@ -66,12 +66,56 @@ interface Sensed {
   ward: ReaderSeen["ward"] | typeof UNREAD;
 }
 
-/** A situation's `ReaderSeen` as the reader makes it: its step's (`Sensed`) at its focus. */
-type SeenAt = { -readonly [K in "sight" | "orders" | "focus"]: ReaderSeen[K] } & { step: Sensed };
+/**
+ * **What every `ReaderSeen` a reader makes shares**: the body and the fight as the reader was made
+ * with them, what it keeps of the body's rise and of each foe's reach, and how it reads a step's
+ * lazy inputs.
+ */
+interface Shared {
+  readonly spec: BodySpec;
+  readonly hz: number;
+  readonly rate: number;
+  readonly delay: number;
+  readonly rules: Rulebook;
+  readonly risen: RiseMemory;
+  readonly reach: ReachMemory;
+  /** The blow predicted to reach the head in `step`'s sight, read the first time the step asks for it. */
+  blowOf(step: Sensed): ReaderSeen["blow"];
+  /** A foe's weapon to ward off in `step`'s sight, read the first time the step asks for it. */
+  wardOf(step: Sensed): ReaderSeen["ward"];
+}
+
+/**
+ * **What a situation reads from** (`ReaderSeen`) as the reader makes it: its step's (`Sensed`) at
+ * its focus, the rest its reader's (`Shared`).
+ */
+class SeenAt implements ReaderSeen {
+  readonly focus: BodySense | null;
+  private readonly reader: Shared;
+  private readonly step: Sensed;
+
+  constructor(reader: Shared, step: Sensed, focus: BodySense | null) {
+    this.focus = focus;
+    this.reader = reader;
+    this.step = step;
+  }
+
+  get sight(): Sight { return this.step.sight; }
+  get orders(): Orders | null { return this.step.orders; }
+  get spec(): BodySpec { return this.reader.spec; }
+  get hz(): number { return this.reader.hz; }
+  get rate(): number { return this.reader.rate; }
+  get delay(): number { return this.reader.delay; }
+  get rules(): Rulebook { return this.reader.rules; }
+  get risen(): RiseMemory { return this.reader.risen; }
+  get reach(): ReachMemory { return this.reader.reach; }
+  get blow(): ReaderSeen["blow"] { return this.reader.blowOf(this.step); }
+  get ward(): ReaderSeen["ward"] { return this.reader.wardOf(this.step); }
+}
 
 /**
  * **A body's situation reader** (`SituationReader`) with `reading` (`Reading`): each percept (`PERCEPTS`)
- * and prediction read the first time it is asked, at a focus (`perceiver`), and a foe's blow and
+ * and prediction read the first time it is asked, at a focus (`Perceiver`), and a foe's blow and
  * weapon to ward off (`Seen.blow`, `ReaderSeen.ward`) the first time a step asks for either at any focus.
  * The foes it may focus on are the one its orders name, else every foe in the fight; it reads at
  * the one it kept (`keep`) while that one is in the fight, else the nearest, and at the nearest
@@ -82,18 +126,13 @@ type SeenAt = { -readonly [K in "sight" | "orders" | "focus"]: ReaderSeen[K] } &
 export function situationReader(reading: Reading): SituationReader {
   const { spec, hz, rate, delay, rules, ordersOf, considers } = reading;
   const risen = riseMemory(reading.record ?? optionRecord(), reading.parts, reading.techniques), reach = reachMemory();
-  const threats = threatReader(), state = { focus: null as string | null, risen: risen.state, reach: reach.state }, perceiving = perceiver(reading.exchange);
-  /** What every `ReaderSeen` it makes holds of the reader: one prototype, its step's lazy inputs read through `SeenAt.step`. */
-  const base = Object.defineProperties({ spec, hz, rate, delay, rules, risen, reach }, {
-    blow: { get(this: SeenAt): ReaderSeen["blow"] {
-      const step = this.step;
-      return step.blow === UNREAD ? step.blow = threats.blowOf(step.sight.view, READINGS.predicted) : step.blow;
-    } },
-    ward: { get(this: SeenAt): ReaderSeen["ward"] {
-      const step = this.step;
-      return step.ward === UNREAD ? step.ward = threats.threatOf(step.sight.view, READINGS.ward) : step.ward;
-    } },
-  });
+  const threats = threatReader(), state = { focus: null as string | null, risen: risen.state, reach: reach.state };
+  const perceiving = new Perceiver(reading.exchange);
+  const shared: Shared = {
+    spec, hz, rate, delay, rules, risen, reach,
+    blowOf: (step) => step.blow === UNREAD ? step.blow = threats.blowOf(step.sight.view, READINGS.predicted) : step.blow,
+    wardOf: (step) => step.ward === UNREAD ? step.ward = threats.threatOf(step.sight.view, READINGS.ward) : step.ward,
+  };
   /** Whether `other` is a foe in the fight that `orders` let the body focus on. */
   const candidate = (sight: Sight, orders: Orders | null, other: BodySense): boolean =>
     !other.out && other.side !== sight.view.senses.side && (orders?.foe === undefined || other.id === orders.foe);
@@ -109,11 +148,7 @@ export function situationReader(reading: Reading): SituationReader {
     return near;
   };
   /** The situation `step` reads at `focus`. */
-  const at = (step: Sensed, focus: BodySense | null): Situation => {
-    const seen = Object.create(base) as SeenAt;
-    seen.sight = step.sight; seen.orders = step.orders; seen.focus = focus; seen.step = step;
-    return perceiving.at(seen as unknown as ReaderSeen);
-  };
+  const at = (step: Sensed, focus: BodySense | null): Situation => perceiving.at(new SeenAt(shared, step, focus));
   /** The last `read`'s step and focus. */
   let last: Sensed | null = null, lastFocus: BodySense | null = null;
   return {

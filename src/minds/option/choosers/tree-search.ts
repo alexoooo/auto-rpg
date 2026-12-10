@@ -1,5 +1,5 @@
 import type { Option } from "../contract/option.ts";
-import type { Situation, Pressure } from "../contract/situation.ts";
+import type { Situation } from "../contract/situation.ts";
 import type { Tally } from "../contract/objective.ts";
 import { exp, log } from "../../../core/math/real.ts";
 import type { Terms } from "../contract/terms.ts";
@@ -9,6 +9,7 @@ import { END_UNPRICED, foeSource, type Lines, type PricedLine } from "./search.t
 import type { PriorAt } from "../predictions/action-prior.ts";
 import { offeredOf } from "../predictions/value/fitted-value.ts";
 import type { Offered } from "../contract/predictors.ts";
+import { searchRoot } from "../situation/imagined.ts";
 import { graceAt } from "../situation/reach-memory.ts";
 
 /** A completed tree's lookup captures only root prices, without its nodes or search workspace. */
@@ -151,11 +152,7 @@ function backedUp(node: TreeNode, best: number): number {
  */
 export function treeSearch(root: Situation, searched: Searched & { readonly runs: number; readonly exploration: number; readonly best: number; readonly stream: { next(): number }; readonly leaf: Leaf; readonly start: RootStart; readonly prior?: ((root: Situation) => PriorAt | null) | null }): PricedLine[] {
   const { runs, exploration, best, stream, start } = searched;
-  const predictions = root.predictions;
-  let pressure: Pressure | undefined;
-  root = Object.create(root, { predictions: { value: Object.create(predictions, {
-    pressure: { get: () => pressure ??= predictions.pressure.cached() },
-  }) } }) as Situation;
+  root = searchRoot(root);
   const at = space(root, searched), leafAt = searched.leaf(at, root);
   const nodeAt = (state: Situation, from: Tally): TreeNode => {
     const floor = leafAt.worth(state, from);

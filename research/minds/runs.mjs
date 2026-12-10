@@ -61,7 +61,7 @@ const AT_END = (run) => run.to !== null, ENDED = (run) => run.to !== null && run
  *   read beside it.
  * - An open Option runs as long as the fork holds it, so its seconds are not read.
  * - A model's bearing is read only where none of its ends moves the body without saying its
- *   bearing: there the search reckons it afresh from where the foe is then (`placedWith`).
+ *   bearing: there the search reckons it afresh from where the foe is then (`placed`).
  */
 export const QUANTITIES = {
   "seconds, not open": { floor: .05, reads: ENDED, of: (run, p) => p && !p.open ? run.seconds : null, model: (p) => p.duration },

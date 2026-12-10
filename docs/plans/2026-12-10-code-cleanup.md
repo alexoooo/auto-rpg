@@ -744,13 +744,30 @@ this stage does not merge them. It takes out what is copied and makes each one r
   `research/minds/chooser-sample.mjs` rewrite the selection's source by its text: their anchors and
   what they put in were mended by reading, with `rollouts.mjs`, `minds/record-worker.mjs` and
   `minds/foe-placement.mjs`, and none of the five was run.
-- [ ] **4.4 A situation is a class** (`situation/percepts.ts`, `reader.ts`, `imagined.ts`). A
+- [x] **4.4 A situation is a class** (`situation/percepts.ts`, `reader.ts`, `imagined.ts`). A
   percept's getter is defined on an object made by `Object.create(base)` and cast to
   `Situation`, through one shared mutable descriptor. `Situation` becomes a class with a lazy
   field a percept (the `PERCEPTS` table stays) and an imagined one that holds its parent and
   what it overrides. Which percepts the last decision read stays (`asked`): it is behaviour,
   since a Mind is woken only by the cues its Options read. It becomes a field of the situation,
   not a closure's variable. `cues.event` compares fields in place of `JSON.stringify`.
+
+  *Landed.* A situation read from the senses is a `SensedSituation`, with a lazy field a percept
+  and its predictions a `SensedPredictions`; an imagined one is an `ImaginedSituation`, which holds
+  its parent, its own sight, time, predictions and grace, and a field for each percept it overrides
+  (`AS_BEFORE` where it does not). The predictions an imagined state reads past a blow, at a stance
+  and through one search are small classes over their parent's (`PastDanger`, `StancedPredictions`,
+  `SearchPredictions`), so the tree search no longer builds its root by `Object.create`. Which cued
+  percepts were asked for is the `bits` field of the one `AskedCues` every situation of a reader
+  holds (`Situation.cues`): an imagined state asks its parent's percepts, so they count there as
+  before. What a situation reads from is a `SeenAt` holding its step and what the reader shares.
+  `cues.event` still compares one JSON text: it is saved as text (`state.event`) and is part of the
+  event another foe's price is held by (`held.ts` compares a text), so comparing fields would
+  reshape every Option Mind's save and want a second text form; each cue is a boolean, a string or
+  null, so the text is exact. The sight read past an Option's actions and the focus placed later are
+  still made by `Object.create`: `Sight` and `BodySense` are other layers' types. Timed by hand, a
+  situation made and read 160 times took 352 ns before and 320 now; one read through two imagined
+  states 18 µs before and 2.9 µs now.
 - [ ] **4.5 A setting is declared once** (`src/parts/parts.ts`). A part's setting is written in
   its interface, `keys`, `fields`, `faults` and `make` (worst: `predictions/part.ts`,
   `choosers/parts.ts`). One schema a setting (key, label, kind, default, its own check), from
