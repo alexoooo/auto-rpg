@@ -25,8 +25,8 @@
  *   a rematch: its bouts add to those it played before, its compute readings to its others; on the
  *   same game against the same opponents it is not played again, a bout being fixed by its recipe.
  *
- * Its bouts and looks run one job at a time, so nothing of its own runs beside a reading of
- * compute; its rating bouts and looks take `defaultLanes` workers (`AUTO_RPG_LANES` where the
+ * Its bouts run alone, so nothing of its own runs beside a reading of compute, and two skill tasks'
+ * jobs run at once, one task's look never waiting on another's fight reading (`hub/schedule.mjs`); its rating bouts and looks take `defaultLanes` workers (`AUTO_RPG_LANES` where the
  * machine sets it).
  *
  * **Each bout, to play again** (`GET /bouts/<fighter>`): every bout a fighter played, as the fighter
@@ -81,6 +81,7 @@ import { lapsesRead } from "./lapses.mjs";
 import { HUB, skillWorkflow } from "./skill.mjs";
 import { BUDGET_HOURS } from "./recipe.mjs";
 import { errorLine } from "./runs.mjs";
+import { scheduler } from "./schedule.mjs";
 
 const PORT = Number(process.env.AUTO_RPG_HUB_PORT ?? 5190);
 if (!Number.isInteger(PORT) || PORT <= 0) throw new Error(`AUTO_RPG_HUB_PORT is a port, not ${process.env.AUTO_RPG_HUB_PORT}`);
@@ -242,9 +243,8 @@ function boutsOf(id) {
 const CONFIGURATION = { body: "string", physique: "object", attributes: "object", loadout: "object", skills: "object", mind: "string" };
 const configurationFaults = (c) => Object.entries(CONFIGURATION).filter(([k, type]) => typeof c[k] !== type || c[k] === null).map(([k]) => k);
 
-/** The hub's bouts and looks, one run at a time; what goes wrong is logged, so the server stays up. */
-let queue = Promise.resolve();
-const run = (job) => { queue = queue.then(job).catch((error) => console.error(`a job stopped: ${error.stack ?? error}`)); };
+/** The hub's bouts and looks in their turn (`scheduler`): two skill tasks' jobs at once, a ratings job alone; what goes wrong is logged, so the server stays up. */
+const run = scheduler(2);
 
 /** The lapses being read now (`POST /lapses`), or asked for and waiting their turn: who asked, of which fighter against whom, since when. */
 const reading = [];

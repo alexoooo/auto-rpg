@@ -181,7 +181,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   function queue(id) {
     if (queued.has(id)) return;
     queued.add(id);
-    run(() => measure(id));
+    run(() => measure(id), id);
   }
   /** Run `job` for task `id` on the hub's queue, once however often asked (`kind`: a search, a write, a probe, a run), as the kind running while it runs. */
   function queueJob(id, kind, job) {
@@ -192,7 +192,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       jobs.delete(key);
       running.set(id, kind);
       try { await job(id); } finally { running.delete(id); }
-    });
+    }, id);
   }
 
   /**
