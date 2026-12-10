@@ -897,15 +897,17 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (typeof note !== "string" || !note.trim()) return refuse(400, "say what the frames show: { note }");
       // A verdict on a look the task measured, named (`look`), at any step: its looker's reading of strips a commit since sent back to measure was refused and lost (its-way's 476f3d1753a9, strides' a08e48b8c450). It stands on that look's frames; a search waits on one of the code as it stands.
       if (look !== undefined) {
-        const measured = s.facts.findLast((f) => f.type === "measured" && f.look === look);
-        if (!measured) return refuse(400, `look: one of the looks ${id} measured (its "looked"), not ${look}`);
-        const files = writeVerdict(s, look, look.split("/").at(-1), { by, looks, note, counted: measured });
-        record({ type: "verdict", at: now(), by, task: id, look, looks, ...rough, note: note.trim(), ...shownBy(look) });
-        commitRecord(`${id}: ${look.split("/").at(-1)} ${looks ? "looks like the motion" : "does not look like the motion"}`, files);
+        // Named by its folder or by its id alone, as the record's words name a look.
+        const measured = s.facts.findLast((f) => f.type === "measured" && f.look && (f.look === look || f.look.split("/").at(-1) === look));
+        if (!measured) return refuse(400, `look: one of the looks ${id} measured, by its id or its folder, not ${look}`);
+        const named = measured.look;
+        const files = writeVerdict(s, named, named.split("/").at(-1), { by, looks, note, counted: measured });
+        record({ type: "verdict", at: now(), by, task: id, look: named, looks, ...rough, note: note.trim(), ...shownBy(named) });
+        commitRecord(`${id}: ${named.split("/").at(-1)} ${looks ? "looks like the motion" : "does not look like the motion"}`, files);
         return answer(200, shown(stateOf(id)));
       }
       const step = stepAt(s, codeKey());
-      if (step !== "look" && step !== "change") return refuse(409, `it is ${step}: a verdict is on a code measured and kept, or on a look it measured, named: { look }`);
+      if (step !== "look" && step !== "change") return refuse(409, `it is ${step}: a verdict is on a code measured and kept, or on a look it measured, named by its id: { look }`);
       if (step === "look" && s.candidate) {
         const { look: looked, lookCode: code, counted } = s.candidate, files = writeVerdict(s, looked, `${code}, its search's best`, { by, looks, note, counted });
         record({ type: "verdict", at: now(), by, task: id, look: looked, looks, ...rough, note: note.trim(), candidate: true, ...shownBy(looked) });

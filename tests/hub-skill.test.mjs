@@ -325,8 +325,8 @@ test("an agent alone takes a skill from not written to installed through the hub
     // A verdict on a look the task measured, named, is taken at any step: its-way's and strides' lookers' readings were refused and lost when a commit sent their tasks back to measure.
     const earlier = facts.find((f) => f.type === "measured" && f.look).look;
     assert.equal(hub.verdict(id, { by: looker, looks: false, motion: true, note: "x", look: "research/looks/none" }).status, 400, "a look it never measured is refused");
-    ok(hub.verdict(id, { by: looker, looks: false, motion: true, note: "an earlier kick", look: earlier })); await settled(); ok(hub.take(id, agent));
-    assert.equal(facts.findLast((f) => f.type === "verdict").look, earlier, "and kept on the look it names");
+    ok(hub.verdict(id, { by: looker, looks: false, motion: true, note: "an earlier kick", look: earlier.split("/").at(-1) })); await settled(); ok(hub.take(id, agent));
+    assert.equal(facts.findLast((f) => f.type === "verdict").look, earlier, "named by its id, and kept on the look it names");
     await verdict("a kick, to be tuned"); ok(hub.take(id, agent));
     ok(hub.tune(id, { by: agent }));
     await settled();
