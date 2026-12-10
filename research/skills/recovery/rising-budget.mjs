@@ -31,7 +31,7 @@ async function targetFall(job) {
   const probe = { takeover: null, landed: null, slow: null, lie: null };
   const r = await risingTrial(job, { stop(world, _built, actor) {
     const body = actor.body, g = body.view.ground;
-    if (probe.takeover === null && !commandsBody(body) && body.has !== "nobody") probe.takeover = world.time;
+    if (probe.takeover === null && !commandsBody(body) && body.holder !== "nobody") probe.takeover = world.time;
     if (probe.takeover === null || !g) return false;
     if (probe.landed === null && LIES.has(g.raw)) probe.landed = world.time - probe.takeover;
     if (probe.slow === null && g.velocity.lengthSquared() <= .25 && g.spin <= 1) { probe.slow = world.time - probe.takeover; probe.lie = g.lie; }

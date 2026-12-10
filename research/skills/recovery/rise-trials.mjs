@@ -24,6 +24,7 @@ import { buildBout } from "../../../src/app/node/evaluation.ts";
 import { BOUT_ENGINE } from "../../bout.mjs";
 import { GAME, defaultMind } from "../../../src/app/catalog.ts";
 import { pendingControl } from "../../minds/pending-control.mjs";
+import { plainHandle } from "../../../src/minds/mind.ts";
 
 export const RISE_HARNESS = "Node, core world (src/core/world/world.ts), Rapier, 120 Hz";
 /** How long a fall is watched, s, and how long a body must stay up to have risen, s. */
@@ -143,14 +144,14 @@ export async function toppled(shove, subs) {
   const fall = await felled(shove, (made, into) => {
     const stiff = (own) => {
       const pending = pendingControl(own.muscles.channels.length), command = pending.control.muscles;
-      return { name: "stiff", has: () => "stiff", dispose() {}, mind: {
+      return plainHandle("stiff", {
       state: pending.state, wants: () => into.steps < until(into), begin() {}, end() {}, act: pending.act, interrupt: pending.interrupt,
       think() {
         pending.think();
         command.activation.fill(1);
         for (let i = 0; i < command.velocity.length; i++) command.velocity[i] = Math.max(-3, Math.min(3, -own.muscles.angle(i) / 0.2));
       },
-    } }; };
+    }); };
     return stockBody(made, into, { servoSeconds: SERVO_SECONDS }, [stiff, ...subs]);
   });
   while (fall.world.steps < until(fall.world)) fall.world.step();

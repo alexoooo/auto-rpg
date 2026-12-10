@@ -28,7 +28,7 @@ export function mindInspector(config: MindConfig, spec: BodySpec, inspected: () 
     .map(component => partOf(component.config).label).join(", ") || "None";
   return { element, refresh() {
     const now = inspected(), report = now?.skills?.report;
-    has.textContent = !now ? "no body" : commandsBody(now.body) ? "its mind" : now.body.has;
+    has.textContent = !now ? "no body" : commandsBody(now.body) ? "its mind" : now.body.holder;
     const holding = new Set<string>();
     for (const key of Object.keys(report?.holders ?? {})) if (!held.has(key)) held.set(key, row(key));
     for (const [key, value] of held) {

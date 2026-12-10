@@ -73,7 +73,7 @@ export function buildOptionMind(host: BodyHost, config: ResolvedConfig): MindSur
       const mind = new OptionMind({ layers, skills, reader, options, chooser, pace: new Pace(every, host.phase, (senses) => host.orders(senses)),
         record, aims: aimsState(aims), facing: walk.facing });
       complete = true;
-      return { mind, skills, name: layers.name, has: () => mind.state.idle ? "nobody" : layers.name, body,
+      return { mind, skills, name: layers.name, holder: () => mind.state.idle ? "nobody" : layers.name, body,
         dispose() { skills.release(layers.view, "replaced"); scope.dispose(); } };
     } finally { if (!complete) scope.dispose(); }
   });

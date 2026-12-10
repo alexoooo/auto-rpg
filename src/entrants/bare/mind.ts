@@ -2,9 +2,8 @@
 import { networkFaults, recoveryNetwork, type Network } from "../../core/math/index.ts";
 import type { BodySpec } from "../../core/bodies/index.ts";
 import { deepFreeze } from "../../core/state.ts";
-import { controller, NO_POSTURE, type Controller, type MindPreset } from "../../minds/index.ts";
+import { controller, plainHandle, NO_POSTURE, type Controller, type MindPreset } from "../../minds/index.ts";
 import type { BodyHost } from "../../minds/index.ts";
-import type { MadeMind } from "../../minds/index.ts";
 import type { OwnBody } from "../../core/bodies/index.ts";
 import type { Senses } from "../../core/bodies/index.ts";
 import { act, ask, learnerOf, type Learner } from "../../core/math/index.ts";
@@ -124,7 +123,7 @@ export const BARE_MIND: Controller = controller<BareConfig>({
     host.take((own) => {
       if (own.muscles.channels.map((channel) => channel.name).join("\n") !== channelsOf(host.spec).join("\n")) throw new Error("the bare layout's channels are not the body's");
       const read = inputsOf(own, host.orders);
-      return { name: "bare", has: () => "bare", dispose() {}, mind: {
+      return plainHandle("bare", {
         state,
         act(control) {
           const { keptPulls } = state;
@@ -140,7 +139,7 @@ export const BARE_MIND: Controller = controller<BareConfig>({
           if (ask(learner, own.dt)) read(learner.inputs, senses);
         },
         interrupt() { state.keptPulls.fill(0); },
-      } } satisfies MadeMind;
+      });
     });
     return { state };
   },

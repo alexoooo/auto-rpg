@@ -17,6 +17,7 @@ import { loadState, saveState } from "../../src/core/state.ts";
 import { freshEngine, coreStand } from "../harness/core-stand.mjs";
 import { SERVO_SECONDS } from "../../src/control/body.ts";
 import { commandedMind } from "../../src/minds/scripted-mind.ts";
+import { plainHandle } from "../../src/minds/mind.ts";
 import { standingSkills } from "../../src/app/standing-skills.ts";
 import { standIntent } from "../../src/skills/framework/intent.ts";
 import { stockMotor } from "../../src/app/registration/stock-motor.ts";
@@ -55,7 +56,7 @@ test("a body's command is applied the world's delay after it is sent, none befor
   const sent = [], level = (k) => 0.05 + 0.1 * (k % 7), push = (k) => [k + 1, 0, 0];
   const embodied = embody(built, world, () => {
     const state = { pending: -1 };
-    return { name: "delay probe", has: () => "delay probe", dispose() {}, mind: {
+    return plainHandle("delay probe", {
       state, interrupt() { state.pending = -1; },
       think() { state.pending = sent.length; sent.push(state.pending); },
       act(control) {
@@ -65,7 +66,7 @@ test("a body's command is applied the world's delay after it is sent, none befor
         control.assist.force.set(...push(k)); control.assist.moment.setAll(0);
         control.configurations.request(tool.name, poses[k % 2]);
       },
-    } };
+    });
   }, { assist: { force: 10, moment: 10 } });
   // The body's own muscles and assist, not the mind's view of them, which a world with a delay keeps on a mirror a step behind.
   const muscles = embodied.held.muscles, channel = muscles.channels.findIndex((c) => c.positive.tendon === null && c.negative.tendon === null);

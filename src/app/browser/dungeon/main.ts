@@ -37,7 +37,7 @@ import { GameAudio } from "../audio/game-audio.ts";
 import { EnemyHover } from "./hover.ts";
 import { prepareDungeonCharacters, runMap, runModels, runParticipants, type Participant, type RunStatus } from "../../../game/dungeon/run.ts";
 import { RunView, type ViewActor } from "./run-view.ts";
-import { openWorld } from "../worker/client.ts";
+import { openWorld, readPlayback } from "../worker/client.ts";
 import type { CryptCard } from "../../worker/crypt-stage.ts";
 import type { Loadout } from "../../../core/bodies/items/held.ts";
 import type { AttributeOverrides } from "../../../core/bodies/character-attributes.ts";
@@ -351,7 +351,7 @@ export function bootDungeon(context: ScreenContext, setup: DungeonSetup): () => 
     const link = await openWorld<CryptCard>({ kind: "crypt", start: { seed, layout, hero: page.selectedHero, companions: page.companions, minds,
       attributes: Object.fromEntries(participants.map((participant) => [participant.id, page.attributes(participant)])),
       loadouts: Object.fromEntries(participants.flatMap((participant) => { const loadout = page.loadout(participant); return loadout ? [[participant.id, loadout]] : []; })),
-      party: page.commanders.party, enemies: page.commanders.enemies, lead } }, page.signal);
+      party: page.commanders.party, enemies: page.commanders.enemies, lead } }, page.signal, readPlayback(location.search));
     // The worker is the run's from here: torn down with it, or at once where the run is not made.
     let made: RunView;
     try {

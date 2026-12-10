@@ -106,7 +106,7 @@ export function stanceScenario(scene: Scene): LabScenario {
         if(active && recovery.start!==null)recovery.seconds=world.time-recovery.start;
         recovery.active=active;
         const help=actor.body.assist;
-        return { frame: stance.frame(), controller: String(actor.body.has),
+        return { frame: stance.frame(), controller: String(actor.body.holder),
           recovery:{seconds:recovery.seconds,released:!active,force:help.given.force.length(),moment:help.given.moment.length(),forceLimit:help.most.force,momentLimit:help.most.moment}, centre: [s.centre.x, s.centre.z], capture: [capture.x, capture.z], place: [s.place.x, s.place.z] };
       });
       const player = createPlayer({ world, recording: history }, changed, clock);

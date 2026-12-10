@@ -110,7 +110,7 @@ export interface MindWiring {
 /**
  * What a fight can reach of a mind: its memory, its skills and its report. A controller returns
  * this when it makes a mind (`Controller.create`), and every kind of mind gives the same. The mind
- * itself is not here: it went to the body when the maker took it (`BodyHost.take`, `MadeMind`).
+ * itself is not here: it went to the body when the maker took it (`BodyHost.take`, `MindHandle`).
  * The body is not here either: the fight holds it from the host (`bodyHost`).
  */
 export interface MindSurface {

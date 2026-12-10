@@ -113,7 +113,11 @@ test("late Arena callbacks and local Dungeon warming release every hosted mind",
 });
 
 
-/** Deliver worker messages to a test stage through the browser's normal serve loop. */
+/**
+ * Deliver worker messages to a test stage through the browser's normal serve loop, posting as a port
+ * does: a transferred array goes to the receiver, and the sender's is left empty. A fake that kept the
+ * sender's whole hid a worker that read a frame's time after posting it, so its news never told.
+ */
 async function withWorkerStage(stage, run) {
   let listener;
   const posts = [];
@@ -128,7 +132,7 @@ async function withWorkerStage(stage, run) {
   } });
   try {
     const { serve } = await import("../src/app/browser/worker/serve.ts?lifetime-regression");
-    serve({ addEventListener(_kind, receive) { listener = receive; }, postMessage(message) { posts.push(message); } }, () => {});
+    serve({ addEventListener(_kind, receive) { listener = receive; }, postMessage(message, transfer) { posts.push(structuredClone(message, { transfer })); } }, () => {});
     listener({ data: { kind: "duel", start: {} } });
     await new Promise(resolve => setImmediate(resolve));
     await run(data => listener({ data }), posts);
@@ -157,10 +161,11 @@ test("the worker delivers a step that came due while sending the preceding frame
   await withWorkerStage(stage, (send, posts) => {
     t.mock.method(performance, "now", () => now);
     t.mock.method(globalThis, "setTimeout", fn => { wake = fn; });
-    send({ kind: "run", running: true });
+    send({ kind: "run", running: true, ahead: 0 });
     now = 1000 / stage.hz;
     wake();
-    assert.deepEqual(posts.filter(m => m.kind === "frame").map(m => [m.frame[1], !!m.news?.held]), [[1, false], [2, true]]);
+    assert.deepEqual(posts.filter(m => m.kind === "frame").map(m => m.frame[1]), [1, 2]);
+    assert.deepEqual(posts.filter(m => m.kind === "news").map(m => [m.at, !!m.news.held]), [[2 / 120, true]]);
   });
 });
 
@@ -172,13 +177,13 @@ test("the worker catches up active time across a hitch and starts fresh after a 
   await withWorkerStage(stage, send => {
     t.mock.method(performance, "now", () => now);
     t.mock.method(globalThis, "setTimeout", fn => { wake = fn; });
-    send({ kind: "run", running: true });
+    send({ kind: "run", running: true, ahead: 0 });
     now += 100;
     wake();
     assert.equal(steps, 12);
-    send({ kind: "run", running: false });
+    send({ kind: "run", running: false, ahead: 0 });
     now += 2000;
-    send({ kind: "run", running: true });
+    send({ kind: "run", running: true, ahead: 0 });
     now += 1000 / stage.hz;
     wake();
     assert.equal(steps, 13);
@@ -194,7 +199,7 @@ test("the worker catches up active time across a hitch and starts fresh after a 
 test("mind threads send a gait value replaced since it was last said", async () => {
   // A report's owners replace a value that changes (`gaitLimits`, `src/skills/framework/arbiter.ts`); the thread sends each field whose value is new.
   let gaits = [{ envelope: null, stops: [{ below: Infinity, lag: 0, rates: [{ stopping: 1, past: 0 }] }] }];
-  globalThis.__lifetimeSeatHost = { handle() {}, decide() {}, says: () => ({ has: "fixture", report: { prospects: null, heading: 0, gaits, navigation: null, kit: null, actions: [], ended: [] } }) };
+  globalThis.__lifetimeSeatHost = { handle() {}, decide() {}, says: () => ({ holder: "fixture", report: { prospects: null, heading: 0, gaits, navigation: null, kit: null, actions: [], ended: [] } }) };
   const apart = new URL("../src/minds/seat/apart.ts", import.meta.url).href;
   const hook = registerHooks({ resolve(specifier, context, next) {
     if (context.parentURL?.endsWith("/src/app/apart/thread.ts?lifetime-regression") && specifier === "../../minds/seat/apart.ts") {

@@ -38,8 +38,8 @@ export interface Stage<Card = unknown, Input = never> {
   /** Its bodies, in the frame's order. */
   readonly roster: readonly RosterBody<Card>[];
   step(): void;
-  /** The world as it stands, a new array. */
-  frame(): Float64Array;
+  /** The world as it stands, written into `into` where given (a frame's length, `frameLayout`), else into a new array. */
+  frame(into?: Float64Array): Float64Array;
   /** What has happened since the last call that the page is told of; null when nothing has. */
   news(): StageNews | null;
   /** Whether it has played what it is for: no step is taken past it. */
@@ -92,7 +92,7 @@ export async function teamStage(context: GameContext, { recipe, aftermath, engin
   return {
     hz: world.hz, roster,
     step: () => world.step(),
-    frame: () => packFrame(bodies, length, world.time, world.steps),
+    frame: (into) => packFrame(bodies, into ?? new Float64Array(length), world.time, world.steps),
     news() {
       const wounds = hits();
       if (told || !bout.verdict) return wounds.length ? { hits: wounds } : null;

@@ -6,7 +6,7 @@ import { physicalBody, type PhysicalBody } from "./physical-body.ts";
 import type { World } from "../../core/world/world.ts";
 import type { PartLookup } from "../../parts/lookup.ts";
 import { embody, type Embodying } from "./embodiment.ts";
-import type { BodyHost, MadeMind } from "../mind.ts";
+import type { BodyHost, MindHandle } from "../mind.ts";
 import type { MindWiring } from "../catalog/controller.ts";
 import { type OwnBody } from "../../core/bodies/own-body.ts";
 import type { Senses } from "../../core/bodies/senses.ts";
@@ -25,11 +25,11 @@ export function phaseOf(order: number): number {
 /**
  * **`built` in `world` under the mind `make` makes**, given `given` (`Embodying`): the one way a
  * body takes a mind, in a fight or out of one. The fight's `PhysicalBody` is built the same way for
- * every mind: who has the body is the mind's (`MadeMind.has`, its name where it hands nothing over).
+ * every mind: who has the body is the mind's (`MindHandle.holder`, its name where it hands nothing over).
  */
-function seated<M extends MadeMind>(built: BuiltBody, world: World, given: Embodying, make: (own: OwnBody) => M): { readonly made: M; readonly physical: PhysicalBody } {
+function seated<M extends MindHandle>(built: BuiltBody, world: World, given: Embodying, make: (own: OwnBody) => M): { readonly made: M; readonly physical: PhysicalBody } {
   const { held, made, state, dispose } = embody(built, world, make, given);
-  return { made, physical: physicalBody(built, held, world, () => made.has(), state, dispose) };
+  return { made, physical: physicalBody(built, held, world, () => made.holder(), state, dispose) };
 }
 
 /** `physical` showing the command layers' view of it (`commanded`, the body under them), as a body under a commanding Mind does. */
@@ -55,11 +55,11 @@ export function bodyHost(built: BuiltBody, world: World, wiring: MindWiring, par
   const host: BodyHost = Object.freeze({
     spec: built.spec, clock: clockOf(world), parts, seed: wiring.seed ?? 0, phase: wiring.phase ?? 0, rules: wiring.rules,
     orders: (senses: Senses) => wiring.orders(senses), ...(wiring.experiment ? { experiment: wiring.experiment } : {}),
-    take<M extends MadeMind>(make: (own: OwnBody) => M): M {
+    take<M extends MindHandle>(make: (own: OwnBody) => M): M {
       if (physical) throw new Error("a mind takes its body once");
       const took = seated(built, world, given, make);
       // A Mind that commands its body through the command layers hands back the body under them.
-      const made: MadeMind & { readonly body?: Body } = took.made;
+      const made: MindHandle & { readonly body?: Body } = took.made;
       physical = made.body ? commandedOver(took.physical, made.body) : took.physical;
       return took.made;
     },

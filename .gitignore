@@ -21,6 +21,10 @@ public/assets/generated/
 # The fight record: a bout a row, by matchup (research/minds/record.mjs). `npm run clean` leaves it.
 .cache/record/
 
+# The fingerprint's records, a file by what its run read of the repository, the newest few
+# (scripts/fingerprint.mjs). `npm run clean` leaves them.
+.cache/fingerprint/
+
 # The forked record's bank of saved states and its forks, by matchup and commit (research/minds/bank.mjs, fork-bank.mjs).
 .cache/bank/
 

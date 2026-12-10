@@ -16,30 +16,57 @@ export type MindState = object;
  * (`execution.ts`), so a command decided on one step is sent on the next.
  */
 export interface Mind {
-  /** Everything the mind remembers between steps, as plain data. A save copies it and a load puts it back. */
+  /** Everything the mind remembers between steps, as plain data.
+   * A save copies it and a load puts it back. */
   readonly state: MindState;
-  /** Called first on each step. Writes the command the last `think` decided into `control`. It decides nothing new. */
+
+  /** Called first on each step. Writes the command the last `think` decided into `control`.
+   * It decides nothing new. */
   act(control: BodyControl): void;
-  /** Called second on each step, with the senses just read. Decides the next command and keeps it for the next `act`. */
+
+  /** Called second on each step, with the senses just read.
+   * Decides the next command and keeps it for the next `act`. */
   think(senses: Senses): void;
-  /** Called when the body stops being driven (it goes limp or is held). The mind drops what it was doing, so nothing stale is sent when it is driven again. */
+
+  /** Called when the body stops being driven (it goes limp or is held).
+   * The mind drops what it was doing, so nothing stale is sent when it is driven again. */
   interrupt(): void;
 }
 
 /**
- * A mind as its maker made it, together with what was made around it. A mind's maker returns
- * one of these when it takes its body (`BodyHost.take`). The `Mind` only decides. The rest is
- * here: its name, who has the body now, and how to let go of it all.
+ * A mind, wrapped together with what the code that runs it needs.
+ *
+ * A `Mind` on its own only decides (`act` and `think`).
+ * The code that puts a mind on a body needs three more things, and they are here:
+ * the mind's name, a way to ask who is controlling the body right now, and a way to shut the mind down.
+ *
+ * The function that builds a mind returns one of these (`BodyHost.take`).
  */
-export interface MadeMind<M extends Mind = Mind> {
-  /** The mind itself, which the body steps (`act`, then `think`). */
+export interface MindHandle<M extends Mind = Mind> {
+  /** The mind itself. The body calls its `act` and then its `think` on each step. */
   readonly mind: M;
-  /** The label its body's commands are owned under, such as `"bare"` or the command layers' name. */
+
+  /** This mind's name, such as `"bare"`.
+   * It is what `holder()` answers while this mind itself is controlling the body. */
   readonly name: string;
-  /** The name of whoever has the body right now. It is `name`, unless the mind has handed the body to a sub-mind or to nobody. */
-  has(): string;
-  /** Lets go of everything built with the mind, such as its command layers and sub-minds. Called when the body is no longer driven by this mind. */
+
+  /** The name of whoever is controlling the body right now.
+   * Usually that is this mind, so the answer is `name`.
+   * A sub-mind can take the body over (to get up after a fall, for example), and then the answer is the sub-mind's name.
+   * While nothing is controlling the body, the answer is `"nobody"`. */
+  holder(): string;
+
+  /** Shuts the mind down and frees everything that was built with it, such as its command layers and sub-minds.
+   * Called when the body stops using this mind. */
   dispose(): void;
+}
+
+/**
+ * The handle of a mind that built nothing to free and never gives its body to a sub-mind.
+ * Its `holder()` always answers `name`, and its `dispose` does nothing.
+ */
+export function plainHandle<M extends Mind>(name: string, mind: M): MindHandle<M> {
+  return { mind, name, holder: () => name, dispose() {} };
 }
 
 /**
@@ -78,5 +105,5 @@ export interface BodyHost {
    * back. A maker calls this exactly once; a second call throws. Whatever the mind builds on its
    * body (command layers, sub-minds, a policy) belongs to the mind.
    */
-  take<M extends MadeMind>(make: (own: OwnBody) => M): M;
+  take<M extends MindHandle>(make: (own: OwnBody) => M): M;
 }

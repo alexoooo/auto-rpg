@@ -74,8 +74,8 @@ interface SideNews {
    * side has no chips for what runs now (`FighterReading.now`).
    */
   readonly phase: string;
-  /** Who has its body (`PhysicalBody.has`). */
-  readonly has: string;
+  /** Who has its body (`PhysicalBody.holder`). */
+  readonly holder: string;
   readonly down: boolean;
   /** How long it has been down, s, where the bout counts it toward a recovery window; else null. */
   readonly downFor: number | null;
@@ -207,12 +207,12 @@ export async function duelStage(context: GameContext, start: DuelStart, { minds:
     const fighter = duel.duelists[side], mind = fighter.minded, look = looks[side];
     const report = mind.report ?? null;
     const actions = mind.skills?.report.actions ?? report?.actions;
-    const phase = actions ? actions[0]?.stage ?? report?.phase ?? "guard / move" : mind.body.has;
+    const phase = actions ? actions[0]?.stage ?? report?.phase ?? "guard / move" : mind.body.holder;
     const centre = fighter.body.physical.centre;
     const { parts, ...actionsHud } = readings[side].read(time());
     const hud = sentParts[side] === parts ? actionsHud : { ...actionsHud, parts };
     sentParts[side] = parts;
-    return { phase, has: fighter.body.has, down: fighter.body.down, downFor: duel.state.recovery?.[side] ?? null,
+    return { phase, holder: fighter.body.holder, down: fighter.body.down, downFor: duel.state.recovery?.[side] ?? null,
       assisted: fighter.body.assist.on, hud,
       feet: { x: centre.x, z: centre.z }, route: report?.navigation?.route.map(point => ({ x: point.x, z: point.z })) ?? null,
       target: duel.state.given[side]?.foe ?? null,
@@ -230,7 +230,7 @@ export async function duelStage(context: GameContext, start: DuelStart, { minds:
       }
       state.taken += 1;
     },
-    frame: () => packFrame(bodies, length, state.taken / world.hz, state.taken),
+    frame: (into) => packFrame(bodies, into ?? new Float64Array(length), state.taken / world.hz, state.taken),
     news() {
       const air = airs.map(({ side, air }) => { const speed = air(airAt); return { side, speed, at: [airAt.x, airAt.y, airAt.z] as Vec3 }; });
       const news: DuelNews = { clock: duel.clock, start: duel.state.start, verdict: duel.verdict, done: playback.done, choosing: state.choosing,

@@ -37,7 +37,7 @@ import { drawBody, drawHeld, type BodyShapes } from "../render/body-shapes.ts";
 import { dresserFor, type Dresser } from "../render/dress.ts";
 import { handsOf } from "../render/strike-hands.ts";
 import { puppetBody, type Puppet } from "../render/puppet.ts";
-import { bodyBetween, posePuppet, type arenaWorldWorker, type Between, type WorldLink } from "../worker/client.ts";
+import { bodyBetween, posePuppet, readPlayback, type arenaWorldWorker, type Between, type WorldLink } from "../worker/client.ts";
 import { inspectionReader, type Inspected } from "../../worker/inspection.ts";
 import type { FighterReading } from "../../../game/arena/fighter-readout.ts";
 import type { DuelCard, DuelNews, Ray } from "../../worker/duel-stage.ts";
@@ -669,7 +669,7 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
         const link = await arenaWorld.open<DuelCard>({ kind: "duel", start: {
           recipe, tape: given?.world.tape ?? [], played: given?.played ?? null, ...given ? { engine: given.world.engine, ...given.world.timing === undefined ? {} : { timing: given.world.timing } } : {},
           person, hold: pauseOnChoice, traced: given !== null,
-        } });
+        } }, readPlayback(location.search));
         const specs = { left: duelSpec(recipe, "left"), right: duelSpec(recipe, "right") };
         const current: Bout = bout = { link, recipe, specs, person, news: null, damage: { left: [], right: [] } };
         const readInspection = { left: inspectionReader(), right: inspectionReader() };
@@ -876,7 +876,7 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
       row.status.textContent = news.verdict
         ? news.verdict.winner === null ? "Draw" : news.verdict.winner === row.side ? "Winner" : "Defeated"
         : side.down
-        ? `${side.has}${side.downFor !== null && bout.recipe.recoverySeconds ? ` - ${Math.max(0, bout.recipe.recoverySeconds - side.downFor).toFixed(1)} s recovery left` : " - getting up"}`
+        ? `${side.holder}${side.downFor !== null && bout.recipe.recoverySeconds ? ` - ${Math.max(0, bout.recipe.recoverySeconds - side.downFor).toFixed(1)} s recovery left` : " - getting up"}`
         : `${controller} - ${side.phase}`;
       if (row.mind.open) row.inspector?.refresh();
       const leads = bout.person === row.side && !news.verdict;
@@ -924,7 +924,8 @@ export async function bootArena(context: ScreenContext, entry: ReturnType<typeof
   function render() {
     sync();
     if (context.busy) { firstFrame = true; meter.reset(); return; }
-    const still = paused || bout?.news?.done === true;
+    // A held world is still once the moment drawn has reached its last frame.
+    const still = (paused || bout?.news?.done === true) && (bout?.link.caughtUp() ?? true);
     if (firstFrame) meter.reset();
     const shownBefore = shownTime;
     const timing = meter.frame(() => {

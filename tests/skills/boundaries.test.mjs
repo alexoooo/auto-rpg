@@ -161,6 +161,7 @@ test("cached support controllers refuse changing colliders and admit identical n
 });
 import { crouchRegain } from "../../research/skills/recovery/witness/climb.mjs";
 import { pendingControl } from "../../research/minds/pending-control.mjs";
+import { plainHandle } from "../../src/minds/mind.ts";
 
 import { regaining } from "../../src/skills/recovery/regain/regain/regain.ts";
 import { motorAndGuardOf } from "../../src/skills/assembly/filled.ts";
@@ -175,7 +176,7 @@ test(`${name} initializes its own stance when it is the first holder`, async () 
   const body = stockBody(stand.built, stand.world, { servoSeconds: .1 }, [(own, view) => {
     regain = makeRegain(own, view);
     const pending = pendingControl(own.muscles.channels.length);
-    return { name: "first recovery", has: () => "first recovery", dispose() {}, mind: {
+    return plainHandle("first recovery", {
       state: { regain: regain.state, pending: pending.state }, wants: () => true, begin() { regain.begin?.(); }, end() {},
       act: pending.act, interrupt: pending.interrupt,
       think() {
@@ -183,7 +184,7 @@ test(`${name} initializes its own stance when it is the first holder`, async () 
         assert.ok([...pending.control.muscles.velocity].every(value => !Number.isNaN(value)), "torque-source speeds may be unbounded, but never NaN");
         assert.ok([...pending.control.muscles.activation].every(Number.isFinite));
       },
-    } };
+    });
   }]);
   try {
     stand.step(3);

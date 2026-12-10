@@ -14,9 +14,13 @@ when a change affects them.
   playings is what that work takes; the rest was the machine's or the collector's. The first
   playing warms the compiler and is not read.
 - **Lag behind real time** after step k is `max(0, lag + t_k - dt)` (`lagOf`, `research/lag.mjs`).
-  A lag under a step is never seen: the page draws a step behind the newest frame.
+  A lag under the page's lead is never seen: a page draws its world `lead` behind the newest frame
+  (`Playback`, `src/app/browser/worker/client.ts`; 0.25 s unless the address says `lead=<s>`), on a
+  steady clock, and tells the stage's news as the moment drawn reaches its step. The frame meter's
+  steps/s are those drawn; its panel gives those that arrived beside them.
 - **A speed rewrite** moves no pose in the fingerprint (`node scripts/fingerprint.mjs --json
-  <before>`, then `--compare <before>`), and where it touches a mind or its saved state,
+  <before>`, then `--compare <before>`; both with `--full` where it rewrites arithmetic, since
+  the sample's short fights reach fewer states), and where it touches a mind or its saved state,
   `research/minds-apart.mjs --fork` plays the same to the bit. Its time is read paired with
   `research/step-time.mjs`: the code before and after played alternately, each warmed, against a
   noise band from the same reading taken twice on the code before. It is kept when its time is
@@ -183,6 +187,15 @@ when a change affects them.
   as it publishes its motor command and report, saving a separate dispatch message per fighter per step.
   On screen, the damage diagram crosses the worker boundary only when it changes. The same 4 m
   Warrior fight sent 74 diagrams across both sides, down from 4,880, with the same damage readings.
+- **Batches and frames in shared memory.** In the browser the world puts each batch for a fighter's
+  worker in a shared box and counts it; the fighter's worker sleeps on the count rather than
+  waiting for a message. The world writes each frame into the page's ring rather than posting a
+  new array. In headless Edge on the laptop, in a 1280 × 720 window, the Arena's default fight at
+  4 m ended by wounds at 33.6 s in every run, cross-origin isolated or not. Across two alternating
+  pairs on the same opening, the worker's mean step over the page's measured window went from
+  11.02 to 10.79 ms and from 11.55 to 11.01 ms. Its 95th percentile went from 36.5 to 30.1 ms and
+  from 35.6 to 30.2 ms. Steps/s went from 86.5 to 88.6 and from 82.6 to 86.8. The world ran slower
+  than real time throughout, so these are steps the machine took, not steps drawn at real time.
 - **Cost of the fighter calculations.** In three alternating Node comparisons, 2,500 inferences
   with the Warrior's moving punch network took a median 4.54 s with the frozen JavaScript rows
   and 0.64 s with dense double-precision rows. Replaying the inputs from the opening of the 4 m

@@ -9,6 +9,7 @@ import { takesOf } from "../../../../../src/skills/recovery/shared/staged/bearin
 import { servoAsk } from "../../../../../src/control/servo.ts";
 import { damping } from "../../../../../src/control/approach.ts";
 import { Vector3 } from "../../../../../src/core/math/vector.ts";
+import { plainHandle } from "../../../../../src/minds/mind.ts";
 
 /**
  * A compound joint pose with nonzero rates distinguishes joint-angle accelerations from motor-axis
@@ -24,9 +25,9 @@ test("bearing posture accelerations use the joint turning map, including damping
   let own;
   const host = stockBody(stand.built, stand.world, {}, [(body) => {
     own = body;
-    return { name: "bearing coordinates", has: () => "bearing coordinates", dispose() {}, mind: {
+    return plainHandle("bearing coordinates", {
       state: {}, wants: () => false, begin() {}, end() {}, think() {}, act() {}, interrupt() {},
-    } };
+    });
   }]);
   try {
     for (const name of ["shoulder.left", "hip.left"]) {

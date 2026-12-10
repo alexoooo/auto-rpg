@@ -6,7 +6,7 @@ import type { OwnBody } from "../core/bodies/own-body.ts";
 import type { Senses } from "../core/bodies/senses.ts";
 import { CommandingMind, type Commanding } from "./commanding-mind.ts";
 import { commandLayers, type CommandLayers } from "./motor-layers.ts";
-import type { Mind, MadeMind } from "./mind.ts";
+import type { Mind, MindHandle } from "./mind.ts";
 
 /** A computation that can take a body from its host. */
 interface SubMind extends Mind {
@@ -17,7 +17,7 @@ interface SubMind extends Mind {
 }
 
 /** A sub-mind may observe completed physics through its host's ordered listeners. */
-export type SubMindMaker = (own: OwnBody, view: BodyView, clock: Clock, afterPhysics: Body["afterPhysics"]) => MadeMind<SubMind>;
+export type SubMindMaker = (own: OwnBody, view: BodyView, clock: Clock, afterPhysics: Body["afterPhysics"]) => MindHandle<SubMind>;
 
 /**
  * **A driver in two parts**: what it decides on the view as sensed (`decide`), and the command it
@@ -74,13 +74,13 @@ interface ScriptedState extends Commanding {
  */
 class ScriptedMind extends CommandingMind<unknown> {
   readonly state: ScriptedState;
-  private readonly subs: readonly MadeMind<SubMind>[];
+  private readonly subs: readonly MindHandle<SubMind>[];
   // The driver registered now, and what to tell it when its work is over. A driver is code and is
   // registered again on every build, so it is no memory: what it remembers is `state.driver`.
   private driver: SplitDriver<unknown> | null = null;
   private discard: Discard | undefined = undefined;
 
-  constructor(layers: CommandLayers<unknown>, subs: readonly MadeMind<SubMind>[]) {
+  constructor(layers: CommandLayers<unknown>, subs: readonly MindHandle<SubMind>[]) {
     super(layers);
     this.subs = subs;
     this.state = { layers: layers.state, idle: false, driver: null, has: HOST, subs: subs.map((sub) => sub.mind.state) };
@@ -96,7 +96,7 @@ class ScriptedMind extends CommandingMind<unknown> {
   }
 
   /** The name of whoever has the body: a sub-mind's, the layers' while the driver has it, or `"nobody"`. */
-  has(): string {
+  holder(): string {
     const { has } = this.state;
     return has === NOBODY ? "nobody" : has === HOST ? this.layers.name : this.subs[has]!.name;
   }
@@ -150,19 +150,19 @@ class ScriptedMind extends CommandingMind<unknown> {
 const carried = (_view: BodyView, command: unknown): BodyCommand | null => command as BodyCommand | null;
 
 /** A scripted Mind as its body's host is given it: with the body under its layers, and how a driver is registered. */
-interface CommandedMind extends MadeMind { readonly body: Body; readonly drive: Drive }
+interface CommandedMind extends MindHandle { readonly body: Body; readonly drive: Drive }
 
 /** **A scripted Mind over `own`**: the command layers `options` make, no driver registered yet, and the sub-minds `subs` make in rank order. */
 export function commandedMind(own: OwnBody, options: LayerOptions, clock: Clock, subs: readonly SubMindMaker[] = []): CommandedMind {
   const scope = constructionScope(); let complete = false;
   try {
     const layers = scope.own(commandLayers<unknown>(own, options, clock));
-    const made: MadeMind<SubMind>[] = [];
+    const made: MindHandle<SubMind>[] = [];
     for (const make of subs) made.push(scope.own(make(own, layers.view, clock, layers.body.afterPhysics)));
     layers.firstLook();
     const mind = new ScriptedMind(layers, made);
     complete = true;
-    return { mind, name: layers.name, has: () => mind.has(), body: layers.body,
+    return { mind, name: layers.name, holder: () => mind.holder(), body: layers.body,
       drive: (driver, discard) => mind.drive(driver, discard),
       dispose() { mind.drive(null); layers.dispose(); for (const sub of made) sub.dispose(); } };
   } finally { if (!complete) scope.dispose(); }

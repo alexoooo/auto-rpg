@@ -53,9 +53,8 @@ export interface FramedBody {
   centre(): { readonly x: number; readonly y: number; readonly z: number };
 }
 
-/** The frame of `bodies` as they stand at `time` after `steps`: speed and cost are left 0 for the caller. */
-export function packFrame(bodies: readonly FramedBody[], length: number, time: number, steps: number): Float64Array {
-  const frame = new Float64Array(length);
+/** The frame of `bodies` as they stand at `time` after `steps`, written into `frame` and returned: speed and cost are left for the caller. */
+export function packFrame(bodies: readonly FramedBody[], frame: Float64Array, time: number, steps: number): Float64Array {
   frame[0] = time; frame[1] = steps;
   let at = FRAME_HEAD;
   for (const body of bodies) {
@@ -73,6 +72,6 @@ export function packFrame(bodies: readonly FramedBody[], length: number, time: n
       at += SEGMENT_ROW;
     }
   }
-  if (at !== length) throw new Error(`a frame of ${at} numbers does not fit its roster's ${length}`);
+  if (at !== frame.length) throw new Error(`a frame of ${at} numbers does not fit its roster's ${frame.length}`);
   return frame;
 }

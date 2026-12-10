@@ -10,7 +10,7 @@ import type { Combatant } from "../../game/combatant.ts";
  * worker sends it.
  */
 export interface Inspected {
-  readonly body: Pick<PhysicalBody, "has" | "level">;
+  readonly body: Pick<PhysicalBody, "holder" | "level">;
   readonly skills: { readonly report: SkillOwners } | null;
   readonly report: Pick<MindReport, "engagement" | "actions" | "ended"> | null;
 }
@@ -43,7 +43,7 @@ export function inspectionReader() {
 /** **What an inspector is shown of `fighter`'s mind** as it stands (`Inspected`). */
 export function inspectedOf({ body, minded }: Pick<Combatant, "body" | "minded">): Inspected {
   const owners = minded.owners?.(), report = minded.report ?? null;
-  return { body: { has: body.has, level: body.level },
+  return { body: { holder: body.holder, level: body.level },
     skills: owners ? { report: owners } : null,
     report: report ? { engagement: report.engagement, actions: report.actions, ended: report.ended } : null };
 }

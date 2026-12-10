@@ -13,7 +13,8 @@ export type TapeEntry = OrdersEntry | CryptTapeEntry;
 /**
  * **What a page and its world's worker say to each other.** The page says what to build, then
  * whether the world runs; the worker answers with the world's bodies once, then a frame each step
- * (`frame.ts`), each frame's array transferred, with what the stage has to tell beside it.
+ * (`frame.ts`): written into the page's ring of frames where the page shares it (`frames`), else
+ * posted, its array transferred. What the stage has to tell comes beside them, with its step's time.
  */
 export type ToWorker =
   /** Build a team bout's stage (`teamStage`). */
@@ -22,12 +23,14 @@ export type ToWorker =
   | { readonly kind: "duel"; readonly start: DuelStart }
   /** Build a Crypt run's stage (`cryptStage`). */
   | { readonly kind: "crypt"; readonly start: CryptStart }
+  /** Write each frame from now on into this ring of `slots` frames the page shares (`frameRing`), and post none. */
+  | { readonly kind: "frames"; readonly buffer: SharedArrayBuffer; readonly slots: number }
   /** What a person does, or what the page looks at, applied before the next step: news of it comes back at once. */
   | { readonly kind: "input"; readonly input: WorldInput }
   /** Send the stage's tape. */
   | { readonly kind: "tape"; readonly request: number }
-  /** Run the world in real time, or hold it. */
-  | { readonly kind: "run"; readonly running: boolean }
+  /** Run the world in real time, or hold it; on running, first take `ahead` s of steps at once, the page's lead (`Playback`). */
+  | { readonly kind: "run"; readonly running: boolean; readonly ahead: number }
   /** Take `steps` steps now, running or held: a console's step. */
   | { readonly kind: "step"; readonly steps: number; readonly request: number }
   /** Make each step take at least `ms` more, a wait in the worker: what a page's frame rate is checked under. */
@@ -38,10 +41,12 @@ export type ToWorker =
 export type FromWorker =
   /** The stage is built: its rate, its bodies, and the world as it stands before its first step. */
   | { readonly kind: "ready"; readonly hz: number; readonly roster: readonly RosterBody[]; readonly frame: Float64Array }
-  /** A step taken. */
-  | { readonly kind: "frame"; readonly frame: Float64Array; readonly news: StageNews | null }
-  /** The stage's news between steps: as it is built, and once it has taken an input. */
-  | { readonly kind: "news"; readonly news: StageNews }
+  /** A step taken, where the page shares no ring of frames. */
+  | { readonly kind: "frame"; readonly frame: Float64Array }
+  /** The world holds, as a `run` asked: no frame comes after this one until it runs again. */
+  | { readonly kind: "held" }
+  /** The stage's news, after the frame of the step at `at`, s of world time: each step's, as it is built, and once it has taken an input. */
+  | { readonly kind: "news"; readonly news: StageNews; readonly at: number }
   /** The steps a `step` message asked for are taken, or as many as the stage had left. */
   | { readonly kind: "stepped"; readonly request: number }
   /** The stage's tape, as asked. */

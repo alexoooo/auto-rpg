@@ -23,7 +23,8 @@ export interface PhysicalBody {
    * from the body alone at the step's first look (`physicalReading`), whatever its mind asks of it.
    */
   readonly down: boolean;
-  readonly has: string;
+  /** The name of whoever is controlling the body right now (`MindHandle.holder`), or `"nobody"` while its muscles are not fully driven. */
+  readonly holder: string;
   readonly level: BodyLevel;
   /** Its memory (`Embodied.state`) and what it reads of itself. */
   readonly state: BodyMemory;
@@ -37,13 +38,13 @@ export interface PhysicalBody {
 export interface BodyMemory { readonly mind: object; readonly [part: string]: unknown }
 
 /** Adapt an embodied mind, observed on its own senses, without constructing any stance, skill or motion controller. */
-export function physicalBody(built: BuiltBody, own: HeldReading, world: World, has: () => string, state: BodyMemory, dispose: () => void): PhysicalBody {
+export function physicalBody(built: BuiltBody, own: HeldReading, world: World, holder: () => string, state: BodyMemory, dispose: () => void): PhysicalBody {
   const read = physicalReading(built), physical = read();
   const hook = world.beforeStep(() => { if (own.muscles.level === "full") read(); });
   return {
     built, muscles: own.muscles, assist: own.assist, state: { ...state, physical }, physical,
     get down() { return physical.down; },
-    get has() { return own.muscles.level === "full" ? has() : "nobody"; },
+    get holder() { return own.muscles.level === "full" ? holder() : "nobody"; },
     get level() { return own.muscles.level; },
     setLevel: (level) => own.muscles.setLevel(level),
     observe: observeBody(built, own.muscles, world, own.senses, { level: () => own.muscles.level }),

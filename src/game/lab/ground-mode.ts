@@ -89,7 +89,7 @@ interface Checked {
  * once it is down, its mind getting up by its own skills; its host's again in command.
  */
 const actorChecked = ({ body, world }: Actor): Checked =>
-  ({ body, world, takenOver: () => !commandsBody(body) && body.has !== "nobody" || body.down, inCommand: () => commandsBody(body) });
+  ({ body, world, takenOver: () => !commandsBody(body) && body.holder !== "nobody" || body.down, inCommand: () => commandsBody(body) });
 
 /**
  * **A stand's verification** (`STAND_CHECK`) of `checked`, read once a step after the meter: what

@@ -4,7 +4,7 @@
  * (`hub/play.mjs`), so it stays empty.
  */
 import { deepFreeze } from "../../core/state.ts";
-import { controller, NO_POSTURE, type Controller, type MindPreset } from "../../minds/index.ts";
+import { controller, plainHandle, NO_POSTURE, type Controller, type MindPreset } from "../../minds/index.ts";
 
 interface NoopConfig {
   readonly kind: "noop:mind";
@@ -29,7 +29,7 @@ export const NOOP_MIND: Controller = controller<NoopConfig>({
   faults: () => [],
   builtIn: () => NO_POSTURE,
   create: (host) => {
-    host.take(() => ({ name: "noop", has: () => "noop", dispose() {}, mind: { state: STATE, act() {}, think() {}, interrupt() {} } }));
+    host.take(() => plainHandle("noop", { state: STATE, act() {}, think() {}, interrupt() {} }));
     return { state: STATE };
   },
 });

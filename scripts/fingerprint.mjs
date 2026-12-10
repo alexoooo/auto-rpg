@@ -9,9 +9,21 @@ import { rulebook } from "../src/combat/rulebook.ts";
  * change and compare after, on the same machine. It is not a test: a change that means to change
  * how a fight plays changes its lines, and says so.
  *
- *   node scripts/fingerprint.mjs [--workers 12] [--character] [--only <regex>] [--json <file>] [--compare <file> [--variation <skill/variation>]...] [--relay <steps>]
+ *   node scripts/fingerprint.mjs [--full] [--fresh] [--workers 12] [--character] [--only <regex>] [--json <file>] [--compare <file> [--variation <skill/variation>]...] [--relay <steps>]
  *
- * It plays every mind. `--only` runs the cases whose names match. `--json` writes each case's record as well, and
+ * It plays a sample, a few minutes on eight lanes: every mind in one fight, each fight
+ * `FIGHT_SECONDS` long, the mirror at every third gap, and a trial of the first reading of each
+ * skill's drill on each body. `--full` plays every case it has instead (every mind with every
+ * loadout, every gap, every reading of every cell), each fight 30 s long: over half an hour, for
+ * a change whose reach the sample may not show. The two keep different records, and one is never
+ * compared with the other.
+ *
+ * A run keeps each case's record by what the run reads of the repository (`KEPT`,
+ * `implementationOf`), so a case already played on the same code and data is read back, not
+ * played: the reading before a change is the one the change before it left. `--fresh` plays
+ * them again.
+ *
+ * `--only` runs the cases whose names match. `--json` writes each case's record as well, and
  * `--compare` reads such a file and names every case whose record differs: it fails on a pose,
  * and names a state or physics difference without failing, since a change may reshape what a
  * bout keeps and still play it to the bit. A fight's record names the variations its bodies run
@@ -34,11 +46,11 @@ import { rulebook } from "../src/combat/rulebook.ts";
  * One line a case, each ending in the first 16 hex digits of a SHA-256. A pose hash is `traceOf`'s
  * digest (`src/evaluation/trace.ts`): every segment's position and rotation after every step of
  * the case, so a difference the bodies recover from still shows. Node, core world
- * (`src/core/world/world.ts`), Rapier, 120 Hz; each case in a world of its own, on a worker thread. It
- * reads no clock and no `Math.random`.
+ * (`src/core/world/world.ts`), Rapier, 120 Hz; each case in a world of its own, on a worker thread. A
+ * case reads no clock and no `Math.random`.
  */
 import { createHash } from "node:crypto";
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { isDeepStrictEqual, parseArgs } from "node:util";
 import { isMainThread, parentPort } from "node:worker_threads";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine.js";
@@ -80,6 +92,7 @@ import {
 import { CORE_ENGINE, coreStand, freshEngine } from "../tests/harness/core-stand.mjs";
 import { traceOf } from "../src/evaluation/trace.ts";
 import { losslessModelPath } from "./art/paths.mjs";
+import { implementationOf } from "./build-identity.mjs";
 import { defaultLanes, simulationWorker } from "./lanes.mjs";
 
 // An engine announces itself with the time of day, which no two runs share.
@@ -87,12 +100,24 @@ Logger.LogLevels = Logger.NoneLogLevel;
 
 /** What the command was asked: read by the main thread, and by each worker, which is given the same arguments. */
 const { values: ASKED } = parseArgs({ options: {
-  workers: { type: "string" }, character: { type: "boolean" }, only: { type: "string" }, json: { type: "string" }, compare: { type: "string" },
+  full: { type: "boolean" }, fresh: { type: "boolean" }, workers: { type: "string" }, character: { type: "boolean" }, only: { type: "string" }, json: { type: "string" }, compare: { type: "string" },
   variation: { type: "string", multiple: true }, relay: { type: "string" },
 } });
 /** How many steps a relay's bout plays before a fresh one takes over (`--relay`); null where no relay is asked. */
 const RELAY = ASKED.relay === undefined ? null : Number(ASKED.relay);
 if (RELAY !== null && !(Number.isInteger(RELAY) && RELAY > 0)) throw new Error(`--relay takes a whole number of steps, not ${ASKED.relay}`);
+
+/** Whether the run plays every case, each fight at its full length (`--full`), and not the sample. */
+const FULL = ASKED.full === true;
+/**
+ * How long a fight is played before it ends by time, s. In the sample's 6 s the two close, and
+ * the pairs that fight empty-handed trade blows. Most armed pairs have landed none by then: their
+ * strikes are played by the table's drills. At 10 s most armed pairs have landed one, and the
+ * run takes half again as long.
+ */
+const FIGHT_SECONDS = FULL ? 30 : 6;
+/** Where each run's records are kept, a file by what the run read (`keptFile`), and how many of the newest stay. */
+const KEPT = new URL("../.cache/fingerprint/", import.meta.url), KEPT_FILES = 32;
 
 const digestOf = (hash) => hash.digest("hex").slice(0, 16);
 /**
@@ -147,7 +172,7 @@ function downMeter(body, hz) {
   return {
     take() {
       if (body.down) down++;
-      if (!commandsBody(body)) { const name = body.has.replace(/(\.[\w-]+|: \d+)$/, ""); had.set(name, (had.get(name) ?? 0) + 1); }
+      if (!commandsBody(body)) { const name = body.holder.replace(/(\.[\w-]+|: \d+)$/, ""); had.set(name, (had.get(name) ?? 0) + 1); }
     },
     reading: () => [`down ${(down / hz).toFixed(2)} s`, ...[...had].map(([name, steps]) => `${name} ${(steps / hz).toFixed(2)} s`)].join(", "),
   };
@@ -201,7 +226,7 @@ function difference(straight, relay, at) {
 const saveDifference = (straight, relay) => difference(straight.state, relay.state, "state") ?? difference(straight, relay, "save");
 
 /**
- * A bout of `recipe` capped at 30 s unless it says, to its verdict, then 2 s more: a body that fell
+ * A bout of `asked` capped at `FIGHT_SECONDS`, to its verdict, then 2 s more: a body that fell
  * goes on moving, and so does the stance under it. Its record has the pose, the bout's state and the
  * physics' bytes at the verdict and 2 s on, the verdict and the blows; with `watch`, also how long that
  * side was down and which minds had its body (`downMeter`), over the whole case. Under `--relay` it
@@ -209,7 +234,7 @@ const saveDifference = (straight, relay) => difference(straight.state, relay.sta
  * `saveDifference`), null where nowhere.
  */
 async function arena(asked, { watch } = {}) {
-  const recipe = { ...asked, capSeconds: asked.capSeconds ?? 30 };
+  const recipe = { ...asked, capSeconds: FIGHT_SECONDS };
   const { world, duel, dispose } = await buildBout(recipe, { engine: BOUT_ENGINE });
   try {
     const trace = traceOf(SIDES.map((side) => duel.duelists[side].built));
@@ -440,29 +465,36 @@ const characters = (left, right) => {
 };
 /** An arena bout of `left` and `right` under the controllers and per-hand loadouts a link names, each side as the link reads it. */
 const controlled = (left, right, controls, loadouts) => {
-  const search = `?matchup=${left},${right}&control=${controls}&left.loadout=${loadoutKey(loadouts.left)}&right.loadout=${loadoutKey(loadouts.right)}`, read = readControls(search);
+  const search = `?matchup=${left},${right}&control=${controls}&left.loadout=${loadoutKey(loadouts.left)}&right.loadout=${loadoutKey(loadouts.right)}`;
   return { name: `arena ${left} v ${right}, ${controls}, ${loadoutKey(loadouts.left) === loadoutKey(loadouts.right) ? loadoutName(loadouts.left) : `${loadoutName(loadouts.left)} v ${loadoutName(loadouts.right)}`}`,
-    run: () => arena({ left, right, loadouts, minds: readMinds(search), ...characters(read.left, read.right) }) };
+    run: () => { const read = readControls(search); return arena({ left, right, loadouts, minds: readMinds(search), ...characters(read.left, read.right) }); } };
 };
 const rightHand = (right) => ({ left: "empty", right });
 const both = (held) => ({ left: rightHand(held), right: rightHand(held) });
+/**
+ * The minds `model` is offered with `held` in its right hand (`controlsFor`), worked out once for
+ * each: the answer tries every mind's entry rules on the body, a third of a second, and the cases
+ * below ask it hundreds of times in every process. Nothing it reads changes while a run plays.
+ */
+const OFFERED = new Map();
+const offered = (model, held) => OFFERED.get(`${model} ${held}`) ?? OFFERED.set(`${model} ${held}`, controlsFor(model, rightHand(held))).get(`${model} ${held}`);
 /** The Rogue's mind against the Warrior's `control` holding `held`: the same where the Rogue is offered it, else its own (`defaultControl`). */
-const rogueControl = (control, held) => controlsFor("woman", rightHand(held)).includes(control) ? control : defaultControl("woman", rightHand(held));
+const rogueControl = (control, held) => offered("woman", held).includes(control) ? control : defaultControl("woman", rightHand(held));
 /** What a fighter's right hand holds in the cases below, the left empty. */
 const HELDS = Object.freeze(["sword", "club", "empty"]);
-/** The minds the Warrior is offered (`controlsFor`) that the run plays, with each loadout it is offered with: each a case below. */
-const warriorMinds = () => [...new Set(HELDS.flatMap((held) => controlsFor("man", rightHand(held))))]
-  .map((control) => [control, HELDS.filter((held) => controlsFor("man", rightHand(held)).includes(control))]);
+/** The minds the Warrior is offered (`offered`) that the run plays, with each loadout it is offered with: each a case below. */
+const WARRIOR_MINDS = [...new Set(HELDS.flatMap((held) => offered("man", held)))]
+  .map((control) => [control, HELDS.filter((held) => offered("man", held).includes(control))]);
 /**
  * A case for each mind a person may pick for a fight (`MINDS`, an entrant's among them) that the
  * run plays, the Warrior is not offered and no case above plays: itself on
  * both sides, on the first body it fits, holding the first of `HELDS` that body holds and the mind
  * takes. So every such mind a change moves is named by a case; one no fight takes (`controlsFor`) has none.
  */
-const elsewhere = () => Object.entries(MINDS).filter(([id]) => warriorMinds().every(([control]) => control !== id)).flatMap(([id, { config }]) => {
-  const model = BODY_MODELS.find((m) => HELDS.some((held) => controlsFor(m, rightHand(held)).includes(id)));
+const elsewhere = () => Object.entries(MINDS).filter(([id]) => WARRIOR_MINDS.every(([control]) => control !== id)).flatMap(([id, { config }]) => {
+  const model = BODY_MODELS.find((m) => HELDS.some((held) => offered(m, held).includes(id)));
   if (!model) return [];
-  const loadouts = both(HELDS.find((held) => controlsFor(model, rightHand(held)).includes(id)));
+  const loadouts = both(HELDS.find((held) => offered(model, held).includes(id)));
   return [{ name: `arena ${model} v ${model}, ${id},${id}, ${loadoutName(loadouts.left)}`,
     run: () => arena({ left: model, right: model, loadouts, minds: { left: config, right: config }, ...characters(id, id) }) }];
 });
@@ -473,17 +505,25 @@ const elsewhere = () => Object.entries(MINDS).filter(([id]) => warriorMinds().ev
 /**
  * **The mirror**: the Warrior against itself under the game's Mind, empty-handed, set each of 0.6
  * to 3 m apart a tenth at a time, facing: a bout a gap, so a change to how the Mind fights is read
- * bout by bout over the ranges it fights at, not by the few fights above alone.
+ * bout by bout over the ranges it fights at, not by the few fights above alone. The sample plays
+ * every third gap.
  */
-const MIRROR_CASES = range(25).map((i) => (6 + i) / 10).map((gap) => ({ name: `mirror man, empty, ${gap} m`,
+const MIRROR_CASES = range(25).map((i) => ({ gap: (6 + i) / 10, full: i % 3 !== 0 })).map(({ gap, full }) => ({ name: `mirror man, empty, ${gap} m`, full,
   run: () => arena({ left: "man", right: "man", gap, loadouts: both("empty") }) }));
+/** `cases` with every one but the first of each `keyOf` left to the full run (`full`). */
+const firstOfEach = (cases, keyOf) => {
+  const met = new Set();
+  return cases.map((one) => { const key = keyOf(one), full = met.has(key); met.add(key); return { ...one, full }; });
+};
 /**
  * A case for each reading of the table (`tableCells`), so that a change that moves what a cell
  * reads is named by a case, the cell to play again (`npm run evaluate -- table --fresh`): the
  * reading's first trial on the cell's body and loadout (`drillTrials`), played by its subject on
- * the table's own engine (`playTrial`), its digest what the judge read of it and kept.
+ * the table's own engine (`playTrial`), its digest what the judge read of it and kept. The sample
+ * plays the first of each skill's drill on each body: its first loadout and its first protocol.
  */
-const TABLE_CASES = tableCells().flatMap((cell) => cell.readings.map((reading) => ({
+const TABLE_CASES = firstOfEach(tableCells().flatMap((cell) => cell.readings.map((reading) => ({
+  group: `${cell.body} ${cell.skill} ${reading.drill}`,
   name: `table ${cell.body} ${cell.skill} ${loadoutKey(cell.loadout)}, ${reading.drill}/${reading.protocol}`,
   run: async () => {
     const [trial] = drillTrials({ ...cell, readings: [reading] }, "cell");
@@ -492,7 +532,7 @@ const TABLE_CASES = tableCells().flatMap((cell) => cell.readings.map((reading) =
     const read = digestOf(createHash("sha256").update(JSON.stringify({ reading: played.reading, kept: played.kept, outcome: played.outcome })));
     return { line: `trial ${trial.name}, value ${played.value}, read ${read}`, record: { pose: read, value: played.value } };
   },
-})));
+}))), (one) => one.group);
 const DATA_CASES = [
   { name: "data: straight-punch", run: () => {
     const option = MINDS["option-base"].config, mind = { ...option,
@@ -500,12 +540,13 @@ const DATA_CASES = [
     return arena({ left: "man", right: "man", loadouts: both("empty"), minds: { left: mind, right: mind } });
   } },
 ];
-/** The cases in the order they print, the long ones first so that the lanes stay full. */
+/** The cases in the order they print, the long ones first so that the lanes stay full. One marked `full` is played by the full run alone. */
 const CASES = [
   ...[["man", "woman"], ["skeleton", "man"], ["woman", "skeleton"]]
     .map(([left, right]) => ({ name: `arena ${left} v ${right}`, run: () => arena({ left, right }) })),
-  ...warriorMinds().flatMap(([control, helds]) =>
-    helds.map((held) => controlled("man", "woman", `${control},${rogueControl(control, held)}`, both(held)))),
+  // The sample plays each mind with one of its loadouts, the minds taking them in turn.
+  ...WARRIOR_MINDS.flatMap(([control, helds], i) =>
+    helds.map((held, j) => ({ ...controlled("man", "woman", `${control},${rogueControl(control, held)}`, both(held)), full: j !== i % helds.length }))),
   controlled("skeleton", "woman", "option-base,option-base", both("sword")),
   controlled("reptile", "reptile", "option-base,option-base", both("empty")),
   controlled("reptile", "man", "option-base,option-base", { left: rightHand("empty"), right: rightHand("sword") }),
@@ -530,19 +571,28 @@ const CASES = [
 
 if (isMainThread) {
   const only = ASKED.only === undefined ? null : new RegExp(ASKED.only);
-  const chosen = CASES.keys().filter((id) => !!CASES[id].character === !!ASKED.character && (!only || only.test(CASES[id].name))).toArray();
-  console.log(`engine ${CORE_ENGINE}, ${chosen.length} cases`);
-  const lanes = Number(ASKED.workers ?? defaultLanes());
+  const chosen = CASES.keys().filter((id) => !!CASES[id].character === !!ASKED.character && (FULL || !CASES[id].full) && (!only || only.test(CASES[id].name))).toArray();
+  // A relay plays each fight for its second save, and a character case reads a model no import names: neither is read back.
+  const file = ASKED.character ? null : keptFile(), stored = file ? await readFile(file, "utf8").then(JSON.parse, () => ({})) : {};
+  const kept = ASKED.fresh || RELAY !== null ? {} : stored;
+  const played = chosen.filter((id) => !(CASES[id].name in kept));
+  console.log(`engine ${CORE_ENGINE}, ${chosen.length} cases, ${chosen.length - played.length} read back`);
+  const lanes = Number(ASKED.workers ?? defaultLanes()), from = Date.now();
   const lines = new Array(CASES.length);
-  await workerJobs(chosen, { lanes,
+  for (const id of chosen) lines[id] = kept[CASES[id].name];
+  await workerJobs(played, { lanes,
     create: () => simulationWorker(new URL(import.meta.url), { argv: process.argv.slice(2) }),
     result: ({ told }, id) => { lines[id] = told; return told; } });
   for (const id of chosen) console.log(`${CASES[id].name}: ${lines[id].line}`);
+  console.log(`played ${played.length} cases in ${((Date.now() - from) / 1000).toFixed(0)} s`);
+  if (played.length && file) await keep(file, { ...stored, ...Object.fromEntries(played.map((id) => [CASES[id].name, { line: lines[id].line, record: lines[id].record }])) });
   const cases = Object.fromEntries(chosen.map((id) => [CASES[id].name, lines[id].record]));
-  if (ASKED.json) await writeFile(ASKED.json, JSON.stringify({ harness: "Node, core world (src/core/world/world.ts), 120 Hz", engine: CORE_ENGINE, cases }, null, 1));
+  if (ASKED.json) await writeFile(ASKED.json, JSON.stringify({ harness: "Node, core world (src/core/world/world.ts), 120 Hz", engine: CORE_ENGINE, full: FULL, cases }, null, 1));
   if (ASKED.compare) {
     const before = JSON.parse(await readFile(ASKED.compare, "utf8"));
     if (before.engine !== CORE_ENGINE) throw new Error(`${ASKED.compare} was taken on ${before.engine}, this on ${CORE_ENGINE}`);
+    // A file that does not say was written when every run was the full one.
+    if ((before.full ?? true) !== FULL) throw new Error(`${ASKED.compare} is a ${before.full ?? true ? "full run" : "sample"}'s and this is a ${FULL ? "full run" : "sample"}: their fights are not the same length, so take it again${FULL ? " with --full" : ""}`);
     // The variations changed; a case runs one where its record says so before or after.
     const changed = new Set(ASKED.variation ?? []);
     const runs = (...records) => records.flatMap((record) => record?.variations ?? []).filter((one) => changed.has(one));
@@ -576,6 +626,25 @@ if (isMainThread) {
     }
     catch (error) { parentPort.postMessage({ error: String(error?.stack ?? error) }); }
   });
+}
+
+/**
+ * **The file that keeps this run's records**: named by what the run reads of the repository
+ * (`implementationOf`: every module, data file and worker the cases load, and the solver), the
+ * engine, Node's version and which run it is, so it is found again only by a run that would
+ * compute the same.
+ */
+function keptFile() {
+  const read = JSON.stringify([implementationOf(["scripts/fingerprint.mjs"]), CORE_ENGINE, process.version, FULL]);
+  return new URL(`${digestOf(createHash("sha256").update(read))}.json`, KEPT);
+}
+
+/** Write `records` (each case's line and record, by name) to `file`, and delete all but the newest `KEPT_FILES` beside it. */
+async function keep(file, records) {
+  await mkdir(KEPT, { recursive: true });
+  await writeFile(file, JSON.stringify(records));
+  const files = await Promise.all((await readdir(KEPT)).map(async (name) => ({ url: new URL(name, KEPT), at: (await stat(new URL(name, KEPT))).mtimeMs })));
+  for (const { url } of files.sort((a, b) => b.at - a.at).slice(KEPT_FILES)) await rm(url);
 }
 
 /** A returned admission failure reaches this diagnostic with its original message. */
