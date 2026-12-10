@@ -130,8 +130,15 @@ export const offered = (trial, value) => (EVALUATIONS[trial.drill].protocols[tri
  * values it, and where its actor ended (`ended`, a `Position`). `watch(built)` where given sees the case after each step (`look.mjs`); with `shape` (a motion of
  * `SHAPES`: a walk, a run), its actor's shape as it travelled at that motion's paces (`shapeReader`, `src/evaluation/shape.ts`), null where its body reads none.
  */
-/** The travel a played case's body is told: a lone body's script's orders that move it, by their kind, pace and gait (a turning way's is the same travel), none where they do not (a standing or a stopped body's, a shove's); a body without a script travels as it will. */
-const travelling = (built) => { const orders = built.state?.script ? built.state.script.orders : { move: { kind: "free" } }; return orders?.move ? `${orders.move.kind} ${orders.pace ?? ""} ${orders.gait ?? ""}` : null; };
+/**
+ * The travel a played case's body is told, read as `shape` (a motion of `SHAPES`): a lone body's script's orders that move it, by their kind, pace and gait
+ * (a turning way's is the same travel), none where they do not (a standing or a stopped body's, a shove's) or name another of those motions for its gait (a
+ * walk cell's turn told to run: its runs read a walk's flight 0.258); a body without a script travels as it will.
+ */
+const travelling = (built, shape) => {
+  const orders = built.state?.script ? built.state.script.orders : { move: { kind: "free" } };
+  return orders?.move && !(orders.gait !== shape && orders.gait in SHAPES) ? `${orders.move.kind} ${orders.pace ?? ""} ${orders.gait ?? ""}` : null;
+};
 
 /** The value at dotted `path` in `root`: a Map's by its key, an array's by its index. */
 const valueAt = (root, path) => path.split(".").reduce((x, key) => x === null || x === undefined ? undefined : x instanceof Map ? x.get(key) : x[key], root);
@@ -155,7 +162,7 @@ export async function playTrial(trial, value, { hz, watch, shape, trace } = {}) 
       if (ticks++ % (trace.every ?? 1) === 0) traced.rows.push([+built.world.time.toFixed(4), ...trace.paths.map((path) => traceCell(valueAt(built.state, path)))]);
     }
     const view = actorView(built); if (view) ended = positionOf(view);
-    if (shape) { const actor = actorOf(built); shaped ??= actor ? shapeReader(actor, built.world.hz, SHAPES[shape].pace) : null; shaped?.step(built.world.time, travelling(built)); }
+    if (shape) { const actor = actorOf(built); shaped ??= actor ? shapeReader(actor, built.world.hz, SHAPES[shape].pace) : null; shaped?.step(built.world.time, travelling(built, shape)); }
     watch?.(built);
   };
   const evaluation = EVALUATIONS[trial.drill], cases = evaluation.protocols[trial.protocol], subject = seatedOf(trial, value);
