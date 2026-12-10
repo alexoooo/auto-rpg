@@ -590,7 +590,7 @@ this stage does not merge them. It takes out what is copied and makes each one r
   one executor. And a technique is a part of role `technique`, named in the mind's config
   beside the executors and not among them, so the lookup an executor is found by
   (`parts.of("executor", …)`) does not find it. `more`, `MoreSkills` and `NO_MORE` stay.
-- [ ] **3.3 The arbiter's step reads as its stages** (`skillSet.command`,
+- [x] **3.3 The arbiter's step reads as its stages** (`skillSet.command`,
   `src/skills/framework/arbiter.ts`, 130 lines). It becomes named functions in the order it
   runs today: the navigation rewrites the Intent; the actions step; the legs take the actions'
   legs goal and the support's; the defaults are laid in their order (guard, legs, support, arm
@@ -598,6 +598,14 @@ this stage does not merge them. It takes out what is copied and makes each one r
   set order (`walks`, `carries`, `tick`, `lay`) become one. The order, the layering and the
   freeze are behaviour and do not move. The two types named `SkillParts` (`arbiter.ts`,
   `src/skills/config.ts`) get two names.
+
+  *Landed.* `command` is its stages by name, in the order they ran: `chooseServices`, `routed`,
+  `stepActions`, then the layers over one step's `CommandDraft` (`layGuard`, `layLegs` with
+  `layOwnDrive`, `laySupport`, `layArmSwing`, `layClaims`), then `checkedCommand`,
+  `settleOwners` and the freeze. The support's acting calls are one, `carry` (a goal it does
+  not carry comes back as it is). `walks` stays beside it as a reading: it is asked twice a
+  step, before the actions step and as the legs' goal is made, and the services may begin
+  again between the two. The arbiter's type is `MadeSkills`; the config's keeps `SkillParts`.
 - [ ] **3.4 Legs say what they can do in one record** (`src/skills/framework/locomotion-part.ts`).
   `Locomotion`'s nine optional members become one required report with nulls. The two types
   named `Gait` are different things (there a record of a gait on offer, in

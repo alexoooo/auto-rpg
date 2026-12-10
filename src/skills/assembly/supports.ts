@@ -14,10 +14,8 @@ export function supportRepertoire(parts: PartLookup, body: Body, configs: readon
   return {
     state, get report() { return current()?.report ?? inactive; },
     select,
-    carries: goal => current()?.carries(goal) ?? false,
     walks: () => current()?.walks() ?? true,
-    tick: (view, height, moving, dt) => current()?.tick(view, height, moving, dt),
-    lay: (view, goal) => current()?.lay(view, goal) ?? goal,
+    carry: (view, goal, dt) => current()?.carry(view, goal, dt) ?? goal,
     resume: view => { for (const support of supports) support.resume(view); },
   };
 }

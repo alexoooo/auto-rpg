@@ -1,6 +1,6 @@
 import type { StanceGoal } from "../../control/stance/goal.ts";
 import type { Clearance } from "./navigation.ts";
-import type { GaitLimits, GaitStop, Locomotion, LocomotionPart } from "./locomotion-part.ts";
+import type { GaitLimits, GaitStop, LegsDrive, Locomotion, LocomotionPart } from "./locomotion-part.ts";
 import { kitOf, menuOf, type SpotFinder } from "./menu.ts";
 import { aimsState, keepingNothing, type Aims } from "./aim-part.ts";
 import { facesTravel, SERVICES, type Intent, type Service } from "./intent.ts";
@@ -28,8 +28,11 @@ import { attachment } from "../../core/bodies/read-body.ts";
 /** The stops of legs that state none: no stretch, so the speed rule takes them nowhere. */
 const NO_STOPS: readonly GaitStop[] = Object.freeze([]);
 
-/** Continuous services surround the independently owned action instances. */
-interface SkillParts {
+/**
+ * What a skill set is made of, each made for its body: the executors and their actions, and the
+ * services that run all the time around them (the legs, the guard, the navigation, the support).
+ */
+interface MadeSkills {
   /** The body's aims (`configuredAims`): what they hold is the skills' state, and the menu asks them keeping nothing. */
   readonly aims?: Aims;
   readonly executors: readonly ExecutorBinding[];
@@ -54,6 +57,28 @@ interface SkillParts {
   readonly support?: LowSupportSkill | null;
 }
 
+/**
+ * One step's command while it is laid. Each default writes the controls no action writes, in the
+ * order `command` calls them, and the actions' claims go over them last.
+ */
+interface CommandDraft {
+  readonly posture: Record<string, number>;
+  readonly pushes: MusclePush[];
+  readonly points: PointTask[];
+  readonly effectors: Record<string, EffectorGoal | null>;
+  readonly paths: Record<string, FreedomPath>;
+  readonly configurations: Partial<Record<string, ConfigurationName>>;
+  /** The legs' answer where they stand on a stance, or on a support; null where they give none. */
+  stance: StanceGoal | null;
+  support: SupportGoal | null;
+  /** The height legs that drive themselves hold the body low at on purpose (`BodyCommand.held`). */
+  held: number | undefined;
+  assist: BodyCommand["assist"];
+}
+
+/** The answer of legs that drive themselves (`LegsDrive`). */
+type OwnDrive = Extract<LegsDrive, { readonly kind: "drive" }>;
+
 /** One owner per concrete control, with defaults named and actions identified by instance id. */
 export type Holders = Record<string, number | "default">;
 
@@ -68,7 +93,7 @@ const MOTOR = 1, GUARD = 2, LOCOMOTION = 3, SUPPORT = 4;
 const UNHELD = -1, DEFAULT = -2;
 
 /** Admit, update and compose all commitments through the same anatomical ownership map. */
-export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelope" | "afterPhysics">, services: SkillParts) {
+export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelope" | "afterPhysics">, services: MadeSkills) {
   const { executors, actions } = services;
   const { legs, guard } = services, support = services.support ?? null;
   const navigation = services.navigation;
@@ -134,7 +159,7 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
   });
   // The skills always on as last read (`Running`): a new array where the gait, the navigation, the guard or which is at work has changed since, so a report holds what it read.
   let running: readonly Running[] | null = null;
-  const ran = { gait: null as NonNullable<SkillParts["gaits"]>[number] | null, navigation: null as VariedConfig | null, guard: null as VariedConfig | null, walking: false, moving: false, covering: false };
+  const ran = { gait: null as NonNullable<MadeSkills["gaits"]>[number] | null, navigation: null as VariedConfig | null, guard: null as VariedConfig | null, walking: false, moving: false, covering: false };
   const runningNow = (): readonly Running[] => {
     const gait = (legs.gait !== undefined && services.gaits?.find((one) => one.name === legs.gait)) || null, planner = navigation?.selected ?? null, selected = guard.selected ?? null;
     const walking = (legs.pace ?? 0) > 0, moving = navigation?.report.status === "moving", covering = state.covering.length > 0;
@@ -164,8 +189,16 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
       return by;
     },
   };
+  /** The legs, the guard, the support and the navigation begin again from `view`, in that order. */
+  const resumeServices = (view: BodyView): void => {
+    legs.resume(view);
+    guard.resume(view);
+    support?.resume(view);
+    navigation?.resume();
+  };
   const resume = (view: BodyView): void => {
-    instances.resume(view); legs.resume(view); guard.resume(view); support?.resume(view); navigation?.resume();
+    instances.resume(view);
+    resumeServices(view);
   };
   // The gaits' limits as last read: a new array where a limit has changed since, so a report holds what it read.
   // An envelope's quantities carry the rule that computed them, a function, so a gait's is copied as
@@ -190,6 +223,254 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
     }
     return limits;
   };
+  /** Each service takes the skill the mind chose for it this step, where it chose one (`Intent.skills`). */
+  const chooseServices = (view: BodyView, requested: Intent): void => {
+    for (let i = 0; i < SERVICES.length; i++) chosen[SERVICES[i]!]?.select?.(requested.skills?.[SERVICES[i]!], view);
+  };
+  /**
+   * The navigation's stage: `requested` with its movement made a walk (`navigated`). The legs
+   * may walk where the last step's owner of the stance let a walk through and the support lets
+   * them walk.
+   */
+  const routed = (view: BodyView, requested: Intent, dt: number): Intent => {
+    if (!navigation && requested.movement) throw new Error("a movement request to a skill set with no navigation");
+    const available = state.walkable && (!support || support.walks());
+    return navigated(navigation, { sight: { view, report }, legs, envelope: body.envelope, requested, dt, available });
+  };
+  /**
+   * The actions' stage. The actions the mind interrupts stop, the rest step, and each live one's
+   * claim is taken (`claims`). The controls an action holds are its own this step, and the
+   * defaults may write those of them its claim leaves unwritten (`open`). It leaves whether a
+   * route may ask the legs to walk next step (`state.walkable`).
+   */
+  const stepActions = (view: BodyView, intent: Intent, near: ActionAround, dt: number): void => {
+    if (intent.interrupt?.length) instances.stop(view, intent.interrupt, "its mind took what it held");
+    instances.step(view, intent.actions, near, dt);
+    state.owners.fill(UNHELD);
+    state.reservations.fill(UNHELD);
+    open.fill(1);
+    claims.length = 0;
+    const live = instances.live;
+    for (let i = 0; i < live.length; i++) {
+      const item = live[i]!;
+      const claim = instances.executor(item.id).command(view, item.id, near);
+      resources.validate(item.holds, claim);
+      const held = resources.slotsOf(item.holds);
+      for (let k = 0; k < held.length; k++) {
+        const slot = held[k]!;
+        if (state.reservations[slot] !== UNHELD) throw new Error(`two instances own ${slots[slot]}`);
+        state.owners[slot] = item.id;
+        state.reservations[slot] = item.id;
+        open[slot] = writes(claim, slot) ? 0 : 1;
+      }
+      claims.push({ id: item.id, claim, stance: held.includes(resources.stance) });
+    }
+    const legsAsked = stanceClaim()?.claim.legs;
+    state.walkable = legsAsked ? legsAsked.walk === undefined && legsAsked.footing === undefined : available(resources.stance);
+  };
+  /** A command with nothing laid yet, but the assist an action asks: the last claim's that asks one. */
+  const emptyDraft = (): CommandDraft => {
+    let assist: BodyCommand["assist"];
+    for (let i = 0; i < claims.length; i++) {
+      const claim = claims[i]!.claim;
+      if (claim.assist) assist = claim.assist;
+    }
+    return { posture: {}, pushes: [], points: [], effectors: {}, paths: {}, configurations: {},
+      stance: null, support: null, held: undefined, assist };
+  };
+  /**
+   * The guard's layer: its posture, then for each of its hands the cover it drives, the hand's
+   * shape, and the hold it keeps on a hand that covers nothing. Each is laid on a control no
+   * action writes.
+   */
+  const layGuard = (view: BodyView, intent: Intent, dt: number, draft: CommandDraft): void => {
+    const { posture, effectors, configurations, points } = draft;
+    for (let i = 0; i < guardChannels.length; i++) {
+      const channel = guardChannels[i]!;
+      const slot = guardSlots[i]!;
+      if (guarding[channel] !== undefined && available(slot)) {
+        posture[channel] = guarding[channel]!;
+        owned(slot, GUARD);
+      }
+    }
+    const covers = guard.command(view, intent.guard);
+    state.covering.length = 0;
+    for (let i = 0; i < guard.effectors.length; i++) {
+      const hand = guard.effectors[i]!;
+      const effector = guardEffectors[i]!;
+      const posed = guardPoses[i]!;
+      if (available(effector)) effectors[hand] = covers[hand] ?? null;
+      if (effectors[hand]) {
+        state.covering.push(hand);
+        owned(effector, GUARD);
+      }
+      const pose = available(posed) ? guard.configuration?.(hand) ?? null : null;
+      if (pose) {
+        configurations[hand] = pose;
+        owned(posed, GUARD);
+      }
+      const held = !effectors[hand] && available(effector) ? guard.hold?.(hand, dt) : null;
+      if (held) {
+        points.push(held);
+        owned(effector, GUARD);
+      }
+    }
+  };
+  /**
+   * The legs' layer. The legs are asked the goal of the action that holds the stance; an empty
+   * goal where no action writes the stance; and nothing where an action holds the legs with no
+   * stance. The intent completes the goal (`legsGoal`), the support carries it where it does
+   * (`LowSupportSkill.carry`), and the legs answer with a stance, a support or a drive of their
+   * own (`layOwnDrive`). On the step an action lets go of legs it held with no stance, the
+   * services begin again first.
+   */
+  const layLegs = (view: BodyView, intent: Intent, dt: number, draft: CommandDraft): void => {
+    const legOwner = stanceClaim();
+    const asked = legOwner?.claim.legs !== undefined ? legOwner.claim.legs : available(resources.stance) ? {} : null;
+    const unstanced = legOwner?.claim.legs === null;
+    if (state.unstanced && !unstanced) resumeServices(view);
+    state.unstanced = unstanced;
+    if (!asked) return;
+    // A fold under way holds the legs where they stand: a walk asked waits for it to rise.
+    const goal = legsGoal(asked, intent, view, legs.heading, { waiting: !!support && !support.walks() });
+    const drive = legs.goal(view, support ? support.carry(view, goal, dt) : goal, dt);
+    if (drive.kind !== "drive" && drive.goal) {
+      for (let i = 0; i < legsSlots.length; i++) if (available(legsSlots[i]!)) owned(legsSlots[i]!, LOCOMOTION);
+    }
+    switch (drive.kind) {
+      case "stance":
+        draft.stance = drive.goal;
+        break;
+      case "support":
+        draft.support = drive.goal;
+        break;
+      case "drive":
+        layOwnDrive(drive, draft);
+        break;
+      default: {
+        const never: never = drive;
+        throw new Error(`unknown locomotion command ${JSON.stringify(never)}`);
+      }
+    }
+  };
+  /**
+   * The drive of legs that drive themselves: their assist, their hands' shapes, their posture and
+   * their paths, each on a control no action writes; their pushes; and the height they hold the
+   * body low at.
+   */
+  const layOwnDrive = (drive: OwnDrive, draft: CommandDraft): void => {
+    const { posture, paths, pushes, configurations } = draft;
+    if (drive.assist && available(assisting)) {
+      draft.assist = drive.assist;
+      owned(assisting, LOCOMOTION);
+    }
+    for (const segment in drive.configurations) {
+      const slot = resources.pose.get(segment) ?? -1;
+      if (available(slot)) {
+        configurations[segment] = drive.configurations[segment];
+        owned(slot, LOCOMOTION);
+      }
+    }
+    for (const channel in drive.posture) {
+      if (!Object.hasOwn(drive.posture, channel)) continue;
+      const slot = resources.channel.get(channel);
+      if (slot === undefined) throw new Error(`unknown locomotion channel ${channel}`);
+      if (available(slot)) {
+        posture[channel] = drive.posture[channel]!;
+        owned(slot, LOCOMOTION);
+      }
+    }
+    // Freedoms it carries along paths, their rates and accelerations fed forward, where no action holds them.
+    for (const channel in drive.paths) {
+      if (!Object.hasOwn(drive.paths, channel)) continue;
+      const slot = resources.channel.get(channel);
+      if (slot === undefined) throw new Error(`unknown locomotion channel ${channel}`);
+      if (available(slot)) {
+        paths[channel] = drive.paths[channel]!;
+        owned(slot, LOCOMOTION);
+      }
+    }
+    // The legs push their own channels, and any other no action holds: legs that hold the body whole.
+    for (let i = 0; i < drive.pushes.length; i++) {
+      const push: MusclePush = drive.pushes[i]!;
+      const slot = resources.channel.get(push.channel) ?? -1;
+      if ((slot >= 0 && legsHeld[slot] === 1) || available(slot)) {
+        pushes.push(push);
+        owned(slot, LOCOMOTION);
+      }
+    }
+    draft.held = drive.held;
+  };
+  /** The support's layer: the fold's trunk, on each channel no action writes. */
+  const laySupport = (draft: CommandDraft): void => {
+    if (!support) return;
+    const folded = support.report.posture;
+    for (const channel in folded) {
+      const slot = resources.channel.get(channel) ?? -1;
+      if (available(slot)) {
+        draft.posture[channel] = folded[channel]!;
+        owned(slot, SUPPORT);
+      }
+    }
+  };
+  /**
+   * The arm swing's layer: the legs' swing of the arms as they walk (`Locomotion.arms`), on each
+   * of the guard's hands that no action writes and the guard drives at nothing.
+   */
+  const layArmSwing = (view: BodyView, draft: CommandDraft): void => {
+    const swung = legs.arms?.(view);
+    if (!swung) return;
+    for (let m = 0; m < models.length; m++) {
+      const model = models[m]!;
+      const channels = modelChannels[m]!;
+      if (!guard.effectors.includes(model.segment) || !available(modelEffectors[m]!) || draft.effectors[model.segment]) continue;
+      for (let i = 0; i < model.channels.length; i++) {
+        const channel = model.channels[i]!;
+        if (swung[channel] !== undefined && available(channels[i]!)) {
+          draft.posture[channel] = swung[channel]!;
+          owned(channels[i]!, LOCOMOTION);
+        }
+      }
+    }
+  };
+  /** The actions' claims, each laid over the defaults in the order the actions are live. */
+  const layClaims = (draft: CommandDraft): void => {
+    for (let i = 0; i < claims.length; i++) {
+      const claim = claims[i]!.claim;
+      Object.assign(draft.posture, claim.posture);
+      Object.assign(draft.paths, claim.paths);
+      draft.pushes.push(...claim.pushes ?? []);
+      draft.points.push(...claim.points ?? []);
+      Object.assign(draft.effectors, claim.effectors);
+      Object.assign(draft.configurations, claim.configurations);
+    }
+  };
+  /**
+   * The step's command of what was laid. A stance that stands on a foot an effector goal also
+   * drives is a defect: two controllers would own the foot.
+   */
+  const checkedCommand = (draft: CommandDraft): BodyCommand => {
+    const { posture, pushes, points, effectors, configurations, stance, assist, support: supported, paths, held } = draft;
+    const command: BodyCommand = { posture, pushes, points, effectors, configurations, stance,
+      ...(assist ? { assist } : {}), ...(supported ? { support: supported } : {}),
+      ...(Object.keys(paths).length ? { paths } : {}), ...(held === undefined ? {} : { held }) };
+    if (!command.stance) return command;
+    for (let i = 0; i < command.stance.feet.length; i++) {
+      const end = command.stance.feet[i]!;
+      let k = 0;
+      while (k < feet.length && feet[k]!.name !== end) k++;
+      const segment = feet[k]?.segment;
+      if (segment !== undefined && command.effectors?.[segment]) throw new Error(`two controllers own ${segment}`);
+    }
+    return command;
+  };
+  /** The step's holders are settled: a control no action writes is the defaults', and one an action writes has no default owner. */
+  const settleOwners = (): void => {
+    for (let i = 0; i < count; i++) {
+      if (available(i)) state.owners[i] = DEFAULT;
+      else state.defaultOwners[i] = 0;
+    }
+  };
   const kit = kitOf(executors, actions);
   return {
     state, report, resume,
@@ -204,141 +485,30 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
       instance: instances.instance, readiness: instances.readiness, needs: instances.needs, around,
     },
     release(view: BodyView, reason: "takeover" | "idle" | "replaced" = "takeover") {
-      instances.interrupt(view, reason); legs.resume(view); guard.resume(view); support?.resume(view);
-      navigation?.resume();
+      instances.interrupt(view, reason);
+      resumeServices(view);
       if (reason === "replaced") stopObserving();
       state.reservations.fill(UNHELD); state.owners.fill(DEFAULT); state.defaultOwners.fill(MOTOR);
       state.walkable = true;
       state.unstanced = false;
     },
+    /**
+     * One step of the skills: the body's command for `requested`. Its stages run in this order,
+     * and each is one function above.
+     */
     command(view: BodyView, requested: Intent, dt: number): BodyCommand {
-      for (let i = 0; i < SERVICES.length; i++) chosen[SERVICES[i]!]?.select?.(requested.skills?.[SERVICES[i]!], view);
-      if (!navigation && requested.movement) throw new Error("a movement request to a skill set with no navigation");
-      const intent = navigated(navigation, { sight: { view, report }, legs, envelope: body.envelope, requested, dt, available: state.walkable && (!support || support.walks()) });
-      const near = context(intent);
-      if (intent.interrupt?.length) instances.stop(view, intent.interrupt, "its mind took what it held");
-      instances.step(view, intent.actions, near, dt);
-      state.owners.fill(UNHELD); state.reservations.fill(UNHELD); open.fill(1);
-      claims.length = 0;
-      const live = instances.live;
-      for (let i = 0; i < live.length; i++) {
-        const item = live[i]!;
-        const claim = instances.executor(item.id).command(view, item.id, near);
-        resources.validate(item.holds, claim);
-        const held = resources.slotsOf(item.holds);
-        for (let k = 0; k < held.length; k++) {
-          const slot = held[k]!;
-          if (state.reservations[slot] !== UNHELD) throw new Error(`two instances own ${slots[slot]}`);
-          state.owners[slot] = item.id;
-          state.reservations[slot] = item.id;
-          open[slot] = writes(claim, slot) ? 0 : 1;
-        }
-        claims.push({ id: item.id, claim, stance: held.includes(resources.stance) });
-      }
-      const legOwner = stanceClaim(), legsAsked = legOwner?.claim.legs;
-      state.walkable = legsAsked ? legsAsked.walk === undefined && legsAsked.footing === undefined : available(resources.stance);
-      const posture: Record<string, number> = {}, pushes: MusclePush[] = [], points: PointTask[] = [], effectors: Record<string, EffectorGoal | null> = {};
-      const paths: Record<string, FreedomPath> = {};
-      const configurations: Partial<Record<string, ConfigurationName>> = {};
+      chooseServices(view, requested);
+      const intent = routed(view, requested, dt);
+      stepActions(view, intent, context(intent), dt);
+      const draft = emptyDraft();
       state.defaultOwners.fill(MOTOR);
-      for (let i = 0; i < guardChannels.length; i++) {
-        const channel = guardChannels[i]!, slot = guardSlots[i]!;
-        if (guarding[channel] !== undefined && available(slot)) { posture[channel] = guarding[channel]!; owned(slot, GUARD); }
-      }
-      const covers = guard.command(view, intent.guard);
-      state.covering.length = 0;
-      for (let i = 0; i < guard.effectors.length; i++) {
-        const hand = guard.effectors[i]!, effector = guardEffectors[i]!, posed = guardPoses[i]!;
-        if (available(effector)) effectors[hand] = covers[hand] ?? null;
-        if (effectors[hand]) { state.covering.push(hand); owned(effector, GUARD); }
-        const pose = available(posed) ? guard.configuration?.(hand) ?? null : null;
-        if (pose) { configurations[hand] = pose; owned(posed, GUARD); }
-        const held = !effectors[hand] && available(effector) ? guard.hold?.(hand, dt) : null;
-        if (held) { points.push(held); owned(effector, GUARD); }
-      }
-      const asked = legOwner?.claim.legs !== undefined ? legOwner.claim.legs : available(resources.stance) ? {} : null;
-      const unstanced = legOwner?.claim.legs === null;
-      if (state.unstanced && !unstanced) { legs.resume(view); guard.resume(view); support?.resume(view); navigation?.resume(); }
-      state.unstanced = unstanced;
-      let stance: StanceGoal | null = null, supported: SupportGoal | null = null, held: number | undefined;
-      let assist: BodyCommand["assist"];
-      for (let i = 0; i < claims.length; i++) { const claim = claims[i]!.claim; if (claim.assist) assist = claim.assist; }
-      if (asked) {
-        // A fold under way holds the legs where they stand: a walk asked waits for it to rise.
-        let goal = legsGoal(asked, intent, view, legs.heading, { waiting: !!support && !support.walks() });
-        if (support && support.carries(goal)) {
-          support.tick(view, goal.height, !!goal.walk, dt);
-          goal = support.lay(view, goal);
-        }
-        const drive = legs.goal(view, goal, dt);
-        if (drive.kind !== "drive" && drive.goal) for (let i = 0; i < legsSlots.length; i++) if (available(legsSlots[i]!)) owned(legsSlots[i]!, LOCOMOTION);
-        switch (drive.kind) {
-          case "stance": stance = drive.goal; break;
-          case "support": supported = drive.goal; break;
-          case "drive": {
-            if (drive.assist && available(assisting)) { assist = drive.assist; owned(assisting, LOCOMOTION); }
-            for (const segment in drive.configurations) {
-              const slot = resources.pose.get(segment) ?? -1;
-              if (available(slot)) { configurations[segment] = drive.configurations[segment]; owned(slot, LOCOMOTION); }
-            }
-            for (const channel in drive.posture) {
-              if (!Object.hasOwn(drive.posture, channel)) continue;
-              const slot = resources.channel.get(channel);
-              if (slot === undefined) throw new Error(`unknown locomotion channel ${channel}`);
-              if (available(slot)) { posture[channel] = drive.posture[channel]!; owned(slot, LOCOMOTION); }
-            }
-            // Freedoms it carries along paths, their rates and accelerations fed forward, where no action holds them.
-            for (const channel in drive.paths) {
-              if (!Object.hasOwn(drive.paths, channel)) continue;
-              const slot = resources.channel.get(channel);
-              if (slot === undefined) throw new Error(`unknown locomotion channel ${channel}`);
-              if (available(slot)) { paths[channel] = drive.paths[channel]!; owned(slot, LOCOMOTION); }
-            }
-            // The legs push their own channels, and any other no action holds: legs that hold the body whole.
-            for (let i = 0; i < drive.pushes.length; i++) {
-              const push: MusclePush = drive.pushes[i]!;
-              const slot = resources.channel.get(push.channel) ?? -1;
-              if ((slot >= 0 && legsHeld[slot] === 1) || available(slot)) { pushes.push(push); owned(slot, LOCOMOTION); }
-            }
-            held = drive.held;
-            break;
-          }
-          default: { const never: never = drive; throw new Error(`unknown locomotion command ${JSON.stringify(never)}`); }
-        }
-      }
-      // The fold's trunk, where no action holds it.
-      if (support) for (const channel in support.report.posture) {
-        const slot = resources.channel.get(channel) ?? -1;
-        if (available(slot)) { posture[channel] = support.report.posture[channel]!; owned(slot, SUPPORT); }
-      }
-      const swung = legs.arms?.(view);
-      if (swung) for (let m = 0; m < models.length; m++) {
-        const model = models[m]!, channels = modelChannels[m]!;
-        if (!guard.effectors.includes(model.segment) || !available(modelEffectors[m]!) || effectors[model.segment]) continue;
-        for (let i = 0; i < model.channels.length; i++) {
-          const channel = model.channels[i]!;
-          if (swung[channel] !== undefined && available(channels[i]!)) { posture[channel] = swung[channel]!; owned(channels[i]!, LOCOMOTION); }
-        }
-      }
-      for (let i = 0; i < claims.length; i++) {
-        const claim = claims[i]!.claim;
-        Object.assign(posture, claim.posture);
-        Object.assign(paths, claim.paths);
-        pushes.push(...claim.pushes ?? []);
-        points.push(...claim.points ?? []);
-        Object.assign(effectors, claim.effectors);
-        Object.assign(configurations, claim.configurations);
-      }
-      const command: BodyCommand = { posture, pushes, points, effectors, configurations, stance, ...(assist ? { assist } : {}), ...(supported ? { support: supported } : {}),
-        ...(Object.keys(paths).length ? { paths } : {}), ...(held === undefined ? {} : { held }) };
-      if (command.stance) for (let i = 0; i < command.stance.feet.length; i++) {
-        const end = command.stance.feet[i]!;
-        let k = 0;
-        while (k < feet.length && feet[k]!.name !== end) k++;
-        const segment = feet[k]?.segment;
-        if (segment !== undefined && command.effectors?.[segment]) throw new Error(`two controllers own ${segment}`);
-      }
-      for (let i = 0; i < count; i++) if (available(i)) state.owners[i] = DEFAULT; else state.defaultOwners[i] = 0;
+      layGuard(view, intent, dt, draft);
+      layLegs(view, intent, dt, draft);
+      laySupport(draft);
+      layArmSwing(view, draft);
+      layClaims(draft);
+      const command = checkedCommand(draft);
+      settleOwners();
       state.command = immutableCommand(command);
       instances.snapshot();
       return state.command;
