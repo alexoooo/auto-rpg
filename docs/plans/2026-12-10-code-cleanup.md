@@ -461,13 +461,19 @@ layers (`src/minds/motor-layers.ts`), the motor (`src/control/motor.ts`) and the
   *The save.* A body's memory is now `muscles.ring` in place of `muscles.line` and
   `muscles.sent`, `posed` is `{ asked }`, and the assist's has no `line` or `sent`. `Duel.load`
   refuses the banks' saves, and the hub banks such a matchup again when its forks fail (above).
-- [ ] **1.6 The muscle driver's reading is a type of its own**
+- [x] **1.6 The muscle driver's reading is a type of its own**
   (`src/core/bodies/muscle/driver.ts`). `MuscleReading` is an interface, which `MuscleDriver`
   extends, not `Omit<MuscleDriver, …>`. `driveMuscles` becomes the joints' readings, the muscle
   law (the per-channel loop as it is) and the body's level, three named pieces in the one
   maker. Its options stay: `research/humanoid/posture/posture-trials.mjs` calls it on its
   defaults. *Read first*: what `src/game/dungeon/run.ts` reads of `driver.dynamics` where the
   game makes its drivers with `dynamics: false`.
+
+  *Landed.* `run.ts` reads the root segment's pose (`dynamics.root.segment`), which is the
+  body's structure and no reading, so a driver made with `dynamics: false` still makes its
+  dynamics and only does not update them. The pieces are `JointReadings`, `MuscleLaw` and
+  `BodyLevels`, over one declared `DriverState` whose shape is the save's as before. The file
+  is plain source.
 
 ## 2. Loading a world
 

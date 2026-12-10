@@ -84,7 +84,10 @@ names a body for everything measured on it.
   joints demand.
 - **Muscles** (`driveMuscles`, `src/core/bodies/muscle/driver.ts`) turn each freedom's activation
   and speed into a motor target and torque ceilings: activation times the peak torque that way
-  times the joint's strength times Hill's force-velocity factor.
+  times the joint's strength times Hill's force-velocity factor. The driver is three pieces over
+  one memory: the joints' readings (`JointReadings`), the muscle law (`MuscleLaw`) and the body's
+  level (`BodyLevels`). What a control reads of it is `MuscleReading`; `MuscleDriver` adds the
+  command, the memory and the level.
 - **A body runs at a level** (`BodyLevel`): `full` (mind stepped, motors driven), `limp` (motors
   released, no mind), `held` (released, every segment fixed). The level is the rules'
   ([Rules and wounds](#rules-and-wounds)).

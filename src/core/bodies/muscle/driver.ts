@@ -1,5 +1,5 @@
 import { Vector3 } from "../../math/vector.ts";
-import type { BuiltBody } from "../build/build-body.ts";
+import type { BuiltBody, BuiltSegment } from "../build/build-body.ts";
 import { readView } from "../build/read-view.ts";
 import type { EngineJoint } from "../../physics/engine.ts";
 import { isMuscleDof, type MuscleSpec } from "../spec/body.ts";
@@ -110,15 +110,12 @@ interface MuscleSide {
   readonly tendon: number | null;
 }
 
-export interface MuscleDriver {
+/**
+ * **The muscle actuator's readings**: its channels, each joint as last read and what its motors
+ * were last given. No command, lifecycle or saved memory.
+ */
+export interface MuscleReading {
   readonly channels: readonly MuscleChannel[];
-  /**
-   * The command, by channel: activation 0-1, and the speed asked for (rad/s, the freedom's sense).
-   * What is written here on a step is applied the world's delay later (`StepHost.delay`): what the
-   * motors are given this step is the command sent that many steps ago.
-   */
-  readonly activation: Float64Array;
-  readonly velocity: Float64Array;
   /**
    * The channel's joint as last read: angle (rad), its rate (rad/s), and speed (rad/s): the
    * relative angular velocity along the axis its motor drives. Speed and rate are equal at a joint
@@ -147,7 +144,23 @@ export interface MuscleDriver {
   readonly bounds: { readonly negative: Float64Array; readonly positive: Float64Array };
   /** Mean torque delivered over the last world step, N m, positive in the channel's positive sense. */
   readonly pulled: Float64Array;
-  /** Its memory (`src/core/state.ts`): its level, command, the commands sent and not yet applied, ceilings, delivered torque, and each joint as last read. */
+  /** The channel named `name`; throws if there is none. */
+  channel(name: string): number;
+}
+
+/** **The muscle actuator** as what drives it holds it: its readings, its command, its memory and its level. */
+export interface MuscleDriver extends MuscleReading {
+  /**
+   * The command, by channel: activation 0-1, and the speed asked for (rad/s, the freedom's sense).
+   * What is written here on a step is applied the world's delay later (`StepHost.delay`): what the
+   * motors are given this step is the command sent that many steps ago.
+   */
+  readonly activation: Float64Array;
+  readonly velocity: Float64Array;
+  /**
+   * Its memory (`src/core/state.ts`): its level, command, the commands sent and not yet applied,
+   * ceilings, delivered torque, and each joint as last read.
+   */
   readonly state: object;
   /** Its level (`BodyLevel`), `full` as made. */
   readonly level: BodyLevel;
@@ -157,21 +170,18 @@ export interface MuscleDriver {
    * were read until it is at `full` again, where its first step reads them before its mind steps.
    */
   setLevel(level: BodyLevel): void;
-  /** The channel named `name`; throws if there is none. */
-  channel(name: string): number;
   /** Stop driving: the motors are released and its step hook removed. */
   dispose(): void;
 }
-
-/** The muscle actuator's readings, without commands, lifecycle or saved memory. */
-export type MuscleReading = Omit<MuscleDriver, "activation" | "velocity" | "state" | "level" | "setLevel" | "dispose">;
 
 /**
  * The speed of channel `i` for its joint's freedoms turning at `rates[first + k]`, rad/s each
  * (`MuscleDriver.turning`): `first` is where the joint's first freedom is in `rates`. Joint rates,
  * an error closed or a path's derivative, become what a motor is asked.
  */
-export function channelSpeed(muscles: Pick<MuscleReading, "channels" | "turning">, i: number, rates: ArrayLike<number>, first: number): number {
+export function channelSpeed(
+  muscles: Pick<MuscleReading, "channels" | "turning">, i: number, rates: ArrayLike<number>, first: number,
+): number {
   let speed = 0;
   for (let k = 0; k < muscles.channels[i]!.joint.dofs.length; k++) speed += muscles.turning(i, k) * rates[first + k]!;
   return speed;
@@ -190,10 +200,12 @@ export function muscleChannels(read: Pick<ReadBody, "joints">): MuscleChannel[] 
       name: channelName(joint, index), joint, index, dof, positive: PASSIVE_SIDE, negative: PASSIVE_SIDE,
     };
     const muscle = dof.spec.muscle;
+    const positive = muscle.tendonPositive?.stiffness.value ?? null;
+    const negative = muscle.tendonNegative?.stiffness.value ?? null;
     return {
       name: channelName(joint, index), joint, index, dof,
-      positive: { peak: muscle.peakPositive.value, curve: curveOf(muscle, "positive"), tendon: muscle.tendonPositive?.stiffness.value ?? null },
-      negative: { peak: muscle.peakNegative.value, curve: curveOf(muscle, "negative"), tendon: muscle.tendonNegative?.stiffness.value ?? null },
+      positive: { peak: muscle.peakPositive.value, curve: curveOf(muscle, "positive"), tendon: positive },
+      negative: { peak: muscle.peakNegative.value, curve: curveOf(muscle, "negative"), tendon: negative },
     };
   }));
 }
@@ -202,7 +214,10 @@ export function muscleChannels(read: Pick<ReadBody, "joints">): MuscleChannel[] 
 const PASSIVE_SIDE: MuscleSide = Object.freeze({ peak: 0, tendon: null,
   curve: Object.freeze({ unloadedSpeed: 1, curvature: 1, eccentricCeiling: 1, eccentricSlopeRatio: 1 }) });
 
-/** The torque `channel`'s muscles toward `sense` give at full activation at `speed`, N m (`MuscleDriver.strength`): their peak at their joint's strength now (`ReadJoint.strength`). */
+/**
+ * The torque `channel`'s muscles toward `sense` give at full activation at `speed`, N m
+ * (`MuscleReading.strength`): their peak at their joint's strength now (`ReadJoint.strength`).
+ */
 export function strengthAt(channel: MuscleChannel, sense: 1 | -1, speed: number): number {
   if (!isMuscleDof(channel.dof.spec)) return 0;
   const side = sense > 0 ? channel.positive : channel.negative;
@@ -220,10 +235,246 @@ const peakOf = (channel: MuscleChannel, side: MuscleSide): number => channel.joi
  * own at the world's delay, unless it is given the one its body's assist and configuration
  * requests wait in too (`commandPipeline`).
  */
-interface DrivingOptions { readonly dynamics?: false; readonly prepared?: true; readonly ring?: CommandRing }
+interface DrivingOptions {
+  readonly dynamics?: false;
+  readonly prepared?: true;
+  readonly ring?: CommandRing;
+}
 
 /** Called every world step, before the driver sends the command and applies the one sent `delay` steps ago; `dt` is the step, s. */
 type MuscleController = (driver: MuscleDriver, dt: number) => void;
+
+/** A driver's memory (`MuscleDriver.state`). Its three pieces each write their own part of it. */
+interface DriverState {
+  /** The body's level (`BodyLevels`). */
+  level: BodyLevel;
+  /** The command its mind writes (`MuscleDriver.activation`, `velocity`). */
+  readonly activation: Float64Array;
+  readonly velocity: Float64Array;
+  /** What the motors were last given and what they delivered (`MuscleLaw`). */
+  readonly ceiling: Float64Array;
+  readonly pulled: Float64Array;
+  readonly bounds: { readonly negative: Float64Array; readonly positive: Float64Array };
+  /** Each side's tendon's stretch after the last step, rad; 0 where it has none. */
+  readonly stretch: { readonly negative: Float64Array; readonly positive: Float64Array };
+  /** Each joint as last read (`JointReadings.state`). */
+  readonly trackers: readonly object[];
+  /** The commands sent and not yet applied (`CommandRing.state`). */
+  readonly ring: object;
+}
+
+/**
+ * **The joints' readings**: each channel's angle, rate and speed as of the last `read`, and the
+ * body's dynamics at those angles where the driver reads them (`DrivingOptions.dynamics`).
+ */
+class JointReadings {
+  readonly dynamics: BodyDynamics;
+  /** Each joint's angles, speeds, rates and turning as last read, in the joints' order: the driver's memory of them. */
+  readonly state: readonly object[];
+  private readonly trackers: JointTracker[] = [];
+  // Each channel's joint's tracker, and its freedom's index in that joint.
+  private readonly trackerOf: JointTracker[] = [];
+  private readonly index: number[];
+  // Each segment's angular velocity, read once per step: a velocity read allocates. Found by the built segment or its view.
+  private readonly spins: { readonly body: BuiltSegment["body"]; readonly w: Vector3 }[];
+  private readonly spin = new Map<ReadSegment, Vector3>();
+  private readonly angles: number[][];
+  private readonly motion: { readonly spin: (segment: ReadSegment) => Vector3 };
+  private readonly withDynamics: boolean;
+
+  constructor(built: BuiltBody, read: ReadBody, channels: readonly MuscleChannel[], dynamics: BodyDynamics, withDynamics: boolean) {
+    for (const joint of built.joints.values()) {
+      const tracker = jointTracker(joint);
+      this.trackers.push(tracker);
+      for (let k = 0; k < joint.dofs.length; k++) this.trackerOf.push(tracker);
+    }
+    this.index = channels.map((channel) => channel.index);
+    this.spins = [...built.segments].map(([name, segment]) => {
+      const w = new Vector3();
+      this.spin.set(segment, w);
+      this.spin.set(read.segments.get(name)!, w);
+      return { body: segment.body, w };
+    });
+    this.angles = this.trackers.map((tracker) => tracker.angles);
+    this.motion = { spin: this.spinOf };
+    this.dynamics = dynamics;
+    this.withDynamics = withDynamics;
+    this.state = this.trackers.map(({ angles, speeds, rates, turning }) => ({ angles, speeds, rates, turning }));
+  }
+
+  /** Reads every joint as the body stands, and the dynamics where they are read. */
+  read(): void {
+    for (const { body, w } of this.spins) body.angularVelocityToRef(w);
+    for (const tracker of this.trackers) tracker.update(this.spinOf);
+    if (this.withDynamics) this.dynamics.update(this.angles, this.motion);
+  }
+
+  /** The channel's joint as last read (`MuscleReading.angle`, `rate`, `speed`, `turning`). */
+  readonly angle = (i: number): number => this.trackerOf[i]!.angles[this.index[i]!]!;
+  readonly rate = (i: number): number => this.trackerOf[i]!.rates[this.index[i]!]!;
+  readonly speed = (i: number): number => this.trackerOf[i]!.speeds[this.index[i]!]!;
+  readonly turning = (i: number, k: number): number => this.trackerOf[i]!.turning[this.index[i]!]![k]!;
+
+  private readonly spinOf = (segment: ReadSegment): Vector3 => this.spin.get(segment)!;
+}
+
+/**
+ * **The muscle law** (above): each step it gives every channel's motor its target and its
+ * ceilings from the command applied and the joint's speed (`drive`), and after the step it reads
+ * what each delivered (`measure`).
+ */
+class MuscleLaw {
+  private readonly channels: readonly MuscleChannel[];
+  private readonly motors: EngineJoint[] = [];
+  private readonly joints: JointReadings;
+  private readonly state: DriverState;
+  private readonly directional: boolean;
+  private readonly dt: number;
+
+  constructor(built: BuiltBody, channels: readonly MuscleChannel[], joints: JointReadings, state: DriverState, world: StepHost) {
+    for (const joint of built.joints.values()) {
+      for (let k = 0; k < joint.dofs.length; k++) this.motors.push(joint.joint);
+    }
+    this.channels = channels;
+    this.joints = joints;
+    this.state = state;
+    this.directional = directionalLaw(world);
+    this.dt = world.dt;
+    this.release();
+  }
+
+  /** The torque the channel's muscles toward `sense` can give at full activation at its speed, N m (`MuscleReading.strength`). */
+  readonly strength = (i: number, sense: 1 | -1): number => strengthAt(this.channels[i]!, sense, this.joints.speed(i));
+
+  /** Gives every motor its target and ceilings for the step, from the activation `asked` and the speed `wanted` of each channel. */
+  drive(asked: Float64Array, wanted: Float64Array): void {
+    const { channels, motors, joints, state, directional, dt } = this;
+    for (let i = 0; i < channels.length; i++) {
+      const c = channels[i]!;
+      if (!isMuscleDof(c.dof.spec)) {
+        state.activation[i] = 0;
+        state.velocity[i] = 0;
+        state.bounds.positive[i] = 0;
+        state.bounds.negative[i] = 0;
+        state.ceiling[i] = 0;
+        continue;
+      }
+      const speed = joints.speed(i);
+      const target = wanted[i]!;
+      const activation = Math.max(0, Math.min(1, asked[i]!));
+      const push = target - speed;
+      const toward = push > 0 ? 1 : push < 0 ? -1 : c.positive.peak <= c.negative.peak ? 1 : -1;
+      const side = toward > 0 ? c.positive : c.negative;
+      if (side.tendon !== null) {
+        const stretch = (toward > 0 ? state.stretch.positive : state.stretch.negative)[i]!;
+        const force = activation * peakOf(c, side);
+        const v = fibreSpeed({ force, curve: side.curve, stiffness: side.tendon, stretch, joint: toward * speed, dt,
+          most: Number.isFinite(target) ? toward * target : Infinity });
+        const capacity = force > 0 ? force * forceVelocityFactor(v, side.curve) : 0;
+        const positive = toward > 0 ? capacity : 0;
+        const negative = toward > 0 ? 0 : capacity;
+        state.bounds.positive[i] = positive;
+        state.bounds.negative[i] = negative;
+        state.ceiling[i] = capacity;
+        const along = c.dof.sign > 0;
+        const fibre = joints.angle(i) + toward * (stretch + v * dt);
+        motors[i]!.setSpring(c.index, c.dof.sign * fibre, side.tendon, along ? negative : positive, along ? positive : negative);
+        continue;
+      }
+      // Within a step the muscles turn the joint no further than their curve's tangent reaches.
+      const reach = forceVelocityReach(toward * speed, (toward > 0 ? c.positive : c.negative).curve);
+      const beyond = toward * target > reach;
+      const reference = directional ? 0 : activation * this.strength(i, toward);
+      const positive = directional ? target === -Infinity ? 0 : activation * this.strength(i, 1) : reference;
+      const negative = directional ? target === Infinity ? 0 : activation * this.strength(i, -1) : reference;
+      state.bounds.positive[i] = positive;
+      state.bounds.negative[i] = negative;
+      state.ceiling[i] = toward > 0 ? positive : negative;
+      // The motor's axis may run against the freedom's positive sense.
+      const along = c.dof.sign > 0;
+      const commanded = c.dof.sign * (beyond ? toward * reach : target);
+      if (directional) motors[i]!.setMotorBounds(c.index, commanded, along ? negative : positive, along ? positive : negative);
+      else motors[i]!.setMotor(c.index, commanded, reference);
+    }
+  }
+
+  /** Reads what every motor delivered over the step just taken, and each tendon's stretch after it. */
+  measure(): void {
+    const { channels, motors, state, dt } = this;
+    for (let i = 0; i < channels.length; i++) {
+      const c = channels[i]!;
+      if (!isMuscleDof(c.dof.spec)) {
+        state.pulled[i] = 0;
+        continue;
+      }
+      state.pulled[i] = c.dof.sign * motors[i]!.motorStepImpulse(c.index) / dt;
+      if (state.pulled[i] !== 0) state.ceiling[i] = state.pulled[i]! > 0 ? state.bounds.positive[i]! : state.bounds.negative[i]!;
+      if (c.positive.tendon !== null) state.stretch.positive[i] = Math.max(0, state.pulled[i]!) / c.positive.tendon;
+      if (c.negative.tendon !== null) state.stretch.negative[i] = Math.max(0, -state.pulled[i]!) / c.negative.tendon;
+    }
+  }
+
+  /** Forgets what the motors were given and releases them: the body is no longer driven. */
+  rest(): void {
+    const { state } = this;
+    state.ceiling.fill(0);
+    state.bounds.negative.fill(0);
+    state.bounds.positive.fill(0);
+    state.stretch.negative.fill(0);
+    state.stretch.positive.fill(0);
+    this.release();
+  }
+
+  /** Releases every muscle's motor: no target and no ceiling. */
+  release(): void {
+    const { channels, motors } = this;
+    for (let i = 0; i < channels.length; i++) {
+      const c = channels[i]!;
+      if (isMuscleDof(c.dof.spec)) motors[i]!.setMotor(c.index, 0, 0);
+    }
+  }
+}
+
+/** Whether `world`'s actuation law gives each side its own ceiling (`StepHost.actuation`). */
+function directionalLaw(world: StepHost): boolean {
+  const law = world.actuation;
+  switch (law) {
+    case "symmetric": return false;
+    case "directional": return true;
+    default: throw new Error(`unknown actuation ${law satisfies never}`);
+  }
+}
+
+/**
+ * **The body's level** (`BodyLevel`): `set` puts the body at a level. Leaving `full` it calls
+ * `rest`, which empties what drove the body; into or out of `held` it fixes or frees every
+ * segment still on the body.
+ */
+class BodyLevels {
+  private readonly built: BuiltBody;
+  private readonly state: DriverState;
+  private readonly rest: () => void;
+  private readonly on: (segment: ReadSegment) => boolean;
+
+  constructor(built: BuiltBody, state: DriverState, rest: () => void) {
+    this.built = built;
+    this.state = state;
+    this.rest = rest;
+    this.on = attachment(built);
+  }
+
+  set(next: BodyLevel): void {
+    const { state } = this;
+    if (next === state.level) return;
+    if (state.level === "full") this.rest();
+    if (fixedAt(next) !== fixedAt(state.level)) {
+      for (const segment of this.built.segments.values()) {
+        if (!fixedAt(next) || this.on(segment)) segment.body.setFixed(fixedAt(next));
+      }
+    }
+    state.level = next;
+  }
+}
 
 /**
  * Drive every freedom of `built` from its spec's muscles, before each step of `world` while the
@@ -234,53 +485,33 @@ export function driveMuscles(built: BuiltBody, world: StepHost, control?: Muscle
   { dynamics: reading = undefined, prepared = undefined, ring: given = undefined }: DrivingOptions = {}): MuscleDriver {
   // Its mind reads the body through its view (`readView`): the channels' joints and the dynamics' segments are the view's.
   const read = readView(built);
-  const trackers: JointTracker[] = [];
   const channels = muscleChannels(read);
-  const motors: EngineJoint[] = [];
-  const trackerOf: JointTracker[] = [];
-  for (const joint of built.joints.values()) {
-    const tracker = jointTracker(joint);
-    trackers.push(tracker);
-    joint.dofs.forEach((dof, index) => {
-      motors.push(joint.joint);
-      trackerOf.push(tracker);
-      if (isMuscleDof(dof.spec)) joint.joint.setMotor(index, 0, 0);
-    });
-  }
-  // Each segment's angular velocity, read once per step: a velocity read allocates. Found by the built segment or its view.
-  const spins = [...built.segments].map(([name, segment]) => ({ body: segment.body, w: new Vector3(), segment, view: read.segments.get(name)! }));
-  const spin = new Map<ReadSegment, Vector3>(spins.flatMap(({ w, segment, view }) => [[segment, w], [view, w]]));
-  const angularVelocity = (segment: ReadSegment): Vector3 => spin.get(segment)!;
   const byName = new Map(channels.map((c, i) => [c.name, i]));
-  const on = attachment(built);
   const n = channels.length;
   const dt = world.dt;
-  const directional = (() => {
-    const law = world.actuation;
-    switch (law) {
-      case "symmetric": return false;
-      case "directional": return true;
-      default: throw new Error(`unknown actuation ${law satisfies never}`);
-    }
-  })();
-  const dynamics = bodyDynamics(read, world.physics.gravity);
-  const angles = trackers.map((tracker) => tracker.angles);
-  const motion = { spin: angularVelocity };
-  let hook: Hook | null = null, reads: Hook | null = null;
-  let after: Hook | null = null;
+  const joints = new JointReadings(built, read, channels, bodyDynamics(read, world.physics.gravity), reading !== false);
   // The commands sent and not yet applied wait in the ring; none where none was sent that long ago.
   const ring = given ?? new CommandRing(world.delay, n);
   if (ring.channels !== n) throw new Error(`a command ring of ${ring.channels} channels cannot hold the commands of ${n}`);
   const none = new Float64Array(n);
-  const state = {
-    level: "full" as BodyLevel,
+  const state: DriverState = {
+    level: "full",
     activation: new Float64Array(n), velocity: new Float64Array(n), ceiling: new Float64Array(n), pulled: new Float64Array(n),
     bounds: { negative: new Float64Array(n), positive: new Float64Array(n) },
-    /** Each side's tendon's stretch after the last step, rad; 0 where it has none. */
     stretch: { negative: new Float64Array(n), positive: new Float64Array(n) },
-    trackers: trackers.map(({ angles, speeds, rates, turning }) => ({ angles, speeds, rates, turning })),
+    trackers: joints.state,
     ring: ring.state,
   };
+  const law = new MuscleLaw(built, channels, joints, state, world);
+  // Leaving `full`: whatever has the body is told, then the command, the commands sent and the motors are emptied.
+  const levels = new BodyLevels(built, state, () => {
+    idle?.();
+    state.activation.fill(0);
+    state.velocity.fill(0);
+    ring.reset();
+    law.rest();
+  });
+  const hooks: Hook[] = [];
   const driver: MuscleDriver = {
     channels, state,
     activation: state.activation,
@@ -288,109 +519,37 @@ export function driveMuscles(built: BuiltBody, world: StepHost, control?: Muscle
     ceiling: state.ceiling,
     pulled: state.pulled,
     bounds: state.bounds,
-    angle: (i) => trackerOf[i]!.angles[channels[i]!.index]!,
-    rate: (i) => trackerOf[i]!.rates[channels[i]!.index]!,
-    speed: (i) => trackerOf[i]!.speeds[channels[i]!.index]!,
-    turning: (i, k) => trackerOf[i]!.turning[channels[i]!.index]![k]!,
-    dynamics,
+    angle: joints.angle,
+    rate: joints.rate,
+    speed: joints.speed,
+    turning: joints.turning,
+    dynamics: joints.dynamics,
     get level() { return state.level; },
-    setLevel(next) {
-      if (next === state.level) return;
-      if (state.level === "full") {
-        idle?.();
-        state.activation.fill(0); state.velocity.fill(0); state.ceiling.fill(0);
-        state.bounds.negative.fill(0); state.bounds.positive.fill(0);
-        state.stretch.negative.fill(0); state.stretch.positive.fill(0);
-        ring.reset();
-        channels.forEach((c, i) => { if (isMuscleDof(c.dof.spec)) motors[i]!.setMotor(c.index, 0, 0); });
-      }
-      if (fixedAt(next) !== fixedAt(state.level)) {
-        for (const segment of built.segments.values()) if (!fixedAt(next) || on(segment)) segment.body.setFixed(fixedAt(next));
-      }
-      state.level = next;
-    },
-    strength: (i, sense) => strengthAt(channels[i]!, sense, driver.speed(i)),
+    setLevel(next) { levels.set(next); },
+    strength: law.strength,
     channel(name) {
       const i = byName.get(name);
       if (i === undefined) throw new Error(`${built.spec.model} has no muscle channel "${name}"`);
       return i;
     },
     dispose() {
-      hook?.dispose();
-      hook = null;
-      reads?.dispose();
-      reads = null;
-      after?.dispose();
-      after = null;
-      channels.forEach((c, i) => { if (isMuscleDof(c.dof.spec)) motors[i]!.setMotor(c.index, 0, 0); });
+      for (const hook of hooks.splice(0)) hook.dispose();
+      law.release();
     },
   };
-  const sense = () => {
-    for (const { body, w } of spins) body.angularVelocityToRef(w);
-    for (const tracker of trackers) tracker.update(angularVelocity);
-    if (reading !== false) dynamics.update(angles, motion);
-  };
-  if (prepared) reads = world.prepare(() => { if (state.level === "full") sense(); });
-  hook = world.beforeStep(() => {
+  if (prepared) hooks.push(world.prepare(() => { if (state.level === "full") joints.read(); }));
+  hooks.push(world.beforeStep(() => {
     if (state.level !== "full") return;
-    if (!prepared) sense();
+    if (!prepared) joints.read();
     control?.(driver, dt);
     const slot = ring.written();
     slot.activation.set(state.activation);
     slot.velocity.set(state.velocity);
     const due = ring.applied();
     ring.advance();
-    const asked = due === null ? none : due.activation;
-    const wanted = due === null ? none : due.velocity;
-    for (let i = 0; i < n; i++) {
-      const c = channels[i]!;
-      if (!isMuscleDof(c.dof.spec)) {
-        state.activation[i] = 0; state.velocity[i] = 0;
-        state.bounds.positive[i] = 0; state.bounds.negative[i] = 0; driver.ceiling[i] = 0;
-        continue;
-      }
-      const speed = driver.speed(i), target = wanted[i]!;
-      const activation = Math.max(0, Math.min(1, asked[i]!));
-      const push = target - speed;
-      const toward = push > 0 ? 1 : push < 0 ? -1 : c.positive.peak <= c.negative.peak ? 1 : -1;
-      const side = toward > 0 ? c.positive : c.negative;
-      if (side.tendon !== null) {
-        const stretch = (toward > 0 ? state.stretch.positive : state.stretch.negative)[i]!, force = activation * peakOf(c, side);
-        const v = fibreSpeed({ force, curve: side.curve, stiffness: side.tendon, stretch, joint: toward * speed, dt,
-          most: Number.isFinite(target) ? toward * target : Infinity });
-        const capacity = force > 0 ? force * forceVelocityFactor(v, side.curve) : 0;
-        const positive = toward > 0 ? capacity : 0, negative = toward > 0 ? 0 : capacity;
-        state.bounds.positive[i] = positive; state.bounds.negative[i] = negative;
-        driver.ceiling[i] = capacity;
-        const along = c.dof.sign > 0, fibre = driver.angle(i) + toward * (stretch + v * dt);
-        motors[i]!.setSpring(c.index, c.dof.sign * fibre, side.tendon, along ? negative : positive, along ? positive : negative);
-        continue;
-      }
-      // Within a step the muscles turn the joint no further than their curve's tangent reaches.
-      const reach = forceVelocityReach(toward * speed, (toward > 0 ? c.positive : c.negative).curve);
-      const beyond = toward * target > reach;
-      const reference = directional ? 0 : activation * driver.strength(i, toward);
-      const positive = directional ? target === -Infinity ? 0 : activation * driver.strength(i, 1) : reference;
-      const negative = directional ? target === Infinity ? 0 : activation * driver.strength(i, -1) : reference;
-      state.bounds.positive[i] = positive; state.bounds.negative[i] = negative;
-      driver.ceiling[i] = toward > 0 ? positive : negative;
-      // The motor's axis may run against the freedom's positive sense.
-      const along = c.dof.sign > 0;
-      const commanded = c.dof.sign * (beyond ? toward * reach : target);
-      if (directional) motors[i]!.setMotorBounds(c.index, commanded, along ? negative : positive, along ? positive : negative);
-      else motors[i]!.setMotor(c.index, commanded, reference);
-    }
-  });
-  after = world.afterStep(() => {
-    for (let i = 0; i < n; i++) {
-      const c = channels[i]!;
-      if (!isMuscleDof(c.dof.spec)) { state.pulled[i] = 0; continue; }
-      state.pulled[i] = c.dof.sign * motors[i]!.motorStepImpulse(c.index) / dt;
-      if (state.pulled[i] !== 0) state.ceiling[i] = state.pulled[i]! > 0 ? state.bounds.positive[i]! : state.bounds.negative[i]!;
-      if (c.positive.tendon !== null) state.stretch.positive[i] = Math.max(0, state.pulled[i]!) / c.positive.tendon;
-      if (c.negative.tendon !== null) state.stretch.negative[i] = Math.max(0, -state.pulled[i]!) / c.negative.tendon;
-    }
-  });
+    law.drive(due === null ? none : due.activation, due === null ? none : due.velocity);
+  }));
+  hooks.push(world.afterStep(() => law.measure()));
   return driver;
 }
 
@@ -409,7 +568,8 @@ function fibreSpeed({ force, curve, stiffness, stretch, joint, dt, most }: {
 }): number {
   const slack = joint - stretch / dt;
   if (!(force > 0)) return slack;
-  let lo = Math.min(slack, -curve.unloadedSpeed), hi = curve.unloadedSpeed;
+  let lo = Math.min(slack, -curve.unloadedSpeed);
+  let hi = curve.unloadedSpeed;
   for (let k = 0; k < 40; k++) {
     const mid = (lo + hi) / 2;
     if (force * forceVelocityFactor(mid, curve) > stiffness * Math.max(0, stretch + (mid - joint) * dt)) lo = mid; else hi = mid;
