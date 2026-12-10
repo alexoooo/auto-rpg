@@ -1,7 +1,7 @@
 /**
  * **A bout's lapses**: what a bout shows of how its bodies carry themselves and finish, apart from
  * who won, read as it plays (`hub/play.mjs`) and kept with each bout (`Bout.lapses`,
- * `src/app/hub-record.ts`). Reading them changes no bout: nothing here writes to the duel.
+ * `src/app/hub/facts.ts`). Reading them changes no bout: nothing here writes to the duel.
  *
  * Each side's, so far:
  * - **its falls**: each time it went down, when, whether a blow or a clash met it in the `BEFORE`

@@ -40,7 +40,7 @@
  * +0.026 ± 0.008 before a finish of +0 ± 0.095, so it is a cheaper reading held to the trial and
  * the finish, not in their place. Its bouts are its fact's and no fighter's of the record.
  */
-import { computeOf, ratingsOf } from "../src/app/hub-record.ts";
+import { computeOf, ratingsOf } from "../src/app/hub/ratings.ts";
 import { fighterId } from "./fighter.mjs";
 import { subjectsOf } from "./fights.mjs";
 import { carriageOf, lapsesRead } from "./lapses.mjs";

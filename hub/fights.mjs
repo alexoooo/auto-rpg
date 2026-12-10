@@ -9,7 +9,8 @@
  */
 import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { entrantOf, FIGHT_HORIZON, pool } from "../src/app/hub-record.ts";
+import { entrantOf, FIGHT_HORIZON } from "../src/app/hub/facts.ts";
+import { pool } from "../src/app/hub/ratings.ts";
 import { withVariations } from "../src/core/bodies/spec/body.ts";
 import { bankFor, gameChanged, gameCommit } from "../research/minds/record.mjs";
 import { FIGHT_BOUTS, FIGHT_GATE, FIGHT_NUDGES } from "../research/skills/fight-gate.mjs";

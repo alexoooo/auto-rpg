@@ -264,7 +264,7 @@ What the cleanup needs of the hub, built as the hub's own work (`hub/`, held by
   its test, this step is dropped, the landing rules above stand, and why is written here.
 
   *Dropped.* Read at `aee10d732`. A task's code is compared in many places: its step
-  (`skillStep`, `src/app/hub-record.ts`), what it has already read (`lookedAt`), its best, its
+  (`skillStep`, `src/app/hub/skill-task.ts`), what it has already read (`lookedAt`), its best, its
   `final` runs (`ranOf`) and the files that keep each trial's and each fight state's value
   (`.tmp/hub/<task>/drill-<code>.json`, `fights-<code>.json`). So a baseline is carried by one
   rule only as an alias where the key is made (`codeKey`, `hub/code.mjs`), and that rule is not
@@ -725,11 +725,18 @@ taken is proved by the hub's route H.3: kept rows played again, no digest moved.
 
 ## 7. The application
 
-- [ ] **7.1 The hub's record is its own folder.** `src/app/hub-record.ts` (996 lines: about
+- [x] **7.1 The hub's record is its own folder.** `src/app/hub-record.ts` (996 lines: about
   twenty kinds of fact and everything worked out from them) becomes `src/app/hub/` with
   `facts.ts`, `ratings.ts` and `skill-task.ts`. `REFEREE` (`hub/recipe.mjs`) matches by the
   start of a path and names the folder in the same commit. A hub that is running keeps the
   list it started with: the commit message says it is to be started again.
+
+  *Landed.* `facts.ts` has each kind of fact, the record read from its text, and a fighter's
+  link and entrant's name (`boutSearch`, `entrantOf`), which read one fact alone. `ratings.ts`
+  has what is fitted from the bouts: the pool, the ratings, compute, the frontier and the
+  panels. `skill-task.ts` has what the hub says of a change and a task's state and step. Each
+  is a run of the old file's lines, unchanged but for `Said`, which moved to the facts that
+  hold it. `skill-task.ts` imports nothing of `ratings.ts`, nor it of `skill-task.ts`.
 - [ ] **7.2 The Arena page is named functions over a page**, as the Crypt's is
   (`src/app/browser/dungeon/main.ts`, `DungeonPage`): `bootArena`
   (`src/app/browser/arena/main.ts`) is one function of 840 lines. Before the first edit, what

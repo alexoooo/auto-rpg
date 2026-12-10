@@ -12,7 +12,9 @@ import { skillWorkflow } from "../hub/skill.mjs";
 import { addedRuns, firstRunsOf, landedOf, landedText, runsOf, runsText } from "../research/skills/fight-runs.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { characterNamed, modelCharacter } from "../src/core/bodies/models.ts";
-import { COMPUTE_METHOD, FIGHT_HORIZON, FIRST_RUNS, foretold, judge, ratingHistory, saidOf, skillStep, skillTasks, strongest } from "../src/app/hub-record.ts";
+import { COMPUTE_METHOD, FIGHT_HORIZON } from "../src/app/hub/facts.ts";
+import { ratingHistory, strongest } from "../src/app/hub/ratings.ts";
+import { FIRST_RUNS, foretold, judge, saidOf, skillStep, skillTasks } from "../src/app/hub/skill-task.ts";
 
 /**
  * The hub's skill workflow carried a skill from nothing to closed only in pieces, each piece

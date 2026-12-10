@@ -1,0 +1,548 @@
+/**
+ * **The hub's record** (`hub/log.jsonl`, written by `hub/server.mjs`): the facts of the ratings
+ * workflow, one JSON line each. What is worked out from them is beside this file: the ratings
+ * and the frontier (`ratings.ts`), and a skill task's state (`skill-task.ts`). Anyone's hub appends to it and
+ * Git merges two people's lines by keeping both (`merge=union`), so each line is a whole fact and
+ * nothing here reads their order:
+ * - `tried`: a fighter proposed and played against `games`' opponents, `[won, drawn, lost]` each,
+ *   and each of those `bouts` (a fact written before they were kept has none), or `refused` by
+ *   the game;
+ * - `compute`: a reading of a fighter's compute by `method`, its CPU time a second of a bout of it
+ *   against itself over that of the no-op mind's on the same body, on the same machine; `noop`,
+ *   the no-op's there, ms a second of the bout, each side's share;
+ * - `lapses`: a fighter's bouts against others played again for what they show of how the bodies
+ *   move and finish (`LapsesRead`); nothing of the ratings.
+ * Ratings, their history and the frontier are fitted from every bout; the hub page and the Arena
+ * read them the same way.
+ *
+ * The skill workflow's facts, each of one task (`task`), its every fact written by the hub that
+ * opened it (`hub`), so their times are one clock's:
+ * - `skill-task`: a body's skill variation opened to be worked on, read on its table cell, and
+ *   the bar it is held to where it was opened with one (`Bar`);
+ * - `measured`: its look (`research/look.mjs`) at a commit, the code read (`code`, `codeKey`), as a
+ *   `baseline` (the code as it stands) or of an agent's `change`; a look that could not play (a
+ *   skill or cell not written yet) is `failed`, counting nothing;
+ * - `changed`: an agent's one commit to it, and what it changed in words (`note`);
+ * - `judged`: what the hub says of that change (`judge`): how it did against the code it changed
+ *   where not better (`did`), and against the task's best code (`progress`); it is kept, the agent
+ *   deciding whether to revert or change it on (facts before that, `kept` false, were the hub's reverts);
+ * - `verdict`: whether a look (`look`, its folder: the skill's code, records and settings it is
+ *   of) looks like the motion, and what its frames show (`note`), a no left to the agent to act on
+ *   (`reverted` on facts from when the hub reverted it); one on a search's best (`candidate`) is on
+ *   the look of its settings;
+ * - `tuning`: one of the skill's searches (`research/skills/skill-search.mjs`) begun on the code kept, its
+ *   progress kept in `out`, run within `hours`; `priced`: what its first reading cost
+ *   (`seconds`), and the budget it runs in; `tuned`: how it ended (`stopped` where the hub ended
+ *   it on its readings): its best confirmed against the record and looked at (`kept` "best",
+ *   `look`), the record kept, or `failed`. A best looked at and said to
+ *   look like the motion is written, and its record comes back as a change (`changed` by
+ *   "search");
+ * - `probed`: a look at the working tree as it stood (`code`, its key once committed whole; `files`
+ *   not committed), judging nothing: its `look` and `count`, or why it `failed`;
+ * - `ran`: one of its install runs (`INSTALL`, `hub/recipe.mjs`) on the code `code`, what it ran
+ *   (`args`), the last of what it printed (`said`, the whole in `log`), and how it ended;
+ * - `reopened`, `closed`: a task closed let go on, or ended (closed only once installed).
+ */
+import { characterNamed, modelCharacter, modelHolding, type BodyModel } from "../../core/bodies/models.ts";
+import { withVariations } from "../../core/bodies/spec/body.ts";
+import type { Loadout } from "../../core/bodies/items/held.ts";
+import { skillsFor } from "../catalog.ts";
+import { matchupSearch } from "../../game/arena/matchup.ts";
+import { writeAttributes } from "../../game/attribute-link.ts";
+import { writeSkills } from "../../game/skill-link.ts";
+
+/** What a fighter is made of: its mind a preset's id (`MINDS`), its loadout `[left, right]`. */
+export interface Configuration {
+  readonly body: string;
+  readonly physique: Readonly<Record<string, number>>;
+  readonly attributes: Readonly<Record<string, number>>;
+  readonly loadout: readonly string[];
+  readonly skills: readonly string[];
+  readonly mind: string;
+}
+
+export interface Tried {
+  readonly type: "tried";
+  readonly at: string;
+  readonly by: string;
+  readonly commit: string;
+  readonly fighter: string;
+  readonly configuration: Configuration;
+  readonly games?: Readonly<Record<string, readonly [number, number, number]>>;
+  /** Each bout behind `games`, the Arena's to play again (`boutSearch`). */
+  readonly bouts?: readonly Bout[];
+  /** The opponents not played, the game refusing them on this code, with why (`hub/play.mjs`). */
+  readonly skipped?: Readonly<Record<string, string>>;
+  readonly refused?: string;
+}
+
+/** One bout of a fighter tried: against whom, `gap` m apart, on which side, and how it ended for the fighter, at what time of the bout, s. */
+export interface Bout {
+  readonly opponent: string;
+  readonly gap: number;
+  readonly left: boolean;
+  readonly outcome: "won" | "drawn" | "lost";
+  /** The verdict's ending (`Verdict.ending`). */
+  readonly ending: string;
+  readonly time: number;
+  /** What the bout showed of each side but who won (`hub/lapses.mjs`): the fighter's, then its opponent's. A bout played before they were read has none. */
+  readonly lapses?: readonly [Lapses, Lapses];
+}
+
+/** **One side's lapses in a bout** (`watchLapses`, `hub/lapses.mjs`), times in seconds of the bout. */
+export interface Lapses {
+  /** Each time it went down: when; whether a touch of the other body came in the second before; what its Mind was running before it; how far apart the two bodies were, m; and how many times what its Mind ran changed in the two seconds before (none on a bout read before that was). A body down again within a second and a half of being down has not risen, and is no new fall. */
+  readonly falls: readonly (readonly [time: number, touched: boolean, doing: string | null, apart: number, picks?: number])[];
+  /** Each spell it lay: from when to when, and how long after it went down the first blow that wounded it lying came, null where none did. */
+  readonly lay: readonly (readonly [from: number, to: number, hit: number | null])[];
+  /** The blows that wounded it while it stood and the share of its full life they took, then the same while it lay; none on a bout read before they were. */
+  readonly wounds?: readonly [standing: number, standingLife: number, lying: number, lyingLife: number];
+  /** The strikes it began at its foe standing and at its foe lying, then the share of the foe's full life the blows took that landed while a strike of its ran, at each; none on a bout read before they were. */
+  readonly strikes?: readonly [standing: number, lying: number, standingLife: number, lyingLife: number];
+  /** Each strike it ended (an action aimed at a body): when it began, s, the action, the limb, how it ended, whether it committed, the share of the foe's full life the blows took while it ran, and whether the foe was down as it began; none on a bout read before they were. */
+  /** The seconds its foe was down, by what it did then: `down` itself, or its Mind's kind of course. */
+  readonly beside?: Readonly<Record<string, number>>;
+  readonly ends?: readonly (readonly [began: number, action: string, limb: string, how: string, committed: boolean, life: number, lying: boolean])[];
+  /** How many times what its Mind ran changed while it was up, and the seconds it was up; none on a bout read before they were. */
+  readonly picks?: readonly [changes: number, seconds: number];
+  /** The seconds it travelled on its feet, by the way it went against the way its pelvis faced; and, of those backward, the seconds its foe was behind it. */
+  readonly went: readonly [forward: number, sideways: number, backward: number, backToFoe: number];
+  /** Each stretch it went backward: from when to when, whether its foe was behind it for most of it, and what its Mind was running as it began. */
+  readonly backs: readonly (readonly [from: number, to: number, foeBehind: boolean, doing: string | null])[];
+  /** How many times a foot of its stance met the ground while it was up, and each that slid along it while the ground bore it: when it met the ground, which foot, how far it slid at the most, m, how long the ground bore it, s, where its stance was in its step, how far from its aim it met the ground where it was the stance's own step's (m, else null), and what its Mind was running; none on a bout read before they were. */
+  readonly landings?: readonly [landings: number, slid: readonly (readonly [time: number, foot: string, slid: number, seconds: number, phase: string, fromAim: number | null, doing: string | null])[]];
+}
+
+/**
+ * **A fighter's bouts played for their lapses**, against the opponents its `bouts` name
+ * (`POST /lapses`, `hub/server.mjs`). It makes no fighter of the record and nothing of the
+ * ratings reads it: its fighter and opponents may be none of the record's (the Arena's own
+ * Warrior), so it keeps each one's configuration by its id.
+ */
+export interface LapsesRead {
+  readonly type: "lapses";
+  readonly at: string;
+  readonly by: string;
+  /** The commit they were played on. */
+  readonly commit: string;
+  readonly fighter: string;
+  readonly configurations: Readonly<Record<string, Configuration>>;
+  readonly bouts: readonly Bout[];
+}
+
+/**
+ * **A bout of two fighters as an Arena link**: `left` and `right`, `gap` m apart, each its body's
+ * character under its mind preset, holding its loadout, with its attributes and skills. The hub
+ * plays the recipe the Arena reads from it (`recipeOf`, `hub/play.mjs`), so the link plays the
+ * bout the hub played.
+ */
+export function boutSearch(left: Configuration, right: Configuration, gap: number): string {
+  const query = new URLSearchParams({ play: "arena", gap: String(gap), control: `${left.mind},${right.mind}` });
+  for (const [side, c] of [["left", left], ["right", right]] as const) {
+    query.set(`${side}.loadout`, c.loadout.join(","));
+    writeAttributes(query, side, c.attributes);
+    writeSkills(query, side, c.skills);
+  }
+  return matchupSearch(`?${query}`, { left: modelCharacter(left.body as BodyModel), right: modelCharacter(right.body as BodyModel) });
+}
+
+/**
+ * **A fighter as the research tools name an entrant** (`mind/body/left,right`, each
+ * `+skill/variation` its character holds in place of its own, `variedSubjects`): every variation
+ * of each skill whose variations differ from its character's, among those its body holding its
+ * loadout is offered (`skillsFor`, as `describe` reads them). Null where no name is it: a physique
+ * or attributes set, or a skill of its character's it does not hold at all.
+ */
+export function entrantOf(c: Configuration): string | null {
+  if (Object.keys(c.physique).length || Object.keys(c.attributes).length) return null;
+  const model = c.body as BodyModel, offered = new Set(skillsFor(modelHolding(model, { left: c.loadout[0], right: c.loadout[1] } as Loadout)).flatMap((o) => o.variations.map((v) => `${o.skill}/${v}`)));
+  const own = characterNamed(modelCharacter(model)).skills, skillOf = (name: string) => name.slice(0, name.indexOf("/"));
+  const variations = (list: readonly string[], skill: string) => list.filter((name) => skillOf(name) === skill).sort().join(",");
+  const differ = [...new Set(c.skills.map(skillOf))].filter((skill) => variations(c.skills, skill) !== variations(own, skill));
+  const chosen = c.skills.filter((name) => differ.includes(skillOf(name))), key = (list: readonly string[]) => list.filter((name) => offered.has(name)).sort().join(",");
+  if (key(withVariations(own, chosen)) !== key(c.skills)) return null;
+  return `${c.mind}/${c.body}/${c.loadout.join(",")}${chosen.map((name) => `+${name}`).join("")}`;
+}
+
+export interface ComputeReading {
+  readonly type: "compute";
+  readonly at: string;
+  readonly fighter: string;
+  readonly compute: number;
+  readonly noop?: number;
+  readonly method: string;
+}
+
+/**
+ * **A bar a skill task is held to**, fixed as it opens, in the words of the one who set it
+ * (`SkillTask.note`): its fighters holding the skill beat `against`, a fighter of the record, within `within` s of
+ * the bout in at least `share` of their bouts against it. Its opponent is on the task's panel
+ * (`strongest`), so each change is read in fights against it and its finish plays it; the finish
+ * reads the bar from those bouts (`BarReading`) and is met only where it is.
+ */
+export interface Bar {
+  readonly against: string;
+  readonly within: number;
+  readonly share: number;
+}
+
+/**
+ * **A bar read on a finish's bouts**: of its fighters' `bouts` against the bar's opponent holding
+ * the skill, those `won` within its seconds; their bases' beside them (`baseBouts`, `baseWon`:
+ * the same fighters without it, none where they were not played against it); and whether the
+ * holders' share meets it.
+ */
+export interface BarReading extends Bar {
+  readonly bouts: number;
+  readonly won: number;
+  readonly baseBouts: number;
+  readonly baseWon: number;
+  readonly met: boolean;
+}
+
+export interface SkillTask {
+  readonly type: "skill-task";
+  readonly at: string;
+  readonly by: string;
+  readonly task: string;
+  readonly hub: string;
+  readonly body: string;
+  readonly variation: string;
+  readonly cell: string;
+  /** The fighters it is judged on and against, fixed as it opened (`strongest`), the strongest first; drawn again since (`Drawn`), those. One opened before a task had them has none: it has nothing to be read against, and is as closed (`skillTasks`). */
+  readonly panel?: readonly string[];
+  /** The bar it is held to, fixed as it opened, where it was opened with one. */
+  readonly bar?: Bar;
+  /** What its skill may cost in fights for how it moves, a bout, where one was set (`Trade`). */
+  readonly trade?: number;
+  /** Who asked its bar and on whose word, in their words. */
+  readonly note?: string;
+}
+
+/**
+ * **What a task's skill may cost in fights for how it moves**, set by `POST
+ * /tasks/<id>/trade` (the skill recipe says on whose word): its mirror, trial and fight gate are met where it scores no worse than
+ * `cost` a bout under the fighter without it by more than twice its error; and its finish only
+ * where, beside that, its holders fell with nothing touching and stubbed less than their bases by
+ * more than twice the error of the difference, and a look of the code as it stands says it looks
+ * like the motion.
+ */
+export interface Trade {
+  readonly type: "trade";
+  readonly at: string;
+  readonly by: string;
+  readonly task: string;
+  readonly cost: number;
+  /** On whose word, in their words. */
+  readonly note?: string;
+}
+
+/**
+ * A skill task's panel drawn again, as a task opened then would have it (`strongest`), at the
+ * owner's word: what it was read against before (`was`) is not what it is read against after, so
+ * its code is measured again and its trial and finish run again (`readNow`).
+ */
+export interface Drawn {
+  readonly type: "panel";
+  readonly at: string;
+  readonly by: string;
+  readonly task: string;
+  readonly panel: readonly string[];
+  readonly was: readonly string[];
+  /** Who asked it and on whose word, in their words, where it was not asked on the page. */
+  readonly note?: string;
+}
+
+/** A look's numbers of each way its trials came out, by outcome and then by name. */
+export type ByOutcome = Readonly<Record<string, Readonly<Record<string, number>>>>;
+
+/**
+ * **What one reading of a skill said of a change**: how far it moved from the code changed to the
+ * change (`moved`, higher the better) and that move's error (`se`).
+ */
+export interface Said {
+  readonly level: string;
+  readonly moved: number;
+  readonly se: number;
+  /** Over how many trials both codes played, where it was read trial by trial. */
+  readonly trials?: number;
+}
+
+/**
+ * What a look counts on a skill's cell: its trials, those passed and those down, and the mean
+ * value a trial, with, where the look says, what each outcome's trials traded (`trades`: the life
+ * dealt and taken, hp, and the cycle, s) and how the blows that touched the mark met it (`hits`:
+ * how many, and the mean of each number its drill reads at contact); where the skill runs a
+ * learned actor, these are of its authored part, its actor off, and the same trials with its
+ * actor are counted beside them (`actor`). They are shown, and decide nothing of a change
+ * (`judge`).
+ */
+export interface Count {
+  readonly trials: number;
+  readonly passed: number;
+  readonly down: number;
+  readonly value: number | null;
+  readonly trades?: ByOutcome;
+  readonly hits?: ByOutcome;
+  readonly actor?: Count;
+}
+
+/** A skill's cell: the table's trials of it, what its look plays and draws. */
+export const CELL = "its cell";
+
+export interface Measured extends Count {
+  readonly type: "measured";
+  readonly at: string;
+  readonly task: string;
+  readonly of: "baseline" | "change";
+  readonly commit: string;
+  readonly code: string;
+  readonly look: string | null;
+  readonly from?: string;
+  readonly failed?: string;
+  /** How many seconds the hub took to measure it, where it timed it. */
+  readonly seconds?: number;
+  /** What the skill does in fights as the code stands (`research/skills/fight-reading.mjs`), or why it was not read. */
+  readonly fights?: FightReading;
+  /** A change's: how its cell's trials and its fights' first runs moved from its baseline's, trial by trial over those both codes played (`drillSaid`, `hub/skill.mjs`), where both kept each trial's value. */
+  readonly drill?: readonly Said[];
+  /** A baseline measured again as the referee's files it moved past (`REFEREE`): the measuring changed, nothing judged. */
+  readonly measuring?: readonly string[];
+}
+
+/**
+ * How many seconds of a fight from a skill's Option its reading reads (`fork-bank.mjs --horizon`).
+ * It must be long enough for a walk to the skill's window and the blow after it. At 3 s the low
+ * kick's forks that began it saw its foot land in 57 of 853 against five fighters, and in none of
+ * 165 against one, so the reading judged walks, not kicks.
+ */
+export const FIGHT_HORIZON = 6;
+
+/**
+ * A skill read in fights: at `read` fight states where it is on offer, how far ahead its side's bar
+ * was of its foe's `horizon` s on with the Mind holding it (`value`), against with the Mind not
+ * holding it (`without`), their gap and its standard error, and the shares of states where holding
+ * it changed the fight (`moved`) and changed it for the better (`beats`); each state's value is kept
+ * beside the task's runs, not here. Read on its task's strongest fighter against the others of its
+ * panel (`hub/fights.mjs`), each opponent's own states, gap, error and bank (`opponents`); one read
+ * before, of its body's Warrior's mirror bank alone (`bank`). A change is judged on it (`judge`), and a skill is trialled and
+ * installed only once it shows the skill helps (`notWinning`, `hub/recipe.mjs`). One that `waits`
+ * was not read: the skill's motion was not yet ready to tune, why said, and its fights are read
+ * once it is (`readFights`, `hub/skill.mjs`).
+ */
+export type FightReading =
+  | { readonly bank?: string; readonly game: string; readonly horizon: number; readonly read: number; readonly value: number; readonly without: number; readonly gap: number; readonly se: number; readonly moved: number; readonly beats: number;
+      readonly opponents?: Readonly<Record<string, { readonly read: number; readonly gap?: number; readonly se?: number | null; readonly forked?: number; readonly same?: string; readonly bank: string }>>;
+      /** A change's: how the skill's value moved from its baseline's, state by state over the states both read. */
+      readonly against?: { readonly states: number; readonly mean: number; readonly se: number } }
+  | { readonly failed: string }
+  | { readonly waits: string };
+
+export interface Changed {
+  readonly type: "changed";
+  readonly at: string;
+  readonly by: string;
+  /** Who held the task as its code moved with no change reported (`by` "moved"), where someone did. */
+  readonly held?: string;
+  readonly task: string;
+  readonly commit: string;
+  readonly note: string;
+}
+
+export interface Judged {
+  readonly type: "judged";
+  readonly at: string;
+  readonly task: string;
+  readonly commit: string;
+  readonly kept: boolean;
+  /** What `judge` said of it against the code it changed, where not better, and against the task's best; `held` is said by no judge now, and read of the record's facts that hold it. */
+  readonly did?: "same" | "held" | "worse";
+  readonly progress?: "better" | "same" | "held" | "worse";
+  readonly reverted?: string;
+  readonly why?: string;
+}
+
+export interface Verdict {
+  readonly type: "verdict";
+  readonly at: string;
+  readonly by: string;
+  readonly task: string;
+  readonly look: string;
+  readonly looks: boolean;
+  /**
+   * Whether, however rough, it is recognisably the motion (a run, a walk, a punch), where it does not
+   * look like it: the bar its search and its learned actor wait on (the skill recipe's step 3).
+   */
+  readonly motion?: boolean;
+  readonly note: string;
+  readonly reverted?: string;
+  readonly candidate?: true;
+  /** What was shown: its look's strips as one hash (`framesOf`, `hub/skill.mjs`), kept so the verdict stands on those frames where the strips are gone. */
+  readonly frames?: string;
+}
+
+export interface Tuning {
+  readonly type: "tuning";
+  readonly at: string;
+  readonly by: string;
+  readonly task: string;
+  readonly code: string;
+  readonly search: string;
+  readonly out: string;
+  readonly generations?: number;
+  readonly hours?: number;
+}
+
+export interface Priced {
+  readonly type: "priced";
+  readonly at: string;
+  readonly task: string;
+  readonly seconds: number;
+  readonly hours: number;
+}
+
+export interface Tuned {
+  readonly type: "tuned";
+  readonly at: string;
+  readonly task: string;
+  /** Which of its searches ended; none on a fact from when a skill had one. */
+  readonly search?: string;
+  readonly out: string;
+  readonly kept?: "best" | "record" | "start";
+  readonly score?: { readonly best: number; readonly base: number; readonly against: string };
+  readonly look?: string;
+  readonly lookCode?: string;
+  readonly counted?: Count;
+  readonly stopped?: string;
+  readonly failed?: string;
+}
+
+/**
+ * Many settings read from one playing of a skill's moments (`hub/design.mjs`): each setting's
+ * place in the skill's Option with the low and the high it was played at (`dims`), what its high
+ * is worth over its low with its error (`worth`, in their order), what the design's moments are
+ * worth over the baseline's (`mean`), the moments read (`n`) and the file that keeps each
+ * moment's point and value (`kept`).
+ */
+interface Design { readonly dims: readonly (readonly [string, number, number])[]; readonly n: number; readonly playings?: number; readonly mean: { readonly value: number; readonly se: number }; readonly worth: readonly { readonly value: number; readonly se: number }[]; readonly kept: string }
+/**
+ * What first runs traded, summed (`landedOf`): the life their limbs dealt, the life their sides took, and by the place that took most of a run's, how many runs and the life dealt in them;
+ * and by that place, where their forks kept it, the limb's nearest pass to the foe's head over a run (`near`): how many runs hold one, summed over them how far off the head it was and
+ * where it stood off it on the striker's line (m), and how many stood off it each way.
+ */
+interface Landed { readonly dealt: number; readonly taken: number; readonly most: Readonly<Record<string, readonly [number, number]>>; readonly near?: Readonly<Record<string, Readonly<Record<"runs" | "distance" | "along" | "across" | "up" | "short" | "past" | "wide" | "high" | "low", number>>>> }
+
+export interface Probed {
+  readonly type: "probed";
+  readonly at: string;
+  readonly by: string;
+  readonly task: string;
+  readonly code: string;
+  readonly files: readonly string[];
+  /** The level it was probed to, where not its fights: its cell (`CELL`: its look alone) or its first runs in fights (`FIRST_RUNS`: its look and those moments); no fights were read. */
+  readonly to?: string;
+  /** Probed to its first runs in fights (`FIRST_RUNS`): how many forks of its baseline's fights were played to a span past the skill's first run, in how many the skill ran, how many the code came to by its baseline's picks, and where the runs begun at the baseline's moment landed beside the baseline's own (`landedOf`, `research/skills/fight-runs.mjs`). */
+  readonly moments?: { readonly asked: number; readonly read: number; readonly same?: number; readonly landed?: { readonly runs: number; readonly own: Landed; readonly beside: Landed }; readonly design?: Design };
+  readonly look?: string;
+  readonly count?: Count;
+  /** How each level of its drill moved from the baseline's it was probed on, trial by trial (`Measured.drill`). */
+  readonly drill?: readonly Said[];
+  readonly failed?: string;
+  /** How many seconds the hub took to look at it, where it timed it. */
+  readonly seconds?: number;
+}
+
+export interface Ran {
+  readonly type: "ran";
+  readonly at: string;
+  readonly by: string;
+  readonly task: string;
+  readonly run: string;
+  readonly code: string;
+  readonly args: readonly string[];
+  readonly log: string;
+  readonly said: string;
+  readonly reference?: true;
+  readonly moved?: true;
+  readonly stopped?: string;
+  readonly failed?: string;
+  /** How many seconds the run took, where the hub timed it. */
+  readonly seconds?: number;
+  /** The finish's reading (its `rate` run): whether a fighter holding the skill stays above the record, and each fighter's. */
+  readonly rated?: Rated;
+}
+
+/** Whether a skill fights better: each frontier fighter of its body played holding it, and the record it is read against. */
+export interface Rated {
+  readonly met: boolean;
+  /** Its task's bar read on its bouts, where the task has one: a finish is met only where it is, and a trial reads it and is not held to it. */
+  readonly bar?: BarReading;
+  /** A mirror's reading (`hub/finish.mjs`'s `mirror`): the fighter holding the skill and the one it was made from, itself without it, its `[won, drawn, lost]` against that, and how far its score moved `since` its mirror on another code. Its `pooled` is then each bout's score less a half, and it names no `fighters`. */
+  readonly mirror?: { readonly fighter: string; readonly from: string; readonly tally: readonly number[]; readonly since?: { readonly code: string; readonly mean: number; readonly se: number } };
+  /** Every fighter's pairs as one (`hub/finish.mjs`'s `pooled`): what it is met on. Absent on a reading before it was. */
+  readonly pooled?: { readonly bouts: number; readonly mean: number; readonly se: number | null };
+  /** The fight reading it was asked on (`fightsOn`): its gap, error and states, so a gap in fights is set beside what it came to in bouts. */
+  readonly fights?: { readonly gap: number; readonly se: number; readonly read: number } | null;
+  readonly record: { readonly fighter: string | null; readonly rating: number | null };
+  readonly fighters: readonly {
+    readonly from: string;
+    readonly fighter: string;
+    /** Its rating as the finish ended, on a reading before a fighter holding a variation being developed was left unrated (`developing`). */
+    readonly rating?: number | null;
+    readonly compute: number | null;
+    readonly failed?: string;
+    /**
+     * Its bouts and its base's (`from`) against the opponents it played that the skill meets, each
+     * beside the other at the same opponent, gap and side: how many, each side's `[won, drawn,
+     * lost]`, the mean difference a bout (a win one, a draw a half) and its standard error (null
+     * under two), and the opponents left out, the skill never on offer against them.
+     */
+    readonly against?: { readonly opponents: readonly string[]; readonly bouts: number; readonly with: readonly number[]; readonly without: readonly number[];
+      readonly mean: number; readonly se: number | null; readonly unmet: readonly string[] };
+  }[];
+}
+
+export interface Ended {
+  readonly type: "reopened" | "closed";
+  readonly at: string;
+  readonly by: string;
+  readonly task: string;
+  /** A close's: whether it closes done, its finish met and every install run run (closes before this field said only the finish's `met`). */
+  readonly met?: boolean;
+  /** A close not met: why it ends there, said by whoever closed it. */
+  readonly note?: string;
+}
+
+/** A defect of the hub's that whoever held a skill task found, reported on it in place of a change to the referee's files (`REFEREE`, `hub/recipe.mjs`). */
+export interface Reported {
+  readonly type: "reported";
+  readonly at: string;
+  readonly by: string;
+  readonly task: string;
+  readonly note: string;
+}
+
+export type SkillEvent = SkillTask | Drawn | Trade | Measured | Changed | Judged | Verdict | Tuning | Priced | Tuned | Probed | Ran | Ended | Reported;
+/**
+ * A fighter said not to fight back, by the one whose word draws a panel: on no panel drawn after
+ * (`strongest`). The game cannot say it: it admits a body whose Mind pulls nothing to a fight
+ * (Bare with no network names every effector as what it strikes with), and its rating, the
+ * frontier's lowest, is beside those of fighters that do fight. It stays rated and on the frontier.
+ */
+export interface Limp {
+  readonly type: "limp";
+  readonly at: string;
+  readonly by: string;
+  readonly fighter: string;
+  readonly note?: string;
+}
+
+export type HubEvent = Tried | ComputeReading | Limp | LapsesRead | SkillEvent;
+
+/** How compute is read now (`hub/play.mjs`): only readings by it count. */
+export const COMPUTE_METHOD = "mirror-over-noop";
+
+/** The record's facts from its text. */
+export function readRecord(text: string): HubEvent[] {
+  return text.split("\n").filter((line) => line.trim()).map((line) => JSON.parse(line) as HubEvent);
+}

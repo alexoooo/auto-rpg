@@ -31,7 +31,7 @@ what a change waits on.
 Over the head punch's task no level of its drill (its cell, a target moving, a foe stepping,
 guarding, punching back, the strike forced at drawn moments of fights, `fights-twin`) told a
 change the way its fights then did: 21 to 31 changes read on each, none agreed (`foretold`,
-[the hub's record](../../src/app/hub-record.ts)), and its training raised every level with its
+[the hub's record](../../src/app/hub/skill-task.ts)), and its training raised every level with its
 fights unmoved. A plain sample of the fight states does not serve either: 480 of the 968 told the
 change that won in 28% of draws.
 

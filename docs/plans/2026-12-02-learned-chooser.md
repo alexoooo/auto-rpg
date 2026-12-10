@@ -123,7 +123,7 @@ Switching just the offer prices to the tree for six seconds from 60.2 s and 75.2
 
 The candidate is **Learned from tree on learner decisions (unarmed Warrior)** (`option-relabelled`). From Arena setup choose the empty-handed Warrior’s **Learned from tree** controller, open **Mind**, open the chooser’s settings and select **Tree on learner decisions** under **Trained on**. The candidate ran against the frozen Bare fighter from that screen. It fits the original five teacher bouts plus 401 learner decisions at 4 m on the left and 389 at 3.6 m on the right, both against Bare. Each additional label is a cold tree search on a restored learner state. The [fit](../../research/minds/fit-chooser.py) uses the original input features and scoring rule.
 
-The merge at `37d568944` includes a new six-opponent run for the tuned Warrior and changes the hub’s timing unit. Just before judging the candidate, the frozen learner was rated 1015 at 1.77 times the no-op Mind’s compute, and the frozen tuned tree 1139 at 3.87 times. The hub fits ratings from all played bouts. [Hub record](../../hub/log.jsonl) · [Compute and rating definitions](../../src/app/hub-record.ts)
+The merge at `37d568944` includes a new six-opponent run for the tuned Warrior and changes the hub’s timing unit. Just before judging the candidate, the frozen learner was rated 1015 at 1.77 times the no-op Mind’s compute, and the frozen tuned tree 1139 at 3.87 times. The hub fits ratings from all played bouts. [Hub record](../../hub/log.jsonl) · [Compute and rating definitions](../../src/app/hub/ratings.ts)
 
 ### Results at the reserved starts
 

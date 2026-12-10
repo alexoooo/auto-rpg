@@ -4,7 +4,7 @@
  * Agents read it and report to it; it never calls them. Anyone may run one on their copy of the
  * project.
  *
- * Its record is `hub/log.jsonl`, the facts only (`src/app/hub-record.ts`): each fighter tried and
+ * Its record is `hub/log.jsonl`, the facts only (`src/app/hub/facts.ts`): each fighter tried and
  * each reading of a fighter's compute, appended and committed, that file alone. Git merges two
  * people's lines by keeping both (`.gitattributes`); the hub reads it afresh at each use, so a pull
  * reaches a running hub. Ratings, their history and the frontier are
@@ -89,7 +89,8 @@ import { extname, relative, resolve } from "node:path";
 import { execFileSync, spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import "../tests/harness/preload-data.mjs";
-import { belowFrontier, boutSearch, COMPUTE_METHOD, computeOf, describe, frontierOf, panelOf, pool, ratingHistory, ratingsOf, readRecord } from "../src/app/hub-record.ts";
+import { boutSearch, COMPUTE_METHOD, readRecord } from "../src/app/hub/facts.ts";
+import { belowFrontier, computeOf, describe, frontierOf, panelOf, pool, ratingHistory, ratingsOf } from "../src/app/hub/ratings.ts";
 import { rowStore } from "../scripts/evaluation-rows.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { gameCommit } from "../research/minds/record.mjs";
