@@ -1,5 +1,6 @@
 import meta from "../../../../assets/skills/strikes/club-blow/swing.meta.json" with { type: "json" };
-import { heldStrikePart, type HeldStrikeConfig, type HeldStrikeRecord } from "../shared/held-strike.ts";
+import { heldStrikePart, type HeldStrikeRecord } from "../shared/held-strike.ts";
+import type { StrikeConfig } from "../shared/strike-skill.ts";
 import { SWING_SETTINGS, swingStrike, type Swing } from "../shared/swing.ts";
 
 declare module "../../../core/data/store.ts" {
@@ -24,6 +25,6 @@ export const CLUB_BLOW_PART = heldStrikePart({
 
 declare module "../../config.ts" {
   interface ExecutorConfigs {
-    readonly "club-blow": HeldStrikeConfig<"club-blow", Swing>;
+    readonly "club-blow": StrikeConfig<"club-blow", Swing>;
   }
 }

@@ -2,7 +2,8 @@ import meta from "../../../../assets/skills/strikes/sword-thrust/drive.meta.json
 import layoutFile from "../../../../assets/skills/strikes/sword-thrust/drive.layout.json" with { type: "json" };
 import { fitsWhen } from "../../../parts/parts.ts";
 import { deepFreeze } from "../../../core/state.ts";
-import { heldStrikePart, type HeldStrikeConfig, type HeldStrikeRecord, type StrikeSettings } from "../shared/held-strike.ts";
+import { heldStrikePart, type HeldStrikeRecord } from "../shared/held-strike.ts";
+import type { StrikeConfig, StrikeSettings } from "../shared/strike-skill.ts";
 import { DRIVE_THROW, STRAIGHT_DRIVE_KEYS, straightDriveExecutor, straightDriveFits, timedChannelFault, validStraightDrive, validStraightDrivePart,
   type StraightDrive } from "../shared/straight-drive.ts";
 import { checkedLayout, type SteerLayout } from "../shared/steer.ts";
@@ -49,6 +50,6 @@ export const SWORD_THRUST_PART = heldStrikePart({
 
 declare module "../../config.ts" {
   interface ExecutorConfigs {
-    readonly "sword-thrust": HeldStrikeConfig<"sword-thrust", SwordThrust>;
+    readonly "sword-thrust": StrikeConfig<"sword-thrust", SwordThrust>;
   }
 }

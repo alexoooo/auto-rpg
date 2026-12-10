@@ -168,7 +168,9 @@ beneath, executors running discrete actions over them. What a mind holds is one 
 - **Tuned per body**: a skill that reads a record has its settings as its body's record
   (`SkillRecord`), read as mind data by model from `assets/skills/` (`dataOf`). A body with no
   record does not use the skill. A strike variation's settings are
-  `assets/skills/strikes/<skill>/<variation>.json`.
+  `assets/skills/strikes/<skill>/<variation>.json`. A hand's strike says what is its own in one
+  call (`strikeSkill`, `strikes/shared/strike-skill.ts`), which makes its part; its config is a
+  `StrikeConfig`.
 - **Locomotion** (`Locomotion`): legs take one goal (`LegsGoal`) and say what they left undone
   (`LegsUnmet`). `move` goes by the gait its goal names, else by its config's `otherwise`;
   `stance-walk` walks within the stance's envelope; `walk-run` hands over to a run cycle fitted

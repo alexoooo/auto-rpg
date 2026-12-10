@@ -630,12 +630,20 @@ this stage does not merge them. It takes out what is copied and makes each one r
   step of the commit, the executor counting the touch between them; `drive`, `effectors` and
   `legs` as it commands. The executor is the one caller and the order is written there.
   `StraightDrive` is not touched.
-- [ ] **3.6 A strike's skill is declared by one helper.** `strikes/straight-punch/index.ts` is 86
+- [x] **3.6 A strike's skill is declared by one helper.** `strikes/straight-punch/index.ts` is 86
   lines of wiring over nine hand-composed helpers (`src/skills/framework/variations.ts`). One
   `strikeSkill({ name, label, variations, records, fits })` there composes them, and each
   strike's `index.ts` is its call. The Option kinds (`src/app/registration/option-kinds.ts`)
   stay a list written in order: the order is what a Mind that names no Options takes them in,
   and a strike's folder cannot import the Mind's layer.
+
+  *Landed.* `strikeSkill` is in `strikes/shared/strike-skill.ts`, not the framework: it names
+  the strikes' group and the support they stand on. A strike gives its kind, label, picture,
+  variations, settings, fits, effectors and what it strikes with, and the helper makes the
+  part. The punch's `index.ts` is its call, and `heldStrikePart` is another, so the bonk, the
+  club blow and the sword thrust go through it too. One config type, `StrikeConfig`, replaces
+  the punch's own and `HeldStrikeConfig`. The kick and the low kick keep their own parts: the
+  low-kick task is open on them. The bite keeps its own: its variations read no record each.
 
 ## 4. The Option Mind
 

@@ -1,20 +1,20 @@
 import { heldAt } from "../../../core/bodies/spec/body.ts";
-import { SUPPORT_REFERENCE } from "../../../control/support-reference.ts";
-import { recoveryNetwork, type Network } from "../../../core/math/learning/recovery-network.ts";
+import { recoveryNetwork } from "../../../core/math/learning/recovery-network.ts";
 import { dataOf } from "../../../core/data/store.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import { strikesWithOneOf, fitsWhen } from "../../../parts/parts.ts";
-import { aimedPoint, type ExecutorMaking, type ExecutorPart } from "../../framework/executor-part.ts";
+import { aimedPoint, type ExecutorMaking } from "../../framework/executor-part.ts";
 import type { ActionConfig } from "../../config.ts";
 import { STRAIGHT_DRIVE_KEYS, timedChannelFault, straightDriveExecutor, straightDriveFits, validStraightDrive, validStraightDrivePart,
   type StraightDrive, type StraightDriveOptions } from "../shared/straight-drive.ts";
 import { checkedLayout, type SteerLayout } from "../shared/steer.ts";
+import { strikeSkill, type StrikeConfig, type StrikeMaker } from "../shared/strike-skill.ts";
 import movingLayoutFile from "../../../../assets/skills/strikes/straight-punch/moving.layout.json" with { type: "json" };
 import { handConfigurationRefusal } from "../../reach/hand.ts";
 import { tunedNetwork, tunedSettings } from "../../framework/records.ts";
 import { HEAD_BODIES, MOVING_BODIES, type PunchRecordKey } from "./data/records.ts";
 import { MOVING_THROW } from "./moving/stroke.ts";
-import { executorOf, makersOf, varied, variationReads, variationRecordFault, type ExecutorVariations, type RecordedVariation, type Varied, type Variations } from "../../framework/variations.ts";
+import type { RecordedVariation, Variations } from "../../framework/variations.ts";
 
 /** How `moving`'s steer reads and steers its stroke: the speeds it drives the trunk and the arm toward (`assets/skills/strikes/straight-punch/moving.layout.json`). */
 export const MOVING_LAYOUT: SteerLayout = deepFreeze(checkedLayout(movingLayoutFile as SteerLayout));
@@ -27,10 +27,10 @@ export const MOVING_LAYOUT: SteerLayout = deepFreeze(checkedLayout(movingLayoutF
  * trainer's subject: all of them where the body has none), and then no network steers it but the
  * one it names (`network`, an actor not yet written): its trainer does, where it is `steered`.
  */
-interface Config extends Varied {
-  readonly kind: "straight-punch";
-  readonly tuning?: Partial<StraightDrive> & { readonly network?: Network };
-}
+type Config = StrikeConfig<"straight-punch", StraightDrive>;
+
+/** What the punch's part makes of one of its variations: its executor's maker. */
+type Maker = StrikeMaker<"straight-punch", StraightDrive>;
 
 /** How a variation throws the punch its record has (`Throw`), and the layout its network steers by. */
 type How = Pick<StraightDriveOptions, "throws" | "layout">;
@@ -49,7 +49,7 @@ function punch(key: PunchRecordKey, { body, guard, aim }: ExecutorMaking, config
  * A variation of the straight punch: the punch as the record of `key` has it on each of `bodies`
  * (`Recorded`), thrown as `how` says (`How`).
  */
-const variation = (key: PunchRecordKey, bodies: readonly string[], how: How): RecordedVariation<ExecutorVariations<Config>[string]> =>
+const variation = (key: PunchRecordKey, bodies: readonly string[], how: How): RecordedVariation<Maker> =>
   ({ reads: [key], bodies, make: (making, config, actions) => punch(key, making, config, actions, how) });
 
 /**
@@ -57,27 +57,35 @@ const variation = (key: PunchRecordKey, bodies: readonly string[], how: How): Re
  * the arm and the trunk with a stroke of its own on legs it leaves to a walk; and at the head
  * (`head`), the same stroke by a record of its own, its arm let rise to a standing foe's head.
  */
-const VARIATIONS: Variations<RecordedVariation<ExecutorVariations<Config>[string]>> = {
+const VARIATIONS: Variations<RecordedVariation<Maker>> = {
   moving: variation("straight-punch/moving", MOVING_BODIES, { throws: MOVING_THROW, layout: MOVING_LAYOUT }),
   head: variation("straight-punch/head", HEAD_BODIES, { throws: MOVING_THROW, layout: MOVING_LAYOUT }),
 };
 
-/** A straight punch owns its body fit; its settings are its body's record of its variation, its variation its character's. */
-export const PUNCH_PART: ExecutorPart<Config> = {
-  role: "executor", requires: [SUPPORT_REFERENCE], label: "Straight punch", defaults: { kind: "straight-punch" },
+/**
+ * **The straight punch as a part** (`strikeSkill`): what is the punch's own. It needs both arms
+ * on the upper trunk, each hand a fist; its settings are its body's record of its variation, its
+ * variation its character's.
+ */
+export const PUNCH_PART = strikeSkill({
+  kind: "straight-punch",
+  label: "Straight punch",
   // A fist, knuckles up, the thumb across it.
   icon: "M5 9.5a1.75 1.75 0 0 1 3.5 0V8a1.75 1.75 0 0 1 3.5 0a1.75 1.75 0 0 1 3.5 0V9.5a1.75 1.75 0 0 1 3.5 0V16a4.5 4.5 0 0 1-4.5 4.5H9.5A4.5 4.5 0 0 1 5 16ZM8.2 10h.6v3.2h-.6ZM11.7 9h.6v4.2h-.6ZM15.2 10h.6v3.2h-.6ZM5 14.4h9.5a1.2 1.2 0 0 1 0 2.4H5v-.7h9.4a.5.5 0 0 0 0-1H5Z",
-  keys: { kind: true, variation: true, tuning: true }, tuning: [...STRAIGHT_DRIVE_KEYS, "network"],
-  fields: [], slots: [],
-  ...varied({ skill: "straight-punch", label: "straight punch", variations: makersOf(VARIATIONS), of: executorOf, fits: [strikesWithOneOf("hand.left", "hand.right"),
-    fitsWhen(straightDriveFits, "needs both arms on the upper trunk, each with a fist, and a thoracic joint"), (spec) => handConfigurationRefusal(spec, ["hand.left", "hand.right"], "fist"),
-    variationRecordFault("straight-punch", "straight punch", VARIATIONS, validStraightDrive), (spec, config) => config.tuning ? timedChannelFault(spec, config.tuning) : null] }),
-  faults: (config) => config.tuning === undefined || validStraightDrivePart(config.tuning) ? [] : ["invalid straight punch tuning"],
-  reads: variationReads(VARIATIONS), effectors: ["hand.left", "hand.right"], aims: true,
+  variations: VARIATIONS,
+  settings: { keys: STRAIGHT_DRIVE_KEYS, validPart: validStraightDrivePart, valid: validStraightDrive, channelFault: timedChannelFault },
+  steered: true,
+  fits: [
+    strikesWithOneOf("hand.left", "hand.right"),
+    fitsWhen(straightDriveFits, "needs both arms on the upper trunk, each with a fist, and a thoracic joint"),
+    (spec) => handConfigurationRefusal(spec, ["hand.left", "hand.right"], "fist"),
+  ],
+  effectors: ["hand.left", "hand.right"],
+  // A fist is blunt, which is what the rules read a blow as where its executor says nothing.
+  meets: "blunt",
   // A punch is thrown by a hand that holds nothing: one holding an item would drive the item's end along the punch's line.
   strikesWith: (spec, _config, effector) => heldAt(spec, effector) === undefined,
-  asSkill: { group: "Strikes", ends: ["standing"] },
-};
+});
 
 declare module "../../config.ts" {
   interface ExecutorConfigs {

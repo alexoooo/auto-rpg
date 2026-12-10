@@ -3,12 +3,10 @@
  * its one variation, steered by the record's network where it has a steer. What a family of them
  * shares (the swings', `swing.ts`; the drives', `straight-drive.ts`) is its settings
  * (`StrikeSettings`) and its executor; what a strike is, its item, what it meets the target with,
- * the bodies with a record and its data.
+ * the bodies with a record and its data. Its part is a strike's (`strikeSkill`).
  */
-import { SUPPORT_REFERENCE } from "../../../control/support-reference.ts";
 import type { Mechanism } from "../../../combat/rulebook.ts";
 import type { Held } from "../../../core/bodies/items/held.ts";
-import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { Side } from "../../../core/bodies/bilateral.ts";
 import type { Pose } from "../../../core/bodies/spec/pose.ts";
 import { dataOf, type DataKey, type DataOf } from "../../../core/data/store.ts";
@@ -16,32 +14,18 @@ import { recoveryNetwork, type Network } from "../../../core/math/learning/recov
 import { deepFreeze } from "../../../core/state.ts";
 import type { Body } from "../../../control/body.ts";
 import { strikesWithOneOf } from "../../../parts/parts.ts";
-import type { PartLookup } from "../../../parts/lookup.ts";
 import type { Executor, TargetResolver } from "../../framework/action.ts";
 import { aimedPoint, type ExecutorPart } from "../../framework/executor-part.ts";
-import { recordFault, tunedNetwork, tunedSettings, type SkillRecord } from "../../framework/records.ts";
-import { executorOf, varied, type ExecutorVariations, type Varied } from "../../framework/variations.ts";
+import { tunedNetwork, tunedSettings, type SkillRecord } from "../../framework/records.ts";
+import type { Fits } from "../../framework/variations.ts";
 import { handConfigurationRefusal } from "../../reach/hand.ts";
 import { heldFace, heldFaces, type StrikingFace } from "./held-face.ts";
 import type { SteerLayout } from "./steer.ts";
-
-/** **A family's settings**: every key a tuning may name, whether some are valid and whether they are whole, and what of them a body has no joint to push. */
-export interface StrikeSettings<S> {
-  readonly keys: readonly (keyof S & string)[];
-  validPart(settings: Partial<S>): boolean;
-  valid(settings: Partial<S>): settings is S;
-  channelFault(spec: BodySpec, settings: Partial<S>): string | null;
-}
+import { strikeSkill, type StrikeConfig, type StrikeMaker, type StrikeSettings } from "./strike-skill.ts";
 
 /** **A held strike's record for one body**: its settings, whole, and where it was trained, the network that steers it (its layout's inputs in, its outputs out, `recoveryNetwork`). */
 export interface HeldStrikeRecord<S> extends SkillRecord<S> {
   readonly network?: Network | null;
-}
-
-/** A held strike's config: its kind, its variation, and a research `tuning` over its body's record (all of its settings where the body has none). */
-export interface HeldStrikeConfig<K extends string, S> extends Varied {
-  readonly kind: K;
-  readonly tuning?: Partial<S>;
 }
 
 /** A held strike's records, by model. */
@@ -82,7 +66,7 @@ export interface HeldStrike<K extends string, S> {
   readonly data: RecordsKey<S>;
   readonly bodies: readonly string[];
   readonly settings: StrikeSettings<S>;
-  readonly fits: readonly ((spec: BodySpec, config: HeldStrikeConfig<K, S>, parts: PartLookup) => string | null)[];
+  readonly fits: readonly Fits<StrikeConfig<K, S>>[];
   readonly layout: SteerLayout | null;
   executor(making: HeldStrikeMaking<S>): Executor;
 }
@@ -94,26 +78,33 @@ export interface HeldStrike<K extends string, S> {
  * settings over the record's, and then no network steers it but the one it names (`network`, an
  * actor not yet written): its trainer does, where it is `steered`.
  */
-export function heldStrikePart<K extends string, S>(strike: HeldStrike<K, S>): ExecutorPart<HeldStrikeConfig<K, S>> {
-  const { kind, label, item, mechanism, settings } = strike, named = label.toLowerCase();
-  const variations = {
-    [strike.variation]({ body, guard, aim }, config, actions) {
-      const spec = body.built.spec, records = recordsOf<S>(strike.data);
-      const network = strike.layout ? tunedNetwork(records[spec.model], config) : null;
-      return strike.executor({ body, guard, actions: actions.map((action) => action.name), settings: tunedSettings(records, spec, config), resolve: aimedPoint(aim),
-        faces: heldFaces(spec, item, mechanism), ...(strike.layout ? { layout: strike.layout } : {}), ...(network ? { policy: recoveryNetwork(network) } : {}) });
-    },
-  } satisfies ExecutorVariations<HeldStrikeConfig<K, S>>;
-  return {
-    role: "executor", requires: [SUPPORT_REFERENCE], label, icon: strike.icon, defaults: { kind } as HeldStrikeConfig<K, S>,
-    keys: { kind: true, variation: true, tuning: true }, tuning: strike.layout ? [...settings.keys, "network"] : settings.keys,
-    fields: [], slots: [],
-    ...varied({ skill: kind, label: named, variations, of: executorOf, fits: [(spec) => handConfigurationRefusal(spec, (spec.held ?? []).map((held) => held.segment), "grip"),
-      strikesWithOneOf("hand.left", "hand.right"), ...strike.fits, recordFault(named, deepFreeze(strike.bodies), settings.valid),
-      (spec, config) => config.tuning ? settings.channelFault(spec, config.tuning) : null] }),
-    faults: (config) => config.tuning === undefined || settings.validPart(config.tuning) ? [] : [`invalid ${named} tuning`],
-    reads: () => [strike.data], effectors: ["hand.left", "hand.right"], aims: true, meets: mechanism,
-    strikesWith: (spec, _config, effector) => heldFace(spec, effector, item, mechanism) !== null,
-    asSkill: { group: "Strikes", ends: ["standing"] },
+export function heldStrikePart<K extends string, S>(strike: HeldStrike<K, S>): ExecutorPart<StrikeConfig<K, S>> {
+  const { item, mechanism } = strike;
+  const make: StrikeMaker<K, S> = ({ body, guard, aim }, config, actions) => {
+    const spec = body.built.spec;
+    const records = recordsOf<S>(strike.data);
+    const network = strike.layout ? tunedNetwork(records[spec.model], config) : null;
+    return strike.executor({
+      body, guard, actions: actions.map((action) => action.name), settings: tunedSettings(records, spec, config), resolve: aimedPoint(aim),
+      faces: heldFaces(spec, item, mechanism),
+      ...(strike.layout ? { layout: strike.layout } : {}),
+      ...(network ? { policy: recoveryNetwork(network) } : {}),
+    });
   };
+  return strikeSkill({
+    kind: strike.kind,
+    label: strike.label,
+    icon: strike.icon,
+    variations: { [strike.variation]: { reads: [strike.data], bodies: deepFreeze(strike.bodies), make } },
+    settings: strike.settings,
+    steered: strike.layout !== null,
+    fits: [
+      (spec) => handConfigurationRefusal(spec, (spec.held ?? []).map((one) => one.segment), "grip"),
+      strikesWithOneOf("hand.left", "hand.right"),
+      ...strike.fits,
+    ],
+    effectors: ["hand.left", "hand.right"],
+    meets: mechanism,
+    strikesWith: (spec, _config, effector) => heldFace(spec, effector, item, mechanism) !== null,
+  });
 }

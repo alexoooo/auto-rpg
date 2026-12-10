@@ -24,7 +24,7 @@ export type SkillRecords<S> = Readonly<Record<string, SkillRecord<S>>>;
  * and, for a skill a network steers, the `network` played in place of its record's (an actor
  * trained and not yet written), never a setting.
  */
-interface Tuned<S> {
+export interface Tuned<S> {
   readonly tuning?: Partial<S> & { readonly network?: Network };
 }
 

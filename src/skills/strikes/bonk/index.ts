@@ -2,7 +2,8 @@ import meta from "../../../../assets/skills/strikes/bonk/swing.meta.json" with {
 import layoutFile from "../../../../assets/skills/strikes/bonk/swing.layout.json" with { type: "json" };
 import { checkedLayout, type SteerLayout } from "../shared/steer.ts";
 import { deepFreeze } from "../../../core/state.ts";
-import { heldStrikePart, type HeldStrikeConfig, type HeldStrikeRecord } from "../shared/held-strike.ts";
+import { heldStrikePart, type HeldStrikeRecord } from "../shared/held-strike.ts";
+import type { StrikeConfig } from "../shared/strike-skill.ts";
 import { SWING_SETTINGS, swingStrike, type Swing } from "../shared/swing.ts";
 
 declare module "../../../core/data/store.ts" {
@@ -28,6 +29,6 @@ export const BONK_PART = heldStrikePart({
 
 declare module "../../config.ts" {
   interface ExecutorConfigs {
-    readonly "bonk": HeldStrikeConfig<"bonk", Swing>;
+    readonly "bonk": StrikeConfig<"bonk", Swing>;
   }
 }
