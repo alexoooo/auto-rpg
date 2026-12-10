@@ -791,12 +791,23 @@ taken is proved by the hub's route H.3: kept rows played again, no digest moved.
   panels. `skill-task.ts` has what the hub says of a change and a task's state and step. Each
   is a run of the old file's lines, unchanged but for `Said`, which moved to the facts that
   hold it. `skill-task.ts` imports nothing of `ratings.ts`, nor it of `skill-task.ts`.
-- [ ] **7.2 The Arena page is named functions over a page**, as the Crypt's is
+- [x] **7.2 The Arena page is named functions over a page**, as the Crypt's is
   (`src/app/browser/dungeon/main.ts`, `DungeonPage`): `bootArena`
   (`src/app/browser/arena/main.ts`) is one function of 840 lines. Before the first edit, what
   the page does is written as a list in `.tmp/cleanup/` (each control, each panel, the mind
   editor, a link opened, a fight recorded and played back) and walked headless before and
   after.
+
+  *Landed.* The page is a class, `ArenaPage`, whose state is its fields and whose functions are
+  its methods, the longest about sixty lines. Four parts left it for modules beside it: a
+  side's setup (`SideSetup`, `side-setup.ts`: the eleven tables by side are one object a
+  side), the level shown (`LevelView`), the bodies drawn (`BoutCast`) and the HUD (`BoutHud`,
+  `HudColumn`). What the page makes is named: `Contender`, `Arena`, `ArenaWorld`,
+  `MindInspector`, `TrialOverlay`. The walk is thirty stops (each picker, the mind edited,
+  the level, each view, leading either side, pause, the verdict, the three replays, a link
+  opened, a reel's trial to its end and left). Walked twice before, it differed from itself
+  in seven leaves, all timing; walked after, it is the second walk to the leaf. Not walked:
+  the pause on a choice, a pointer's order, and a reel's auto-play.
 - [x] **7.3 Rapier's cold code leaves the closure** (`src/core/physics/rapier.ts`): the save's
   checks and `canChangeShape` become modules beside it. The contact loop stays as it is.
 

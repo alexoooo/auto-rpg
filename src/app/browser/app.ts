@@ -5,6 +5,7 @@ import "./ui/mind.css";
 import "./ui/attributes.css";
 import "./ui/skills.css";
 import { MENU_HREF, playHref, routeFor, type Route } from "../../game/route.ts";
+import type { Contenders } from "./arena/contenders.ts";
 import { need } from "./dom.ts";
 import { isolatePage } from "./isolate.ts";
 import { paintLoading, screenLifetime, screenTask, type NavigationOptions, type ScreenContext } from "./ui/screen.ts";
@@ -63,7 +64,7 @@ async function open(route: Route, context: ScreenContext): Promise<void> {
       document.title = "Arena · Auto-RPG";
       const { arenaContenders, opensArenaSetup } = await modules.arena();
       await mount(import("./arena/screen.html?raw"), context);
-      const prepare = async (entry: ReturnType<typeof arenaContenders> | null) => {
+      const prepare = async (entry: Contenders | null) => {
         const [world, { bootArena }] = await Promise.all([
           import("./worker/client.ts").then(({ arenaWorldWorker }) => arenaWorldWorker(context.signal)),
           import("./arena/main.ts"), loadFitData(),

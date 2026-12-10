@@ -13,9 +13,29 @@ import { ARENA_SIDES } from "./sides.ts";
 export const opensArenaSetup = (context: ScreenContext) =>
   !context.address.hash && !(context.autostart && context.address.searchParams.has(MATCHUP_PARAM));
 
+/** One side's card over the ring and its panel under it (`arenaContenders`). */
+export interface Contender {
+  /** The character picker. */
+  readonly select: HTMLSelectElement;
+  /** Where the card shows the character: its painted portrait, then its preview drawn over it. */
+  readonly portrait: HTMLElement;
+  /** The panel's part for the side's choices, and the row of its pickers in it. */
+  readonly choices: HTMLElement;
+  readonly picks: HTMLElement;
+  readonly card: HTMLButtonElement;
+  readonly panel: HTMLElement;
+  /** Shows the picked character's name and painted portrait on the card. */
+  paint(): void;
+  /** Whether a person has picked another character since the card was built. */
+  readonly changed: boolean;
+}
+
+/** The Arena's two contenders, by seat. */
+export type Contenders = Record<ArenaSeat, Contender>;
+
 /** The actual fighter controls, usable with painted art before the Arena's renderer or Mind data arrive. */
-export function arenaContenders(context: ScreenContext, matchup: Matchup = readMatchup(context.address.search)) {
-  const contenders = bySeat(side => {
+export function arenaContenders(context: ScreenContext, matchup: Matchup = readMatchup(context.address.search)): Contenders {
+  const contenders = bySeat((side): Contender => {
     const { label, colour } = ARENA_SIDES[side];
     const panel = document.createElement("section");
     panel.className = "contender"; panel.dataset.side = side; panel.id = `contender-${side}`;

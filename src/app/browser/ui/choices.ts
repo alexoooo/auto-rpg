@@ -26,7 +26,7 @@ function readinessText(readiness: Readiness): string {
 const NEARNESS: Readonly<Record<Readiness["kind"], number>> = { ready: 0, position: 1, waiting: 2, blocked: 3, beyond: 4 };
 
 /** What a person picking a choice orders: an attack on a foe, naming what the choice names of how. */
-type PickedStrike = StrikeChoice & { readonly foe: string };
+export type PickedStrike = StrikeChoice & { readonly foe: string };
 
 /** One skill at one target (a foe's region, or the body itself), with each limb it may use. */
 interface Group {

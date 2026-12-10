@@ -26,7 +26,8 @@ import "@babylonjs/core/Rendering/depthRendererSceneComponent.js";
 import "@babylonjs/core/PostProcesses/RenderPipeline/postProcessRenderPipelineManagerSceneComponent.js";
 import "@babylonjs/loaders/glTF/2.0/glTFLoader.js";
 
-interface Arena {
+/** The arena's scene as the page draws it (`buildArena`). */
+export interface Arena {
   scene: Scene;
   camera: FreeCamera;
   shadows: ShadowGenerator;

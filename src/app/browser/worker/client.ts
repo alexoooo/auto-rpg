@@ -86,8 +86,16 @@ export interface WorldLink<Card = unknown> {
 type WorldStart = Extract<ToWorker, { readonly kind: "team" | "duel" | "crypt" }>;
 const makeWorker = () => new Worker(new URL("./world.worker.ts", import.meta.url), { type: "module" });
 
+/** The worker that builds the Arena's worlds (`arenaWorldWorker`). */
+export interface ArenaWorld {
+  /** Builds the world `start` names, played as `playback` says; resolved once it is built. */
+  open<Card>(start: WorldStart, playback?: Playback): Promise<WorldLink<Card>>;
+  /** Asks the worker to load `keys` for `side` ahead of its bout: those it has not been asked for yet. */
+  warm(side: ArenaSeat, keys: readonly DataKey[]): void;
+}
+
 /** A screen owns the engine and data. Each world has its own port, so late frames belong only to that bout. */
-export function arenaWorldWorker(signal: AbortSignal) {
+export function arenaWorldWorker(signal: AbortSignal): ArenaWorld {
   signal.throwIfAborted();
   const prepared = new Map<ArenaSeat, Set<DataKey>>();
   const create = () => {

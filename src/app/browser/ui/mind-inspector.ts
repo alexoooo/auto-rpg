@@ -8,9 +8,16 @@ import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { mindEditor } from "./mind-editor.ts";
 import { actionReadout } from "./action-readout.ts";
 
+/** A mind as it runs, shown (`mindInspector`). */
+export interface MindInspector {
+  readonly element: HTMLElement;
+  /** Shows what the mind reports now. */
+  refresh(): void;
+}
+
 /** Live owners and configured component paths come from the runtime and its controller. */
 export function mindInspector(config: MindConfig, spec: BodySpec, inspected: () => Inspected | null,
-  staging: Staging = {}): { readonly element: HTMLElement; refresh(): void } {
+  staging: Staging = {}): MindInspector {
   const element = document.createElement("div"), live = document.createElement("dl");
   element.className = "mind-inspector"; live.className = "mind-live";
   const tree = mindEditor(config, { spec, ...staging, readOnly: true }), actions = actionReadout();

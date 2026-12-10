@@ -28,11 +28,18 @@ const MARK = Object.freeze({ contact: .05, aim: .04 });
 /** The rendering group the overlays are drawn in: after the scene's, over the bodies they run through. */
 const OVER = 1;
 
-/**
- * The overlays of a trial drawn on `scene`: `add` takes what its steps added (`trialTrace`),
- * `update` redraws it, `dispose` takes it all away.
- */
-export function trialOverlay(scene: Scene) {
+/** A trial's overlays, drawn (`trialOverlay`). */
+export interface TrialOverlay {
+  /** Takes what a trial's steps added (`trialTrace`). */
+  add(trace: TrialTrace): void;
+  /** Redraws what was added since the last. */
+  update(): void;
+  /** Takes it all away. */
+  dispose(): void;
+}
+
+/** The overlays of a trial drawn on `scene`. */
+export function trialOverlay(scene: Scene): TrialOverlay {
   // Over the bodies, clearing the depth they leave but not the stencil the sides' highlights draw by.
   scene.setRenderingAutoClearDepthStencil(OVER, true, true, false);
   const targetPath: Vector3[] = [], aims: Vector3[] = [], effectors = new Map<number, Vector3[]>();
