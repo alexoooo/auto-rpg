@@ -107,7 +107,9 @@ its kind or running those tools.
   held files, then check each package's version against `package-lock.json`. Or move the gutted
   `node_modules` into `.tmp/` (Windows renames a loaded binding) and run `npm ci`, which then
   installs the exact lockfile; the server runs on from the moved folder until it is restarted.
-  After a merge, `npm ci` is needed only where `package-lock.json` changed.
+  After a merge, `npm ci` is needed only where `package-lock.json` changed. Run it without
+  `--silent`: a failed one deletes `node_modules` first, and silent it says nothing, so every
+  measure and check after it fails to resolve a package.
 - **A worktree keeps what it played in its own `.cache/evaluations/`**, not the main checkout's,
   so deleting the tree deletes every row it played. Copy that folder (and the tree's `.tmp/`) under
   `research/runs/<task>/` first.
