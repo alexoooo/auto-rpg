@@ -37,11 +37,22 @@ export function puppetBody(spec: BodySpec, scene: Scene): Puppet {
     const { frame, initial, poses, bent, rigidAt } = segmentShapes(spec, segmentSpec);
     const node = new TransformNode(`${spec.model}.${segmentSpec.name}`, scene);
     node.position = Vector3.FromArray(frame.origin);
-    node.rotationQuaternion = Quaternion.RotationQuaternionFromAxis(Vector3.FromArray(frame.x), Vector3.FromArray(frame.y), Vector3.FromArray(frame.z));
+    node.rotationQuaternion = Quaternion.RotationQuaternionFromAxis(
+      Vector3.FromArray(frame.x),
+      Vector3.FromArray(frame.y),
+      Vector3.FromArray(frame.z),
+    );
     const configuration = poses ? { applied: initial!, requested: initial! } : undefined;
     const toes = bent ? { bend: 0 } : undefined;
-    segments.set(segmentSpec.name, { spec: segmentSpec, frame, node, attached: true, ...(configuration ? { configuration } : {}), ...(toes ? { toes } : {}),
-      get rigid() { return rigidAt(configuration?.applied, toes); } });
+    segments.set(segmentSpec.name, {
+      spec: segmentSpec,
+      frame,
+      node,
+      attached: true,
+      ...(configuration ? { configuration } : {}),
+      ...(toes ? { toes } : {}),
+      get rigid() { return rigidAt(configuration?.applied, toes); },
+    });
     // Segment configurations keyed as the built body's (`createConfigurations`).
     if (configuration) state[segmentSpec.name] = configuration;
   }

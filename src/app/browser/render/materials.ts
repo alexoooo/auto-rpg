@@ -80,7 +80,9 @@ function buildTexturedSurfaces(registry: RuntimeRegistry): Record<TexturedSurfac
         physicalSpans.set(consumer, row.metresPerRepeat);
       }
       if (surface.textures[channel]) throw new Error(`${consumer} has two ${channel} maps`);
-      if (channel === "normal" && (row.normalConvention !== "opengl" || !new Set<TangentBasis>(["babylon-lh", "gltf-rh-imported"]).has(row.tangentBasis as TangentBasis))) {
+      const tangentBasis = row.tangentBasis as TangentBasis;
+      if (channel === "normal"
+        && (row.normalConvention !== "opengl" || !new Set<TangentBasis>(["babylon-lh", "gltf-rh-imported"]).has(tangentBasis))) {
         throw new Error(`${row.name} has no supported normal convention and tangent basis`);
       }
       surface.textures[channel] = {

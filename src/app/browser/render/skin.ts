@@ -108,13 +108,19 @@ function trunkSegment(built: DrawnBody, point: Vector3): DrawnSegment {
   return best!;
 }
 
+/** What `dressBody` is given: the skin's `container`, loaded into `scene`, and how this body wears it. */
+interface HumanSkinOptions extends SkinOptions {
+  readonly container: AssetContainer;
+  readonly scene: Scene;
+}
+
 /**
  * Dress `built` in its model's skin from `container`, which `loadSkin` loaded into `scene`, wearing
  * `clothing`; no Character Lab weapon is ever shown. `closure` says, each frame, how far each empty
  * hand is closed into a fist, 0 relaxed to 1 closed; a hand that holds something (`BodySpec.held`)
  * is closed on its haft.
  */
-export function dressBody(built: DrawnBody, { container, scene, clothing, closure }: { readonly container: AssetContainer; readonly scene: Scene } & SkinOptions): SkinView {
+export function dressBody(built: DrawnBody, { container, scene, clothing, closure }: HumanSkinOptions): SkinView {
   const { model } = built.spec;
   if (!isHumanModel(model)) throw new Error(`a human's skin dresses a human, not ${model}`);
   const rig = RIGS[model];
@@ -152,7 +158,11 @@ export function dressBody(built: DrawnBody, { container, scene, clothing, closur
     const hand = nodes.find((node) => nameOf(node) === `hand_${side}`)!;
     const bones = new Map<string, RestBone>();
     for (const node of hand.getDescendants(false) as TransformNode[]) {
-      bones.set(nameOf(node), { parent: nameOf(node.parent as TransformNode), rotation: node.rotationQuaternion!.clone(), position: node.position.clone() });
+      bones.set(nameOf(node), {
+        parent: nameOf(node.parent as TransformNode),
+        rotation: node.rotationQuaternion!.clone(),
+        position: node.position.clone(),
+      });
     }
     const closed = holding[side === "r" ? "right" : "left"] ? CLUB_GRIP[model] : FIST[model];
     for (const [name, turn] of fistTurns(bones, side, closed)) fist.set(name, turn);
@@ -217,7 +227,8 @@ export function dressBody(built: DrawnBody, { container, scene, clothing, closur
     for (const row of rows) {
       if (row.finger) {
         const { hand, scaling, rotation, position, open, fist, grip } = row.finger;
-        Quaternion.SlerpToRef(open, built.configurations.state[`hand.${hand}`]?.applied === HAND_CONFIGURATION.grip ? grip : fist, shut[hand], turn);
+        const closed = built.configurations.state[`hand.${hand}`]?.applied === HAND_CONFIGURATION.grip ? grip : fist;
+        Quaternion.SlerpToRef(open, closed, shut[hand], turn);
         rotation.multiplyToRef(turn, curled);
         Matrix.ComposeToRef(scaling, curled, position, row.held);
       }

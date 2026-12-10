@@ -29,7 +29,12 @@ interface RobotPart {
   plate(finish: Finish, w: number, h: number, d: number, at: Vector3, taper?: number, bevel?: number): void;
   bearing(at: Vector3, radius: number, width: number, axis?: "x" | "y" | "z", finish?: Finish): void;
   orb(finish: Finish, size: Vector3, at: Vector3): void;
-  profile(finish: Finish, rings: readonly (readonly [y: number, width: number, depth: number, z?: number])[], at: Vector3, rotation?: Quaternion): void;
+  profile(
+    finish: Finish,
+    rings: readonly (readonly [y: number, width: number, depth: number, z?: number])[],
+    at: Vector3,
+    rotation?: Quaternion,
+  ): void;
   pipe(finish: Finish, points: readonly Vector3[], radius: number): void;
 }
 

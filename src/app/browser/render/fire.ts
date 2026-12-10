@@ -96,8 +96,13 @@ export function flames(scene: Scene) {
     if (width > 0 && height > 0 && (width !== size.width || height !== size.height)) depthMap.resize({ width, height });
   });
   const material = new ShaderMaterial("volume.fire", scene, VOLUME_FIRE, {
-    attributes: ["position"], uniforms: ["worldViewProjection", "rayDirection", "eyePosition", "orthographic", "time", "phase", "fade", "tint", "screenSize", "depthValues"],
-    samplers: ["sceneDepth"], defines: depth.isPacked ? ["#define PACKED_DEPTH"] : [], needAlphaBlending: true,
+    attributes: ["position"],
+    uniforms: [
+      "worldViewProjection", "rayDirection", "eyePosition", "orthographic", "time", "phase", "fade", "tint", "screenSize", "depthValues",
+    ],
+    samplers: ["sceneDepth"],
+    defines: depth.isPacked ? ["#define PACKED_DEPTH"] : [],
+    needAlphaBlending: true,
   });
   material.setTexture("sceneDepth", depthMap);
   material.disableDepthWrite = true;

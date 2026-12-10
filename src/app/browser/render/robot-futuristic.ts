@@ -36,7 +36,9 @@ export const futuristicRobot: RobotDesign = {
           c.add(new Vector3(w * .34, -h * .20, z))], w * .019);
         pipe("light", [c.add(new Vector3(-w * .21, -h * .05, front * d * .50)), c.add(new Vector3(0, h * .17, front * d * .511)),
           c.add(new Vector3(w * .21, -h * .05, front * d * .50))], w * .009);
-        for (const side of [-1, 1]) orb("edge", new Vector3(w * .16, h * .60, d * .17), c.add(new Vector3(side * w * .28, 0, -front * d * .43)));
+        for (const side of [-1, 1]) {
+          orb("edge", new Vector3(w * .16, h * .60, d * .17), c.add(new Vector3(side * w * .28, 0, -front * d * .43)));
+        }
       } else if (name === "middleTrunk") {
         for (let row = 0; row < 3; row++) {
           const y = h * (row - 1) * .28;

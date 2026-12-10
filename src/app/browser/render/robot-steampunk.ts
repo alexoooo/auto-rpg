@@ -44,7 +44,8 @@ export const steampunkRobot: RobotDesign = {
         pipe("light", [face.add(new Vector3(-h * .07, h * .09, 0)), face.add(new Vector3(h * .09, -h * .09, 0))], h * .015);
         for (let i = 0; i < 8; i++) {
           const angle = i * Math.PI / 4;
-          bearing(gauge.add(new Vector3(Math.cos(angle) * h * .23, Math.sin(angle) * h * .23, front * d * .06)), h * .017, d * .025, "z", "frame");
+          const at = gauge.add(new Vector3(Math.cos(angle) * h * .23, Math.sin(angle) * h * .23, front * d * .06));
+          bearing(at, h * .017, d * .025, "z", "frame");
         }
         for (const side of [-1, 1]) pipe("edge", [c.add(new Vector3(side * w * .30, -h * .44, front * d * .28)),
           c.add(new Vector3(side * w * .42, -h * .18, front * d * .34)),
@@ -89,8 +90,14 @@ export const steampunkRobot: RobotDesign = {
         [length * .67, r * 1.56, r * 1.56], [length * .78, r * 1.10, r * 1.10]], Vector3.Zero());
       for (const y of [.25, .65]) bearing(new Vector3(0, length * y, 0), r * .88, length * .075, "y");
       for (const side of [-1, 1]) {
-        pipe("frame", [new Vector3(side * r * .78, length * .22, front * r * .30), new Vector3(side * r * .78, length * .80, front * r * .30)], r * .16);
-        pipe("edge", [new Vector3(side * r * .78, length * .51, front * r * .30), new Vector3(side * r * .78, length * .89, front * r * .30)], r * .085);
+        pipe("frame", [
+          new Vector3(side * r * .78, length * .22, front * r * .30),
+          new Vector3(side * r * .78, length * .80, front * r * .30),
+        ], r * .16);
+        pipe("edge", [
+          new Vector3(side * r * .78, length * .51, front * r * .30),
+          new Vector3(side * r * .78, length * .89, front * r * .30),
+        ], r * .085);
         for (const y of [.25, .65]) bearing(new Vector3(side * r * .82, length * y, 0), r * .09, r * .17);
       }
     }

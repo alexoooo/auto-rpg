@@ -3,7 +3,9 @@ import type { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { Puppet } from "./puppet.ts";
 import type { ViewSettings } from "../../../game/appearance/view.ts";
-import { CHASE_BETA, followCameraAngles, ISO_ALPHA, ISO_BETA, orthoExtents, SIDE_BETA, sideFrame, VIEW_CAMERA, type CameraFacing, type CameraSpan } from "./camera-math.ts";
+import {
+  CHASE_BETA, followCameraAngles, ISO_ALPHA, ISO_BETA, orthoExtents, SIDE_BETA, sideFrame, VIEW_CAMERA, type CameraFacing, type CameraSpan,
+} from "./camera-math.ts";
 
 /** Orbit angles, distance and pointer sensitivity, set by eye. Distances scale with the opening frame. */
 const ORBIT = Object.freeze({ azimuth: 0, pitch: .32, distance: 7, nearest: 2.5, farthest: 16,
@@ -16,8 +18,15 @@ export interface CameraSubject extends CameraFacing {
 /** A puppet's root pose, relative to the body's authored forward direction, for a following camera. */
 export function cameraSubject(puppet: Puppet, position: Vector3): CameraSubject {
   const root = [...puppet.segments.values()].find(segment => !puppet.spec.joints.some(joint => joint.child === segment.spec.name))!;
-  return { position, get rotation() { return root.node.rotationQuaternion!; },
-    rest: Quaternion.RotationQuaternionFromAxis(Vector3.FromArray(root.frame.x), Vector3.FromArray(root.frame.y), Vector3.FromArray(root.frame.z)) };
+  return {
+    position,
+    get rotation() { return root.node.rotationQuaternion!; },
+    rest: Quaternion.RotationQuaternionFromAxis(
+      Vector3.FromArray(root.frame.x),
+      Vector3.FromArray(root.frame.y),
+      Vector3.FromArray(root.frame.z),
+    ),
+  };
 }
 
 /** Where an orbit camera stands, looking along `azimuth` from `distance` away. */

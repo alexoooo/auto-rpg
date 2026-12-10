@@ -7,5 +7,6 @@ export const valueNoise = (name: string, weights: readonly [number, number]): st
 float ${name}Hash(vec2 p) { return fract(sin(dot(p, vec2(${weights[0]}, ${weights[1]}))) * 43758.5453); }
 float ${name}Noise(vec2 p) {
   vec2 i = floor(p), u = fract(p); u = u * u * (3.0 - 2.0 * u);
-  return mix(mix(${name}Hash(i), ${name}Hash(i + vec2(1.0, 0.0)), u.x), mix(${name}Hash(i + vec2(0.0, 1.0)), ${name}Hash(i + vec2(1.0, 1.0)), u.x), u.y);
+  return mix(mix(${name}Hash(i), ${name}Hash(i + vec2(1.0, 0.0)), u.x),
+    mix(${name}Hash(i + vec2(0.0, 1.0)), ${name}Hash(i + vec2(1.0, 1.0)), u.x), u.y);
 }`;

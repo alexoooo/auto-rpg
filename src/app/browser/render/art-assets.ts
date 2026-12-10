@@ -27,7 +27,8 @@ async function manifest(): Promise<ArtManifest> {
     if (!response.ok) throw new Error(`Art manifest could not load (${response.status})`);
     const value = await response.json() as ArtManifest;
     const { meshopt, ...ktx } = value.decoders;
-    Object.assign(KhronosTextureContainer2.URLConfig, Object.fromEntries(Object.entries(ktx).map(([key, uri]) => [key, publicAssetUrl(`/assets/generated/${uri}`)])));
+    const decoders = Object.fromEntries(Object.entries(ktx).map(([key, uri]) => [key, publicAssetUrl(`/assets/generated/${uri}`)]));
+    Object.assign(KhronosTextureContainer2.URLConfig, decoders);
     MeshoptCompression.Configuration.decoder.url = publicAssetUrl(`/assets/generated/${meshopt}`);
     return value;
   }).catch(error => {

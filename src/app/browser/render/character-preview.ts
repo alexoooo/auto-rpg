@@ -63,15 +63,19 @@ function relaxPortrait(body: Puppet): void {
   }
 }
 
+/** A lineup of characters drawn on a canvas (`showHeroLineup`). */
+interface HeroLineup {
+  /** Draws `character` in the column `index`, in `appearance`. */
+  setCharacter(index: number, character: CharacterConfig, appearance?: Appearance): Promise<void>;
+}
+
 /** The game's skins on bodies drawn from their specs (`puppetBody`). Each column has its own camera, so resizing
  * keeps the characters centred. This scene draws on load, selection and resize, with no animation loop.
  * Its lighting (a warm ivory key, a crimson rim), framing and plinth sizes are set by eye.
  * `shapes` is told when a character's skin did not load and it is drawn as its shapes (`dresserFor`). */
 async function showHeroLineup(canvas: HTMLCanvasElement,
   characters: readonly CharacterConfig[], signal: AbortSignal, appearances: readonly Appearance[] = [],
-  shapes?: (error: unknown) => void): Promise<{
-    setCharacter(index: number, character: CharacterConfig, appearance?: Appearance): Promise<void>;
-  }> {
+  shapes?: (error: unknown) => void): Promise<HeroLineup> {
   signal.throwIfAborted();
   const engine = new Engine(canvas, true, { alpha: true, preserveDrawingBuffer: true });
   engine.setHardwareScalingLevel(canvasScaling());
@@ -153,7 +157,8 @@ async function showHeroLineup(canvas: HTMLCanvasElement,
       const tall = body.spec.stature.value > length;
       if (tall) relaxPortrait(body);
       for (const segment of body.segments.values()) segment.node.position.x += index * 4;
-      const scale = Math.max(resolved.config.attributes.size, resolved.config.attributes.size * Math.sqrt(resolved.config.attributes.weight));
+      const attributes = resolved.config.attributes;
+      const scale = Math.max(attributes.size, attributes.size * Math.sqrt(attributes.weight));
       framing[index] = { halfHeight: (tall ? 1.12 : .4) * scale, halfWidth: tall ? .62 * scale : Math.max(.7 * scale, length / 2) };
       const camera = cameras[index]!;
       const x = index * 4;
@@ -210,7 +215,7 @@ export function contenderPortrait(element: HTMLElement, signal: AbortSignal, sha
   const canvas = document.createElement("canvas");
   canvas.className = "contender-preview";
   element.append(canvas);
-  let lineup: ReturnType<typeof showHeroLineup> | undefined;
+  let lineup: Promise<HeroLineup> | undefined;
   let request = 0;
   let last = "";
   return async (name: string, character: CharacterConfig, appearance: Appearance) => {

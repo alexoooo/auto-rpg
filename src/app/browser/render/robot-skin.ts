@@ -30,7 +30,11 @@ import { futuristicRobot } from "./robot-futuristic.ts";
 import type { Side } from "../../../core/bodies/bilateral.ts";
 
 type Robot = Exclude<Appearance, "default">;
-const DESIGNS: Readonly<Record<Robot, RobotDesign>> = { industrial: industrialRobot, steampunk: steampunkRobot, futuristic: futuristicRobot };
+const DESIGNS: Readonly<Record<Robot, RobotDesign>> = {
+  industrial: industrialRobot,
+  steampunk: steampunkRobot,
+  futuristic: futuristicRobot,
+};
 
 /** Rigid shells ride the simulated segments; only cosmetic finger articulation needs a render callback. */
 export function dressRobot(built: DrawnBody, scene: Scene, appearance: Robot, options: SkinOptions): SkinView {

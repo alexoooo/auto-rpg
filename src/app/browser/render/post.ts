@@ -18,9 +18,21 @@ export interface Grade {
 }
 
 /** The game's grade. */
-export const GRADE: Grade = Object.freeze({ contrast: 1.12, exposure: 1.15, vignetteWeight: 1.35, bloomThreshold: 1.1, bloomWeight: .16 });
+export const GRADE: Grade = Object.freeze({
+  contrast: 1.12,
+  exposure: 1.15,
+  vignetteWeight: 1.35,
+  bloomThreshold: 1.1,
+  bloomWeight: .16,
+});
 /** The crypt's: warm torch cores bloom against cool stone without darkening the room's edges heavily. */
-export const CRYPT_GRADE: Grade = Object.freeze({ contrast: 1.18, exposure: 1.28, vignetteWeight: 0.85, bloomThreshold: 0.95, bloomWeight: .22 });
+export const CRYPT_GRADE: Grade = Object.freeze({
+  contrast: 1.18,
+  exposure: 1.28,
+  vignetteWeight: 0.85,
+  bloomThreshold: 0.95,
+  bloomWeight: .22,
+});
 
 /**
  * Anti-aliasing, ACES tone mapping, vignette and bloom, in `grade`.

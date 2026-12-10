@@ -33,14 +33,19 @@ export function skinApart(mesh: Mesh, body: DrawnBody, segmentOf: readonly (stri
   let authored: Authored | null = null;
 
   const author = (): Authored => {
-    if (mesh.subMeshes.length !== 1 || mesh.morphTargetManager) throw new Error(`${mesh.name} cannot be drawn apart: it has ${mesh.subMeshes.length} submeshes${mesh.morphTargetManager ? " and morph targets" : ""}`);
+    if (mesh.subMeshes.length !== 1 || mesh.morphTargetManager) {
+      const morphs = mesh.morphTargetManager ? " and morph targets" : "";
+      throw new Error(`${mesh.name} cannot be drawn apart: it has ${mesh.subMeshes.length} submeshes${morphs}`);
+    }
     mesh.makeGeometryUnique();
     const count = mesh.getTotalVertices();
     const kinds = new Map(mesh.getVerticesDataKinds().map((kind) => {
       const values = Float32Array.from(mesh.getVerticesData(kind, true, true)!);
       return [kind, { values, stride: values.length / count }] as const;
     }));
-    for (const [bones] of INFLUENCES) if (kinds.has(bones) && kinds.get(bones)!.stride !== 4) throw new Error(`${mesh.name}'s ${bones} are packed, not four to a vertex`);
+    for (const [bones] of INFLUENCES) {
+      if (kinds.has(bones) && kinds.get(bones)!.stride !== 4) throw new Error(`${mesh.name}'s ${bones} are packed, not four to a vertex`);
+    }
     return { count, indices: Uint32Array.from(mesh.getIndices(true, true)!), kinds };
   };
 
@@ -67,7 +72,9 @@ export function skinApart(mesh: Mesh, body: DrawnBody, segmentOf: readonly (stri
       .map(([bones, weights]) => [kinds.get(bones)!.values, kinds.get(weights)!.values] as const);
     // Each vertex's weight on each piece.
     const share = new Float64Array(count * P);
-    for (const [bones, weights] of influences) for (let k = 0; k < bones.length; k++) share[(k >> 2) * P + bonePiece[bones[k]!]!]! += weights[k]!;
+    for (const [bones, weights] of influences) {
+      for (let k = 0; k < bones.length; k++) share[(k >> 2) * P + bonePiece[bones[k]!]!]! += weights[k]!;
+    }
     // Each triangle to the piece carrying most of it, the body first among equals; a vertex is copied for each piece past its first.
     const claimed = new Int32Array(count).fill(-1);
     const copies = new Map<number, number>();
@@ -109,7 +116,8 @@ export function skinApart(mesh: Mesh, body: DrawnBody, segmentOf: readonly (stri
       drawn.set(kind, out);
     }
     // Each vertex weighted on its piece's bones alone.
-    const kept = INFLUENCES.filter(([bones, weights]) => drawn.has(bones) && drawn.has(weights)).map(([bones, weights]) => [drawn.get(bones)!, drawn.get(weights)!] as const);
+    const kept = INFLUENCES.filter(([bones, weights]) => drawn.has(bones) && drawn.has(weights))
+      .map(([bones, weights]) => [drawn.get(bones)!, drawn.get(weights)!] as const);
     for (let v = 0; v < total; v++) {
       const piece = v < count ? claimed[v]! : copyPiece[v - count]!;
       if (piece < 0) continue;

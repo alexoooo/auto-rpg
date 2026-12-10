@@ -33,7 +33,9 @@ function shapeMesh(name: string, frame: SegmentFrame, shape: ShapeSpec, scene: S
         return mesh;
       }
       const mesh = MeshBuilder.CreateCapsule(name, { radius: r, height: length(span) + 2 * r, tessellation: 16, subdivisions: 1 }, scene);
-      mesh.position = Vector3.FromArray(localPoint(frame, shape.from.value)).add(Vector3.FromArray(localPoint(frame, shape.to.value))).scaleInPlace(0.5);
+      const from = Vector3.FromArray(localPoint(frame, shape.from.value));
+      const to = Vector3.FromArray(localPoint(frame, shape.to.value));
+      mesh.position = from.add(to).scaleInPlace(0.5);
       // The capsule is built along its y; turn y onto the span, in the segment's coordinates.
       const along = normalize(localDirection(frame, span));
       const axis = Vector3.Cross(Vector3.Up(), new Vector3(...along));

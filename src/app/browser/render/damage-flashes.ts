@@ -66,8 +66,24 @@ function markerMaterial(name: string, texture: DynamicTexture, scene: Scene): Sh
   return material;
 }
 
+/** One readable HP total for repeated wounds at a contact (`damageNumber`). */
+interface DamageNumber {
+  readonly mesh: Mesh;
+  /** Writes `damage` on it. */
+  show(damage: number): void;
+  dispose(): void;
+}
+
+/** A contact's flash: its mesh, its number where it shows one, the damage it has taken and when it was last hit. */
+interface Flash {
+  mesh: Mesh;
+  number: DamageNumber | null;
+  damage: number;
+  time: number;
+}
+
 /** One readable HP total for repeated wounds at a contact. */
-function damageNumber(scene: Scene) {
+function damageNumber(scene: Scene): DamageNumber {
   const canvas = document.createElement("canvas");
   canvas.width = 256;
   canvas.height = 96;
@@ -150,9 +166,7 @@ export function damageFlashes(scene: Scene) {
   sparkTexture.update();
   const sparkMaterial = markerMaterial("damage spark", sparkTexture, scene);
   const cameraPoint = new Vector3();
-  const state = { pending: [] as DamageCue[], flashes: new Map<string, {
-    mesh: Mesh; number: ReturnType<typeof damageNumber> | null; damage: number; time: number;
-  }>() };
+  const state = { pending: [] as DamageCue[], flashes: new Map<string, Flash>() };
   const clear = () => {
     state.pending.length = 0;
     for (const { mesh, number } of state.flashes.values()) {
@@ -206,7 +220,8 @@ export function damageFlashes(scene: Scene) {
         const light = damage < NUMBER_MINIMUM;
         const seconds = light ? SPARK_SECONDS : SECONDS;
         mesh.setEnabled(elapsed < seconds);
-        mesh.visibility = Math.max(0, light ? SPARK_OPACITY * (1 - Math.max(0, elapsed - SPARK_HOLD) / (seconds - SPARK_HOLD)) : 1 - elapsed / seconds);
+        const opacity = light ? SPARK_OPACITY * (1 - Math.max(0, elapsed - SPARK_HOLD) / (seconds - SPARK_HOLD)) : 1 - elapsed / seconds;
+        mesh.visibility = Math.max(0, opacity);
         if (camera) Vector3.TransformCoordinatesToRef(mesh.position, camera.getViewMatrix(), cameraPoint);
         const depth = camera?.mode === Camera.PERSPECTIVE_CAMERA ? Math.abs(cameraPoint.z) : 1;
         const minimum = pixelsAtUnitDepth > 0 ? MIN_DIAMETER_PIXELS * depth / (DIAMETER * pixelsAtUnitDepth) : 0;
