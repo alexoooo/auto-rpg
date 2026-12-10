@@ -10,7 +10,8 @@ import { attachment } from "../../core/bodies/read-body.ts";
 
 import type { Vec3 } from "../../core/quantity.ts";
 import type { GameContext } from "../../game/arena/context.ts";
-import { SIDES, type Duel, type DuelRecipe, type OrdersEntry, type Verdict } from "../../game/arena/duel.ts";
+import { SIDES, type Duel, type DuelRecipe, type OrdersEntry } from "../../game/arena/duel.ts";
+import type { Verdict } from "../../game/arena/fight.ts";
 import { arenaPlayback } from "../../game/arena/playback.ts";
 import { teamOfOne, type TeamOfOne } from "../../game/arena/team.ts";
 import { aimPoint, rayTarget } from "../../game/arena/orders-input.ts";

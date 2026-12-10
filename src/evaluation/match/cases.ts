@@ -2,7 +2,7 @@
  * **The standard match's cases**: two minds over one fixed set of arena bouts, each mind on each
  * side. Bouts are the same to the bit on every machine (`src/core/math/real.ts`).
  */
-import { CAP_SECONDS } from "../../game/arena/duel.ts";
+import { CAP_SECONDS } from "../../game/arena/fight.ts";
 import type { ArenaLevel } from "../../game/arena/levels.ts";
 import { loadoutKey, type Loadout } from "../../core/bodies/items/held.ts";
 import { REPRESENTATIVE } from "../loadouts.ts";

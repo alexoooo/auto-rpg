@@ -1,5 +1,6 @@
 import { levelsOf } from "../levels.ts";
-import { SIDES, type Duel, type Verdict } from "./duel.ts";
+import { SIDES, type Duel } from "./duel.ts";
+import type { Verdict } from "./fight.ts";
 
 /** Seconds of physical aftermath shown before the Arena holds its final view. */
 const AFTERMATH_SECONDS = 3;

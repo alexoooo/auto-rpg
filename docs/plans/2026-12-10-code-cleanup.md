@@ -673,7 +673,7 @@ this stage does not merge them. It takes out what is copied and makes each one r
 
 ## 5. Fights
 
-- [ ] **5.1 One fight under `Duel` and `TeamBout`** (`src/game/arena/duel.ts`, `team-bout.ts`).
+- [x] **5.1 One fight under `Duel` and `TeamBout`** (`src/game/arena/duel.ts`, `team-bout.ts`).
   The end rules' set-up, `lifeOf`, who is out and why, the verdict and the contact labels are
   written in both. *First, in a commit of its own*: a crowd fight, and a duel recorded and
   played back from its tape, join the fingerprint's cases; it plays neither today. Then a
@@ -681,6 +681,13 @@ this stage does not merge them. It takes out what is copied and makes each one r
   member's id by its caller and owns neither the seeds nor the layout of the saved state: a
   duel seeds by `side` and a crowd by `left-0`, a duel counts `downFor` and a crowd does not,
   and a duel's state names its save's parts. Those stay where they are.
+  *Landed.* `Fight` is in `src/game/arena/fight.ts`, with `CAP_SECONDS` and `Verdict`, which
+  left `duel.ts`; `DuelEnding` is `FightEnding` there. The fight's memory is the first three
+  slots of its bout's state (`start`, `startStep`, `verdict`), and the bout lays out the rest
+  after them (`Fight.stateWith`), so no saved path and no key's place moved. The fight adds no
+  hook to the world: its bout judges it after each step, as it did itself. `TeamBout`'s `Member`
+  is `FightMember`, and its `sideLife`, which nothing read, is the fight's own. The fingerprint's
+  duel from its tape is also played back from its order sheets.
 - [ ] **5.2 A fall's bed returns one thing** (`src/evaluation/fall.ts`). Its two beds return
   `actor: Actor | null; combatant: Combatant | null`; they return a union by kind. The other
   ways a body gets its mind stay as they are: the Lab's actor (`src/game/lab/actor.ts`) has no

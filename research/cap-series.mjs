@@ -10,7 +10,7 @@
  * shorter cap's lies below; otherwise the rows are not yet enough.
  */
 import { readFileSync } from "node:fs";
-import { CAP_SECONDS } from "../src/game/arena/duel.ts";
+import { CAP_SECONDS } from "../src/game/arena/fight.ts";
 import { SERIES_SECONDS } from "../src/evaluation/contest.ts";
 import { recordingKey } from "../src/core/world/recording.ts";
 import { wilson } from "../src/evaluation/stats.ts";

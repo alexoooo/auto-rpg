@@ -14,7 +14,8 @@
  * The subject's character (its preset's, `Subject.character`) is its body's in every one. Each
  * reading carries its competence (`part`), and a fight's is the subject's own side's.
  */
-import { CAP_SECONDS, SIDES } from "../../game/arena/duel.ts";
+import { SIDES } from "../../game/arena/duel.ts";
+import { CAP_SECONDS } from "../../game/arena/fight.ts";
 import { loadoutKey, type Loadout } from "../../core/bodies/items/held.ts";
 import { REPRESENTATIVE } from "../loadouts.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";

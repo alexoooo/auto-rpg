@@ -2,7 +2,8 @@ import { physicalReading } from "../../control/observation.ts";
 import { attachment } from "../../core/bodies/read-body.ts";
 import type { EngineName } from "../../core/physics/engines.ts";
 import type { GameContext } from "../../game/arena/context.ts";
-import { SIDES, type Verdict } from "../../game/arena/duel.ts";
+import { SIDES } from "../../game/arena/duel.ts";
+import type { Verdict } from "../../game/arena/fight.ts";
 import type { TeamRecipe } from "../../game/arena/team-bout.ts";
 
 import { createBout } from "../../evaluation/bout.ts";

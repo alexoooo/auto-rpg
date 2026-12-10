@@ -360,8 +360,10 @@ A bout (`Duel`, `src/game/arena/duel.ts`) is built from a recipe (`DuelRecipe`),
 minds, loadouts, seed, end rules and the rest. A bout is deterministic: a recipe plays the same to
 the bit in Node and in the page (`buildBout`, `src/evaluation/bout.ts`).
 
-- **Verdict**: a side is out by the first end rule that puts it out (`END_RULES`, the game's
-  `GAME_ENDS`). Both on one step is a draw; at the cap the fuller life wins.
+- **Verdict** (`Fight`, `src/game/arena/fight.ts`, which a duel and a team bout, `TeamBout`, each
+  have): a body is out by the first end rule that puts it out (`END_RULES`, the game's
+  `GAME_ENDS`), and a side is beaten when every body of it is out. Both on one step is a draw; at
+  the cap the side with more life wins.
 - **Tape** (`Duel.tape`): every order with its step; recipe and tape are the whole bout
   (`Duel.play`). **Order sheets** (`SheetLog`) replay a bout with no mind (`replayedBody`).
 - **Save** (`Duel.save`, `Duel.load`) loads into a bout of the same recipe less its minds and the

@@ -50,8 +50,22 @@ export const GAME_ENDS: readonly EndRuleConfig[] = deepFreeze([{ kind: "damage" 
  * as a share (`EndRule.drained`), each rule under its defaults where its config names none.
  */
 export function drainOf(ends: readonly EndRuleConfig[]): (seconds: number) => number {
-  const rules = ends.map((config) => { const rule = endRuleOf(config); return [rule, { ...rule.defaults, ...config }] as const; });
-  return (seconds) => rules.reduce((sum, [rule, config]) => sum + (rule.drained?.(seconds, config) ?? 0), 0);
+  const rules = endRulesOf(ends);
+  return (seconds) => rules.reduce((sum, { rule, config }) => sum + (rule.drained?.(seconds, config) ?? 0), 0);
+}
+
+/** An end rule with the settings it runs under: the recipe's over the rule's defaults. */
+export interface ConfiguredEndRule {
+  readonly rule: EndRule;
+  readonly config: EndRuleConfig;
+}
+
+/** The end rules `ends` names, in its order, each with its settings (`ConfiguredEndRule`). */
+export function endRulesOf(ends: readonly EndRuleConfig[]): readonly ConfiguredEndRule[] {
+  return ends.map((config) => {
+    const rule = endRuleOf(config);
+    return { rule, config: { ...rule.defaults, ...config } };
+  });
 }
 
 /** The end rule of `config`'s kind; an error for a kind none is. */

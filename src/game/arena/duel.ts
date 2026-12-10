@@ -4,7 +4,6 @@ import type { CommanderConfig } from "../../minds/command/kind.ts";
 import type { MemberReport } from "../../minds/command/team.ts";
 import { teamOfOne, type TeamOfOne } from "./team.ts";
 import { solidSenses, type SolidSense } from "../../core/bodies/object-senses.ts";
-import type { ContactTarget } from "../../core/bodies/contact-identity.ts";
 import type { AssistCeiling } from "../../core/bodies/assist.ts";
 import { modelHolding, resolveCharacter, type BodyModel } from "../../core/bodies/models.ts";
 import { modelLoadout } from "../model-loadouts.ts";
@@ -12,14 +11,13 @@ import { FIGHT_ENTRY, type EntryRule } from "../../minds/catalog/catalog.ts";
 import type { GameContext } from "./context.ts";
 import type { AttributeOverrides } from "../../core/bodies/character-attributes.ts";
 import { EMPTY_LOADOUT, withLoadout, type Loadout } from "../../core/bodies/items/held.ts";
-import { combatantRecordingIdentity, enlist, type Combatant } from "../combatant.ts";
+import { combatantRecordingIdentity } from "../combatant.ts";
 import type { SheetLog } from "../../minds/seat/sheets.ts";
 import type { BodyMemory } from "../../minds/seat/physical-body.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
 import { isOrders, sameOrders, type Orders } from "../../minds/orders.ts";
 import { createSenses, type SensesHub } from "../../core/world/senses.ts";
 import { watchBlows, type BlowWatch, type LandedBlow } from "../../combat/blows.ts";
-import type { Pool } from "../../combat/pool.ts";
 import { seedOf } from "../../core/math/random.ts";
 import { phaseOf } from "../../minds/seat/host.ts";
 import { rulebook, type Rulebook, type RulebookOverride } from "../../combat/rulebook.ts";
@@ -31,7 +29,8 @@ import { loadWorld, type World } from "../../core/world/world.ts";
 import { sensedBounds } from "../../skills/locomotion/shared/navigation/sensed-bounds.ts";
 import { arenaSolids } from "./solids.ts";
 import { levelDefinition, levelSpawn, spawnClearanceFaults, type ArenaLevel } from "./levels.ts";
-import { endRuleOf, GAME_ENDS, type EndRule, type EndRuleConfig } from "./end-rule.ts";
+import type { EndRuleConfig } from "./end-rule.ts";
+import { CAP_SECONDS, Fight, type FightMember, type FightState, type Verdict } from "./fight.ts";
 import { shoveFaults, shoveOnCue, type Shove } from "./shove.ts";
 import { recordingIdentity, requireRecordingIdentity, type RecordingIdentity } from "../../core/world/recording.ts";
 import { type ArenaSeat as Side, otherSeat as otherSide, ARENA_SEATS as SIDES, bySeat } from "./seat.ts";
@@ -55,7 +54,8 @@ import { type ArenaSeat as Side, otherSeat as otherSide, ARENA_SEATS as SIDES, b
  *   `Duel.play` gives a tape again as the bout steps.
  * - **A side is out** by the recipe's end rules, the game's unless it names its own (`GAME_ENDS`:
  *   its pool ended, or its life drained, `DRAIN_END`); a side down stays in the fight while its
- *   mind tries to rise. The other side wins; both out on one step is a draw.
+ *   mind tries to rise. The other side wins; both out on one step is a draw. Its fight judges it
+ *   (`Fight`), as a team bout's does.
  * - **Its life** (`Duel.life`) is its bar less what the end rules have drained: what the page's
  *   bar, the senses and the verdict read.
  * - **At the cap** (`CAP_SECONDS`) the fuller life wins, and equal lives draw; under the game's
@@ -72,29 +72,10 @@ import { type ArenaSeat as Side, otherSeat as otherSide, ARENA_SEATS as SIDES, b
  * there, in this world or another, to go on as the saved bout went on.
  */
 
-/**
- * How long a bout runs before the bars decide it, s: at the cap the fuller life wins, which
- * decides only a recipe with end rules of its own, since the drain (`DRAIN_END`) has ended every
- * other by then.
- */
-export const CAP_SECONDS = 120;
-
 export { SIDES };
 
-/** How a bout ended: as the end rule that put the loser out names it (`EndRule.out`: `slain`, `fallen`), or `time`, the bars at the cap (`endingText`). */
-export type DuelEnding = string;
-
-export interface Verdict {
-  /** Null is a draw. */
-  readonly winner: Side | null;
-  readonly ending: DuelEnding;
-  /** The world's clock when it was decided, s. */
-  readonly time: number;
-}
-
-interface Duelist extends Combatant {
-  readonly side: Side;
-  readonly model: BodyModel;
+/** A side of a duel: its fight's member, and whether it stands. */
+interface Duelist extends FightMember {
   /** Its pool not ended and its body not down. */
   readonly standing: boolean;
 }
@@ -245,11 +226,8 @@ interface DuelSave {
  * **What a bout remembers**, and the root every module's memory hangs on: the world's, the senses',
  * the blow watch's, and each side's body's, mind's and pool's.
  */
-interface DuelState {
-  /** The world's clock and step when the bout began. */
-  readonly start: number;
-  readonly startStep: number;
-  verdict: Verdict | null;
+interface DuelState extends FightState {
+  /** How long each side has been down without a break, s, where the recipe gives a fallen side time to rise. */
   readonly recovery?: Record<Side, number>;
   /** What each side is ordered; null leaves it to itself. */
   readonly given: Record<Side, Orders | null>;
@@ -324,9 +302,8 @@ export class Duel {
   readonly duelists: Readonly<Record<Side, Duelist>>;
   /** Its memory, and every module's under it: what `save` copies and `load` fills. */
   readonly state: DuelState;
-  private readonly cap: number;
-  /** The recipe's end rules, each with its config, in order. */
-  private readonly ends: readonly (readonly [EndRule, EndRuleConfig])[];
+  /** What decides it: its sides' lives, who is out and the verdict. */
+  private readonly fight: Fight;
   private readonly senses: SensesHub;
   private readonly feeding: Hook;
   private readonly watch: BlowWatch;
@@ -364,7 +341,8 @@ export class Duel {
       return { position: given?.at ? [given.at[0], spawn.position[1], given.at[1]] as Vec3 : spawn.position, heading: given?.heading ?? spawn.heading };
     });
     if (spawns.left.position.every((v, k) => v === spawns.right.position[k])) throw new Error("the two start on one spot");
-    this.ends = (recipe.ends ?? GAME_ENDS).map((config) => { const rule = endRuleOf(config); return [rule, { ...rule.defaults, ...config }] as const; });
+    // A downed side remains in the fight while its recovery allowance lasts: the fight is told how long each has been down.
+    this.fight = new Fight(world, this.recipe, (member) => this.state.recovery?.[member.side] ?? 0);
     const solids = solidSenses(hooks.solids ?? arenaSolids(level));
     const effective = JSON.parse(recipeKey({ ...this.recipe, level, gap, capSeconds: recipe.capSeconds ?? CAP_SECONDS,
       seed: boutSeedOf(recipe), recoverySeconds: recipe.recoverySeconds === null ? null : recipe.recoverySeconds ?? 0,
@@ -380,7 +358,7 @@ export class Duel {
     const enlistments = SIDES.map(side => {
       const model = recipe[side], config = minds[side];
       const enlisting = { id: side, side, spec: duelSpec(recipe, side, characters[side]), at: spawns[side].position, heading: spawns[side].heading, rules: this.rules,
-        seed: seedOf(boutSeedOf(recipe), side), phase: phaseOf(SIDES.indexOf(side)), life: (pool: Pool) => this.lifeOf(pool),
+        seed: seedOf(boutSeedOf(recipe), side), phase: phaseOf(SIDES.indexOf(side)),
         ...(recipe.steadinessPercent ? { percent: recipe.steadinessPercent } : {}),
         ...((hooks.record || hooks.replay) ? { recording: { build: BUILD_IDENTITY, context: this.identity.configuration } } : {}),
       };
@@ -389,15 +367,10 @@ export class Duel {
     if (hooks.replay) for (const { side, enlisting } of enlistments) {
       requireRecordingIdentity(hooks.replay[side]?.identity, combatantRecordingIdentity(world, enlisting));
     }
-    const start = world.time, startStep = world.steps;
     const given: Record<Side, Orders | null> = { left: null, right: null };
-    this.cap = recipe.capSeconds ?? CAP_SECONDS;
-    // Each side senses when the clock gives the verdict at the latest: the cap, or a drain's end before it.
-    let ends = this.cap;
-    for (const [rule, config] of this.ends) ends = Math.min(ends, rule.drainedBy?.(config) ?? Infinity);
     const lifetime = constructionScope();
     try {
-    this.senses = lifetime.own(createSenses(world, { begins: start, ends: start + ends }));
+    this.senses = lifetime.own(createSenses(world, this.fight.span));
     // In the step's sensing phase, after the senses and before every mind: a taped order is given
     // before the step it names.
     this.feeding = lifetime.own(world.sense(() => {
@@ -407,26 +380,21 @@ export class Duel {
         this.order(side, orders);
       }
     }));
-    const contactLabels = new Map<number, ContactTarget>();
     const duelists = {} as Record<Side, Duelist>;
     for (const { side, model, config, enlisting } of enlistments) {
-      const { spec } = enlisting;
-      const combatant = enlist(world, {
-        ...enlisting, senses: this.senses, solids,
-        // A downed side remains in the fight while its recovery allowance lasts.
-        out: () => this.verdict !== null || this.eliminated(side),
+      const member = this.fight.enlist({
+        ...enlisting, model, senses: this.senses, solids,
         mind: config, catalog: GAME,
         ...(hooks.record ? { record: true } : {}), ...(hooks.replay ? { replay: hooks.replay[side] } : {}),
         name: `arena ${side}`,
-        contactIdentity: other => other ? contactLabels.get(other.id) ?? null : { kind: "world" },
         // Out of the fight it is left to itself, as a side nobody orders is.
         orders: (sensed) => sensed.out ? null : given[side],
       });
-      lifetime.own(combatant.built); lifetime.own(combatant.body);
-      for (const [segment, part] of combatant.built.segments) contactLabels.set(part.body.id, Object.freeze({ kind: "body", body: side, segment, guard: spec.marks.guards.includes(segment) }));
-      const { pool, body } = combatant;
+      lifetime.own(member.built);
+      lifetime.own(member.body);
+      const { pool, body } = member;
       duelists[side] = {
-        ...combatant, side, model,
+        ...member,
         get standing() { return pool.ending() === null && !body.down; },
       };
     }
@@ -445,14 +413,14 @@ export class Duel {
     // Each asked in the sensing phase after the tape's orders, as a page's team is.
     const led = SIDES.flatMap((side) => { const config = recipe.commanders?.[side]; return config ? [[side, lifetime.own(teamOfOne(this, side, config, context.commanders))] as const] : []; });
     this.teams = Object.fromEntries(led);
-    this.state = {
-      start, startStep, verdict: null, given, tape: [], queued: [],
+    this.state = this.fight.stateWith({
+      given, tape: [], queued: [],
       ...(recipe.recoverySeconds === null || (recipe.recoverySeconds ?? 0) > 0 ? { recovery: { left: 0, right: 0 } } : {}),
       world: world.state, senses: this.senses.state, watch: this.watch.state,
       left: sideState(duelists.left), right: sideState(duelists.right),
       ...(led.length ? { commanders: Object.fromEntries(led.map(([side, team]) => [side, team.state])) } : {}),
       ...(recipe.shove ? { shove: { at: null } } : {}),
-    };
+    });
     this.shapes = shapesOf(this.state);
     this.judging = lifetime.own(world.afterStep(() => this.judge()));
     this.shoving = lifetime.own(recipe.shove ? shoveOnCue(world, duelists[recipe.shove.side].built, recipe.shove, this.state.shove!, () => this.clock) : null);
@@ -461,7 +429,7 @@ export class Duel {
   }
 
   /** Null while the bout is on. */
-  get verdict(): Verdict | null { return this.state.verdict; }
+  get verdict(): Verdict | null { return this.fight.verdict; }
 
   /** Every blow and clash so far, in the order they landed. */
   get blows(): readonly LandedBlow[] { return this.watch.blows; }
@@ -476,10 +444,10 @@ export class Duel {
   get shoved(): number | null { return this.state.shove?.at ?? null; }
 
   /** Seconds since the bout began. */
-  get clock(): number { return this.world.time - this.state.start; }
+  get clock(): number { return this.fight.clock; }
 
   /** Steps the bout has taken. */
-  get steps(): number { return this.world.steps - this.state.startStep; }
+  get steps(): number { return this.fight.steps; }
 
   /** What the Commander the recipe names for `side` says of it (`Commander.report`); null where none leads it. */
   commanded(side: Side): MemberReport | null { return this.teams[side]?.commander.report(side) ?? null; }
@@ -542,52 +510,20 @@ export class Duel {
   }
 
   /** The side's life, a fraction of its full life: its bar less what the end rules have drained by now, never below none. */
-  life(side: Side): number { return this.lifeOf(this.duelists[side].pool); }
-
-  /** The life of a side of `pool`: what `life` reads, from the bout's first step, when its sides are not yet built. */
-  private lifeOf(pool: Pool): number {
-    // The state is made after the sides, whose senses read their life as they are carried: then nothing is drained.
-    const seconds = this.state ? (this.verdict?.time ?? this.clock) : 0;
-    let drained = 0;
-    for (const [rule, config] of this.ends) drained += rule.drained?.(seconds, config) ?? 0;
-    return Math.max(0, pool.bar() - drained);
-  }
+  life(side: Side): number { return this.fight.life(side); }
 
   /** Whether the side is out under this bout's end rules (`DuelRecipe.ends`). */
   eliminated(side: Side): boolean {
-    return this.outBy(side) !== null;
+    return this.fight.eliminated(side);
   }
 
-  /** How the side is out: the ending of the first of the bout's end rules that puts it out, or null. */
-  private outBy(side: Side): DuelEnding | null {
-    const { pool, body, built } = this.duelists[side], one = { pool, life: this.lifeOf(pool), body, built, downFor: this.state.recovery?.[side] ?? 0 };
-    for (const [rule, config] of this.ends) {
-      const ending = rule.out(one, config, this.recipe);
-      if (ending !== null) return ending;
-    }
-    return null;
-  }
-
+  /** After each step, until the verdict: count how long each side has been down, where the bout keeps the count, then judge the fight. */
   private judge(): void {
     if (this.verdict) return;
-    if (this.state.recovery) for (const side of SIDES)
-      this.state.recovery[side] = this.duelists[side].body.down ? this.state.recovery[side] + this.world.dt : 0;
-    this.state.verdict = this.decide();
-    // The bout is over: neither body is given anything more.
-    if (this.verdict) for (const side of SIDES) this.duelists[side].body.assist.withdraw();
-  }
-
-  /** The verdict, if this step decides the bout: frozen, so one a page holds is a record no load writes into. */
-  private decide(): Verdict | null {
-    const out = SIDES.filter((side) => this.eliminated(side));
-    if (out.length === 2) return Object.freeze({ winner: null, ending: this.outBy("left")!, time: this.clock });
-    if (out.length === 1) {
-      const loser = out[0]!;
-      return Object.freeze({ winner: otherSide(loser), ending: this.outBy(loser)!, time: this.clock });
+    if (this.state.recovery) {
+      for (const side of SIDES) this.state.recovery[side] = this.duelists[side].body.down ? this.state.recovery[side] + this.world.dt : 0;
     }
-    if (this.clock < this.cap) return null;
-    const left = this.life("left"), right = this.life("right");
-    return Object.freeze({ winner: left > right ? "left" : right > left ? "right" : null, ending: "time", time: this.clock });
+    this.fight.judge();
   }
 
   dispose(): void {

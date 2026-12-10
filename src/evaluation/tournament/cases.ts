@@ -2,7 +2,7 @@
  * **The tournament's cases**: two entrants (a mind on a character with a loadout) in an arena bout,
  * each on each side, at each gap, by the Arena's rules.
  */
-import { CAP_SECONDS } from "../../game/arena/duel.ts";
+import { CAP_SECONDS } from "../../game/arena/fight.ts";
 import type { ArenaLevel } from "../../game/arena/levels.ts";
 import { type Loadout } from "../../core/bodies/items/held.ts";
 import { REPRESENTATIVE } from "../loadouts.ts";

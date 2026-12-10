@@ -1,5 +1,5 @@
 /** **A bout as a contest's case**: what is read of it, and the figures every contest reports. */
-import type { DuelEnding } from "../game/arena/duel.ts";
+import type { FightEnding } from "../game/arena/fight.ts";
 import { isClash, type LandedBlow } from "../combat/blows.ts";
 
 import type { BuiltBout } from "./bout.ts";
@@ -13,7 +13,7 @@ import type { ArenaSeat as Side } from "../game/arena/seat.ts";
  */
 export type BoutReading = ContestReading & {
   readonly winner: Side | null;
-  readonly ending: DuelEnding;
+  readonly ending: FightEnding;
   readonly seconds: number;
   readonly blows: number;
   readonly bars: readonly [number, number];

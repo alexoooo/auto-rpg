@@ -20,7 +20,7 @@ import { recordingIdentity, requireRecordingIdentity, type RecordingIdentity } f
 import type { Catalog } from "../minds/catalog/catalog.ts";
 
 /** **What a fight enlists a body with**: who it is, its body, where it stands, and what drives it. */
-interface Enlistment extends Pick<MindWiring, "name" | "orders" | "contactIdentity" | "seed" | "phase" | "experiment"> {
+export interface Enlistment extends Pick<MindWiring, "name" | "orders" | "contactIdentity" | "seed" | "phase" | "experiment"> {
   readonly id: string;
   readonly side: string;
   /** Its body, with what it holds (`armedWith`). */
