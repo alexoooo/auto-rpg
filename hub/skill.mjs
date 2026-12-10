@@ -248,7 +248,20 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    * is nothing to go back to.
    */
   // And a best whose skill is the code's as it stands (the same look: its code and records) is nothing to go back to: what moved since is another's, on the one tree they share.
-  const backTo = (s, fights) => s.best && s.best.code !== s.baseline?.code && s.best.look !== s.baseline?.look && readNow(s, s.best.at) && !(fights?.gap > s.best.fights?.gap) ? s.best : null;
+  // With a trade (`Trade`) a code is asked only to fight no worse than its cost, its progress the motion's (its look, its shape, its carriage): fights within it pick no best to go back to (strides was asked to undo its lift and its steady gate for -0.0031 ± 0.0028).
+  /** Why task state `s`'s authored motion is not yet tuned, null where it may be: it passes a trial, a fresh look of the code as it stands says it is recognisably the motion however rough, and its shape is within a person's where its look reads one (`shape`, look.json). A motion broken at its root is mended by hand, never searched. */
+  const unreadyToTune = (s) => {
+    if (!s.baseline) return "its code is not measured";
+    if (s.baseline.passed < 1) return "it passes none of its trials: one that succeeds on none is not tuned";
+    const said = s.facts.findLast((f) => f.type === "verdict" && f.look === s.baseline.look);
+    if (!said || !(said.looks || said.motion)) return `${said ? "its last look said it is not recognisably the motion" : "no look of the code as it stands has been judged"}: a search and a learned actor wait until a fresh looker says that, however rough, it is the motion (its verdict's "motion"). Mend the authored motion by hand until then`;
+    const shape = shapeOf(s.baseline.look);
+    if (s.task.cell in SHAPES && shape === null) return `its look reads no shape of its ${s.task.cell} (one looked before shapes were read): it is looked again as its code changes. Mend the authored motion by hand until its shape is a person's`;
+    const shaped = (shape ?? []).filter((one) => !one.met);
+    return shaped.length ? `its shape is not yet a person's: ${shaped.map((one) => `${one.name} ${one.value} where a person's is ${one.within.join(" to ")}`).join("; ")}. Mend the authored motion by hand until it is` : null;
+  };
+
+  const backTo = (s, fights) => s.task.trade !== undefined && fights && !notWinning(fights, s.task.trade) ? null : s.best && s.best.code !== s.baseline?.code && s.best.look !== s.baseline?.look && readNow(s, s.best.at) && !(fights?.gap > s.best.fights?.gap) ? s.best : null;
 
   /** Task state `s` as the hub shows it on `code`: its step, who holds it, its input, facts, look, its code's fight reading (`fightsOn`, the one its gate decides on), how each cheaper reading of its changes foretold their fights (`foretold`) and stages. */
   const shown = (s, code = codeKey()) => {
@@ -256,7 +269,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const search = searchOf(variation, code);
     const stages = stagesOf(s, step, code, { doing: running.get(id) ?? null, queued: (kind) => jobs.has(`${kind} ${id}`), winning: !notWinning(fights, s.task.trade), search });
     return { id, workflow: "skill", step, holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null,
-      next: mine(s) ? nextOf(id, step, stages, { holder: holders.get(id) ?? null, fights, trade: s.task.trade, error: errors.get(id) ?? null, probing: running.get(id) === "probe" || jobs.has(`probe ${id}`), best: backTo(s, fights), asked: queued.has(id) || holders.get(id)?.by === "hub" }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
+      next: mine(s) ? nextOf(id, step, stages, { holder: holders.get(id) ?? null, fights, trade: s.task.trade, error: errors.get(id) ?? null, probing: running.get(id) === "probe" || jobs.has(`probe ${id}`), best: backTo(s, fights), unready: unreadyToTune(s), asked: queued.has(id) || holders.get(id)?.by === "hub" }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
       input: { instruction: instruction(id, { bar: s.task.bar, search }), body, variation, cell, hub, curriculum: LEVELS, panel: s.task.panel ?? null, bar: s.task.bar ?? null, trade: s.task.trade ?? null, search, searches: searchesOf(variation, code) },
       facts: s.facts, baseline: s.baseline, fights: fights ?? null, foretold: foretold(s.changes.map(({ before, after }) => saidOf(before, after))), candidate: offered, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
       looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], shows: looked ? showsOf(looked) : [],
@@ -933,14 +946,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (step !== "change") return refuse(409, `it is ${step}: a search begins on a code kept and looked at`);
       if (!search) return refuse(409, `${s.task.variation} has no search: one is added to SEARCHES (research/skills/skill-search.mjs) as a change`);
       if (!searches.includes(search)) return refuse(400, `search: one of ${s.task.variation}'s (${searches.join(", ")}), or none for its first`);
-      if (s.baseline.passed < 1) return refuse(409, "it passes none of its trials: one that succeeds on none is not tuned");
-      // Its authored motion recognisably the motion, however rough, by a fresh look of the code as it stands, and its shape within a person's where its look reads one (`shape`, look.json): a motion broken at its root is mended by hand, never searched.
-      const said = s.facts.findLast((f) => f.type === "verdict" && f.look === s.baseline.look);
-      if (!said || !(said.looks || said.motion)) return refuse(409, `${said ? "its last look said it is not recognisably the motion" : "no look of the code as it stands has been judged"}: a search and a learned actor wait until a fresh looker says that, however rough, it is the motion (its verdict's "motion"). Mend the authored motion by hand until then`);
-      const shape = shapeOf(s.baseline.look);
-      if (s.task.cell in SHAPES && shape === null) return refuse(409, `its look reads no shape of its ${s.task.cell} (one looked before shapes were read): it is looked again as its code changes. Mend the authored motion by hand until its shape is a person's`);
-      const shaped = (shape ?? []).filter((one) => !one.met);
-      if (shaped.length) return refuse(409, `its shape is not yet a person's: ${shaped.map((one) => `${one.name} ${one.value} where a person's is ${one.within.join(" to ")}`).join("; ")}. Mend the authored motion by hand until it is`);
+      const unready = unreadyToTune(s);
+      if (unready) return refuse(409, unready);
       if (generations !== undefined && !(Number.isInteger(generations) && generations > 0)) return refuse(400, "generations: a count, or none for its plateau");
       if (refusedHours(hours)) return refusedHours(hours);
       const out = `.tmp/hub/${id}/search-${Date.now().toString(36)}.json`;

@@ -187,11 +187,12 @@ export function stagesOf(s, step, code, { doing = null, queued = () => false, wi
   const run = (one, phase, ready) => {
     // One played against a panel since drawn again is as not run, whatever it found.
     const ran = last((f) => f.type === "ran" && f.run === one.run && played(s, f)), kind = `run ${one.run}`;
-    // A run that read nothing (`failed`: no fighter of it played) said nothing of the skill: it is run again once what stopped it is mended, not answered with a change.
-    const state = doing === kind ? "now" : queued(kind) ? "queued" : one.rates && ran?.rated && !ran.rated.met && !ran.failed ? "failed"
+    // A run that read nothing (`failed`, or rated over no bout: one recorded before a finish no fighter played was called failed) said nothing of the skill: it is run again once what stopped it is mended, not answered with a change.
+    const nothing = !!ran && (!!ran.failed || (!!ran.rated && !(ran.rated.pooled?.bouts > 0)));
+    const state = doing === kind ? "now" : queued(kind) ? "queued" : one.rates && ran?.rated && !ran.rated.met && !nothing ? "failed"
       : ranOf(s, one.run, one.final ? code : null) ? "done" : ranOf(s, one.run) ? "again"
       : ran ? "failed" : ready ? "next" : "ahead";
-    return { ...stage(one.run, phase, state, ran, ran?.failed ?? ran?.stopped ?? ran?.said), ...(ran?.failed ? { broke: true } : {}) };
+    return { ...stage(one.run, phase, state, ran, ran?.failed ?? ran?.stopped ?? ran?.said), ...(nothing ? { broke: true } : {}) };
   };
   const stages = [
     develop("measure", measured, measured?.failed),
@@ -214,7 +215,7 @@ export function stagesOf(s, step, code, { doing = null, queued = () => false, wi
  * its method, path and body, `by` the caller), preceded by a take (`then` the call after it) where
  * no one holds it. The instruction says why; this says what, so an agent reads one line a turn.
  */
-export function nextOf(id, step, stages, { holder = null, fights, trade, error = null, probing = false, best = null, asked = true } = {}) {
+export function nextOf(id, step, stages, { holder = null, fights, trade, error = null, probing = false, best = null, unready = null, asked = true } = {}) {
   const post = (action, body = {}) => ({ method: "POST", path: `/tasks/${id}/${action}`, body: { by: "<you>", ...body } });
   const hub = (say) => ({ who: "hub", say: `${say}: GET /tasks/${id}?wait=${WAIT} returns once it moves`, call: null });
   // The hub stops no task and reverts nothing, so a run of changes short of the best is said here, where the next one is chosen.
@@ -244,7 +245,8 @@ export function nextOf(id, step, stages, { holder = null, fights, trade, error =
   const at = open.find((one) => one.state !== "again" && one.phase !== "close") ?? open[0];
   if (!at || at.state === "ahead") return yours(change(lost ?? "its look said no to the code as it stands"));
   if (at.state === "failed" && !at.broke && RUNS.find((one) => one.run === at.name)?.rates) return yours(change(`its ${at.name} says ${at.said}`));
-  if (at.name === "tune") return yours({ who: "you", say: "tune it, its search run by the hub", call: post("tune") });
+  // Its search waits on an authored motion that works and is recognisably the motion (`unready`, why not): until then the next is a change to it by hand.
+  if (at.name === "tune") return yours(unready ? change(unready) : { who: "you", say: "tune it, its search run by the hub", call: post("tune") });
   if (at.name === "close") return yours({ who: "you", say: "installed, its finish met: close it, done", call: post("close") });
   return yours({ who: "you", say: `${at.state === "failed" ? `its ${at.name} failed (${at.said}); fix what it needs and run it again` : `run its ${at.name}`}`, call: post("run", { run: at.name }) });
 }
