@@ -101,6 +101,65 @@ test("a body's command is applied the world's delay after it is sent, none befor
 });
 
 /**
+ * Detect a commanding Mind's decision reaching the body on another step than its queue's wait and
+ * its rings' together give, or its muscles, its assist and its configuration requests arriving on
+ * different steps, at a world's delay of 1, 2 and 3. A decision waits the delay in the Mind's queue
+ * (`OwnBody.delay`) and then one step fewer in the body's rings (`heldSteps`); the two are counted
+ * apart here, so that a change to either shows as itself. An assist withdrawn gives nothing from
+ * then on, and the muscles and the requests keep their steps. The fights play at one delay, so
+ * their poses cannot show a line that is a step out at another.
+ */
+test("a commanding Mind's decision waits its queue, then its body's rings, and its muscles, assist and configuration arrive together", async () => {
+  for (const delay of [1, 2, 3]) {
+    const spec = modelSpec("man");
+    const world = createWorld(await freshEngine(), { actuation: "directional", delay });
+    const built = buildBody(spec, world, { position: [0, 1, 0], joints: poseAngles(spec, GUARD) });
+    // Held in place, every muscle's strength is the one at rest, so a ceiling reads the activation that set it.
+    for (const segment of built.segments.values()) segment.body.setFixed(true);
+    const hand = "hand.right";
+    const poses = built.configurations.model.find((entry) => entry.segment === hand).configurations.slice(0, 2);
+    const embodied = embody(built, world, (own) => createScriptedMind(own, { servoSeconds: SERVO_SECONDS, motor: stockMotor() }, world),
+      { assist: { force: 10, moment: 10 } });
+    const muscles = embodied.held.muscles;
+    const channel = muscles.channels.findIndex((c) => c.positive.tendon === null && c.negative.tendon === null && c.name.startsWith("elbow.left"));
+    assert.ok(channel >= 0, "the fixture needs an elbow channel without a tendon");
+    const name = muscles.channels[channel].name;
+    // Decision k is the k-th made. Each of its three parts names it: the push's level, the assist's force and the hand's pose.
+    const level = (k) => 0.05 + 0.1 * (k % 7);
+    const memory = { decisions: 0 };
+    const carried = [];
+    let step = 0;
+    embodied.made.mind.drive({ state: memory,
+      decide: () => memory.decisions++,
+      carry(_view, k) {
+        carried[k] = step;
+        return { posture: {}, stance: null, pushes: [{ channel: name, sense: 1, level: level(k) }],
+          assist: { force: new Vector3(k + 1, 0, 0), moment: new Vector3() }, configurations: { [hand]: poses[k % 2] } };
+      } });
+    const queue = delay;
+    const rings = delay - 1;
+    const first = built.configurations.state[hand].requested;
+    const play = (steps, assisted) => {
+      for (let i = 0; i < steps; i++, step++) {
+        world.step();
+        const due = step - queue - rings;
+        const given = { activation: Math.round(1e9 * muscles.bounds.positive[channel] / muscles.strength(channel, 1)) / 1e9,
+          push: embodied.held.assist.given.force.x, pose: built.configurations.state[hand].requested };
+        const wanted = due < 0 ? { activation: 0, push: 0, pose: first }
+          : { activation: Math.round(1e9 * level(due)) / 1e9, push: assisted ? due + 1 : 0, pose: poses[due % 2] };
+        assert.deepEqual(given, wanted, `at a delay of ${delay}, step ${step}`);
+      }
+    };
+    play(9, true);
+    assert.deepEqual(carried.slice(0, 5), [0, 1, 2, 3, 4].map((k) => k + queue), `at a delay of ${delay}, the queue's wait`);
+    embodied.held.assist.withdraw();
+    play(5, false);
+    embodied.dispose();
+    world.dispose();
+  }
+});
+
+/**
  * Detect extra or reordered force resets after loading into a fresh world, which alter Rapier's
  * saved modification flags despite matching body poses. Compare whole saved worlds across steps
  * with a nonzero force, an explicit zero ask and an untouched body; a skill drill does not
