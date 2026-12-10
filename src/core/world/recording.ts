@@ -11,7 +11,8 @@ export function recordingKey(value: unknown): string {
   if (typeof value === "number" && Number.isFinite(value)) return JSON.stringify(value);
   if (Array.isArray(value)) return `[${Array.from(value, recordingKey).join(",")}]`;
   if (typeof value === "object" && value !== null && Object.getPrototypeOf(value) === Object.prototype) {
-    return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${recordingKey((value as Record<string, unknown>)[key])}`).join(",")}}`;
+    const fields = value as Record<string, unknown>;
+    return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${recordingKey(fields[key])}`).join(",")}}`;
   }
   throw new Error("recording configuration must be finite plain JSON");
 }
@@ -36,8 +37,12 @@ export function recordingIdentity(build: string, protocol: string, configuration
  */
 export function requireRecordingIdentity(value: unknown, expected: RecordingIdentity): string {
   const identity = typeof value === "object" && value !== null ? value as Partial<RecordingIdentity> : {};
-  if (typeof identity.build !== "string" || !BUILD_IDENTITY_FORM.test(identity.build)) throw new Error("this recording has no build and protocol identity; make a new recording");
+  if (typeof identity.build !== "string" || !BUILD_IDENTITY_FORM.test(identity.build)) {
+    throw new Error("this recording has no build and protocol identity; make a new recording");
+  }
   if (identity.protocol !== expected.protocol) throw new Error(`this recording uses another protocol; expected ${expected.protocol}`);
-  if (identity.configuration !== expected.configuration) throw new Error("this recording belongs to different physical conditions or a different recipe");
+  if (identity.configuration !== expected.configuration) {
+    throw new Error("this recording belongs to different physical conditions or a different recipe");
+  }
   return identity.build;
 }

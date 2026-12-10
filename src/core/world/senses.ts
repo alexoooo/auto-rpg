@@ -1,5 +1,6 @@
 import { configurationCode, configurationAt } from "../bodies/build/configurations.ts";
-import { NOTHING_SENSED, OFF_BODY, reactionSteps, sensedSpec, shownSegments, type Senses, type BodySense } from "../bodies/senses.ts";
+import { NOTHING_SENSED, OFF_BODY, reactionSteps, sensedSpec, shownSegments } from "../bodies/senses.ts";
+import type { BodySense, Senses, ShownSegments } from "../bodies/senses.ts";
 import { Vector3 } from "../math/vector.ts";
 import type { BuiltBody, BuiltSegment } from "../bodies/build/build-body.ts";
 import { centreOfToRef } from "../bodies/read-motion.ts";
@@ -9,7 +10,10 @@ import type { World } from "./world.ts";
 
 import type { SolidSense } from "../bodies/object-senses.ts";
 
-/** A body the senses carry: who it is, whether it is out of the fight, whether it is down and its life, each asked once a step, and the fixed geometry it is granted. */
+/**
+ * A body the senses carry: who it is, whether it is out of the fight, whether it is down and its
+ * life, each asked once a step, and the fixed geometry it is granted.
+ */
 interface Sensed {
   readonly id: string;
   readonly side: string;
@@ -45,7 +49,10 @@ export interface SensesHub {
 /** Senses that tell the time and nothing else: a body alone on a stand. */
 export function clockSenses(world: World): () => Senses {
   const senses = { ...NOTHING_SENSED };
-  return () => { senses.time = world.time; return senses; };
+  return () => {
+    senses.time = world.time;
+    return senses;
+  };
 }
 
 /**
@@ -81,7 +88,9 @@ function frameLength(segments: number): number {
 export function createSenses(world: World, clock?: { readonly begins: number; readonly ends: number }): SensesHub {
   const carried: Carried[] = [];
   const state = new Map<string, Remembered>();
-  const p = new Vector3(), v = new Vector3(), w = new Vector3();
+  const p = new Vector3();
+  const v = new Vector3();
+  const w = new Vector3();
   // The longest reaction time of any body carried, steps: every body's frames hold that many steps back.
   let longest = 0;
 
@@ -168,8 +177,23 @@ export function createSenses(world: World, clock?: { readonly begins: number; re
   const shownAt = (entry: Carried, steps: number): BodySense => {
     let shown = entry.shown.get(steps);
     if (!shown) {
-      const view = shownSegments(entry.names), { id, side } = entry.sensed;
-      shown = { view, sense: { id, side, spec: entry.spec, out: false, down: false, life: 1, time: world.time, centre: new Vector3(), velocity: new Vector3(), segments: view.settle() } };
+      const view = shownSegments(entry.names);
+      const { id, side } = entry.sensed;
+      shown = {
+        view,
+        sense: {
+          id,
+          side,
+          spec: entry.spec,
+          out: false,
+          down: false,
+          life: 1,
+          time: world.time,
+          centre: new Vector3(),
+          velocity: new Vector3(),
+          segments: view.settle(),
+        },
+      };
       entry.shown.set(steps, shown);
       show(entry, aged(state.get(id)!, steps), shown);
     }
@@ -201,20 +225,39 @@ export function createSenses(world: World, clock?: { readonly begins: number; re
     show() { for (const entry of carried) showAll(entry); },
     add(sensed) {
       if (state.has(sensed.id)) throw new Error(`the senses carry a body called ${sensed.id} already`);
-      const names = [...sensed.built.segments.keys()], segments = [...sensed.built.segments.values()], late = reactionSteps(sensed.built.spec, world.hz);
-      const entry: Carried = { sensed, names, segments, attached: attachment(sensed.built), spec: sensedSpec(sensed.built.spec), late, shown: new Map(), others: [] };
+      const names = [...sensed.built.segments.keys()];
+      const segments = [...sensed.built.segments.values()];
+      const late = reactionSteps(sensed.built.spec, world.hz);
+      const entry: Carried = {
+        sensed,
+        names,
+        segments,
+        attached: attachment(sensed.built),
+        spec: sensedSpec(sensed.built.spec),
+        late,
+        shown: new Map(),
+        others: [],
+      };
       // A body that sees later than any before lengthens every body's frames by copies of its oldest, which were never kept: until the
       // steps catch up, it is shown each other body as it stood in the oldest frame kept of it.
       if (late > longest) {
-        for (const memory of state.values()) memory.frames.splice(memory.at, 0, ...Array.from({ length: late - longest }, () => memory.frames[memory.at]!.slice()));
+        for (const memory of state.values()) {
+          const oldest = Array.from({ length: late - longest }, () => memory.frames[memory.at]!.slice());
+          memory.frames.splice(memory.at, 0, ...oldest);
+        }
         longest = late;
       }
-      // Every frame starts as the body stands, in the fight, up and with the life it has: `out` and `down` are first asked at the next step.
-      const standing = new Float64Array(frameLength(segments.length)), memory: Remembered = { at: 0, frames: [] };
+      // Every frame starts as the body stands, in the fight, up and with the life it has: `out` and `down` are first asked at the
+      // next step.
+      const standing = new Float64Array(frameLength(segments.length));
+      const memory: Remembered = { at: 0, frames: [] };
       read(entry, standing, false, false, sensed.life?.() ?? 1);
       for (let i = 0; i <= longest; i++) memory.frames.push(standing.slice());
       state.set(sensed.id, memory);
-      for (const other of carried) { other.others.push(shownAt(entry, other.late)); entry.others.push(shownAt(other, late)); }
+      for (const other of carried) {
+        other.others.push(shownAt(entry, other.late));
+        entry.others.push(shownAt(other, late));
+      }
       carried.push(entry);
       const senses: Senses = {
         get time() { return world.time; },
@@ -228,13 +271,16 @@ export function createSenses(world: World, clock?: { readonly begins: number; re
       if (sensed.solids) Object.defineProperty(senses, "solids", { enumerable: true, get: () => sensed.solids });
       return () => senses;
     },
-    dispose() { hook.dispose(); carried.length = 0; },
+    dispose() {
+      hook.dispose();
+      carried.length = 0;
+    },
   };
 }
 
 /** **A body as the others of one reaction time are shown it**: its segments' view, and the sense that view is settled into. */
 interface Shown {
-  readonly view: ReturnType<typeof shownSegments>;
+  readonly view: ShownSegments;
   readonly sense: { -readonly [K in keyof BodySense]: BodySense[K] };
 }
 
@@ -254,11 +300,17 @@ interface Carried {
   readonly others: BodySense[];
 }
 
-/** **What the senses remember of a body**: a frame for each step back to the longest reaction time carried, and the next to be written over, the oldest. The newest is the one before it. */
+/**
+ * **What the senses remember of a body**: a frame for each step back to the longest reaction time
+ * carried, and the next to be written over, the oldest. The newest is the one before it.
+ */
 interface Remembered {
   readonly frames: Float64Array[];
   at: number;
 }
 
 /** The frame of `memory` written `steps` steps ago: the newest is the one before `at`. */
-const aged = (memory: Remembered, steps: number): Float64Array => memory.frames[(memory.at + memory.frames.length - 1 - steps) % memory.frames.length]!;
+const aged = (memory: Remembered, steps: number): Float64Array => {
+  const count = memory.frames.length;
+  return memory.frames[(memory.at + count - 1 - steps) % count]!;
+};

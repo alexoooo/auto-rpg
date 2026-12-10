@@ -31,11 +31,13 @@ export interface MindsApart {
  * into whole steps), and nothing else moves its bodies or its clock.
  *
  * A step is: the sensing hooks; the preparing hooks (each body made ready to be read, and a mind on
- * a mirror or apart handed what it reads), then what they asked of minds apart is sent; the step hooks, in the order they were added (minds,
- * motor control, the muscle driver); then one solver step of `dt`, which writes every body's pose;
- * then the clock advances and the post-physics hooks observe the completed interval; then the
- * after-step hooks (events and readings). The physics is the engine's the world was made with (`src/core/physics/engine.ts`).
- * Nothing draws it: a page draws what the steps produced, and drawing never advances it. The clock is the count of steps; `time` is that count over the rate, not a sum of deltas.
+ * a mirror or apart handed what it reads), then what they asked of minds apart is sent; the step
+ * hooks, in the order they were added (minds, motor control, the muscle driver); then one solver
+ * step of `dt`, which writes every body's pose; then the clock advances and the post-physics hooks
+ * observe the completed interval; then the after-step hooks (events and readings). The physics is
+ * the engine's the world was made with (`src/core/physics/engine.ts`). Nothing draws it: a page
+ * draws what the steps produced, and drawing never advances it. The clock is the count of steps;
+ * `time` is that count over the rate, not a sum of deltas.
  *
  * A hook added while its own list runs waits for the next step, but an after-step hook added by a
  * step hook runs in the same step. A hook removed stops at once.
@@ -95,19 +97,31 @@ interface WorldOptions {
 }
 
 /** A world with a physics of `engine`'s own: make it before any body. The caller loads the engine (`loadEngine`). */
-export function createWorld(engine: PhysicsEngine, { hz = PHYSICS_HZ.value, gravity = true, actuation = "symmetric", delay = COMMAND_DELAY.value, minds = undefined }: WorldOptions = {}): World {
+export function createWorld(engine: PhysicsEngine, options: WorldOptions = {}): World {
+  const { hz = PHYSICS_HZ.value, gravity = true, actuation = "symmetric", delay = COMMAND_DELAY.value, minds = undefined } = options;
   if (actuation !== "symmetric" && actuation !== "directional") throw new Error(`unknown actuation ${String(actuation)}`);
   if (!(Number.isInteger(delay) && delay >= 1)) throw new Error(`a command's delay is at least one whole step, not ${String(delay)}`);
   const physics = engine.createPhysics({ hz, gravity });
   const dt = 1 / hz;
-  const sensing: HookEntry[] = [], preparing: HookEntry[] = [], before: HookEntry[] = [], observed: HookEntry[] = [], after: HookEntry[] = [], loading: HookEntry[] = [];
+  const sensing: HookEntry[] = [];
+  const preparing: HookEntry[] = [];
+  const before: HookEntry[] = [];
+  const observed: HookEntry[] = [];
+  const after: HookEntry[] = [];
+  const loading: HookEntry[] = [];
   const state = { steps: 0, owed: 0 };
   let disposed = false;
 
   const add = (list: HookEntry[], run: StepHook): Hook => {
     const entry: HookEntry = { run, live: true };
     list.push(entry);
-    return { dispose: () => { entry.live = false; const i = list.indexOf(entry); if (i >= 0) list.splice(i, 1); } };
+    return {
+      dispose: () => {
+        entry.live = false;
+        const i = list.indexOf(entry);
+        if (i >= 0) list.splice(i, 1);
+      },
+    };
   };
   const runAll = (list: HookEntry[]) => {
     // A snapshot, so a hook added to this list now waits for the next step; one removed now is skipped.
@@ -144,7 +158,11 @@ export function createWorld(engine: PhysicsEngine, { hz = PHYSICS_HZ.value, grav
       state.owed += seconds;
       let taken = 0;
       // A step is owed once its whole length has passed, give or take the float sum's rounding.
-      while (state.owed >= dt - 1e-9 && taken < most) { world.step(); state.owed -= dt; taken += 1; }
+      while (state.owed >= dt - 1e-9 && taken < most) {
+        world.step();
+        state.owed -= dt;
+        taken += 1;
+      }
       if (state.owed >= dt) state.owed %= dt;
       return taken;
     },
@@ -198,4 +216,7 @@ export function loadWorld(world: World, saved: WorldSave, { root, senses, kept }
   world.loaded();
 }
 
-interface HookEntry { readonly run: StepHook; live: boolean }
+interface HookEntry {
+  readonly run: StepHook;
+  live: boolean;
+}

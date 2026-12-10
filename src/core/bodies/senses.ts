@@ -99,12 +99,22 @@ export const OFF_BODY = -2;
 /** A segment's sense as its shower writes it. */
 type ShownSegment = { -readonly [K in keyof SegmentSense]: SegmentSense[K] };
 
+/** **The segments a body is shown by** (`shownSegments`): a sense for each segment, and the map of those still on the body. */
+export interface ShownSegments {
+  /** A sense for each segment, made once, in the order of the names. */
+  readonly all: ShownSegment[];
+  /** Says whether the i-th segment is on the body `now`. */
+  mark(i: number, now: boolean): void;
+  /** The senses of the segments still on the body, by name, in the same order: made again only where a mark has changed it. */
+  settle(): ReadonlyMap<string, SegmentSense>;
+}
+
 /**
  * **The segments a body is shown by**: a sense for each of `names`, made once (`all`), and the map
  * of those still on the body in the same order; `mark` says whether the i-th is on, and `settle`
  * gives the map, made again only where a mark has changed it.
  */
-export function shownSegments(names: readonly string[]) {
+export function shownSegments(names: readonly string[]): ShownSegments {
   const all = names.map((name): [string, ShownSegment] => [name, { position: new Vector3(), rotation: new Quaternion(), centre: new Vector3(), velocity: new Vector3(), spin: new Vector3() }]);
   const on = new Uint8Array(all.length).fill(1);
   let map: ReadonlyMap<string, SegmentSense> = new Map(all), moved = false;
