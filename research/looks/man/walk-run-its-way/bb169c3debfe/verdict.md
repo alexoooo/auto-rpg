@@ -1,6 +1,7 @@
-# man's walk-run/its-way at bb169c3debfe, its actor off
+# man's walk-run/its-way at bb169c3debfe
 
 Looks like the motion: no
 
-What the strips show, against how a person does it:
+Its strips are byte for byte those of research/looks/man/walk-run-its-way/c76313eb1519, which looker (claude-opus-5-5) said do not look like the motion: Runs (strips 1, 3, pace 4): recognisably running, rear shin folded high, stance knee bent under load; the trunk leans too far (about 20 to 25 degrees in several frames), both forearms point forward at chest height instead of swinging fore and aft opposite the legs, and the stop is abrupt, from a full stride to a crouched stand without shortening strides. No fall. Walks (strips 0, 2, pace 1, facing): a crouched shuffle, knees bent 30 to 40 degrees, feet close together, forearms raised in front like a guard and never swinging; not an upright heel-to-toe walk.
 
+By hub, through the hub's task man-walk-run-its-way-mxf4i7a5 (counted: 5/32 passed, 2 down, value 6.557; with its actor, 5/32 passed, 4 down, value 6.684; in fights, holding it, 0.132 bar ahead after 6 s against 0.1354 without (gap -0.0034 ± 0.0028, the fight changed at 56% of 960 states, for the better at 28%; +0 ± 0 against its baseline at 960 of them; by opponent, option-tuned-initiative-0.6-958c63 -0.0035 ± 0.0088 at 240, option-outcomes-011379 -0.0027 ± 0.0054 at 240, bare-9e654d -0.0008 ± 0.0011 at 240, option-standard-57d140 -0.0068 ± 0.0038 at 240; why, over 3840 pairs of forks: it took the skill up in 0% of them and ran it in 0% and -0.003 where it did not; holding it, it dealt -0.006 and took -0.003; dealt more to upperTrunk -0.005, head -0.001; took more to middleTrunk -0.002)).
