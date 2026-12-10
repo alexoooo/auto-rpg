@@ -1,0 +1,257 @@
+{
+ "body": "man",
+ "variation": "walk-run/its-way",
+ "code": "eeaa567bfef9",
+ "tuning": null,
+ "alone": false,
+ "better": "lower",
+ "cell": "man run travel/eased-confirmation-twin",
+ "trials": 32,
+ "passed": 6,
+ "landed": 0,
+ "down": 5,
+ "ends": [
+  "standing"
+ ],
+ "endedAsItMust": 30,
+ "outcomes": {
+  "unentered": 23,
+  "met": 6,
+  "short": 3
+ },
+ "values": {
+  "unentered": 7.977,
+  "met": 2.228,
+  "short": 1.964
+ },
+ "short": {
+  "entry not reached": 22,
+  "held speed": 12,
+  "fall": 5,
+  "stop entry not reached": 11,
+  "corridor": 5,
+  "stop and settle": 3,
+  "facing": 2
+ },
+ "shape": [
+  {
+   "name": "flight",
+   "says": "the share of its travel with no foot on the ground",
+   "value": 0.343,
+   "within": [
+    0.05,
+    0.5
+   ],
+   "met": true
+  },
+  {
+   "name": "double support",
+   "says": "the share of its travel on both feet",
+   "value": 0.007,
+   "within": [
+    0,
+    0.05
+   ],
+   "met": true
+  },
+  {
+   "name": "lean",
+   "says": "the trunk's lean forward, deg",
+   "value": 12.399,
+   "within": [
+    5,
+    15
+   ],
+   "met": true
+  },
+  {
+   "name": "landing ahead",
+   "says": "how far ahead of its centre of mass a foot lands, m",
+   "value": 0.167,
+   "within": [
+    0,
+    0.3
+   ],
+   "met": true
+  },
+  {
+   "name": "stance knee",
+   "says": "the most the knee bends on a foot's stance, deg",
+   "value": 44.198,
+   "within": [
+    20,
+    45
+   ],
+   "met": true
+  },
+  {
+   "name": "counter-swing",
+   "says": "how its hands swing against the opposite feet, 1 opposite them",
+   "value": 0.603,
+   "within": [
+    0.3,
+    1
+   ],
+   "met": true
+  }
+ ],
+ "rungs": {
+  "eased-confirmation-twin": {
+   "trials": 32,
+   "passed": 6,
+   "landed": 0,
+   "down": 5,
+   "endedAsItMust": 30,
+   "value": 6.335,
+   "each": {
+    "941d249a": 15.363,
+    "fe2bfcf7": 6.2884,
+    "dafe2cb1": 6.094,
+    "bb16810c": 1.8667,
+    "14dcf867": 14.0685,
+    "289bf4a4": 6.2278,
+    "3faee7aa": 6.6942,
+    "521cf624": 1.925,
+    "a707a53f": 15.5438,
+    "03c184e3": 6.2544,
+    "141405d9": 6.5825,
+    "e5b54ccf": 1.925,
+    "e3ad879e": 4.9103,
+    "b35d54f5": 6.3952,
+    "01e80db1": 6.2041,
+    "6f9d22e0": 1.7583,
+    "6d38570a": 15.8992,
+    "dd502864": 5.9617,
+    "97d29446": 6.1117,
+    "63eb1b63": 2.025,
+    "5012dc51": 4.3902,
+    "5ea6f17b": 6.1106,
+    "f81950d2": 6.0503,
+    "39989d53": 1.9417,
+    "0cb8f125": 13.4099,
+    "2ccfd353": 6.0208,
+    "e454715d": 5.9808,
+    "44129f6d": 1.7583,
+    "fc705d46": 4.6685,
+    "0a4cc6b2": 6.2867,
+    "b05962e4": 6.3458,
+    "dea195bb": 1.6667
+   },
+   "missed": {
+    "941d249a": [
+     "entry not reached",
+     "held speed",
+     "fall",
+     "stop entry not reached"
+    ],
+    "fe2bfcf7": [
+     "entry not reached",
+     "held speed",
+     "stop entry not reached"
+    ],
+    "dafe2cb1": [
+     "entry not reached",
+     "held speed"
+    ],
+    "14dcf867": [
+     "entry not reached",
+     "fall",
+     "corridor",
+     "stop and settle"
+    ],
+    "289bf4a4": [
+     "entry not reached",
+     "held speed",
+     "stop entry not reached"
+    ],
+    "3faee7aa": [
+     "entry not reached",
+     "stop and settle"
+    ],
+    "521cf624": [
+     "corridor"
+    ],
+    "a707a53f": [
+     "entry not reached",
+     "held speed",
+     "fall",
+     "stop entry not reached"
+    ],
+    "03c184e3": [
+     "entry not reached",
+     "held speed",
+     "stop entry not reached"
+    ],
+    "141405d9": [
+     "entry not reached"
+    ],
+    "e3ad879e": [
+     "entry not reached"
+    ],
+    "b35d54f5": [
+     "entry not reached",
+     "held speed",
+     "stop entry not reached"
+    ],
+    "01e80db1": [
+     "entry not reached"
+    ],
+    "6d38570a": [
+     "entry not reached",
+     "held speed",
+     "fall",
+     "corridor",
+     "stop entry not reached"
+    ],
+    "dd502864": [
+     "held speed",
+     "facing",
+     "stop entry not reached"
+    ],
+    "97d29446": [
+     "entry not reached"
+    ],
+    "63eb1b63": [
+     "corridor",
+     "facing"
+    ],
+    "5ea6f17b": [
+     "entry not reached",
+     "held speed",
+     "stop entry not reached"
+    ],
+    "f81950d2": [
+     "entry not reached"
+    ],
+    "39989d53": [
+     "corridor"
+    ],
+    "0cb8f125": [
+     "entry not reached",
+     "fall",
+     "stop and settle"
+    ],
+    "2ccfd353": [
+     "entry not reached",
+     "held speed",
+     "stop entry not reached"
+    ],
+    "e454715d": [
+     "entry not reached"
+    ],
+    "fc705d46": [
+     "entry not reached"
+    ],
+    "0a4cc6b2": [
+     "entry not reached",
+     "held speed",
+     "stop entry not reached"
+    ],
+    "b05962e4": [
+     "entry not reached"
+    ]
+   }
+  }
+ },
+ "strips": []
+}
