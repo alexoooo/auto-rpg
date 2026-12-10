@@ -84,7 +84,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { hostname } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { barRefusal, CELL, DEAREST, fightsNow, FIRST_RUNS, foretold, judge, readNow, saidOf, skillStep, skillTasks, strongest, told } from "../src/app/hub-record.ts";
-import { hasActor, holdsNetwork, lookCode, lookDir } from "../research/look-gate.mjs";
+import { ALONE_FLOOR, hasActor, holdsNetwork, lookCode, lookDir } from "../research/look-gate.mjs";
 import { SHAPES } from "../src/evaluation/shapes.ts";
 import { notCode, repository } from "./code.mjs";
 import { designOf, effectsOf } from "./design.mjs";
@@ -260,7 +260,11 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const shape = shapeOf(s.baseline.look);
     if (s.task.cell in SHAPES && shape === null) return `its look reads no shape of its ${s.task.cell} (one looked before shapes were read): it is looked again as its code changes. Mend the authored motion by hand until its shape is a person's`;
     const shaped = (shape ?? []).filter((one) => !one.met);
-    return shaped.length ? `its shape is not yet a person's: ${shaped.map((one) => `${one.name} ${one.value} where a person's is ${one.within.join(" to ")}`).join("; ")}. Mend the authored motion by hand until it is` : null;
+    if (shaped.length) return `its shape is not yet a person's: ${shaped.map((one) => `${one.name} ${one.value} where a person's is ${one.within.join(" to ")}`).join("; ")}. Mend the authored motion by hand until it is`;
+    // A skill that runs a learned actor is searched over its actor, which waits on its authored part alone passing half its drill (`requireLook`): its-way's tune opened at 5 of 32 and its search refused at once.
+    const { passed, trials } = s.baseline;
+    return hasActor(s.task.body, s.task.variation) && passed < ALONE_FLOOR.value * trials
+      ? `authored work first: ${passed} of ${trials} pass its drill alone, its actor off, and a search over its actor waits until half do (the skill recipe's training gate). Author its code toward its drill's passes, each trial's "short" in its look saying which of its drill's gates it fell short of` : null;
   };
 
   /**
