@@ -7,11 +7,11 @@
  */
 import type { ReadBody } from "../core/bodies/read-body.ts";
 import { Vector3 } from "../core/math/vector.ts";
-import { massCentreToRef, massOf } from "../core/bodies/read-motion.ts";
+import { headingOf, massCentreToRef, massOf } from "../core/bodies/read-motion.ts";
 import { jointAngles } from "../core/bodies/build/joint-state.ts";
 import { uprightness } from "../control/ground.ts";
 import { footStatesOf, groundContact, soleMiddleToRef } from "../control/support.ts";
-import { atan2, hypot } from "../core/math/real.ts";
+import { atan2, cos, hypot, sin } from "../core/math/real.ts";
 import { SHAPES, type ShapeName, type ShapeValues } from "./shapes.ts";
 
 export { SHAPES, type ShapeName, type ShapeValues } from "./shapes.ts";
@@ -23,6 +23,13 @@ export { SHAPES, type ShapeName, type ShapeValues } from "./shapes.ts";
  * it is read so, by its pace.
  */
 const AFTER = 1;
+/**
+ * The least cosine between the way a body travels and the way its trunk faces for its shape to be
+ * read, within 45 deg: a person's walk and run, every range here, are measured going ahead. A step
+ * to the side or back is footwork, quicker by rule (the stance walk's side and back steps keep its
+ * gait's time), and a walk going so read as a shuffle.
+ */
+const AHEAD = Math.SQRT1_2;
 /**
  * Seconds its travel is averaged over, about a stride: its pace and the way it goes. A walk's
  * centre sways from foot to foot, its velocity's way wobbling some 20 deg at 0.5 m/s; read along
@@ -43,7 +50,7 @@ const TRUNK = ["lowerTrunk", "upperTrunk"] as const, HAND = (side: string) => `h
 /**
  * **A shape reader** of `body` travelling at `pace` (m/s, its low and high: a motion's, `SHAPES`), its travel averaged over a stride (`TRAVEL`),
  * read after each step (`step`, the world's seconds, and the travel the body is told, its kind, pace and gait, none where it is told none: a
- * shape is a walk's or a run's as asked and held `AFTER` s, never a shove's catch steps, a start or a stop) and summed up (`values`). Null where the body has no trunk, hands and knees by those names: a shape it does not
+ * shape is a walk's or a run's as asked and held `AFTER` s, going ahead (`AHEAD`), never a shove's catch steps, a start or a stop) and summed up (`values`). Null where the body has no trunk, hands and knees by those names: a shape it does not
  * read.
  */
 export function shapeReader(body: ReadBody, hz: number, pace: readonly [number, number]): { step(time: number, told: string | null): void; values(): ShapeValues } | null {
@@ -66,7 +73,8 @@ export function shapeReader(body: ReadBody, hz: number, pace: readonly [number, 
       const share = Math.min(1, 1 / (hz * TRAVEL));
       travel.x += (velocity.x - travel.x) * share; travel.z += (velocity.z - travel.z) * share;
       const speed = hypot(travel.x, travel.z), on = { left: touching("left"), right: touching("right") };
-      const reading = told !== null && now - toldAt >= AFTER && speed >= pace[0] && speed <= pace[1] && !upright.fallen();
+      const facing = headingOf(trunk[0]!), ahead = sin(facing) * travel.x + cos(facing) * travel.z >= AHEAD * speed;
+      const reading = told !== null && now - toldAt >= AFTER && speed >= pace[0] && speed <= pace[1] && ahead && !upright.fallen();
       if (!reading) readSince = Infinity;
       else readSince = Math.min(readSince, now);
       if (reading) {
