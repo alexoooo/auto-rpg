@@ -1,6 +1,6 @@
 import { isRefused, type Refused } from "../../core/refusal.ts";
 import type { CommandedBody } from "../../minds/seat/hosted-body.ts";
-import { carried, paceRound, turnAt, type StanceEnvelope } from "../../control/stance/stance-envelope.ts";
+import { paceOfTurn, paceRound, turnAt, type StanceEnvelope } from "../../control/stance/stance-envelope.ts";
 import { NO_COVER, type Intent } from "../../skills/framework/intent.ts";
 import { wrap } from "../../core/math/turn.ts";
 import type { Script } from "../../minds/decider.ts";
@@ -145,7 +145,7 @@ function paceRoundTo(envelope: StanceEnvelope | null, radius: number, top: numbe
   if (!envelope) return Infinity;
   const within = paceRound(envelope, radius);
   if (top === undefined || top <= envelope.ways.forward.value) return within;
-  return Math.max(within, Math.min(top, carried(turnAt(envelope, top), radius)));
+  return Math.max(within, Math.min(top, paceOfTurn(turnAt(envelope, top), radius)));
 }
 
 /**
@@ -223,7 +223,7 @@ function trackScript(track: Track, { top, pace: most, turn, facing }: TrackOptio
         for (let d = 0; d <= early + fastest * fastest / (2 * BRAKE); d += LOOK_STEP) {
           const k = Math.abs(track.at(state.along + d).curvature);
           const radius = k === 0 ? Infinity : 1 / k;
-          const at = Math.min(paceRoundTo(envelope, radius, top), carried(turning, radius));
+          const at = Math.min(paceRoundTo(envelope, radius, top), paceOfTurn(turning, radius));
           bend = Math.min(bend, Math.sqrt(at * at + 2 * BRAKE * Math.max(0, d - early)));
         }
         const corner = Math.max(CORNER_PACE, Math.sqrt(2 * BRAKE * toCorner(track, state.along)));
@@ -232,7 +232,7 @@ function trackScript(track: Track, { top, pace: most, turn, facing }: TrackOptio
           const lag = Math.abs(wrap(toward - report.legs.heading));
           const reach = Math.sqrt((to.x - c.x) * (to.x - c.x) + (to.z - c.z) * (to.z - c.z));
           const radius = radiusTo(lag, reach);
-          bend = Math.min(bend, paceRoundTo(envelope, radius, top), carried(turning, radius));
+          bend = Math.min(bend, paceRoundTo(envelope, radius, top), paceOfTurn(turning, radius));
         }
         state.bending = Math.min(bend, corner) < fastest;
         state.pace = Math.min(fastest, bend, corner);

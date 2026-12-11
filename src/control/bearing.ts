@@ -544,7 +544,7 @@ function effortRow(b: Bearing, muscles: MuscleReading, accel: Float64Array, bear
       C.fill(0, at, at + 6);
       continue;
     }
-    // The wrench's carry along the freedom (`carried`): (axis x (x - pivot)) . force + axis . moment.
+    // The wrench's carry along the freedom (`groundTorque`): (axis x (x - pivot)) . force + axis . moment.
     const x = patchPlace(limb.work.patch!);
     const d0 = x.x - pivot[0];
     const d1 = x.y - pivot[1];
@@ -765,7 +765,7 @@ function inverseTorque(dynamics: BodyDynamics, root: Float64Array, accel: Float6
 }
 
 /** The ground's wrench on `limb` (`share`, at its patch), carried along freedom `i`'s motion. */
-export function carried(
+export function groundTorque(
   dynamics: BodyDynamics, i: number, limb: Limb, share: { readonly force: Vector3; readonly moment: Vector3 },
 ): number {
   const m = dynamics.axis(i);
@@ -809,7 +809,7 @@ function limbTorques(b: Bearing, muscles: MuscleReading, command: MuscleCommand,
     for (let k = 0; k < channels.length; k++) {
       const i = channels[k]!;
       let torque = inverseTorque(dynamics, root, accel, n, i);
-      if (share) torque -= carried(dynamics, i, limb, share);
+      if (share) torque -= groundTorque(dynamics, i, limb, share);
       give(muscles, command, i, torque);
     }
   }
@@ -819,7 +819,9 @@ function limbTorques(b: Bearing, muscles: MuscleReading, command: MuscleCommand,
     for (const i of limbs[l]!.stem) {
       if (stemmedBefore(limbs, l, i)) continue;
       let torque = inverseTorque(dynamics, root, accel, n, i);
-      for (let k = 0; k < bearing.length; k++) if (bearing[k]!.stem.includes(i)) torque -= carried(dynamics, i, bearing[k]!, shares[k]!);
+      for (let k = 0; k < bearing.length; k++) {
+        if (bearing[k]!.stem.includes(i)) torque -= groundTorque(dynamics, i, bearing[k]!, shares[k]!);
+      }
       give(muscles, command, i, torque);
     }
   }

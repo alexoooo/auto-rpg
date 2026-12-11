@@ -26,7 +26,7 @@ import type { BodyControl } from "../core/bodies/body-control.ts";
  *   muscles and the ground are spent before it. What the two cannot give together, the root's rows
  *   are then held to, and the body solved again around what the ground gives.
  * - **The muscles.** Each freedom's torque is its inverse dynamics at the motion found, less the
- *   ground's wrench carried through it from each patch it bears (`carried`); one past its strength
+ *   ground's wrench carried through it from each patch it bears (`groundTorque`); one past its strength
  *   is pinned there as a row of its own and the rest solved again around it, as the servo does, up
  *   to `PASSES` times. A bearing limb's is given at its strength and not pinned, as the bearing
  *   solve gives it: a row holding its torque would conflict with the rows holding its foot and the
@@ -43,7 +43,7 @@ import type { BodyControl } from "../core/bodies/body-control.ts";
 import { Vector3 } from "../core/math/vector.ts";
 import type { MuscleReading } from "../core/bodies/muscle/driver.ts";
 import type { AssistReading } from "../core/bodies/assist.ts";
-import { bearsNow, carried, give, jacobianTo, keepRows, type Limb, type Row } from "./bearing.ts";
+import { bearsNow, give, groundTorque, jacobianTo, keepRows, type Limb, type Row } from "./bearing.ts";
 import {
   groundWrenchWork, patchPlace, prepareGroundWrench, type GroundWrenchShare, type GroundWrenchWork, type Patch,
 } from "./contact-wrench.ts";
@@ -736,8 +736,8 @@ function torques(b: WholeBodyWork, muscles: MuscleReading, bearing: readonly Lim
   for (let k = 0; k < bearing.length; k++) {
     const limb = bearing[k]!;
     const share = shares[k]!;
-    for (const i of limb.memory.channels) contact[i] = contact[i]! + carried(dynamics, i, limb, share);
-    for (const i of limb.stem) contact[i] = contact[i]! + carried(dynamics, i, limb, share);
+    for (const i of limb.memory.channels) contact[i] = contact[i]! + groundTorque(dynamics, i, limb, share);
+    for (const i of limb.stem) contact[i] = contact[i]! + groundTorque(dynamics, i, limb, share);
   }
   for (let i = 0; i < n; i++) {
     let t = dynamics.bias[i]! - dynamics.gravity[i]!;

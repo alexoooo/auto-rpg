@@ -18,7 +18,7 @@ export interface Ground {
  * reads it), what bears it (`posture`; down unless standing) and its velocity over the ground,
  * m/s (`velocity`); and, where it reckons it, the seconds before the focus's pressure reaches the
  * body there (`grace`, `Situation.grace`); and how it stands there (`stance`, `StanceNumbers`),
- * where its Option knows. What it does not name is as it was, the foe included (`placed`).
+ * where its Option knows. What it does not name is as it was, the foe included (`situationAfter`).
  */
 export interface Leaves {
   readonly where?: Footing;

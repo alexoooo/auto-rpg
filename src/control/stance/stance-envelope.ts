@@ -123,11 +123,11 @@ export function steeredPace(envelope: StanceEnvelope, speed: number): number {
  */
 export function paceRound(envelope: StanceEnvelope, radius: number): number {
   if (radius === Infinity) return Infinity;
-  return Math.max(0, ...envelope.turns.map((t) => Math.min(t.speed.value, carried(t.turn.value, radius))));
+  return Math.max(0, ...envelope.turns.map((t) => Math.min(t.speed.value, paceOfTurn(t.turn.value, radius))));
 }
 
 /** The pace a turn of `turn` rad/s carries round a bend of `radius` m, m/s: on a straight, any. */
-export function carried(turn: number, radius: number): number {
+export function paceOfTurn(turn: number, radius: number): number {
   return radius === Infinity ? Infinity : turn * radius;
 }
 

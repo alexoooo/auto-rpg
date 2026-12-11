@@ -80,7 +80,7 @@ export interface Option {
   end(): void;
   /**
    * **What running it at `target` from `at` is expected to bring** (`Terms`), at the state the
-   * body is in now or one an Option leaves it in (`placed`), asked as `ask` says; null where it is
+   * body is in now or one an Option leaves it in (`situationAfter`), asked as `ask` says; null where it is
    * not on offer there. It reads the state's percepts, so it answers at a predicted state as it
    * would there; at the state now its entry has the last word (`entry`).
    */

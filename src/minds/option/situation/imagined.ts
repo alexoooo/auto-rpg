@@ -9,7 +9,7 @@ import { hypot } from "../../../core/math/real.ts";
 import type { BodySense } from "../../../core/bodies/senses.ts";
 import type { Leaves } from "../contract/terms.ts";
 
-/** No action under way: a state an Option leaves the body in (`placed`). */
+/** No action under way: a state an Option leaves the body in (`situationAfter`). */
 const NO_ACTIONS: Sight["report"]["actions"] = Object.freeze([]);
 
 /** A sight after its actions end, inheriting every other report and sight reading. */
@@ -90,7 +90,7 @@ type AsBefore = typeof AS_BEFORE;
 
 /**
  * **A situation read through another** (`parent`): its own sight, predictions and grace, each
- * percept it holds another value of (`placed`), and every other percept as its parent reads it.
+ * percept it holds another value of (`situationAfter`), and every other percept as its parent reads it.
  * A percept it holds is not asked of the situation now, so it is not counted for a chooser
  * (`Cues`); one its parent reads is.
  */
@@ -134,7 +134,7 @@ class ImaginedSituation implements Situation {
    * as it is there (`focus`; `at`'s own where it has not moved). A search calls it for every state
    * it makes, so it takes its arguments by place and no argument object is made.
    */
-  static placed(
+  static after(
     at: Situation, leaves: Leaves, seconds: number, sight: Sight, predictions: Predictions, focus: BodySense | null,
   ): Situation {
     const where = leaves.where;
@@ -220,8 +220,8 @@ export function searchRoot(root: Situation): Situation {
  * the latency), and as it was where the body crosses the reach's edge, the crossing's time unknown.
  * The foe and every other percept are as `at` reads them.
  */
-export function placed(at: Situation, leaves: Leaves, seconds: number): Situation {
-  return ImaginedSituation.placed(at, leaves, seconds, afterActions(at.sight), afterDanger(at.predictions), at.focus);
+export function situationAfter(at: Situation, leaves: Leaves, seconds: number): Situation {
+  return ImaginedSituation.after(at, leaves, seconds, afterActions(at.sight), afterDanger(at.predictions), at.focus);
 }
 
 /** A focus placed where it is: no motion over the ground. */
@@ -244,7 +244,7 @@ interface Along {
  * (`ExchangePredictor.later`): along a line it moves over the first step alone, at most `carry` s;
  * none, as it stands now. Either way it is still where it is placed.
  */
-export function placing(exchange: ExchangePredictor, carry: number, goes: MeasuredGoes | null = null): typeof placed {
+export function placing(exchange: ExchangePredictor, carry: number, goes: MeasuredGoes | null = null): typeof situationAfter {
   const sights = new WeakMap<Sight, Sight>();
   const predictions = new WeakMap<Predictions, Predictions>();
   /** Each focus placed along a measured path (`Along`). */
@@ -275,6 +275,6 @@ export function placing(exchange: ExchangePredictor, carry: number, goes: Measur
       predictions.set(at.predictions, predicted);
       predictions.set(predicted, predicted);
     }
-    return ImaginedSituation.placed(at, leaves, seconds, sight, predicted, at.focus && later(at, at.focus, seconds));
+    return ImaginedSituation.after(at, leaves, seconds, sight, predicted, at.focus && later(at, at.focus, seconds));
   };
 }

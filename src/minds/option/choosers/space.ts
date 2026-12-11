@@ -1,6 +1,6 @@
 import { onOffer } from "../options/readiness.ts";
 import type { ExchangePredictor, MeasuredBrings, MeasuredGoes } from "../contract/predictors.ts";
-import { placing, type placed } from "../situation/imagined.ts";
+import { placing, type situationAfter } from "../situation/imagined.ts";
 import type { Option } from "../contract/option.ts";
 import type { Situation } from "../contract/situation.ts";
 import type { Objective, Path, Tally, Obedience } from "../contract/objective.ts";
@@ -109,7 +109,7 @@ type PathWork = { -readonly [K in keyof Path]: Path[K] };
  * it), and only where something reads it (`modelAt`, `pairsAt`: at `root` an Option
  * with no targets only where its entry admits, `onOffer`; elsewhere its model says whether it is on
  * offer), and a state an Option leaves
- * the body in made once from each state for each place it names (`child`, `placed`). A path is
+ * the body in made once from each state for each place it names (`child`, `situationAfter`). A path is
  * priced whole by the objective (`price`, `Path`). A line (`line`) runs its Option (`Option.model`),
  * then at each way it ends (`Outcome`) the best single Option from there where it goes deeper
  * (`best`), and ends at a leaf (`leaf`); a line is cut at the horizon, so every worth is absolute
@@ -123,7 +123,7 @@ export class SearchSpace implements Rerun {
   private readonly objective: Objective;
   private readonly obedience: Obedience;
   /** The state an Option leaves the body in, made from a state (`placing`). */
-  private readonly place: typeof placed;
+  private readonly place: typeof situationAfter;
   /** How the damage an Option deals and takes is priced at a state from fight records, read once a state; null where none is measured. */
   private readonly damageAt: MeasuredBrings | null;
   /** What a model that ends of itself is asked (`Ask`): priced to the horizon. */

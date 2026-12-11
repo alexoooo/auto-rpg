@@ -25,7 +25,7 @@ export interface Situation extends Percepts {
   readonly time: number;
   readonly predictions: Predictions;
   /**
-   * At a state an Option leaves the body in (`placed`), the seconds before the focus's pressure
+   * At a state an Option leaves the body in (`situationAfter`), the seconds before the focus's pressure
    * reaches it there (`graceAt`); absent at the state now.
    */
   readonly grace?: number;

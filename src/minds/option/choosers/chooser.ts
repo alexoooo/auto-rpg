@@ -3,7 +3,7 @@ import type { PartConfig } from "../../../parts/parts.ts";
 import { Selection, type Appraise, type Chance, type Cue, type Deciding, type Holding } from "./select-set.ts";
 import type { Chooser } from "../contract/chooser.ts";
 import type { ChooserMaking } from "../contract/parts.ts";
-import { placed } from "../situation/imagined.ts";
+import { situationAfter } from "../situation/imagined.ts";
 import type { Option } from "../contract/option.ts";
 import type { Situation } from "../contract/situation.ts";
 import type { Objective } from "../contract/objective.ts";
@@ -76,7 +76,7 @@ export function searching(make: (now: Situation) => Lines): Appraise {
     let range = 0;
     let down = 0;
     for (const outcome of terms.outcomes) {
-      const end = unchanged(outcome.leaves) ? now : placed(now, outcome.leaves, terms.duration);
+      const end = unchanged(outcome.leaves) ? now : situationAfter(now, outcome.leaves, terms.duration);
       range += outcome.chance * end.range;
       down += outcome.chance * (end.down ? 1 : 0);
     }
