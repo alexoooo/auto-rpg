@@ -111,6 +111,12 @@ export interface Locomotion extends Skill {
    * turn and which minds plan by (`SkillsLegs.envelope`); null or absent where they state none.
    */
   readonly envelope?: StanceEnvelope | null;
+  /**
+   * Whether it goes only along its heading, turning onto a way asked off it rather than walking
+   * across it, as a run does: what it holds a way is then its envelope's along the heading
+   * (`heldWay`). Absent or false, the way across as asked.
+   */
+  readonly turnsOnto?: boolean;
   /** Whether the feet have been placed at the footing last asked; absent, legs that place no feet. */
   readonly placed?: boolean;
   /** What of its last goal it did not carry out (`LegsUnmet`); absent, legs that say none. */
@@ -156,5 +162,5 @@ export interface GaitStop {
   readonly rates: readonly { readonly stopping: number; readonly past: number }[];
 }
 
-/** What the speed rule reads of the gait the body goes by: what it holds, and how it stops (`GaitStop`). */
-export type GaitLimits = Pick<Locomotion, "envelope" | "stops">;
+/** What the speed rule reads of the gait the body goes by: what it holds, how it stops (`GaitStop`), and whether it turns onto its way. */
+export type GaitLimits = Pick<Locomotion, "envelope" | "stops" | "turnsOnto">;

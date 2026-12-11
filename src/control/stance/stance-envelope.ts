@@ -71,6 +71,15 @@ export function heldPace(envelope: StanceEnvelope, forward: number, right: numbe
   return speed / Math.sqrt((forward === 0 ? 0 : u * u) + (right === 0 ? 0 : v * v));
 }
 
+/**
+ * The fastest pace `envelope` holds going `forward` and `right` m/s of a heading: as `heldPace`
+ * reads that way, or, for legs that turn onto a way rather than walk across it (`turnsOnto`, as a
+ * run), along the heading, where they will go it.
+ */
+export function heldWay(envelope: StanceEnvelope, forward: number, right: number, turnsOnto = false, share = 1): number {
+  return turnsOnto ? heldPace(envelope, Math.sqrt(forward * forward + right * right), 0, share) : heldPace(envelope, forward, right, share);
+}
+
 /** The fastest walk `way` that held at least `share` of its trials at its speed, or by the rule (`StanceEnvelope.ways`) where that is faster, m/s. */
 function risked({ ways, tried }: StanceEnvelope, way: Way, share: number): number {
   let fastest = ways[way].value;

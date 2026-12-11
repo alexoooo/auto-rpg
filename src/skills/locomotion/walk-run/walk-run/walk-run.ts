@@ -3,7 +3,7 @@ import { walkRunEnvelope } from "./envelope.ts";
 import { footOn, standingFooting } from "../../../../control/support.ts";
 import { Quaternion, Vector3 } from "../../../../core/math/vector.ts";
 import type { Body, BodyView } from "../../../../control/body.ts";
-import { heldPace, quickened, validStanceEnvelope, type StanceEnvelope } from "../../../../control/stance/stance-envelope.ts";
+import { heldWay, quickened, validStanceEnvelope, type StanceEnvelope } from "../../../../control/stance/stance-envelope.ts";
 import { hasteOver } from "../../../../core/bodies/human/attributes.ts";
 
 import { atan2, cos, sin } from "../../../../core/math/real.ts";
@@ -118,7 +118,7 @@ const RUN_ROUND = Math.PI / 2;
 
 /**
  * The least share of its trials a pace must have held that way for the run to take it asked
- * (`heldPace`): a mind may ask a pace it risks falling at, and the most it gets is one the body
+ * (`heldWay`): a mind may ask a pace it risks falling at, and the most it gets is one the body
  * held in a fifth of its tries.
  */
 const REACH = 0.2;
@@ -271,6 +271,8 @@ export function walkRun(body: Body, given: WalkRunSettings = WALK_RUN, givenRun:
     supports: legs.supports,
     get lower() { return legs.lower; },
     envelope: held,
+    // Running, it goes along its heading, turning onto the way asked (`turnToward`): what it holds is along it.
+    get turnsOnto() { return memory.running; },
     // Unmeasured, its two stretches, its walk's under its switch and its run's, are braked as its run is, with no lag: braked as its
     // walk stops under its switch, or after its walk's lag alone, the Warrior's knockouts within 60 s are 0.40 to 0.50 against 0.68,
     // its downs a bout 2.6 to 2.9 against 1.6, most as its walk takes a body backing off at speed from its back step.
@@ -320,7 +322,7 @@ export function walkRun(body: Body, given: WalkRunSettings = WALK_RUN, givenRun:
       // `RUN_ROUND`, and, asked to stand or a way it does not run, along the heading as it is. Asked slower than its walk takes over
       // at (`RUN_SWITCH.below` under `run`), it brakes as asked to stand, its stride no slower than its slowest cycle's, and its walk takes the pace asked.
       const speed = asked ? Math.sqrt(asked[0] * asked[0] + asked[1] * asked[1]) : 0;
-      const holds = asked && held ? heldPace(held, asked[0], asked[1], REACH) : Infinity, share = speed > holds ? holds / speed : 1;
+      const holds = asked && held ? heldWay(held, asked[0], asked[1], true, REACH) : Infinity, share = speed > holds ? holds / speed : 1;
       const requested = asked ? inputHeading + atan2(asked[1], asked[0]) : memory.heading;
       const on = asked !== null && Math.abs(wrap(requested - face)) <= RUN_WAY && Math.abs(wrap(requested - memory.heading)) <= RUN_ROUND;
       const toward = on ? requested : memory.heading;
