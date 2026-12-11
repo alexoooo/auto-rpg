@@ -175,22 +175,25 @@ steps and walks to about 1.7 m/s straight (`af46f126`, `62c7a814`).
   27 to 32 on the 1.39 diagonals, every shape met, none falling more (cell -0.038 ± 0.049); taken
   from a stand, the first step fell a long step's way before lifting, 0.6 s, and the walks kept
   their pace worse (cell -0.124 ± 0.058). *Shown.*
-- **A slow stride a person's length, its legs reaching heel and toes**: the strides' slow steps
-  were cut at their longest swing with the gait's transfer, 0.35 m every 0.70 s at 0.5 m/s where a
-  person's walk ratio (huber-2022) steps 0.42 m every 0.85, and a look read them as a shuffle. A slow
-  step's time past its longest swing spent on both feet stepped them 0.46 m every 0.80 s, but the
-  stance knee rose to 31.5 pooled (29 to 33 on the 0.5 walks): the walk crouched 2.5 to 5 cm to keep
-  the steps within its reach, the landing leg's and the trailing leg's equally. The planner's reach
-  read from the hip to the ankle over a flat foot; read to the sole's end toward the body, the foot
-  a link at the ankle's stop (a leg landing ahead on its heel, one leaving behind from its toes), the
-  crouch fell to 0 to 0.5 cm and every shape was met, stance knee 28.1, none falling more (cell
-  -0.061 ± 0.080); upright's cell held (+0.047 ± 0.028), its counter-swing to 0.18. A catch, which
-  lands its foot flat, keeps the reach to its ankle: read to its sole's end, a catch from a squat
-  landed further than its flat foot takes, and two of the man's rising attempts failed. Not kept: the hips vaulting over the bearing leg until the landing nears (nothing moved: the
-  height is held by the walk's crouch, not the landing leg); a stride's steps along the walk's way
-  within the hips' turn (the 0.5 walks' knees unmoved, the 1.39 diagonals' to 50 degrees, cell
-  -0.094 ± 0.073); no reach kept in reserve (every shape met, cell -0.103 ± 0.086, more walks
-  running on past their stop). *Shown.*
+- **A slow stride a person's length; the planner's reach is the stance's own**: the strides' slow
+  steps were cut at their longest swing with the gait's transfer, 0.35 m every 0.70 s at 0.5 m/s
+  where a person's walk ratio (huber-2022) steps 0.42 m every 0.85, and a look read them as a
+  shuffle. A slow step's time past its longest swing spent on both feet steps them 0.46 m every 0.80
+  s, but the stance knee rose to 31.5 pooled (29 to 33 on the 0.5 walks), out of a person's 5 to 30:
+  the walk crouches 2.5 to 5 cm to keep the steps within its reach, the landing leg's and the
+  trailing leg's equally. Read to the sole's end toward the body, the foot a link at the ankle's stop
+  (a heel strike and a push-off), the crouch fell to 0 to 0.5 cm and every strides shape was met,
+  stance knee 28.1; but the stance makes neither: it lands a step ahead as flat as plantar flexion
+  lets it, and rolls the trailing foot onto its front with the ankle at its dorsiflexion stop. The
+  planner then allowed landings the leg reached only by yawing the pelvis: its-way's stopping step
+  landed 0.82 m against 0.72, the pelvis yawed 0.47 rad, and its walks' facing gate failed 8 of 32
+  against 3, its 5 passes to none. A catch read to its sole's end landed further than its flat foot
+  takes, and two of the man's rising attempts failed. A heel strike and push-off the stance makes
+  are what would answer the knee. Not kept either: the hips vaulting over the bearing leg until the
+  landing nears (nothing moved: the height is held by the walk's crouch, not the landing leg); a
+  stride's steps along the walk's way within the hips' turn (the 0.5 walks' knees unmoved, the 1.39
+  diagonals' to 50 degrees, cell -0.094 ± 0.073); no reach kept in reserve (every shape met, cell
+  -0.103 ± 0.086, more walks running on past their stop). *Shown.*
 - **A run's landing lead is set by its speed term, not by where its placing aims**: its-way's run
   at 3.1 to 3.3 m/s against a pace of 4 lands its ankle 0.11 to 0.16 m ahead of its centre, where
   its clips' lead asks 0.20 and they land 0.16 to 0.28 from the hip. The swing's phase reaches its

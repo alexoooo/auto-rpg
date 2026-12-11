@@ -8,7 +8,7 @@ import type { StanceGoal, SwingGoal } from "./goal.ts";
 import type { Vector3 } from "../../core/math/vector.ts";
 import { gravityOf, type Stance } from "./state.ts";
 import type { GaitTuning, RecoveryTuning } from "./stance-tuning.ts";
-import { DOWN, bearingOf, clearAcross, clearAlong, endReach, heldBy, landingHeading, legLength, pivotWithin, soleHeight, withinSupport, type FootState } from "../support.ts";
+import { DOWN, bearingOf, clearAcross, clearAlong, heldBy, landingHeading, legLength, pivotWithin, soleHeight, withinSupport, type FootState } from "../support.ts";
 import { swingSeconds, swingWaySeconds, withinReach, reachableSole, landingLean } from "../swing-leg.ts";
 import { sin, cos, cosh, exp, hypot, sinh } from "../../core/math/real.ts";
 
@@ -128,7 +128,7 @@ function recoveryStep(s: Stance, { recovery: tuning, holding, under }: {
   const landing = (bearer: FootState, foot: FootState, px: number, pz: number, seconds: number, reserve: number): [number, number] => {
     const b = bearer.middle, grow = exp(w * seconds), ex = px + (xi - px) * grow, ez = pz + (zi - pz) * grow, ax = ex + (ex - b.x) * tuning.reach, az = ez + (ez - b.z) * tuning.reach;
     const [cx, cz] = centreAtLanding(b, centre, velocity, w, px, pz, 0, px, pz, seconds), side = foot.side === "right" ? 1 : -1;
-    const reach = (x: number, z: number) => reachableStep({ foot, dx: x - b.x, dz: z - b.z, cx, cz, rx, rz, sign: side, tuning: gait, hip, bend: null, reserve, bends: true, flat: true });
+    const reach = (x: number, z: number) => reachableStep({ foot, dx: x - b.x, dz: z - b.z, cx, cz, rx, rz, sign: side, tuning: gait, hip, bend: null, reserve, bends: true });
     let [lx, lz] = clearOfBearer(bearer, foot, ax, az, clearance);
     const kept = lx !== ax || lz !== az;
     if (kept) {
@@ -440,19 +440,14 @@ function ownSide(foot: FootState, b: Vector3, x: number, z: number, rx: number, 
  * lands it there: within `reserve` of its leg's reach from its hip where the body carries it
  * (`reachableSole`, `FootMemory.hip`, `GaitTuning.reserve`), from the body's centre at (`cx`,
  * `cz`) from that middle as the foot lands, `hip` over the landing sole's middle, its knee bent no
- * less than `bend` (null, straight) and bending further behind for it if it `bends`: to the end
- * of its sole toward the body (`endReach`), a step ahead landing on its heel and one back on its
- * toes, as a step whose foot lands turned with its leg does (`SwingGoal.lean`); or, `flat`, to the
- * ankle over a flat sole, as a catch lands (`recoveryStep`). Read to the sole's end, a catch from a
- * squat landed further than its flat foot takes, and two of the man's rising attempts failed. And
- * no further than `longest` of the leg, drawn toward the bearing sole for that.
+ * less than `bend` (null, straight) and bending further behind for it if it `bends`; and no
+ * further than `longest` of the leg, drawn toward the bearing sole for that.
  */
-function reachableStep({ foot, dx, dz, cx, cz, rx, rz, sign, tuning, hip, bend, reserve, bends, flat }: {
+function reachableStep({ foot, dx, dz, cx, cz, rx, rz, sign, tuning, hip, bend, reserve, bends }: {
   readonly foot: FootState; readonly dx: number; readonly dz: number; readonly cx: number; readonly cz: number; readonly rx: number; readonly rz: number;
-  readonly sign: number; readonly tuning: GaitTuning; readonly hip: number; readonly bend: number | null; readonly reserve: number; readonly bends: boolean; readonly flat?: boolean;
+  readonly sign: number; readonly tuning: GaitTuning; readonly hip: number; readonly bend: number | null; readonly reserve: number; readonly bends: boolean;
 }): [number, number, boolean] {
-  const end = flat ? { long: legLength(foot, bend), back: foot.back } : endReach(foot, bend, (cx - dx) * -rz + (cz - dz) * rx > 0);
-  const [sx, sz, within] = reachableSole({ leg: foot.leg, dx, dz, cx, cz, at: foot.memory.hip, rx, rz, sign, hip: flat ? hip - foot.ankle : hip, long: end.long, back: end.back, reserve, bends, falls: tuning.vaults === true });
+  const [sx, sz, within] = reachableSole({ leg: foot.leg, dx, dz, cx, cz, at: foot.memory.hip, rx, rz, sign, hip: hip - foot.ankle, long: legLength(foot, bend), back: foot.back, reserve, bends, falls: tuning.vaults === true });
   const longest = tuning.longest * (foot.lengths[0] + foot.lengths[1]), far = hypot(sx, sz);
   return far > longest ? [sx * longest / far, sz * longest / far, false] : [sx, sz, within];
 }
@@ -470,13 +465,12 @@ function landingLeanOf(foot: FootState, dx: number, dz: number, cx: number, cz: 
  * The share of the body's centre's way to (`cx`, `cz`) from the bearing sole's middle, as the other
  * foot lands, that the bearing leg of `foot` (`sign` +1 the right) keeps its sole over, 1 if all
  * of it: its hip `hip` over the sole and its knee bent no less than `bend`, within `reserve` of its
- * reach (`withinReach`, the hip fallen to it if it `falls`), the knee bending for it, to the end of
- * its sole toward the body (`endReach`). At the end of a step the trailing leg is the one
- * stretched: its hip has gone ahead of its sole by the body's way, and it leaves from its toes.
+ * reach (`withinReach`, the hip fallen to it if it `falls`), the knee bending for it. At the end of a step the trailing leg is the one
+ * stretched: its hip has gone ahead of its ankle by the body's way and the ankle's set behind the
+ * sole's middle.
  */
 function bearingShare(foot: FootState, cx: number, cz: number, rx: number, rz: number, sign: number, hip: number, bend: number | null, reserve: number, falls: boolean): number {
-  const end = endReach(foot, bend, cx * -rz + cz * rx > 0);
-  return withinReach(foot.leg, 0, 0, cx / reserve, cz / reserve, foot.memory.hip, rx, rz, sign, hip, end.long, end.back, falls);
+  return withinReach(foot.leg, 0, 0, cx / reserve, cz / reserve, foot.memory.hip, rx, rz, sign, hip - foot.ankle, legLength(foot, bend), foot.back, falls);
 }
 
 /**

@@ -480,20 +480,6 @@ export function legLength(foot: FootState, bend: number | null): number {
   return bend === null ? a + b : Math.sqrt(a * a + b * b + 2 * a * b * cos(bend));
 }
 
-/**
- * **A leg's reach to an end of its sole**, `toes` the front's, else the heel's, m: from the hip,
- * the knee bent by `bend` (`legLength`), to that end on the ground, the foot a link from the
- * ankle turned to the ankle's stop that way, plantar flexion lifting the heel off the toes and
- * dorsiflexion the toes off the heel, as a person's leg leaves the ground from its toes and lands
- * on its heel; and that end behind the sole's middle along the foot, m, as a flat foot's ankle
- * is `back`.
- */
-export function endReach(foot: FootState, bend: number | null, toes: boolean): { readonly long: number; readonly back: number } {
-  const long = legLength(foot, bend), along = toes ? foot.reach + foot.back : foot.reach - foot.back, stops = foot.chain[2]!.dofs[0]!.spec;
-  const link = hypot(along, foot.ankle), opened = Math.min(Math.PI, Math.PI - atan2(along, foot.ankle) + Math.max(toes ? -stops.min.value : stops.max.value, 0));
-  return { long: Math.sqrt(long * long + link * link - 2 * long * link * cos(opened)), back: toes ? -foot.reach : foot.reach };
-}
-
 /** How far apart `feet`'s soles' middles stand across the ground, m, read now. */
 export function restWidth(feet: readonly FootState[]): number {
   const a = soleMiddleToRef(feet[0]!, new Vector3()), b = soleMiddleToRef(feet[1]!, new Vector3());
