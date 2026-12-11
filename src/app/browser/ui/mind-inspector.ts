@@ -56,15 +56,20 @@ export function mindInspector(config: MindConfig, spec: BodySpec, inspected: () 
       if (typeof holder === "number") {
         const action = report?.actions?.find(action => action.id === holder);
         value.textContent = action ? `${action.action} #${holder} · ${action.phase}` : `instance #${holder}`;
-        for (const source of described?.actions ?? []) if (source.action.name === action?.action && source.path !== null) holding.add(JSON.stringify(source.path));
+        for (const source of described?.actions ?? []) {
+          if (source.action.name === action?.action && source.path !== null) holding.add(JSON.stringify(source.path));
+        }
       } else {
         const owner = report?.defaultOwners?.[key];
         const component = described?.components.find(component => component.owner === owner);
-        value.textContent = component ? `${partOf(component.config).label}${component.path === null ? " (implicit)" : ""}` : owner ?? "Default control";
+        if (component) value.textContent = `${partOf(component.config).label}${component.path === null ? " (implicit)" : ""}`;
+        else value.textContent = owner ?? "Default control";
         if (component?.path) holding.add(JSON.stringify(component.path));
       }
     }
-    for (const block of tree.element.querySelectorAll<HTMLElement>(".mind-part[data-path]")) block.classList.toggle("live", holding.has(block.dataset.path!));
+    for (const block of tree.element.querySelectorAll<HTMLElement>(".mind-part[data-path]")) {
+      block.classList.toggle("live", holding.has(block.dataset.path!));
+    }
     actions.refresh(now?.report ?? null);
   } };
 }

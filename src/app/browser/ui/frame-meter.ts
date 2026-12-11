@@ -30,7 +30,8 @@ export function frameMeter(engine: AbstractEngine, signal: AbortSignal) {
   output.setAttribute("role", "group");
   output.setAttribute("aria-label", "Frame timing");
   summary.textContent = "FPS …";
-  output.title = "Physics includes world control and simulation. Other includes camera, UI and draw submission. GPU timing depends on browser support.";
+  output.title = "Physics includes world control and simulation. Other includes camera, UI and draw submission. "
+    + "GPU timing depends on browser support.";
   element.append(summary, output);
   for (const type of ["pointerdown", "pointermove"]) element.addEventListener(type, event => event.stopPropagation(), { signal });
   const place = floatingPanel(summary, output, signal);

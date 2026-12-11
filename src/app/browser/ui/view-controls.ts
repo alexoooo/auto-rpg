@@ -1,4 +1,6 @@
-import { CAMERA_MODES, PROJECTIONS, VIEW_MODES, type CameraMode, type Projection, type ViewMode, type ViewSettings } from "../../../game/appearance/view.ts";
+import {
+  CAMERA_MODES, PROJECTIONS, VIEW_MODES, type CameraMode, type Projection, type ViewMode, type ViewSettings,
+} from "../../../game/appearance/view.ts";
 import { choice, entries, when, type Control, type Named } from "./controls.ts";
 
 const VIEWS: Named<ViewMode> = {

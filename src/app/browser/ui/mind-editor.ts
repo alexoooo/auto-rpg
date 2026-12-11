@@ -66,7 +66,8 @@ export function mindEditor(config: MindConfig, { spec: body, entry = [], onChang
   const same = (a: PartConfig | null | undefined, b: PartConfig | undefined): boolean =>
     a != null && b !== undefined && recordingKey(a) === recordingKey(b);
   /** Whether what a slot runs empty (`fallback`, `emptyRuns`) is its part's defaults: the empty choice then stands for that kind. */
-  const defaultFallback = (fallback: PartConfig | undefined): boolean => fallback !== undefined && same(fallback, partOf(fallback).defaults);
+  const defaultFallback = (fallback: PartConfig | undefined): boolean =>
+    fallback !== undefined && same(fallback, partOf(fallback).defaults);
   /** Options with no admitted skills stay in the configuration while their body or equipment changes. */
   const usable = (slot: Slot, config: PartConfig, siblings: readonly PartConfig[]): boolean => {
     // Invalid configurations remain editable so their faults can be corrected.
@@ -76,12 +77,19 @@ export function mindEditor(config: MindConfig, { spec: body, entry = [], onChang
 
   /** Parts the screen supplies; Option choices use the same skill admission as their selected rows. */
   const choices = (slot: Slot, child?: PartConfig | null, siblings: readonly PartConfig[] = [], fallback?: PartConfig) => [
-    ...(slot.optional && !slot.many ? [{ value: "", text: fallback ? `Default: ${partOf(fallback).label}` : "None", disabled: false }] : []),
+    ...(slot.optional && !slot.many
+      ? [{ value: "", text: fallback ? `Default: ${partOf(fallback).label}` : "None", disabled: false }]
+      : []),
     ...kindsFor(slot.role, spec, current)
       .filter(({ kind, part }) => partOffered(part) || child?.kind === kind)
-      .filter(({ kind, part, reason }) => slot.role !== "option" || kind === child?.kind || reason === null && usable(slot, part.defaults, siblings))
+      .filter(({ kind, part, reason }) =>
+        slot.role !== "option" || kind === child?.kind || reason === null && usable(slot, part.defaults, siblings))
       .filter(({ kind }) => !defaultFallback(fallback) || kind !== fallback!.kind || child?.kind === kind && !same(child, fallback))
-      .map(({ kind, part, reason }) => ({ value: kind, text: reason ? `${part.label}: ${reason}` : part.label, disabled: reason !== null })),
+      .map(({ kind, part, reason }) => ({
+        value: kind,
+        text: reason ? `${part.label}: ${reason}` : part.label,
+        disabled: reason !== null,
+      })),
   ];
   const defaultsOf = (kind: string): PartConfig => partOf({ kind }).defaults;
 
@@ -139,7 +147,12 @@ export function mindEditor(config: MindConfig, { spec: body, entry = [], onChang
   };
 
   /** `slot` of `config`: its part or parts, each with its own block beneath. */
-  const drawSlot = (config: PartConfig, slot: Slot, write: (config: PartConfig) => void, path: readonly (string | number)[]): HTMLElement | null => {
+  const drawSlot = (
+    config: PartConfig,
+    slot: Slot,
+    write: (config: PartConfig) => void,
+    path: readonly (string | number)[],
+  ): HTMLElement | null => {
     const holder = document.createElement("div");
     const value = slotValue(config, slot);
     holder.className = "mind-slot";
@@ -157,7 +170,9 @@ export function mindEditor(config: MindConfig, { spec: body, entry = [], onChang
       if (fixed && !content?.hasChildNodes()) return null;
       const line = document.createElement("div");
       line.className = "mind-choice-line";
-      const input = fixed ? document.createElement("span") : selectInput(options, selected, (kind) => set(kind ? defaultsOf(kind) : null), { disabled: readOnly });
+      const input = fixed
+        ? document.createElement("span")
+        : selectInput(options, selected, (kind) => set(kind ? defaultsOf(kind) : null), { disabled: readOnly });
       if (fixed) input.textContent = options[0]!.text;
       const field = row(slot.label, input);
       if (chosen && content) {
@@ -186,16 +201,26 @@ export function mindEditor(config: MindConfig, { spec: body, entry = [], onChang
       const replace = (next: PartConfig) => set(list.map((other, j) => j === i ? next : other));
       const childPath = [...path, slot.key, i];
       const detail = settings(child, drawPart(child, replace, childPath), childPath, isKind(child.kind) ? partOf(child).label : slot.label);
-      line.append(detail.toggle, selectInput(choices(slot, child, list), child.kind, (kind) => replace(defaultsOf(kind)), { disabled: readOnly }),
-        buttonInput("↑", () => set(list.map((other, j) => j === previous ? child : j === i ? list[previous!]! : other)),
-          { title: `Move ${slot.label.toLowerCase()} ${position + 1} up`, ariaLabel: `Move ${slot.label.toLowerCase()} ${position + 1} up`, disabled: readOnly || previous === undefined }),
-        buttonInput("✕", () => set(list.filter((_, j) => j !== i)),
-          { title: `Remove ${slot.label.toLowerCase()} ${position + 1}`, ariaLabel: `Remove ${slot.label.toLowerCase()} ${position + 1}`, disabled: readOnly }));
+      const choice = selectInput(choices(slot, child, list), child.kind, (kind) => replace(defaultsOf(kind)), { disabled: readOnly });
+      const name = slot.label.toLowerCase();
+      const up = buttonInput("↑", () => set(list.map((other, j) => j === previous ? child : j === i ? list[previous!]! : other)), {
+        title: `Move ${name} ${position + 1} up`,
+        ariaLabel: `Move ${name} ${position + 1} up`,
+        disabled: readOnly || previous === undefined,
+      });
+      const remove = buttonInput("✕", () => set(list.filter((_, j) => j !== i)), {
+        title: `Remove ${name} ${position + 1}`,
+        ariaLabel: `Remove ${name} ${position + 1}`,
+        disabled: readOnly,
+      });
+      line.append(detail.toggle, choice, up, remove);
       item.append(line, detail.panel);
       holder.append(item);
     });
     if (!readOnly) {
-      const add = selectInput([{ value: "", text: "Add…" }, ...choices(slot, null, list)], "", (kind) => { if (kind) set([...list, defaultsOf(kind)]); }, { disabled: readOnly });
+      const add = selectInput([{ value: "", text: "Add…" }, ...choices(slot, null, list)], "", (kind) => {
+        if (kind) set([...list, defaultsOf(kind)]);
+      }, { disabled: readOnly });
       add.setAttribute("aria-label", `Add to ${slot.label.toLowerCase()}`);
       holder.append(add);
     }

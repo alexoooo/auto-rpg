@@ -26,6 +26,8 @@ export function floatingPanel(button: HTMLButtonElement, panel: HTMLElement, sig
   window.addEventListener("resize", place, { signal });
   document.addEventListener("scroll", place, { signal, capture: true });
   button.addEventListener("keydown", event => { if (event.key === " " || event.key === "Enter") event.stopPropagation(); }, { signal });
-  document.addEventListener("keydown", event => { if (event.key === "Escape" && open()) event.stopPropagation(); }, { signal, capture: true });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && open()) event.stopPropagation();
+  }, { signal, capture: true });
   return place;
 }

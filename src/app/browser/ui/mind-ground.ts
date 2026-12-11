@@ -8,14 +8,21 @@ import type { PartConfig } from "../../../parts/parts.ts";
  * A list slot of techniques (`TechniquePart`) as a person ranks them: each technique `offered`,
  * chosen or not, with its declared transition edges, those the body cannot use disabled.
  */
-export function techniqueEditor(chosen: readonly PartConfig[], offered: readonly Offered[], write: (techniques: readonly PartConfig[]) => void, readOnly: boolean): HTMLElement {
+export function techniqueEditor(
+  chosen: readonly PartConfig[],
+  offered: readonly Offered[],
+  write: (techniques: readonly PartConfig[]) => void,
+  readOnly: boolean,
+): HTMLElement {
   const root = document.createElement("div");
   root.className = "mind-slot";
   const title = document.createElement("strong");
   title.textContent = "Recovery techniques, in preference order";
   root.append(title);
   const kinds = chosen.map((technique) => technique.kind);
-  const shown = [...kinds.flatMap((kind) => offered.filter((one) => one.kind === kind)), ...offered.filter((one) => partOffered(one.part) && !kinds.includes(one.kind))];
+  const ranked = kinds.flatMap((kind) => offered.filter((one) => one.kind === kind));
+  const unchosen = offered.filter((one) => partOffered(one.part) && !kinds.includes(one.kind));
+  const shown = [...ranked, ...unchosen];
   for (const { kind, part, reason } of shown) {
     const technique = part as TechniquePart;
     const index = kinds.indexOf(kind);

@@ -19,6 +19,11 @@ export type NoteLevel = "mind" | "loadout" | "body" | "body-loadout";
 export function notesOf(id: string, model: BodyModel, loadout: Loadout): readonly { readonly level: NoteLevel; readonly note: string }[] {
   const mind = Object.hasOwn(MIND_NOTES, id) ? MIND_NOTES[id]! : {};
   const body = mind.bodies?.[model];
-  const levels: [NoteLevel, string | undefined][] = [["body-loadout", body?.loadouts?.[loadoutKey(loadout)]], ["body", body?.note], ["loadout", mind.loadouts?.[loadoutKey(loadout)]], ["mind", mind.note]];
+  const levels: [NoteLevel, string | undefined][] = [
+    ["body-loadout", body?.loadouts?.[loadoutKey(loadout)]],
+    ["body", body?.note],
+    ["loadout", mind.loadouts?.[loadoutKey(loadout)]],
+    ["mind", mind.note],
+  ];
   return levels.flatMap(([level, note]) => note === undefined ? [] : [{ level, note }]);
 }

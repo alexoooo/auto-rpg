@@ -61,7 +61,8 @@ const nearest = (group: Group): Readiness => group.entries.reduce((best, entry) 
 /** `group`'s readiness in words: one where every limb's reads alike, else each limb's. */
 function groupReadiness(group: Group): string {
   const texts = group.entries.map((entry) => readinessText(entry.readiness));
-  return texts.every((text) => text === texts[0]) ? texts[0]! : group.entries.map((entry, i) => `${limbText(entry.limb)} ${texts[i]}`).join("; ");
+  if (texts.every((text) => text === texts[0])) return texts[0]!;
+  return group.entries.map((entry, i) => `${limbText(entry.limb)} ${texts[i]}`).join("; ");
 }
 
 /** `group`'s skill and target in words, its foe named by `name`. */
@@ -123,16 +124,23 @@ export function choicePanel(name: (foe: string) => string, pick: (strike: Picked
         if (picks) {
           const buttons = document.createElement("div");
           buttons.className = "choice-limbs";
-          for (const entry of limbs) if (orderable(entry))
-            buttons.append(button(partLabel(entry.limb), () => pick({ foe: entry.foe, skill: entry.skill, limb: entry.limb, region: structuredClone(entry.region) }, [entry])));
-          if (limbs.length > 1) buttons.append(button("Either", () => pick({ foe: group.foe!, skill: group.skill, region: structuredClone(group.region!) }, limbs)));
+          for (const entry of limbs) {
+            if (!orderable(entry)) continue;
+            buttons.append(button(partLabel(entry.limb), () =>
+              pick({ foe: entry.foe, skill: entry.skill, limb: entry.limb, region: structuredClone(entry.region) }, [entry])));
+          }
+          if (limbs.length > 1) {
+            buttons.append(button("Either", () =>
+              pick({ foe: group.foe!, skill: group.skill, region: structuredClone(group.region!) }, limbs)));
+          }
           row.append(buttons);
         }
         list.append(row);
       }
       if (!open.length) {
         // Where every strike is refused for one reason, that reason is why none can start.
-        const why = groups.flatMap((group) => group.foe === null ? [] : group.entries.map((entry) => refused(entry.readiness) && "reason" in entry.readiness ? entry.readiness.reason : ""));
+        const reasonOf = (entry: MenuEntry) => refused(entry.readiness) && "reason" in entry.readiness ? entry.readiness.reason : "";
+        const why = groups.flatMap((group) => group.foe === null ? [] : group.entries.map((entry) => reasonOf(entry)));
         const reasons = new Set(why);
         list.append(line(`No strike can start now${reasons.size === 1 && why[0] ? `: ${why[0]}` : ""}`));
       }
@@ -144,7 +152,10 @@ export function choicePanel(name: (foe: string) => string, pick: (strike: Picked
         title.textContent = `Not to pick now (${rest.length})`;
         title.addEventListener("click", () => title.blur());
         folded.addEventListener("toggle", () => { restOpen = folded.open; });
-        folded.append(title, ...rest.map((group) => line(`${groupText(group, name)} · ${group.entries.map((entry) => limbText(entry.limb)).join(", ")} — ${groupReadiness(group)}`)));
+        folded.append(title, ...rest.map((group) => {
+          const limbs = group.entries.map((entry) => limbText(entry.limb)).join(", ");
+          return line(`${groupText(group, name)} · ${limbs} — ${groupReadiness(group)}`);
+        }));
         list.append(folded);
       }
     },

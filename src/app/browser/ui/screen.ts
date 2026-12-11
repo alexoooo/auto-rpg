@@ -43,7 +43,7 @@ export function paintLoading(signal: AbortSignal): Promise<void> {
   signal.throwIfAborted();
   return new Promise((resolve, reject) => {
     let frame = 0;
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let timer: number | undefined;
     const finish = () => {
       signal.removeEventListener("abort", cancel);
       resolve();

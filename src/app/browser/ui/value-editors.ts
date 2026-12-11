@@ -7,7 +7,8 @@ export function valueEditor(editor: string | undefined, { text, changed, readOnl
 }): HTMLElement {
   if (editor === "target-regions") {
     const value: unknown = JSON.parse(text);
-    return regionsEditor(Array.isArray(value) && value.every(isRegion) ? value : [], { write: next => changed(JSON.stringify(next)), readOnly });
+    const regions = Array.isArray(value) && value.every(isRegion) ? value : [];
+    return regionsEditor(regions, { write: next => changed(JSON.stringify(next)), readOnly });
   }
   const input = document.createElement("textarea");
   input.value = text;

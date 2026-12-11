@@ -96,13 +96,23 @@ export function actions<T>(label: string, options: readonly Entry<T>[], run: (va
 }
 
 /** A number moved down and up by `step` among those `allows` takes; a move calls `set`. */
-export function quantity(label: string, step: number, allows: (value: number) => boolean, value: () => number, set: (value: number) => void): Control {
+export function quantity(
+  label: string,
+  step: number,
+  allows: (value: number) => boolean,
+  value: () => number,
+  set: (value: number) => void,
+): Control {
   const mover = (name: string, by: number): Control => {
     const element = button(name, () => { try { set(value() + by); } finally { all.refresh(); } });
     return { element, refresh: () => { element.disabled = !allows(value() + by); } };
   };
   const shown = document.createElement("output");
-  const all = field(label, [mover("−", -step), { element: shown, refresh: () => { shown.textContent = String(value()); } }, mover("+", step)]);
+  const all = field(label, [
+    mover("−", -step),
+    { element: shown, refresh: () => { shown.textContent = String(value()); } },
+    mover("+", step),
+  ]);
   all.refresh();
   return all;
 }
@@ -116,7 +126,12 @@ export function slider(label: string, { least, most, step, value, set, shown }: 
   readonly least: number; readonly most: number; readonly step: number;
   value(): number; set(value: number): void; shown(value: number): string;
 }): Control {
-  const input = Object.assign(document.createElement("input"), { type: "range", min: String(least), max: String(most), step: String(step) });
+  const input = Object.assign(document.createElement("input"), {
+    type: "range",
+    min: String(least),
+    max: String(most),
+    step: String(step),
+  });
   const out = document.createElement("output");
   const refresh = (): void => {
     input.value = String(value());
@@ -238,7 +253,8 @@ export function legend(marks: readonly { readonly colour: Color3; readonly name:
 export function keyHints(hints: readonly { readonly keys: readonly string[]; readonly does: string }[]): Control {
   const element = Object.assign(document.createElement("p"), { className: "keys" });
   hints.forEach((hint, i) => {
-    element.append(i > 0 ? " · " : "", ...hint.keys.map((key) => Object.assign(document.createElement("kbd"), { textContent: key })), ` ${hint.does}`);
+    const keys = hint.keys.map((key) => Object.assign(document.createElement("kbd"), { textContent: key }));
+    element.append(i > 0 ? " · " : "", ...keys, ` ${hint.does}`);
   });
   return fixed(element);
 }
