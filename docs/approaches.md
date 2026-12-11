@@ -298,6 +298,24 @@ steps and walks to about 1.7 m/s straight (`af46f126`, `62c7a814`).
   2.0 s against 0.15 and its run from 2.3 s, and passed 8 of 32 with 4 down (`121cb66d02f2`); with
   `rampLean` as well, 8 with 6 down (`56f216c3e67b`). Its run then gains 0.8 m/s² and is at 2.55
   to 2.68 m/s at 5.0 s. *Shown.*
+- **Its stop at speed falls on the stance after its braking one** (on that quick start, `trim`
+  as main): the stop's first landing puts the sole 0.41 to 0.51 m ahead where the run's land 0.25
+  to 0.31, and that one stance takes 0.9 to 1.3 m/s off the body; but the sole leaves by the
+  cycle's clock 0.03 to 0.31 m behind the centre where a running stance leaves it 0.55, the body
+  drops 0.97 → 0.74 m and pitches to 49° in the 0.36 s after, and the next sole lands behind it.
+  Not mended by: the stop's lean on `rampLean` from `brake` (14 down, `16c238a67a27`) or from the
+  body's own braking over a step (9 down, `c478aa14f279`); the stop's pace stepped down by gravity
+  times the landing's lead over the centre's height, with the lean on the same (`leadBrake`, 14
+  down, `cf249cbe6fa8`); `braking` taking the run's `travels` (9 down, `5fe7044203e3`); or a
+  bearing sole's phase on by where the sole is, to the trail its clip's stance leaves it (`passes`,
+  run and braking): at the asked pace's clip, the held run settles at 3.1 m/s (7 down,
+  `5bcd462f6438`); at the body's own speed, a slow start pushes before its hip passes and never
+  gathers speed (7 down, `388dec02fc40`); at most the slowest clip's, 6 down (`89401ac124de`); and
+  so but no faster than the clock, 13 down (`ef30ccbef325`). Each saved some of the stop's falls
+  and lost others. Its held run sits at 3.1 to 3.5 m/s with its pace at 4, short of the eased
+  bar's 3.6 m/s at the stop's order in 11 to 24 of the 24, which each of these moved; its
+  `paceGain` trim (0.002 rad per m) takes minutes to act; and `braking` settings act whenever the
+  pace asked dips under the cycle's, inside the held run too. *Shown.*
 
 ## Standing up
 
