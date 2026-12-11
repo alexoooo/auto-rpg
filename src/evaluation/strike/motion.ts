@@ -46,13 +46,20 @@ export interface SwingWatch {
 
 /** Native-step physical motion of one held swing, including the unowned motion after its executor ends. */
 export function swingMotion(body: BuiltBody, effector: string): SwingWatch {
-  const hand = body.segments.get(effector), chest = body.segments.get("upperTrunk");
+  const hand = body.segments.get(effector);
+  const chest = body.segments.get("upperTrunk");
   const wrist = [...body.joints.values()].find(joint => joint.spec.child === effector);
   if (!hand || !chest || !wrist) throw new Error(`cannot observe the swing of ${effector}`);
   const swell = rigidPoints(body.spec, hand.spec).get("swell");
   if (!swell) throw new Error(`${effector} holds no swell to observe`);
-  const point = new Vector3(), origin = new Vector3(), relative = new Vector3(), up = new Vector3();
-  const clubTurn = new Quaternion(), chestTurn = new Quaternion(), inverse = new Quaternion(), relativeTurn = new Quaternion();
+  const point = new Vector3();
+  const origin = new Vector3();
+  const relative = new Vector3();
+  const up = new Vector3();
+  const clubTurn = new Quaternion();
+  const chestTurn = new Quaternion();
+  const inverse = new Quaternion();
+  const relativeTurn = new Quaternion();
   const angles: number[] = [];
   const state = {
     last: null as Sample | null, guard: null as Sample | null, intervals: [] as Interval[],
@@ -64,43 +71,76 @@ export function swingMotion(body: BuiltBody, effector: string): SwingWatch {
     const handAt = xyz(pointOfToRef(hand!, hand!.frame.origin, point));
     const swellAt = xyz(pointOfToRef(hand!, swell!.value, point));
     pointOfToRef(chest!, chest!.frame.origin, origin);
-    turnOfToRef(hand!, clubTurn); turnOfToRef(chest!, chestTurn);
+    turnOfToRef(hand!, clubTurn);
+    turnOfToRef(chest!, chestTurn);
     Quaternion.InverseToRef(chestTurn, inverse);
-    const against = (at: Vec3): Vec3 => xyz(relative.set(at[0] - origin.x, at[1] - origin.y, at[2] - origin.z).applyRotationQuaternionToRef(inverse, relative));
+    const against = (at: Vec3): Vec3 =>
+      xyz(relative.set(at[0] - origin.x, at[1] - origin.y, at[2] - origin.z).applyRotationQuaternionToRef(inverse, relative));
     inverse.multiplyToRef(clubTurn, relativeTurn);
     up.set(0, 1, 0).applyRotationQuaternionToRef(chestTurn, up);
-    return { time, hand: handAt, swell: swellAt, club: xyzw(clubTurn), chest: xyzw(chestTurn),
-      wrist: [...jointAngles(wrist!, angles)], relativeHand: against(handAt), relativeSwell: against(swellAt), relativeTurn: xyzw(relativeTurn),
-      tilt: acos(Math.max(-1, Math.min(1, up.y))), touching: body.physics.contactsOf(hand!.body).some(contact => contact.impulse > 0) };
+    return {
+      time,
+      hand: handAt,
+      swell: swellAt,
+      club: xyzw(clubTurn),
+      chest: xyzw(chestTurn),
+      wrist: [...jointAngles(wrist!, angles)],
+      relativeHand: against(handAt),
+      relativeSwell: against(swellAt),
+      relativeTurn: xyzw(relativeTurn),
+      tilt: acos(Math.max(-1, Math.min(1, up.y))),
+      touching: body.physics.contactsOf(hand!.body).some(contact => contact.impulse > 0),
+    };
   }
   return {
     take(time: number, phase: Phase | null): void {
-      const now = sample(time), was = state.last;
+      const now = sample(time);
+      const was = state.last;
       state.last = now;
       if (!state.guard && phase === null) return;
       state.guard ??= was ?? now;
       const label = phase ?? "after";
       let interval = state.intervals.at(-1);
       if (!interval || interval.label !== label) {
-        interval = { label, from: was?.time ?? time, to: time, steps: 0, contactSteps: 0, handTravel: 0, swellTravel: 0,
-          clubTravel: 0, chestTravel: 0, maxTilt: 0,
-          wrist: wrist!.dofs.map(dof => ({ channel: `${wrist!.spec.name} ${dof.spec.positive}`, positive: 0, negative: 0, leastReversal: 0 })) };
+        interval = {
+          label,
+          from: was?.time ?? time,
+          to: time,
+          steps: 0,
+          contactSteps: 0,
+          handTravel: 0,
+          swellTravel: 0,
+          clubTravel: 0,
+          chestTravel: 0,
+          maxTilt: 0,
+          wrist: wrist!.dofs.map(dof =>
+            ({ channel: `${wrist!.spec.name} ${dof.spec.positive}`, positive: 0, negative: 0, leastReversal: 0 })),
+        };
         state.intervals.push(interval);
       }
-      interval.to = time; interval.steps++; interval.contactSteps += Number(now.touching);
+      interval.to = time;
+      interval.steps++;
+      interval.contactSteps += Number(now.touching);
       interval.maxTilt = Math.max(interval.maxTilt, now.tilt);
       if (was) {
-        interval.handTravel += distance(was.hand, now.hand); interval.swellTravel += distance(was.swell, now.swell);
-        interval.clubTravel += angle(was.club, now.club); interval.chestTravel += angle(was.chest, now.chest);
+        interval.handTravel += distance(was.hand, now.hand);
+        interval.swellTravel += distance(was.swell, now.swell);
+        interval.clubTravel += angle(was.club, now.club);
+        interval.chestTravel += angle(was.chest, now.chest);
         interval.wrist.forEach((channel, k) => {
           const delta = wrap(now.wrist[k]! - was.wrist[k]!);
-          channel.positive += Math.max(0, delta); channel.negative += Math.max(0, -delta);
+          channel.positive += Math.max(0, delta);
+          channel.negative += Math.max(0, -delta);
           channel.leastReversal = Math.min(channel.positive, channel.negative);
         });
         const dt = time - was.time;
-        state.errors = { hand: distance(now.relativeHand, state.guard.relativeHand), swell: distance(now.relativeSwell, state.guard.relativeSwell),
-          handSpeed: distance(now.relativeHand, was.relativeHand) / dt, swellSpeed: distance(now.relativeSwell, was.relativeSwell) / dt,
-          angle: angle(now.relativeTurn, state.guard.relativeTurn) };
+        state.errors = {
+          hand: distance(now.relativeHand, state.guard.relativeHand),
+          swell: distance(now.relativeSwell, state.guard.relativeSwell),
+          handSpeed: distance(now.relativeHand, was.relativeHand) / dt,
+          swellSpeed: distance(now.relativeSwell, was.relativeSwell) / dt,
+          angle: angle(now.relativeTurn, state.guard.relativeTurn),
+        };
         const error = state.errors;
         const settled = error.hand <= GUARD.within && error.swell <= GUARD.within && error.handSpeed <= GUARD.still
           && error.swellSpeed <= GUARD.still && error.angle <= GUARD.angle;
@@ -108,7 +148,10 @@ export function swingMotion(body: BuiltBody, effector: string): SwingWatch {
           state.hold = settled ? state.hold + dt : 0;
           if (state.hold >= GUARD.hold) state.recovered ??= time;
         }
-        if (label === "after" && state.released === null) { state.released = time; state.releaseSettled = state.hold >= GUARD.hold; }
+        if (label === "after" && state.released === null) {
+          state.released = time;
+          state.releaseSettled = state.hold >= GUARD.hold;
+        }
       }
     },
     reading(): SwingMotion {

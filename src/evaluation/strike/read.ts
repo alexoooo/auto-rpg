@@ -71,13 +71,23 @@ export interface Sensing {
  */
 export function sensedFoe(body: Sensing, foe: string): { readonly phase: string; readonly at: StrikeReading["foeAt"] } {
   const { spec, senses, head, view, at, going: own } = body;
-  const phase = sensedPhase({ senses, head, stance: { centre: SENSING.set(at.x, at.y, at.z) } }, foe), other = senses.others.find((one) => one.id === foe);
+  const phase = sensedPhase({ senses, head, stance: { centre: SENSING.set(at.x, at.y, at.z) } }, foe);
+  const other = senses.others.find((one) => one.id === foe);
   if (!other) return { phase, at: null };
-  const dx = other.centre.x - at.x, dz = other.centre.z - at.z;
-  const mine = view ? ownStance(spec, view, other.centre) : null, theirs = sensedStance(other, at);
+  const dx = other.centre.x - at.x;
+  const dz = other.centre.z - at.z;
+  const mine = view ? ownStance(spec, view, other.centre) : null;
+  const theirs = sensedStance(other, at);
   const stance = mine || theirs ? { ...(mine ? { own: mine } : {}), ...(theirs ? { target: theirs } : {}) } : null;
-  return { phase, at: { posture: sensedPosture(other), apart: Math.sqrt(dx * dx + dz * dz),
-    velocity: startVelocity({ x: dx, z: dz }, { x: own.x - other.velocity.x, z: own.z - other.velocity.z }), ...(stance ? { stance } : {}) } };
+  return {
+    phase,
+    at: {
+      posture: sensedPosture(other),
+      apart: Math.sqrt(dx * dx + dz * dz),
+      velocity: startVelocity({ x: dx, z: dz }, { x: own.x - other.velocity.x, z: own.z - other.velocity.z }),
+      ...(stance ? { stance } : {}),
+    },
+  };
 }
 
 /** The segment `steps` joints above `segment` in `spec`'s tree: a hand's forearm at 1, its upper arm at 2. */
@@ -99,14 +109,23 @@ export type Limb = { readonly hand: Hand } | { readonly foot: Hand } | { readonl
 export const handOf = (limb: Limb): Hand | null => "hand" in limb ? limb.hand : null;
 
 /** The effector's segment `limb` names: `hand.right`, `foot.left`, `head`. */
-export const effectorOf = (limb: Limb): string => "hand" in limb ? `hand.${limb.hand}` : "foot" in limb ? `foot.${limb.foot}` : limb.effector;
+export const effectorOf = (limb: Limb): string => {
+  if ("hand" in limb) return `hand.${limb.hand}`;
+  if ("foot" in limb) return `foot.${limb.foot}`;
+  return limb.effector;
+};
 
 /** What a blow is judged by (`BAR`, `barOf`). */
 type Bar = {
   /** A fist's speed over its last `run` m, m/s, and the effective mass it meets with, kg, by hand. */
   readonly speed: { readonly right: number; readonly left: number };
   readonly mass: { readonly right: number; readonly left: number };
-  readonly run: number; readonly cone: number; readonly within: number; readonly along: number; readonly bend: number; readonly lean: number;
+  readonly run: number;
+  readonly cone: number;
+  readonly within: number;
+  readonly along: number;
+  readonly bend: number;
+  readonly lean: number;
   /** A held item's blow: its energy, J; a point's, its closing speed at the contact, m/s. */
   readonly held: { readonly energy: number; readonly point: number };
   /** A foot's blow: the foot's speed into the contact over its last `run` m, m/s. */
@@ -132,14 +151,16 @@ type Bar = {
  * `lean` degrees of upright then.
  *
  * A blow from a hand holding an item is judged by `held` alone: its `energy`, J, the rules' energy
- * of the blow on the Warrior (on another body, its pair's share, `pairShare`), at least the untrained adult's blow with a crutch less one SD (Frantz, Sprenger &
- * Jackowski 2026, 75.5 ± 10.7 J, the household implement nearest a club swung one-handed;
- * [human strike reference](../../../docs/reference/human-strike-reference.md#2-one-handed-stickclubbaton-and-bats-as-a-two-handed-ceiling));
+ * of the blow on the Warrior (on another body, its pair's share, `pairShare`), at least the
+ * untrained adult's blow with a crutch less one SD (Frantz, Sprenger & Jackowski 2026, 75.5 ± 10.7
+ * J, the household implement nearest a club swung one-handed; [human strike
+ * reference](../../../docs/reference/human-strike-reference.md#2-one-handed-stickclubbaton-and-bats-as-a-two-handed-ceiling));
  * a point's blow by its `point` instead, its closing speed into the contact, m/s: the fencers'
- * underarm thrust less one SD (Horsfall 1999, men 6.0 ± 1.4 m/s; [section 3a](../../../docs/reference/human-strike-reference.md#3a-one-handed-thrust-a-persons-stab));
- * and met with what its action strikes with, as the rules read the contact (`ExecutorPart.meets`:
- * the club blunt, the sword's thrust with its point). Its time is reported, not
- * tested: the fist's `within` is engineering.
+ * underarm thrust less one SD (Horsfall 1999, men 6.0 ± 1.4 m/s; [section
+ * 3a](../../../docs/reference/human-strike-reference.md#3a-one-handed-thrust-a-persons-stab)); and
+ * met with what its action strikes with, as the rules read the contact (`ExecutorPart.meets`: the
+ * club blunt, the sword's thrust with its point). Its time is reported, not tested: the fist's
+ * `within` is engineering.
  *
  * A club's blow at the head, a bonk, is judged by `overhead` instead (`Overhead`): its energy, a
  * full-strength blow's, 86.3 J, set at 90% of the strongest bonk meeting the form below that a
@@ -183,7 +204,11 @@ function pairShare(kg: number, struck: number, target: BodySpec): number {
 /** A body's strength: its muscles' peak isometric torques, both ways about every joint's every axis, summed, N m. */
 function strengthOf(spec: BodySpec): number {
   let sum = 0;
-  for (const joint of spec.joints) for (const dof of joint.dofs) if (dof.muscle) sum += dof.muscle.peakPositive.value + dof.muscle.peakNegative.value;
+  for (const joint of spec.joints) {
+    for (const dof of joint.dofs) {
+      if (dof.muscle) sum += dof.muscle.peakPositive.value + dof.muscle.peakNegative.value;
+    }
+  }
   return sum;
 }
 
@@ -200,13 +225,16 @@ const BARS = new WeakMap<BodySpec, Bar>();
  * angles and time are not. The Warrior's is `BAR` itself. Checked against the one sex difference
  * the sources measure at a fixed implement: women swing a 1 kg rod one-handed at 0.72 of men's tip
  * speed, 0.52 of the energy (Muggenthaler et al. 2018,
- * [human strike reference](../../../docs/reference/human-strike-reference.md#2-one-handed-stickclubbaton-and-bats-as-a-two-handed-ceiling)),
+ * [human strike
+ * reference](../../../docs/reference/human-strike-reference.md#2-one-handed-stickclubbaton-and-bats-as-a-two-handed-ceiling)),
  * where the Rogue's `s` is 0.52.
  */
 function barOf(spec: BodySpec): Bar {
   const known = BARS.get(spec);
   if (known) return known;
-  const strength = strengthOf(spec) / strengthOf(BAR_BODY), mass = spec.mass.value / BAR_BODY.mass.value, speed = Math.sqrt(strength / mass);
+  const strength = strengthOf(spec) / strengthOf(BAR_BODY);
+  const mass = spec.mass.value / BAR_BODY.mass.value;
+  const speed = Math.sqrt(strength / mass);
   const bar: Bar = strength === 1 && mass === 1 ? BAR : Object.freeze({ ...BAR,
     speed: Object.freeze({ right: BAR.speed.right * speed, left: BAR.speed.left * speed }),
     mass: Object.freeze({ right: BAR.mass.right * mass, left: BAR.mass.left * mass }),
@@ -218,7 +246,12 @@ function barOf(spec: BodySpec): Bar {
 
 /** A touch of the striker's on the target: when, by which of its segments on which of the target's, and in the rules' units. */
 type StrikeContact = {
-  readonly time: number; readonly by: string; readonly on: string; readonly closing: number; readonly energy: number; readonly damage: number;
+  readonly time: number;
+  readonly by: string;
+  readonly on: string;
+  readonly closing: number;
+  readonly energy: number;
+  readonly damage: number;
   /** What it met the target with, as the rules read the contact: the mechanism that priced the target's wound. */
   readonly mechanism: Mechanism;
   /** The effective mass the striking segment met on its own side, kg. */
@@ -247,11 +280,16 @@ type StrikeHit = StrikeContact & {
   /** Which of the bar's tests it met; null for a test the bar does not set the limb. */
   readonly fast: boolean | null; readonly heavy: boolean | null; readonly square: boolean | null; readonly soon: boolean | null;
   readonly lined: boolean | null; readonly extended: boolean | null; readonly upright: boolean | null;
-  /** A held item's blow: what its bar reads (`Bar.held`: a point's closing speed, m/s, else the energy, J) and that bar; null for a limb that holds nothing. */
+  /**
+   * A held item's blow: what its bar reads (`Bar.held`: a point's closing speed, m/s, else the
+   * energy, J) and that bar; null for a limb that holds nothing.
+   */
   readonly held: { readonly value: number; readonly bar: number } | null;
   /** Whether a held item's blow met its bar (`held`); null for a limb that holds nothing. */
   readonly hard: boolean | null;
-  /** Whether a held item's blow met the target with what its action strikes with (`ExecutorPart.meets`); null for a limb that holds nothing. */
+  /**
+   * Whether a held item's blow met the target with what its action strikes with (`ExecutorPart.meets`); null for a limb that holds nothing.
+   */
   readonly faced: boolean | null;
   /** A bonk's reading, a club's blow at the head (`Overhead`); null for any other blow. */
   readonly overhead: Overhead | null;
@@ -271,7 +309,21 @@ type StrikeHit = StrikeContact & {
  * `unlaid`, a target the rung lays down not lying by the drill's first moment (`Ending.laid`):
  * the fixture did not reach its case.
  */
-type StrikeOutcome = "landed" | "weak" | "guarded" | "elsewhere" | "missed" | "abandoned" | "outside" | "refused" | "beyond" | "waiting" | "unbegun" | "fell" | "unreached" | "unlaid";
+type StrikeOutcome =
+  | "landed"
+  | "weak"
+  | "guarded"
+  | "elsewhere"
+  | "missed"
+  | "abandoned"
+  | "outside"
+  | "refused"
+  | "beyond"
+  | "waiting"
+  | "unbegun"
+  | "fell"
+  | "unreached"
+  | "unlaid";
 
 /**
  * Whether a trial's fixture reached its case and its skill offers the blow there, by its outcome's
@@ -279,7 +331,8 @@ type StrikeOutcome = "landed" | "weak" | "guarded" | "elsewhere" | "missed" | "a
  * reason (its skill refused it, the body never came into its window, was still waiting or fell
  * first) is a skill that did not deliver where it was asked, worth nothing there.
  */
-export const strikeOffered = (outcome: string | null): boolean => outcome !== null && outcome !== "unreached" && outcome !== "unlaid" && outcome !== "beyond";
+export const strikeOffered = (outcome: string | null): boolean =>
+  outcome !== null && outcome !== "unreached" && outcome !== "unlaid" && outcome !== "beyond";
 
 /** What a trial came to. */
 export type StrikeReading = {
@@ -301,7 +354,12 @@ export type StrikeReading = {
    * (`Stances`: the striker's from its view, `ownStance`, the target's as sensed, `sensedStance`),
    * each absent where it was not read; null where it never sensed it.
    */
-  readonly foeAt: { readonly posture: string; readonly apart: number; readonly velocity: readonly [number, number]; readonly stance?: Stances } | null;
+  readonly foeAt: {
+    readonly posture: string;
+    readonly apart: number;
+    readonly velocity: readonly [number, number];
+    readonly stance?: Stances;
+  } | null;
   /**
    * Where the striker stood then in the window of the drill's choice, as its menu read it
    * (`MenuEntry.readiness`): the target's offset from the window's middle, ahead and to its right,
@@ -320,7 +378,11 @@ export type StrikeReading = {
   /** When the action began, committed, released and ended, s; null where it did not. */
   readonly began: number | null; readonly committed: number | null; readonly released: number | null; readonly ended: number | null;
   readonly ending: string | null;
-  /** A hand's first touch on the mark with the intended mechanism, or else its fastest; a foot's fastest; another effector's as a hand's, its end's touch (the effector and what it carries, a rat's jaw); null where none. */
+  /**
+   * A hand's first touch on the mark with the intended mechanism, or else its fastest; a foot's
+   * fastest; another effector's as a hand's, its end's touch (the effector and what it carries, a
+   * rat's jaw); null where none.
+   */
   readonly hit: StrikeHit | null;
   /** The bar the striker's blow was judged by (`barOf` its body). */
   readonly bar: Bar;
@@ -345,7 +407,10 @@ export type StrikeReading = {
    * action was let go or did not end.
    */
   readonly recovers: number | null;
-  /** The limb's nearest approach to where its action aimed (`ActionStatus.aim`), m, over the steps the reader saw it under way, a hand's by its fist; null where it never said. */
+  /**
+   * The limb's nearest approach to where its action aimed (`ActionStatus.aim`), m, over the steps
+   * the reader saw it under way, a hand's by its fist; null where it never said.
+   */
   readonly nearest: number | null;
   /**
    * The percepts it left the striker in once its limb was back at its guard after its action ended
@@ -378,7 +443,9 @@ function dealtIn(r: Pick<StrikeReading, "dealt">): number {
  * rise is added. None for a trial whose action did not begin, or began on the step its trial
  * ended: a cycle of no length is no action played.
  */
-export function strikeTrade(r: Pick<StrikeReading, "began" | "ended" | "recovers" | "seconds" | "dealt" | "taken">): { readonly net: number; readonly cycle: number } | null {
+export function strikeTrade(
+  r: Pick<StrikeReading, "began" | "ended" | "recovers" | "seconds" | "dealt" | "taken">,
+): { readonly net: number; readonly cycle: number } | null {
   if (r.began === null) return null;
   const cycle = (r.ended !== null && r.recovers !== null ? r.ended + r.recovers : r.seconds) - r.began;
   return cycle > 0 ? { net: dealtIn(r) - r.taken, cycle } : null;
@@ -402,13 +469,23 @@ const BACK = Object.freeze({ within: .05, still: .3 });
  * it down, senses it up again.
  */
 interface Ending {
-  readonly seconds: number; readonly settle: number; readonly recover: number; readonly settled: number; readonly patience: number;
+  readonly seconds: number;
+  readonly settle: number;
+  readonly recover: number;
+  readonly settled: number;
+  readonly patience: number;
   readonly motion?: true;
-  /** How the rung lays its target down (a shove at a segment, m/s of its mass): it lies once its middle trunk's centre is under `LIES` of its height as built. */
+  /**
+   * How the rung lays its target down (a shove at a segment, m/s of its mass): it lies once its
+   * middle trunk's centre is under `LIES` of its height as built.
+   */
   readonly laid?: { readonly segment: string; readonly speed: number };
 }
 
-/** A laid target lies once its middle trunk's centre is under this share of its height as built (`Ending.laid`): a body folded sitting holds it above. */
+/**
+ * A laid target lies once its middle trunk's centre is under this share of its height as built
+ * (`Ending.laid`): a body folded sitting holds it above.
+ */
 const LIES = 1 / 3;
 
 /** A strike a fight threw has no drill: lost, as a drill that says nothing is (`Thrown`). */

@@ -50,6 +50,7 @@ export const PLAIN = Object.freeze([
   "src/evaluation/rising-target/",
   "src/evaluation/scorecard/",
   "src/evaluation/stand/",
+  "src/evaluation/strike/",
   "src/evaluation/table/",
   "src/evaluation/tournament/",
   "src/evaluation/travel/",

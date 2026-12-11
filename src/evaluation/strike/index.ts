@@ -4,9 +4,11 @@ import { isRefused } from "../../core/refusal.ts";
  * **The Strike drill**: does a strike skill, thrown once, land on
  * the mark it was asked, and come back without felling the striker? Each rung is a protocol
  * (`still`: a still target, and `sampled`, its starts drawn at random, moving or still;
- * `walk`: one walked to, asked settled or still walking; a fight's moments, `fight`, and over many fights, `fights`; and starts drawn at random at a foe fighting back, `sparring-bite` and `sparring-laid`), its trials laid out by body, mark, hand, offset and range. The
- * subject is a mind and one of its skills (`option-base/straight-punch`), and what its striker holds where
- * it names a loadout (`option-base/bonk@buckler,club`, its left hand first); a drill Commander
+ * `walk`: one walked to, asked settled or still walking; a fight's moments, `fight`, and over many
+ * fights, `fights`; and starts drawn at random at a foe fighting back, `sparring-bite` and
+ * `sparring-laid`), its trials laid out by body, mark, hand, offset and range. The subject is a
+ * mind and one of its skills (`option-base/straight-punch`), and what its striker holds where it
+ * names a loadout (`option-base/bonk@buckler,club`, its left hand first); a drill Commander
  * (`DrillCommanderConfig`) orders the skill, so the skill, its executor's settings and the body's
  * other parts are the mind's.
  */
@@ -24,9 +26,22 @@ import { FALL_PRICE, JUDGES } from "../table/judge.ts";
 import { createStrikeCases, limbOf, type StrikeCondition } from "./cases.ts";
 import { type GameContext, perContext } from "../../game/context.ts";
 
-/** Where a trial was thrown: the still rung's offset and gap (and its target, and how its striker first moves, where it names them), or a fight's foe and moment. */
-const whereOf = (condition: StrikeCondition) => "foe" in condition ? `${condition.foe}, ${condition.gap === undefined ? "" : `gap ${condition.gap} m, `}moment ${condition.moment}`
-  : `${condition.target ? `${condition.target}, ` : ""}${condition.approach ? `moving ${condition.approach.way} degrees off the line at ${condition.approach.speed} m/s for ${condition.approach.seconds} s, ` : ""}across ${condition.across} m, gap ${condition.gap} m${condition.start ? `, ${condition.start}` : ""}`;
+/**
+ * Where a trial was thrown: the still rung's offset and gap (and its target, and how its striker
+ * first moves, where it names them), or a fight's foe and moment.
+ */
+const whereOf = (condition: StrikeCondition) => {
+  if ("foe" in condition) {
+    const gap = condition.gap === undefined ? "" : `gap ${condition.gap} m, `;
+    return `${condition.foe}, ${gap}moment ${condition.moment}`;
+  }
+  const target = condition.target ? `${condition.target}, ` : "";
+  const approach = condition.approach
+    ? `moving ${condition.approach.way} degrees off the line at ${condition.approach.speed} m/s for ${condition.approach.seconds} s, `
+    : "";
+  const start = condition.start ? `, ${condition.start}` : "";
+  return `${target}${approach}across ${condition.across} m, gap ${condition.gap} m${start}`;
+};
 
 /** The strike drilled when none is named: Option Mind's straight punch. */
 const DRILLED = ["option-base/straight-punch"];
@@ -36,15 +51,24 @@ const DRILLED = ["option-base/straight-punch"];
  * and the skills' variations they hold where it names them (`character`, `variations`, as a preset's).
  */
 function givenSubject(one: Exclude<SubjectChoice[number], string>): Subject {
-  const value = one.value as { readonly mind: Json; readonly character?: AttributeOverrides; readonly variations?: SkillChoices };
-  const subject = mindSubject(one.id, one.label, value.mind, { ...one, character: one.character ?? value.character, variations: one.variations ?? value.variations });
+  const value = one.value as {
+    readonly mind: Json;
+    readonly character?: AttributeOverrides;
+    readonly variations?: SkillChoices;
+  };
+  const subject = mindSubject(one.id, one.label, value.mind, {
+    ...one,
+    character: one.character ?? value.character,
+    variations: one.variations ?? value.variations,
+  });
   return { ...subject, value: one.value };
 }
 
 /** The loadout `key` names, its left hand first (`buckler,club`), as `loadoutKey` writes it. */
 function loadoutNamed(key: string): Loadout {
   const [left, right, ...more] = key.split(",");
-  const loadout = { left: left as Held, right: right as Held }, faults = more.length || right === undefined ? ["name both hands, left first"] : loadoutFaults(loadout);
+  const loadout = { left: left as Held, right: right as Held };
+  const faults = more.length || right === undefined ? ["name both hands, left first"] : loadoutFaults(loadout);
   if (faults.length) throw new Error(`${key} is no loadout: ${faults.join("; ")} (${HELD.join(", ")})`);
   return loadout;
 }
@@ -77,7 +101,12 @@ export const createStrikeIndex = perContext((context: GameContext) => {
    */
   const strikeSkills = (preset: (typeof MINDS)[string], held: Loadout | undefined, variations?: SkillChoices): readonly string[] =>
     [...new Set(BODY_MODELS.filter(model => !preset.models || preset.models.includes(model)).flatMap(model => {
-      const spec = modelHoldingChecked(model, held ?? { left: "empty", right: "empty" }, preset.character, characterSkills(model, variations));
+      const spec = modelHoldingChecked(
+        model,
+        held ?? { left: "empty", right: "empty" },
+        preset.character,
+        characterSkills(model, variations),
+      );
       if (isRefused(spec)) return [];
       return describeMind(context.catalog, spec, preset.config)?.executors.map(executor => executor.kind) ?? [];
     }))];
@@ -89,17 +118,35 @@ export const createStrikeIndex = perContext((context: GameContext) => {
    * holding its first variation that gives it; a `+<skill>/<variation>` after the name holds another (`variedSubjects`).
    */
   function skillSubject(name: string): Subject {
-    const at = name.lastIndexOf("@"), named = at < 0 ? name : name.slice(0, at), held = at < 0 ? undefined : loadoutNamed(name.slice(at + 1));
-    const slash = named.indexOf("/"), id = slash < 0 ? named : named.slice(0, slash), preset = Object.hasOwn(MINDS, id) ? MINDS[id]! : null;
-    if (!preset) throw new Error(`${name} is no strike: name a mind and its skill, <mind>/<skill>[@<left>,<right>] (${Object.keys(MINDS).join(", ")})`);
-    const skills = strikeSkills(preset, held), skill = slash < 0 ? skills[0] : named.slice(slash + 1);
-    const picked = skill === undefined || skills.includes(skill) ? undefined
-      : context.catalog.skills().find((offer) => offer.skill === skill)?.variations.map((variation) => `${skill}/${variation}`).find((one) => strikeSkills(preset, held, [one]).includes(skill));
-    if (skill === undefined || !skills.includes(skill) && picked === undefined) throw new Error(`${id} has no skill ${skill ?? ""}: one of ${skills.join(", ") || "none"}`);
+    const at = name.lastIndexOf("@");
+    const named = at < 0 ? name : name.slice(0, at);
+    const held = at < 0 ? undefined : loadoutNamed(name.slice(at + 1));
+    const slash = named.indexOf("/");
+    const id = slash < 0 ? named : named.slice(0, slash);
+    const preset = Object.hasOwn(MINDS, id) ? MINDS[id]! : null;
+    if (!preset) {
+      const minds = Object.keys(MINDS).join(", ");
+      throw new Error(`${name} is no strike: name a mind and its skill, <mind>/<skill>[@<left>,<right>] (${minds})`);
+    }
+    const skills = strikeSkills(preset, held);
+    const skill = slash < 0 ? skills[0] : named.slice(slash + 1);
+    // A skill its Options do not strike by is thrown holding the first of its variations that gives it.
+    let picked: string | undefined;
+    if (skill !== undefined && !skills.includes(skill)) {
+      const offer = context.catalog.skills().find((one) => one.skill === skill);
+      const variations = offer?.variations.map((variation) => `${skill}/${variation}`);
+      picked = variations?.find((one) => strikeSkills(preset, held, [one]).includes(skill));
+    }
+    if (skill === undefined || !skills.includes(skill) && picked === undefined) {
+      throw new Error(`${id} has no skill ${skill ?? ""}: one of ${skills.join(", ") || "none"}`);
+    }
     const value = { mind: mindJson(preset.config), skill, ...(held === undefined ? {} : { held }) };
     const seat = picked === undefined ? preset : { ...preset, variations: [picked] };
-    const subject = mindSubject(id, preset.label, value.mind, seat), holding = held === undefined ? "" : loadoutKey(held);
-    return { ...subject, id: `${id}/${skill}${held === undefined ? "" : `@${holding}`}`, label: `${preset.label}: ${skill}${held === undefined ? "" : `, holding ${holding}`}`, value };
+    const subject = mindSubject(id, preset.label, value.mind, seat);
+    const holding = held === undefined ? "" : loadoutKey(held);
+    const idHolding = held === undefined ? "" : `@${holding}`;
+    const labelHolding = held === undefined ? "" : `, holding ${holding}`;
+    return { ...subject, id: `${id}/${skill}${idHolding}`, label: `${preset.label}: ${skill}${labelHolding}`, value };
   }
 
   const STRIKE: Evaluation<StrikeCondition, StrikeReading> = {
@@ -144,43 +191,151 @@ export const createStrikeIndex = perContext((context: GameContext) => {
       heavy: (built) => handBlows(built, 2),
     },
     figures: [
-      { name: "landed", unit: "share of trials", kind: "rate", better: "higher", of: (r) => r.outcome === "landed" },
-      { name: "landed on the body", unit: "share of blows that met the target past its arms", kind: "rate", better: "higher",
-        of: (r) => r.outcome === "landed" || r.outcome === "weak" || r.outcome === "elsewhere" ? r.outcome === "landed" : null },
-      { name: "admitted", unit: "share of trials", kind: "rate", better: "higher", of: (r) => r.began !== null },
-      { name: "to contact", unit: "s from the action's start to the mark, the median", kind: "median", better: "lower", of: (r) => r.hit && r.began !== null ? r.hit.time - r.began : null },
-      { name: "from ready", unit: "s from the first step the drill was ready to the mark, the median", kind: "median", better: "lower", of: (r) => r.hit && r.ready !== null ? r.hit.time - r.ready : null },
-      { name: "speed", unit: "m/s over the striking point's last 0.1 m to the mark, the median", kind: "median", better: "higher", of: (r) => r.hit?.speed ?? null },
-      { name: "mass", unit: "kg the striking limb met on its own side, the median", kind: "median", better: "higher", of: (r) => r.hit?.kg ?? null },
-      { name: "energy", unit: "J on the mark, the median", kind: "median", better: "higher", of: (r) => r.hit?.energy ?? null },
-      { name: "return", unit: "s from the release, the median", kind: "median", better: "lower", of: (r) => r.released !== null && r.ended !== null ? r.ended - r.released : null },
-      { name: "fell", unit: "share of trials", kind: "rate", better: "lower", of: (r) => r.down },
-      { name: "felled", unit: "share of actions begun at a standing target, the target down by the trial's end", kind: "rate", better: "higher", of: (r) => r.felled ?? null },
-      { name: "taken", unit: "hit points the striker lost in its contacts with the target, the mean", kind: "mean", better: "lower", of: (r) => r.taken ?? null },
-      { name: "unobstructed wrist chatter", unit: "share of observed swings", kind: "rate", better: "lower", of: (r) => r.motion?.chatter ?? null },
-      { name: "settled at ownership release", unit: "share of observed releases", kind: "rate", better: "higher", of: (r) => r.motion?.guard.settledAtRelease ?? null },
+      {
+        name: "landed",
+        unit: "share of trials",
+        kind: "rate",
+        better: "higher",
+        of: (r) => r.outcome === "landed",
+      },
+      {
+        name: "landed on the body",
+        unit: "share of blows that met the target past its arms",
+        kind: "rate",
+        better: "higher",
+        of: (r) => r.outcome === "landed" || r.outcome === "weak" || r.outcome === "elsewhere" ? r.outcome === "landed" : null,
+      },
+      {
+        name: "admitted",
+        unit: "share of trials",
+        kind: "rate",
+        better: "higher",
+        of: (r) => r.began !== null,
+      },
+      {
+        name: "to contact",
+        unit: "s from the action's start to the mark, the median",
+        kind: "median",
+        better: "lower",
+        of: (r) => r.hit && r.began !== null ? r.hit.time - r.began : null,
+      },
+      {
+        name: "from ready",
+        unit: "s from the first step the drill was ready to the mark, the median",
+        kind: "median",
+        better: "lower",
+        of: (r) => r.hit && r.ready !== null ? r.hit.time - r.ready : null,
+      },
+      {
+        name: "speed",
+        unit: "m/s over the striking point's last 0.1 m to the mark, the median",
+        kind: "median",
+        better: "higher",
+        of: (r) => r.hit?.speed ?? null,
+      },
+      {
+        name: "mass",
+        unit: "kg the striking limb met on its own side, the median",
+        kind: "median",
+        better: "higher",
+        of: (r) => r.hit?.kg ?? null,
+      },
+      {
+        name: "energy",
+        unit: "J on the mark, the median",
+        kind: "median",
+        better: "higher",
+        of: (r) => r.hit?.energy ?? null,
+      },
+      {
+        name: "return",
+        unit: "s from the release, the median",
+        kind: "median",
+        better: "lower",
+        of: (r) => r.released !== null && r.ended !== null ? r.ended - r.released : null,
+      },
+      {
+        name: "fell",
+        unit: "share of trials",
+        kind: "rate",
+        better: "lower",
+        of: (r) => r.down,
+      },
+      {
+        name: "felled",
+        unit: "share of actions begun at a standing target, the target down by the trial's end",
+        kind: "rate",
+        better: "higher",
+        of: (r) => r.felled ?? null,
+      },
+      {
+        name: "taken",
+        unit: "hit points the striker lost in its contacts with the target, the mean",
+        kind: "mean",
+        better: "lower",
+        of: (r) => r.taken ?? null,
+      },
+      {
+        name: "unobstructed wrist chatter",
+        unit: "share of observed swings",
+        kind: "rate",
+        better: "lower",
+        of: (r) => r.motion?.chatter ?? null,
+      },
+      {
+        name: "settled at ownership release",
+        unit: "share of observed releases",
+        kind: "rate",
+        better: "higher",
+        of: (r) => r.motion?.guard.settledAtRelease ?? null,
+      },
     ],
     /** Each subject's trials as a table, in the conditions' order. */
     summary({ subjects, cases }) {
       const f = (x: number | null | undefined, d = 2) => x === null || x === undefined ? "-" : x.toFixed(d);
-      const rows = cases.map(({ subjects: [id], condition, reading }) => ({ subject: id, ...reading, model: condition.model, mark: condition.mark, limb: limbOf(condition), where: whereOf(condition) }));
+      const rows = cases.map(({ subjects: [id], condition, reading }) => ({
+        subject: id,
+        ...reading,
+        model: condition.model,
+        mark: condition.mark,
+        limb: limbOf(condition),
+        where: whereOf(condition),
+      }));
       return {
         lines: subjects.flatMap((subject) => [
-          `${subject.label} (${sha256Text(recordingKey(subject.value)).slice(0, 16)})`, "",
-          "| Model | Mark | Limb | Where | Outcome | Reason | To contact, s | Speed, m/s | Mass, kg | Straight, cos | Energy, J | Return, s |",
+          `${subject.label} (${sha256Text(recordingKey(subject.value)).slice(0, 16)})`,
+          "",
+          "| Model | Mark | Limb | Where | Outcome | Reason | To contact, s | Speed, m/s | Mass, kg | Straight, cos | "
+            + "Energy, J | Return, s |",
           "|---|---|---|---|---|---|---|---|---|---|---|---|",
-          ...rows.filter((row) => row.subject === subject.id).map((r) =>
-            `| ${r.model} | ${r.mark} | ${r.limb} | ${r.where} | ${r.outcome} | ${r.reason || "-"} | ${f(r.hit && r.began !== null ? r.hit.time - r.began : null)} | ${f(r.hit?.speed)} | ${f(r.hit?.kg)} | ${f(r.hit?.straight)} | ${f(r.hit?.energy)} | ${f(r.released !== null && r.ended !== null ? r.ended - r.released : null)} |`),
+          ...rows.filter((row) => row.subject === subject.id).map((r) => {
+            const toContact = f(r.hit && r.began !== null ? r.hit.time - r.began : null);
+            const hit = `${f(r.hit?.speed)} | ${f(r.hit?.kg)} | ${f(r.hit?.straight)} | ${f(r.hit?.energy)}`;
+            const back = f(r.released !== null && r.ended !== null ? r.ended - r.released : null);
+            const trial = `${r.model} | ${r.mark} | ${r.limb} | ${r.where} | ${r.outcome} | ${r.reason || "-"}`;
+            return `| ${trial} | ${toContact} | ${hit} | ${back} |`;
+          }),
           "",
           ...rows.filter(row => row.subject === subject.id && row.motion).flatMap(row => [
-            `${row.mark}: motion observation; course, clearance and physical stroke-end coverage incomplete.`, "",
-            "| Executor phase | From, s | To, s | Club travel, deg | Chest travel, deg | Largest wrist reversal lower bound, deg | Contact steps |",
+            `${row.mark}: motion observation; course, clearance and physical stroke-end coverage incomplete.`,
+            "",
+            "| Executor phase | From, s | To, s | Club travel, deg | Chest travel, deg | "
+              + "Largest wrist reversal lower bound, deg | Contact steps |",
             "|---|---|---|---|---|---|---|",
-            ...row.motion!.intervals.map(interval => `| ${interval.label} | ${f(interval.from)} | ${f(interval.to)} | ${f(interval.clubTravel * 180 / Math.PI)} | ${f(interval.chestTravel * 180 / Math.PI)} | ${f(Math.max(...interval.wrist.map(channel => channel.leastReversal)) * 180 / Math.PI)} | ${interval.contactSteps} |`),
-            "", `Settled at ownership release: ${row.motion!.guard.settledAtRelease ?? "unreached"}; verified guard hold at ${f(row.motion!.guard.recovered)} s.`, "",
+            ...row.motion!.intervals.map(interval => {
+              const club = f(interval.clubTravel * 180 / Math.PI);
+              const chest = f(interval.chestTravel * 180 / Math.PI);
+              const wrist = f(Math.max(...interval.wrist.map(channel => channel.leastReversal)) * 180 / Math.PI);
+              const span = `${interval.label} | ${f(interval.from)} | ${f(interval.to)}`;
+              return `| ${span} | ${club} | ${chest} | ${wrist} | ${interval.contactSteps} |`;
+            }),
+            "",
+            `Settled at ownership release: ${row.motion!.guard.settledAtRelease ?? "unreached"}; `
+              + `verified guard hold at ${f(row.motion!.guard.recovered)} s.`,
+            "",
           ]),
         ]),
-        json: rows.map(({ subject, model, mark, limb, where, outcome }) => ({ subject, model, mark, limb, where, outcome })) as unknown as Json,
+        json: rows.map(({ subject, model, mark, limb, where, outcome }) => ({ subject, model, mark, limb, where, outcome })),
       };
     },
   };

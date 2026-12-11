@@ -19,12 +19,15 @@ const unit = (value: number): number => Math.max(0, Math.min(1, value));
  * the hand's return and the action's end are still to come, and count as met.
  */
 function overheadScore(reading: StrikeReading, o: Overhead, bend: number, released = false): number {
-  const bar = reading.bar.overhead, rad = Math.PI / 180, room = (value: number, limit: number, best: number) => unit((value - limit) / (best - limit));
+  const bar = reading.bar.overhead;
+  const rad = Math.PI / 180;
+  const room = (value: number, limit: number, best: number) => unit((value - limit) / (best - limit));
   const formed = reading.hit?.faced !== false && o.short.every((test) => test === "back to guard");
   if (reading.outcome === "landed" || released && reading.outcome === "weak" && formed)
     return 9 + room(o.share, 1, 1.5) + room(o.descent, bar.descent * rad, 90 * rad) + room(-bend, -reading.bar.bend * rad, 0);
   const near = unit(1 + (o.hand - bar.hand) / .3) + unit(o.rise / bar.rise)
-    + 1 - unit(Math.max(bar.sweep[0] * rad - o.sweep, o.sweep - bar.sweep[1] * rad) / (45 * rad)) + 1 - unit((o.reversal - bar.reversal * rad) / (20 * rad))
+    + 1 - unit(Math.max(bar.sweep[0] * rad - o.sweep, o.sweep - bar.sweep[1] * rad) / (45 * rad))
+    + 1 - unit((o.reversal - bar.reversal * rad) / (20 * rad))
     + unit(o.descent / (bar.descent * rad)) + (o.swell ? 1 : 0) + 1 - unit((bend - reading.bar.bend * rad) / (reading.bar.bend * rad))
     + 2 * Math.min(1, o.share) + (o.back || released ? 1 : 0);
   return 8 * near / 10 - (reading.ended === null && !released ? .5 : 0);
@@ -66,28 +69,42 @@ export function barScore(reading: StrikeReading, hand: Hand | null, heavier = 1)
   const hit = reading.hit;
   if (!hit) return reading.outcome === "elsewhere" || reading.outcome === "guarded" ? -0.5 : -1;
   if (hand === null) {
-    // A foot's share of its bar; another effector's, which no bar reads, whole where it met the mark with what it strikes with and half where not.
+    // A foot's share of its bar; another effector's, which no bar reads, whole where it met the
+    // mark with what it strikes with and half where not.
     const share = hit.foot ? hit.foot.speed / hit.foot.bar : hit.faced === false ? .5 : 1;
-    return reading.outcome === "landed" ? 9 + Math.min(1, Math.max(0, (share - 1) / .5)) : 8 * Math.min(1, share) - (reading.ended === null ? 0.5 : 0);
+    return reading.outcome === "landed"
+      ? 9 + Math.min(1, Math.max(0, (share - 1) / .5))
+      : 8 * Math.min(1, share) - (reading.ended === null ? 0.5 : 0);
   }
   if (hit.overhead) return overheadScore(reading, hit.overhead, hit.bend!);
   if (hit.held) {
     const share = hit.held.value / hit.held.bar;
-    return reading.outcome === "landed" ? 9 + Math.min(1, share - 1) : 4 * (Math.min(1, share) + (hit.faced === false ? 0 : 1)) - (reading.ended === null ? 0.5 : 0);
+    return reading.outcome === "landed"
+      ? 9 + Math.min(1, share - 1)
+      : 4 * (Math.min(1, share) + (hit.faced === false ? 0 : 1)) - (reading.ended === null ? 0.5 : 0);
   }
-  const speed = (hit.speed ?? 0) / BAR.speed[hand], mass = hit.kg / BAR.mass[hand];
-  const cone = Math.cos(BAR.cone * Math.PI / 180), wide = Math.cos(2 * BAR.cone * Math.PI / 180), unit = (v: number) => Math.max(0, Math.min(1, v));
+  const speed = (hit.speed ?? 0) / BAR.speed[hand];
+  const mass = hit.kg / BAR.mass[hand];
+  const cone = Math.cos(BAR.cone * Math.PI / 180);
+  const wide = Math.cos(2 * BAR.cone * Math.PI / 180);
+  const unit = (v: number) => Math.max(0, Math.min(1, v));
   if (reading.outcome === "landed") {
     const room = (value: number, limit: number, best: number) => Math.min(1, Math.max(0, (value - limit) / (best - limit)));
-    const along = Math.cos(BAR.along * Math.PI / 180), rad = Math.PI / 180;
+    const along = Math.cos(BAR.along * Math.PI / 180);
+    const rad = Math.PI / 180;
     return 9 + room(speed, 1, 1.5) + room(mass, 1, 2) + room(hit.straight ?? -Infinity, cone, 1) + room(hit.along ?? -Infinity, along, 1)
       + room(-hit.bend!, -BAR.bend * rad, 0) + room(-hit.lean!, -BAR.lean * rad, 0) + room(-(hit.time - reading.began!), -BAR.within, 0);
   }
   const towards = (cosine: number | null) => cosine === null ? 0 : unit((cosine - wide) / (cone - wide));
   const within = (angle: number, limit: number) => unit(1 - Math.max(0, angle - limit * Math.PI / 180) / (limit * Math.PI / 180));
   const late = reading.began === null ? 1 : Math.max(0, hit.time - reading.began - BAR.within);
-  const lined = (cosine: number | null) => cosine === null ? 0 : unit((cosine - Math.cos(2 * BAR.along * Math.PI / 180)) / (Math.cos(BAR.along * Math.PI / 180) - Math.cos(2 * BAR.along * Math.PI / 180)));
-  return (2 * Math.min(1, speed) + heavier * Math.min(1, mass) + towards(hit.straight) + lined(hit.along) + within(hit.bend!, BAR.bend) + within(hit.lean!, BAR.lean)
+  // The cosines of the bar's angle off the line and of twice it: a blow lined within the first
+  // counts whole, one past the second nothing.
+  const narrow = Math.cos(BAR.along * Math.PI / 180);
+  const broad = Math.cos(2 * BAR.along * Math.PI / 180);
+  const lined = (cosine: number | null) => cosine === null ? 0 : unit((cosine - broad) / (narrow - broad));
+  return (2 * Math.min(1, speed) + heavier * Math.min(1, mass) + towards(hit.straight) + lined(hit.along)
+    + within(hit.bend!, BAR.bend) + within(hit.lean!, BAR.lean)
     + Math.max(0, 1 - late / 0.3)) * 8 / (7 + heavier) - (reading.ended === null ? 0.5 : 0);
 }
 
@@ -95,7 +112,8 @@ export function barScore(reading: StrikeReading, hand: Hand | null, heavier = 1)
 export const SHORT = 0.05;
 
 /** `barScore`'s landed blow and its fall: the span a blow short of the bar is graded over. */
-const LANDED = 9, FELL = -3;
+const LANDED = 9;
+const FELL = -3;
 
 /**
  * **A blow's value graded**, as research scores it ([the skill recipe](../../../docs/recipes/skill.md#a-skills-value)):
