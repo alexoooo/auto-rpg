@@ -824,6 +824,28 @@ though it lands on the mark in few trials. What it found:
   moved its fights' moments. On its cell's bare blow (12.2 J at 7.41 m/s) neither `rise` 0.03
   (11.7 J) nor `elbow` 0 (11.9 J, 20 of 32 landed) gave more force; on the head the two strokes
   deal within 10 % (0.084 a run against a trunk punch straying there, 0.092). *Shown.*
+- **The head punch's first runs in fights read each change the way its fights did, at half their
+  error in a quarter of the time.** Over six changes measured both ways (`0adeba08e`,
+  `bb3654f6f`, `e101ea955`, `b29bc9ad6`, `f5a5152bd`, `5511d7d0b`) the two never disagreed, and
+  the fights told one past twice their error, which the first runs had told an hour before and
+  its mirror then carried. Fewer moments do not come free: a state's four nudges are near
+  independent draws, so the error falls with the root of the moments. A design of 26 settings
+  tells only a setting worth about 0.007 between its ends, near the largest gain measured on the
+  punch, so it finds what to probe and a probe decides; and a design whose points average well
+  under its centre stands near a top, where slopes mislead: three that summed to +0.0096 read
+  +0.0007 ± 0.0019 probed together. One skill. *Shown.*
+- **The head punch's arm let go sooner and its rear hand held firm by the face: its largest
+  gains, found on its first runs.** With its stroke's timing and speeds made its record's
+  (`55bed1dc9`), a design read `elbow` and `turning` lower worth about 0.007; probed together
+  (`elbow` 0, `turning` 0.08) with the other hand left to the guard (`guarded` false, no worse
+  and simpler), +0.0092 ± 0.0019 at 2775 moments, its fights +0.012 ± 0.0039 at 847 states and
+  its mirror 65.4 % of 1760 bouts from 58.5 % (`f5a5152bd`). The rear hand, flung back in the
+  swing under the guard's joint angles, tracked firm at the guard's own place by the face
+  (`EffectorGoal.firm`, `9639ffa3f`): +0.0047 ± 0.0019, its fights +0.0049 ± 0.004, its mirror
+  66.4 % (`5511d7d0b`, `a4e519a5f`); a hand before the face takes blows off it. Its task closed
+  met on that code (`129558133`), +0.113 ± 0.026 a bout over 550 pairs. A second design about
+  that point read every setting level with its neighbours to ± 0.002, and any `lean` under 0.15
+  cost about an error. *Shown.*
 - **Open on the head punch**: a third of its runs end on the foe's arm or on nothing, dealing
   under 0.01, and a tenth on the skull at half a head's worth; its lookers fault no shoulder or
   hip turn into the blow, the trunk leaning back at full extension and the other hand dropping.
@@ -837,6 +859,10 @@ though it lands on the mark in few trials. What it found:
   its fights, and its Options' brings fitted after it (`b29bc9ad6`) gave that back, +0.005 ±
   0.0026 and +0.0071 ± 0.0054, the gap 0.0216 ± 0.0049 against the face's 0.0229 ± 0.0045. The
   bodies' poses at the pick (a foe's arm across the line) are in the bank's saves alone, untested.
+  A run on nothing is not aimed wrong: 96 % pass short of the head, about half a metre off along
+  their own line (`passes`, `29177d30f`), and how near a limb came does not foretell a run's
+  worth (r −0.11 ± 0.03 over 981 moments). Once the stroke lets go, the rear hand drops again
+  under the guard's joint angles, and a fresh looker still says no.
 
 ## Guarding
 

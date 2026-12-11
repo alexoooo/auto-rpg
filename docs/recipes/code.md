@@ -143,7 +143,14 @@ of a test.
   nothing a tool keeps holds the commit or the build in what finds it
   ([the architecture](../architecture.md#evaluations)). What is under work plays and everything
   else is found; a row is played again when there is reason to believe it misleads a decision
-  (`npm run evaluate -- <id> <subject> --fresh`).
+  (`npm run evaluate -- <id> <subject> --fresh`; for an agent the hub plays them in a worktree and
+  names each row that moved, `POST /replays`, `hub/replays.mjs`). What finds a kept thing keeps
+  its shape: a `DuelRecipe` is in every bout case's key and every save's identity, a skill's
+  record in the key of every case its body plays, a row's kept numbers in its digest.
+- **`research/`, `scripts/` and `tests/` are `.mjs` the type check does not read**, and some read
+  saved state by path (`state.mind.layers.motor…`). A rename or a reshape greps all three and
+  mends each use, and state that moves keeps its path where it can; type-checking them once with
+  `checkJs` (a config under `.tmp/`) finds most reads.
 - **Comments say what the code is**, and why where not obvious. A comment's first sentence says
   what the thing is, and it is short (`src/minds/mind.ts`). Name the construct, not a line
   number. A comment about a code path is a hypothesis until the path has run. A comment in `src/`

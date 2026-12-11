@@ -156,7 +156,9 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   one commit, and each fork names the game it was forked on), so a probe reads fights only where
   nothing of the game is left uncommitted (`fightReader`): a try is read in fights by committing
   it, and one that reads worse is reverted. A code measured before is not measured again
-  (`lookedAt`), so the revert costs no measure.
+  (`lookedAt`), so the revert costs no measure. The hub has one code for every task, so a file
+  left changed in its checkout stops every measure (`unclean`, `hub/skill.mjs`): work beside the
+  tasks is edited in a worktree while a hub runs, and lands when no task is being measured.
 - **The primary screen first**: one fixture, one hand, one loadout, one rate. The rest is step 5.
 - **A test asks only what the skill offers**: the marks, limbs and loadouts its Option offers
   (`caseFaults`, `strikesBy`). Orders it does not take read as a missing skill (`9dd4c338`,
@@ -294,8 +296,8 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   strike's drill told none of its changes the way its fights then did (the head punch's cell and
   every harder rung over 31 changes, the low kick's over 12: each task's `foretold`), so a
   search ranking candidates on it ranks them on nothing its fights reward. A strike's search
-  scored on its first runs in fights is
-  [the work in hand](../plans/2026-12-06-a-cheaper-proxy-for-fights.md). A variation with no
+  scored on its first runs in fights is not built yet (a cheaper proxy for full fights, its text in
+  Git at `4e46d66ae`). A variation with no
   search has no tune stage on its task, and is installed with none.
 - **A search is CMA-ES on its drill's twin** (`cmaSearch`; a record's settings by
   `research/skills/skill-search.mjs`, `SEARCHES`), ranking its candidates as its confirmation

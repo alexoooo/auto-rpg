@@ -90,7 +90,9 @@ gains, each general to every task and none locomotion's own case:
 
 - **H1. A measure is judged on the files it plays.** Today any commit to main marks every running
   measure "not judged, the code moved past it"; the merge of 2026-12-11 threw away all three
-  locomotion tasks' readings. A commit that changes nothing a measure plays leaves it standing.
+  locomotion tasks' readings. A commit that changes nothing a measure plays leaves it standing;
+  so might one that moves no pose on the fingerprint, by an alias where the key is made (`codeKey`,
+  `hub/code.mjs`), unless it reshapes a save the fights fork from.
 - **H2. The events a person never has, counted.** Each drill trial counts its falls, stubs, seconds
   walked backwards and slips off the facing, as the bouts' lapses (`hub/lapses.mjs`) count them in
   fights; a measure reports both, its drill's and its fights'.
@@ -118,7 +120,29 @@ fingerprint.
 3. **The framework, with nothing moved**: balance renamed from `stance`; walk records as the walk
    skill's variations; `upright` as a walk record; walk-run's walk as a walk record; the handover
    moved out of walk-run into the shared layer. Each step claims no change and the fingerprint
-   shows none, but `upright`'s, whose fighters now select it.
+   shows none, but `upright`'s, whose fighters now select it. With it, the legs' and the motor's
+   seams, each on the `--full` fingerprint and the allocation ceilings (arithmetic every bout runs),
+   a step that touches the paw motor naming the test that covers it:
+   - **The legs say what they can do in one record**: `Locomotion`'s nine optionals one required
+     report with nulls (`src/skills/framework/locomotion-part.ts`); the two types named `Gait`
+     (that file's and `locomotion/shared/quadruped/parts.ts`'s) two names; the lookup that tries
+     `GaitPart` then `PawGaitPart` (`assembly.ts`, `gait-choice/index.ts`,
+     `src/minds/option/options/places.ts`) one export.
+   - **A step of balance is one value**: a union by phase that says whose step it is (a skill's
+     swing has no owner, the gait's has; the kick and the back-step read it), in place of
+     `reading.phase`, `reading.own`, `step.swing` and seven flags beside them, and `reset`'s twenty
+     fields (`src/control/stance/state.ts`, `gait.ts`, `stance.ts`). Reshapes a body's save, so the
+     banks are played again; `--relay 127`.
+   - **A motor's reading is not the stance's**: a motor reads its support (the centre of mass,
+     what bears the body), and phase, step and strides are asked of balance
+     (`MotorControl.reading`, `BodyView.stance`, `Body.envelope`, `LayerOptions.stance`,
+     `Carrying<G>`'s readers; the paw motor makes one up, `quadruped/paw-motor.ts`).
+   - **A goal's kind is a field**: `StanceGoal`, `SwingGoal` and `EffectorGoal` (thirteen optionals)
+     unions, and two effector goals one path by an id they carry, not a compare of their fields.
+   - **Who drives a freedom is written once a motor** (`src/control/motor.ts`, `paw-motor.ts`,
+     `supported-motor.ts`): the angle, rate, acceleration, seconds and firmness chains, each its
+     own rule, written out first as a table of the three motors, then filled by channel once a
+     step into arrays made once.
 4. **One drill per piece**, each a hub task on its drill (H4): balance (standing, pushes,
    catches); every walk record by the same battery; the handover both ways from every walk; the
    run. A miss names its piece. Today's
@@ -141,3 +165,21 @@ fingerprint.
 - What goes from step 2's list.
 - The run's top-speed bar (step 9).
 - The names, once the framework stands: balance, walk, run, and each walk record's.
+
+## Beside it
+
+- **Ways up by the strikes' door** (`TechniquePart`, `makeSkills`' `more`,
+  `src/skills/assembly/assembly.ts`): read and held back at `19b3dc2b5`, since a technique needs
+  three things no executor's maker has (the mind's motor and guard, the one shared ground body,
+  a role of its own).
+- **One Cholesky** (`src/core/math/flat.ts`, `src/control/solve.ts`): the bearing's solve and the
+  stance's each write the factoring and the two triangular solves; if the operations and their
+  order match, one function in `flat.ts`. They stay two solves.
+- **The hub's two workflows one shape**: the ratings task behind `skillWorkflow`'s `list`, `take`
+  and `result` (`hub/server.mjs`, `hub/skill.mjs`), so the routes are one.
+- **A strike searched on its first runs in fights**: the design is built (`hub/design.mjs`); a
+  search scored on that level, with the tune's budget, stop and confirmation, is not.
+- **A bar read from first runs**: whether a skill can reach its bar, read before its fights.
+- **The guard holds a free hand firm at its rest place** (`guardRestOf`, `GUARD`,
+  `src/skills/guard/shared/guard.ts`), as the head punch's stroke does: after a blow the hand
+  drops under joint angles alone. It moves every body's guard.
