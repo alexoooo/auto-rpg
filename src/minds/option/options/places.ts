@@ -15,7 +15,7 @@ import type { Situation } from "../contract/situation.ts";
 import { LEGS } from "../../../skills/framework/action.ts";
 import { bearingAround } from "../situation/percepts.ts";
 import { graceAt } from "../situation/reach-memory.ts";
-import { gaitCarriage } from "../../../skills/locomotion/move/gaits.ts";
+import { measuredCarriage } from "../../../skills/locomotion/move/gaits.ts";
 import { CLINCH_FALLS } from "../predictions/by-hand.ts";
 import type { Falling } from "../contract/predictors.ts";
 import { leavingBy, NO_BLOW, PRESSED, STILL, upOrDown } from "./outcomes.ts";
@@ -25,34 +25,30 @@ import { remembered } from "../../../core/remembered.ts";
 import type { Walker } from "../contract/context.ts";
 
 /**
- * A gait as Option Mind's legs go by it: its name, its label, its legs' config, and whether they turn standing (`GaitPart.turnsStanding`).
+ * A gait as Option Mind's legs go by it: its name, its label, its legs' config, whether they turn
+ * standing (`GaitPart.turnsStanding`), and the carriage they stand in by name (`GaitPart.carriage`;
+ * null for legs that stand in none).
  */
 interface GaitOf {
   readonly name: GaitName;
   readonly label: string;
   readonly legs: PartConfig;
   readonly turns: boolean;
+  readonly carriage: string | null;
 }
 
 /**
- * **The gaits `legs` go by to a place** (`LocomotionPart.gaits`): none for legs that go by no gait
- * by name, nor a gait that carries the body nowhere (`GaitPart.travels`).
+ * **The gaits `legs` go by to a place** (`LocomotionPart.gaits`) that fit a body of `spec`: none
+ * for legs that go by no gait by name.
  */
 export const gaitsOf = (parts: PartLookup, legs: PartConfig, spec: BodySpec): readonly GaitOf[] =>
   (parts.of("locomotion", legs).gaits?.(legs, spec, parts) ?? []).flatMap(gait => {
     const part = parts.find("gait", gait.legs) ?? parts.find("paw-gait", gait.legs);
-    return part !== null && part.travels && part.fits(spec, gait.legs, parts) === null
-      ? [{ ...gait, turns: "turnsStanding" in part && part.turnsStanding?.(gait.legs) === true }]
+    return part !== null && part.fits(spec, gait.legs, parts) === null
+      ? [{ ...gait, turns: "turnsStanding" in part && part.turnsStanding?.(gait.legs) === true,
+        carriage: "carriage" in part ? part.carriage?.(gait.legs, spec) ?? null : null }]
       : [];
   });
-
-/**
- * **Whether `legs` go by the gait `name`** (`LocomotionPart.gaits`), one that fits a body of
- * `spec`, whether or not it carries the body anywhere.
- */
-export const goesBy = (parts: PartLookup, legs: PartConfig, spec: BodySpec, name: string): boolean =>
-  (parts.of("locomotion", legs).gaits?.(legs, spec, parts) ?? [])
-    .some(gait => gait.name === name && parts.any(gait.legs)?.fits(spec, gait.legs, parts) === null);
 
 /**
  * How far apart a walk's way is read within the focus's reach, m: half the span over which a
@@ -72,7 +68,7 @@ const WALK_SPACING = PROFILE_SPANS.range / 2;
  * body still at the spot with that grace, the focus turned toward it as far as it turns in that
  * time (`Predictions.turns`), and down in its chance of going down on the way as `falls` says
  * (`Falling`: the clinch's, `CLINCHED`, where nothing measured them). Given how the gait stands the
- * body (`carriage`, `gaitCarriage`), the pressure along the way is read at it, and the body is left
+ * body (`carriage`, `measuredCarriage`), the pressure along the way is read at it, and the body is left
  * standing so. Where walks were measured to arrive (`Walker.arrival`), its legs take the measured
  * seconds between them as the rule shares them out, and it leaves the body at the spot moving along
  * its last leg at the measured speed. A walk timed so (`Walker.measured`) has no model where its
@@ -218,10 +214,10 @@ const awayAt = (sites: Sites["all"]) => (at: Situation, k: number): Spot | null 
 /**
  * **What a walk by `gait` to each of `sites` brings** (`Option.model`): where the body stands and
  * is not still at the site, the walk there from where it stands (`walkTerms`), standing as the gait
- * stands it where that was measured on the body nearest it in its numbers (`gaitCarriage`); else nothing.
+ * stands it, its carriage as measured on the body nearest it in its numbers (`measuredCarriage`); else nothing.
  */
 export function walkModel(gait: GaitOf, { all: sites }: Sites, walk: Walker, spec: BodySpec, falls: Falling): Option["model"] {
-  const carriage = gaitCarriage(gait.legs as { readonly kind: string; readonly variation?: string }, spec);
+  const carriage = gait.carriage === null ? null : measuredCarriage(gait.carriage, spec);
   const away = awayAt(sites);
   return (at, target) => {
     const spot = standing(at) ? away(at, target) : null;

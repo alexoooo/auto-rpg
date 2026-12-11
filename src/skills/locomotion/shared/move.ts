@@ -48,6 +48,8 @@ export function move(gaits: readonly MoveGait[], otherwise: number): Locomotion 
   };
   const memory = { chosen: false, gait: otherwise, wants: otherwise, driven: false, unmet: { ...ALL_MET } };
   const walks = [...new Set(gaits.map((gait) => gait.legs))];
+  /** What each gait's legs say they leave undone (`Locomotion.leaves`), but its gait by name, which Move meets. */
+  const leaves = gaits.map((gait) => Object.freeze((gait.legs.leaves ?? []).filter((field) => field !== "gait")));
   const state = { gaits: walks.map((walk) => walk.state), choice: memory };
   const now = (): Locomotion => gaits[memory.gait]!.legs;
   /** Whether the gait now is the one wanted, changing to it between steps if not: false while a gait that drives the legs has them. */
@@ -98,6 +100,7 @@ export function move(gaits: readonly MoveGait[], otherwise: number): Locomotion 
     get reference() { return now().reference; },
     get placed() { return now().placed; },
     get unmet() { return memory.unmet; },
+    get leaves() { return leaves[memory.gait]!; },
     get gait() { return gaits[memory.gait]!.name; },
     gaits: Object.freeze(gaits.map((one) => one.name)),
     limitsOf: (name) => gaits.find((one) => one.name === name)?.legs ?? null,

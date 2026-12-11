@@ -1,12 +1,11 @@
 import { ARRIVED } from "../../../skills/framework/movement.ts";
-import { GUARD_RESOURCE, type Resource, type TargetRef, LEGS } from "../../../skills/framework/action.ts";
+import { GUARD_RESOURCE, type Resource, LEGS } from "../../../skills/framework/action.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
-import { deepFreeze } from "../../../core/state.ts";
 import { legsReadiness } from "../../../skills/locomotion/shared/locomotion.ts";
 import { facedHands } from "../../../core/bodies/items/carried.ts";
 import type { Cover } from "../../../skills/framework/intent.ts";
 import { along, AS_ASKED, AS_IS, LAIN, leavingBy, NO_BLOW, PRESSED, STAYS, STILL, UNMOVED, upOrDown } from "./outcomes.ts";
-import { asking, blocked, PLAIN_OPTION, READY, standing, NOTHING, WHOLE } from "./readiness.ts";
+import { asking, blocked, HERE, PLAIN_OPTION, READY, standing, NOTHING, WHOLE } from "./readiness.ts";
 import type { Ask, Terms, TermSources } from "../contract/terms.ts";
 import type { Option, Site, Status } from "../contract/option.ts";
 import type { Situation } from "../contract/situation.ts";
@@ -167,9 +166,6 @@ export const guardOf = (spec: BodySpec, covering: readonly string[], falls: Fall
 
 /** What a guard's Options claim: the guard (`GUARD_RESOURCE`). */
 export const GUARDING: readonly Resource[] = Object.freeze([GUARD_RESOURCE]);
-
-/** A brace's target: none; the body acts on itself. */
-const HERE: TargetRef = deepFreeze({ kind: "point", at: [0, 0, 0] });
 
 /**
  * **Brace**, where the legs cannot carry the body (`legsReadiness`; on offer at a state where it is

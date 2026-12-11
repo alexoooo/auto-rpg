@@ -34,7 +34,7 @@ const { optionsOf } = await import("../../src/minds/option/assembly/config.ts");
 const { partLookup } = await import("../../src/app/catalog.ts");
 const { limbAction } = await import("../../src/minds/option/options/strike-kinds.ts");
 const { strikeSkill, techniqueSkill } = await import("../../src/skills/framework/profile/lookup.ts");
-const { BACK_STEP_GAIT } = await import("../../src/skills/locomotion/back-step/index.ts");
+const { BACK_STEP_PART } = await import("../../src/skills/locomotion/back-step/index.ts");
 const { bankFor, gameOf } = await import("../minds/record.mjs");
 const { EVALUATIONS } = await import("../../src/app/node/evaluation.ts");
 const { characterSkills, modelHoldingChecked } = await import("../../src/core/bodies/models.ts");
@@ -70,16 +70,17 @@ const LIES = Object.freeze(["back", "front", "left", "right"]);
  * `settings` (`Settings`); and whether a run of it was done; null for an Option no predictor
  * reads. A strike is named for its action and limb (`straight-punch hand.right`, its support after
  * it), its skill as the body holds it (`strikeSkill`), done where it dealt any life; the back step
- * for itself (`BACK_STEP_GAIT`), done where it ended up. A ground technique's Option is asked at the
+ * for its skill (`BACK_STEP_PART`), done where it ended up: an action that aims at nothing is no strike. A ground technique's Option is asked at the
  * world's rate (`edgeExpected`), done where its Option ended of itself: a way up or a reposition, named for its technique, where the body is then
  * where its edge from where it began goes; a flatten, where it lies flat; a brace while tumbling,
  * there. Its skill is the technique as the body holds it (`techniqueSkill`).
  */
 export function actsOf(spec, mind, settings) {
   const { executors, actions } = skillsOf(partLookup, spec, optionsOf(mind, partLookup)), acts = new Map();
-  for (const action of actions) for (const limb of action.effectors)
+  const aims = (action) => partLookup.of("executor", executors.find((one) => one.name === action.executor)).aims;
+  for (const action of actions.filter(aims)) for (const limb of action.effectors)
     acts.set(`${action.name} ${limb}`, { table: "strikes", skill: strikeSkill(spec, executors, limbAction(action, limb)), limb, settings, done: (run) => run.dealt > 0 });
-  acts.set("back step", { table: "steps", skill: BACK_STEP_GAIT.name, limb: null, settings, done: (run) => run.to !== null && !downAt(run.to.posture) });
+  acts.set("back step", { table: "steps", skill: BACK_STEP_PART.defaults.kind, limb: null, settings, done: (run) => run.to !== null && !downAt(run.to.posture) });
   const { rate: _, ...ground } = settings, over = (run) => run.ended === "over" && run.to !== null;
   for (const option of optionsOf(mind, partLookup)) {
     const technique = GROUND.has(option.kind) ? option.skill : null, part = technique && partLookup.of("technique", technique);

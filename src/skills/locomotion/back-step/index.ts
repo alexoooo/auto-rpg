@@ -1,4 +1,4 @@
-import type { Body, BodyView } from "../../../control/body.ts";
+import type { BodyView } from "../../../control/body.ts";
 import type { BearingEnd } from "../../../core/bodies/spec/body.ts";
 import { SUPPORT_REFERENCE } from "../../../control/support-reference.ts";
 import { pendulumRate } from "../../../control/balance/step.ts";
@@ -6,49 +6,38 @@ import { soleRefusal } from "../../../control/support.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import { cos, sin } from "../../../core/math/real.ts";
 import { wrap } from "../../../core/math/turn.ts";
-import type { Gait, GaitPart, Locomotion } from "../../framework/locomotion-part.ts";
-import { varied, type Varied } from "../../framework/variations.ts";
-import type { LegsAsked } from "../../framework/skill.ts";
-import { STAGGERED, validCarriage, type Carriage } from "../shared/locomotion.ts";
-import { balanceWalk } from "../shared/walk.ts";
+import type { ExecutorMaking, ExecutorPart } from "../../framework/executor-part.ts";
+import { varied, executorOf, type Varied } from "../../framework/variations.ts";
+import {
+  LEG_RESOURCE, segmentResource, type ActionAround, type ActionEnding, type Executor, type LifecycleUpdate, type Phase, type Readiness,
+} from "../../framework/action.ts";
+import type { LegsGoal } from "../../framework/skill.ts";
+import type { CarriageName } from "../shared/locomotion.ts";
 
-/** How long the back step holds the body back, and takes to bring it back over the middle of its feet, s, unless its config says. */
-const SWAY = deepFreeze({ out: .7, back: .5 });
+/**
+ * **How the back step sways**, as its evaluation reads best: in the staggered carriage
+ * (`carriage`), held back over the rear foot `out` s and brought back over the middle of the feet
+ * in `back` s; the lead foot then stepping `stepIn` m in, the centre brought in as far past where
+ * it began; turning toward the face asked at `turn` rad/s while it sways, as a sway asks no walk.
+ */
+export const SWAY = deepFreeze({ carriage: "staggered" satisfies CarriageName, out: .7, back: .5, stepIn: .1, turn: 2 });
 
 /**
  * A foot's step: its time, s, and lift, m; the most it is waited for, s, before the back step goes
- * on without it; how fast the centre comes in before the step in lifts, m/s; the walk forward a
- * follow steps on, m/s.
+ * on without it; how fast the centre comes in before the step in lifts, m/s.
  */
-const STEP = deepFreeze({ seconds: .3, lift: .05, most: 1, coming: .05, asked: .05 });
+const STEP = deepFreeze({ seconds: .3, lift: .05, most: 1, coming: .05 });
 
 /**
- * **The back step's config**: the carriage it stands in (`Carriage`), which should be the one the
- * body's other gaits hold, so that taking it up places no foot; the square balance where none. Its
- * sway's times, s (`SWAY`).
+ * **How long the back step is asked**, s: through its sway out and back (`swayed`), so the balance
+ * is not let go with the body over its rear foot; and at most `held`, its step in and its stand
+ * after, as the back step's evaluation reads best.
  */
+export const BACK_STEP_SECONDS = deepFreeze({ swayed: SWAY.out + SWAY.back, held: 1.65 });
+
+/** **The back step's config**: the skill, its variation the one its character holds. */
 interface BackStepConfig extends Varied {
   readonly kind: "back-step";
-  readonly carriage?: Carriage;
-  readonly out?: number;
-  readonly back?: number;
-  /**
-   * How far the lead foot steps in once the body is back, m, and the centre is brought in past where it began; none where it only sways.
-   */
-  readonly stepIn?: number;
-  /**
-   * How far each foot steps, m, once the sway is over: asked a walk forward, it steps the lead foot
-   * in and then the rear foot up, one at a time (`STEP`), with no walk's start; asked none, it
-   * stands its feet where they are. The walk where none.
-   */
-  readonly follow?: number;
-  /**
-   * How fast the legs turn toward the face asked while it sways, rad/s: the balance walk turns only
-   * while it walks, and a sway asks no walk, so without it the body ends a sway facing as it began
-   * however the line to its foe swung. Its heading is the walk's from the sway's end, the walk
-   * standing the carriage's feet about it. None where it holds the heading it began with.
-   */
-  readonly turn?: number;
 }
 
 /**
@@ -61,6 +50,27 @@ interface FootStep {
   readonly to: readonly [number, number];
   lifted: boolean;
   seconds: number
+}
+
+/**
+ * **A back step under way**: the request it carries out; its phase; whether it waits for the
+ * balance to stand square; the rear sole's middle it sways over and where the centre is brought
+ * back to, world (x, z), m; how long since the sway began, s; its step in under way, whether it has
+ * stepped in, and how long it waited for the centre to come in, s; the heading it has turned to;
+ * and the legs goal it asks this step.
+ */
+interface Swaying {
+  readonly id: number;
+  phase: Phase;
+  armed: boolean;
+  aim: readonly [number, number] | null;
+  from: readonly [number, number] | null;
+  seconds: number;
+  step: FootStep | null;
+  stepped: boolean;
+  waited: number;
+  facing: number | null;
+  legs: LegsGoal;
 }
 
 /** The balance's ends from the furthest ahead along `heading` to the furthest back, with how far ahead each is, m. */
@@ -78,15 +88,13 @@ const squared = (view: BodyView): boolean => {
   return s.phase === "stand" && !s.own && Object.values(s.ends).every((end) => end.touching);
 };
 
-/** `goal` as the legs goal that swings `step`'s foot to its place, bearing on the other, with no walk. */
-const stepping = (goal: LegsAsked, step: FootStep): LegsAsked =>
-  ({
-    ...goal,
-    walk: null,
-    feet: [step.bearing],
-    centre: null,
-    swing: { foot: step.foot, to: step.to, seconds: STEP.seconds, lift: STEP.lift },
-  });
+/** The legs goal that swings `step`'s foot to its place, bearing on the other, with no walk. */
+const stepping = (step: FootStep): LegsGoal => ({
+  walk: null,
+  feet: [step.bearing],
+  centre: null,
+  swing: { foot: step.foot, to: step.to, seconds: STEP.seconds, lift: STEP.lift },
+});
 
 /**
  * Whether `step` is over, `dt` s on: landed once lifted, or gone longer than `STEP.most`. It has
@@ -111,249 +119,167 @@ function swayedTo(view: BodyView, rear: readonly [number, number], g: number): r
   return [rear[0] - s.velocity.x / w, rear[1] - s.velocity.z / w];
 }
 
+/** Where each sole's middle stands now, world (x, z), m, by its end: a footing that steps no foot. */
+const footingNow = (view: BodyView): Record<BearingEnd, readonly [number, number]> =>
+  Object.fromEntries(Object.entries(view.balance.ends).map(([name, end]) => [name, [end.middle.x, end.middle.z]])) as
+    Record<BearingEnd, readonly [number, number]>;
+
 /**
- * **The back step**: a gait that sways the body back over its rear foot, the walk on balance
- * (`balanceWalk`) in the same carriage but for one field of the legs goal. Each time the legs take
- * it up (`Locomotion.resume`, as Move changes to it), once the balance stands on both feet taking no
- * step (`squared`), it asks the balance's centre (`LegsGoal.centre`) where its capture point comes
- * over the sole further back along its heading (`swayedTo`) for `out` s, and then where the centre
- * began for `back` s, with no walk and no step: the balance carries the whole body back over that foot, the head and trunk with
- * the centre, and in again; with a `stepIn`, once the body comes forward again, the lead foot steps
- * that far in (`STEP`) and the centre is brought in as far past where it began. Then it follows
- * (`follow`), or is the walk. It ends with the centre where it began, since a walk taken up stands
- * its carriage's feet about the centre (`footingOf`) and, taken up with the body back, steps them
- * there. From a square stand there is no foot behind to sway over. A goal that sets the footing
- * itself is another skill's (a low kick's), and goes to the walk as asked.
+ * **The back step**: an executor that sways the body back over its rear foot and in again by the
+ * legs goal it asks of the walk the legs go by, as a kick sets its footing. Begun, once the balance
+ * stands on both feet taking no step (`squared`), it asks the balance's centre (`LegsGoal.centre`)
+ * where its capture point comes over the sole further back along the legs' heading (`swayedTo`)
+ * for `out` s, and then where the centre began for `back` s, with no walk and no step: the balance
+ * carries the whole body back over that foot, the head and trunk with the centre, and in again;
+ * once the body comes forward again, the lead foot steps `stepIn` in (`STEP`) and the centre is
+ * brought in as far past where it began. Then it stands its feet where they are until its request
+ * ends. Throughout it asks its carriage (`SWAY.carriage`), which the walk holds while it is asked,
+ * and while it sways it turns toward the face asked (`SWAY.turn`), asking the balance that heading
+ * (`LegsGoal.heading`) until it ends. Its action is asked on either foot, and holds that foot and
+ * the legs.
  */
-function backStep(body: Body, config: BackStepConfig): Locomotion {
-  const walk = balanceWalk(body, { carriage: config.carriage });
-  const g = -body.built.physics.gravity[1];
-  const out = config.out ?? SWAY.out;
-  const back = config.back ?? SWAY.back;
-  const stepIn = config.stepIn ?? 0;
-  const stagger = config.carriage?.stagger ?? 0;
-  /**
-   * The rear sole's middle the body sways over, world (x, z), m, and where the centre is brought
-   * back to; how long since the sway began, s; whether it waits for the balance to stand square; its
-   * step in and its follow's step under way; the heading it has turned to.
-   */
-  const state = {
-    aim: null as readonly [number, number] | null,
-    from: null as readonly [number, number] | null,
-    seconds: 0,
-    armed: false,
-    walk: walk.state,
-    step: null as FootStep | null,
-    stepped: false,
-    waited: 0,
-    follow: null as FootStep | null,
-    facing: null as number | null,
-  };
-  /** `goal` asked of the walk while it sways, facing the heading it has turned to (`BackStepConfig.turn`); itself where it turns none. */
-  const swaying = (goal: LegsAsked, dt: number): LegsAsked => {
-    if (!config.turn) return goal;
-    const was = state.facing ?? walk.heading;
-    const rate = config.turn * dt;
-    state.facing = was + Math.max(-rate, Math.min(rate, wrap(goal.face - was)));
-    return { ...goal, heading: state.facing };
+function backStep(making: ExecutorMaking, _config: BackStepConfig): Executor {
+  const g = -making.body.built.physics.gravity[1];
+  const carriage = SWAY.carriage;
+  const state = { live: null as Swaying | null };
+  const holds = (effector: string) => [segmentResource(effector), LEG_RESOURCE];
+  /** `goal` asked while it sways, facing the heading it has turned to (`SWAY.turn`). */
+  const swaying = (live: Swaying, goal: LegsGoal, around: ActionAround, dt: number): LegsGoal => {
+    const was = live.facing ?? around.heading;
+    const rate = SWAY.turn * dt;
+    live.facing = was + Math.max(-rate, Math.min(rate, wrap(around.face - was)));
+    return { ...goal, heading: live.facing };
   };
   /**
-   * The follow's legs goal, steps of `length` m (`BackStepConfig.follow`): the step under way, else
-   * the next where a walk forward is asked and the balance stands, else a stand where the feet are.
+   * The step in's legs goal once the body is back (`SWAY.stepIn`): the centre brought in until the
+   * body comes forward on both feet, taking no step (`squared`; at most `STEP.most`), then the lead
+   * foot's step; null once it has stepped. A step begun while the balance's own is under way would
+   * bear on a foot in the air.
    */
-  const following = (view: BodyView, goal: LegsAsked, dt: number, length: number) => {
-    const going = state.follow;
-    if (going) {
-      if (!stepOver(going, view, dt)) return walk.goal(view, stepping(goal, going), dt);
-      state.follow = null;
-    }
-    if ((goal.walk?.[0] ?? 0) > STEP.asked && squared(view)) {
-      const h = walk.heading;
-      const ends = endsAlong(view, h);
-      const lead = ends[0]!;
-      const rear = ends[ends.length - 1]!;
-      const [moving, bearing] = lead.along - rear.along < stagger + length / 2 ? [lead, rear] : [rear, lead];
-      state.follow = {
-        foot: moving.name,
-        bearing: bearing.name,
-        to: [moving.middle.x + length * sin(h), moving.middle.z + length * cos(h)],
-        lifted: false,
-        seconds: 0,
-      };
-      return walk.goal(view, stepping(goal, state.follow), dt);
-    }
-    // Standing where the follow left the feet: the walk's own footing would step them back into the carriage.
-    const footing = Object.fromEntries(
-      Object.entries(view.balance.ends).map(([name, end]) => [name, [end.middle.x, end.middle.z]]),
-    ) as Record<BearingEnd, readonly [number, number]>;
-    return walk.goal(view, { ...goal, walk: null, footing }, dt);
-  };
-  /**
-   * The step in's legs goal once the body is back (`BackStepConfig.stepIn`): the centre brought in
-   * until the body comes forward on both feet, taking no step (`squared`; at most `STEP.most`), then
-   * the lead foot's step; null once it has stepped, or where it steps none. A step begun while the
-   * balance's own is under way would bear on a foot in the air.
-   */
-  const steppingIn = (view: BodyView, goal: LegsAsked, dt: number): LegsAsked | null => {
-    if (!(stepIn > 0) || state.seconds < out || state.stepped) return null;
-    const h = walk.heading;
+  const steppingIn = (live: Swaying, view: BodyView, around: ActionAround, dt: number): LegsGoal | null => {
+    if (live.seconds < SWAY.out || live.stepped) return null;
+    const h = around.heading;
     const fx = sin(h);
     const fz = cos(h);
-    if (!state.step && (view.balance.velocity.x * fx + view.balance.velocity.z * fz < STEP.coming || !squared(view))) {
-      state.waited += dt;
-      if (state.waited < STEP.most) {
-        return swaying({ ...goal, walk: null, swing: null, centre: [state.from![0] + stepIn * fx, state.from![1] + stepIn * fz] }, dt);
+    if (!live.step && (view.balance.velocity.x * fx + view.balance.velocity.z * fz < STEP.coming || !squared(view))) {
+      live.waited += dt;
+      if (live.waited < STEP.most) {
+        const centre = [live.from![0] + SWAY.stepIn * fx, live.from![1] + SWAY.stepIn * fz] as const;
+        return swaying(live, { walk: null, swing: null, centre }, around, dt);
       }
-      state.stepped = true;
+      live.stepped = true;
       return null;
     }
-    if (!state.step) {
+    if (!live.step) {
       const ends = endsAlong(view, h);
       const lead = ends[0]!;
       const rear = ends[ends.length - 1]!;
-      state.step = {
+      live.step = {
         foot: lead.name,
         bearing: rear.name,
-        to: [lead.middle.x + stepIn * fx, lead.middle.z + stepIn * fz],
+        to: [lead.middle.x + SWAY.stepIn * fx, lead.middle.z + SWAY.stepIn * fz],
         lifted: false,
         seconds: 0,
       };
-      state.from = [state.from![0] + stepIn * fx, state.from![1] + stepIn * fz];
+      live.from = [live.from![0] + SWAY.stepIn * fx, live.from![1] + SWAY.stepIn * fz];
     }
-    if (stepOver(state.step, view, dt)) {
-      state.stepped = true;
+    if (stepOver(live.step, view, dt)) {
+      live.stepped = true;
       return null;
     }
-    return swaying(stepping(goal, state.step), dt);
+    return swaying(live, stepping(live.step), around, dt);
   };
-  /** The back step's legs goal. */
-  const legsGoal = (view: BodyView, goal: LegsAsked, dt: number) => {
-    // A skill that sets the footing itself (the bearing feet, a root pose or a step) holds the legs: its goal goes to the walk as asked.
-    if (goal.feet !== undefined || goal.pose !== undefined || goal.swing !== undefined) return walk.goal(view, goal, dt);
-    const over = state.aim !== null && state.seconds >= out + back;
-    // The sway over, the walk takes up the heading it turned to.
-    if (state.facing !== null && over) {
-      const facing = state.facing;
-      state.facing = null;
-      walk.resume(view, facing);
+  /** The legs goal `live` asks this step, and its phase moved on. */
+  const legsGoal = (live: Swaying, view: BodyView, around: ActionAround, dt: number): LegsGoal => {
+    if (live.armed && squared(view)) {
+      live.armed = false;
+      live.phase = "commit";
+      const rear = endsAlong(view, around.heading).at(-1)!.middle;
+      live.aim = [rear.x, rear.z];
+      live.from = [view.balance.centre.x, view.balance.centre.z];
     }
-    if (state.armed && squared(view)) {
-      state.armed = false;
-      const rear = endsAlong(view, walk.heading).at(-1)!.middle;
-      state.aim = [rear.x, rear.z];
-      state.from = [view.balance.centre.x, view.balance.centre.z];
+    if (live.armed) return { walk: null, carriage };
+    if (live.seconds >= SWAY.out + SWAY.back) {
+      live.phase = "release";
+      return { walk: null, carriage, footing: footingNow(view), ...(live.facing === null ? {} : { heading: live.facing }) };
     }
-    if (state.armed) return walk.goal(view, { ...goal, walk: null }, dt);
-    if (over && config.follow) return following(view, goal, dt, config.follow);
-    if (!state.aim || over) return walk.goal(view, goal, dt);
-    const stepped = steppingIn(view, goal, dt);
-    if (stepped) return walk.goal(view, stepped, dt);
-    const centre = state.seconds < out ? swayedTo(view, state.aim, g) : state.from!;
-    state.seconds += dt;
-    return walk.goal(view, swaying({ ...goal, walk: null, swing: null, centre }, dt), dt);
+    const stepped = steppingIn(live, view, around, dt);
+    if (stepped) return { ...stepped, carriage };
+    const centre = live.seconds < SWAY.out ? swayedTo(view, live.aim!, g) : live.from!;
+    live.seconds += dt;
+    return swaying(live, { walk: null, swing: null, centre, carriage }, around, dt);
+  };
+  const finish = (ending: ActionEnding): LifecycleUpdate => {
+    const id = state.live!.id;
+    state.live = null;
+    return { id, ending };
   };
   return {
     state,
-    supports: walk.supports,
-    get lower() { return walk.lower; },
-    get envelope() { return walk.envelope; },
-    get stops() { return walk.stops; },
-    // While it turns in a sway, the heading it has turned to: what a strike's window reads.
-    get heading() { return state.facing ?? walk.heading; },
-    get pace() { return walk.pace; },
-    get reference() { return walk.reference; },
-    get placed() { return walk.placed; },
-    get unmet() { return walk.unmet; },
-    resume(view: BodyView, heading?: number) {
-      walk.resume(view, heading);
-      state.armed = true;
-      state.aim = null;
-      state.from = null;
-      state.seconds = 0;
-      state.step = null;
-      state.stepped = false;
-      state.waited = 0;
-      state.follow = null;
-      state.facing = null;
+    needs: (_action, effector) => holds(effector),
+    readiness(view, _action, _effector, _target, _around): Readiness {
+      if (view.down) return { kind: "blocked", reason: "body is down" };
+      return state.live ? { kind: "waiting", reason: "a back step is under way" } : { kind: "ready" };
     },
-    goal: legsGoal,
+    start(_view, request) {
+      if (state.live) throw new Error("two back steps at once");
+      state.live = {
+        id: request.id, phase: "prepare", armed: true, aim: null, from: null, seconds: 0,
+        step: null, stepped: false, waited: 0, facing: null, legs: { walk: null, carriage },
+      };
+    },
+    update(view, continued, around, dt): readonly LifecycleUpdate[] {
+      const live = state.live;
+      if (!live) return [];
+      if (view.down) return [finish({ kind: "interrupted", reason: "body is down" })];
+      const request = continued.find((one) => one.id === live.id);
+      if (!request) return [finish(live.phase === "prepare" ? { kind: "cancelled" } : { kind: "completed" })];
+      live.legs = legsGoal(live, view, around, dt);
+      return [{ id: live.id, phase: live.phase, stage: live.armed ? "armed" : live.phase === "release" ? "standing" : "swaying",
+        holds: holds(request.effector) }];
+    },
+    command(_view, id) {
+      const live = state.live;
+      if (!live || live.id !== id) throw new Error(`back step executor has no instance ${id}`);
+      return { legs: live.legs };
+    },
+    interrupt(_view, id) { if (state.live?.id === id) state.live = null; },
+    resume() { state.live = null; },
   };
 }
-
-/**
- * **The back step** as a gait (`Gait`): the body swayed back in the staggered carriage
- * (`STAGGERED`) and in again, as the back step's evaluation reads best (out 0.7 s, back 0.5 s, the
- * lead foot stepping 0.1 m in, its follow 0.15 m). A gait no walk goes by (`GaitPart.travels`),
- * which its Option orders (`backStepping`); its part's one gait (`GaitPart.gaits`).
- */
-export const BACK_STEP_GAIT: Gait = deepFreeze({
-  name: "back-step",
-  label: "Back step",
-  legs: {
-    kind: "back-step",
-    carriage: STAGGERED,
-    out: SWAY.out,
-    back: SWAY.back,
-    stepIn: .1,
-    follow: .15,
-    turn: 2,
-  } satisfies BackStepConfig,
-});
-
-/** **The walk whose balance the back step sways from** (`gaitCarriage`): the balance's walk in its carriage, staggered. */
-export const SWAYS_FROM = deepFreeze({ kind: "walk", variation: "staggered" } as const);
-
-/**
- * **How long the back step's gait is ordered**, s: held through its sway out and back (`swayed`), so
- * the balance is not let go with the body over its rear foot; and at most `held`, its step in and
- * follow, as the back step's evaluation reads best.
- */
-export const BACK_STEP_SECONDS = deepFreeze({ swayed: SWAY.out + SWAY.back, held: 1.65 });
 
 /** The back step's one variation, itself. */
 const VARIATIONS = { "back-step": backStep };
 
 /**
- * **The back step** (`backStep`): a gait part, ordered by name where a body's Move has it among its
- * gaits (`MoveConfig.gaits`), on a body whose character holds it.
+ * **The back step** (`backStep`): an executor its Option and a person's orders ask on the body
+ * itself, on a body whose character holds it, over the walk its legs go by.
  */
-export const BACK_STEP_PART = deepFreeze<GaitPart<BackStepConfig>>({
+export const BACK_STEP_PART = deepFreeze<ExecutorPart<BackStepConfig>>({
   // A footprint, and an arrow back.
   icon: "M8 3.3a2.8 4.2 0 0 1 0 8.4a2.8 4.2 0 0 1 0-8.4ZM8 12.6a1.9 1.9 0 0 1 0 3.8a1.9 1.9 0 0 1 0-3.8ZM15 5h3v9h3l-4.5 6.5L12 14h3Z",
-  role: "gait",
+  role: "executor",
   requires: [SUPPORT_REFERENCE],
   label: "Back step",
   fields: [],
   slots: [],
   defaults: { kind: "back-step" },
-  travels: false,
-  gaits: [BACK_STEP_GAIT],
-  keys: { kind: true, variation: true, carriage: true, out: true, back: true, stepIn: true, follow: true, turn: true },
+  keys: { kind: true, variation: true },
+  effectors: ["foot.left", "foot.right"],
+  aims: false,
   ...varied({
     skill: "back-step",
     label: "back step",
     variations: VARIATIONS,
-    of: (body, config) => [body.built.spec, config],
+    of: executorOf,
     fits: [soleRefusal],
   }),
-  faults: (config) => [
-    ...(config.carriage === undefined || validCarriage(config.carriage)
-      ? [] : ["a carriage needs a positive width or none, and a finite stagger and lowering"]),
-    ...(config.follow === undefined || Number.isFinite(config.follow) && config.follow > 0 && config.follow <= .4
-      ? [] : ["back step: follow from 0 to 0.4 m"]),
-    ...(config.turn === undefined || Number.isFinite(config.turn) && config.turn > 0 && config.turn <= 10
-      ? [] : ["back step: turn from 0 to 10 rad/s"]),
-    ...(config.stepIn === undefined || Number.isFinite(config.stepIn) && config.stepIn >= 0 && config.stepIn <= .5
-      ? [] : ["back step: stepIn from 0 to 0.5 m"]),
-    ...(["out", "back"] as const).flatMap((key) =>
-      config[key] === undefined || Number.isFinite(config[key]) && config[key]! > 0 && config[key]! <= 3
-        ? [] : [`back step: ${key} from 0 to 3 s`]),
-  ],
+  faults: () => [],
   asSkill: { group: "Travel", ends: ["standing"] },
 });
 
 declare module "../../config.ts" {
-  interface GaitConfigs {
+  interface ExecutorConfigs {
     readonly "back-step": BackStepConfig;
   }
 }

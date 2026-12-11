@@ -50,28 +50,22 @@ export interface Carriage {
   readonly lower: number;
 }
 
-/** **The carriages**, by name: the square balance the body is built in. Another is one entry here. */
-const CARRIAGES = deepFreeze({
+/**
+ * **The carriages**, by name (`CarriageName`): the square balance the body is built in; and the
+ * staggered carriage, the left foot 0.4 m ahead of the right, the soles 0.25 m apart across the
+ * heading, the centre 0.1 m lower, what the walk's `staggered` record holds, the back step sways
+ * in, and a strike's profile is measured in beside square. Another is one entry here.
+ */
+export const CARRIAGES = deepFreeze({
   square: { width: null, stagger: 0, lead: "left", lower: BALANCE_LOWER },
+  staggered: { width: .25, stagger: .4, lead: "left", lower: .1 },
 } satisfies Readonly<Record<string, Carriage>>);
 
-/**
- * **The staggered carriage** (`Carriage`): the left foot 0.4 m ahead of the right, the soles
- * 0.25 m apart across the heading, the centre 0.1 m lower; what the balance walk's `staggered`
- * variation holds, the back step sways from, and a strike's profile is measured in beside square.
- */
-export const STAGGERED = deepFreeze({ lead: "left", width: .25, stagger: .4, lower: .1 } as const satisfies Carriage);
+/** **A carriage's name** (`CARRIAGES`): what a config and a legs goal name a carriage by. */
+export type CarriageName = keyof typeof CARRIAGES;
 
-/**
- * Whether `carriage` can be stood in: a positive width, or none and no stagger; a stagger and
- * lowering finite and not negative.
- */
-export const validCarriage = (carriage: Carriage): boolean =>
-  !!carriage && typeof carriage === "object" && !Array.isArray(carriage)
-  && (carriage.width === null ? carriage.stagger === 0 : Number.isFinite(carriage.width) && carriage.width > 0)
-  && Number.isFinite(carriage.stagger) && carriage.stagger >= 0
-  && Number.isFinite(carriage.lower) && carriage.lower >= 0
-  && (carriage.lead === "left" || carriage.lead === "right");
+/** Whether `value` names a carriage (`CARRIAGES`). */
+export const isCarriageName = (value: unknown): value is CarriageName => typeof value === "string" && Object.hasOwn(CARRIAGES, value);
 
 /** Idle placement's quiet horizontal speed before beginning a step, m/s. */
 const CARRIAGE_STILL = 0.1;
@@ -154,8 +148,8 @@ interface LegsMemory {
   reference: number | null;
   /** Rising: the height over the soles it was resumed at, m, and when, s of the world's clock; null at its height. */
   rising: { from: number; at: number } | null;
-  /** The carriage held (`CARRIAGES`, or a configuration's). */
-  carriage: Carriage;
+  /** The carriage held, by name (`CARRIAGES`): the one a legs goal asks, else the walk's own. */
+  carriage: CarriageName;
 }
 
 function balanceLegs(state: LegsMemory, feet: readonly BearingEnd[]): BalanceLegs {
@@ -166,7 +160,7 @@ function balanceLegs(state: LegsMemory, feet: readonly BearingEnd[]): BalanceLeg
         if (view.time <= view.born) return null;
         state.reference = supportHeight(view);
       }
-      let height = asked ?? state.reference - state.carriage.lower;
+      let height = asked ?? state.reference - CARRIAGES[state.carriage].lower;
       const rising = state.rising;
       if (rising) {
         const u = (view.time - rising.at) / RISING_SECONDS;
@@ -203,7 +197,8 @@ interface WalkOptions {
    * step (`turnOnTheSpot`); none, standing it faces where it stands, and leaves the facing unmet.
    */
   readonly turnStep?: number;
-  readonly carriage?: Carriage;
+  /** The carriage it holds where a legs goal asks none, by name (`CARRIAGES`); square where none. */
+  readonly carriage?: CarriageName;
   /**
    * The footing the body is built standing in (`standingFooting`): each sole's middle about their
    * midpoint, across and ahead, m, and a sole's length, m; what the square carriage settles to.
@@ -304,17 +299,16 @@ export function locomotion(
   {
     gait,
     turnStep,
-    carriage = CARRIAGES.square,
+    carriage: own = "square",
     builtFooting,
     stops = WALK_STOPS,
   }: WalkOptions,
 ): BalanceWalk {
   const envelopeNow = (): WalkEnvelope | null => typeof limits === "function" ? limits() : limits;
-  if (!validCarriage(carriage)) throw new Error("locomotion carriage needs a positive width or none, and a finite stagger and lowering");
   const state: LocomotionState = {
     reference: null,
     rising: null,
-    carriage,
+    carriage: own,
     heading: 0,
     pace: 0,
     going: 0,
@@ -406,7 +400,7 @@ export function locomotion(
   };
   return {
     state, get envelope() { return envelopeNow(); }, supports: names, stops,
-    get lower() { return state.carriage.lower; },
+    get lower() { return CARRIAGES[state.carriage].lower; },
     get heading() { return state.heading; },
     get pace() { return state.pace; },
     get reference() { return state.reference; },
@@ -442,14 +436,14 @@ export function locomotion(
       unmet.centre = asked && standing ? hypot(asked[0] - s.place.x, asked[1] - s.place.z) : 0;
       unmet.height = height !== null && standing ? Math.abs(height - s.plan.y) : 0;
       // A heading asked beside a walk is not carried out: the walk's steps turn the balance to its own.
-      const carriage = goal.carriage !== undefined && Object.hasOwn(CARRIAGES, goal.carriage)
-        ? CARRIAGES[goal.carriage as keyof typeof CARRIAGES]
-        : undefined;
+      // A carriage asked holds while it is asked; asked none, or one it has not, the walk's own stands.
+      const named = isCarriageName(goal.carriage);
       const leaves = setIn(goal, FIELD_BIT.gait | (goal.walk && !goal.footing ? FIELD_BIT.heading : 0)
         | (turnStep === undefined ? FIELD_BIT.facing : 0)
-        | (goal.carriage !== undefined && carriage === undefined ? FIELD_BIT.carriage : 0));
+        | (named ? 0 : FIELD_BIT.carriage));
       unmet.fields = fieldsOf(leaves | refused);
-      if (carriage !== undefined && carriage !== state.carriage) {
+      const carriage = named ? goal.carriage as CarriageName : own;
+      if (carriage !== state.carriage) {
         state.carriage = carriage;
         state.stood = null;
         state.idle.target = null;
@@ -458,7 +452,7 @@ export function locomotion(
         state.idle.turn = false;
         state.placing = null;
       }
-      const current = state.carriage;
+      const current = CARRIAGES[state.carriage];
       let balance: BalanceGoal | null;
       const settles = idleGoal(view, goal, dt);
       if (settles) {
@@ -511,7 +505,7 @@ export function locomotion(
     const s = view.balance;
     // A turn on the spot, asked or under way, stands the body by its own placements over a centre asked.
     const turning = idle.turn && idle.target !== null || turnOnTheSpot(state.heading, goal) !== null;
-    const free = state.carriage.width === null && !view.down && goal.footing === undefined
+    const free = CARRIAGES[state.carriage].width === null && !view.down && goal.footing === undefined
       && goal.feet === undefined && goal.height === undefined && goal.heading === undefined && (goal.centre === undefined || turning)
       && goal.pose === undefined && goal.swing === undefined && !goal.halt;
     const reset = (): void => {

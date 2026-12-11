@@ -1,10 +1,10 @@
-import { varied, type Varied } from "../../framework/variations.ts";
+import { chosenVariation, varied, type Varied } from "../../framework/variations.ts";
 import type { Body } from "../../../control/body.ts";
 import { SUPPORT_REFERENCE } from "../../../control/support-reference.ts";
 import { soleRefusal } from "../../../control/support.ts";
 import type { GaitPart } from "../../framework/locomotion-part.ts";
 import { deepFreeze } from "../../../core/state.ts";
-import { STAGGERED, validCarriage, type Carriage } from "../shared/locomotion.ts";
+import { CARRIAGES, isCarriageName, type CarriageName } from "../shared/locomotion.ts";
 import { balanceWalk } from "../shared/walk.ts";
 import { measuredStops } from "../shared/stops.ts";
 import { BALANCE_STEP, type StepTuning } from "../../../control/balance/tuning.ts";
@@ -12,8 +12,8 @@ import { BALANCE_STEP, type StepTuning } from "../../../control/balance/tuning.t
 /** **The walk** within the body's walk envelope (`locomotion`). */
 interface WalkLegsConfig extends Varied {
   readonly kind: "walk";
-  /** The carriage it holds until a legs goal names another (`Carriage`); its record's where none. */
-  readonly carriage?: Carriage;
+  /** The carriage it holds where a legs goal names none (`CARRIAGES`); its record's where none. */
+  readonly carriage?: CarriageName;
   /**
    * Whether a walk from a stand falls the way it goes before its first lift, so that its first step
    * goes that way (`StepTuning.fallsToStart`); its record's where none says, else not.
@@ -26,14 +26,16 @@ type WalkRecord = Pick<WalkLegsConfig, "carriage" | "leans">;
 
 /**
  * The walk's records, each a variation: square, the fighting step in the square carriage;
- * staggered, that walk in the staggered carriage (`STAGGERED`); and the quick start, square
- * leaning to start.
+ * staggered, that walk in the staggered carriage; and the quick start, square leaning to start.
  */
 const RECORDS: Readonly<Record<string, WalkRecord>> = deepFreeze({
-  "square": {},
-  "staggered": { carriage: STAGGERED },
-  "quick-start": { leans: true },
+  "square": { carriage: "square" },
+  "staggered": { carriage: "staggered" },
+  "quick-start": { carriage: "square", leans: true },
 });
+
+/** The carriage the walk of `variation` as `config` sets it stands in (`CARRIAGES`): its config's, else its record's. */
+const carriageOf = (config: WalkLegsConfig, variation: string): CarriageName => config.carriage ?? RECORDS[variation]!.carriage!;
 
 /** The steps of a walk that leans to start: the balance's own (`BALANCE_STEP`), falling to start. */
 const LEANING_STEPS: StepTuning = deepFreeze({ ...BALANCE_STEP, fallsToStart: true });
@@ -56,7 +58,7 @@ const walk = (variation: string) => (body: Body, config: WalkLegsConfig) => {
   const record = RECORDS[variation]!;
   return balanceWalk(body, {
     turnStep: TURN_STEP,
-    carriage: config.carriage ?? record.carriage,
+    carriage: carriageOf(config, variation),
     stops: measuredStops(body.built.spec, `walk/${variation}`) ?? undefined,
   }, config.leans ?? record.leans ? LEANING_STEPS : undefined);
 };
@@ -75,7 +77,10 @@ export const WALK_PART = deepFreeze<GaitPart<WalkLegsConfig>>({
   role: "gait",
   requires: [SUPPORT_REFERENCE],
   label: "Walk",
-  travels: true,
+  carriage: (config, spec) => {
+    const variation = chosenVariation(spec, "walk", config);
+    return variation !== undefined && Object.hasOwn(RECORDS, variation) ? carriageOf(config, variation) : null;
+  },
   fields: [],
   slots: [],
   defaults: { kind: "walk" },
@@ -95,8 +100,8 @@ export const WALK_PART = deepFreeze<GaitPart<WalkLegsConfig>>({
     fits: [soleRefusal],
   }),
   faults: (config) => [
-    ...(config.carriage === undefined || validCarriage(config.carriage)
-      ? [] : ["a carriage needs a positive width or none, and a finite stagger and lowering"]),
+    ...(config.carriage === undefined || isCarriageName(config.carriage)
+      ? [] : [`carriage: one of ${Object.keys(CARRIAGES).join(", ")}`]),
     ...(config.leans === undefined || typeof config.leans === "boolean" ? [] : ["leans: true or false"]),
   ],
   asSkill: { group: "Travel", ends: ["standing"] },

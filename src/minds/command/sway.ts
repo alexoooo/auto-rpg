@@ -1,5 +1,5 @@
 import { deepFreeze } from "../../core/state.ts";
-import { BACK_STEP_SECONDS } from "../../skills/locomotion/back-step/index.ts";
+import { BACK_STEP_PART, BACK_STEP_SECONDS } from "../../skills/locomotion/back-step/index.ts";
 import { commanderEntry, type CommanderConfig } from "./kind.ts";
 import { direction, distance } from "./goals.ts";
 import type { Orders } from "../orders.ts";
@@ -8,7 +8,7 @@ import type { Commander, MemberReport, SensedBody, TeamDecision, TeamView } from
 /**
  * **The sway Commander's config**: within `set` m of its foe a member is ordered the gait `set`
  * (its carriage), and out of it again `SET_OFF` beyond; within `range` m and no nearer than `near`
- * it is ordered the gait `back-step` for `seconds` s, then stands `rest` s before it may be again;
+ * it is ordered the back step (`Orders.skill`) for `seconds` s, then stands `rest` s before it may be again;
  * while ordered it, with its foe beyond `follow` m, it is ordered a walk toward it (none where 0).
  * Where it `fight`s the member is its own mind's but while it sways, and the sway is ordered
  * firm (`Orders.firm`), carried out before anything its mind would choose; it does not where its
@@ -42,7 +42,7 @@ interface Swaying {
  * **Swaying members**: what the back step's drill leads its defender by. Each faces the nearest
  * foe fighting, standing and striking nothing; in its carriage within `set` m of it; and ordered
  * the back step when that foe comes within `range` m (`SwayConfig`), so the sway is begun on the
- * foe's range before a punch. The gaits named are the member's own (`MoveConfig.gaits`).
+ * foe's range before a punch. The gait named is the member's own (`MoveConfig.gaits`).
  */
 function swayCommander(config: Required<SwayConfig>): Commander {
   const state = { targets: {} as Record<string, string | null>, members: {} as Record<string, Swaying> };
@@ -79,13 +79,14 @@ function swayCommander(config: Required<SwayConfig>): Commander {
           orders.set(member.id, { face: null });
           continue;
         }
-        const gait = sway.phase === "going" ? "back-step" : sway.set ? "set" : null;
+        const going = sway.phase === "going";
         const toward = foe ? direction(member.at, foe.at) : null;
-        const following = toward && sway.phase === "going" && config.follow > 0 && apart > config.follow;
+        const following = toward && going && config.follow > 0 && apart > config.follow;
         orders.set(member.id, {
           move: following ? { kind: "direct", direction: toward } : null,
           face: toward,
-          ...(gait ? { gait } : {}),
+          ...(sway.set ? { gait: "set" } : {}),
+          ...(going ? { skill: BACK_STEP_PART.defaults.kind } : {}),
           ...(config.fight ? { firm: true } : {}),
         });
       }
@@ -102,7 +103,7 @@ function swayCommander(config: Required<SwayConfig>): Commander {
 
 /**
  * The sway Commander's settings as the back step's drill reads best: in the carriage within 3 m,
- * the sway at 1.05 m held as its gait is (`BACK_STEP_SECONDS`), 0.3 s between.
+ * the sway at 1.05 m held as its Option holds it (`BACK_STEP_SECONDS`), 0.3 s between.
  */
 const SWAY_DEFAULTS = deepFreeze<Required<SwayConfig>>({
   kind: "sway", range: 1.05, near: 0, seconds: BACK_STEP_SECONDS.held, rest: .3, set: 3, follow: 0, fight: false,

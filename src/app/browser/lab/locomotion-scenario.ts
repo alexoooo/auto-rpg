@@ -84,12 +84,12 @@ const COURSES: Readonly<Record<CourseId, Course>> = {
 
 /**
  * What the body gets about by: the mind's own legs, its gaits chosen by its options' value, or
- * legs that have one gait alone (`OptionMindConfig.tuning`), of those a walk goes by (`GaitPart.travels`).
+ * legs that have one gait alone (`OptionMindConfig.tuning`).
  */
 type Legs = GaitName | "mind";
 const LEGS: readonly Entry<Legs>[] = [
   { value: "mind", name: "As its mind says", title: "The locomotion of the mind under Character, its gait chosen by value" },
-  ...stockGaits(partLookup).filter((gait) => partLookup.of("gait", gait.legs).travels).map((gait) => ({
+  ...stockGaits(partLookup).map((gait) => ({
     value: gait.name,
     name: gait.label,
     title: `Legs that go by ${gait.label.toLowerCase()} alone`,

@@ -1,4 +1,5 @@
-import { BODY_RESOURCE, type Resource, hasResource, type Readiness } from "../../../skills/framework/action.ts";
+import { BODY_RESOURCE, type Resource, hasResource, type Readiness, type TargetRef } from "../../../skills/framework/action.ts";
+import { deepFreeze } from "../../../core/state.ts";
 import type { Option, Asked } from "../contract/option.ts";
 import type { Situation } from "../contract/situation.ts";
 import { SETTLED } from "../../../skills/intent/action-window.ts";
@@ -6,6 +7,9 @@ import { hypot } from "../../../core/math/real.ts";
 
 /** What a choice that holds nothing holds. */
 export const NOTHING: readonly Resource[] = Object.freeze([]);
+
+/** The target of an action on the body itself (a brace, a back step): none. */
+export const HERE: TargetRef = deepFreeze({ kind: "point", at: [0, 0, 0] });
 
 /** All the resources as a claim: it overlaps every other (`overlaps`). */
 export const WHOLE: readonly Resource[] = Object.freeze([BODY_RESOURCE]);

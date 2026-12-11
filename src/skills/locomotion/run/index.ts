@@ -134,7 +134,7 @@ export const RUN_PART = deepFreeze<GaitPart<RunConfig>>({
   icon: "M12 3.3a2.8 4.2 0 0 1 0 8.4a2.8 4.2 0 0 1 0-8.4ZM12 12.6a1.9 1.9 0 0 1 0 3.8a1.9 1.9 0 0 1 0-3.8Z"
     + "M19 7.8a2.8 4.2 0 0 1 0 8.4a2.8 4.2 0 0 1 0-8.4ZM19 17.1a1.9 1.9 0 0 1 0 3.8a1.9 1.9 0 0 1 0-3.8Z"
     + "M2 6h5v1.5H2ZM1 11.3h5v1.5H1ZM2 16.6h5v1.5H2Z",
-  role: "gait", requires: [SUPPORT_REFERENCE], label: "Run", travels: true, fields: [], slots: [], defaults: { kind: "run" },
+  role: "gait", requires: [SUPPORT_REFERENCE], label: "Run", fields: [], slots: [], defaults: { kind: "run" },
   gaits: [{ name: "run", label: "Run", legs: { kind: "run" } }],
   keys: { kind: true, variation: true, tuning: true },
   tuning: ["walk", "run", "braking", "stride", "learned", "envelope", "steered", "alone"],

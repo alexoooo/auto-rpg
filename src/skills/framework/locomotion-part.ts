@@ -1,5 +1,5 @@
 import type { BalanceGoal } from "../../control/balance/goal.ts";
-import type { GaitName, Skill, LegsAsked, LegsUnmet } from "./skill.ts";
+import type { GaitName, Skill, LegsAsked, LegsField, LegsUnmet } from "./skill.ts";
 import type { Body, BodyView, BodyCommand } from "../../control/body.ts";
 import type { ConfigFor, PartLookup } from "../../parts/lookup.ts";
 import type { KeysOf, Part, PartConfig } from "../../parts/parts.ts";
@@ -61,8 +61,11 @@ export interface GaitPart<C extends PartConfig = PartConfig> extends Part<C> {
   readonly keys: KeysOf<C>;
   /** The gaits it offers by name: Move's stock where it is registered (`stockGaits`). */
   readonly gaits: readonly Gait[];
-  /** Whether it carries the body to a place: a walk goes by it; not the back step's sway. */
-  readonly travels: boolean;
+  /**
+   * The carriage its legs of `config` stand in on a body of `spec`, by name (`CARRIAGES`,
+   * `skills/locomotion/shared/locomotion.ts`); none for legs that stand in none.
+   */
+  readonly carriage?: (config: C, spec: BodySpec) => string | null;
   /** Whether its legs of `config` turn standing, asked to face another way with no walk; none, they do not. */
   readonly turnsStanding?: (config: C) => boolean;
   /** The walk of `config` for `body`. */
@@ -128,6 +131,11 @@ export interface Locomotion extends Skill {
   readonly placed?: boolean;
   /** What of its last goal it did not carry out (`LegsUnmet`); absent, legs that say none. */
   readonly unmet?: LegsUnmet;
+  /**
+   * The fields of a legs goal it leaves undone, always or while it goes as it may (`LegsField`):
+   * what a skill that shapes the legs goal reads before it asks them; absent, it says none.
+   */
+  readonly leaves?: readonly LegsField[];
   /** The gait it walks by now, for legs that walk by gaits by name (`Gait.name`); absent, legs that have none. */
   readonly gait?: GaitName;
   /** The gaits it walks by, by name, for legs that walk by gaits by name; absent, legs that have none. */

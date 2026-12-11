@@ -172,6 +172,9 @@ export interface RunState {
 /** The fields of a legs goal the run does not carry out: it holds no carriage, gait by name or balance of the balance's. */
 const RUN_LEAVES = maskOf(["carriage", "gait", "feet", "height", "heading", "centre", "pose", "swing", "halt"]);
 
+/** The fields of a legs goal the run leaves undone while it runs (`RUN_LEAVES`), as a list (`Locomotion.leaves`). */
+const RUN_LEFT = fieldsOf(RUN_LEAVES);
+
 /**
  * **The walk and the run**: a locomotion skill (`Locomotion`) that walks by the balance's own walk
  * (`locomotion`: capture-point steps it plans itself) and runs by a run that tracks a person's
@@ -321,6 +324,7 @@ export function runMotion(
     get reference() { return legs.reference; },
     get placed() { return !memory.running && legs.placed; },
     get unmet() { return memory.running ? memory.unmet : legs.unmet; },
+    leaves: RUN_LEFT,
     resume: walkOn,
     goal(view, goal, dt): LegsDrive {
       const inputHeading = memory.running ? memory.heading : legs.heading;

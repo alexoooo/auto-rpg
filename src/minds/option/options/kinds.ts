@@ -1,5 +1,7 @@
 import type { GaitName } from "../../../skills/framework/skill.ts";
-import type { ConfigFor } from "../../../parts/lookup.ts";
+import type { ConfigFor, PartLookup } from "../../../parts/lookup.ts";
+import type { BodySpec } from "../../../core/bodies/spec/body.ts";
+import { BACK_STEP_PART } from "../../../skills/locomotion/back-step/index.ts";
 import type { OptionContext } from "../contract/context.ts";
 import type { OptionBody, OptionPart } from "../contract/parts.ts";
 import { optionalChoice } from "../../../parts/fields.ts";
@@ -10,7 +12,8 @@ import { covers } from "./cover.ts";
 import { backStepping } from "./back-step.ts";
 import type { Option, Site } from "../contract/option.ts";
 import { followOrders } from "./orders.ts";
-import { gaitsOf, goesBy, walkBy, walkModel } from "./places.ts";
+import { gaitsOf, walkBy, walkModel } from "./places.ts";
+import { selfActing, selfActs } from "./acts.ts";
 import { guardOf, hold, holdAt } from "./rest.ts";
 import { choosingSkill } from "./selection.ts";
 import { handSet } from "../../../core/hand-set.ts";
@@ -28,10 +31,17 @@ function kind<K extends string>(
   });
 }
 
-/** **Following the orders** a person gives (`followOrders`), by the gaits its body's legs go by (`gaitsOf`). */
+/**
+ * **Following the orders** a person gives (`followOrders`), by the gaits its body's legs go by
+ * (`gaitsOf`); it names the skills its body acts by on itself (`selfActs`), which orders may name.
+ */
 export const ORDERS_OPTION = deepFreeze({ ...kind("orders", "Follow orders",
   given => given.parts.selected("navigation", given.spec).map(config => choosingSkill(
-    followOrders(gaitsOf(given.parts, given.legs, given.spec).map(gait => gait.name), given.walk), config, "navigation"))), obeys: true });
+    followOrders(gaitsOf(given.parts, given.legs, given.spec).map(gait => gait.name), given.walk), config, "navigation"))),
+  obeys: true,
+  skills: (_config: unknown, spec: BodySpec, parts: PartLookup) => selfActs(spec, parts),
+  supplies: (_config: unknown, parts: PartLookup) => selfActing(parts),
+});
 
 /**
  * A walk's gait and planner, and how it slows into its site (`arrive`, `ARRIVE_FIELD`); omitted,
@@ -111,9 +121,18 @@ export const COVER_OPTION = kind("covers", "Cover", given => given.guards.flatMa
   return covers(given.spec, part.covers?.(given.spec, config) ?? [], given.falls).map(option => choosingSkill(option, config, "guard"));
 }));
 
-/** **The back step** (`backStepping`), where its body's steps' profiles measured it and its legs go by its gait (`goesBy`). */
-export const BACK_STEP_OPTION = kind("steps-back", "Back step", given =>
-  goesBy(given.parts, given.legs, given.spec, "back-step") ? backStepping(given) : []);
+/** The back step's skill as its Option names it (`selfActs`): none where its body does not hold it. */
+const backStepSkills = (spec: BodySpec, parts: PartLookup) => selfActs(spec, parts, [BACK_STEP_PART.defaults.kind]);
+
+/** **The back step** (`backStepping`), where its body holds its skill and its steps' profiles measured it, on its action's first foot. */
+export const BACK_STEP_OPTION = deepFreeze({
+  ...kind("steps-back", "Back step", given => {
+    const effector = backStepSkills(given.spec, given.parts).actions[0]?.effectors[0];
+    return effector === undefined ? [] : backStepping(given, effector);
+  }),
+  skills: (_config: unknown, spec: BodySpec, parts: PartLookup) => backStepSkills(spec, parts),
+  supplies: () => [{ role: "executor" as const, config: BACK_STEP_PART.defaults }],
+});
 
 /** **Hold the position** (`hold`), a rest option. */
 export const HOLD_OPTION = deepFreeze({

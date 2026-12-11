@@ -20,7 +20,6 @@ import { ORDERS_OPTION } from "../../minds/option/options/kinds.ts";
 import { GOING } from "../../skills/locomotion/move/index.ts";
 import { stockGaits } from "../../skills/locomotion/move/gaits.ts";
 import type { Gait } from "../../skills/framework/locomotion-part.ts";
-import { STAGGERED } from "../../skills/locomotion/shared/locomotion.ts";
 import { type GameContext, mindFaultsOf, perContext } from "../../game/context.ts";
 import { EMPTY_LOADOUT } from "../../core/bodies/items/carried.ts";
 
@@ -33,8 +32,8 @@ type Attacker = "drill" | "mind";
  */
 export type BackStepCondition = { readonly attacker: Attacker; readonly gap: number; readonly sway: number | null };
 
-/** The carriage the subject is set in as its foe nears and sways from (`STAGGERED`). */
-const CARRIAGE = STAGGERED;
+/** The carriage the subject is set in as its foe nears and sways in (`CARRIAGES`). */
+const CARRIAGE = "staggered";
 
 /** The sway Commander's settings: the carriage within 3 m, the back step at 1.05 m held 2.8 s, 0.3 s between, walking in from 0.95 m. */
 const SWAYING = deepFreeze({ kind: "sway", range: 1.05, near: 0, seconds: 2.8, rest: .3, set: 3, follow: .95, fight: false });
@@ -100,8 +99,8 @@ export const createBackStepCases = perContext((context: GameContext) => {
 
   /**
    * The subject's mind as the drill's defender: its Option Mind's standing choices and its orders,
-   * throwing nothing, walking only as ordered; Move's stock gaits, the back step's among them,
-   * beside its carriage (`set`).
+   * throwing nothing, walking only as ordered, its back step as ordered (`Orders.skill`); Move's
+   * stock gaits beside its carriage (`set`).
    */
   function defenderOf(subject: MindConfig): MindConfig {
     const mind = optionMind(subject, "the back step's defender");

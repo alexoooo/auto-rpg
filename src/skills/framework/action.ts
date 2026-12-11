@@ -193,6 +193,8 @@ export interface ActionClaim {
 /** Continuous context at the start of a control step. */
 export interface ActionAround extends Around {
   readonly walk: readonly [number, number] | null;
+  /** The heading the intent asks the legs to face, rad (`Intent.face`); the legs' own where none asks. */
+  readonly face: number;
   readonly lower: number;
 }
 

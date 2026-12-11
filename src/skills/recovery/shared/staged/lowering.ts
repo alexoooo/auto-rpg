@@ -71,6 +71,7 @@ function lowering(body: Body, legs: Locomotion): Locomotion {
     get turnsOnto() { return legs.turnsOnto; },
     get placed() { return legs.placed; },
     get gait() { return legs.gait; },
+    get leaves() { return legs.leaves; },
     ...(legs.gaits ? { gaits: legs.gaits } : {}),
     get unmet() { return state.phase === "failed" ? FEET_UNMET : state.phase === "legs" ? legs.unmet : ALL_MET; },
     ...(legs.limitsOf ? { limitsOf: (gait) => legs.limitsOf!(gait) } : {}),

@@ -7,7 +7,7 @@ import type { WalkEnvelope } from "../../control/balance/walk-envelope.ts";
 import type { Intent } from "./intent.ts";
 import { type ActionAround, type ActionStatus, type Ended, type Readiness, type Resource, type TargetRef } from "./action.ts";
 import type { Holders, DefaultOwners } from "./arbiter.ts";
-import type { LegsUnmet, Skill } from "./skill.ts";
+import type { LegsField, LegsUnmet, Skill } from "./skill.ts";
 import type { NavigationReport } from "./navigation.ts";
 
 /**
@@ -49,6 +49,8 @@ export interface SkillsLegs {
    * place.
    */
   readonly gaits: readonly GaitLimits[];
+  /** The fields of a legs goal the legs, as they go now, leave undone (`Locomotion.leaves`): none where they say none. */
+  readonly leaves: readonly LegsField[];
 }
 
 /** **What a mind reads of its navigation** (`Skills.navigation`). */

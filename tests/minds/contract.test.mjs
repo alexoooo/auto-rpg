@@ -403,7 +403,7 @@ test("a bout whose minds' menus are read every step plays as it does unread", as
  * against the bout with them in the world's thread.
  */
 test("a bout plays to the same poses with its minds on worker threads as in the world's thread", async () => {
-  const recipe = { ...recipeOf("?matchup=man,man&control=option-base,option-base&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open"), capSeconds: 4 };
+  const recipe = { ...recipeOf("?matchup=woman,woman&control=option-base,option-base&left.loadout=empty,empty&right.loadout=empty,empty", { left: {}, right: {} }, "open"), capSeconds: 6 };
   // Every pose of the bout, its minds on `threads` worker threads, or in the world's thread where that is none.
   const play = async (threads) => {
     const place = threads > 0 ? mindWorkers(threads) : null;

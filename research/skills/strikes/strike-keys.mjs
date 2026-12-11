@@ -12,11 +12,17 @@ import { everyOf } from "../../../src/minds/option/assembly/pace.ts";
 
 /**
  * **The strikes a record's `mind` throws on a body of `spec`**, its executors and their actions: as
- * its Options name them (`skillsOf`), or, in a record whose mind lists its executors and actions,
- * those the body can use, each on the limbs its executor strikes with as the body holds what it holds.
+ * its Options name them (`skillsOf`) but those that aim at nothing (a back step,
+ * `ExecutorPart.aims`), or, in a record whose mind lists its executors and actions, those the body
+ * can use, each on the limbs its executor strikes with as the body holds what it holds.
  */
 export function strikesOf(spec, mind) {
-  if (mind.kind === "option") return skillsOf(partLookup, spec, optionsOf(mind, partLookup));
+  if (mind.kind === "option") {
+    const { executors, actions } = skillsOf(partLookup, spec, optionsOf(mind, partLookup));
+    const aims = (executor) => partLookup.of("executor", executor).aims;
+    const kept = executors.filter(aims);
+    return { executors: kept, actions: actions.filter((action) => kept.some((one) => one.name === action.executor)) };
+  }
   const executors = mind.executors.filter((executor) => partLookup.of("executor", executor).fits(spec, executor, partLookup) === null);
   const has = (limb) => spec.effectors?.some((one) => one.segment === limb) ?? false;
   return { executors, actions: (mind.actions ?? []).flatMap((action) => {

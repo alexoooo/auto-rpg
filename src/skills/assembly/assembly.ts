@@ -53,10 +53,7 @@ export function makeSkills(
   const ledger = (): readonly Ended[] => skills.report.ledger;
   const skills: Skills = skillSet(made, {
     legs,
-    gaits: (parts.of("locomotion", config.legs).gaits?.(config.legs, made.built.spec, parts) ?? []).map((gait) => ({
-      ...gait,
-      travels: (parts.find("gait", gait.legs) ?? parts.find("paw-gait", gait.legs))?.travels ?? true,
-    })),
+    gaits: parts.of("locomotion", config.legs).gaits?.(config.legs, made.built.spec, parts) ?? [],
     navigation,
     clearance: navigation,
     guard,

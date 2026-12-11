@@ -16,7 +16,7 @@ import type { GuardSkill } from "./guard.ts";
 import type { Running } from "./skills.ts";
 import type { VariedConfig } from "./variations.ts";
 import type { NavigationSight, Navigator } from "./navigation.ts";
-import { ALL_MET, type LegsAsked, type LegsGoal, type GaitName } from "./skill.ts";
+import { ALL_MET, type LegsAsked, type LegsField, type LegsGoal, type GaitName } from "./skill.ts";
 import type { WalkEnvelope } from "../../control/balance/walk-envelope.ts";
 import { directMovement } from "./movement.ts";
 import { cos, hypot, sin } from "../../core/math/real.ts";
@@ -26,6 +26,8 @@ import { attachment } from "../../core/bodies/read-body.ts";
 
 /** The stops of legs that state none: no stretch, so the speed rule takes them nowhere. */
 const NO_STOPS: readonly GaitStop[] = Object.freeze([]);
+/** The legs' fields left undone where they say none (`SkillsLegs.leaves`). */
+const NO_FIELDS: readonly LegsField[] = Object.freeze([]);
 
 /**
  * What a skill set is made of, each made for its body: the executors and their actions, and the
@@ -38,11 +40,10 @@ interface MadeSkills {
   readonly actions: readonly ActionBinding[];
   readonly legs: Locomotion;
   /**
-   * The gaits the legs go by, as their locomotion names them (`LocomotionPart.gaits`), and whether
-   * each carries the body to a place (`GaitPart.travels`): what the report names the one running by
-   * (`Running`); none, it names no gait.
+   * The gaits the legs go by, as their locomotion names them (`LocomotionPart.gaits`): what the
+   * report names the one running by (`Running`); none, it names no gait.
    */
-  readonly gaits?: readonly (ReturnType<NonNullable<LocomotionPart["gaits"]>>[number] & { readonly travels: boolean })[];
+  readonly gaits?: ReturnType<NonNullable<LocomotionPart["gaits"]>>;
   readonly guard: GuardSkill;
   /**
    * What turns the mind's movement requests into walks and keeps a walk asked clear of what is
@@ -164,8 +165,9 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
   const open = new Uint8Array(count);
   const contacts: ActionContact[] = [];
   const around: ActionAround = { get heading() { return legs.heading; }, get placed() { return legs.placed ?? false; },
-    walk: null, get lower() { return legs.lower; } };
-  const context = (intent: Intent): ActionAround => ({ ...around, walk: intent.move, lower: intent.lower ?? legs.lower });
+    walk: null, get face() { return legs.heading; }, get lower() { return legs.lower; } };
+  const context = (intent: Intent): ActionAround =>
+    ({ ...around, walk: intent.move, face: intent.face, lower: intent.lower ?? legs.lower });
   /** Whether the defaults write `slot` this step (`open`); a slot the body has not (-1) no action holds. */
   const available = (slot: number): boolean => slot < 0 || open[slot] === 1;
   /** `slot`'s default owner is `owner`, where the body has the slot. */
@@ -214,7 +216,7 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
       ...(config.variation === undefined ? {} : { variation: config.variation }),
     });
     running = [
-      ...(gait ? [{ service: "legs" as const, ...of(gait.legs), label: gait.label, working: walking || !gait.travels }] : []),
+      ...(gait ? [{ service: "legs" as const, ...of(gait.legs), label: gait.label, working: walking }] : []),
       ...(planner ? [{ service: "navigation" as const, ...of(planner), working: moving }] : []),
       ...(selected ? [{ service: "guard" as const, ...of(selected), working: covering }] : []),
     ];
@@ -496,6 +498,7 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
       get envelope() { return legs.envelope ?? null; },
       limitsOf: (gait: GaitName) => legs.limitsOf?.(gait) ?? null,
       get gaits() { return gaitLimits(); },
+      get leaves() { return legs.leaves ?? NO_FIELDS; },
     },
     navigation: { clearance: services.clearance },
     actions: {

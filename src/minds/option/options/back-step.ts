@@ -3,10 +3,10 @@ import { type Expected, type ProfileReading } from "../../../skills/framework/pr
 import { notPriced, staler, type Source } from "../../../skills/framework/profile/source.ts";
 import { remembered } from "../../../core/remembered.ts";
 import { legsReadiness } from "../../../skills/locomotion/shared/locomotion.ts";
-import { gaitCarriage } from "../../../skills/locomotion/move/gaits.ts";
-import { BACK_STEP_GAIT, BACK_STEP_SECONDS, SWAYS_FROM } from "../../../skills/locomotion/back-step/index.ts";
+import { measuredCarriage } from "../../../skills/locomotion/move/gaits.ts";
+import { BACK_STEP_PART, BACK_STEP_SECONDS, SWAY } from "../../../skills/locomotion/back-step/index.ts";
 import type { Status, Option } from "../contract/option.ts";
-import { blocked, PLAIN_OPTION, READY, standing } from "./readiness.ts";
+import { asking, blocked, HERE, PLAIN_OPTION, READY, standing } from "./readiness.ts";
 import { exitOutcomes, NO_BLOW, STILL, takenFrom } from "./outcomes.ts";
 import type { Situation } from "../contract/situation.ts";
 import { LEGS, type Readiness } from "../../../skills/framework/action.ts";
@@ -27,14 +27,17 @@ function phased(striking: number | undefined, outcomes: (phase: FoePhase | null)
     ...(share < 1 ? outcomes("clear").map((one) => ({ ...one, chance: one.chance * (1 - share) })) : [])];
 }
 
+/** The back step's skill, by which its profiles are kept (`BACK_STEP_PART`). */
+const SKILL = BACK_STEP_PART.defaults.kind;
+
 /**
- * **The back step**: the legs ordered its gait (`BACK_STEP_GAIT`) for `held` s (`BACK_STEP_SECONDS`), facing the focus, as a
+ * **The back step**: its action (`BACK_STEP_PART`) asked for `held` s (`BACK_STEP_SECONDS`) on `effector`, facing the focus, as a
  * body of `spec` sways back over its rear foot out of a punch's way and in again. On offer where
  * what `outcomes` answers of it (measured as a body of `spec` at `hz` whose mind looks `rate`
  * times a second, its world's unless given, and whose command is `delay` steps late, against the focus's body)
  * reads the focus at the range it stands at (`ProfileReading.reach`), the body
- * standing in the back step's carriage (`gaitCarriage` of `SWAYS_FROM`, as the Mind reads its carriage), its legs ready;
- * none for a body it answers nothing of (its Option, too, none for legs that do not go by the gait: `goesBy`). Once begun it
+ * standing in the back step's carriage (`measuredCarriage` of `SWAY.carriage`, as the Mind reads its carriage), its legs ready
+ * and carrying out a carriage asked (`SkillsLegs.leaves`); none for a body it answers nothing of. Once begun it
  * is held through its sway out and back (`committed`, `swayed`): an order let go mid-sway leaves the
  * balance to catch a body over its rear foot; then, to `held`, it yields to what the Mind would
  * rather (a counter from where the sway left the two). Its predictor is fitted on forks of fights
@@ -47,11 +50,12 @@ function phased(striking: number | undefined, outcomes: (phase: FoePhase | null)
  */
 export function backStepping(
   { spec, outcomes, walk, hz, rate, delay, falls }: Pick<OptionContext, "spec" | "outcomes" | "walk" | "hz" | "rate" | "delay" | "falls">,
+  effector: string,
 ): readonly Option[] {
-  const act = outcomes.act("steps", measuredOn(spec, { skill: BACK_STEP_GAIT.name, limb: null }, { hz, reaction: null, rate, delay }));
-  const carriage = gaitCarriage(SWAYS_FROM, spec);
+  const act = outcomes.act("steps", measuredOn(spec, { skill: SKILL, limb: null }, { hz, reaction: null, rate, delay }));
+  const carriage = measuredCarriage(SWAY.carriage, spec);
   if (!act || !carriage) return [];
-  const state = { since: null as number | null };
+  const state = { since: null as number | null, id: null as number | null };
   /** Its profile's reading against the focus as the two stand at `at`; null with no focus, or where none reads so. */
   const readingAt = (at: Situation): ProfileReading | null =>
     at.focus ? act?.reading(at.focus.spec, spec, { own: "standing", target: at.foePosture }) ?? null : null;
@@ -78,10 +82,12 @@ export function backStepping(
     Object.freeze({ duration: source, dealt: NO_BLOW, taken: takenFrom(source), leaves: source }));
   const NO_FOE = blocked("no foe within the back step's measured range");
   const CARRIAGE = blocked("not standing in the back step's carriage");
+  const LEFT = blocked("the legs leave a carriage asked undone");
   /** Whether it can begin or go on now. */
   const readiness = (now: Situation): Readiness => {
     const legs = legsReadiness(now.sight.view);
     if (legs.kind !== "ready") return legs;
+    if (now.sight.legs.leaves.includes("carriage")) return LEFT;
     // Begun, it goes on wherever the sway takes the two.
     if (state.since !== null) return READY;
     if (!standing(now) || now.carriages.own !== carriage) return CARRIAGE;
@@ -93,8 +99,14 @@ export function backStepping(
     status: (now): Status => state.since === null || now.time < state.since + BACK_STEP_SECONDS.swayed ? "committed"
       : now.time < state.since + BACK_STEP_SECONDS.held ? "yields"
       : "over",
-    begin(now) { state.since = now.time; },
-    end() { state.since = null; },
+    begin(now) {
+      state.since = now.time;
+      state.id = null;
+    },
+    end() {
+      state.since = null;
+      state.id = null;
+    },
     reads: (now) => {
       const focus = now.focus;
       const reading = focus && act?.reading(focus.spec, spec);
@@ -116,9 +128,11 @@ export function backStepping(
         from: fromOf(staled(reading.source(focus.spec))),
       };
     },
-    step: (now) => ({
-      asked: { ...walk.kept(now, { move: null, face: walk.facing(now), actions: [] }, null), gait: BACK_STEP_GAIT.name },
-      holds: LEGS,
-    }),
+    step(now) {
+      state.id ??= now.sight.actions.instance();
+      const actions = [{ id: state.id, action: SKILL, effector, target: HERE }];
+      const asked = walk.kept(now, { move: null, face: walk.facing(now), actions }, null);
+      return { asked, holds: asking(now, asked) };
+    },
   }];
 }

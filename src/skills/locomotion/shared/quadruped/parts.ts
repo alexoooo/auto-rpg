@@ -83,8 +83,6 @@ export function pawGaitBody(body: Body): PawGaitBody {
 /** **A kind of paw gait**: a part of role `paw-gait`, made over what it goes over (`PawGaitBody`). */
 export interface PawGaitPart<C extends PartConfig = PartConfig> extends Part<C> {
   readonly role: "paw-gait";
-  /** Whether it carries the body to a place (`GaitPart.travels`). */
-  readonly travels: boolean;
   /** Which of the paw legs' gaits it is (`pawLegs`): the trot to travel or the crawl close in. */
   readonly gait: PawGaitName;
   make(body: PawGaitBody, config: C): Gait;
@@ -115,7 +113,6 @@ export function pawGaitPart<K extends string, S extends Readonly<Record<string, 
     role: "paw-gait",
     label,
     icon,
-    travels: true,
     gait,
     fields: [],
     slots: [],

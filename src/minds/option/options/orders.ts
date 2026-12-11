@@ -2,7 +2,7 @@ import { sameResource, LEG_RESOURCE, LEGS } from "../../../skills/framework/acti
 import { NO_COVER } from "../../../skills/framework/intent.ts";
 import { orderedIntent } from "../../ordered.ts";
 import { legsReadiness } from "../../../skills/locomotion/shared/locomotion.ts";
-import { asking, blocked, PLAIN_OPTION, READY, standing } from "./readiness.ts";
+import { asking, blocked, HERE, PLAIN_OPTION, READY, standing } from "./readiness.ts";
 import type { Option } from "../contract/option.ts";
 import type { Situation } from "../contract/situation.ts";
 import { threatened } from "../situation/reach-memory.ts";
@@ -23,6 +23,16 @@ const AHEAD = handSet({
 /** Whether `now`'s orders are to move, stand or face: an explicit movement, stop or facing. */
 const ordered = (now: Situation): boolean => now.orders !== null && (now.orders.move !== undefined || (now.orders.face ?? null) !== null);
 
+/**
+ * The action `now`'s orders ask of the body on itself: that of the skill they name (`Orders.skill`)
+ * where its body has it and it aims at nothing (`KitEntry.regions` none, a back step); null where
+ * they name none.
+ */
+const actOrdered = (now: Situation) => {
+  const skill = now.orders?.skill;
+  return skill === undefined ? null : now.sight.actions.kit.find((entry) => entry.kind === skill && entry.regions.length === 0) ?? null;
+};
+
 /** Whether `now`'s orders are to stand and fight a foe: they name one and walk nowhere, so the strikes, which stand, carry them out. */
 const fights = (now: Situation): boolean => now.orders?.foe !== undefined && (now.orders.move ?? null) === null;
 
@@ -37,8 +47,9 @@ const ORDERED: TermSources = Object.freeze({
 });
 
 /**
- * **Follow orders**: walk or stop and face as ordered (`orderedIntent`), and nothing else: it asks
- * no blow, so an ordered foe is struck by the strike options (`strike`, which keep to the orders'
+ * **Follow orders**: walk or stop and face as ordered (`orderedIntent`), and carry out the action
+ * they ask of the body on itself (`actOrdered`), on its first limb, for as long as they ask it; it
+ * asks no blow, so an ordered foe is struck by the strike options (`strike`, which keep to the orders'
  * region, skill and limb, `orderedTarget`, `orderAllows`). It goes by the gait the orders name,
  * else by the one of `gaits`, the legs' gaits, that carries them out fastest now
  * (`Walker.obeying`, the first of equals), else, with none, by the legs' own. On offer while the
@@ -54,6 +65,8 @@ const ORDERED: TermSources = Object.freeze({
  */
 export function followOrders(gaits: readonly GaitName[], walk: Pick<Walker, "obeying" | "kept">): Option {
   const UNORDERED = blocked("no orders to move, stand or face");
+  /** The instance of the action its orders ask (`actOrdered`), while they ask it. */
+  const state = { id: null as number | null };
   /** The gait it goes by at `now`, and how fast that carries out the orders, m/s. */
   const by = (now: Situation): { readonly gait: GaitName | null; readonly speed: number } => {
     const named = now.orders?.gait;
@@ -66,15 +79,15 @@ export function followOrders(gaits: readonly GaitName[], walk: Pick<Walker, "obe
     return best;
   };
   return {
-    ...PLAIN_OPTION, name: () => "follow orders", kind: "orders", state: {},
+    ...PLAIN_OPTION, name: () => "follow orders", kind: "orders", state,
     entry: (now) => {
       const legs = legsReadiness(now.sight.view);
       return { readiness: legs.kind !== "ready" ? legs : ordered(now) ? READY : UNORDERED, claims: LEGS };
     },
     // Firm orders to move or stand keep the legs: nothing of its own takes them over.
     status: (now) => now.orders?.firm && now.orders.move !== undefined && now.orders.foe === undefined ? "committed" : "yields",
-    begin() {},
-    end() {},
+    begin() { state.id = null; },
+    end() { state.id = null; },
     model: (at) => standing(at) && ordered(at) ? {
       duration: AHEAD,
       dealt: 0,
@@ -88,7 +101,10 @@ export function followOrders(gaits: readonly GaitName[], walk: Pick<Walker, "obe
       // The body an ordered way goes round (`MovementRequest`'s `by`) is not kept off as a fallen one.
       const move = now.orders?.move;
       const round = move?.kind === "place" ? move.by ?? null : null;
-      const kept = walk.kept(now, { ...ordered, actions: [] }, round);
+      const act = actOrdered(now);
+      state.id = act ? state.id ?? now.sight.actions.instance() : null;
+      const actions = act && state.id !== null ? [{ id: state.id, action: act.action, effector: act.limbs[0]!, target: HERE }] : [];
+      const kept = walk.kept(now, { ...ordered, actions }, round);
       const gait = by(now).gait;
       const asked = gait === null ? kept : { ...kept, gait };
       return { asked, holds: [...LEGS, ...asking(now, asked).filter((resource) => !sameResource(resource, LEG_RESOURCE))] };
