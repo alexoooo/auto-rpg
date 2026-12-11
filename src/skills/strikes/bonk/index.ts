@@ -8,7 +8,10 @@ import { SWING_SETTINGS, swingStrike, type Swing } from "../shared/swing.ts";
 
 declare module "../../../core/data/store.ts" {
   interface DataOf {
-    /** Every body's bonk record, its swing variation's (`assets/skills/strikes/bonk/swing.json`), with the network that steers it where one was trained. */
+    /**
+     * Every body's bonk record, its swing variation's (`assets/skills/strikes/bonk/swing.json`),
+     * with the network that steers it where one was trained.
+     */
     "bonk/swing": Readonly<Record<string, HeldStrikeRecord<Swing>>>;
   }
 }

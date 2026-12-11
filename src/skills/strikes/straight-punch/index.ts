@@ -16,7 +16,10 @@ import { HEAD_BODIES, MOVING_BODIES, type PunchRecordKey } from "./data/records.
 import { MOVING_THROW } from "./moving/stroke.ts";
 import type { RecordedVariation, Variations } from "../../framework/variations.ts";
 
-/** How `moving`'s steer reads and steers its stroke: the speeds it drives the trunk and the arm toward (`assets/skills/strikes/straight-punch/moving.layout.json`). */
+/**
+ * How `moving`'s steer reads and steers its stroke: the speeds it drives the trunk and the arm
+ * toward (`assets/skills/strikes/straight-punch/moving.layout.json`).
+ */
 export const MOVING_LAYOUT: SteerLayout = deepFreeze(checkedLayout(movingLayoutFile as SteerLayout));
 
 /**
@@ -40,7 +43,9 @@ type How = Pick<StraightDriveOptions, "throws" | "layout">;
  * `key` has it (its variation's, `dataOf`), thrown as `how` says (`How`).
  */
 function punch(key: PunchRecordKey, { body, guard, aim }: ExecutorMaking, config: Config, actions: readonly ActionConfig[], how: How) {
-  const records = dataOf(key), settings = tunedSettings(records, body.built.spec, config), network = tunedNetwork(records[body.built.spec.model], config);
+  const records = dataOf(key);
+  const settings = tunedSettings(records, body.built.spec, config);
+  const network = tunedNetwork(records[body.built.spec.model], config);
   return straightDriveExecutor(body, guard, actions.map(a => a.name), settings, aimedPoint(aim),
     { label: "straight punch", ...how, ...(network ? { policy: recoveryNetwork(network) } : {}) });
 }
@@ -71,7 +76,9 @@ export const PUNCH_PART = strikeSkill({
   kind: "straight-punch",
   label: "Straight punch",
   // A fist, knuckles up, the thumb across it.
-  icon: "M5 9.5a1.75 1.75 0 0 1 3.5 0V8a1.75 1.75 0 0 1 3.5 0a1.75 1.75 0 0 1 3.5 0V9.5a1.75 1.75 0 0 1 3.5 0V16a4.5 4.5 0 0 1-4.5 4.5H9.5A4.5 4.5 0 0 1 5 16ZM8.2 10h.6v3.2h-.6ZM11.7 9h.6v4.2h-.6ZM15.2 10h.6v3.2h-.6ZM5 14.4h9.5a1.2 1.2 0 0 1 0 2.4H5v-.7h9.4a.5.5 0 0 0 0-1H5Z",
+  icon: "M5 9.5a1.75 1.75 0 0 1 3.5 0V8a1.75 1.75 0 0 1 3.5 0a1.75 1.75 0 0 1 3.5 0V9.5a1.75 1.75 0 0 1 3.5 0V16"
+    + "a4.5 4.5 0 0 1-4.5 4.5H9.5A4.5 4.5 0 0 1 5 16ZM8.2 10h.6v3.2h-.6ZM11.7 9h.6v4.2h-.6ZM15.2 10h.6v3.2h-.6Z"
+    + "M5 14.4h9.5a1.2 1.2 0 0 1 0 2.4H5v-.7h9.4a.5.5 0 0 0 0-1H5Z",
   variations: VARIATIONS,
   settings: { keys: STRAIGHT_DRIVE_KEYS, validPart: validStraightDrivePart, valid: validStraightDrive, channelFault: timedChannelFault },
   steered: true,

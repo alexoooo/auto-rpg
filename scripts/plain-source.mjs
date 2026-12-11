@@ -47,6 +47,7 @@ export const PLAIN = Object.freeze([
   "src/skills/perception/",
   "src/skills/reach/",
   "src/skills/recovery/",
+  "src/skills/strikes/",
 ]);
 
 /** The rules a kept file may be let off: its lines' length, its statements a line, its names a declaration. */

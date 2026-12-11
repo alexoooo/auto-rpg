@@ -21,7 +21,10 @@ const SHIFTING_PACE = 0.25;
 export const quietToStrike = (view: BodyView): boolean =>
   view.stance.phase === "stand" || view.stance.phase === "shift" && hypot(view.stance.velocity.x, view.stance.velocity.z) < SHIFTING_PACE;
 
-/** Where a strike is thrown from (`strikeWindow`): its stand-off and how far past it, to either side and how fast it may be, and whether the stance must be quiet. */
+/**
+ * Where a strike is thrown from (`strikeWindow`): its stand-off and how far past it, to either side
+ * and how fast it may be, and whether the stance must be quiet.
+ */
 interface StrikeStand {
   /** How far across the ground the head stands from the target, facing it, m. */
   readonly standOff: number;
@@ -78,9 +81,16 @@ export function trunksClear(spec: BodySpec): Clearance {
  * stands out ahead of its centre less how far ahead of the mark the foe's body comes nearest
  * (`sensedNearest`); 0 where the mark is on no body.
  */
-export function clearAhead(view: BodyView, at: readonly [number, number, number], heading: number, foe: BodySense | null, clear: Clearance): number {
+export function clearAhead(
+  view: BodyView,
+  at: readonly [number, number, number],
+  heading: number,
+  foe: BodySense | null,
+  clear: Clearance,
+): number {
   if (!foe) return 0;
-  const ax = sin(heading), az = cos(heading);
+  const ax = sin(heading);
+  const az = cos(heading);
   return clear.ahead(view, ax, az) - sensedNearest(foe, clear.counts(foe.spec), at[0], at[2], ax, az);
 }
 
@@ -88,17 +98,25 @@ export function clearAhead(view: BodyView, at: readonly [number, number, number]
  * **A strike's window at `at`**, facing `heading`: the target its stand-off ahead of the head, or
  * as near as keeps the bodies clear where that is farther (no nearer than `CROWDED` less, no
  * further than `band` more), within `aside` of the line it faces,
- * the body facing it and moving no faster than `pace`, on the body `on` names where it names one; ready within it, and quiet where `poised`;
- * else the window to walk to.
+ * the body facing it and moving no faster than `pace`, on the body `on` names where it names one;
+ * ready within it, and quiet where `poised`; else the window to walk to.
  */
 export function strikeWindow(view: BodyView, at: readonly [number, number, number], heading: number, stand: StrikeStand): Readiness {
-  const dx = view.head.x - view.stance.centre.x, dz = view.head.z - view.stance.centre.z;
-  const ahead = dx * sin(heading) + dz * cos(heading), across = dx * cos(heading) - dz * sin(heading) + stand.across;
+  const dx = view.head.x - view.stance.centre.x;
+  const dz = view.head.z - view.stance.centre.z;
+  const ahead = dx * sin(heading) + dz * cos(heading);
+  const across = dx * cos(heading) - dz * sin(heading) + stand.across;
   // Entry permits the configured approach speed and a modest bearing error before settling.
   const near = Math.max(stand.standOff + ahead, stand.clear + CROWDED);
-  const window = { at, along: [near - CROWDED, near + stand.band] as const,
-    across: [across - stand.aside, across + stand.aside] as const, facing: .4, speed: stand.pace, ...(stand.on === undefined ? {} : { on: stand.on }),
-    ...(stand.through === undefined ? {} : { through: stand.through }) };
+  const window = {
+    at,
+    along: [near - CROWDED, near + stand.band] as const,
+    across: [across - stand.aside, across + stand.aside] as const,
+    facing: .4,
+    speed: stand.pace,
+    ...(stand.on === undefined ? {} : { on: stand.on }),
+    ...(stand.through === undefined ? {} : { through: stand.through }),
+  };
   const miss = windowMiss(view, window, heading) ?? (stand.poised && !quietToStrike(view) ? "quiet" : null);
   return miss === null ? { kind: "ready", window } : { kind: "position", window, reason: miss };
 }

@@ -11,14 +11,17 @@ import { SIDES, type Side } from "../../../core/bodies/bilateral.ts";
  * the arm holds that way along the line from the shoulder to the target, as it holds a fist's
  * knuckles on it.
  */
-export interface StrikingFace { readonly point: string; readonly facing: Vec3 }
+export interface StrikingFace {
+  readonly point: string;
+  readonly facing: Vec3
+}
 
 /**
  * The way a blunt item's face meets the target, in the item's frame: its x, the holding hand's own
  * length (`handHolding`), the way its far end goes as the wrist bends it toward the little finger,
  * as a hammer's head goes.
  */
-const BLUNT_FACING: Vec3 = Object.freeze([1, 0, 0]) as unknown as Vec3;
+const BLUNT_FACING: Vec3 = Object.freeze([1, 0, 0] as const);
 
 /**
  * **The face `hand` of `spec` meets a target with by `mechanism`** (`StrikingFace`): a directed
@@ -34,7 +37,10 @@ export function faceOf(spec: BodySpec, hand: Side, mechanism: Mechanism): Striki
   return region ? { point: region.name, facing: region.surface.directed!.direction.value } : null;
 }
 
-/** The face `effector` of `spec` strikes with by `mechanism` where its hand holds `item` (`faceOf`): null where it is no hand, or holds something else or nothing. */
+/**
+ * The face `effector` of `spec` strikes with by `mechanism` where its hand holds `item` (`faceOf`):
+ * null where it is no hand, or holds something else or nothing.
+ */
 export function heldFace(spec: BodySpec, effector: string, item: Held, mechanism: Mechanism): StrikingFace | null {
   const hand: Side | null = effector === "hand.left" ? "left" : effector === "hand.right" ? "right" : null;
   return hand && heldIn(spec, hand) === item ? faceOf(spec, hand, mechanism) : null;
@@ -43,6 +49,9 @@ export function heldFace(spec: BodySpec, effector: string, item: Held, mechanism
 /** **The faces each hand of `spec` strikes with by `mechanism`** (`heldFace`), those holding `item`. */
 export function heldFaces(spec: BodySpec, item: Held, mechanism: Mechanism): Partial<Record<Side, StrikingFace>> {
   const faces: Partial<Record<Side, StrikingFace>> = {};
-  for (const hand of SIDES) { const face = heldFace(spec, `hand.${hand}`, item, mechanism); if (face) faces[hand] = face; }
+  for (const hand of SIDES) {
+    const face = heldFace(spec, `hand.${hand}`, item, mechanism);
+    if (face) faces[hand] = face;
+  }
   return faces;
 }

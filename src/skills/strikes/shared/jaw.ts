@@ -6,8 +6,13 @@ import type { JointKinematics, ReadBody, ReadJoint, ReadSegment } from "../../..
 import { pawsOf, segmentOf, type BodySpec, type SegmentSpec } from "../../../core/bodies/spec/body.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
 
-/** **A tooth**: its contact region's name and its tip, the point of its hull furthest along the way it pierces, body frame, reference pose. */
-interface Tooth { readonly name: string; readonly tip: Vec3 }
+/**
+ * **A tooth**: its contact region's name and its tip, the point of its hull furthest along the way it pierces, body frame, reference pose.
+ */
+interface Tooth {
+  readonly name: string;
+  readonly tip: Vec3
+}
 
 /** The teeth of `jaw`: each of its contact regions that pierces (`mechanism` "point") with a hull, and its tip (`Tooth`). */
 function teethOf(jaw: SegmentSpec): readonly Tooth[] {
@@ -39,7 +44,8 @@ interface Jaw {
 export function fitsJaw(spec: BodySpec): string | null {
   const jaw = spec.segments.find(segment => segment.points?.bite);
   const hinge = jaw && spec.joints.find(joint => joint.child === jaw.name);
-  const head = hinge && segmentOf(spec, hinge.parent), neck = head && spec.joints.find(joint => joint.child === head.name);
+  const head = hinge && segmentOf(spec, hinge.parent);
+  const neck = head && spec.joints.find(joint => joint.child === head.name);
   if (!jaw || !hinge?.dofs.length || !head?.points?.mouth || !neck || neck.dofs.length < 2
     || !jaw.contacts?.some(contact => contact.surface.directed?.mechanism === "point")
     || !spec.effectors?.some(effector => effector.segment === head.name) || head.name !== "head"
@@ -50,11 +56,20 @@ export function fitsJaw(spec: BodySpec): string | null {
 
 /** The jaw of `spec` (`Jaw`); a thrown error for a body with none, which a part refuses first (`fitsJaw`). */
 export function jawOf(spec: BodySpec): Jaw {
-  const jaw = spec.segments.find((segment) => segment.points?.bite), hinge = jaw && specChainTo(spec, jaw.name).at(-1);
-  const head = hinge && segmentOf(spec, hinge.spec.parent), mouth = head?.points?.mouth?.value;
+  const jaw = spec.segments.find((segment) => segment.points?.bite);
+  const hinge = jaw && specChainTo(spec, jaw.name).at(-1);
+  const head = hinge && segmentOf(spec, hinge.spec.parent);
+  const mouth = head?.points?.mouth?.value;
   const pierces = jaw?.contacts?.find((contact) => contact.surface.directed?.mechanism === "point")?.surface.directed;
   if (!jaw || !hinge || !head || !mouth || !pierces) throw new Error(`${spec.model} has no jaw with teeth hinged to a head with a mouth`);
-  return { jaw, hinge, head, mouth, teeth: teethOf(jaw), piercing: { direction: pierces.direction.value, alignment: pierces.alignment.value } };
+  return {
+    jaw,
+    hinge,
+    head,
+    mouth,
+    teeth: teethOf(jaw),
+    piercing: { direction: pierces.direction.value, alignment: pierces.alignment.value },
+  };
 }
 
 /**
@@ -62,15 +77,29 @@ export function jawOf(spec: BodySpec): Jaw {
  * joint (`hinge`), the head the hinge hangs it from, which has a `mouth` point, the joint that
  * carries the head (`neck`), and its teeth (`Tooth`).
  */
-export function mouthOf(built: ReadBody): { readonly lower: ReadSegment; readonly hinge: ReadJoint; readonly head: ReadSegment; readonly neck: ReadJoint; readonly teeth: readonly Tooth[] } {
+export function mouthOf(built: ReadBody): {
+  readonly lower: ReadSegment;
+  readonly hinge: ReadJoint;
+  readonly head: ReadSegment;
+  readonly neck: ReadJoint;
+  readonly teeth: readonly Tooth[];
+} {
   const lower = [...built.segments.values()].find((segment) => segment.spec.points?.bite);
-  const hinge = lower && chainTo(built, lower).at(-1), head = hinge?.parent, neck = head && chainTo(built, head).at(-1);
-  if (!lower || !hinge || !head?.spec.points?.mouth || !neck) throw new Error(`${built.spec.model} has no jaw hinged to a head with a mouth`);
+  const hinge = lower && chainTo(built, lower).at(-1);
+  const head = hinge?.parent;
+  const neck = head && chainTo(built, head).at(-1);
+  if (!lower || !hinge || !head?.spec.points?.mouth || !neck) {
+    throw new Error(`${built.spec.model} has no jaw hinged to a head with a mouth`);
+  }
   return { lower, hinge, head, neck, teeth: teethOf(lower.spec) };
 }
 
 /** The jaw's physical clearance witnesses in the head's reference frame at the gape `angle`. */
-export function gapePoints(lower: ReadSegment, hinge: JointKinematics, angle: number): readonly { readonly at: Vec3; readonly radius: number }[] {
+export function gapePoints(
+  lower: ReadSegment,
+  hinge: JointKinematics,
+  angle: number,
+): readonly { readonly at: Vec3; readonly radius: number }[] {
   return lowsOf(lower.spec.shape, lower.frame).map((low) => {
     const point = pointAtToRef([hinge], [[angle]], low.at, new Vector3());
     return { at: [point.x, point.y, point.z] as Vec3, radius: low.radius };
@@ -88,7 +117,8 @@ export function headFrameToRef(view: BodyView, jaw: Jaw, out: Frame): Frame {
   const head = view.effectors[jaw.head.name];
   if (!head?.points.mouth) throw new Error(`${jaw.head.name} is no effector with a mouth`);
   view.root.rotation.multiplyToRef(head.rotation, out.rotation).normalize();
-  const mouth = scratch.mouth.copyFrom(head.points.mouth).applyRotationQuaternionToRef(view.root.rotation, scratch.mouth).addInPlace(view.root.position);
+  const mouth = scratch.mouth.copyFrom(head.points.mouth).applyRotationQuaternionToRef(view.root.rotation, scratch.mouth)
+    .addInPlace(view.root.position);
   scratch.offset.set(jaw.mouth[0], jaw.mouth[1], jaw.mouth[2]).applyRotationQuaternionToRef(out.rotation, scratch.offset);
   out.position.copyFrom(mouth).subtractInPlace(scratch.offset);
   return out;

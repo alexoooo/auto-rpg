@@ -23,7 +23,10 @@ import { heldFace, heldFaces, type StrikingFace } from "./held-face.ts";
 import type { SteerLayout } from "./steer.ts";
 import { strikeSkill, type StrikeConfig, type StrikeMaker, type StrikeSettings } from "./strike-skill.ts";
 
-/** **A held strike's record for one body**: its settings, whole, and where it was trained, the network that steers it (its layout's inputs in, its outputs out, `recoveryNetwork`). */
+/**
+ * **A held strike's record for one body**: its settings, whole, and where it was trained, the
+ * network that steers it (its layout's inputs in, its outputs out, `recoveryNetwork`).
+ */
 export interface HeldStrikeRecord<S> extends SkillRecord<S> {
   readonly network?: Network | null;
 }
@@ -34,10 +37,16 @@ type Records<S> = Readonly<Record<string, HeldStrikeRecord<S>>>;
 /** The data keys whose records are a held strike's of settings `S`: where a strike names its data, the compiler holds it to them. */
 type RecordsKey<S> = { [D in DataKey]: DataOf[D] extends Records<S> ? D : never }[DataKey];
 
-/** **The records `key` holds** (`dataOf`): a strike's of settings `S`, as `RecordsKey` held it where the strike was written, which a generic key does not carry into `dataOf`'s type. */
+/**
+ * **The records `key` holds** (`dataOf`): a strike's of settings `S`, as `RecordsKey` held it where
+ * the strike was written, which a generic key does not carry into `dataOf`'s type.
+ */
 const recordsOf = <S>(key: RecordsKey<S>): Records<S> => dataOf(key) as Records<S>;
 
-/** What a held strike's executor is made of: the body, its guard, the actions it runs, its settings, where it aims, the faces its hands strike with, and its steer where it has one. */
+/**
+ * What a held strike's executor is made of: the body, its guard, the actions it runs, its settings,
+ * where it aims, the faces its hands strike with, and its steer where it has one.
+ */
 export interface HeldStrikeMaking<S> {
   readonly body: Body;
   readonly guard: Pose;
@@ -46,7 +55,7 @@ export interface HeldStrikeMaking<S> {
   readonly resolve: TargetResolver;
   readonly faces: Partial<Record<Side, StrikingFace>>;
   readonly layout?: SteerLayout;
-  readonly policy?: ReturnType<typeof recoveryNetwork>;
+  readonly policy?: (observation: readonly number[]) => number[];
 }
 
 /**

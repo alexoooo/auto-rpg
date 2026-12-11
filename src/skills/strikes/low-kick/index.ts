@@ -4,12 +4,16 @@ import { dataOf } from "../../../core/data/store.ts";
 import { aimedPoint, type ExecutorMaking, type ExecutorPart } from "../../framework/executor-part.ts";
 import type { ActionConfig } from "../../config.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
-import { chosenVariation, executorOf, makersOf, varied, variationReads, variationRecordFault, type RecordedVariation, type Varied, type Variations } from "../../framework/variations.ts";
+import {
+  chosenVariation, executorOf, makersOf, varied, variationReads, variationRecordFault, type RecordedVariation, type Varied, type Variations,
+} from "../../framework/variations.ts";
 import { tunedSettings, type SkillRecords } from "../../framework/records.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import type { Executor, TargetResolver } from "../../framework/action.ts";
 import type { Body } from "../../../control/body.ts";
-import { FRONT_KICK_PATH, frontKickExecutor, kickRefusal, validFrontKickPart, validFrontKickTuning, wholeFrontKick, type FrontKickTuning } from "../shared/kick.ts";
+import {
+  FRONT_KICK_PATH, frontKickExecutor, kickRefusal, validFrontKickPart, validFrontKickTuning, wholeFrontKick, type FrontKickTuning,
+} from "../shared/kick.ts";
 
 /** **The low kick's records**, each its variation's own (`low-kick/<variation>`). */
 type LowKickRecordKey = "low-kick/front";
@@ -35,18 +39,33 @@ interface Config extends Varied {
  * (`S`) on each of `bodies`, a research tuning over them; whether a research tuning names only its
  * settings (`part`), is whole (`whole`), and its settings are valid (`valid`).
  */
-interface LowKickVariation extends RecordedVariation<(making: ExecutorMaking, config: Config, actions: readonly ActionConfig[]) => Executor> {
+interface LowKickVariation
+  extends RecordedVariation<(making: ExecutorMaking, config: Config, actions: readonly ActionConfig[]) => Executor> {
   readonly part: (tuning: Config["tuning"]) => boolean;
   readonly whole: (tuning: Config["tuning"]) => boolean;
   readonly valid: (spec: BodySpec, config: Config) => boolean;
 }
 
 /** The variation of `executor` by the record of `key` on `bodies` (`LowKickVariation`). */
-function variation<S>(key: LowKickRecordKey, bodies: readonly string[], executor: (body: Body, actions: readonly string[], settings: S, resolve: TargetResolver) => Executor,
-  part: (tuning: Partial<S>) => boolean, whole: (tuning: Partial<S>) => boolean, valid: (settings: S) => boolean): LowKickVariation {
-  const settings = (spec: BodySpec, config: Config): S => tunedSettings(dataOf(key) as SkillRecords<S>, spec, config as { readonly tuning?: Partial<S> });
-  return { reads: [key], bodies, part: (tuning) => part(tuning as Partial<S>), whole: (tuning) => whole(tuning as Partial<S>), valid: (spec, config) => valid(settings(spec, config)),
-    make: ({ body, aim }, config, actions) => executor(body, actions.map((a) => a.name), settings(body.built.spec, config), aimedPoint(aim)) };
+function variation<S>(
+  key: LowKickRecordKey,
+  bodies: readonly string[],
+  executor: (body: Body, actions: readonly string[], settings: S, resolve: TargetResolver) => Executor,
+  part: (tuning: Partial<S>) => boolean,
+  whole: (tuning: Partial<S>) => boolean,
+  valid: (settings: S) => boolean,
+): LowKickVariation {
+  const settings = (spec: BodySpec, config: Config): S =>
+    tunedSettings(dataOf(key) as SkillRecords<S>, spec, config as { readonly tuning?: Partial<S> });
+  return {
+    reads: [key],
+    bodies,
+    part: (tuning) => part(tuning as Partial<S>),
+    whole: (tuning) => whole(tuning as Partial<S>),
+    valid: (spec, config) => valid(settings(spec, config)),
+    make: ({ body, aim }, config, actions) =>
+      executor(body, actions.map((a) => a.name), settings(body.built.spec, config), aimedPoint(aim)),
+  };
 }
 
 /**
@@ -56,8 +75,15 @@ function variation<S>(key: LowKickRecordKey, bodies: readonly string[], executor
  * fours, never the trunk of one standing as tall.
  */
 const VARIATIONS: Variations<LowKickVariation> = {
-  front: variation("low-kick/front", deepFreeze(frontMeta.bodies), (body: Body, actions: readonly string[], settings: FrontKickTuning, resolve: TargetResolver) => frontKickExecutor(body, actions, settings, resolve, true),
-    validFrontKickPart, wholeFrontKick, validFrontKickTuning),
+  front: variation(
+    "low-kick/front",
+    deepFreeze(frontMeta.bodies),
+    (body: Body, actions: readonly string[], settings: FrontKickTuning, resolve: TargetResolver) =>
+      frontKickExecutor(body, actions, settings, resolve, true),
+    validFrontKickPart,
+    wholeFrontKick,
+    validFrontKickTuning,
+  ),
 };
 
 /** The variation of the low kick a body of `spec` runs as `config` names it (`chosenVariation`), or null where it runs no one. */
@@ -79,9 +105,14 @@ export const LOW_KICK_PART: ExecutorPart<Config> = {
   keys: { kind: true, variation: true, tuning: true }, fields: [], slots: [], tuning: Object.keys(FRONT_KICK_PATH),
   ...varied({ skill: "low-kick", label: "low kick", variations: makersOf(VARIATIONS), of: executorOf, fits: [kickRefusal,
     variationRecordFault("low-kick", "low kick", VARIATIONS, (tuning: Config["tuning"], name) => VARIATIONS[name]!.whole(tuning)),
-    (spec, config) => { const variation = variationOf(spec, config); return variation === null || variation.valid(spec, config) ? null : "invalid low kick executor settings"; }] }),
-  faults: (config) => config.tuning === undefined || (config.variation === undefined ? Object.values(VARIATIONS) : Object.hasOwn(VARIATIONS, config.variation) ? [VARIATIONS[config.variation]!] : [])
-    .some((variation) => variation.part(config.tuning)) ? [] : ["invalid low kick tuning"],
+    (spec, config) => {
+      const variation = variationOf(spec, config);
+      return variation === null || variation.valid(spec, config) ? null : "invalid low kick executor settings";
+    }] }),
+  faults: (config) => config.tuning === undefined
+    || (config.variation === undefined ? Object.values(VARIATIONS)
+      : Object.hasOwn(VARIATIONS, config.variation) ? [VARIATIONS[config.variation]!] : [])
+      .some((variation) => variation.part(config.tuning)) ? [] : ["invalid low kick tuning"],
   fitReads: ["low-kick/front"], reads: variationReads(VARIATIONS), effectors: ["foot.left", "foot.right"], aims: true,
   asSkill: { group: "Strikes", ends: ["standing"] },
 };
