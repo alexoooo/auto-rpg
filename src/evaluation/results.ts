@@ -30,10 +30,16 @@ const listName = (names: readonly string[]): string => sha256Text(names.join()).
  * **A result's harness** (`Result.harness`): Node's core world on `engine`, its native rate, and
  * the steps each body's command waited (`World.delay`). An explicit rate also names the delay in seconds.
  */
-export const harnessOf = (engine: string, delay: number, hz?: number): string =>
-  `Node, core world (src/core/world/world.ts), ${engine}, ${hz ?? 120} Hz${delay === 0 ? "" : `, each command ${delay} step${delay === 1 ? "" : "s"} late`}${hz === undefined ? "" : `, command delay ${delay / hz} s`}`;
+export const harnessOf = (engine: string, delay: number, hz?: number): string => {
+  const late = delay === 0 ? "" : `, each command ${delay} step${delay === 1 ? "" : "s"} late`;
+  const seconds = hz === undefined ? "" : `, command delay ${delay / hz} s`;
+  return `Node, core world (src/core/world/world.ts), ${engine}, ${hz ?? 120} Hz${late}${seconds}`;
+};
 
-/** **The world's rate, Hz, and command delay, steps, that a `harness` names** (`harnessOf`): no delay where it names none; null where it names no rate. */
+/**
+ * **The world's rate, Hz, and command delay, steps, that a `harness` names** (`harnessOf`): no
+ * delay where it names none; null where it names no rate.
+ */
 export function harnessRule(harness: string): { readonly hz: number; readonly delay: number } | null {
   const hz = Number(/(\d+) Hz/.exec(harness)?.[1]);
   return Number.isFinite(hz) ? { hz, delay: Number(/each command (\d+) steps? late/.exec(harness)?.[1] ?? 0) } : null;
@@ -43,7 +49,10 @@ export function harnessRule(harness: string): { readonly hz: number; readonly de
 export type Kept = readonly (number | null)[];
 
 /** What a drill's trial came to in a word, and whether it passed (`Evaluation.outcome`). */
-export interface Outcome { readonly label: string; readonly passed: boolean }
+export interface Outcome {
+  readonly label: string;
+  readonly passed: boolean
+}
 
 /** **One subject's reading on one protocol.** */
 export interface Result {
@@ -134,14 +143,19 @@ function withList(results: Results, names: readonly string[]): { readonly result
  * that a baseline names.
  */
 export function withResult(results: Results, result: Omit<Result, "cases">, names?: readonly string[]): Results {
-  const listed = names ? withList(results, names) : null, kept: Result = listed ? { ...result, cases: listed.list } : result, base = listed?.results ?? results;
+  const listed = names ? withList(results, names) : null;
+  const kept: Result = listed ? { ...result, cases: listed.list } : result;
+  const base = listed?.results ?? results;
+  const namedByBaseline = (one: Result) => base.baselines.some((baseline) =>
+    baseline.protocol === one.protocol && baseline.subject === one.subject && baseline.commit === one.commit);
   const stays = (one: Result) => one.protocol !== kept.protocol || one.subject !== kept.subject
-    || one.commit !== kept.commit && base.baselines.some((baseline) => baseline.protocol === one.protocol && baseline.subject === one.subject && baseline.commit === one.commit);
+    || one.commit !== kept.commit && namedByBaseline(one);
   return { ...base, results: [...base.results.filter(stays), kept] };
 }
 
 /** `results` with `baseline` added. */
-export const withBaseline = (results: Results, baseline: Baseline): Results => ({ ...results, baselines: [...results.baselines, baseline] });
+export const withBaseline = (results: Results, baseline: Baseline): Results =>
+  ({ ...results, baselines: [...results.baselines, baseline] });
 
 /** `results` with `standings` in place of its protocol's. */
 export const withStandings = (results: Results, standings: Standings): Results =>
@@ -149,11 +163,13 @@ export const withStandings = (results: Results, standings: Standings): Results =
 
 /** `subject`'s newest result on `protocol`, or its result read at `commit` where given; null where it has none. */
 export const resultOf = (results: Results, protocol: string, subject: string, commit?: string): Result | null =>
-  results.results.filter((one) => one.protocol === protocol && one.subject === subject && (commit === undefined || one.commit === commit)).at(-1) ?? null;
+  results.results.filter((one) =>
+    one.protocol === protocol && one.subject === subject && (commit === undefined || one.commit === commit)).at(-1) ?? null;
 
 /** The baseline of the cell `body` holding `loadout` (`loadoutKey`) for `subject`'s reading on `protocol`; null where it has none. */
 export const baselineOf = (results: Results, body: string, loadout: string, protocol: string, subject: string): Baseline | null =>
-  results.baselines.find((one) => one.body === body && one.loadout === loadout && one.protocol === protocol && one.subject === subject) ?? null;
+  results.baselines.find((one) =>
+    one.body === body && one.loadout === loadout && one.protocol === protocol && one.subject === subject) ?? null;
 
 /**
  * **Results as their file's text**: an entry a line, so a change to one reading is one changed
@@ -162,6 +178,10 @@ export const baselineOf = (results: Results, body: string, loadout: string, prot
 export function resultsText(results: Results): string {
   const used = new Set(results.results.flatMap((one) => one.cases ?? []));
   const lines = (entries: readonly unknown[]) => entries.map((one) => JSON.stringify(one)).join(",\n");
-  return `{\n"cases": {\n${Object.keys(results.cases).filter((list) => used.has(list)).sort().map((list) => `${JSON.stringify(list)}: ${JSON.stringify(results.cases[list])}`).join(",\n")}\n},\n`
-    + `"results": [\n${lines(results.results)}\n],\n"baselines": [\n${lines(results.baselines)}\n],\n"standings": [\n${lines(results.standings)}\n]\n}\n`;
+  const lists = Object.keys(results.cases).filter((list) => used.has(list)).sort()
+    .map((list) => `${JSON.stringify(list)}: ${JSON.stringify(results.cases[list])}`).join(",\n");
+  return `{\n"cases": {\n${lists}\n},\n`
+    + `"results": [\n${lines(results.results)}\n],\n`
+    + `"baselines": [\n${lines(results.baselines)}\n],\n`
+    + `"standings": [\n${lines(results.standings)}\n]\n}\n`;
 }

@@ -13,13 +13,15 @@ export type Schedule = { readonly kind: "versus"; readonly panel: readonly strin
 export function pairsOf(subjects: readonly Subject[], schedule: Schedule): [Subject, Subject][] {
   switch (schedule.kind) {
     case "versus": {
-      const panel = new Set(schedule.panel), members = subjects.filter((one) => panel.has(one.id));
+      const panel = new Set(schedule.panel);
+      const members = subjects.filter((one) => panel.has(one.id));
       return subjects.filter((one) => !panel.has(one.id)).flatMap((a) => members.map((b): [Subject, Subject] => [a, b]));
     }
     case "pairs": {
       const byId = new Map(subjects.map((subject) => [subject.id, subject]));
       return schedule.pairs.map(([a, b]): [Subject, Subject] => {
-        const left = byId.get(a), right = byId.get(b);
+        const left = byId.get(a);
+        const right = byId.get(b);
         if (!left || !right) throw new Error(`no subject ${left ? b : a} to pair`);
         return [left, right];
       });
