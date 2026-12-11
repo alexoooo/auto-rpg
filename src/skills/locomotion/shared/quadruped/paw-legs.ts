@@ -25,7 +25,10 @@ export type PawGaitName = typeof GAIT_NAMES[number];
 /** A walk of none that still steps (`TravelOrders.move`): each paw placed again where it stands. */
 const IN_PLACE = Object.freeze({ x: 0, z: 0 });
 
-/** The way `reach` carries the body as the speed rule and a walk read it (`StanceEnvelope`): forward at its travel, aside and back at its share of it, turning at its turn. */
+/**
+ * The way `reach` carries the body as the speed rule and a walk read it (`StanceEnvelope`): forward
+ * at its travel, aside and back at its share of it, turning at its turn.
+ */
 function envelopeOf(name: PawGaitName, reach: GaitReach): StanceEnvelope {
   const forward = derive("m/s", `the ${name}'s fastest travel forward`, [], () => reach.forward);
   const aside = derive("m/s", `the ${name}'s travel aside and back: its share of its travel forward`, [forward], (f) => f * reach.aside);
@@ -57,12 +60,18 @@ function envelopeOf(name: PawGaitName, reach: GaitReach): StanceEnvelope {
  * its footing. Its memory is its gaits', the gait it goes by, its footing and each paw's path.
  */
 export function pawLegs(body: Body, gaits: Readonly<Partial<Record<PawGaitName, Gait>>>): Locomotion {
-  const { built, view } = body, paws = pawEndpoints(built), seen = pawView(built, view), feet = seen.feet;
-  const root = body.muscles.dynamics.root.segment, names = GAIT_NAMES.filter(name => gaits[name] !== undefined), creep = gaits.crawl;
+  const { built, view } = body;
+  const paws = pawEndpoints(built);
+  const seen = pawView(built, view);
+  const feet = seen.feet;
+  const root = body.muscles.dynamics.root.segment;
+  const names = GAIT_NAMES.filter(name => gaits[name] !== undefined);
+  const creep = gaits.crawl;
   if (!names.length) throw new Error("paw legs need an enabled gait");
   const envelopes = Object.fromEntries(names.map(name => [name, envelopeOf(name, gaits[name]!.reach)]));
   // A paw gait's stop is set, not measured: braked at its travel's rate, it is taken to stop on its place.
-  const stops = Object.fromEntries(names.map(name => [name, deepFreeze([{ below: Infinity, lag: 0, rates: [{ stopping: gaits[name]!.travel.stopping, past: 0 }] }])]));
+  const stops = Object.fromEntries(names.map(name =>
+    [name, deepFreeze([{ below: Infinity, lag: 0, rates: [{ stopping: gaits[name]!.travel.stopping, past: 0 }] }])]));
   const limits: Readonly<Record<string, GaitLimits>> = Object.freeze(Object.fromEntries(names.map(name =>
     [name, Object.freeze({ envelope: envelopes[name]!, stops: stops[name]! })])));
   const state = {
@@ -73,44 +82,70 @@ export function pawLegs(body: Body, gaits: Readonly<Partial<Record<PawGaitName, 
     swing: { key: paws.map(() => -1), start: paws.map(() => [0, 0, 0] as [number, number, number]) },
     trot: gaits.trot?.state ?? null, crawl: creep?.state ?? null,
   };
-  const frame = { position: new Vector3(), rotation: new Quaternion() }, target = new Vector3(), inverse = new Quaternion(), desired = new Quaternion();
-  const flat = new Quaternion(), lift = new Vector3(), descending = new Vector3(), still = new Vector3(), carried = new Vector3(), spin = new Vector3();
-  const origin = new Vector3(), drift = new Vector3(), grounded = { origin, drift, firm: false, response: 0 };
-  const support = paws.map(() => ({ corners: [new Vector3()] })), loaded: typeof support = [];
-  const resumeGaits = (): void => { for (const name of names) gaits[name]!.resume(seen); state.support++; };
+  const frame = { position: new Vector3(), rotation: new Quaternion() };
+  const target = new Vector3();
+  const inverse = new Quaternion();
+  const desired = new Quaternion();
+  const flat = new Quaternion();
+  const lift = new Vector3();
+  const descending = new Vector3();
+  const still = new Vector3();
+  const carried = new Vector3();
+  const spin = new Vector3();
+  const origin = new Vector3();
+  const drift = new Vector3();
+  const grounded = { origin, drift, firm: false, response: 0 };
+  const support = paws.map(() => ({ corners: [new Vector3()] }));
+  const loaded: typeof support = [];
+  const resumeGaits = (): void => {
+    for (const name of names) gaits[name]!.resume(seen);
+    state.support++;
+  };
   /** The orders `goal` asks of a gait, `view` as it stands: its walk a share of that gait's travel, world, its facing and its height. */
   const ordersOf = (goal: LegsAsked, view: BodyView, speed: number): TravelOrders => {
-    const walk = goal.walk, s = sin(view.stance.facing), c = cos(view.stance.facing);
+    const walk = goal.walk;
+    const s = sin(view.stance.facing);
+    const c = cos(view.stance.facing);
     return { move: walk ? { x: (walk[0] * s + walk[1] * c) / speed, z: (walk[0] * c - walk[1] * s) / speed } : null,
       face: { x: sin(goal.face), z: cos(goal.face) }, height: goal.height === undefined ? null : goal.height / supportHeight(view) };
   };
   const goalOf = (view: BodyView, goal: LegsAsked, dt: number): SupportGoal => {
     const placing = !!creep && creep.state.placed < state.homeAt;
     if (state.reacquire && creep && !placing && creep.state.phase === "settle") {
-      const stable = seen.feet.every((foot) => foot.contact && foot.flat) && seen.velocity.lengthSquared() < PAW_LEGS.resumeSpeed * PAW_LEGS.resumeSpeed;
+      const stable = seen.feet.every((foot) => foot.contact && foot.flat)
+        && seen.velocity.lengthSquared() < PAW_LEGS.resumeSpeed * PAW_LEGS.resumeSpeed;
       state.stable = stable ? state.stable + dt : 0;
       if (state.stable >= PAW_LEGS.resumeHold) state.reacquire = false;
     }
     const named = names.find(name => name === goal.gait);
     const wanted: PawGaitName = state.reacquire ? "crawl" : named ?? (goal.walk && gaits.trot ? "trot" : state.kind);
     const asked = ordersOf(goal, view, gaits[wanted]!.travel.speed);
-    const movement: TravelOrders = state.reacquire ? placing ? { move: IN_PLACE, face: asked.face, height: asked.height } : standAt(asked.height) : asked;
+    const movement: TravelOrders = state.reacquire
+      ? placing ? { move: IN_PLACE, face: asked.face, height: asked.height } : standAt(asked.height)
+      : asked;
     let active = gaits[state.kind]!;
     if (wanted !== state.kind && active.state.phase === "settle") {
-      state.kind = wanted; active = gaits[wanted]!;
-      active.resume(seen); state.support++;
+      state.kind = wanted;
+      active = gaits[wanted]!;
+      active.resume(seen);
+      state.support++;
     }
-    const T = active.settings, walking = wanted !== state.kind ? standAt(asked.height) : movement;
+    const T = active.settings;
+    const walking = wanted !== state.kind ? standAt(asked.height) : movement;
     state.pace = walking.move ? hypot(walking.move.x, walking.move.z) * active.travel.speed : 0;
     const command = active.command(seen, walking, dt);
     const centre: [number, number, number] = [command.centre[0], command.centre[1], command.centre[2]];
     if (goal.centre) {
       let bearing = 0;
-      support.forEach((sole, i) => { if (feet[i]!.contact) { sole.corners[0]!.copyFrom(feet[i]!.at); loaded[bearing++] = sole; } });
+      support.forEach((sole, i) => { if (feet[i]!.contact) {
+        sole.corners[0]!.copyFrom(feet[i]!.at);
+        loaded[bearing++] = sole;
+      } });
       loaded.length = bearing;
       if (bearing >= support.length - 1) {
         const placed = withinSupport(loaded, goal.centre[0], goal.centre[1], PAW_LEGS.leanInset);
-        centre[0] = placed[0]; centre[2] = placed[1];
+        centre[0] = placed[0];
+        centre[2] = placed[1];
       }
     }
     rootFrameToRef(root, frame);
@@ -119,24 +154,50 @@ export function pawLegs(body: Body, gaits: Readonly<Partial<Record<PawGaitName, 
     lift.set(0, T.lift, 0).applyRotationQuaternionToRef(inverse, lift);
     descending.set(0, -T.plantSpeed, 0).applyRotationQuaternionToRef(inverse, descending);
     const ends = command.endpoints.map((end, i) => {
-      const paw = paws[i]!, swing = state.swing;
-      if (end.bearing && feet[i]!.contact) { swing.key[i] = -1; return { target: end.target, bearing: end.bearing, rotation: end.rotation, swing: null }; }
+      const paw = paws[i]!;
+      const swing = state.swing;
+      if (end.bearing && feet[i]!.contact) {
+        swing.key[i] = -1;
+        return { target: end.target, bearing: end.bearing, rotation: end.rotation, swing: null };
+      }
       const response = active.grounded;
       if (response !== null) {
         // Kept on the ground: the path begins where the paw left the floor and moves through
         // the root frame against the root's motion at the target.
         motionAtToRef(root, target.set(...end.target), carried, spin);
-        const key = active.state.sequence * 2 + (end.bearing ? 1 : 0), foot = feet[i]!.at;
-        if (swing.key[i] !== key) { swing.key[i] = key; swing.start[i]!.splice(0, 3, foot.x, foot.y, foot.z); }
+        const key = active.state.sequence * 2 + (end.bearing ? 1 : 0);
+        const foot = feet[i]!.at;
+        if (swing.key[i] !== key) {
+          swing.key[i] = key;
+          swing.start[i]!.splice(0, 3, foot.x, foot.y, foot.z);
+        }
         intoFrameToRef(frame, swing.start[i]!, origin);
         drift.copyFrom(carried).scaleInPlace(-1).applyRotationQuaternionToRef(inverse, drift);
-        grounded.firm = !end.bearing; grounded.response = response;
+        grounded.firm = !end.bearing;
+        grounded.response = response;
       }
       intoFrameToRef(frame, end.target, target);
       return { target: end.target, bearing: end.bearing, rotation: end.rotation,
-        swing: soleGoal(paw.point, target, end.bearing ? T.plant : T.swing, active.state.sequence, descending, flat, end.bearing ? still : lift, response === null ? undefined : grounded) };
+        swing: soleGoal(
+          paw.point,
+          target,
+          end.bearing ? T.plant : T.swing,
+          active.state.sequence,
+          descending,
+          flat,
+          end.bearing ? still : lift,
+          response === null ? undefined : grounded,
+        ),
+      };
     });
-    return { centre, velocity: [command.velocity[0], command.velocity[1], command.velocity[2]], rotation: command.rotation, ends, hold: active.holding, sequence: state.support };
+    return {
+      centre,
+      velocity: [command.velocity[0], command.velocity[1], command.velocity[2]],
+      rotation: command.rotation,
+      ends,
+      hold: active.holding,
+      sequence: state.support,
+    };
   };
   return {
     state,
@@ -152,7 +213,10 @@ export function pawLegs(body: Body, gaits: Readonly<Partial<Record<PawGaitName, 
     limitsOf: name => limits[name] ?? null,
     resume() {
       resumeGaits();
-      state.kind = creep ? "crawl" : names[0]!; state.reacquire = !!creep; state.homeAt = (creep?.state.placed ?? 0) + paws.length; state.stable = 0;
+      state.kind = creep ? "crawl" : names[0]!;
+      state.reacquire = !!creep;
+      state.homeAt = (creep?.state.placed ?? 0) + paws.length;
+      state.stable = 0;
     },
     goal(view: BodyView, goal: LegsAsked, dt: number): LegsDrive {
       return { kind: "support", goal: goalOf(view, goal, dt) };

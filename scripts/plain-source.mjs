@@ -43,6 +43,7 @@ export const PLAIN = Object.freeze([
   "src/skills/framework/",
   "src/skills/guard/",
   "src/skills/intent/",
+  "src/skills/locomotion/",
   "src/skills/perception/",
   "src/skills/reach/",
   "src/skills/recovery/",

@@ -15,7 +15,10 @@ function fastestEvery(speeds: readonly number[], trials: number, held: readonly 
   return fastest;
 }
 
-/** A body's readings in an envelope's asset: its one fastest walk where it measured no way by itself, or each way's trials (`wayHeld`, in the order of `ways`), and its turns. */
+/**
+ * A body's readings in an envelope's asset: its one fastest walk where it measured no way by
+ * itself, or each way's trials (`wayHeld`, in the order of `ways`), and its turns.
+ */
 interface EnvelopeEntry {
   readonly walk?: number;
   /** How many walks each way walked at each speed, and how many of them held at each, null where not all were played. */
@@ -44,11 +47,15 @@ const CARDINAL = { forward: 0, right: 90, back: 180, left: 270 } as const;
  * where not: `what` walks, for an error.
  */
 export function envelopeIn(table: EnvelopeTable, source: SourceKey, spec: BodySpec, what: string): StanceEnvelope {
-  const key = spec.model, model = table.models[key];
+  const key = spec.model;
+  const model = table.models[key];
   if (!model) throw new Error(`${what}'s envelope was not measured on ${key}`);
-  const held = heldIn(spec, "right"), own = held === null ? undefined : model.holds?.[held];
-  const entry = own ?? model, at = own ? `/models/${key}/holds/${held}` : `/models/${key}`;
-  const { wayTrials, wayHeld } = entry, turnsRead = entry.turns.map((turn, i) => sourced(turn, "rad/s", source, `${at}/turns/${i}`));
+  const held = heldIn(spec, "right");
+  const own = held === null ? undefined : model.holds?.[held];
+  const entry = own ?? model;
+  const at = own ? `/models/${key}/holds/${held}` : `/models/${key}`;
+  const { wayTrials, wayHeld } = entry;
+  const turnsRead = entry.turns.map((turn, i) => sourced(turn, "rad/s", source, `${at}/turns/${i}`));
   const speeds = table.speeds.map((speed, i) => sourced(speed, "m/s", source, `/speeds/${i}`));
   const trials = wayTrials === undefined ? null : sourced(wayTrials, "1", source, `${at}/wayTrials`);
   const heldWay = (degrees: number): readonly Quantity<number>[] => {
@@ -70,11 +77,21 @@ export function envelopeIn(table: EnvelopeTable, source: SourceKey, spec: BodySp
     ways: { forward: way(CARDINAL.forward), right: way(CARDINAL.right), back: way(CARDINAL.back), left: way(CARDINAL.left) },
     tried: trials === null || !wayHeld ? null : {
       speeds, trials,
-      held: { forward: heldWay(CARDINAL.forward), right: heldWay(CARDINAL.right), back: heldWay(CARDINAL.back), left: heldWay(CARDINAL.left) },
+      held: {
+        forward: heldWay(CARDINAL.forward),
+        right: heldWay(CARDINAL.right),
+        back: heldWay(CARDINAL.back),
+        left: heldWay(CARDINAL.left),
+      },
     },
     turns: turnsRead.map((_, i) => ({
       speed: sourced(table.speeds[i]!, "m/s", source, `/speeds/${i}`),
-      turn: derive("rad/s", "the least turn held at this speed or any slower one (fastestHeld)", turnsRead.slice(0, i + 1), (...held) => Math.min(...held)),
+      turn: derive(
+        "rad/s",
+        "the least turn held at this speed or any slower one (fastestHeld)",
+        turnsRead.slice(0, i + 1),
+        (...held) => Math.min(...held),
+      ),
     })),
   };
 }

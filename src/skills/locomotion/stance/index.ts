@@ -14,7 +14,10 @@ import { stanceEnvelope } from "../shared/stance/envelope.ts";
  * calibration's and its variation's, as a mind's config carries them into a drill
  * (`OptionMindConfig.tuning.parts.motor`).
  */
-interface StanceBalanceConfig extends Varied { readonly kind: "stance"; readonly tuning?: StanceTuning }
+interface StanceBalanceConfig extends Varied {
+  readonly kind: "stance";
+  readonly tuning?: StanceTuning
+}
 
 /**
  * The stance's variations, each the settings it runs over its body's calibration (`StanceTuning`):
@@ -34,17 +37,29 @@ const tuned = (config: StanceBalanceConfig): boolean => Object.keys(config.tunin
  * measured, so it reads no envelope, as the envelope's own measurement reads none.
  */
 export const STANCE_BALANCE = deepFreeze<BalancePart<StanceBalanceConfig>>({
-  role: "balance", label: "Stance", fields: [], slots: [], defaults: { kind: "stance" }, keys: { kind: true, variation: true, tuning: true },
+  role: "balance",
+  label: "Stance",
+  fields: [],
+  slots: [],
+  defaults: { kind: "stance" },
+  keys: { kind: true, variation: true, tuning: true },
   tuning: ["seconds", "track", "soleMargin", "kneeBend", "ankleSpare", "supportInset", "recovery", "gait", "upright"],
   reference: { fits: soleRefusal, read: standingHeight },
   fits: fitsAll(soleRefusal, variationFault("stance", "stance", VARIATIONS)),
   faults: (config) => config.tuning === undefined ? []
-    : typeof config.tuning !== "object" || config.tuning === null || Array.isArray(config.tuning) ? ["a stance's tuning is a record of its settings (`StanceTuning`)"]
-    : config.tuning.gait !== undefined && !validGaitTuning(config.tuning.gait) ? ["a stance's tuned gait gives every setting of a walk's steps, each valid"] : [],
-  make: (config) => (built, tuning, assist) =>
-    stanceControl(built, { ...stanceCalibration(built.spec.model), ...heldVariation(built.spec, "stance", config, VARIATIONS), ...config.tuning, ...tuning }, assist),
-  envelope: (spec, config, experiment) => !experiment.measuring && !tuned(config) && Object.keys(experiment.stance ?? {}).length === 0 ? stanceEnvelope(spec) : null,
-  asSkill: { group: "Balance", ends: ["standing"] }, variations: Object.keys(VARIATIONS),
+    : typeof config.tuning !== "object" || config.tuning === null || Array.isArray(config.tuning)
+      ? ["a stance's tuning is a record of its settings (`StanceTuning`)"]
+    : config.tuning.gait !== undefined && !validGaitTuning(config.tuning.gait)
+      ? ["a stance's tuned gait gives every setting of a walk's steps, each valid"] : [],
+  make: (config) => (built, tuning, assist) => stanceControl(
+    built,
+    { ...stanceCalibration(built.spec.model), ...heldVariation(built.spec, "stance", config, VARIATIONS), ...config.tuning, ...tuning },
+    assist,
+  ),
+  envelope: (spec, config, experiment) =>
+    !experiment.measuring && !tuned(config) && Object.keys(experiment.stance ?? {}).length === 0 ? stanceEnvelope(spec) : null,
+  asSkill: { group: "Balance", ends: ["standing"] },
+  variations: Object.keys(VARIATIONS),
 });
 
 declare module "../../../control/balance-part.ts" {

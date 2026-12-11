@@ -13,14 +13,17 @@ export interface MoveGait {
 /** `walk`, no faster than `envelope` holds that way (`heldPace`); as it is where `envelope` states no limits. */
 function within(walk: readonly [number, number] | null, envelope: StanceEnvelope | null | undefined): readonly [number, number] | null {
   if (!walk || !envelope) return walk;
-  const speed = hypot(walk[0], walk[1]), most = heldPace(envelope, walk[0], walk[1]);
+  const speed = hypot(walk[0], walk[1]);
+  const most = heldPace(envelope, walk[0], walk[1]);
   return speed > most ? [walk[0] * most / speed, walk[1] * most / speed] : walk;
 }
 
 /** Whether `envelope` holds the body's ground speed, read in the frame of `heading`: true where it states no limits. */
 function holds(envelope: StanceEnvelope | null | undefined, view: BodyView, heading: number): boolean {
   if (!envelope) return true;
-  const v = view.stance.velocity, forward = v.x * sin(heading) + v.z * cos(heading), right = v.x * cos(heading) - v.z * sin(heading);
+  const v = view.stance.velocity;
+  const forward = v.x * sin(heading) + v.z * cos(heading);
+  const right = v.x * cos(heading) - v.z * sin(heading);
   return hypot(forward, right) <= heldPace(envelope, forward, right);
 }
 
@@ -49,12 +52,22 @@ export function move(gaits: readonly MoveGait[], otherwise: number): Locomotion 
   const now = (): Locomotion => gaits[memory.gait]!.legs;
   /** Whether the gait now is the one wanted, changing to it between steps if not: false while a gait that drives the legs has them. */
   const choose = (view: BodyView, named?: GaitName): boolean => {
-    const s = view.stance, wants = memory.wants = wanted(named);
-    if (!memory.chosen) { memory.chosen = true; memory.gait = wants; return true; }
+    const s = view.stance;
+    const wants = memory.wants = wanted(named);
+    if (!memory.chosen) {
+      memory.chosen = true;
+      memory.gait = wants;
+      return true;
+    }
     if (wants === memory.gait) return true;
-    if (gaits[wants]!.legs.state === now().state) { memory.gait = wants; return true; }
+    if (gaits[wants]!.legs.state === now().state) {
+      memory.gait = wants;
+      return true;
+    }
     const heading = now().heading;
-    if (memory.driven || s.own || (s.phase !== "stand" && s.phase !== "shift") || !holds(gaits[wants]!.legs.envelope, view, heading)) return false;
+    if (memory.driven || s.own || (s.phase !== "stand" && s.phase !== "shift") || !holds(gaits[wants]!.legs.envelope, view, heading)) {
+      return false;
+    }
     memory.gait = wants;
     now().resume(view, heading);
     return true;
@@ -64,11 +77,13 @@ export function move(gaits: readonly MoveGait[], otherwise: number): Locomotion 
    * meet, a gait by name not the one walked by, and a walk slowed while the gait changes.
    */
   const report = (goal: LegsGoal, drive: LegsDrive, chosen: boolean): LegsDrive => {
-    const inner = now().unmet ?? ALL_MET, unmet = memory.unmet;
+    const inner = now().unmet ?? ALL_MET;
+    const unmet = memory.unmet;
     unmet.fields = fieldsOf(maskOf(inner.fields) & ~FIELD_BIT.gait
       | (goal.gait !== undefined && gaits[memory.gait]!.name !== goal.gait ? FIELD_BIT.gait : 0)
       | (!chosen && goal.walk ? FIELD_BIT.walk : 0));
-    unmet.centre = inner.centre; unmet.height = inner.height;
+    unmet.centre = inner.centre;
+    unmet.height = inner.height;
     return drive;
   };
   return {
@@ -89,7 +104,9 @@ export function move(gaits: readonly MoveGait[], otherwise: number): Locomotion 
       memory.chosen = true;
       memory.gait = memory.wants = otherwise;
       memory.driven = false;
-      memory.unmet.fields = ALL_MET.fields; memory.unmet.centre = 0; memory.unmet.height = 0;
+      memory.unmet.fields = ALL_MET.fields;
+      memory.unmet.centre = 0;
+      memory.unmet.height = 0;
       now().resume(view);
     },
     goal(view, goal, dt) {
@@ -98,9 +115,11 @@ export function move(gaits: readonly MoveGait[], otherwise: number): Locomotion 
         memory.driven = false;
         return report(goal, now().goal(view, goal, dt), true);
       }
-      // Not yet the gait wanted: one driving the legs stands, giving them back to the stance, whose walk goes no faster than the one wanted holds.
+      // Not yet the gait wanted: one driving the legs stands, giving them back to the stance, whose
+      // walk goes no faster than the one wanted holds.
       const chosen = choose(view, goal.gait);
-      const drive = now().goal(view, chosen ? goal : { ...goal, walk: memory.driven ? null : within(goal.walk, gaits[memory.wants]!.legs.envelope) }, dt);
+      const asked = chosen ? goal : { ...goal, walk: memory.driven ? null : within(goal.walk, gaits[memory.wants]!.legs.envelope) };
+      const drive = now().goal(view, asked, dt);
       memory.driven = drive.kind === "drive";
       return report(goal, drive, chosen);
     },

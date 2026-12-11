@@ -9,7 +9,10 @@ import type { Intent } from "../../../framework/intent.ts";
 import { directMovement } from "../../../framework/movement.ts";
 
 
-/** How far a body keeps its centre beyond its sensed clearance (`bodyClearance`), and how far ahead a walk is kept clear, m: the stock navigators'. */
+/**
+ * How far a body keeps its centre beyond its sensed clearance (`bodyClearance`), and how far ahead
+ * a walk is kept clear, m: the stock navigators'.
+ */
 const KEEP_CLEAR = Object.freeze({ margin: .08, ahead: .5 });
 
 /** Any solid above the supporting floor can obstruct the feet, even when it is below the trunk. */
@@ -17,11 +20,18 @@ function obstructs(solid: SolidSense, height: number, floor: number): boolean {
   switch (solid.kind) {
     case "box": return solid.centre[1] + solid.size[1] / 2 > floor + .02 && solid.centre[1] - solid.size[1] / 2 < 2 * height - floor;
     case "hull": {
-      let low = Infinity, high = -Infinity;
-      for (const point of solid.points) { low = Math.min(low, point[1]); high = Math.max(high, point[1]); }
+      let low = Infinity;
+      let high = -Infinity;
+      for (const point of solid.points) {
+        low = Math.min(low, point[1]);
+        high = Math.max(high, point[1]);
+      }
       return high > floor + .02 && low < 2 * height - floor;
     }
-    default: { const never: never = solid; throw new Error(`unknown sensed solid ${never}`); }
+    default: {
+      const never: never = solid;
+      throw new Error(`unknown sensed solid ${never}`);
+    }
   }
 }
 
@@ -30,7 +40,10 @@ function footprint(solid: SolidSense, height: number): SolidSense {
   switch (solid.kind) {
     case "box": return { ...solid, centre: [solid.centre[0], height, solid.centre[2]], size: [solid.size[0], 2, solid.size[2]] };
     case "hull": return { ...solid, points: solid.points.map(p => [p[0], height, p[2]] as Vec3) };
-    default: { const never: never = solid; throw new Error(`unknown sensed solid ${never}`); }
+    default: {
+      const never: never = solid;
+      throw new Error(`unknown sensed solid ${never}`);
+    }
   }
 }
 
@@ -48,18 +61,29 @@ export const NO_SOLIDS: readonly SolidSense[] = Object.freeze([]);
  * height in place: what it gives is read before the next call, and nothing keeps it.
  */
 export function footprinter() {
-  let source: readonly SolidSense[] | null = null, made: readonly SolidSense[] = [];
+  let source: readonly SolidSense[] | null = null;
+  let made: readonly SolidSense[] = [];
   const result: SolidSense[] = [];
   return (solids: readonly SolidSense[], height: number, floor = 0): readonly SolidSense[] => {
-    if (solids !== source) { source = solids; made = solids.map(solid => footprint(solid, height)); }
+    if (solids !== source) {
+      source = solids;
+      made = solids.map(solid => footprint(solid, height));
+    }
     result.length = 0;
     for (let i = 0; i < solids.length; i++) {
       if (!obstructs(solids[i]!, height, floor)) continue;
       const print = made[i]!;
       switch (print.kind) {
-        case "box": (print.centre as [number, number, number])[1] = height; break;
-        case "hull": for (let k = 0; k < print.points.length; k++) (print.points[k] as [number, number, number])[1] = height; break;
-        default: { const never: never = print; throw new Error(`unknown sensed solid ${never}`); }
+        case "box":
+          (print.centre as [number, number, number])[1] = height;
+          break;
+        case "hull":
+          for (let k = 0; k < print.points.length; k++) (print.points[k] as [number, number, number])[1] = height;
+          break;
+        default: {
+          const never: never = print;
+          throw new Error(`unknown sensed solid ${never}`);
+        }
       }
       result.push(print);
     }
@@ -67,13 +91,20 @@ export function footprinter() {
   };
 }
 
-/** The stock navigators' clearance for a body of `spec` (`Clearance`): its centre `KEEP_CLEAR.margin` m beyond its clearance, over the next `KEEP_CLEAR.ahead` m. */
+/**
+ * The stock navigators' clearance for a body of `spec` (`Clearance`): its centre
+ * `KEEP_CLEAR.margin` m beyond its clearance, over the next `KEEP_CLEAR.ahead` m.
+ */
 export function stockClearance(spec: BodySpec): Clearance {
-  const radius = bodyClearance(spec) + KEEP_CLEAR.margin, printsOf = footprinter();
+  const radius = bodyClearance(spec) + KEEP_CLEAR.margin;
+  const printsOf = footprinter();
   const solidsOf = (view: BodyView) => printsOf(view.senses.solids ?? NO_SOLIDS, view.stance.centre.y, view.stance.support.y);
   return {
     keepClear: (view, heading, move) => clearMove(view.stance.centre, solidsOf(view), heading, move, radius, KEEP_CLEAR.ahead),
-    exit: (view) => { const centre = view.stance.centre; return clearanceExit([centre.x, centre.y, centre.z], radius, solidsOf(view)); },
+    exit: (view) => {
+      const centre = view.stance.centre;
+      return clearanceExit([centre.x, centre.y, centre.z], radius, solidsOf(view));
+    },
   };
 }
 
@@ -93,19 +124,25 @@ export function keepOut<A extends Walk>(view: BodyView, clearance: Clearance, as
   const out = clearance.exit(view) ?? awayFromFallen(view, exempt);
   if (!out) return asked;
   const { movement: _, pace: __, travelFacing: ___, ...rest } = asked;
-  const walk = hypot(out[0], out[1]) > 0 ? { move: null, face: asked.face, movement: directMovement(out[0], out[1]), ...pace === undefined ? {} : { pace } } : { move: null, face: asked.face };
+  const walk = hypot(out[0], out[1]) > 0
+    ? { move: null, face: asked.face, movement: directMovement(out[0], out[1]), ...pace === undefined ? {} : { pace } }
+    : { move: null, face: asked.face };
   return { ...rest, ...walk } as A;
 }
 
 /** The ground direction away from the nearest segment within `FALLEN` m of a fallen body other than `exempt`; null with none. */
 function awayFromFallen(view: BodyView, exempt: string | null): readonly [number, number] | null {
   const { centre } = view.stance;
-  let near = FALLEN, from: { readonly x: number; readonly z: number } | null = null;
+  let near = FALLEN;
+  let from: { readonly x: number; readonly z: number } | null = null;
   for (const other of view.senses.others) {
     if (!other.down || other.id === exempt) continue;
     for (const segment of other.segments.values()) {
       const distance = hypot(segment.centre.x - centre.x, segment.centre.z - centre.z);
-      if (distance < near) { near = distance; from = segment.centre; }
+      if (distance < near) {
+        near = distance;
+        from = segment.centre;
+      }
     }
   }
   return from ? [centre.x - from.x, centre.z - from.z] : null;
@@ -133,26 +170,63 @@ function turnOf(solid: SolidSense & { readonly kind: "box" }): readonly [number,
   return found;
 }
 
-function sweepBounds(out: Float64Array, solid: SolidSense, fx: number, fy: number, fz: number, tx: number, ty: number, tz: number): Float64Array {
+function sweepBounds(
+  out: Float64Array,
+  solid: SolidSense,
+  fx: number,
+  fy: number,
+  fz: number,
+  tx: number,
+  ty: number,
+  tz: number,
+): Float64Array {
   switch (solid.kind) {
     case "box": {
-      const turn = turnOf(solid), c = turn[0], s = turn[1], cx = solid.centre[0], cy = solid.centre[1], cz = solid.centre[2];
-      let x = fx - cx, z = fz - cz;
-      out[0] = c * x - s * z; out[1] = fy - cy; out[2] = s * x + c * z;
-      x = tx - cx; z = tz - cz;
-      out[3] = c * x - s * z; out[4] = ty - cy; out[5] = s * x + c * z;
-      for (let k = 0; k < 3; k++) { out[6 + k] = -solid.size[k]! / 2; out[9 + k] = solid.size[k]! / 2; }
+      const turn = turnOf(solid);
+      const c = turn[0];
+      const s = turn[1];
+      const cx = solid.centre[0];
+      const cy = solid.centre[1];
+      const cz = solid.centre[2];
+      let x = fx - cx;
+      let z = fz - cz;
+      out[0] = c * x - s * z;
+      out[1] = fy - cy;
+      out[2] = s * x + c * z;
+      x = tx - cx;
+      z = tz - cz;
+      out[3] = c * x - s * z;
+      out[4] = ty - cy;
+      out[5] = s * x + c * z;
+      for (let k = 0; k < 3; k++) {
+        out[6 + k] = -solid.size[k]! / 2;
+        out[9 + k] = solid.size[k]! / 2;
+      }
       break;
     }
     case "hull":
-      out[0] = fx; out[1] = fy; out[2] = fz; out[3] = tx; out[4] = ty; out[5] = tz;
+      out[0] = fx;
+      out[1] = fy;
+      out[2] = fz;
+      out[3] = tx;
+      out[4] = ty;
+      out[5] = tz;
       for (let k = 0; k < 3; k++) {
-        let low = Infinity, high = -Infinity;
-        for (let i = 0; i < solid.points.length; i++) { const p = solid.points[i]![k]!; low = Math.min(low, p); high = Math.max(high, p); }
-        out[6 + k] = low; out[9 + k] = high;
+        let low = Infinity;
+        let high = -Infinity;
+        for (let i = 0; i < solid.points.length; i++) {
+          const p = solid.points[i]![k]!;
+          low = Math.min(low, p);
+          high = Math.max(high, p);
+        }
+        out[6 + k] = low;
+        out[9 + k] = high;
       }
       break;
-    default: { const never: never = solid; throw new Error(`unknown sensed solid ${never}`); }
+    default: {
+      const never: never = solid;
+      throw new Error(`unknown sensed solid ${never}`);
+    }
   }
   return out;
 }
@@ -174,12 +248,19 @@ export function clearanceExit(from: Vec3, radius: number, solids: readonly Solid
   for (let i = 0; i < solids.length; i++) {
     const solid = solids[i]!;
     if (!occupies(w, solid, from[0], from[1], from[2], radius)) continue;
-    let nearest = Infinity, axis = 0, side = 0;
+    let nearest = Infinity;
+    let axis = 0;
+    let side = 0;
     for (let k = 0; k <= 2; k += 2) for (let direction = -1; direction <= 1; direction += 2) {
       const gap = direction < 0 ? w[k]! - w[6 + k]! + radius : w[9 + k]! + radius - w[k]!;
-      if (gap < nearest) { nearest = gap; axis = k; side = direction; }
+      if (gap < nearest) {
+        nearest = gap;
+        axis = k;
+        side = direction;
+      }
     }
-    const x = axis === 0 ? side : 0, z = axis === 2 ? side : 0;
+    const x = axis === 0 ? side : 0;
+    const z = axis === 2 ? side : 0;
     if (solid.kind === "hull") return [x, z];
     const [c, s] = turnOf(solid);
     return [c * x + s * z, -s * x + c * z];
@@ -191,25 +272,59 @@ export function clearanceExit(from: Vec3, radius: number, solids: readonly Solid
  * Whether `solid` blocks a body of clearance `radius` sweeping from (`fx`, `fy`, `fz`) to
  * (`tx`, `ty`, `tz`), with `w` (`SWEEP` long) to work in: what `clearStep` asks of each solid.
  */
-export function blocks(w: Float64Array, solid: SolidSense, fx: number, fy: number, fz: number, tx: number, ty: number, tz: number, radius: number): boolean {
+export function blocks(
+  w: Float64Array,
+  solid: SolidSense,
+  fx: number,
+  fy: number,
+  fz: number,
+  tx: number,
+  ty: number,
+  tz: number,
+  radius: number,
+): boolean {
   sweepBounds(w, solid, fx, fy, fz, tx, ty, tz);
   if (w[10]! <= Math.min(w[1]!, w[4]!) - radius || w[7]! >= Math.max(w[1]!, w[4]!) + radius) return false;
-  let first = 0, last = 1, inside = true, inset = Infinity, escape = Infinity;
+  let first = 0;
+  let last = 1;
+  let inside = true;
+  let inset = Infinity;
+  let escape = Infinity;
   for (let k = 0; k <= 2; k += 2) {
-    const a = w[k]!, lower = w[6 + k]! - radius, upper = w[9 + k]! + radius, d = w[3 + k]! - a;
+    const a = w[k]!;
+    const lower = w[6 + k]! - radius;
+    const upper = w[9 + k]! + radius;
+    const d = w[3 + k]! - a;
     inside &&= a >= lower && a <= upper;
     // A body inside the clearance margin may reduce its nearest penetration without crossing the solid.
     inset = Math.min(inset, a - lower, upper - a);
     if (a !== (lower + upper) / 2 && (a - (lower + upper) / 2) * d >= 0) escape = Math.min(escape, a - lower, upper - a);
-    if (d === 0) { if (a < lower || a > upper) { first = 1; last = 0; } }
-    else { const u = (lower - a) / d, v = (upper - a) / d;
-      first = Math.max(first, Math.min(u, v)); last = Math.min(last, Math.max(u, v)); }
+    if (d === 0) { if (a < lower || a > upper) {
+      first = 1;
+      last = 0;
+    } }
+    else {
+      const u = (lower - a) / d;
+      const v = (upper - a) / d;
+      first = Math.max(first, Math.min(u, v));
+      last = Math.min(last, Math.max(u, v));
+    }
   }
   return first <= last && !(inside && escape <= inset);
 }
 
 /** `clearStep` from (`fx`, `fy`, `fz`) to (`tx`, `ty`, `tz`), with `w` to work in. */
-function clearSweep(w: Float64Array, fx: number, fy: number, fz: number, tx: number, ty: number, tz: number, radius: number, solids: readonly SolidSense[]): boolean {
+function clearSweep(
+  w: Float64Array,
+  fx: number,
+  fy: number,
+  fz: number,
+  tx: number,
+  ty: number,
+  tz: number,
+  radius: number,
+  solids: readonly SolidSense[],
+): boolean {
   for (let i = 0; i < solids.length; i++) if (blocks(w, solids[i]!, fx, fy, fz, tx, ty, tz, radius)) return false;
   return true;
 }
@@ -224,9 +339,15 @@ export function clearStep(from: Vec3, to: Vec3, radius: number, solids: readonly
   return clearSweep(new Float64Array(SWEEP), from[0], from[1], from[2], to[0], to[1], to[2], radius, solids);
 }
 
-/** The turns a walk that does not keep clear is tried at, (cos, sin) of each, right then left of it a sixteenth of a turn further each time, to a quarter. */
+/**
+ * The turns a walk that does not keep clear is tried at, (cos, sin) of each, right then left of it
+ * a sixteenth of a turn further each time, to a quarter.
+ */
 const SLIDES: readonly (readonly [number, number])[] = Object.freeze([1, 2, 3, 4].flatMap((k) =>
-  [Object.freeze([cos(k * Math.PI / 8), sin(k * Math.PI / 8)] as const), Object.freeze([cos(k * Math.PI / 8), -sin(k * Math.PI / 8)] as const)]));
+  [
+    Object.freeze([cos(k * Math.PI / 8), sin(k * Math.PI / 8)] as const),
+    Object.freeze([cos(k * Math.PI / 8), -sin(k * Math.PI / 8)] as const),
+  ]));
 
 /**
  * **A walk that keeps clear of the solids**: `move` (forward, right, m/s, in the frame of `heading`)
@@ -239,12 +360,18 @@ export function clearMove(centre: { readonly x: number; readonly y: number; read
   heading: number, move: readonly [number, number] | null, radius: number, ahead: number): readonly [number, number] | null {
   if (!move || !solids) return move;
   if (!(radius >= 0) || !Number.isFinite(radius)) throw new Error("invalid body clearance radius");
-  const w = new Float64Array(SWEEP), sh = sin(heading), ch = cos(heading);
+  const w = new Float64Array(SWEEP);
+  const sh = sin(heading);
+  const ch = cos(heading);
   for (let candidate = 0; candidate <= SLIDES.length; candidate++) {
-    const slide = candidate === 0 ? null : SLIDES[candidate - 1]!, c = slide ? slide[0] : 1, s = slide ? slide[1] : 0;
+    const slide = candidate === 0 ? null : SLIDES[candidate - 1]!;
+    const c = slide ? slide[0] : 1;
+    const s = slide ? slide[1] : 0;
     // Turned right by the slide's angle: (forward, right) goes to (forward cos - right sin, forward sin + right cos).
-    const forward = move[0] * c - move[1] * s, right = move[0] * s + move[1] * c;
-    const dx = forward * sh + right * ch, dz = forward * ch - right * sh;
+    const forward = move[0] * c - move[1] * s;
+    const right = move[0] * s + move[1] * c;
+    const dx = forward * sh + right * ch;
+    const dz = forward * ch - right * sh;
     if (clearSweep(w, centre.x, centre.y, centre.z, centre.x + dx * ahead, centre.y, centre.z + dz * ahead, radius, solids))
       return candidate === 0 ? move : [forward, right];
   }

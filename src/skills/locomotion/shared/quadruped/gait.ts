@@ -14,7 +14,18 @@ export const anchorsOf = (paws: PawReading): Place[] => paws.feet.map(e => [e.at
 
 /** Sets `anchor` to where `foot` bears: its place on the floor (x, z) at the ground's height. */
 export function anchorAt(anchor: Place, foot: EndReading): void {
-  anchor[0] = foot.at.x; anchor[1] = foot.ground; anchor[2] = foot.at.z;
+  anchor[0] = foot.at.x;
+  anchor[1] = foot.ground;
+  anchor[2] = foot.at.z;
+}
+
+/** What a paw gait asks of the body's support each step: its centre, motion, turn, each paw's end and a posture. */
+interface GaitCommand {
+  centre: Place;
+  velocity: Place;
+  rotation: [number, number, number, number];
+  endpoints: { target: Place; bearing: boolean; rotation: [number, number, number, number] }[];
+  posture: Record<string, number>;
 }
 
 /**
@@ -23,10 +34,21 @@ export function anchorAt(anchor: Place, foot: EndReading): void {
  * holds, as the body stands now: the centre it asks, each paw's anchor (where it last bore) and
  * its command (`SupportedCommand`), each paw at its anchor's place at its sole's height.
  */
-export function gaitStart({ built, root, paws, names }: PawGaitBody) {
+interface GaitStart {
+  nominal: Vec3[];
+  reference: Vec3;
+  centre: Place;
+  anchors: Place[];
+  command: GaitCommand;
+}
+
+/** **A paw gait's start** for `body` (`GaitStart`). */
+export function gaitStart({ built, root, paws, names }: PawGaitBody): GaitStart {
   const nominal = names.map(name => built.segments.get(name)!.spec.points!.sole!.value);
-  const mass = built.spec.mass.value, reference = built.spec.segments.reduce((c, p) => {
-    const m = p.mass.value / mass, at = p.centreOfMass.value;
+  const mass = built.spec.mass.value;
+  const reference = built.spec.segments.reduce((c, p) => {
+    const m = p.mass.value / mass;
+    const at = p.centreOfMass.value;
     return [c[0] + m * at[0], c[1] + m * at[1], c[2] + m * at[2]] as Vec3;
   }, [0, 0, 0] as Vec3);
   const q = root.pose.rotation;
@@ -45,14 +67,16 @@ export function gaitStart({ built, root, paws, names }: PawGaitBody) {
 }
 
 /** A paw gait's command (`SupportedCommand`) as it writes it over each step. */
-type GaitCommand = ReturnType<typeof gaitStart>["command"];
 
 /**
  * Where the centre of mass `reference` stands from the mean of `points` (x, z), body frame: where
  * a settled stance on them puts the centre (`settledCentre`), wherever the legs meet the trunk.
  */
 export function overMean(reference: Vec3, points: readonly (readonly [number, number])[]): readonly [number, number] {
-  return [reference[0] - points.reduce((s, n) => s + n[0], 0) / points.length, reference[2] - points.reduce((s, n) => s + n[1], 0) / points.length];
+  return [
+    reference[0] - points.reduce((s, n) => s + n[0], 0) / points.length,
+    reference[2] - points.reduce((s, n) => s + n[1], 0) / points.length,
+  ];
 }
 
 /** The mean of `anchors`, world. */
@@ -62,9 +86,17 @@ export function meanOf(anchors: readonly Place[]): number[] {
   return average;
 }
 
-/** Sets the `centre` a gait heading `yaw` asks (x, z) where a settled stance on paws whose mean is `mean` puts it: `over` it (`overMean`), turned to the heading. */
-export function settledCentre(gait: { readonly centre: Place; readonly yaw: number }, mean: readonly number[], over: readonly [number, number]): void {
-  const c = cos(gait.yaw), s = sin(gait.yaw);
+/**
+ * Sets the `centre` a gait heading `yaw` asks (x, z) where a settled stance on paws whose mean is
+ * `mean` puts it: `over` it (`overMean`), turned to the heading.
+ */
+export function settledCentre(
+  gait: { readonly centre: Place; readonly yaw: number },
+  mean: readonly number[],
+  over: readonly [number, number],
+): void {
+  const c = cos(gait.yaw);
+  const s = sin(gait.yaw);
   gait.centre[0] = mean[0]! + c * over[0] + s * over[1];
   gait.centre[2] = mean[2]! - s * over[0] + c * over[1];
 }
@@ -83,17 +115,25 @@ export function headingError(orders: TravelOrders, yaw: number): number {
  * `swinging` places it, not bearing.
  */
 export function gaitPoser({ built, root, names }: PawGaitBody) {
-  const rotation = new Quaternion(), turned = new Quaternion();
-  return (gait: { readonly yaw: number; readonly anchors: readonly Place[]; readonly command: GaitCommand }, swinging: (paw: number) => Place | null): GaitCommand => {
+  const rotation = new Quaternion();
+  const turned = new Quaternion();
+  return (
+    gait: { readonly yaw: number; readonly anchors: readonly Place[]; readonly command: GaitCommand },
+    swinging: (paw: number) => Place | null,
+  ): GaitCommand => {
     rotation.set(0, sin(gait.yaw / 2), 0, cos(gait.yaw / 2));
     rotation.multiplyToRef(root.rest, turned);
     gait.command.rotation.splice(0, 4, turned.x, turned.y, turned.z, turned.w);
     gait.command.endpoints.forEach((goal, i) => {
       rotation.multiplyToRef(built.segments.get(names[i]!)!.rest, turned);
       goal.rotation.splice(0, 4, turned.x, turned.y, turned.z, turned.w);
-      goal.target.splice(0, 3, ...gait.anchors[i]!); goal.bearing = true;
+      goal.target.splice(0, 3, ...gait.anchors[i]!);
+      goal.bearing = true;
       const target = swinging(i);
-      if (target) { goal.target.splice(0, 3, ...target); goal.bearing = false; }
+      if (target) {
+        goal.target.splice(0, 3, ...target);
+        goal.bearing = false;
+      }
     });
     return gait.command;
   };

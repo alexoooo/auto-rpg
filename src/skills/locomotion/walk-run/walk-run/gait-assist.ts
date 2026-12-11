@@ -33,7 +33,8 @@ export interface GaitAssistMemory {
 }
 
 /** The world's right, +x: the axis a pelvis leans forward about; and its forward, +z: the axis it banks about. */
-const RIGHT = new Vector3(1, 0, 0), FORWARD = new Vector3(0, 0, 1);
+const RIGHT = new Vector3(1, 0, 0);
+const FORWARD = new Vector3(0, 0, 1);
 
 /**
  * The gait assist (`GAIT_ASSIST`) of a body of `mass` kg with `assist`: `ask` asks it for what
@@ -45,17 +46,27 @@ export function gaitAssist(assist: AssistReading, mass: number, settings: typeof
   return {
     ask(view: BodyView, aim: GaitAim, memory: GaitAssistMemory, dt: number): BodyControl["assist"] | null {
       const turn = view.root.rotation;
-      if (!assist.on) { memory.root.copyFrom(turn); memory.read = true; return null; }
+      if (!assist.on) {
+        memory.root.copyFrom(turn);
+        memory.read = true;
+        return null;
+      }
       const spin = memory.read ? spinBetweenToRef(memory.root, turn, dt, scratch.spin) : scratch.spin.setAll(0);
       memory.root.copyFrom(turn);
       memory.read = true;
       turnAboutToRef(Vector3.UpReadOnly, aim.heading, scratch.target).multiplyInPlace(turnAboutToRef(RIGHT, aim.lean, scratch.pitch))
         .multiplyInPlace(turnAboutToRef(FORWARD, aim.bank, scratch.roll));
       const wanted = spinBetweenToRef(turn, scratch.target, settings.settle, scratch.wanted);
-      const moment = memory.request.moment.copyFrom(wanted).subtractInPlace(spin).scaleInPlace(mass * settings.gyration * settings.gyration / settings.settle);
+      const moment = memory.request.moment.copyFrom(wanted).subtractInPlace(spin)
+        .scaleInPlace(mass * settings.gyration * settings.gyration / settings.settle);
       // About the heading's right, a positive moment leans the pelvis forward: that part is left out.
-      const rx = cos(aim.heading), rz = -sin(aim.heading), forward = moment.x * rx + moment.z * rz;
-      if (forward > 0) { moment.x -= forward * rx; moment.z -= forward * rz; }
+      const rx = cos(aim.heading);
+      const rz = -sin(aim.heading);
+      const forward = moment.x * rx + moment.z * rz;
+      if (forward > 0) {
+        moment.x -= forward * rx;
+        moment.z -= forward * rz;
+      }
       return memory.request;
     },
     rest(memory: GaitAssistMemory): void { memory.read = false; },

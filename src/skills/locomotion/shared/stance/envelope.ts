@@ -11,7 +11,9 @@ import { envelopeIn } from "../envelope-table.ts";
  * battery (its turn: half round each way at each rate, walking at each of the gait battery's speeds
  * up to the fastest walk, from the walk's setting off and through its first strides as well as
  * under way; and a quarter round onto a way to the side asked from the turn's start, as a fight
- * walks to a place beside where the body faces), and which names the harness and rate it was measured on. It is a parent-axis Rapier reference at that harness and rate; it does not validate another gameplay engine or a reduced balance allowance.
+ * walks to a place beside where the body faces), and which names the harness and rate it was
+ * measured on. It is a parent-axis Rapier reference at that harness and rate; it does not validate
+ * another gameplay engine or a reduced balance allowance.
  *
  * A turn is read at each speed because it depends on it: a body may turn several times faster a
  * little below its fastest walk than at it, so one turn for all speeds would make a run crawl round
@@ -30,4 +32,5 @@ export function stanceEnvelope(spec: BodySpec): StanceEnvelope {
 }
 
 /** The measured envelope of `spec`'s body (`stanceEnvelope`), or null where the stance's envelope was not measured on it. */
-export const stanceEnvelopeOf = (spec: BodySpec): StanceEnvelope | null => Object.hasOwn(measured.models, spec.model) ? stanceEnvelope(spec) : null;
+export const stanceEnvelopeOf = (spec: BodySpec): StanceEnvelope | null =>
+  Object.hasOwn(measured.models, spec.model) ? stanceEnvelope(spec) : null;

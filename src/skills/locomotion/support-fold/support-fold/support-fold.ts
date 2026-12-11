@@ -27,7 +27,10 @@ const foldCarries = (goal: LegsGoal): boolean =>
 
 /** A planted-foot fold behind the neutral requested lowering, using the common body and muscle limits. */
 export function supportFold(body: Body): LowSupportSkill {
-  const feet = footStatesOf(body.built), names = feet.map((foot) => foot.name), upright = uprightness(body.built), middle = new Vector3();
+  const feet = footStatesOf(body.built);
+  const names = feet.map((foot) => foot.name);
+  const upright = uprightness(body.built);
+  const middle = new Vector3();
   const others = new Set([...body.built.segments.values()].filter(p => !/^(head|.*Trunk)$/.test(p.spec.name)));
   const clamp = (name: string, goal: number) => {
     const dof = body.muscles.channels.find(c => c.name === name)?.dof.spec;
@@ -43,8 +46,10 @@ export function supportFold(body: Body): LowSupportSkill {
       || upright.clearance(others) < COMBAT_FOLD.clearance) return false;
     const ground = upright.lowest();
     if (feet.some(f => f.corners.some(c => c.y - ground > COMBAT_FOLD.footGap)
-      || !body.built.physics.contactsOf(f.segment.body, other => other === null).some(c => c.impulse > 0 && c.normal[1] <= -COMBAT_FOLD.normal))) return false;
-    const c = view.stance.centre, nearest = withinSupport(feet, c.x, c.z);
+      || !body.built.physics.contactsOf(f.segment.body, other => other === null)
+        .some(c => c.impulse > 0 && c.normal[1] <= -COMBAT_FOLD.normal))) return false;
+    const c = view.stance.centre;
+    const nearest = withinSupport(feet, c.x, c.z);
     return nearest[0] === c.x && nearest[1] === c.z;
   };
   /**
@@ -53,23 +58,39 @@ export function supportFold(body: Body): LowSupportSkill {
    */
   const tick = (view: BodyView, height: number | undefined, moving: boolean, dt: number): void => {
     if (height !== undefined && !Number.isFinite(height)) throw new Error("supported height must be finite");
-    const desired = height === undefined ? 0 : Math.max(0, Math.min(1, (supportHeight(view) - STANCE_LOWER - height) / (COMBAT_FOLD.lower - STANCE_LOWER)));
+    const desired = height === undefined
+      ? 0
+      : Math.max(0, Math.min(1, (supportHeight(view) - STANCE_LOWER - height) / (COMBAT_FOLD.lower - STANCE_LOWER)));
     if (!state.active) {
       state.ready = false;
-      if (!desired) { state.stage = "stand"; return; }
+      if (!desired) {
+        state.stage = "stand";
+        return;
+      }
       state.stage = "wait";
       if (moving || view.stance.phase !== "stand" || !supported(view)) return;
-      state.active = true; state.heading = view.stance.facing;
+      state.active = true;
+      state.heading = view.stance.facing;
     }
-    if (desired !== state.to) { state.from = state.depth; state.to = desired; state.time = 0; state.quiet = 0; }
+    if (desired !== state.to) {
+      state.from = state.depth;
+      state.to = desired;
+      state.time = 0;
+      state.quiet = 0;
+    }
     state.time += dt;
     const u = Math.min(1, state.time / COMBAT_FOLD.transition);
     state.depth = state.from + (state.to - state.from) * u * u * (3 - 2 * u);
     state.stage = u < 1 ? state.to > state.from ? "lower" : "rise" : state.to > 0 ? "low" : "rise";
     state.quiet = u === 1 && supported(view) ? state.quiet + dt : 0;
     state.ready = state.stage === "low" && state.quiet >= COMBAT_FOLD.hold;
-    if (u === 1 && state.to === 0 && state.quiet >= COMBAT_FOLD.hold) { state.active = false; state.stage = "stand"; }
-    state.posture = state.active ? { "lumbar flexion": flexion["lumbar flexion"] * state.depth, "thoracic flexion": flexion["thoracic flexion"] * state.depth } : {};
+    if (u === 1 && state.to === 0 && state.quiet >= COMBAT_FOLD.hold) {
+      state.active = false;
+      state.stage = "stand";
+    }
+    state.posture = state.active
+      ? { "lumbar flexion": flexion["lumbar flexion"] * state.depth, "thoracic flexion": flexion["thoracic flexion"] * state.depth }
+      : {};
   };
   /** `goal` as the fold carries it: planted on its feet at the fold's depth and pitch. With no fold under way, at the legs' own height. */
   const lay = (view: BodyView, goal: LegsAsked): LegsAsked => {
@@ -79,8 +100,15 @@ export function supportFold(body: Body): LowSupportSkill {
       pose: { pitch: COMBAT_FOLD.pitch * state.depth, seconds: COMBAT_FOLD.response } };
   };
   return { state, report: state, walks: () => state.stage === "stand" || state.stage === "wait", resume() {
-    state.stage = "stand"; state.ready = false; state.active = false;
-    state.depth = 0; state.from = 0; state.to = 0; state.time = 0; state.quiet = 0; state.posture = {};
+    state.stage = "stand";
+    state.ready = false;
+    state.active = false;
+    state.depth = 0;
+    state.from = 0;
+    state.to = 0;
+    state.time = 0;
+    state.quiet = 0;
+    state.posture = {};
   }, carry(view, goal, dt) {
     if (!foldCarries(goal)) return goal;
     tick(view, goal.height, !!goal.walk, dt);

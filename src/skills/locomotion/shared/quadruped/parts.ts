@@ -37,7 +37,13 @@ export interface GaitReach {
  * its count of paths (`sequence`) and whether it stands.
  */
 export interface Gait extends Skill<PawView> {
-  readonly state: { readonly phase: string; readonly steps: number; readonly placed: number; readonly sequence: number; readonly standing: boolean };
+  readonly state: {
+    readonly phase: string;
+    readonly steps: number;
+    readonly placed: number;
+    readonly sequence: number;
+    readonly standing: boolean;
+  };
   readonly settings: GaitSettings;
   /**
    * Where the gait keeps its swings on the ground: each swinging paw's path held where it left the
@@ -66,7 +72,12 @@ export interface PawGaitBody {
 
 /** What a paw gait of `body` goes over (`PawGaitBody`): its trunk, and its paws as its paw reader reads them (`pawReading`). */
 export function pawGaitBody(body: Body): PawGaitBody {
-  return { built: body.built, root: body.muscles.dynamics.root.segment, paws: pawReading(body.built), names: pawEndpoints(body.built).map((paw) => paw.segment) };
+  return {
+    built: body.built,
+    root: body.muscles.dynamics.root.segment,
+    paws: pawReading(body.built),
+    names: pawEndpoints(body.built).map((paw) => paw.segment),
+  };
 }
 
 /** **A kind of paw gait**: a part of role `paw-gait`, made over what it goes over (`PawGaitBody`). */
@@ -90,17 +101,28 @@ export interface PawGaitConfig<K extends string, S> extends Varied {
  * paw legs' gait `gait` on a body on three paws or more (`fitsPaws`). Its one variation, its
  * kind's name, is `make` by `settings` under its config's tuning, which `valid` admits.
  */
-export function pawGaitPart<K extends string, S extends Readonly<Record<string, number>>>({ kind, label, icon, gait, settings, valid, make }: {
+export function pawGaitPart<K extends string, S extends Readonly<Record<string, number>>>(
+  { kind, label, icon, gait, settings, valid, make }: {
   readonly kind: K; readonly label: string; readonly icon: string; readonly gait: PawGaitName; readonly settings: S;
   readonly valid: (settings: S) => boolean; readonly make: (body: PawGaitBody, settings: S) => Gait;
 }): PawGaitPart<PawGaitConfig<K, S>> {
   const refusal = `invalid ${label.toLowerCase()} settings`;
   const faults = (config: PawGaitConfig<K, S>): readonly string[] => config.tuning === undefined
-    || !!config.tuning && typeof config.tuning === "object" && !Array.isArray(config.tuning) && valid({ ...settings, ...config.tuning }) ? [] : [refusal];
+    || !!config.tuning && typeof config.tuning === "object" && !Array.isArray(config.tuning) && valid({ ...settings, ...config.tuning })
+    ? [] : [refusal];
   const variations = { [kind]: (body: PawGaitBody, config: PawGaitConfig<K, S>) => make(body, { ...settings, ...config.tuning }) };
   return deepFreeze<PawGaitPart<PawGaitConfig<K, S>>>({
-    role: "paw-gait", label, icon, travels: true, gait, fields: [], slots: [], defaults: { kind }, keys: { kind: true, variation: true, tuning: true },
-    tuning: Object.keys(settings), ...varied({ skill: kind, label: label.toLowerCase(), variations, of: (body, config) => [body.built.spec, config],
+    role: "paw-gait",
+    label,
+    icon,
+    travels: true,
+    gait,
+    fields: [],
+    slots: [],
+    defaults: { kind },
+    keys: { kind: true, variation: true, tuning: true },
+    tuning: Object.keys(settings),
+    ...varied({ skill: kind, label: label.toLowerCase(), variations, of: (body, config) => [body.built.spec, config],
       fits: [fitsPaws, (_spec, config) => faults(config)[0] ?? null] }),
     faults, asSkill: { group: "Travel", ends: ["standing"] },
   });

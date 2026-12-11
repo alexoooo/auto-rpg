@@ -37,7 +37,10 @@ export function onStanceFeet<G extends LegsGoal>(goal: G, feet: StanceFeet): { r
   if (footing !== undefined) {
     const placed: Partial<Record<Side, readonly [number, number]>> = {};
     let fits = true;
-    for (const [end, at] of Object.entries(footing)) { const side = sideOf(end); if (side === undefined || placed[side]) fits = false; else placed[side] = at; }
+    for (const [end, at] of Object.entries(footing)) {
+      const side = sideOf(end);
+      if (side === undefined || placed[side]) fits = false; else placed[side] = at;
+    }
     if (fits && placed.left && placed.right) out.footing = { left: placed.left, right: placed.right }; else refused |= FIELD_BIT.footing;
   }
   if (pose !== undefined) {

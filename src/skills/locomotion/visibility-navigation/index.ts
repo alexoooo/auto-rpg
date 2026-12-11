@@ -9,13 +9,27 @@ interface VisibilityNavigationConfig extends Varied { readonly kind: "visibility
 
 /** Visibility routes' variations: visibility routes. */
 const VARIATIONS = {
-  "visibility-navigation": (spec: BodySpec, _config: VisibilityNavigationConfig) => routeWalker(spec, (_here, aim, _solids, _radius, _height, router) => router().route(aim)),
+  "visibility-navigation": (spec: BodySpec, _config: VisibilityNavigationConfig) =>
+    routeWalker(spec, (_here, aim, _solids, _radius, _height, router) => router().route(aim)),
 };
 
 /** **Visibility routes** (`routeWalker`): a place reached by the shortest route round the solids sensed, corner to corner. */
 export const VISIBILITY_NAVIGATION = deepFreeze<NavigatorPart<VisibilityNavigationConfig>>({
-  role: "navigation", label: "Visibility routes", fields: [], slots: [], defaults: { kind: "visibility-navigation" }, keys: { kind: true, variation: true },
-  ...varied({ skill: "visibility-navigation", label: "visibility routes", variations: VARIATIONS, of: (spec, config) => [spec, config], fits: [] }), faults: () => [], asSkill: { group: "Travel", ends: ["standing"] },
+  role: "navigation",
+  label: "Visibility routes",
+  fields: [],
+  slots: [],
+  defaults: { kind: "visibility-navigation" },
+  keys: { kind: true, variation: true },
+  ...varied({
+    skill: "visibility-navigation",
+    label: "visibility routes",
+    variations: VARIATIONS,
+    of: (spec, config) => [spec, config],
+    fits: [],
+  }),
+  faults: () => [],
+  asSkill: { group: "Travel", ends: ["standing"] },
 });
 
 declare module "../../framework/navigation.ts" {
