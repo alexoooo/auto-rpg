@@ -44,8 +44,12 @@ const TRAVEL = 1;
  * 0.14 to 0.18 m ahead where its swung steps landed 0.26 to 0.29.
  */
 const SWING = .1;
-/** The segments a trunk's lean is read between, and a body's hands, by side. */
-const TRUNK = ["lowerTrunk", "upperTrunk"] as const, HAND = (side: string) => `hand.${side}`, KNEE = (side: string) => `knee.${side}`;
+/**
+ * The segments a trunk's lean is read between, and a body's hands and shoulders (its upper arms'
+ * landmark), by side: a hand's swing is read about its shoulder, so a trunk that yaws over the steps
+ * carrying arms that hang still is no swing (the upright walk's arms held still read 0.33 to 0.65 so).
+ */
+const TRUNK = ["lowerTrunk", "upperTrunk"] as const, HAND = (side: string) => `hand.${side}`, SHOULDER = (side: string) => `upperArm.${side}`, KNEE = (side: string) => `knee.${side}`;
 
 /**
  * **A shape reader** of `body` travelling at `pace` (m/s, its low and high: a motion's, `SHAPES`), its travel averaged over a stride (`TRAVEL`),
@@ -55,15 +59,15 @@ const TRUNK = ["lowerTrunk", "upperTrunk"] as const, HAND = (side: string) => `h
  */
 export function shapeReader(body: ReadBody, hz: number, pace: readonly [number, number]): { step(time: number, told: string | null): void; values(): ShapeValues } | null {
   const feet = footStatesOf(body), trunk = TRUNK.map((name) => body.segments.get(name)), sides = ["left", "right"] as const;
-  const hands = sides.map((side) => body.segments.get(HAND(side))), knees = sides.map((side) => body.joints.get(KNEE(side)));
-  if (feet.length !== 2 || trunk.some((s) => !s) || hands.some((s) => !s) || knees.some((j) => !j)) return null;
+  const hands = sides.map((side) => body.segments.get(HAND(side))), shoulders = sides.map((side) => body.segments.get(SHOULDER(side))), knees = sides.map((side) => body.joints.get(KNEE(side)));
+  if (feet.length !== 2 || trunk.some((s) => !s) || hands.some((s) => !s) || shoulders.some((s) => !s) || knees.some((j) => !j)) return null;
   const parts = [...body.segments.values()], mass = massOf(parts), upright = uprightness(body);
   const centre = new Vector3(), velocity = new Vector3(), work = new Vector3(), travel = { x: 0, z: 0 }, sole = new Vector3(), angles: number[] = [];
   const touching = (side: "left" | "right") => feet.find((f) => f.side === side)!.contactParts.some((part) =>
     part.chain.every((joint) => joint.attached()) && body.physics.contactsOf(part.segment.body).some((contact) => groundContact(contact, .5)));
   const off = { left: 0, right: 0 }, kneeMost = { left: 0, right: 0 };
   let time = 0, flight = 0, both = 0, lean = 0, landed = 0, lead = 0, landings = 0, knee = 0, stances = 0, stepped = 0, steps = 0, lastLanding = -Infinity, readSince = Infinity, was: string | null = null, toldAt = 0;
-  // The correlation's sums: the hands' fore-and-aft difference against the feet's, opposite.
+  // The correlation's sums: the hands' fore-and-aft difference about their shoulders against the feet's, opposite.
   let n = 0, sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0;
   const along = (v: Vector3, dx: number, dz: number) => v.x * dx + v.z * dz;
   return {
@@ -98,7 +102,8 @@ export function shapeReader(body: ReadBody, hz: number, pace: readonly [number, 
           else if (off[side] + 1 / hz >= SWING && kneeMost[side] > 0) { knee += kneeMost[side]; stances++; kneeMost[side] = 0; }
         }
         const footAt = (side: "left" | "right") => along(feet.find((f) => f.side === side)!.segment.pose.position, dx, dz);
-        const a = along(hands[0]!.pose.position, dx, dz) - along(hands[1]!.pose.position, dx, dz), b = footAt("right") - footAt("left");
+        const swung = (k: number) => along(hands[k]!.pose.position, dx, dz) - along(shoulders[k]!.pose.position, dx, dz);
+        const a = swung(0) - swung(1), b = footAt("right") - footAt("left");
         n++; sa += a; sb += b; saa += a * a; sbb += b * b; sab += a * b;
       }
       for (const side of sides) off[side] = on[side] ? 0 : off[side] + 1 / hz;
