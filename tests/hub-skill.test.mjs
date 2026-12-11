@@ -48,9 +48,9 @@ test("an agent alone takes a skill from not written to installed through the hub
     git("add", "-A"); git("commit", "-qm", "start");
 
     // The look: what `skill.json` (or the settings looked at) counts, in a folder of its counts, its verdict a template's no.
-    let looks = 0;
-    const look = async (body, variation, cell, tuning = null, into = null) => {
-      looks++;
+    let looks = 0, withActors = [];
+    const look = async (body, variation, cell, tuning = null, into = null, tree = null, trace = null, withActor = true) => {
+      looks++; withActors.push(withActor);
       const file = join(root, "src/skill.json");
       if (!tuning && !existsSync(file)) return { failed: "Error: kick/front is not written" };
       const count = tuning ?? JSON.parse(readFileSync(file, "utf8")), code = createHash("sha1").update(JSON.stringify(count)).digest("hex").slice(0, 12);
@@ -170,6 +170,8 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.equal(step(), "change", "a skill not written yet is a baseline counting nothing, there to be written");
     assert.deepEqual(next(), ["take", "result"], "its next call says so: take it, then report a change");
     await change("src/skill.json", skill(1, 0, 0.1), "write it");
+    // A learned actor trained on an authored motion since changed tells nothing of a change below its tune's gate, and played it doubled each of the run's probes.
+    assert.ok(withActors.length && withActors.every((one) => one === false), "a skill below its tune's gate is looked at with its actor off alone");
     assert.match(hub.verdict(id, { by: agent, looks: true, note: "a kick" }).body.error, /agent has changed or probed it/,
       "its agent does not judge its own work: every verdict on the head punch was its agent's, and every one yes");
     assert.equal(step(), "look");

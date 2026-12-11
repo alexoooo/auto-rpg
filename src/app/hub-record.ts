@@ -821,7 +821,8 @@ export const DEAREST = "its fights";
  */
 export function saidOf(before: Count, after: Count & { readonly fights?: FightReading; readonly drill?: readonly Said[] }): Said[] {
   const byTrial = (level: string) => (after.drill ?? []).find((one) => one.level === level);
-  const { trials: m, passed: had } = before.actor ?? before, { trials: n, passed } = after.actor ?? after, p = passed / n, q = had / m;
+  // With its actor where both played it: a look alone set beside one with its actor tells nothing.
+  const both = !!before.actor && !!after.actor, { trials: m, passed: had } = both ? before.actor! : before, { trials: n, passed } = both ? after.actor! : after, p = passed / n, q = had / m;
   const cell = byTrial(CELL) ?? (n && m ? { level: CELL, moved: +(p - q).toFixed(4), se: +Math.sqrt(p * (1 - p) / n + q * (1 - q) / m).toFixed(4) } : null);
   const first = byTrial(FIRST_RUNS), against = after.fights && "against" in after.fights ? after.fights.against : undefined;
   return [...(cell ? [cell] : []), ...(first ? [first] : []), ...(against ? [{ level: DEAREST, moved: against.mean, se: against.se }] : [])];
