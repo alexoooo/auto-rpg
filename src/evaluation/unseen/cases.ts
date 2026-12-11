@@ -16,7 +16,10 @@ import { type GameContext, perContext } from "../../game/context.ts";
 import { type ArenaSeat as Side, otherSeat as otherSide } from "../../game/arena/seat.ts";
 
 /** The opponent: Option Mind with sword and buckler, the sword-and-buckler reference. */
-const OPPONENT = Object.freeze({ mind: "option-base", loadout: TOURNAMENT.loadouts.find((loadout) => loadoutKey(loadout) === "buckler,sword")! });
+const OPPONENT = Object.freeze({
+  mind: "option-base",
+  loadout: TOURNAMENT.loadouts.find((loadout) => loadoutKey(loadout) === "buckler,sword")!,
+});
 
 /** Try each item alone, doubled, and with either of the opponent's items, in both hands.
  * Group by left hand and visit right hands in catalog order to preserve the benchmark's condition indices. */
@@ -51,7 +54,7 @@ const standardCases = perContext((context: GameContext): Cases<UnseenCondition, 
 
   return {
     arity: 1,
-    play: play as unknown as Json,
+    play,
     conditions: BODY_MODELS.flatMap((model) => play.loadouts.flatMap((loadout) => play.gaps.flatMap((gap) =>
       (["left", "right"] as const).map((side) => ({ model, loadout, gap, side }))))),
     seconds: play.capSeconds,
@@ -59,8 +62,10 @@ const standardCases = perContext((context: GameContext): Cases<UnseenCondition, 
       if (!isMind(value)) return ["no mind"];
       if (subject && !presetFitsModel(subject, model)) return [`named calibration does not allow ${model}`];
       if (!modelHolds(model) && (loadout.left !== "empty" || loadout.right !== "empty")) return [`${model} holds nothing`];
-      const refused = modelRefusal({ model, loadout, attributes: subject?.character, skills: characterSkills(model, subject?.variations) }, mindOf(value), FIGHT_ENTRY),
-        opposed = modelRefusal({ model, loadout: OPPONENT.loadout, attributes: MINDS[OPPONENT.mind].character }, MINDS[OPPONENT.mind].config, FIGHT_ENTRY);
+      const body = { model, loadout, attributes: subject?.character, skills: characterSkills(model, subject?.variations) };
+      const refused = modelRefusal(body, mindOf(value), FIGHT_ENTRY);
+      const opponent = MINDS[OPPONENT.mind];
+      const opposed = modelRefusal({ model, loadout: OPPONENT.loadout, attributes: opponent.character }, opponent.config, FIGHT_ENTRY);
       if (refused !== null) return [`the mind cannot play ${model} carrying ${loadoutKey(loadout)}: ${refused}`];
       if (opposed !== null) return [`the opponent cannot play ${model}: ${opposed}`];
       return [];
