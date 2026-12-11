@@ -12,23 +12,47 @@ import type { Model } from "./foe.ts";
 import { within } from "../../situation/reach-memory.ts";
 
 /**
+ * **The strikes a pressure is made of, as read** (`pressureBy`): the striker's strikes as the
+ * body reads them (`Model`), the struck body's phase, the two bodies' specs, where a guess places
+ * the striker's limbs (null where no guess is of them), and the Mind's guesses.
+ */
+interface StrikesRead {
+  readonly model: Model;
+  readonly phase: string;
+  readonly striker: BodySpec;
+  readonly struck: BodySpec;
+  readonly placing: Placing | null;
+  readonly guesses: Guesses;
+}
+
+/**
  * **What makes the pressure** (`PressureFields`) of strikes `model` by a body of `striker` on a body of `struck` in
  * `phase`: each measured, and, where the Mind has `guesses`, the guess of each limb no strike
  * it reads is thrown with (`Model.unmeasured`, `Guesses.limb`), placed by `placing`: null where the two
  * stand so that no guess is of it (a body lying, or struck lying, deals none by a guess), and
- * such a limb's reading says it is not priced (`NO_GUESS`). Its latency takes the striker's mind for one rethinking every `RETHINK` s, its config not
- * being seen, with this body's command delay (`Seen.delay`), and adds its fastest blow's run (`ProfileReading.fastest`).
+ * such a limb's reading says it is not priced (`NO_GUESS`). Its latency takes the striker's mind
+ * for one rethinking every `RETHINK` s, its config not being seen, with this body's command delay
+ * (`Seen.delay`), and adds its fastest blow's run (`ProfileReading.fastest`).
  */
-export function pressureBy(seen: Seen, { model, phase, striker, struck, placing, guesses }: { readonly model: Model; readonly phase: string; readonly striker: BodySpec; readonly struck: BodySpec; readonly placing: Placing | null; readonly guesses: Guesses }): PressureFields {
+export function pressureBy(seen: Seen, { model, phase, striker, struck, placing, guesses }: StrikesRead): PressureFields {
   const readings: ProfileReading[] = model.measured.map((one) => one.reading);
   if (placing !== null) for (const limb of model.unmeasured) readings.push(guesses.limb(seen, { striker, struck, limb, placing }));
-  let peak = 0, fastest = Infinity;
-  for (const reading of readings) { peak = Math.max(peak, reading.peak(phase, struck)); fastest = Math.min(fastest, reading.fastest(phase)); }
-  const reads = placing !== null ? model.reads : model.reads.map((read) => read.source.kind === "hand" ? { what: read.what, source: NO_GUESS } : read);
+  let peak = 0;
+  let fastest = Infinity;
+  for (const reading of readings) {
+    peak = Math.max(peak, reading.peak(phase, struck));
+    fastest = Math.min(fastest, reading.fastest(phase));
+  }
+  const reads = placing !== null
+    ? model.reads
+    : model.reads.map((read) => read.source.kind === "hand" ? { what: read.what, source: NO_GUESS } : read);
   return { model: readings, phase, struck, peak, latency: RETHINK + seen.delay / seen.hz + fastest, reads, source: weakestOf(reads) };
 }
 
-/** The weakest of what a pressure reads (`PressureFields.source`); not priced where it reads nothing, which is a foe with no strike measured and none guessed. */
+/**
+ * The weakest of what a pressure reads (`PressureFields.source`); not priced where it reads
+ * nothing, which is a foe with no strike measured and none guessed.
+ */
 export const weakestOf = (reads: readonly Read[]): Source => weakest(reads) ?? NOTHING_READ;
 const NOTHING_READ = notPriced("nothing is read of the foe's strikes");
 
@@ -51,7 +75,10 @@ export interface PressureFields {
   readonly peak: number;
   readonly latency: number;
   readonly reads: readonly Read[];
-  /** The weakest of `reads` (`Pressure.source`), found where the reads are made, so a pressure made again at another stance does not look for it again. */
+  /**
+   * The weakest of `reads` (`Pressure.source`), found where the reads are made, so a pressure made
+   * again at another stance does not look for it again.
+   */
   readonly source: Source;
   readonly stance?: Stances;
   readonly measured?: { readonly pair: PairPressure; readonly doing: string };
@@ -64,7 +91,10 @@ const PRESSURE_CACHE = handSet({
   value: { buckets: 64, ways: 4 },
 });
 
-/** The hash a start is found in the scratch by (FNV-1a over its numbers' words): where it starts, what it multiplies by, and how many high bits it folds down. */
+/**
+ * The hash a start is found in the scratch by (FNV-1a over its numbers' words): where it starts,
+ * what it multiplies by, and how many high bits it folds down.
+ */
 const PRESSURE_HASH = handSet({
   name: "PRESSURE_HASH", sort: "own",
   says: "The hash that finds a start in a search's scratch of pressure readings: FNV-1a's start and multiplier, and the bits folded down.",
@@ -90,12 +120,24 @@ interface Starts {
 
 /** An empty scratch (`Starts`). */
 function startsOf(): Starts {
-  const size = PRESSURE_CACHE.buckets * PRESSURE_CACHE.ways, values = Float64Array.of(0, 0, 0);
-  return { ranges: new Float64Array(size), forward: new Float64Array(size), across: new Float64Array(size), rates: new Float64Array(size), ages: new Float64Array(size),
-    values, words: new Uint32Array(values.buffer), clock: 0 };
+  const size = PRESSURE_CACHE.buckets * PRESSURE_CACHE.ways;
+  const values = Float64Array.of(0, 0, 0);
+  return {
+    ranges: new Float64Array(size),
+    forward: new Float64Array(size),
+    across: new Float64Array(size),
+    rates: new Float64Array(size),
+    ages: new Float64Array(size),
+    values,
+    words: new Uint32Array(values.buffer),
+    clock: 0,
+  };
 }
 
-/** Each pressure read at another own stance (`ProfilePressure.stanced`), by its pressure and that stance: a pressure and a stance are immutable. */
+/**
+ * Each pressure read at another own stance (`ProfilePressure.stanced`), by its pressure and that
+ * stance: a pressure and a stance are immutable.
+ */
 const STANCED = new WeakMap<ProfilePressure, WeakMap<object, ProfilePressure>>();
 
 /** With no foe a pressure takes nothing, which needs no measuring. */
@@ -134,7 +176,8 @@ export class ProfilePressure implements Pressure {
    * for the span's seconds (`rateAt`).
    */
   dealt(now: Situation, { apart, velocity, seconds, from }: Span): number {
-    const range = now.apart + apart - now.range, measured = this.fields.measured;
+    const range = now.apart + apart - now.range;
+    const measured = this.fields.measured;
     const curve = measured ? pressureCurve(measured.pair, now.grace === undefined ? measured.doing : null, range) : null;
     return curve ? curve(from + seconds) - curve(from) : this.rateAt(range, velocity) * seconds;
   }
@@ -173,10 +216,15 @@ export class ProfilePressure implements Pressure {
    * used start, and a miss reads the profiles (`read`).
    */
   private rateAt(range: number, velocity: readonly [number, number]): number {
-    const starts = this.starts, x = velocity[0], z = velocity[1];
+    const starts = this.starts;
+    const x = velocity[0];
+    const z = velocity[1];
     if (!starts || !Number.isFinite(range) || !Number.isFinite(x) || !Number.isFinite(z)) return this.read(range, velocity);
-    const { ranges, forward, across, rates, ages, values, words } = starts, { buckets, ways } = PRESSURE_CACHE;
-    values[0] = range; values[1] = x; values[2] = z;
+    const { ranges, forward, across, rates, ages, values, words } = starts;
+    const { buckets, ways } = PRESSURE_CACHE;
+    values[0] = range;
+    values[1] = x;
+    values[2] = z;
     let hash = PRESSURE_HASH.start;
     for (let i = 0; i < words.length; i++) hash = Math.imul(hash ^ words[i]!, PRESSURE_HASH.prime);
     // Fold high bits into the bucket: nearby floating point values often share their low bits.
@@ -190,11 +238,18 @@ export class ProfilePressure implements Pressure {
       if (ages[i]! < ages[oldest]!) oldest = i;
     }
     const rate = this.read(range, velocity);
-    ranges[oldest] = range; forward[oldest] = x; across[oldest] = z; rates[oldest] = rate; ages[oldest] = ++starts.clock;
+    ranges[oldest] = range;
+    forward[oldest] = x;
+    across[oldest] = z;
+    rates[oldest] = rate;
+    ages[oldest] = ++starts.clock;
     return rate;
   }
 
-  /** The most of its strikes at this start, each what its profile expects there a second (`ProfileReading.rate`) short of its reach: the reach is where the body is out of it. */
+  /**
+   * The most of its strikes at this start, each what its profile expects there a second
+   * (`ProfileReading.rate`) short of its reach: the reach is where the body is out of it.
+   */
   private read(range: number, velocity: readonly [number, number]): number {
     const { model, phase, stance, struck } = this.fields;
     let rate = 0;
@@ -208,4 +263,6 @@ export class ProfilePressure implements Pressure {
 }
 
 /** No pressure: no focus. */
-export const NO_PRESSURE = deepFreeze(new ProfilePressure({ model: [], phase: "clear", struck: null, peak: 0, latency: Infinity, reads: [], source: NO_FOE }, null));
+export const NO_PRESSURE = deepFreeze(new ProfilePressure({
+  model: [], phase: "clear", struck: null, peak: 0, latency: Infinity, reads: [], source: NO_FOE,
+}, null));
