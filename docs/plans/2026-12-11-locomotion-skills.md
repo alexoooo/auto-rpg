@@ -36,7 +36,9 @@ fighter, so old and new are read on the same drills. Each task changes one of it
    one rule with different targets. A walk follows a stop at no more than 0.5 m/s² now
    (`stops.json`), where a person stops a walk in a step or two; a sidestep's stop yaws about 23°.
    Target: no more falls than the old balance in its drills, a walk stopped within two steps, its
-   yaw under 10°.
+   yaw under 10°. Quick-start's lean, after the cleanup a Walk setting the warrior alone holds,
+   becomes how every walk starts if the drills read it no worse for the rogue's and the skeleton's
+   walks, and goes if not; either way the setting goes.
 3. **The run is balance at running speed**: the step rule with a flight between steps, the push-off
    carrying the body off the ground. Today's run replays joint angles blended from people's
    clips, its feet placed by no balance, so it cannot start from a stand, go below 2.75 m/s or stop
@@ -49,3 +51,9 @@ fighter, so old and new are read on the same drills. Each task changes one of it
 
 Done when each target is met in the warrior's drills, his mirror shows no bout worse, and one
 balance walks and runs.
+
+Not in this plan, and each its own after it, on this balance with nothing added to it: a strike
+that steps into its punch, timing its drive to the landing the legs publish or asking the step
+itself (`LegsGoal.swing`); and bracing, a skill the Mind picks that lowers, widens and leans the
+stance toward a hit it expects (`height`, `footing`, `centre`). What predicts the hit is the Mind's
+and the guard's work, not balance's.
