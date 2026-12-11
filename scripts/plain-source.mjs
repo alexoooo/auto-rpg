@@ -47,6 +47,8 @@ export const PLAIN = Object.freeze([
   "src/control/",
   "src/core/",
   "src/entrants/",
+  "src/game/appearance/",
+  "src/game/environment/",
   "src/parts/",
   "src/skills/",
 ]);
