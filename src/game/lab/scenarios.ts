@@ -60,7 +60,8 @@ export const SCENARIOS: readonly ScenarioInfo[] = [
 ];
 const infoOf = (scenario: ScenarioId | null): ScenarioInfo | undefined => SCENARIOS.find((s) => s.id === scenario);
 
-export const MODELS: readonly { readonly id: HumanoidModel; readonly name: string }[] = HUMANOID_MODELS.map((id) => ({ id, name: modelLabel(id) }));
+export const MODELS: readonly { readonly id: HumanoidModel; readonly name: string }[] =
+  HUMANOID_MODELS.map((id) => ({ id, name: modelLabel(id) }));
 /** The hands that hold, and the clothing worn or not, as the loadout names them. */
 export const LAB_HANDS = ["right", "left"] as const;
 export const LAB_WORN = ["boots", "armour"] as const;
@@ -151,7 +152,11 @@ export interface LabAddress extends LabLoadout, ViewSettings {
   readonly seed: number;
 }
 
-const KEYS = ["groundLevel", "groundRise", "groundStart", "groundPosture", "groundDegrees", "groundImpulse", "groundFoe", "groundGusts", "scenario", "model", "appearance", "right", "left", "boots", "armour", "crippled", "cut", "mind", "hz", "view", "camera", "projection", "targets", "targetPart", "seed"] as const;
+const KEYS = [
+  "groundLevel", "groundRise", "groundStart", "groundPosture", "groundDegrees", "groundImpulse", "groundFoe", "groundGusts",
+  "scenario", "model", "appearance", "right", "left", "boots", "armour", "crippled", "cut", "mind",
+  "hz", "view", "camera", "projection", "targets", "targetPart", "seed",
+] as const;
 
 /** A switch in the address: `1` on, `0` off, anything else `fallback`. */
 /** A whole number in the address, from `least` to `most`: plain digits, anything else `fallback`. */
@@ -206,15 +211,25 @@ export function createLabScenarios(context: GameContext) {
    * judged on the body the loadout makes with it, as choosing it loads it.
    */
   const labPresets = (spec: BodySpec, scenario: ScenarioId | null, loadout?: LabLoadout) => Object.entries(labMindsForModel(spec.model))
-    .filter(([, preset]) => labDrives(preset.config, scenario) && (offered(preset) || preset.config === scenarioMind(scenario).config) && mindFaults(preset.config,
-      loadout && preset.character ? loadoutSpec({ ...loadout, attributes: { ...loadout.attributes, ...preset.character } }) : spec, labStaging(scenario)).length === 0)
+    .filter(([, preset]) => {
+      if (!labDrives(preset.config, scenario)) return false;
+      if (!offered(preset) && preset.config !== scenarioMind(scenario).config) return false;
+      const judged = loadout && preset.character
+        ? loadoutSpec({ ...loadout, attributes: { ...loadout.attributes, ...preset.character } })
+        : spec;
+      return mindFaults(preset.config, judged, labStaging(scenario)).length === 0;
+    })
     .map(([id, preset]) => ({ id, ...preset }));
 
   /**
    * What a Lab body of `spec` is driven by under the mind `config`, and what is wrong with `config`
    * (`mindFaults`): a faulty mind plays the scenario's own (`scenarioMind`).
    */
-  function labMind(config: MindConfig, spec: BodySpec, scenario: ScenarioId | null = null): { readonly plays: MindConfig; readonly faults: readonly string[] } {
+  function labMind(
+    config: MindConfig,
+    spec: BodySpec,
+    scenario: ScenarioId | null = null,
+  ): { readonly plays: MindConfig; readonly faults: readonly string[] } {
     const driven = labDrives(config, scenario);
     const faults = driven ? mindFaults(config, spec, labStaging(scenario)) : ["the Lab drives a mind that carries out orders"];
     return { plays: driven && faults.length === 0 ? config : scenarioMind(scenario).config, faults };
@@ -233,7 +248,8 @@ export function createLabScenarios(context: GameContext) {
    */
   function labWithMind(address: LabAddress, mind: MindConfig): LabAddress {
     const spec = modelSpec(address.model);
-    return { ...address, mind, targetPart: address.targetPart === attackTargetPart(spec, address.mind) ? attackTargetPart(spec, mind) : address.targetPart };
+    const targetPart = address.targetPart === attackTargetPart(spec, address.mind) ? attackTargetPart(spec, mind) : address.targetPart;
+    return { ...address, mind, targetPart };
   }
 
   /** Read the lab's address; anything missing or unknown is the default. */

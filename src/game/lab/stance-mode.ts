@@ -110,7 +110,10 @@ function stanceScript(orders: StanceOrders): Script {
  * driven by the page's orders. `pushed` is told of each shove as it is applied: the segment
  * pushed, the impulse, N s, and where, world.
  */
-export function startStance(actor: Actor, pushed?: (segment: BuiltSegment, impulse: Vector3, at: Vector3) => void): StanceSession | Refused {
+export function startStance(
+  actor: Actor,
+  pushed?: (segment: BuiltSegment, impulse: Vector3, at: Vector3) => void,
+): StanceSession | Refused {
   const { body, world } = actor;
   const orders = restOrders();
   const driven = actor.drive(stanceScript(orders));
@@ -123,9 +126,16 @@ export function startStance(actor: Actor, pushed?: (segment: BuiltSegment, impul
     const s = body.commanded.view.stance;
     const height = s.centre.y - s.support.y;
     return {
-      time: body.commanded.view.time, heading: report.legs.heading, phase: s.phase, strides: s.strides, recoveries: s.recoveries,
-      speed: hypot(s.velocity.x, s.velocity.z), height, goal: report.legs.reference === null ? height : report.legs.reference - orders.lower,
-      off: hypot(s.centre.x - s.place.x, s.centre.z - s.place.z), fallen: body.commanded.view.down,
+      time: body.commanded.view.time,
+      heading: report.legs.heading,
+      phase: s.phase,
+      strides: s.strides,
+      recoveries: s.recoveries,
+      speed: hypot(s.velocity.x, s.velocity.z),
+      height,
+      goal: report.legs.reference === null ? height : report.legs.reference - orders.lower,
+      off: hypot(s.centre.x - s.place.x, s.centre.z - s.place.z),
+      fallen: body.commanded.view.down,
     };
   };
 

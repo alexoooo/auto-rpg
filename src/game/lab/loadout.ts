@@ -11,12 +11,20 @@ import type { LabLoadout } from "./scenarios.ts";
  * (`skin.ts`), and make no difference here.
  */
 export function loadoutAttributes(loadout: LabLoadout & { readonly steadiness?: number | null }): AttributeOverrides {
-  return { ...(loadout.steadiness != null ? { steadiness: loadout.steadiness } : {}), ...(loadout.haste != null ? { haste: loadout.haste } : {}), ...loadout.attributes };
+  return {
+    ...(loadout.steadiness != null ? { steadiness: loadout.steadiness } : {}),
+    ...(loadout.haste != null ? { haste: loadout.haste } : {}),
+    ...loadout.attributes,
+  };
 }
 
 /** Construct the Lab's character through the shared resolver, then fit its equipment. */
 export function loadoutSpec(loadout: LabLoadout): BodySpec {
-  const own = resolveCharacter({ model: loadout.model, attributes: loadoutAttributes(loadout), ...(loadout.skills ? { skills: loadout.skills } : {}) }).spec;
+  const own = resolveCharacter({
+    model: loadout.model,
+    attributes: loadoutAttributes(loadout),
+    ...(loadout.skills ? { skills: loadout.skills } : {}),
+  }).spec;
   return withLoadout(own, { left: loadout.left, right: loadout.right });
 }
 

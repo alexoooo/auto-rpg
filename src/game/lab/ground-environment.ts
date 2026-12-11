@@ -15,7 +15,13 @@ const furnishing = (piece: "column" | "tomb" | "bench", z: number) => {
 export const GROUND_LEVELS = deepFreeze({
   open: { label: "Open floor", approach: null, dropOnTop: false, solids: [] as SolidSense[], placements: [] as KitPlacement[] },
   column: { label: "Beside a column", approach: null, dropOnTop: false, ...furnishing("column", -1.2) },
-  wall: { label: "Against a wall", approach: null, dropOnTop: false, solids: [{ name: "ground.wall", kind: "box" as const, centre: [0, 1.325, -1.25] as const, size: [6, 2.65, .5] as const, turn: 0 }], placements: [] as KitPlacement[] },
+  wall: {
+    label: "Against a wall",
+    approach: null,
+    dropOnTop: false,
+    solids: [{ name: "ground.wall", kind: "box" as const, centre: [0, 1.325, -1.25] as const, size: [6, 2.65, .5] as const, turn: 0 }],
+    placements: [] as KitPlacement[],
+  },
   tomb: { label: "Onto / step back into a tomb", approach: { x: 0, z: -1 }, dropOnTop: true, ...furnishing("tomb", -1.2) },
   bench: { label: "Onto / beside a bench", approach: null, dropOnTop: true, ...furnishing("bench", -1.2) },
 });

@@ -49,8 +49,18 @@ export function startAttack(actor: Actor, options: AttackOptions) {
   const rules = rulebook("arena");
   if (isRefused(spec)) return spec;
   return scoped((scope) => {
-    const state = { actor: actor.state, wind: null as object | null, random: random.state, targets: [] as TargetState[], selected: null as string | null, next: 0, hits: 0,
-      speed: options.speed ?? 0, sequence: 0, totals: { committed: 0, landed: 0, blocked: 0, missed: 0, refused: 0, stalled: 0, interrupted: 0 } };
+    const state = {
+      actor: actor.state,
+      wind: null as object | null,
+      random: random.state,
+      targets: [] as TargetState[],
+      selected: null as string | null,
+      next: 0,
+      hits: 0,
+      speed: options.speed ?? 0,
+      sequence: 0,
+      totals: { committed: 0, landed: 0, blocked: 0, missed: 0, refused: 0, stalled: 0, interrupted: 0 },
+    };
     const targets = new Map<string, { dummy: Dummy; sound?: { dispose(): void } }>();
     const hub = scope.own(createSenses(world));
     const senses = hub.add({ id: "attacker", side: "attacker", built, out: () => false, down: () => body.commanded.view.down });
@@ -69,7 +79,9 @@ export function startAttack(actor: Actor, options: AttackOptions) {
         const at: Vec3 = [(random.next() * 2 - 1) * FIELD,
           built.spec.stature.value * (0.5 + 0.4 * random.next()), (random.next() * 2 - 1) * FIELD];
         if ([...actorBodies].some((segment) => segment.gapTo(at) < radius + CLEARANCE)) continue;
-        if ([...targets.values()].some(({ dummy }) => Vector3.DistanceSquared(dummy.centre, new Vector3(at[0], at[1], at[2])) < square(2 * radius + CLEARANCE))) continue;
+        const crowded = [...targets.values()].some(({ dummy }) =>
+          Vector3.DistanceSquared(dummy.centre, new Vector3(at[0], at[1], at[2])) < square(2 * radius + CLEARANCE));
+        if (crowded) continue;
         const id = `target-${state.next++}`;
         const dummy = hangDummy(world, spec, at, rules);
         const angle = random.next() * Math.PI * 2;
@@ -111,7 +123,7 @@ export function startAttack(actor: Actor, options: AttackOptions) {
     const moving = world.beforeStep(() => {
       for (const target of [...state.targets]) if (target.hit !== null && world.time - target.hit >= FADE_SECONDS) remove(target.id);
       while (state.targets.length < options.count) if (!spawn()) break;
-        for (const target of state.targets) {
+      for (const target of state.targets) {
         if (target.hit !== null) continue;
         const dummy = targets.get(target.id)!.dummy;
         const at = dummy.centre;
@@ -119,7 +131,8 @@ export function startAttack(actor: Actor, options: AttackOptions) {
         if (at.x > FIELD && target.direction[0] > 0 || at.x < -FIELD && target.direction[0] < 0) target.direction[0] *= -1;
         if (at.z > FIELD && target.direction[1] > 0 || at.z < -FIELD && target.direction[1] < 0) target.direction[1] *= -1;
         segment.body.linearVelocityToRef(velocity);
-        impulse.set(state.speed * target.direction[0] - velocity.x, 0, state.speed * target.direction[1] - velocity.z).scaleInPlace(segment.rigid.mass);
+        impulse.set(state.speed * target.direction[0] - velocity.x, 0, state.speed * target.direction[1] - velocity.z);
+        impulse.scaleInPlace(segment.rigid.mass);
         segment.body.applyImpulse(impulse, at);
       }
     });
@@ -130,31 +143,47 @@ export function startAttack(actor: Actor, options: AttackOptions) {
         state.totals.landed += Number(landed(record));
         state.totals.blocked += Number(blocked(record));
         state.totals.missed += Number(cleanMiss(record));
-        if (record.ending.kind === "refused" || record.ending.kind === "stalled" || record.ending.kind === "interrupted") state.totals[record.ending.kind]++;
+        const { kind } = record.ending;
+        if (kind === "refused" || kind === "stalled" || kind === "interrupted") state.totals[kind]++;
         state.sequence = record.sequence;
       }
       for (const target of state.targets) {
         if (target.hit !== null) continue;
         const segment = targets.get(target.id)!.dummy.fighter.built.segments.values().next().value!;
-        if (world.physics.contactsOf(segment.body, (other) => other !== null && actorBodies.has(other)).some((contact) => contact.impulse > 0)) {
+        const touching = world.physics.contactsOf(segment.body, (other) => other !== null && actorBodies.has(other));
+        if (touching.some((contact) => contact.impulse > 0)) {
           target.hit = world.time;
           state.hits++;
         }
       }
-      });
+    });
     scope.own(contacts);
     scope.own(actor);
     return {
       state, skills, report, wind, select,
       // A mind that reports no focus (`MindReport.engagement`) is shown at the target ordered.
-      frame: () => ({ time: body.commanded.view.time, hits: state.hits, totals: { ...state.totals }, selected: report.engagement?.focus === undefined ? state.selected : report.engagement.focus,
-        actions: structuredClone(skills.report.actions), ledger: structuredClone(skills.report.ledger), engagement: structuredClone(report.engagement),
-        phase: skills.report.actions[0]?.stage ?? null, down: body.commanded.view.down, wind: [...wind.state.force],
+      frame: () => ({
+        time: body.commanded.view.time,
+        hits: state.hits,
+        totals: { ...state.totals },
+        selected: report.engagement?.focus === undefined ? state.selected : report.engagement.focus,
+        actions: structuredClone(skills.report.actions),
+        ledger: structuredClone(skills.report.ledger),
+        engagement: structuredClone(report.engagement),
+        phase: skills.report.actions[0]?.stage ?? null,
+        down: body.commanded.view.down,
+        wind: [...wind.state.force],
         targets: state.targets.map((target) => {
           const dummy = targets.get(target.id)!.dummy;
-          return { id: target.id, centre: [dummy.centre.x, dummy.centre.y, dummy.centre.z] as Vec3,
-            radius: dummy.radius, hit: target.hit !== null, fade: target.hit === null ? 1 : Math.max(0, 1 - (world.time - target.hit) / FADE_SECONDS) };
-        }) }),
+          return {
+            id: target.id,
+            centre: [dummy.centre.x, dummy.centre.y, dummy.centre.z] as Vec3,
+            radius: dummy.radius,
+            hit: target.hit !== null,
+            fade: target.hit === null ? 1 : Math.max(0, 1 - (world.time - target.hit) / FADE_SECONDS),
+          };
+        }),
+      }),
       dispose: scope.dispose,
     };
   });

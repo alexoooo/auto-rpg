@@ -177,8 +177,11 @@ interface TrackOptions {
  */
 interface CourseScript extends Script {
   /** What the script knows of the course at `time`, with the centre of mass at (x, z). */
-  frame(time: number, x: number, z: number): Omit<LocomotionFrame, "speed" | "time" | "heading" | "fallen" | "walking" | "gait" | "wind" | "gusts">;
+  frame(time: number, x: number, z: number): CourseFrame;
 }
+
+/** What a course's script says of a frame (`LocomotionFrame`): all but what the session reads of the body itself. */
+type CourseFrame = Omit<LocomotionFrame, "speed" | "time" | "heading" | "fallen" | "walking" | "gait" | "wind" | "gusts">;
 
 function trackScript(track: Track, { top, pace: most, turn, facing }: TrackOptions = {}): CourseScript {
   const turning = turn ?? Infinity;
@@ -234,7 +237,9 @@ function trackScript(track: Track, { top, pace: most, turn, facing }: TrackOptio
         state.bending = Math.min(bend, corner) < fastest;
         state.pace = Math.min(fastest, bend, corner);
         if (facing === undefined) {
-          state.face = turn === undefined ? toward : report.legs.heading + Math.max(-turn * dt, Math.min(turn * dt, wrap(toward - report.legs.heading)));
+          state.face = turn === undefined
+            ? toward
+            : report.legs.heading + Math.max(-turn * dt, Math.min(turn * dt, wrap(toward - report.legs.heading)));
           state.move = [state.pace, 0];
         } else {
           // Toward the point in the body's own frame: forward along its heading, and to its right.
@@ -248,8 +253,19 @@ function trackScript(track: Track, { top, pace: most, turn, facing }: TrackOptio
       const running = state.setOff === null ? 0 : time - state.setOff;
       const on = track.at(state.along);
       const pieces = state.onPiece.flatMap((on, i) => track.lengths[i]! > 0 ? [on.seconds > 0 ? on.metres / on.seconds : null] : []);
-      return { along: state.along, travelled: state.travelled, laps: state.laps, lastLap: state.lastLap, pace: state.pace, bending: state.bending, mean: running > 0 ? state.travelled / running : 0, pieces, aim: state.aim,
-        off: hypot(x - on.x, z - on.z), leg: null };
+      return {
+        along: state.along,
+        travelled: state.travelled,
+        laps: state.laps,
+        lastLap: state.lastLap,
+        pace: state.pace,
+        bending: state.bending,
+        mean: running > 0 ? state.travelled / running : 0,
+        pieces,
+        aim: state.aim,
+        off: hypot(x - on.x, z - on.z),
+        leg: null,
+      };
     },
   };
 }
@@ -269,8 +285,22 @@ function radiusTo(lag: number, reach: number): number {
  * the straight distance from each place set off from to its destination, over the time spent walking.
  */
 function commandsScript(commands: Commands, { top }: { readonly top?: number } = {}): CourseScript {
-  const state = { course: commands.state ?? null, index: 0, reached: 0, lastLeg: null as number | null, legFrom: 0, done: 0, walked: 0, last: null as number | null,
-    pace: 0, bending: false, face: 0, standUntil: null as number | null, from: [0, 0] as [number, number], progress: 0 };
+  const state = {
+    course: commands.state ?? null,
+    index: 0,
+    reached: 0,
+    lastLeg: null as number | null,
+    legFrom: 0,
+    done: 0,
+    walked: 0,
+    last: null as number | null,
+    pace: 0,
+    bending: false,
+    face: 0,
+    standUntil: null as number | null,
+    from: [0, 0] as [number, number],
+    progress: 0,
+  };
   const stand = (): Intent => ({ move: null, face: state.face, guard: NO_COVER, actions: [] });
   return {
     state,
@@ -322,9 +352,22 @@ function commandsScript(commands: Commands, { top }: { readonly top?: number } =
       const ux = to.x - state.from[0];
       const uz = to.z - state.from[1];
       const length = hypot(ux, uz);
-      const off = length === 0 ? hypot(x - state.from[0], z - state.from[1]) : Math.abs((x - state.from[0]) * uz - (z - state.from[1]) * ux) / length;
-      return { along: state.progress, travelled: state.done + state.progress, laps: state.reached, lastLap: state.lastLeg, pace: state.pace, bending: state.bending,
-        mean: state.walked > 0 ? (state.done + state.progress) / state.walked : 0, pieces: [], aim: [to.x, to.z], off, leg: { from: state.from, to: [to.x, to.z], index: state.index } };
+      const off = length === 0
+        ? hypot(x - state.from[0], z - state.from[1])
+        : Math.abs((x - state.from[0]) * uz - (z - state.from[1]) * ux) / length;
+      return {
+        along: state.progress,
+        travelled: state.done + state.progress,
+        laps: state.reached,
+        lastLap: state.lastLeg,
+        pace: state.pace,
+        bending: state.bending,
+        mean: state.walked > 0 ? (state.done + state.progress) / state.walked : 0,
+        pieces: [],
+        aim: [to.x, to.z],
+        off,
+        leg: { from: state.from, to: [to.x, to.z], index: state.index },
+      };
     },
   };
 }
@@ -346,7 +389,11 @@ const isCommands = (course: Track | Commands): course is Commands => "area" in c
  * Run `actor`'s body, a human in its reference pose at the origin facing +z, round `course`: a
  * track, which starts there facing along it, or random commands.
  */
-export function startLocomotion(actor: Actor, course: Track | Commands, { top, facing, wind }: LocomotionOptions = {}): LocomotionSession | Refused {
+export function startLocomotion(
+  actor: Actor,
+  course: Track | Commands,
+  { top, facing, wind }: LocomotionOptions = {},
+): LocomotionSession | Refused {
   const { body, world } = actor;
   const script = isCommands(course) ? commandsScript(course, { top }) : trackScript(course, { top, facing });
   const driven = actor.drive(script);
@@ -359,8 +406,15 @@ export function startLocomotion(actor: Actor, course: Track | Commands, { top, f
     const s = body.commanded.view.stance;
     const time = body.commanded.view.time;
     return {
-      ...script.frame(time, s.centre.x, s.centre.z), time, heading: report.legs.heading, fallen: body.commanded.view.down, walking: report.legs.pace ?? 0,
-      speed: hypot(s.velocity.x, s.velocity.z), gait: meter.reading(), wind: blowing.state.force, gusts: blowing.state.count,
+      ...script.frame(time, s.centre.x, s.centre.z),
+      time,
+      heading: report.legs.heading,
+      fallen: body.commanded.view.down,
+      walking: report.legs.pace ?? 0,
+      speed: hypot(s.velocity.x, s.velocity.z),
+      gait: meter.reading(),
+      wind: blowing.state.force,
+      gusts: blowing.state.count,
     };
   };
   return {

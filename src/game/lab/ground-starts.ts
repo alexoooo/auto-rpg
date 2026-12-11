@@ -124,7 +124,8 @@ function geometry(spec: BodySpec, placement: Placement): Convex[] {
   const translated = new Vector3(...placement.position);
   const out: Convex[] = [];
   for (const original of spec.segments) {
-    const segment = { ...original, shape: configurationShapeAt(spec, original, heldAt(spec, original.name) !== undefined ? "grip" : "open") };
+    const configuration = heldAt(spec, original.name) !== undefined ? "grip" : "open";
+    const segment = { ...original, shape: configurationShapeAt(spec, original, configuration) };
     const chain = specChainTo(spec, segment.name);
     const angles = chain.map(j => placement.joints?.[j.spec.name] ?? j.dofs.map(() => 0));
     for (const shape of rigidOf(spec, segment).shapes) {
@@ -174,7 +175,9 @@ function groundPlacementFaults(spec: BodySpec, placement: Placement, solids: rea
         throw new Error(`unknown ground solid ${never}`);
       }
     }
-    for (const shape of shapes) if (overlaps(shape, { segment: solid.name, points, radius: 0 })) faults.push(`${shape.segment} overlaps ${solid.name}`);
+    for (const shape of shapes) {
+      if (overlaps(shape, { segment: solid.name, points, radius: 0 })) faults.push(`${shape.segment} overlaps ${solid.name}`);
+    }
   }
   return [...new Set(faults)];
 }
@@ -200,14 +203,25 @@ function inEnvironment(spec: BodySpec, placement: Placement, options: LabAddress
  * why the bed refuses the start. `spread` is the share of each joint's range a draw moves it by at
  * most: by default 0.3 for a dropped start, 0.1 for another.
  */
-export function groundPlacement(spec: BodySpec, address: Pick<LabAddress, "seed" | "ground">, waypoint?: Placement, spread?: number): Placement | GroundRefusal {
+export function groundPlacement(
+  spec: BodySpec,
+  address: Pick<LabAddress, "seed" | "ground">,
+  waypoint?: Placement,
+  spread?: number,
+): Placement | GroundRefusal {
   const options = address.ground;
-  if (options.start === "shoved" || options.start === "round") return inEnvironment(spec, { position: [0, 0, 0], joints: poseAngles(spec, guardPosture(spec)) }, options);
-  if (!waypoint && !groundPostures(spec).includes(options.posture)) return { refused: `${spec.model} has no installed ${options.posture} start` };
+  if (options.start === "shoved" || options.start === "round") {
+    return inEnvironment(spec, { position: [0, 0, 0], joints: poseAngles(spec, guardPosture(spec)) }, options);
+  }
+  if (!waypoint && !groundPostures(spec).includes(options.posture)) {
+    return { refused: `${spec.model} has no installed ${options.posture} start` };
+  }
   const installed = options.start === "placed" ? poses.find(p => p.id === options.posture && p.model === spec.model) : undefined;
   for (let attempt = 0; attempt < 5; attempt++) {
     const random = mulberry32((address.seed + Math.imul(attempt, 0x9e3779b9)) >>> 0);
-    const base = waypoint?.joints ?? installed?.placement.joints as Readonly<Record<string, readonly number[]>> | undefined ?? poseAngles(spec, guardPosture(spec));
+    const base = waypoint?.joints
+      ?? installed?.placement.joints as Readonly<Record<string, readonly number[]>> | undefined
+      ?? poseAngles(spec, guardPosture(spec));
     const share = spread ?? (options.start === "dropped" ? .3 : .1);
     const joints = Object.fromEntries(spec.joints.map(j => [j.name, j.dofs.map((d, k) => Math.max(d.min.value,
       Math.min(d.max.value, (base[j.name]?.[k] ?? 0) + (random() * 2 - 1) * share * (d.max.value - d.min.value))))]));

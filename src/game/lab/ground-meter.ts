@@ -48,7 +48,9 @@ export function groundMeter(body: CommandedBody, world: World, steadiness: numbe
     state.active = active;
     const position = ground?.position ?? (body.commanded.view.down ? "between" : "standing");
     const last = state.trail.at(-1);
-    if (!last || last.position !== position || last.controller !== body.holder) state.trail.push({ at: time, position, controller: body.holder });
+    if (!last || last.position !== position || last.controller !== body.holder) {
+      state.trail.push({ at: time, position, controller: body.holder });
+    }
     const force = body.assist.given.force.length();
     const moment = body.assist.given.moment.length();
     state.forceImpulse += force * world.dt;
@@ -66,20 +68,41 @@ export function groundMeter(body: CommandedBody, world: World, steadiness: numbe
       state.active = false;
     },
     cap() {
-      if (state.active) state.attempts.push({ at: state.attemptFrom, seconds: world.time - state.attemptFrom, controller: body.holder, end: "cap" });
+      if (state.active) {
+        state.attempts.push({ at: state.attemptFrom, seconds: world.time - state.attemptFrom, controller: body.holder, end: "cap" });
+      }
     },
     frame() {
       const ground = body.commanded.view.ground;
-      const loads = Object.fromEntries(["hand.left", "hand.right", "foot.left", "foot.right"].map(name => [name, ground?.load[indices[name]!] ?? null]));
+      const loads = Object.fromEntries(["hand.left", "hand.right", "foot.left", "foot.right"]
+        .map(name => [name, ground?.load[indices[name]!] ?? null]));
       const sorted = [...state.completions].sort((a, b) => a - b);
       const middle = sorted.length >> 1;
-      return { time: body.commanded.view.time, down: body.commanded.view.down, seconds: state.downSeconds, handback: state.handback,
+      return {
+        time: body.commanded.view.time,
+        down: body.commanded.view.down,
+        seconds: state.downSeconds,
+        handback: state.handback,
         controller: body.holder,
-        position: ground?.position ?? "standing", loads, steadiness,
-        trail: [...state.trail], attempts: [...state.attempts], phases: { ...state.phases },
-        assist: { forcePeak: state.forcePeak, momentPeak: state.momentPeak, forceImpulse: state.forceImpulse, momentImpulse: state.momentImpulse },
-        summary: { falls: state.falls, stood: sorted.length, median: sorted.length ? (sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2) : null,
-          worst: sorted.at(-1) ?? null } };
+        position: ground?.position ?? "standing",
+        loads,
+        steadiness,
+        trail: [...state.trail],
+        attempts: [...state.attempts],
+        phases: { ...state.phases },
+        assist: {
+          forcePeak: state.forcePeak,
+          momentPeak: state.momentPeak,
+          forceImpulse: state.forceImpulse,
+          momentImpulse: state.momentImpulse,
+        },
+        summary: {
+          falls: state.falls,
+          stood: sorted.length,
+          median: sorted.length ? (sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2) : null,
+          worst: sorted.at(-1) ?? null,
+        },
+      };
     },
   };
 }

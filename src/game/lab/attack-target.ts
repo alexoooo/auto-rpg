@@ -37,7 +37,8 @@ export function attackTargetPart(context: GameContext, spec: BodySpec, mind: Min
     if (!parts.includes(part)) continue;
     const target = dummySpec(spec, part);
     if (isRefused(target)) continue;
-    const aimed = actions.filter(action => !action.regions || action.regions.some(region => regionSegments(target, region).length > 0)).length;
+    const aimed = actions.filter(action =>
+      !action.regions || action.regions.some(region => regionSegments(target, region).length > 0)).length;
     if (aimed > most) {
       chosen = part;
       most = aimed;

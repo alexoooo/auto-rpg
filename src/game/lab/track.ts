@@ -172,7 +172,13 @@ interface TrackInfo {
   /** Its pieces at its default size. */
   readonly pieces: readonly Piece[];
   /** A track that comes in sizes: what its size is, its range, m, and its pieces at a size. */
-  readonly size?: { readonly name: string; readonly least: number; readonly most: number; readonly metres: number; of(metres: number): readonly Piece[] };
+  readonly size?: {
+    readonly name: string;
+    readonly least: number;
+    readonly most: number;
+    readonly metres: number;
+    of(metres: number): readonly Piece[];
+  };
   /**
    * The heading it is walked facing, rad, whichever way it goes: the body steps forward, sideways
    * and back along it. None, and it is walked facing along it.
