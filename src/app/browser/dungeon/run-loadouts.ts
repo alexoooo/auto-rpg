@@ -9,13 +9,23 @@ const SLOTS = partyIds(MOST_COMPANIONS);
 /** The link's key for a slot's loadout: `<slot>.loadout=left,right` (`loadoutKey`). */
 const linkKey = (slot: string): string => `${slot}.loadout`;
 
+/** What each party member holds, on the start panel (`runLoadouts`). */
+export interface RunLoadouts {
+  /** Shows a row for `hero` and each of `companions`. */
+  update(hero: BodyModel, companions: readonly BodyModel[]): void;
+  /** What each participant holds: a party member's row's; none for an enemy, which holds its model's. */
+  read(): (participant: Participant) => Loadout | null;
+  /** `url` with each row's loadout, and none where it is its model's. */
+  write(url: URL): void;
+}
+
 /**
  * **What each party member holds**, on the start panel, into `holder`: a row for the hero and each
  * companion, with a picker for each hand. A choice belongs to its slot and is kept when the
  * roster changes. A slot with no choice holds its model's loadout (`modelLoadout`). A body that
  * cannot hold anything holds nothing. The link carries each choice that differs from its model's.
  */
-export function runLoadouts(holder: HTMLElement, search: string) {
+export function runLoadouts(holder: HTMLElement, search: string): RunLoadouts {
   const query = new URLSearchParams(search);
   const chosen = new Map<string, Loadout>();
   for (const slot of SLOTS) {
@@ -25,9 +35,9 @@ export function runLoadouts(holder: HTMLElement, search: string) {
   }
   let rows: { readonly slot: string; readonly model: BodyModel }[] = [];
   /** What `slot` holds as a body of `model`: the person's choice, else its model's; nothing where it cannot hold. */
-  const loadoutOf = (slot: string, model: BodyModel): Loadout => !modelHolds(model) ? modelLoadout(model) : chosen.get(slot) ?? modelLoadout(model);
+  const loadoutOf = (slot: string, model: BodyModel): Loadout =>
+    !modelHolds(model) ? modelLoadout(model) : chosen.get(slot) ?? modelLoadout(model);
   return {
-    /** Shows a row for `hero` and each of `companions`. */
     update(hero: BodyModel, companions: readonly BodyModel[]): void {
       const slots = partyIds(companions.length);
       rows = [hero, ...companions].map((model, i) => ({ slot: slots[i]!, model }));
@@ -58,12 +68,10 @@ export function runLoadouts(holder: HTMLElement, search: string) {
         return row;
       }));
     },
-    /** What each participant holds: a party member's row's; none for an enemy, which holds its model's. */
     read(): (participant: Participant) => Loadout | null {
       const snapshot = new Map(rows.map(({ slot, model }) => [slot, loadoutOf(slot, model)] as const));
       return (participant) => participant.side === "party" ? snapshot.get(participant.id) ?? null : null;
     },
-    /** `url` with each row's loadout, and none where it is its model's. */
     write(url: URL): void {
       for (const slot of SLOTS) url.searchParams.delete(linkKey(slot));
       for (const { slot, model } of rows) {

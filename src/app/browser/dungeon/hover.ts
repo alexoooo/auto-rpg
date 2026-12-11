@@ -20,7 +20,12 @@ export class EnemyHover {
     if(scene&&scene!==this.scene){
       this.dispose();
       this.scene=scene;
-      this.layer=new HighlightLayer("dungeon.enemy-hover",scene,{mainTextureRatio:1,blurTextureSizeRatio:1,blurHorizontalSize:1,blurVerticalSize:1});
+      this.layer = new HighlightLayer("dungeon.enemy-hover", scene, {
+        mainTextureRatio: 1,
+        blurTextureSizeRatio: 1,
+        blurHorizontalSize: 1,
+        blurVerticalSize: 1,
+      });
       this.layer.innerGlow=false;
     }
     for(const mesh of this.meshes)if(!meshes.has(mesh))this.layer?.removeMesh(mesh);

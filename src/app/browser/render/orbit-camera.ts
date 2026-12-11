@@ -36,12 +36,30 @@ export function orbitPosition(target: { readonly x: number; readonly y: number; 
   return [target.x - Math.sin(azimuth) * along, target.y + Math.sin(pitch) * distance, target.z - Math.cos(azimuth) * along];
 }
 
+/** A camera that orbits what it follows (`orbitCamera`). */
+export interface OrbitCamera {
+  /** Takes `view`'s camera and projection. */
+  choose(view: ViewSettings): void;
+  /** Stops following, so the next frame jumps to what it is given. */
+  reset(): void;
+  /** Turns a free camera by a pointer's movement. */
+  orbit(dx: number, dy: number): void;
+  /** Multiply the camera's distance by `factor`, kept between its nearest and its farthest. */
+  zoom(factor: number): void;
+  readonly azimuth: number;
+  readonly pitch: number;
+  /** Half the height the camera holds in view at what it looks at, m. */
+  readonly extent: number;
+  /** Look at `wanted`, following `subject`'s facing where there is one; `span` is the line Side stands beside. */
+  frame(wanted: Vector3, subject: CameraSubject | null, dt: number, aspect: number, span?: CameraSpan | null): void;
+}
+
 /**
  * Free, Isometric, Chase and Side share one pose-driven camera; a screen supplies its focus and
  * opening scale. The wheel's zoom is the camera's distance, but in Side it is a factor: Side stands
  * where it holds what it is given in the frame (`sideFrame`), and the zoom multiplies that.
  */
-export function orbitCamera(camera: FreeCamera, initial: ViewSettings, framing: { readonly extent?: number } = {}) {
+export function orbitCamera(camera: FreeCamera, initial: ViewSettings, framing: { readonly extent?: number } = {}): OrbitCamera {
   const distance = framing.extent === undefined ? ORBIT.distance : framing.extent / Math.tan(camera.fov / 2);
   const scale = distance / ORBIT.distance;
   const held = { free: null, isometric: ISO_BETA, chase: CHASE_BETA, side: SIDE_BETA }[initial.camera];
@@ -75,7 +93,6 @@ export function orbitCamera(camera: FreeCamera, initial: ViewSettings, framing: 
       state.free.azimuth = state.azimuth;
       state.free.pitch = state.pitch;
     },
-    /** Multiply the camera's distance by `factor`, kept between its nearest and its farthest. */
     zoom(factor: number) {
       const zoomed = Math.min(ORBIT.farthest * scale, Math.max(ORBIT.nearest * scale, state.distance * factor));
       state.shown.distance *= zoomed / state.distance;
@@ -85,7 +102,6 @@ export function orbitCamera(camera: FreeCamera, initial: ViewSettings, framing: 
     get azimuth() { return Math.atan2(look.x - camera.position.x, look.z - camera.position.z); },
     get pitch() { return state.pitch; },
     get extent() { return state.shown.distance * Math.tan(camera.fov / 2); },
-    /** Look at `wanted`, following `subject`'s facing where there is one; `span` is the line Side stands beside. */
     frame(wanted: Vector3, subject: CameraSubject | null, dt: number, aspect: number, span: CameraSpan | null = null) {
       const side = state.view.camera === "side" ? sideFrame(span, camera.fov, aspect) : null;
       const zoom = state.distance / distance;

@@ -1,7 +1,7 @@
 import { characterNamed, modelCharacter, modelLabel, type BodyModel } from "../../../core/bodies/models.ts";
-import { runAttributes } from "./run-attributes.ts";
-import { runLoadouts } from "./run-loadouts.ts";
-import { runMinds } from "./run-minds.ts";
+import { runAttributes, type RunAttributes } from "./run-attributes.ts";
+import { runLoadouts, type RunLoadouts } from "./run-loadouts.ts";
+import { runMinds, type RunMinds } from "./run-minds.ts";
 import { ENCOUNTER_MODELS } from "../../../game/dungeon/encounters.ts";
 import { COMMANDERS } from "../../registration/commanders.ts";
 import type { CommanderEntry } from "../../../minds/command/kind.ts";
@@ -36,8 +36,29 @@ export function usesReferenceLook(scenario: DungeonScenario): boolean {
   }
 }
 
+/** The Dungeon's start panel: what a person chose before the run (`dungeonSetup`). */
+export interface DungeonSetup {
+  readonly heroChoices: HTMLElement;
+  readonly seedInput: HTMLInputElement;
+  /** The value of the input checked in `group`. */
+  choice(group: HTMLElement): string;
+  readonly attributePanel: RunAttributes;
+  readonly loadoutPanel: RunLoadouts;
+  readonly mindPanel: RunMinds;
+  readonly scenario: HTMLFieldSetElement;
+  readonly quality: HTMLSelectElement;
+  readonly partyCommander: HTMLSelectElement;
+  readonly enemyCommander: HTMLSelectElement;
+  /** `url` with each side's Commander, and none where it is the default (the picker's first). */
+  writeCommanders(url: URL): void;
+  /** The name a hero of `model` goes by. */
+  heroLabel(model: BodyModel): string;
+  /** The companions the hero takes, by model. */
+  readonly selectedCompanions: BodyModel[];
+}
+
 /** The Dungeon's setup owns its choices without constructing a renderer or world. */
-function dungeonSetup(context: ScreenContext) {
+function dungeonSetup(context: ScreenContext): DungeonSetup {
   const location = context.address;
   const need = <T extends HTMLElement>(id: string): T => find<T>(id, context.root);
   const heroChoices = need("hero-choices");
@@ -51,7 +72,10 @@ function dungeonSetup(context: ScreenContext) {
    * The heroes a person can lead, in the order companions are drawn from: each is a body, and each
    * carries what its model holds (`ModelInfo.held`).
    */
-  const HEROES: readonly { readonly model: BodyModel; readonly label: string }[] = [{ model: "man", label: modelLabel("man") }, { model: "woman", label: modelLabel("woman") }];
+  const HEROES: readonly { readonly model: BodyModel; readonly label: string }[] = [
+    { model: "man", label: modelLabel("man") },
+    { model: "woman", label: modelLabel("woman") },
+  ];
   /** The companions for a hero: the next heroes on the list after the hero's own, in turn. */
   const companionModels = (hero: BodyModel, count: number): BodyModel[] => {
     const at = Math.max(0, HEROES.findIndex(h => h.model === hero));
@@ -80,8 +104,13 @@ function dungeonSetup(context: ScreenContext) {
     heroChoices.append(label);
   }
   const heroLabel = (model: BodyModel) => HEROES.find(h => h.model === model)?.label ?? model;
-  if (!heroChoices.querySelector<HTMLInputElement>("input:checked")) heroChoices.querySelector<HTMLInputElement>("input")!.checked = true;
-  const linkedCompanions = (setupQuery.get("companions") ?? "").split(",").filter((value): value is BodyModel => HEROES.some(h => h.model === value)).slice(0, MOST_COMPANIONS);
+  if (!heroChoices.querySelector<HTMLInputElement>("input:checked")) {
+    heroChoices.querySelector<HTMLInputElement>("input")!.checked = true;
+  }
+  const linkedCompanions = (setupQuery.get("companions") ?? "")
+    .split(",")
+    .filter((value): value is BodyModel => HEROES.some(h => h.model === value))
+    .slice(0, MOST_COMPANIONS);
   companionCount.querySelector<HTMLInputElement>(`input[value="${linkedCompanions.length}"]`)!.checked = true;
   let selectedCompanions = linkedCompanions;
   const attributeHolder = document.createElement("div");
@@ -125,8 +154,12 @@ function dungeonSetup(context: ScreenContext) {
       .map(([kind, entry]) => Object.assign(document.createElement("option"), { value: kind, textContent: entry.label })));
     const kind = setupQuery.get(key);
     if (kind === null) continue;
-    if ([...select.options].some((option) => option.value === kind)) select.value = kind;
-    else unknownCommanders.push(`No Commander ${JSON.stringify(kind)} leads the ${side}; ${select.selectedOptions[0]?.textContent ?? "none"} does.`);
+    if ([...select.options].some((option) => option.value === kind)) {
+      select.value = kind;
+      continue;
+    }
+    const leader = select.selectedOptions[0]?.textContent ?? "none";
+    unknownCommanders.push(`No Commander ${JSON.stringify(kind)} leads the ${side}; ${leader} does.`);
   }
   if (unknownCommanders.length > 0) Object.assign(need("setup-error"), { hidden: false, textContent: unknownCommanders.join(" ") });
   /** `url` with each side's Commander, and none where it is the default (the picker's first). */
@@ -154,8 +187,6 @@ function dungeonSetup(context: ScreenContext) {
     scenario, quality, partyCommander, enemyCommander, writeCommanders, heroLabel,
     get selectedCompanions() { return selectedCompanions; } };
 }
-
-export type DungeonSetup = ReturnType<typeof dungeonSetup>;
 
 /** The 3D runtime is acquired on Start and kept for this screen's retries. */
 export function bootDungeonSetup(context: ScreenContext): void {

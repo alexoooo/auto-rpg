@@ -15,12 +15,20 @@ interface FrameCost {
 
 import { drawnReady } from "../render/ready.ts";
 
+/** The dungeon's look switches and its frame-cost reading (`lookProbe`). */
+export interface LookProbe {
+  /** Turns the switches `change` names, and returns them all as they now stand. */
+  set(change: Partial<LookSwitches>): LookSwitches;
+  /** Mean GPU time per frame in milliseconds, where the timer extension exists, and the mean frame interval. */
+  gpuTime(frames?: number, timeoutMs?: number): Promise<FrameCost>;
+}
+
 /**
  * `__dungeon.look` on the page: switches that remove render work, and a frame-cost reading, so that what each
  * piece of the look costs can be measured on the machine that draws it. A hidden tab renders nothing, and the reading
  * rejects rather than waits for ever.
  */
-export function lookProbe(engine: AbstractEngine, current: () => { scene: Scene; lighting: DungeonLighting } | null) {
+export function lookProbe(engine: AbstractEngine, current: () => { scene: Scene; lighting: DungeonLighting } | null): LookProbe {
   const need = () => {
     const now = current();
     if (!now) throw new Error("No dungeon is running.");
@@ -32,7 +40,6 @@ export function lookProbe(engine: AbstractEngine, current: () => { scene: Scene;
       lighting.setLook(change);
       return lighting.look;
     },
-    /** Mean GPU time per frame in milliseconds, where the timer extension exists, and the mean frame interval. */
     gpuTime(frames = 240, timeoutMs = 20000): Promise<FrameCost> {
       const { scene, lighting } = need();
       // The frame meter keeps the engine's GPU timer running for the life of the page; asking again is harmless.

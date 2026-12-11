@@ -5,7 +5,8 @@ import { characterDefaults, resolveCharacterChecked, type CharacterConfig, type 
 import { isRefused } from "../../../core/refusal.ts";
 import type { Control } from "./controls.ts";
 
-interface AttributeEditor extends Control {
+/** An editor of a character's attributes (`attributeEditor`). */
+export interface AttributeEditor extends Control {
   /** Validate and return a detached draft, or report its error before a page starts a new world. */
   read(): AttributeOverrides | null;
   /** Show another model or setup; explicit overrides belong to the supplied configuration. */

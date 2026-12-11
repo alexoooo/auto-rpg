@@ -104,7 +104,8 @@ function masonry(map: DungeonMap): Block[] {
   const sides = wallSurface(map).filter((q): q is { cell: Point; face: SideFace } => q.face !== "top");
   const has = new Set(sides.map(q => `${q.cell.x},${q.cell.z},${q.face}`));
   const blocks: Block[] = [];
-  const heights = [...Array.from({ length: MASONRY.courses + 1 }, (_, k) => k * (WALL_HEIGHT - MASONRY.coping) / MASONRY.courses), WALL_HEIGHT];
+  const courses = Array.from({ length: MASONRY.courses + 1 }, (_, k) => k * (WALL_HEIGHT - MASONRY.coping) / MASONRY.courses);
+  const heights = [...courses, WALL_HEIGHT];
   for (const face of SIDES) {
     const { along, low, high } = FACE[face];
     const key = (c: Point) => along === "z" ? c.x : c.z;
@@ -139,7 +140,9 @@ function masonry(map: DungeonMap): Block[] {
             const cell = along === "z" ? { x: first.x, z: Math.round(middle) } : { x: Math.round(middle), z: first.z };
             blocks.push({
               face, plane, from: start, to: end, y0: heights[k], y1: heights[k + 1], course: k, quoin: isQuoin, cell,
-              inset: isQuoin || coping ? 0 : MASONRY.relief * hash01(map.seed, 7, SIDES.indexOf(face), plane * 2, Math.round(start * 64), k),
+              inset: isQuoin || coping
+                ? 0
+                : MASONRY.relief * hash01(map.seed, 7, SIDES.indexOf(face), plane * 2, Math.round(start * 64), k),
               bevel: coping ? MASONRY.copingBevel : MASONRY.bevel,
               ends: [n === 0 && corner[0] ? arris : "bevel", n === lengths.length - 1 && corner[1] ? arris : "bevel"],
             });
@@ -204,8 +207,12 @@ function blockQuads(block: Block, metresPerRepeat: number, seed: number): Quad[]
     quad([[fa, y1 - b, inset], [fe, y1 - b, inset], [be, y1, inset + b], [ba, y1, inset + b]], up),
   ];
   if (foot) quads.push(quad([[ba, y0, inset + b], [be, y0, inset + b], [fe, y0 + b, inset], [fa, y0 + b, inset]], down));
-  if (ends[0] === "bevel") quads.push(quad([[ba, y0, inset + b], [fa, y0 + foot, inset], [fa, y1 - b, inset], [ba, y1, inset + b]], alongUnit(-1)));
-  if (ends[1] === "bevel") quads.push(quad([[fe, y0 + foot, inset], [be, y0, inset + b], [be, y1, inset + b], [fe, y1 - b, inset]], alongUnit(1)));
+  if (ends[0] === "bevel") {
+    quads.push(quad([[ba, y0, inset + b], [fa, y0 + foot, inset], [fa, y1 - b, inset], [ba, y1, inset + b]], alongUnit(-1)));
+  }
+  if (ends[1] === "bevel") {
+    quads.push(quad([[fe, y0 + foot, inset], [be, y0, inset + b], [be, y1, inset + b], [fe, y1 - b, inset]], alongUnit(1)));
+  }
   return quads;
 }
 

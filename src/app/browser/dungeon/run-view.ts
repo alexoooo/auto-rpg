@@ -15,8 +15,8 @@ import type { PlayerLead } from "../../../game/player-input.ts";
 import { cellKey, type DungeonMap, type Point } from "../../../game/dungeon/map.ts";
 import { actorName, HERO_ID, type RunStatus } from "../../../game/dungeon/run.ts";
 import type { DungeonSurfaces } from "./stone.ts";
-import { buildDungeonWorld } from "./world.ts";
-import { damageFlashes } from "../render/damage-flashes.ts";
+import { buildDungeonWorld, type DungeonWorld } from "./world.ts";
+import { damageFlashes, type DamageFlashes } from "../render/damage-flashes.ts";
 
 /**
  * A body of a run as its page draws it: who it is, its spec and mind as the worker built it, its
@@ -61,7 +61,7 @@ const unbuilt = (frame: Float64Array, offset: number): boolean => {
 export class RunView {
   readonly map: DungeonMap;
   /** The level drawn: its floor, walls and doors, with no colliders. */
-  readonly level: ReturnType<typeof buildDungeonWorld>;
+  readonly level: DungeonWorld;
   readonly actors: ViewActor[];
   readonly hero: ViewActor;
   /** The bodies one person orders: the hero first, then the companions. */
@@ -97,7 +97,7 @@ export class RunView {
   private readonly scene: Scene;
   private readonly built: (actor: ViewActor) => void;
   private readonly heard: (cue: SoundCue) => void;
-  private readonly flashes: ReturnType<typeof damageFlashes>;
+  private readonly flashes: DamageFlashes;
 
   /**
    * The run `link` steps, on `map` drawn with `visuals`, its bodies' specs from `specs` (`PreparedDungeonCharacters.specs`) and
@@ -123,7 +123,19 @@ export class RunView {
       const actor: ViewActor = {
         id: card.id, name: actorName(card.model), model: card.model, side: card.side,
         spec: options.specs.get(card.id)!, mind: options.mind(card), offset: link.offsets[k]!,
-        news: { id: card.id, built: false, alive: true, limp: false, held: false, vitality: 1, feet: { x: 0, z: 0 }, target: null, task: "", forced: false, route: null },
+        news: {
+          id: card.id,
+          built: false,
+          alive: true,
+          limp: false,
+          held: false,
+          vitality: 1,
+          feet: { x: 0, z: 0 },
+          target: null,
+          task: "",
+          forced: false,
+          route: null,
+        },
         puppet: null, centre: new Vector3(), meshes: [],
         get alive() { return this.news.alive; }, get vitality() { return this.news.vitality; },
         feet() { return this.puppet && !this.news.limp ? { x: this.centre.x, z: this.centre.z } : this.news.feet; },
@@ -172,7 +184,10 @@ export class RunView {
       actor.news = said;
       if (!said.built || actor.puppet) return;
       const puppet = actor.puppet = puppetBody(actor.spec, this.scene);
-      if ([...puppet.segments.keys()].join() !== this.link.roster[k]!.segments.join()) throw new Error(`the page draws ${actor.id} with other segments than its world built`);
+      const drawn = [...puppet.segments.keys()].join();
+      if (drawn !== this.link.roster[k]!.segments.join()) {
+        throw new Error(`the page draws ${actor.id} with other segments than its world built`);
+      }
       const newest = this.link.newest;
       posePuppet(puppet, actor.offset, { from: newest, to: newest, share: 1 });
       bodyBetween(actor.offset, { from: newest, to: newest, share: 1 }, actor.centre);
@@ -215,7 +230,10 @@ export class RunView {
    */
   select(ids: readonly string[] | null): void {
     this.send();
-    this.selected = new Set(ids === null ? this.party.map((member) => member.id) : ids.filter((id) => this.party.some((member) => member.id === id)));
+    const chosen = ids === null
+      ? this.party.map((member) => member.id)
+      : ids.filter((id) => this.party.some((member) => member.id === id));
+    this.selected = new Set(chosen);
     this.link.input({ kind: "select", ids });
   }
 

@@ -85,7 +85,8 @@ ${valueNoise("dungeon", [127.1, 311.7])}
   // After the albedo map is read and before any light: `surfaceAlbedo` is linear, and every light sees the change.
   CUSTOM_FRAGMENT_UPDATE_ALPHA: `
 #if defined(DUNGEON_FOG) && defined(DUNGEON_STONE)
-float dungeonVary = 0.65 * dungeonNoise(vPositionW.xz / ${f(STONE_LOOK.spans[0])}) + 0.35 * dungeonNoise(vPositionW.xz / ${f(STONE_LOOK.spans[1])} + 17.0);
+float dungeonVary = 0.65 * dungeonNoise(vPositionW.xz / ${f(STONE_LOOK.spans[0])})
+  + 0.35 * dungeonNoise(vPositionW.xz / ${f(STONE_LOOK.spans[1])} + 17.0);
 surfaceAlbedo *= mix(${f(STONE_LOOK.vary[0])}, ${f(STONE_LOOK.vary[1])}, dungeonVary);
 #ifdef DUNGEON_WALL
 surfaceAlbedo *= mix(${f(STONE_LOOK.foot)}, 1.0, smoothstep(0.0, ${f(STONE_LOOK.footRise)}, vPositionW.y));
@@ -108,22 +109,25 @@ vec2 dungeonAt = vPositionW.xz - ${FOG_SAMPLE.pull.toFixed(3)} * vNormalW.xz;
 #else
 vec2 dungeonAt = vPositionW.xz;
 #endif
-ivec2 dungeonCell = clamp(ivec2(floor(dungeonAt + 0.5)), ivec2(0), ivec2(int(fogBand.w) - 1));
+ivec2 dungeonLast = ivec2(int(fogBand.w) - 1);
+ivec2 dungeonCell = clamp(ivec2(floor(dungeonAt + 0.5)), ivec2(0), dungeonLast);
 if (texelFetch(fogMaskSampler, dungeonCell, 0).r < ${FOG_SAMPLE.drawnFrom.toFixed(3)}) discard;
 float dungeonFog = texture2D(fogMaskSampler, (dungeonAt + 0.5) / fogBand.w).r;
 // Interpolate known coverage separately from brightness: fade to black inside the
 // revealed boundary, never expose fragments on the other side of a wall/door.
 ivec2 dungeonBase = ivec2(floor(dungeonAt));
 vec2 dungeonFraction = fract(dungeonAt);
-float dungeonKnown00 = step(0.02, texelFetch(fogMaskSampler, clamp(dungeonBase, ivec2(0), ivec2(int(fogBand.w)-1)), 0).r);
-float dungeonKnown10 = step(0.02, texelFetch(fogMaskSampler, clamp(dungeonBase+ivec2(1,0), ivec2(0), ivec2(int(fogBand.w)-1)), 0).r);
-float dungeonKnown01 = step(0.02, texelFetch(fogMaskSampler, clamp(dungeonBase+ivec2(0,1), ivec2(0), ivec2(int(fogBand.w)-1)), 0).r);
-float dungeonKnown11 = step(0.02, texelFetch(fogMaskSampler, clamp(dungeonBase+ivec2(1,1), ivec2(0), ivec2(int(fogBand.w)-1)), 0).r);
-float dungeonCoverage = mix(mix(dungeonKnown00,dungeonKnown10,dungeonFraction.x),mix(dungeonKnown01,dungeonKnown11,dungeonFraction.x),dungeonFraction.y);
+float dungeonKnown00 = step(0.02, texelFetch(fogMaskSampler, clamp(dungeonBase, ivec2(0), dungeonLast), 0).r);
+float dungeonKnown10 = step(0.02, texelFetch(fogMaskSampler, clamp(dungeonBase+ivec2(1,0), ivec2(0), dungeonLast), 0).r);
+float dungeonKnown01 = step(0.02, texelFetch(fogMaskSampler, clamp(dungeonBase+ivec2(0,1), ivec2(0), dungeonLast), 0).r);
+float dungeonKnown11 = step(0.02, texelFetch(fogMaskSampler, clamp(dungeonBase+ivec2(1,1), ivec2(0), dungeonLast), 0).r);
+float dungeonCoverage = mix(mix(dungeonKnown00, dungeonKnown10, dungeonFraction.x),
+  mix(dungeonKnown01, dungeonKnown11, dungeonFraction.x), dungeonFraction.y);
 vec2 dungeonAhead = vPositionW.xz - fogHero;
 float dungeonAlong = dot(dungeonAhead, fogToward), dungeonAcross = dungeonAhead.x * fogToward.y - dungeonAhead.y * fogToward.x;
 float dungeonUp = (vPositionW.y - ${f(CUT_AWAY.centre)}) * fogBand.x - dungeonAlong * fogBand.y;
-float dungeonCut = ${f(CUT_AWAY.most)} * (1.0 - smoothstep(${f(CUT_AWAY.soft)}, 1.0, length(vec2(dungeonAcross / ${f(CUT_AWAY.across)}, dungeonUp / ${f(CUT_AWAY.up)}))))
+float dungeonOut = length(vec2(dungeonAcross / ${f(CUT_AWAY.across)}, dungeonUp / ${f(CUT_AWAY.up)}));
+float dungeonCut = ${f(CUT_AWAY.most)} * (1.0 - smoothstep(${f(CUT_AWAY.soft)}, 1.0, dungeonOut))
   * smoothstep(0.0, ${f(CUT_AWAY.ahead)}, dungeonAlong) * smoothstep(${f(CUT_AWAY.foot[0])}, ${f(CUT_AWAY.foot[1])}, vPositionW.y);
 if (dungeonBayer4(gl_FragCoord.xy) < dungeonCut) discard;
 #endif
@@ -187,8 +191,22 @@ class DungeonFogPlugin extends MaterialPluginBase {
   }
 }
 
+/** A level's fog mask, and the plugins that read it (`dungeonFog`). */
+export interface DungeonFog {
+  readonly texture: RawTexture;
+  readonly bytes: Uint8Array;
+  readonly plugins: DungeonFogPlugin[];
+  /** Has `material` read the mask, as the stone `stone` names where it is stone. */
+  attach(material: PBRMaterial, stone?: StoneRole): DungeonFogPlugin;
+  /** Writes the mask from the cells `visible` and `explored`, and takes the camera's `pitch` and bearing, `toward`. */
+  update(visible: ReadonlySet<number>, explored: ReadonlySet<number>, pitch: number, toward: Point): void;
+  /** Where the hero stands, which the cut-away is about. */
+  setHero(hero: Point): void;
+  dispose(): void;
+}
+
 /** One mask texture for a level, and the plugin on each material that reads it. */
-export function dungeonFog(scene: Scene, map: DungeonMap) {
+export function dungeonFog(scene: Scene, map: DungeonMap): DungeonFog {
   const bytes = new Uint8Array(map.size * map.size);
   // Bilinear, so fog edges are soft; no mipmaps, since a level is drawn at one scale; clamped at the rim.
   const texture = RawTexture.CreateRTexture(bytes, map.size, map.size, scene, false, false,
@@ -199,7 +217,7 @@ export function dungeonFog(scene: Scene, map: DungeonMap) {
     toward: cameraToward(CAMERA_AZIMUTH), texture };
   const plugins: DungeonFogPlugin[] = [];
   const sceneryMemory = new Set<number>();
-  let sceneryKey="";
+  let sceneryKey = "";
   return {
     texture, bytes, plugins,
     attach(material: PBRMaterial, stone: StoneRole = null): DungeonFogPlugin {
@@ -209,10 +227,12 @@ export function dungeonFog(scene: Scene, map: DungeonMap) {
     },
     update(visible: ReadonlySet<number>, explored: ReadonlySet<number>, pitch: number, toward: Point): void {
       if (isTactical(scene)) return;
-      const key=`${view.hero.x.toFixed(2)},${view.hero.z.toFixed(2)}:${explored.size}:${[...visible].join(',')}:${map.doors.map(d=>Number(d.open)).join('')}`;
-      if(key!==sceneryKey){
-        revealScenery(map,view.hero,visible,explored,sceneryMemory);
-        sceneryKey=key;
+      const hero = `${view.hero.x.toFixed(2)},${view.hero.z.toFixed(2)}`;
+      const doors = map.doors.map(d => Number(d.open)).join("");
+      const key = `${hero}:${explored.size}:${[...visible].join(",")}:${doors}`;
+      if (key !== sceneryKey) {
+        revealScenery(map, view.hero, visible, explored, sceneryMemory);
+        sceneryKey = key;
       }
       fogMask(map, visible, sceneryMemory, bytes);
       texture.update(bytes);

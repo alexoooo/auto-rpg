@@ -21,7 +21,7 @@ import { loadArtAssets } from "../render/art-assets.ts";
 import { browserTextures } from "../render/surface.ts";
 import { flatStone } from "./stone.ts";
 import { REFERENCE_TORCHES } from "../../../game/dungeon/reference.ts";
-import type { buildDungeonWorld } from "./world.ts";
+import type { DungeonWorld } from "./world.ts";
 
 import type { CryptRoomPlan } from "../../../game/dungeon/crypt-plan.ts";
 import { assembleCryptKit } from "../environment/crypt-kit.ts";
@@ -45,7 +45,17 @@ const DAMP_REACH = Object.freeze({ x: 3.8, z: 2.7 });
  * and `down`, its cone `cone` rad wide and falling off by `exponent`, reaching `range` m, its
  * shadow drawn from `near` to `far` m; the `colour` and `intensity` of a torch that names none.
  */
-const TORCH_SHADOW = Object.freeze({ lift: .4, down: -.85, cone: Math.PI * .68, exponent: 1.5, range: 12, near: .1, far: 18, colour: "#ffb665", intensity: 85 });
+const TORCH_SHADOW = Object.freeze({
+  lift: .4,
+  down: -.85,
+  cone: Math.PI * .68,
+  exponent: 1.5,
+  range: 12,
+  near: .1,
+  far: 18,
+  colour: "#ffb665",
+  intensity: 85,
+});
 /** How the near walls are cut away, set by eye. */
 const CUTAWAY = Object.freeze({
   /** A wall is cut above this height, m: what is left is a low sill. */
@@ -58,7 +68,9 @@ const CUTAWAY = Object.freeze({
   through: 0.55,
 });
 /** The pieces of the kit that stand in a wall, which the cut takes. */
-const WALL_PIECES: readonly string[] = ["wall","wall-pier","wall-panel","wall-repair","corner-left","corner-right","niche","roots","portal"];
+const WALL_PIECES: readonly string[] = [
+  "wall", "wall-pier", "wall-panel", "wall-repair", "corner-left", "corner-right", "niche", "roots", "portal",
+];
 
 /** Wetness belongs to the paving itself, so it cannot float, sort or z-fight. */
 class CryptDamp extends MaterialPluginBase {
@@ -78,7 +90,11 @@ class CryptDamp extends MaterialPluginBase {
         float cryptDamp(vec2 p) {
           float edge = (cryptWetNoise(p*.85)-.5)*.75+(cryptWetNoise(p*4.0)-.5)*.22;
           float wetDistance = 10000.0;
-          ${centres.map(p=>`wetDistance = min(wetDistance,length((p-vec2(${p.x.toFixed(4)},${p.z.toFixed(4)}))/vec2(${DAMP_REACH.x},${DAMP_REACH.z})));`).join("\n")}
+          ${centres.map(p => {
+            const centre = `vec2(${p.x.toFixed(4)},${p.z.toFixed(4)})`;
+            const reach = `vec2(${DAMP_REACH.x},${DAMP_REACH.z})`;
+            return `wetDistance = min(wetDistance,length((p-${centre})/${reach}));`;
+          }).join("\n")}
           return 1.0-smoothstep(0.30,1.05,wetDistance+edge);
         }`,
       // Water fills the finest pores. Preserve the chipped mesh normal while smoothing the normal map under the film.
@@ -234,10 +250,25 @@ export function cryptLook(plan: CryptRoomPlan): ChamberLook {
 /** The torches whose lights cast shadows: the ones nearest what the camera looks at, so the budget holds as a level grows. */
 const SHADOWING_TORCHES = 2;
 
+/** What the reference look dresses: the level drawn, at a quality, seen from `azimuth`, in `look`. */
+interface ReferenceSetting {
+  readonly level: DungeonWorld;
+  readonly quality: ReferenceQuality;
+  readonly azimuth: number;
+  readonly look: ChamberLook;
+}
+
+/** The reference look on a level (`dressReference`). */
+export interface ReferenceDressing {
+  /** Turns the cut-away and the torch fittings shown to a camera at `next`. */
+  setAzimuth(next: number): void;
+  /** Shows or hides the torch fittings. */
+  setEnabled(enabled: boolean): void;
+  dispose(): void;
+}
+
 /** Visual-only owner: all solid props have already been built by the level (`buildDungeonWorld`). */
-export async function dressReference(scene: Scene, { level, quality, azimuth, look }: {
-  readonly level: ReturnType<typeof buildDungeonWorld>; readonly quality: ReferenceQuality; readonly azimuth: number; readonly look: ChamberLook;
-}) {
+export async function dressReference(scene: Scene, { level, quality, azimuth, look }: ReferenceSetting): Promise<ReferenceDressing> {
   const art = await loadArtAssets();
   const container=await sceneModel(art.model(look.model),scene);
   container.addAllToScene();
@@ -251,7 +282,7 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
     root.rotationQuaternion=Quaternion.Identity();
     root.scaling.setAll(1);
   }
-  const sets = await Promise.all(look.families.map(family => Promise.all(["albedo", "normal", "orm"].map(channel => new Promise<Texture>((resolve, reject) => {
+  const loaded = (family: string, channel: string) => new Promise<Texture>((resolve, reject) => {
     const texture = new Texture(art.texture(look.map(family, channel)), scene, false, false,
       Texture.TRILINEAR_SAMPLINGMODE, () => resolve(texture), message => {
         texture.dispose();
@@ -259,7 +290,9 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
       });
     texture.gammaSpace = channel === "albedo";
     texture.anisotropicFilteringLevel = 4;
-  })))));
+  });
+  const channels = ["albedo", "normal", "orm"];
+  const sets = await Promise.all(look.families.map(family => Promise.all(channels.map(channel => loaded(family, channel)))));
   const maps = sets.flat();
   if (scene.isDisposed) throw new DOMException("The screen was closed", "AbortError");
   const owns = (family: string) => look.families.includes(family);
@@ -340,7 +373,9 @@ export async function dressReference(scene: Scene, { level, quality, azimuth, lo
   }));
   const view = { bearing: azimuth, enabled: true };
   const showFittings = () => {
-    for (const { torch, meshes } of fittings) for (const mesh of meshes) mesh.setEnabled(view.enabled && !look.frontTorch(torch, view.bearing));
+    for (const { torch, meshes } of fittings) {
+      for (const mesh of meshes) mesh.setEnabled(view.enabled && !look.frontTorch(torch, view.bearing));
+    }
   };
   const setAzimuth = (next: number) => {
     if (next === view.bearing) return;

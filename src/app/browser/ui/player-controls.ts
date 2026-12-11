@@ -7,6 +7,14 @@ import type { PlayerLead } from "../../../game/player-input.ts";
  */
 const TOUCH_BEAT_MS = 120;
 
+/** A person's pointer and keys over a canvas (`playerControls`). */
+export interface PlayerControls {
+  /** Lets go of every key and pointer held. */
+  reset(): void;
+  /** Sample after positioning the camera so a held pointer keeps pointing at the floor under it. */
+  sample(toward: GroundPoint): PlayerLead;
+}
+
 /**
  * Clicks and held pointers give the same order; keys steer relative to the camera. A lone finger
  * orders as the left button does: a tap when it lifts, a hold after a beat (`TOUCH_BEAT_MS`). Two
@@ -18,7 +26,7 @@ export function playerControls<T>(canvas: HTMLCanvasElement, options: {
   readonly select?: (point: { clientX: number; clientY: number }, extend: boolean) => boolean;
   readonly pick: (point: { clientX: number; clientY: number }) => T | null;
   readonly order: (point: T) => void;
-}) {
+}): PlayerControls {
   const { signal } = options;
   const state = { keys: new Set<string>(), pointer: null as { clientX: number; clientY: number } | null,
     pressed: null as number | null, sent: "", from: 0 };
@@ -95,7 +103,6 @@ export function playerControls<T>(canvas: HTMLCanvasElement, options: {
   signal.addEventListener("abort", reset, { once: true });
   return {
     reset,
-    /** Sample after positioning the camera so a held pointer keeps pointing at the floor under it. */
     sample(toward: GroundPoint): PlayerLead {
       if (!options.enabled()) {
         reset();

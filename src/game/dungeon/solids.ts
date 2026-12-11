@@ -8,7 +8,7 @@ import type { Door, DungeonMap, Point } from "./map.ts";
 export const DOOR_OPEN_DISTANCE = 2.5;
 
 /** A fixed box the level puts in the physics world: its name, which part of the level it is, and its centre and full size, world, m. */
-interface DungeonSolid {
+export interface DungeonSolid {
   readonly name: string;
   readonly kind: "box";
   readonly part: "slab" | "obstacle" | "wall" | "door";

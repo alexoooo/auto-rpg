@@ -119,8 +119,19 @@ function damageNumber(scene: Scene): DamageNumber {
   };
 }
 
+/** The flashes of blows (`damageFlashes`). */
+export interface DamageFlashes {
+  /** Queues `cues`, each shown from its time. */
+  add(cues: readonly DamageCue[]): void;
+  /** Shows the flashes as they are at `time`, s. */
+  update(time: number): void;
+  /** Takes every flash away. */
+  clear(): void;
+  dispose(): void;
+}
+
 /** Contact flashes shared by every body and weapon, animated only by the displayed frame clock. */
-export function damageFlashes(scene: Scene) {
+export function damageFlashes(scene: Scene): DamageFlashes {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 128;
   const context = canvas.getContext("2d")!;

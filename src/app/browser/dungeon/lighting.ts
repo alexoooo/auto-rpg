@@ -50,7 +50,11 @@ const lightRange = (intensity: number): number => Math.sqrt(intensity / DUNGEON_
 
 /** The indices of the `count` of `lights` nearest `at` on the ground. */
 export const nearestLights = (lights: readonly { readonly position: Vector3 }[], at: Point, count: number): number[] =>
-  lights.map((light, i) => ({ i, d: Math.hypot(light.position.x - at.x, light.position.z - at.z) })).sort((a, b) => a.d - b.d).slice(0, count).map(o => o.i);
+  lights
+    .map((light, i) => ({ i, d: Math.hypot(light.position.x - at.x, light.position.z - at.z) }))
+    .sort((a, b) => a.d - b.d)
+    .slice(0, count)
+    .map(o => o.i);
 
 export interface LookSwitches {
   torches: boolean;
@@ -105,10 +109,16 @@ export interface DungeonLighting {
   dispose(): void;
 }
 
+/** What a level is lit from (`lightDungeon`). */
+interface LitLevel {
+  readonly map: DungeonMap;
+  readonly torches: readonly TorchPlacement[];
+  readonly azimuth: number;
+  readonly profile: Readonly<DungeonLightProfile>;
+}
+
 /** **A level lit** in `profile`, seen from a camera at `azimuth`. */
-export function lightDungeon(scene: Scene, camera: FreeCamera, { map, torches, azimuth, profile }: {
-  readonly map: DungeonMap; readonly torches: readonly TorchPlacement[]; readonly azimuth: number; readonly profile: Readonly<DungeonLightProfile>;
-}): DungeonLighting {
+export function lightDungeon(scene: Scene, camera: FreeCamera, { map, torches, azimuth, profile }: LitLevel): DungeonLighting {
   let presentationEnabled = true;
   const look: LookSwitches = { torches: true, ssao: true, post: true };
   scene.clearColor = new Color4(...DUNGEON_LOOK.clearColor, 1);
@@ -154,7 +164,11 @@ export function lightDungeon(scene: Scene, camera: FreeCamera, { map, torches, a
   let pitch = Math.PI / 6;
   // SSAO fades out from 0.75 of `maxZ`, so the farthest thing on screen -- the ground at the top edge, `zoom / tan`
   // beyond the target and `1 / sin` below it -- has to sit short of that.
-  const setMaxZ = () => { if (ao) ao.maxZ = (Vector3.Distance(camera.position, camera.getTarget()) + 1 / Math.sin(pitch) + zoom / Math.tan(pitch)) / 0.75 + 1; };
+  const setMaxZ = () => {
+    if (!ao) return;
+    const farthest = Vector3.Distance(camera.position, camera.getTarget()) + 1 / Math.sin(pitch) + zoom / Math.tan(pitch);
+    ao.maxZ = farthest / 0.75 + 1;
+  };
   // Always rebuilt whole and in this order: a pipeline detached and re-attached appends its passes to the end of
   // the camera's list, and a frame-cost reading taken after that does not compare with one taken before.
   const buildPost = () => {
@@ -223,7 +237,10 @@ export function lightDungeon(scene: Scene, camera: FreeCamera, { map, torches, a
     burn(seconds) {
       if (isTactical(scene)) return;
       const time = flameLook.burn(seconds);
-      lights.forEach((light, i) => light.intensity = (torches[i].intensity ?? DUNGEON_LOOK.torch.intensity) + Math.sin(time * 8 + i * 1.7) * DUNGEON_LOOK.torch.flicker);
+      lights.forEach((light, i) => {
+        const steady = torches[i].intensity ?? DUNGEON_LOOK.torch.intensity;
+        light.intensity = steady + Math.sin(time * 8 + i * 1.7) * DUNGEON_LOOK.torch.flicker;
+      });
     },
     dispose() {
       flameLook.dispose();

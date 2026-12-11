@@ -19,8 +19,15 @@ export interface DrawnRoute {
 const withoutRepeats = (points: readonly GroundPoint[]): GroundPoint[] =>
   points.filter((point, i) => i === 0 || point.x !== points[i - 1]!.x || point.z !== points[i - 1]!.z);
 
+/** The routes drawn on the floor (`movementRoutes`). */
+export interface MovementRoutes {
+  /** Draws `routes`, and no other. */
+  update(routes: readonly DrawnRoute[]): void;
+  dispose(): void;
+}
+
 /** Flat chalk strokes share floor-anchored grain as their paths change. */
-export function movementRoutes(scene: Scene) {
+export function movementRoutes(scene: Scene): MovementRoutes {
   const state = { strokes: [] as { mesh: Mesh; path: GroundPoint[] }[] };
   // Clear the floor's inlays; feather a nine-centimetre stroke into the stone.
   const height = .03;

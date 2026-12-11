@@ -8,13 +8,15 @@ import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { cellKey, isFloor, type DungeonMap, type Point } from "../../../game/dungeon/map.ts";
 import { WALL_HEIGHT, wallSurface, type WallFace } from "../../../game/dungeon/fog.ts";
-import { dungeonFog } from "./fog-plugin.ts";
+import { dungeonFog, type DungeonFog } from "./fog-plugin.ts";
 import { flatStone, type DungeonSurfaces } from "./stone.ts";
 import { masonryQuads, type Quad } from "./masonry.ts";
-import { DRESSING, FLOOR_TOP, HUNG_TOP, decalCorners, decalHeight, hungCentre, muralHeight, type Dressing, type TorchPlacement } from "../../../game/dungeon/dressing.ts";
+import {
+  DRESSING, FLOOR_TOP, HUNG_TOP, decalCorners, decalHeight, hungCentre, muralHeight, type Dressing, type TorchPlacement,
+} from "../../../game/dungeon/dressing.ts";
 import { ATLAS, atlasRect, decalAtlas, muralRect } from "../../../game/dungeon/decals.ts";
 import { atan2 } from "../../../core/math/real.ts";
-import { dungeonSolids } from "../../../game/dungeon/solids.ts";
+import { dungeonSolids, type DungeonSolid } from "../../../game/dungeon/solids.ts";
 
 /** Visible surfaces are merged into one mesh per square of this many cells a side, so that a level is a few dozen
  * draws rather than one per wall run and a batch of two thousand tile instances. A numeric setting: it changes the
@@ -28,11 +30,26 @@ const TILE = Object.freeze({ flatHalf: 0.49, half: 0.5, y: FLOOR_TOP });
 function faceCorners(x: number, z: number, face: WallFace): Omit<Quad, "cell"> {
   const h = WALL_HEIGHT;
   switch (face) {
-    case "top": return { corners: [[x - 0.5, h, z - 0.5], [x - 0.5, h, z + 0.5], [x + 0.5, h, z + 0.5], [x + 0.5, h, z - 0.5]], normal: [0, 1, 0] };
-    case "x+": return { corners: [[x + 0.5, 0, z - 0.5], [x + 0.5, h, z - 0.5], [x + 0.5, h, z + 0.5], [x + 0.5, 0, z + 0.5]], normal: [1, 0, 0] };
-    case "x-": return { corners: [[x - 0.5, 0, z - 0.5], [x - 0.5, h, z - 0.5], [x - 0.5, h, z + 0.5], [x - 0.5, 0, z + 0.5]], normal: [-1, 0, 0] };
-    case "z+": return { corners: [[x - 0.5, 0, z + 0.5], [x - 0.5, h, z + 0.5], [x + 0.5, h, z + 0.5], [x + 0.5, 0, z + 0.5]], normal: [0, 0, 1] };
-    case "z-": return { corners: [[x - 0.5, 0, z - 0.5], [x - 0.5, h, z - 0.5], [x + 0.5, h, z - 0.5], [x + 0.5, 0, z - 0.5]], normal: [0, 0, -1] };
+    case "top": return {
+      corners: [[x - 0.5, h, z - 0.5], [x - 0.5, h, z + 0.5], [x + 0.5, h, z + 0.5], [x + 0.5, h, z - 0.5]],
+      normal: [0, 1, 0],
+    };
+    case "x+": return {
+      corners: [[x + 0.5, 0, z - 0.5], [x + 0.5, h, z - 0.5], [x + 0.5, h, z + 0.5], [x + 0.5, 0, z + 0.5]],
+      normal: [1, 0, 0],
+    };
+    case "x-": return {
+      corners: [[x - 0.5, 0, z - 0.5], [x - 0.5, h, z - 0.5], [x - 0.5, h, z + 0.5], [x - 0.5, 0, z + 0.5]],
+      normal: [-1, 0, 0],
+    };
+    case "z+": return {
+      corners: [[x - 0.5, 0, z + 0.5], [x - 0.5, h, z + 0.5], [x + 0.5, h, z + 0.5], [x + 0.5, 0, z + 0.5]],
+      normal: [0, 0, 1],
+    };
+    case "z-": return {
+      corners: [[x - 0.5, 0, z - 0.5], [x - 0.5, h, z - 0.5], [x + 0.5, h, z - 0.5], [x + 0.5, 0, z - 0.5]],
+      normal: [0, 0, -1],
+    };
     default: {
       const never: never = face;
       throw new Error(`No corners for wall face ${String(never)}`);
@@ -132,11 +149,44 @@ function fitting(name: string, pieces: Mesh[], x: number, z: number, turn: numbe
   return mesh;
 }
 
+/** **The level drawn** (`buildDungeonWorld`). */
+export interface DungeonWorld {
+  readonly fog: DungeonFog;
+  readonly surfaces: Mesh[];
+  readonly markers: Mesh[];
+  /** Every fixed box the level would put in a physics world (`dungeonSolids`). */
+  readonly solids: readonly DungeonSolid[];
+  /** Materials may be dressed; visibility follows the doors as they open (`opened`). */
+  readonly doorVisuals: { wood: Mesh; iron: Mesh }[];
+  /** Opens the doors of these ids, as the run in the worker says it opened them: their leaves hidden. */
+  opened(ids: readonly number[]): void;
+  /**
+   * An iron sconce under each torch's flame, hidden until the floor it faces is explored, as its flame is. The fog
+   * reads a fitting's top and underside from that floor cell and its front from the wall, which shows as soon as a
+   * diagonal neighbour is explored: without the gate, the front of a sconce would be drawn without its top.
+   */
+  sconces(torches: readonly TorchPlacement[]): Mesh[];
+  /**
+   * The level's clutter (`dressingPlacements`), in one atlas painted in code (`decals.ts`), alpha-tested and fogged,
+   * and owning no body. Markings, roots and murals are merged a chunk at a time, each set apart; puddles in a glossy
+   * material, to catch the torchlight. A mural shows only its tile's part of its own aspect (`muralRect`), with the
+   * tile's left edge on the left as the camera looks at the face. A web is a mesh of its own, hidden until the floor
+   * it hangs over is explored, as a sconce is: it faces into the room on a diagonal, so the fog reads half of it from
+   * the rock and half from the floor.
+   */
+  dress(dressing: readonly Dressing[]): Mesh[];
+  /** Writes the fog mask from what the hero sees and has seen. A closed door is drawn wherever the mask shows it. */
+  present(visible: ReadonlySet<number>, explored: ReadonlySet<number>, hero: Point, pitch: number, toward: Point): void;
+  /** Where the walls in front of the hero open. The page calls it every frame; `present` runs every 100 ms. */
+  setHero(hero: Point): void;
+  dispose(): void;
+}
+
 /**
  * **The level drawn**: its solids (`dungeonSolids`, with no physics) and its look, the page's chosen stone
  * (`dungeonStone` in `stone.ts`); a door's leaf hides as it opens.
  */
-export function buildDungeonWorld(scene: Scene, map: DungeonMap, look: DungeonSurfaces) {
+export function buildDungeonWorld(scene: Scene, map: DungeonMap, look: DungeonSurfaces): DungeonWorld {
   const wood = flatStone(scene, "ironbound doors", "#806044", 0.8);
   const level = dungeonSolids(map, undefined, (door) => { for (const mesh of doors[door.id]!.leaf) mesh.isVisible = false; });
   const iron = flatStone(scene, "door and sconce iron", "#3b3734", 0.5);
@@ -161,7 +211,10 @@ export function buildDungeonWorld(scene: Scene, map: DungeonMap, look: DungeonSu
       ring.position.set(L.ring.x, L.ring.y, side * (L.bandDepth / 2 + L.ring.thickness / 2));
       return ring;
     });
-    const leaf = [fitting(`door.${d.id}.leaf`, planks, d.point.x, d.point.z, turn), fitting(`door.${d.id}.iron`, [...bands, ...rings], d.point.x, d.point.z, turn)];
+    const leaf = [
+      fitting(`door.${d.id}.leaf`, planks, d.point.x, d.point.z, turn),
+      fitting(`door.${d.id}.iron`, [...bands, ...rings], d.point.x, d.point.z, turn),
+    ];
     leaf[0].material = wood;
     leaf[1].material = iron;
     for (const mesh of leaf) mesh.isVisible = !d.open;
@@ -178,13 +231,22 @@ export function buildDungeonWorld(scene: Scene, map: DungeonMap, look: DungeonSu
   const tiles: Quad[] = [];
   const h = look.floor.textured ? TILE.half : TILE.flatHalf;
   const { y } = TILE;
-  for (let z = 0; z < map.size; z++) for (let x = 0; x < map.size; x++) if (isFloor(map, x, z))
-    tiles.push({ cell: { x, z }, normal: [0, 1, 0], corners: [[x - h, y, z - h], [x - h, y, z + h], [x + h, y, z + h], [x + h, y, z - h]] });
+  for (let z = 0; z < map.size; z++) {
+    for (let x = 0; x < map.size; x++) {
+      if (!isFloor(map, x, z)) continue;
+      tiles.push({
+        cell: { x, z },
+        normal: [0, 1, 0],
+        corners: [[x - h, y, z - h], [x - h, y, z + h], [x + h, y, z + h], [x + h, y, z - h]],
+      });
+    }
+  }
   for (const mesh of mergedQuads(scene, "floor.visual", tiles, look.floor.metresPerRepeat)) {
     mesh.material = look.floor.material;
     surfaces.push(mesh);
   }
-  const walls = look.masonry === false ? wallSurface(map).map(({ cell, face }) => ({ cell, ...faceCorners(cell.x, cell.z, face) }))
+  const walls = look.masonry === false
+    ? wallSurface(map).map(({ cell, face }) => ({ cell, ...faceCorners(cell.x, cell.z, face) }))
     : masonryQuads(map, look.wall.metresPerRepeat);
   for (const mesh of mergedQuads(scene, "wall.visual", walls, look.wall.metresPerRepeat)) {
     mesh.material = look.wall.material;
@@ -201,15 +263,9 @@ export function buildDungeonWorld(scene: Scene, map: DungeonMap, look: DungeonSu
   exit.material = exitMaterial;
   return {
     fog, surfaces, markers: [exit],
-    /** Every fixed box the level would put in a physics world (`dungeonSolids`). */
     solids: level.solids,
-    /** Materials may be dressed; visibility follows the doors as they open (`opened`). */
     doorVisuals: doors.flatMap(door => door.leaf.length ? [{ wood: door.leaf[0]!, iron: door.leaf[1]! }] : []),
-    /** Opens the doors of these ids, as the run in the worker says it opened them: their leaves hidden. */
     opened(ids: readonly number[]) { level.opened(ids); },
-    /** An iron sconce under each torch's flame, hidden until the floor it faces is explored, as its flame is. The fog
-     * reads a fitting's top and underside from that floor cell and its front from the wall, which shows as soon as a
-     * diagonal neighbour is explored: without the gate, the front of a sconce would be drawn without its top. */
     sconces(torches: readonly TorchPlacement[]): Mesh[] {
       const S = SCONCE;
       return torches.map((torch, i) => {
@@ -218,12 +274,21 @@ export function buildDungeonWorld(scene: Scene, map: DungeonMap, look: DungeonSu
         plate.position.set(0, S.plateY, d / 2);
         const arm = MeshBuilder.CreateBox("arm", { width: S.arm.side, height: S.arm.side, depth: S.proud - d }, scene);
         arm.position.set(0, S.cupY - S.arm.below, d + (S.proud - d) / 2);
-        const cup = MeshBuilder.CreateCylinder("cup", { diameterTop: S.cup.top, diameterBottom: S.cup.bottom, height: S.cup.height, tessellation: 12 }, scene);
+        const cup = MeshBuilder.CreateCylinder("cup", {
+          diameterTop: S.cup.top,
+          diameterBottom: S.cup.bottom,
+          height: S.cup.height,
+          tessellation: 12,
+        }, scene);
         cup.scaling.z = S.flat;
         cup.position.set(0, S.cupY - S.cup.below, 0);
         const cage: Mesh[] = [];
         for (const y of [S.cupY - S.rim.apart, S.cupY + S.rim.apart]) {
-          const ring = MeshBuilder.CreateTorus("basket.rim", { diameter: S.rim.diameter, thickness: S.rim.thickness, tessellation: 12 }, scene);
+          const ring = MeshBuilder.CreateTorus("basket.rim", {
+            diameter: S.rim.diameter,
+            thickness: S.rim.thickness,
+            tessellation: 12,
+          }, scene);
           ring.scaling.z = S.flat;
           ring.position.set(0, y, 0);
           cage.push(ring);
@@ -252,14 +317,6 @@ export function buildDungeonWorld(scene: Scene, map: DungeonMap, look: DungeonSu
         return mesh;
       });
     },
-    /**
-     * The level's clutter (`dressingPlacements`), in one atlas painted in code (`decals.ts`), alpha-tested and fogged,
-     * and owning no body. Markings, roots and murals are merged a chunk at a time, each set apart; puddles in a glossy
-     * material, to catch the torchlight. A mural shows only its tile's part of its own aspect (`muralRect`), with the
-     * tile's left edge on the left as the camera looks at the face. A web is a mesh of its own, hidden until the floor
-     * it hangs over is explored, as a sconce is: it faces into the room on a diagonal, so the fog reads half of it from
-     * the rock and half from the floor.
-     */
     dress(dressing: readonly Dressing[]): Mesh[] {
       if (!dressing.length) return [];
       const atlas = RawTexture.CreateRGBATexture(decalAtlas(), ATLAS.tile * ATLAS.columns, ATLAS.tile * ATLAS.rows, scene,
@@ -297,8 +354,12 @@ export function buildDungeonWorld(scene: Scene, map: DungeonMap, look: DungeonSu
           const along = { x: Math.abs(d.facing.z), z: Math.abs(d.facing.x) };
           const at = (s: number, y: number): [number, number, number] =>
             [c.x + d.facing.x * proud + along.x * s * d.width / 2, y, c.z + d.facing.z * proud + along.z * s * d.width / 2];
-          hung.push({ cell: d.cell, normal: [d.facing.x, 0, d.facing.z], corners: [at(-1, top), at(1, top), at(1, top - d.drop), at(-1, top - d.drop)],
-            uvs: [[u0, v0], [u1, v0], [u1, v1], [u0, v1]] });
+          hung.push({
+            cell: d.cell,
+            normal: [d.facing.x, 0, d.facing.z],
+            corners: [at(-1, top), at(1, top), at(1, top - d.drop), at(-1, top - d.drop)],
+            uvs: [[u0, v0], [u1, v0], [u1, v1], [u0, v1]],
+          });
         } else if (d.kind === "mural") {
           // Screen right, looking at the face from in front of it, is (-facing.z, facing.x).
           const [u0, v0, u1, v1] = muralRect(d.piece);
@@ -339,14 +400,12 @@ export function buildDungeonWorld(scene: Scene, map: DungeonMap, look: DungeonSu
       }
       return meshes;
     },
-    /** Writes the fog mask from what the hero sees and has seen. A closed door is drawn wherever the mask shows it. */
     present(visible: ReadonlySet<number>, explored: ReadonlySet<number>, hero: Point, pitch: number, toward: Point) {
       fog.setHero(hero);
       fog.update(visible, explored, pitch, toward);
       exit.isVisible = explored.has(cellKey(map, map.exit));
       for (const { mesh, floor } of fittings) mesh.isVisible = explored.has(floor);
     },
-    /** Where the walls in front of the hero open. The page calls it every frame; `present` runs every 100 ms. */
     setHero(hero: Point) { fog.setHero(hero); },
     dispose() {
       level.dispose();

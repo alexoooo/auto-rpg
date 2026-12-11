@@ -7,8 +7,17 @@ import { convexHull } from "../../../core/bodies/spec/hull.ts";
 import type { SolidSense } from "../../../core/bodies/object-senses.ts";
 import type { Scene } from "@babylonjs/core/scene.js";
 
+/** Untextured physical geometry in one mesh (`solidGeometry`). */
+export interface SolidGeometry {
+  readonly mesh: Mesh;
+  setEnabled(on: boolean): void;
+  /** Shows each solid `predicate` takes and hides the rest. */
+  show(predicate: (solid: SolidSense, index: number) => boolean): void;
+  dispose(): void;
+}
+
 /** Untextured physical geometry, batched into one draw; visibility changes rewrite only indices. */
-export function solidGeometry(scene: Scene, solids: readonly SolidSense[]) {
+export function solidGeometry(scene: Scene, solids: readonly SolidSense[]): SolidGeometry {
   const positions: number[] = [];
   const normals: number[] = [];
   const indices: number[] = [];
