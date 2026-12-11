@@ -93,7 +93,7 @@ function armedAnew(spec: BodySpec, hand: Side, carried: Carried): BodySpec {
   return item ? armed(bare, hand, item) : bare;
 }
 
-/** Build both rigid holdings from the same named loadout used by recipes and selectors. */
+/** **`spec` holding `loadout`**: both rigid holdings built from the one named loadout. */
 export function withLoadout(spec: BodySpec, loadout: Loadout): BodySpec {
   const faults = loadoutFaults(loadout);
   if (faults.length) throw new Error(faults.join("; "));

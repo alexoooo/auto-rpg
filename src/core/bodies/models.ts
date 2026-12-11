@@ -35,7 +35,7 @@ export interface CharacterConfig {
   readonly skills?: SkillChoices;
 }
 
-/** A resolved recipe and its sourced anatomy, shared by previews, fights and saved setups. */
+/** **A resolved character**: its recipe and its sourced anatomy. */
 export interface ResolvedCharacter {
   readonly config: {
     readonly model: BodyModel;
