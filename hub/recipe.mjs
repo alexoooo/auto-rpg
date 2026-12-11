@@ -188,10 +188,11 @@ export function stagesOf(s, step, code, { doing = null, queued = () => false, wi
     // One played against a panel since drawn again is as not run, whatever it found.
     const ran = last((f) => f.type === "ran" && f.run === one.run && played(s, f)), kind = `run ${one.run}`;
     // A run that read nothing (`failed`, or rated over no bout: one recorded before a finish no fighter played was called failed) said nothing of the skill: it is run again once what stopped it is mended, not answered with a change.
+    // It waits on what a run not yet run waits on: strides' trial that crashed two days before was "run it again" while its fights read worse, and the run was refused for them.
     const nothing = !!ran && (!!ran.failed || (!!ran.rated && !(ran.rated.pooled?.bouts > 0)));
     const state = doing === kind ? "now" : queued(kind) ? "queued" : one.rates && ran?.rated && !ran.rated.met && !nothing ? "failed"
       : ranOf(s, one.run, one.final ? code : null) ? "done" : ranOf(s, one.run) ? "again"
-      : ran ? "failed" : ready ? "next" : "ahead";
+      : ran && (ready || !nothing) ? "failed" : ready ? "next" : "ahead";
     return { ...stage(one.run, phase, state, ran, ran?.failed ?? ran?.stopped ?? ran?.said), ...(nothing ? { broke: true } : {}) };
   };
   const stages = [

@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import "./harness/preload-data.mjs"; // the frontier names its fighters from the game's data, as the hub's server loads it
 import { FIGHT_BOUTS, fightReader } from "../hub/fights.mjs";
-import { nextOf, notWinning, RUNS, STALL } from "../hub/recipe.mjs";
+import { nextOf, notWinning, RUNS, stagesOf, STALL } from "../hub/recipe.mjs";
 import { scheduler } from "../hub/schedule.mjs";
 import { skillWorkflow } from "../hub/skill.mjs";
 import { addedRuns, firstRunsOf, landedOf, landedText, runsOf, runsText } from "../research/skills/fight-runs.mjs";
@@ -519,7 +519,11 @@ test("a skill is trialled and installed only once its fights show it helps", () 
   // The head punch's fingerprint, a run that prices it, was run with its trial not run yet (2026-12-07): its next said "run its trial", the agent's turn, a wait on it was answered at once, and another run could be posted over it.
   const stage = (name, phase, state) => ({ name, phase, state }), winning = { read: 240, gap: 0.0262, se: 0.0081 };
   assert.deepEqual(["now", "queued", "ahead"].map((state) => nextOf("t", "change", [stage("trial", "trial", "next"), stage("tune", "tune", "next"), stage("fingerprint", "install", state)], { holder: { by: "hub" }, fights: winning })).map((next) => [next.who, /its (\w+)/.exec(next.say)[1]]),
-    [["hub", "fingerprint"], ["hub", "fingerprint"], ["you", "trial"]], "a run running or asked for is the hub's turn, whichever run is the first not done");
+    [["hub", "fingerprint"], ["hub", "fingerprint"], ["you", "trial"]], "a run running or asked for is the hub's turn, whichever run is the first not done");  // Strides' trial crashed (exit 1) two days before its fights read worse: its next said run it again, and the run was refused for those fights.
+  const losing = { read: 960, gap: -0.0106, se: 0.0025 }, crashed = { type: "ran", run: "trial", at: "t", failed: "exit 1" };
+  const trialOf = (winning) => stagesOf({ task: { variation: "v" }, facts: [{ type: "verdict", at: "t" }, crashed] }, "change", "c", { winning }).find((one) => one.name === "trial").state;
+  assert.deepEqual([trialOf(true), trialOf(false)], ["failed", "ahead"], "a trial that read nothing is run again only where a trial not yet run could be");
+  assert.match(nextOf("t", "change", [stage("trial", "trial", "ahead")], { holder: { by: "w" }, fights: losing, trade: 0.05 }).say, /it fights worse/, "and its next is the change its fights ask for");
 });
 
 // The head punch's first task rated the fighters its finishes gave the punch to, ten of them, four the highest-rated (the record, 2026-12-05): the task opened after it was to be judged against fighters throwing the punch it was to develop.
