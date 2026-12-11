@@ -75,8 +75,8 @@
   },
   {
    "name": "counter-swing",
-   "says": "how its hands swing against the opposite feet, 1 opposite them",
-   "value": 0.333,
+   "says": "how its hands swing about their shoulders against the opposite feet, 1 opposite them",
+   "value": 0.266,
    "within": [
     0.2,
     1
@@ -146,7 +146,7 @@
      "landing lead": 0.319,
      "step time": 0.39,
      "stance knee": 32.243,
-     "counter-swing": 0.648
+     "counter-swing": 0.693
     },
     "97e15237": {
      "flight": 0,
@@ -156,7 +156,7 @@
      "landing lead": 0.26,
      "step time": 0.375,
      "stance knee": 15.442,
-     "counter-swing": 0.372
+     "counter-swing": 0.368
     },
     "10e48581": {
      "flight": 0.021,
@@ -166,7 +166,7 @@
      "landing lead": 0.295,
      "step time": 0.358,
      "stance knee": 36.596,
-     "counter-swing": 0.402
+     "counter-swing": 0.087
     },
     "ebba9f97": {
      "flight": null,
@@ -236,7 +236,7 @@
      "landing lead": 0.257,
      "step time": 0.375,
      "stance knee": 15.43,
-     "counter-swing": 0.256
+     "counter-swing": 0.268
     },
     "e051782f": {
      "flight": 0.003,
@@ -246,7 +246,7 @@
      "landing lead": 0.318,
      "step time": 0.368,
      "stance knee": 36.11,
-     "counter-swing": 0.561
+     "counter-swing": 0.463
     },
     "e9cf90d0": {
      "flight": null,
@@ -386,7 +386,7 @@
      "landing lead": 0.248,
      "step time": 0.374,
      "stance knee": 16.347,
-     "counter-swing": 0.018
+     "counter-swing": -0.048
     },
     "f45ed6dd": {
      "flight": null,
@@ -456,7 +456,7 @@
      "landing lead": 0.265,
      "step time": 0.375,
      "stance knee": 15.323,
-     "counter-swing": 0.074
+     "counter-swing": 0.034
     }
    }
   }
