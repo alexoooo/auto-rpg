@@ -284,19 +284,23 @@ export function driveMuscles(built: BuiltBody, world: StepHost, control?: Muscle
   let after: Hook | null = null;
   // The commands sent and not yet applied, a slot a step of the world's delay and one more; none where none was sent that long ago.
   const line = delayLine(delay), none = new Float64Array(n);
+  // A body with a tendon's memory of it, kept only where one has a tendon, so a body without keeps its state as it was.
+  const tendons = channels.some((c) => c.positive.tendon !== null || c.negative.tendon !== null) ? {
+    /** Each tendon'd side's spring as the last step left it: the fibres' angle, rad, and what they held, N m; 0 held where it was not the spring. */
+    spring: { angle: { negative: new Float64Array(n), positive: new Float64Array(n) }, held: { negative: new Float64Array(n), positive: new Float64Array(n) } },
+    /** Each tendon'd side's fibres' activation after the last step, falling over `DEACTIVATION`; 0 where it has no tendon. */
+    fibres: { negative: new Float64Array(n), positive: new Float64Array(n) },
+  } : null;
   const state = {
     level: "full" as BodyLevel,
     activation: new Float64Array(n), velocity: new Float64Array(n), ceiling: new Float64Array(n), pulled: new Float64Array(n),
     bounds: { negative: new Float64Array(n), positive: new Float64Array(n) },
     /** Each side's tendon's stretch as the step began, rad; 0 where it has none. */
     stretch: { negative: new Float64Array(n), positive: new Float64Array(n) },
-    /** Each tendon'd side's spring as the last step left it: the fibres' angle, rad, and what they held, N m; 0 held where it was not the spring. */
-    spring: { angle: { negative: new Float64Array(n), positive: new Float64Array(n) }, held: { negative: new Float64Array(n), positive: new Float64Array(n) } },
-    /** Each tendon'd side's fibres' activation after the last step, falling over `DEACTIVATION`; 0 where it has no tendon. */
-    fibres: { negative: new Float64Array(n), positive: new Float64Array(n) },
     trackers: trackers.map(({ angles, speeds, rates, turning }) => ({ angles, speeds, rates, turning })),
     line: line.state,
     sent: { activation: Array.from({ length: line.size }, () => new Float64Array(n)), velocity: Array.from({ length: line.size }, () => new Float64Array(n)) },
+    ...(tendons ? { tendons } : {}),
   };
   const driver: MuscleDriver = {
     channels, state,
@@ -318,8 +322,7 @@ export function driveMuscles(built: BuiltBody, world: StepHost, control?: Muscle
         state.activation.fill(0); state.velocity.fill(0); state.ceiling.fill(0);
         state.bounds.negative.fill(0); state.bounds.positive.fill(0);
         state.stretch.negative.fill(0); state.stretch.positive.fill(0);
-        state.spring.held.negative.fill(0); state.spring.held.positive.fill(0);
-        state.fibres.negative.fill(0); state.fibres.positive.fill(0);
+        if (tendons) { tendons.spring.held.negative.fill(0); tendons.spring.held.positive.fill(0); tendons.fibres.negative.fill(0); tendons.fibres.positive.fill(0); }
         line.reset();
         for (const sent of [...state.sent.activation, ...state.sent.velocity]) sent.fill(0);
         channels.forEach((c, i) => { if (isMuscleDof(c.dof.spec)) motors[i]!.setMotor(c.index, 0, 0); });
@@ -375,9 +378,9 @@ export function driveMuscles(built: BuiltBody, world: StepHost, control?: Muscle
       for (const sense of [1, -1] as const) {
         const tendon = (sense > 0 ? c.positive : c.negative).tendon, key = sense > 0 ? "positive" : "negative";
         if (tendon === null) continue;
-        const held = state.spring.held[key][i]!;
-        state.stretch[key][i] = held > 0 ? Math.max(0, Math.min(sense * (state.spring.angle[key][i]! - driver.angle(i)), held / tendon)) : 0;
-        state.spring.held[key][i] = 0;
+        const held = tendons!.spring.held[key][i]!;
+        state.stretch[key][i] = held > 0 ? Math.max(0, Math.min(sense * (tendons!.spring.angle[key][i]! - driver.angle(i)), held / tendon)) : 0;
+        tendons!.spring.held[key][i] = 0;
       }
       // A stretched tendon on the side not asked keeps the motor while it pulls harder than the side asked can.
       const other = asks > 0 ? c.negative : c.positive, held = (asks > 0 ? state.stretch.negative : state.stretch.positive)[i]!;
@@ -386,8 +389,8 @@ export function driveMuscles(built: BuiltBody, world: StepHost, control?: Muscle
       // Each tendon'd side's fibres: driven as asked, or falling over the deactivation time, by its mean over the step.
       let level = 0;
       for (const sense of [1, -1] as const) {
-        const fibres = sense > 0 ? state.fibres.positive : state.fibres.negative;
         if ((sense > 0 ? c.positive : c.negative).tendon === null) continue;
+        const fibres = sense > 0 ? tendons!.fibres.positive : tendons!.fibres.negative;
         const driven = sense === asks ? activation : 0, start = fibres[i]!;
         if (sense === toward) level = Math.max(driven, start * fall);
         fibres[i] = Math.max(driven, start * decay);
@@ -402,7 +405,7 @@ export function driveMuscles(built: BuiltBody, world: StepHost, control?: Muscle
         state.bounds.positive[i] = positive; state.bounds.negative[i] = negative;
         driver.ceiling[i] = capacity;
         const along = c.dof.sign > 0, fibre = driver.angle(i) + toward * (stretch + v * dt);
-        state.spring.angle[toward > 0 ? "positive" : "negative"][i] = fibre; state.spring.held[toward > 0 ? "positive" : "negative"][i] = capacity;
+        tendons!.spring.angle[toward > 0 ? "positive" : "negative"][i] = fibre; tendons!.spring.held[toward > 0 ? "positive" : "negative"][i] = capacity;
         motors[i]!.setSpring(c.index, c.dof.sign * fibre, side.tendon, along ? negative : positive, along ? positive : negative);
         continue;
       }
