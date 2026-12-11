@@ -49,7 +49,7 @@ const PANELS = 14;
 const EVERY = 0.1, AFTER = [0.3, 1];
 
 /**
- * The subject's value of `trial` as `variation` (a move drill's, its bodies holding it: `heldBy`),
+ * The subject's value of `trial` as `variation` (a move drill's, its bodies having it: `withVariation`),
  * with `tuning` over its record where given (a move drill's, the move's settings, `moveValue`, or
  * the skill's own on each of its gaits where it names no legs, gaits or stance), and `alone`, its
  * learned actor off: a move drill's gaits of the skill each `alone`, a strike given a research tuning with no network, under which none steers it, and
@@ -58,12 +58,12 @@ const EVERY = 0.1, AFTER = [0.3, 1];
 /** Whether a subject's value is a Mind's config (a move drill's), not a value wrapping one with its variations. */
 const isMind = (value) => !("variations" in value) && !("mind" in value);
 
-/** `trial` with its bodies holding `variation` in place of their own of its skill, where its subject's value is a Mind's config, which names none. */
-const heldBy = (trial, variation) => isMind(subjectOf(trial).value) ? { ...trial, variations: [variation] } : trial;
+/** `trial` with its bodies having `variation` in place of their own of its skill, where its subject's value is a Mind's config, which names none. */
+const withVariation = (trial, variation) => isMind(subjectOf(trial).value) ? { ...trial, variations: [variation] } : trial;
 
 function valueOf(trial, variation, tuning, alone) {
   const value = subjectOf(trial).value, skill = variation.split("/")[0];
-  // A subject that is a Mind's config (a move drill's) walks the skill's gaits; its bodies hold the variation (`heldBy`).
+  // A subject that is a Mind's config (a move drill's) walks the skill's gaits; its bodies have the variation (`withVariation`).
   const own = stockGaits(partLookup).filter((gait) => gait.legs.kind === skill).map((gait) => gait.name);
   if (isMind(value) && own.length > 0) {
     const asMove = !tuning || ["legs", "gaits", "stance"].some((key) => key in tuning);
@@ -71,7 +71,7 @@ function valueOf(trial, variation, tuning, alone) {
     const gaits = { ...(asMove ? tuning?.gaits : {}), ...Object.fromEntries(own.map((name) => [name, { ...(asMove ? tuning?.gaits?.[name] : tuning), ...(alone ? { alone: true } : {}) }])) };
     return moveValue(value, { ...(asMove ? tuning : {}), gaits });
   }
-  // A skill under every gait (a stance) is held by the move drill's bodies (`heldBy`); the Mind's config names none.
+  // A skill under every gait (a stance) the move drill's bodies have (`withVariation`); the Mind's config names none.
   if (isMind(value)) return tuning ? moveValue(value, tuning) : value;
   // A strike's subject throws the variation's skill, on whichever cell's trials it plays (`--cell`).
   const variations = (value.variations ?? []).filter((one) => !one.startsWith(`${skill}/`)).concat(variation), { network: _network, ...settings } = tuning ?? {}, tuned = alone ? { ...settings, steered: false } : tuning;
@@ -137,7 +137,7 @@ async function main() {
   // A skill that runs a learned actor is looked at alone, its actor off: what its authored part does (the skill recipe's "authored first"); with `--actor`, the same trials with it.
   const learned = hasActor(body, variation) || holdsNetwork(tuning), withActor = args.includes("--actor"), alone = learned && !withActor;
   if (withActor && !learned) throw new Error(`${body}'s ${variation} runs no learned actor${tuning ? " at these settings" : ""}: --actor plays one`);
-  const all = drillTrials(cell, "twin", variation).map((trial) => heldBy(trial, variation)).filter((trial) => offered(trial, valueOf(trial, variation, tuning, learned))), count = Math.min(all.length, Number(flag("trials", 32)));
+  const all = drillTrials(cell, "twin", variation).map((trial) => withVariation(trial, variation)).filter((trial) => offered(trial, valueOf(trial, variation, tuning, learned))), count = Math.min(all.length, Number(flag("trials", 32)));
   /** At most `most` of `from`, spread evenly over it. */
   const spread = (from, most) => { const length = Math.min(from.length, most); return Array.from({ length }, (_, k) => from[Math.floor(k * from.length / length)]); };
   const trials = spread(all, count);
