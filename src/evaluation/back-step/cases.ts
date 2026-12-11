@@ -27,7 +27,10 @@ import { EMPTY_LOADOUT } from "../../core/bodies/items/held.ts";
 /** Who throws the punches: the drill's walked-in attacker, or the Warrior's own Mind. */
 type Attacker = "drill" | "mind";
 
-/** One trial's conditions: its attacker, the gap it starts at, m, and the range its sway is ordered at, m; null where its Commander orders by its own settings, or none orders it. */
+/**
+ * One trial's conditions: its attacker, the gap it starts at, m, and the range its sway is ordered
+ * at, m; null where its Commander orders by its own settings, or none orders it.
+ */
 export type BackStepCondition = { readonly attacker: Attacker; readonly gap: number; readonly sway: number | null };
 
 /** The carriage the subject is set in as its foe nears and sways from (`STAGGERED`). */
@@ -36,14 +39,28 @@ const CARRIAGE = STAGGERED;
 /** The sway Commander's settings: the carriage within 3 m, the back step at 1.05 m held 2.8 s, 0.3 s between, walking in from 0.95 m. */
 const SWAYING = deepFreeze({ kind: "sway", range: 1.05, near: 0, seconds: 2.8, rest: .3, set: 3, follow: .95, fight: false });
 
-/** The sway Commander never swaying: the carriage within 3 m, the back step ordered at no range a foe comes within, so the subject stands in its carriage. */
+/**
+ * The sway Commander never swaying: the carriage within 3 m, the back step ordered at no range a
+ * foe comes within, so the subject stands in its carriage.
+ */
 const STANDING = deepFreeze({ ...SWAYING, range: 0 });
 
 /** The drill's attacker: walked in at 1 m/s and ordered to punch the trunk's middle the first step it can. */
-const DRILLING = deepFreeze({ kind: "drill", skill: "straight-punch", region: { kind: "mark", mark: "middle" }, after: .5, pace: 1, walking: true });
+const DRILLING = deepFreeze({
+  kind: "drill",
+  skill: "straight-punch",
+  region: { kind: "mark", mark: "middle" },
+  after: .5,
+  pace: 1,
+  walking: true,
+});
 
 /** The subject's carriage as a gait (`set`), beside the stock gaits. */
-const SET_GAIT: Gait = deepFreeze({ name: "set", label: "Set", legs: { kind: "stance-walk", variation: "stance-walk", carriage: CARRIAGE } });
+const SET_GAIT: Gait = deepFreeze({
+  name: "set",
+  label: "Set",
+  legs: { kind: "stance-walk", variation: "stance-walk", carriage: CARRIAGE },
+});
 
 /**
  * **A side of a trial as a rung plays it**: its mind, made of the subject's (`mind`), and its
@@ -71,13 +88,15 @@ interface Rung {
   readonly reads: Omit<BackStepReads, "seconds">;
 }
 
-const range = (from: number, to: number, step: number): number[] => Array.from({ length: Math.round((to - from) / step) + 1 }, (_, k) => Number((from + k * step).toFixed(4)));
+const range = (from: number, to: number, step: number): number[] =>
+  Array.from({ length: Math.round((to - from) / step) + 1 }, (_, k) => Number((from + k * step).toFixed(4)));
 
 /** None ordered, or none: a side's Commander where it has none. */
 const NONE = (): null => null;
 
 export const createBackStepCases = perContext((context: GameContext) => {
-  const mindFaults = mindFaultsOf(context), { minds: MINDS } = context.catalog;
+  const mindFaults = mindFaultsOf(context);
+  const { minds: MINDS } = context.catalog;
 
   /**
    * The subject's mind as the drill's defender: its Option Mind's standing choices and its orders,
@@ -86,7 +105,8 @@ export const createBackStepCases = perContext((context: GameContext) => {
    */
   function defenderOf(subject: MindConfig): MindConfig {
     const mind = optionMind(subject, "the back step's defender");
-    return withLegs({ ...mind, options: [ORDERS_OPTION.defaults, ...standingOptions(mind, context.catalog.partLookup)] }, { ...GOING, gaits: [...stockGaits(context.catalog.partLookup), SET_GAIT] });
+    const options = [ORDERS_OPTION.defaults, ...standingOptions(mind, context.catalog.partLookup)];
+    return withLegs({ ...mind, options }, { ...GOING, gaits: [...stockGaits(context.catalog.partLookup), SET_GAIT] });
   }
 
   /** The subject's sides: led by the sway Commander at its own range, or standing in its carriage. */
@@ -97,8 +117,24 @@ export const createBackStepCases = perContext((context: GameContext) => {
   const DRILL: Side = { mind: () => MINDS["option-ranked"]!.config, commander: () => DRILLING };
   const WARRIOR: Side = { mind: () => context.defaultMind("man", EMPTY_LOADOUT), commander: NONE };
 
-  const DRILLED: Rung = { attacker: "drill", foe: DRILL, subject: DEFENDER, gaps: range(2, 3, .05), sways: [null], seconds: 12, reads: { after: 3, sways: false } };
-  const MIND: Rung = { attacker: "mind", foe: WARRIOR, subject: DEFENDER, gaps: range(2.6, 4.9, .1), sways: [null], seconds: 20, reads: { sways: false } };
+  const DRILLED: Rung = {
+    attacker: "drill",
+    foe: DRILL,
+    subject: DEFENDER,
+    gaps: range(2, 3, .05),
+    sways: [null],
+    seconds: 12,
+    reads: { after: 3, sways: false },
+  };
+  const MIND: Rung = {
+    attacker: "mind",
+    foe: WARRIOR,
+    subject: DEFENDER,
+    gaps: range(2.6, 4.9, .1),
+    sways: [null],
+    seconds: 20,
+    reads: { sways: false },
+  };
 
   /**
    * **The drill's sways recorded**: `drilled`, each sway its Commander orders a trial (`Sway`), the
@@ -107,15 +143,21 @@ export const createBackStepCases = perContext((context: GameContext) => {
    */
   const DRILLED_SWAYS: Rung = { ...DRILLED, reads: { ...DRILLED.reads, sways: true } };
 
-  /** Gaps no reading of the back step was chosen on, for the bar's last word: two Mind sets of 24 and a drilled one of 21. A checkpoint is never ranked on them. */
+  /**
+   * Gaps no reading of the back step was chosen on, for the bar's last word: two Mind sets of 24
+   * and a drilled one of 21. A checkpoint is never ranked on them.
+   */
   const MIND_HELD: Rung = { ...MIND, gaps: [...range(2.6125, 4.9125, .1), ...range(2.6875, 4.9875, .1)] };
   const DRILLED_HELD: Rung = { ...DRILLED, gaps: range(2.0125, 3.0125, .05) };
 
   /** Why `value` is no subject, or what keeps its defender from `model`. */
   function faultsOf(value: Json, model: BodyModel, subject?: Subject): readonly string[] {
     if (mindOf(value).kind !== "option") return ["the back step's subject is an Option Mind"];
-    if (!presetFitsModel(subject ?? {}, model)) return [`named calibration allows ${subject?.models?.join(", ") || "no bodies"}; ${model} is unavailable`];
-    return mindFaults(defenderOf(mindOf(value)), seatBody(model, { left: "empty", right: "empty" }, subject), { entry: [] }).map((fault) => `${model}: ${fault}`);
+    if (!presetFitsModel(subject ?? {}, model)) {
+      return [`named calibration allows ${subject?.models?.join(", ") || "no bodies"}; ${model} is unavailable`];
+    }
+    const spec = seatBody(model, { left: "empty", right: "empty" }, subject);
+    return mindFaults(defenderOf(mindOf(value)), spec, { entry: [] }).map((fault) => `${model}: ${fault}`);
   }
 
   /** The cases of the rung `name`, `rung`; its key the rung's name, gaps, sways, seconds and reads, as each says what it plays. */
@@ -127,15 +169,25 @@ export const createBackStepCases = perContext((context: GameContext) => {
       seconds: rung.seconds,
       faults: (value, _condition, subject) => faultsOf(value, "man", subject),
       world: ([value], { gap, sway }, engine, [seat]) => {
-        const subject = mindOf(value), own = rung.subject.commander(sway), foe = rung.foe.commander(sway);
+        const subject = mindOf(value);
+        const own = rung.subject.commander(sway);
+        const foe = rung.foe.commander(sway);
         return {
           kind: "bout", engine, tape: [],
-          recipe: { left: "man", right: "man", capSeconds: rung.seconds + 1, recoverySeconds: null, entry: [], ends: [], ...sideCharacters({ left: "man", right: "man" }, { left: seat }),
+          recipe: {
+            left: "man",
+            right: "man",
+            capSeconds: rung.seconds + 1,
+            recoverySeconds: null,
+            entry: [],
+            ends: [],
+            ...sideCharacters({ left: "man", right: "man" }, { left: seat }),
             loadouts: { left: { left: "empty", right: "empty" }, right: { left: "empty", right: "empty" } },
             // Along +x, as the open stage's spawns are.
             start: { left: { at: [-gap / 2, 0], heading: Math.PI / 2 }, right: { at: [gap / 2, 0], heading: -Math.PI / 2 } },
             minds: { left: rung.subject.mind(subject), right: rung.foe.mind(subject) },
-            commanders: { ...own ? { left: own } : {}, ...foe ? { right: foe } : {} } },
+            commanders: { ...own ? { left: own } : {}, ...foe ? { right: foe } : {} },
+          },
         };
       },
       read: (built) => readBackStep(built, { seconds: rung.seconds, ...rung.reads }),
@@ -144,15 +196,26 @@ export const createBackStepCases = perContext((context: GameContext) => {
 
   /** A rung a table reads, `name`, beside its training twin, `<name>-twin`: its gaps drawn between, as many (`between`). */
   const twinned = (name: string, rung: Rung): Record<string, Cases<BackStepCondition, BackStepReading>> =>
-    ({ [name]: { ...backStepCases(name, rung), twin: `${name}-twin` }, [`${name}-twin`]: backStepCases(`${name}-twin`, { ...rung, gaps: between(rung.gaps) }) });
+    ({
+      [name]: { ...backStepCases(name, rung), twin: `${name}-twin` },
+      [`${name}-twin`]: backStepCases(`${name}-twin`, { ...rung, gaps: between(rung.gaps) }),
+    });
 
   /** A held-out rung, `name`, beside the same trials with the subject standing in its carriage, `<name>-standing`: the bar's two halves. */
   const held = (name: string, rung: Rung): Record<string, Cases<BackStepCondition, BackStepReading>> =>
-    ({ [name]: backStepCases(name, rung), [`${name}-standing`]: backStepCases(`${name}-standing`, { ...rung, subject: STANDER }) });
+    ({
+      [name]: backStepCases(name, rung),
+      [`${name}-standing`]: backStepCases(`${name}-standing`, { ...rung, subject: STANDER }),
+    });
 
   /** Every protocol the back step's evaluation may be played on, by name. */
-  const BACK_STEP_CASES: Readonly<Record<string, Cases<BackStepCondition, BackStepReading>>> = Object.freeze({ ...twinned("drilled", DRILLED), ...twinned("mind", MIND),
-    ...held("mind-held", MIND_HELD), ...held("drilled-held", DRILLED_HELD), "drilled-sways": backStepCases("drilled-sways", DRILLED_SWAYS) });
+  const BACK_STEP_CASES: Readonly<Record<string, Cases<BackStepCondition, BackStepReading>>> = Object.freeze({
+    ...twinned("drilled", DRILLED),
+    ...twinned("mind", MIND),
+    ...held("mind-held", MIND_HELD),
+    ...held("drilled-held", DRILLED_HELD),
+    "drilled-sways": backStepCases("drilled-sways", DRILLED_SWAYS),
+  });
 
   return { BACK_STEP_CASES };
 });

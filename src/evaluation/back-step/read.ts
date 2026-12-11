@@ -33,12 +33,14 @@ const RETURN = 1.5;
 
 /** How far apart the bout's two sides stand, m, centre to centre on the ground. */
 export const apartOf = (duel: Duel): number => {
-  const a = duel.duelists.right.body.physical.centre, d = duel.duelists.left.body.physical.centre;
+  const a = duel.duelists.right.body.physical.centre;
+  const d = duel.duelists.left.body.physical.centre;
   return hypot(a.x - d.x, a.z - d.z);
 };
 
 /** The life the bout's left side lost to the blows of the step just played, a second (`stepBlows`). */
-export const struckOf = (built: { readonly duel: Duel; readonly world: World }): number => stepBlows(built, (left) => left.damage > 0 ? left.damage : 0);
+export const struckOf = (built: { readonly duel: Duel; readonly world: World }): number =>
+  stepBlows(built, (left) => left.damage > 0 ? left.damage : 0);
 
 /** What a trial came to. */
 export type BackStepReading = {
@@ -47,7 +49,10 @@ export type BackStepReading = {
   readonly taken: number;
   /** The life those punches took, HP. */
   readonly lost: number;
-  /** The punches after which the subject was out of reach (`inReach`) within `RETURN` s of the fire, and of them those after which it was in reach again in that time. */
+  /**
+   * The punches after which the subject was out of reach (`inReach`) within `RETURN` s of the fire,
+   * and of them those after which it was in reach again in that time.
+   */
   readonly left: number;
   readonly back: number;
   readonly down: boolean;
@@ -70,7 +75,12 @@ export type BackStepReading = {
 export type Sway = {
   readonly at: number;
   readonly phase: string;
-  readonly foeAt: { readonly posture: string; readonly apart: number; readonly velocity: readonly [number, number]; readonly stance?: Stances };
+  readonly foeAt: {
+    readonly posture: string;
+    readonly apart: number;
+    readonly velocity: readonly [number, number];
+    readonly stance?: Stances;
+  };
   readonly own?: string;
   readonly seconds: number;
   readonly lost: number;
@@ -84,14 +94,24 @@ export type Sway = {
    * swing, what the subject's own move across made of it, the attacker where it was (`stepped`), the
    * rest the attacker's.
    */
-  readonly facing?: { readonly start: number; readonly end: number; readonly later: number; readonly turned: number; readonly swung: number; readonly stepped: number };
+  readonly facing?: {
+    readonly start: number;
+    readonly end: number;
+    readonly later: number;
+    readonly turned: number;
+    readonly swung: number;
+    readonly stepped: number;
+  };
   readonly down: boolean;
 };
 
 /** How long past a sway's end a fall is still the sway's, s: the catch steps it leaves fell the body within it. */
 const SETTLE = .5;
 
-/** A punch as the reader follows it: its effector, when it fired, the life it took, whether the subject has been out of reach and in again since. */
+/**
+ * A punch as the reader follows it: its effector, when it fired, the life it took, whether the
+ * subject has been out of reach and in again since.
+ */
 type Punch = { readonly effector: string; readonly fired: number; damage: number; left: boolean; back: boolean };
 
 /**
@@ -103,7 +123,8 @@ type Punch = { readonly effector: string; readonly fired: number; damage: number
 function followPunches(duel: Duel): { readonly punches: readonly Punch[]; afterStep(now: number): number } {
   const foe = duel.duelists.right.minded.skills;
   if (!foe) throw new Error("the attacker runs no skills");
-  const punches: Punch[] = [], seen = new Set<number>();
+  const punches: Punch[] = [];
+  const seen = new Set<number>();
   let heard = 0;
   return {
     punches,
@@ -121,18 +142,31 @@ function followPunches(duel: Duel): { readonly punches: readonly Punch[]; afterS
       }
       let lost = 0;
       for (; heard < duel.blows.length; heard++) {
-        const blow = duel.blows[heard]!, by = blow.sides.find((side) => side.fighter === "right"), on = blow.sides.find((side) => side.fighter === "left");
+        const blow = duel.blows[heard]!;
+        const by = blow.sides.find((side) => side.fighter === "right");
+        const on = blow.sides.find((side) => side.fighter === "left");
         if (!by || !on || !(on.damage > 0)) continue;
         lost += on.damage;
-        for (let k = punches.length - 1; k >= 0; k--) if (punches[k]!.effector === by.segment) { punches[k]!.damage += on.damage; break; }
+        for (let k = punches.length - 1; k >= 0; k--) if (punches[k]!.effector === by.segment) {
+          punches[k]!.damage += on.damage;
+          break;
+        }
       }
       return lost;
     },
   };
 }
 
-/** Where the two stand on the ground, m, the way the subject's legs face, rad (`LegsReport.heading`, what its strikes' windows read), and the line from it to the attacker. */
-type Places = { readonly own: readonly [number, number]; readonly foe: readonly [number, number]; readonly heading: number; readonly line: number };
+/**
+ * Where the two stand on the ground, m, the way the subject's legs face, rad (`LegsReport.heading`,
+ * what its strikes' windows read), and the line from it to the attacker.
+ */
+type Places = {
+  readonly own: readonly [number, number];
+  readonly foe: readonly [number, number];
+  readonly heading: number;
+  readonly line: number;
+};
 
 /** How the subject faced the attacker over a sway, but `SETTLE` s after it (`Sway.facing`). */
 type Facing = Omit<NonNullable<Sway["facing"]>, "later">;
@@ -149,13 +183,18 @@ type Settling = { readonly sway: Omit<Sway, "down" | "facing">; readonly facing:
  * the step's time and the life its blows took, HP.
  */
 function followSways(duel: Duel): { readonly sways: readonly Sway[]; afterStep(now: number, lost: number): void } {
-  const subject = duel.duelists.left, attacker = duel.duelists.right;
-  const view = subject.body.commanded?.view ?? null, head = centreReading(subject.built, "head"), theirHead = centreReading(attacker.built, "head");
-  const sways: Sway[] = [], settling: Settling[] = [];
+  const subject = duel.duelists.left;
+  const attacker = duel.duelists.right;
+  const view = subject.body.commanded?.view ?? null;
+  const head = centreReading(subject.built, "head");
+  const theirHead = centreReading(attacker.built, "head");
+  const sways: Sway[] = [];
+  const settling: Settling[] = [];
   let going: Going | null = null;
   /** Where the two stand now (`Places`); null where the subject has no view or its legs no heading, or it does not see the attacker. */
   const places = (): Places | null => {
-    const other = view && subject.senses().others.find((one) => one.id === attacker.id), heading = subject.minded.skills?.report.legs?.heading;
+    const other = view && subject.senses().others.find((one) => one.id === attacker.id);
+    const heading = subject.minded.skills?.report.legs?.heading;
     if (!view || !other || heading === undefined) return null;
     const own = [view.stance.centre.x, view.stance.centre.z] as const;
     return { own, foe: [other.centre.x, other.centre.z], heading, line: atan2(other.centre.x - own[0], other.centre.z - own[1]) };
@@ -163,43 +202,79 @@ function followSways(duel: Duel): { readonly sways: readonly Sway[]; afterStep(n
   /** How the subject faces the attacker from `from` to now (`Facing`). */
   const facingFrom = (from: Places | null): Facing | null => {
     const to = places();
-    return from && to ? { start: wrap(from.line - from.heading), end: wrap(to.line - to.heading), turned: wrap(to.heading - from.heading), swung: wrap(to.line - from.line),
-      stepped: wrap(atan2(from.foe[0] - to.own[0], from.foe[1] - to.own[1]) - from.line) } : null;
+    if (!from || !to) return null;
+    return {
+      start: wrap(from.line - from.heading),
+      end: wrap(to.line - to.heading),
+      turned: wrap(to.heading - from.heading),
+      swung: wrap(to.line - from.line),
+      stepped: wrap(atan2(from.foe[0] - to.own[0], from.foe[1] - to.own[1]) - from.line),
+    };
   };
   /** The attacker as the subject senses it now: its phase, and where it is (`Sway`); null where unseen. */
   const sensed = (): { readonly phase: string; readonly foeAt: Sway["foeAt"] } | null => {
     if (!view) return null;
     head.update();
-    const foe = sensedFoe({ spec: subject.built.spec, senses: subject.senses(), head: head.centre, view, at: view.stance.centre, going: view.stance.velocity }, attacker.id);
+    const foe = sensedFoe({
+      spec: subject.built.spec,
+      senses: subject.senses(),
+      head: head.centre,
+      view,
+      at: view.stance.centre,
+      going: view.stance.velocity,
+    }, attacker.id);
     return foe.at ? { phase: foe.phase, foeAt: foe.at } : null;
   };
   /** The two heads' range, m, on the ground. */
   const range = (): number => {
-    head.update(); theirHead.update();
+    head.update();
+    theirHead.update();
     return hypot(theirHead.centre.x - head.centre.x, theirHead.centre.z - head.centre.z);
   };
   /** The sway `sway` as it ends at `now`: what it came to, settling until `SETTLE` s on. */
   const ended = (sway: Going, now: number): Settling => {
-    const exit = { range: range(), apart: apartOf(duel) }, phase = sensed()?.phase;
-    return { sway: { at: sway.at, phase: sway.phase, foeAt: sway.foeAt, ...sway.own ? { own: sway.own } : {}, seconds: now - sway.at, lost: sway.lost, exit: { ...exit, ...phase ? { phase } : {} } },
-      facing: facingFrom(sway.from), until: now + SETTLE, down: sway.down || subject.body.down };
+    const exit = { range: range(), apart: apartOf(duel) };
+    const phase = sensed()?.phase;
+    return {
+      sway: {
+        at: sway.at,
+        phase: sway.phase,
+        foeAt: sway.foeAt,
+        ...sway.own ? { own: sway.own } : {},
+        seconds: now - sway.at,
+        lost: sway.lost,
+        exit: { ...exit, ...phase ? { phase } : {} },
+      },
+      facing: facingFrom(sway.from),
+      until: now + SETTLE,
+      down: sway.down || subject.body.down,
+    };
   };
   return {
     sways,
     afterStep(now, lost) {
       const swaying = duel.commanded("left")?.task === "swaying";
-      if (going) { going.lost += lost; going.down ||= subject.body.down; }
+      if (going) {
+        going.lost += lost;
+        going.down ||= subject.body.down;
+      }
       for (const one of settling) one.down ||= subject.body.down;
       while (settling.length && settling[0]!.until <= now) {
-        const one = settling.shift()!, at = places();
-        sways.push({ ...one.sway, ...(one.facing && at ? { facing: { ...one.facing, later: wrap(at.line - at.heading) } } : {}), down: one.down });
+        const one = settling.shift()!;
+        const at = places();
+        const facing = one.facing && at ? { facing: { ...one.facing, later: wrap(at.line - at.heading) } } : {};
+        sways.push({ ...one.sway, ...facing, down: one.down });
       }
       if (going && !swaying) {
         settling.push(ended(going, now));
         going = null;
       } else if (!going && swaying) {
-        const start = sensed(), doing = subject.minded.skills?.report.actions[0];
-        if (start) going = { at: now, ...start, ...(doing ? { own: `${doing.action}:${doing.phase}` } : {}), lost: 0, down: subject.body.down, from: places() };
+        const start = sensed();
+        const doing = subject.minded.skills?.report.actions[0];
+        if (start) {
+          const own = doing ? { own: `${doing.action}:${doing.phase}` } : {};
+          going = { at: now, ...start, ...own, lost: 0, down: subject.body.down, from: places() };
+        }
       }
     },
   };
@@ -211,20 +286,36 @@ function followSways(duel: Duel): { readonly sways: readonly Sway[]; afterStep(n
  */
 export type BackStepReads = { readonly seconds: number; readonly after?: number; readonly sways: boolean };
 
-/** The reader of a trial in which the subject, the bout's left side, meets the right side's straight punches (`followPunches`), its sways followed where `reads` says (`followSways`). */
-export function readBackStep({ world, duel }: { readonly world: World; readonly duel: Duel }, { seconds, after, sways: recording }: BackStepReads): Reader<BackStepReading> {
-  const { punches, afterStep: struck } = followPunches(duel), swaying = recording ? followSways(duel) : null;
+/**
+ * The reader of a trial in which the subject, the bout's left side, meets the right side's straight
+ * punches (`followPunches`), its sways followed where `reads` says (`followSways`).
+ */
+export function readBackStep(
+  { world, duel }: { readonly world: World; readonly duel: Duel },
+  { seconds, after, sways: recording }: BackStepReads,
+): Reader<BackStepReading> {
+  const { punches, afterStep: struck } = followPunches(duel);
+  const swaying = recording ? followSways(duel) : null;
   let down = false;
   return {
     afterStep() {
-      const now = world.time, lost = struck(now);
+      const now = world.time;
+      const lost = struck(now);
       down ||= duel.duelists.left.body.down;
       swaying?.afterStep(now, lost);
     },
     get ended() { return world.time >= seconds || after !== undefined && punches.length > 0 && world.time >= punches[0]!.fired + after; },
     reading() {
-      return { thrown: punches.length, taken: punches.filter((one) => one.damage >= LANDED).length, lost: punches.reduce((sum, one) => sum + one.damage, 0),
-        left: punches.filter((one) => one.left).length, back: punches.filter((one) => one.back).length, down, seconds: world.time, ...swaying ? { sways: swaying.sways } : {} };
+      return {
+        thrown: punches.length,
+        taken: punches.filter((one) => one.damage >= LANDED).length,
+        lost: punches.reduce((sum, one) => sum + one.damage, 0),
+        left: punches.filter((one) => one.left).length,
+        back: punches.filter((one) => one.back).length,
+        down,
+        seconds: world.time,
+        ...swaying ? { sways: swaying.sways } : {},
+      };
     },
   };
 }

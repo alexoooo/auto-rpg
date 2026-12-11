@@ -6,7 +6,7 @@
  * step is read on the mind's body and gaits.
  */
 import { recordingKey } from "../../core/world/recording.ts";
-import type { Evaluation, Json } from "../evaluation.ts";
+import type { Evaluation } from "../evaluation.ts";
 import { sha256Text } from "../sha256.ts";
 import { inReach, struckOf, type BackStepReading } from "./read.ts";
 import { createLocomotionIndex } from "../locomotion/index.ts";
@@ -42,9 +42,21 @@ export const createBackStepIndex = perContext((context: GameContext) => {
       near: (built) => inReach(built.duel) ? 1 : 0,
     },
     figures: [
-      { name: "taken", unit: "punches that took a landed blow's life, of those thrown, the trials pooled", kind: "mean", better: "lower", of: (r) => r.thrown > 0 ? r.taken / r.thrown : null },
+      {
+        name: "taken",
+        unit: "punches that took a landed blow's life, of those thrown, the trials pooled",
+        kind: "mean",
+        better: "lower",
+        of: (r) => r.thrown > 0 ? r.taken / r.thrown : null,
+      },
       { name: "lost", unit: "hit points lost to punches, the mean", kind: "mean", better: "lower", of: (r) => r.lost },
-      { name: "back", unit: "punches it was in reach again after, of those it left, the mean", kind: "mean", better: "higher", of: (r) => r.left > 0 ? r.back / r.left : null },
+      {
+        name: "back",
+        unit: "punches it was in reach again after, of those it left, the mean",
+        kind: "mean",
+        better: "higher",
+        of: (r) => r.left > 0 ? r.back / r.left : null,
+      },
       { name: "fell", unit: "share of trials", kind: "rate", better: "lower", of: (r) => r.down },
     ],
     /** Each trial, beside the pooled shares the back step's bar reads. */
@@ -52,16 +64,26 @@ export const createBackStepIndex = perContext((context: GameContext) => {
       const rows = cases.map(({ subjects: [id], condition, reading }) => ({ subject: id, ...condition, ...reading }));
       return {
         lines: subjects.flatMap((subject) => {
-          const own = rows.filter((row) => row.subject === subject.id), sum = (key: "thrown" | "taken" | "left" | "back") => own.reduce((total, row) => total + row[key], 0);
+          const own = rows.filter((row) => row.subject === subject.id);
+          const sum = (key: "thrown" | "taken" | "left" | "back") => own.reduce((total, row) => total + row[key], 0);
+          const key = sha256Text(recordingKey(subject.value)).slice(0, 16);
+          const fell = own.filter((row) => row.down).length;
+          const taken = `taken ${sum("taken")} of ${sum("thrown")}`;
+          const back = `back ${sum("back")} of ${sum("left")}`;
           return [
-            `${subject.label} (${sha256Text(recordingKey(subject.value)).slice(0, 16)}): taken ${sum("taken")} of ${sum("thrown")}, back ${sum("back")} of ${sum("left")}, fell in ${own.filter((row) => row.down).length} of ${own.length}`, "",
+            `${subject.label} (${key}): ${taken}, ${back}, fell in ${fell} of ${own.length}`,
+            "",
             "| Attacker | Gap, m | Thrown | Taken | Lost | Left | Back | Down |",
             "|---|---|---|---|---|---|---|---|",
-            ...own.map((r) => `| ${r.attacker} | ${r.gap} | ${r.thrown} | ${r.taken} | ${r.lost.toFixed(2)} | ${r.left} | ${r.back} | ${r.down ? "yes" : ""} |`),
+            ...own.map((r) => {
+              const counts = `${r.thrown} | ${r.taken} | ${r.lost.toFixed(2)} | ${r.left} | ${r.back}`;
+              return `| ${r.attacker} | ${r.gap} | ${counts} | ${r.down ? "yes" : ""} |`;
+            }),
             "",
           ];
         }),
-        json: rows.map(({ subject, attacker, gap, thrown, taken, left, back, down }) => ({ subject, attacker, gap, thrown, taken, left, back, down })) as unknown as Json,
+        json: rows.map(({ subject, attacker, gap, thrown, taken, left, back, down }) =>
+          ({ subject, attacker, gap, thrown, taken, left, back, down })),
       };
     },
   };
