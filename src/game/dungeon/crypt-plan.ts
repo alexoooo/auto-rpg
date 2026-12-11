@@ -22,7 +22,7 @@ export interface CryptRoomPlan {
 const CRYPT_ODDS = Object.freeze({
   /** Outside every room, a cell's paving is first tried as a large slab below this draw. */
   largeSlab: .30,
-  /** Not a large slab, it is tried as a broken slab below this draw, and as a long one above it. */
+  /** The draw a cell that is not a large slab is tried against: a broken slab below it, a long one above it. */
   brokenSlab: .12,
   /** A slab that does not fit gives way to one cell: a fractured slab, or else plain paving. */
   fractured: .12,

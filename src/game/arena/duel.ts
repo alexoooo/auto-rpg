@@ -325,7 +325,7 @@ interface DuelHooks {
   readonly solids?: readonly SolidSense[];
   /** Hears each blow as it lands. */
   readonly onBlow?: (blow: LandedBlow) => void;
-  /** Called with each side as its body is built, before it first steps: the page dresses it. */
+  /** Hears each side as its body is built, before it first steps: the page dresses it. */
   readonly onBuilt?: (duelist: Duelist, built: BuiltBody) => void;
   /** Write each side's order sheets (`Combatant.sheets`); not unless asked. */
   readonly record?: boolean;
@@ -601,7 +601,7 @@ export class Duel {
     return this.fight.eliminated(side);
   }
 
-  /** After each step, until the verdict: count how long each side has been down, where the bout keeps the count, then judge the fight. */
+  /** Count how long each side has been down, where the bout keeps the count, then judge the fight: after each step, until the verdict. */
   private judge(): void {
     if (this.verdict) return;
     if (this.state.recovery) {

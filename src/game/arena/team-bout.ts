@@ -79,7 +79,7 @@ export interface TeamRecipe {
 interface TeamHooks {
   readonly solids?: readonly SolidSense[];
   readonly onBlow?: (blow: LandedBlow) => void;
-  /** Called with each body as it is built, before it first steps: the page dresses it. */
+  /** Hears each body as it is built, before it first steps: the page dresses it. */
   readonly onBuilt?: (member: FightMember, built: BuiltBody) => void;
 }
 
