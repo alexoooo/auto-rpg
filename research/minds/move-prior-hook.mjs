@@ -1,5 +1,5 @@
 /**
- * The load hook `research/minds/move-prior.mjs` registers: it hands each tree search's root, the
+ * The load hook a measuring fork registers (`rollout-worker.mjs`, `record-worker.mjs`): it hands each tree search's root, the
  * states the search read (`SearchSpace`) and the root's Options as the search left them (`TreeEdge`) to
  * `globalThis.__searchLines`, before the search prices them. It changes no result. The module it
  * rewrote sets `globalThis.__moveLinesHook`, so a reader knows it is in place.

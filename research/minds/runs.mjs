@@ -1,6 +1,5 @@
 /**
- * **The forked record's measured runs, as its readers read them** (`run-sureness.mjs`, its step 4;
- * `run-models.mjs`, its step 5): a matchup's bank's `runs.jsonl` (`fork-bank.mjs`) by state, and
+ * **The forked record's measured runs, as its readers read them**: a matchup's bank's `runs.jsonl` (`fork-bank.mjs`) by state, and
  * each quantity a run measures beside what its model says of it.
  */
 import { existsSync, readFileSync } from "node:fs";

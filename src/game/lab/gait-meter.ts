@@ -13,8 +13,6 @@ import { SIDES, type Side } from "../../core/bodies/bilateral.ts";
  *
  * From the time it starts: the steps a second, the mean step (the distance between one touchdown
  * and the one before it, of either foot), and the share of the time on both feet and on none.
- *
- * This module has no page-only imports, so the Node stand can run it (`research/skills/locomotion/locomotion-run.mjs`).
  */
 
 /** How long a foot is off the ground before it comes down again as a touchdown, s. */

@@ -24,8 +24,7 @@
  * A saved bout keeps its winner, each side's life left (`bars`), when each went down, and each
  * side's decisions (`decisions`): at each of a mind that reports its offers (`Engagement.offers`),
  * the offer it chose, its terms and worth, the best worth of each kind on offer, the life each side
- * had then, and where on the ground each body's centre stood, named as each is pushed below: what
- * `bout-readings.mjs` reads the prices against. And each strike each side threw at the other's body, read as the Strike drill reads a
+ * had then, and where on the ground each body's centre stood, named as each is pushed below. And each strike each side threw at the other's body, read as the Strike drill reads a
  * sparring trial (`readFought`) and made a trial (`strikeTrial`), under the key its skill and body
  * are found by and the digests it came from (`strikeKey`, `strikes`).
  *
@@ -33,7 +32,7 @@
  * both minds.
  *
  * A saved bout keeps as well each stretch either body was down (`grounded`, s, from the step one went
- * down to the step both stood): what `bout-readings.mjs` splits a silence by; and what each body's
+ * down to the step both stood); and what each body's
  * right hand held (`held`, the left empty).
  *
  * A bout whose body's control throws is a fault: named and counted, and left out of what is saved
