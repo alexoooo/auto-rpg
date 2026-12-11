@@ -42,8 +42,8 @@ function placeOf(mind: MindConfig): Place | null {
   if (!isOptionMind(mind)) return null;
   const objective = "objective" in mind.chooser ? mind.chooser.objective : null;
   if (objective?.kind !== "reach-place") return null;
-  const held = mind.options?.find((option) => option.kind === "hold-at-place");
-  return { x: objective.x, z: objective.z, within: held?.within ?? HOLD_AT_OPTION.defaults.within };
+  const holdAt = mind.options?.find((option) => option.kind === "hold-at-place");
+  return { x: objective.x, z: objective.z, within: holdAt?.within ?? HOLD_AT_OPTION.defaults.within };
 }
 
 /** What the history holds of each step. */

@@ -38,7 +38,7 @@ export function mindInspector(config: MindConfig, spec: BodySpec, inspected: () 
     return value;
   };
   const has = row("Has the body");
-  const held = new Map<string, HTMLElement>();
+  const holderRows = new Map<string, HTMLElement>();
   if (described) row("Configured services").textContent = described.components.filter(component => component.role !== "option")
     .map(component => partOf(component.config).label).join(", ") || "None";
   return { element, refresh() {
@@ -46,8 +46,8 @@ export function mindInspector(config: MindConfig, spec: BodySpec, inspected: () 
     const report = now?.skills?.report;
     has.textContent = !now ? "no body" : commandsBody(now.body) ? "its mind" : now.body.holder;
     const holding = new Set<string>();
-    for (const key of Object.keys(report?.holders ?? {})) if (!held.has(key)) held.set(key, row(key));
-    for (const [key, value] of held) {
+    for (const key of Object.keys(report?.holders ?? {})) if (!holderRows.has(key)) holderRows.set(key, row(key));
+    for (const [key, value] of holderRows) {
       const holder = report?.holders?.[key];
       if (holder === undefined) {
         value.textContent = "—";

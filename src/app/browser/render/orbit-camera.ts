@@ -62,13 +62,13 @@ export interface OrbitCamera {
 export function orbitCamera(camera: FreeCamera, initial: ViewSettings, framing: { readonly extent?: number } = {}): OrbitCamera {
   const distance = framing.extent === undefined ? ORBIT.distance : framing.extent / Math.tan(camera.fov / 2);
   const scale = distance / ORBIT.distance;
-  const held = { free: null, isometric: ISO_BETA, chase: CHASE_BETA, side: SIDE_BETA }[initial.camera];
+  const beta = { free: null, isometric: ISO_BETA, chase: CHASE_BETA, side: SIDE_BETA }[initial.camera];
   const state = {
     view: initial, distance,
     /** Where the camera stands now, which follows what its mode asks for: how far back, and how far over the point followed it looks. */
     shown: { distance, lift: 0 },
     azimuth: initial.camera === "isometric" ? -Math.PI / 2 - ISO_ALPHA : ORBIT.azimuth as number,
-    pitch: held === null ? ORBIT.pitch as number : Math.PI / 2 - held,
+    pitch: beta === null ? ORBIT.pitch as number : Math.PI / 2 - beta,
     free: { azimuth: ORBIT.azimuth as number, pitch: ORBIT.pitch as number },
     facing: { x: 0, z: 1 }, following: false,
   };

@@ -117,8 +117,8 @@ export function describe(c: Configuration, { body = true } = {}): string {
   const character = characterNamed(modelCharacter(model));
   const loadout = { left: c.loadout[0], right: c.loadout[1] } as Loadout;
   const offers = skillsFor(modelHolding(model, loadout));
-  const named = (held: string) => {
-    const [skill, variation] = held.split("/");
+  const named = (entry: string) => {
+    const [skill, variation] = entry.split("/");
     const offer = offers.find((o) => o.skill === skill);
     return `${offer?.label ?? skill}${variation === skill || offer?.variations.length === 1 ? "" : ` (${variation})`}`;
   };

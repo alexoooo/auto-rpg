@@ -385,7 +385,7 @@ export class SideSetup {
     const key = (list: readonly string[]) => JSON.stringify([...list].sort());
     const offers = skillsFor(this.editorSpec());
     const offered = new Set(offers.flatMap((offer) => offer.variations.map((variation) => `${offer.skill}/${variation}`)));
-    const held = key((this.skills ?? characterNamed(this.character).skills).filter((skill) => offered.has(skill)));
+    const skillsKey = key((this.skills ?? characterNamed(this.character).skills).filter((skill) => offered.has(skill)));
     const labelled = (value: string, label: string, fighter?: string) => {
       const element = option(value, label);
       element.dataset.label = label;
@@ -397,7 +397,7 @@ export class SideSetup {
     });
     const attributes = key(Object.entries(this.attributes).map(String));
     const at = front.findIndex(({ configuration: c }) => {
-      return c.mind === preset && key(c.skills) === held && key(Object.entries(c.attributes).map(String)) === attributes;
+      return c.mind === preset && key(c.skills) === skillsKey && key(Object.entries(c.attributes).map(String)) === attributes;
     });
     if (at < 0) options.push(labelled(preset, CONTROLS[preset]!));
     this.controlPicker.replaceChildren(...options);

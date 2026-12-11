@@ -36,11 +36,11 @@ export function labCameraRig(camera: ArcRotateCamera): LabCameraRig {
     choose(to, drawn) {
       mode = to;
       projection = drawn;
-      // Held, the pointer neither turns nor pans; the wheel still zooms.
-      const held = mode !== "free";
-      camera.angularSensibilityX = held ? Infinity : free.x;
-      camera.angularSensibilityY = held ? Infinity : free.y;
-      camera.panningSensibility = held ? 0 : free.pan;
+      // Fixed, the pointer neither turns nor pans; the wheel still zooms.
+      const fixed = mode !== "free";
+      camera.angularSensibilityX = fixed ? Infinity : free.x;
+      camera.angularSensibilityY = fixed ? Infinity : free.y;
+      camera.panningSensibility = fixed ? 0 : free.pan;
     },
     follow(position, rotation, rest, dt, aspect) {
       target.set(position.x, VIEW_CAMERA.lookHeight, position.z);
