@@ -233,8 +233,8 @@ async function runProtocol({ evaluation, id, protocol, named, values }) {
     const { read, settled } = verdictOf(slots, rows, evaluation.figures, rule);
     return settled.verdict !== null || read === slots.length;
   };
-  const spawn = (listen) => {
-    const worker = simulationWorker(new URL("./evaluate-worker.mjs", import.meta.url));
+  const spawn = async (listen, signal) => {
+    const worker = await simulationWorker(new URL("./evaluate-worker.mjs", import.meta.url), { signal });
     worker.on("message", listen.answer);
     worker.on("error", (error) => listen.lost(String(error?.stack ?? error)));
     worker.on("exit", (code) => listen.lost(`its worker exited (${code})`));

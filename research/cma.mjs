@@ -6,42 +6,20 @@
  */
 import { simulationWorker } from "../scripts/lanes.mjs";
 import { requireLook } from "./look-gate.mjs";
+import { workerJobPool } from "./worker-jobs.mjs";
 
 /**
- * Worker threads of the module at `url`, each started with `workerData`: `evaluate(x)` posts
- * `{ id, x }` to the next idle one and resolves with the `r` it posts back as `{ id, r }`.
+ * Worker threads of the module at `url`, up to `count` of them, each started with `workerData` on a
+ * lane of the machine's (`simulationWorker`): `evaluate(x)` posts `{ id, x }` to the next idle one
+ * and resolves with the `r` it posts back as `{ id, r }`.
  */
 export function workerPool(url, workerData, count) {
   if (!Number.isSafeInteger(count) || count < 1) throw new Error('invalid worker count');
-  const workers = Array.from({ length: count }, () => simulationWorker(url, { workerData }));
-  let nextId = 0, stopped = null; const waiting = new Map(), idle = [...workers], queue = [];
-  const stop = reason => {
-    if (stopped) return;
-    stopped = reason;
-    for (const task of waiting.values()) task.reject(reason);
-    waiting.clear(); queue.length = 0; idle.length = 0;
-    for (const worker of workers) void worker.terminate();
-  };
-  const pump = () => {
-    try { while (idle.length && queue.length) { const { id, x } = queue.shift(); idle.pop().postMessage({ id, x }); } }
-    catch (error) { stop(error); }
-  };
-  for (const w of workers) {
-    w.on("message", ({ id, r }) => {
-      if (stopped) return;
-      const task = waiting.get(id);
-      if (!task) { stop(new Error('unexpected worker result')); return; }
-      task.resolve(r); waiting.delete(id); idle.push(w); pump();
-    });
-    w.on('error', stop);
-    w.on('exit', code => { if (!stopped) stop(new Error(`search worker exited (${code})`)); });
-  }
+  const pool = workerJobPool({ lanes: count, create: (signal) => simulationWorker(url, { workerData, signal }),
+    message: (x, id) => ({ id, x }), result: ({ r }) => r });
   return {
-    evaluate: (x) => new Promise((resolve, reject) => {
-      if (stopped) { reject(stopped); return; }
-      const id = nextId++; waiting.set(id, { resolve, reject }); queue.push({ id, x }); pump();
-    }),
-    async terminate() { stop(new Error('search cancelled')); await Promise.all(workers.map(w => w.terminate())); },
+    evaluate: async (x) => (await pool.run([x]))[0],
+    terminate: () => pool.close(new Error('search cancelled')),
   };
 }
 

@@ -77,6 +77,6 @@ console.log(`the record: ${record.roots} states of ${record.bouts.size} bouts of
 if (record.held === 0 || record.held === record.bouts.size) { console.log("nothing fitted: a fit needs bouts both fitted and held out"); process.exit(0); }
 const fitting = FITS.filter((fit) => asked.includes(fit.key));
 const said = await workerJobs(fitting.map((fit) => ({ matchups, carry: CARRY, key: fit.key, write: flags.write })),
-  { lanes: Math.min(fitting.length, flags.workers ? Number(flags.workers) : defaultLanes()), create: () => simulationWorker(new URL("./fit-worker.mjs", import.meta.url)) });
+  { lanes: Math.min(fitting.length, flags.workers ? Number(flags.workers) : defaultLanes()), create: (signal) => simulationWorker(new URL("./fit-worker.mjs", import.meta.url), { signal }) });
 for (const { lines } of said) for (const line of lines) console.log(line);
 process.exit(0);

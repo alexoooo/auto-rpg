@@ -581,7 +581,7 @@ if (isMainThread) {
   const lines = new Array(CASES.length);
   for (const id of chosen) lines[id] = kept[CASES[id].name];
   await workerJobs(played, { lanes,
-    create: () => simulationWorker(new URL(import.meta.url), { argv: process.argv.slice(2) }),
+    create: (signal) => simulationWorker(new URL(import.meta.url), { argv: process.argv.slice(2), signal }),
     result: ({ told }, id) => { lines[id] = told; return told; } });
   for (const id of chosen) console.log(`${CASES[id].name}: ${lines[id].line}`);
   console.log(`played ${played.length} cases in ${((Date.now() - from) / 1000).toFixed(0)} s`);

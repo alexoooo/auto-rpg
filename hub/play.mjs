@@ -78,7 +78,7 @@ if (!isMainThread) {
     const played = opponents.filter((o) => !(o.id in skipped));
     const jobs = played.flatMap((o) => gaps.flatMap((gap) => [{ o, left: true, gap }, { o, left: false, gap }]));
     const games = Object.fromEntries(played.map((o) => [o.id, [0, 0, 0]])), bouts = [];
-    await workerJobs(jobs, { lanes: defaultLanes(), create: () => simulationWorker(new URL(import.meta.url)),
+    await workerJobs(jobs, { lanes: defaultLanes(), create: (signal) => simulationWorker(new URL(import.meta.url), { signal }),
       message: (job, id) => ({ id, gap: job.gap, a: job.left ? fighter : job.o.configuration, b: job.left ? job.o.configuration : fighter }),
       result: ({ result, error }, job) => {
         if (error) throw new Error(error);

@@ -48,7 +48,7 @@ cells.push({
 
 /** Every job on `lanes` workers, each worker one fall at a time; the rows in the jobs' order, each back by message. */
 async function run(jobs) {
-  return workerJobs(jobs, { lanes, create: () => simulationWorker(new URL("./rise-worker.mjs", import.meta.url)),
+  return workerJobs(jobs, { lanes, create: (signal) => simulationWorker(new URL("./rise-worker.mjs", import.meta.url), { signal }),
     message: (job, id) => ({ ...job, mind, watch, id }) });
 }
 

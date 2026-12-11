@@ -3,7 +3,8 @@
  * on Node/Rapier at 120 Hz.
  */
 import { pathToFileURL } from "node:url";
-import { writeFile, appendFile } from "node:fs/promises";
+import { appendFileSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
 import { loadoutKey } from "../../../src/core/bodies/items/held.ts";
 import { HUMANOID_MODELS, modelSpec } from "../../../src/core/bodies/models.ts";
 import { TECHNIQUES } from "../../../src/app/registration/techniques.ts";
@@ -13,6 +14,7 @@ import { risingImplementation } from "./rising-provenance.mjs";
 import { risingJobs } from "../../../src/evaluation/rising.ts";
 import { risingMind, risingReport } from "../../../src/app/node/evaluation.ts";
 import { defaultLanes, simulationWorker } from "../../../scripts/lanes.mjs";
+import { workerJobs } from "../../worker-jobs.mjs";
 
 /** The techniques a riser may get up by: the ways up (`isWayUp`). */
 const WAYS_UP = Object.keys(TECHNIQUES).filter((kind) => isWayUp(TECHNIQUES[kind]));
@@ -67,30 +69,19 @@ export function risingOptions(args) {
 }
 
 async function run(options) {
-  const jobs = risingJobs(options), rows = [], workers = [], queue = [...jobs];
+  const jobs = risingJobs(options), rows = [];
   const provenance = { options, mind: risingMind(options.techniques), implementation: await risingImplementation(["research/skills/recovery/rising-bed.mjs", "research/skills/recovery/rising-worker.mjs", "src/evaluation/rising.ts"]) };
   if (options.out) {
     await writeFile(`${options.out}.meta.json`, JSON.stringify(provenance));
     await writeFile(`${options.out}.jsonl`, "");
   }
-  try {
-    await Promise.all(Array.from({ length: Math.min(options.workers, jobs.length) }, async () => {
-      const worker = simulationWorker(new URL("./rising-worker.mjs", import.meta.url)); workers.push(worker);
-      while (queue.length) {
-        const job = queue.shift();
-        const row = await new Promise((resolve, reject) => {
-          const message = result => { clean(); result.error ? reject(new Error(result.error)) : resolve(result.result); };
-          const failure = error => { clean(); reject(error); };
-          const ended = code => failure(new Error(`rising worker exited ${code}`));
-          const clean = () => { worker.off("message", message); worker.off("error", failure); worker.off("exit", ended); };
-          worker.once("message", message); worker.once("error", failure); worker.once("exit", ended); worker.postMessage(job);
-        });
-        rows.push(row);
-        if (options.out) await appendFile(`${options.out}.jsonl`, JSON.stringify(row) + "\n");
-        process.stderr.write(`${rows.length}/${jobs.length} ${job.model} ${job.loadout ? loadoutKey(job.loadout) : job.held} ${job.start} ${row.status}\n`);
-      }
-    }));
-  } finally { await Promise.all(workers.map(worker => worker.terminate())); }
+  await workerJobs(jobs, { lanes: options.workers,
+    create: (signal) => simulationWorker(new URL("./rising-worker.mjs", import.meta.url), { signal }),
+    result: ({ result: row }, job) => {
+      rows.push(row);
+      if (options.out) appendFileSync(`${options.out}.jsonl`, JSON.stringify(row) + "\n");
+      process.stderr.write(`${rows.length}/${jobs.length} ${job.model} ${job.loadout ? loadoutKey(job.loadout) : job.held} ${job.start} ${row.status}\n`);
+    } });
   rows.sort((a, b) => a.id - b.id);
   const report = { ...risingReport(rows, options.target), provenance }, json = JSON.stringify(report, null, 2) + "\n";
   if (options.out) await writeFile(options.out, json);

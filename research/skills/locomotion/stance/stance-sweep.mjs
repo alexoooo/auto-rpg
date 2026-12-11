@@ -69,7 +69,7 @@ variants.forEach((stance, v) => { for (const model of models) {
 const started = Date.now();
 let done = 0;
 await workerJobs(jobs, { lanes,
-  create: () => simulationWorker(new URL("./stance-worker.mjs", import.meta.url)),
+  create: (signal) => simulationWorker(new URL("./stance-worker.mjs", import.meta.url), { signal }),
   message: (job, id) => ({ ...job, id }),
   result: ({ result }, job) => {
     job.result = result;

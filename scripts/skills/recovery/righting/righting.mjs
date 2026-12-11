@@ -53,7 +53,7 @@ const encode = (recipe) => (recipe[PART] ?? recipe.side).flatMap((f) => [...CHAN
   fromUnit((f.hold - HOLD[0]) / (HOLD[1] - HOLD[0])), fromUnit(f.up / MARK)]);
 const scoreOf = (r) => 2 * r.up + 2 * r.height / standing - r.down + (r.handed === null ? 0 : 1 - r.handed / SECONDS);
 
-const pool = workerJobPool({ lanes: WORKERS, create: () => simulationWorker(new URL("./righting-worker.mjs", import.meta.url)),
+const pool = workerJobPool({ lanes: WORKERS, create: (signal) => simulationWorker(new URL("./righting-worker.mjs", import.meta.url), { signal }),
   message: (job, id) => ({ ...job, id }) });
 try {
 const evaluate = async (x) => {

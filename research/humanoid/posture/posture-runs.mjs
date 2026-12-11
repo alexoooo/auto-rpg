@@ -16,7 +16,7 @@ import { simulationWorker } from "../../../scripts/lanes.mjs";
  */
 export async function runJobs(jobs, { lanes, out, defaults = {} }) {
   return workerJobs(jobs, { lanes,
-    create: () => simulationWorker(new URL("./posture-worker.mjs", import.meta.url)),
+    create: (signal) => simulationWorker(new URL("./posture-worker.mjs", import.meta.url), { signal }),
     message: (job, id) => ({ trial: "audit", ...defaults, ...job, id }),
     onError: ({ error, programme }, job) => {
       mkdirSync(out, { recursive: true });

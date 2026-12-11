@@ -125,7 +125,7 @@ if (!isMainThread) {
   if (!Number.isSafeInteger(count) || count < 1 || !Number.isSafeInteger(each) || each < 1) throw new Error("learning workers and environments per worker must be positive integers");
   for (let w = 0; w < count; w++) {
     const configurations = Array.from({ length: each }, (_, k) => ({ ...settings, seed: seed + w * each + k }));
-    const worker = simulationWorker(new URL(import.meta.url), { workerData: configurations });
+    const worker = await simulationWorker(new URL(import.meta.url), { workerData: configurations });
     workers.push(learningWorker(worker));
   }
   const ready = await Promise.all(workers.map((w) => w.ask(null)));

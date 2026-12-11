@@ -116,7 +116,7 @@ if (!isMainThread) {
     console.error(`playing ${jobs.length} bouts on ${Math.min(lanes, jobs.length)} lanes`);
     const started = Date.now();
     let done = 0;
-    await workerJobs(jobs, { lanes, create: () => simulationWorker(new URL(import.meta.url)),
+    await workerJobs(jobs, { lanes, create: (signal) => simulationWorker(new URL(import.meta.url), { signal }),
       message: (job, id) => ({ id, a: job.a, b: job.b, gap: job.gap, cap: job.cap }),
       result: ({ row }, job) => {
         const record = { identity, build: BUILD_IDENTITY, engine: BOUT_ENGINE, hz: 120, epoch, a: job.names[0], b: job.names[1], ha: job.ha, hb: job.hb, gap: job.gap, cap, ...row };

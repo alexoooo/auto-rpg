@@ -142,8 +142,13 @@ its kind or running those tools.
   restore `cp` among them, over whatever was set in its place since. A chain is stopped by its
   tree's PID (`taskkill /PID <pid> /T /F`), and a chain that restores a file is not left to run
   past a change to that file.
-- **The laptop sustains about half its CPU for simulation**: run bouts in small batches on 4
-  workers (`--workers 4`, or `AUTO_RPG_LANES=4`). A run on 18 workers crashed it.
+- **The laptop sustains about half its CPU for simulation**: its lanes are set once to half its
+  hardware threads (`setx AUTO_RPG_LANES 50%`). A run on 18 workers crashed it.
+- **Every simulation worker holds the game and a physics world, some 150 to 200 MB**: runs that
+  each took every lane at once (the hub's measures and probes beside a fingerprint and a test
+  run) ran the 64 GB desktop out of memory, and the hub was killed. `AUTO_RPG_LANES` is the
+  machine's lanes, shared by every run on it (`simulationWorker`, `scripts/lanes.mjs`): its
+  workers are never more than that, whatever runs.
 - **A bare `python` is the Microsoft Store stub**: it is not on `PATH`, and the stub can hang a
   command rather than fail. Python is `py`.
 - **A saved evaluation result is found again when only the foe's character changed**: a strike

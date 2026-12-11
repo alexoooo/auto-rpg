@@ -12,7 +12,7 @@ import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
  * comes, so a long run keeps what it has played.
  */
 export async function playBouts(jobs, lanes = defaultLanes(), onRow = () => {}) {
-  return workerJobs(jobs, { lanes, create: () => simulationWorker(new URL("./bout-worker.mjs", import.meta.url)),
+  return workerJobs(jobs, { lanes, create: (signal) => simulationWorker(new URL("./bout-worker.mjs", import.meta.url), { signal }),
     message: (job, id) => ({ ...job, id }),
     result: ({ result }, _job, id) => {
       const identity = result?.recording?.identity;

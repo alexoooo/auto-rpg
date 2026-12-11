@@ -126,12 +126,16 @@ function feed(worker) {
   });
   worker.postMessage({ ...next.job, id: 0 });
 }
-function startWorker() {
-  const worker = simulationWorker(new URL("./stance-worker.mjs", import.meta.url));
+/** Workers' waits for their lanes, given up when the search closes. */
+const unwanted = new AbortController();
+/** A worker put to work once its lane of the machine's comes; one that comes after the search ended is terminated. */
+async function startWorker() {
+  const worker = await simulationWorker(new URL("./stance-worker.mjs", import.meta.url), { signal: unwanted.signal });
+  if (failed) { void worker.terminate(); return; }
   pool.push(worker);
-  worker.idle = true;
   worker.on("error", fail);
   worker.on("exit", code => fail(new Error(`stance worker exited (${code})`)));
+  feed(worker);
 }
 /** `job`'s result: kept, or played on the pool; null where its search gave up on it before it began. */
 function play(job, group) {
@@ -199,7 +203,7 @@ const reading = (ways, turns, held) => ({
 let alone, today, all;
 try {
 if (!Number.isSafeInteger(lanes) || lanes < 1) throw new Error("stance workers must be a positive integer");
-for (let i = 0; i < lanes; i++) startWorker();
+for (let i = 0; i < lanes; i++) startWorker().catch((error) => { if (!unwanted.signal.aborted) fail(error); });
 alone = Object.fromEntries(await Promise.all(models.map(async (model) => [model, Object.fromEntries(await Promise.all(holds.map(async (h) => {
   const ways = await walksOf(model, [h]);
   return [h, reading(ways, await turnsOf(model, [h], ways), [h])];
@@ -212,6 +216,7 @@ all = Object.fromEntries(await Promise.all(models.map(async (model) => {
 } finally {
   clearInterval(progress);
   fail(new Error("stance search closed"));
+  unwanted.abort();
   await Promise.all(pool.map((w) => w.terminate()));
 }
 

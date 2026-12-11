@@ -41,7 +41,7 @@ test("a fatal lane answer closes pending siblings before rejection", async () =>
   const failure = new Error("answer failed"), stopped = [], answers = [];
   let made = 0;
   await assert.rejects(runLanes([0, 1], { lanes: 2, minutes: 1,
-    spawn(listen) {
+    async spawn(listen) {
       const id = made++;
       return { post(job) { if (id === 0) queueMicrotask(() => listen.answer(job)); }, terminate() { stopped.push(id); } };
     },
@@ -58,14 +58,14 @@ test("a fatal lane answer closes pending siblings before rejection", async () =>
 test("a lane retains loss reported during spawn and clears synchronous post failures", async () => {
   const lost = [], stopped = [];
   await runLanes([0], { lanes: 1, minutes: 1,
-    spawn(listen) { listen.lost("startup failed"); return { post() { assert.fail("a lost worker receives no job"); }, terminate() { stopped.push(0); } }; },
+    async spawn(listen) { listen.lost("startup failed"); return { post() { assert.fail("a lost worker receives no job"); }, terminate() { stopped.push(0); } }; },
     onAnswer() { assert.fail("lost startup has no answer"); }, onLost(job, reason) { lost.push({ job, reason }); },
   });
   assert.deepEqual(lost, [{ job: 0, reason: "startup failed" }]);
   assert.deepEqual(stopped, [0]);
   const failure = new Error("post failed");
   await assert.rejects(runLanes([0], { lanes: 1, minutes: 1,
-    spawn() { return { post() { throw failure; }, terminate() { stopped.push(1); } }; },
+    async spawn() { return { post() { throw failure; }, terminate() { stopped.push(1); } }; },
     onAnswer() { assert.fail(); }, onLost() { assert.fail(); },
   }), error => error === failure);
   assert.deepEqual(stopped, [0, 1]);

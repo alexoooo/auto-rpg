@@ -92,7 +92,7 @@ if (isMainThread) {
   const loaded = new Map(values.load ? savedBouts(values.load) : []);
   for (const job of jobs) job.result = loaded.get(key(job));
   const played = jobs.filter(job => !job.result), started = Date.now();
-  await workerJobs(played, { lanes, create: () => simulationWorker(new URL(import.meta.url)),
+  await workerJobs(played, { lanes, create: (signal) => simulationWorker(new URL(import.meta.url), { signal }),
     message: ({ result: _, ...settings }) => settings,
     result: ({ result, fault, sources }, job) => {
       // A bout whose body's control threw is a fault: counted and named, kept out of what is saved and read, the rest played on.

@@ -90,7 +90,7 @@ if (isMainThread) {
   const jobs = [...risingJobs({ target: true }).map(job => ({ kind: "fall", job })),
     ...["man", "woman"].flatMap(model => ["empty", "club"].flatMap(held => Array.from({ length: 8 }, (_, k) => ({ kind: "squat", job: { model, held, seed: k + 1 } }))))];
   const count = Number(values.workers ?? defaultLanes());
-  const rows = (await workerJobs(jobs, { lanes: count, create: () => simulationWorker(new URL(import.meta.url)), result: answer => answer })).flat();
+  const rows = (await workerJobs(jobs, { lanes: count, create: (signal) => simulationWorker(new URL(import.meta.url), { signal }), result: answer => answer })).flat();
   if (values.out) writeFileSync(values.out, JSON.stringify(rows, null, 1) + "\n");
   const median = list => { const s = list.filter(v => v !== null).sort((a, b) => a - b), m = s.length >> 1; return s.length ? (s[m] + s[(s.length - 1) >> 1]) / 2 : null; };
   const f = v => v === null ? "-" : v.toFixed(2);

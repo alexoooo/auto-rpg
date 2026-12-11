@@ -16,6 +16,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { CORE_STANCE_HARNESS } from "./stance-trials.mjs";
 import { defaultLanes, simulationWorker } from "../../../../scripts/lanes.mjs";
+import { workerJobPool } from "../../../worker-jobs.mjs";
 import { PHYSICS_HZ } from "../../../../src/core/world/world.ts";
 
 /** The stopping rates the speed rule is given, m/s². */
@@ -48,25 +49,13 @@ const gaits = (values.gaits ?? Object.keys(GAITS).join(",")).split(",");
 for (const gait of gaits) if (!Object.hasOwn(GAITS, gait)) throw new Error(`no gait ${gait}`);
 const hz = PHYSICS_HZ.value;
 
-const lanes = Number(values.workers ?? defaultLanes()), pool = [], queue = [];
-let played = 0;
+const lanes = Number(values.workers ?? defaultLanes());
+let played = 0, asked = 0;
 const started = Date.now();
-const feed = (worker) => {
-  const next = queue.shift();
-  if (!next) { worker.idle = true; return; }
-  worker.idle = false;
-  worker.once("message", ({ result, error }) => {
-    if (error) { next.reject(new Error(error)); return; }
-    played++; next.resolve(result); feed(worker);
-  });
-  worker.postMessage({ ...next.job, id: 0 });
-};
-const play = (job) => new Promise((resolve, reject) => {
-  queue.push({ job, resolve, reject });
-  const idle = pool.find((w) => w.idle);
-  if (idle) feed(idle);
-});
-const progress = setInterval(() => console.error(`${((Date.now() - started) / 1000).toFixed(0)} s: ${played} played, ${queue.length} queued`), 20_000);
+const pool = workerJobPool({ lanes, create: (signal) => simulationWorker(new URL("./stance-worker.mjs", import.meta.url), { signal }),
+  message: (job) => ({ ...job, id: 0 }), result: ({ result }) => { played++; return result; } });
+const play = async (job) => { asked++; return (await pool.run([job]))[0]; };
+const progress = setInterval(() => console.error(`${((Date.now() - started) / 1000).toFixed(0)} s: ${played} played, ${asked - played} to play`), 20_000);
 
 /**
  * One stretch's curve (`arrive`'s `stretch`): the lag it was braked after, and at each rate, the
@@ -87,10 +76,6 @@ async function curve(model, held, legs, { distances, walking }, stretch) {
 
 let measured;
 try {
-  for (let i = 0; i < lanes; i++) {
-    const worker = simulationWorker(new URL("./stance-worker.mjs", import.meta.url));
-    worker.idle = true; pool.push(worker); feed(worker);
-  }
   measured = Object.fromEntries(await Promise.all(models.map(async (model) => [model, Object.fromEntries(await Promise.all(holds.map(async (held) =>
     [held, Object.fromEntries(await Promise.all(gaits.map(async (gait) => {
       const { key, battery, below } = GAITS[gait];
@@ -99,7 +84,7 @@ try {
     })))]))) ])));
 } finally {
   clearInterval(progress);
-  await Promise.all(pool.map((w) => w.terminate()));
+  await pool.close();
 }
 
 const today = new Date().toISOString().slice(0, 10);

@@ -27,8 +27,8 @@
  *
  * Its bouts run alone, so nothing of its own runs beside a reading of compute, and three skill
  * jobs run at once, a probe beside its own task's measure, one task's look never waiting on another's
- * fight reading (`hub/schedule.mjs`); its rating bouts and looks take `defaultLanes` workers (`AUTO_RPG_LANES` where the
- * machine sets it).
+ * fight reading (`hub/schedule.mjs`); its rating bouts and looks ask `defaultLanes` workers (`AUTO_RPG_LANES` where the
+ * machine sets it), each played as a lane of the machine's comes free.
  *
  * **Each bout, to play again** (`GET /bouts/<fighter>`): every bout a fighter played, as the fighter
  * or as an opponent, from its side, each with the Arena link that plays it (`boutSearch`) on the

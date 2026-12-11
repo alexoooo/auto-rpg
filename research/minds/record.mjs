@@ -334,7 +334,7 @@ export async function playRecord(jobs, { folder, lanes, each = (result) => resul
   let done = 0;
   mkdirSync(folder, { recursive: true });
   console.log(`playing on ${lanes} workers at ${commit ?? "no commit"}${changed ? " with build inputs changed" : ""}; stop it by its PID (${process.pid}) and run it again to go on`);
-  await workerJobs(jobs, { lanes, create: () => simulationWorker(new URL("./record-worker.mjs", import.meta.url)),
+  await workerJobs(jobs, { lanes, create: (signal) => simulationWorker(new URL("./record-worker.mjs", import.meta.url), { signal }),
     result: ({ result }, job) => {
       const row = each(result, job, commit);
       appendFileSync(file, gzipSync(rowText({ key: job.key, ...row, commit, changed, date: new Date().toISOString() }) + "\n"));

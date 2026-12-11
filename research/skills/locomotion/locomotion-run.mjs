@@ -316,7 +316,7 @@ if (!isMainThread) {
   const results = [];
   const started = Date.now();
   await workerJobs(todo, { lanes: workers,
-    create: () => simulationWorker(fileURLToPath(import.meta.url)),
+    create: (signal) => simulationWorker(fileURLToPath(import.meta.url), { signal }),
     result: ({ result }) => {
       results.push(result);
       if (out) appendFileSync(out, JSON.stringify(result) + "\n");

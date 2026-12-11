@@ -23,6 +23,7 @@ import { MATCH_CASES } from "../src/app/node/evaluation.ts";
 import { WORLD_BUILDERS } from "../src/app/node/evaluation.ts";
 import { loadoutKey } from "../src/core/bodies/items/held.ts";
 import { defaultLanes, simulationWorker } from "../scripts/lanes.mjs";
+import { workerJobs } from "./worker-jobs.mjs";
 
 Logger.LogLevels = Logger.NoneLogLevel;
 
@@ -68,15 +69,10 @@ if (isMainThread) {
   /** The bouts both minds fit, as the match plays them: a body that cannot hold a loadout, or that a mind cannot play, is left out. */
   const all = conditions.flatMap((condition, k) => faults(a.value, condition, a).length || faults(b.value, condition, b).length ? [] : [k]);
   const cases = values.cases ? values.cases.split(",").map(Number) : all;
-  const jobs = cases.flatMap((k) => [[k, "left"], [k, "right"]]), count = Math.min(jobs.length, Number(values.workers ?? defaultLanes()));
-  const after = Number(values.after), rows = [];
-  await Promise.all(Array.from({ length: count }, () => new Promise((done, fail) => {
-    const worker = simulationWorker(new URL(import.meta.url), { workerData: { a: a.value, b: b.value, after, time: values.time === true } });
-    const next = () => { const job = jobs.shift(); if (job) worker.postMessage(job); else worker.terminate().then(done); };
-    worker.on("message", (row) => { rows.push(row); next(); });
-    worker.on("error", fail);
-    next();
-  })));
+  const jobs = cases.flatMap((k) => [[k, "left"], [k, "right"]]), lanes = Number(values.workers ?? defaultLanes());
+  const after = Number(values.after);
+  const rows = await workerJobs(jobs, { lanes, result: (row) => row,
+    create: (signal) => simulationWorker(new URL(import.meta.url), { workerData: { a: a.value, b: b.value, after, time: values.time === true }, signal }) });
   rows.sort((x, y) => x.k - y.k || x.side.localeCompare(y.side));
   console.log(`${a.id} v ${b.id}: ${rows.length} bouts, ${a.id}'s body read; Node, core world, rapier-coordinate, 120 Hz`);
   for (const row of rows.filter((one) => one.longest > after)) {

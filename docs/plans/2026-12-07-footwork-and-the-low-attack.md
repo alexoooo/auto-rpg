@@ -314,7 +314,7 @@ Written 2026-12-08 on the laptop (`ao-d2`), before the focus above.
   Warrior holds and back steps, lets go more than half the kicks it begins, and falls after one
   kick in six it sees through. That section ends with the four things not tried, in order.
 - **Reading a change.** On the hub (`npm run hub`; on this laptop always with
-  `AUTO_RPG_LANES=8`), `POST /lapses { "by", "fighter": <a Warrior>, "opponents":
+  its lanes at half, `setx AUTO_RPG_LANES 50%`), `POST /lapses { "by", "fighter": <a Warrior>, "opponents":
   ["option-standard-57d140"] }` plays that Warrior's 22 bouts against the Skeleton, a few
   minutes, and with the Warrior itself among the opponents its mirror too. Neither Warrior is a
   fighter of the record, so each is given whole. The Arena's own (the hub names it
