@@ -55,11 +55,14 @@ handover only one gait has.
 
 ## The restructure
 
-Each step lands on main on its checks (`npm run check`, `npm test`, `npm run build`, a headless
-look at the Arena with the mind editor open, the inventory) and the `--full` fingerprint, which
-shows nothing moved but what the step names. What a step leaves that nothing uses (a type, a
-setting, a script, an asset, a test) is deleted in that step: no dead code stays. Every step that
-reshapes a save lands with the others that do, so the banks are played again once.
+The owner: "clean up the code and don't waste time". Each step lands on main on `npm run check`
+and `npm test`; a step that renames what a config names adds `npm run build`, a headless look at
+the Arena with the mind editor open, and the inventory. Steps 0 and 1 delete and rename, which the
+type check proves, and run no fingerprint. Steps 2 to 4 move logic, and each runs the default
+fingerprint (a few minutes), naming every case it moves; the `--full` fingerprint runs once, after
+step 4. What a step leaves that nothing uses (a type, a setting, a script, an asset, a test) is
+deleted in that step: no dead code stays. A save a step reshapes is a cache: its stale banks are
+deleted and rebuilt by the next task that needs one, never replayed up front.
 
 0. **The dead swept first**: every locomotion type, setting, script, asset and test that nothing
    uses today is deleted, found by what imports and reads it, before anything is renamed.
@@ -68,16 +71,17 @@ reshapes a save lands with the others that do, so the banks are played again onc
 2. **The walk's records**: `stance-walk` becomes `walk`, its variations records of settings, each
    named for what it is:
    - `square`, today's braced: the feet side by side, at standing height, now with quick-start's
-     lean before the first lift (`fallsToStart`), which the frontier's fighters hold, so they move
-     as they did;
+     lean before the first lift (`fallsToStart`), which the warrior holds, so the warrior moves as
+     before;
    - `staggered`, as it is: one foot ahead, lower;
    - `boxer`, today's strides: staggered feet on a boxer's guard knee, steps lengthening to a
      person's stride;
    - `upright`, today's `stance/upright` over strides: the boxer's steps at the body's own height.
 
    Footwork and quick-start, each braced with one start setting, go; footwork's first step on the
-   nearer foot (`startsToward`), held by none, goes with it. The fingerprint moves only the cases
-   that walked braced without the lean.
+   nearer foot (`startsToward`), held by none, goes with it. The rogue and the skeleton, which walk
+   braced without the lean, take it: the one change to how a fighter moves in the restructure,
+   named by the step's fingerprint, not judged in the hub first.
 3. **The run and the handover**: walk-run's own walk becomes the walk record `travel`, `walk-run`
    becomes `run`, and the handover moves out of it into the shared layer, one for every walk. Its
    versions: `run`, today's default, and `run-new`, today's its-way (it runs only on a way a run
@@ -99,8 +103,8 @@ in, and no name says "new".
    - **A step of balance is one value**: a union by phase that says whose step it is (a skill's
      swing has no owner, the gait's has; the kick and the back-step read it), in place of
      `reading.phase`, `reading.own`, `step.swing` and seven flags beside them, and `reset`'s twenty
-     fields (`src/control/stance/state.ts`, `gait.ts`, `stance.ts`). Reshapes a body's save;
-     `--relay 127`.
+     fields (`src/control/stance/state.ts`, `gait.ts`, `stance.ts`). It reshapes what a body
+     remembers, so its fingerprint runs with `--relay 127`.
    - **A motor's reading is not balance's**: a motor reads its support (the centre of mass, what
      bears the body), and phase, step and strides are asked of balance (`MotorControl.reading`,
      `BodyView.stance`, `Body.envelope`, `LayerOptions.stance`, `Carrying<G>`'s readers; the paw
