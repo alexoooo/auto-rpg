@@ -58,7 +58,10 @@ interface OptionMindState extends Commanding {
   readonly pace: object;
   /** The intent it last decided, which stands until it decides again. */
   asked: Intent | null;
-  /** What it last reported of itself: what it expects of each foe, its details, what it read to price the fight, and what its focus was doing. */
+  /**
+   * What it last reported of itself: what it expects of each foe, its details, what it read to
+   * price the fight, and what its focus was doing.
+   */
   readonly said: { prospects: readonly Prospect[]; details: readonly EngagementDetail[]; reads: readonly Read[]; foe: string };
 }
 
@@ -185,7 +188,8 @@ export class OptionMind extends CommandingMind<Intent> {
     const chosen = this.chooser.decide(read, () => priced = this.reader.others());
     if (chosen.fresh) said.prospects = this.prospectsAt(read, priced);
     this.reader.keep(chosen.at);
-    // Each chosen Option's step, made one intent: the walk and facing of the one that claims the legs, else no walk, facing as the Mind faces.
+    // Each chosen Option's step, made one intent: the walk and facing of the one that claims the
+    // legs, else no walk, facing as the Mind faces.
     const intent = intentOfSet(chosen.set.map((run) => ({ claims: run.claims, ...run.option.step(chosen.at, dt) })),
       () => ({ move: null, face: this.facing(chosen.at) }));
     this.report(chosen.at);
@@ -201,7 +205,8 @@ export class OptionMind extends CommandingMind<Intent> {
     const said = this.state.said;
     const from = this.saidFrom;
     const unmet = unmetOf(this.sight.report.legs.unmet.fields, this.sight.view.unmet);
-    if (said.details !== from.details || unmet.legs !== from.unmet.legs || unmet.pushes !== from.unmet.pushes || unmet.points !== from.unmet.points) {
+    if (said.details !== from.details || unmet.legs !== from.unmet.legs
+      || unmet.pushes !== from.unmet.pushes || unmet.points !== from.unmet.points) {
       from.unmet = unmet;
       from.details = Object.freeze([unmetDetail(unmet)]);
       said.details = from.details;
@@ -261,10 +266,13 @@ function prospect(prospects: readonly Prospect[], options: readonly Option[], no
   if (!now.focus) return prospects;
   let dealt = 0;
   for (const option of options) if (option.rate) dealt = Math.max(dealt, option.rate(now));
-  const foe = now.focus.id, taken = now.predictions.pressure.peak;
-  const at = prospects.findIndex((one) => one.foe === foe), kept = prospects[at];
+  const foe = now.focus.id;
+  const taken = now.predictions.pressure.peak;
+  const at = prospects.findIndex((one) => one.foe === foe);
+  const kept = prospects[at];
   if (kept && Object.is(kept.dealt, dealt) && Object.is(kept.taken, taken)) return prospects;
-  const next = [...prospects], one = { foe, dealt, taken };
+  const next = [...prospects];
+  const one = { foe, dealt, taken };
   if (kept) next[at] = one; else next.push(one);
   return next;
 }
