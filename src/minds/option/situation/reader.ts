@@ -120,13 +120,16 @@ class SeenAt implements ReaderSeen {
  * The foes it may focus on are the one its orders name, else every foe in the fight; it reads at
  * the one it kept (`keep`) while that one is in the fight, else the nearest, and at the nearest
  * `considers` others as it is asked (`others`, in the senses' order), so a chooser prices its
- * options at each of them and keeps the situation it chose. Its memory is the kept focus's id, what it keeps of the body's rise (`riseMemory`),
- * read as each step is, and of each foe's reach (`reachMemory`), counted as a decision reads it.
+ * options at each of them and keeps the situation it chose. Its memory is the kept focus's id, what
+ * it keeps of the body's rise (`riseMemory`), read as each step is, and of each foe's reach
+ * (`reachMemory`), counted as a decision reads it.
  */
 export function situationReader(reading: Reading): SituationReader {
   const { spec, hz, rate, delay, rules, ordersOf, considers } = reading;
-  const risen = riseMemory(reading.record ?? optionRecord(), reading.parts, reading.techniques), reach = reachMemory();
-  const threats = threatReader(), state = { focus: null as string | null, risen: risen.state, reach: reach.state };
+  const risen = riseMemory(reading.record ?? optionRecord(), reading.parts, reading.techniques);
+  const reach = reachMemory();
+  const threats = threatReader();
+  const state = { focus: null as string | null, risen: risen.state, reach: reach.state };
   const perceiving = new Perceiver(reading.exchange);
   const shared: Shared = {
     spec, hz, rate, delay, rules, risen, reach,
@@ -138,37 +141,45 @@ export function situationReader(reading: Reading): SituationReader {
     !other.out && other.side !== sight.view.senses.side && (orders?.foe === undefined || other.id === orders.foe);
   const focusOf = (sight: Sight, orders: Orders | null): BodySense | null => {
     const { senses, stance } = sight.view;
-    let near: BodySense | null = null, distance = Infinity;
+    let near: BodySense | null = null;
+    let distance = Infinity;
     for (const other of senses.others) {
       if (!candidate(sight, orders, other)) continue;
       if (other.id === state.focus) return other;
       const apart = hypot(other.centre.x - stance.centre.x, other.centre.z - stance.centre.z);
-      if (apart < distance) { near = other; distance = apart; }
+      if (apart < distance) {
+        near = other;
+        distance = apart;
+      }
     }
     return near;
   };
   /** The situation `step` reads at `focus`. */
   const at = (step: Sensed, focus: BodySense | null): Situation => perceiving.at(new SeenAt(shared, step, focus));
   /** The last `read`'s step and focus. */
-  let last: Sensed | null = null, lastFocus: BodySense | null = null;
+  let last: Sensed | null = null;
+  let lastFocus: BodySense | null = null;
   return {
     state,
     // The situation at the focus (`focusOf`), its rise memory read first.
     read(sight: Sight): Situation {
       risen.read(sight);
       const orders = ordersOf(sight);
-      last = { sight, orders, blow: UNREAD, ward: UNREAD }; lastFocus = focusOf(sight, orders);
+      last = { sight, orders, blow: UNREAD, ward: UNREAD };
+      lastFocus = focusOf(sight, orders);
       return at(last, lastFocus);
     },
     others(): readonly Situation[] {
       if (!last || considers < 1) return NONE;
-      const { sight, orders } = last, centre = sight.view.stance.centre;
+      const { sight, orders } = last;
+      const centre = sight.view.stance.centre;
       let foes = sight.view.senses.others.filter((other) => other !== lastFocus && candidate(sight, orders, other));
       if (!foes.length) return NONE;
       if (foes.length > considers) {
         // The nearest `considers`, the earlier first on a tie, kept in the senses' order.
         const apart = (other: BodySense) => hypot(other.centre.x - centre.x, other.centre.z - centre.z);
-        const near = new Set(foes.map((other, i) => ({ other, i, d: apart(other) })).sort((a, b) => a.d - b.d || a.i - b.i).slice(0, considers).map(({ other }) => other));
+        const ranked = foes.map((other, i) => ({ other, i, d: apart(other) })).sort((a, b) => a.d - b.d || a.i - b.i);
+        const near = new Set(ranked.slice(0, considers).map(({ other }) => other));
         foes = foes.filter((other) => near.has(other));
       }
       return foes.map((other) => at(last!, other));

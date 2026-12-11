@@ -66,7 +66,10 @@ class SearchPredictions extends ThroughPredictions {
 /** Predictions past the blow coming, every other prediction `predictions`' own. */
 const afterDanger = (predictions: Predictions): Predictions => new PastDanger(predictions);
 
-/** Each overlay of predictions at another own stance (`stancedPredictions`), by the predictions and the stance. A cache: neither ever changes. */
+/**
+ * Each overlay of predictions at another own stance (`stancedPredictions`), by the predictions and
+ * the stance. A cache: neither ever changes.
+ */
 const STANCED_PREDICTIONS = new WeakMap<Predictions, WeakMap<object, Predictions>>();
 
 /** **`predictions` with the body standing at `own`**: its focus's pressure on it read there (`Pressure.stanced`); made once for the two. */
@@ -158,7 +161,9 @@ class ImaginedSituation implements Situation {
       there.velocityThere = leaves.velocity;
       if (hypot(leaves.velocity.x, leaves.velocity.z) <= SETTLED) there.strideThere = "stand";
     }
-    const latency = at.predictions.pressure.latency, was = graceAt(at), within = inReach(there);
+    const latency = at.predictions.pressure.latency;
+    const was = graceAt(at);
+    const within = inReach(there);
     there.grace = leaves.grace ?? (within !== inReach(at) ? was : within ? Math.max(0, was - seconds) : Math.min(latency, was + seconds));
     return there;
   }
@@ -222,6 +227,13 @@ export function placed(at: Situation, leaves: Leaves, seconds: number): Situatio
 /** A focus placed where it is: no motion over the ground. */
 const STILL = Object.freeze({ x: 0, y: 0, z: 0 });
 
+/** **A focus placed along a measured path** (`placing`): the path, where the focus began it, and the seconds along it. */
+interface Along {
+  readonly path: (seconds: number) => { readonly x: number; readonly z: number };
+  readonly from: BodySense["centre"];
+  readonly seconds: number;
+}
+
 /**
  * Placements within one search, sharing read-only sights and predictions after their actions and
  * incoming blow end. Each overlay maps to itself, so descendants keep the same overlay; geometry,
@@ -233,27 +245,35 @@ const STILL = Object.freeze({ x: 0, y: 0, z: 0 });
  * none, as it stands now. Either way it is still where it is placed.
  */
 export function placing(exchange: ExchangePredictor, carry: number, goes: MeasuredGoes | null = null): typeof placed {
-  const sights = new WeakMap<Sight, Sight>(), predictions = new WeakMap<Predictions, Predictions>();
-  /** Each focus placed along a measured path: the path, where the focus began it, and the seconds along it. */
-  const along = new WeakMap<BodySense, { readonly path: (seconds: number) => { readonly x: number; readonly z: number }; readonly from: BodySense["centre"]; readonly seconds: number }>();
+  const sights = new WeakMap<Sight, Sight>();
+  const predictions = new WeakMap<Predictions, Predictions>();
+  /** Each focus placed along a measured path (`Along`). */
+  const along = new WeakMap<BodySense, Along>();
   /** The focus of `at` `seconds` s on: along its measured path where `goes` reads one, else as `exchange` carries it. */
   const later = (at: Situation, focus: BodySense, seconds: number): BodySense => {
-    const was = along.get(focus), path = was?.path ?? goes?.from(at);
+    const was = along.get(focus);
+    const path = was?.path ?? goes?.from(at);
     if (!path) return exchange.later(focus, Math.min(seconds, carry));
-    const from = was?.from ?? focus.centre, so = (was?.seconds ?? 0) + seconds, moved = path(so);
-    const next = Object.create(focus, { centre: { value: { x: from.x + moved.x, y: from.y, z: from.z + moved.z } }, velocity: { value: STILL } }) as BodySense;
+    const from = was?.from ?? focus.centre;
+    const so = (was?.seconds ?? 0) + seconds;
+    const moved = path(so);
+    const centre = { x: from.x + moved.x, y: from.y, z: from.z + moved.z };
+    const next = Object.create(focus, { centre: { value: centre }, velocity: { value: STILL } }) as BodySense;
     along.set(next, { path, from, seconds: so });
     return next;
   };
   return (at, leaves, seconds) => {
-    let sight = sights.get(at.sight), predicted = predictions.get(at.predictions);
+    let sight = sights.get(at.sight);
+    let predicted = predictions.get(at.predictions);
     if (!sight) {
       sight = afterActions(at.sight);
-      sights.set(at.sight, sight); sights.set(sight, sight);
+      sights.set(at.sight, sight);
+      sights.set(sight, sight);
     }
     if (!predicted) {
       predicted = afterDanger(at.predictions);
-      predictions.set(at.predictions, predicted); predictions.set(predicted, predicted);
+      predictions.set(at.predictions, predicted);
+      predictions.set(predicted, predicted);
     }
     return ImaginedSituation.placed(at, leaves, seconds, sight, predicted, at.focus && later(at, at.focus, seconds));
   };

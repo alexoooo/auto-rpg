@@ -38,7 +38,10 @@ interface Percept<V> {
 }
 
 /** This body's head, and the focus's (its `marks.high`, else its centre). */
-const heads = ({ focus, sight }: Seen) => ({ mine: sight.view.head, theirs: focus ? focus.segments.get(focus.spec.marks.high)?.centre ?? focus.centre : null });
+const heads = ({ focus, sight }: Seen) => ({
+  mine: sight.view.head,
+  theirs: focus ? focus.segments.get(focus.spec.marks.high)?.centre ?? focus.centre : null,
+});
 
 /** The feet of `ends` the ground bears. */
 const bearingOf = (ends: StanceReading["ends"]): Bearing => Object.keys(ends).filter((end) => ends[end]!.touching);
@@ -49,7 +52,10 @@ function aheadOf(body: BodySense): { readonly x: number; readonly z: number } | 
   return turn ? { x: 2 * (turn.x * turn.z + turn.w * turn.y), z: 1 - 2 * (turn.x * turn.x + turn.y * turn.y) } : null;
 }
 
-/** **The bearing of the ground point (`x`, `z`) around `body`**, rad from the way it faces (`aheadOf`), positive to its right; 0 where it is not sensed. */
+/**
+ * **The bearing of the ground point (`x`, `z`) around `body`**, rad from the way it faces
+ * (`aheadOf`), positive to its right; 0 where it is not sensed.
+ */
 export function bearingAround(body: BodySense, x: number, z: number): number {
   const ahead = aheadOf(body);
   if (!ahead) return 0;
@@ -78,7 +84,10 @@ export function carriedStances(spec: BodySpec, view: Sight["view"], other: BodyS
 /** How two bodies stand with no focus: neither read. */
 const NO_STANCES: Stances = Object.freeze({});
 
-/** **How each percept is read** (`Percepts`, which says what each is), by its name, in the order a situation keeps them; with its cue, where a chooser watches it (`Percept.cue`). */
+/**
+ * **How each percept is read** (`Percepts`, which says what each is), by its name, in the order a
+ * situation keeps them; with its cue, where a chooser watches it (`Percept.cue`).
+ */
 const PERCEPTS = Object.freeze<{ readonly [K in keyof Percepts]: Percept<Percepts[K]> }>({
   down: { read: (seen) => seen.sight.view.down, cue: (down) => down },
   posture: { read: ({ sight }) => sight.view.ground?.position ?? (sight.view.down ? "between" : "standing"), cue: (posture) => posture },
@@ -90,14 +99,24 @@ const PERCEPTS = Object.freeze<{ readonly [K in keyof Percepts]: Percept<Percept
   reached: { read: (seen) => seen.reach },
   orders: { read: (seen) => seen.orders, cue: ordersAsked },
   focus: { read: (seen) => seen.focus, cue: (focus) => focus?.id ?? null },
-  apart: { read: ({ focus, sight }) => focus ? hypot(focus.centre.x - sight.view.stance.centre.x, focus.centre.z - sight.view.stance.centre.z) : Infinity },
+  apart: { read: ({ focus, sight }) => {
+    if (!focus) return Infinity;
+    const centre = sight.view.stance.centre;
+    return hypot(focus.centre.x - centre.x, focus.centre.z - centre.z);
+  } },
   incoming: { read: (seen) => seen.blow?.cover ?? null, cue: (incoming) => incoming !== null },
   ward: { read: (seen) => seen.ward },
-  range: { read: (seen) => { const { mine, theirs } = heads(seen); return theirs ? hypot(theirs.x - mine.x, theirs.z - mine.z) : Infinity; } },
+  range: { read: (seen) => {
+    const { mine, theirs } = heads(seen);
+    return theirs ? hypot(theirs.x - mine.x, theirs.z - mine.z) : Infinity;
+  } },
   around: { read: ({ focus, sight }) => focus ? bearingAround(focus, sight.view.stance.centre.x, sight.view.stance.centre.z) : 0 },
   reaction: { read: reactionOf },
   lead: { read: ({ focus, sight }) => focus ? sight.view.senses.life - focus.life : 0 },
-  lateness: { read: ({ sight }) => { const { begins, ends, time } = sight.view.senses; return begins === undefined || ends === undefined || !(ends > begins) ? 0 : Math.min(1, Math.max(0, (time - begins) / (ends - begins))); } },
+  lateness: { read: ({ sight }) => {
+    const { begins, ends, time } = sight.view.senses;
+    return begins === undefined || ends === undefined || !(ends > begins) ? 0 : Math.min(1, Math.max(0, (time - begins) / (ends - begins)));
+  } },
   stride: { read: ({ sight }) => sight.view.stance.phase },
   bearing: { read: ({ sight }) => bearingOf(sight.view.stance.ends) },
   velocity: { read: ({ sight }) => ({ x: sight.view.stance.velocity.x, z: sight.view.stance.velocity.z }) },
