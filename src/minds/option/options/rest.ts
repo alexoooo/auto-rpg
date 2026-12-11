@@ -30,7 +30,8 @@ export interface Held {
 /**
  * **Holding as the body is** (`Held`): the whole blow coming gets through. A hold runs for the
  * time it is asked to and throws no blow. Standing, what it takes is the focus's pressure; lying,
- * what a second down costs. Lying, it moves nothing. Standing, its falls are as the Mind's say (`Falling`), the clinch's where nothing measured them.
+ * what a second down costs. Lying, it moves nothing. Standing, its falls are as the Mind's say
+ * (`Falling`), the clinch's where nothing measured them.
  */
 export const PLAIN: Held = Object.freeze({
   coming: (at: Situation) => at.predictions.danger.life,
@@ -49,10 +50,27 @@ export const PLAIN: Held = Object.freeze({
  * (`Falling`, where the body stands), lying where a fall leaves it (`upOrDown`).
  */
 export function holding(at: Situation, ask: Ask, falls: Falling, held: Held = PLAIN): Terms {
-  const seconds = ask.until ?? 0, coming = held.coming(at);
-  if (at.down) return { duration: seconds, dealt: 0, orders: 0, taken: coming + at.predictions.down(at.posture).rate * seconds, outcomes: UNMOVED, from: held.lying };
+  const seconds = ask.until ?? 0;
+  const coming = held.coming(at);
+  if (at.down) {
+    return {
+      duration: seconds,
+      dealt: 0,
+      orders: 0,
+      taken: coming + at.predictions.down(at.posture).rate * seconds,
+      outcomes: UNMOVED,
+      from: held.lying,
+    };
+  }
   const still = startOf({ focus: at.focus, where: at.where, velocity: STILL });
-  return { duration: seconds, dealt: 0, orders: 0, taken: coming + threatened(at, seconds, still), outcomes: upOrDown(AS_IS, falls.chance(at, seconds, null), falls.lands(at)), from: leavingBy(held.standing)(falls.source(at)) };
+  return {
+    duration: seconds,
+    dealt: 0,
+    orders: 0,
+    taken: coming + threatened(at, seconds, still),
+    outcomes: upOrDown(AS_IS, falls.chance(at, seconds, null), falls.lands(at)),
+    from: leavingBy(held.standing)(falls.source(at)),
+  };
 }
 
 /**
@@ -71,7 +89,10 @@ const RESTING: typeof PLAIN_OPTION & Pick<Option, "status" | "begin" | "end"> = 
  * it had put down walked back until it stood 0.9 m from the foe's every segment, out of its own
  * kick's window, each time nothing was priced above holding.
  */
-const still = (walk: Pick<Walker, "facing" | "kept">) => (now: Situation) => ({ asked: walk.kept(now, { move: null, face: walk.facing(now), actions: [] }, now.focus?.id ?? null), holds: NOTHING });
+const still = (walk: Pick<Walker, "facing" | "kept">) => (now: Situation) => ({
+  asked: walk.kept(now, { move: null, face: walk.facing(now), actions: [] }, now.focus?.id ?? null),
+  holds: NOTHING,
+});
 
 /**
  * **Out of the focus's reach**, holding's site (`Site`): on the line from the focus through where
@@ -104,7 +125,8 @@ export function hold(walk: Pick<Walker, "facing" | "kept">, falls: Falling): Opt
  * way there.
  */
 export function holdAt(x: number, z: number, within: number, walk: Pick<Walker, "facing" | "kept">, falls: Falling): Option {
-  const AWAY = blocked("away from its place"), off = (at: Situation): number => hypot(x - at.where.x, z - at.where.z);
+  const AWAY = blocked("away from its place");
+  const off = (at: Situation): number => hypot(x - at.where.x, z - at.where.z);
   const site: Site = Object.freeze({ name: `(${x}, ${z})`,
     spot: (at: Situation) => ({ x, z, near: within, face: off(at) > 0 ? atan2(x - at.where.x, z - at.where.z) : at.where.face }) });
   return { ...RESTING, name: () => `hold at (${x}, ${z})`, kind: "hold at", state: {}, sites: [site],
@@ -157,7 +179,8 @@ const HERE: TargetRef = deepFreeze({ kind: "point", at: [0, 0, 0] });
  * instance it asks.
  */
 export function brace(by: { readonly action: string; readonly effector: string } | null, falls: Falling): Option {
-  const STANDING = blocked("the legs carry the body"), state = { id: null as number | null };
+  const STANDING = blocked("the legs carry the body");
+  const state = { id: null as number | null };
   return { ...RESTING, name: () => "brace", kind: "brace", state,
     begin() { state.id = null; }, end() { state.id = null; },
     entry: (now) => ({ readiness: legsReadiness(now.sight.view).kind === "ready" ? STANDING : READY, claims: WHOLE }),
@@ -165,7 +188,11 @@ export function brace(by: { readonly action: string; readonly effector: string }
     step(now) {
       if (!by) return { asked: { move: null, face: now.sight.report.legs.heading, actions: [] }, holds: NOTHING };
       state.id ??= now.sight.actions.instance();
-      const asked = { move: null, face: now.sight.report.legs.heading, actions: [{ id: state.id, action: by.action, effector: by.effector, target: HERE }] };
+      const asked = {
+        move: null,
+        face: now.sight.report.legs.heading,
+        actions: [{ id: state.id, action: by.action, effector: by.effector, target: HERE }],
+      };
       return { asked, holds: asking(now, asked) };
     } };
 }

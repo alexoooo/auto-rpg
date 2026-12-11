@@ -7,4 +7,5 @@ import { facedHands } from "../../../core/bodies/items/held.ts";
  * covering face (`facedHands`), whose ward is the guard's (`guard`, `src/minds/option/options/rest.ts`);
  * none then.
  */
-export const coveringHand = (spec: BodySpec, side: Side): Side | null => facedHands(spec).includes(pairedSegment("hand", side)) ? null : side;
+export const coveringHand = (spec: BodySpec, side: Side): Side | null =>
+  facedHands(spec).includes(pairedSegment("hand", side)) ? null : side;

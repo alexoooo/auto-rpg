@@ -24,7 +24,9 @@ import { byHand, type Source } from "../../../skills/framework/profile/source.ts
 import { remembered } from "../../../core/remembered.ts";
 import type { Walker } from "../contract/context.ts";
 
-/** A gait as Option Mind's legs go by it: its name, its label, its legs' config, and whether they turn standing (`GaitPart.turnsStanding`). */
+/**
+ * A gait as Option Mind's legs go by it: its name, its label, its legs' config, and whether they turn standing (`GaitPart.turnsStanding`).
+ */
 interface GaitOf {
   readonly name: GaitName;
   readonly label: string;
@@ -32,16 +34,25 @@ interface GaitOf {
   readonly turns: boolean;
 }
 
-/** **The gaits `legs` go by to a place** (`LocomotionPart.gaits`): none for legs that go by no gait by name, nor a gait that carries the body nowhere (`GaitPart.travels`). */
+/**
+ * **The gaits `legs` go by to a place** (`LocomotionPart.gaits`): none for legs that go by no gait
+ * by name, nor a gait that carries the body nowhere (`GaitPart.travels`).
+ */
 export const gaitsOf = (parts: PartLookup, legs: PartConfig, spec: BodySpec): readonly GaitOf[] =>
   (parts.of("locomotion", legs).gaits?.(legs, spec, parts) ?? []).flatMap(gait => {
     const part = parts.find("gait", gait.legs) ?? parts.find("paw-gait", gait.legs);
-    return part !== null && part.travels && part.fits(spec, gait.legs, parts) === null ? [{ ...gait, turns: "turnsStanding" in part && part.turnsStanding?.(gait.legs) === true }] : [];
+    return part !== null && part.travels && part.fits(spec, gait.legs, parts) === null
+      ? [{ ...gait, turns: "turnsStanding" in part && part.turnsStanding?.(gait.legs) === true }]
+      : [];
   });
 
-/** **Whether `legs` go by the gait `name`** (`LocomotionPart.gaits`), one that fits a body of `spec`, whether or not it carries the body anywhere. */
+/**
+ * **Whether `legs` go by the gait `name`** (`LocomotionPart.gaits`), one that fits a body of
+ * `spec`, whether or not it carries the body anywhere.
+ */
 export const goesBy = (parts: PartLookup, legs: PartConfig, spec: BodySpec, name: string): boolean =>
-  (parts.of("locomotion", legs).gaits?.(legs, spec, parts) ?? []).some(gait => gait.name === name && parts.any(gait.legs)?.fits(spec, gait.legs, parts) === null);
+  (parts.of("locomotion", legs).gaits?.(legs, spec, parts) ?? [])
+    .some(gait => gait.name === name && parts.any(gait.legs)?.fits(spec, gait.legs, parts) === null);
 
 /**
  * How far apart a walk's way is read within the focus's reach, m: half the span over which a
@@ -54,23 +65,35 @@ const WALK_SPACING = PROFILE_SPANS.range / 2;
  * has one) by `gait`, each leg of the way as long as the legs take on it (`Walker.seconds`: the
  * speed rule all along the way, facing the focus, or the way each leg goes with none); through the
  * blow coming, and the focus's pressure along the part of each leg within its reach, the body
- * moving at the walk's velocity against the focus's (`Pressure.dealt`, from as long after `at` as the way has gone, read at the middle of each
- * `WALK_SPACING` of that part, so the reads follow the way's length within reach and not its time),
- * past its grace (`graceAt`: spent as the way goes within its reach, restored as it goes out of it,
- * never past the focus's latency); leaving the body still at the spot with that grace, the focus
- * turned toward it as far as it turns in that time (`Predictions.turns`), and down in its chance
- * of going down on the way as `falls` says (`Falling`: the clinch's, `CLINCHED`, where
- * nothing measured them). Given how the gait stands the body (`stance`,
- * `gaitStance`), the pressure along the way is read at it, and the body is left standing so.
- * Where walks were measured to arrive (`Walker.arrival`), its legs take the measured seconds
- * between them as the rule shares them out, and it leaves the body at the spot moving along its
- * last leg at the measured speed. A walk timed so (`Walker.measured`) has no model where its way
- * has no length: it arrives moving, and has nothing to walk where the body is at its spot already.
+ * moving at the walk's velocity against the focus's (`Pressure.dealt`, from as long after `at` as
+ * the way has gone, read at the middle of each `WALK_SPACING` of that part, so the reads follow the
+ * way's length within reach and not its time), past its grace (`graceAt`: spent as the way goes
+ * within its reach, restored as it goes out of it, never past the focus's latency); leaving the
+ * body still at the spot with that grace, the focus turned toward it as far as it turns in that
+ * time (`Predictions.turns`), and down in its chance of going down on the way as `falls` says
+ * (`Falling`: the clinch's, `CLINCHED`, where nothing measured them). Given how the gait stands the
+ * body (`stance`, `gaitStance`), the pressure along the way is read at it, and the body is left
+ * standing so. Where walks were measured to arrive (`Walker.arrival`), its legs take the measured
+ * seconds between them as the rule shares them out, and it leaves the body at the spot moving along
+ * its last leg at the measured speed. A walk timed so (`Walker.measured`) has no model where its
+ * way has no length: it arrives moving, and has nothing to walk where the body is at its spot
+ * already.
  */
-export function walkTerms(at: Situation, spot: Spot, gait: GaitOf, walk: Walker, falls: Falling, stance: StanceNumbers | null = null): Terms | null {
+export function walkTerms(
+  at: Situation,
+  spot: Spot,
+  gait: GaitOf,
+  walk: Walker,
+  falls: Falling,
+  stance: StanceNumbers | null = null,
+): Terms | null {
   // Walking by the gait, the body stands as the gait stands it, and the focus's pressure is read there.
-  const focus = at.focus, from = at.where, offset = at.apart - at.range, pressure = stance ? at.predictions.pressure.stanced(stance) : at.predictions.pressure;
-  const reach = focus ? pressure.edge(at) + offset : 0, points = spot.route ?? [spot];
+  const focus = at.focus;
+  const from = at.where;
+  const offset = at.apart - at.range;
+  const pressure = stance ? at.predictions.pressure.stanced(stance) : at.predictions.pressure;
+  const reach = focus ? pressure.edge(at) + offset : 0;
+  const points = spot.route ?? [spot];
   // The walk to a spot is ordered as a place to stand within its own nearness of (`Spot.near`, `approachSpot`), and priced so.
   const legs = walk.seconds(at, gait.name, points, focus ? walk.facing(at) : null, spot.near);
   const ruled = legs.reduce((sum, one) => sum + one, 0);
@@ -78,61 +101,117 @@ export function walkTerms(at: Situation, spot: Spot, gait: GaitOf, walk: Walker,
   const arrival = walk.measured ? walk.arrival(at, keyOf(gait.label), spot) : null;
   const timed = arrival !== null && arrival.seconds > 0 && ruled > 0 && Number.isFinite(ruled);
   if (timed) for (let k = 0; k < legs.length; k++) legs[k] = legs[k]! * arrival.seconds / ruled;
-  let duration = 0, taken = 0, grace = graceAt(at), x = from.x, z = from.z;
+  let duration = 0;
+  let taken = 0;
+  let grace = graceAt(at);
+  let x = from.x;
+  let z = from.z;
   for (let k = 0; k < points.length; k++) {
-    const point = points[k]!, dx = point.x - x, dz = point.z - z, length = hypot(dx, dz);
+    const point = points[k]!;
+    const dx = point.x - x;
+    const dz = point.z - z;
+    const length = hypot(dx, dz);
     if (length > 0) {
-      const seconds = legs[k]!, pace = length / seconds;
+      const seconds = legs[k]!;
+      const pace = length / seconds;
       if (!Number.isFinite(seconds) || !Number.isFinite(duration + seconds)) return null;
       duration += seconds;
       if (focus) {
         // The leg within the focus's reach: from `enter` to `leave` m along it, where it crosses the circle of the reach about the focus.
-        const ux = dx / length, uz = dz / length, fx = focus.centre.x, fz = focus.centre.z, ox = x - fx, oz = z - fz;
-        const b = ox * ux + oz * uz, square = b * b - (ox * ox + oz * oz - reach * reach), half = square > 0 ? Math.sqrt(square) : 0;
-        const enter = square > 0 ? Math.min(length, Math.max(0, -b - half)) : length, leave = square > 0 ? Math.min(length, Math.max(0, -b + half)) : length;
+        const ux = dx / length;
+        const uz = dz / length;
+        const fx = focus.centre.x;
+        const fz = focus.centre.z;
+        const ox = x - fx;
+        const oz = z - fz;
+        const b = ox * ux + oz * uz;
+        const square = b * b - (ox * ox + oz * oz - reach * reach);
+        const half = square > 0 ? Math.sqrt(square) : 0;
+        const enter = square > 0 ? Math.min(length, Math.max(0, -b - half)) : length;
+        const leave = square > 0 ? Math.min(length, Math.max(0, -b + half)) : length;
         grace = Math.min(pressure.latency, grace + enter / pace);
         if (leave > enter) {
-          const within = leave - enter, pieces = Math.max(1, Math.ceil(within / WALK_SPACING)), dt = within / pace / pieces;
+          const within = leave - enter;
+          const pieces = Math.max(1, Math.ceil(within / WALK_SPACING));
+          const dt = within / pace / pieces;
           const moving = { x: ux * pace - focus.velocity.x, z: uz * pace - focus.velocity.z };
           for (let i = 0; i < pieces; i++) {
-            const along = enter + (i + 1 / 2) / pieces * within, tx = fx - (x + along * ux), tz = fz - (z + along * uz);
+            const along = enter + (i + 1 / 2) / pieces * within;
+            const tx = fx - (x + along * ux);
+            const tz = fz - (z + along * uz);
             const spent = Math.min(grace, dt);
             grace -= spent;
-            taken += pressure.dealt(at, { apart: hypot(tx, tz) - offset, velocity: startVelocity({ x: tx, z: tz }, moving), seconds: dt - spent,
-              from: duration - seconds + enter / pace + i * dt + spent });
+            taken += pressure.dealt(at, {
+              apart: hypot(tx, tz) - offset,
+              velocity: startVelocity({ x: tx, z: tz }, moving),
+              seconds: dt - spent,
+              from: duration - seconds + enter / pace + i * dt + spent,
+            });
           }
         }
         grace = Math.min(pressure.latency, grace + (length - leave) / pace);
       }
     }
-    x = point.x; z = point.z;
+    x = point.x;
+    z = point.z;
   }
-  if (!focus) return { duration, dealt: 0, taken: at.predictions.danger.life, orders: 0, outcomes: upOrDown({ where: { x: spot.x, z: spot.z, face: spot.face }, velocity: STILL, ...(stance ? { stance } : {}) }, 0, falls.lands(at)), from: WALKED };
-  const where = { x: spot.x, z: spot.z, face: spot.face }, bearing = bearingAround(focus, where.x, where.z);
+  if (!focus) {
+    return {
+      duration,
+      dealt: 0,
+      taken: at.predictions.danger.life,
+      orders: 0,
+      outcomes: upOrDown(
+        { where: { x: spot.x, z: spot.z, face: spot.face }, velocity: STILL, ...(stance ? { stance } : {}) },
+        0,
+        falls.lands(at),
+      ),
+      from: WALKED,
+    };
+  }
+  const where = { x: spot.x, z: spot.z, face: spot.face };
+  const bearing = bearingAround(focus, where.x, where.z);
   const around = (bearing < 0 ? -1 : 1) * Math.max(0, Math.abs(bearing) - at.predictions.turns * duration);
-  const last = points.length > 1 ? points[points.length - 2]! : from, lx = spot.x - last.x, lz = spot.z - last.z, length = hypot(lx, lz);
+  const last = points.length > 1 ? points[points.length - 2]! : from;
+  const lx = spot.x - last.x;
+  const lz = spot.z - last.z;
+  const length = hypot(lx, lz);
   const velocity = timed && length > 0 ? { x: lx / length * arrival.speed, z: lz / length * arrival.speed } : STILL;
-  return { duration, dealt: 0, taken: at.predictions.danger.life + taken, orders: 0,
-    outcomes: upOrDown({ where, around, velocity, grace, ...(stance ? { stance } : {}) }, falls.chance(at, duration, where), falls.lands(at)), from: leavingBy(timed ? measuredWalk(arrival.source) : WALKED)(falls.source(at)) };
+  return {
+    duration,
+    dealt: 0,
+    taken: at.predictions.danger.life + taken,
+    orders: 0,
+    outcomes: upOrDown(
+      { where, around, velocity, grace, ...(stance ? { stance } : {}) },
+      falls.chance(at, duration, where),
+      falls.lands(at),
+    ),
+    from: leavingBy(timed ? measuredWalk(arrival.source) : WALKED)(falls.source(at)),
+  };
 }
 
 /**
  * Where each answer of a walk's price comes from (`Terms.from`). No drill measured a walk: its
  * seconds are its gait's own reckoning of its pace (`Walker.seconds`), a rule written by hand,
- * and its falls are the clinch's, set by hand, unless the Mind's are measured (`leavingBy`). It throws no blow, and what it takes on the way is
- * the focus's pressure.
+ * and its falls are the clinch's, set by hand, unless the Mind's are measured (`leavingBy`). It
+ * throws no blow, and what it takes on the way is the focus's pressure.
  */
 const WALKED: TermSources = Object.freeze({
   duration: byHand([], "no drill measured a walk: its seconds are its gait's own reckoning of its pace"),
   dealt: NO_BLOW, taken: PRESSED, leaves: CLINCH_FALLS,
 });
 
-/** Where each answer of a walk's price comes from where its seconds were measured (`Walker.arrival`): its seconds `source`, the rest as `WALKED`; made once a source. */
+/**
+ * Where each answer of a walk's price comes from where its seconds were measured
+ * (`Walker.arrival`): its seconds `source`, the rest as `WALKED`; made once a source.
+ */
 const measuredWalk = remembered((source: Source): TermSources => Object.freeze({ ...WALKED, duration: source }));
 
 /** **Where the site at `k` of `sites` is at `at`**, null where it has none or the body is still there. */
 const awayAt = (sites: Sites["all"]) => (at: Situation, k: number): Spot | null => {
-  const spot = sites[k]?.spot(at) ?? null, where = at.where;
+  const spot = sites[k]?.spot(at) ?? null;
+  const where = at.where;
   return spot && !(still(at) && atSpot(spot, where.x, where.z, where.face)) ? spot : null;
 };
 
@@ -142,7 +221,8 @@ const awayAt = (sites: Sites["all"]) => (at: Situation, k: number): Spot | null 
  * stands it where that was measured on the body nearest it in its numbers (`gaitStance`); else nothing.
  */
 export function walkModel(gait: GaitOf, { all: sites }: Sites, walk: Walker, spec: BodySpec, falls: Falling): Option["model"] {
-  const stance = gaitStance(gait.legs as { readonly kind: string; readonly variation?: string }, spec), away = awayAt(sites);
+  const stance = gaitStance(gait.legs as { readonly kind: string; readonly variation?: string }, spec);
+  const away = awayAt(sites);
   return (at, target) => {
     const spot = standing(at) ? away(at, target) : null;
     return spot ? walkTerms(at, spot, gait, walk, falls, stance) : null;
@@ -153,7 +233,9 @@ export function walkModel(gait: GaitOf, { all: sites }: Sites, walk: Walker, spe
 const keyOf = remembered((label: string) => label.toLowerCase());
 
 /** No site to walk to. */
-const NOWHERE = blocked("no site to walk to"), THERE = blocked("at its site"), NO_PACE = blocked("no attainable walking pace");
+const NOWHERE = blocked("no site to walk to");
+const THERE = blocked("at its site");
+const NO_PACE = blocked("no attainable walking pace");
 
 /**
  * **Walk by `gait`**: one option a gait, meaning go to a place by that gait, its targets
@@ -162,13 +244,16 @@ const NOWHERE = blocked("no site to walk to"), THERE = blocked("at its site"), N
  * carry the body (`legsReadiness`) and the body is not still at its site (`still`, `atSpot`), over
  * once it is: a walk leaves the body still at its spot, so one come there moving has not arrived.
  * It always yields and asks for no blow. Its model at a state where the body stands (`standing`)
- * and is not still at its site is the walk there from where it stands (`walkTerms`); its walk goes there (`approachSpot`) by the gait, at the orders' pace, kept out of
- * every fallen body's reach but the one the spot is beside (`Walker.kept`). Named for the gait and
- * where it goes, a manner of walking there (`Option.does`). Its memory is which site it runs at. Walks by one gait to the same sites price
- * alike, so they may share one `model` (`walkModel`), as a search asks it once a state.
+ * and is not still at its site is the walk there from where it stands (`walkTerms`); its walk goes
+ * there (`approachSpot`) by the gait, at the orders' pace, kept out of every fallen body's reach
+ * but the one the spot is beside (`Walker.kept`). Named for the gait and where it goes, a manner of
+ * walking there (`Option.does`). Its memory is which site it runs at. Walks by one gait to the same
+ * sites price alike, so they may share one `model` (`walkModel`), as a search asks it once a state.
  */
 export function walkBy(gait: GaitOf, { all: sites, names }: Sites, walk: Walker, model: Option["model"], stopping = false): Option {
-  const state = { at: 0 }, label = keyOf(gait.label), away = awayAt(sites);
+  const state = { at: 0 };
+  const label = keyOf(gait.label);
+  const away = awayAt(sites);
   return {
     ...PLAIN_OPTION, kind: "walk", state, targets: names,
     name: (target) => `${label} to ${names[target] ?? "nowhere"}`,
@@ -183,8 +268,11 @@ export function walkBy(gait: GaitOf, { all: sites, names }: Sites, walk: Walker,
     end() {},
     model,
     step: (now) => {
-      const spot = away(now, state.at), heading = now.sight.report.legs.heading;
-      const asked = spot ? approachSpot(now.sight.view, spot, now.orders?.pace ?? Infinity, heading, stopping, gait.turns) : { move: null, face: walk.facing(now) };
+      const spot = away(now, state.at);
+      const heading = now.sight.report.legs.heading;
+      const asked = spot
+        ? approachSpot(now.sight.view, spot, now.orders?.pace ?? Infinity, heading, stopping, gait.turns)
+        : { move: null, face: walk.facing(now) };
       return { asked: { ...walk.kept(now, asked, spot?.by ?? null), actions: [], gait: gait.name }, holds: LEGS };
     },
   };

@@ -48,7 +48,9 @@ export function asking(now: Situation, asked: Asked): readonly Resource[] {
   const held: Resource[] = [];
   for (const request of asked.actions) {
     const live = now.sight.report.actions.find((action) => action.id === request.id);
-    for (const resource of live ? live.holds : now.sight.actions.needs(request.action, request.effector)) if (!hasResource(held, resource)) held.push(resource);
+    for (const resource of live ? live.holds : now.sight.actions.needs(request.action, request.effector)) {
+      if (!hasResource(held, resource)) held.push(resource);
+    }
   }
   return held;
 }

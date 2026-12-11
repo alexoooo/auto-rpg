@@ -15,7 +15,10 @@ import { type Side, pairedSegment, sidesWith } from "../../../core/bodies/bilate
 /** No drill measured what a cover keeps off a blow, so a number set by hand says it (`STOPS`). */
 const KEPT_OFF = byHand(["STOPS"], "no drill measured what a cover keeps off a blow");
 
-/** Where what a covered hold takes comes from: as the hold's (`held`), and by the cover's number too where a blow is coming for it to keep off. */
+/**
+ * Where what a covered hold takes comes from: as the hold's (`held`), and by the cover's number too
+ * where a blow is coming for it to keep off.
+ */
 const covered = (held: TakenFrom): TakenFrom => (at) => at.predictions.danger.life > 0 ? weaker(held(at), KEPT_OFF) : held(at);
 
 /**
@@ -42,16 +45,23 @@ const COVERED: Held = Object.freeze({
  */
 export function covers(spec: BodySpec, hands: readonly string[], falls: Falling): readonly Option[] {
   const state = { read: -Infinity, hand: null as Side | null };
-  /** The blow at `now`, once a step: which hand covers it, or null where none does. The blow is asked for at each call, so a chooser watches it (`Cues`). */
+  /**
+   * The blow at `now`, once a step: which hand covers it, or null where none does. The blow is
+   * asked for at each call, so a chooser watches it (`Cues`).
+   */
   const handAt = (now: Situation): Side | null => {
     const threat = now.incoming;
     if (state.read === now.time) return state.hand;
-    state.read = now.time; state.hand = null;
+    state.read = now.time;
+    state.hand = null;
     if (!threat) return null;
-    const h = now.sight.report.legs.heading, dx = threat.threat[0] - threat.guarded[0], dz = threat.threat[2] - threat.guarded[2];
+    const h = now.sight.report.legs.heading;
+    const dx = threat.threat[0] - threat.guarded[0];
+    const dz = threat.threat[2] - threat.guarded[2];
     return state.hand = coveringHand(spec, dx * cos(h) - dz * sin(h) >= 0 ? "right" : "left");
   };
-  const OFF = blocked("no blow for a hand to cover"), HELD = blocked("an action holds the covering hand");
+  const OFF = blocked("no blow for a hand to cover");
+  const HELD = blocked("an action holds the covering hand");
   const claimsOf = (side: Side): readonly Resource[] => Object.freeze([segmentResource(pairedSegment("hand", side)), ...GUARDING]);
   const claims: Readonly<Record<Side, readonly Resource[]>> = { left: claimsOf("left"), right: claimsOf("right") };
   const sides = sidesWith(spec, "hand").filter((side) => hands.includes(pairedSegment("hand", side)));
