@@ -18,7 +18,8 @@ code on 2026-12-11.
 
 ## Where it stands
 
-The locomotion a fighter holds is spread over three skills, two pickers and a dodge filed as a gait:
+The locomotion a fighter holds is spread over three skills, two pickers, a dodge filed as a gait and
+a crouch filed as locomotion:
 
 - **`stance`** is the balance engine: it carries the centre of mass over the feet and steps to
   catch it, under every action. Its variations `stance` and `upright` are fixed when the fighter is
@@ -32,6 +33,8 @@ The locomotion a fighter holds is spread over three skills, two pickers and a do
   its-way.
 - **`move`** and **`gait-choice`** are two locomotion parts that both wrap the gaits by the same
   `move()`; `gait-choice` is Move without an `otherwise`, with its own idle legs.
+- **`support-fold`**, filed under locomotion, crouches 0.5 m for a punch at a low target; no one
+  asked for it.
 - **`back-step`** sways the body back out of reach and in again. It is filed as a gait
   (`travels: false`) only to get the legs, and builds its own staggered walk inside.
 
@@ -86,7 +89,7 @@ Each step lands on main on `npm run check` and `npm test`. A step that renames w
 adds `npm run build`, a headless look at the Arena with the mind editor open, and the inventory (a
 rename moves the measured minds' read stamps). A step that moves logic runs the default fingerprint
 (a few minutes) and must show nothing moved, or names each case it moves and why; the `--full`
-fingerprint runs once, after step 10. What a step leaves that nothing uses is deleted in that step.
+fingerprint runs once, after step 11. What a step leaves that nothing uses is deleted in that step.
 A renamed skill gives its fighters new hub ids (`hub/fighter.mjs` hashes the config): their
 ratings and banks are caches, rebuilt by the next hub task that needs one.
 
@@ -137,7 +140,16 @@ run's quick-start and `authored` had none. This plan runs no hub.
    `staggered` while it sways. Its own walk inside, its `GaitPart`, `BACK_STEP_GAIT` and
    `SWAYS_FROM` go. The walk's state is now the walk Move holds, not one of its own; the fingerprint
    names any case that moves by it.
-5. **The run**: `walk-run` becomes `run`, its own walk and learned actor kept. Its handover, the
+5. **The low fold goes** (the owner, 2026-12-11: "we never had punching a downed foe, i think
+   that's some hallucination an LLM came up with"): `support-fold`, a 2 s crouch 0.5 m down that the
+   straight punch, the head punch and the sword drive took under them when their target was low.
+   With it go the `support` role and every piece only it fills: `LowSupportPart`,
+   `LowSupportSkill` and `LowSupportReport` (`src/skills/framework/low-support.ts`), the arbiter's
+   carry and its wait on a fold, the strikes' `support` slot (`strike-kinds.ts`), its registration
+   and assembly (`src/app/registration/supports.ts`, `src/skills/assembly/supports.ts`, the Option
+   assembly's support lines), and its line in each character and in `assets/minds/`. The strikes'
+   asked height stays, carried by balance alone. The fingerprint names each case it moves.
+6. **The run**: `walk-run` becomes `run`, its own walk and learned actor kept. Its handover, the
    walk-to-run and run-to-walk decision now inside its goal (`walk-run.ts`), becomes one function
    of the walk and the cycle inside the run. Its-way goes (the owner, 2026-12-11): its record
    (`its-way.json`), its `onItsWay` path and the run-cycle options only it sets (`cycle-run.ts`),
@@ -145,26 +157,26 @@ run's quick-start and `authored` had none. This plan runs no hub.
    `authored.json`, their gait entries, their rows in `stance-stops.mjs` and `stance-trials.mjs`,
    and `tests/skills/variations.test.mjs`' test built on them, rewritten on the run that stays.
    Its-way's finding is written in [the approaches](../approaches.md#travel).
-6. **What a gait can do, measured, is read in one place**: one module under
+7. **What a gait can do, measured, is read in one place**: one module under
    `src/skills/locomotion/shared/` reads each gait's speeds and turns (today's two envelopes),
    its stops (`stops.json`) and how it stands (`GAIT_STANCES`, moved from code into an asset beside
    them), each by the measured body nearest, through one lookup. The four envelope files and
    `stops.ts` go. The inventory shows no row moved.
-7. **The legs say what they can do in one record**: `Locomotion`'s ten optionals one required
+8. **The legs say what they can do in one record**: `Locomotion`'s ten optionals one required
    report with nulls, each null meaning what absent means now
    (`src/skills/framework/locomotion-part.ts`); `GaitPart` and `PawGaitPart` one part, looked up by
    one export in `assembly.ts` and `src/minds/option/options/places.ts`. With one gait part,
    `paw-move` folds into Move: a quadruped's Move holds its trot and crawl as a person's holds its
    walk and run, and `pawLegs`' rule for when it changes gait is kept as those gaits' own, so the
    quadrupeds do not move.
-8. **A step of balance is one value**: a union by phase that says whose step it is, in place of
+9. **A step of balance is one value**: a union by phase that says whose step it is, in place of
    `reading.phase`, `reading.own`, `step.swing` and the step's flags, and `reset`'s twenty fields
    (`src/control/balance/state.ts`, `steps.ts`, `balance.ts`, about 140 uses). It reshapes what a
    body remembers: fingerprint with `--relay 127`, nothing moved.
-9. **A goal's kind is a field**: `EffectorGoal`'s thirteen optionals and `BalanceGoal`'s and
+10. **A goal's kind is a field**: `EffectorGoal`'s thirteen optionals and `BalanceGoal`'s and
    `SwingGoal`'s six each a union by kind; one path per goal by an id it carries, not a compare of
    its fields. A path restarts exactly where it restarts now; nothing moved.
-10. **The motors say once who drives what**: who drives a freedom written once per motor
+11. **The motors say once who drives what**: who drives a freedom written once per motor
     (`motor.ts`, `paw-motor.ts`, `supported-motor.ts`), keeping the paw motor's dropping of
     `path.firm` as a stated difference; a motor's reading is not balance's (`MotorControl.reading`,
     `BodyView.stance`, about 115 reads in 35 files), the paw motor keeping the phase it makes up so
@@ -173,4 +185,4 @@ run's quick-start and `authored` had none. This plan runs no hub.
 Done when balance, Walk's two records, the run, Move as the one picker (for people and quadrupeds) and the back step as a skill
 stand; the vocabulary holds (no `stance` outside a step's phase, no `gait` outside what Move
 switches to); step 0's rule run again finds nothing; the `--full` fingerprint shows nothing moved
-but step 3's lean and what step 4 names; and the hub was not run.
+but step 3's lean and what steps 4 and 5 name; and the hub was not run.
