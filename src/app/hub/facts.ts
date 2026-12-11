@@ -319,8 +319,8 @@ export interface Drawn {
 
 /**
  * **The variations a skill task's bodies have beside its own** on its cell (`with`, each of another
- * skill; none, its cell's own), set by `POST /tasks/<id>/with`: a stance read on a walk its
- * variation does not name (`stance/upright` on `stance-walk/strides`, whose arms swing). A look
+ * skill; none, its cell's own), set by `POST /tasks/<id>/with`: a stance read on a walk its cell
+ * does not hold (on `stance-walk/staggered`). A look
  * with other variations is another look, so its code is measured again (`accompaniedNow`); its
  * fighters have its variation alone, so its fights stand.
  */

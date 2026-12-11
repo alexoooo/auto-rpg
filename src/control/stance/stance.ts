@@ -227,37 +227,35 @@ function planAcross(s: Stance, goal: StanceGoal, stance: readonly FootState[], p
 
 /**
  * The plan's height limits. No higher than the goal's height less the walk's crouch for its steps
- * (`paceToward`); walking upright (`StanceTuning.upright`) or by steps lengthened as a person's
- * (`GaitTuning.stepLength`), raised by what it is lowered for a carriage (`StanceGoal.lowered`) and
- * not crouched: a person striding stands up out of a fighting crouch, which the strides held at 54
- * to 56 degrees of stance knee against a person's 5 to 30, and vaults over the stance leg, its
- * centre highest over the foot (Perry 1992, "Gait Analysis", mid stance). Held under the crouch the
- * whole stride, which only the spread legs need, the strides' hip moved 1.3 cm over a stance and its
- * knee bent most, 28 degrees, as the foot passed under it. Nor than each leg reaches with its knee bent by
- * `STANCE_KNEE_BEND`, its hip carried as the plan carries the centre of mass: a stance leg from its
- * ankle, a swinging leg from where its ankle will be when its sole lands, its hip where the plan
- * will have it then (the pendulum about the place, over the swing's time left). Taken from the hip
- * where it is, a long step's leg reaches from behind the bearing foot to a landing ahead of it, and
- * the plan drops the body as the foot lifts. A leg whose ankle is beyond its reach across the
- * ground caps no height: none brings the ankle within it, and read as the hip at the ankle's own
- * height, it sinks the plan to the soles, where the pendulum's rate has no bound. The steps a walk
- * plans are within the legs' reach at the goal's height (`reachableStep`). And no lower than each
- * leg reaches with its ankle at its stop less `STANCE_ANKLE_SPARE`, its foot where it stands or
- * will land: the knee's place is
- * then fixed, and the hip is a thigh from it; each leg's such floor is in `floors`, with the end of
- * the sole whose stop it is: the dorsiflexion stop's, the body over or past the front edge, or
- * the plantar flexion stop's, past the heel (`endPast`), the way the body is going.
+ * (`paceToward`); walking by steps lengthened as a person's (`GaitTuning.stepLength`), raised by
+ * what it is lowered for a carriage (`StanceGoal.lowered`) and not crouched: a person striding
+ * stands up out of a fighting crouch, which the strides held at 54 to 56 degrees of stance knee
+ * against a person's 5 to 30, and vaults over the stance leg, its centre highest over the foot
+ * (Perry 1992, "Gait Analysis", mid stance). Held under the crouch the whole stride, which only the
+ * spread legs need, the strides' hip moved 1.3 cm over a stance and its knee bent most, 28 degrees,
+ * as the foot passed under it. Nor than each leg reaches with its knee bent by `STANCE_KNEE_BEND`,
+ * its hip carried as the plan carries the centre of mass: a stance leg from its ankle, a swinging
+ * leg from where its ankle will be when its sole lands, its hip where the plan will have it then
+ * (the pendulum about the place, over the swing's time left). Taken from the hip where it is, a
+ * long step's leg reaches from behind the bearing foot to a landing ahead of it, and the plan drops
+ * the body as the foot lifts. A leg whose ankle is beyond its reach across the ground caps no
+ * height: none brings the ankle within it, and read as the hip at the ankle's own height, it sinks
+ * the plan to the soles, where the pendulum's rate has no bound. The steps a walk plans are within
+ * the legs' reach at the goal's height (`reachableStep`). And no lower than each leg reaches with
+ * its ankle at its stop less `STANCE_ANKLE_SPARE`, its foot where it stands or will land: the
+ * knee's place is then fixed, and the hip is a thigh from it; each leg's such floor is in `floors`,
+ * with the end of the sole whose stop it is: the dorsiflexion stop's, the body over or past the
+ * front edge, or the plantar flexion stop's, past the heel (`endPast`), the way the body is going.
  */
 function heightLimits(s: Stance, goal: StanceGoal, stance: readonly FootState[], phasing: Phasing, pendulum: number):
   { high: number; floors: [FootState, number, SoleEnd][] } {
   const { feet } = s;
   const { plan, reading, step } = s.state;
-  const { upright } = s.tuning;
   const { hipAt, ankleAt, kneeAt, shank, footTurn } = s.scratch;
   const r = plan.at;
   const u = plan.velocity;
   const c = reading.centre;
-  const standsUp = upright || s.state.gait.stepLength !== undefined;
+  const standsUp = s.state.gait.stepLength !== undefined;
   const walking = standsUp && goal.lowered !== undefined && !goal.halt && stepsOfItself(s, goal) && !!goal.walk;
   let high = walking ? goal.height + goal.lowered! : goal.height - s.state.crouch;
   const floors: [FootState, number, SoleEnd][] = [];

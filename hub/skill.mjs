@@ -21,7 +21,7 @@
  *   note }`, a `trade` fact, `Trade`): its gate, mirror and trial ask only that it lose no more,
  *   and its finish that it also fall and stub less and look like the motion. Whoever holds it may set
  *   variations its bodies have beside its own on its cell (`POST /tasks/<id>/with { by, with:
- *   ["stance-walk/strides"] }`, a `with` fact, `Accompanying`): a stance read on a person's walk. Opened with a
+ *   ["stance-walk/staggered"] }`, a `with` fact, `Accompanying`): a stance read on another walk. Opened with a
  *   bar (`bar: { against, within, share }`, the owner's words for it its `note`: its fighters
  *   holding the skill beat that fighter of the record within so many seconds in so many of their
  *   bouts against it), the bar's opponent is on its panel, and its finish is met only where the

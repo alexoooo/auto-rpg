@@ -184,16 +184,16 @@ test("an agent alone takes a skill from not written to installed through the hub
       "its agent does not judge its own work: every verdict on the head punch was its agent's, and every one yes");
     assert.equal(step(), "look");
     await verdict("a kick");
-    // A stance read on a walk its variation does not name (upright on strides, whose arms swing): its bodies hold the walk beside it, set by whoever holds the task.
-    assert.match(hub.with(id, { by: agent, with: ["stance-walk/strides"] }).body.error, /take it first/, "what its cell is read on is set by whoever holds it");
+    // A stance read on a walk its cell does not hold: its bodies hold the walk beside it, set by whoever holds the task.
+    assert.match(hub.with(id, { by: agent, with: ["stance-walk/staggered"] }).body.error, /take it first/, "what its cell is read on is set by whoever holds it");
     ok(hub.take(id, agent));
     assert.match(hub.with(id, { by: agent, with: ["kick/low"] }).body.error, /another skill/, "a variation of its own skill is no walk beside it: it is another variation of it");
     const [lookedBefore, foughtBefore] = [looks, fightsRead];
-    ok(hub.with(id, { by: agent, with: ["stance-walk/strides"], note: "upright's arms swing on a person's walk" }));
+    ok(hub.with(id, { by: agent, with: ["stance-walk/staggered"], note: "its stance on the staggered walk" }));
     await settled();
-    assert.deepEqual([looks - lookedBefore, besides.at(-1), fightsRead - foughtBefore, step(), ok(hub.get(id)).input.with], [1, ["stance-walk/strides"], 0, "look", ["stance-walk/strides"]],
+    assert.deepEqual([looks - lookedBefore, besides.at(-1), fightsRead - foughtBefore, step(), ok(hub.get(id)).input.with], [1, ["stance-walk/staggered"], 0, "look", ["stance-walk/staggered"]],
       "its code is looked at again with the walk beside it, a look of its own to judge; its fighters hold its variation alone, so its fights, an hour of them, are not read again");
-    await verdict("a kick on strides");
+    await verdict("a kick on the staggered walk");
     assert.equal(step(), "change", "and it is worked on from there, every look of it with the walk held");
     await change("src/skill.json", skill(1, 0, 0.05), "a worse one");
     assert.deepEqual([judged(), readFileSync(join(root, "src/skill.json"), "utf8")], [{ kept: true, did: "worse", progress: "worse" }, skill(1, 0, 0.05)],

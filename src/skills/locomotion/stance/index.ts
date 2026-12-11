@@ -21,11 +21,9 @@ interface StanceBalanceConfig extends Varied {
 
 /**
  * The stance's variations, each the settings it runs over its body's calibration (`StanceTuning`):
- * the stance as it is calibrated; and `upright`, its walk carried at the body's own height, not at
- * its carriage's standing pose under it (`StanceTuning.upright`). How its walk steps is a gait's
- * (`GaitTuning`), not a stance's.
+ * the stance as it is calibrated. How its walk steps is a gait's (`GaitTuning`), not a stance's.
  */
-const VARIATIONS: Variations<StanceTuning> = deepFreeze({ stance: {}, upright: { upright: true } });
+const VARIATIONS: Variations<StanceTuning> = deepFreeze({ stance: {} });
 
 /** Whether `config` tunes the stance: a research tuning with a setting in it. */
 const tuned = (config: StanceBalanceConfig): boolean => Object.keys(config.tuning ?? {}).length > 0;
@@ -43,7 +41,7 @@ export const STANCE_BALANCE = deepFreeze<BalancePart<StanceBalanceConfig>>({
   slots: [],
   defaults: { kind: "stance" },
   keys: { kind: true, variation: true, tuning: true },
-  tuning: ["seconds", "track", "recovery", "gait", "upright"],
+  tuning: ["seconds", "track", "recovery", "gait"],
   reference: { fits: soleRefusal, read: standingHeight },
   fits: fitsAll(soleRefusal, variationFault("stance", "stance", VARIATIONS)),
   faults: (config) => config.tuning === undefined ? []

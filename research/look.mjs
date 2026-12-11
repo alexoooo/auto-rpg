@@ -25,7 +25,7 @@
  * skill's own settings on each of its gaits (a record being written). `--hz` plays it at another rate than the game's, a look of its own
  * (its code names the rate) that no search reads; `--down` draws the strips of trials that went
  * down, to read a fall. `--with` names variations its bodies hold beside it, each of another skill:
- * a stance read on a walk its variation does not name (`stance/upright` on `stance-walk/strides`).
+ * a stance read on a walk its cell does not hold (on `stance-walk/staggered`).
  *
  *   npm run look -- <body> <skill/variation> [--cell <the table's skill>] [--with <skill/variation>,...] [--loadout left,right] [--tuning settings.json] [--actor] [--trials 32] [--strips 4] [--hz 480] [--down] [--dir <folder>]
  */

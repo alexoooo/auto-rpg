@@ -21,13 +21,6 @@ export interface StanceTuning {
   readonly recovery?: RecoveryTuning | null;
   /** How a stance walks (`STANCE_GAIT`). */
   readonly gait?: GaitTuning;
-  /**
-   * Whether a walk carries the centre of mass at its goal's height raised out of a carriage's
-   * lowering (`StanceGoal.lowered`: the body's height in its reference pose), less what its steps need
-   * (`heightLimits`), and not at a carriage's standing pose under it: a few centimetres under,
-   * the knees are bent half a radian over a foot under the hip. None, it does not.
-   */
-  readonly upright?: boolean;
 }
 
 /** The settings of a walk's steps. */
@@ -274,7 +267,6 @@ export interface ResolvedStance {
   readonly recovery: RecoveryTuning | null;
   readonly gait: GaitTuning;
   readonly track: number;
-  readonly upright: boolean;
 }
 
 export function resolveStance(tuning: StanceTuning): ResolvedStance {
@@ -283,6 +275,5 @@ export function resolveStance(tuning: StanceTuning): ResolvedStance {
     recovery: tuning.recovery === undefined ? STANCE_RECOVERY : tuning.recovery,
     gait: tuning.gait ?? STANCE_GAIT,
     track: tuning.track ?? STANCE_TRACK,
-    upright: tuning.upright ?? false,
   };
 }

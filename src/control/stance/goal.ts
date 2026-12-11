@@ -23,8 +23,8 @@ export interface StanceGoal {
   /**
    * How far `height` is lowered under the body's height in its reference pose for a carriage's
    * standing pose, m, where it is not asked: what a walk may stand up out of. Taken over `height`,
-   * so a skill that moves `height` moves the walk's with it. A stance that walks upright
-   * (`StanceTuning.upright`) holds `height` plus it walking; none, `height`.
+   * so a skill that moves `height` moves the walk's with it. A walk by steps lengthened as a
+   * person's (`GaitTuning.stepLength`) holds `height` plus it; any other, `height`.
    */
   readonly lowered?: number;
   /** The pelvis's heading, rad about the world's up: 0 faces it as in the reference pose. */
