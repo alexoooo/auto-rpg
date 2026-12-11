@@ -150,12 +150,12 @@ export interface FootState {
    * at the whole weight (`full`) and at half (`half`): the whole, flat; its toe half, landed on the
    * toes; its heel half, landed on the heel.
    */
-  readonly held: {
+  readonly holdNow: {
     readonly points: Vector3[];
     readonly under: Vector3;
     readonly ankle: Vector3;
-    readonly full: HeldRegions;
-    readonly half: HeldRegions;
+    readonly full: HoldRegions;
+    readonly half: HoldRegions;
   };
   /** The thigh's and the shank's lengths, hip to knee and knee to ankle, in the reference pose. */
   readonly lengths: readonly [number, number];
@@ -202,8 +202,8 @@ interface SoleFits {
   readonly within: number
 }
 
-/** The regions a foot's ankle holds at one load: the whole, and its toe and heel halves from under the ankle (`FootState.held`). */
-interface HeldRegions {
+/** The regions a foot's ankle holds at one load: the whole, and its toe and heel halves from under the ankle (`FootState.holdNow`). */
+interface HoldRegions {
   readonly all: Sole;
   readonly toe: Sole;
   readonly heel: Sole;
@@ -293,11 +293,11 @@ export function footStatesOf(built: ReadBody, inset = SUPPORT_INSET): FootState[
     strengthOf(chain, strength);
     const fits = fitsOf(segment, chain, weight, inset);
     const flat = fits.flat;
-    const held = flat.hold.map(() => new Vector3());
-    const regions = (o: number): HeldRegions => ({
-      all: { corners: held.slice(o, o + 4) },
-      toe: { corners: [held[o]!, held[o + 1]!, held[o + 4]!, held[o + 5]!] },
-      heel: { corners: [held[o + 2]!, held[o + 3]!, held[o + 4]!, held[o + 5]!] },
+    const points = flat.hold.map(() => new Vector3());
+    const regions = (o: number): HoldRegions => ({
+      all: { corners: points.slice(o, o + 4) },
+      toe: { corners: [points[o]!, points[o + 1]!, points[o + 4]!, points[o + 5]!] },
+      heel: { corners: [points[o + 2]!, points[o + 3]!, points[o + 4]!, points[o + 5]!] },
     });
     return {
       ...flat,
@@ -313,7 +313,7 @@ export function footStatesOf(built: ReadBody, inset = SUPPORT_INSET): FootState[
       memory: { channels: [] as number[], rolled: null, hip: new Vector3(), ground: 0, lifted: 0 },
       corners: flat.sole.map(() => new Vector3()),
       lengths: lengthsOf(chain),
-      held: { points: held, under: new Vector3(), ankle: held[12]!, full: regions(0), half: regions(6) },
+      holdNow: { points, under: new Vector3(), ankle: points[12]!, full: regions(0), half: regions(6) },
       straight: -referenceBendOf(chain),
       leg: swingLegOf(chain),
       middle: new Vector3(),
@@ -324,7 +324,7 @@ export function footStatesOf(built: ReadBody, inset = SUPPORT_INSET): FootState[
   for (const foot of feet) {
     soleMiddleToRef(foot, foot.middle);
     edgeOf(foot);
-    heldOf(foot);
+    holdNowOf(foot);
     foot.memory.ground = Math.min(...foot.corners.map((q) => q.y));
   }
   return feet;
@@ -621,7 +621,7 @@ export function readSupport(feet: readonly FootState[], stance: readonly FootSta
   for (const foot of feet) {
     soleMiddleToRef(foot, foot.middle);
     edgeOf(foot);
-    heldOf(foot);
+    holdNowOf(foot);
   }
   out.setAll(0);
   for (const foot of stance) out.addInPlace(foot.middle);
@@ -774,13 +774,13 @@ export function bearingSole(foot: FootState, keep: number): BearingSole {
   const along = foot.ends.front.middle.subtract(foot.ends.heel.middle);
   along.y = 0;
   along.normalize();
-  const { ankle } = foot.held;
+  const { ankle } = foot.holdNow;
   const hold = foot.ankleHold;
   const width = keep * foot.width / 2;
   const landed = foot.memory.rolled === null ? landedOn(foot) : null;
   if (landed !== null) {
     const reach = landed === "front" ? foot.holdReach.toe / 2 : -foot.holdReach.heel / 2;
-    const under = foot.held.under;
+    const under = foot.holdNow.under;
     return {
       kind: "sole",
       middle: new Vector3(under.x + along.x * reach, under.y, under.z + along.z * reach),
@@ -851,14 +851,14 @@ export function rolledRows(foot: FootState): Row[] {
  * What of its sole a foot bears on, for the region the stance holds, bearing the whole weight:
  * landed on an end (`landedOn`), the half of what its ankle holds from under the ankle to that end;
  * otherwise on an end (`bearingEnd`), that edge; flat, all of what its ankle holds
- * (`FootState.held`).
+ * (`FootState.holdNow`).
  */
 export function bearingOf(foot: FootState): Sole {
-  return heldRegion(foot, foot.held.full);
+  return holdRegion(foot, foot.holdNow.full);
 }
 
 /** `bearingOf`'s region of `foot` among `regions`, the ones at one load. */
-function heldRegion(foot: FootState, regions: HeldRegions): Sole {
+function holdRegion(foot: FootState, regions: HoldRegions): Sole {
   const landed = foot.memory.rolled === null ? landedOn(foot) : null;
   if (landed !== null) return landed === "front" ? regions.toe : regions.heel;
   const end = bearingEnd(foot);
@@ -875,11 +875,11 @@ function heldRegion(foot: FootState, regions: HeldRegions): Sole {
  * what the pair holds with the weight shared any way; `between` is a scratch, read before the
  * next call.
  */
-export function heldBy(feet: readonly FootState[]): readonly Sole[] {
+export function pressureRegions(feet: readonly FootState[]): readonly Sole[] {
   if (feet.length < 2) return feet.map(bearingOf);
   const [first, second] = feet as [FootState, FootState];
-  const a = heldRegion(first, first.held.half).corners;
-  const b = heldRegion(second, second.held.half).corners;
+  const a = holdRegion(first, first.holdNow.half).corners;
+  const b = holdRegion(second, second.holdNow.half).corners;
   const { corners } = between;
   for (let i = 0; i < 4; i++) {
     const q = a[i % a.length]!;
@@ -891,7 +891,7 @@ export function heldBy(feet: readonly FootState[]): readonly Sole[] {
   return [bearingOf(first), bearingOf(second), between];
 }
 
-/** What two feet hold between them (`heldBy`), as last asked. */
+/** What two feet hold between them (`pressureRegions`), as last asked. */
 const between: Sole = { corners: Array.from({ length: 16 }, () => new Vector3()) };
 
 /** An end of a sole with nothing read into it yet. */
@@ -951,11 +951,11 @@ function edgeOf(foot: FootState): void {
   foot.heel = foot.ends.heel.middle.y - foot.ends.front.middle.y;
 }
 
-/** `foot`'s held regions (`FootState.hold`) where the foot is now, into its `held` points and the point under the ankle. */
-function heldOf(foot: FootState): void {
+/** `foot`'s hold (`FootState.hold`) where the foot is now, into its `holdNow` points and the point under the ankle. */
+function holdNowOf(foot: FootState): void {
   const turn = foot.segment.pose.rotation;
   const at = foot.segment.pose.position;
-  const { points, under } = foot.held;
+  const { points, under } = foot.holdNow;
   foot.hold.forEach((point, k) => { point.applyRotationQuaternionToRef(turn, points[k]!).addInPlace(at); });
   under.copyFrom(points[4]!).addInPlace(points[5]!).scaleInPlace(0.5);
 }

@@ -9,7 +9,7 @@ import type { Vector3 } from "../../core/math/vector.ts";
 import { gravityOf, type Stance } from "./state.ts";
 import type { GaitTuning, RecoveryTuning } from "./stance-tuning.ts";
 import {
-  DOWN, bearingOf, clearAcross, clearAlong, heldBy, landingHeading, legLength, pivotWithin, soleHeight, withinSupport,
+  DOWN, bearingOf, clearAcross, clearAlong, landingHeading, legLength, pivotWithin, pressureRegions, soleHeight, withinSupport,
   type FootState,
 } from "../support.ts";
 import { swingSeconds, swingWaySeconds, withinReach, reachableSole, landingLean } from "../swing-leg.ts";
@@ -347,7 +347,7 @@ function outside(s: Stance, velocity: Vector3, of: readonly FootState[]): number
   const w = pendulumRate(gravityOf(s), overSoles(s.feet, centre));
   const xi = centre.x + velocity.x / w;
   const zi = centre.z + velocity.z / w;
-  const [hx, hz] = withinSupport(heldBy(of), xi, zi, 0);
+  const [hx, hz] = withinSupport(pressureRegions(of), xi, zi, 0);
   return hypot(xi - hx, zi - hz);
 }
 
@@ -364,7 +364,7 @@ function fallsToStart({ feet, centre, velocity, g, start, heading, tuning, last,
   const w = pendulumRate(g, overSoles(feet, centre));
   const xi = centre.x + velocity.x / w;
   const zi = centre.z + velocity.z / w;
-  const [hx, hz] = withinSupport(heldBy(feet), xi, zi, 0);
+  const [hx, hz] = withinSupport(pressureRegions(feet), xi, zi, 0);
   if (hx !== xi || hz !== zi) return false;
   const { front, heel } = feet.find((f) => f.side !== startingSide(feet, start, heading, tuning))!.ends;
   const along = (point: Vector3): number => (point.x - centre.x) * start[0] + (point.z - centre.z) * start[1];
@@ -958,7 +958,8 @@ function transferStep({ feet, centre, velocity, g, walk, heading, tuning, hip, h
   const Fi = 1 / F;
   const hx = b.x + E * (cx - b.x);
   const hz = b.z + E * (cz - b.z);
-  const [qx, qz] = under ? [b.x, b.z] : pivotWithin(heldBy(feet), xi0, zi0, (hx - xi0 * Fi) / (1 - Fi), (hz - zi0 * Fi) / (1 - Fi), 0);
+  const [qx, qz] = under ? [b.x, b.z]
+    : pivotWithin(pressureRegions(feet), xi0, zi0, (hx - xi0 * Fi) / (1 - Fi), (hz - zi0 * Fi) / (1 - Fi), 0);
   const xi = under ? xi0 : qx + (xi0 - qx) * Fi;
   const zi = under ? zi0 : qz + (zi0 - qz) * Fi;
   const swing = under ? Math.max(under.remaining, 0) : Tss;

@@ -11,8 +11,8 @@ import { aimRecovery, catchStep, LEAST_HEIGHT, named, otherFoot, ownStep, paceTo
 import { gravityOf, makeStance, type Stance } from "./state.ts";
 import {
   type FootState, type SoleEnd,
-  bearingEdge, bearingEnd, bearingOf, bearingSole, clearAcross, clearAlong, endPast, groundContact, heldBy, landingHeading, landingHeight,
-  legLength, lowestCorner, pivotWithin, readSupport, rolledRows, soleFlatTurn, soleHeight, soleMiddleToRef, withinSupport,
+  bearingEdge, bearingEnd, bearingOf, bearingSole, clearAcross, clearAlong, endPast, groundContact, landingHeading, landingHeight,
+  legLength, lowestCorner, pivotWithin, pressureRegions, readSupport, rolledRows, soleFlatTurn, soleHeight, soleMiddleToRef, withinSupport,
 } from "../support.ts";
 import { angularMomentumToRef, massCentreToRef, motionAtToRef, pointOfToRef, turnOfToRef } from "../../core/bodies/read-motion.ts";
 import { sin, cos, atan2, exp, sinh, cosh, hypot } from "../../core/math/real.ts";
@@ -190,7 +190,7 @@ function planAcross(s: Stance, goal: StanceGoal, stance: readonly FootState[], p
       const [tx, tz] = phasing.swing.handover!;
       const xi = r.x + u.x / w;
       const zi = r.z + u.z / w;
-      const [px, pz] = pivotWithin(heldBy(stance), xi, zi, (tx - xi * grow) / (1 - grow), (tz - zi * grow) / (1 - grow), 0);
+      const [px, pz] = pivotWithin(pressureRegions(stance), xi, zi, (tx - xi * grow) / (1 - grow), (tz - zi * grow) / (1 - grow), 0);
       reading.place.set(px, 0, pz);
       step.pivoted = true;
     }
@@ -208,7 +208,7 @@ function planAcross(s: Stance, goal: StanceGoal, stance: readonly FootState[], p
     const [tx, tz] = phasing.swing.handover;
     const xi = r.x + u.x / w;
     const zi = r.z + u.z / w;
-    const [px, pz] = pivotWithin(heldBy(stance), xi, zi, (tx - xi * grow) / (1 - grow), (tz - zi * grow) / (1 - grow), 0);
+    const [px, pz] = pivotWithin(pressureRegions(stance), xi, zi, (tx - xi * grow) / (1 - grow), (tz - zi * grow) / (1 - grow), 0);
     reading.place.set(px, 0, pz);
     return [pendulum * (r.x - reading.place.x), pendulum * (r.z - reading.place.z)];
   }
@@ -220,7 +220,7 @@ function planAcross(s: Stance, goal: StanceGoal, stance: readonly FootState[], p
     return [gain.error * (bearer.middle.x - r.x) - gain.rate * u.x, gain.error * (bearer.middle.z - r.z) - gain.rate * u.z];
   }
   // A place outside what the ankles can hold is taken at the nearest point that they can.
-  const [gx, gz] = withinSupport(heldBy(stance), goal.centre?.[0] ?? reading.support.x, goal.centre?.[1] ?? reading.support.z, 0);
+  const [gx, gz] = withinSupport(pressureRegions(stance), goal.centre?.[0] ?? reading.support.x, goal.centre?.[1] ?? reading.support.z, 0);
   reading.place.set(gx, 0, gz);
   return [gain.error * (gx - r.x) - gain.rate * u.x, gain.error * (gz - r.z) - gain.rate * u.z];
 }
@@ -1027,7 +1027,7 @@ function holdPose(s: Stance, goal: StanceGoal, pose: NonNullable<StanceGoal["pos
   const c = reading.centre;
   const v = reading.velocity;
   const p = reading.support;
-  const [x, z] = goal.centre ? withinSupport(heldBy(bearing), goal.centre[0], goal.centre[1], 0) : [p.x, p.z];
+  const [x, z] = goal.centre ? withinSupport(pressureRegions(bearing), goal.centre[0], goal.centre[1], 0) : [p.x, p.z];
   approachToRef(s.scratch.p.set(x, p.y + goal.height, z), c, v, n, dt, aim.centre);
   turnAboutToRef(Vector3.UpReadOnly, goal.heading, s.scratch.target);
   turnAboutToRef(s.scratch.wholeAxis.set(1, 0, 0), pose.pitch, s.scratch.footTurn);
