@@ -118,14 +118,14 @@ what they found is in [the approaches](../approaches.md#travel).
 
 ## After the restructure
 
-Skill development, each its own hub task on its own plan, judged by what a person never does: a
+Skill development, each its own hub task, judged by what a person never does: a
 person walking, turning, running or stopping with nothing touching them does not fall, does not
 drag or stub a foot, does not walk backwards when going forwards, and does not twist off their
 facing when they stop. In a drill, none of these is the bar; in bouts, no change may raise one.
 The tasks as they stand now, the bars first:
 
-- **The run's bars from people**: the walk-to-run pace (0.86 m/s now; people change near 2 m/s) and
-  the top speed a fighter needs (3.6 m/s asked now). They set how much run work there is.
+- **The run's bars from people**: the walk changes to the run at 2 m/s, where people change (0.86
+  m/s now); the run's drill asks paces up to its measured top speed (4.0 m/s), not a fixed 3.6.
 - **The hub counts those events** in every drill trial, as the lapses count them in bouts, and
   judges a change by them; a task may be judged on a named drill, not only a variation's.
 - **One drill per piece**: balance (standing, pushes, catches); every walk record by the same
@@ -136,12 +136,6 @@ The tasks as they stand now, the bars first:
 - **Balance stops as a person does**: a walk follows a stop cleanly at no more than 0.5 m/s² now
   (`assets/skills/locomotion/stops.json`), where a person stops a walk in a step or two.
 - **Not tripping over itself**, and **the handover made robust** (the run's entry and its stop).
-
-## The owner's to decide
-
-- Which pickable walks go: braced, staggered, strides and the rest, each with its rating gap to the
-  frontier and whether it is a lead.
-- Any name above that reads wrong.
 
 ## Beside it
 
