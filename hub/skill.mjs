@@ -139,6 +139,19 @@ function keptHolds(file) {
 }
 
 /**
+ * **The probes asked and not yet ended, kept across the hub's restarts** in `file`, each by its job's
+ * key with what it was asked: written as one is queued and as it ends, so a hub started again asks
+ * each again (a restart dropped every queued probe, and each worker posted its own again by hand).
+ */
+function keptProbes(file) {
+  let kept = {};
+  try { kept = JSON.parse(readFileSync(file, "utf8")); } catch { /* none kept yet */ }
+  const asked = new Map(Object.entries(kept));
+  const save = () => { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify(Object.fromEntries(asked))); };
+  return { all: () => { const all = [...asked.values()]; asked.clear(); save(); return all; }, add: (key, one) => { asked.set(key, one); save(); }, delete: (key) => { if (asked.delete(key)) save(); } };
+}
+
+/**
  * The skill workflow over the repository at `root`: the record read by `facts` and added to by
  * `record`, committed by `commitRecord`; its looks run one at a time on the hub's queue (`run`).
  * Its look (`look`: `npm run look`'s, by default), the scripts it runs (`node`: a child Node
@@ -156,6 +169,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   moments ??= momentsReader({ facts, ranNode });
 
   /** What is in flight here: who holds each task (an agent, or the hub at work), what last stopped its measure, its measure queued, the jobs queued (each its `kind id`, by what it was asked) and the kind running, each search's process and who asked it stopped. */
+  const probesAsked = keptProbes(join(root, ".tmp/hub/probes.json"));
   const holders = keptHolds(join(root, ".tmp/hub/holds.json")), errors = new Map(), waiting = new Set(), queued = new Set(), jobs = new Map(), running = new Map(), searching = new Map(), stopping = new Map();
   const stateOf = (id) => skillTasks(facts()).find((s) => s.task.task === id) ?? null;
   const mine = (s) => s.task.hub === HUB;
@@ -201,20 +215,26 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    * tells one such job from another), as the kind running while it runs. A worker's three probes of three trees, posted while the first
    * waited, were each answered taken, and the second and third never ran.
    */
-  function queueJob(id, kind, job, { asked = "" } = {}) {
+  function queueJob(id, kind, job, { asked = "", kept = null } = {}) {
     const key = `${kind} ${id} ${asked}`;
     if (jobs.has(key)) return;
     jobs.set(key, `${kind} ${id}`);
+    if (kept) probesAsked.add(key, { id, ...kept });
     // A probe plays a worker's tree into a folder of its own and judges nothing, so it runs beside its own task's measure or search: the run's worker waited an hour behind its measure's fights for each probe.
     run(async () => {
       jobs.delete(key);
       running.set(id, [...(running.get(id) ?? []), kind]);
       try { await job(id); } finally {
+        if (kept) probesAsked.delete(key);
         const kinds = running.get(id) ?? [], left = kinds.filter((_, k) => k !== kinds.indexOf(kind));
         if (left.length) running.set(id, left); else running.delete(id);
       }
     }, kind === "probe" ? `${id} probe` : id, kind === "probe" ? "probes" : "jobs");
   }
+
+  /** Probe task `id` as asked on the hub's queue, kept until it ends so a hub started again asks it again (`keptProbes`). */
+  const probeQueued = (id, by, to, design, tree, trace) => queueJob(id, "probe", (task) => probe(task, by, to, design, tree, trace),
+    { asked: JSON.stringify([by, to, design, tree, trace]), kept: { by, to, design, tree: tree === null ? null : relative(root, tree).replaceAll("\\", "/"), trace } });
 
   /**
    * **A verdict written as `look`'s `verdict.md`** (`LOOKS_LINE`): its title, whether it looks like the motion, what its frames show, and who said
@@ -856,7 +876,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   /** The refusal of a budget `hours` that is none, or null. */
   const refusedHours = (hours) => hours === undefined || (Number.isFinite(hours) && hours > 0) ? null : refuse(400, "hours: its budget, or none for the hub's");
 
-  return {
+  const workflow = {
     /** Every skill task, as this hub sees it. */
     list: () => { const code = codeKey(); return skillTasks(facts()).map((s) => shown(s, code)); },
     has: (id) => stateOf(id) !== null,
@@ -1076,7 +1096,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (trace !== undefined && (to !== CELL || typeof trace !== "object" || !words(trace.trials, 4) || !words(trace.paths, 40) || (trace.every !== undefined && !(Number.isInteger(trace.every) && trace.every >= 1))))
         return refuse(400, `trace: probed to "${CELL}", { trials: [up to 4 of its trials' names], paths: [up to 40 dotted paths of a case's state: world, script, body, mind, senses], every: <each how many steps, 1 where none> }; its trace.json holds the names that state holds, to find a path by`);
       if (!beside) holders.delete(id);
-      queueJob(id, "probe", (task) => probe(task, by, to ?? null, design ?? null, inTree, trace ?? null), { asked: JSON.stringify([by, to, design, inTree, trace]) });
+      probeQueued(id, by, to ?? null, design ?? null, inTree, trace ?? null);
       return answer(200, shown(stateOf(id)));
     },
 
@@ -1191,4 +1211,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       return answer(200, shown(stateOf(id)));
     },
   };
+  // The probes asked and not yet ended when the hub last stopped, asked again as they were: a restart dropped each worker's queued probes, posted again by hand.
+  for (const { id, by, to, design, tree, trace } of probesAsked.all()) probeQueued(id, by, to, design, tree === null ? null : resolve(root, tree), trace);
+  return workflow;
 }

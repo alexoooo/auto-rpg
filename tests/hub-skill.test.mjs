@@ -210,9 +210,14 @@ test("an agent alone takes a skill from not written to installed through the hub
     writeFileSync(join(root, "src/skill.json"), JSON.stringify({ trials: 4, passed: 1, down: 0, value: 0.2, short: { "held speed": 3, "stop and settle": 1 } }));
     unbanked = true;
     assert.equal(ok(hub.probe(id, { by: agent })).next.who, "hub", "a probe is the hub's turn, so a wait on it is held: the head punch's agent asked forty times within a minute, each answered at once");
+    // Each worker's queued probes were dropped at every restart of the hub and posted again by hand: one asked and not ended is asked again by the hub started next.
+    const askedAgain = [];
+    skillWorkflow({ root, facts: () => facts, record: () => {}, now: () => new Date().toISOString(), look, node, exported: () => banks, commitRecord: () => {}, run: (_, lane, pool) => askedAgain.push([lane, pool]), fight, spar, fights, moments });
+    assert.deepEqual(askedAgain, [[`${id} probe`, "probes"]], "a probe asked before the hub stopped is asked again as the next starts");
     await settled();
     unbanked = false;
     assert.equal(facts.at(-1).count.passed, 1, "a probe counts the working tree as it stands");
+    assert.deepEqual(JSON.parse(readFileSync(join(root, ".tmp/hub/probes.json"), "utf8")), {}, "and one that ended is kept no longer");
     // A trial fails at the first gate it misses: the run's stop was mended all night under "8/32 passed" while 24 of its trials never reached the stop.
     assert.match(git("log", "-1", "--format=%s"), /1\/4 passed, 0 down, value 0\.2; short of held speed 3, stop and settle 1/, "and its record says how many trials fell short of each gate its drill names");
     // The head punch's cell passed 28 of 32 or 29 at every change, and its harder rungs a few of six: counts that told none of the changes its fights told. The same trials' values, set side by side, are read as its fights are.
