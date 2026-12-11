@@ -8,7 +8,7 @@ import { observeBody, physicalReading, type BodyObservation, type PhysicalReadin
 import type { World } from "../../core/world/world.ts";
 
 /** The trusted body-side readings, independent of the mind's construction view. */
-export interface HeldReading {
+export interface TrustedReading {
   readonly muscles: MuscleDriver;
   readonly assist: Assist;
   readonly senses: () => Senses;
@@ -56,7 +56,7 @@ export interface BodyMemory {
 /** What a seated body is made from: a built body, and what seating a mind on it gave back (`embody`). */
 export interface SeatedBodyParts<C extends Body | null> {
   readonly built: BuiltBody;
-  readonly held: HeldReading;
+  readonly trusted: TrustedReading;
   readonly world: World;
 
   /** The name of whoever its mind says is controlling it (`MindHandle.holder`). */
@@ -85,19 +85,19 @@ export class SeatedBody<C extends Body | null = Body | null> implements Physical
   private readonly unseat: () => void;
 
   constructor(parts: SeatedBodyParts<C>) {
-    const { built, held, world } = parts;
+    const { built, trusted, world } = parts;
     const read = physicalReading(built);
     this.built = built;
-    this.muscles = held.muscles;
-    this.assist = held.assist;
+    this.muscles = trusted.muscles;
+    this.assist = trusted.assist;
     this.physical = read();
     this.commanded = parts.commanded;
     this.state = { ...parts.memory, physical: this.physical };
-    this.observe = observeBody(built, held.muscles, world, held.senses, { level: () => held.muscles.level });
+    this.observe = observeBody(built, trusted.muscles, world, trusted.senses, { level: () => trusted.muscles.level });
     this.mindHolder = parts.holder;
     // The body is read at each step's first look, while its muscles are fully driven.
     this.reading = world.beforeStep(() => {
-      if (held.muscles.level === "full") read();
+      if (trusted.muscles.level === "full") read();
     });
     this.unseat = parts.dispose;
   }

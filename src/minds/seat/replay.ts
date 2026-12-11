@@ -55,7 +55,7 @@ export function replayedBody(built: BuiltBody, world: World, log: SheetLog, gran
   } }), { senses, assist: grants.assist });
   return new SeatedBody({
     built,
-    held: embodied.held,
+    trusted: embodied.trusted,
     world,
     holder: embodied.made.holder,
     commanded: null,

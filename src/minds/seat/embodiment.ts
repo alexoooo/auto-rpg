@@ -15,7 +15,7 @@ import type { MindHandle } from "../mind.ts";
 import type { Mirror } from "../mirror.ts";
 import { answer, think } from "../execution.ts";
 import { mirrorBody, mirrorStatics, mirrorWriter, type MirrorStatics, type MirrorWriter } from "./mirror-channel.ts";
-import type { BodyMemory, HeldReading } from "./physical-body.ts";
+import type { BodyMemory, TrustedReading } from "./physical-body.ts";
 import type { SheetLog } from "./sheets.ts";
 
 type MindMaker<M extends MindHandle = MindHandle> = (own: OwnBody) => M;
@@ -24,7 +24,7 @@ interface Embodied<M extends MindHandle = MindHandle> {
   /** The mirror its mind reads. */
   readonly own: OwnBody;
   /** The body as its fight holds it: its muscles, its assist and its senses, the world's own whatever its mind reads. */
-  readonly held: HeldReading;
+  readonly trusted: TrustedReading;
   /** What its maker made of it: the `Mind`, its name, who has the body and its disposal. */
   readonly made: M;
   /**
@@ -93,7 +93,7 @@ export function embody<M extends MindHandle>(built: BuiltBody, world: World, mak
     }));
     return {
       own,
-      held: { muscles, assist: help.assist, senses: sense },
+      trusted: { muscles, assist: help.assist, senses: sense },
       made,
       state: {
         muscles: muscles.state,

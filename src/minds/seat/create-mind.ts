@@ -10,7 +10,7 @@ import type { Catalog } from "../catalog/catalog.ts";
 import { bodyHost } from "./host.ts";
 import { mirrorDriven, type Embodying } from "./embodiment.ts";
 import { isMindPlace, saidNow, type At, type MindPlace, type MindRecipe, type SaidReport, type Seat } from "./apart.ts";
-import { SeatedBody, type BodyMemory, type HeldReading, type PhysicalBody } from "./physical-body.ts";
+import { SeatedBody, type BodyMemory, type TrustedReading, type PhysicalBody } from "./physical-body.ts";
 import type { Orders } from "../orders.ts";
 import type { Senses } from "../../core/bodies/senses.ts";
 import type { SheetLog } from "./sheets.ts";
@@ -122,7 +122,7 @@ function mindApart(
     kind: config.kind,
     body: new SeatedBody({
       built,
-      held: apart.held,
+      trusted: apart.trusted,
       world,
       holder: apart.holder,
       commanded: null,
@@ -159,7 +159,7 @@ const MIND_APART: object = Object.freeze(new MemoryApart());
 /** **A body under a mind apart** (`embodyApart`): the body as its fight holds it, and what its mind last said of itself. */
 interface EmbodiedApart {
   owners(): SkillOwners | null;
-  readonly held: HeldReading;
+  readonly trusted: TrustedReading;
   /** Who has the body, as its mind last said (`MindHandle.holder`). */
   holder(): string;
   /** What its mind publishes, as it said it with its last answer, its menu asked for when read (`MindReport`). */
@@ -224,7 +224,7 @@ function embodyApart(
       get menu() { return seat!.menu(at()); },
     };
     return {
-      held: { muscles, assist: help.assist, senses: sense },
+      trusted: { muscles, assist: help.assist, senses: sense },
       get report() { return said() ? report : undefined; },
       holder: () => seat!.said().holder,
       owners: () => seat!.owners(),

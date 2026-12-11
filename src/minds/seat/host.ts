@@ -40,9 +40,9 @@ interface Seating<M extends MindHandle> {
  * the body is a commanded one where the mind commands it through the command layers.
  */
 function seatMind<M extends MindHandle>(built: BuiltBody, world: World, given: Embodying, make: (own: OwnBody) => M): Seating<M> {
-  const { held, made, state, dispose } = embody(built, world, make, given);
+  const { trusted, made, state, dispose } = embody(built, world, make, given);
   const commanded = isCommanding(made) ? made.mind.body : null;
-  return { handle: made, parts: { built, held, world, holder: () => made.holder(), commanded, memory: state, dispose } };
+  return { handle: made, parts: { built, trusted, world, holder: () => made.holder(), commanded, memory: state, dispose } };
 }
 
 /** A scripted body (`HostedBody`): a seated body, and the scripted Mind seated on it. */

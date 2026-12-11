@@ -70,11 +70,11 @@ test("a body's command is applied the world's delay after it is sent, none befor
     });
   }, { assist: { force: 10, moment: 10 } });
   // The body's own muscles and assist, not the mind's view of them, which a world with a delay keeps on a mirror a step behind.
-  const muscles = embodied.held.muscles, channel = muscles.channels.findIndex((c) => c.positive.tendon === null && c.negative.tendon === null);
+  const muscles = embodied.trusted.muscles, channel = muscles.channels.findIndex((c) => c.positive.tendon === null && c.negative.tendon === null);
   assert.ok(channel >= 0, "the fixture needs a channel without a tendon");
   // What the body was given on the step just taken: the activation its ceiling reads, the assist's push and the hand's pose asked.
   const given = () => ({ activation: Math.round(1e9 * muscles.bounds.positive[channel] / muscles.strength(channel, 1)) / 1e9,
-    push: embodied.held.assist.given.force.x, pose: built.configurations.state[tool.name].requested });
+    push: embodied.trusted.assist.given.force.x, pose: built.configurations.state[tool.name].requested });
   const expected = (k, since) => k - since < SHOWN_DELAY ? { activation: 0, push: 0, pose: null }
     : { activation: Math.round(1e9 * level(k - SHOWN_DELAY)) / 1e9, push: push(k - SHOWN_DELAY)[0], pose: poses[(k - SHOWN_DELAY) % 2] };
   // A hand keeps the pose it was last asked: where none is due, the reading names none if the hand holds the one it held as the steps began.
@@ -121,7 +121,7 @@ test("a commanding Mind's decision waits its queue, then its body's rings, and i
     const poses = built.configurations.model.find((entry) => entry.segment === hand).configurations.slice(0, 2);
     const embodied = embody(built, world, (own) => createScriptedMind(own, { servoSeconds: SERVO_SECONDS, motor: stockMotor() }, world),
       { assist: { force: 10, moment: 10 } });
-    const muscles = embodied.held.muscles;
+    const muscles = embodied.trusted.muscles;
     const channel = muscles.channels.findIndex((c) => c.positive.tendon === null && c.negative.tendon === null && c.name.startsWith("elbow.left"));
     assert.ok(channel >= 0, "the fixture needs an elbow channel without a tendon");
     const name = muscles.channels[channel].name;
@@ -145,7 +145,7 @@ test("a commanding Mind's decision waits its queue, then its body's rings, and i
         world.step();
         const due = step - queue - rings;
         const given = { activation: Math.round(1e9 * muscles.bounds.positive[channel] / muscles.strength(channel, 1)) / 1e9,
-          push: embodied.held.assist.given.force.x, pose: built.configurations.state[hand].requested };
+          push: embodied.trusted.assist.given.force.x, pose: built.configurations.state[hand].requested };
         const wanted = due < 0 ? { activation: 0, push: 0, pose: first }
           : { activation: Math.round(1e9 * level(due)) / 1e9, push: assisted ? due + 1 : 0, pose: poses[due % 2] };
         assert.deepEqual(given, wanted, `at a delay of ${delay}, step ${step}`);
@@ -153,7 +153,7 @@ test("a commanding Mind's decision waits its queue, then its body's rings, and i
     };
     play(9, true);
     assert.deepEqual(carried.slice(0, 5), [0, 1, 2, 3, 4].map((k) => k + queue), `at a delay of ${delay}, the queue's wait`);
-    embodied.held.assist.withdraw();
+    embodied.trusted.assist.withdraw();
     play(5, false);
     embodied.dispose();
     world.dispose();
