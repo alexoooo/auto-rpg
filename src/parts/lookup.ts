@@ -25,8 +25,8 @@ export type ConfigFor<R extends keyof RoleConfigs> = RoleConfigs[R][keyof RoleCo
 
 /**
  * **The parts a tree may name, by kind** (`partLookup`, `catalog.ts`): what a part whose checks
- * read the parts it names is handed (`Part.fits`, `Part.faults`), and what a mind's host hands
- * its maker (`BodyHost.parts`) for every assembly that builds a part. No part's module reads the
+ * read the parts it names is handed (`Part.fits`, `Part.faults`), and what every assembly that
+ * builds a part is handed. No part's module reads the
  * registry: it is handed this, so the part a config names, a mind's own included, is the part used.
  */
 export interface PartLookup {

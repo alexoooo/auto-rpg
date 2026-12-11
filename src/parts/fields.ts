@@ -36,14 +36,13 @@ interface NumberField<C> extends Field<C> {
 
 /**
  * **A setting a person may change** on a part's config (`Edited.fields`): a player's field, never an
- * experiment's `tuning`. The mind editor shows it (`src/app/browser/ui/mind-editor.ts`), and a
- * tree's validation reads its check (`fault`).
+ * experiment's `tuning`. A tree's validation reads its check (`fault`).
  */
 export type PartField<C> = ChoiceField<C> | NumberField<C> | (Field<C> & { readonly kind: "text" })
   | (Field<C> & { readonly kind: "json"; readonly editor?: string });
 
 /**
- * **What the mind editor shows of a kind of part** (`Part`) beside its label and its slots: the
+ * **What a person may edit of a kind of part** (`Part`) beside its label and its slots: the
  * settings a person may change, and whether it is offered for a new selection.
  */
 export interface Edited<C> {

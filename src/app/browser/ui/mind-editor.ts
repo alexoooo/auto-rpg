@@ -12,7 +12,7 @@ import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { mindFaults } from "../setup.ts";
 import { recordingKey } from "../../../core/world/recording.ts";
 
-/** **A mind's editor**: its tree of parts, drawn and changed in place. */
+/** **A mind's editor**: its tree of parts, drawn and changed in place, each part with its fields (`Edited`). */
 interface MindEditor {
   readonly element: HTMLElement;
   /** The config as it stands. */
