@@ -88,6 +88,13 @@ const SOURCES = Object.freeze(ownerQuoted({
       + "expensive. Biol Lett 10(1):20131006. Preferred sideways speed 0.575 m/s (SD 0.123).",
     link: "https://doi.org/10.1098/rsbl.2013.1006",
   },
+  "cheraghi-2014": {
+    kind: "literature",
+    cite: "Cheraghi M, Alinejad HA, Arshi AR, Shirzad E (2014). Kinematics of straight right punch in boxing. Ann Appl "
+      + "Sport Sci 2(2):39-50. Eight elite amateur boxers, 3D video at 250 Hz; Table 4, the rear knee in the ready position "
+      + "(its onset angle) 164 ± 4 degrees, 158 to 170, an included angle (the elbow's in guard reads 67 the same way).",
+    link: "https://aassjournal.com/article-1-136-en.pdf",
+  },
   "huber-2022": {
     kind: "literature",
     cite: "Huber SK, Knols RH, Held JPO, Christen T, de Bruin ED (2022). Agreement, reliability, and concurrent "

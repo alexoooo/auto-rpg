@@ -233,6 +233,17 @@ steps and walks to about 1.7 m/s straight (`af46f126`, `62c7a814`).
   -2.98 to -12.28; on the strides' own walk a stumble 3 s after its stop). And the vault's first form
   ran the same way on 23970097, at 1.2 to 2.5 m/s. Height the hip gives up over a straight stance leg
   is forward speed the plan's pendulum, of a constant height, does not count. *Suspected.*
+- **A fighter's guard stands on a boxer's knee, not the staggered carriage's crouch**: both fresh
+  lookers at the strides read the crouch as too deep. The staggered carriage's 0.1 m holds the man's
+  knees at 52 to 57 degrees, where a striker's measured guard bends them 13 to 31 (a boxer's rear knee
+  at the ready 16, Cheraghi et al. 2014; a karateka's start 13 to 22; a taekwondo kicker's 30 at the
+  kick's onset); only a fencer's lunge and a side-on stance reach 40 to 55. The strides' own carriage
+  stands on the boxer's 16 degrees, its lowering read on each body's legs over the stagger
+  (`kneeLower`): 3.2 cm on the man. Upright 32 of 32 against 31 (the slow walk d0743d12 standing,
+  cell +0.28 ± 0.23), strides 31 of 32 (+0.06 ± 0.13), every shape met on both; the arms brought down
+  by the stride's opening on top of it fell more (upright 30, flight, lean and stance knee not met).
+  The staggered carriage keeps its 0.1 m, the stance the Mind's gait stances were measured in.
+  *Shown.*
 - **A run's landing lead is set by its speed term, not by where its placing aims**: its-way's run
   at 3.1 to 3.3 m/s against a pace of 4 lands its ankle 0.11 to 0.16 m ahead of its centre, where
   its clips' lead asks 0.20 and they land 0.16 to 0.28 from the hip. The swing's phase reaches its

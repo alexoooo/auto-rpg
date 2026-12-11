@@ -3,14 +3,14 @@ import { standingFooting } from "../../../control/support.ts";
 import type { GaitTuning } from "../../../control/stance/stance-tuning.ts";
 import type { GaitStop } from "../../framework/locomotion-part.ts";
 import { stanceFeetOf, stanceSegmentsOf } from "./stance-feet.ts";
-import { locomotion, type Carriage, type TurnStartup } from "./locomotion.ts";
+import { carriageOn, locomotion, type Carriage, type TurnStartup } from "./locomotion.ts";
 import { armSwing } from "./arm-swing.ts";
 import { ARMS_HANGING } from "../../framework/guard.ts";
 import type { Pose } from "../../../core/bodies/spec/pose.ts";
 
 /**
  * What a walk in the stance is given: a heading-speed ceiling, rad/s, and one while setting off
- * (`TurnStartup`); the carriage it holds (`Carriage`, the square stance where none); and how it
+ * (`TurnStartup`); the carriage it holds (`Carriage`, on its body's legs; the square stance where none); and how it
  * stops (`Locomotion.stops`; the stance's unmeasured stop where none); and how far its arms swing,
  * hanging, while its steps are a person's (`armSwing`'s gain; none, they stay in the guard).
  */
@@ -18,7 +18,7 @@ export interface StanceWalkSettings { readonly turnLimit?: number; readonly turn
 
 /** **The walk in the stance** (`locomotion`) of `body`, by the stance's own steps or by `steps`: what the stance walk's variations and the gaits built on it walk by. */
 export const stanceWalk = (body: Body, settings: StanceWalkSettings, steps?: GaitTuning) => locomotion(stanceFeetOf(body.built.spec), body.envelope, {
-  turnLimit: settings.turnLimit, turnStartup: settings.turnStartup, turnStep: settings.turnStep, carriage: settings.carriage, segments: stanceSegmentsOf(body.built.spec),
+  turnLimit: settings.turnLimit, turnStartup: settings.turnStartup, turnStep: settings.turnStep, carriage: settings.carriage && carriageOn(settings.carriage, body.built.spec), segments: stanceSegmentsOf(body.built.spec),
   builtFooting: standingFooting(body.built), ...(steps ? { gait: () => steps } : {}), ...(settings.stops ? { stops: settings.stops } : {}),
   ...(settings.arms === undefined ? {} : { arms: hanging(armSwing(body.built.spec, settings.arms)) }) });
 
