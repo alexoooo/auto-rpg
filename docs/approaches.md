@@ -201,6 +201,27 @@ steps and walks to about 1.7 m/s straight (`af46f126`, `62c7a814`).
   stride's steps along the walk's way within the hips' turn (the 0.5 walks' knees unmoved, the 1.39
   diagonals' to 50 degrees, cell -0.094 ± 0.073); no reach kept in reserve (every shape met, cell
   -0.103 ± 0.086, more walks running on past their stop). *Shown.*
+- **A walk on a person's steps takes no crouch off its height**: the walk's crouch, which keeps the
+  steps within the legs' reach, lowered the height's ceiling over the whole stride, where only the
+  spread legs need it, and each leg's own reach already lowers it there. Traced on upright's walk on
+  the strides' steps, its hip moved 1.3 cm over a stance against a person's 4 to 5, and the knee bent
+  most, 28 degrees, as the foot passed under the hip (49 % of the stance), landing at 20: stance knee
+  30.4, out. Walking upright or on a person's steps, the ceiling takes no crouch, the footwork's
+  keeps it: strides' stance knee 29.7 to 26.7 and upright's 30.4 to 27.0, every shape met on both,
+  neither cell moved (-0.030 ± 0.092, -0.0007 ± 0.060), its-way the same to the digit (6 of 32, two
+  falling, 6.901). The hip then rose 2.0 cm, the knee 24.9 as the foot passed under, 14.5 landing:
+  still short of a person's vault. What then caps the hip over the stance leg is the swinging leg's
+  reach at its landing, held as the ceiling the whole swing: the stance leg alone reached 4 cm
+  higher (traced with the ceiling's parts, the goal's never binding, the plan 0.7 cm under it). Not
+  kept, each probed: that reach raised by how far the stance leg's arc carries the hip down by the
+  landing (strides' stance knee 22.0 and upright's 24.9, the hip rising 2.7 cm and landing on a knee
+  of 6; but a fall more on each, cell -0.36 ± 0.31 and -0.18 ± 0.21: the plan ran over its falling
+  ceiling with both knees at their straight stop, the hip dropped 10 cm in a quarter second to a long
+  step's landing and the walk ran on from 1.2 to 2.5 m/s); and that fall given only as far as the
+  height's response comes back in the swing's time left (the knees back to 27, upright's 0.3 m/s walk
+  standing 4 cm taller over its long swing and tipping forward from 0.03 to 1.44 m/s with no step
+  landed). A height the ceiling gives and takes back is energy the plan's pendulum, of a constant
+  height, does not count: a person's vault trades speed for height over the stance leg and back. *Shown.*
 - **A run's landing lead is set by its speed term, not by where its placing aims**: its-way's run
   at 3.1 to 3.3 m/s against a pace of 4 lands its ankle 0.11 to 0.16 m ahead of its centre, where
   its clips' lead asks 0.20 and they land 0.16 to 0.28 from the hip. The swing's phase reaches its

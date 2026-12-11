@@ -197,11 +197,14 @@ function planAcross(s: Stance, goal: StanceGoal, stance: readonly FootState[], p
 }
 
 /**
- * The plan's height limits. No higher than the goal's height (walking upright, `StanceTuning.upright`,
- * or by steps lengthened as a person's, `GaitTuning.stepLength`, raised by what it is lowered for a
- * carriage: `StanceGoal.lowered`) less the walk's crouch for its steps (`paceToward`): a person
- * striding stands up out of a fighting crouch, which the strides held at 54 to 56 degrees of stance
- * knee against a person's 5 to 30, nor than each leg reaches with its knee bent by
+ * The plan's height limits. No higher than the goal's height less the walk's crouch for its steps
+ * (`paceToward`); walking upright (`StanceTuning.upright`) or by steps lengthened as a person's
+ * (`GaitTuning.stepLength`), raised by what it is lowered for a carriage (`StanceGoal.lowered`) and
+ * not crouched: a person striding stands up out of a fighting crouch, which the strides held at 54
+ * to 56 degrees of stance knee against a person's 5 to 30, and vaults over the stance leg, its
+ * centre highest over the foot (Perry 1992, "Gait Analysis", mid stance). Held under the crouch the
+ * whole stride, which only the spread legs need, the strides' hip moved 1.3 cm over a stance and its
+ * knee bent most, 28 degrees, as the foot passed under it. Nor than each leg reaches with its knee bent by
  * `STANCE_KNEE_BEND`, its hip carried as the plan carries the centre of mass: a stance leg from its
  * ankle, a swinging leg from where its ankle will be when its sole lands, its hip where the plan
  * will have it then (the pendulum about the place, over the swing's time left). Taken from the hip
@@ -221,7 +224,7 @@ function heightLimits(s: Stance, goal: StanceGoal, stance: readonly FootState[],
   const { feet } = s, { plan, reading, step } = s.state, { bend, spare, upright } = s.tuning, { hipAt, ankleAt, kneeAt, shank, footTurn } = s.scratch;
   const r = plan.at, u = plan.velocity, c = reading.centre;
   const walking = (upright || s.state.gait.stepLength !== undefined) && goal.lowered !== undefined && !goal.halt && stepsOfItself(s, goal) && !!goal.walk;
-  let high = goal.height + (walking ? goal.lowered! : 0) - s.state.crouch;
+  let high = walking ? goal.height + goal.lowered! : goal.height - s.state.crouch;
   const floors: [FootState, number, SoleEnd][] = [];
   let landX = r.x, landZ = r.z;
   const landing = phasing.phase === "swing" ? phasing : null;
