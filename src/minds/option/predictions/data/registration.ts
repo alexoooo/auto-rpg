@@ -29,7 +29,11 @@ declare module "../../../../core/data/store.ts" {
   }
 }
 
-/** What a foe's fighting took from a body in bouts (`PressureModel`): one model of every pair of bodies the bouts held, read by any pairing whose bodies are near them (`pairPressure`), so every body's (no `identity`). */
+/**
+ * What a foe's fighting took from a body in bouts (`PressureModel`): one model of every pair of
+ * bodies the bouts held, read by any pairing whose bodies are near them (`pairPressure`), so every
+ * body's (no `identity`).
+ */
 export const PRESSURE_DATA = {
   "pressure": () => dataAsset(new URL("../../../../../assets/minds/pressure.json", import.meta.url)),
 } satisfies DataLoaders;
@@ -49,7 +53,10 @@ export const FALLS_DATA = {
   "falls": () => dataAsset(new URL("../../../../../assets/minds/falls.json", import.meta.url)),
 } satisfies DataLoaders;
 
-/** What a body's Options dealt and took while they ran (`Brings`), read by a Mind whose Options' bringing is measured: every body's (no `identity`). */
+/**
+ * What a body's Options dealt and took while they ran (`Brings`), read by a Mind whose Options'
+ * bringing is measured: every body's (no `identity`).
+ */
 export const BRINGS_DATA = {
   "brings": () => dataAsset(new URL("../../../../../assets/minds/brings.json", import.meta.url)),
 } satisfies DataLoaders;

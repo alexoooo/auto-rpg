@@ -10,7 +10,7 @@ import { POSITIONS } from "../../../../control/ground-reading.ts";
 import type { Terms } from "../../contract/terms.ts";
 import { sharedTrees, validTrees, type Trees } from "./boosted-trees.ts";
 import type { BodySpec } from "../../../../core/bodies/spec/body.ts";
-import type { Origin } from "../../../../skills/framework/profile/profile.ts";
+import type { Origin, StanceNumbers } from "../../../../skills/framework/profile/profile.ts";
 
 /**
  * **What a state is read as for a value fitted to what followed it** (`featuresOf`): how the two
@@ -75,39 +75,64 @@ const TRADE = handSet({
   value: 2,
 });
 
-/** `at` as it is read (`Reading`), `grace` its reach's (`graceAt`, read by the caller), `offered` its Options' models; null without a focus. */
+/**
+ * `at` as it is read (`Reading`), `grace` its reach's (`graceAt`, read by the caller), `offered` its Options' models; null without a focus.
+ */
 export function readingAt(at: Situation, grace: number, offered: readonly Offered[]): Reading | null {
   const focus = at.focus;
   if (!focus) return null;
-  const stance = (s: { readonly stagger: number; readonly width: number; readonly height: number } | null | undefined) => s ? [s.stagger, s.width, s.height] as const : [0, 0, 0] as const;
+  const stance = (s: StanceNumbers | null | undefined) => s ? [s.stagger, s.width, s.height] as const : [0, 0, 0] as const;
   return {
-    range: at.range, apart: at.apart, down: at.down, posture: at.posture, foePosture: at.foePosture, phase: at.phase, incoming: !!at.incoming, ward: !!at.ward,
-    contact: Math.min(at.contact, LONGEST), rising: !!at.rising, tumbled: at.tumbled, regained: at.regained, around: at.around, lead: at.lead, lateness: at.lateness,
-    life: at.sight.view.senses.life, foeLife: focus.life, grace: Math.min(grace, LONGEST), stance: stance(at.stances?.own), foeStance: stance(at.stances?.target),
-    velocity: [at.velocity.x, at.velocity.z], foeVelocity: [focus.velocity.x, focus.velocity.z], at: [at.where.x, at.where.z], foeAt: [focus.centre.x, focus.centre.z], offered,
+    range: at.range, apart: at.apart, down: at.down, posture: at.posture, foePosture: at.foePosture, phase: at.phase,
+    incoming: !!at.incoming, ward: !!at.ward, contact: Math.min(at.contact, LONGEST), rising: !!at.rising,
+    tumbled: at.tumbled, regained: at.regained, around: at.around, lead: at.lead, lateness: at.lateness,
+    life: at.sight.view.senses.life, foeLife: focus.life, grace: Math.min(grace, LONGEST),
+    stance: stance(at.stances?.own), foeStance: stance(at.stances?.target),
+    velocity: [at.velocity.x, at.velocity.z], foeVelocity: [focus.velocity.x, focus.velocity.z],
+    at: [at.where.x, at.where.z], foeAt: [focus.centre.x, focus.centre.z], offered,
   };
 }
 
 /** An Option's kind and its model at a state, as offered (`Offered`). */
-export const offeredOf = (kind: string, open: boolean, terms: Terms): Offered => ({ kind, open, duration: terms.duration, dealt: terms.dealt, taken: terms.taken });
+export const offeredOf = (kind: string, open: boolean, terms: Terms): Offered =>
+  ({ kind, open, duration: terms.duration, dealt: terms.dealt, taken: terms.taken });
 
 const PHASES = ["clear", "striking", "down", "rising"];
-const code = (list: readonly string[], value: string) => { const i = list.indexOf(value); return i < 0 ? list.length : i; };
+const code = (list: readonly string[], value: string) => {
+  const i = list.indexOf(value);
+  return i < 0 ? list.length : i;
+};
 const finite = (x: number) => Number.isFinite(x) ? x : 0;
 
 /** **The features a fitted value reads**, by name, in `featuresOf`'s order: what its asset is checked against. */
-export const FEATURES = deepFreeze(["range", "apart", "closing", "across", "ownSpeed", "foeSpeed", "down", "posture", "foePosture", "phase", "striking",
-  "incoming", "ward", "contact", "rising", "around", "life", "foeLife", "lead", "lateness", "ownStagger", "ownWidth", "ownHeight", "foeStagger", "foeWidth", "foeHeight",
+export const FEATURES = deepFreeze([
+  "range", "apart", "closing", "across", "ownSpeed", "foeSpeed", "down", "posture", "foePosture", "phase", "striking",
+  "incoming", "ward", "contact", "rising", "around", "life", "foeLife", "lead", "lateness",
+  "ownStagger", "ownWidth", "ownHeight", "foeStagger", "foeWidth", "foeHeight",
   "bestRate", "bestStrikeDealt", "bestStrikeRate", "bestWalkRate", "offers", "strikeOffers", "openTakenMax", "runTakenMin", "runTakenMax",
-  "bestStrikeDur", "bestRateDur", "tumbled", "regained", "grace"]);
+  "bestStrikeDur", "bestRateDur", "tumbled", "regained", "grace",
+]);
 
-/** The features of `FEATURES` that read an Option by its kind: a reader that reads none (the action prior's, `PRIOR_STATE`) leaves them out. */
+/**
+ * The features of `FEATURES` that read an Option by its kind: a reader that reads none (the action
+ * prior's, `PRIOR_STATE`) leaves them out.
+ */
 export const KIND_FEATURES = deepFreeze(["bestStrikeDealt", "bestStrikeRate", "bestWalkRate", "strikeOffers", "bestStrikeDur"]);
 
-/** The features of `FEATURES` that read the Options on offer (`Reading.offered`), those of `KIND_FEATURES` among them: a reader of one Option at a time (a measured taken's, `TAKEN_STATE`) leaves them out. */
-export const OFFER_FEATURES = deepFreeze(["bestRate", "bestStrikeDealt", "bestStrikeRate", "bestWalkRate", "offers", "strikeOffers", "openTakenMax", "runTakenMin", "runTakenMax", "bestStrikeDur", "bestRateDur"]);
+/**
+ * The features of `FEATURES` that read the Options on offer (`Reading.offered`), those of
+ * `KIND_FEATURES` among them: a reader of one Option at a time (a measured taken's, `TAKEN_STATE`)
+ * leaves them out.
+ */
+export const OFFER_FEATURES = deepFreeze([
+  "bestRate", "bestStrikeDealt", "bestStrikeRate", "bestWalkRate", "offers", "strikeOffers", "openTakenMax", "runTakenMin", "runTakenMax",
+  "bestStrikeDur", "bestRateDur",
+]);
 
-/** The features of `FEATURES` that read the state alone, not the Options on offer (`OFFER_FEATURES`): what a measured bringing and a measured foe's going read of it. */
+/**
+ * The features of `FEATURES` that read the state alone, not the Options on offer
+ * (`OFFER_FEATURES`): what a measured bringing and a measured foe's going read of it.
+ */
 export const STATE_FEATURES = deepFreeze(FEATURES.filter((name) => !OFFER_FEATURES.includes(name)));
 
 /**
@@ -117,25 +142,56 @@ export const STATE_FEATURES = deepFreeze(FEATURES.filter((name) => !OFFER_FEATUR
  * one takes; ranges past 8 m read as 8.
  */
 export function featuresOf(r: Reading): number[] {
-  const dx = r.foeAt[0] - r.at[0], dz = r.foeAt[1] - r.at[1], d = hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
-  const rvx = r.velocity[0] - r.foeVelocity[0], rvz = r.velocity[1] - r.foeVelocity[1];
-  let bestRate = -Infinity, bestRateDur = 0, bestStrikeDealt = 0, bestStrikeRate = -Infinity, bestStrikeDur = 0, bestWalkRate = -Infinity;
-  let strikes = 0, openTakenMax = 0, runTakenMin = Infinity, runTakenMax = 0;
+  const dx = r.foeAt[0] - r.at[0];
+  const dz = r.foeAt[1] - r.at[1];
+  const d = hypot(dx, dz) || 1;
+  const ux = dx / d;
+  const uz = dz / d;
+  const rvx = r.velocity[0] - r.foeVelocity[0];
+  const rvz = r.velocity[1] - r.foeVelocity[1];
+  let bestRate = -Infinity;
+  let bestRateDur = 0;
+  let bestStrikeDealt = 0;
+  let bestStrikeRate = -Infinity;
+  let bestStrikeDur = 0;
+  let bestWalkRate = -Infinity;
+  let strikes = 0;
+  let openTakenMax = 0;
+  let runTakenMin = Infinity;
+  let runTakenMax = 0;
   for (const { kind, open, duration, dealt, taken } of r.offered) {
     if (kind === "strike") strikes++;
-    if (open) { openTakenMax = Math.max(openTakenMax, taken); continue; }
+    if (open) {
+      openTakenMax = Math.max(openTakenMax, taken);
+      continue;
+    }
     if (!(duration > 0)) continue;
     const rate = (TRADE * dealt - taken) / duration;
-    if (rate > bestRate) { bestRate = rate; bestRateDur = duration; }
-    runTakenMin = Math.min(runTakenMin, taken); runTakenMax = Math.max(runTakenMax, taken);
-    if (kind === "strike") { if (dealt > bestStrikeDealt) { bestStrikeDealt = dealt; bestStrikeDur = duration; } bestStrikeRate = Math.max(bestStrikeRate, rate); }
+    if (rate > bestRate) {
+      bestRate = rate;
+      bestRateDur = duration;
+    }
+    runTakenMin = Math.min(runTakenMin, taken);
+    runTakenMax = Math.max(runTakenMax, taken);
+    if (kind === "strike") {
+      if (dealt > bestStrikeDealt) {
+        bestStrikeDealt = dealt;
+        bestStrikeDur = duration;
+      }
+      bestStrikeRate = Math.max(bestStrikeRate, rate);
+    }
     if (kind === "walk") bestWalkRate = Math.max(bestWalkRate, rate);
   }
-  return [Math.min(r.range, FARTHEST), Math.min(r.apart, FARTHEST), rvx * ux + rvz * uz, Math.abs(-rvx * uz + rvz * ux), hypot(...r.velocity), hypot(...r.foeVelocity),
+  return [
+    Math.min(r.range, FARTHEST), Math.min(r.apart, FARTHEST), rvx * ux + rvz * uz, Math.abs(-rvx * uz + rvz * ux),
+    hypot(...r.velocity), hypot(...r.foeVelocity),
     r.down ? 1 : 0, code(POSITIONS, r.posture), code(POSITIONS, r.foePosture), code(PHASES, r.phase), r.phase === "striking" ? 1 : 0,
-    r.incoming ? 1 : 0, r.ward ? 1 : 0, r.contact, r.rising ? 1 : 0, r.around, r.life, r.foeLife, r.lead, r.lateness, ...r.stance, ...r.foeStance,
-    finite(bestRate), bestStrikeDealt, finite(bestStrikeRate), finite(bestWalkRate), r.offered.length, strikes, openTakenMax, finite(runTakenMin), runTakenMax,
-    bestStrikeDur, bestRateDur, r.tumbled, r.regained, r.grace];
+    r.incoming ? 1 : 0, r.ward ? 1 : 0, r.contact, r.rising ? 1 : 0, r.around, r.life, r.foeLife, r.lead, r.lateness,
+    ...r.stance, ...r.foeStance,
+    finite(bestRate), bestStrikeDealt, finite(bestStrikeRate), finite(bestWalkRate), r.offered.length, strikes, openTakenMax,
+    finite(runTakenMin), runTakenMax,
+    bestStrikeDur, bestRateDur, r.tumbled, r.regained, r.grace,
+  ];
 }
 
 /**
@@ -148,7 +204,10 @@ export interface FittedValue {
   readonly origin: string;
   /** The Minds that played the bouts it was fitted to (`Origin.minds`), where its tool wrote them. */
   readonly from?: Origin;
-  /** The bodies its bouts played, each as numbers (`MeasuredBody`): each body a state is between is read as the nearest of them (`fittedOn`). */
+  /**
+   * The bodies its bouts played, each as numbers (`MeasuredBody`): each body a state is between is
+   * read as the nearest of them (`fittedOn`).
+   */
   readonly bodies: readonly MeasuredBody[];
   readonly features: readonly string[];
   readonly horizons: readonly number[];
@@ -180,9 +239,11 @@ export function fittedSource(bodies: readonly MeasuredBody[], own: BodySpec): (f
 /** Whether `value` is a fitted value over today's `FEATURES`, its horizons rising and dealt and taken fitted at each. */
 const validFitted = (value: unknown): value is FittedValue => {
   const v = value as FittedValue | null;
-  return !!v && typeof v === "object" && validBodies(v.bodies) && Array.isArray(v.features) && v.features.length === FEATURES.length && v.features.every((name, i) => name === FEATURES[i])
+  return !!v && typeof v === "object" && validBodies(v.bodies)
+    && Array.isArray(v.features) && v.features.length === FEATURES.length && v.features.every((name, i) => name === FEATURES[i])
     && Array.isArray(v.horizons) && v.horizons.length > 0 && v.horizons.every((h, i) => Number.isFinite(h) && h > (v.horizons[i - 1] ?? 0))
-    && Array.isArray(v.models) && v.models.length === v.horizons.length && v.models.every((m) => validTrees(m?.dealt) && validTrees(m?.taken));
+    && Array.isArray(v.models) && v.models.length === v.horizons.length
+    && v.models.every((m) => validTrees(m?.dealt) && validTrees(m?.taken));
 };
 
 /** The split tests shared by a fitted value's frozen horizon models. */
@@ -208,11 +269,16 @@ const fittedAt = (at: (k: number) => Followed, k: number, share: number): Follow
  */
 export function fittedOver(value: FittedValue, x: readonly number[], seconds: number, at?: (k: number) => Followed): Followed {
   if (!(seconds > 0)) return { dealt: 0, taken: 0 };
-  const { horizons } = value, k = horizons.findIndex((h) => h >= seconds);
+  const { horizons } = value;
+  const k = horizons.findIndex((h) => h >= seconds);
   at ??= k < 0 ? horizonsAt(value, x, horizons.length - 1, horizons.length) : horizonsAt(value, x, Math.max(0, k - 1), k + 1);
   if (k === 0) return fittedAt(at, 0, seconds / horizons[0]!);
   if (k < 0) return fittedAt(at, horizons.length - 1, 1);
-  const a = horizons[k - 1]!, b = horizons[k]!, t = (seconds - a) / (b - a), low = fittedAt(at, k - 1, 1 - t), high = fittedAt(at, k, t);
+  const a = horizons[k - 1]!;
+  const b = horizons[k]!;
+  const t = (seconds - a) / (b - a);
+  const low = fittedAt(at, k - 1, 1 - t);
+  const high = fittedAt(at, k, t);
   return { dealt: low.dealt + high.dealt, taken: low.taken + high.taken };
 }
 
@@ -223,7 +289,8 @@ export function fittedOver(value: FittedValue, x: readonly number[], seconds: nu
 export function fittedBy(value: FittedValue, x: readonly number[], seconds: number): FollowedBy[] {
   if (!(seconds > 0)) return [];
   const k = value.horizons.findIndex(h => h >= seconds);
-  const read: FollowedBy[] = [], at = horizonsAt(value, x, 0, k < 0 ? value.horizons.length : k + 1);
+  const read: FollowedBy[] = [];
+  const at = horizonsAt(value, x, 0, k < 0 ? value.horizons.length : k + 1);
   for (const by of value.horizons) if (by < seconds) read.push({ by, ...fittedOver(value, x, by, at) });
   read.push({ by: seconds, ...fittedOver(value, x, seconds, at) });
   return read;
@@ -245,5 +312,8 @@ export function fittedValue(value: unknown, body: BodySpec): ValuePredictor {
   const sourceOf = fittedSource(value.bodies, body);
   /** What it gives a search whose readings come from `source`; made once a source. */
   const valued = remembered((source: Source): Valued => ({ read, source }));
-  return { from: (root) => { const source = sourceOf(root.focus); return source && valued(source); } };
+  return { from: (root) => {
+    const source = sourceOf(root.focus);
+    return source && valued(source);
+  } };
 }

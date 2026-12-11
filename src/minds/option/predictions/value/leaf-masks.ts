@@ -5,7 +5,8 @@ export const WORD_BITS = Math.clz32(0);
 
 /** The bin ending at the first threshold at least x. Equality takes the lower branch. */
 export function interval(thresholds: readonly number[], x: number): number {
-  let low = 0, high = thresholds.length;
+  let low = 0;
+  let high = thresholds.length;
   while (low < high) {
     const mid = (low + high) >>> 1;
     if (x <= thresholds[mid]!) high = mid;
@@ -14,10 +15,22 @@ export function interval(thresholds: readonly number[], x: number): number {
   return low;
 }
 
+/**
+ * **A forest's leaf masks** (`leafMasks`): for each field and each of its intervals, the leaves
+ * each tree can still reach (`rows`, a word a tree); every leaf of each tree (`all`); and each
+ * leaf's value, `stride` places a tree (`values`).
+ */
+export interface LeafMasks {
+  readonly rows: (Uint16Array | Uint32Array)[][];
+  readonly all: Uint16Array | Uint32Array;
+  readonly values: Float64Array;
+  readonly stride: number;
+}
+
 /** For each feature interval, the leaves each tree can still reach. All rows are in tree
  * order. A tree with shared subtrees or too many leaves uses the ordinary reader instead. */
 export function leafMasks(trees: Trees["trees"], fields: readonly { feature: number; thresholds: readonly number[] }[],
-                          Word: Uint16ArrayConstructor | Uint32ArrayConstructor) {
+                          Word: Uint16ArrayConstructor | Uint32ArrayConstructor): LeafMasks | null {
   const stride = WORD_BITS * Word.BYTES_PER_ELEMENT / Uint32Array.BYTES_PER_ELEMENT;
   const fieldAt = new Map(fields.map((field, i) => [field.feature, i]));
   let nodes = 0;
@@ -49,8 +62,10 @@ export function leafMasks(trees: Trees["trees"], fields: readonly { feature: num
         values[t * stride + leaf] = node[0]!;
         return 1 << leaf++;
       }
-      const below = visit(node[2]!), above = visit(node[3]!);
-      const f = fieldAt.get(node[0]!)!, cut = interval(fields[f]!.thresholds, node[1]!);
+      const below = visit(node[2]!);
+      const above = visit(node[3]!);
+      const f = fieldAt.get(node[0]!)!;
+      const cut = interval(fields[f]!.thresholds, node[1]!);
       const bins = rows[f]!;
       for (let bin = 0; bin < bins.length; bin++) bins[bin]![t] &= ~(bin <= cut ? above : below);
       return below | above;
