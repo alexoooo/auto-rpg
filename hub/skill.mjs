@@ -59,8 +59,8 @@
  *   looks at its settings (`look`). Its verdict, a yes or a no, writes the record (`--write`) and commits it
  *   as a change (`changed` by "search"), measured as any other and carrying that verdict: a look is
  *   read to find what to mend, and its no holds nothing back. A best whose strips are those of the look that stands is judged as that look
- *   was, no looker asked (`carryLook`), and so is any code's look that shows what was already judged (`carryKept`). A search stopped on the page, or by a failure, ends `tuned` `failed`; a hub
- *   started again resumes one running. A variation with no search has no tune stage, and its
+ *   was, no looker asked (`carryLook`), and so is any code's look that shows what was already judged (`carryKept`). A search stopped on the page, or by a failure, ends `tuned` `failed`; one cut off
+ *   by the hub stopping goes on when the hub is asked to resume (`POST /resume`), never by its starting. A variation with no search has no tune stage, and its
  *   install waits on none.
  * - `run`, by whoever holds it or the owner: its mirror (`MIRROR`), its strongest fighter holding
  *   the skill against itself without it, and its trial (`TRIAL`), the finish on its panel's
@@ -78,7 +78,7 @@
  * committed code is measured: the hub refuses while a file is changed and not committed, as a
  * measure begins and as it ends (`unclean`), and measures once the task is read with none. What is in
  * flight (who holds a task, an error, the job running) is this hub's alone; a task's step is worked
- * out from the record, so a hub started again goes on where it was.
+ * out from the record, so a hub started again knows where it was, and does nothing until asked.
  */
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -142,7 +142,7 @@ function keptHolds(file) {
 
 /**
  * **The probes asked and not yet ended, kept across the hub's restarts** in `file`, each by its job's
- * key with what it was asked: written as one is queued and as it ends, so a hub started again asks
+ * key with what it was asked: written as one is queued and as it ends, so a hub asked to resume (`resume`) asks
  * each again (a restart dropped every queued probe, and each worker posted its own again by hand).
  */
 function keptProbes(file) {
@@ -236,7 +236,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     }, kind === "probe" ? `${id} probe` : id, kind === "probe" ? "probes" : "jobs");
   }
 
-  /** Probe task `id` as asked on the hub's queue, kept until it ends so a hub started again asks it again (`keptProbes`). */
+  /** Probe task `id` as asked on the hub's queue, kept until it ends so a hub asked to resume asks it again (`keptProbes`). */
   const probeQueued = (id, by, to, design, tree, trace) => queueJob(id, "probe", (task) => probe(task, by, to, design, tree, trace),
     { asked: JSON.stringify([by, to, design, tree, trace]), kept: { by, to, design, tree: tree === null ? null : relative(root, tree).replaceAll("\\", "/"), trace } });
 
@@ -893,12 +893,16 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     },
 
     /**
-     * Go on with every task of this hub's where the hub was at work: on start, so a search or a
-     * write under way goes on. A task whose code has moved is not measured for the hub starting:
-     * its measure is about an hour, and waits until someone works the task (it is read by itself,
-     * `get`, or taken), so a hub started for anything else plays that at once.
+     * **Go on where the hub stopped**, asked by name (`POST /resume`), never by its starting: a
+     * hub started plays, writes and commits nothing (the owner: "starting the hub must not start
+     * any work"). It asks again each probe asked and not ended (`keptProbes`), carries a verdict
+     * to a look that shows strips already judged (`carryKept`, `carryLook`), goes on with a search
+     * or a write under way, and reads the fights of a task ready to tune (`readFights`). A task
+     * whose code has moved is not measured by it: its measure is about an hour, and waits until
+     * someone works the task (it is read by itself, `get`, or taken). The jobs it queued.
      */
     resume: () => {
+      for (const { id, by, to, design, tree, trace } of probesAsked.all()) probeQueued(id, by, to, design, tree === null ? null : resolve(root, tree), trace);
       const code = codeKey();
       for (const s of skillTasks(facts())) {
         if (!mine(s) || carryLook(s.task.task)) continue;
@@ -908,6 +912,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
         else if (step === "tune") queueJob(s.task.task, "write", writeBest);
         else readFights(s);
       }
+      return answer(200, { queued: [...jobs.values()] });
     },
 
     /**
@@ -1215,7 +1220,5 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       return answer(200, shown(stateOf(id)));
     },
   };
-  // The probes asked and not yet ended when the hub last stopped, asked again as they were: a restart dropped each worker's queued probes, posted again by hand.
-  for (const { id, by, to, design, tree, trace } of probesAsked.all()) probeQueued(id, by, to, design, tree === null ? null : resolve(root, tree), trace);
   return workflow;
 }

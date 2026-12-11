@@ -214,10 +214,12 @@ test("an agent alone takes a skill from not written to installed through the hub
     writeFileSync(join(root, "src/skill.json"), JSON.stringify({ trials: 4, passed: 1, down: 0, value: 0.2, short: { "held speed": 3, "stop and settle": 1 } }));
     unbanked = true;
     assert.equal(ok(hub.probe(id, { by: agent })).next.who, "hub", "a probe is the hub's turn, so a wait on it is held: the head punch's agent asked forty times within a minute, each answered at once");
-    // Each worker's queued probes were dropped at every restart of the hub and posted again by hand: one asked and not ended is asked again by the hub started next.
-    const askedAgain = [];
-    skillWorkflow({ root, facts: () => facts, record: () => {}, now: () => new Date().toISOString(), look, node, exported: () => banks, commitRecord: () => {}, run: (_, lane, pool) => askedAgain.push([lane, pool]), fight, spar, fights, moments });
-    assert.deepEqual(askedAgain, [[`${id} probe`, "probes"]], "a probe asked before the hub stopped is asked again as the next starts");
+    // The owner: "starting the hub must not start any work". Each worker's queued probes were dropped at every restart and posted again by hand: one asked and not ended is kept, and asked again when the next hub is asked to resume.
+    const askedAgain = [], recorded = [], committed = [];
+    const restarted = skillWorkflow({ root, facts: () => facts, record: (fact) => recorded.push(fact), now: () => new Date().toISOString(), look, node, exported: () => banks, commitRecord: (message) => committed.push(message), run: (_, lane, pool) => askedAgain.push([lane, pool]), fight, spar, fights, moments });
+    assert.deepEqual([askedAgain, recorded, committed], [[], [], []], "a hub started plays, records and commits nothing");
+    assert.deepEqual(ok(restarted.resume()).queued, [`probe ${id}`], "asked to resume, it says what it queued");
+    assert.deepEqual(askedAgain, [[`${id} probe`, "probes"]], "a probe asked before the hub stopped is asked again when the next is asked to resume");
     await settled();
     unbanked = false;
     assert.equal(facts.at(-1).count.passed, 1, "a probe counts the working tree as it stands");

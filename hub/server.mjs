@@ -9,8 +9,9 @@
  * people's lines by keeping both (`.gitattributes`); the hub reads it afresh at each use, so a pull
  * reaches a running hub. Ratings, their history and the frontier are
  * worked out from it. What is in flight (who holds the task, the fighter being played) is this
- * hub's alone and never written: started, the hub is idle; stopped, what was in flight is gone, to
- * be proposed again.
+ * hub's alone and never written: started, the hub is idle, playing, writing and committing nothing
+ * until asked; stopped, what was in flight is gone, to be proposed again, or for a skill task asked
+ * again by `POST /resume { by }` (a probe asked and not ended, a search or a write under way).
  *
  * **The ratings workflow**, one task, `ratings`:
  * - `propose`: an agent takes it, follows its instruction (`INSTRUCTION`, the task's `input`: the
@@ -394,6 +395,13 @@ createServer(async (request, response) => {
       return send(response, 200, Object.fromEntries(tried.map((e) => [e.fighter, describe(e.configuration)])));
     }
     if (request.method === "GET" && path === "/lapses") return send(response, 200, reading);
+    // Started, the hub plays, writes and commits nothing (the owner: "starting the hub must not start any work"): what it stopped in goes on only when asked here.
+    if (request.method === "POST" && path === "/resume") {
+      const body = await bodyOf(request);
+      if (!named(body.by)) return send(response, 400, WHO);
+      const answer = skills.resume();
+      return send(response, answer.status, answer.body);
+    }
     if (request.method === "GET" && path === "/measures") return send(response, 200, logged.running("measures"));
     if (request.method === "GET" && path === "/step-times") return send(response, 200, logged.running("step-times"));
     if (request.method === "POST" && path === "/step-times") {
@@ -484,5 +492,4 @@ createServer(async (request, response) => {
   process.exit(1);
 }).listen(PORT, () => {
   console.log(`the hub: http://localhost:${PORT}`);
-  skills.resume();
 });
