@@ -8,7 +8,8 @@ etc.)"; "let's just do the restructure, and then have separate tasks for skills 
 "everything that the fighter selects should be a skill"; "i don't want dead code"; "this plan
 should involve running the hub zero times, i just want to get the code mess untangled, to be in a
 position to iterate on a clean state"; a fix to balance is developed "beside the existing balance
-... to be able to test old vs new".
+... to be able to test old vs new"; "i don't want to have a giant god object that does everything";
+"yes i want to fix the balance mess, i want simple and general code".
 
 This plan untangles the code and runs the hub zero times. It changes how a fighter moves in one
 place, named in step 3; everywhere else the fingerprint shows nothing moved. Making locomotion work
@@ -52,7 +53,7 @@ can do, measured, is read by four files (`control/stance/stance-envelope.ts`,
 
 | Piece | What it is | Who chooses |
 | --- | --- | --- |
-| **Balance** | the engine that stands, walks and catches whenever a foot bears: today's `stance`, renamed | the fighter holds one variation, fixed when built; the Mind never switches it |
+| **Balance** | the engine that stands, walks and catches whenever a foot bears, in four pieces (below): today's `stance` | the fighter holds one variation, fixed when built; the Mind never switches it |
 | **Walk** | the fighting walk: one skill, two records of settings (`square`, `staggered`) | the Mind, per move |
 | **Run** | getting somewhere fast: its own walk, the run cycle and the handover between them, under its learned actor | the Mind, per move |
 | **Move** | changes to the walk or run the Mind picks, on the move | the Mind's pick |
@@ -60,6 +61,16 @@ can do, measured, is read by four files (`control/stance/stance-envelope.ts`,
 | **Navigation** | where to walk: straight where clear, or round what it senses | the Mind |
 
 - Each concern lives once. A new way of walking is a new record, not new code.
+- **Balance is four pieces, each a function of only what it needs**, not one state every function
+  reads and writes (today's `Stance`, about 100 fields, passed whole to every function):
+  1. **sense**: the body → where the centre of mass is, how it moves, which feet bear; no memory;
+  2. **choose the step**: that reading and the request (the speed and heading asked, the walk's
+     settings) → which foot steps next, where it lands and when, or stand;
+  3. **swing the foot**: the step → the foot's path from lift to landing;
+  4. **carry the body**: the reading and the step → the height, the trunk's pose and the bearing
+     leg's push, handed to the motor, which solves the torques.
+
+  Its one memory is the step under way. Walk and Run are settings of pieces 2 to 4.
 - **Balance stays a held skill with variations**, so a better balance is built as a second
   variation beside the old one, both picked per fighter in the mind editor and compared on the same
   drills by the hub. Walk, Run and Back step run on whichever balance the fighter holds.
@@ -75,7 +86,8 @@ can do, measured, is read by four files (`control/stance/stance-envelope.ts`,
 
 - **balance**: the engine, its goal, tuning, control and reading (`src/control/balance/`,
   `BalanceGoal`, `BalanceTuning`, `BalanceControl`, `BalanceReading`).
-- **steps**: balance's stepping (`gait.ts` → `steps.ts`, `GaitTuning` → `StepTuning`).
+- **sense**, **step**, **swing**, **carry**: balance's four pieces (`src/control/balance/`), their
+  settings `StepTuning` (today's `GaitTuning`).
 - **stance** and **swing**: only the two phases of a step ("stance knee", "swing foot").
 - **feet**: the ends a body stands on (`Feet`, one `feetOf`).
 - **gait**: only a way of travelling Move switches to: Walk's records, Run, a quadruped's trot or
@@ -112,7 +124,7 @@ run's quick-start and `authored` had none. This plan runs no hub.
    `WalkRunRecord`. No fingerprint: a knob nothing sets moves nothing.
 1. **The vocabulary**, applied everywhere: `stance` renamed `balance` (the skill, `src/control/stance/`
    and every type of the engine), its `upright` variation gone, `balance` its one variation; the
-   feet one type and one function; balance's stepping `steps`; every other gait name renamed by
+   feet one type and one function; balance's settings `StepTuning`; every other gait name renamed by
    what it is. Renames only; proved by the type check.
 2. **Move is the one picker**: `gait-choice` folded into Move (a Move with no gait held stands on
    idle legs), its part, registration and labels gone.
@@ -169,10 +181,15 @@ run's quick-start and `authored` had none. This plan runs no hub.
    `paw-move` folds into Move: a quadruped's Move holds its trot and crawl as a person's holds its
    walk and run, and `pawLegs`' rule for when it changes gait is kept as those gaits' own, so the
    quadrupeds do not move.
-9. **A step of balance is one value**: a union by phase that says whose step it is, in place of
-   `reading.phase`, `reading.own`, `step.swing` and the step's flags, and `reset`'s twenty fields
-   (`src/control/balance/state.ts`, `steps.ts`, `balance.ts`, about 140 uses). It reshapes what a
-   body remembers: fingerprint with `--relay 127`, nothing moved.
+9. **Balance in four pieces**: today's `stance.ts`, `gait.ts` and `state.ts` moved into sense, step,
+   swing and carry (the framework's four), each taking only its inputs and returning its output in
+   place of reading and writing `Stance`. The step under way is balance's one memory, a union by
+   phase that says whose step it is, in place of `reading.phase`, `reading.own`, `step.swing`, the
+   step's flags and `reset`'s twenty fields (about 140 uses). Every step rule there now
+   (`settleStep`, `walkStep`, `transferStep`, `recoveryStep`, `catchStep`, `ownStep`,
+   `fallsToStart`, `startingSide`) lands in the step piece as it is, side by side, merged later
+   (the skills plan). It reshapes what a body remembers: fingerprint with `--relay 127`, nothing
+   moved.
 10. **A goal's kind is a field**: `EffectorGoal`'s thirteen optionals and `BalanceGoal`'s and
    `SwingGoal`'s six each a union by kind; one path per goal by an id it carries, not a compare of
    its fields. A path restarts exactly where it restarts now; nothing moved.
@@ -182,7 +199,7 @@ run's quick-start and `authored` had none. This plan runs no hub.
     `BodyView.stance`, about 115 reads in 35 files), the paw motor keeping the phase it makes up so
     the quadrupeds do not move. Then the `--full` fingerprint.
 
-Done when balance, Walk's two records, the run, Move as the one picker (for people and quadrupeds) and the back step as a skill
+Done when balance in four pieces, Walk's two records, the run, Move as the one picker (for people and quadrupeds) and the back step as a skill
 stand; the vocabulary holds (no `stance` outside a step's phase, no `gait` outside what Move
 switches to); step 0's rule run again finds nothing; the `--full` fingerprint shows nothing moved
 but step 3's lean and what steps 4 and 5 name; and the hub was not run.
