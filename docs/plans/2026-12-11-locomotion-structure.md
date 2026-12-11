@@ -91,9 +91,9 @@ A renamed skill gives its fighters new hub ids (`hub/fighter.mjs` hashes the con
 ratings and banks are caches, rebuilt by the next hub task that needs one.
 
 The hub keeps one task per body's variation. The three open on what this plan deletes, the man's
-`stance/upright`, `stance-walk/strides` and `walk-run/its-way`, are closed before step 0
-(`POST /tasks/<id>/close`, which plays nothing), so no worker changes the code under the
-restructure; the run's quick-start and `authored` have none. Past that this plan runs no hub.
+`stance/upright`, `stance-walk/strides` and `walk-run/its-way`, were closed on 2026-12-11
+(`d5a691083`, `502f6b16a`, `c2a981038`), so no worker changes the code under the restructure; the
+run's quick-start and `authored` had none. This plan runs no hub.
 
 0. **The dead swept, by rule, not by list.** Deleted: every optional knob, field and flag no config,
    asset or test sets, its default kept as a constant where its code stays; every branch behind
@@ -153,7 +153,10 @@ restructure; the run's quick-start and `authored` have none. Past that this plan
 7. **The legs say what they can do in one record**: `Locomotion`'s ten optionals one required
    report with nulls, each null meaning what absent means now
    (`src/skills/framework/locomotion-part.ts`); `GaitPart` and `PawGaitPart` one part, looked up by
-   one export in `assembly.ts` and `src/minds/option/options/places.ts`.
+   one export in `assembly.ts` and `src/minds/option/options/places.ts`. With one gait part,
+   `paw-move` folds into Move: a quadruped's Move holds its trot and crawl as a person's holds its
+   walk and run, and `pawLegs`' rule for when it changes gait is kept as those gaits' own, so the
+   quadrupeds do not move.
 8. **A step of balance is one value**: a union by phase that says whose step it is, in place of
    `reading.phase`, `reading.own`, `step.swing` and the step's flags, and `reset`'s twenty fields
    (`src/control/balance/state.ts`, `steps.ts`, `balance.ts`, about 140 uses). It reshapes what a
@@ -167,7 +170,7 @@ restructure; the run's quick-start and `authored` have none. Past that this plan
     `BodyView.stance`, about 115 reads in 35 files), the paw motor keeping the phase it makes up so
     the quadrupeds do not move. Then the `--full` fingerprint.
 
-Done when balance, Walk's two records, the run, Move as the one picker and the back step as a skill
+Done when balance, Walk's two records, the run, Move as the one picker (for people and quadrupeds) and the back step as a skill
 stand; the vocabulary holds (no `stance` outside a step's phase, no `gait` outside what Move
 switches to); step 0's rule run again finds nothing; the `--full` fingerprint shows nothing moved
 but step 3's lean and what step 4 names; and the hub was not run.
