@@ -81,14 +81,37 @@ Numbers the framework needs are taken from people: the pace at which a walk chan
 Each change is judged by one question: did it remove an event a person never has, without adding
 one anywhere else?
 
+## The hub's part
+
+Every change to a skill is worked as a hub task, and the hub judges a change today by its drill's
+passes and value, its look's verdict and its share of fights won. The baseline asks another
+question: did it remove an event a person never has, without adding one anywhere? So the hub
+gains, each general to every task and none locomotion's own case:
+
+- **H1. A measure is judged on the files it plays.** Today any commit to main marks every running
+  measure "not judged, the code moved past it"; the merge of 2026-12-11 threw away all three
+  locomotion tasks' readings. A commit that changes nothing a measure plays leaves it standing.
+- **H2. The events a person never has, counted.** Each drill trial counts its falls, stubs, seconds
+  walked backwards and slips off the facing, as the bouts' lapses (`hub/lapses.mjs`) count them in
+  fights; a measure reports both, its drill's and its fights'.
+- **H3. A change judged by them.** A change that raises any count, in its drill or in its fights,
+  past that count's error, is reported as worse, whatever its value; one that lowers one and raises
+  none is better.
+- **H4. A task on a drill, not only on a variation.** A task names the drill it is judged on (a
+  piece's: balance, the walk records' battery, the handover, the run), so one task can hold a piece
+  that is not one skill's variation.
+- **H5. Measured numbers measured again by the hub**: a job that measures a record's numbers (its
+  speed limits, height and stance) and writes them where the code reads them, asked when the record
+  changes. An agent's shell may not run those scripts; the hub runs them within its budget.
+- **H6. A task kept through a rename**: when a skill or a variation is renamed, its task, its
+  history and its best follow it.
+
 ## The changes, in order
 
 Each lands on its checks before the next; a change that claims no change shows it on the
 fingerprint.
 
-1. **A measure is judged on the files it plays** (`hub/`). Today any commit to main marks every
-   running measure "not judged, the code moved past it"; the merge of 2026-12-11 threw away all
-   three locomotion tasks' readings.
+1. **The hub's part** (above), H1 to H6, each landed with its tests before the framework moves.
 2. **The old, listed for the owner**: each locomotion variation, script and asset that the framework
    leaves without a use, with its rating gap to the frontier and whether it is a lead. The owner
    names what goes, item by item; nothing else is removed.
@@ -96,12 +119,13 @@ fingerprint.
    skill's variations; `upright` as a walk record; walk-run's walk as a walk record; the handover
    moved out of walk-run into the shared layer. Each step claims no change and the fingerprint
    shows none, but `upright`'s, whose fighters now select it.
-4. **One drill per piece**: balance (standing, pushes, catches); every walk record by the same
-   battery; the handover both ways from every walk; the run. A miss names its piece. Today's
+4. **One drill per piece**, each a hub task on its drill (H4): balance (standing, pushes,
+   catches); every walk record by the same battery; the handover both ways from every walk; the
+   run. A miss names its piece. Today's
    walk-run drill asks one trial to enter, hold, keep its corridor, stop, settle and face, so its
    6 of 32 hides which is short.
 5. **Measured numbers from the records**: each record's speed limits, height and stance measured by
-   one battery and measured again whenever the record changes; nothing measured is typed into code
+   one battery and measured again by the hub whenever the record changes (H5); nothing measured is typed into code
    (`GAIT_STANCES` today cannot be measured again; walk-run's copied envelope was stale).
 6. **Not tripping over itself**: the falls with nothing touching and the stubs, each traced to its
    piece by the drills and the bouts' ledger (`hub/lapses.mjs`), and mended there.
