@@ -48,6 +48,13 @@ export interface GaitTuning {
   /** The longest step, from the bearing sole's middle, as a fraction of the leg (thigh and shank). */
   readonly longest: number;
   /**
+   * Whether its steps vault over the bearing leg as a person's: each step's reach is read with the
+   * hips fallen to where the legs reach the soles straight (`reachedHeight`), as the plan lets them
+   * fall as the foot lands, not at the walk's height; a step is then bounded by the hip's range and
+   * `longest`. None, the hips are read at the walk's height, and a step lengthens only by crouching.
+   */
+  readonly vaults?: boolean;
+  /**
    * How long a walk's steps are at its pace, as a person's: the leg's length times this times the
    * root of the pace's Froude number (the pace over the root of the leg times gravity), a person's
    * about 1.2 (0.43 m at 0.5 m/s and 0.67 m at 1.2 for a leg of 0.88 m), its steps timed to it
@@ -62,10 +69,10 @@ export interface GaitTuning {
    */
   readonly swingMost?: number;
   /**
-   * How long, s, the walk asked must have held within `steadyWithin` m/s of where it was, with the
+   * How long, s, the walk asked must have held, and longer, within `steadyWithin` m/s of where it was, with the
    * body going within `steadyWithin` of it, before its steps lengthen by `stepLength` (`steadyGait`):
    * a person steps short and quick while they adjust, and takes a full stride once the walk is
-   * steady. None, the steps lengthen at once.
+   * steady. 0, from the first tick it is; none, the steps lengthen at once.
    */
   readonly steadyAfter?: number;
   readonly steadyWithin?: number;
@@ -213,7 +220,9 @@ export function validGaitTuning(value: unknown): value is GaitTuning {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const gait = value as GaitTuning;
   const keys = ["seconds", "lift", "width", "longest", "reserve", "effort", "clearance", "accel", "crouch", "horizon", "transfer"] as const;
-  const optional = ["preswing", "startsToward", "fallsToStart", "stepLength", "steadyAfter", "steadyWithin"] as const;
+  const optional = [
+    "preswing", "startsToward", "fallsToStart", "stepLength", "swingMost", "vaults", "steadyAfter", "steadyWithin",
+  ] as const;
   if (Object.keys(gait).some(key => ![...keys, ...optional].some(known => known === key))) return false;
   if (!keys.every(key => Number.isFinite(gait[key]))) return false;
   return gait.seconds > 0 && gait.longest > 0 && gait.accel > 0 && gait.horizon > 0
@@ -227,6 +236,8 @@ export function validGaitTuning(value: unknown): value is GaitTuning {
     && (gait.startsToward === undefined || typeof gait.startsToward === "boolean")
     && (gait.fallsToStart === undefined || typeof gait.fallsToStart === "boolean")
     && (gait.stepLength === undefined || Number.isFinite(gait.stepLength) && gait.stepLength > 0)
+    && (gait.swingMost === undefined || Number.isFinite(gait.swingMost) && gait.swingMost > 0)
+    && (gait.vaults === undefined || typeof gait.vaults === "boolean")
     && (gait.steadyAfter === undefined) === (gait.steadyWithin === undefined)
     && (gait.steadyAfter === undefined
       || Number.isFinite(gait.steadyAfter) && gait.steadyAfter >= 0 && Number.isFinite(gait.steadyWithin) && gait.steadyWithin! > 0);

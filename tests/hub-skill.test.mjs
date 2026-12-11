@@ -45,14 +45,16 @@ test("an agent alone takes a skill from not written to installed through the hub
     writeFileSync(join(root, "README"), "a skill\n");
     mkdirSync(join(root, "src")); mkdirSync(join(root, "research"));
     // The look reads its skill as the game does a data asset, so the hub's key follows it there.
-    writeFileSync(join(root, "research/look.mjs"), 'export const skill = new URL("../src/skill.json", import.meta.url);\n');
+    writeFileSync(join(root, "research/look.mjs"), 'import "../src/played.mjs";\nexport const skill = new URL("../src/skill.json", import.meta.url);\n');
+    // A module the look plays, which an agent's edit beside a measure changes.
+    writeFileSync(join(root, "src/played.mjs"), "export {};\n");
     writeFileSync(join(root, ".gitignore"), "strip-*.png\n");
     git("add", "-A"); git("commit", "-qm", "start");
 
     // The look: what `skill.json` (or the settings looked at) counts, in a folder of its counts, its verdict a template's no.
-    let looks = 0;
-    const look = async (body, variation, cell, tuning = null, into = null) => {
-      looks++;
+    let looks = 0, withActors = [];
+    const look = async (body, variation, cell, tuning = null, into = null, tree = null, trace = null, withActor = true) => {
+      looks++; withActors.push(withActor);
       const file = join(root, "src/skill.json");
       if (!tuning && !existsSync(file)) return { failed: "Error: kick/front is not written" };
       const count = tuning ?? JSON.parse(readFileSync(file, "utf8")), code = createHash("sha1").update(JSON.stringify(count)).digest("hex").slice(0, 12);
@@ -98,7 +100,7 @@ test("an agent alone takes a skill from not written to installed through the hub
     const windows = new Map(), over = (game) => windows.get(game) ?? windows.set(game, windows.size * 0.5).get(game);
     const fights = async (task, beside) => {
       fightsRead++;
-      if (scribbled) writeFileSync(join(root, "README"), "an agent's edit while it is measured\n");
+      if (scribbled) writeFileSync(join(root, "src/played.mjs"), "// an agent's edit while it is measured\n");
       scribbled = false;
       const file = join(root, "src/skill.json");
       if (!existsSync(file)) return { failed: "Error: kick/front is not written" };
@@ -172,6 +174,8 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.equal(step(), "change", "a skill not written yet is a baseline counting nothing, there to be written");
     assert.deepEqual(next(), ["take", "result"], "its next call says so: take it, then report a change");
     await change("src/skill.json", skill(1, 0, 0.1), "write it");
+    // A learned actor trained on an authored motion since changed tells nothing of a change below its tune's gate, and played it doubled each of the run's probes.
+    assert.ok(withActors.length && withActors.every((one) => one === false), "a skill below its tune's gate is looked at with its actor off alone");
     assert.match(hub.verdict(id, { by: agent, looks: true, note: "a kick" }).body.error, /agent has changed or probed it/,
       "its agent does not judge its own work: every verdict on the head punch was its agent's, and every one yes");
     assert.equal(step(), "look");
@@ -209,6 +213,8 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.match(hub.probe(id, { by: agent, to: "its attic" }).body.error, /its curriculum has no level "its attic": "its cell", "its first runs in fights", "its fights"/, "a level its curriculum does not hold is refused, with those it does");
     assert.match(hub.probe(id, { by: agent, to: "its cell", tree: "elsewhere" }).body.error, /tree: a worktree of this repository's \(none\), probed to "its cell"/,
       "a probe of a worker's own tree is of a worktree of this repository's, to its cell: the worker of the run built its tables by hand, twice from a stale tree");
+    assert.match(hub.probe(id, { by: agent, trace: { trials: ["trial 0"], paths: ["mind"] } }).body.error, /trace: probed to "its cell"/,
+      "a trace plays named trials tick by tick, a probe to its cell's: a gate the strides' worker could not see without playing by hand");
     const readBefore = fightsRead;
     ok(hub.probe(id, { by: agent, to: "its cell" }));
     await settled();
@@ -228,11 +234,14 @@ test("an agent alone takes a skill from not written to installed through the hub
     const probed = looks;
     ok(hub.take(id, agent));
     const landing = commit("src/skill.json", skill(1, 0, 0.2), "it lands");
+    writeFileSync(join(root, "src/played.mjs"), "// left changed\n");
+    assert.match(hub.result(id, { by: agent, commit: landing, note: "it lands" }).body.error, /src\/played.mjs changed and not committed/);
+    git("checkout", "--", "src/played.mjs");
+    // A file no look or fight plays (a document, the hub's own) is no measure's: a hub edit beside two fight readings threw both away at their end.
     writeFileSync(join(root, "README"), "left changed\n");
-    assert.match(hub.result(id, { by: agent, commit: landing, note: "it lands" }).body.error, /README changed and not committed/);
-    git("checkout", "--", "README");
     ok(hub.result(id, { by: agent, commit: landing, note: "it lands" }));
     await settled();
+    git("checkout", "--", "README");
     assert.equal(looks, probed + 1, "a change committed exactly as probed is looked at where its look is kept, a probe's being of a tree not committed and kept apart: three minutes of a measure's hour");
     assert.deepEqual(facts.findLast((f) => f.type === "measured").drill, [moved, { ...moved, level: FIRST_RUNS }],
       "a change measured is set beside its baseline trial by trial as its probe was, and so is each moment of its fights where the skill first ran, a level of its drill its fights played");
@@ -242,11 +251,11 @@ test("an agent alone takes a skill from not written to installed through the hub
     scribbled = true;
     const counted = facts.filter((f) => f.type === "measured").length;
     await change("src/skill.json", JSON.stringify({ trials: 4, passed: 1, down: 0, value: 0.2, fights: 0.1 }), "its drill the same, worse in fights");
-    assert.deepEqual([facts.filter((f) => f.type === "measured").length - counted, /README changed and not committed while it was measured/.test(ok(hub.get(id)).error)], [0, true],
+    assert.deepEqual([facts.filter((f) => f.type === "measured").length - counted, /src\/played.mjs changed and not committed while it was measured/.test(ok(hub.get(id)).error)], [0, true],
       "a file changed while a measure played leaves nothing measured: what was played may not be the committed code");
     await settled();
-    assert.match(ok(hub.get(id)).error, /not measured: README changed/, "read while the edit stands, it is tried and stopped again");
-    git("checkout", "--", "README");
+    assert.match(ok(hub.get(id)).error, /not measured: src\/played.mjs changed/, "read while the edit stands, it is tried and stopped again");
+    git("checkout", "--", "src/played.mjs");
     ok(hub.get(id));
     await settled();
     assert.deepEqual([facts.filter((f) => f.type === "measured").length - counted, ok(hub.get(id)).error], [1, null],
@@ -371,12 +380,12 @@ test("an agent alone takes a skill from not written to installed through the hub
     banks = [...banks, ["option-tuned/man/empty,empty+kick/front"]];
     await change("banks", "its bank named\n", "its bank named in PREDICTOR_BANKS");
     ok(hub.take(id, agent)); ok(hub.install(id, { by: agent, run: "fit" }));
-    writeFileSync(join(root, "README"), "an agent's edit while it runs\n");
+    writeFileSync(join(root, "src/played.mjs"), "// an agent's edit while it runs\n");
     await settled();
     assert.match(git("log", "-1", "--format=%s", "--", "assets/predictors.json"), /its fit run written/, "what a run writes is committed as a change");
-    assert.equal(git("status", "--porcelain", "--untracked-files=no"), "M README", "an agent's edit made while it ran is not its writing: left as it is");
-    git("checkout", "--", "README");
-    assert.match(hub.take(id, agent).body.error, /not measured: README changed/, "its writing is measured once the agent's edit is undone");
+    assert.equal(git("status", "--porcelain", "--untracked-files=no"), "M src/played.mjs", "an agent's edit made while it ran is not its writing: left as it is");
+    git("checkout", "--", "src/played.mjs");
+    assert.match(hub.take(id, agent).body.error, /not measured: src\/played.mjs changed/, "its writing is measured once the agent's edit is undone");
     await settled();
     assert.match(hub.end(id, { by: agent }, "closed").body.error, /not done \(fingerprint, inventory, read, brings, table, rate to run\)/);
     for (const name of ["read", "brings", "table", "rate", "fingerprint", "inventory"]) await install(name);

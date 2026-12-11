@@ -21,6 +21,7 @@ const DIMENSION: { readonly [K in keyof WalkRunSettings | keyof RunCycleSettings
   short: "same", leanMost: "same",
   bank: "same", period: "same", place: "same", placeAhead: "time", pitchPlace: "length", pitchLead: "time", pitchLean: "same",
   travels: "same", placeGain: "time", stepBrake: "speed", flies: "same", armPaths: "time", elbowSwing: "same", ankleBear: "same",
+  strideSpeed: "same", armBack: "same",
   accel: "same", brake: "same", late: "same", paceMost: "same", kneeAdd: "same", ankleAdd: "same", hipAdd: "same", early: "same",
 });
 

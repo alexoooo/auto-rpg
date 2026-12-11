@@ -7,7 +7,7 @@ import type { Pose } from "../../../../core/bodies/spec/pose.ts";
 import { acos, atan2, cos, hypot, sin } from "../../../../core/math/real.ts";
 import { STANDARD_GRAVITY } from "../../../../core/constants.ts";
 import { spinBetweenToRef, turnAboutToRef } from "../../../../core/math/turn.ts";
-import { armSwing } from "./arm-swing.ts";
+import { armSwing } from "../../shared/arm-swing.ts";
 import { footOn } from "../../../../control/support.ts";
 import { type Side, otherSide, SIDES } from "../../../../core/bodies/bilateral.ts";
 import { channelSpeed } from "../../../../core/bodies/muscle/driver.ts";
@@ -163,9 +163,26 @@ export interface RunCycleSettings {
   /**
    * The stance ankle's offset while its sole bears, rad (+ dorsiflexion), beside `ankleAdd`: a
    * runner's plantarflexors take the shank's roll over the foot from early stance and push through
-   * late, where an ankle on the cycle's angle and rate alone lets them idle until late. None, none.
+   * late, where an ankle on the cycle's angle and rate alone lets them idle until late. Each
+   * stance holds the offset it landed with: an order to stand mid-stance that changed it would jump
+   * the bearing ankle under the body. None, none.
    */
   readonly ankleBear?: number;
+  /**
+   * How far the swing's speed feedback (`cv`, and the placing's speed, `placeAhead`, `placeGain`)
+   * reads the body's speed over its last stride, from the swinging sole's last landing, in place of
+   * its speed now, 0 to 1: a push that throws the body faster sets the next sole down ahead, which
+   * brakes it, the one after under it, which pushes, a limp a stride's mean speed does not see
+   * (Raibert's placement by the speed over a stance). Braking reads the speed now. None, none.
+   */
+  readonly strideSpeed?: number;
+  /**
+   * The arms' swing centred this far behind the trunk's line, rad of each shoulder's flexion: a
+   * runner's hands come forward to the chest and back past the hip, where a swing about a leaning
+   * trunk's line carries the front hand up to the face and the back one never behind the trunk.
+   * None, about the trunk's line.
+   */
+  readonly armBack?: number;
   /** The arms' swing against the legs (`armSwing`) and the elbows' bend. */
   readonly arms: number;
   readonly elbow: number;
@@ -204,7 +221,7 @@ export function runCycleSettings(tuning: Partial<RunCycleSettings> = {}, base: R
 /** The run's settings none of its records name, set together or not at all: none, the run's own swing. */
 const OPTIONAL_RUN = [
   "place", "placeAhead", "placeGain", "pitchPlace", "pitchLead", "pitchLean", "travels", "stepBrake", "flies", "armPaths", "elbowSwing",
-  "ankleBear",
+  "ankleBear", "armBack", "strideSpeed",
 ] as const;
 
 /**
@@ -224,6 +241,8 @@ export function validRunCycle(run: RunCycleSettings): boolean {
     && (run.travels === undefined || run.travels > 0 && run.travels <= 1) && (run.stepBrake === undefined || run.stepBrake > 0)
     && (run.flies === undefined || run.flies > 0) && (run.armPaths === undefined || run.armPaths > 0)
     && (run.elbowSwing === undefined || run.elbowSwing > 0) && (run.ankleBear === undefined || Number.isFinite(run.ankleBear))
+    && (run.armBack === undefined || Number.isFinite(run.armBack))
+    && (run.strideSpeed === undefined || run.strideSpeed > 0 && run.strideSpeed <= 1)
     && early > 0 && early < 0.5 && wait >= 0 && paceMost >= 0 && leanMost >= 0 && short >= 0 && short <= 1;
 }
 
@@ -282,6 +301,8 @@ export interface RunCycleMemory {
   asked: number;
   /** Whether each sole touched at the last step. */
   touching: { left: boolean; right: boolean };
+  /** Each sole's stance ankle offset as it last landed, rad (`ankleBear`). */
+  bear: { left: number; right: number };
   /** The pelvis's turn as the last step found it, for its spin; and the heading, rad, for its rate. */
   root: Quaternion;
   heading: number;
@@ -297,6 +318,9 @@ export interface RunCycleMemory {
    */
   landed: number;
   stepPace: number;
+  /** The time the run has run, s, and where the centre of mass was, and when, as each sole last landed (`strideSpeed`), NaN none yet. */
+  clock: number;
+  strode: Record<Side, { x: number; z: number; at: number }>;
   /** Each sole off the ground as the order to stand came (`stepBrake`), until it lands. */
   found: Record<Side, boolean>;
   /** Each shoulder's flexion carried last step (`armPaths`) and its rate, NaN none, and whether by the braking cycle's swing. */
@@ -465,6 +489,7 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
     pitch: 0,
     asked: 0,
     touching: { left: true, right: true },
+    bear: { left: 0, right: 0 },
     root: new Quaternion(),
     heading: 0,
     lean: 0,
@@ -473,6 +498,8 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
     steps: 0,
     landed: NaN,
     stepPace: NaN,
+    clock: 0,
+    strode: { left: { x: NaN, z: NaN, at: NaN }, right: { x: NaN, z: NaN, at: NaN } },
     found: { left: false, right: false },
     arms: { left: { angle: NaN, rate: NaN }, right: { angle: NaN, rate: NaN } },
     armsBraking: false,
@@ -489,8 +516,8 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
     rates: new Float64Array(muscles.channels.length),
     pushes: new Int32Array(muscles.channels.length),
   };
-  const runner = armSwing(spec, settings.arms);
-  const brakeRunner = armSwing(spec, braking.arms);
+  const runner = armSwing(spec, settings.arms, settings.armBack);
+  const brakeRunner = armSwing(spec, braking.arms, braking.armBack);
   const feet = { left: footOn(spec, "left"), right: footOn(spec, "right") };
   /** Whether the ground bore the foot on `side` in the last step (`StanceEnd.touching`). */
   const touching = (view: BodyView, side: Side): boolean => view.stance.ends[feet[side]]!.touching;
@@ -535,6 +562,7 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
       memory.pace = Math.max(0, s.velocity.x * fx + s.velocity.z * fz);
       memory.trim = 0;
       memory.trimOrder = null;
+      for (const side of SIDES) memory.strode[side].at = NaN;
       memory.touching.left = touching(view, "left");
       memory.touching.right = touching(view, "right");
       memory.root.copyFrom(view.root.rotation);
@@ -564,6 +592,7 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
       if (steering) memory.steer = steering(view, heading, asked, turning, memory);
       const steer = memory.steer;
       memory.steps += 1;
+      memory.clock += dt;
       const p = asked === 0 || asked < memory.pace ? braking : settings;
       memory.pace += Math.max(-p.brake * dt, Math.min(p.accel * dt, Math.min(asked, along + p.ahead) - memory.pace));
       // On the order to stand, each step's pace is the body's as its sole lands less a step's brake
@@ -605,6 +634,10 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
         if (touching(view, side) && !memory.touching[side]) {
           landed = side;
           memory.landed = c.y;
+          memory.strode[side].x = c.x;
+          memory.strode[side].z = c.z;
+          memory.strode[side].at = memory.clock;
+          memory.bear[side] = p.ankleBear ?? 0;
           if (o >= 1 - p.early) {
             next = memory.phase + (1 - o);
             memory.waited = 0;
@@ -672,7 +705,14 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
       if (accumulate) memory.trim = Math.max(-p.paceMost, Math.min(p.paceMost, memory.trim + p.paceGain * error * dt));
       // The swinging leg: its thigh in the world, the clip's lean taken off, with the feedback late in its swing.
       at(ow);
-      const feedback = ow >= p.late || ow < 0.5 ? p.cv * error + p.cd * ((c.x - a[0]!) * fx + (c.z - a[2]!) * fz) + memory.trim : 0;
+      // The speed the swing places by (`strideSpeed`): over its sole's last stride, where it has one.
+      // Braking reads the speed now.
+      const strode = memory.strode[swingSide];
+      const over = memory.clock - strode.at;
+      const strideAlong = ((c.x - strode.x) * fx + (c.z - strode.z) * fz) / over;
+      const placing = p === settings && p.strideSpeed !== undefined && over > 0 ? along + p.strideSpeed * (strideAlong - along) : along;
+      const behind = (c.x - a[0]!) * fx + (c.z - a[2]!) * fz;
+      const feedback = ow >= p.late || ow < 0.5 ? p.cv * (placing - memory.pace) + p.cd * behind + memory.trim : 0;
       const hp = dynamics.pivot(sw.hip[0]);
       const ground = Math.min(s.ends[feet.left]!.middle.y, s.ends[feet.right]!.middle.y);
       const height = Math.max(0.3, hp[1]! - ground);
@@ -685,7 +725,9 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
         const upper = hypot(kp[0]! - hp[0]!, kp[1]! - hp[1]!, kp[2]! - hp[2]!);
         const lower = hypot(ap[0]! - kp[0]!, ap[1]! - kp[1]!, ap[2]! - kp[2]!);
         const ahead = (c.x - hp[0]!) * fx + (c.z - hp[2]!) * fz
-          + (p.placeGain === undefined ? along * p.placeAhead : along * blended.leaves * blended.period / 2 + p.placeGain * (along - asked))
+          + (p.placeGain === undefined
+            ? placing * p.placeAhead
+            : placing * blended.leaves * blended.period / 2 + p.placeGain * (placing - asked))
           + (p.pitchPlace ?? 0) * (tipped + (p.pitchLead ?? 0) * tipping);
         const down = Math.max(0.1, height - (a[1]! - ground));
         const reach = Math.min(upper + lower - 1e-3, hypot(ahead, down));
@@ -707,7 +749,7 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
       drive(
         st.names.ankle[0],
         st.ankle[0],
-        angle("ankle") - st.bind.ankle + p.ankleAdd + (bearing ? p.ankleBear ?? 0 : 0) + steer.stanceAnkle,
+        angle("ankle") - st.bind.ankle + p.ankleAdd + (bearing ? memory.bear[stanceSide] : 0) + steer.stanceAnkle,
         p.ankle,
         rate("ankle"),
       );

@@ -120,12 +120,61 @@ steps and walks to about 1.7 m/s straight (`af46f126`, `62c7a814`).
   pelvis's yaw, or against the whole body's spin, only moved that spin between chest and pelvis;
   the pelvis's turn asked slower fell at 3 s. Swung in 0.3 s, the pelvis held within ±9 and the
   chest ±7 (`ee685f78`). The stance's own walks, at 0.2 s and 0.45 s, held it within ±20. *Shown.*
-- **A carriage's lowering is held through a walk unless the stance walks upright**: the staggered
-  carriage lowers the stance 0.1 m, and on `stance/stance` the strides walked bent 46 to 57 degrees
-  at both knees, which a look read as a deep crouch and a shuffle. `stance/upright` raises the walk
-  out of it (the centre 0.99 to 1.015 m against 0.91, the bearing knee −8 to +28 degrees); the
-  strides wait on upright's install for it and lift each foot 0.1 m, clear as a person's (the
-  strides' 0.1 m lift). *Shown.*
+- **A carriage's lowering is held through a walk unless the stance walks upright or strides**: the
+  staggered carriage lowers the stance 0.1 m, and on `stance/stance` the strides walked bent 46 to
+  57 degrees at both knees, which a look read as a deep crouch and a shuffle. `stance/upright` raises
+  the walk out of it (the centre 0.99 to 1.015 m against 0.91, the bearing knee −8 to +28 degrees);
+  so does any walk while its steps are lengthened as a person's (`GaitTuning.stepLength`), its
+  footwork crouched in the carriage: the strides' stance knee on their look's steady travel went
+  from 54 to 34 degrees (a person's 5 to 30), none falling more. The strides lift each foot 0.1 m,
+  clear as a person's. *Shown.*
+- **A person's step lengthens only as far as the leg reaches it; past that it quickens**: the
+  strides' long steps were held to `longest` of the leg (0.8 of thigh and shank, about 0.53 m from
+  the bearing sole), so their fastest walk 22.5 degrees from ahead was 0.96 m/s, and at 1.39 the
+  body, past that, went back to the quick steps after one long step, bent 44 to 47 degrees. Neither
+  the reach reserve (no change) nor `longest` 0.85 (1.03 m/s, a 1.39 walk falling) mends it. A
+  lengthened step no longer than the leg reaches, its time cut to fit (`reachSeconds`), held them
+  at 1.39 for the whole walk at the quick steps' 1.23 m/s, the centre 0.92 to about 0.97 m, its
+  cell better by 0.089 ± 0.041 over 32 trials, none falling more. *Shown.*
+- **A slow walk's stride is a person's length, held through its surge**: swung 0.45 s at most,
+  the strides at 0.5 m/s stepped 0.27 m and a look read small lifts in place under the hips; swung
+  as long as a person's step at the pace (0.64 s, 0.36 m), their steadiness read over the step
+  under way and held while the body goes no faster than the long steps walk, they kept them to
+  each 0.5 m/s walk's end, stance knee 22 to 30 degrees, step time 0.71 s, landing 0.19 to 0.24 m
+  ahead, none falling more (cell -0.057 ± 0.037). Held at a walk faster than the long steps take,
+  a 1.39 m/s walk slowed, surged to 2.1 m/s and fell. *Shown.*
+- **A walk's swinging arms hang, the guard yielding them whole**: swung at the shoulder alone,
+  the strides' elbows held the guard's 74 degrees, and a look read the arms as locked in the guard;
+  hanging (`ARMS_HANGING`) on the long steps, counter-swing 0.25 to 0.54, stance knee 31.9 to
+  27.6 degrees pooled, none falling more (cell -0.038 ± 0.038). Hanging as the arms lowered hang,
+  the trunk stopped each upper arm short and the hip swinging by pressed the forearm straight to
+  its stop; held 0.2 rad further out, the elbow keeps its bend within 6 degrees (cell -0.036 ±
+  0.039). Turning the pelvis into a diagonal walk's way did not
+  lengthen the 1.39 m/s diagonals' steps (knees 46 to 54 against 40 to 49): their long steps top
+  out about 1.24 m/s at the crouch's hip height whichever way the pelvis faces. Read at the height
+  the long steps stand up to (`StanceGoal.lowered`), the gate held one 1.39 diagonal on them 47% of
+  its walk (knee 37) and another 13% (knee 48), its fastest there still under 1.39; none fell more
+  (cell -0.025 ± 0.036). *Shown.*
+- **A walk's long steps vault over the bearing leg; their longest step caps them**: read with the
+  hips level at the walk's height, a long step lengthened only by crouching, and crouched less (0.05
+  m) the strides' long steps topped out at 0.58 m/s; read with the hips fallen to where the legs
+  reach the soles straight (`GaitTuning.vaults`, as the plan already lets them fall), one 1.39 m/s
+  diagonal held its long steps 45% of its walk against 13%, none falling more (cell +0.003 ±
+  0.007). Their fastest stayed 1.23 m/s at the diagonals: each landing within `longest` (0.8 of the
+  leg) of the bearing sole binds it, lifted 1.38 to 1.41, while their own step-length law asks 0.77
+  m (0.87 of the leg) there. *Shown.*
+- **A walk asked past its long steps is paced at their fastest, not handed back its crouch**: the
+  strides asked 1.39 m/s, past their long steps' 1.23, fell back to quick crouched steps for most
+  of their way (knees 41 to 52 degrees); paced at the long steps' fastest, read at the height they
+  stand up to both where the pace is held and where the gate holds them, the 1.39 diagonals held
+  them 52 to 62% of their way, knees 36 to 47, none falling more (cell -0.007 ± 0.042). The gate
+  holding there with the pace read at the crouch's height felled one (cell -0.28 ± 0.26): the pace
+  and the gate must read one fastest. Braking a stop on the long steps felled two, running on to
+  3.5 m/s. Taken once the body travels rather than once it has come up to their pace, the long
+  steps begin a step or two into each walk and hold 92 to 100% of it, stance knee 26.0 pooled and
+  27 to 32 on the 1.39 diagonals, every shape met, none falling more (cell -0.038 ± 0.049); taken
+  from a stand, the first step fell a long step's way before lifting, 0.6 s, and the walks kept
+  their pace worse (cell -0.124 ± 0.058). *Shown.*
 
 ## Standing up
 

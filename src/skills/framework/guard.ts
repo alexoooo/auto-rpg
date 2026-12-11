@@ -8,6 +8,15 @@ import type { Intent } from "./intent.ts";
 import type { Skill } from "./skill.ts";
 import type { KeysOf, Part, PartConfig } from "../../parts/parts.ts";
 
+/**
+ * The arms hanging: each upper arm by the trunk, the elbow a little bent. It is the arms lowered's
+ * guard, and the rest of an arm swinging at a walk (`armSwing`).
+ */
+export const ARMS_HANGING: Pose = Object.freeze({
+  "shoulder.right flexion": 0, "shoulder.right abduction": -0.5, "elbow.right flexion": -0.6,
+  "shoulder.left flexion": 0, "shoulder.left abduction": -0.5, "elbow.left flexion": -0.6,
+});
+
 /** A guard service declares the effectors it covers with and the goals it writes for free effectors. */
 export interface GuardSkill extends Skill {
   /** The declared effector segments it guards with; the arbiter asks about each free effector. */

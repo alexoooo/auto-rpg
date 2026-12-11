@@ -1,0 +1,7 @@
+# man's stance-walk/strides at c9b5e5532f93
+
+Looks like the motion: no
+
+Strip 0 (walk 22.5): after the crouched guard the travel frames rise to an upright trunk, slight back lean at most, knees nearly straight, feet staggered fore and aft about a short step apart, rear heel lifting toe-down at push-off, arms hanging at the sides with elbows slightly bent. Recognisably a stride but short, and no frame shows a swing foot clearly off the ground, so the feet may be sliding; arm swing opposite the legs is not visible, the hands stay near the hips. Strip 3 (walk 337.5): same as strip 0, upright, straight legs, short staggered steps, rear heel up, arms hanging with little swing. Strip 1 (walk 247.5, stood): the first travel frames are still the crouched guard with the feet crossed under the body, then the man stands upright with legs straight and feet together on one spot, arms hanging, trunk leaning slightly back; no step is visible at all. Strip 2 (turn 315, fell): crouch, then a high knee lift and a long running stride with the rear leg extended, trunk pitched forward and both arms held straight out ahead like reaching, knees deeply bent, then the arms flail and he falls to the ground and ends on hands and knees. Largest fault: the travel feet never visibly lift clear and the steps are short with no arm swing, the back-left walk takes no steps, and the run with arms held out ahead ends in a fall.
+
+By looker-strides-6, through the hub's task man-stance-walk-strides-mxfdvdiq (counted: 31/32 passed, 1 down, value 3.168; its fights wait on its motion).

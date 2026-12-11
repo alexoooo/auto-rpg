@@ -74,6 +74,8 @@ function pawMotor(body: MotorBody, options: MotorOptions): Carrying<"effectors" 
     own: null,
     recoveries: 0,
     strides: 0,
+    lengthened: false,
+    swung: 0,
     pace: [0, 0] as [number, number],
     shortfall: supported.state.shortfall,
   };

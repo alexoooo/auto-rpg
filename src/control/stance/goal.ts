@@ -143,6 +143,10 @@ export interface StanceReading {
   /** How many steps the stance has taken to catch a push, and to walk. */
   readonly recoveries: number;
   readonly strides: number;
+  /** Whether the steps the stance walks by are lengthened as a person's (`GaitTuning.stepLength`, `steadyGait`). */
+  readonly lengthened: boolean;
+  /** How long the step under way (`own`) has swung since its foot left the ground, s; 0 while none is off it. */
+  readonly swung: number;
   /**
    * The pace the stance walks at, world (x, z), m/s: toward the goal's walk at the gait's
    * acceleration, and no faster than its legs can step that way (`paceToward`). Short of the

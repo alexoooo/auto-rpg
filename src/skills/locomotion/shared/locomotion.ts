@@ -9,6 +9,8 @@ import type { BearingEnd } from "../../../core/bodies/spec/body.ts";
 import { STANCE_GAIT, type GaitTuning } from "../../../control/stance/stance-tuning.ts";
 import { atan2, sin, cos, hypot } from "../../../core/math/real.ts";
 import { wrap } from "../../../core/math/turn.ts";
+import type { ArmSwing } from "./arm-swing.ts";
+import type { Pose } from "../../../core/bodies/spec/pose.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import { onStanceFeet, type SidedAsk, type StanceFeet } from "./stance-feet.ts";
 import { ALL_MET, FIELD_BIT, fieldsOf, setIn, type LegsField } from "../../framework/skill.ts";
@@ -215,6 +217,11 @@ interface WalkOptions {
   readonly builtFooting: { readonly offsets: Footing; readonly length: number };
   /** How it stops (`Locomotion.stops`): its gait's as measured; `STANCE_STOPS` where none is given. */
   readonly stops?: readonly GaitStop[];
+  /**
+   * The arms' swing against the legs (`armSwing`) while its steps are lengthened as a person's
+   * (`StanceReading.lengthened`): a stride's; none, and while its steps are short, the guard holds them.
+   */
+  readonly arms?: ArmSwing;
 }
 
 
@@ -321,6 +328,16 @@ export interface TurnStartup {
   readonly limit: number
 }
 
+/**
+ * The arms' pose from `arms` while the stance's steps are lengthened as a person's
+ * (`StanceReading.lengthened`), read from the step under way; null while the steps are short, and
+ * the guard holds the arms.
+ */
+function swingingArms(arms: ArmSwing, view: BodyView, heading: number): Pose | null {
+  const s = view.stance;
+  return s.lengthened ? arms(view, heading, { step: s.own, swung: s.swung, off: s.swung > 0 }) : null;
+}
+
 /** A startup interval and ceiling are finite and positive; omitted retains ordinary turning. */
 export function validTurnStartup(startup?: TurnStartup): boolean {
   return startup === undefined || (startup !== null && Number.isFinite(startup.seconds) && startup.seconds > 0
@@ -339,6 +356,7 @@ export function locomotion(
     builtFooting,
     segments,
     stops = STANCE_STOPS,
+    arms,
   }: WalkOptions,
 ): StanceWalk {
   const envelopeNow = (): StanceEnvelope | null => typeof limits === "function" ? limits() : limits;
@@ -444,6 +462,7 @@ export function locomotion(
     get reference() { return state.reference; },
     get placed() { return state.placed; },
     get unmet() { return state.unmet; },
+    ...(arms ? { arms: (view: BodyView) => swingingArms(arms, view, state.heading) } : {}),
     resume(view, heading = facing(view)) {
       state.heading = heading;
       state.pace = 0;

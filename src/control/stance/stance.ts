@@ -20,7 +20,7 @@ import type { BearingEnd, DofSpec } from "../../core/bodies/spec/body.ts";
 import { spinBetweenToRef, turnAboutToRef, turnBetweenToRef } from "../../core/math/turn.ts";
 import { approachToRef, damping, turnToRef } from "../approach.ts";
 import { swingBowToRef, swingPathToRef, swingProgressToRef } from "../swing-path.ts";
-import { swingShiftToRef } from "../swing-leg.ts";
+import { reachedHeight, swingShiftToRef } from "../swing-leg.ts";
 import type { BuiltDof, ReadBody } from "../../core/bodies/read-body.ts";
 
 
@@ -227,8 +227,10 @@ function planAcross(s: Stance, goal: StanceGoal, stance: readonly FootState[], p
 
 /**
  * The plan's height limits. No higher than the goal's height (walking upright, `StanceTuning.upright`,
- * raised by what it is lowered for a carriage: `StanceGoal.lowered`) less the walk's crouch for its steps
- * (`paceToward`), nor than each leg reaches with its knee bent by
+ * or by steps lengthened as a person's, `GaitTuning.stepLength`, raised by what it is lowered for a
+ * carriage: `StanceGoal.lowered`) less the walk's crouch for its steps (`paceToward`): a person
+ * striding stands up out of a fighting crouch, which the strides held at 54 to 56 degrees of stance
+ * knee against a person's 5 to 30, nor than each leg reaches with its knee bent by
  * `STANCE_KNEE_BEND`, its hip carried as the plan carries the centre of mass: a stance leg from its
  * ankle, a swinging leg from where its ankle will be when its sole lands, its hip where the plan
  * will have it then (the pendulum about the place, over the swing's time left). Taken from the hip
@@ -252,7 +254,8 @@ function heightLimits(s: Stance, goal: StanceGoal, stance: readonly FootState[],
   const r = plan.at;
   const u = plan.velocity;
   const c = reading.centre;
-  const walking = upright && goal.lowered !== undefined && !goal.halt && stepsOfItself(s, goal) && !!goal.walk;
+  const standsUp = upright || s.state.gait.stepLength !== undefined;
+  const walking = standsUp && goal.lowered !== undefined && !goal.halt && stepsOfItself(s, goal) && !!goal.walk;
   let high = goal.height + (walking ? goal.lowered! : 0) - s.state.crouch;
   const floors: [FootState, number, SoleEnd][] = [];
   let landX = r.x;
@@ -282,7 +285,7 @@ function heightLimits(s: Stance, goal: StanceGoal, stance: readonly FootState[],
     if (!s.state.pose) {
       const long = legLength(foot, bend);
       const spread = hypot(hx - ankleAt.x, hz - ankleAt.z);
-      if (spread < long) high = Math.min(high, ankleAt.y + Math.sqrt(long * long - spread * spread) + rise);
+      if (spread < long) high = Math.min(high, ankleAt.y + reachedHeight(long, spread) + rise);
     }
     if (spare !== null) {
       // The shank's turn is the foot's with the ankle's own undone (rel = D_shank^-1 D_foot).
@@ -946,7 +949,10 @@ export function stanceControl(built: ReadBody, tuning: StanceTuning, assist: Ass
       bindChannels(s, muscles);
       askNothing(s);
       const walk = goal && !goal.halt ? goal.walk : null;
-      state.gait = steadyGait(s, goal?.gait ?? s.tuning.gait, walk, goal?.heading ?? 0, (goal?.height ?? 0) - s.rise, dt);
+      const standing = (goal?.height ?? 0) + (goal?.lowered ?? 0) - s.rise;
+      state.gait = steadyGait(s, goal?.gait ?? s.tuning.gait, walk, goal?.heading ?? 0, standing, dt);
+      reading.lengthened = state.gait.stepLength !== undefined;
+      reading.swung = state.step.lifted ? state.step.time : 0;
       state.pose = goal?.pose ?? null;
       if (goal?.pose) {
         if (!Number.isFinite(goal.pose.pitch) || !(goal.pose.seconds > 0) || !Number.isFinite(goal.pose.seconds)
@@ -964,7 +970,9 @@ export function stanceControl(built: ReadBody, tuning: StanceTuning, assist: Ass
       for (const foot of feet) foot.memory.lifted = reading.ends[foot.name]!.touching ? 0 : foot.memory.lifted + dt;
       // Halted, the pace is nought within the step, whatever walk is asked, as if the gait's acceleration had no bound.
       const ownWalk = stepsOfItself(s, goal) && !goal!.halt ? goal!.walk : null;
-      paceToward(s, ownWalk, goal?.heading ?? 0, (goal?.height ?? 0) - s.rise, goal?.halt ? Infinity : dt);
+      // Long steps are paced at the height they stand up to, as the gate reads them (`steadyGait`).
+      const lowered = reading.lengthened ? goal?.lowered ?? 0 : 0;
+      paceToward(s, ownWalk, goal?.heading ?? 0, (goal?.height ?? 0) + lowered - s.rise, goal?.halt ? Infinity : dt);
       const phasing = chooseStep(s, goal);
       const bearing = bearerOf(s, goal, phasing);
       if (!goal || !state.last || bearing.length !== state.last.length || bearing.some((end) => !state.last!.includes(end))) {

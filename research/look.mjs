@@ -32,7 +32,7 @@ import "../tests/harness/preload-data.mjs";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { cellOf, drillTrials, endsOf, offered, playTrial, subjectOf, trialPool, withTuning } from "./drill-trials.mjs";
+import { cellOf, drillTrials, endsOf, offered, playTrial, subjectOf, toldToTravel, trialPool, withTuning } from "./drill-trials.mjs";
 import { bodyShape, drawBodies, stripPng } from "./look-image.mjs";
 import { belowNormal, defaultLanes } from "../scripts/lanes.mjs";
 import { hasActor, holdsNetwork, lookCode, lookDir } from "./look-gate.mjs";
@@ -105,8 +105,9 @@ async function strip(trial, value, names, hz, whole) {
     watch: (built) => {
       const cast = castOf(built), me = cast[0], time = built.world.time;
       shapes ??= cast.map((one) => ({ built: one.built, shape: bodyShape(one.built.spec) }));
-      // A gait is no action: it acts the whole trial, on its feet or down.
-      const actions = me.minded.skills?.report.actions ?? [], own = whole ? { id: "whole", action: names[1], stage: me.body.commanded.view.down ? "down" : "on its feet" } : actions.find((a) => names.includes(a.action));
+      // A gait is no action: it acts the whole trial. Its stage says whether it is down, or on its feet
+      // told to travel or told to stand, so a looker knows which frames are its travel (the hub's `showsOf`).
+      const actions = me.minded.skills?.report.actions ?? [], own = whole ? { id: "whole", action: names[1], stage: me.body.commanded.view.down ? "down" : toldToTravel(built) ? "travelling" : "told to stand" } : actions.find((a) => names.includes(a.action));
       if (first === null && own) { first = own.id; const c = me.body.commanded.view.stance.centre; view = { origin: [c.x, c.z], heading: facing(me) }; }
       const action = first === null || ended !== null ? undefined : whole ? own : actions.find((a) => a.id === first), acts = action ? `${action.action}:${action.stage ?? action.phase}` : "";
       if (first !== null && !action && ended === null) ended = time;
@@ -147,8 +148,15 @@ async function main() {
   let played;
   // Where its cell is a motion a person's shape is known of (`SHAPES`: a walk, a run), each trial's shape as it travelled at that motion's paces.
   const shaping = cell.skill in SHAPES;
-  try { played = await Promise.all(trials.map((trial) => pool.play(trial, valueOf(trial, variation, tuning, alone), { hz, ...(shaping ? { shape: cell.skill } : {}) }))); }
+  // With `--trace <file>` (`{ trials, paths, every }`), the trials it names are traced tick by tick (`playTrial`'s `trace`), kept in `trace.json` beside the look, or `actor-trace.json` played with its actor (`--actor`), as `look.json` and `actor.json` are apart: the run's actor's trace was read as its authored part's.
+  const tracing = flag("trace", null) === null ? null : JSON.parse(readFileSync(flag("trace"), "utf8"));
+  const traceOf = (trial) => tracing?.trials.includes(trial.name) ? { trace: { paths: tracing.paths, every: tracing.every ?? 1 } } : {};
+  try { played = await Promise.all(trials.map((trial) => pool.play(trial, valueOf(trial, variation, tuning, alone), { hz, ...(shaping ? { shape: cell.skill } : {}), ...traceOf(trial) }))); }
   finally { await pool.terminate().catch(() => {}); }
+  if (tracing) {
+    writeFileSync(join(dir, withActor ? "actor-trace.json" : "trace.json"), JSON.stringify(Object.fromEntries(played.filter((one) => one.trace).map((one) => [one.name, one.trace]))) + "\n");
+    for (const one of played) delete one.trace;
+  }
   // Its counts and strips are of the trials its cell values (`JUDGES`): a target outside what a strike strikes, a fall with no attempt at the way up, is no trial of it.
   const whole = partLookup.any({ kind: variation.split("/")[0] })?.role === "gait", names = [variation.split("/")[0], cell.skill], counted = played.map((one) => one.value !== null), shownOf = played.map((_, k) => k).filter((k) => counted[k] && (!args.includes("--down") || played[k].down));
   // Its strips: the first trial of each way a trial came out, so each failure is seen, then spread over the rest; a trial its skill never acted in (a target never in its window) is drawn whole, its approach.
@@ -210,7 +218,7 @@ async function main() {
   writeFileSync(join(dir, withActor ? "actor.json" : "look.json"), JSON.stringify(look, null, 1) + "\n");
   const verdict = join(dir, "verdict.md");
   if (!withActor && !existsSync(verdict)) writeFileSync(verdict, [`# ${body}'s ${variation} at ${code}${alone ? ", its actor off" : ""}`, "", "Looks like the motion: no", "",
-    "What the strips show, against how a person does it:", ""].join("\n") + "\n");
+    "What the strips show, against how a person does it:"].join("\n") + "\n");
   console.log(`${relative(ROOT, dir)}: passed ${look.passed}/${look.trials} (its drill's own success), landed ${look.landed}/${look.trials}, down ${look.down}/${look.trials}, ended ${ends.join(" or ")} ${look.endedAsItMust}/${look.trials}, ${JSON.stringify(outcomes)}${look.outside ? `, outside by the term it missed ${JSON.stringify(look.outside)}` : ""}${look.met ? `, touching elsewhere or a guard, by the place met ${JSON.stringify(look.met)}` : ""}${look.struck ? `, landing, by the place struck ${JSON.stringify(look.struck)}` : ""}${look.values ? `, each outcome's mean value ${JSON.stringify(look.values)}` : ""}${look.trades ? `, made of ${JSON.stringify(look.trades)}` : ""}${look.hits ? `, its blows meeting the mark ${JSON.stringify(look.hits)}` : ""}${look.nearest ? `, missing, as near its aim as ${look.nearest.join(" / ")} m (quartiles)` : ""}${look.short ? `, short of ${JSON.stringify(look.short)}` : ""}${look.shape ? `, its shape ${look.shape.map((one) => `${one.name} ${one.value}${one.met ? "" : ` (a person's ${one.within.join(" to ")})`}`).join(", ")}` : ""}, by rung ${JSON.stringify(rungs)}; strips ${shown.map((s) => s.strip).join(", ")}; its verdict ${relative(ROOT, verdict)}`);
 }
 

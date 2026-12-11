@@ -1049,7 +1049,7 @@ swinging in a run) and strikes with the hips and legs (leaning into a punch), ke
 and strikes apart; told the way below, "Those sound good."
 
 - **What is there.** The run's cycle has an arm swing against the legs (`armSwing`,
-  `walk-run/arm-swing.ts`), given to the arms where nothing else holds them (`arbiter.ts`,
+  `shared/arm-swing.ts`), given to the arms where nothing else holds them (`arbiter.ts`,
   `legs.arms`). In a fight the guard sets the hands every step, so the swing is never seen: the
   run's looker, "arms held in a fixed guard". A strike cannot ask the legs for anything without
   taking them (`stanceClaim`), and a heading asked beside a walk is dropped (above).

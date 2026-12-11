@@ -65,6 +65,17 @@ export function repository(root, reads) {
   };
   /** Every file changed or new in the working tree. */
   const changed = () => status("--untracked-files=all");
+  /** The blobs of the working tree, by path: HEAD's with each changed or new file's as it stands. */
+  const worktreeBlobs = () => {
+    const blobs = blobsOf("HEAD");
+    for (const path of changed()) {
+      if (!existsSync(join(root, path))) { blobs.delete(path); continue; }
+      const blob = git(["hash-object", "--", path]);
+      blobs.set(path, blob);
+      if (CODE.test(path)) texts.set(blob, readFileSync(join(root, path), "utf8"));
+    }
+    return blobs;
+  };
   return {
     git, codeKey, changed,
     head: () => git(["rev-parse", "HEAD"]),
@@ -77,18 +88,18 @@ export function repository(root, reads) {
       return [...new Set([...before.keys(), ...after.keys()])].filter((path) => before.get(path) !== after.get(path)).sort();
     },
     /** The code as the working tree stands, what is not committed among it: the key it has once committed whole. */
-    worktreeKey: () => {
-      const blobs = blobsOf("HEAD");
-      for (const path of changed()) {
-        if (!existsSync(join(root, path))) { blobs.delete(path); continue; }
-        const blob = git(["hash-object", "--", path]);
-        blobs.set(path, blob);
-        if (CODE.test(path)) texts.set(blob, readFileSync(join(root, path), "utf8"));
-      }
-      return keyOf(blobs);
+    worktreeKey: () => keyOf(worktreeBlobs()),
+    /**
+     * The files changed and not committed that a measure reads (`codeOf`), committed or as they
+     * stand: a hub file or a test edited beside a measure is none, where every tracked file was one
+     * and a hub edit threw away two fight readings at their end.
+     */
+    uncommitted: () => {
+      const dirty = status("--untracked-files=no").filter((path) => !notCode(path));
+      if (!dirty.length) return dirty;
+      const read = new Set([...codeOf(blobsOf("HEAD")), ...codeOf(worktreeBlobs())].map(([path]) => path));
+      return dirty.filter((path) => read.has(path));
     },
-    /** The files changed and not committed that a look would read. */
-    uncommitted: () => status("--untracked-files=no").filter((path) => !notCode(path)),
     /** What a run wrote: each file under `WRITES` changed or new. */
     written: () => status("--untracked-files=all", "--", WRITES),
     /** Put back what a run wrote under `WRITES`. */

@@ -69,8 +69,11 @@ export const DEAREST = "its fights";
  */
 export function saidOf(before: Count, after: Count & { readonly fights?: FightReading; readonly drill?: readonly Said[] }): Said[] {
   const byTrial = (level: string) => (after.drill ?? []).find((one) => one.level === level);
-  const { trials: m, passed: had } = before.actor ?? before;
-  const { trials: n, passed } = after.actor ?? after;
+  // The counts with the actor are compared only when both looks played it.
+  // A look alone set beside a look with its actor tells nothing.
+  const [was, now] = before.actor && after.actor ? [before.actor, after.actor] : [before, after];
+  const { trials: m, passed: had } = was;
+  const { trials: n, passed } = now;
   const p = passed / n;
   const q = had / m;
   const error = Math.sqrt(p * (1 - p) / n + q * (1 - q) / m);

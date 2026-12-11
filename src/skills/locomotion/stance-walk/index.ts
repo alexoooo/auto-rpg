@@ -41,17 +41,33 @@ const QUICK_START_STEPS: GaitTuning = deepFreeze({ ...STANCE_GAIT, fallsToStart:
 
 /**
  * The strides' steps: the quick start's (`QUICK_START_STEPS`), lengthened as a person's are
- * (`GaitTuning.stepLength`) once the walk asked has held within 0.15 m/s for 0.75 s
- * (`steadyAfter`): quick while it adjusts, as in a fight, where the walk asked holds that long a
- * tenth to a quarter of the time. Each swing takes 0.45 s at most (`swingMost`), as a person's: with
- * the leg's own swing as the longest (0.65 to 0.77 s), a walk asked 0.5 m/s ahead ran to 1.7 and
- * fell, and one asked 1.39 reached 0.71; at 0.45 s, none of 15 ways and paces fell and 1.39 reached
- * 0.96. Each foot is lifted 0.1 m at the swing's middle (`lift`), clear as a person's: lifted the
- * stance's 0.05, a look read the steps as a shuffle with both feet on the ground; at 0.1 the swing's
- * knee bends to 76 to 85 degrees, and none of 16 walks (eight ways at 0.5 and 1 m/s) fell.
+ * (`GaitTuning.stepLength`) as soon as the body goes within 0.15 m/s of the walk asked
+ * (`steadyAfter` 0, `steadyWithin`): a stance walk in range is footwork, short quick steps, and
+ * once it travels steadily it takes a person's stride. Held to 0.75 s at that pace, its steps read
+ * 0.41 s from landing to landing on its look's steady travel, under a person's 0.45 to 0.85; from
+ * the tick it goes at the pace, 0.44, its cell's value 0.06 worse; lengthened whenever a walk is
+ * asked, 0.45, its cell's value 0.21 worse, more of its walks still moving at their trials' ends
+ * (14 of 32 against 11). Each swing takes 0.7 s at most (`swingMost`), so a slow walk's step is a
+ * person's length (0.36 m at 0.5 m/s, swung in 0.64 s): held to 0.45 s, it was 0.27 m, and a look
+ * read the walk as small lifts in place under the hips. With the leg's own swing as the longest
+ * (0.65 to 0.77 s), before the steady gate held the long steps to their pace, a walk asked 0.5 m/s
+ * ahead ran to 1.7 and fell. The long steps vault over the bearing leg as a person's do (`vaults`):
+ * their reach is read with the hips fallen as the foot lands, so a step is bounded by the hip's
+ * range, not by crouching. Each foot is lifted 0.1 m at the swing's middle (`lift`), clear as a
+ * person's: lifted the stance's 0.05, a look read the steps as a shuffle with both feet on the
+ * ground; at 0.1 the swing's knee bends to 76 to 85 degrees, and none of 16 walks (eight ways at
+ * 0.5 and 1 m/s) fell.
  */
-const STRIDES_STEPS: GaitTuning = deepFreeze({ ...QUICK_START_STEPS, lift: 0.1, stepLength: 1.2, steadyAfter: 0.75, steadyWithin: 0.15,
-  swingMost: 0.45 });
+const STRIDES_STEPS: GaitTuning = deepFreeze({ ...QUICK_START_STEPS, lift: 0.1, stepLength: 1.2, steadyAfter: 0, steadyWithin: 0.15,
+  swingMost: 0.7, vaults: true });
+
+/**
+ * How far the strides' arms swing against their legs while their steps are a person's
+ * (`armSwing`'s gain, rad of each shoulder's flexion a metre the other sole leads its own, halved):
+ * at a person's step at 1 m/s, about 0.6 m, each arm swings about 0.3 rad either way, a person's
+ * walk's; while the steps are short, the guard holds them.
+ */
+const STRIDES_ARMS = 1;
 
 /**
  * How far each placement of a turn on the spot turns, rad (`WalkOptions.turnStep`), authored: the
@@ -63,15 +79,17 @@ const TURN_STEP = 1.6;
 
 /**
  * The walk in the stance (`stanceWalk`) of the variation `variation` as `config` sets it, by the
- * stance's own steps or by `steps`, stopping as that variation was measured to (`measuredStops`).
+ * stance's own steps or by `steps`, its arms swung by `arms` while those are a person's, stopping as
+ * that variation was measured to (`measuredStops`).
  */
-const walk = (body: Body, config: StanceWalkConfig, variation: string, steps?: GaitTuning) =>
+const walk = (body: Body, config: StanceWalkConfig, variation: string, steps?: GaitTuning, arms?: number) =>
   stanceWalk(body, {
     turnLimit: config.tuning?.turnLimit,
     turnStartup: config.tuning?.turnStartup,
     turnStep: config.tuning?.turnStep ?? TURN_STEP,
     carriage: config.carriage,
     stops: measuredStops(body.built.spec, `stance-walk/${variation}`) ?? undefined,
+    ...(arms === undefined ? {} : { arms }),
   }, steps);
 
 /**
@@ -81,7 +99,7 @@ const walk = (body: Body, config: StanceWalkConfig, variation: string, steps?: G
  * staggered carriage (`STAGGERED`) where its config names none; and the quick start, the walk
  * by steps that fall to start (`QUICK_START_STEPS`); and the strides, the man's fighting walk,
  * the quick start's steps in the staggered carriage, with a full stride once the walk is steady
- * (`STRIDES_STEPS`), developed toward a person's.
+ * (`STRIDES_STEPS`) and the arms swinging with it (`STRIDES_ARMS`), developed toward a person's.
  */
 const VARIATIONS = {
   "stance-walk": (body: Body, config: StanceWalkConfig) => walk(body, config, "stance-walk"),
@@ -89,7 +107,7 @@ const VARIATIONS = {
   "staggered": (body: Body, config: StanceWalkConfig) => walk(body, { ...config, carriage: config.carriage ?? STAGGERED }, "staggered"),
   "quick-start": (body: Body, config: StanceWalkConfig) => walk(body, config, "quick-start", QUICK_START_STEPS),
   strides: (body: Body, config: StanceWalkConfig) =>
-    walk(body, { ...config, carriage: config.carriage ?? STAGGERED }, "strides", STRIDES_STEPS),
+    walk(body, { ...config, carriage: config.carriage ?? STAGGERED }, "strides", STRIDES_STEPS, STRIDES_ARMS),
 };
 
 /**

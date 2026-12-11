@@ -250,6 +250,8 @@ export function makeStance(built: ReadBody, tuning: StanceTuning, assist: Assist
       own: null,
       recoveries: 0,
       strides: 0,
+      lengthened: false,
+      swung: 0,
       pace,
       shortfall: { force: new Vector3(), moment: new Vector3() },
       ends: Object.fromEntries(feet.map((foot) => {
