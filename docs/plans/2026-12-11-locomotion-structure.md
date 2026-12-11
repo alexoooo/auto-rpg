@@ -71,7 +71,7 @@ change one piece of balance; today there are no pieces to change.
 | **Walk** | the fighting walk: one skill, two records of settings (`square`, `staggered`) | the Mind, per move |
 | **Run** | getting somewhere fast: its own walk, the run cycle and the handover between them, under its learned actor | the Mind, per move |
 | **Move** | changes to the walk or run the Mind picks, on the move | the Mind's pick |
-| **Back step** | a dodge: a skill that shapes the legs goal, its staggered carriage among it, over whatever walk or run is held, as a kick does | the Mind |
+| **Back step** | a dodge: a skill that shapes the legs goal, its staggered carriage among it, over the walk held (not the run), as a kick does | the Mind |
 | **Navigation** | where to walk: straight where clear, or round what it senses | the Mind |
 
 - Each concern lives once. A new way of walking is a new record, not new code.
@@ -227,9 +227,12 @@ run's quick-start and `authored` had none. This plan runs no hub.
    carriage. Whether every walk starts by the lean is the skills plan's to measure, in its one step
    rule.
 5. **The back step is a skill, not a gait**: it shapes the legs goal (`centre`, `swing`, `footing`,
-   `heading`, and `carriage` from its own config, staggered) over whatever walk or run Move holds,
-   as a kick sets `footing`. It names no other skill and sets no `gait`, so a fighter holding only
-   `square` sways in the staggered carriage as the warrior does. Its own walk inside, its
+   `heading`, and `carriage` from its own config, staggered) over the walk Move holds, as a kick
+   sets `footing`. It names no other skill and sets no `gait`, so a fighter holding only `square`
+   sways in the staggered carriage as the warrior does. It does not work over the run (the owner,
+   2026-12-11): the run carries out no carriage (the fields it leaves, `walk-run.ts`), so the back
+   step's Option is offered only where the gait Move holds carries out `carriage`, read from what
+   the legs say they can do in place of today's `goesBy`, never by naming the run. Its own walk inside, its
    `GaitPart`, `BACK_STEP_GAIT` and `SWAYS_FROM` go. The staggered carriage is named in `CARRIAGES`
    beside `square`. A carriage the request names holds while the request names it; where it names
    none, the walk's record's carriage stands, so a fighter returns to its own carriage when the back
