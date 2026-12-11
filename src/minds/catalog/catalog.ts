@@ -104,18 +104,22 @@ export interface Catalog {
    */
   treeLookup(config: PartConfig): PartLookup;
   /**
-   * **What is wrong with the tree `config` roots**, each a sentence. A part's own faults come first, then each slot's, each prefixed with where it is
-   * (`options.0: `). A slot that holds what is no part, a
-   * part of another role, or nothing where it must hold one is a fault; a part's own faults
-   * (`Part.faults`) are read only once every descendant slot holds parts of its role. A tree that
-   * names the kinds of two entrants is a fault (`scopesOf`).
+   * **What is wrong with the tree `config` roots**, each a sentence. A part's own faults come
+   * first, then each slot's, each prefixed with where it is (`options.0: `). A slot that holds what
+   * is no part, a part of another role, or nothing where it must hold one is a fault; a part's own
+   * faults (`Part.faults`) are read only once every descendant slot holds parts of its role. A tree
+   * that names the kinds of two entrants is a fault (`scopesOf`).
    */
   treeFaults(config: PartConfig, at?: string): readonly string[];
   /** Whether the mind `config` roots carries out a person's orders (`Controller.obeys`). */
   treeObeys(config: PartConfig): boolean;
   /** **The mind data `config`'s parts read** (`Part.reads`), every key once: what a screen loads (`loadData`) before it builds the mind. */
   treeData(config: PartConfig): readonly DataKey[];
-  /** **Whether a body of `spec` can stage what `config` roots** on its screen: its tree's faults (`treeValidation`), fit (`fitRefusal`), then the scenario's entry rules (`EntryRule`); the first reason, or null. */
+  /**
+   * **Whether a body of `spec` can stage what `config` roots** on its screen: its tree's faults
+   * (`treeValidation`), fit (`fitRefusal`), then the scenario's entry rules (`EntryRule`); the
+   * first reason, or null.
+   */
   stageRefusal(spec: BodySpec, config: PartConfig, rules: readonly EntryRule[]): string | null;
   /** The tree `config` roots with every part's `tuning` left out: what a person's settings are, and what a link carries. */
   withoutTuning<C extends PartConfig>(config: C): C;
@@ -144,10 +148,17 @@ interface Registry {
   readonly faults: readonly string[];
 }
 
-/** **What `lists` register** (`Registry`): the toolkit's parts and minds, then each entrant's, an entry at fault left out and named in `faults`. */
+/**
+ * **What `lists` register** (`Registry`): the toolkit's parts and minds, then each entrant's, an
+ * entry at fault left out and named in `faults`.
+ */
 function registryOf({ minds, parts: roles, entrants, data: dataLists = [] }: CatalogLists): Registry {
-  const parts: Record<string, Part> = {}, controllers: Record<string, Controller> = {}, presets: Record<string, MindPreset> = {}, entrantOf: Record<string, string> = {};
-  const faults: string[] = [], names = new Set<string>();
+  const parts: Record<string, Part> = {};
+  const controllers: Record<string, Controller> = {};
+  const presets: Record<string, MindPreset> = {};
+  const entrantOf: Record<string, string> = {};
+  const faults: string[] = [];
+  const names = new Set<string>();
   const data: Partial<Record<DataKey, () => Promise<unknown>>> = {};
   for (const loaders of [...dataLists, ...entrants.map((entrant) => entrant.data ?? {})]) {
     for (const [key, loader] of Object.entries(loaders) as [DataKey, () => Promise<unknown>][]) {
@@ -156,10 +167,14 @@ function registryOf({ minds, parts: roles, entrants, data: dataLists = [] }: Cat
     }
   }
   const add = (kind: string, part: Part, what: string, scope: string | null) => {
-    if (scopeOf(kind) !== scope) faults.push(scope === null ? `${what} ${JSON.stringify(kind)} is scoped, and the toolkit's kinds are not` : `${what} ${JSON.stringify(kind)} is not scoped ${scope}:`);
-    else if (Object.hasOwn(parts, kind)) faults.push(`${what} ${JSON.stringify(kind)} is another part's kind`);
-    else if (!part.variations !== !part.asSkill) faults.push(`${what} ${JSON.stringify(kind)} is a skill only in part: a skill has its variations and says what it is as one (\`AsSkill\`)`);
-    else {
+    const named = `${what} ${JSON.stringify(kind)}`;
+    if (scopeOf(kind) !== scope) {
+      faults.push(scope === null ? `${named} is scoped, and the toolkit's kinds are not` : `${named} is not scoped ${scope}:`);
+    } else if (Object.hasOwn(parts, kind)) {
+      faults.push(`${named} is another part's kind`);
+    } else if (!part.variations !== !part.asSkill) {
+      faults.push(`${named} is a skill only in part: a skill has its variations and says what it is as one (\`AsSkill\`)`);
+    } else {
       parts[kind] = part;
       if (part.role === "mind") controllers[kind] = part as Controller;
     }
@@ -170,19 +185,33 @@ function registryOf({ minds, parts: roles, entrants, data: dataLists = [] }: Cat
   }
   for (const entry of minds) add(entry.defaults.kind, entry, "the mind", null);
   for (const entrant of entrants) {
-    if (names.has(entrant.name) || entrant.name.includes(":") || entrant.name.includes("/")) { faults.push(`an entrant called ${JSON.stringify(entrant.name)}: a name is one entrant's, with no : or /`); continue; }
+    if (names.has(entrant.name) || entrant.name.includes(":") || entrant.name.includes("/")) {
+      faults.push(`an entrant called ${JSON.stringify(entrant.name)}: a name is one entrant's, with no : or /`);
+      continue;
+    }
     names.add(entrant.name);
     for (const entry of entrant.minds ?? []) add(entry.defaults.kind, entry, `${entrant.name}'s mind`, entrant.name);
     for (const part of entrant.parts ?? []) {
-      if (part.role === "mind") faults.push(`${entrant.name}'s part ${JSON.stringify(part.defaults.kind)} is a mind: a mind goes in its minds`);
-      else add(part.defaults.kind, part, `${entrant.name}'s ${part.role} part`, entrant.name);
+      if (part.role === "mind") {
+        faults.push(`${entrant.name}'s part ${JSON.stringify(part.defaults.kind)} is a mind: a mind goes in its minds`);
+      } else add(part.defaults.kind, part, `${entrant.name}'s ${part.role} part`, entrant.name);
     }
     for (const [id, preset] of Object.entries(entrant.presets)) {
       if (Object.hasOwn(presets, id)) faults.push(`${entrant.name}'s preset ${JSON.stringify(id)} is ${entrantOf[id]}'s`);
-      else { presets[id] = preset; entrantOf[id] = entrant.name; }
+      else {
+        presets[id] = preset;
+        entrantOf[id] = entrant.name;
+      }
     }
   }
-  return { data: Object.freeze(data), parts: Object.freeze(parts), controllers: Object.freeze(controllers), presets: Object.freeze(presets), entrantOf: Object.freeze(entrantOf), faults: Object.freeze(faults) };
+  return {
+    data: Object.freeze(data),
+    parts: Object.freeze(parts),
+    controllers: Object.freeze(controllers),
+    presets: Object.freeze(presets),
+    entrantOf: Object.freeze(entrantOf),
+    faults: Object.freeze(faults),
+  };
 }
 
 /**
@@ -210,14 +239,19 @@ function lookupOf(kinds: () => Readonly<Record<string, Part>>): PartLookup {
     const part = partOf(lookup, config);
     return part.variations === undefined ? [] : heldVariations(spec, config.kind).map(variation => ({ ...config, variation }));
   });
-  const selected = (role: Role, spec: BodySpec): readonly PartConfig[] => held(role, spec).filter(config => partOf(lookup, config).fits(spec, config, lookup) === null);
+  const selected = (role: Role, spec: BodySpec): readonly PartConfig[] =>
+    held(role, spec).filter(config => partOf(lookup, config).fits(spec, config, lookup) === null);
   const fitting = (role: Role, spec: BodySpec): PartConfig | string => {
     const enabled = [...candidates(role).filter(config => partOf(lookup, config).variations === undefined), ...held(role, spec)];
     const refusals = enabled.map((config) => ({ config, refused: partOf(lookup, config).fits(spec, config, lookup) }));
     const fit = refusals.filter(({ refused }) => refused === null);
     if (fit.length === 1) return fit[0]!.config;
-    return fit.length === 0 ? `no ${role} part fits ${spec.model}: ${refusals.map(({ config, refused }) => `${partOf(lookup, config).label} ${refused}`).join("; ")}`
-      : `${fit.map(({ config }) => config.kind).join(" and ")} both fit ${spec.model} as its ${role}: one of a role fits a body`;
+    if (fit.length > 1) {
+      const fitKinds = fit.map(({ config }) => config.kind).join(" and ");
+      return `${fitKinds} both fit ${spec.model} as its ${role}: one of a role fits a body`;
+    }
+    const reasons = refusals.map(({ config, refused }) => `${partOf(lookup, config).label} ${refused}`).join("; ");
+    return `no ${role} part fits ${spec.model}: ${reasons}`;
   };
   const lookup: PartLookup = Object.freeze({
     any,
@@ -237,7 +271,10 @@ function lookupOf(kinds: () => Readonly<Record<string, Part>>): PartLookup {
   return lookup;
 }
 
-/** Every kind of part the tree `config` roots, each once, the root's first: the tree's parts and what each runs that its config does not say (`eachPart`). */
+/**
+ * Every kind of part the tree `config` roots, each once, the root's first: the tree's parts and
+ * what each runs that its config does not say (`eachPart`).
+ */
 function treeKinds(parts: PartLookup, config: PartConfig): readonly string[] {
   const kinds = new Set<string>();
   eachPart(parts, config, ({ config: one }) => { kinds.add(one.kind); });
@@ -259,14 +296,21 @@ const scopesOf = (parts: PartLookup, config: PartConfig): readonly string[] =>
 
 /** What is wrong with the tree `config` roots (`treeValidation`), and, where nothing else is, that it names the kinds of two entrants. */
 function treeFaults(parts: PartLookup, config: PartConfig, at: string): readonly string[] {
-  const { formed, faults: found } = treeValidation(parts, config, at), scopes = formed && found.length === 0 ? scopesOf(parts, config) : [];
-  return scopes.length < 2 ? found : [...found, `${at ? `${at}: ` : ""}it names the kinds of ${scopes.join(" and ")}: a tree is one entrant's`];
+  const { formed, faults: found } = treeValidation(parts, config, at);
+  const scopes = formed && found.length === 0 ? scopesOf(parts, config) : [];
+  if (scopes.length < 2) return found;
+  const where = at ? `${at}: ` : "";
+  return [...found, `${where}it names the kinds of ${scopes.join(" and ")}: a tree is one entrant's`];
 }
 
 /** **`parts`, refusing a part the tree `config` roots does not name** (`treeKinds`): the lookup a mind of `config` runs on. */
 function treeLookup(parts: PartLookup, config: PartConfig): PartLookup {
   const named = new Set(treeKinds(parts, config));
-  const refuse = (kind: string): never => { throw new Error(`${partOf(parts, config).label} looks up ${kind}, a part its tree does not name`); };
+  const refuse = (kind: string): never => {
+    throw new Error(`${partOf(parts, config).label} looks up ${kind}, a part its tree does not name`);
+  };
+  const candidates = (role: Role & keyof RoleConfigs) => parts.candidates(role).filter(config => named.has(config.kind));
+  const selected = (role: Role & keyof RoleConfigs, spec: BodySpec) => parts.selected(role, spec).filter(config => named.has(config.kind));
   return Object.freeze({
     any(value: unknown): Part | null {
       const found = parts.any(value);
@@ -280,26 +324,39 @@ function treeLookup(parts: PartLookup, config: PartConfig): PartLookup {
       return found && !named.has((value as PartConfig).kind) ? refuse((value as PartConfig).kind) : found;
     },
     fitting: parts.fitting,
-    candidates: ((role: Role & keyof RoleConfigs) => parts.candidates(role).filter(config => named.has(config.kind))) as PartLookup["candidates"],
-    selected: ((role: Role & keyof RoleConfigs, spec: BodySpec) => parts.selected(role, spec).filter(config => named.has(config.kind))) as PartLookup["selected"],
+    candidates: candidates as PartLookup["candidates"],
+    selected: selected as PartLookup["selected"],
   });
 }
 
 /** The effectors the mind `config` roots strikes with on a body of `spec` (`Controller.strikes`); none where it is no mind. */
-const strikesOf = (parts: PartLookup, spec: BodySpec, config: PartConfig): readonly string[] => parts.find("mind", config)?.strikes?.(spec, config, parts) ?? [];
+const strikesOf = (parts: PartLookup, spec: BodySpec, config: PartConfig): readonly string[] =>
+  parts.find("mind", config)?.strikes?.(spec, config, parts) ?? [];
 
-/** Every item a body of `spec` holds has a use in the mind `config` roots: it strikes with it, or has another use for it (`Controller.supportedEquipment`). */
+/**
+ * Every item a body of `spec` holds has a use in the mind `config` roots: it strikes with it, or
+ * has another use for it (`Controller.supportedEquipment`).
+ */
 function equipmentSupported(parts: PartLookup, spec: BodySpec, config: PartConfig): boolean {
-  const supported = new Set([...strikesOf(parts, spec, config), ...parts.find("mind", config)?.supportedEquipment?.(spec, config, parts) ?? []]);
+  const strikes = strikesOf(parts, spec, config);
+  const others = parts.find("mind", config)?.supportedEquipment?.(spec, config, parts) ?? [];
+  const supported = new Set([...strikes, ...others]);
   return (spec.held ?? []).every(({ segment }) => supported.has(segment));
 }
 
 /** **Why the mind `config` roots may not enter a scenario of `rules`** with a body of `spec`, a sentence, or null where it may. */
 function entryRefusal(parts: PartLookup, spec: BodySpec, config: PartConfig, rules: readonly EntryRule[]): string | null {
   for (const rule of rules) switch (rule) {
-    case "attacks": if (strikesOf(parts, spec, config).length === 0) return "it strikes with nothing the body has"; break;
-    case "uses-held": if (!equipmentSupported(parts, spec, config)) return "it has no use for something the body holds"; break;
-    default: { const never: never = rule; throw new Error(`no entry rule ${String(never)}`); }
+    case "attacks":
+      if (strikesOf(parts, spec, config).length === 0) return "it strikes with nothing the body has";
+      break;
+    case "uses-held":
+      if (!equipmentSupported(parts, spec, config)) return "it has no use for something the body holds";
+      break;
+    default: {
+      const never: never = rule;
+      throw new Error(`no entry rule ${String(never)}`);
+    }
   }
   return null;
 }
@@ -322,17 +379,24 @@ export function catalogOf(lists: () => CatalogLists): Catalog {
   /** Whether the executor of `config` strikes with one of the limbs of `spec` as it holds what it holds. */
   const strikes = (spec: BodySpec, config: PartConfig): boolean => {
     const executor = parts.of("executor", config);
-    return executor.effectors.some((limb) => (spec.effectors ?? []).some((effector) => effector.segment === limb) && (executor.strikesWith?.(spec, config, limb) ?? true));
+    return executor.effectors.some((limb) =>
+      (spec.effectors ?? []).some((effector) => effector.segment === limb) && (executor.strikesWith?.(spec, config, limb) ?? true));
   };
 
   let faults: readonly string[] | null = null;
-  /** The lists' faults, then each preset whose tree is not one of parts in their slots (`treeValidation`), or names another entrant's kinds. */
+  /**
+   * The lists' faults, then each preset whose tree is not one of parts in their slots (`treeValidation`), or names another entrant's kinds.
+   */
   const faultsOf = (): readonly string[] => {
     if (faults) return faults;
-    const { presets, entrantOf } = registered(), found = [...registered().faults];
+    const { presets, entrantOf } = registered();
+    const found = [...registered().faults];
     for (const [id, preset] of Object.entries(presets)) {
       const { formed, faults: wrong } = treeValidation(parts, preset.config, "");
-      if (!formed || wrong.length > 0) { found.push(`${entrantOf[id]}'s preset ${JSON.stringify(id)}: ${wrong.join("; ")}`); continue; }
+      if (!formed || wrong.length > 0) {
+        found.push(`${entrantOf[id]}'s preset ${JSON.stringify(id)}: ${wrong.join("; ")}`);
+        continue;
+      }
       const other = scopesOf(parts, preset.config).find((scope) => scope !== entrantOf[id]);
       if (other !== undefined) found.push(`${entrantOf[id]}'s preset ${JSON.stringify(id)} names ${other}'s kinds`);
     }
@@ -356,7 +420,10 @@ export function catalogOf(lists: () => CatalogLists): Catalog {
     isKind: (kind: unknown): kind is string => typeof kind === "string" && Object.hasOwn(registered().parts, kind),
     skills: skillsOf,
     skillsFor(spec: BodySpec): readonly SkillOffer[] {
-      const holding = { ...spec, skills: skillsOf().flatMap((offer) => offer.variations.map((variation) => `${offer.skill}/${variation}`)) };
+      const holding = {
+        ...spec,
+        skills: skillsOf().flatMap((offer) => offer.variations.map((variation) => `${offer.skill}/${variation}`)),
+      };
       return skillsOf().flatMap((offer) => {
         const part = partOf(parts, { kind: offer.skill });
         const variations = offer.variations.filter((variation) => {
@@ -377,7 +444,8 @@ export function catalogOf(lists: () => CatalogLists): Catalog {
     withoutTuning: <C extends PartConfig>(config: C): C => withoutTuning(parts, config),
     kindsFor(role: Role, spec: BodySpec, tree: PartConfig | null = null): readonly Offered[] {
       const scope = tree ? scopesOf(parts, tree)[0] ?? null : null;
-      return Object.entries(registered().parts).filter(([kind, part]) => part.role === role && (scopeOf(kind) === null || scopeOf(kind) === scope))
+      return Object.entries(registered().parts)
+        .filter(([kind, part]) => part.role === role && (scopeOf(kind) === null || scopeOf(kind) === scope))
         .map(([kind, part]) => ({ kind, part, reason: fitRefusal(parts, spec, part.defaults) }));
     },
     replacedAt: <C extends PartConfig>(config: C, path: string, value: unknown): C => replacedAt(parts, config, path, value),

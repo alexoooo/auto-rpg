@@ -25,7 +25,10 @@ export interface MindPreset<C extends MindConfig = MindConfig> {
   readonly config: C;
   readonly models?: readonly BodySpec["model"][];
   readonly character?: AttributeOverrides;
-  /** False: kept off the Crypt's menu, an evaluation's default entrants, and the Lab's menu where it takes no script (`offered`), which a link, an evaluation or a test may still name. */
+  /**
+   * False: kept off the Crypt's menu, an evaluation's default entrants, and the Lab's menu where it
+   * takes no script (`offered`), which a link, an evaluation or a test may still name.
+   */
   readonly offered?: false;
 }
 
@@ -72,7 +75,7 @@ export const NO_POSTURE: Pose = Object.freeze({});
  * mind's folder writes its controller this way, and the registry passes it each config of its kind.
  */
 export function controller<C extends MindConfig>(entry: Controller<C>): Controller {
-  return entry as unknown as Controller;
+  return entry;
 }
 
 declare module "../../parts/lookup.ts" {
