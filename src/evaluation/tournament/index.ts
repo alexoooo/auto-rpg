@@ -13,7 +13,11 @@ import { type GameContext, perContext } from "../../game/context.ts";
 /** Each subject's rating over a table's bouts. */
 export function tableRatings({ subjects, cases }: Pick<Table<TournamentCondition, BoutReading>, "subjects" | "cases">) {
   const index = new Map(subjects.map((subject, k) => [subject.id, k]));
-  const games: Game[] = cases.map(({ subjects: [left, right], reading }) => ({ i: index.get(left)!, j: index.get(right)!, score: reading.score }));
+  const games: Game[] = cases.map(({ subjects: [left, right], reading }) => ({
+    i: index.get(left)!,
+    j: index.get(right)!,
+    score: reading.score,
+  }));
   return ratingTable(subjects.map((subject) => subject.id), games);
 }
 
@@ -51,9 +55,15 @@ export const createTournamentIndex = perContext((context: GameContext) => {
       const rated = tableRatings(table);
       return {
         lines: [
-          "Bradley-Terry on the Elo scale over these bouts, the mean 1500, with its 95 % interval:", "",
-          "| | Entrant | Rating | 95 % | Bouts | Won | Drawn | Lost |", "|---|---|---|---|---|---|---|---|",
-          ...rated.map((one, k) => `| ${k + 1} | ${one.id} | ${one.rating.toFixed(0)} | ${one.interval.map((x) => x.toFixed(0)).join("-")} | ${one.bouts} | ${one.wins} | ${one.draws} | ${one.losses} |`),
+          "Bradley-Terry on the Elo scale over these bouts, the mean 1500, with its 95 % interval:",
+          "",
+          "| | Entrant | Rating | 95 % | Bouts | Won | Drawn | Lost |",
+          "|---|---|---|---|---|---|---|---|",
+          ...rated.map((one, k) => {
+            const interval = one.interval.map((x) => x.toFixed(0)).join("-");
+            const record = `${one.bouts} | ${one.wins} | ${one.draws} | ${one.losses}`;
+            return `| ${k + 1} | ${one.id} | ${one.rating.toFixed(0)} | ${interval} | ${record} |`;
+          }),
         ],
         json: rated.map((one) => ({ ...one, interval: [...one.interval] })),
       };

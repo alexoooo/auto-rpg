@@ -15,7 +15,12 @@ interface NoteTree {
  * `notes` with each rating of `rated` whose id is a mind's entrant (`mind/character/left,right`,
  * the mind one of `minds`) written at its leaf, and the means above it; a note it does not rate is kept.
  */
-export function ratedNotes(notes: Readonly<Record<string, NoteTree>>, rated: readonly Rated[], date: string, minds: readonly string[]): Record<string, NoteTree> {
+export function ratedNotes(
+  notes: Readonly<Record<string, NoteTree>>,
+  rated: readonly Rated[],
+  date: string,
+  minds: readonly string[],
+): Record<string, NoteTree> {
   const text = (ratings: readonly number[]) => `${Math.round(ratings.reduce((t, x) => t + x, 0) / ratings.length)} ${date}`;
   const rows = rated.flatMap((one) => {
     const [mind, model, held] = one.id.split("/");
@@ -23,11 +28,15 @@ export function ratedNotes(notes: Readonly<Record<string, NoteTree>>, rated: rea
   });
   const out = structuredClone(notes) as Record<string, NoteTree>;
   for (const mind of [...new Set(rows.map((row) => row.mind))]) {
-    const mine = rows.filter((row) => row.mind === mind), tree = out[mind] ??= {};
+    const mine = rows.filter((row) => row.mind === mind);
+    const tree = out[mind] ??= {};
     tree.note = text(mine.map((row) => row.rating));
-    for (const held of [...new Set(mine.map((row) => row.held))]) (tree.loadouts ??= {})[held] = text(mine.filter((row) => row.held === held).map((row) => row.rating));
+    for (const held of [...new Set(mine.map((row) => row.held))]) {
+      (tree.loadouts ??= {})[held] = text(mine.filter((row) => row.held === held).map((row) => row.rating));
+    }
     for (const model of [...new Set(mine.map((row) => row.model))]) {
-      const body = (tree.bodies ??= {})[model] ??= {}, these = mine.filter((row) => row.model === model);
+      const body = (tree.bodies ??= {})[model] ??= {};
+      const these = mine.filter((row) => row.model === model);
       body.note = text(these.map((row) => row.rating));
       for (const row of these) (body.loadouts ??= {})[row.held] = text([row.rating]);
     }

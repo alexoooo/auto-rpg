@@ -19,13 +19,30 @@ import { type GameContext, mindFaultsOf, perContext } from "../../game/context.t
 
 /** One of the target's falls. */
 export type TargetCondition = {
-  readonly model: HumanoidModel; readonly loadout: Loadout; readonly seed: number; readonly start: "shoved"; readonly degrees: number;
-  readonly steadiness: number; readonly grit: number; readonly gusts: boolean; readonly target: true;
+  readonly model: HumanoidModel;
+  readonly loadout: Loadout;
+  readonly seed: number;
+  readonly start: "shoved";
+  readonly degrees: number;
+  readonly steadiness: number;
+  readonly grit: number;
+  readonly gusts: boolean;
+  readonly target: true;
 };
 
 /** The target's falls with its shoves turned by `offset` degrees. */
-const targetFalls = (offset: number): TargetCondition[] => risingJobs({ target: true, offset }).map(({ model, loadout, seed, start, degrees, steadiness, grit, gusts }): TargetCondition =>
-  ({ model: model!, loadout: loadout!, seed, start: start as "shoved", degrees: degrees!, steadiness: steadiness!, grit: grit!, gusts: gusts!, target: true }));
+const targetFalls = (offset: number): TargetCondition[] => risingJobs({ target: true, offset })
+  .map(({ model, loadout, seed, start, degrees, steadiness, grit, gusts }): TargetCondition => ({
+    model: model!,
+    loadout: loadout!,
+    seed,
+    start: start as "shoved",
+    degrees: degrees!,
+    steadiness: steadiness!,
+    grit: grit!,
+    gusts: gusts!,
+    target: true,
+  }));
 
 export const createRisingTargetCases = perContext((context: GameContext) => {
   const mindFaults = mindFaultsOf(context);
@@ -37,7 +54,9 @@ export const createRisingTargetCases = perContext((context: GameContext) => {
       faults: (value, condition, subject) => {
         const bed = inner.faults?.(value, condition, subject) ?? [];
         if (bed.length) return bed;
-        if (!presetFitsModel(subject ?? {}, condition.model)) return [`named calibration allows ${subject?.models?.join(", ") || "no bodies"}; ${condition.model} is unavailable`];
+        if (!presetFitsModel(subject ?? {}, condition.model)) {
+          return [`named calibration allows ${subject?.models?.join(", ") || "no bodies"}; ${condition.model} is unavailable`];
+        }
         return mindFaults(mindOf(value), seatBody(condition.model, condition.loadout, subject), { entry: [] });
       },
       world: (values, condition, engine, seats) => {

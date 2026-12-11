@@ -31,14 +31,19 @@ const GAPS = Object.freeze({ ...TOURNAMENT, gaps: WARRIOR_GAPS });
  * match's `warrior-drawn`): 144 gaps, 288 bouts a pair, where 48 cannot tell apart readings of a
  * rat that differ by a tenth of the score.
  */
-const GAPS_DRAWN = Object.freeze({ ...TOURNAMENT, gaps: Object.freeze([3, 4, 5, 6, 7, 8].flatMap((draw) => WARRIOR_GAPS.map((gap) => drawnGap(gap, draw)))) });
+const GAPS_DRAWN = Object.freeze({ ...TOURNAMENT, gaps: drawnGaps([3, 4, 5, 6, 7, 8]) });
 
 /**
  * The same 24 gaps on six draws no reading is played on, 9 to 14 (`measuring`): the bouts the
  * measuring command plays (`research/minds/measure.mjs`), so what is fitted to them is read on
  * other bouts.
  */
-const MEASURING = Object.freeze({ ...TOURNAMENT, gaps: Object.freeze([9, 10, 11, 12, 13, 14].flatMap((draw) => WARRIOR_GAPS.map((gap) => drawnGap(gap, draw)))) });
+const MEASURING = Object.freeze({ ...TOURNAMENT, gaps: drawnGaps([9, 10, 11, 12, 13, 14]) });
+
+/** The scorecard's 24 gaps (`WARRIOR_GAPS`) on each of `draws`, a draw shifting them 0.5 cm more. */
+function drawnGaps(draws: readonly number[]): readonly number[] {
+  return Object.freeze(draws.flatMap((draw) => WARRIOR_GAPS.map((gap) => drawnGap(gap, draw))));
+}
 
 /** An entrant as a case's subject: its mind's config, its character and what each hand holds. */
 export type Entrant = { readonly mind: Json; readonly model: BodyModel; readonly loadout: Loadout };
@@ -50,15 +55,20 @@ export type TournamentCondition = { readonly gap: number };
 function tournamentCases(protocol: typeof TOURNAMENT): Cases<TournamentCondition, BoutReading> {
   return {
     arity: 2,
-    play: protocol as unknown as Json,
+    play: protocol,
     conditions: protocol.gaps.map((gap) => ({ gap })),
     seconds: protocol.capSeconds,
     world: (values, { gap }, engine, seats) => {
-      const [left, right] = values as unknown as readonly Entrant[];
+      const [left, right] = values as readonly Entrant[];
       return { kind: "bout", engine, tape: [], recipe: {
-        level: protocol.level, left: left.model, right: right.model, gap, loadouts: { left: left.loadout, right: right.loadout },
+        level: protocol.level,
+        left: left.model,
+        right: right.model,
+        gap,
+        loadouts: { left: left.loadout, right: right.loadout },
         minds: { left: mindOf(left.mind), right: mindOf(right.mind) },
-        capSeconds: protocol.capSeconds, ...sideCharacters({ left: left.model, right: right.model }, { left: seats[0], right: seats[1] }),
+        capSeconds: protocol.capSeconds,
+        ...sideCharacters({ left: left.model, right: right.model }, { left: seats[0], right: seats[1] }),
       } };
     },
     read: readBout,
@@ -67,5 +77,8 @@ function tournamentCases(protocol: typeof TOURNAMENT): Cases<TournamentCondition
 
 /** Every protocol the tournament is played on, by name. */
 export const TOURNAMENT_CASES: Readonly<Record<string, Cases<TournamentCondition, BoutReading>>> = Object.freeze({
-  standard: tournamentCases(TOURNAMENT), gaps: tournamentCases(GAPS), "gaps-drawn": tournamentCases(GAPS_DRAWN), measuring: tournamentCases(MEASURING),
+  standard: tournamentCases(TOURNAMENT),
+  gaps: tournamentCases(GAPS),
+  "gaps-drawn": tournamentCases(GAPS_DRAWN),
+  measuring: tournamentCases(MEASURING),
 });
