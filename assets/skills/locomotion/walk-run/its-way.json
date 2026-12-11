@@ -9646,6 +9646,7 @@
           "heading": 0.15
         }
       },
+      "trim": "after-pace",
       "envelope": {
         "ways": {
           "forward": {

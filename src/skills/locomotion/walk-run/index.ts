@@ -9,7 +9,7 @@ import type { SkillRecords } from "../../framework/records.ts";
 import { soleRefusal } from "../../../control/support.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { deepFreeze } from "../../../core/state.ts";
-import { runCycleSettings, validRunCycle, type RunCycleSettings } from "./walk-run/cycle-run.ts";
+import { runCycleSettings, validRunCycle, type RunCycleSettings, type RunTrim } from "./walk-run/cycle-run.ts";
 import { WALK_RUN, WALK_RUN_CYCLE, validWalkRun, walkRun, type WalkRunSettings } from "./walk-run/walk-run.ts";
 import { learnedRun, learnedRunFaults, type LearnedRunSettings } from "./walk-run/learned-run.ts";
 import { validStanceEnvelope, type StanceEnvelope } from "../../../control/stance/stance-envelope.ts";
@@ -25,6 +25,10 @@ export interface WalkRunRecord {
   readonly stride?: GaitTuning;
   /** The learned corrections around this record's physical gait settings. */
   readonly learned?: LearnedRunSettings;
+  /** How its run takes over from its walk with no learned actor to set it (`walkRun`'s `entry`); none, as a step lands. */
+  readonly entry?: "landing" | "first-lift";
+  /** When its run's speed-error trim integrates with no learned actor to set it (`runCycle`'s `trim`); none, continuously. */
+  readonly trim?: RunTrim;
   /** The limits it holds; none, the run's measured envelope (`walkRunEnvelope`). */
   readonly envelope?: StanceEnvelope;
 }
@@ -60,7 +64,7 @@ const tunedOver = (base: WalkRunRecord, config: WalkRunConfig): WalkRunRecord & 
   const envelope = config.tuning?.envelope ?? base.envelope;
   return { walk: { ...base.walk, ...config.tuning?.walk }, run,
     braking: runCycleSettings(config.tuning?.braking, base.braking ?? run), ...(stride ? { stride } : {}),
-    ...(learned ? { learned } : {}), ...(envelope ? { envelope } : {}), steered: config.tuning?.steered === true, alone: config.tuning?.alone === true };
+    ...(learned ? { learned } : {}), ...(envelope ? { envelope } : {}), ...(base.entry ? { entry: base.entry } : {}), ...(base.trim ? { trim: base.trim } : {}), steered: config.tuning?.steered === true, alone: config.tuning?.alone === true };
 };
 
 /** The defaults every body takes scaled to its leg (`scaledGait`) where it has no record of its own. */
@@ -94,10 +98,10 @@ const RECORDS = { "walk-run": ["walk-run"], "quick-start": ["walk-run"], authore
  */
 function made(body: Body, config: WalkRunConfig, variation: keyof typeof RECORDS, steps: Partial<GaitTuning>, { onItsWay = false, stopping = variation }: { readonly onItsWay?: boolean; readonly stopping?: string } = {}) {
   const recorded = RECORDS[variation].map((record) => dataOf(record)[body.built.spec.model]?.settings).find((settings) => settings !== undefined);
-  const { walk, run, braking, stride, learned, envelope, steered, alone } = tunedOver(recorded ?? DEFAULTS, config);
-  // Alone, none of the learned settings: the entry and trim set with the actor are its, the authored run's its own.
+  const { walk, run, braking, stride, learned, envelope, steered, alone, entry, trim } = tunedOver(recorded ?? DEFAULTS, config);
+  // Alone, none of the learned settings: the entry and trim set with the actor are its, the authored run's its own (its record's `entry`).
   const actor = alone ? undefined : learned;
-  const motion = walkRun(body, walk, run, { braking, stride, steps, envelope, entry: actor?.entry, trim: actor?.trim, onItsWay,
+  const motion = walkRun(body, walk, run, { braking, stride, steps, envelope, entry: actor?.entry ?? entry, trim: actor?.trim ?? trim, onItsWay,
     stops: measuredStops(body.built.spec, `walk-run/${stopping}`) });
   // Steered with no learned corrections, or alone, there is no actor: the gait runs as it is, and a trainer finds no learner in it.
   return actor ? learnedRun(body, motion, actor, run.settle, { steered }) : motion;

@@ -286,6 +286,18 @@ steps and walks to about 1.7 m/s straight (`af46f126`, `62c7a814`).
   way asked from 1.1 s, and its `first-lift` entry (the first swing clear of the ground once faced
   0.6 s) never fires in its two swings from 1.54 and 1.88 s; the landing entry takes it at 0.9
   m/s. *Shown.*
+- **A run looked at alone loses what its learned settings chose for it**: a look runs a skill
+  with a learned actor without it (`research/look.mjs`, unless `--actor`), and alone the walk and
+  run drop their learned settings, its-way's `entry` (`first-lift`) and `trim` (`after-pace`)
+  with them, so its cell has run on the defaults, a landing entry and a continuous trim. Its
+  record's own `trim`, `after-pace`, took it to 6 of 32 with none down, value 6.462, against 6,
+  2 down and 6.9 (`891e59869d13`), and is how its-way runs. Its record's own `first-lift` entry
+  hands over at 1.6 s at 0.1 to 0.2 m/s, and the authored run falls from there by 3.4 s (6 of
+  32, 9 down, `968fdd2b4448`): its learned actor carried that start. The stance's start that
+  falls to its first step (`fallsToStart` in its-way's own `stride`) has its walk at 0.47 m/s by
+  2.0 s against 0.15 and its run from 2.3 s, and passed 8 of 32 with 4 down (`121cb66d02f2`); with
+  `rampLean` as well, 8 with 6 down (`56f216c3e67b`). Its run then gains 0.8 m/s² and is at 2.55
+  to 2.68 m/s at 5.0 s. *Shown.*
 
 ## Standing up
 
