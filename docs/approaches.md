@@ -344,6 +344,19 @@ steps and walks to about 1.7 m/s straight (`af46f126`, `62c7a814`).
   braking stance still takes 1 m/s off over a stance knee straightening to 6 to 15°, the hip
   rising to 1.04 m and the trunk pitching 10 → 25°, and the next sole lands behind. `braking`
   taking the run's `pitchLean` as well, 9 down (`05e2bce1db19`). *Shown.*
+- **The man's walk in bouts trips over itself, mostly by a dragged swing foot**: read on the game
+  at `db4dc7ce8`, the Arena's Warrior against itself in 22 bouts (`POST /lapses`, the lapses fact
+  of `cb3f6aa26`), each a bout's mean: 0.14 ± 0.08 falls with nothing touching, 0.82 ± 0.18 stubs,
+  2.30 ± 0.26 s walked backwards; against the Skeleton 0.32 ± 0.17, 1.32 ± 0.30 and 1.09 ± 0.20.
+  Every fall with nothing touching in the mirror came on a walk to a kick's window. A stub is a
+  foot that slides along the ground once on it, past 0.25 m (`hub/lapses.mjs`, `2850ca034`,
+  `b447244c0`), set by three fresh lookers on thirty touches drawn close: every touch that slid
+  0.3 m or more was a swing foot dragged flat or heel first, lifted under 1 to 2 cm; every one
+  under 0.1 m a step that held its place; a foot meeting the ground fast, or far from its aim,
+  told none apart. A fresh looker on the walk and a turn said no to both, the faults largest
+  first: a crouch with the trunk back, a shuffle with the feet together, feet set on end, a
+  straddle on straight legs turning, the back step folding, an irregular rhythm and a pick
+  flipping every panel or two. *Shown.*
 
 ## Standing up
 

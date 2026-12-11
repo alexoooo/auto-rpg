@@ -351,8 +351,8 @@ This machine's hub runs main (2026-12-07); main is pushed as far as `57d77ac19`.
   strips the verdict held; what a look is unsteady in is which trials its strips show.
 - [ ] **A bar read from it**: whether a skill can reach its bar, read from this level before its
   fights are.
-- [ ] **Moments keyed on an event**, for [footwork and the low
-  attack](2026-12-07-footwork-and-the-low-attack.md), whose changes are to how a body walks and
+- [ ] **Moments keyed on an event**, for footwork and the low
+  attack (its text in Git at `142698c5b`), whose changes are to how a body walks and
   what a strike is priced at, not to one strike. The level plays the moments a strike first ran;
   the same machinery keyed on an event (a walk begun whose way turns past a right angle, a foe
   going down, a limb coming into reach) plays the moments each line of that plan's ledger is made
