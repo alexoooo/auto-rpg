@@ -16,7 +16,7 @@ const DIMENSION: { readonly [K in keyof WalkRunSettings | keyof RunCycleSettings
   width: "length", leg: "length", run: "speed", gainsFrom: "speed", ahead: "speed", paceGain: "per-length", swingGain: "per-speed", cadenceGain: "per-speed",
   turn: "rate", turnRate: "rate-change", cd: "per-length", cdSide: "per-length", arms: "per-length", cv: "per-speed", cvAnkleSide: "per-speed", leanGain: "per-speed",
   lean: "same", stance: "same", swing: "same", ankle: "same", hold: "same", elbow: "same", swerve: "same", hasted: "same", blend: "same", short: "same", leanMost: "same",
-  bank: "same", period: "same", place: "same", placeAhead: "time", pitchPlace: "length", pitchLead: "time", pitchLean: "same", travels: "same", placeGain: "time", stepBrake: "speed", flies: "same", armPaths: "time", elbowSwing: "same", ankleBear: "same", armBack: "same", accel: "same", brake: "same", late: "same", paceMost: "same", kneeAdd: "same", ankleAdd: "same", hipAdd: "same", early: "same",
+  bank: "same", period: "same", place: "same", placeAhead: "time", pitchPlace: "length", pitchLead: "time", pitchLean: "same", travels: "same", placeGain: "time", stepBrake: "speed", flies: "same", armPaths: "time", elbowSwing: "same", ankleBear: "same", strideSpeed: "same", armBack: "same", accel: "same", brake: "same", late: "same", paceMost: "same", kneeAdd: "same", ankleAdd: "same", hipAdd: "same", early: "same",
 });
 
 /**
