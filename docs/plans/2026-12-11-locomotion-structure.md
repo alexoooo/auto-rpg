@@ -11,10 +11,11 @@ position to iterate on a clean state"; a fix to balance is developed "beside the
 ... to be able to test old vs new"; "i don't want to have a giant god object that does everything";
 "yes i want to fix the balance mess, i want simple and general code".
 
-This plan untangles the code and runs the hub zero times. It changes how a fighter moves in one
-place, named in step 3; everywhere else the fingerprint shows nothing moved. Making locomotion work
-better is skill development, each piece its own hub task after it
-([the locomotion skills](2026-12-11-locomotion-skills.md)). Every step below was read against the
+This plan is a code cleanup and runs the hub zero times. It changes how a fighter moves only where
+a step deletes or merges what the owner chose to (step 3's lean, step 4's back step, step 5's low
+fold), each named by the fingerprint; everywhere else the fingerprint shows nothing moved. Making
+locomotion work better is hub work after it: first [the push-off](2026-12-11-push-off.md), then
+[the locomotion skills](2026-12-11-locomotion-skills.md). Every step below was read against the
 code on 2026-12-11.
 
 ## Where it stands
@@ -199,7 +200,7 @@ run's quick-start and `authored` had none. This plan runs no hub.
     `BodyView.stance`, about 115 reads in 35 files), the paw motor keeping the phase it makes up so
     the quadrupeds do not move. Then the `--full` fingerprint.
 
-Done when balance in four pieces, Walk's two records, the run, Move as the one picker (for people and quadrupeds) and the back step as a skill
-stand; the vocabulary holds (no `stance` outside a step's phase, no `gait` outside what Move
+Done when balance in four pieces, Walk's two records, the run, Move as the one picker (for people
+and quadrupeds) and the back step as a skill stand; the vocabulary holds (no `stance` outside a step's phase, no `gait` outside what Move
 switches to); step 0's rule run again finds nothing; the `--full` fingerprint shows nothing moved
 but step 3's lean and what steps 4 and 5 name; and the hub was not run.
