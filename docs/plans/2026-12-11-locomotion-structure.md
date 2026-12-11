@@ -58,13 +58,28 @@ bout with nothing touching, 0.82 stubs a bout, 2.3 s a bout walked backwards.
 
 ## The baseline, when it stands
 
-Proposed, the owner's to set:
+Each bar is what a person does, not a number chosen: a person walking, turning, running or
+stopping with nothing touching them does not fall, does not drag or stub a foot, does not walk
+backwards when going forwards, and does not twist off their facing when they stop. The bars before
+this plan were thresholds far from the work and tangled into one count (the Skeleton knocked out
+within 60 s in 75% of bouts; one run trial that enters, holds, stops, settles and faces), so no
+change could be seen to move them.
 
-- **Each piece's drill** (step 4) passes at least 30 of its 32 trials, on the man, the woman and
-  the Skeleton.
-- **In bouts**, the man against himself: falls with nothing touching and stubs each at half the
-  2026-12-08 baseline or less.
-- **A fresh look** on strips of a walk, a turn, a run and a stop says each looks like a person's.
+1. **The framework exists**: one balance, one walk of settings records, one run, one handover, no
+   second walk, and the old cleared as the owner named.
+2. **In the drills, nothing a person never does**: no fall, no stub, no walking backwards and no
+   slip off the facing, standing, walking, turning, changing to the run and back, and stopping, on
+   the man, the woman and the Skeleton. A drill has nothing else going on, so none is the bar.
+3. **In bouts, a ratchet**: the same events counted in the man's bouts against himself
+   (2026-12-08: 0.14 falls a bout with nothing touching, 0.82 stubs, 2.3 s backwards), and no
+   change may raise one. A bout has blows in it, so it has no bar.
+4. **A fresh look** on strips of a walk, a turn, a run and a stop says each moves like a person.
+
+Numbers the framework needs are taken from people: the pace at which a walk changes to a run (near
+2 m/s), and a walk stopped in a step or two.
+
+Each change is judged by one question: did it remove an event a person never has, without adding
+one anywhere else?
 
 ## The changes, in order
 
@@ -99,7 +114,6 @@ fingerprint.
 
 ## The owner's to decide
 
-- The baseline's bars (above).
 - What goes from step 2's list.
 - The run's top-speed bar (step 9).
 - The names, once the framework stands: balance, walk, run, and each walk record's.
