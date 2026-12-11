@@ -35,9 +35,6 @@ export interface ActionConfig {
 /** **A registered guard's config**, by registered kind. */
 export interface GuardConfigs {}
 
-/** **A registered low support's config**, by registered kind. */
-export interface SupportConfigs {}
-
 declare module "../parts/lookup.ts" {
   interface RoleConfigs {
     readonly locomotion: LocomotionConfigs;
@@ -45,13 +42,12 @@ declare module "../parts/lookup.ts" {
     readonly executor: ExecutorConfigs;
     readonly aim: AimConfigs;
     readonly guard: GuardConfigs;
-    readonly support: SupportConfigs;
   }
 }
 
 /**
  * **What a body's skills are made from** (`makeSkills`): its legs, its navigation, its guard, its
- * executors and the actions they carry out, and its low support, each any part of its role.
+ * executors and the actions they carry out, each any part of its role.
  */
 export interface SkillParts {
   readonly legs: ConfigFor<"locomotion">;
@@ -59,6 +55,4 @@ export interface SkillParts {
   readonly guards: readonly ConfigFor<"guard">[];
   readonly executors: readonly ExecutorEntry[];
   readonly actions: readonly ActionConfig[];
-  /** Every enabled low support (`LowSupportPart`). */
-  readonly supports: readonly ConfigFor<"support">[];
 }

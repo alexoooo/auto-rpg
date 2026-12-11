@@ -1,7 +1,6 @@
 import type { StanceGoal, SwingGoal } from "../../control/stance/goal.ts";
 import type { BodyView } from "../../control/body.ts";
 import type { BearingEnd } from "../../core/bodies/spec/body.ts";
-import type { LowSupportReport } from "./low-support.ts";
 
 /**
  * **What every skill answers to**: the body was another mind's, and is back as `view` shows it.
@@ -109,8 +108,6 @@ export interface Around {
   /** The heading the legs face, rad, and whether they have set the feet at the footing last asked. */
   readonly heading: number;
   readonly placed: boolean;
-  /** How the support skill is going, or null with none. */
-  readonly support: LowSupportReport | null;
 }
 
 /** A gait's name (`Gait.name`). */

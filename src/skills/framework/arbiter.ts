@@ -15,7 +15,6 @@ import { actionResources } from "./action-resources.ts";
 import type { GuardSkill } from "./guard.ts";
 import type { Running } from "./skills.ts";
 import type { VariedConfig } from "./variations.ts";
-import type { LowSupportSkill } from "./low-support.ts";
 import type { NavigationSight, Navigator } from "./navigation.ts";
 import { ALL_MET, type LegsAsked, type LegsGoal, type GaitName } from "./skill.ts";
 import type { StanceEnvelope } from "../../control/stance/stance-envelope.ts";
@@ -30,7 +29,7 @@ const NO_STOPS: readonly GaitStop[] = Object.freeze([]);
 
 /**
  * What a skill set is made of, each made for its body: the executors and their actions, and the
- * services that run all the time around them (the legs, the guard, the navigation, the support).
+ * services that run all the time around them (the legs, the guard, the navigation).
  */
 interface MadeSkills {
   /** The body's aims (`configuredAims`): what they hold is the skills' state, and the menu asks them keeping nothing. */
@@ -54,7 +53,6 @@ interface MadeSkills {
   readonly clearance: Clearance;
   /** Where the body stands to act on a window, for the menu's spots. */
   readonly spot: SpotFinder;
-  readonly support?: LowSupportSkill | null;
 }
 
 /**
@@ -84,14 +82,13 @@ export type Holders = Record<string, number | "default">;
 
 /** Continuous command services attributed by the runtime that composes their writes. */
 export type DefaultOwners = Record<string, DefaultOwner>;
-type DefaultOwner = "motor" | "guard" | "locomotion" | "support";
+type DefaultOwner = "motor" | "guard" | "locomotion";
 
 /** A slot's default owner as its state holds it: its place here, 0 for none. */
-const DEFAULTS: readonly (DefaultOwner | null)[] = Object.freeze([null, "motor", "guard", "locomotion", "support"]);
+const DEFAULTS: readonly (DefaultOwner | null)[] = Object.freeze([null, "motor", "guard", "locomotion"]);
 const MOTOR = 1;
 const GUARD = 2;
 const LOCOMOTION = 3;
-const SUPPORT = 4;
 /** A slot's holder as its state holds it where no action does: none yet, or the defaults. */
 const UNHELD = -1;
 const DEFAULT = -2;
@@ -100,13 +97,11 @@ const DEFAULT = -2;
 export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelope" | "afterPhysics">, services: MadeSkills) {
   const { executors, actions } = services;
   const { legs, guard } = services;
-  const support = services.support ?? null;
   const navigation = services.navigation;
   /** Each service by its name (`Service`), what a mind's chosen skill is selected in. */
   const chosen: Readonly<Record<Service, { select?(name: string | undefined, view: BodyView): void } | null>> = {
     guard,
     navigation,
-    support,
   };
   const models = bodyEffectors(body.built).map(e => e.model);
   const feet = legs.supports.map(name => {
@@ -151,7 +146,6 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
     legs: legs.state,
     navigation: navigation?.state ?? null,
     guard: guard.state ?? null,
-    support: support?.state ?? null,
     command: { posture: guarding, pushes: [], stance: null } as BodyCommand,
     /** Each slot's holder: an action's id, the defaults (`DEFAULT`) or none yet (`UNHELD`). */
     owners: new Float64Array(count).fill(UNHELD),
@@ -170,7 +164,7 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
   const open = new Uint8Array(count);
   const contacts: ActionContact[] = [];
   const around: ActionAround = { get heading() { return legs.heading; }, get placed() { return legs.placed ?? false; },
-    get support() { return support?.report ?? null; }, walk: null, get lower() { return legs.lower; } };
+    walk: null, get lower() { return legs.lower; } };
   const context = (intent: Intent): ActionAround => ({ ...around, walk: intent.move, lower: intent.lower ?? legs.lower });
   /** Whether the defaults write `slot` this step (`open`); a slot the body has not (-1) no action holds. */
   const available = (slot: number): boolean => slot < 0 || open[slot] === 1;
@@ -256,11 +250,10 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
       return by;
     },
   };
-  /** The legs, the guard, the support and the navigation begin again from `view`, in that order. */
+  /** The legs, the guard and the navigation begin again from `view`, in that order. */
   const resumeServices = (view: BodyView): void => {
     legs.resume(view);
     guard.resume(view);
-    support?.resume(view);
     navigation?.resume();
   };
   const resume = (view: BodyView): void => {
@@ -302,13 +295,11 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
   };
   /**
    * The navigation's stage: `requested` with its movement made a walk (`navigated`). The legs
-   * may walk where the last step's owner of the stance let a walk through and the support lets
-   * them walk.
+   * may walk where the last step's owner of the stance let a walk through.
    */
   const routed = (view: BodyView, requested: Intent, dt: number): Intent => {
     if (!navigation && requested.movement) throw new Error("a movement request to a skill set with no navigation");
-    const available = state.walkable && (!support || support.walks());
-    return navigated(navigation, { sight: { view, report }, legs, envelope: body.envelope, requested, dt, available });
+    return navigated(navigation, { sight: { view, report }, legs, envelope: body.envelope, requested, dt, available: state.walkable });
   };
   /**
    * The actions' stage. The actions the mind interrupts stop, the rest step, and each live one's
@@ -392,8 +383,7 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
   /**
    * The legs' layer. The legs are asked the goal of the action that holds the stance; an empty
    * goal where no action writes the stance; and nothing where an action holds the legs with no
-   * stance. The intent completes the goal (`legsGoal`), the support carries it where it does
-   * (`LowSupportSkill.carry`), and the legs answer with a stance, a support or a drive of their
+   * stance. The intent completes the goal (`legsGoal`), and the legs answer with a stance, a support or a drive of their
    * own (`layOwnDrive`). On the step an action lets go of legs it held with no stance, the
    * services begin again first.
    */
@@ -404,9 +394,7 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
     if (state.unstanced && !unstanced) resumeServices(view);
     state.unstanced = unstanced;
     if (!asked) return;
-    // A fold under way holds the legs where they stand: a walk asked waits for it to rise.
-    const goal = legsGoal(asked, intent, view, legs.heading, { waiting: !!support && !support.walks() });
-    const drive = legs.goal(view, support ? support.carry(view, goal, dt) : goal, dt);
+    const drive = legs.goal(view, legsGoal(asked, intent, view, legs.heading), dt);
     if (drive.kind !== "drive" && drive.goal) {
       for (let i = 0; i < legsSlots.length; i++) if (available(legsSlots[i]!)) owned(legsSlots[i]!, LOCOMOTION);
     }
@@ -462,18 +450,6 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
       }
     }
     draft.held = drive.held;
-  };
-  /** The support's layer: the fold's trunk, on each channel no action writes. */
-  const laySupport = (draft: CommandDraft): void => {
-    if (!support) return;
-    const folded = support.report.posture;
-    for (const channel in folded) {
-      const slot = resources.channel.get(channel) ?? -1;
-      if (available(slot)) {
-        draft.posture[channel] = folded[channel]!;
-        owned(slot, SUPPORT);
-      }
-    }
   };
   /** The actions' claims, each laid over the defaults in the order the actions are live. */
   const layClaims = (draft: CommandDraft): void => {
@@ -552,7 +528,6 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
       state.defaultOwners.fill(MOTOR);
       layGuard(view, intent, dt, draft);
       layLegs(view, intent, dt, draft);
-      laySupport(draft);
       layClaims(draft);
       const command = checkedCommand(draft);
       settleOwners();
@@ -634,8 +609,7 @@ function writerOf(
 /**
  * **The legs goal the legs are given** (`LegsAsked`): `asked`, its walk, facing and gait the
  * intent's where it leaves them out, and its height the intent's lowering under standing where it sets
- * none. A footing asked stands, facing the legs' `heading`. While a support fold is under way
- * (`waiting`) a walk waits for it to rise. Standing where a walk arrived (`Intent.rest`), on both
+ * none. A footing asked stands, facing the legs' `heading`. Standing where a walk arrived (`Intent.rest`), on both
  * feet with no centre, pose or swing asked, the centre of mass is held over the place it arrived at.
  */
 function legsGoal(
@@ -643,13 +617,12 @@ function legsGoal(
   intent: Pick<Intent, "move" | "face" | "facing" | "lower" | "destination" | "gait" | "rest">,
   view: Pick<BodyView, "standing">,
   heading: number,
-  fold: { readonly waiting: boolean },
 ): LegsAsked {
   const height = asked.height ?? (intent.lower === undefined || view.standing === null ? undefined : view.standing - intent.lower);
   const gait = asked.gait ?? intent.gait;
   const named = gait === undefined ? {} : { gait };
   if (asked.footing) return { ...asked, walk: null, face: heading, height, ...named };
-  const walk = fold.waiting ? null : asked.walk !== undefined ? asked.walk : intent.move;
+  const walk = asked.walk !== undefined ? asked.walk : intent.move;
   const rests = walk === null && intent.rest !== undefined
     && asked.centre === undefined && asked.feet === undefined && asked.pose === undefined && asked.swing === undefined;
   const facing = asked.facing ?? intent.facing;

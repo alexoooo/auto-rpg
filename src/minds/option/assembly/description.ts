@@ -70,7 +70,6 @@ export function describeOptionMind(spec: BodySpec, config: OptionMindConfig, res
       config.tuning?.parts?.[place] ? ["tuning", "parts", place] : null);
   }
   for (const navigation of named.navigations) component(skillName(navigation), "navigation", navigation);
-  for (const support of named.supports) component(skillName(support), "support", support);
 
   const waysUp = waysUpIn(parts, spec, resolved.options);
   const recovery = {

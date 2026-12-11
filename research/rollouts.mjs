@@ -160,7 +160,7 @@ const termsOf = (terms) => terms && {
  * each of `begun`, in its order): a blow says where a limb struck, and a run that struck nothing
  * leaves none, so nothing says whether it fell short or went wide. The limb is the segment of the
  * side's body the first word of the choice's name to name one names ("straight-punch/head
- * hand.right (support-fold/support-fold)": `hand.right`; null for a choice whose name holds
+ * hand.right": `hand.right`; null for a choice whose name holds
  * none, a guard's, or a walk's to "hand.right's window"); its place is that segment's centre and
  * the head's the centre of the foe's `head` segment, each as its body has it. Over the span
  * (`SPAN`) from the step the choice was begun at, or to the fork's end, the instant the two were

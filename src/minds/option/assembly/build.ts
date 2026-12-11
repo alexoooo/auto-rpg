@@ -35,7 +35,7 @@ export function buildOptionMind(host: BodyHost, plan: OptionMindPlan): MindSurfa
 
   // What its skills are made from: the parts under them, and what its Options name of the body's skills.
   const skillParts: SkillParts = {
-    legs, guards, navigations: named.navigations, executors: named.executors, actions: named.actions, supports: named.supports,
+    legs, guards, navigations: named.navigations, executors: named.executors, actions: named.actions,
   };
 
   const layerOptions = { ...motorLayerOptions(motor, parts), ...host.experiment };

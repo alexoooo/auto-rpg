@@ -13,12 +13,11 @@ import type { NavigationReport } from "./navigation.ts";
 /**
  * **A body's skills, as one object** (`skillSet`). Each control step it turns what the mind asks
  * (`Intent`) into the body's command (`command`). It is made of the skills that are always on
- * (the legs, the guard, the navigation, and low support where the body has it) and the actions,
+ * (the legs, the guard and the navigation) and the actions,
  * which run when asked and hold the parts of the body they need.
  *
  * What a mind reads and asks of one of them is under its name here (`legs`, `navigation`,
- * `actions`); how each is going is under the same name in `report`. How low support is going an
- * action reads beside it (`ActionAround.support`).
+ * `actions`); how each is going is under the same name in `report`.
  */
 export interface Skills extends Skill {
   /** The body's command this control step, carrying out `intent`. */

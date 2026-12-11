@@ -7,13 +7,12 @@ import { selectsVariation, skillName, type Varied } from "../../../skills/framew
 
 /**
  * **The skills a body builds of its Options** (`skillsOf`): its executors and their actions, its
- * ground techniques, its low support and its navigation, each once.
+ * ground techniques and its navigation, each once.
  */
 export interface OptionSkills {
   readonly executors: readonly ExecutorEntry[];
   readonly actions: readonly ActionConfig[];
   readonly techniques: readonly ConfigFor<"technique">[];
-  readonly supports: readonly ConfigFor<"support">[];
   readonly navigations: readonly ConfigFor<"navigation">[];
   readonly faults: readonly string[];
 }
@@ -21,7 +20,7 @@ export interface OptionSkills {
 /**
  * **The skills a body of `spec` builds of `options`**: what each names of them on that body
  * (`OptionPart.skills`), each executor, action and technique once by its name or kind, in the
- * Options' order, and every enabled low support and navigation. Explicit settings configure the
+ * Options' order, and every enabled navigation. Explicit settings configure the
  * matching selected variation; conflicting settings are faults. An Option whose skills the body
  * does not fit names none.
  */
@@ -29,7 +28,6 @@ export function skillsOf(parts: PartLookup, spec: BodySpec, options: readonly Pa
   const executors: ExecutorEntry[] = [];
   const actions: ActionConfig[] = [];
   const techniques: ConfigFor<"technique">[] = [];
-  const supports = [...parts.selected("support", spec)];
   const navigations = [...parts.selected("navigation", spec)];
   const overridden = new Map<string, string>();
   const faults: string[] = [];
@@ -57,8 +55,7 @@ export function skillsOf(parts: PartLookup, spec: BodySpec, options: readonly Pa
     for (const executor of named.executors ?? []) add(executors, executor, executor.name, "executor");
     for (const action of named.actions ?? []) add(actions, action, action.name, "action");
     if (named.technique) add(techniques, named.technique, named.technique.kind, "technique");
-    if (named.support) configure(supports, named.support);
     if (named.navigation) configure(navigations, named.navigation);
   }
-  return { executors, actions, techniques, supports, navigations, faults };
+  return { executors, actions, techniques, navigations, faults };
 }

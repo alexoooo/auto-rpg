@@ -154,7 +154,7 @@ driven points, a stance goal) into muscle commands.
 ## Skills
 
 A skill set (`skillSet`, `src/skills/framework/arbiter.ts`) turns an `Intent`
-(`src/skills/framework/intent.ts`) into a `BodyCommand` each step: locomotion, guard and low support
+(`src/skills/framework/intent.ts`) into a `BodyCommand` each step: locomotion and guard
 beneath, executors running discrete actions over them. What a mind holds is one object (`Skills`,
 `skills.ts`): `command` and `release`, its `state`, and what the mind reads and asks of each skill.
 

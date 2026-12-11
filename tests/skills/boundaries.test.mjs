@@ -381,7 +381,7 @@ test("Option skills assemble with physical feet alone and an effector named assi
     let skills;
     try {
       skills = makeSkills(actor.commanded, stand.world.clock, partLookup, { legs: partLookup.fitting("locomotion", spec), guards: partLookup.selected("guard", spec), navigations: [partLookup.candidates("navigation")[0]],
-        actions: [], executors: [], supports: [] });
+        actions: [], executors: [] });
       actor.mind.drive((view, dt) => skills.command(view, standIntent(0), dt));
       stand.step(120);
       assert.equal(actor.commanded.view.down, false, "the assembled services hold the altered body standing");
@@ -438,7 +438,7 @@ test("default skill assembly roots the one configured memoryful aim", async () =
   let skills;
   try {
     skills = makeSkills(body.commanded, stand.world.clock, custom, { legs: partLookup.fitting("locomotion", stock), guards: partLookup.selected("guard", stock), navigations: [navigation],
-      supports: [], executors: [{ kind: "read-aim", name: "reader" }], actions: [{ name: "remember", executor: "reader", effectors: [], aim: { kind: "remember-aim" } }] });
+      executors: [{ kind: "read-aim", name: "reader" }], actions: [{ name: "remember", executor: "reader", effectors: [], aim: { kind: "remember-aim" } }] });
     assert.equal(made, 1);
     const target = { kind: "point", at: [0, 0, 0] };
     aim(body.commanded.view, target, "remember", "hand.left");

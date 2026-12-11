@@ -173,7 +173,7 @@ export function servoSolve(
  * in rate, so it follows a path rather than lagging it by a time constant.
  */
 interface ServoFeed {
-  /** Optional channel response time, s, for a slow support transition with a faster hand path. */
+  /** Optional channel response time, s, for a channel followed at its own (a path's, a support's). */
   seconds?(channel: number): number;
   rate(channel: number): number;
   acceleration(channel: number): number;

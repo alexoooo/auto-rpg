@@ -10,9 +10,8 @@ import { deepFreeze } from "../../../core/state.ts";
 import { recordingKey } from "../../../core/world/recording.ts";
 import { LIMB_ROLES, limbsOf, type LimbRole } from "./limbs.ts";
 import type { Option } from "../contract/option.ts";
-import { chosenVariation, type Varied } from "../../../skills/framework/variations.ts";
+import type { Varied } from "../../../skills/framework/variations.ts";
 import { strike, strikeMeasure, type FoePosture } from "./strike.ts";
-import { choosingSkill } from "./selection.ts";
 import { handSet } from "../../../core/hand-set.ts";
 
 /**
@@ -23,8 +22,7 @@ type StrikeName = { [kind in keyof OptionConfigs]: kind extends `strike-${infer 
 /**
  * **A strike's config**: the executor it strikes by (`skill`, of its kind's skill), the limbs it
  * strikes with by role (`LimbRole`), where its executor aims the regions it strikes, in order, and
- * its aim (`AimPart`), the low support it strikes from where it names one (`LowSupportPart`), and
- * the one posture of the foe it is withheld to where it names one (`foe`, `FoePosture`).
+ * its aim (`AimPart`), and the one posture of the foe it is withheld to where it names one (`foe`, `FoePosture`).
  */
 export interface StrikeConfig<K extends string = StrikeName> {
   readonly kind: `strike-${K}`;
@@ -32,7 +30,6 @@ export interface StrikeConfig<K extends string = StrikeName> {
   readonly limbs: LimbRole;
   readonly regions?: readonly Region[];
   readonly aim?: ConfigFor<"aim">;
-  readonly support?: ConfigFor<"support"> | null;
   readonly foe?: FoePosture;
 }
 
@@ -272,7 +269,7 @@ function strikeKind<K extends keyof ExecutorConfigs, N extends string = K>(
       const blows = given.parts.of("executor", executor).blows?.(executor) ?? 1;
       return action.effectors.map((limb) => {
         const one = limbAction(action, limb);
-        const option = strike({
+        return strike({
           action: one,
           walk: given.walk,
           throws: blows,
@@ -281,11 +278,6 @@ function strikeKind<K extends keyof ExecutorConfigs, N extends string = K>(
           name: `${action.name} ${limb}`,
           foe: config.foe ?? null,
         });
-        const support = config.support && given.parts.of("support", config.support).fits(given.spec, config.support, given.parts) === null
-          ? config.support
-          : null;
-        if (!support) return option;
-        return choosingSkill(option, { ...support, variation: chosenVariation(given.spec, support.kind, support) }, "support");
       });
     });
   return deepFreeze<StrikeKindPart<N, K>>({
@@ -297,7 +289,6 @@ function strikeKind<K extends keyof ExecutorConfigs, N extends string = K>(
     ],
     slots: [
       slotSkill("skill", "Skill", "executor"),
-      { ...slotSkill("support", "Low support", "support"), optional: true },
       slotOne("aim", "Aim", "aim", true),
     ],
     defaults: {
@@ -305,7 +296,7 @@ function strikeKind<K extends keyof ExecutorConfigs, N extends string = K>(
       skill: { kind: skill, ...variation === undefined ? {} : { variation } },
       ...settings,
     } as StrikeConfig<N>,
-    keys: { kind: true, skill: true, limbs: true, regions: true, aim: true, support: true, foe: true } as KeysOf<StrikeConfig<N>>,
+    keys: { kind: true, skill: true, limbs: true, regions: true, aim: true, foe: true } as KeysOf<StrikeConfig<N>>,
     fits: anyBody,
     faults: (config: StrikeConfig<N>, parts: PartLookup) => {
       return config.skill.kind !== skill ? [`skill: a ${skill}`] : aimingFaults(config, parts);
@@ -313,11 +304,8 @@ function strikeKind<K extends keyof ExecutorConfigs, N extends string = K>(
     strikes: (spec: BodySpec, config: StrikeConfig<N>, parts: PartLookup) => strikeLimbs(parts, spec, config),
     skills(config: StrikeConfig<N>, spec: BodySpec, parts: PartLookup, options: readonly PartConfig[]): NamedSkills | null {
       const made = strikeSkills(parts, spec, config, options);
-      const support = config.support && parts.of("support", config.support).fits(spec, config.support, parts) === null
-        ? config.support
-        : null;
       if (!made.length) return null;
-      return { executors: made.map((one) => one.executor), actions: made.map((one) => one.action), ...support ? { support } : {} };
+      return { executors: made.map((one) => one.executor), actions: made.map((one) => one.action) };
     },
     make: of,
   });
@@ -349,26 +337,22 @@ const TRUNK_OPENING = handSet<ConfigFor<"aim">>({
   value: { kind: "surface", tuning: { upperTrunk: 1, middleTrunk: -1, square: 4 } },
 });
 
-/** Its low support, under a blow of the hands: the support fold. */
-const SUPPORT_FOLD: ConfigFor<"support"> = deepFreeze({ kind: "support-fold" });
-
 /**
  * **The straight punch** (`straight-punch`, `assets/skills/strikes/straight-punch/moving.json`, the
- * Warrior's trained): with either hand at the trunk's opening, aimed as the learned puncher aims,
- * from its low support.
+ * Warrior's trained): with either hand at the trunk's opening, aimed as the learned puncher aims.
  */
 export const STRAIGHT_PUNCH_OPTION = strikeKind("straight-punch", "Straight punch", {
-  limbs: "either-hand", regions: MIDDLE, aim: TRUNK_OPENING, support: SUPPORT_FOLD,
+  limbs: "either-hand", regions: MIDDLE, aim: TRUNK_OPENING,
 });
 
 /**
  * **The head punch** (`strike-head-punch`, `straight-punch/head`, `assets/skills/strikes/straight-punch/head.json`):
  * the straight punch's variation at the head, offered only to a body having it, with either hand
- * at the head (the `high` mark), aimed at its face (`FACE`), from its low support. The straight
+ * at the head (the `high` mark), aimed at its face (`FACE`). The straight
  * punch's own Option leaves that variation to it.
  */
 export const HEAD_PUNCH_OPTION = strikeKind("straight-punch", "Head punch", {
-  limbs: "either-hand", regions: [{ kind: "mark", mark: "high" }], aim: FACE, support: SUPPORT_FOLD,
+  limbs: "either-hand", regions: [{ kind: "mark", mark: "high" }], aim: FACE,
 }, { name: "head-punch", variation: "head" });
 
 /** **The club's blow** (`club-blow`), with the hand that holds the club, at the trunk's middle. */
@@ -380,10 +364,10 @@ export const BONK_OPTION = strikeKind("bonk", "Bonk", { limbs: "holding-hand", r
 /**
  * **The sword's thrust** (`sword-thrust`, as its body's record has it,
  * `assets/skills/strikes/sword-thrust/drive.json`): with the hand that holds the sword, aimed at
- * the trunk's opening as the straight punch is, from its low support.
+ * the trunk's opening as the straight punch is.
  */
 export const SWORD_THRUST_OPTION = strikeKind("sword-thrust", "Sword thrust", {
-  limbs: "holding-hand", regions: MIDDLE, aim: TRUNK_OPENING, support: SUPPORT_FOLD,
+  limbs: "holding-hand", regions: MIDDLE, aim: TRUNK_OPENING,
 });
 
 /**

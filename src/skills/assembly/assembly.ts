@@ -13,7 +13,6 @@ import type { PartConfig } from "../../parts/parts.ts";
 import { legsOf, motorOf } from "./filled.ts";
 import { guardRepertoire } from "./guards.ts";
 import { navigationRepertoire } from "./navigations.ts";
-import { supportRepertoire } from "./supports.ts";
 
 /**
  * The options of the command layers (`CommandLayers`) a body's skills run on: all action instances
@@ -62,7 +61,6 @@ export function makeSkills(
     clearance: navigation,
     guard,
     spot: windowSpotFinder,
-    support: config.supports.length ? supportRepertoire(parts, made, config.supports) : null,
     aims: configured,
     executors: [
       ...configuredExecutors(parts, made, clock, guard.posture, config.executors, config.actions, ledger, configured),

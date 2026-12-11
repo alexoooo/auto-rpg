@@ -184,7 +184,7 @@ export interface ActionClaim {
   readonly configurations?: Readonly<Partial<Record<string, ConfigurationName>>>;
   /**
    * With the legs held, the legs goal (`LegsGoal`), which the legs complete; null, no stance at
-   * all: the legs' muscles are the claim's own (pushed), and the legs, the guard, low support and
+   * all: the legs' muscles are the claim's own (pushed), and the legs, the guard and the
    * navigation resume once no claim holds them so.
    */
   readonly legs?: LegsGoal | null;

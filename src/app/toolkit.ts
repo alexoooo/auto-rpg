@@ -12,7 +12,6 @@ import { CHOOSERS } from "./registration/option-choosers.ts";
 import { OPTION_KINDS } from "./registration/option-kinds.ts";
 import { OBJECTIVES } from "./registration/option-objectives.ts";
 import { PREDICTIONS } from "./registration/option-predictions.ts";
-import { SUPPORTS } from "./registration/supports.ts";
 import { catalogOf, type Catalog, type CatalogLists } from "../minds/catalog/catalog.ts";
 import type { RoleConfigs } from "../parts/lookup.ts";
 import type { Part } from "../parts/parts.ts";
@@ -54,7 +53,7 @@ function merged<L extends readonly Readonly<Record<string, Part>>[]>(...lists: L
  */
 export function toolkitLists(): CatalogLists {
   const below: Covered = merged(
-    TECHNIQUES, LEG_ADAPTERS, LOCOMOTIONS, GAIT_PARTS, GUARDS, SUPPORTS, EXECUTORS, MOTORS, BALANCES, NAVIGATIONS, AIMS,
+    TECHNIQUES, LEG_ADAPTERS, LOCOMOTIONS, GAIT_PARTS, GUARDS, EXECUTORS, MOTORS, BALANCES, NAVIGATIONS, AIMS,
     REPTILE_PARTS, CHOOSERS, OPTION_KINDS, OBJECTIVES, PREDICTIONS,
   );
   return {

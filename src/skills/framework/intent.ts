@@ -67,11 +67,11 @@ export interface Intent {
   readonly gait?: GaitName;
 }
 
-/** **A service a mind chooses one of its enabled skills of** (`Intent.skills`): the guard, the navigation, the low support. */
-export type Service = "guard" | "navigation" | "support";
+/** **A service a mind chooses one of its enabled skills of** (`Intent.skills`): the guard, the navigation. */
+export type Service = "guard" | "navigation";
 
 /** Every service (`Service`). */
-export const SERVICES: readonly Service[] = Object.freeze(["guard", "navigation", "support"]);
+export const SERVICES: readonly Service[] = Object.freeze(["guard", "navigation"]);
 
 /** What a guarding hand covers: where the threat is, and the place of its own body it is kept from; world, m. */
 export interface Cover {

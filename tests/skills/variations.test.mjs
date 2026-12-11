@@ -20,19 +20,18 @@ import { navigationRepertoire } from "../../src/skills/assembly/navigations.ts";
 import { describeMind } from "../../src/minds/catalog/catalog.ts";
 
 /**
- * Removing a gait, low support or recovery prevented startup, while club blow was absent from the
+ * Removing a gait or recovery prevented startup, while club blow was absent from the
  * default repertoire. Check admission, the constructed gait list on humanoids and bodies on paws,
  * native gaits without an automatic policy, and the selected club blow; the complete
  * default repertoire hides these failures.
  */
 test("deselecting an optional skill leaves the remaining combat repertoire usable", async () => {
   const base = withLoadout(resolveCharacter({ model: "man" }).spec, { left: "empty", right: "empty" });
-  for (const dropped of ["support-fold/support-fold", "staged-roll/staged-roll", "walk-run/walk-run", "stance-walk/stance-walk"]) {
+  for (const dropped of ["staged-roll/staged-roll", "walk-run/walk-run", "stance-walk/stance-walk"]) {
     const spec = { ...base, skills: base.skills.filter(name => name !== dropped) };
     assert.equal(GAME.stageRefusal(spec, config, []), null, `${dropped}: remaining selected skills can start`);
     const made = skillsOf(parts, spec, optionsOf(config, parts));
-    assert.ok(made.executors.some(one => one.kind === "straight-punch"), "optional support is not a requirement for the punch");
-    if (dropped.startsWith("support-fold/")) assert.deepEqual(made.supports, []);
+    assert.ok(made.executors.some(one => one.kind === "straight-punch"), "an optional skill is not a requirement for the punch");
     if (dropped.startsWith("staged-roll/")) assert.equal(made.techniques.some(one => one.kind === "staged-roll"), false);
   }
   for (const model of ["man", "rat", "reptile"]) {
@@ -79,7 +78,7 @@ test("the mind can choose every enabled guard and restore the chosen posture", a
   let skills;
   try {
     skills = makeSkills(actor.commanded, stand.world.clock, parts, { legs: given.legs, guards,
-      navigations: parts.selected("navigation", spec), executors: [], actions: [], supports: [] });
+      navigations: parts.selected("navigation", spec), executors: [], actions: [] });
     assert.deepEqual(options.map(option => option.step(now, 1 / 120).asked.skills?.guard), guards.map(skillName), "no stage removes a guard from the chooser");
     let saved, expected;
     for (const [i, option] of options.entries()) {
