@@ -12,16 +12,28 @@ import type { World } from "../../core/world/world.ts";
 import type { Reader } from "../evaluation.ts";
 import { SIDES } from "../../core/bodies/bilateral.ts";
 
-/** Where a touch met the subject: its head (the high mark's segments), its guard (its arms, hand to upper arm, or what a hand holds), or the rest of it. */
+/**
+ * Where a touch met the subject: its head (the high mark's segments), its guard (its arms, hand to
+ * upper arm, or what a hand holds), or the rest of it.
+ */
 type Met = "head" | "guard" | "body";
 
-/** A touch of the opponent's on the subject: when, by which of the opponent's segments or items, where it met, and the hit points it took. */
-type CoverTouch = { readonly time: number; readonly by: string; readonly on: string; readonly met: Met; readonly damage: number };
+/**
+ * A touch of the opponent's on the subject: when, by which of the opponent's segments or items,
+ * where it met, and the hit points it took.
+ */
+type CoverTouch = {
+  readonly time: number;
+  readonly by: string;
+  readonly on: string;
+  readonly met: Met;
+  readonly damage: number;
+};
 
 /**
- * How a trial came out: `unreached`, the opponent attempted no attack; `fell`, the subject down at any time of the trial; `hit`, a touch on its
- * head; `struck`, on the rest of it but not its head; `covered`, its guard alone met the touches;
- * `untouched`, nothing of the opponent's met it.
+ * How a trial came out: `unreached`, the opponent attempted no attack; `fell`, the subject down at
+ * any time of the trial; `hit`, a touch on its head; `struck`, on the rest of it but not its head;
+ * `covered`, its guard alone met the touches; `untouched`, nothing of the opponent's met it.
  */
 type CoverOutcome = "unreached" | "fell" | "hit" | "struck" | "covered" | "untouched";
 
@@ -50,13 +62,29 @@ export type CoverReading = {
  */
 export const coverValue = (r: Pick<CoverReading, "attempted" | "taken">): number | null => r.attempted === true ? r.taken : null;
 
+/**
+ * How a trial came out (`CoverOutcome`): from whether the opponent attempted an attack, whether the
+ * subject went down, and how many touches met it, by where.
+ */
+function outcomeOf(attempted: boolean, down: boolean, counts: Readonly<Record<Met, number>>): CoverOutcome {
+  if (!attempted) return "unreached";
+  if (down) return "fell";
+  if (counts.head) return "hit";
+  if (counts.body) return "struck";
+  if (counts.guard) return "covered";
+  return "untouched";
+}
+
 /** How long after a touch a touch is the same blow's, s. */
 const BLOW_GAP = .3;
 
 /** The arm of `hand` in `spec`: the hand, its forearm and its upper arm. */
 function armOf(spec: BodySpec, hand: string): readonly string[] {
   const arm: string[] = [];
-  for (let at: string | undefined = hand, k = 0; k < 3 && at !== undefined; k++) { arm.push(at); at = spec.joints.find((joint) => joint.child === at)?.parent; }
+  for (let at: string | undefined = hand, k = 0; k < 3 && at !== undefined; k++) {
+    arm.push(at);
+    at = spec.joints.find((joint) => joint.child === at)?.parent;
+  }
   return arm;
 }
 
@@ -76,10 +104,16 @@ function strikesWith(spec: BodySpec): ReadonlySet<string> {
 }
 
 /** The reader of a trial in which the subject, the bout's left side, stands and covers against the right side for `seconds` s. */
-export function readCover({ world, duel }: { readonly world: World; readonly duel: Duel }, { seconds }: { readonly seconds: number }): Reader<CoverReading> {
-  const left = duel.duelists.left, skills = left.minded.skills, striking = strikesWith(duel.duelists.right.built.spec);
+export function readCover(
+  { world, duel }: { readonly world: World; readonly duel: Duel },
+  { seconds }: { readonly seconds: number },
+): Reader<CoverReading> {
+  const left = duel.duelists.left;
+  const skills = left.minded.skills;
+  const striking = strikesWith(duel.duelists.right.built.spec);
   if (!skills) throw new Error("the subject runs no skills");
-  const spec = left.built.spec, head = new Set(regionSegments(spec, { kind: "mark", mark: "high" }));
+  const spec = left.built.spec;
+  const head = new Set(regionSegments(spec, { kind: "mark", mark: "high" }));
   const guard = new Set(SIDES.flatMap((side) => armOf(spec, `hand.${side}`)));
   const shield = heldAt(spec, "hand.left")?.item.name ?? null;
   const foe = duel.duelists.right.minded.skills;
@@ -90,28 +124,44 @@ export function readCover({ world, duel }: { readonly world: World; readonly due
       if (skills.report.guard.covering.length > 0) state.covering += world.time - state.last;
       state.last = world.time;
       state.down ||= left.body.down;
-      state.attempted ||= [...foe?.report.actions ?? [], ...foe?.report.ledger ?? []].some(action => attacks.has(action.action) && action.target.kind === "body");
+      const actions = [...foe?.report.actions ?? [], ...foe?.report.ledger ?? []];
+      state.attempted ||= actions.some(action => attacks.has(action.action) && action.target.kind === "body");
     },
     get ended() { return world.time >= seconds; },
     reading() {
       const touches: CoverTouch[] = duel.blows.flatMap((blow) => {
         if (blow.kind !== "impact") return [];
-        const on = blow.sides.find((side) => side.fighter === "left"), by = blow.sides.find((side) => side.fighter === "right");
+        const on = blow.sides.find((side) => side.fighter === "left");
+        const by = blow.sides.find((side) => side.fighter === "right");
         if (!on || !by || by.item === null && !striking.has(by.segment)) return [];
         const met: Met = on.item !== null || guard.has(on.segment) ? "guard" : head.has(on.segment) ? "head" : "body";
         return [{ time: blow.time, by: by.item ?? by.segment, on: on.item ?? on.segment, met, damage: on.damage }];
       });
       const count = (met: Met) => touches.filter((touch) => touch.met === met).length;
       const counts = { head: count("head"), guard: count("guard"), body: count("body") };
-      const outcome: CoverOutcome = !state.attempted ? "unreached" : state.down ? "fell" : counts.head ? "hit" : counts.body ? "struck" : counts.guard ? "covered" : "untouched";
-      const taken = touches.reduce((sum, touch) => sum + touch.damage, 0), headTaken = touches.reduce((sum, touch) => sum + (touch.met === "head" ? touch.damage : 0), 0);
-      let blows = 0, shielded = 0;
+      const outcome = outcomeOf(state.attempted, state.down, counts);
+      const taken = touches.reduce((sum, touch) => sum + touch.damage, 0);
+      const headTaken = touches.reduce((sum, touch) => sum + (touch.met === "head" ? touch.damage : 0), 0);
+      let blows = 0;
+      let shielded = 0;
       touches.forEach((touch, k) => {
         if (k > 0 && touch.time - touches[k - 1]!.time <= BLOW_GAP) return;
         blows++;
         if (shield !== null && touch.on === shield) shielded++;
       });
-      return { outcome, attempted: state.attempted, touches: counts, taken, headTaken, covering: state.covering, first: touches[0] ?? null, blows, shielded, down: state.down, seconds: world.time };
+      return {
+        outcome,
+        attempted: state.attempted,
+        touches: counts,
+        taken,
+        headTaken,
+        covering: state.covering,
+        first: touches[0] ?? null,
+        blows,
+        shielded,
+        down: state.down,
+        seconds: world.time,
+      };
     },
   };
 }
