@@ -207,12 +207,14 @@ test("an agent alone takes a skill from not written to installed through the hub
       "a code measured before whose look's folder another has played into since is looked at again, and its fights, an hour of them, are not read again");
     assert.equal(git("status", "--porcelain", "--", "research"), "", "and the hub leaves none of a look's files uncommitted for want of a verdict: the head punch's tree held 36 such looks");
     ok(hub.take(id, agent));
-    writeFileSync(join(root, "src/skill.json"), skill(1, 0, 0.2));
+    writeFileSync(join(root, "src/skill.json"), JSON.stringify({ trials: 4, passed: 1, down: 0, value: 0.2, short: { "held speed": 3, "stop and settle": 1 } }));
     unbanked = true;
     assert.equal(ok(hub.probe(id, { by: agent })).next.who, "hub", "a probe is the hub's turn, so a wait on it is held: the head punch's agent asked forty times within a minute, each answered at once");
     await settled();
     unbanked = false;
     assert.equal(facts.at(-1).count.passed, 1, "a probe counts the working tree as it stands");
+    // A trial fails at the first gate it misses: the run's stop was mended all night under "8/32 passed" while 24 of its trials never reached the stop.
+    assert.match(git("log", "-1", "--format=%s"), /1\/4 passed, 0 down, value 0\.2; short of held speed 3, stop and settle 1/, "and its record says how many trials fell short of each gate its drill names");
     // The head punch's cell passed 28 of 32 or 29 at every change, and its harder rungs a few of six: counts that told none of the changes its fights told. The same trials' values, set side by side, are read as its fights are.
     const stood = skillTasks(facts).find((s) => s.task.task === id).baseline.value, moved = { level: "its cell", moved: +(0.2 - stood).toFixed(4), se: 0, trials: 12 };
     assert.deepEqual(facts.at(-1).drill, [moved], "and sets its trials beside its baseline's, each by its name: how far a trial's value moved, and its error");

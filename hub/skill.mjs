@@ -119,8 +119,10 @@ const DID = { better: "better than the code it changed", same: "not told apart f
 const clock = () => { const from = Date.now(); return () => Math.round((Date.now() - from) / 1000); };
 /** What each level of a drill said of a code against the one it is set beside, trial by trial (`drillSaid`), in words: the mean change of a trial's value, its error and over how many trials, and which way where it tells it (`told`). */
 const byTrial = (drill) => !drill?.length ? "" : `; trial by trial against its baseline, ${drill.map((one) => `${one.level} ${one.moved >= 0 ? "+" : ""}${one.moved} ± ${one.se} at ${one.trials}${told(one) ? one.moved > 0 ? ", better" : ", worse" : ""}`).join("; ")}`;
+/** The gates of its drill a look's trials fell short of, each with how many (`short`, the look's), in words: a trial fails at the first it misses, and the stop's mends read 8/32 all night while 24 never reached it. */
+const shortOf = (m) => m.short ? `; short of ${Object.entries(m.short).map(([gate, n]) => `${gate} ${n}`).join(", ")}` : "";
 /** A look's counts in words. */
-const counts = (m) => m.failed ? "its look failed" : `${m.passed}/${m.trials} passed, ${m.down} down, value ${m.value}${m.actor ? `; with its actor, ${m.actor.passed}/${m.actor.trials} passed, ${m.actor.down} down, value ${m.actor.value}` : ""}${inFights(m.fights)}`;
+const counts = (m) => m.failed ? "its look failed" : `${m.passed}/${m.trials} passed, ${m.down} down, value ${m.value}${shortOf(m)}${m.actor ? `; with its actor, ${m.actor.passed}/${m.actor.trials} passed, ${m.actor.down} down, value ${m.actor.value}` : ""}${inFights(m.fights)}`;
 
 /**
  * **Who holds each task, kept across the hub's restarts** in `file`: an agent's hold is written as
@@ -344,7 +346,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const value = valued.length ? +(valued.reduce((sum, r) => sum + r.value * r.trials, 0) / valued.reduce((sum, r) => sum + r.trials, 0)).toFixed(4) : null;
     // What each outcome's trials traded and how their blows met the mark, where the look says: kept in the fact, which is of its code, as the look's folder is not (a measure of code outside the skill's own plays into the folder of the look before it).
     const blows = ({ trades, hits }) => ({ ...(trades ? { trades } : {}), ...(hits ? { hits } : {}) });
-    return { trials: read.trials, passed: read.passed, down: read.down, value, ...blows(read) };
+    return { trials: read.trials, passed: read.passed, down: read.down, value, ...(read.short ? { short: read.short } : {}), ...blows(read) };
   };
 
   /**
@@ -398,9 +400,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     let measured = null;
     if (measure) {
       // What it moved from the code it changed then (`against`) is not this change's.
-      const { trials, passed, down, value, fights: { against: _, ...fought } = {} } = measure;
+      const { trials, passed, down, value, short, fights: { against: _, ...fought } = {} } = measure;
       const stands = existsSync(join(root, measure.look, "look.json")) && holds(measure.look) === code && heldNow(s, measure.at);
-      measured = { ...(stands ? { look: measure.look, count: { trials, passed, down, value } } : {}), fights: current(fought, measure.at),
+      measured = { ...(stands ? { look: measure.look, count: { trials, passed, down, value, ...(short ? { short } : {}) } } : {}), fights: current(fought, measure.at),
         from: measure.at === s.baseline?.at ? "its baseline: nothing a look reads moved" : `its measure at ${measure.at}: this code was measured then` };
     }
     const probe = s.facts.findLast((f) => f.type === "probed" && f.code === code && !f.failed), fought = current(probe?.fights, probe?.at);
