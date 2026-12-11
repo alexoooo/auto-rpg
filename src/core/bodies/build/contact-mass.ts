@@ -339,17 +339,17 @@ function articulatedMass(built: BuiltBody): ContactMass {
       const g = pushRow(segment, point, direction);
       const Ag = solve(g);
       const a = g.reduce((sum, gi, k) => sum + gi * Ag[k]!, 0);
-      const held = holds.filter((hold) => hold.negative > 0 || hold.positive > 0).map((hold) => {
+      const resisting = holds.filter((hold) => hold.negative > 0 || hold.positive > 0).map((hold) => {
         const j = jointIndex.get(hold.joint.spec.name);
         if (j === undefined) throw new Error(`${hold.joint.spec.name} is not a joint of ${built.spec.model}`);
         return { column: firstColumn[j]! + hold.index, low: -hold.negative, high: hold.positive };
       });
-      // The held freedoms' block of M^-1, and the push's column of it there.
-      const columns = held.map(({ column }) => inverseColumn(column));
-      const K = held.map((_, i) => held.map(({ column }) => columns[i]![column]!));
-      const c = held.map(({ column }) => Ag[column]!);
-      return yieldPath({ a, c, K, low: held.map(({ low }) => low), high: held.map(({ high }) => high), most: most ?? Infinity,
-        L: held.length > lower.length ? (lower = square(held.length)) : lower });
+      // The resisting freedoms' block of M^-1, and the push's column of it there.
+      const columns = resisting.map(({ column }) => inverseColumn(column));
+      const K = resisting.map((_, i) => resisting.map(({ column }) => columns[i]![column]!));
+      const c = resisting.map(({ column }) => Ag[column]!);
+      return yieldPath({ a, c, K, low: resisting.map(({ low }) => low), high: resisting.map(({ high }) => high), most: most ?? Infinity,
+        L: resisting.length > lower.length ? (lower = square(resisting.length)) : lower });
     },
   };
 
@@ -403,7 +403,7 @@ function yieldPath({ a, c, K, low, high, most, L }: {
     holding.length = 0;
     for (let i = 0; i < h; i++) if (at[i] === 0) holding.push(i);
     // What the holding freedoms give per newton second: K_HH r = -c_H.
-    heldSolve(K, c, holding, L, rate);
+    solveBlock(K, c, holding, L, rate);
     dGiven.fill(0);
     dTurning.fill(0);
     holding.forEach((i, k) => { dGiven[i] = rate[k]!; });
@@ -455,7 +455,7 @@ function yieldPath({ a, c, K, low, high, most, L }: {
  * `y`'s first entries the x with A x = b, A = K's block on the rows and columns `holding` names and b
  * = -c there, symmetric positive definite, by Cholesky, worked in `L`'s lower triangle.
  */
-function heldSolve(K: readonly (readonly number[])[], c: readonly number[], holding: readonly number[], L: number[][], y: number[]): void {
+function solveBlock(K: readonly (readonly number[])[], c: readonly number[], holding: readonly number[], L: number[][], y: number[]): void {
   const m = holding.length;
   for (let i = 0; i < m; i++) {
     const Ki = K[holding[i]!]!;
