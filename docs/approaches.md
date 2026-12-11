@@ -316,7 +316,12 @@ steps and walks to about 1.7 m/s straight (`af46f126`, `62c7a814`).
   the run's own `ahead` over the body, never `braking`'s), short of the eased bar's 3.6 m/s at
   the stop's order in 23 of the 24 that reach it; its `paceGain` trim (0.002 rad per m) takes
   minutes to act. With `rampLean` the run holds 3.64 to 3.85 m/s and 10 of the 24 miss
-  (`56f216c3e67b`). *Shown.*
+  (`56f216c3e67b`), and its falls are all in the stop. Each stop step's pace set from the body's
+  speed as its sole lands less what it lost over its last stance (`stepLoss`, in place of
+  `stepBrake`'s 1.2) times each swing for the body there, and 7 fall (`efb30b02e4cf`): each
+  braking stance still takes 1 m/s off over a stance knee straightening to 6 to 15°, the hip
+  rising to 1.04 m and the trunk pitching 10 → 25°, and the next sole lands behind. `braking`
+  taking the run's `pitchLean` as well, 9 down (`05e2bce1db19`). *Shown.*
 
 ## Standing up
 
