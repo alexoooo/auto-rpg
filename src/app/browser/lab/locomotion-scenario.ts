@@ -63,7 +63,21 @@ const CALM: WindSettings = { rate: 0, strength: 0 };
 /** The courses: the tracks, and random commands. */
 const COURSE_IDS = [...TRACK_IDS, "random"] as const;
 type CourseId = (typeof COURSE_IDS)[number];
-const COURSES: Readonly<Record<CourseId, { readonly name: string; readonly size?: { readonly name: string; readonly least: number; readonly most: number; readonly metres: number } }>> = {
+/** A course as the menu offers it: its name, and the size a person may set where it has one. */
+interface Course {
+  readonly name: string;
+  readonly size?: { readonly name: string; readonly least: number; readonly most: number; readonly metres: number };
+}
+
+/** The course painted on the floor: which, at what size, its track, and its mesh. */
+interface PaintedCourse {
+  readonly id: CourseId;
+  readonly size: number | undefined;
+  readonly track: Track | null;
+  readonly mesh: Mesh;
+}
+
+const COURSES: Readonly<Record<CourseId, Course>> = {
   ...TRACKS,
   random: { name: "Random commands", size: { name: "Area", least: 4, most: 30, metres: COMMANDS_AREA } },
 };
@@ -75,11 +89,19 @@ const COURSES: Readonly<Record<CourseId, { readonly name: string; readonly size?
 type Legs = GaitName | "mind";
 const LEGS: readonly Entry<Legs>[] = [
   { value: "mind", name: "As its mind says", title: "The locomotion of the mind under Character, its gait chosen by value" },
-  ...stockGaits(partLookup).filter((gait) => partLookup.of("gait", gait.legs).travels).map((gait) => ({ value: gait.name, name: gait.label, title: `Legs that go by ${gait.label.toLowerCase()} alone` })),
+  ...stockGaits(partLookup).filter((gait) => partLookup.of("gait", gait.legs).travels).map((gait) => ({
+    value: gait.name,
+    name: gait.label,
+    title: `Legs that go by ${gait.label.toLowerCase()} alone`,
+  })),
 ];
 
 /** Move by the stock gait `name` alone. */
-const alone = (name: GaitName): MoveConfig => ({ ...GOING, gaits: stockGaits(partLookup).filter((gait) => gait.name === name), otherwise: name });
+const alone = (name: GaitName): MoveConfig => ({
+  ...GOING,
+  gaits: stockGaits(partLookup).filter((gait) => gait.name === name),
+  otherwise: name,
+});
 
 /** A flat strip along `track` on the ground, for the eye; it collides with nothing. */
 function paintTrack(scene: Scene, track: Track, material: StandardMaterial): Mesh {
@@ -137,7 +159,7 @@ export function locomotionScenario(scene: Scene, shell: LabShell): LabScenario {
     return size ? [[id, size.metres] as const] : [];
   }));
   // The track painted, or on random commands the walk under way, by its command.
-  let painted: { readonly id: CourseId; readonly size: number | undefined; readonly track: Track | null; readonly mesh: Mesh } | null = null;
+  let painted: PaintedCourse | null = null;
   let leg: { readonly index: number; readonly mesh: Mesh } | null = null;
   // The run the wind's sliders act on: the latest one started.
   let current: { wind: WindSettings } | null = null;
@@ -200,7 +222,8 @@ export function locomotionScenario(scene: Scene, shell: LabShell): LabScenario {
       }
       weight = massOf([...built.segments.values()]) * -world.physics.gravity[1];
       const course = chosen === "random" ? commandsOf(size ?? COMMANDS_AREA, address.seed) : painted!.track!;
-      const run = startLocomotion(actor, course, { top, facing: chosen === "random" ? undefined : TRACKS[chosen].facing, wind: { settings: wind, seed: address.seed } });
+      const facing = chosen === "random" ? undefined : TRACKS[chosen].facing;
+      const run = startLocomotion(actor, course, { top, facing, wind: { settings: wind, seed: address.seed } });
       if (isRefused(run)) return run;
       current = run;
       const history = recordHistory(built, puppet, world, HISTORY_SECONDS, (): RunMoment => {
@@ -229,7 +252,10 @@ export function locomotionScenario(scene: Scene, shell: LabShell): LabScenario {
             leg?.mesh.dispose();
             const [x0, z0] = f.leg.from;
             const [x1, z1] = f.leg.to;
-            const way = trackOf([{ kind: "corner", metres: 0, turn: atan2(x1 - x0, z1 - z0) }, { kind: "straight", metres: Math.max(0.01, hypot(x1 - x0, z1 - z0)) }]);
+            const way = trackOf([
+              { kind: "corner", metres: 0, turn: atan2(x1 - x0, z1 - z0) },
+              { kind: "straight", metres: Math.max(0.01, hypot(x1 - x0, z1 - z0)) },
+            ]);
             const mesh = paintTrack(scene, way, trackMaterial);
             mesh.position.x = x0;
             mesh.position.z = z0;

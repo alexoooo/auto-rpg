@@ -5,6 +5,7 @@ import type { buildBody, BuiltBody } from "../../../core/bodies/build/build-body
 import type { Player, Playhead } from "../../../game/lab/player.ts";
 import type { Actor } from "../../../game/lab/actor.ts";
 import type { Puppet } from "../render/puppet.ts";
+import type { SceneProfile } from "../render/scene-profile.ts";
 import type { Control } from "../ui/controls.ts";
 import type { LabAddress } from "../../../game/lab/scenarios.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
@@ -42,7 +43,7 @@ type ScenarioPanel = "scenario" | "controls" | "readout";
 
 /** What the shell offers a scenario's own controls. */
 export interface LabShell {
-  readonly profile: ReturnType<typeof import("../render/scene-profile.ts").sceneProfile>;
+  readonly profile: SceneProfile;
   /** Restart with the scenario's new address, preserving its loadout and view. */
   load(address: LabAddress): void;
   /** Start the scenario again on a new body in a new world, as Restart does. */

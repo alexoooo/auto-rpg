@@ -24,7 +24,10 @@ const limbName = (name: string): string => {
 };
 
 /** None, or one of `spec`'s limbs. */
-const limbChoices = (spec: BodySpec) => [{ value: null, name: "None" }, ...spec.wounds.limbs.map((limb) => ({ value: limb.name, name: limbName(limb.name) }))];
+const limbChoices = (spec: BodySpec) => [
+  { value: null, name: "None" },
+  ...spec.wounds.limbs.map((limb) => ({ value: limb.name, name: limbName(limb.name) })),
+];
 
 /**
  * The character, in the order each part depends on the last: its body (a limb of it crippled, one
@@ -44,19 +47,23 @@ export function characterSection(page: LabPage): readonly Control[] {
   } };
   return [
     group("Body", [
-      choice("Type", MODELS.map(({ id, name }) => ({ value: id, name })), () => page.shown.model, (model) => page.load({ ...page.shown, model, appearance: "default" })),
+      choice("Type", MODELS.map(({ id, name }) => ({ value: id, name })), () => page.shown.model,
+        (model) => page.load({ ...page.shown, model, appearance: "default" })),
       when(() => appearancesFor(page.shown.model).length > 1,
         following(() => page.shown.model, model => menu("Appearance", appearancesFor(model).map(row => ({ value: row.id, name: row.name })),
           () => page.shown.appearance, appearance => page.show({ ...page.shown, appearance })))),
       attributeControl,
-      following(() => page.spec, spec => menu("Crippled", limbChoices(spec), () => page.shown.crippled, crippled => page.load({ ...page.shown, crippled }))),
-      following(() => page.spec, spec => menu("Cut off", limbChoices(spec), () => page.shown.cut, cut => page.load({ ...page.shown, cut }))),
+      following(() => page.spec, spec => menu("Crippled", limbChoices(spec), () => page.shown.crippled,
+        crippled => page.load({ ...page.shown, crippled }))),
+      following(() => page.spec, spec => menu("Cut off", limbChoices(spec), () => page.shown.cut,
+        cut => page.load({ ...page.shown, cut }))),
     ]),
     group("Items", [
       ...LAB_HANDS.map((hand) =>
         choice(HANDS[hand], entries(HOLDS, HELD), () => page.shown[hand], (held) => page.load({ ...page.shown, [hand]: held }))),
       when(() => wearsClothing(page.shown.model, page.shown.appearance),
-        switches("Wears", entries(LAB_WORN, WORN), (part) => page.shown[part], (part) => page.show({ ...page.shown, [part]: !page.shown[part] }))),
+        switches("Wears", entries(LAB_WORN, WORN), (part) => page.shown[part],
+          (part) => page.show({ ...page.shown, [part]: !page.shown[part] }))),
     ]),
     group("Mind", [
       following(() => page.spec, spec => {
@@ -64,13 +71,21 @@ export function characterSection(page: LabPage): readonly Control[] {
         return choice("Preset", presets.map(preset => ({ value: preset.id, name: preset.label })),
           () => presets.find(preset => writeMind(preset.config) === writeMind(page.shown.mind))?.id ?? "",
           // A preset's character comes with it (`MindPreset.character`).
-          id => { const preset = presets.find(preset => preset.id === id);
-            if (preset) page.load({ ...labWithMind(page.shown, preset.config), ...(preset.character ? { attributes: { ...page.shown.attributes, ...preset.character } } : {}) }); });
+          id => {
+            const preset = presets.find(preset => preset.id === id);
+            if (!preset) return;
+            const withMind = labWithMind(page.shown, preset.config);
+            page.load({ ...withMind, ...(preset.character ? { attributes: { ...page.shown.attributes, ...preset.character } } : {}) });
+          });
       }),
       // Its tree, drawn again for each body loaded; a change loads a body under the mind changed.
       fold("Edit the mind", [following(() => page.spec, (spec) => {
-        const editor = mindEditor(page.shown.mind, { spec, ...labStaging(page.shown.scenario), onFault: `${scenarioMind(page.shown.scenario).label} is used`,
-          onChange: (mind) => page.load(labWithMind(page.shown, mind)) });
+        const editor = mindEditor(page.shown.mind, {
+          spec,
+          ...labStaging(page.shown.scenario),
+          onFault: `${scenarioMind(page.shown.scenario).label} is used`,
+          onChange: (mind) => page.load(labWithMind(page.shown, mind)),
+        });
         return { element: editor.element, refresh() {} };
       })]),
     ]),

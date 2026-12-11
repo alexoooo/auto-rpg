@@ -44,9 +44,11 @@ export function createMindLog(): MindLog {
 
 /** What is said of the skills' report, by kind; null says nothing. The words are the report's own. */
 function said({ report }: Pick<Skills, "report">): Readonly<Record<string, string | null>> {
+  const actions = report.actions.map(action => `#${action.id} ${action.action} ${action.phase}/${action.stage}`);
+  const last = report.ledger.at(-1);
   return {
-    actions: report.actions.length ? report.actions.map(action => `#${action.id} ${action.action} ${action.phase}/${action.stage}`).join("; ") : null,
-    ended: report.ledger.length ? `${report.ledger.at(-1)!.action} #${report.ledger.at(-1)!.id} ${report.ledger.at(-1)!.ending.kind}` : null,
+    actions: actions.length ? actions.join("; ") : null,
+    ended: last ? `${last.action} #${last.id} ${last.ending.kind}` : null,
   };
 }
 

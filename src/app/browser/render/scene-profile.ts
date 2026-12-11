@@ -17,8 +17,20 @@ export interface Presentation {
 const profiles = new WeakMap<Scene, { view: ViewMode }>();
 export const isTactical = (scene: Scene): boolean => profiles.get(scene)?.view === "tactical";
 
+/** One scene's presentation policy (`sceneProfile`). */
+export interface SceneProfile {
+  /** The view the scene shows. */
+  readonly view: ViewMode;
+  /** Shows the scene in `view`. */
+  setView(view: ViewMode): void;
+  /** Shows `part` in `mode`'s view, or in both; returns what takes it off again. */
+  register(mode: ViewMode | "both", part: Presentation): () => void;
+  /** Shows the world again and lets the scene go. */
+  dispose(): void;
+}
+
 /** One scene's presentation policy; registrations own their resources, never simulation nodes. */
-export function sceneProfile(scene: Scene, initial: ViewMode = "world") {
+export function sceneProfile(scene: Scene, initial: ViewMode = "world"): SceneProfile {
   const state = { view: "world" as ViewMode };
   profiles.set(scene, state);
   const flags = { texturesEnabled: scene.texturesEnabled, shadowsEnabled: scene.shadowsEnabled,

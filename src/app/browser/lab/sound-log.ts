@@ -77,6 +77,13 @@ export const LAB_BODY = "body";
 /** What a body a scenario puts beside the lab's is keyed by. */
 const LAB_OTHER = "other";
 
+/** What `logSounds` makes: where an instrument's cue is logged, what logs another body's touches, and its end. */
+interface SoundLogging {
+  heard(cue: SoundCue | null): void;
+  hears(built: BuiltBody): { dispose(): void };
+  dispose(): void;
+}
+
 /**
  * Log what `body` sounds of in `world` into `log`: its touches (`hearTouches`) and, after every
  * step, its air (`airOf`), each at the time its mind saw at that step. `heard` logs a cue of an
@@ -84,7 +91,7 @@ const LAB_OTHER = "other";
  * touches of another body in the world, with the body and with the ground, until what it returns
  * is disposed.
  */
-export function logSounds(world: World, body: CommandedBody, log: SoundLog): { heard(cue: SoundCue | null): void; hears(built: BuiltBody): { dispose(): void }; dispose(): void } {
+export function logSounds(world: World, body: CommandedBody, log: SoundLog): SoundLogging {
   const heard = (cue: SoundCue | null): void => { if (cue) log.note(body.commanded.view.time, cue); };
   const own = { id: LAB_BODY, built: body.built };
   const touches = hearTouches(world, [own], heard);

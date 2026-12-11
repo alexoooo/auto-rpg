@@ -102,8 +102,13 @@ export function reachScenario(scene: Scene): LabScenario {
           const moment = history.at(frame ?? history.live());
           if (!moment) return null;
           const off = place ? hypot(place.x - moment.centre[0], place.z - moment.centre[1]) : null;
-          shown.write({ doing: moment.doing, state: moment.down ? "Down" : "Upright", off: off === null ? "no place" : off.toFixed(2),
-            speed: moment.speed.toFixed(2), reached: moment.reached === null ? "not yet" : moment.reached.toFixed(2) }, moment.down ? ["state"] : []);
+          shown.write({
+            doing: moment.doing,
+            state: moment.down ? "Down" : "Upright",
+            off: off === null ? "no place" : off.toFixed(2),
+            speed: moment.speed.toFixed(2),
+            reached: moment.reached === null ? "not yet" : moment.reached.toFixed(2),
+          }, moment.down ? ["state"] : []);
           centreMark.position.x = moment.centre[0];
           centreMark.position.z = moment.centre[1];
           return moment.time;

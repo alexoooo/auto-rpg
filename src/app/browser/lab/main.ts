@@ -15,6 +15,7 @@ import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { GameAudio } from "../audio/game-audio.ts";
 import { loadEngine } from "../../../core/physics/engines.ts";
+import type { PhysicsEngine } from "../../../core/physics/engine.ts";
 import { buildBody, type BuiltBody } from "../../../core/bodies/build/build-body.ts";
 import { rootSegment } from "../../../core/bodies/read-body.ts";
 import { poseAngles } from "../../../control/kinematics.ts";
@@ -135,7 +136,7 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
   scene.clearColor = new Color4(0.082, 0.098, 0.11, 1);
   /** The world a body is loaded into; each load makes a new one, at the chosen rate. */
   let world: World | null = null;
-  let physicsEngine: Awaited<ReturnType<typeof loadEngine>> | null = null;
+  let physicsEngine: PhysicsEngine | null = null;
 
   const camera = new ArcRotateCamera("lab.camera", -Math.PI / 2 - 0.9, 1.25, 4.8, new Vector3(0, 1, 1.5), scene);
   camera.lowerRadiusLimit = 1.5;
@@ -342,7 +343,8 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
     const madeActor = labActor(built, world, { mind, rules: RULES, assist: steadinessCeiling(steadiness, PERCENT) });
     if (isRefused(madeActor)) return madeActor;
     const actor = scope.own(madeActor);
-    thinking.inspect(mindInspector(mind, spec, () => ({ body: actor.body, skills: actor.mind?.skills ?? null, report: actor.mind?.report ?? null }), labStaging(to.scenario)));
+    thinking.inspect(mindInspector(mind, spec,
+      () => ({ body: actor.body, skills: actor.mind?.skills ?? null, report: actor.mind?.report ?? null }), labStaging(to.scenario)));
     // The pelvis's turn as built, before the puppet follows the body anywhere.
     const puppet = scope.own(puppetBody(built.spec, scene));
     const pelvis = puppet.segments.get(rootSegment(built).spec.name)!.node;
@@ -353,15 +355,39 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
     const sounds = createSoundLog(world.dt, AIR_SECONDS);
     const logging = scope.own(logSounds(world, actor.body, sounds));
     // A new body starts live: nothing of the last one's recording is shown.
-    const started = scenario.start({ scene, actor, puppet, address: to, changed: transport.showPlayhead, clock: () => performance.now(), heard: logging.heard, hears: logging.hears });
+    const started = scenario.start({
+      scene,
+      actor,
+      puppet,
+      address: to,
+      changed: transport.showPlayhead,
+      clock: () => performance.now(),
+      heard: logging.heard,
+      hears: logging.hears,
+    });
     if (isRefused(started)) return started;
     const run = scope.own(started);
     scope.forget(actor);
     const loaded: Loaded = {
-      built, view, held: heldView, skin: scope.own(skinSlot(puppet, showView)), appearance: null, run, pelvis, rest, puppet, follows, helped: actor.body.assist.on ? steadiness : null,
-      hasted: built.spec.attributes.haste.value === HUMAN_HASTE.value ? null : built.spec.attributes.haste.value, log, holder: scope.own(watchHolder(world, actor.body, log)),
+      built,
+      view,
+      held: heldView,
+      skin: scope.own(skinSlot(puppet, showView)),
+      appearance: null,
+      run,
+      pelvis,
+      rest,
+      puppet,
+      follows,
+      helped: actor.body.assist.on ? steadiness : null,
+      hasted: built.spec.attributes.haste.value === HUMAN_HASTE.value ? null : built.spec.attributes.haste.value,
+      log,
+      holder: scope.own(watchHolder(world, actor.body, log)),
       doing: scope.own(watchSkills(world, actor.body, actor.mind.skills, log)),
-      sounds, logging, heardTo: -Infinity, dispose: scope.dispose,
+      sounds,
+      logging,
+      heardTo: -Infinity,
+      dispose: scope.dispose,
     };
     current = loaded;
     show(to);
