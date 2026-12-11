@@ -99,7 +99,7 @@ rebuilt by the next task that needs one, never replayed up front.
    count them in bouts (`hub/lapses.mjs`): falls with nothing touching, stubs (a foot sliding past
    0.25 m once down), walking backwards when going forwards, twists off the facing at a stop, and
    the swing foot's lift at its middle, in cm. A task is judged by them, and may be judged on a
-   named drill, not only its variation's.
+   named drill, not only its variation's. Built and read for the man first.
 
 Done when balance, the walk's four records and the run stand, the fingerprint shows nothing moved
 but what a step named, no dead code is left, and step 5 reads the walk and the run. The strides
@@ -107,9 +107,12 @@ and upright tasks are opened again under `boxer` and `upright`.
 
 ## After the restructure
 
-Skill development, each its own hub task, in this order. Each is judged first on step 5's direct
-measures (minutes), then a look, then fights once at the end, only to show no bout got worse. Its
-status opens with whether its fault measurably improved.
+Skill development, each its own hub task, in this order, for the empty-handed warrior alone (the
+owner, 2026-12-11: "first we need to get one thing to work before we waste time on others"): the
+man with both hands empty, his drills, his looks and his mirror. The other bodies only keep
+building and passing the checks. Each task is judged first on step 5's direct measures (minutes),
+then a look, then the mirror once at the end, only to show no bout got worse. Its status opens with
+whether its fault measurably improved.
 
 1. **The swing foot stops dragging**, in balance's stepping, so every walk takes it: in bouts the
    warrior stubs 0.82 ± 0.18 times a bout, every long slide a foot lifted under 1 to 2 cm where
