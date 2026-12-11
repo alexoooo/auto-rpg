@@ -46,7 +46,7 @@ export interface TechniqueRun<Start extends string = string> {
 export interface TechniquePart<C extends PartConfig = PartConfig> extends Part<C> {
   readonly role: "technique";
   /**
-   * Where it is a mode of the ground, run until it is let go, what it does: whether it `braces` the
+   * What it does as a mode of the ground, run until it is let go, where it is one: whether it `braces` the
    * body as it falls, and where it regains the body's feet, the stage it `climbs` in (null, it
    * regains none), its try timed (`riseMemory`).
    */
@@ -57,7 +57,7 @@ export interface TechniquePart<C extends PartConfig = PartConfig> extends Part<C
   bindings(spec: BodySpec, config: C): readonly { readonly segment: string; readonly start: string }[];
   readonly edges: readonly { readonly from: Position; readonly to: Position }[];
   /**
-   * Where it is a way up (its `edges`), what a mind that names no technique of its own takes it for:
+   * What a mind that names no technique of its own takes it for, where it is a way up (its `edges`):
    * rising (`ascent`, a way up, `WAY_UP_OPTION`) or changing the lie the body rises from
    * (`fallback`, a reposition, `REPOSITION_OPTION`).
    */

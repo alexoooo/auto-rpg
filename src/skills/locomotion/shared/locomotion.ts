@@ -391,7 +391,7 @@ export function locomotion(
     const across = acrossScratch.set(1, 0, 0).applyRotationQuaternionToRef(view.root.rotation, acrossScratch);
     return atan2(-across.z, across.x);
   };
-  /** Until its first step the stance faces as the body was built. */
+  /** Turn the stance's heading to the way the body faces, until its first step: it faces as the body was built. */
   const born = (view: BodyView): void => { if (view.time <= view.born) state.heading = facing(view); };
   const place = (view: BodyView, footing: Footing, height?: number, near: number = PLACING.near, alignment?: number): StanceGoal | null => {
     born(view);
