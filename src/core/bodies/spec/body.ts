@@ -471,7 +471,7 @@ export interface PlaceSpec {
  * A box in the body's reference frame, m: along each axis, the least and the greatest it
  * reaches. It is unbounded along an axis, or toward an end, that it leaves out.
  */
-export type BoundsSpec = { readonly [axis in "x" | "y" | "z"]?: { readonly min?: Quantity<number>; readonly max?: Quantity<number> } };
+type BoundsSpec = { readonly [axis in "x" | "y" | "z"]?: { readonly min?: Quantity<number>; readonly max?: Quantity<number> } };
 
 /**
  * **What a blow reads of a face, a body's or an item's**: the mechanism it wounds by, where it

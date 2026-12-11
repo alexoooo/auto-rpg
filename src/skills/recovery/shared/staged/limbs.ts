@@ -69,7 +69,7 @@ interface RiseLimbs {
  * body over its sole's front edge, and bears on that edge, its heel let up, once the centre of
  * mass (`centre`, world) is past it.
  */
-export interface LimbsReading {
+interface LimbsReading {
   readonly ground: number;
   readonly overProp: boolean;
   readonly toes?: readonly boolean[];

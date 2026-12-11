@@ -48,7 +48,7 @@ export const onFeet = (g: GroundReading): boolean =>
  * regain's try (`regained`); the version of its record's tries it last read (`noted`); and the
  * world's time it last read, s (`at`), null before the first.
  */
-export interface RiseState {
+interface RiseState {
   rising: boolean;
   ready: number;
   tumbled: number;

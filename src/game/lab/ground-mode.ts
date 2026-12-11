@@ -99,7 +99,7 @@ const actorChecked = ({ body, world }: Actor): Checked =>
   ({ body, world, takenOver: () => !commandsBody(body) && body.holder !== "nobody" || body.down, inCommand: () => commandsBody(body) });
 
 /** What a stand's verification has read so far (`standCheck`). */
-export interface StandState {
+interface StandState {
   /** When the body's recovery took over, s of world time; null before. */
   takeover: number | null;
   /** When the stand was verified, s of world time; null before. */

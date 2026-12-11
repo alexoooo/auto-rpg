@@ -19,7 +19,7 @@ export const ATTEMPT_CAP = 16;
  * `STUCK`); null for a fall not made (no takeover). A fall made with no attempt at it never reached
  * a posture it begins from.
  */
-export interface WayUpAttempts {
+interface WayUpAttempts {
   readonly attempts: number;
   readonly reached: number;
   readonly reachedSeconds: number;

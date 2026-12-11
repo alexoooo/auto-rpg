@@ -11,7 +11,7 @@ import { deepFreeze } from "./state.ts";
  * - `own`: it says how the code works (a tolerance, how many neighbours a reading takes). It is
  *   the same for every body, and no fight could say it.
  */
-export type HandSetSort =
+type HandSetSort =
   | { readonly sort: "guess" }
   | { readonly sort: "preference"; readonly field: string }
   | { readonly sort: "own" };
@@ -20,7 +20,7 @@ export type HandSetSort =
  * One number set by hand, or a few that belong together: the constant it is (`name`), its sort,
  * what it says in one sentence, and its value.
  */
-export type HandSet<T = unknown> = HandSetSort & { readonly name: string; readonly says: string; readonly value: T };
+type HandSet<T = unknown> = HandSetSort & { readonly name: string; readonly says: string; readonly value: T };
 
 /**
  * Every entry made so far, by its name. A module's entries are made when the module loads, so

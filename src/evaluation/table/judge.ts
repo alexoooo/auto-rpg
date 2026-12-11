@@ -45,7 +45,7 @@ export const resultTrials = (result: Pick<Result, "trials" | "outcomes">, names:
   }));
 
 /** What a value is counted in, and which way is better. */
-export interface ValueUnit {
+interface ValueUnit {
   readonly unit: string;
   readonly better: "higher" | "lower";
 }
@@ -325,7 +325,7 @@ export function personOf(figure: HitFigure): string {
  * A comparison of two versions (`compareValues`): the verdict, the conditions paired, and the mean
  * difference with its interval's low and high ends (null where none paired).
  */
-export interface Comparison {
+interface Comparison {
   readonly verdict: "better" | "worse" | "within" | "unpaired";
   readonly pairs: number;
   readonly difference: number | null;

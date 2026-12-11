@@ -89,7 +89,7 @@ export const VARYING = Object.freeze(["", "rho", "rho2", "closing", "across"] as
  * and which of the striker's limbs hold anything (`holdsOf`).
  */
 export const CATEGORIES = Object.freeze(["phase", "own", "target", "limb", "holds"] as const);
-export type Category = typeof CATEGORIES[number];
+type Category = typeof CATEGORIES[number];
 
 /**
  * **What a predictor is asked at, besides where the start is**: the body striking and the body
@@ -155,7 +155,7 @@ type Factor =
   | { readonly kind: "level"; readonly category: Category; readonly level: string };
 
 /** **One factor of a column, by its name** (`Factor`); null where it names none a reading knows. */
-export function factorOf(name: string): Factor | null {
+function factorOf(name: string): Factor | null {
   const varying = VARYING.indexOf(name as typeof VARYING[number]);
   if (varying > 0) return { kind: "varying", at: varying };
   if ((NUMBERS as readonly string[]).includes(name)) return { kind: "number", name: name as typeof NUMBERS[number] };

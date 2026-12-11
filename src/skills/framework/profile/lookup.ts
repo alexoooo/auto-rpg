@@ -44,7 +44,7 @@ export const techniqueSkill = (spec: BodySpec, technique: PartConfig): string =>
   `${technique.kind}/${chosenVariation(spec, technique.kind, technique) ?? ""}`;
 
 /** **What a profile is asked of**: its skill (`strikeSkill`, `techniqueSkill`), and the limb it is thrown with, null with none. */
-export interface SkillAsked {
+interface SkillAsked {
   readonly skill: string;
   readonly limb: string | null;
 }
@@ -53,7 +53,7 @@ export interface SkillAsked {
  * **What a body is measured at**: its world's rate, Hz; its senses' reaction time, s (null for
  * none); its mind's driver's rate, Hz; its command's delay, steps.
  */
-export interface MeasuredAt {
+interface MeasuredAt {
   readonly hz: number;
   readonly reaction: number | null;
   readonly rate: number;
@@ -75,7 +75,7 @@ export function measuredOn(spec: BodySpec, { skill, limb }: SkillAsked, { hz, re
 }
 
 /** **Whether a reaction time `now` s reads as `was` s** at `hz`: within half a step, or either unknown. */
-export const sameReaction = (was: number | null, now: number | null, hz: number): boolean =>
+const sameReaction = (was: number | null, now: number | null, hz: number): boolean =>
   was === null || now === null || Math.abs(was - now) <= 1 / 2 / hz;
 
 /** Nothing has changed since a profile was measured. */

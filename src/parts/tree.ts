@@ -69,13 +69,13 @@ export function emptyRuns(parts: PartLookup, part: Part, config: PartConfig, slo
 export type Holding = "said" | "skill" | "picked" | "supplied";
 
 /** How a part in `slot` is held (`Holding`); the root, in none, is said. */
-export function slotHolding(slot: Slot | undefined): Holding {
+function slotHolding(slot: Slot | undefined): Holding {
   if (!slot?.skills) return "said";
   return slot.optional ? "picked" : "skill";
 }
 
 /** How the part a walk has come to is held (`Holding`): by its slot, or supplied where its config does not say it. */
-export function holdingOf(at: PartAt): Holding {
+function holdingOf(at: PartAt): Holding {
   return at.path === null ? "supplied" : slotHolding(at.slot);
 }
 
@@ -84,7 +84,7 @@ export function holdingOf(at: PartAt): Holding {
  * body cannot use (`Part.fits`). It is left out with all it holds, and that is no refusal of the
  * tree it is in.
  */
-export function leftOut(parts: PartLookup, part: Part, config: PartConfig, spec: BodySpec): boolean {
+function leftOut(parts: PartLookup, part: Part, config: PartConfig, spec: BodySpec): boolean {
   return placesOf(part, config).some(({ slot, parts: placed }) => slotHolding(slot) === "skill" && placed.some((child) => {
     const skill: Part | null = parts.find(slot.role, child);
     return skill !== null && skill.fits(spec, child as PartConfig, parts) !== null;
@@ -99,7 +99,7 @@ export function partOf(parts: PartLookup, config: PartConfig): Part {
 }
 
 /** **A part a walk has come to** (`eachPart`). */
-export interface PartAt {
+interface PartAt {
   /** The slot holding this part, absent for the root and implicit supplies. */
   readonly slot?: Slot;
   readonly part: Part;
@@ -189,7 +189,7 @@ function unknownSettings(part: Part, config: PartConfig): readonly string[] {
 }
 
 /** What is wrong with each setting of `config` on its own (`PartField.fault`), each a sentence prefixed with its key. */
-export function settingFaults(part: Part, config: PartConfig, parts: PartLookup): readonly string[] {
+function settingFaults(part: Part, config: PartConfig, parts: PartLookup): readonly string[] {
   return part.fields.flatMap((field) => {
     const fault = field.fault(config, parts);
     return fault === null ? [] : [`${field.key}: ${fault}`];
@@ -197,7 +197,7 @@ export function settingFaults(part: Part, config: PartConfig, parts: PartLookup)
 }
 
 /** What `treeValidation` finds: whether every place in the tree holds parts of its role, and each fault. */
-export interface TreeValidation {
+interface TreeValidation {
   readonly formed: boolean;
   readonly faults: readonly string[];
 }

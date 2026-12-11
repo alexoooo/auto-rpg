@@ -17,7 +17,7 @@ import type { LoneCue } from "./lone.ts";
 import { hypot } from "../core/math/real.ts";
 
 /** The speed a move with no pace is read against, m/s: a person's run, so each metre short of it costs a quarter second. */
-export const UNPACED = 4;
+const UNPACED = 4;
 
 /** Under what speed a body standing is still, m/s. */
 const STILL = .15;

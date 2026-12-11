@@ -16,7 +16,7 @@ export interface DrivenCommand {
 }
 
 /** A body as a skill that keeps its own command reads and drives it (`drivenBody`). */
-export interface DrivenBody {
+interface DrivenBody {
   readonly own: OwnBody;
   readonly control: BodyControl;
   readonly afterPhysics: Body["afterPhysics"];

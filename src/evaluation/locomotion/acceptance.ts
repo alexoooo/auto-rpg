@@ -4,7 +4,7 @@
  * not walked at the pace asked however long it stays up. At these shares the stance's walk holds
  * the speeds it held by its falls alone.
  */
-export const WENT = Object.freeze({ along: 0.7, across: 0.35 });
+const WENT = Object.freeze({ along: 0.7, across: 0.35 });
 
 /** Whether a walk asked `asked` m/s that made `along` m/s along the way asked and `across` across it went as asked (`WENT`). */
 export function wentAsAsked(along: number, across: number, asked: number): boolean {

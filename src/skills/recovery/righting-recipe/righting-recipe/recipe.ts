@@ -9,7 +9,7 @@ import { opposite } from "../../shared/bilateral.ts";
  * One pose of a righting recipe: each freedom's angle by its channel's name, the rest at their
  * reference angle. It gives way to the next once the trunk is up to `up`, or after `hold` s.
  */
-export interface RightingFrame {
+interface RightingFrame {
   readonly targets: Readonly<Record<string, number>>;
   readonly hold: number;
   readonly up: number

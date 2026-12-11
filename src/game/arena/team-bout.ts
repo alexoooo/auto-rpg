@@ -45,10 +45,10 @@ import type { ArenaSeat as Side } from "./seat.ts";
  */
 
 /** How far apart a line's neighbours stand, m: a body's breadth with room for both arms. */
-export const TEAM_SPACING = 1.5;
+const TEAM_SPACING = 1.5;
 
 /** The most bodies a side fields: the lines stay inside the open stage's walls. */
-export const TEAM_MOST = 8;
+const TEAM_MOST = 8;
 
 /** One side of a team bout: how many bodies, their model, what each carries and the mind each plays. */
 export interface TeamSide {
@@ -84,7 +84,7 @@ interface TeamHooks {
 }
 
 /** The id of `side`'s body at `index` in its line. */
-export const memberId = (side: Side, index: number): string => `${side}-${index}`;
+const memberId = (side: Side, index: number): string => `${side}-${index}`;
 
 /** The body each of `side`'s members is: its model's, with no attributes of its own, carrying the side's loadout. */
 export function teamSpec({ model, loadout }: TeamSide): BodySpec {
@@ -94,7 +94,7 @@ export function teamSpec({ model, loadout }: TeamSide): BodySpec {
 }
 
 /** Why `recipe` cannot be played, each a sentence; none where it can. */
-export function teamFaults(context: GameContext, recipe: TeamRecipe): readonly string[] {
+function teamFaults(context: GameContext, recipe: TeamRecipe): readonly string[] {
   const { defaultMind, modelRefusal } = context;
   return SIDES.flatMap((side) => {
     const { count, model, loadout, mind } = recipe[side];

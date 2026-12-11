@@ -13,7 +13,7 @@ export interface SwitchCost {
 }
 
 /** Each Option's kind's costs, by how long its choice had run at its target, and how they were made. */
-export interface KindCosts {
+interface KindCosts {
   readonly made: Readonly<Record<string, unknown>>;
   readonly kinds: Readonly<Record<string, readonly SwitchCost[]>>;
 }

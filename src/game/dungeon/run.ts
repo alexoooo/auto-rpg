@@ -269,7 +269,7 @@ export function prepareDungeonCharacters(
 }
 
 /** A constructed run consumes placements that pure admission has accepted. */
-export type AdmittedDungeonRunOptions = DungeonRunOptions & { readonly layout: DungeonMap; readonly prepared: PreparedDungeonCharacters };
+type AdmittedDungeonRunOptions = DungeonRunOptions & { readonly layout: DungeonMap; readonly prepared: PreparedDungeonCharacters };
 
 /** Admit geometry and participants before allocating any runtime resources. */
 export function createDungeonRun(options: DungeonRunOptions, context: GameContext): DungeonRun | Refused {

@@ -4,7 +4,7 @@ import { SUPPORT_REFERENCE } from "./support-reference.ts";
 
 export const MOTOR_STANCE = "motor-stance";
 export const MOTOR_SUPPORT = "motor-support";
-export const MOTOR_PATHS = "motor-paths";
+const MOTOR_PATHS = "motor-paths";
 declare module "../parts/parts.ts" {
   interface Requirements {
     readonly [MOTOR_STANCE]: true;

@@ -24,7 +24,7 @@ import type { Reader } from "../evaluation.ts";
 const BAND = .25;
 
 /** A silence is this long with no strike begun by either side, s. */
-export const QUIET = 3;
+const QUIET = 3;
 
 /**
  * Priced against given, summed over choices (`pricesOf`): how many, and the life (a share of a full
@@ -42,7 +42,7 @@ export type Prices = { n: number; taken: number; lost: number; dealing: number; 
  * the range head to head it decided at, in bands `BAND` wide (`range <from>`); and by whether it held its
  * priced duration (`held through`) or another was chosen before (`let go`).
  */
-export type SideReading = {
+type SideReading = {
   readonly decisions: number;
   readonly prices: Readonly<Record<string, Prices>>;
   /** When each strike it began and committed began, s: an action aimed at a body, not a way up or a rest, which act where the body is. */
@@ -406,7 +406,7 @@ export function readScorecard(built: BuiltBout): Reader<ScorecardReading> {
  * many with both bodies standing, outside the stretches either was `grounded` (`standing`); null
  * where no strike began. `strikes` is when each side's began, s, in any order.
  */
-export function silenceOf({ strikes, seconds, grounded }: {
+function silenceOf({ strikes, seconds, grounded }: {
   readonly strikes: readonly number[];
   readonly seconds: number;
   readonly grounded: readonly (readonly [number, number])[];

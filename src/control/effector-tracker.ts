@@ -79,7 +79,7 @@ const sameNumbers = (a: readonly number[] | undefined, b: readonly number[] | un
   a === b || a !== undefined && b !== undefined && a.length === b.length && a.every((v, k) => v === b[k]);
 
 /** Whether two endpoint goals ask the same path and tracking behaviour. */
-export const sameEffectorGoal = (a: EffectorGoal, b: EffectorGoal): boolean =>
+const sameEffectorGoal = (a: EffectorGoal, b: EffectorGoal): boolean =>
   a.seconds === b.seconds && a.through === b.through && a.follows === b.follows
   && a.response === b.response && a.firm === b.firm && a.unbend === b.unbend
   && a.sequence === b.sequence && a.carried === b.carried

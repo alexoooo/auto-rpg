@@ -54,7 +54,7 @@ export function holdsOf(muscles: Pick<MuscleDriver, "channels" | "bounds">): Hol
 }
 
 /** The stiffness of two surfaces in series, N/m: `Infinity` where both are rigid (null). */
-export const seriesStiffness = (stiffness: readonly (number | null)[]): number =>
+const seriesStiffness = (stiffness: readonly (number | null)[]): number =>
   1 / stiffness.reduce<number>((sum, k) => sum + (k === null ? 0 : 1 / k), 0);
 
 /** One side of a blow: the surface that met the other's. */

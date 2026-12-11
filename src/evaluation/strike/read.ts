@@ -53,7 +53,7 @@ const SENSING = new Vector3();
  * **A body sensing its foe** (`sensedFoe`): its spec, what it senses now, its head's centre, its
  * view where it has one, where it stands (`at`) and how it goes over the ground (`going`), m/s.
  */
-export interface Sensing {
+interface Sensing {
   readonly spec: BodySpec;
   readonly senses: BodyView["senses"];
   readonly head: Vector3;
@@ -509,7 +509,7 @@ export const DRILLED: Thrown = Object.freeze({ by: "drill" });
  * **What a strike's reader reads**: the limb asked and the mark it is asked at (`asked`), how its
  * trial ends (`Ending`), and how it is thrown (`Thrown`).
  */
-export interface StrikeAsked {
+interface StrikeAsked {
   readonly asked: { readonly mark: Mark } & Limb;
   readonly ending: Ending;
   readonly thrown: Thrown;

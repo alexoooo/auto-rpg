@@ -13,7 +13,7 @@ import { checkedLayout, type SteerLayout } from "../shared/steer.ts";
 /**
  * **A sword thrust's settings**: a straight drive's (`StraightDrive`) but `fire`, which reads the fist a carried face does not strike with.
  */
-export type SwordThrust = Omit<StraightDrive, "fire">;
+type SwordThrust = Omit<StraightDrive, "fire">;
 
 /** Whether `settings`, some of a sword thrust's, are each valid, and name no `fire`. */
 const validSwordThrustPart = (settings: Partial<SwordThrust>): boolean => validStraightDrivePart(settings) && !("fire" in settings);
@@ -33,7 +33,7 @@ const SWORD_THRUST_SETTINGS: StrikeSettings<SwordThrust> = deepFreeze({
 /**
  * How the sword thrust's steer reads and pushes: its networks' inputs and outputs (`assets/skills/strikes/sword-thrust/drive.layout.json`).
  */
-export const SWORD_THRUST_LAYOUT: SteerLayout = deepFreeze(checkedLayout(layoutFile as SteerLayout));
+const SWORD_THRUST_LAYOUT: SteerLayout = deepFreeze(checkedLayout(layoutFile as SteerLayout));
 
 declare module "../../../core/data/store.ts" {
   interface DataOf {

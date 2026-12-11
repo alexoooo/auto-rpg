@@ -14,7 +14,7 @@ export type ShapeName =
   "flight" | "double support" | "lean" | "landing ahead" | "landing lead" | "stance knee" | "counter-swing" | "step time";
 
 /** A motion's shape: the paces it is read at, m/s, its low and high (a run cell's slow trials walk, and are no run), and its readings. */
-export interface MotionShape {
+interface MotionShape {
   readonly pace: readonly [number, number];
   readonly readings: readonly ShapeReading[];
 }

@@ -11,7 +11,7 @@ import { createTournamentEntrants } from "./entrants.ts";
 import { type GameContext, perContext } from "../../game/context.ts";
 
 /** Each subject's rating over a table's bouts. */
-export function tableRatings({ subjects, cases }: Pick<Table<TournamentCondition, BoutReading>, "subjects" | "cases">) {
+function tableRatings({ subjects, cases }: Pick<Table<TournamentCondition, BoutReading>, "subjects" | "cases">) {
   const index = new Map(subjects.map((subject, k) => [subject.id, k]));
   const games: Game[] = cases.map(({ subjects: [left, right], reading }) => ({
     i: index.get(left)!,

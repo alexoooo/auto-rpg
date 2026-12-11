@@ -67,7 +67,7 @@ const PARTS = Object.freeze({
   "sit-back": { recipe: SIT_BACK, first: "plant", from: ["fours"], to: "standing", entry: "moving" },
   "front-sit-back": { recipe: SIT_BACK, first: "fold", from: ["front"], to: "standing", entry: "still" },
 } as const satisfies Record<string, Part>);
-export type StagedKind = keyof typeof PARTS;
+type StagedKind = keyof typeof PARTS;
 
 /** Whether a body of step up's `tuning` moves slowly enough for part `kind` to be begun on it (`Part.entry`). */
 const slowFor = (kind: StagedKind, tuning: StepUpTuning, g: GroundReading): boolean => {

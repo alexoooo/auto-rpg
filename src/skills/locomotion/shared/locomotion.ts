@@ -55,10 +55,10 @@ export interface Carriage {
 }
 
 /** **A carriage on a body**: its `lower` in metres (`carriageOn`). */
-export type BodyCarriage = Carriage & { readonly lower: number };
+type BodyCarriage = Carriage & { readonly lower: number };
 
 /** **The carriages**, by name: the square stance the body is built in. Another is one entry here. */
-export const CARRIAGES = deepFreeze({
+const CARRIAGES = deepFreeze({
   square: { width: null, stagger: 0, lead: "left", lower: STANCE_LOWER },
 } satisfies Readonly<Record<string, BodyCarriage>>);
 
@@ -76,7 +76,7 @@ export const STAGGERED = deepFreeze({ lead: "left", width: .25, stagger: .4, low
  * far each ankle stands out across from its hip, a few centimetres in the staggered carriage, is
  * left out: it moves the lowering by under a millimetre.
  */
-export function kneeLower([thigh, shank]: readonly [number, number], knee: number, stagger: number): number {
+function kneeLower([thigh, shank]: readonly [number, number], knee: number, stagger: number): number {
   const reach = Math.sqrt(thigh * thigh + shank * shank + 2 * thigh * shank * cos(knee));
   const out = stagger / 2;
   return thigh + shank - Math.sqrt(reach * reach - out * out);
@@ -141,17 +141,17 @@ const RISING_SECONDS = 1.3;
  * under way comes down at it (`LocomotionState.going`), and a walk whose stops are not measured
  * is braked at it (`STANCE_STOPS`).
  */
-export const STANCE_STOPPING = 0.5;
+const STANCE_STOPPING = 0.5;
 
 /**
  * How long the stance's walk goes on at its speed once asked to slow, s (`GaitStop.lag`): the step
  * under way lands where it was planned and the next is planned at the pace the walk has come down
  * to, so it goes on through a swing and a double support (`STANCE_GAIT`'s).
  */
-export const STANCE_LAG = STANCE_GAIT.seconds + STANCE_GAIT.transfer;
+const STANCE_LAG = STANCE_GAIT.seconds + STANCE_GAIT.transfer;
 
 /** How a stance walk stops where its stops are not measured: after its lag, at `STANCE_STOPPING`, taken to stop on its place. */
-export const STANCE_STOPS: readonly GaitStop[] = deepFreeze([
+const STANCE_STOPS: readonly GaitStop[] = deepFreeze([
   { below: Infinity, lag: STANCE_LAG, rates: [{ stopping: STANCE_STOPPING, past: 0 }] },
 ]);
 

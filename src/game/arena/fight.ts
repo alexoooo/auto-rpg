@@ -62,7 +62,7 @@ export interface FightState {
 }
 
 /** What a fight reads of its bout's recipe. */
-export interface FightTerms {
+interface FightTerms {
   /** What puts a member out, in order: the game's (`GAME_ENDS`) unless given. */
   readonly ends?: readonly EndRuleConfig[];
   /** `CAP_SECONDS` unless given. */
@@ -81,7 +81,7 @@ export interface FightMember extends Combatant {
  * A body as its bout enlists it in a fight (`Fight.enlist`): an enlistment (`enlist`) with its
  * side and its model, less what the fight gives every member.
  */
-export interface FightEnlistment extends Omit<Enlistment, "side" | "life" | "out" | "contactIdentity"> {
+interface FightEnlistment extends Omit<Enlistment, "side" | "life" | "out" | "contactIdentity"> {
   readonly side: Side;
   readonly model: BodyModel;
 }

@@ -14,7 +14,7 @@ const STRIKE_SUPPORT = Object.freeze({ normal: .9, footGap: .015, slow: .35, hol
  * centre stands over the support, its speed, whether another part bears on the ground, and how long
  * the base has been quiet, s.
  */
-export interface SupportReading {
+interface SupportReading {
   loads: { left: number; right: number };
   flat: { left: boolean; right: boolean };
   centred: boolean;
@@ -24,7 +24,7 @@ export interface SupportReading {
 }
 
 /** A support readiness: its last readings, and the read that updates them each step. */
-export interface SupportReadiness {
+interface SupportReadiness {
   readonly state: SupportReading;
   read(centre: Vector3, velocity: Vector3, dt: number): void;
 }

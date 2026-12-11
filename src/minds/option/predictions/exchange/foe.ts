@@ -31,7 +31,7 @@ export interface Model {
 }
 
 /** **A measured strike as a body reads it** (`Model.measured`): the limbs that throw it, its reading and where that comes from. */
-export interface MeasuredStrike {
+interface MeasuredStrike {
   readonly limbs: readonly string[];
   readonly reading: ProfileReading;
   readonly source: Source;
@@ -193,7 +193,7 @@ function meanExpected(expected: readonly Expected[]): Expected {
  * the mean of those that reach it, and so its rate. From the weakest of their sources; stale as
  * the first that is.
  */
-export function meanReading(readings: readonly ProfileReading[]): ProfileReading {
+function meanReading(readings: readonly ProfileReading[]): ProfileReading {
   return {
     reach: (phase) => Math.max(...readings.map((one) => one.reach(phase))),
     expect(at, struck) {

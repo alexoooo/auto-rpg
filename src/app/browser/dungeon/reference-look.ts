@@ -184,7 +184,7 @@ class CryptCutaway extends MaterialPluginBase {
  * its dressing is its own. The reference chamber's is `REFERENCE_LOOK`; a crypt's, its room plan's
  * (`cryptLook`).
  */
-export interface ChamberLook {
+interface ChamberLook {
   /** The model, as an art asset. */
   readonly model: string;
   /** Its texture families, the first the one a material of no family of its own takes. A look with no

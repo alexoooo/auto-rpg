@@ -14,7 +14,7 @@ import { fighterHud } from "./fighter-hud.ts";
 import { ARENA_SIDES } from "./sides.ts";
 
 /** What the HUD asks of the page. */
-export interface HudHost {
+interface HudHost {
   /** Ends the listeners of the page. */
   readonly signal: AbortSignal;
   /** A person picked `strike` among the choices `among` of their side. */
@@ -84,7 +84,7 @@ export class HudColumn {
 }
 
 /** What the page has that stands under the clock, among the HUD's own. */
-export interface HudTools {
+interface HudTools {
   /** Who the person leads: the Control picker's field. */
   readonly controlField: HTMLElement;
   /** The view's button and panel. */

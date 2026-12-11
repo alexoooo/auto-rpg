@@ -8,7 +8,7 @@ import { fittedSource } from "./value/fitted-value.ts";
  * What a try of a ground Option begun lying in a posture did: how many tries, their seconds at the
  * mean, and the share that ended in each posture (`[posture, share]`), the likeliest first.
  */
-export interface TriedFrom {
+interface TriedFrom {
   readonly tries: number;
   readonly seconds: number;
   readonly ends: readonly (readonly [string, number])[];

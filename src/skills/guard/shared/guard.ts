@@ -272,7 +272,7 @@ const NO_LINE = 1e-6;
  * face it holds, by segment, and the most speed its ward moves at (`wardSpeed`), none where it
  * wards with none; `hold`, a free hand's hold (`GuardSkill.hold`).
  */
-export interface GuardOptions {
+interface GuardOptions {
   readonly wardSpeeds?: Readonly<Record<string, number>> | null;
   readonly hold?: GuardSkill["hold"];
 }

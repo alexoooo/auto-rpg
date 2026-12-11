@@ -15,7 +15,7 @@ import type { Pose } from "../../../core/bodies/spec/pose.ts";
  * unmeasured stop where none); and how far its arms swing, hanging, while its steps are a
  * person's (`armSwing`'s gain; none, they stay in the guard).
  */
-export interface StanceWalkSettings {
+interface StanceWalkSettings {
   readonly turnStep?: number;
   readonly carriage?: Carriage;
   readonly stops?: readonly GaitStop[];

@@ -396,7 +396,7 @@ export const LOW_KICK_OPTION = strikeKind("low-kick", "Low kick", { limbs: "eith
  * The trunk's middle, then its base: a kick's regions, the first a body has taken unless orders
  * name another (`orderedTarget`), and the marks the kicks' sparring throws at.
  */
-export const KICK_REGIONS = deepFreeze([
+const KICK_REGIONS = deepFreeze([
   { kind: "mark", mark: "middle" }, { kind: "mark", mark: "base" },
 ] as const satisfies readonly Region[]);
 

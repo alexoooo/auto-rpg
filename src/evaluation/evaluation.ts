@@ -216,7 +216,7 @@ export type BuiltCase = BuiltBout | BuiltFall | BuiltCrypt | BuiltLone | BuiltTe
  * **What a case's world loads** (`WorldKind.loads`): the models of the bodies it seats, and the
  * mind data the parts they run read.
  */
-export interface WorldLoads {
+interface WorldLoads {
   readonly models: readonly string[];
   readonly keys: readonly DataKey[];
 }

@@ -17,7 +17,7 @@ export interface RowOrigin {
 }
 
 /** A row as it is kept: with its origin. */
-export type KeptRow = Row & { readonly from: RowOrigin };
+type KeptRow = Row & { readonly from: RowOrigin };
 
 /** Whether `row` was played on `commit` with no build input changed: a row of that commit's code. */
 export const playedOn = (row: KeptRow, commit: string | null): boolean =>

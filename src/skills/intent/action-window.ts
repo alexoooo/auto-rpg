@@ -104,11 +104,6 @@ export function arrivedIn(
   return arrival.arrived;
 }
 
-/** Pure geometric admission, in the same ground frame the approach controller uses. */
-export function withinActionWindow(view: BodyView, window: Window, heading: number): boolean {
-  return windowMiss(view, window, heading) === null;
-}
-
 /**
  * **Which of `window`'s terms a body misses**, the first of them: its target nearer ahead than the
  * window's band (`near`) or further (`far`), off its band across (`aside`), the body not facing it

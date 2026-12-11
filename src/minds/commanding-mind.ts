@@ -108,7 +108,7 @@ export abstract class CommandingMind<D> implements Mind {
 }
 
 /** A commanding Mind of any kind, whatever it decides. */
-export type AnyCommandingMind = CommandingMind<unknown>;
+type AnyCommandingMind = CommandingMind<unknown>;
 
 /**
  * The handle of a commanding Mind (`MindHandle`), made the same way for every kind.

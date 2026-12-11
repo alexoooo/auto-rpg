@@ -31,7 +31,7 @@ export interface Playback {
 }
 
 /** How a page plays its world unless its address says otherwise (`readPlayback`). */
-export const PLAYBACK: Playback = Object.freeze({ lead: .25 });
+const PLAYBACK: Playback = Object.freeze({ lead: .25 });
 
 /** A page's `Playback` from its address: `lead=<s>`, a number 0 or more, else `defaults`'. */
 export function readPlayback(search: string, defaults: Playback = PLAYBACK): Playback {

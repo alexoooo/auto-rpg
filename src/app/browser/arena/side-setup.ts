@@ -58,7 +58,7 @@ function option(value: string, textContent: string): HTMLOptionElement {
 }
 
 /** What a side's setup opens with: what the link chose for it. */
-export interface SideChoices {
+interface SideChoices {
   readonly appearance: Appearance;
   readonly attributes: AttributeOverrides;
   /** Its skills. Undefined is its character's own (`Character.skills`). */

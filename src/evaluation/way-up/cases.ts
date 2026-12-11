@@ -25,7 +25,7 @@ import type { BuiltBout } from "../bout.ts";
 import { BOUT_PLACES, BOUT_SECONDS, boutFallWorld, boutFalls, readBoutFall, TWIN_PLACES, type WayUpBoutCondition } from "./bouts.ts";
 
 /** One of the drill's falls: a body holding a loadout, shoved at `degrees` from +z on a level. */
-export type WayUpCondition = {
+type WayUpCondition = {
   readonly model: HumanoidModel;
   readonly loadout: Loadout;
   readonly seed: number;

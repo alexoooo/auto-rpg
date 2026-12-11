@@ -147,7 +147,7 @@ interface FallPlay {
 }
 
 /** A fall on the Lab's stand bed (`buildStandFall`): the Lab's actor rises. */
-export interface StandBedFall extends FallPlay {
+interface StandBedFall extends FallPlay {
   readonly kind: "stand";
   readonly actor: Actor;
 }
@@ -256,7 +256,7 @@ export function fallCases<C extends Json & Omit<FallCase, "mind">>(play: Json, c
 export type FallPlacement = Parameters<typeof buildBody>[2] | Refused;
 
 /** Where a fall starts (`fallStart`): its address in the Lab, its body, and its placement or why the bed refuses it. */
-export interface FallStart {
+interface FallStart {
   readonly address: LabAddress;
   readonly spec: BodySpec;
   readonly placement: FallPlacement;

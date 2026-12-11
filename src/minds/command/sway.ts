@@ -14,7 +14,7 @@ import type { Commander, MemberReport, SensedBody, TeamDecision, TeamView } from
  * firm (`Orders.firm`), carried out before anything its mind would choose; it does not where its
  * config leaves `fight` out.
  */
-export interface SwayConfig extends CommanderConfig {
+interface SwayConfig extends CommanderConfig {
   readonly kind: "sway";
   readonly range: number;
   readonly near: number;

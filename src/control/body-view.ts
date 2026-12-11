@@ -13,7 +13,7 @@ import { carries, type Carrying } from "./motor.ts";
 import { centreReading } from "./observation.ts";
 
 /** What a body's view is read with, beside the body itself. */
-export interface BodyViewParts {
+interface BodyViewParts {
   /** The body's motor. The view shows its reading and what it left unmet, in its root's frame. */
   readonly motor: Carrying<"effectors">;
   /** The centre of mass's height over the soles at the reference pose (`BodyView.standing`), or null. */

@@ -19,13 +19,13 @@ const STATE_AT = STATE_FEATURES.map((name) => FEATURES.indexOf(name));
  * (`Terms`), whether it is open, how far its likeliest end moves the body and how far from the
  * foe it leaves it (m; -1 where it names none). Never its kind or its name.
  */
-export const BRINGS_LINE = deepFreeze(["seconds", "dealt", "taken", "open", "moved", "endApart"]);
+const BRINGS_LINE = deepFreeze(["seconds", "dealt", "taken", "open", "moved", "endApart"]);
 
 /** **Everything a measured bringing reads**, by name, in `bringsFeatures`' order: what its asset is checked against. */
 export const BRINGS_FEATURES = deepFreeze([...STATE_FEATURES, ...BRINGS_LINE]);
 
 /** An Option as a measured bringing reads it (`BRINGS_LINE`). */
-export interface BringsLine {
+interface BringsLine {
   readonly seconds: number;
   readonly dealt: number;
   readonly taken: number;

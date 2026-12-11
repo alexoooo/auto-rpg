@@ -32,7 +32,7 @@ export function inReach(duel: Duel): boolean {
 const RETURN = 1.5;
 
 /** How far apart the bout's two sides stand, m, centre to centre on the ground. */
-export const apartOf = (duel: Duel): number => {
+const apartOf = (duel: Duel): number => {
   const a = duel.duelists.right.body.physical.centre;
   const d = duel.duelists.left.body.physical.centre;
   return hypot(a.x - d.x, a.z - d.z);

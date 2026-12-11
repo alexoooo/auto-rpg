@@ -90,7 +90,7 @@ export function saidOf(before: Count, after: Count & { readonly fights?: FightRe
  * the fights told it and the reading did not (`missed`), and the reading did and the fights did
  * not (`alone`); at the rest neither told it.
  */
-export interface Foretold {
+interface Foretold {
   readonly level: string;
   readonly read: number;
   readonly agreed: number;
@@ -131,7 +131,7 @@ export function foretold(changes: readonly (readonly Said[])[]): Foretold[] {
  * the skill's search running or its best being written, or closed. No task is stopped for its
  * changes: it is worked until its skill is done.
  */
-export type SkillStep = "measure" | "look" | "change" | "tune" | "closed";
+type SkillStep = "measure" | "look" | "change" | "tune" | "closed";
 
 /** A code a task kept: its look, and the change that made it, where one did (none for the code as it stood). */
 export interface Kept {
@@ -156,7 +156,7 @@ export interface Change {
  * (`accompanied`, null where never; its `task` holds them); and whether it is closed, as one with
  * no panel is.
  */
-export interface SkillTaskState {
+interface SkillTaskState {
   readonly task: SkillTask;
   readonly facts: readonly SkillEvent[];
   readonly kept: readonly Kept[];

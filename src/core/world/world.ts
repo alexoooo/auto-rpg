@@ -186,7 +186,7 @@ export interface WorldSave {
 }
 
 /** Where a world's save is put (`loadWorld`): what hangs on the world and is not the world's own. */
-export interface WorldLoad {
+interface WorldLoad {
   /** The state root the save's state was saved from. It is the caller's: a bout's, a lone body's, a stand's. */
   readonly root: object;
   /** The world's senses hub, or null where its bodies sense no other (a stand). */

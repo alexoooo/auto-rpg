@@ -11,7 +11,7 @@ import { solidGeometry } from "../render/solid-geometry.ts";
 import type { Arena } from "./scene.ts";
 
 /** What the level's view asks of the page. */
-export interface LevelHost {
+interface LevelHost {
   /** Ends the page: a level that arrives after it is not shown. */
   readonly signal: AbortSignal;
   /** Says that the level could not be prepared. */

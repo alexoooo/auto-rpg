@@ -39,7 +39,7 @@ export interface WalkTimes {
  * **One gait's walk times** (`WalkTimes.gaits`): the span each feature was measured over
  * (`over`), and the trees that read a walk's seconds and the speed it arrives at.
  */
-export interface GaitTimes {
+interface GaitTimes {
   readonly over: readonly (readonly [number, number])[];
   readonly seconds: Trees;
   readonly speed: Trees;
@@ -60,7 +60,7 @@ export const validWalkTimes = (value: unknown): value is WalkTimes => {
 };
 
 /** **A walk's state as numbers** (`walkFeatures`): its features (`x`), and the way's direction (`ux`, `uz`). */
-export interface WalkState {
+interface WalkState {
   readonly x: readonly number[];
   readonly ux: number;
   readonly uz: number;

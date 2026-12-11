@@ -44,23 +44,6 @@ export interface BearingPoint {
 /** What a body bears on the ground through. */
 export type Patch = BearingSole | BearingPoint;
 
-/** `patch`'s corners, world: a point's one, a sole's four, as far from its middle as its centre of pressure may go. */
-export function patchCorners(patch: Patch): Vector3[] {
-  switch (patch.kind) {
-    case "point": return [patch.at];
-    case "sole": {
-      const { middle, along, length, width } = patch;
-      // Across the sole: up x along.
-      return [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => new Vector3(
-        middle.x + a! * length * along.x + b! * width * along.z,
-        middle.y,
-        middle.z + a! * length * along.z - b! * width * along.x,
-      ));
-    }
-    default: return unknownKind(patch);
-  }
-}
-
 /** A patch's share of the ground's wrench: a force at its place (a sole's middle, a point) and a moment, a point's none. */
 interface PatchWrench {
   readonly force: Vector3;

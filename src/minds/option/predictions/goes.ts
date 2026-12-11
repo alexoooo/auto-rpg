@@ -20,7 +20,7 @@ const STATE_AT = STATE_FEATURES.map((name) => FEATURES.indexOf(name));
  * What a measured foe's going reads past the state: the foe's velocity and the body's, along the
  * line from the body to the foe and across it (to its right), m/s.
  */
-export const GOES_MOTION = deepFreeze(["foeAlong", "foeAcross", "ownAlong", "ownAcross"]);
+const GOES_MOTION = deepFreeze(["foeAlong", "foeAcross", "ownAlong", "ownAcross"]);
 
 /** **Everything a measured foe's going reads**, by name, in `goesFeatures`' order: what its asset is checked against. */
 export const GOES_FEATURES = deepFreeze([...STATE_FEATURES, ...GOES_MOTION]);
@@ -29,7 +29,7 @@ export const GOES_FEATURES = deepFreeze([...STATE_FEATURES, ...GOES_MOTION]);
  * **The line from the body to the foe** (`frameOf`): its unit along (`ux`, `uz`), and a motion
  * over the ground in it (`into`).
  */
-export interface LineFrame {
+interface LineFrame {
   readonly ux: number;
   readonly uz: number;
   readonly into: (x: number, z: number) => readonly [number, number];

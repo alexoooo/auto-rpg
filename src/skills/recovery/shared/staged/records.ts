@@ -48,7 +48,7 @@ export interface StepUpTuning extends StepUpSettings {
 }
 
 /** **The sit-back's settings**: the timings of its own stages (`SIT_BACK`'s `plant`, `sit back` and `up`). */
-export interface SitBackTuning { readonly stages: StageTimings }
+interface SitBackTuning { readonly stages: StageTimings }
 
 declare module "../../../../core/data/store.ts" {
   interface DataOf {

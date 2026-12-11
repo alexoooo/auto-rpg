@@ -170,7 +170,7 @@ export function writeSave(world: SavedWorld): Uint8Array {
 }
 
 /** A save read and found to be of the world it is loaded into (`readSave`). */
-export interface ReadSave {
+interface ReadSave {
   /** The save's Rapier world, restored: the loading world's from here on. */
   readonly next: RAPIER.World;
   /** Each link's impulse joint's handle, -1 for a link released: grips, then joints. */

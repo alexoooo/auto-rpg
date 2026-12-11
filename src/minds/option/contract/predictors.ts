@@ -153,7 +153,7 @@ export type Arrivals = (at: Situation, gait: string, spot: GroundPoint) => Arriv
  * **A try on the ground as measured**: its seconds; the share of tries that ended where it goes
  * (`done`), the rest coming to rest where `ends` say, by share; and where those readings come from.
  */
-export interface MeasuredTry {
+interface MeasuredTry {
   readonly seconds: number;
   readonly done: number;
   readonly ends: readonly { readonly at: string; readonly share: number }[];

@@ -68,7 +68,7 @@ export function bearingAround(body: BodySense, x: number, z: number): number {
  * carried for less is also read at, as each profile's fights began; where they name none, the
  * senses' time less the focus's. Null with no focus, or one sensed without its time.
  */
-export const reactionOf = ({ focus, sight }: Seen): number | null =>
+const reactionOf = ({ focus, sight }: Seen): number | null =>
   focus?.time === undefined ? null : sight.view.senses.reaction ?? sight.view.senses.time - focus.time;
 
 /**

@@ -23,7 +23,7 @@ export interface Gap {
  * its model, or a rule in the code that picks rows whatever the body is (a foe with no strike
  * measured is read throwing the strikes of the body that faces it).
  */
-export type FoundBy = "numbers" | "name" | "rule";
+type FoundBy = "numbers" | "name" | "rule";
 
 /**
  * **One of the two bodies of a reading, and whose rows were read for it.** A reading has the body
@@ -112,10 +112,6 @@ export const measuredFrom = (parts: {
  */
 export const staler = (source: Source, stale: readonly Change[]): Source =>
   source.kind !== "measured" || stale.length === 0 ? source : deepFreeze({ ...source, stale: [...source.stale, ...stale] });
-
-/** `source` with its body's rows said to be found by `by`. A source that is not measured has no rows, and is given back as it is. */
-export const foundBy = (source: Source, by: FoundBy): Source =>
-  source.kind !== "measured" ? source : deepFreeze({ ...source, body: { ...source.body, by } });
 
 /** A source by hand (`Source`): the registry `entries` that stand in, and `why` nothing measured reads. */
 export const byHand = (entries: readonly string[], why: string): Source => deepFreeze({ kind: "hand", entries, why });

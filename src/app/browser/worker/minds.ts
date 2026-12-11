@@ -26,7 +26,7 @@ const byMessage = (batch: Batch): boolean => {
  * A fresh bout's channel and shared buffers on an initialized mind worker: its counters, the box
  * for its replies and the box for the world's batches.
  */
-export interface MindWorkerStart {
+interface MindWorkerStart {
   readonly kind: "start";
   readonly port: MessagePort;
   readonly control: Int32Array;

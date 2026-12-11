@@ -14,7 +14,7 @@ import { treesAt, validTrees, type Trees } from "./value/boosted-trees.ts";
  * and where its likeliest end leaves the body (null where it says none). Never its kind or its
  * name, so a skill added today has a prior today.
  */
-export interface PriorLine {
+interface PriorLine {
   readonly open: boolean;
   readonly seconds: number;
   readonly dealt: number;
@@ -33,7 +33,7 @@ const STATE_AT = PRIOR_STATE.map((name) => FEATURES.indexOf(name));
  * second, how far its end leaves the body from where it stands and from the foe (-1 where its model
  * says no end), and how many Options are on offer.
  */
-export const PRIOR_LINE = deepFreeze([
+const PRIOR_LINE = deepFreeze([
   "open", "seconds", "dealt", "taken", "price", "priceLessBest", "dealtRate", "takenRate", "moved", "endApart", "offers",
 ]);
 
@@ -53,7 +53,7 @@ export function priorFeatures(reading: Reading, lines: readonly PriorLine[]): nu
 }
 
 /** **Each row's chance** under trees that score them (`priorFeatures`' rows): a softmax of the scores. */
-export function priorChances(model: Trees, rows: readonly (readonly number[])[]): number[] {
+function priorChances(model: Trees, rows: readonly (readonly number[])[]): number[] {
   const scores = rows.map((row) => treesAt(model, row));
   const top = Math.max(...scores);
   const raised = scores.map((s) => exp(s - top));

@@ -32,7 +32,7 @@ export interface DrawnBody {
 }
 
 /** A side's fighter drawn: its body, its skin and its shapes, its head, and what the camera follows of it. */
-export interface DrawnFighter {
+interface DrawnFighter {
   readonly body: DrawnBody;
   readonly skin: SkinView;
   readonly shapes: BodyShapes;

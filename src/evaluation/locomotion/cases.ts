@@ -66,9 +66,9 @@ const SETTLE = 2;
  */
 export const RUN_UP = 3;
 export const HOLD = 10;
-export const TURNING_PACE = 2;
+const TURNING_PACE = 2;
 export const TURN_RATE = 1;
-export const STOPPING_PACE = 3;
+const STOPPING_PACE = 3;
 
 /** The pace a run is started from while walking, m/s. */
 const WALKING_PACE = 1;

@@ -124,7 +124,7 @@ export const KIND_FEATURES = deepFreeze(["bestStrikeDealt", "bestStrikeRate", "b
  * `KIND_FEATURES` among them: a reader of one Option at a time (a measured taken's, `TAKEN_STATE`)
  * leaves them out.
  */
-export const OFFER_FEATURES = deepFreeze([
+const OFFER_FEATURES = deepFreeze([
   "bestRate", "bestStrikeDealt", "bestStrikeRate", "bestWalkRate", "offers", "strikeOffers", "openTakenMax", "runTakenMin", "runTakenMax",
   "bestStrikeDur", "bestRateDur",
 ]);
@@ -267,7 +267,7 @@ const fittedAt = (at: (k: number) => Followed, k: number, share: number): Follow
  * past the last, the last's. Each horizon is read at `x` once by `at` (`horizonsAt`), shared by the
  * reads of one `x`.
  */
-export function fittedOver(value: FittedValue, x: readonly number[], seconds: number, at?: (k: number) => Followed): Followed {
+function fittedOver(value: FittedValue, x: readonly number[], seconds: number, at?: (k: number) => Followed): Followed {
   if (!(seconds > 0)) return { dealt: 0, taken: 0 };
   const { horizons } = value;
   const k = horizons.findIndex((h) => h >= seconds);
@@ -286,7 +286,7 @@ export function fittedOver(value: FittedValue, x: readonly number[], seconds: nu
  * **What `value` reads followed features `x` by each of its horizons short of `seconds`, and by
  * `seconds`** (`fittedOver`), rising: what it tells apart of when the life comes. None over none.
  */
-export function fittedBy(value: FittedValue, x: readonly number[], seconds: number): FollowedBy[] {
+function fittedBy(value: FittedValue, x: readonly number[], seconds: number): FollowedBy[] {
   if (!(seconds > 0)) return [];
   const k = value.horizons.findIndex(h => h >= seconds);
   const read: FollowedBy[] = [];

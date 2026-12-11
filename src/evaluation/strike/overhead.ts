@@ -32,7 +32,7 @@ const TESTS = Object.freeze([
 ] as const);
 
 /** One of a bonk's tests, as the drill names one it fell short of. */
-export type OverheadTest = typeof TESTS[number];
+type OverheadTest = typeof TESTS[number];
 
 /**
  * **A bonk's reading**: a club's blow at the head against `OverheadBar`. The chamber is the
@@ -91,7 +91,7 @@ interface FirstTouch {
  * far the elbow was from straight, rad, and the most it may be (`bend`); and whether the hand came
  * back to its guard.
  */
-export interface BonkContact {
+interface BonkContact {
   readonly time: number;
   readonly energy: number;
   readonly bar: number;
@@ -102,7 +102,7 @@ export interface BonkContact {
 }
 
 /** Who a bonk is between: the striker's body and its club hand, the target's body and the segments of its mark. */
-export interface BonkBodies {
+interface BonkBodies {
   readonly striker: BuiltBody;
   readonly hand: BuiltSegment;
   readonly struck: BuiltBody;

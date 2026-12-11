@@ -49,7 +49,7 @@ export function stepBlows(built: BlowSource, pay: (left: BlowPart, right: BlowPa
 }
 
 /** How often a bout's bars are read into its series, simulated s. */
-export const SERIES_SECONDS = 10;
+const SERIES_SECONDS = 10;
 
 /** A bout's reader: its bars every `SERIES_SECONDS` and at the verdict. */
 export function readBout(built: BuiltBout): Reader<BoutReading> {

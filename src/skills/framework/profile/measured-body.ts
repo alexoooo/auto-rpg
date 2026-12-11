@@ -27,7 +27,7 @@ export const measuredBody = remembered((spec: BodySpec): MeasuredBody => {
 });
 
 /** Whether `body` is a body as numbers (`MeasuredBody`), as an asset writes one. */
-export function validMeasuredBody(body: unknown): body is MeasuredBody {
+function validMeasuredBody(body: unknown): body is MeasuredBody {
   const b = body as MeasuredBody | null;
   const finite = (x: unknown): boolean => typeof x === "number" && Number.isFinite(x);
   return !!b && typeof b === "object" && finite(b.stature) && finite(b.mass)
@@ -42,7 +42,7 @@ export const validBodies = (bodies: unknown): bodies is readonly MeasuredBody[] 
  * **How far apart two bodies are**, in spans (`STRUCK_SPANS`): the farther of their stature and
  * mass; infinite where they hold otherwise (`holdsAlike`).
  */
-export const bodiesApart = (a: MeasuredBody, b: MeasuredBody): number => holdsAlike(a.held, b.held)
+const bodiesApart = (a: MeasuredBody, b: MeasuredBody): number => holdsAlike(a.held, b.held)
   ? Math.max(Math.abs(a.stature - b.stature) / STRUCK_SPANS.stature, Math.abs(a.mass - b.mass) / STRUCK_SPANS.mass) : Infinity;
 
 /**

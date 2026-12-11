@@ -15,7 +15,7 @@ import { learnedRun, learnedRunFaults, type LearnedRunSettings } from "./walk-ru
 import { validStanceEnvelope, type StanceEnvelope } from "../../../control/stance/stance-envelope.ts";
 
 /** **The walk and run's settings for a body**: its physical gait and optional learned corrections. */
-export interface WalkRunRecord {
+interface WalkRunRecord {
   readonly walk: WalkRunSettings;
   readonly run: RunCycleSettings;
   /** The cycle used while the requested pace is below the cycle's pace or the body's speed. */

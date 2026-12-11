@@ -30,7 +30,7 @@ export interface OutcomeModel {
 }
 
 /** An outcome model's predictors, by the table of acts they are of. */
-export type PredictorTables = Readonly<Partial<Record<ActTable, readonly Predictor[]>>>;
+type PredictorTables = Readonly<Partial<Record<ActTable, readonly Predictor[]>>>;
 
 /**
  * **The predictors**: of an act's table, the predictor of the skill asked (`Measured.skill`),

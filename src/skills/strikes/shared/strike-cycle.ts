@@ -32,7 +32,7 @@ interface Motion {
   readonly closing?: boolean;
   readonly seconds: number;
 }
-export interface StrikeLimits {
+interface StrikeLimits {
   readonly near: number;
   /** How near home a return comes to be done, m; none, `near`. A return to a waypoint is done further off than a chamber is reached. */
   readonly returnNear?: number;

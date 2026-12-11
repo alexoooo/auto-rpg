@@ -72,7 +72,7 @@ function optionalInto(at: Asked, out: Float64Array, from = 0): void {
  * span over which trials are taken as alike; what a trial that records none began at; and what a
  * reading of a body of `striker` against one of `struck` (null with none) asks.
  */
-export interface BodyNumber {
+interface BodyNumber {
   readonly span: number;
   trial(start: Start): number;
   asked(striker: BodySpec, struck: BodySpec | null): number;
@@ -154,7 +154,7 @@ const TIE = handSet({
  * from `levels` on, the body numbers its trials differ in (`Sample.kept`); and from `Sample.stanced`
  * on, where any of its trials records one, each optional number (`OPTIONAL`'s order).
  */
-export const COORDINATE = Object.freeze({ range: 0, closing: 1, across: 2, ahead: 3, aside: 4, levels: 5 });
+const COORDINATE = Object.freeze({ range: 0, closing: 1, across: 2, ahead: 3, aside: 4, levels: 5 });
 
 /**
  * **Trials sorted by the range they began at**, with their starts' coordinates (`COORDINATE`) in one
@@ -440,11 +440,8 @@ function keepNearest(distances: Float64Array, i: number, found: number, want: nu
 const boxSquared = (tree: Tree, node: number, query: Float64Array): number =>
   squaredFrom(tree, tree.box, node * tree.dims * 2, node * tree.dims * 2 + tree.dims, query);
 
-/** **A start as `sample` reads it, to be written by `readWithin`**: as many coordinates as its own. */
-export const readStartOf = (sample: Sample): Float64Array => new Float64Array(sample.dims);
-
 /**
- * **`at`, its bodies at the body numbers `asked`, as `sample` reads it**, into `out` (`readStartOf`):
+ * **`at`, its bodies at the body numbers `asked`, as `sample` reads it**, into `out`:
  * its coordinates (`COORDINATE`), each within the span the sample's trials began at, the range as
  * asked. A start no trial began at says nothing the nearest measured one does not: read as it is,
  * its distance would outweigh the range's and take the few trials begun at the sample's extreme,

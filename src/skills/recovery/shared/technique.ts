@@ -135,7 +135,7 @@ export function phaseClock() {
  * posture in `within` seconds, no faster than `top`, rad/s, at `activation`. Speeds, not the joint
  * servo, which takes the root as held and knows no contact, as a body pressing off the ground is not.
  */
-export interface PoseDriving {
+interface PoseDriving {
   readonly within: number;
   readonly top: number;
   readonly activation: number
@@ -145,7 +145,7 @@ export interface PoseDriving {
 export const POSE_DRIVING: PoseDriving = Object.freeze({ within: 0.2, top: 3, activation: 1 });
 
 /** The angle `posture` asks of `channel`, rad from its reference pose, within its range: none named, the reference. */
-export function postureGoal(channel: MuscleReading["channels"][number], posture: Readonly<Record<string, number>>): number {
+function postureGoal(channel: MuscleReading["channels"][number], posture: Readonly<Record<string, number>>): number {
   const dof = channel.dof.spec;
   return Math.max(dof.min.value, Math.min(dof.max.value, (posture[channel.name] ?? 0) - dof.bind.value));
 }

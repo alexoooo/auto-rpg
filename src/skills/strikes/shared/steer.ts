@@ -185,7 +185,7 @@ const framed = (view: BodyView, x: number, y: number, z: number, out: Vector3): 
  * world, its two forearms' centres, one after the other: each null where none is seen or the
  * skill reads none, read as zeros.
  */
-export interface SteerRead {
+interface SteerRead {
   readonly body: Body;
   readonly view: BodyView;
   readonly hand: Side;

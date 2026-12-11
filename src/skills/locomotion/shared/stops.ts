@@ -41,7 +41,7 @@ function curveFault(value: unknown, count: number): string | null {
  * **The stops asset read** (`StopsTable`): its rates, slowest first and each above 0, and each
  * body's gaits by what it holds, each a curve over every rate (`Curve`). Throws on an asset of any other shape, naming where.
  */
-export function stopsTable(asset: unknown): StopsTable {
+function stopsTable(asset: unknown): StopsTable {
   // The asset checked, field by field; `asset` itself stays unknown, as it came, to be returned as the table it was checked to be.
   const value = asset;
   const bad = (where: string, why: string): never => { throw new Error(`the stops asset ${where} ${why}`); };

@@ -46,7 +46,7 @@ const AGGRESSION = handSet({
 });
 
 /** **The few terms' config**: its aggression (`AGGRESSION` unless given), and its initiative (`initiativeWeight`; none unless given). */
-export interface FewTermsConfig {
+interface FewTermsConfig {
   readonly kind: "few-terms";
   readonly aggression?: number;
   readonly initiative?: number

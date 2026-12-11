@@ -37,7 +37,7 @@ export interface PressureModel {
 }
 
 /** **One phase's pressure** (`PressureModel.phases`): the ranges its moments were at, m, and its trees a horizon. */
-export interface PhasePressure {
+interface PhasePressure {
   readonly ranges: readonly [number, number];
   readonly models: readonly Trees[];
 }
@@ -65,7 +65,7 @@ export function pressureFeatures(striker: MeasuredBody, struck: MeasuredBody, ra
 }
 
 /** The life a struck body loses by `seconds` s after a moment (`PressureModel`), rising from none. */
-export type PressureCurve = (seconds: number) => number;
+type PressureCurve = (seconds: number) => number;
 
 /** How many places a range is rounded to where it keys a curve already made: a hundred a metre. */
 const CURVE_GRAIN = handSet({

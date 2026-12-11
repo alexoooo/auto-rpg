@@ -36,15 +36,6 @@ export const harnessOf = (engine: string, delay: number, hz?: number): string =>
   return `Node, core world (src/core/world/world.ts), ${engine}, ${hz ?? 120} Hz${late}${seconds}`;
 };
 
-/**
- * **The world's rate, Hz, and command delay, steps, that a `harness` names** (`harnessOf`): no
- * delay where it names none; null where it names no rate.
- */
-export function harnessRule(harness: string): { readonly hz: number; readonly delay: number } | null {
-  const hz = Number(/(\d+) Hz/.exec(harness)?.[1]);
-  return Number.isFinite(hz) ? { hz, delay: Number(/each command (\d+) steps? late/.exec(harness)?.[1] ?? 0) } : null;
-}
-
 /** The numbers a trial keeps; a null among them is a number the trial does not have. */
 export type Kept = readonly (number | null)[];
 

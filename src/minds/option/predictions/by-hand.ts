@@ -65,7 +65,7 @@ export function record(ledger: readonly Ended[], action: GuessedStrike["action"]
 }
 
 /** **What a body's own record says of an action** (`record`): the share of its tries that landed, and how long one ran, s. */
-export interface OwnRecord {
+interface OwnRecord {
   readonly lands: number;
   readonly seconds: number;
 }
@@ -237,7 +237,7 @@ export const CLINCH_FALLS = byHand(["CLINCH"], "no drill measured how often a bo
  * The chance of going down in `seconds` s of a clinch, if the body is in one `apart` m centre to
  * centre from the focus (as it stands at `now` unless given).
  */
-export const clinched = (now: Situation, seconds: number, apart = now.apart): number =>
+const clinched = (now: Situation, seconds: number, apart = now.apart): number =>
   now.focus && apart < CLINCH.within ? Math.min(1, CLINCH.falls * seconds) : 0;
 
 /** The share of a blow's life on the head a cover keeps off. */

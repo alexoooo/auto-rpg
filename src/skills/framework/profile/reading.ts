@@ -88,14 +88,14 @@ export interface TableReading extends ProfileReading {
 }
 
 /** **A reader of profiles** (`profileReading`) for a skill of a body, at the postures it stands in. */
-export type ReadsProfile = (profile: Profile, striker: BodySpec, postures?: Postures) => TableReading;
+type ReadsProfile = (profile: Profile, striker: BodySpec, postures?: Postures) => TableReading;
 
 /**
  * **Profiles read with their run trials read by `runs`** (`profileReading`), at ranges by stature
  * where one was measured on another body (`acrossBodies`); each made once for its profile, the
  * striker's spec and the postures read at, own then target, as a profile and a spec are immutable.
  */
-export function profileReader(runs: RunReader): ReadsProfile {
+function profileReader(runs: RunReader): ReadsProfile {
   const readings = remembered((profile: Profile) =>
     remembered((striker: BodySpec) =>
       remembered((own: string) =>
@@ -126,16 +126,16 @@ export type Cycle = { readonly dealt: number; readonly cycle: number; readonly s
  * bodies at the levels `levels` (`bodyNumbers`' order): what they bring against `struck` but what
  * letting go costs, and the hit points they deal and their cycle; null where they read nothing.
  */
-export interface RunReading {
+interface RunReading {
   expect(at: Asked, levels: Float64Array, struck: BodySpec | null): Omit<Expected, "letGo"> | null;
   cycle(at: Asked, levels: Float64Array): Cycle | null;
 }
 
 /** **A way to read a phase's run trials** (`RunReading`), for a body of `own` hit points. */
-export type RunReader = (run: Sample, own: number) => RunReading;
+type RunReader = (run: Sample, own: number) => RunReading;
 
 /** **The nearest trials** (`NEAREST`, `eachNearest`): the mean of what the trials nearest the start brought. */
-export function nearestRun(run: Sample, own: number): RunReading {
+function nearestRun(run: Sample, own: number): RunReading {
   return {
     expect(at, levels, struck) {
       const shares = new Map<string, number>();

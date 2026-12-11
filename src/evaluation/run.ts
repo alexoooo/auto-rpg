@@ -17,7 +17,7 @@ import { mean, median, pairBootstrap, wilson, type Estimate } from "./stats.ts";
 import type { ArenaSeat as Side } from "../game/arena/seat.ts";
 
 /** One case: its subjects by id (a contest's left first), condition and world; how long it may last, s; its key. */
-export interface Case {
+interface Case {
   readonly subjects: readonly string[];
   readonly condition: Json;
   readonly world: CaseWorld;

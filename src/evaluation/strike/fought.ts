@@ -15,7 +15,7 @@ import { readStrike, type Limb, type Mark, type StrikeReading } from "./read.ts"
 const ENDING = Object.freeze({ seconds: 5, settle: .5, recover: 2, settled: 0, patience: 2 });
 
 /** One strike a bout's side threw: the side, its action and limb, the mark it aimed at, and its reading. */
-export type FoughtStrike = {
+type FoughtStrike = {
   readonly striker: Side;
   readonly action: string;
   readonly effector: string;

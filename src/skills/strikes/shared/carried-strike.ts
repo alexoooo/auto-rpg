@@ -65,7 +65,7 @@ export interface CarriedStrikeMaking<S> {
  * of a body beside a hand holding the item (`fits`); and how its steer reads and pushes, null where
  * it has none.
  */
-export interface CarriedStrike<K extends string, S> {
+interface CarriedStrike<K extends string, S> {
   readonly kind: K;
   readonly label: string;
   readonly icon: string;

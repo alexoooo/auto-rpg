@@ -64,28 +64,3 @@ export function strikeTrial(r: StrikeReading, { spec, struck, rules }: Bodies & 
     ...(r.exit ? { exit: trialExit(r.exit, started.apart) } : {}),
   };
 }
-
-/**
- * **The let-go trial `r` was**, of a strike by a body of `spec` at one of `struck`, its world at
- * `hz`, from where it started (`trialStart`): it prices letting go alone (`Trial.letGo`), so null
- * where its strike was not let go, or has no start.
- */
-export function letGoTrial(r: StrikeReading, { spec, struck, hz }: Bodies & { readonly hz: number }): Trial | null {
-  const started = trialStart(r, { spec, struck });
-  // Past its point of no return, a strike is not let go: such a trial prices nothing.
-  if (!started || !r.letGo) return null;
-  return {
-    start: started.start,
-    done: false,
-    dealt: 0,
-    taken: round(r.taken ?? 0),
-    seconds: round((r.ended ?? r.seconds) - started.began),
-    recovers: null,
-    down: r.down,
-    letGo: {
-      progress: round(Math.round((r.letGo.at - started.began) * hz) / hz),
-      seconds: round((r.letGo.again ?? r.seconds) - r.letGo.at),
-      taken: round(r.letGo.opening),
-    },
-  };
-}

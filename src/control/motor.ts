@@ -237,7 +237,7 @@ export function carrying<G extends MotorGoal>(motor: MotorControl, goals: readon
 }
 
 /** **The whole-body solve**: its effectors' places, driven points and a stance (`motorControl`). */
-export type WholeBody = Carrying<"effectors" | "points" | "stance" | "paths">;
+type WholeBody = Carrying<"effectors" | "points" | "stance" | "paths">;
 
 /** The whole-body solve's goals. */
 export const WHOLE_GOALS = Object.freeze(["effectors", "points", "stance", "paths"] as const);

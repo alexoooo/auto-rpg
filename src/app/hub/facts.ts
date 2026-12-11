@@ -96,7 +96,7 @@ export interface Bout {
 }
 
 /** **One side's lapses in a bout** (`watchLapses`, `hub/lapses.mjs`), times in seconds of the bout. */
-export interface Lapses {
+interface Lapses {
   /**
    * Each time it went down: when; whether a touch of the other body came in the second before; what
    * its Mind was running before it; how far apart the two bodies were, m; and how many times what
@@ -219,7 +219,7 @@ export function entrantOf(c: Configuration): string | null {
   return `${c.mind}/${c.body}/${c.loadout.join(",")}${chosen.map((name) => `+${name}`).join("")}`;
 }
 
-export interface ComputeReading {
+interface ComputeReading {
   readonly type: "compute";
   readonly at: string;
   readonly fighter: string;
@@ -335,7 +335,7 @@ export interface Accompanying {
 }
 
 /** A look's numbers of each way its trials came out, by outcome and then by name. */
-export type ByOutcome = Readonly<Record<string, Readonly<Record<string, number>>>>;
+type ByOutcome = Readonly<Record<string, Readonly<Record<string, number>>>>;
 
 /**
  * **What one reading of a skill said of a change**: how far it moved from the code changed to the
@@ -687,7 +687,7 @@ export interface Ended {
  * A defect of the hub's that whoever held a skill task found, reported on it in place of a change
  * to the referee's files (`REFEREE`, `hub/recipe.mjs`).
  */
-export interface Reported {
+interface Reported {
   readonly type: "reported";
   readonly at: string;
   readonly by: string;

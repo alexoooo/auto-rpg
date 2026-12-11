@@ -14,7 +14,7 @@ export const ROUTE_MARGIN = .08;
  * cuts no more than `ROUTE_MARGIN` inside it (radius `r`, cutting `r (sec h - 1)`, starting
  * `r tan h` before it, `h` half the turn), and no farther than the next leg is long.
  */
-export function cornerRoom(halfTurn: number, next: number): number {
+function cornerRoom(halfTurn: number, next: number): number {
   const room = halfTurn === Infinity ? ROUTE_MARGIN : ROUTE_MARGIN * halfTurn / (Math.sqrt(1 + halfTurn * halfTurn) - 1);
   return Math.min(room, next);
 }

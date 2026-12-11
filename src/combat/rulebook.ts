@@ -159,7 +159,7 @@ const RULES: Omit<Rulebook, "mode"> = Object.freeze({
  * in the rulebook's unit, times what its mechanism's joule is worth. Every blow is priced, however
  * light.
  */
-export function blowDamage(rules: Rulebook, mechanism: Priced, energy: number): number {
+function blowDamage(rules: Rulebook, mechanism: Priced, energy: number): number {
   if (!(energy >= 0) || !Number.isFinite(energy)) throw new Error(`a blow's energy is a finite joules >= 0, not ${energy}`);
   return energy * rules.worth[mechanism].value / rules.unit.value;
 }
@@ -183,7 +183,7 @@ export function joltDamage(rules: Rulebook, jolt: number): number {
  * **What a point does** (`pointWound`): pierced to a depth, m, or stopped by a layer, with the
  * damage it does, HP.
  */
-export type PointWound =
+type PointWound =
   | { readonly kind: "pierced"; readonly depth: number; readonly damage: number }
   | { readonly kind: "stopped"; readonly layer: string; readonly damage: number };
 
@@ -225,7 +225,7 @@ export function steadinessPercent(rules: Rulebook): AssistCeiling {
 }
 
 /** A steadiness is a finite per cent, none or more. */
-export function isSteadiness(steadiness: number): boolean {
+function isSteadiness(steadiness: number): boolean {
   return Number.isFinite(steadiness) && steadiness >= 0;
 }
 

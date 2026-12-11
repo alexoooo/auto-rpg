@@ -33,7 +33,7 @@ export type WayUpBoutCondition = {
 };
 
 /** How long a bout is given for a side to fall, s: as long as a fall is given to stand (`FALL_CAP`). */
-export const BOUT_WAIT = FALL_CAP;
+const BOUT_WAIT = FALL_CAP;
 
 /** Where the bouts start: each gap, m, with each offset across, m. */
 export const BOUT_PLACES = deepFreeze({ gaps: [2, 3, 4], across: [-1, 0, 1] });

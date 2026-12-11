@@ -6,7 +6,7 @@ interface ButtonOptions {
 }
 
 /** One of a select's options: its value, its text, and whether it is refused and why. */
-export interface SelectOption {
+interface SelectOption {
   readonly value: string;
   readonly text: string;
   readonly disabled?: boolean;

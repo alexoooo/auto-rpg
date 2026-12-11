@@ -56,7 +56,7 @@ export interface Swing {
 }
 
 /** Where each foot stands for a swing: m behind the target along the way the body faces it, and to that way's right. */
-export type SwingFooting = Readonly<Record<Side, readonly [behind: number, right: number]>>;
+type SwingFooting = Readonly<Record<Side, readonly [behind: number, right: number]>>;
 
 const HANDS: readonly Side[] = SIDES;
 
@@ -64,14 +64,14 @@ const HANDS: readonly Side[] = SIDES;
 const REQUIRED = ["pace", "reach", "band", "aside", "settle", "follow", "longest", "recover"] as const;
 
 /** Every setting a swing may name (`Swing`). */
-export const SWING_KEYS: readonly (keyof Swing)[] = Object.freeze([...REQUIRED, "poised", "halts", "steered", "wound", "timed", "footing"]);
+const SWING_KEYS: readonly (keyof Swing)[] = Object.freeze([...REQUIRED, "poised", "halts", "steered", "wound", "timed", "footing"]);
 
 /**
  * Whether `settings`, some of a swing's, are each valid: its numbers finite and not negative, its
  * pace, reach, band, aside and length positive, its windup's angles finite, its pushes valid and
  * its footing's places finite.
  */
-export function validSwingPart(settings: Partial<Swing>): boolean {
+function validSwingPart(settings: Partial<Swing>): boolean {
   if (!settings || typeof settings !== "object" || Array.isArray(settings)) return false;
   const flag = (value: unknown) => value === undefined || typeof value === "boolean";
   return REQUIRED.every((key) => settings[key] === undefined || Number.isFinite(settings[key]) && settings[key] >= 0)
@@ -97,7 +97,7 @@ export function validSwing(settings: Partial<Swing>): settings is Swing {
 }
 
 /** Why a body of `spec` cannot take `settings`' windup and pushes, or null: a channel they name that it lacks. */
-export function swingChannelFault(spec: BodySpec, settings: Partial<Swing>): string | null {
+function swingChannelFault(spec: BodySpec, settings: Partial<Swing>): string | null {
   const channels = new Set(spec.joints.flatMap((joint) => joint.dofs.map((dof) => `${joint.name} ${dof.positive}`)));
   const named = HANDS.flatMap((hand) =>
     [...Object.keys(settings.wound?.[hand] ?? {}), ...(settings.timed?.[hand] ?? []).map((push) => push.channel)]);

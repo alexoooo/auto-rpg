@@ -58,7 +58,7 @@ export interface GuardPart<C extends PartConfig = PartConfig> extends Part<C> {
 }
 
 /** **A guard's variation** (`Variations`): the arms' rest it holds and the guard skill it makes. */
-export type GuardVariation<C extends PartConfig> = Pick<GuardPart<C>, "posture" | "make">;
+type GuardVariation<C extends PartConfig> = Pick<GuardPart<C>, "posture" | "make">;
 
 /**
  * **A guard's part over its `variations`** (`varied`): their names, its `fits` and its `make`, and
