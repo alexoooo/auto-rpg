@@ -3,7 +3,7 @@ import { GUARD_RESOURCE, type Resource, type TargetRef, LEGS } from "../../../sk
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import { legsReadiness } from "../../../skills/locomotion/shared/locomotion.ts";
-import { facedHands } from "../../../core/bodies/items/held.ts";
+import { facedHands } from "../../../core/bodies/items/carried.ts";
 import type { Cover } from "../../../skills/framework/intent.ts";
 import { along, AS_ASKED, AS_IS, LAIN, leavingBy, NO_BLOW, PRESSED, STAYS, STILL, UNMOVED, upOrDown } from "./outcomes.ts";
 import { asking, blocked, PLAIN_OPTION, READY, standing, NOTHING, WHOLE } from "./readiness.ts";

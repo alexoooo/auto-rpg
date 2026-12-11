@@ -1,6 +1,6 @@
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { pairedSegment, type Side } from "../../../core/bodies/bilateral.ts";
-import { facedHands } from "../../../core/bodies/items/held.ts";
+import { facedHands } from "../../../core/bodies/items/carried.ts";
 
 /**
  * The hand of `spec` that covers a blow closing from its `side`: that side's, unless it holds a

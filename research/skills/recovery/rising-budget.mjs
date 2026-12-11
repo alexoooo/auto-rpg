@@ -27,7 +27,7 @@ const LIES = new Set(["back", "front", "left", "right"]);
 async function targetFall(job) {
   const { risingTrial } = await import("../../../src/app/node/evaluation.ts");
   const { commandsBody } = await import("../../../src/control/body.ts");
-  const { loadoutKey } = await import("../../../src/core/bodies/items/held.ts");
+  const { loadoutKey } = await import("../../../src/core/bodies/items/carried.ts");
   const probe = { takeover: null, landed: null, slow: null, lie: null };
   const r = await risingTrial(job, { stop(world, _built, actor) {
     const body = actor.body, g = body.commanded.view.ground;
@@ -56,7 +56,7 @@ async function squatStance({ model, held, seed }) {
     { guardPosture }, { createWorld }, { groundPlacement }, { recoveryMeasurement }, { observeBody }, { clockSenses }, { STAND_CHECK }] = await Promise.all([
     import("../../../assets/research/posture-holds.json", { with: { type: "json" } }),
     import("../../../src/app/stock-body.ts"), import("../../../src/core/bodies/build/build-body.ts"), import("../../../src/core/physics/engines.ts"), import("../../../src/core/bodies/human/spec.ts"),
-    import("../../../src/core/bodies/items/held.ts"), import("../../../src/skills/guard/shared/guard.ts"), import("../../../src/core/world/world.ts"), import("../../../src/game/lab/ground-starts.ts"),
+    import("../../../src/core/bodies/items/carried.ts"), import("../../../src/skills/guard/shared/guard.ts"), import("../../../src/core/world/world.ts"), import("../../../src/game/lab/ground-starts.ts"),
     import("../../../src/game/lab/recovery-measurement.ts"), import("../../../src/control/observation.ts"), import("../../../src/core/world/senses.ts"), import("../../../src/game/lab/ground-mode.ts")]);
   const spec = armedWith((await import("../../../src/core/bodies/models.ts")).modelSpec(model), "right", held), reference = humanoidSpec("man");
   const source = poses.find(p => p.model === "man" && p.id === "squat");

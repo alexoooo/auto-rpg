@@ -8,7 +8,7 @@
  */
 import { LEVELS } from "../../game/arena/levels.ts";
 import type { OrdersEntry } from "../../game/arena/duel.ts";
-import { loadoutKey } from "../../core/bodies/items/held.ts";
+import { loadoutKey } from "../../core/bodies/items/carried.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
 import { presetFitsModel } from "../../minds/catalog/controller.ts";
 import type { BodyModel } from "../../core/bodies/models.ts";

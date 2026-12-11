@@ -1,4 +1,4 @@
-import { heldAt } from "../../../core/bodies/spec/body.ts";
+import { carriedAt } from "../../../core/bodies/spec/body.ts";
 import { Quaternion, Vector3 } from "../../../core/math/vector.ts";
 
 import { bodyEffectors } from "../../../control/effectors.ts";
@@ -23,9 +23,9 @@ export function holdUp(built: ReadBody): (hand: string, dt: number) => PointTask
   const hands = new Map(bodyEffectors(built).flatMap((effector) => {
     const name = effector.model.segment;
     const segment = built.segments.get(name);
-    const held = heldAt(built.spec, name);
-    if (!segment || !held) return [];
-    const [x, y, z] = held.along.value;
+    const carried = carriedAt(built.spec, name);
+    if (!segment || !carried) return [];
+    const [x, y, z] = carried.along.value;
     const size = Math.sqrt(x * x + y * y + z * z);
     return [[name, { segment, point: effector.model.point, along: new Vector3(x / size, y / size, z / size) }] as const];
   }));

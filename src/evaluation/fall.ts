@@ -12,7 +12,7 @@ import { mindOf } from "./evaluation.ts";
 import { addArenaSolids } from "../game/arena/solids.ts";
 import { buildBody, type BuiltBody } from "../core/bodies/build/build-body.ts";
 import { loadEngine, type EngineName } from "../core/physics/engines.ts";
-import { loadoutFaults, type Held, type Loadout } from "../core/bodies/items/held.ts";
+import { loadoutFaults, type Carried, type Loadout } from "../core/bodies/items/carried.ts";
 import type { MindConfig } from "../minds/catalog/config.ts";
 import type { Experiment } from "../control/body.ts";
 import type { AttributeOverrides } from "../core/bodies/character-attributes.ts";
@@ -57,7 +57,7 @@ export interface FallCase {
   readonly character?: AttributeOverrides;
   /** Its character's skills in place of its own (`Character.skills`); none for its own. */
   readonly skills?: SkillChoices;
-  readonly held?: Held;
+  readonly held?: Carried;
   readonly loadout?: Loadout;
   readonly seed: number;
   readonly start: "shoved" | "dropped" | "placed";

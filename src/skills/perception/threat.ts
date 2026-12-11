@@ -1,4 +1,4 @@
-import { heldAt } from "../../core/bodies/spec/body.ts";
+import { carriedAt } from "../../core/bodies/spec/body.ts";
 import { fistOn } from "../../core/bodies/human/endpoints.ts";
 import { predictIntercept } from "../../control/whole-body/intercept.ts";
 import { Vector3, type Quaternion } from "../../core/math/vector.ts";
@@ -90,7 +90,7 @@ function strikingPoints(spec: BodySpec): readonly Striking[] {
     const points = segment && rigidPoints(spec, segment);
     const at = points && points.get(hand ? aimOf(spec, hand) : effectorAim(spec, limb));
     if (!segment || !points || !at) return [];
-    const own = heldAt(spec, limb) !== undefined ? spec.effectors?.find((effector) => effector.segment === limb)?.point : undefined;
+    const own = carriedAt(spec, limb) !== undefined ? spec.effectors?.find((effector) => effector.segment === limb)?.point : undefined;
     const grip = own === undefined ? undefined : points.get(own);
     const { origin, x, y, z } = frameOf(segment);
     const local = (point: Vec3): Vec3 => {

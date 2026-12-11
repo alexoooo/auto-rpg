@@ -4,26 +4,26 @@
  */
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { remembered } from "../../../core/remembered.ts";
-import { heldNumbers, holdsAlike, struckNumbers } from "./numbers.ts";
+import { carriedNumbers, holdsAlike, struckNumbers } from "./numbers.ts";
 import { STRUCK_SPANS } from "./nearest.ts";
-import type { BodyHeld } from "./profile.ts";
+import type { BodyCarried } from "./profile.ts";
 import { gapIn, type Side } from "./source.ts";
 
 /**
  * **A body as numbers**: its stature, m, and mass, kg, as a struck body's are (`struckNumbers`),
- * and what it holds (`heldNumbers`; absent, holding nothing).
+ * and what it holds (`carriedNumbers`; absent, carrying nothing).
  */
 export interface MeasuredBody {
   readonly stature: number;
   readonly mass: number;
-  readonly held?: BodyHeld;
+  readonly held?: BodyCarried;
 }
 
 /** **`spec` as numbers** (`MeasuredBody`); found once a spec. */
 export const measuredBody = remembered((spec: BodySpec): MeasuredBody => {
   const { stature, mass } = struckNumbers(spec);
-  const held = heldNumbers(spec);
-  return Object.freeze(held ? { stature, mass, held } : { stature, mass });
+  const carried = carriedNumbers(spec);
+  return Object.freeze(carried ? { stature, mass, held: carried } : { stature, mass });
 });
 
 /** Whether `body` is a body as numbers (`MeasuredBody`), as an asset writes one. */

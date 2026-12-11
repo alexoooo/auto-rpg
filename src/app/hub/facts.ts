@@ -45,7 +45,7 @@
  */
 import { characterNamed, modelCharacter, modelHolding, type BodyModel } from "../../core/bodies/models.ts";
 import { withVariations } from "../../core/bodies/spec/body.ts";
-import type { Loadout } from "../../core/bodies/items/held.ts";
+import type { Loadout } from "../../core/bodies/items/carried.ts";
 import { skillsFor } from "../catalog.ts";
 import { matchupSearch } from "../../game/arena/matchup.ts";
 import { writeAttributes } from "../../game/attribute-link.ts";

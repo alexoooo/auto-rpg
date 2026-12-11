@@ -1,4 +1,4 @@
-import { segmentFrame, type BodySpec, type HeldSpec, type ItemSpec, type SegmentSpec, segmentOf } from "../spec/body.ts";
+import { segmentFrame, type BodySpec, type CarriedSpec, type ItemSpec, type SegmentSpec, segmentOf } from "../spec/body.ts";
 import { derive, type Quantity, type Vec3 } from "../../quantity.ts";
 import { add, dot, scale, sub } from "../spec/vec.ts";
 import type { Side } from "../bilateral.ts";
@@ -16,7 +16,7 @@ import type { Side } from "../bilateral.ts";
  * The palm's side is the hand frame's -z: the rig holds the hands thumb up with the palms toward
  * the body, and z = x cross y points away from it on both hands.
  */
-function handHolding(spec: BodySpec, side: Side, item: ItemSpec): HeldSpec {
+function handHolding(spec: BodySpec, side: Side, item: ItemSpec): CarriedSpec {
   const hand = holdingHand(spec, side);
   if (!hand || !item.grip) throw new Error(`${spec.model}'s ${side} hand cannot hold ${item.name}`);
   const name = hand.name;
@@ -54,6 +54,6 @@ function holdingHand(spec: BodySpec, side: Side) {
   return { ...hand, shape, right, points: { knuckles, little } } satisfies SegmentSpec;
 }
 
-/** `spec` holding `item` in its `side` hand, beside whatever it held. */
+/** `spec` holding `item` in its `side` hand, beside whatever it carries already. */
 export const armed = (spec: BodySpec, side: Side, item: ItemSpec): BodySpec =>
   ({ ...spec, held: [...(spec.held ?? []), handHolding(spec, side, item)] });

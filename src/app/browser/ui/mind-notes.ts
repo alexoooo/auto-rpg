@@ -1,5 +1,5 @@
 import notes from "../../../../assets/minds/notes.json" with { type: "json" };
-import { loadoutKey, type Loadout } from "../../../core/bodies/items/held.ts";
+import { loadoutKey, type Loadout } from "../../../core/bodies/items/carried.ts";
 import type { BodyModel } from "../../../core/bodies/models.ts";
 
 /** A note at each level of a mind: its own, by what its hand holds, by its character, and by both. */

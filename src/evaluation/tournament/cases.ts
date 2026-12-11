@@ -4,7 +4,7 @@
  */
 import { CAP_SECONDS } from "../../game/arena/fight.ts";
 import type { ArenaLevel } from "../../game/arena/levels.ts";
-import { type Loadout } from "../../core/bodies/items/held.ts";
+import { type Loadout } from "../../core/bodies/items/carried.ts";
 import { REPRESENTATIVE } from "../loadouts.ts";
 import type { BodyModel } from "../../core/bodies/models.ts";
 import { readBout, type BoutReading } from "../contest.ts";

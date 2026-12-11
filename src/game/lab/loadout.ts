@@ -1,7 +1,7 @@
 import type { Refused } from "../../core/refusal.ts";
 import { resolveCharacter, modelHoldingChecked } from "../../core/bodies/models.ts";
 import type { AttributeOverrides } from "../../core/bodies/character-attributes.ts";
-import { withLoadout } from "../../core/bodies/items/held.ts";
+import { withLoadout } from "../../core/bodies/items/carried.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
 import type { LabLoadout } from "./scenarios.ts";
 

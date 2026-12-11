@@ -76,7 +76,7 @@ names a body for everything measured on it.
   skills: a list of each variation of a skill it holds, `skill/variation`, several of one skill
   if it likes. The characters are `assets/characters/characters.json`; each model has its own.
   Each variation held is a skill of its own to its mind.
-- **Items** (`src/core/bodies/items/`): `HELD` is what a hand may hold; `armedWith` and
+- **Items** (`src/core/bodies/items/`): `CARRIED` is what a hand may carry; `armedWith` and
   `withLoadout` arm a body. An item's frame is y along the grip or blade, x across, z out.
 - **Every number in a spec is a `Quantity`** (`src/core/quantity.ts`): a value, a unit and its
   origin, a leaf `sourced` from an entry of `SOURCES` (`src/core/sources.ts`), anything else

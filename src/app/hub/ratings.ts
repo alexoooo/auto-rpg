@@ -5,7 +5,7 @@
  */
 import { bradleyTerry } from "../../evaluation/rating.ts";
 import { characterNamed, modelCharacter, modelHolding, type BodyModel } from "../../core/bodies/models.ts";
-import type { Loadout } from "../../core/bodies/items/held.ts";
+import type { Loadout } from "../../core/bodies/items/carried.ts";
 import { randomStream, seedOf } from "../../core/math/random.ts";
 import { MINDS, skillsFor } from "../catalog.ts";
 import { COMPUTE_METHOD, entrantOf, type Configuration, type HubEvent, type Limp, type Tried } from "./facts.ts";

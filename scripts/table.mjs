@@ -28,7 +28,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { loadoutKey } from "../src/core/bodies/items/held.ts";
+import { loadoutKey } from "../src/core/bodies/items/carried.ts";
 import { DEFAULT_ENGINE } from "../src/core/physics/engines.ts";
 import { isRefused } from "../src/core/refusal.ts";
 import { casesOf } from "../src/evaluation/run.ts";

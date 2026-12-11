@@ -5,7 +5,7 @@
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
 import { lifeFactor } from "../../combat/pool.ts";
 import type { Rulebook } from "../../combat/rulebook.ts";
-import { startHeld, struckNumbers, trialExit } from "../../skills/framework/profile/numbers.ts";
+import { startCarried, struckNumbers, trialExit } from "../../skills/framework/profile/numbers.ts";
 import { type Trial } from "../../skills/framework/profile/profile.ts";
 import type { StrikeReading } from "./read.ts";
 
@@ -17,7 +17,7 @@ type Bodies = { readonly spec: BodySpec; readonly struck: BodySpec };
 /**
  * **Where the trial `r` started**, the strike by a body of `spec` at one of `struck`: where the
  * striker sensed the target as it began (`StrikeReading.foeAt`, `foePhase`, `inWindow`, `aimHeight`), what each
- * held (`startHeld`) and the body struck (`struckNumbers`); null where its start was not sensed or
+ * carried (`startCarried`) and the body struck (`struckNumbers`); null where its start was not sensed or
  * its action never began.
  */
 function trialStart(
@@ -26,7 +26,7 @@ function trialStart(
 ): { readonly start: Trial["start"]; readonly began: number; readonly apart: number } | null {
   if (r.foePhase === null || r.foeAt === null || r.began === null) return null;
   const posture = r.foeAt.posture ?? "standing";
-  const held = startHeld(spec, struck);
+  const held = startCarried(spec, struck);
   const start = {
     range: round(r.foeAt.apart),
     phase: r.foePhase,

@@ -2,7 +2,7 @@
  * **The unseen report's cases**: a mind on a character with a loadout no mind is rated on, against
  * Option Mind with sword and buckler on the same character, on each side.
  */
-import { HELD, loadoutKey, type Held, type Loadout } from "../../core/bodies/items/held.ts";
+import { CARRIED, loadoutKey, type Carried, type Loadout } from "../../core/bodies/items/carried.ts";
 import { presetFitsModel } from "../../minds/catalog/controller.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
 import { BODY_MODELS, characterSkills, modelHolds, type BodyModel } from "../../core/bodies/models.ts";
@@ -24,11 +24,11 @@ const OPPONENT = Object.freeze({
 /** Try each item alone, doubled, and with either of the opponent's items, in both hands.
  * Group by left hand and visit right hands in catalog order to preserve the benchmark's condition indices. */
 function unseenLoadouts(): readonly Loadout[] {
-  const partners = new Set<Held>(["empty", OPPONENT.loadout.left, OPPONENT.loadout.right]);
+  const partners = new Set<Carried>(["empty", OPPONENT.loadout.left, OPPONENT.loadout.right]);
   const rated = new Set(TOURNAMENT.loadouts.map(loadoutKey));
-  const byLeft = new Map<Held, Loadout[]>(HELD.map(left => [left, []]));
-  for (const right of HELD) {
-    const leftHands = partners.has(right) ? HELD : [...partners, right];
+  const byLeft = new Map<Carried, Loadout[]>(CARRIED.map(left => [left, []]));
+  for (const right of CARRIED) {
+    const leftHands = partners.has(right) ? CARRIED : [...partners, right];
     for (const left of leftHands) {
       const loadout = { left, right };
       if (!rated.has(loadoutKey(loadout))) byLeft.get(left)!.push(Object.freeze(loadout));

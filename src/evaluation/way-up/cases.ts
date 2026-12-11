@@ -10,7 +10,7 @@
  * one way up ranked first (`WayUpValue`); a body that way up does not fit, holding the fall's
  * loadout, is refused.
  */
-import type { Loadout } from "../../core/bodies/items/held.ts";
+import type { Loadout } from "../../core/bodies/items/carried.ts";
 import type { HumanoidModel } from "../../core/bodies/models.ts";
 import { isRefused } from "../../core/refusal.ts";
 import type { GroundLevel } from "../../game/lab/ground-environment.ts";

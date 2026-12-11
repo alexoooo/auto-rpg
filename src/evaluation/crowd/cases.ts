@@ -249,9 +249,9 @@ export const createCrowdCases = perContext((context: GameContext) => {
     }
     if (!presetFitsModel(subject ?? {}, CROWD.model))
       return [`named calibration allows ${subject?.models?.join(", ") || "no bodies"}; ${CROWD.model} is unavailable`];
-    const held = modelInfo(CROWD.model).held;
-    const faults = mindFaults(mindOf(value), seatBody(CROWD.model, { left: "empty", right: held }, subject), { entry: FIGHT_ENTRY });
-    return faults.map((fault) => `${CROWD.model} holding ${held}: ${fault}`);
+    const carried = modelInfo(CROWD.model).carried;
+    const faults = mindFaults(mindOf(value), seatBody(CROWD.model, { left: "empty", right: carried }, subject), { entry: FIGHT_ENTRY });
+    return faults.map((fault) => `${CROWD.model} holding ${carried}: ${fault}`);
   }
 
   function crowdCases(protocol: typeof CROWD): Cases<CrowdCondition, CryptReading, BuiltCrypt> {

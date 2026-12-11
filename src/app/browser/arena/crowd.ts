@@ -6,7 +6,7 @@ import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { ScreenContext } from "../ui/screen.ts";
 import { need as find } from "../dom.ts";
 import { MENU_HREF } from "../../../game/route.ts";
-import { drawBody, drawHeld } from "../render/body-shapes.ts";
+import { drawBody, drawCarried } from "../render/body-shapes.ts";
 import { dresserFor } from "../render/dress.ts";
 import { handsOf } from "../render/strike-hands.ts";
 import { puppetBody } from "../render/puppet.ts";
@@ -69,12 +69,12 @@ export async function bootCrowd(context: ScreenContext): Promise<void> {
     const hands = handsOf(puppet.configurations.state);
     const skin = dress(puppet, { clothing: { boots: true, armour: true }, closure: hands.closure });
     const shapes = drawBody(puppet, scene, Color3.FromHexString(ARENA_SIDES[card.side].colour));
-    const held = drawHeld(puppet, scene);
-    for (const mesh of held.meshes) shadows.addShadowCaster(mesh);
+    const carried = drawCarried(puppet, scene);
+    for (const mesh of carried.meshes) shadows.addShadowCaster(mesh);
     context.own(() => {
       skin.dispose();
       shapes.dispose();
-      held.dispose();
+      carried.dispose();
       puppet.dispose();
     });
     return { id, side: card.side, puppet, offset: link.offsets[k]!, centre: new Vector3(), life: 1, out: false };

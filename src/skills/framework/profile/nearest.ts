@@ -5,7 +5,7 @@
  */
 import type { Asked, ItemNumbers, StanceNumbers, Start, Trial } from "./profile.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
-import { heldNumbers, struckNumbers } from "./numbers.ts";
+import { carriedNumbers, struckNumbers } from "./numbers.ts";
 import { remembered } from "../../../core/remembered.ts";
 import { handSet } from "../../../core/hand-set.ts";
 
@@ -79,7 +79,7 @@ export interface BodyNumber {
 }
 
 /**
- * **The spans what is held is compared over**: a kilogram of mass and a tenth of a metre of reach.
+ * **The spans what is carried is compared over**: a kilogram of mass and a tenth of a metre of reach.
  * Set on no reading of their error: the edges' profiles hold each loadout's falls apart (a body
  * reads its own loadout's, every one at no distance), and no strike's trials cross loadouts yet.
  */
@@ -90,8 +90,8 @@ export const HELD_SPANS = handSet<Readonly<Record<keyof ItemNumbers, number>>>({
 });
 
 /**
- * **The numbers `trials` are compared by** (`BodyNumber`): the mass and reach held in each segment any trial records holding, a trial that
- * records nothing there at none; and the stature and mass of the body struck, where any trial
+ * **The numbers `trials` are compared by** (`BodyNumber`): the mass and reach carried in each segment any trial records
+ * carrying, a trial that records nothing there at none; and the stature and mass of the body struck, where any trial
  * records one (`Start.struck`). A reading's own body is the striker's, a struck one's the target's;
  * with none struck, it holds nothing.
  */
@@ -103,7 +103,7 @@ export function bodyNumbers(trials: readonly Trial[]): readonly BodyNumber[] {
       trial: (start) => start.held?.[body]?.[segment]?.[key] ?? 0,
       asked: (striker, struck) => {
         const spec = body === "own" ? striker : struck;
-        return spec ? heldNumbers(spec)?.[segment]?.[key] ?? 0 : 0;
+        return spec ? carriedNumbers(spec)?.[segment]?.[key] ?? 0 : 0;
       } });
   }
   if (trials.some((trial) => trial.start.struck)) for (const key of ["stature", "mass"] as const) numbers.push({ span: STRUCK_SPANS[key],

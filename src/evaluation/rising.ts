@@ -15,7 +15,7 @@ import { commandedBody } from "../minds/seat/host.ts";
 import { plainHandle } from "../minds/mind.ts";
 import { buildBody, type BuiltBody } from "../core/bodies/build/build-body.ts";
 import { DEFAULT_ENGINE, loadEngine } from "../core/physics/engines.ts";
-import { armedWith, loadoutKey, type Held } from "../core/bodies/items/held.ts";
+import { armedWith, loadoutKey, type Carried } from "../core/bodies/items/carried.ts";
 import { REPRESENTATIVE } from "./loadouts.ts";
 import { optionsOf, type OptionMindConfig } from "../minds/option/assembly/config.ts";
 import type { MindConfig } from "../minds/catalog/config.ts";
@@ -95,7 +95,7 @@ type TechniqueResult = RisingJob & {
 interface RisingOptions {
   readonly starts?: readonly FallCase["start"][];
   readonly models?: readonly HumanoidModel[];
-  readonly held?: readonly Held[];
+  readonly held?: readonly Carried[];
   readonly seeds?: readonly number[];
   readonly techniques?: readonly TechniqueName[] | null;
   readonly technique?: TechniqueName | null;
@@ -138,11 +138,11 @@ export function risingJobs(options: RisingOptions): (RisingJob & { id: number })
       jobs.push({ model, loadout, seed: 1, start: "shoved", degrees, steadiness: 0, grit: 0, gusts: false, target: true, ...techniques });
     }
   } else {
-    for (const model of options.models!) for (const held of options.held!) {
+    for (const model of options.models!) for (const carried of options.held!) {
       for (const seed of options.seeds!) for (const start of options.starts!) {
         const common: RisingJob = {
           model,
-          held,
+          held: carried,
           seed,
           start,
           steadiness: options.steadiness ?? 0,

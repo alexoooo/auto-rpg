@@ -85,7 +85,7 @@ export const standsOn = (end: BearingEndSpec): end is FootLimb | PawLimb => end.
  * an item are made of is `substance`: no rule of a fight reads it, and a sound does
  * (`src/game/audio/cues.ts`).
  *
- * **What a body holds is not its anatomy.** A segment states the body's own numbers; an item held
+ * **What a body holds is not its anatomy.** A segment states the body's own numbers; an item carried
  * in it (`held`) is stated beside it, and the builder makes the two one rigid body
  * (`src/core/bodies/build/rigid.ts`). What reads the anatomy -- the wounds' split, a segment table's
  * check -- reads the segment; what reads the rigid body -- the solver, the dynamics, the centre of
@@ -106,8 +106,8 @@ export interface BodySpec {
   readonly attributes: AttributeSpec;
   /** What its segments are made of, where they meet the world. */
   readonly substance: Substance;
-  /** Items held rigidly in a segment, such as a club in a hand; absent, nothing. */
-  readonly held?: readonly HeldSpec[];
+  /** Items carried rigidly in a segment, such as a club in a hand; absent, nothing. */
+  readonly held?: readonly CarriedSpec[];
   /**
    * The skills its character holds (`SkillChoices`): each variation of a skill it may use, as
    * `skill/variation`. A skill none of whose variations it names, it does not have; absent, none.
@@ -217,12 +217,12 @@ export function withVariations(skills: SkillChoices, chosen: SkillChoices): Skil
 export type Substance = "flesh" | "bone" | "wood" | "metal" | "stone";
 
 /**
- * **An item held rigidly in a segment**, as a club is in a closed hand: it moves with the segment
+ * **An item carried rigidly in a segment**, as a club is in a closed hand: it moves with the segment
  * as one rigid body. `origin`, `along` and `across` place the item's frame in the body frame, in
  * the reference pose, as a segment's ends and right place its frame (`segmentFrame`): y along
  * `along`, x `across` made square to it, z = x cross y.
  */
-export interface HeldSpec {
+export interface CarriedSpec {
   /** The segment that holds it. */
   readonly segment: string;
   readonly item: ItemSpec;
@@ -233,7 +233,7 @@ export interface HeldSpec {
 
 /**
  * **A rigid item, in its own frame**: metres, with its origin and axes its own, such as a club's
- * butt with y up its haft. Held (`HeldSpec`), its frame is placed in the body frame.
+ * butt with y up its haft. Carried (`CarriedSpec`), its frame is placed in the body frame.
  */
 export interface ItemSpec {
   readonly name: string;
@@ -441,16 +441,17 @@ export interface ConfigurationSpec {
   readonly aim?: Readonly<Record<ConfigurationName, string>>;
 }
 
-/** **What `segment` of `spec` holds first** (`heldBy`); none where it holds nothing. */
-export const heldAt = (spec: BodySpec, segment: string): HeldSpec | undefined => spec.held?.find((held) => held.segment === segment);
+/** **What `segment` of `spec` holds first** (`carriedBy`); none where it holds nothing. */
+export const carriedAt = (spec: BodySpec, segment: string): CarriedSpec | undefined =>
+  spec.held?.find((carried) => carried.segment === segment);
 
 /** **What `segment` of `spec` holds** (`BodySpec.held`), in its order. */
-export const heldBy = (spec: BodySpec, segment: string): readonly HeldSpec[] =>
-  (spec.held ?? []).filter((held) => held.segment === segment);
+export const carriedBy = (spec: BodySpec, segment: string): readonly CarriedSpec[] =>
+  (spec.held ?? []).filter((carried) => carried.segment === segment);
 
 /** Equipment retains its compound envelope in its declared holding configuration. */
 export function configurationShapeAt(body: BodySpec, segment: SegmentSpec, configuration: ConfigurationName): ShapeSpec {
-  return configuration === segment.configurations?.holding?.configuration && heldAt(body, segment.name) !== undefined
+  return configuration === segment.configurations?.holding?.configuration && carriedAt(body, segment.name) !== undefined
     ? segment.shape : segment.configurations?.shapes[configuration] ?? segment.shape;
 }
 
@@ -480,7 +481,7 @@ export type BoundsSpec = { readonly [axis in "x" | "y" | "z"]?: { readonly min?:
 export interface FaceSpec {
   /**
    * A mechanism's direction and admitted normal cosine: body reference frame for anatomy, item
-   * frame for equipment. A held point states its `depth`, m, how far behind its tip it can go in
+   * frame for equipment. A carried point states its `depth`, m, how far behind its tip it can go in
    * (`pointWound`).
    */
   readonly directed?: {

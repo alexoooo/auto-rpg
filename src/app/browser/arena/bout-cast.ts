@@ -12,7 +12,7 @@ import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { ViewMode } from "../../../game/appearance/view.ts";
 import type { ArenaSeat as Side } from "../../../game/arena/seat.ts";
 import type { DuelCard } from "../../worker/duel-stage.ts";
-import { drawBody, drawHeld, type BodyShapes } from "../render/body-shapes.ts";
+import { drawBody, drawCarried, type BodyShapes } from "../render/body-shapes.ts";
 import type { Dresser } from "../render/dress.ts";
 import { cameraSubject } from "../render/orbit-camera.ts";
 import { puppetBody, type Puppet } from "../render/puppet.ts";
@@ -80,12 +80,12 @@ export class BoutCast {
       const hands = handsOf(puppet.configurations.state);
       const skin = dress.get(side)!(puppet, { clothing: { boots: true, armour: true }, closure: hands.closure });
       const shapes = drawBody(puppet, this.scene, Color3.FromHexString(ARENA_SIDES[side].colour));
-      const held = drawHeld(puppet, this.scene);
-      this.highlights.add(side, [...skin.meshes, ...shapes.meshes, ...held.meshes]);
+      const carried = drawCarried(puppet, this.scene);
+      this.highlights.add(side, [...skin.meshes, ...shapes.meshes, ...carried.meshes]);
       const head = puppet.segments.get("head")?.node ?? null;
       this.fighters.set(side, { body, skin, shapes, head, subject: cameraSubject(puppet, body.centre) });
-      for (const mesh of held.meshes) this.shadows.addShadowCaster(mesh);
-      this.drawn.push(skin, shapes, held);
+      for (const mesh of carried.meshes) this.shadows.addShadowCaster(mesh);
+      this.drawn.push(skin, shapes, carried);
     });
     this.subjects = { left: this.fighters.get("left")!.subject, right: this.fighters.get("right")!.subject };
   }

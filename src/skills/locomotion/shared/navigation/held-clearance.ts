@@ -52,7 +52,7 @@ function supportOf(shape: ShapeSpec, segment: SegmentSpec): { readonly points: r
  * Named points anchor each observed segment; they do not substitute for its physical extent.
  */
 export function heldClearance(spec: BodySpec): (view: Sight) => number {
-  const names = new Set((spec.held ?? []).map(held => held.segment));
+  const names = new Set((spec.held ?? []).map(carried => carried.segment));
   const carriers = [...names].map(name => {
     const segment = segmentOf(spec, name);
     const effector = spec.effectors?.find(effector => effector.segment === name);

@@ -1,4 +1,4 @@
-import { HELD, heldName, loadoutKey, readLoadout, type Held, type Loadout } from "../../../core/bodies/items/held.ts";
+import { CARRIED, carriedName, loadoutKey, readLoadout, type Carried, type Loadout } from "../../../core/bodies/items/carried.ts";
 import { modelHolds, modelLabel, type BodyModel } from "../../../core/bodies/models.ts";
 import { modelLoadout } from "../../../game/model-loadouts.ts";
 import { MOST_COMPANIONS, partyIds, type Participant } from "../../../game/dungeon/run.ts";
@@ -55,12 +55,13 @@ export function runLoadouts(holder: HTMLElement, search: string): RunLoadouts {
           field.className = "field";
           field.textContent = `${hand === "left" ? "Left" : "Right"} hand`;
           picker.setAttribute("aria-label", `${name.textContent}: ${hand} hand`);
-          picker.append(...HELD.map((value) => Object.assign(document.createElement("option"), { value, textContent: heldName(value) })));
+          const option = (value: Carried) => Object.assign(document.createElement("option"), { value, textContent: carriedName(value) });
+          picker.append(...CARRIED.map(option));
           picker.value = loadoutOf(slot, model)[hand];
           picker.disabled = !holds;
           picker.addEventListener("change", () => {
             picker.blur();
-            chosen.set(slot, { ...loadoutOf(slot, model), [hand]: picker.value as Held });
+            chosen.set(slot, { ...loadoutOf(slot, model), [hand]: picker.value as Carried });
           });
           field.append(picker);
           row.append(field);

@@ -2,7 +2,7 @@ import { isRefused } from "../core/refusal.ts";
 import type { BodySpec } from "../core/bodies/spec/body.ts";
 import type { MindConfig } from "../minds/catalog/config.ts";
 import { modelHoldingChecked, type BodyModel } from "../core/bodies/models.ts";
-import type { Loadout } from "../core/bodies/items/held.ts";
+import type { Loadout } from "../core/bodies/items/carried.ts";
 import type { BodyAsked } from "../game/context.ts";
 import { catalogOf, type Catalog, type EntryRule } from "../minds/catalog/catalog.ts";
 import { toolkitLists } from "./toolkit.ts";
@@ -46,7 +46,7 @@ export const GAME_MINDS: ReadonlySet<string> = new Set([
 
 /** **A body as `DEFAULT_BODIES` names it**: its model, and what it holds by name ("man", "man holding sword"). */
 const bodyName = (spec: BodySpec): string =>
-  spec.held?.length ? `${spec.model} holding ${spec.held.map((held) => held.item.name).sort().join(" and ")}` : spec.model;
+  spec.held?.length ? `${spec.model} holding ${spec.held.map((carried) => carried.item.name).sort().join(" and ")}` : spec.model;
 
 /**
  * The mind a body of `model` holding `loadout` plays unless its fight or run says otherwise: its

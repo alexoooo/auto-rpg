@@ -1,4 +1,4 @@
-import { heldAt } from "../../../core/bodies/spec/body.ts";
+import { carriedAt } from "../../../core/bodies/spec/body.ts";
 import { segmentResource, LEG_RESOURCE, TRUNK_RESOURCE } from "../../framework/action.ts";
 import { supportHeight } from "../../../control/support-reference.ts";
 
@@ -29,7 +29,7 @@ import { act, ask, learnerOf, start, stop, type Learner } from "../../../core/ma
 import { legOf } from "../../locomotion/shared/leg.ts";
 
 import { fistOn } from "../../../core/bodies/human/endpoints.ts";
-import { heldFrame } from "../../../core/bodies/build/rigid.ts";
+import { carriedFrame } from "../../../core/bodies/build/rigid.ts";
 import { faceAligner } from "./face-aligner.ts";
 import { type Side, otherSide, SIDES } from "../../../core/bodies/bilateral.ts";
 import { moveAim, PREPARE_LIMIT, strikingHand } from "./striking-hand.ts";
@@ -365,12 +365,12 @@ function limbOf(built: Body["built"], hand: Side, settings: StraightDrive, face:
   const aim = face?.point ?? effector.model.point;
   const point = effector.points.get(aim);
   if (!point) throw new Error(`${spec.model}'s ${hand} hand has no point ${aim} to strike with`);
-  const held = face ? heldAt(spec, `hand.${hand}`) : undefined;
-  if (face && !held) throw new Error(`${spec.model}'s ${hand} hand holds nothing to strike with`);
+  const carried = face ? carriedAt(spec, `hand.${hand}`) : undefined;
+  if (face && !carried) throw new Error(`${spec.model}'s ${hand} hand holds nothing to strike with`);
   // The face's facing in the body frame, reference pose, and the point behind the striking point against it.
   let behind: Vec3 | null = null;
-  if (held && face) {
-    const frame = heldFrame(held);
+  if (carried && face) {
+    const frame = carriedFrame(carried);
     const f = face.facing;
     const way = [0, 1, 2].map((k) => frame.x[k]! * f[0] + frame.y[k]! * f[1] + frame.z[k]! * f[2]);
     const length = hypot(way[0]!, way[1]!, way[2]!);

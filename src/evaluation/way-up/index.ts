@@ -5,7 +5,7 @@
  * body to where it begins, and is read by that way up's own attempts (`wayUpAttempts`). A subject is
  * `option-ranked/<way up>`; with none named, every way up the drills' Mind has that fits a body.
  */
-import { loadoutKey } from "../../core/bodies/items/held.ts";
+import { loadoutKey } from "../../core/bodies/items/carried.ts";
 import { HUMANOID_MODELS, modelHolding } from "../../core/bodies/models.ts";
 import { type GameContext, perContext } from "../../game/context.ts";
 import { isWayUp, type TechniqueName } from "../../skills/recovery/shared/technique.ts";

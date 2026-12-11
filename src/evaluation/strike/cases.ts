@@ -38,7 +38,7 @@ import { presetFitsModel } from "../../minds/catalog/controller.ts";
 import { kitOf, kitOffers, type KitEntry } from "../../skills/framework/menu.ts";
 import type { BodySpec } from "../../core/bodies/spec/body.ts";
 import { type BodyModel, modelHolding, modelSpec } from "../../core/bodies/models.ts";
-import { EMPTY_LOADOUT, loadoutFaults, loadoutKey, type Loadout } from "../../core/bodies/items/held.ts";
+import { EMPTY_LOADOUT, loadoutFaults, loadoutKey, type Loadout } from "../../core/bodies/items/carried.ts";
 import { deepFreeze } from "../../core/state.ts";
 import { seatBody, sideCharacters, type BoutTiming, type Cases, type Json, type Seat, type Subject } from "../evaluation.ts";
 import { DRILLED, drillOf, effectorOf, handOf, readStrike, type Hand, type Limb, type Mark, type StrikeReading } from "./read.ts";
@@ -591,9 +591,9 @@ export const createStrikeCases = perContext((context: GameContext) => {
       return [`named calibration allows ${subject?.models?.join(", ") || "no bodies"}; ${model} is unavailable`];
     }
     if (!treeObeys(given.mind)) return [`a ${kind} mind carries out no orders, so no drill leads it`];
-    const held = given.held ?? EMPTY_LOADOUT;
-    return mindFaults(given.mind, seatBody(model, held, subject), { entry: [] })
-      .map((fault) => `${model}${given.held === undefined ? "" : ` holding ${loadoutKey(held)}`}: ${fault}`);
+    const carried = given.held ?? EMPTY_LOADOUT;
+    return mindFaults(given.mind, seatBody(model, carried, subject), { entry: [] })
+      .map((fault) => `${model}${given.held === undefined ? "" : ` holding ${loadoutKey(carried)}`}: ${fault}`);
   }
 
   /** Each mind's kit on each body (`kitOn`), read once: null for a mind that describes nothing of what it builds. */
@@ -621,13 +621,13 @@ export const createStrikeCases = perContext((context: GameContext) => {
   function caseFaults(value: Json, condition: StrikeCondition, subject?: Subject): readonly string[] {
     const faults = faultsOf(value, condition.model, subject);
     if (faults.length) return faults;
-    const { mind, skill, held, bodies } = subjectOf(value);
+    const { mind, skill, held: carried, bodies } = subjectOf(value);
     // The still rungs' struck body is its target, the man where it names none; a fight's is its
     // foe's, which the striker's limit does not reach.
     const struck = "foe" in condition ? [] : [condition.target ?? "man"];
     const outside = bodies && [condition.model, ...struck].find((body) => !bodies.includes(body));
     if (outside) return [`its trials are played on ${bodies.join(", ")}; ${outside} is not`];
-    const kit = kitOn(mind, seatBody(condition.model, held ?? EMPTY_LOADOUT, subject));
+    const kit = kitOn(mind, seatBody(condition.model, carried ?? EMPTY_LOADOUT, subject));
     return kit === null || kitOffers(kit, skill, limbOf(condition), { kind: "mark", mark: condition.mark }) ? []
       : [`${skill} is not offered with ${limbOf(condition)} at the ${condition.mark} mark`];
   }
@@ -636,8 +636,8 @@ export const createStrikeCases = perContext((context: GameContext) => {
    * **Whether `mind` strikes by `skill` on `model` holding `held`**: its kit there has the skill
    * with a limb at a region (`kitOn`). A mind that describes nothing of what it builds is taken to.
    */
-  function strikesBy(mind: MindConfig, skill: string, model: BodyModel, held: Loadout): boolean {
-    const kit = kitOn(mind, modelHolding(model, held));
+  function strikesBy(mind: MindConfig, skill: string, model: BodyModel, carried: Loadout): boolean {
+    const kit = kitOn(mind, modelHolding(model, carried));
     return kit === null || kit.some((entry) => entry.kind === skill && entry.limbs.length > 0 && entry.regions.length > 0);
   }
 

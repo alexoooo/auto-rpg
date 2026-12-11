@@ -3,7 +3,7 @@
  * (`MINDS`) or given whole, enters on each character and representative loadout it fits.
  */
 import type { AttributeOverrides } from "../../core/bodies/character-attributes.ts";
-import { loadoutKey, type Loadout } from "../../core/bodies/items/held.ts";
+import { loadoutKey, type Loadout } from "../../core/bodies/items/carried.ts";
 import { offered, presetFitsModel } from "../../minds/catalog/controller.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
 import { BODY_MODELS, type BodyModel } from "../../core/bodies/models.ts";

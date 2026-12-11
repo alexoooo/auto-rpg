@@ -1,4 +1,4 @@
-import { heldAt, type BodySpec, segmentOf } from "../../../core/bodies/spec/body.ts";
+import { carriedAt, type BodySpec, segmentOf } from "../../../core/bodies/spec/body.ts";
 import { impactEnergy, joltEnergy } from "../../../combat/impact.ts";
 import { lifeFactor } from "../../../combat/pool.ts";
 import { joltDamage, sideDamage, type Rulebook } from "../../../combat/rulebook.ts";
@@ -88,7 +88,7 @@ function blowEnergy(striker: BodySpec, limb: string, struck: BodySpec, at: strin
 
 /** How stiff the face `limb` of `spec` strikes with is, N/m: the limb's own, or null for an item it holds, which is rigid. */
 function strikingStiffness(spec: BodySpec, limb: string): number | null {
-  return heldAt(spec, limb) ? null : segmentOf(spec, limb)?.surface.stiffness.value ?? null;
+  return carriedAt(spec, limb) ? null : segmentOf(spec, limb)?.surface.stiffness.value ?? null;
 }
 
 /**

@@ -24,7 +24,7 @@ import { strikeTrade } from "../src/evaluation/strike/read.ts";
 import { ATTEMPT_CAP } from "../src/evaluation/way-up/read.ts";
 import { isRefused } from "../src/core/refusal.ts";
 import { DEFAULT_ENGINE } from "../src/core/physics/engines.ts";
-import { loadoutKey } from "../src/core/bodies/items/held.ts";
+import { loadoutKey } from "../src/core/bodies/items/carried.ts";
 import { EVALUATIONS, playCase, TABLE_SKILLS, tableCells } from "../src/app/node/evaluation.ts";
 import { partLookup } from "../src/app/catalog.ts";
 import { stockGaits } from "../src/skills/locomotion/move/gaits.ts";

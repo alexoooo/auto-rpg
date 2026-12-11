@@ -5,7 +5,7 @@
  * begins, and shows them again when it comes back to the setup.
  */
 import type { AttributeOverrides } from "../../../core/bodies/character-attributes.ts";
-import { HELD, heldName, withLoadout, type Loadout } from "../../../core/bodies/items/held.ts";
+import { CARRIED, carriedName, withLoadout, type Loadout } from "../../../core/bodies/items/carried.ts";
 import {
   characterNamed, modelHolding, modelHolds, modelLabel, resolveCharacterChecked, type BodyModel, type CharacterConfig,
 } from "../../../core/bodies/models.ts";
@@ -28,7 +28,7 @@ import { skillEditor } from "../ui/skill-editor.ts";
 import type { Contender } from "./contenders.ts";
 
 /** What a hand may hold, by name, as the pickers show it. */
-const loadoutName = (loadout: Loadout): string => `Left: ${heldName(loadout.left)}, right: ${heldName(loadout.right)}`;
+const loadoutName = (loadout: Loadout): string => `Left: ${carriedName(loadout.left)}, right: ${carriedName(loadout.right)}`;
 
 /** A note's level as a person reads it, for a character and loadout. */
 function levelName(level: NoteLevel, model: BodyModel, loadout: Loadout): string {
@@ -218,7 +218,7 @@ export class SideSetup {
 
   /** What the hands hold, as their pickers stand. */
   loadout(): Loadout {
-    return { left: this.hands.left.value as typeof HELD[number], right: this.hands.right.value as typeof HELD[number] };
+    return { left: this.hands.left.value as typeof CARRIED[number], right: this.hands.right.value as typeof CARRIED[number] };
   }
 
   /** What the hands hold as a link writes it: the left hand's, then the right's. */
@@ -332,7 +332,7 @@ export class SideSetup {
     const label = field(`${hand === "left" ? "Left" : "Right"} hand`);
     const picker = document.createElement("select");
     picker.setAttribute("aria-label", `${this.side} fighter's ${hand} hand`);
-    for (const value of HELD) picker.append(option(value, heldName(value)));
+    for (const value of CARRIED) picker.append(option(value, carriedName(value)));
     picker.value = loadout[hand];
     label.append(picker);
     this.equipment.append(label);

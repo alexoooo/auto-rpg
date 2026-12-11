@@ -5,7 +5,7 @@
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { EXIT_KEYS, STANDING, startedAt, type Asked, type Exit, type Postures, type Profile, type Trial } from "./profile.ts";
 import { bodyNumbers, eachNearest, numbersAt, sampleOf, STRUCK_SPANS, type Sample } from "./nearest.ts";
-import { acrossBodies, heldPast } from "./across.ts";
+import { acrossBodies, carriedPast } from "./across.ts";
 import { struckNumbers } from "./numbers.ts";
 import { gapIn, measuredFrom, type Change, type Side, type Source } from "./source.ts";
 import { changes, type Settings } from "./lookup.ts";
@@ -279,7 +279,7 @@ function profileReading(profile: Profile, striker: BodySpec, postures: Postures,
       const on = profile.measured;
       const own = [
         gapIn("stature, m", on.stature, striker.stature.value, STRUCK_SPANS.stature),
-        heldPast(trials, "own", striker),
+        carriedPast(trials, "own", striker),
       ].filter((gap) => gap !== null);
       const body: Side = { own: own.length === 0, of: on.body, by: "numbers", gaps: own };
       // A profile of a skill at a foe is one whose trials record the body they struck.
@@ -289,7 +289,7 @@ function profileReading(profile: Profile, striker: BodySpec, postures: Postures,
       const far = [
         gapIn("stature, m", was.stature, now.stature, STRUCK_SPANS.stature),
         gapIn("mass, kg", was.mass, now.mass, STRUCK_SPANS.mass),
-        heldPast(trials, "target", struck),
+        carriedPast(trials, "target", struck),
       ].filter((gap) => gap !== null);
       const target: Side = { own: far.length === 0, of: `a body of ${was.stature} m and ${was.mass} kg`, by: "numbers", gaps: far };
       return measuredFrom({ body, target });

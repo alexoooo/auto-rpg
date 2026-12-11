@@ -9,7 +9,7 @@ import { isRefused } from "../../core/refusal.ts";
  * mind, on its own character (`Subject.character`); a body it cannot rise as, holding the fall's
  * loadout, is refused.
  */
-import type { Loadout } from "../../core/bodies/items/held.ts";
+import type { Loadout } from "../../core/bodies/items/carried.ts";
 import { presetFitsModel } from "../../minds/catalog/controller.ts";
 import type { HumanoidModel } from "../../core/bodies/models.ts";
 import { FALL_AFTER, FALL_CAP, fallCases, type BuiltFall, type FallReading } from "../fall.ts";

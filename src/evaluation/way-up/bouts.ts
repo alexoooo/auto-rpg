@@ -11,7 +11,7 @@
  */
 import { otherSide, SIDES, type Side } from "../../core/bodies/bilateral.ts";
 import type { HumanoidModel } from "../../core/bodies/models.ts";
-import type { Loadout } from "../../core/bodies/items/held.ts";
+import type { Loadout } from "../../core/bodies/items/carried.ts";
 import { deepFreeze } from "../../core/state.ts";
 import { HUMANOID_MODELS } from "../../core/bodies/models.ts";
 import { standCheck, type StandVerification } from "../../game/lab/ground-mode.ts";

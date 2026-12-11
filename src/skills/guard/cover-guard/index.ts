@@ -4,7 +4,7 @@ import { fitsWhen } from "../../../parts/parts.ts";
 import { soleRefusal } from "../../../control/support.ts";
 import type { ReadBody } from "../../../core/bodies/read-body.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
-import { facedHands } from "../../../core/bodies/items/held.ts";
+import { facedHands } from "../../../core/bodies/items/carried.ts";
 import { guardPosture, guardSkill, handsOf, wardSpeed, validCovering, GUARD_COVER, type Covering } from "../shared/guard.ts";
 import { handConfigurationRefusal } from "../../reach/hand.ts";
 import { holdUp } from "../shared/hold.ts";

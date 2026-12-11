@@ -7,7 +7,7 @@
  * trial but its seconds. A trial is a bout world, so the Arena plays it as it was scored.
  */
 import { presetFitsModel } from "../../minds/catalog/controller.ts";
-import { loadoutKey, type Loadout } from "../../core/bodies/items/held.ts";
+import { loadoutKey, type Loadout } from "../../core/bodies/items/carried.ts";
 import type { BodyModel } from "../../core/bodies/models.ts";
 import { deepFreeze } from "../../core/state.ts";
 import { mindOf, seatBody, sideCharacters, type Cases, type Json, type Subject } from "../evaluation.ts";
@@ -56,7 +56,7 @@ const CLUBBED = deepFreeze({ ...PUNCHED, opponent: "drill-club", foe: { left: "e
 const SWORD = deepFreeze({ ...CLUBBED, opponent: "drill-sword", foe: { left: "empty", right: "sword" } as Loadout });
 
 /** What the subject holds, as a loadout. */
-const loadoutOf = ({ held, left }: Pick<CoverCondition, "held" | "left">): Loadout => ({ left: left ?? "empty", right: held });
+const loadoutOf = ({ held: carried, left }: Pick<CoverCondition, "held" | "left">): Loadout => ({ left: left ?? "empty", right: carried });
 
 /** The Commander that leads the subject: stand facing the foe, and strike nothing. */
 const STANDING = deepFreeze({ kind: "stand" });

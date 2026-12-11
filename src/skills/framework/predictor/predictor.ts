@@ -13,7 +13,7 @@
  * number; each category level moving it, and its slope and bend in the range.
  */
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
-import { heldNumbers, struckNumbers } from "../profile/numbers.ts";
+import { carriedNumbers, struckNumbers } from "../profile/numbers.ts";
 import type { MeasuredBody } from "../profile/measured-body.ts";
 import type { Settings } from "../profile/lookup.ts";
 
@@ -105,17 +105,17 @@ export interface Inputs {
 }
 
 /**
- * **Which limbs of a body holding `held` hold anything**, as a category's level: their names in
- * order, joined by `+`; `none` with none. A straight line in what is held reads an empty hand as a
+ * **Which limbs of a body carrying `carried` carry anything**, as a category's level: their names in
+ * order, joined by `+`; `none` with none. A straight line in what is carried reads an empty hand as a
  * light item, which a way up is not.
  */
-export const holdsOf = (held: MeasuredBody["held"] | undefined): string => Object.keys(held ?? {}).sort().join("+") || "none";
+export const holdsOf = (carried: MeasuredBody["held"] | undefined): string => Object.keys(carried ?? {}).sort().join("+") || "none";
 
 /** What a body holds as a predictor reads it: the mass of all it holds, kg, and the farthest any item reaches, m. */
-export function heldOf(held: MeasuredBody["held"] | undefined): { readonly mass: number; readonly reach: number } {
+export function carriedOf(carried: MeasuredBody["held"] | undefined): { readonly mass: number; readonly reach: number } {
   let mass = 0;
   let reach = 0;
-  for (const item of Object.values(held ?? {})) {
+  for (const item of Object.values(carried ?? {})) {
     mass += item.mass;
     reach = Math.max(reach, item.reach);
   }
@@ -127,8 +127,8 @@ export function heldOf(held: MeasuredBody["held"] | undefined): { readonly mass:
  * the settings, a delay in steps read in seconds at the world's rate.
  */
 export function numbersOf(striker: MeasuredBody, struck: MeasuredBody | null, settings: Settings): Inputs["numbers"] {
-  const own = heldOf(striker.held);
-  const its = heldOf(struck?.held);
+  const own = carriedOf(striker.held);
+  const its = carriedOf(struck?.held);
   return { stature: striker.stature, mass: striker.mass, "held.mass": own.mass, "held.reach": own.reach,
     "struck.stature": struck?.stature ?? 0, "struck.mass": struck?.mass ?? 0, "struck.held.mass": its.mass, "struck.held.reach": its.reach,
     period: 1 / (settings.rate ?? settings.hz), reaction: settings.reaction ?? 0, delay: (settings.delay ?? 0) / settings.hz };
@@ -137,8 +137,8 @@ export function numbersOf(striker: MeasuredBody, struck: MeasuredBody | null, se
 /** **A body of `spec` as numbers a predictor reads** (`MeasuredBody`): its stature and mass as a trial writes them, and what it holds. */
 export function bodyOf(spec: BodySpec): MeasuredBody {
   const { stature, mass } = struckNumbers(spec);
-  const held = heldNumbers(spec);
-  return held ? { stature, mass, held } : { stature, mass };
+  const carried = carriedNumbers(spec);
+  return carried ? { stature, mass, held: carried } : { stature, mass };
 }
 
 /**

@@ -1,5 +1,5 @@
 import { sin, cos } from "../../core/math/real.ts";
-import type { Loadout } from "../../core/bodies/items/held.ts";
+import type { Loadout } from "../../core/bodies/items/carried.ts";
 import type { Orders } from "../../minds/orders.ts";
 import type { GroundPoint } from "../../skills/framework/movement.ts";
 import { ARRIVAL } from "../../minds/command/goals.ts";

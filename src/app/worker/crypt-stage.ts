@@ -5,7 +5,7 @@ import type { Command } from "../../minds/command/commands.ts";
 import type { CommanderConfig } from "../../minds/command/kind.ts";
 import { loadEngine } from "../../core/physics/engines.ts";
 import type { GroundPoint } from "../../skills/framework/movement.ts";
-import type { Loadout } from "../../core/bodies/items/held.ts";
+import type { Loadout } from "../../core/bodies/items/carried.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
 import { type BodyModel } from "../../core/bodies/models.ts";
 import { physicalReading, type PhysicalReading } from "../../control/observation.ts";

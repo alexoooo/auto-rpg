@@ -8,7 +8,7 @@ import type { GameContext } from "../context.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
 import { presetFitsModel } from "../../minds/catalog/controller.ts";
 import { SIDES, type DuelRecipe } from "./duel.ts";
-import { EMPTY_LOADOUT, readLoadout, type Loadout } from "../../core/bodies/items/held.ts";
+import { EMPTY_LOADOUT, readLoadout, type Loadout } from "../../core/bodies/items/carried.ts";
 import { appearanceFor, type Appearance } from "../appearance/appearance.ts";
 
 import { mindLinks, type LinkedMind } from "../../minds/catalog/config-link.ts";

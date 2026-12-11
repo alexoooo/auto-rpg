@@ -1,6 +1,6 @@
 import { Quaternion, Vector3 } from "../core/math/vector.ts";
 import { referencePointToRef, turnOfToRef } from "../core/bodies/read-motion.ts";
-import { heldFrame } from "../core/bodies/build/rigid.ts";
+import { carriedFrame } from "../core/bodies/build/rigid.ts";
 import { pointsInto } from "./points.ts";
 import type { BuiltBody } from "../core/bodies/build/build-body.ts";
 import type { ContactPair } from "../core/physics/engine.ts";
@@ -179,8 +179,9 @@ export function watchBlows(world: World, fighters: readonly Fighter[], rules: Ru
       if (own.some(surface => surface?.stiffness?.unit !== "N/m")) {
         throw new Error(`${fighter.id}'s ${segment.spec.name} states no surface in N/m: a blow has nothing to share by`);
       }
-      const held: readonly FaceSpec[] = segment.rigid.owners.flatMap((owner) => owner.kind === "held-region" ? [owner.region.surface] : []);
-      for (const face of [...own, ...held]) {
+      const carried: readonly FaceSpec[] = segment.rigid.owners.flatMap((owner) =>
+        owner.kind === "carried-region" ? [owner.region.surface] : []);
+      for (const face of [...own, ...carried]) {
         const depth = face.directed?.depth;
         if (depth && !(depth.unit === "m" && depth.value > 0 && Number.isFinite(depth.value))) {
           throw new Error("a point's depth is a finite length over 0, m");
@@ -196,8 +197,8 @@ export function watchBlows(world: World, fighters: readonly Fighter[], rules: Ru
     }
   }
   for (const fighter of fighters) for (const segment of fighter.built.segments.values()) for (const owner of segment.rigid.owners) {
-    if (owner.kind === "held-region" && owner.region.surface.directed?.mechanism === "point" && !owner.region.surface.directed.depth)
-      throw new Error(`${owner.held.item.name}'s point states no depth: it has nothing to wound by`);
+    if (owner.kind === "carried-region" && owner.region.surface.directed?.mechanism === "point" && !owner.region.surface.directed.depth)
+      throw new Error(`${owner.carried.item.name}'s point states no depth: it has nothing to wound by`);
   }
   /** Each fighter's parts' thicknesses, m (`partThickness`). */
   const thickness = new Map(fighters.map((fighter) => [fighter, thicknessOf(fighter.built.spec)]));
@@ -238,12 +239,12 @@ export function watchBlows(world: World, fighters: readonly Fighter[], rules: Ru
         stiffness: owner.region.surface.stiffness.value,
         ...read(owner.region.surface),
       };
-      case "held": return { item: owner.held.item.name, stiffness: null };
-      case "held-region": {
-        const result = { item: owner.held.item.name, region: owner.region.name, stiffness: null };
+      case "carried": return { item: owner.carried.item.name, stiffness: null };
+      case "carried-region": {
+        const result = { item: owner.carried.item.name, region: owner.region.name, stiffness: null };
         const face = read(owner.region.surface);
         if (!face.directed) return result;
-        const frame = heldFrame(owner.held);
+        const frame = carriedFrame(owner.carried);
         const v = face.directed.direction;
         const along = (k: number): number => frame.x[k]! * v[0] + frame.y[k]! * v[1] + frame.z[k]! * v[2];
         const direction: Vec3 = [along(0), along(1), along(2)];

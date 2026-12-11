@@ -1,4 +1,4 @@
-import { heldAt } from "../../../core/bodies/spec/body.ts";
+import { carriedAt } from "../../../core/bodies/spec/body.ts";
 /**
  * The Warrior's robot appearances, Industrial, Steampunk and Futuristic, built in code with no
  * external asset. They are cosmetic: the body, colliders,
@@ -61,10 +61,10 @@ export function dressRobot(built: DrawnBody, scene: Scene, appearance: Robot, op
       const { knuckles: k, across } = handLandmarks(segment);
       const halfWidth = across * 1.20;
       const radius = segment.spec.shape.kind === "capsule" ? segment.spec.shape.radius.value : size.z / 2;
-      const held = heldAt(built.spec, name);
-      const holding = held !== undefined;
-      const grip = held ? local(segment, held.origin.value) : null;
-      const bendRadius = held?.item.grip ? held.item.grip.value + radius * .25 : radius * .90;
+      const carried = carriedAt(built.spec, name);
+      const holding = carried !== undefined;
+      const grip = carried ? local(segment, carried.origin.value) : null;
+      const bendRadius = carried?.item.grip ? carried.item.grip.value + radius * .25 : radius * .90;
       for (let digit = 0; digit < 4; digit++) {
         const base = new Vector3(k.x + (digit - 1.5) * halfWidth * .53, grip?.y ?? k.y, grip ? grip.z + bendRadius : k.z);
         const lengths = [bendRadius, bendRadius, bendRadius];

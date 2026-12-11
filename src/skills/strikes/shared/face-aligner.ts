@@ -1,7 +1,7 @@
-import { heldAt } from "../../../core/bodies/spec/body.ts";
+import { carriedAt } from "../../../core/bodies/spec/body.ts";
 import { Vector3 } from "../../../core/math/vector.ts";
 import type { BodyView } from "../../../control/body.ts";
-import { heldFrame, rigidPoints } from "../../../core/bodies/build/rigid.ts";
+import { carriedFrame, rigidPoints } from "../../../core/bodies/build/rigid.ts";
 import { pointAtToRef, specChainTo } from "../../../control/kinematics.ts";
 import type { MusclePush } from "../../../control/motor.ts";
 import { solve3To } from "../../../core/math/flat.ts";
@@ -37,14 +37,14 @@ const ALIGN_FULL = 0.2;
  * Null where `hand` holds no item or has no wrist.
  */
 export function faceAligner(spec: BodySpec, hand: Side, face: StrikingFace) {
-  const held = heldAt(spec, `hand.${hand}`);
+  const carried = carriedAt(spec, `hand.${hand}`);
   const segment = spec.segments.find((one) => one.name === `hand.${hand}`);
-  if (!held || !segment) return null;
+  if (!carried || !segment) return null;
   const chain: JointKinematics[] = specChainTo(spec, `hand.${hand}`);
   const wrist = chain.findIndex((joint) => joint.spec.name === `wrist.${hand}`);
   const at = rigidPoints(spec, segment).get(face.point)?.value;
   if (wrist < 0 || !at) return null;
-  const frame = heldFrame(held);
+  const frame = carriedFrame(carried);
   const f = face.facing;
   const way = [0, 1, 2].map((k) => frame.x[k]! * f[0] + frame.y[k]! * f[1] + frame.z[k]! * f[2]);
   const length = Math.sqrt(way[0]! * way[0]! + way[1]! * way[1]! + way[2]! * way[2]!);

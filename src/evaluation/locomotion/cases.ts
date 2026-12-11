@@ -37,7 +37,7 @@ import { presetFitsModel } from "../../minds/catalog/controller.ts";
 import type { Orders } from "../../minds/orders.ts";
 import { cos, sin } from "../../core/math/real.ts";
 import { modelHolding, modelSpec, type BodyModel } from "../../core/bodies/models.ts";
-import { EMPTY_LOADOUT, loadoutKey, type Loadout } from "../../core/bodies/items/held.ts";
+import { EMPTY_LOADOUT, loadoutKey, type Loadout } from "../../core/bodies/items/carried.ts";
 import { heldPace } from "../../control/stance/stance-envelope.ts";
 import { stanceEnvelopeOf } from "../../skills/locomotion/shared/stance/envelope.ts";
 import { REPRESENTATIVE } from "../loadouts.ts";

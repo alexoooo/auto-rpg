@@ -1,27 +1,27 @@
 /**
  * **A profile read for bodies other than those it measured**: a striker of another stature
- * (`acrossBodies`), and a body holding past what its trials held (`heldPast`).
+ * (`acrossBodies`), and a body holding past what its trials carried (`carriedPast`).
  */
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { remembered } from "../../../core/remembered.ts";
 import type { ItemNumbers, Profile, Start } from "./profile.ts";
 import { HELD_SPANS } from "./nearest.ts";
-import { heldNumbers } from "./numbers.ts";
+import { carriedNumbers } from "./numbers.ts";
 import type { TableReading } from "./reading.ts";
 import type { Gap } from "./source.ts";
 
-/** The held numbers, and the extent of a segment no trial held at. */
-const HELD_KEYS = ["mass", "reach"] as const;
-const NONE_HELD = [0, 0] as const;
+/** The carried numbers, and the extent of a segment no trial carried at. */
+const CARRIED_KEYS = ["mass", "reach"] as const;
+const NONE_CARRIED = [0, 0] as const;
 
-/** The least and most of each held number `trials` record of one body, by segment; a trial holding nothing there at none. */
-type HeldExtent = ReadonlyMap<string, Readonly<Record<keyof ItemNumbers, readonly [number, number]>>>;
+/** The least and most of each carried number `trials` record of one body, by segment; a trial carrying nothing there at none. */
+type CarriedExtent = ReadonlyMap<string, Readonly<Record<keyof ItemNumbers, readonly [number, number]>>>;
 
 /**
- * **What `trials` held of the body `of`** (`HeldExtent`): of each segment any of them records
+ * **What `trials` carried of the body `of`** (`CarriedExtent`): of each segment any of them records
  * holding, the least and the most of its mass and its reach. Found once a trial list and a body.
  */
-const heldExtent = remembered((trials: readonly { readonly start: Start }[]) => remembered((of: "own" | "target"): HeldExtent => {
+const carriedExtent = remembered((trials: readonly { readonly start: Start }[]) => remembered((of: "own" | "target"): CarriedExtent => {
   const segments = new Set(trials.flatMap((trial) => Object.keys(trial.start.held?.[of] ?? {})));
   return new Map([...segments].sort().map((segment) => {
     const span = (key: keyof ItemNumbers): readonly [number, number] => {
@@ -39,26 +39,26 @@ const heldExtent = remembered((trials: readonly { readonly start: Start }[]) => 
 }));
 
 /**
- * **Where a body of `spec` holds past what `trials` held**, as the body whose skill it is (`own`)
+ * **Where a body of `spec` carries past what `trials` carried**, as the body whose skill it is (`own`)
  * or the body struck (`target`): the first of `segments` (every one it or a trial holds at, where
  * none are given) whose mass or reach lies beyond the trials' by over half its span
- * (`HELD_SPANS`), as a gap (`Gap`) from the nearer end of what the trials held; null where none
+ * (`HELD_SPANS`), as a gap (`Gap`) from the nearer end of what the trials carried; null where none
  * does, or there are no trials. A reading takes the trials begun nearest what each body holds
  * (`bodyNumbers`); past them it reads what nothing measured, and a body's own reading says it is
  * read past them (`ProfileReading.source`).
  */
-export function heldPast(
+export function carriedPast(
   trials: readonly { readonly start: Start }[],
   of: "own" | "target",
   spec: Pick<BodySpec, "held">,
   segments?: readonly string[],
 ): Gap | null {
   if (!trials.length) return null;
-  const extent = heldExtent(trials)(of);
-  const mine = heldNumbers(spec);
-  for (const segment of segments ?? [...new Set([...extent.keys(), ...Object.keys(mine ?? {})])].sort()) for (const key of HELD_KEYS) {
+  const extent = carriedExtent(trials)(of);
+  const mine = carriedNumbers(spec);
+  for (const segment of segments ?? [...new Set([...extent.keys(), ...Object.keys(mine ?? {})])].sort()) for (const key of CARRIED_KEYS) {
     const now = mine?.[segment]?.[key] ?? 0;
-    const [least, most] = extent.get(segment)?.[key] ?? NONE_HELD;
+    const [least, most] = extent.get(segment)?.[key] ?? NONE_CARRIED;
     if (now < least - HELD_SPANS[key] / 2 || now > most + HELD_SPANS[key] / 2) {
       const nearer = now < least ? least : most;
       return {

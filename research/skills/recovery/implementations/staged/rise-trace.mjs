@@ -151,7 +151,7 @@ if (isMainThread) {
   const only = values.only ? new Set(values.only.split(",")) : null;
   const seeds = values.seeds.split(",").map(Number);
   if (seeds.some(seed => !Number.isSafeInteger(seed) || seed < 1)) throw new Error('--seeds needs positive integers');
-  const { loadoutKey } = await import("../../../../../src/core/bodies/items/held.ts");
+  const { loadoutKey } = await import("../../../../../src/core/bodies/items/carried.ts");
   const jobs = values.offsets.split(",").map(Number).flatMap((offset) => risingJobs({ target: true, offset }))
     .filter((job) => job.model === values.model && (!values.loadout || loadoutKey(job.loadout) === values.loadout) && (!only || only.has(String(job.degrees))))
     .flatMap(({ model, loadout, start, degrees, steadiness, grit, gusts }) => seeds.map(seed => ({

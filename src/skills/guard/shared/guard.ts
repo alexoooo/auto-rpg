@@ -1,9 +1,9 @@
-import { heldAt, heldBy } from "../../../core/bodies/spec/body.ts";
+import { carriedAt, carriedBy } from "../../../core/bodies/spec/body.ts";
 import type { GuardSkill } from "../../framework/guard.ts";
 import { handConfiguration } from "../../reach/hand.ts";
 import { Quaternion, Vector3 } from "../../../core/math/vector.ts";
 import type { BodyView } from "../../../control/body.ts";
-import { heldFrame, rigidPoints } from "../../../core/bodies/build/rigid.ts";
+import { carriedFrame, rigidPoints } from "../../../core/bodies/build/rigid.ts";
 import { copyFreedoms, effectorFreedoms } from "../../../control/effectors.ts";
 import { intoFrameToRef, pointAtToRef, solveReach, specChainTo } from "../../../control/kinematics.ts";
 import type { EffectorGoal } from "../../../control/motor.ts";
@@ -45,12 +45,12 @@ export const GUARD_COVER: Covering = Object.freeze({ out: 0.3, seconds: 0.15 });
  * (`specChainTo`), so a fighter is built holding it (`poseAngles`, `Controller.builtIn`).
  */
 export function guardPosture(spec: BodySpec): Pose {
-  const held = spec.held ?? [];
-  if (!held.length) return GUARD;
+  const carried = spec.held ?? [];
+  if (!carried.length) return GUARD;
   const posture: Record<string, number> = { ...GUARD };
   const at = new Vector3();
   for (const effector of spec.effectors ?? []) {
-    const holding = held.find((h) => h.segment === effector.segment);
+    const holding = carried.find((h) => h.segment === effector.segment);
     if (!holding) continue;
     const chain = specChainTo(spec, effector.segment);
     const free = effectorFreedoms(chain, effector.base);
@@ -225,10 +225,10 @@ interface Covers {
 function coversOf(spec: BodySpec, hand: string): Covers {
   const segment = segmentOf(spec, hand);
   if (!segment) throw new Error(`${spec.model} has no ${hand}`);
-  const held = heldAt(spec, segment.name);
-  const points = held?.item.cover ?? ["knuckles"];
-  const normal = held?.item.coverNormal;
-  const frame = held ? heldFrame(held) : null;
+  const carried = carriedAt(spec, segment.name);
+  const points = carried?.item.cover ?? ["knuckles"];
+  const normal = carried?.item.coverNormal;
+  const frame = carried ? carriedFrame(carried) : null;
   const known = rigidPoints(spec, segment);
   const at = points.map((name) => {
     const point = known.get(name);
@@ -255,7 +255,7 @@ const NO_HANDS: Readonly<Record<string, EffectorGoal | null>> = Object.freeze({}
  */
 export function handsOf(spec: BodySpec): readonly string[] {
   return (spec.effectors ?? []).map((effector) => effector.segment).filter((name) =>
-    !!segmentOf(spec, name)?.points?.knuckles || heldBy(spec, name).some((h) => h.item.cover !== undefined));
+    !!segmentOf(spec, name)?.points?.knuckles || carriedBy(spec, name).some((h) => h.item.cover !== undefined));
 }
 
 /** The body frame's up and right: the ways an item's line is laid when how it lies now says nothing. */

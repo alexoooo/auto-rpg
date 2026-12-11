@@ -1,5 +1,5 @@
 import type { Json, Reader } from "../evaluation.ts";
-import { loadoutKey } from "../../core/bodies/items/held.ts";
+import { loadoutKey } from "../../core/bodies/items/carried.ts";
 import type { BuiltLone } from "../lone.ts";
 import { Vector3, Quaternion } from "../../core/math/vector.ts";
 import { massCentreToRef, massOf } from "../../core/bodies/read-motion.ts";

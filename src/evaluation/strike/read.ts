@@ -3,7 +3,7 @@
  * each touch of the asked limb on the target, its physical reading reported beside the person's reference
  * (`BAR`), which does not decide whether the action lands. Every rung reads its trials so.
  */
-import { heldAt } from "../../core/bodies/spec/body.ts";
+import { carriedAt } from "../../core/bodies/spec/body.ts";
 import type { BuiltBody, BuiltSegment } from "../../core/bodies/build/build-body.ts";
 import type { ReadJoint } from "../../core/bodies/read-body.ts";
 import { pointOfToRef, turnOfToRef } from "../../core/bodies/read-motion.ts";
@@ -1063,7 +1063,7 @@ class StrikeReader implements Reader<StrikeReading> {
     this.hand = hand;
     this.effector = effector;
     this.segment = segment;
-    this.armed = hand !== null && heldAt(spec, effector) !== undefined;
+    this.armed = hand !== null && carriedAt(spec, effector) !== undefined;
     this.bar = barOf(spec);
     this.marked = new Set(regionSegments(target, { kind: "mark", mark: asked.mark }));
     this.arms = armsOf(target);

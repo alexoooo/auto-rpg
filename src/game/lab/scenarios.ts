@@ -3,7 +3,7 @@ import { appearanceFor, type Appearance } from "../appearance/appearance.ts";
 import { playHref } from "../route.ts";
 import { CHARACTERS } from "../appearance/characters.ts";
 import { HUMANOID_MODELS, modelLabel, modelSpec, type HumanoidModel } from "../../core/bodies/models.ts";
-import { HELD, type Loadout } from "../../core/bodies/items/held.ts";
+import { CARRIED, type Loadout } from "../../core/bodies/items/carried.ts";
 import type { GameContext } from "../context.ts";
 import { offered, presetFitsModel, type MindPreset } from "../../minds/catalog/controller.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
@@ -281,8 +281,8 @@ export function createLabScenarios(context: GameContext) {
       model,
       attributes,
       appearance: appearanceFor(model, query.get("appearance")),
-      right: HELD.find((h) => h === query.get("right")) ?? "empty",
-      left: HELD.find((h) => h === query.get("left")) ?? "empty",
+      right: CARRIED.find((h) => h === query.get("right")) ?? "empty",
+      left: CARRIED.find((h) => h === query.get("left")) ?? "empty",
       boots: flag(query.get("boots"), worn.boots),
       armour: flag(query.get("armour"), worn.armour),
       steadiness: attributes.steadiness ?? null,

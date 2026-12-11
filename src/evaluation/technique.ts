@@ -8,7 +8,7 @@ import { commandedBody } from "../minds/seat/host.ts";
 import { plainHandle } from "../minds/mind.ts";
 import { buildBody, type BuiltBody } from "../core/bodies/build/build-body.ts";
 import { loadEngine } from "../core/physics/engines.ts";
-import { withLoadout, type Held } from "../core/bodies/items/held.ts";
+import { withLoadout, type Carried } from "../core/bodies/items/carried.ts";
 import { filledOf, motorAndGuardOf } from "../skills/assembly/filled.ts";
 import { guardConfigs } from "../skills/assembly/guards.ts";
 import {
@@ -37,8 +37,8 @@ import { type GameContext, perContext } from "../game/context.ts";
  */
 export interface TechniqueCase {
   readonly model: HumanoidModel;
-  readonly held: Held;
-  readonly left?: Held;
+  readonly held: Carried;
+  readonly left?: Carried;
   readonly seed: number;
   readonly start:
     | { readonly kind: "placed"; readonly posture: (typeof GROUND_POSTURES)[number] }

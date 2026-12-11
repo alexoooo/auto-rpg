@@ -1,5 +1,5 @@
 import record from "../../hub/log.jsonl?raw";
-import type { Loadout } from "../core/bodies/items/held.ts";
+import type { Loadout } from "../core/bodies/items/carried.ts";
 import { readRecord } from "./hub/facts.ts";
 import { frontierOf, type FrontierFighter } from "./hub/ratings.ts";
 

@@ -15,7 +15,7 @@
  * senses' reaction time; its body's model names it and finds nothing. Neither the body struck nor
  * what either body held is part of it: each trial records them as numbers (`Start.struck`, none for
  * a skill with no foe; `Start.held`), and a reading takes the trials begun holding nearest what
- * each body holds (`bodyNumbers`), within what they held (`heldPast`). The code it was measured on
+ * each body holds (`bodyNumbers`), within what they carried (`carriedPast`). The code it was measured on
  * is no part of what finds it: a retrained network or a tuned setting leaves it read until its own
  * tool measures it again, and where it came from is kept on it (`Origin`), which labels it and
  * finds nothing. One of another skill or limb answers another question and is never read for it.
@@ -111,7 +111,7 @@ export const STANDING: Postures = Object.freeze({ own: "standing", target: "stan
  * body stood (`Stances`), absent where its drill did not record it, read as alike any; and how
  * high its window's target was over the striker's lower sole, m (`Window.at`), absent where it
  * begins from no window or its drill did not record it, read as alike any. A trial
- * records as well what its bodies held (`Held`) and the body it struck (`StruckNumbers`, absent
+ * records as well what its bodies carried (`CarriedAtStart`) and the body it struck (`StruckNumbers`, absent
  * for a skill with no foe); a reading is asked at neither, its bodies' being their specs' (`Asked`).
  */
 export interface Start {
@@ -122,7 +122,7 @@ export interface Start {
   readonly window?: readonly [number, number];
   readonly stance?: Stances;
   readonly height?: number;
-  readonly held?: Held;
+  readonly held?: CarriedAtStart;
   readonly struck?: StruckNumbers;
 }
 
@@ -162,7 +162,7 @@ export type Stances = {
 export type Asked = Omit<Start, "held">;
 
 /**
- * **What a body holds in one segment, as numbers** (`heldNumbers`): the item's mass, kg, and how far
+ * **What a body carries in one segment, as numbers** (`carriedNumbers`): the item's mass, kg, and how far
  * it reaches from where it is held, m: the farthest point of what it collides as, its shapes and
  * its contacts' (a sword's blade is its contacts), from its frame's origin, which for an item a
  * hand closes on is the grip's end (`ItemSpec.grip`).
@@ -174,17 +174,17 @@ export interface ItemNumbers {
 
 /**
  * **What a body holds, as numbers** (`ItemNumbers`), by the segment that holds each item
- * (`HeldSpec.segment`); a segment holding nothing is absent.
+ * (`CarriedSpec.segment`); a segment carrying nothing is absent.
  */
-export type BodyHeld = Readonly<Record<string, ItemNumbers>>;
+export type BodyCarried = Readonly<Record<string, ItemNumbers>>;
 
 /**
- * **What a trial's bodies held as it began** (`BodyHeld`): the body whose skill it is, `own`, and
- * the body it struck, `target`; each absent where it held nothing.
+ * **What a trial's bodies carried as it began** (`BodyCarried`): the body whose skill it is, `own`, and
+ * the body it struck, `target`; each absent where it carried nothing.
  */
-export interface Held {
-  readonly own?: BodyHeld;
-  readonly target?: BodyHeld;
+export interface CarriedAtStart {
+  readonly own?: BodyCarried;
+  readonly target?: BodyCarried;
 }
 
 /**
@@ -251,7 +251,7 @@ const profileStanceNumbers = (value: unknown): boolean =>
   profileObject(value) && [value.stagger, value.width, value.height].every(profileNumber);
 const profileStances = (value: unknown): boolean =>
   profileObject(value) && [value.own, value.target].every((body) => body === undefined || profileStanceNumbers(body));
-const profileHeld = (value: unknown): boolean => profileObject(value) && [value.own, value.target].every((body) => body === undefined
+const profileCarried = (value: unknown): boolean => profileObject(value) && [value.own, value.target].every((body) => body === undefined
   || profileObject(body)
     && Object.values(body).every((item) => profileObject(item) && profileNonnegative(item.mass) && profileNonnegative(item.reach)));
 const profileStruck = (value: unknown): boolean =>
@@ -276,7 +276,7 @@ const profileTrial = (value: unknown): boolean => profileObject(value) && profil
   && (value.start.window === undefined || profilePair(value.start.window))
   && (value.start.stance === undefined || profileStances(value.start.stance))
   && (value.start.height === undefined || profileNumber(value.start.height))
-  && (value.start.held === undefined || profileHeld(value.start.held))
+  && (value.start.held === undefined || profileCarried(value.start.held))
   && (value.start.struck === undefined || profileStruck(value.start.struck))
   && typeof value.done === "boolean" && typeof value.down === "boolean"
   && profileNonnegative(value.dealt) && profileNonnegative(value.taken) && profileNonnegative(value.seconds)

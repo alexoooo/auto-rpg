@@ -9,7 +9,7 @@ import ratBody from "../../../assets/rat/body.json" with { type: "json" };
 import { deepFreeze } from "../state.ts";
 import { isRefused, type Refused } from "../refusal.ts";
 import { canHold } from "./human/grip.ts";
-import { loadoutFaults, withLoadout, withLoadoutChecked, type Loadout } from "./items/held.ts";
+import { loadoutFaults, withLoadout, withLoadoutChecked, type Loadout } from "./items/carried.ts";
 import { attributesError, type AttributeOverrides, type CharacterAttributes } from "./character-attributes.ts";
 import { sourced } from "../quantity.ts";
 import { quantityAdmission } from "./spec/admission.ts";

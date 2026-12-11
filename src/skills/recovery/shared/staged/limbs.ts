@@ -281,9 +281,9 @@ function endLimb(own: OwnBody, spec: EndLimb, support: Pick<Recipe, "heldSupport
     segment, memory: { channels: chain.channels }, stem: chain.stem, reach, task: taskOf(chain.channels.length),
     work: { at, rows: POINT_ROWS, ahead: chain.ahead, toward: chain.toward, patch, share: 1 },
   };
-  const heldContact = (contact: ReadContact): boolean => contact.pairs.some(pair => {
+  const carriedContact = (contact: ReadContact): boolean => contact.pairs.some(pair => {
     const kind = segment.rigid.owners[pair.mine]!.kind;
-    return pair.impulse > 0 && (kind === "held" || kind === "held-region");
+    return pair.impulse > 0 && (kind === "carried" || kind === "carried-region");
   });
   return {
     limb, over: at,
@@ -295,7 +295,7 @@ function endLimb(own: OwnBody, spec: EndLimb, support: Pick<Recipe, "heldSupport
         if (at.y - ground >= DOWN) {
           pressedOn(own, segment, at);
           contact.copyFrom(at);
-        } else if (loaded) pressedOn(own, segment, contact, heldContact);
+        } else if (loaded) pressedOn(own, segment, contact, carriedContact);
       }
     },
     bear(bearing) {

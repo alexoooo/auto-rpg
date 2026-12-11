@@ -1,4 +1,4 @@
-import { heldAt } from "../../../core/bodies/spec/body.ts";
+import { carriedAt } from "../../../core/bodies/spec/body.ts";
 import { HAND_CONFIGURATION } from "../../../core/bodies/human/hand-configurations.ts";
 import type { Clothing, SkinOptions, SkinView } from "./skin-view.ts";
 import type { AssetContainer } from "@babylonjs/core/assetContainer.js";
@@ -149,8 +149,8 @@ export function dressBody(built: DrawnBody, { container, scene, clothing, closur
   const relaxed = rig.grips.empty;
   // A hand closes into a fist, or on what it holds.
   const holding = {
-    left: heldAt(built.spec, "hand.left") !== undefined,
-    right: heldAt(built.spec, "hand.right") !== undefined,
+    left: carriedAt(built.spec, "hand.left") !== undefined,
+    right: carriedAt(built.spec, "hand.right") !== undefined,
   };
   const fist = new Map<string, Quaternion>();
   const gripping = new Map<string, Quaternion>();

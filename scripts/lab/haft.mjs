@@ -2,7 +2,7 @@
 // `src/core/bodies/human/grip.ts`) puts it, in the GLB's rest coordinates, and how far each hand part
 // sits from it. `haft-fit.mjs` fits `CLUB_GRIP` (`src/app/browser/render/club-grip.ts`) against it.
 import { Matrix } from "@babylonjs/core/Maths/math.vector.js";
-import { heldPoint } from "../../src/core/bodies/build/rigid.ts";
+import { carriedPoint } from "../../src/core/bodies/build/rigid.ts";
 import { armed } from "../../src/core/bodies/human/grip.ts";
 import { FIT_SCALE } from "../../src/core/bodies/human/model.ts";
 import { humanoidSpec } from "../../src/core/bodies/human/spec.ts";
@@ -31,14 +31,14 @@ function headOf(glb, name) {
 export function haftOf(glb, model, side) {
   const hand = side === "r" ? "right" : "left";
   const club = woodenClub(), spec = armed(humanoidSpec(model), hand, club);
-  const [held] = spec.held, [haft] = club.shapes;
+  const [carried] = spec.held, [haft] = club.shapes;
   if (haft.kind !== "capsule") throw new Error("the club's haft is not a capsule");
   const knuckles = toGlb(spec.segments.find((s) => s.name === `hand.${hand}`).points.knuckles.value);
   const head = headOf(glb, `middle_01_${side}`);
   const off = Math.hypot(...knuckles.map((k, i) => k - head[i]));
   if (off > 0.001) throw new Error(`${model} ${hand}: the knuckles map ${(off * 1000).toFixed(1)} mm from middle_01_${side}`);
   return {
-    from: toGlb(heldPoint(held, haft.from).value), to: toGlb(heldPoint(held, haft.to).value),
+    from: toGlb(carriedPoint(carried, haft.from).value), to: toGlb(carriedPoint(carried, haft.to).value),
     radius: haft.radius.value / FIT_SCALE.value,
   };
 }

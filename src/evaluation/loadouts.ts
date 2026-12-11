@@ -1,4 +1,4 @@
-import type { Loadout } from "../core/bodies/items/held.ts";
+import type { Loadout } from "../core/bodies/items/carried.ts";
 
 /**
  * **The loadouts minds are rated on**: bare hands, the club, the club and

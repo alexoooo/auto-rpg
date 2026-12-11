@@ -114,7 +114,7 @@ export function drawBody(built: DrawnBody, scene: Scene, tint: Color3): BodyShap
   });
   const changing: { segment: DrawnSegment; mesh: Mesh; regions: Mesh[]; rigid: DrawnSegment["rigid"] }[] = [];
   for (const segment of built.segments.values()) {
-    // Its own shape and regions as they are now, a hand's in its pose and a foot's with its toes; what it holds is `drawHeld`'s.
+    // Its own shape and regions as they are now, a hand's in its pose and a foot's with its toes; what it carries is `drawCarried`'s.
     const mesh = shapeMesh(`${segment.node.name}.view`, segment.frame, segment.rigid.shapes[0]!, scene);
     mesh.parent = segment.node;
     const material = segment.spec.name.endsWith(".right") ? right : left;
@@ -165,25 +165,25 @@ const METAL = new Color3(.62, .67, .72);
 
 /**
  * Draw what `built`'s hands hold, as the solver has it: each segment's rigid body is its own shape
- * with its natural regions and held items (`rigidOf`); held items and their regions are drawn here.
- * The skin has no mesh for a held item, so World shows these too.
+ * with its natural regions and carried items (`rigidOf`); carried items and their regions are drawn here.
+ * The skin has no mesh for a carried item, so World shows these too.
  */
-export function drawHeld(built: DrawnBody, scene: Scene): BodyShapes {
+export function drawCarried(built: DrawnBody, scene: Scene): BodyShapes {
   const materials = new Map<string, StandardMaterial>();
   const meshes: Mesh[] = [];
   for (const segment of built.segments.values()) {
     segment.rigid.shapes.slice(1).forEach((shape, i) => {
       const owner = segment.rigid.owners[i + 1]!;
-      if (owner.kind !== "held" && owner.kind !== "held-region") return;
-      const substance = owner.held.item.substance;
+      if (owner.kind !== "carried" && owner.kind !== "carried-region") return;
+      const substance = owner.carried.item.substance;
       let material = materials.get(substance);
       if (!material) {
-        material = new StandardMaterial(`${built.spec.model}.view.held.${substance}`, scene);
+        material = new StandardMaterial(`${built.spec.model}.view.carried.${substance}`, scene);
         material.diffuseColor = substance === "metal" ? METAL : WOOD;
         material.specularColor = new Color3(SHAPE_TINT.sheen, SHAPE_TINT.sheen, SHAPE_TINT.sheen);
         materials.set(substance, material);
       }
-      const mesh = shapeMesh(`${segment.node.name}.held.${i}`, segment.frame, shape, scene);
+      const mesh = shapeMesh(`${segment.node.name}.carried.${i}`, segment.frame, shape, scene);
       mesh.parent = segment.node;
       mesh.material = material;
       meshes.push(mesh);

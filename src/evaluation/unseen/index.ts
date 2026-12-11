@@ -3,7 +3,7 @@
  * each character and held-out panel loadout it fits, against Option Mind with sword and buckler on the
  * same character, on each side. Beside the tournament's ratings, never in them.
  */
-import { loadoutKey } from "../../core/bodies/items/held.ts";
+import { loadoutKey } from "../../core/bodies/items/carried.ts";
 import { offered } from "../../minds/catalog/controller.ts";
 import { mindSubject, type Evaluation, type Subject, type SubjectChoice } from "../evaluation.ts";
 import { createUnseenCases, type UnseenCondition, type UnseenReading } from "./cases.ts";

@@ -26,7 +26,7 @@ const across = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /**
  * `model` on the stand: unarmed, its arms as the stance leaves them and nothing holding it up but its
- * muscles; or, given what its right hand holds (`held`, of `HELD`: "club" or "empty"), as a
+ * muscles; or, given what its right hand holds (`held`, of `CARRIED`: "club" or "empty"), as a
  * fight plays it: the club in that hand, the arms in the body's guard (`guardPosture`) and built
  * in it, and its character's steadiness under it (`steadinessCeiling`, the rulebook's per cent).
  * `actuation` is the world's (`createWorld`), and `physique` the body's (`Physique`,

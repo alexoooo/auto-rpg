@@ -11,9 +11,9 @@
  */
 import type { TechniqueName } from "../../skills/recovery/shared/technique.ts";
 import { HUMANOID_MODELS, modelSpec, type HumanoidModel } from "../../core/bodies/models.ts";
-import { withLoadout, type Loadout } from "../../core/bodies/items/held.ts";
+import { withLoadout, type Loadout } from "../../core/bodies/items/carried.ts";
 import { REPRESENTATIVE } from "../loadouts.ts";
-import type { Held } from "../../core/bodies/items/held.ts";
+import type { Carried } from "../../core/bodies/items/carried.ts";
 import type { GROUND_POSTURES } from "../../game/lab/ground-starts.ts";
 import type { Cases, Json } from "../evaluation.ts";
 import {
@@ -37,19 +37,19 @@ type Posture = (typeof GROUND_POSTURES)[number];
 /** A placed trial: the body, what its right hand holds and its left (empty where it names none), its start's posture and seed. */
 type PlacedCondition = {
   readonly model: HumanoidModel;
-  readonly held: Held;
-  readonly left?: Held;
+  readonly held: Carried;
+  readonly left?: Carried;
   readonly posture: Posture;
   readonly seed: number;
 };
 
 /** A trial after the edge before: the body, what its hands hold, and the seed of that edge's start. */
-type MovingCondition = { readonly model: HumanoidModel; readonly held: Held; readonly left?: Held; readonly seed: number };
+type MovingCondition = { readonly model: HumanoidModel; readonly held: Carried; readonly left?: Carried; readonly seed: number };
 
 export type RiseCondition = PlacedCondition | MovingCondition;
 
 /** A body and what its hands hold: its right's, and its left's where that is not empty. */
-type Carrier = { readonly model: HumanoidModel; readonly held: Held; readonly left?: Held };
+type Carrier = { readonly model: HumanoidModel; readonly held: Carried; readonly left?: Carried };
 
 /** What a rung's own protocol plays: the Warrior with nothing in its hands, and with the buckler in the left and the club in the right. */
 const OWN: readonly Carrier[] = [{ model: "man", held: "empty" }, { model: "man", held: "club", left: "buckler" }];

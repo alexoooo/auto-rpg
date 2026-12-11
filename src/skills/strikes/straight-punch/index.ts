@@ -1,4 +1,4 @@
-import { heldAt } from "../../../core/bodies/spec/body.ts";
+import { carriedAt } from "../../../core/bodies/spec/body.ts";
 import { recoveryNetwork } from "../../../core/math/learning/recovery-network.ts";
 import { dataOf } from "../../../core/data/store.ts";
 import { deepFreeze } from "../../../core/state.ts";
@@ -91,7 +91,7 @@ export const PUNCH_PART = strikeSkill({
   // A fist is blunt, which is what the rules read a blow as where its executor says nothing.
   meets: "blunt",
   // A punch is thrown by a hand that holds nothing: one holding an item would drive the item's end along the punch's line.
-  strikesWith: (spec, _config, effector) => heldAt(spec, effector) === undefined,
+  strikesWith: (spec, _config, effector) => carriedAt(spec, effector) === undefined,
 });
 
 declare module "../../config.ts" {

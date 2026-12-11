@@ -3,7 +3,7 @@ import { loadoutAttributes } from "../../../../game/lab/loadout.ts";
 import { attributeEditor } from "../../ui/attribute-editor.ts";
 import { LAB_HANDS, LAB_WORN, MODELS, labStaging } from "../../../../game/lab/scenarios.ts";
 import { labPresets, labWithMind, scenarioMind } from "../../setup.ts";
-import { HELD as HOLDS, heldItem, type Held } from "../../../../core/bodies/items/held.ts";
+import { CARRIED as HOLDS, carriedItem, type Carried } from "../../../../core/bodies/items/carried.ts";
 import { choice, entries, fold, following, group, menu, switches, when, type Control, type Named } from "../../ui/controls.ts";
 import { mindEditor } from "../../ui/mind-editor.ts";
 import { writeMind } from "../../setup.ts";
@@ -11,7 +11,7 @@ import type { LabPage } from "./sections.ts";
 import type { BodySpec } from "../../../../core/bodies/spec/body.ts";
 
 const HANDS: Readonly<Record<(typeof LAB_HANDS)[number], string>> = { right: "Right hand", left: "Left hand" };
-const HELD = Object.fromEntries(HOLDS.map((held) => [held, { name: heldItem(held)?.name ?? "Empty" }])) as Named<Held>;
+const HELD = Object.fromEntries(HOLDS.map((carried) => [carried, { name: carriedItem(carried)?.name ?? "Empty" }])) as Named<Carried>;
 const WORN: Named<(typeof LAB_WORN)[number]> = {
   boots: { name: "Boots", title: "Appearance only" },
   armour: { name: "Armour", title: "Appearance only" },
@@ -60,7 +60,7 @@ export function characterSection(page: LabPage): readonly Control[] {
     ]),
     group("Items", [
       ...LAB_HANDS.map((hand) =>
-        choice(HANDS[hand], entries(HOLDS, HELD), () => page.shown[hand], (held) => page.load({ ...page.shown, [hand]: held }))),
+        choice(HANDS[hand], entries(HOLDS, HELD), () => page.shown[hand], (carried) => page.load({ ...page.shown, [hand]: carried }))),
       when(() => wearsClothing(page.shown.model, page.shown.appearance),
         switches("Wears", entries(LAB_WORN, WORN), (part) => page.shown[part],
           (part) => page.show({ ...page.shown, [part]: !page.shown[part] }))),

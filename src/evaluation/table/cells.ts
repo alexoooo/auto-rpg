@@ -7,7 +7,7 @@
  * holding a loadout where it is done there (`Skill.has`): a blow, where the table's mind offers it
  * (`strikesBy`), so the table lists no blow its mind does not have.
  */
-import { loadoutKey, type Held, type Loadout } from "../../core/bodies/items/held.ts";
+import { loadoutKey, type Carried, type Loadout } from "../../core/bodies/items/carried.ts";
 import { REPRESENTATIVE } from "../loadouts.ts";
 import { modelHolding, modelHoldingChecked, type BodyModel } from "../../core/bodies/models.ts";
 import { isRefused } from "../../core/refusal.ts";
@@ -69,7 +69,7 @@ export type Cell = {
 };
 
 /** Whether a hand of `loadout` holds `held`. */
-const holds = (loadout: Loadout, held: Held): boolean => loadout.left === held || loadout.right === held;
+const holds = (loadout: Loadout, carried: Carried): boolean => loadout.left === carried || loadout.right === carried;
 
 /** The Strike drill's subject for `action` with the striker holding `loadout`: none named for empty hands. */
 const strikeSubject = (action: string, loadout: Loadout): string =>
@@ -225,8 +225,8 @@ export const createTableCells = perContext((context: GameContext) => {
 
   /** **Every cell** of the table: body by loadout by skill, where the body holding the loadout does the skill (`Skill.has`). */
   const tableCells = (): readonly Cell[] => TABLE_BODIES.flatMap((body) => {
-    const held = TABLE_LOADOUTS.filter((loadout) => !isRefused(modelHoldingChecked(body, loadout)));
-    return held.flatMap((loadout) => TABLE_SKILLS
+    const carried = TABLE_LOADOUTS.filter((loadout) => !isRefused(modelHoldingChecked(body, loadout)));
+    return carried.flatMap((loadout) => TABLE_SKILLS
       .filter((skill) => skill.has(body, loadout))
       .map((skill): Cell => ({
         body,

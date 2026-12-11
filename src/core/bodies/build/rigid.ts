@@ -1,13 +1,13 @@
 import {
   bodyPoint,
   frameOf,
-  heldBy,
+  carriedBy,
   localDirection,
   segmentFrame,
   type BodySpec,
   type ContactRegionSpec,
   type FaceSpec,
-  type HeldSpec,
+  type CarriedSpec,
   type ItemShape,
   type SegmentFrame,
   type SegmentSpec,
@@ -22,7 +22,7 @@ import { toesRegion } from "./toes.ts";
  * moves them. A segment that holds nothing is its own numbers, untouched. One that holds an item
  * has the two masses, their joint centre of mass, and their inertia about it: each piece's
  * principal moments turned into the segment frame, plus its mass at its centre's offset,
- * m (|d|^2 E - d d'). A held item's inertia is not along the segment's axes, so the tensor has
+ * m (|d|^2 E - d d'). A carried item's inertia is not along the segment's axes, so the tensor has
  * products; the solver takes principal moments, and `principalOf` finds them.
  */
 
@@ -33,8 +33,8 @@ type Tensor = readonly [number, number, number, number, number, number];
 type ShapeOwner =
   | { readonly kind: "segment" }
   | { readonly kind: "region"; readonly region: ContactRegionSpec }
-  | { readonly kind: "held"; readonly held: HeldSpec }
-  | { readonly kind: "held-region"; readonly held: HeldSpec; readonly region: ContactRegionSpec<ItemShape, FaceSpec> };
+  | { readonly kind: "carried"; readonly carried: CarriedSpec }
+  | { readonly kind: "carried-region"; readonly carried: CarriedSpec; readonly region: ContactRegionSpec<ItemShape, FaceSpec> };
 
 export interface Rigid {
   readonly mass: number;
@@ -42,27 +42,29 @@ export interface Rigid {
   readonly centre: Vec3;
   /** The inertia about the centre of mass, in the segment frame. */
   readonly tensor: Tensor;
-  /** What it collides as: the segment's shape, then each held item's, placed in the body frame. */
+  /** What it collides as: the segment's shape, then each carried item's, placed in the body frame. */
   readonly shapes: readonly ShapeSpec[];
   /** Whose each of `shapes` is, in their order. */
   readonly owners: readonly ShapeOwner[];
 }
 
-/** Where `held`'s item frame lies in the body frame, reference pose. */
-export const heldFrame = (held: HeldSpec): SegmentFrame =>
-  segmentFrame(held.origin.value, add(held.origin.value, held.along.value), held.across.value);
+/** Where `carried`'s item frame lies in the body frame, reference pose. */
+export const carriedFrame = (carried: CarriedSpec): SegmentFrame =>
+  segmentFrame(carried.origin.value, add(carried.origin.value, carried.along.value), carried.across.value);
 
-/** `point`, in `held`'s item frame, in the body frame, reference pose. */
-export function heldPoint(held: HeldSpec, point: Quantity<Vec3>): Quantity<Vec3> {
-  return derive("m", "an item's point, placed in the body frame by its holding", [point, held.origin, held.along, held.across],
+/** `point`, in `carried`'s item frame, in the body frame, reference pose. */
+export function carriedPoint(carried: CarriedSpec, point: Quantity<Vec3>): Quantity<Vec3> {
+  return derive("m", "an item's point, placed in the body frame by its holding", [point, carried.origin, carried.along, carried.across],
     (p, origin, along, across) => bodyPoint(segmentFrame(origin, add(origin, along), across), p));
 }
 
-function placedShape(held: HeldSpec, shape: ItemShape): ShapeSpec {
+function placedShape(carried: CarriedSpec, shape: ItemShape): ShapeSpec {
   switch (shape.kind) {
-    case "capsule": return { kind: "capsule", from: heldPoint(held, shape.from), to: heldPoint(held, shape.to), radius: shape.radius };
-    case "sphere": return { kind: "sphere", centre: heldPoint(held, shape.centre), radius: shape.radius };
-    case "hull": return { kind: "hull", points: shape.points.map((p) => heldPoint(held, p)) };
+    case "capsule": return {
+      kind: "capsule", from: carriedPoint(carried, shape.from), to: carriedPoint(carried, shape.to), radius: shape.radius,
+    };
+    case "sphere": return { kind: "sphere", centre: carriedPoint(carried, shape.centre), radius: shape.radius };
+    case "hull": return { kind: "hull", points: shape.points.map((p) => carriedPoint(carried, p)) };
     default: {
       const never: never = shape;
       throw new Error(`unknown item shape ${JSON.stringify(never)}`);
@@ -72,15 +74,15 @@ function placedShape(held: HeldSpec, shape: ItemShape): ShapeSpec {
 
 /**
  * Every named point `segment`'s rigid body carries, body frame, reference pose: the segment's
- * own, and those of each item it holds, placed by its holding (`heldPoint`). A name stated twice
+ * own, and those of each item it holds, placed by its holding (`carriedPoint`). A name stated twice
  * is refused.
  */
 export function rigidPoints(spec: BodySpec, segment: SegmentSpec): ReadonlyMap<string, Quantity<Vec3>> {
   const points = new Map<string, Quantity<Vec3>>(Object.entries(segment.points ?? {}));
-  for (const held of heldBy(spec, segment.name)) {
-    for (const [name, point] of Object.entries(held.item.points)) {
+  for (const carried of carriedBy(spec, segment.name)) {
+    for (const [name, point] of Object.entries(carried.item.points)) {
       if (points.has(name)) throw new Error(`${spec.model}: ${segment.name} and what it holds have two points named ${name}`);
-      points.set(name, heldPoint(held, point));
+      points.set(name, carriedPoint(carried, point));
     }
   }
   return points;
@@ -96,7 +98,7 @@ export const toesShape = (segment: SegmentSpec): number => 1 + (segment.contacts
 
 /** `segment`'s rigid body in `spec`. */
 export function rigidOf(spec: BodySpec, segment: SegmentSpec): Rigid {
-  const holding = heldBy(spec, segment.name);
+  const holding = carriedBy(spec, segment.name);
   const [ix, iy, iz] = segment.inertia.value;
   if (holding.length === 0) {
     return {
@@ -110,12 +112,12 @@ export function rigidOf(spec: BodySpec, segment: SegmentSpec): Rigid {
   const own = frameOf(segment);
   const pieces = [
     { mass: segment.mass.value, centre: segment.centreOfMass.value, moments: segment.inertia.value, frame: own },
-    ...holding.map((held) => {
-      const frame = heldFrame(held);
+    ...holding.map((carried) => {
+      const frame = carriedFrame(carried);
       return {
-        mass: held.item.mass.value,
-        centre: bodyPoint(frame, held.item.centreOfMass.value),
-        moments: held.item.inertia.value,
+        mass: carried.item.mass.value,
+        centre: bodyPoint(frame, carried.item.centreOfMass.value),
+        moments: carried.item.inertia.value,
         frame,
       };
     }),
@@ -152,15 +154,15 @@ export function rigidOf(spec: BodySpec, segment: SegmentSpec): Rigid {
     shapes: [
       segment.shape,
       ...regionsOf(segment).map(c => c.shape),
-      ...holding.flatMap((held) =>
-        [...held.item.shapes, ...(held.item.contacts ?? []).map(region => region.shape)].map(shape => placedShape(held, shape))),
+      ...holding.flatMap((carried) =>
+        [...carried.item.shapes, ...(carried.item.contacts ?? []).map(region => region.shape)].map(shape => placedShape(carried, shape))),
     ],
     owners: [
       { kind: "segment" },
       ...regionsOf(segment).map(region => ({ kind: "region" as const, region })),
-      ...holding.flatMap((held): ShapeOwner[] => [
-        ...held.item.shapes.map((): ShapeOwner => ({ kind: "held", held })),
-        ...(held.item.contacts ?? []).map(region => ({ kind: "held-region" as const, held, region })),
+      ...holding.flatMap((carried): ShapeOwner[] => [
+        ...carried.item.shapes.map((): ShapeOwner => ({ kind: "carried", carried })),
+        ...(carried.item.contacts ?? []).map(region => ({ kind: "carried-region" as const, carried, region })),
       ]),
     ],
   };

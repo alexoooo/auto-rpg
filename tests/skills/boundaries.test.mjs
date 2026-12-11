@@ -17,7 +17,7 @@ import { skillDigest } from "../../research/skills/profile-origin.mjs";
 import { loadData, dataIdentity } from "../../src/core/data/store.ts";
 import { bodyRecords } from "../../src/skills/framework/records.ts";
 import { heldClearance } from "../../src/skills/locomotion/shared/navigation/held-clearance.ts";
-import { withLoadout } from "../../src/core/bodies/items/held.ts";
+import { withLoadout } from "../../src/core/bodies/items/carried.ts";
 import { coreStand } from "../harness/core-stand.mjs";
 
 const stock = modelSpec("man");

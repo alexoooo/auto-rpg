@@ -1,4 +1,4 @@
-import { heldAt } from "../../core/bodies/spec/body.ts";
+import { carriedAt } from "../../core/bodies/spec/body.ts";
 import { Quaternion, Vector3 } from "../../core/math/vector.ts";
 import poses from "../../../assets/research/posture-holds.json" with { type: "json" };
 import type { buildBody } from "../../core/bodies/build/build-body.ts";
@@ -124,7 +124,7 @@ function geometry(spec: BodySpec, placement: Placement): Convex[] {
   const translated = new Vector3(...placement.position);
   const out: Convex[] = [];
   for (const original of spec.segments) {
-    const configuration = heldAt(spec, original.name) !== undefined ? "grip" : "open";
+    const configuration = carriedAt(spec, original.name) !== undefined ? "grip" : "open";
     const segment = { ...original, shape: configurationShapeAt(spec, original, configuration) };
     const chain = specChainTo(spec, segment.name);
     const angles = chain.map(j => placement.joints?.[j.spec.name] ?? j.dofs.map(() => 0));

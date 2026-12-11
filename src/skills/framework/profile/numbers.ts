@@ -1,6 +1,6 @@
 /**
  * **What a trial records of its bodies**, as numbers its tool writes: the body struck
- * (`struckNumbers`), what each holds (`heldNumbers`, `startHeld`), the velocity at the start
+ * (`struckNumbers`), what each carries (`carriedNumbers`, `startCarried`), the velocity at the start
  * (`startVelocity`) and how it exited (`trialExit`).
  */
 import type { BodySpec, ItemSpec } from "../../../core/bodies/spec/body.ts";
@@ -8,7 +8,7 @@ import { hypot } from "../../../core/math/real.ts";
 import { ARRIVED } from "../movement.ts";
 import { remembered } from "../../../core/remembered.ts";
 import { handSet } from "../../../core/hand-set.ts";
-import type { BodyHeld, Exit, Held, ItemNumbers, StruckNumbers } from "./profile.ts";
+import type { BodyCarried, Exit, CarriedAtStart, ItemNumbers, StruckNumbers } from "./profile.ts";
 
 /** How many decimal places a trial's numbers are written at. */
 const PLACES = handSet({
@@ -60,24 +60,24 @@ function shapeReach(shape: ItemSpec["shapes"][number]): number {
 const itemNumbers = remembered((item: ItemSpec): ItemNumbers => Object.freeze({ mass: asWritten(item.mass.value),
   reach: asWritten(Math.max(0, ...item.shapes.map(shapeReach), ...(item.contacts ?? []).map((contact) => shapeReach(contact.shape)))) }));
 
-/** **What a body of `spec` holds, as numbers** (`BodyHeld`); undefined where it holds nothing. Found once a spec. */
-export const heldNumbers = remembered((spec: Pick<BodySpec, "held">): BodyHeld | undefined => {
-  const held = spec.held ?? [];
-  return held.length ? Object.freeze(Object.fromEntries(held.map(({ segment, item }) => [segment, itemNumbers(item)]))) : undefined;
+/** **What a body of `spec` carries, as numbers** (`BodyCarried`); undefined where it holds nothing. Found once a spec. */
+export const carriedNumbers = remembered((spec: Pick<BodySpec, "held">): BodyCarried | undefined => {
+  const carried = spec.held ?? [];
+  return carried.length ? Object.freeze(Object.fromEntries(carried.map(({ segment, item }) => [segment, itemNumbers(item)]))) : undefined;
 });
 
-/** Whether two bodies hold alike (`BodyHeld`): the same segments, each item's numbers the same; holding nothing is undefined. */
-export function holdsAlike(a: BodyHeld | undefined, b: BodyHeld | undefined): boolean {
+/** Whether two bodies carry alike (`BodyCarried`): the same segments, each item's numbers the same; holding nothing is undefined. */
+export function holdsAlike(a: BodyCarried | undefined, b: BodyCarried | undefined): boolean {
   const as = Object.keys(a ?? {});
   const bs = Object.keys(b ?? {});
   return as.length === bs.length && as.every((segment) =>
     b?.[segment] !== undefined && a![segment]!.mass === b[segment]!.mass && a![segment]!.reach === b[segment]!.reach);
 }
 
-/** **What a trial of `own` against `target` records its bodies held** (`Start.held`); undefined where neither held anything. */
-export function startHeld(own: BodySpec, target: BodySpec | null): Held | undefined {
-  const mine = heldNumbers(own);
-  const its = target ? heldNumbers(target) : undefined;
+/** **What a trial of `own` against `target` records its bodies carried** (`Start.held`); undefined where neither carried anything. */
+export function startCarried(own: BodySpec, target: BodySpec | null): CarriedAtStart | undefined {
+  const mine = carriedNumbers(own);
+  const its = target ? carriedNumbers(target) : undefined;
   return mine || its ? { ...(mine ? { own: mine } : {}), ...(its ? { target: its } : {}) } : undefined;
 }
 

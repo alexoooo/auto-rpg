@@ -13,7 +13,7 @@ import { changes, type Settings } from "../profile/lookup.ts";
 import { EXIT_KEYS, type Asked, type Exit, type Postures } from "../profile/profile.ts";
 import type { Expected, ProfileReading } from "../profile/reading.ts";
 import { measuredFrom, type Change, type Side, type Source } from "../profile/source.ts";
-import { bodyOf, END, formAt, formOf, heldOf, holdsOf, numbersOf, type Form, type Predictor } from "./predictor.ts";
+import { bodyOf, END, formAt, formOf, carriedOf, holdsOf, numbersOf, type Form, type Predictor } from "./predictor.ts";
 
 /** How many ranges a reading reads along its span to find the most it takes a second and its fastest blow. */
 const SPAN_RANGES = handSet({
@@ -74,8 +74,8 @@ function sideOf(bodies: readonly MeasuredBody[], spec: BodySpec): Side {
   if (!near) return { own: false, of: "no body", by: "numbers", gaps: [] };
   const side = bodySide(near, spec);
   if (!side.own || holdsAlike(near.held, now.held)) return side;
-  const was = heldOf(near.held).mass;
-  const is = heldOf(now.held).mass;
+  const was = carriedOf(near.held).mass;
+  const is = carriedOf(now.held).mass;
   const gap = { number: "mass held, kg", measured: was, asked: is, spans: Math.abs(was - is) / HELD_SPANS.mass };
   return { ...side, own: false, gaps: [gap] };
 }

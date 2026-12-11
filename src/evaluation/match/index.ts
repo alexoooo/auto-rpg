@@ -2,7 +2,7 @@
  * **The standard match**: does one mind beat another, each on each side, over the protocol's
  * bodies, loadouts, levels and gaps? A claim names the match's digest.
  */
-import { loadoutKey } from "../../core/bodies/items/held.ts";
+import { loadoutKey } from "../../core/bodies/items/carried.ts";
 import { recordingKey } from "../../core/world/recording.ts";
 
 import { mindSubject, type Evaluation, type Json, type Table } from "../evaluation.ts";

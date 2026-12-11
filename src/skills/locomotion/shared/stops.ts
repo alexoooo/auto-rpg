@@ -1,5 +1,5 @@
 import measured from "../../../../assets/skills/locomotion/stops.json" with { type: "json" };
-import { heldIn } from "../../../core/bodies/items/held.ts";
+import { carriedIn } from "../../../core/bodies/items/carried.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import type { GaitStop } from "../../framework/locomotion-part.ts";
@@ -84,12 +84,12 @@ const stretch = ({ lag, past, fell }: Curve, below: number): GaitStop => ({ belo
 /**
  * **How `spec`'s body stops walking by the legs `key` names** (`assets/skills/locomotion/stops.json`,
  * `research/skills/locomotion/stance/stance-stops.mjs`), as measured holding what its right hand
- * holds (`heldIn`): the stretch below its switch where it was measured apart, then the whole of
- * its speeds. Null where that body, so held, was not measured walking by them.
+ * carries (`carriedIn`): the stretch below its switch where it was measured apart, then the whole of
+ * its speeds. Null where that body, so armed, was not measured walking by them.
  */
 export function measuredStops(spec: BodySpec, key: string): readonly GaitStop[] | null {
-  const held = heldIn(spec, "right");
-  const one = held === null ? undefined : TABLE.models[spec.model]?.[held]?.[key];
+  const carried = carriedIn(spec, "right");
+  const one = carried === null ? undefined : TABLE.models[spec.model]?.[carried]?.[key];
   if (!one) return null;
   return deepFreeze(one.below ? [stretch(one.below, one.below.speed), stretch(one, Infinity)] : [stretch(one, Infinity)]);
 }

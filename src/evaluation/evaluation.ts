@@ -18,7 +18,7 @@ import type { BuiltBody } from "../core/bodies/build/build-body.ts";
 import type { AttributeOverrides } from "../core/bodies/character-attributes.ts";
 import { characterSkills, modelHolding, type BodyModel } from "../core/bodies/models.ts";
 import { withVariations, type BodySpec, type SkillChoices } from "../core/bodies/spec/body.ts";
-import type { Loadout } from "../core/bodies/items/held.ts";
+import type { Loadout } from "../core/bodies/items/carried.ts";
 import type { MindConfig } from "../minds/catalog/config.ts";
 import type { Minded } from "../minds/seat/create-mind.ts";
 import type { ArenaSeat as Side } from "../game/arena/seat.ts";

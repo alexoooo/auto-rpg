@@ -73,7 +73,7 @@ import { CHARACTERS, WEAPONS, clipFor } from "../src/game/appearance/characters.
 import { controlCharacter, controlsFor, defaultControl, readControls, readMinds, LAB_MIND } from "../src/app/node/setup.ts";
 import { SERVO_SECONDS, commandsBody } from "../src/control/body.ts";
 import { stockBody } from "../src/app/stock-body.ts";
-import { loadoutKey } from "../src/core/bodies/items/held.ts";
+import { loadoutKey } from "../src/core/bodies/items/carried.ts";
 import { standingDriver, standingSkills } from "../src/app/standing-skills.ts";
 import { MINDS, GAME } from "../src/app/catalog.ts";
 import { optionsOf } from "../src/minds/option/assembly/config.ts";

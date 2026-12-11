@@ -16,7 +16,7 @@
  */
 import { SIDES } from "../../game/arena/duel.ts";
 import { CAP_SECONDS } from "../../game/arena/fight.ts";
-import { loadoutKey, type Loadout } from "../../core/bodies/items/held.ts";
+import { loadoutKey, type Loadout } from "../../core/bodies/items/carried.ts";
 import { REPRESENTATIVE } from "../loadouts.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
 import { presetFitsModel } from "../../minds/catalog/controller.ts";

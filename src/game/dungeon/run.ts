@@ -5,7 +5,7 @@ import { enlist, type Combatant } from "../combatant.ts";
 import { buildBody } from "../../core/bodies/build/build-body.ts";
 import { builtAngles, createMind, warmApart } from "../../minds/seat/create-mind.ts";
 import type { BodySpec, SkillChoices } from "../../core/bodies/spec/body.ts";
-import { withLoadoutChecked, type Loadout } from "../../core/bodies/items/held.ts";
+import { withLoadoutChecked, type Loadout } from "../../core/bodies/items/carried.ts";
 import { modelLabel, resolveCharacterChecked, type BodyModel, type ResolvedCharacter } from "../../core/bodies/models.ts";
 import { modelLoadout } from "../model-loadouts.ts";
 import type { AttributeOverrides } from "../../core/bodies/character-attributes.ts";

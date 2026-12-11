@@ -66,10 +66,10 @@ export const createCoverIndex = perContext((context: GameContext) => {
           ...rows.filter((row) => row.subject === subject.id).map(line),
           "",
         ]),
-        json: rows.map(({ subject, model, held, left, across, gap, outcome }) => ({
+        json: rows.map(({ subject, model, held: carried, left, across, gap, outcome }) => ({
           subject,
           model,
-          held,
+          held: carried,
           ...(left ? { left } : {}),
           across,
           gap,

@@ -118,8 +118,8 @@ function buildSegment(body: BodySpec, spec: SegmentSpec, placement: Placement, w
       switch (owner.kind) {
         case "segment": return spec.surface;
         case "region": return owner.region.surface;
-        case "held": return undefined;
-        case "held-region": return owner.region.surface;
+        case "carried": return undefined;
+        case "carried-region": return owner.region.surface;
         default: {
           const never: never = owner;
           throw new Error(`unknown material owner ${JSON.stringify(never)}`);
@@ -237,8 +237,8 @@ export function buildBody(spec: BodySpec, world: StepHost, placement: Placement)
       lifetime.own({ dispose: () => world.physics.removeBody(made.body) });
       segments.set(segment.name, made);
     }
-    for (const held of spec.held ?? []) {
-      if (!segments.has(held.segment)) throw new Error(`${spec.model} has no ${held.segment} to hold ${held.item.name}`);
+    for (const carried of spec.held ?? []) {
+      if (!segments.has(carried.segment)) throw new Error(`${spec.model} has no ${carried.segment} to hold ${carried.item.name}`);
     }
     const joints = new Map<string, BuiltJoint>();
     const strength = new Float64Array(spec.joints.reduce((sum, joint) => sum + joint.dofs.length, 0)).fill(1);

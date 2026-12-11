@@ -1,5 +1,5 @@
 import type { BuiltSegment } from "./build-body.ts";
-import { heldAt, type BodySpec, type ConfigurationName, type SegmentSpec } from "../spec/body.ts";
+import { carriedAt, type BodySpec, type ConfigurationName, type SegmentSpec } from "../spec/body.ts";
 import { deepFreeze } from "../../state.ts";
 import type { ColliderShape } from "../../physics/engine.ts";
 import type { StepHost } from "../step-host.ts";
@@ -82,15 +82,15 @@ function configurationBlocked(world: StepHost, part: BuiltSegment, collider: Col
 /** Apply each declared segment configuration while retaining collider identity and mass properties. */
 export function createConfigurations(spec: BodySpec, segments: ReadonlyMap<string, BuiltSegment>, world: StepHost): Configurations {
   const parts = [...segments.values()].filter(part => part.configuration && part.poses).map(part => {
-    return { part, poses: part.poses!, holding: part.spec.configurations?.holding, held: heldAt(spec, part.spec.name) !== undefined };
+    return { part, poses: part.poses!, holding: part.spec.configurations?.holding, carried: carriedAt(spec, part.spec.name) !== undefined };
   });
   const state: Configurations["state"] = Object.fromEntries(parts.map(({ part }) => [part.spec.name, part.configuration!]));
   const model = configurationModel(parts.map(({ part }) => part.spec));
   const hook = parts.length === 0 ? null : world.prepare(() => {
-    for (const { part, poses, holding, held } of parts) {
+    for (const { part, poses, holding, carried } of parts) {
       const configuration = state[part.spec.name]!;
       const attached = part.body.gripping();
-      const desired = holding && held ? holding.configuration : holding && attached
+      const desired = holding && carried ? holding.configuration : holding && attached
         ? (configuration.requested === holding.release ? configuration.applied : holding.configuration) : configuration.requested;
       if (desired === configuration.applied) continue;
       const collider = poses[desired]!.collider;

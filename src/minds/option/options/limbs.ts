@@ -1,4 +1,4 @@
-import { heldAt, type BodySpec } from "../../../core/bodies/spec/body.ts";
+import { carriedAt, type BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { PartLookup } from "../../../parts/lookup.ts";
 import type { PartConfig } from "../../../parts/parts.ts";
 import { deepFreeze } from "../../../core/state.ts";
@@ -31,8 +31,8 @@ function ofRole(spec: BodySpec, role: LimbRole): readonly string[] {
   const sided = (limb: PairedLimb) => SIDES.map((side) => pairedSegment(limb, side)).filter((name) => endpoints.includes(name));
   switch (role) {
     case "either-hand": return sided("hand");
-    case "free-hand": return sided("hand").filter((hand) => heldAt(spec, hand) === undefined);
-    case "holding-hand": return sided("hand").filter((hand) => heldAt(spec, hand) !== undefined);
+    case "free-hand": return sided("hand").filter((hand) => carriedAt(spec, hand) === undefined);
+    case "holding-hand": return sided("hand").filter((hand) => carriedAt(spec, hand) !== undefined);
     case "either-foot": return sided("foot");
     case "jaw": return endpoints.filter((name) => !isPaired(name));
     default: {

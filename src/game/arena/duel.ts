@@ -10,7 +10,7 @@ import { modelLoadout } from "../model-loadouts.ts";
 import { FIGHT_ENTRY, type EntryRule } from "../../minds/catalog/catalog.ts";
 import type { GameContext } from "../context.ts";
 import type { AttributeOverrides } from "../../core/bodies/character-attributes.ts";
-import { EMPTY_LOADOUT, withLoadout, type Loadout } from "../../core/bodies/items/held.ts";
+import { EMPTY_LOADOUT, withLoadout, type Loadout } from "../../core/bodies/items/carried.ts";
 import { combatantRecordingIdentity } from "../combatant.ts";
 import type { SheetLog } from "../../minds/seat/sheets.ts";
 import type { BodyMemory } from "../../minds/seat/physical-body.ts";

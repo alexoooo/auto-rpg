@@ -2,7 +2,7 @@ import type { MindConfig } from "../../../minds/catalog/config.ts";
 import { offered } from "../../../minds/catalog/controller.ts";
 import { modelHolding, modelLabel, type BodyModel } from "../../../core/bodies/models.ts";
 import { modelLoadout } from "../../../game/model-loadouts.ts";
-import type { Loadout } from "../../../core/bodies/items/held.ts";
+import type { Loadout } from "../../../core/bodies/items/carried.ts";
 import { FIGHT_ENTRY, MINDS, modelRefusal, defaultMind } from "../../catalog.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { mindEditor } from "../ui/mind-editor.ts";

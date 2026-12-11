@@ -4,7 +4,7 @@ import { solidSenses, type SolidSense } from "../../core/bodies/object-senses.ts
 import { modelHolding, resolveCharacter, type BodyModel } from "../../core/bodies/models.ts";
 import { FIGHT_ENTRY } from "../../minds/catalog/catalog.ts";
 import type { GameContext } from "../context.ts";
-import { withLoadout, type Loadout } from "../../core/bodies/items/held.ts";
+import { withLoadout, type Loadout } from "../../core/bodies/items/carried.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
 import { createSenses, type SensesHub } from "../../core/world/senses.ts";
 import { watchBlows, type BlowWatch, type LandedBlow } from "../../combat/blows.ts";

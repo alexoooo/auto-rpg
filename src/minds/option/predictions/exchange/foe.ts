@@ -8,7 +8,7 @@ import { reactionSteps } from "../../../../core/bodies/senses.ts";
 import { remembered } from "../../../../core/remembered.ts";
 import { defaultStrikeLimbs } from "../../../../skills/perception/default-strike-limbs.ts";
 import type { Settings } from "../../../../skills/framework/profile/lookup.ts";
-import { EXIT_KEYS, type BodyHeld, type Exit, type Postures } from "../../../../skills/framework/profile/profile.ts";
+import { EXIT_KEYS, type BodyCarried, type Exit, type Postures } from "../../../../skills/framework/profile/profile.ts";
 import type { Expected, ProfileReading } from "../../../../skills/framework/profile/reading.ts";
 import { staler, weaker, type Read, type Source } from "../../../../skills/framework/profile/source.ts";
 import { begunIn, bodyOf, type Predictor } from "../../../../skills/framework/predictor/predictor.ts";
@@ -61,7 +61,7 @@ interface Thrown {
 }
 
 /** Whether `a` and `b` hold alike at `limb`: neither anything, or each an item of the same mass and reach. */
-function limbHoldsAlike(a: BodyHeld | undefined, b: BodyHeld | undefined, limb: string): boolean {
+function limbHoldsAlike(a: BodyCarried | undefined, b: BodyCarried | undefined, limb: string): boolean {
   const x = a?.[limb];
   const y = b?.[limb];
   return x === undefined ? y === undefined : y !== undefined && x.mass === y.mass && x.reach === y.reach;

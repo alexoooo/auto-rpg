@@ -1,6 +1,6 @@
 import type { BuiltBody, BuiltSegment } from "../../core/bodies/build/build-body.ts";
 import { woundedIn, type LandedBlow } from "../../combat/blows.ts";
-import { heldBy, type Substance } from "../../core/bodies/spec/body.ts";
+import { carriedBy, type Substance } from "../../core/bodies/spec/body.ts";
 import { hypot, square } from "../../core/math/real.ts";
 
 /** The voices a touch has: on bone, on flesh, and on hard equipment. */
@@ -71,9 +71,9 @@ export function voiceOf(a: Substance, b: Substance): SoundKind {
  * body, and sound as the item whichever of them met), and else what its body is made of.
  */
 export function substanceOf(built: BuiltBody, segment: BuiltSegment): Substance {
-  const [held] = heldBy(built.spec, segment.spec.name);
-  const substance = held ? held.item.substance : built.spec.substance;
-  if (!SOFTNESS.includes(substance)) throw new Error(`${held ? held.item.name : built.spec.model} does not say what it is made of`);
+  const [carried] = carriedBy(built.spec, segment.spec.name);
+  const substance = carried ? carried.item.substance : built.spec.substance;
+  if (!SOFTNESS.includes(substance)) throw new Error(`${carried ? carried.item.name : built.spec.model} does not say what it is made of`);
   return substance;
 }
 

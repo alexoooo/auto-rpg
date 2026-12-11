@@ -5,7 +5,7 @@
  * the trials (`compareValues`); with the figures beside it and a strike's hit against the
  * person's (`personOf`).
  */
-import { loadoutKey, type Loadout } from "../../core/bodies/items/held.ts";
+import { loadoutKey, type Loadout } from "../../core/bodies/items/carried.ts";
 import type { Json } from "../evaluation.ts";
 import { coverValue, type CoverReading } from "../cover/read.ts";
 import { STAND_WITHIN } from "../fall.ts";

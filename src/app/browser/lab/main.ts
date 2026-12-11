@@ -58,7 +58,7 @@ import { skinSlot, type SkinSlot } from "../render/skin-slot.ts";
 import { appearanceFor, type Appearance } from "../../../game/appearance/appearance.ts";
 import { stanceScenario } from "./stance-scenario.ts";
 import { groundScenario } from "./ground-scenario.ts";
-import { drawBody, drawHeld, type BodyShapes } from "../render/body-shapes.ts";
+import { drawBody, drawCarried, type BodyShapes } from "../render/body-shapes.ts";
 import { followBody, puppetBody, type Puppet } from "../render/puppet.ts";
 import { need as find } from "../dom.ts";
 import type { ScreenContext } from "../ui/screen.ts";
@@ -178,7 +178,7 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
     dispose(): void;
     readonly built: BuiltBody;
     readonly view: BodyShapes;
-    readonly held: BodyShapes;
+    readonly carried: BodyShapes;
     readonly skin: SkinSlot;
     appearance: Appearance | null;
     readonly run: ScenarioRun;
@@ -351,7 +351,7 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
     const rest = pelvis.rotationQuaternion!.clone();
     const follows = scope.own(followBody(puppet, built, world));
     const view = scope.own(drawBody(puppet, scene, Color3.FromHexString(MODEL_DISPLAY[to.model].tint)));
-    const heldView = scope.own(drawHeld(puppet, scene));
+    const carriedView = scope.own(drawCarried(puppet, scene));
     const sounds = createSoundLog(world.dt, AIR_SECONDS);
     const logging = scope.own(logSounds(world, actor.body, sounds));
     // A new body starts live: nothing of the last one's recording is shown.
@@ -371,7 +371,7 @@ export async function bootLab(address: LabAddress & { readonly scenario: Scenari
     const loaded: Loaded = {
       built,
       view,
-      held: heldView,
+      carried: carriedView,
       skin: scope.own(skinSlot(puppet, showView)),
       appearance: null,
       run,

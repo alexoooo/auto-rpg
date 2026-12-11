@@ -75,7 +75,7 @@ export function effectorFeedback(built: ReadBody, segments: readonly string[], i
     if (!point) throw new Error(`no feedback point ${name}`);
     const regions = points?.[name]?.regions;
     const shapes = regions && segment.rigid.owners.flatMap((owner, i) =>
-      (owner.kind === "region" || owner.kind === "held-region") && regions.includes(owner.region.name) ? [i] : []);
+      (owner.kind === "region" || owner.kind === "carried-region") && regions.includes(owner.region.name) ? [i] : []);
     const carried = (hung?.(name) ?? []).map((other) => {
       const part = built.segments.get(other);
       if (!part) throw new Error(`no feedback segment ${other}`);

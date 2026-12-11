@@ -4,7 +4,7 @@ import { dataOf } from "../../../../core/data/store.ts";
 import type { SkillRecords } from "../../../framework/records.ts";
 import { deepFreeze } from "../../../../core/state.ts";
 import type { BodySpec } from "../../../../core/bodies/spec/body.ts";
-import { heldIn, loadoutKey } from "../../../../core/bodies/items/held.ts";
+import { carriedIn, loadoutKey } from "../../../../core/bodies/items/carried.ts";
 import type { StagedRise } from "./staged.ts";
 import { RISE, rollOver, type BearStage, type PoseStage, type Posture, type Recipe, type RollPoses, type Stage } from "./stages.ts";
 import type { Side } from "../../../../core/bodies/bilateral.ts";
@@ -105,8 +105,8 @@ const byBody = new WeakMap<BodySpec, StepUpTuning>();
 function composed(spec: BodySpec, record: StepUpTuning | undefined, sitBack: SitBackTuning | undefined): StepUpTuning {
   if (!record) throw new Error(`the step-up has no record for ${spec.model}`);
   const { loadouts, ...own } = record;
-  const left = heldIn(spec, "left");
-  const right = heldIn(spec, "right");
+  const left = carriedIn(spec, "left");
+  const right = carriedIn(spec, "right");
   const loaded = left === null || right === null ? undefined : loadouts?.[loadoutKey({ left, right })];
   return deepFreeze({ ...own, ...loaded, stages: { ...own.stages, ...sitBack?.stages, ...loaded?.stages } });
 }

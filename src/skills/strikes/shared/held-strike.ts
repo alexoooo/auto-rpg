@@ -6,7 +6,7 @@
  * the bodies with a record and its data. Its part is a strike's (`strikeSkill`).
  */
 import type { Mechanism } from "../../../combat/rulebook.ts";
-import type { Held } from "../../../core/bodies/items/held.ts";
+import type { Carried } from "../../../core/bodies/items/carried.ts";
 import type { Side } from "../../../core/bodies/bilateral.ts";
 import type { Pose } from "../../../core/bodies/spec/pose.ts";
 import { dataOf, type DataKey, type DataOf } from "../../../core/data/store.ts";
@@ -69,7 +69,7 @@ export interface HeldStrike<K extends string, S> {
   readonly kind: K;
   readonly label: string;
   readonly icon: string;
-  readonly item: Held;
+  readonly item: Carried;
   readonly mechanism: Mechanism;
   readonly variation: string;
   readonly data: RecordsKey<S>;

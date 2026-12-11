@@ -7,7 +7,7 @@ import { MINDS, treeLookup, partLookup, GAME } from "../../src/app/catalog.ts";
 import { skillsOf } from "../../src/minds/option/assembly/skills.ts";
 import { optionsOf } from "../../src/minds/option/assembly/config.ts";
 import { GUARD_OPTION, WALK_OPTION } from "../../src/minds/option/options/kinds.ts";
-import { withLoadout } from "../../src/core/bodies/items/held.ts";
+import { withLoadout } from "../../src/core/bodies/items/carried.ts";
 import { legsOf, motorAndGuardOf, motorOf } from "../../src/skills/assembly/filled.ts";
 import { guardConfigs } from "../../src/skills/assembly/guards.ts";
 import { coreStand } from "../harness/core-stand.mjs";

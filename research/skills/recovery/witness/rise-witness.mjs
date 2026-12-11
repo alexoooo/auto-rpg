@@ -49,7 +49,7 @@ import { buildBody } from "../../../../src/core/bodies/build/build-body.ts";
 import { loadEngine } from "../../../../src/core/physics/engines.ts";
 import { humanoidSpec } from "../../../../src/core/bodies/human/spec.ts";
 import { modelSpec } from "../../../../src/core/bodies/models.ts";
-import { armedWith } from "../../../../src/core/bodies/items/held.ts";
+import { armedWith } from "../../../../src/core/bodies/items/carried.ts";
 import { guardPosture } from "../../../../src/skills/guard/shared/guard.ts";
 import { createWorld } from "../../../../src/core/world/world.ts";
 import { groundPlacement, groundPostures } from "../../../../src/game/lab/ground-starts.ts";

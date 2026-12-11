@@ -15,7 +15,7 @@ import { isRefused } from "../../core/refusal.ts";
 import type { AttributeOverrides } from "../../core/bodies/character-attributes.ts";
 import type { SkillChoices } from "../../core/bodies/spec/body.ts";
 import { BODY_MODELS, characterSkills, modelHoldingChecked } from "../../core/bodies/models.ts";
-import { HELD, loadoutFaults, loadoutKey, type Held, type Loadout } from "../../core/bodies/items/held.ts";
+import { CARRIED, loadoutFaults, loadoutKey, type Carried, type Loadout } from "../../core/bodies/items/carried.ts";
 import { recordingKey } from "../../core/world/recording.ts";
 import { mindJson, mindSubject, type Evaluation, type Json, type Subject, type SubjectChoice } from "../evaluation.ts";
 import { sha256Text } from "../sha256.ts";
@@ -67,9 +67,9 @@ function givenSubject(one: Exclude<SubjectChoice[number], string>): Subject {
 /** The loadout `key` names, its left hand first (`buckler,club`), as `loadoutKey` writes it. */
 function loadoutNamed(key: string): Loadout {
   const [left, right, ...more] = key.split(",");
-  const loadout = { left: left as Held, right: right as Held };
+  const loadout = { left: left as Carried, right: right as Carried };
   const faults = more.length || right === undefined ? ["name both hands, left first"] : loadoutFaults(loadout);
-  if (faults.length) throw new Error(`${key} is no loadout: ${faults.join("; ")} (${HELD.join(", ")})`);
+  if (faults.length) throw new Error(`${key} is no loadout: ${faults.join("; ")} (${CARRIED.join(", ")})`);
   return loadout;
 }
 
@@ -99,11 +99,11 @@ export const createStrikeIndex = perContext((context: GameContext) => {
    * The skills `preset`'s Options strike by on each body it fits holding `held` (empty hands where
    * none), its character holding `variations` in place of its own of the same skills (none: its own).
    */
-  const strikeSkills = (preset: (typeof MINDS)[string], held: Loadout | undefined, variations?: SkillChoices): readonly string[] =>
+  const strikeSkills = (preset: (typeof MINDS)[string], carried: Loadout | undefined, variations?: SkillChoices): readonly string[] =>
     [...new Set(BODY_MODELS.filter(model => !preset.models || preset.models.includes(model)).flatMap(model => {
       const spec = modelHoldingChecked(
         model,
-        held ?? { left: "empty", right: "empty" },
+        carried ?? { left: "empty", right: "empty" },
         preset.character,
         characterSkills(model, variations),
       );
@@ -120,7 +120,7 @@ export const createStrikeIndex = perContext((context: GameContext) => {
   function skillSubject(name: string): Subject {
     const at = name.lastIndexOf("@");
     const named = at < 0 ? name : name.slice(0, at);
-    const held = at < 0 ? undefined : loadoutNamed(name.slice(at + 1));
+    const carried = at < 0 ? undefined : loadoutNamed(name.slice(at + 1));
     const slash = named.indexOf("/");
     const id = slash < 0 ? named : named.slice(0, slash);
     const preset = Object.hasOwn(MINDS, id) ? MINDS[id]! : null;
@@ -128,24 +128,24 @@ export const createStrikeIndex = perContext((context: GameContext) => {
       const minds = Object.keys(MINDS).join(", ");
       throw new Error(`${name} is no strike: name a mind and its skill, <mind>/<skill>[@<left>,<right>] (${minds})`);
     }
-    const skills = strikeSkills(preset, held);
+    const skills = strikeSkills(preset, carried);
     const skill = slash < 0 ? skills[0] : named.slice(slash + 1);
     // A skill its Options do not strike by is thrown holding the first of its variations that gives it.
     let picked: string | undefined;
     if (skill !== undefined && !skills.includes(skill)) {
       const offer = context.catalog.skills().find((one) => one.skill === skill);
       const variations = offer?.variations.map((variation) => `${skill}/${variation}`);
-      picked = variations?.find((one) => strikeSkills(preset, held, [one]).includes(skill));
+      picked = variations?.find((one) => strikeSkills(preset, carried, [one]).includes(skill));
     }
     if (skill === undefined || !skills.includes(skill) && picked === undefined) {
       throw new Error(`${id} has no skill ${skill ?? ""}: one of ${skills.join(", ") || "none"}`);
     }
-    const value = { mind: mindJson(preset.config), skill, ...(held === undefined ? {} : { held }) };
+    const value = { mind: mindJson(preset.config), skill, ...(carried === undefined ? {} : { held: carried }) };
     const seat = picked === undefined ? preset : { ...preset, variations: [picked] };
     const subject = mindSubject(id, preset.label, value.mind, seat);
-    const holding = held === undefined ? "" : loadoutKey(held);
-    const idHolding = held === undefined ? "" : `@${holding}`;
-    const labelHolding = held === undefined ? "" : `, holding ${holding}`;
+    const holding = carried === undefined ? "" : loadoutKey(carried);
+    const idHolding = carried === undefined ? "" : `@${holding}`;
+    const labelHolding = carried === undefined ? "" : `, holding ${holding}`;
     return { ...subject, id: `${id}/${skill}${idHolding}`, label: `${preset.label}: ${skill}${labelHolding}`, value };
   }
 
