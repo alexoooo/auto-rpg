@@ -57,8 +57,8 @@ export function motorRequirementRefusal(motor: MotorMaker, spec: BodySpec, requi
 
 /**
  * **A kind of motor control**: a part of role `motor` that owns its config's type, keys, defaults,
- * faults and fit, and gives what makes the motor control of a config (`MotorMaker`): the body's,
- * and each sub-mind's that drives the body itself. A kind that needs other goals brings their
+ * faults and fit, and gives what makes the motor control of a config (`MotorMaker`) for each
+ * holder that drives the body. A kind that needs other goals brings their
  * vocabulary with it.
  */
 export interface MotorPart<C extends PartConfig = PartConfig> extends Part<C> {

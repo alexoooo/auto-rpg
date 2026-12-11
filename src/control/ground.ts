@@ -1,7 +1,7 @@
 /**
- * How upright a body is over the ground it lies or stands on, read from the body alone: the rule a
- * fight reads a body down by (`fallen`), the bar a mind reads its own body by (`down`), and the
- * readings every page and sub-mind takes of it.
+ * How upright a body is over the ground it lies or stands on, read from the body alone: the one
+ * rule a body is read down by, as fallen (`fallen`), under its own bar (`down`), and in every
+ * other reading taken of it.
  */
 import { Vector3, Quaternion } from "../core/math/vector.ts";
 import type { DownSpec, ConfigurationName, SegmentFrame, ShapeSpec } from "../core/bodies/spec/body.ts";

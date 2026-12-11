@@ -18,16 +18,13 @@ import type { GroundReading } from "./ground-reading.ts";
 import type { ReadBody } from "../core/bodies/read-body.ts";
 
 /**
- * **A body, commanded and seen**: the body under the command layers (`CommandLayers`,
- * `src/minds/motor-layers.ts`), any mind's to build on its own body. Its muscles are under motor
- * control, commanded by goals and read through a view: whatever works at this level -- a mind's
- * skills, the lab's routine, a test -- sees the view and hands back a command (`BodyCommand`). A
- * mind may drive muscles itself instead (`Mind`, `src/minds/mind.ts`).
+ * **A body, commanded and seen**: its muscles under motor control, commanded by goals and read
+ * through a view. Whatever works at this level -- a skill, a routine, a test -- sees the view and
+ * hands back a command (`BodyCommand`); a mind may drive the muscles itself instead.
  *
- * Each control step the Mind that owns the layers has them read the view and gives the command
- * now due to motor control (`CommandingMind`, `src/minds/commanding-mind.ts`), all before the
- * solver step, so a command acts in the step it was made for. While that Mind has given its body
- * to another, the view is read all the same and the other writes the muscles.
+ * Each control step the view is read and the command now due is given to motor control, all
+ * before the solver step, so a command acts in the step it was made for. While the body is held
+ * by another, the view is read all the same and the other writes the muscles.
  */
 export interface Body {
   readonly dt: number;
@@ -59,7 +56,7 @@ export interface Body {
 /** The command layers' ownership label (`MindHandle.name`), shared by them and their readers (`commandsBody`). */
 export const COMMAND = "command";
 
-/** Whether the command layers currently drive this body, rather than a sub-mind or nobody. */
+/** Whether the command layers currently drive this body, rather than another holder or nobody. */
 export function commandsBody(body: { readonly holder: string; readonly level: BodyLevel }): boolean {
   return body.level === "full" && body.holder === COMMAND;
 }
@@ -191,7 +188,7 @@ export interface BodyView {
   /** Whether the body is down (`uprightness`, `src/control/ground.ts`): true while it is, false once it is up again. */
   readonly down: boolean;
   /**
-   * Current physical ground support while down, released to a sub-mind, or, once down, while the
+   * Current physical ground support while down, released to another holder, or, once down, while the
    * command asks no stance (an action that holds the legs and asks none, `ActionClaim.legs`); null
    * while the host stands.
    */
