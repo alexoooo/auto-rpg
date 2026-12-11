@@ -267,9 +267,9 @@ export function startGround(actor: Actor, address: LabAddress, options: {
     const roundImpulse = targetImpulse(body.built);
     scope.own(world.afterStep(() => {
       if (address.ground.start !== "shoved") return;
-      const held = state.shoved && check.state.takeover === null && !body.commanded.view.down
+      const shoveAgain = state.shoved && check.state.takeover === null && !body.commanded.view.down
         && state.shoves < SHOVED.most && world.time - state.shovedAt! >= SHOVED.again;
-      if (!state.shoved && world.time >= SHOVED.first || held) {
+      if (!state.shoved && world.time >= SHOVED.first || shoveAgain) {
         shoving.shove(shoveImpulse(shove.impulse, state.shoves), shove.degrees);
         state.shoved = true;
         state.shovedAt = world.time;

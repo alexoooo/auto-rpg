@@ -144,10 +144,10 @@ export const createTechnique = perContext((context: GameContext) => {
       const world = scope.own(createWorld(await loadEngine(engine)));
       addArenaSolids(world.physics);
       const built = scope.own(buildBody(spec, world, placement));
-      const held: Record<string, number> = {};
+      const posed: Record<string, number> = {};
       for (const joint of spec.joints) {
         joint.dofs.forEach((dof, k) => {
-          held[`${joint.name} ${dof.positive}`] = (placement.joints?.[joint.name]?.[k] ?? 0) + dof.bind.value;
+          posed[`${joint.name} ${dof.positive}`] = (placement.joints?.[joint.name]?.[k] ?? 0) + dof.bind.value;
         });
       }
       const lying = one.start.kind === "shoved" || LYING.includes(one.start.posture);
@@ -197,7 +197,7 @@ export const createTechnique = perContext((context: GameContext) => {
             if (lying) {
               command.activation.fill(0);
               command.velocity.fill(0);
-            } else drive(command, held);
+            } else drive(command, posed);
           },
           end() {
             if (state.phase === "run") {
@@ -239,7 +239,7 @@ export const createTechnique = perContext((context: GameContext) => {
                 state.since = clock.time;
                 run.begin(side);
               } else {
-                if (state.link === 0 && !lying) drive(control.muscles, held); else carry(control);
+                if (state.link === 0 && !lying) drive(control.muscles, posed); else carry(control);
                 remember(control);
                 if (clock.time - state.since + dt / 2 >= TECHNIQUE_LIMITS.admit) {
                   close("not entered", g);

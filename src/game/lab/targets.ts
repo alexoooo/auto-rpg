@@ -48,14 +48,14 @@ export function hangDummy(world: World, spec: BodySpec, at: Vec3, rules: Ruleboo
   const hold = (): void => body.applyForce(weight, node.position);
   const hung = world.steps;
   hold();
-  const held = world.beforeStep(() => {
+  const hanging = world.beforeStep(() => {
     if (world.steps !== hung) hold();
   });
   return {
     fighter: { id: "dummy", side: "dummy", built, pool: createPool(spec, rules) },
     centre: node.position, radius,
     dispose() {
-      held.dispose();
+      hanging.dispose();
       built.dispose();
     },
   };

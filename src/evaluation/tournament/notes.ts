@@ -23,22 +23,22 @@ export function ratedNotes(
 ): Record<string, NoteTree> {
   const text = (ratings: readonly number[]) => `${Math.round(ratings.reduce((t, x) => t + x, 0) / ratings.length)} ${date}`;
   const rows = rated.flatMap((one) => {
-    const [mind, model, held] = one.id.split("/");
-    return minds.includes(mind) && model && held ? [{ mind, model, held, rating: one.rating }] : [];
+    const [mind, model, carried] = one.id.split("/");
+    return minds.includes(mind) && model && carried ? [{ mind, model, carried, rating: one.rating }] : [];
   });
   const out = structuredClone(notes) as Record<string, NoteTree>;
   for (const mind of [...new Set(rows.map((row) => row.mind))]) {
     const mine = rows.filter((row) => row.mind === mind);
     const tree = out[mind] ??= {};
     tree.note = text(mine.map((row) => row.rating));
-    for (const held of [...new Set(mine.map((row) => row.held))]) {
-      (tree.loadouts ??= {})[held] = text(mine.filter((row) => row.held === held).map((row) => row.rating));
+    for (const carried of [...new Set(mine.map((row) => row.carried))]) {
+      (tree.loadouts ??= {})[carried] = text(mine.filter((row) => row.carried === carried).map((row) => row.rating));
     }
     for (const model of [...new Set(mine.map((row) => row.model))]) {
       const body = (tree.bodies ??= {})[model] ??= {};
       const these = mine.filter((row) => row.model === model);
       body.note = text(these.map((row) => row.rating));
-      for (const row of these) (body.loadouts ??= {})[row.held] = text([row.rating]);
+      for (const row of these) (body.loadouts ??= {})[row.carried] = text([row.rating]);
     }
   }
   return out;

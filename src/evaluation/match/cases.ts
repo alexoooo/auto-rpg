@@ -102,8 +102,8 @@ export const createMatchCases = perContext((context: GameContext) => {
       if (!presetFitsModel(subject ?? {}, body)) {
         return [`named calibration allows ${subject?.models?.join(", ") || "no bodies"}; ${body} is unavailable`];
       }
-      const held = modelHoldingChecked(body, loadout);
-      if (isRefused(held)) return [`${body} carrying ${loadoutKey(loadout)}: ${held.refused}`];
+      const carrying = modelHoldingChecked(body, loadout);
+      if (isRefused(carrying)) return [`${body} carrying ${loadoutKey(loadout)}: ${carrying.refused}`];
       const faults = mindFaults(mindOf(value), seatBody(body, loadout, subject), { entry: FIGHT_ENTRY });
       return faults.map((fault) => `${body} carrying ${loadoutKey(loadout)}: ${fault}`);
     });

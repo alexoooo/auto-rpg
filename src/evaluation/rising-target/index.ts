@@ -92,7 +92,7 @@ export const createRisingTargetIndex = perContext((context: GameContext) => {
         const share = (count: number) => `${count}/${g.exercised}`;
         return `| ${g.key} | ${mean} | ${median} | ${share(g.stood)} | ${share(g.within)} | ${share(g.within12)} | ${g.noTakeover} |`;
       });
-      const said = conditions && Object.entries(conditions).map(([condition, held]) => `${condition} ${held ? "held" : "not held"}`);
+      const said = conditions && Object.entries(conditions).map(([condition, met]) => `${condition} ${met ? "held" : "not held"}`);
       const conditionLines = said ? ["", `conditions: ${said.join(", ")}`] : [];
       return [
         `${subject}:`,

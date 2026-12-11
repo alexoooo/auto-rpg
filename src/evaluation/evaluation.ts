@@ -175,8 +175,8 @@ export function sideCharacters(
   const left = seats.left?.character ?? {};
   const right = seats.right?.character ?? {};
   const skills = Object.fromEntries((["left", "right"] as const).flatMap((side) => {
-    const held = characterSkills(models[side], seats[side]?.variations);
-    return held ? [[side, held]] : [];
+    const chosen = characterSkills(models[side], seats[side]?.variations);
+    return chosen ? [[side, chosen]] : [];
   }));
   return { ...(Object.keys(left).length + Object.keys(right).length === 0 ? {} : { attributes: { left, right } }),
     ...(Object.keys(skills).length === 0 ? {} : { skills }) };

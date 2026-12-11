@@ -484,9 +484,9 @@ export const createFall = perContext((context: GameContext) => {
           meter?.sample();
           check!.sample();
           const { takeover } = check!.state;
-          const held = state.shovedAt !== null && takeover === null && !body.down
+          const shoveAgain = state.shovedAt !== null && takeover === null && !body.down
             && state.shoves < SHOVED.most && world.time - state.shovedAt >= SHOVED.again;
-          if (state.shovedAt === null && world.time >= SHOVED.first || held) {
+          if (state.shovedAt === null && world.time >= SHOVED.first || shoveAgain) {
             shoving.shove(shoveImpulse(impulse, state.shoves), degrees);
             state.shovedAt = world.time;
             state.shoves++;

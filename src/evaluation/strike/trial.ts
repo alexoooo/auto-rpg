@@ -26,7 +26,7 @@ function trialStart(
 ): { readonly start: Trial["start"]; readonly began: number; readonly apart: number } | null {
   if (r.foePhase === null || r.foeAt === null || r.began === null) return null;
   const posture = r.foeAt.posture ?? "standing";
-  const held = startCarried(spec, struck);
+  const carried = startCarried(spec, struck);
   const start = {
     range: round(r.foeAt.apart),
     phase: r.foePhase,
@@ -35,7 +35,7 @@ function trialStart(
     ...(r.inWindow ? { window: r.inWindow.map(round) as [number, number] } : {}),
     ...(r.aimHeight === null ? {} : { height: round(r.aimHeight) }),
     ...(r.foeAt.stance ? { stance: r.foeAt.stance } : {}),
-    ...(held ? { held } : {}),
+    ...(carried ? { held: carried } : {}),
     struck: struckNumbers(struck),
   };
   return { start, began: r.began, apart: r.foeAt.apart };

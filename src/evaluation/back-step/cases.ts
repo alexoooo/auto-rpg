@@ -202,7 +202,7 @@ export const createBackStepCases = perContext((context: GameContext) => {
     });
 
   /** A held-out rung, `name`, beside the same trials with the subject standing in its carriage, `<name>-standing`: the bar's two halves. */
-  const held = (name: string, rung: Rung): Record<string, Cases<BackStepCondition, BackStepReading>> =>
+  const halves = (name: string, rung: Rung): Record<string, Cases<BackStepCondition, BackStepReading>> =>
     ({
       [name]: backStepCases(name, rung),
       [`${name}-standing`]: backStepCases(`${name}-standing`, { ...rung, subject: STANDER }),
@@ -212,8 +212,8 @@ export const createBackStepCases = perContext((context: GameContext) => {
   const BACK_STEP_CASES: Readonly<Record<string, Cases<BackStepCondition, BackStepReading>>> = Object.freeze({
     ...twinned("drilled", DRILLED),
     ...twinned("mind", MIND),
-    ...held("mind-held", MIND_HELD),
-    ...held("drilled-held", DRILLED_HELD),
+    ...halves("mind-held", MIND_HELD),
+    ...halves("drilled-held", DRILLED_HELD),
     "drilled-sways": backStepCases("drilled-sways", DRILLED_SWAYS),
   });
 

@@ -77,8 +77,8 @@ export const createTournamentEntrants = perContext((context: GameContext) => {
         const models = BODY_MODELS.filter(model => presetFitsModel(preset, model));
         return entrantsOf(one, preset.label, preset.config, models, preset.character);
       }
-      const [id, model, held] = one.split("/");
-      const loadout = TOURNAMENT.loadouts.find((each) => loadoutKey(each) === held);
+      const [id, model, carried] = one.split("/");
+      const loadout = TOURNAMENT.loadouts.find((each) => loadoutKey(each) === carried);
       const preset = mind(id);
       const { label, config, character = {} } = preset;
       const fitsBody = BODY_MODELS.includes(model as BodyModel) && presetFitsModel(preset, model!);
