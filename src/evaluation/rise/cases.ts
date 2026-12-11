@@ -11,17 +11,22 @@
  */
 import type { TechniqueName } from "../../skills/recovery/shared/technique.ts";
 import { HUMANOID_MODELS, modelSpec, type HumanoidModel } from "../../core/bodies/models.ts";
-import { withLoadout } from "../../core/bodies/items/held.ts";
+import { withLoadout, type Loadout } from "../../core/bodies/items/held.ts";
 import { REPRESENTATIVE } from "../loadouts.ts";
 import type { Held } from "../../core/bodies/items/held.ts";
 import type { GROUND_POSTURES } from "../../game/lab/ground-starts.ts";
 import type { Cases, Json } from "../evaluation.ts";
-import { readTechnique, techniquePlacement, TECHNIQUE_LIMITS, type BuiltTechnique, type TechniqueCase, type TechniqueReading } from "../technique.ts";
+import {
+  readTechnique, techniquePlacement, TECHNIQUE_LIMITS, type BuiltTechnique, type TechniqueCase, type TechniqueReading,
+} from "../technique.ts";
 import { type GameContext, perContext } from "../../game/context.ts";
 
 /** An edge drilled, by its technique; the edge before it on the route, none for the first. */
 export const EDGES: Readonly<Record<string, TechniqueName | null>> = Object.freeze({
-  "staged-roll": null, "staged-down": "staged-roll", "sit-back": "staged-down", "front-sit-back": "staged-roll",
+  "staged-roll": null,
+  "staged-down": "staged-roll",
+  "sit-back": "staged-down",
+  "front-sit-back": "staged-roll",
 });
 
 /** The edges drilled, in route order. */
@@ -30,7 +35,13 @@ export const DRILLED: readonly TechniqueName[] = Object.freeze(Object.keys(EDGES
 type Posture = (typeof GROUND_POSTURES)[number];
 
 /** A placed trial: the body, what its right hand holds and its left (empty where it names none), its start's posture and seed. */
-type PlacedCondition = { readonly model: HumanoidModel; readonly held: Held; readonly left?: Held; readonly posture: Posture; readonly seed: number };
+type PlacedCondition = {
+  readonly model: HumanoidModel;
+  readonly held: Held;
+  readonly left?: Held;
+  readonly posture: Posture;
+  readonly seed: number;
+};
 
 /** A trial after the edge before: the body, what its hands hold, and the seed of that edge's start. */
 type MovingCondition = { readonly model: HumanoidModel; readonly held: Held; readonly left?: Held; readonly seed: number };
@@ -43,11 +54,18 @@ type Carrier = { readonly model: HumanoidModel; readonly held: Held; readonly le
 /** What a rung's own protocol plays: the Warrior with nothing in its hands, and with the buckler in the left and the club in the right. */
 const OWN: readonly Carrier[] = [{ model: "man", held: "empty" }, { model: "man", held: "club", left: "buckler" }];
 
+/** `model` holding `loadout`, as a carrier. */
+const carrierOf = (model: HumanoidModel, loadout: Loadout): Carrier =>
+  ({ model, held: loadout.right, ...(loadout.left === "empty" ? {} : { left: loadout.left }) });
+
 const same = (a: Carrier, b: Carrier): boolean => a.model === b.model && a.held === b.held && (a.left ?? "empty") === (b.left ?? "empty");
 
-/** What a rung's `-bodies` protocol plays: every humanoid body holding every loadout minds are rated on (`REPRESENTATIVE`), but its own protocol's. */
-const OTHERS: readonly Carrier[] = HUMANOID_MODELS.flatMap((model) => REPRESENTATIVE.map((loadout): Carrier =>
-  ({ model, held: loadout.right, ...(loadout.left === "empty" ? {} : { left: loadout.left }) }))).filter((one) => !OWN.some((own) => same(own, one)));
+/**
+ * What a rung's `-bodies` protocol plays: every humanoid body holding every loadout minds are rated
+ * on (`REPRESENTATIVE`), but its own protocol's.
+ */
+const OTHERS: readonly Carrier[] = HUMANOID_MODELS.flatMap((model) => REPRESENTATIVE.map((loadout) => carrierOf(model, loadout)))
+  .filter((one) => !OWN.some((own) => same(own, one)));
 
 const SEEDS = [1, 2, 3, 4, 5, 6];
 
@@ -56,7 +74,8 @@ const POSTURES: readonly Posture[] = ["back", "left", "right", "front", "fours"]
 
 /** The technique an edge subject names, or why its value is none. */
 const edgeOf = (value: Json): TechniqueName | string => {
-  const kind = typeof value === "object" && value !== null && !Array.isArray(value) ? (value as { kind?: unknown }).kind : undefined;
+  const record = typeof value === "object" && value !== null && !Array.isArray(value);
+  const kind = record ? (value as { kind?: unknown }).kind : undefined;
   return typeof kind === "string" && Object.hasOwn(EDGES, kind) ? kind as TechniqueName : `an edge is one of ${DRILLED.join(", ")}`;
 };
 
@@ -65,17 +84,20 @@ const isEdge = (edge: string): edge is TechniqueName => Object.hasOwn(EDGES, edg
 /** The positions lying on the ground. */
 const LYING: readonly string[] = ["back", "left", "right", "front"];
 
-const play = (rung: string): Json => ({ drill: "rise", rung, limits: TECHNIQUE_LIMITS as unknown as Json });
+const play = (rung: string): Json => ({ drill: "rise", rung, limits: TECHNIQUE_LIMITS });
 
 /** The longest case: the route's every edge in turn. */
-const seconds = TECHNIQUE_LIMITS.admit * (DRILLED.length + 1) + TECHNIQUE_LIMITS.run * DRILLED.length + TECHNIQUE_LIMITS.stood + TECHNIQUE_LIMITS.rest + 2;
+const seconds = TECHNIQUE_LIMITS.admit * (DRILLED.length + 1) + TECHNIQUE_LIMITS.run * DRILLED.length
+  + TECHNIQUE_LIMITS.stood + TECHNIQUE_LIMITS.rest + 2;
 
 export const createRiseCases = perContext((context: GameContext) => {
   const TECHNIQUES = context.techniques;
 
   /** Why `edge` is no technique of the body a condition names, a sentence (`Part.fits`); null where it fits. */
-  const unfit = (edge: TechniqueName, condition: RiseCondition): string | null =>
-    TECHNIQUES[edge].fits(withLoadout(modelSpec(condition.model), { left: condition.left ?? "empty", right: condition.held }), TECHNIQUES[edge].defaults, context.catalog.partLookup);
+  const unfit = (edge: TechniqueName, condition: RiseCondition): string | null => {
+    const body = withLoadout(modelSpec(condition.model), { left: condition.left ?? "empty", right: condition.held });
+    return TECHNIQUES[edge].fits(body, TECHNIQUES[edge].defaults, context.catalog.partLookup);
+  };
 
   /** The positions `edge` is begun from. */
   const fromOf = (edge: TechniqueName): readonly string[] => TECHNIQUES[edge].edges.map((one) => one.from);
@@ -86,7 +108,12 @@ export const createRiseCases = perContext((context: GameContext) => {
    * from (by the seed); for the first edge, standing and shoved toward one of six directions by the seed.
    */
   function riseCase(edge: TechniqueName, condition: RiseCondition): TechniqueCase {
-    const body = { model: condition.model, held: condition.held, ...(condition.left ? { left: condition.left } : {}), seed: condition.seed };
+    const body = {
+      model: condition.model,
+      held: condition.held,
+      ...(condition.left ? { left: condition.left } : {}),
+      seed: condition.seed,
+    };
     if ("posture" in condition) return { ...body, start: { kind: "placed", posture: condition.posture }, chain: [edge] };
     if (EDGES[edge] === null) return { ...body, start: { kind: "shoved", degrees: (condition.seed - 1) * 60 }, chain: [edge] };
     const chain: TechniqueName[] = [edge];
@@ -103,11 +130,14 @@ export const createRiseCases = perContext((context: GameContext) => {
   /** Rung `placed` on `carriers`. */
   const placed = (carriers: readonly Carrier[]): RiseCases => ({
     arity: 1, play: play("placed"), seconds,
-    conditions: carriers.flatMap((carrier) => POSTURES.flatMap((posture) => SEEDS.map((seed): PlacedCondition => ({ ...carrier, posture, seed })))),
+    conditions: carriers.flatMap((carrier) =>
+      POSTURES.flatMap((posture) => SEEDS.map((seed): PlacedCondition => ({ ...carrier, posture, seed })))),
     faults(value, condition) {
       const edge = edgeOf(value);
       if (!isEdge(edge)) return [edge];
-      if (!("posture" in condition) || !fromOf(edge).includes(condition.posture)) return [`${edge} is not begun from ${"posture" in condition ? condition.posture : "a moving start"}`];
+      if (!("posture" in condition) || !fromOf(edge).includes(condition.posture)) {
+        return [`${edge} is not begun from ${"posture" in condition ? condition.posture : "a moving start"}`];
+      }
       const refused = unfit(edge, condition);
       if (refused) return [refused];
       const placed = techniquePlacement(riseCase(edge, condition));
@@ -133,9 +163,15 @@ export const createRiseCases = perContext((context: GameContext) => {
     read: (built) => readTechnique(built),
   });
 
-  /** The drill's rungs, each on its own bodies and on the others (`-bodies`). A case whose start no seed's draw places clear is refused before it plays. */
+  /**
+   * The drill's rungs, each on its own bodies and on the others (`-bodies`). A case whose start no
+   * seed's draw places clear is refused before it plays.
+   */
   const RISE_CASES: Readonly<Record<"placed" | "moving" | "placed-bodies" | "moving-bodies", RiseCases>> = Object.freeze({
-    placed: placed(OWN), moving: moving(OWN), "placed-bodies": placed(OTHERS), "moving-bodies": moving(OTHERS),
+    placed: placed(OWN),
+    moving: moving(OWN),
+    "placed-bodies": placed(OTHERS),
+    "moving-bodies": moving(OTHERS),
   });
 
   return { RISE_CASES };
