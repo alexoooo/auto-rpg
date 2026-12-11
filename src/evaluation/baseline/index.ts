@@ -8,19 +8,25 @@ import type { Evaluation, Figure, Json, Table } from "../evaluation.ts";
 import type { BuiltCase } from "../evaluation.ts";
 import type { FallReading } from "../fall.ts";
 import type { LocomotionCondition } from "../locomotion/cases.ts";
-import type { LocomotionReading } from "../locomotion/read.ts";
 import type { StrikeCondition } from "../strike/cases.ts";
-import type { StrikeReading } from "../strike/read.ts";
 import { createLocomotionIndex, LOCOMOTION_FIGURES, locomotionSummary } from "../locomotion/index.ts";
 import { createRisingTargetIndex, FALL_FIGURES } from "../rising-target/index.ts";
 import { createStrikeIndex } from "../strike/index.ts";
 import { createBaselineCases, OPPONENTS, type BaselineFight, type BaselinePart, type BaselineReading, type FightReading } from "./cases.ts";
 import { type GameContext, perContext } from "../../game/context.ts";
 
+/** A baseline reading of competence `P`. */
+type PartReading<P extends BaselinePart> = Extract<BaselineReading, { readonly part: P }>;
+
 /** `figures` read on `part`'s readings alone, each named for its competence. */
-function partFigures<R>(part: BaselinePart, figures: readonly Figure<R & Json>[]): Figure<BaselineReading>[] {
-  return figures.map((figure) => ({ ...figure, name: `${part}: ${figure.name}`,
-    of: (reading, side) => reading.part === part ? figure.of(reading as unknown as R & Json, side) : null }));
+function partFigures<P extends BaselinePart>(part: P, figures: readonly Figure<PartReading<P>>[]): Figure<BaselineReading>[] {
+  /** Whether `reading` is one of `part`'s. */
+  const isPart = (reading: BaselineReading): reading is PartReading<P> => reading.part === part;
+  return figures.map((figure) => ({
+    ...figure,
+    name: `${part}: ${figure.name}`,
+    of: (reading, side) => isPart(reading) ? figure.of(reading, side) : null,
+  }));
 }
 
 /** The stand-up (`FALL_FIGURES`): the falls made, and on them stood within the target's time, stood, and the failure-inclusive median. */
@@ -35,15 +41,31 @@ const FIGHT_FIGURES: readonly Figure<FightReading & Json>[] = [
 /** Each fight's score by opponent and side. */
 function fightSummary({ subjects, cases }: Table<Json, BaselineReading>): { lines: readonly string[]; json: Json } {
   const rows = subjects.flatMap((subject) => OPPONENTS.flatMap((foe) => (["left", "right"] as const).map((side) => {
-    const bouts = cases.filter((one) => one.subjects[0] === subject.id && (one.condition as BaselineFight).foe === foe && (one.condition as BaselineFight).side === side);
+    const bouts = cases.filter((one) => {
+      const fight = one.condition as BaselineFight;
+      return one.subjects[0] === subject.id && fight.foe === foe && fight.side === side;
+    });
     const readings = bouts.map((one) => one.reading as FightReading);
-    return { subject: subject.id, foe, side, bouts: readings.length, wins: readings.filter((r) => r.won).length, draws: readings.filter((r) => r.score === .5).length,
-      score: readings.length ? readings.reduce((sum, r) => sum + r.score, 0) / readings.length : null };
+    return {
+      subject: subject.id,
+      foe,
+      side,
+      bouts: readings.length,
+      wins: readings.filter((r) => r.won).length,
+      draws: readings.filter((r) => r.score === .5).length,
+      score: readings.length ? readings.reduce((sum, r) => sum + r.score, 0) / readings.length : null,
+    };
   })));
   return {
-    lines: ["| Subject | Opponent | Side | Bouts | Wins | Draws | Score |", "|---|---|---|---|---|---|---|",
-      ...rows.map((r) => `| ${r.subject} | ${r.foe} | ${r.side} | ${r.bouts} | ${r.wins} | ${r.draws} | ${r.score === null ? "-" : r.score.toFixed(2)} |`)],
-    json: rows as unknown as Json,
+    lines: [
+      "| Subject | Opponent | Side | Bouts | Wins | Draws | Score |",
+      "|---|---|---|---|---|---|---|",
+      ...rows.map((r) => {
+        const score = r.score === null ? "-" : r.score.toFixed(2);
+        return `| ${r.subject} | ${r.foe} | ${r.side} | ${r.bouts} | ${r.wins} | ${r.draws} | ${score} |`;
+      }),
+    ],
+    json: rows,
   };
 }
 
@@ -70,20 +92,23 @@ export const createBaselineIndex = perContext((context: GameContext) => {
       return chosen;
     },
     figures: [
-      ...partFigures<LocomotionReading>("walk", LOCOMOTION_FIGURES),
-      ...partFigures<StrikeReading>("punch", STRIKE_FIGURES),
-      ...partFigures<FallReading>("stand-up", STAND_FIGURES),
-      ...partFigures<FightReading>("fight", FIGHT_FIGURES),
+      ...partFigures("walk", LOCOMOTION_FIGURES),
+      ...partFigures("punch", STRIKE_FIGURES),
+      ...partFigures("stand-up", STAND_FIGURES),
+      ...partFigures("fight", FIGHT_FIGURES),
     ],
     summary(table) {
       const part = table.cases[0]?.reading.part;
       switch (part) {
-        case "walk": return locomotionSummary(table as unknown as Table<LocomotionCondition, LocomotionReading>);
-        case "punch": return STRIKE.summary(table as unknown as Table<StrikeCondition, StrikeReading>);
-        case "stand-up": return fallSummary(table as unknown as Table<Json, FallReading>, false);
+        case "walk": return locomotionSummary(table as Table<LocomotionCondition, PartReading<"walk">>);
+        case "punch": return STRIKE.summary(table as Table<StrikeCondition, PartReading<"punch">>);
+        case "stand-up": return fallSummary(table as Table<Json, PartReading<"stand-up">>, false);
         case "fight": return fightSummary(table);
         case undefined: return { lines: [], json: null };
-        default: { const never: never = part; throw new Error(`no baseline competence ${String(never)}`); }
+        default: {
+          const never: never = part;
+          throw new Error(`no baseline competence ${String(never)}`);
+        }
       }
     },
   };
