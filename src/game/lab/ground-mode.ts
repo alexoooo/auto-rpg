@@ -98,24 +98,53 @@ interface Checked {
 const actorChecked = ({ body, world }: Actor): Checked =>
   ({ body, world, takenOver: () => !commandsBody(body) && body.holder !== "nobody" || body.down, inCommand: () => commandsBody(body) });
 
+/** What a stand's verification has read so far (`standCheck`). */
+export interface StandState {
+  /** When the body's recovery took over, s of world time; null before. */
+  takeover: number | null;
+  /** When the stand was verified, s of world time; null before. */
+  verifiedAt: number | null;
+  /** The time from takeover to the verified stand, s; null before. */
+  verified: number | null;
+  /** How long the body has been ready without a break, s. */
+  quiet: number;
+  /** Where the walk began; null before it. */
+  walkFrom: readonly number[] | null;
+  /** How far the walk went on the ground, m; null before it ended. */
+  walked: number | null;
+  stage: CheckStage;
+  /** What the check asks of the body's mind now. */
+  orders: Orders;
+}
+
+/** A stand's verification (`standCheck`): its state, sampled once a step, and whether it is over. */
+export interface StandVerification {
+  readonly state: StandState;
+  done(): boolean;
+  orders(): Orders;
+  /** Starts afresh, for the next fall. */
+  reset(): void;
+  sample(): void;
+}
+
 /**
  * **A stand's verification** (`STAND_CHECK`) of `checked`, read once a step after the meter: what
  * the Lab's readout shows and the fall beds count. `orders` are what the check asks of the body's
  * mind: standing, then the walk.
  */
-export function standCheck(checked: Checked, cap: number) {
+export function standCheck(checked: Checked, cap: number): StandVerification {
   const { body, world } = checked;
   const built = body.built;
   const measure = recoveryMeasurement(built, observeBody(built, body.muscles, world, clockSenses(world), { contactPatches: true }));
-  const fresh = () => ({
-    takeover: null as number | null,
-    verifiedAt: null as number | null,
-    verified: null as number | null,
+  const fresh = (): StandState => ({
+    takeover: null,
+    verifiedAt: null,
+    verified: null,
     quiet: 0,
-    walkFrom: null as readonly number[] | null,
-    walked: null as number | null,
-    stage: "standing" as CheckStage,
-    orders: STAND_ORDERS as Orders,
+    walkFrom: null,
+    walked: null,
+    stage: "standing",
+    orders: STAND_ORDERS,
   });
   const state = fresh();
   const done = () => state.stage === "stood" || state.stage === "fell after verification"
@@ -123,7 +152,6 @@ export function standCheck(checked: Checked, cap: number) {
   return {
     state, done,
     orders: () => state.orders,
-    /** Starts afresh, for the next fall. */
     reset() { Object.assign(state, fresh()); },
     sample() {
       if (done()) return;

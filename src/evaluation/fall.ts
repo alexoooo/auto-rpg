@@ -21,7 +21,7 @@ import { isCommandedBody } from "../minds/seat/hosted-body.ts";
 import { soleRefusal } from "../control/support.ts";
 import { enlist, type Combatant } from "../game/combatant.ts";
 import { createSenses } from "../core/world/senses.ts";
-import { STAND_ORDERS, type Orders } from "../minds/orders.ts";
+import { STAND_ORDERS } from "../minds/orders.ts";
 import type { MindReport } from "../minds/report.ts";
 import { isRefused, type Refused } from "../core/refusal.ts";
 import { scopedAsync } from "../core/construction.ts";
@@ -32,6 +32,7 @@ import { labActor, type Actor } from "../game/lab/actor.ts";
 import { groundPlacement } from "../game/lab/ground-starts.ts";
 import {
   groundShove, shoveImpulse, SHOVED, SHOVED_UNFELLED, STAND_CHECK, standCheck, startGround, targetImpulse,
+  type StandVerification,
 } from "../game/lab/ground-mode.ts";
 import { groundMeter } from "../game/lab/ground-meter.ts";
 import { shoveBody } from "../game/lab/stance-mode.ts";
@@ -266,22 +267,6 @@ interface StandFallOptions {
   readonly start?: FallStart;
   readonly experiment?: Experiment;
   readonly hz?: number;
-}
-
-/**
- * What the fall bed uses of a stand's verification (`standCheck`): what a reading reads of its
- * state, the orders it gives, a sample after each step, and whether it is done.
- */
-interface StandVerification {
-  readonly state: {
-    readonly stage: string;
-    readonly takeover: number | null;
-    readonly verified: number | null;
-    readonly walked: number | null;
-  };
-  orders(): Orders;
-  sample(): void;
-  done(): boolean;
 }
 
 export const createFall = perContext((context: GameContext) => {
