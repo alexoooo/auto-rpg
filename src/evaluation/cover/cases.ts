@@ -16,8 +16,8 @@ import { createDrillOpponents, opposed } from "../drill-opponents.ts";
 import { between } from "../twin.ts";
 import { type GameContext, mindFaultsOf, perContext } from "../../game/context.ts";
 
-/** What the subject holds in its right hand: nothing, a club or a sword. */
-type CoverHeld = "empty" | "club" | "sword";
+/** What the subject carries in its right hand: nothing, a club or a sword. */
+type CoverCarried = "empty" | "club" | "sword";
 
 /** What the subject holds in its left hand, where it holds anything: a buckler. */
 type CoverShield = "buckler";
@@ -28,7 +28,7 @@ type CoverShield = "buckler";
  */
 export type CoverCondition = {
   readonly model: BodyModel;
-  readonly held: CoverHeld;
+  readonly held: CoverCarried;
   readonly left?: CoverShield;
   readonly across: number;
   readonly gap: number;
@@ -86,7 +86,8 @@ export const createCoverCases = perContext((context: GameContext) => {
       for (const { left, right } of protocol.loadouts) {
         for (const across of protocol.across) {
           for (const gap of protocol.gaps) {
-            conditions.push({ model, held: right as CoverHeld, ...(left === "empty" ? {} : { left: left as CoverShield }), across, gap });
+            const shield = left === "empty" ? {} : { left: left as CoverShield };
+            conditions.push({ model, held: right as CoverCarried, ...shield, across, gap });
           }
         }
       }

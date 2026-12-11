@@ -159,20 +159,20 @@ export function dressSkinnedArt(built: DrawnBody, art: SkinnedArt, scene: Scene)
   const rows = art.bones.map((name, index) => {
     const segment = built.segments.get(name);
     if (!segment) throw new Error(`${built.spec.model} has no segment ${name} for ${look.model}'s bone`);
-    return { bone: new Bone(name, skeleton, null, Matrix.Identity(), null, null, index), segment, held: skinReference(built, name) };
+    return { bone: new Bone(name, skeleton, null, Matrix.Identity(), null, null, index), segment, onSegment: skinReference(built, name) };
   });
   mesh.skeleton = skeleton;
   mesh.numBoneInfluencers = 4;
   const part = skinApart(mesh, built, art.bones);
 
-  const carried = new Matrix();
+  const segmentPose = new Matrix();
   const update = () => {
     if (!mesh.isEnabled() || !mesh.isVisible) return;
     part();
-    for (const { bone, segment, held } of rows) {
+    for (const { bone, segment, onSegment } of rows) {
       const node = segment.node;
-      Matrix.ComposeToRef(Vector3.OneReadOnly, node.rotationQuaternion!, node.position, carried);
-      held.multiplyToRef(carried, bone.getLocalMatrix());
+      Matrix.ComposeToRef(Vector3.OneReadOnly, node.rotationQuaternion!, node.position, segmentPose);
+      onSegment.multiplyToRef(segmentPose, bone.getLocalMatrix());
       bone.markAsDirty();
     }
   };

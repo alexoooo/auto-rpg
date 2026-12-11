@@ -26,13 +26,13 @@ import { skinApart } from "./skin-apart.ts";
 import type { Side } from "../../../core/bodies/bilateral.ts";
 
 /**
- * **The body as the world sees it**: the human model's skinned mesh, each bone carried by
+ * **The body as the world sees it**: the human model's skinned mesh, each bone moved by
  * the core segment it belongs to. It reads the segments' achieved transforms and nothing else; it
  * owns no collision and decides nothing, so what it shows is a costume on the shapes `body-shapes.ts`
  * draws.
  *
  * A bone follows one segment rigidly: its bind pose relative to the segment's reference frame is
- * held. The rig's bind pose is the spec's reference pose (the spec's segment ends are the rig's
+ * fixed. The rig's bind pose is the spec's reference pose (the spec's segment ends are the rig's
  * bone ends), so at the reference pose the skin is its bind pose, scaled by the fit scale.
  * Finger bones hold a grip against their parents, between the relaxed hand and a fist as the
  * caller's closure says; a hand that holds something is closed on it (`CLUB_GRIP`). The arm's
@@ -181,7 +181,7 @@ export function dressBody(built: DrawnBody, { container, scene, clothing, closur
       localMatrix(node).decompose(scaling, rotation, position);
       const finger = { hand: (name.endsWith("_r") ? "right" : "left") as Side, scaling, rotation, position,
         open: gripQuaternion(open), fist: shut, grip: gripping.get(name)! };
-      return { node, segment: null, held: new Matrix(), finger };
+      return { node, segment: null, onSegment: new Matrix(), finger };
     }
     const host = HOSTS[rig.bones[name]!.host];
     if (!host) throw new Error(`${model}: bone ${name} has host ${rig.bones[name]!.host}, which names no core segment`);
@@ -190,7 +190,7 @@ export function dressBody(built: DrawnBody, { container, scene, clothing, closur
     const segment = host === "trunk" ? trunkSegment(built, atFit.getTranslation().scale(size)) : built.segments.get(host);
     if (!segment) throw new Error(`${model}: no segment ${host} for bone ${name}`);
     // The bone at x1 in the segment's reference frame; times the segment as achieved, the bone.
-    return { node, segment, held: atFit.multiply(skinReference(built, segment.spec.name)), finger: null };
+    return { node, segment, onSegment: atFit.multiply(skinReference(built, segment.spec.name)), finger: null };
   });
 
   const meshes = nodes.filter((node): node is Mesh => node instanceof Mesh && node.getTotalVertices() > 0);
@@ -230,11 +230,11 @@ export function dressBody(built: DrawnBody, { container, scene, clothing, closur
         const closed = built.configurations.state[`hand.${hand}`]?.applied === HAND_CONFIGURATION.grip ? grip : fist;
         Quaternion.SlerpToRef(open, closed, shut[hand], turn);
         rotation.multiplyToRef(turn, curled);
-        Matrix.ComposeToRef(scaling, curled, position, row.held);
+        Matrix.ComposeToRef(scaling, curled, position, row.onSegment);
       }
       const parent = row.node.parent as TransformNode;
       const parentMatrix = achieved.get(parent) ?? rest.get(parent) ?? Matrix.IdentityReadOnly;
-      const world = row.segment ? row.held.multiply(segmentMatrix(row.segment.node)) : row.held.multiply(parentMatrix);
+      const world = row.segment ? row.onSegment.multiply(segmentMatrix(row.segment.node)) : row.onSegment.multiply(parentMatrix);
       achieved.set(row.node, world);
       world.multiplyToRef(Matrix.Invert(parentMatrix), relative);
       row.node.rotationQuaternion ??= Quaternion.Identity();

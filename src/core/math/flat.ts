@@ -82,7 +82,7 @@ export interface FixedWork {
   readonly free: Int32Array;
   readonly kept: Float64Array;
   readonly rest: Float64Array;
-  /** The right-hand side less the held entries' part. */
+  /** The right-hand side less the fixed entries' part. */
   readonly left: Float64Array;
   /** J J' + d^2 E, its Cholesky factor, and the two triangular solves' answers. */
   readonly G: Float64Array;
@@ -191,7 +191,7 @@ export function fixedSolveTo(
 /** What `boundedLeastSquaresTo` works in, for up to `size` unknowns. */
 export interface BoundedWork {
   readonly size: number;
-  readonly held: Uint8Array;
+  readonly atBound: Uint8Array;
   readonly g: Float64Array;
   readonly free: Int32Array;
   readonly p: Float64Array;
@@ -201,7 +201,7 @@ export interface BoundedWork {
 export function boundedWork(size: number): BoundedWork {
   return {
     size,
-    held: new Uint8Array(size),
+    atBound: new Uint8Array(size),
     g: new Float64Array(size),
     free: new Int32Array(size),
     p: new Float64Array(size),
@@ -232,20 +232,20 @@ export function boundedLeastSquaresTo(
   x: Float64Array,
 ): Float64Array {
   if (n > work.size) throw new Error(`${n} unknowns in a work made for ${work.size}`);
-  const { held, g, free, p } = work;
+  const { atBound: atBound, g, free, p } = work;
   const K = work.linear.augmented;
   let scale = -Infinity;
   for (let i = 0; i < n; i++) {
     x[i] = Math.min(hi[i]!, Math.max(lo[i]!, y[i]!));
-    held[i] = x[i] !== y[i] ? 1 : 0;
+    atBound[i] = x[i] !== y[i] ? 1 : 0;
     scale = Math.max(scale, A[i * n + i]!);
   }
   const e = REGULARIZER * scale;
   for (let iteration = 0; iteration < 4 * n + 4; iteration++) {
     gradientTo(A, x, y, n, e, g);
     let m = 0;
-    for (let i = 0; i < n; i++) if (!held[i]) free[m++] = i;
-    // The free ones' step to the least with the held ones where they are.
+    for (let i = 0; i < n; i++) if (!atBound[i]) free[m++] = i;
+    // The free ones' step to the least with those at a bound where they are.
     if (m) {
       const width = m + 1;
       for (let r = 0; r < m; r++) {
@@ -277,15 +277,15 @@ export function boundedLeastSquaresTo(
     }
     if (blocking >= 0) {
       x[blocking] = p[blockingColumn]! > 0 ? hi[blocking]! : lo[blocking]!;
-      held[blocking] = 1;
+      atBound[blocking] = 1;
       continue;
     }
-    // At the least with these held: release the one held against the way it would go.
+    // At the least with these at a bound: release the one held there against the way it would go.
     gradientTo(A, x, y, n, e, g);
     let worst = -1;
     let most = 1e-12 * (1 + scale);
     for (let i = 0; i < n; i++) {
-      if (!held[i]) continue;
+      if (!atBound[i]) continue;
       const against = x[i]! <= lo[i]! ? -g[i]! : g[i]!;
       if (against > most) {
         most = against;
@@ -293,7 +293,7 @@ export function boundedLeastSquaresTo(
       }
     }
     if (worst < 0) return x;
-    held[worst] = 0;
+    atBound[worst] = 0;
   }
   return x;
 }

@@ -41,12 +41,12 @@ function bindMatrix(part: string): Matrix {
 }
 
 /** Each shown piece's transform in its segment's frame: its bind in the segment's reference frame. */
-function piecesOnSegments(built: DrawnBody): Map<string, { readonly segment: string; readonly held: Matrix }> {
-  const out = new Map<string, { segment: string; held: Matrix }>();
+function piecesOnSegments(built: DrawnBody): Map<string, { readonly segment: string; readonly onSegment: Matrix }> {
+  const out = new Map<string, { segment: string; onSegment: Matrix }>();
   for (const [key, { part, segment }] of Object.entries(SKELETON_PIECES)) {
     const carrier = built.segments.get(segment);
     if (!carrier) throw new Error(`${built.spec.model} has no segment ${segment} for the piece ${key}`);
-    out.set(key, { segment, held: bindMatrix(part).multiply(skinReference(built, segment)) });
+    out.set(key, { segment, onSegment: bindMatrix(part).multiply(skinReference(built, segment)) });
   }
   return out;
 }
@@ -69,9 +69,9 @@ export function dressSkeleton(built: DrawnBody, art: SkeletonArt, scene: Scene):
   rune.metallic = 0.42;
   rune.roughness = 0.66;
 
-  const rows: { mesh: Mesh; segment: DrawnSegment; held: Matrix }[] = [];
+  const rows: { mesh: Mesh; segment: DrawnSegment; onSegment: Matrix }[] = [];
   const meshes: Mesh[] = [];
-  for (const [key, { segment, held }] of piecesOnSegments(built)) {
+  for (const [key, { segment, onSegment }] of piecesOnSegments(built)) {
     const piece = art.get(key);
     if (!piece) throw new Error(`the skeleton's art has no piece ${key}`);
     const mesh = new Mesh(prefix + key, scene);
@@ -89,7 +89,7 @@ export function dressSkeleton(built: DrawnBody, art: SkeletonArt, scene: Scene):
     mesh.alwaysSelectAsActiveMesh = true;
     mesh.rotationQuaternion = Quaternion.Identity();
     meshes.push(mesh);
-    rows.push({ mesh, segment: built.segments.get(segment)!, held });
+    rows.push({ mesh, segment: built.segments.get(segment)!, onSegment });
     for (const socket of piece.eyes ?? []) {
       const eye = MeshBuilder.CreateSphere(`${prefix}${key}.eye`, { diameter: EYE, segments: 8 }, scene);
       eye.material = rune;
@@ -100,17 +100,17 @@ export function dressSkeleton(built: DrawnBody, art: SkeletonArt, scene: Scene):
     }
   }
 
-  const carried = new Matrix();
+  const segmentPose = new Matrix();
   const world = new Matrix();
   const turn = new Quaternion();
   const place = new Vector3();
   const unit = new Vector3();
   const update = () => {
     if (!meshes.some(mesh => mesh.isEnabled() && mesh.isVisible)) return;
-    for (const { mesh, segment, held } of rows) {
+    for (const { mesh, segment, onSegment } of rows) {
       const node = segment.node;
-      Matrix.ComposeToRef(Vector3.OneReadOnly, node.rotationQuaternion!, node.position, carried);
-      held.multiplyToRef(carried, world);
+      Matrix.ComposeToRef(Vector3.OneReadOnly, node.rotationQuaternion!, node.position, segmentPose);
+      onSegment.multiplyToRef(segmentPose, world);
       world.decompose(unit, turn, place);
       mesh.scaling.copyFrom(unit);
       mesh.rotationQuaternion!.copyFrom(turn);
