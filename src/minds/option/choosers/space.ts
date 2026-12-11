@@ -18,8 +18,16 @@ const CHANCES_SUM = handSet({
   value: 1e-9,
 });
 
-/** An Option and target (0 where it has none), with its slot in each situation's model row, and what its model is asked there (`Option.model`): the same each time, so made once. */
-export interface Pair { readonly option: Option; readonly target: number; readonly slot: number; readonly ask: Ask }
+/**
+ * An Option and target (0 where it has none), with its slot in each situation's model row, and what
+ * its model is asked there (`Option.model`): the same each time, so made once.
+ */
+export interface Pair {
+  readonly option: Option;
+  readonly target: number;
+  readonly slot: number;
+  readonly ask: Ask
+}
 
 /** What an open Option's model is asked where it is priced as an instant (`Ask`): no time. */
 const INSTANT: Ask = Object.freeze({});
@@ -36,8 +44,16 @@ export type Reach = "whole" | "arrived" | "held";
  * where `leaves` leave the body and after how long, each field as the state was made from it.
  */
 interface Made {
-  readonly x: number | undefined; readonly z: number | undefined; readonly face: number | undefined; readonly around: number | undefined; readonly posture: string | undefined;
-  readonly vx: number | undefined; readonly vz: number | undefined; readonly grace: number | undefined; readonly seconds: number; readonly state: Situation;
+  readonly x: number | undefined;
+  readonly z: number | undefined;
+  readonly face: number | undefined;
+  readonly around: number | undefined;
+  readonly posture: string | undefined;
+  readonly vx: number | undefined;
+  readonly vz: number | undefined;
+  readonly grace: number | undefined;
+  readonly seconds: number;
+  readonly state: Situation;
 }
 
 /** Whether `a` and `b` are alike as a key compares them: -0 as 0, NaN as NaN, absent only as absent. */
@@ -45,8 +61,10 @@ const alike = (a: number | string | undefined, b: number | string | undefined): 
 
 /** Whether `made` is the state `leaves` leaves the body in after `seconds` s: every field that tells one from another alike (`alike`). */
 function madeFrom(made: Made, leaves: Leaves, seconds: number): boolean {
-  const where = leaves.where, velocity = leaves.velocity;
-  return alike(made.x, where?.x) && alike(made.z, where?.z) && alike(made.face, where?.face) && alike(made.around, leaves.around) && alike(made.posture, leaves.posture)
+  const where = leaves.where;
+  const velocity = leaves.velocity;
+  return alike(made.x, where?.x) && alike(made.z, where?.z) && alike(made.face, where?.face)
+    && alike(made.around, leaves.around) && alike(made.posture, leaves.posture)
     && alike(made.vx, velocity?.x) && alike(made.vz, velocity?.z) && alike(made.grace, leaves.grace) && alike(made.seconds, seconds);
 }
 
@@ -65,7 +83,10 @@ export interface Searched {
   readonly carry: number;
   /** How to price the damage an Option deals and takes from fight records, where measured. */
   readonly brings?: MeasuredBrings | null;
-  /** Where the foe goes meanwhile, measured, where the states it reads place him so in place of carrying him on (`placing`); none unless given. */
+  /**
+   * Where the foe goes meanwhile, measured, where the states it reads place him so in place of
+   * carrying him on (`placing`); none unless given.
+   */
   readonly goes?: MeasuredGoes | null;
 }
 
@@ -408,7 +429,10 @@ export class SearchSpace implements Rerun {
  * once it has run (`Tally`), what it brings counted by the share of its time within the horizon;
  * an open Option held to the horizon, or one the horizon cuts, ends the path (`cut`).
  */
-export interface Step extends Tally { readonly terms: Terms; readonly cut: boolean }
+export interface Step extends Tally {
+  readonly terms: Terms;
+  readonly cut: boolean
+}
 /** A step as it is written (`stepInto`). */
 type Work = { -readonly [K in keyof Step]: Step[K] };
 /** No model yet: what a step is made with before it is written. */

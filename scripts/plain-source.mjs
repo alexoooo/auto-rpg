@@ -40,6 +40,7 @@ export const PLAIN = Object.freeze([
   "src/entrants/",
   "src/game/",
   "src/minds/option/assembly/",
+  "src/minds/option/choosers/",
   "src/minds/option/contract/",
   "src/minds/option/situation/",
   "src/parts/",

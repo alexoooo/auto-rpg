@@ -1,9 +1,8 @@
 import type { PartLookup } from "../../../parts/lookup.ts";
-import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { PartConfig } from "../../../parts/parts.ts";
 import { Selection, type Appraise, type Chance, type Cue, type Deciding, type Holding } from "./select-set.ts";
 import type { Chooser } from "../contract/chooser.ts";
-import type { ExchangePredictor, LetGo, MeasuredBrings, MeasuredGoes } from "../contract/predictors.ts";
+import type { ChooserMaking } from "../contract/parts.ts";
 import { placed } from "../situation/imagined.ts";
 import type { Option } from "../contract/option.ts";
 import type { Situation } from "../contract/situation.ts";
@@ -46,7 +45,7 @@ export const chooser = ({ options, appraise, deciding, chance, objective, holdin
  * `seed`, for its `body`, its search asking its `exchange` of the foe, deciding afresh
  * unasked every `rethink` s.
  */
-export const chooserOf = (parts: PartLookup, config: PartConfig, given: { readonly options: readonly Option[]; readonly seed: number; readonly body: BodySpec; readonly exchange: ExchangePredictor; readonly rethink: number; readonly letGo: LetGo | null; readonly brings: MeasuredBrings | null; readonly goes: MeasuredGoes | null }): Chooser =>
+export const chooserOf = (parts: PartLookup, config: PartConfig, given: Omit<ChooserMaking, "config" | "parts">): Chooser =>
   parts.of("chooser", config).make({ config, parts, ...given });
 
 /**
@@ -63,20 +62,35 @@ export function searching(make: (now: Situation) => Lines): Appraise {
   const searches = new Map<Situation, Lines>();
   let time = NaN;
   return (option, _i, now, target) => {
-    if (now.time !== time) { searches.clear(); time = now.time; }
+    if (now.time !== time) {
+      searches.clear();
+      time = now.time;
+    }
     let lines = searches.get(now);
     if (!lines) searches.set(now, lines = make(now));
     const priced = lines(option, target);
     if (!priced) return null;
-    const { worth, terms } = priced, by = terms.from;
+    const { worth, terms } = priced;
+    const by = terms.from;
     const from = { duration: by.duration, dealt: by.dealt, taken: by.taken(now), leaves: by.leaves, foe: priced.foe, end: priced.end };
-    let range = 0, down = 0;
+    let range = 0;
+    let down = 0;
     for (const outcome of terms.outcomes) {
       const end = unchanged(outcome.leaves) ? now : placed(now, outcome.leaves, terms.duration);
-      range += outcome.chance * end.range; down += outcome.chance * (end.down ? 1 : 0);
+      range += outcome.chance * end.range;
+      down += outcome.chance * (end.down ? 1 : 0);
     }
     const letGo = terms.letGo ? Math.max(0, terms.letGo.taken - threatened(now, terms.letGo.seconds)) : 0;
-    return { name: option.name(target), kind: option.kind, worth, terms: { open: option.open, duration: terms.duration, dealt: terms.dealt, taken: terms.taken, orders: terms.orders, exit: { range, down }, from },
-      moves: worth - (terms.dealt - terms.taken), letGo };
+    return {
+      name: option.name(target),
+      kind: option.kind,
+      worth,
+      terms: {
+        open: option.open, duration: terms.duration, dealt: terms.dealt, taken: terms.taken, orders: terms.orders,
+        exit: { range, down }, from,
+      },
+      moves: worth - (terms.dealt - terms.taken),
+      letGo,
+    };
   };
 }

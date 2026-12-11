@@ -5,8 +5,10 @@ import type { Appraise } from "./select-set.ts";
 /** One state basis per decision and foe. Descriptors shared by offers are priced once there.
  * A novel Option retains its kind, claims, and any target for which the fit has observations. */
 export function learnedValues(model: OptionValues): Appraise {
-  const basis: number[] = [], prices = new Map<string, number>();
-  let previous: Situation | null = null, time = NaN;
+  const basis: number[] = [];
+  const prices = new Map<string, number>();
+  let previous: Situation | null = null;
+  let time = NaN;
   const value = (key: string): number => {
     const known = prices.get(key);
     if (known !== undefined) return known;

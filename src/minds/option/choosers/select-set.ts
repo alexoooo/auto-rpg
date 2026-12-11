@@ -22,7 +22,11 @@ import { NOTHING } from "../options/readiness.ts";
  * target alone (by name) where it has it on offer, so two targets near alike are not taken by
  * turns, nor one target and another by two choices with both.
  */
-export interface Deciding { readonly rethink: number; readonly keep: number; readonly letGo?: LetGo | null }
+export interface Deciding {
+  readonly rethink: number;
+  readonly keep: number;
+  readonly letGo?: LetGo | null
+}
 
 
 /** **When `deciding` next decides with no event**, deciding at `now` s: the first period's start at least half a period on (`Deciding`). */
@@ -35,7 +39,10 @@ function nextDecision(deciding: Deciding, now: number): number {
  * unit), one drawn in proportion to what each is worth above that floor, from a stream begun at
  * `seed`. A margin of 0 draws nothing and takes the best.
  */
-export interface Chance { readonly margin: number; readonly seed: number }
+export interface Chance {
+  readonly margin: number;
+  readonly seed: number
+}
 
 /**
  * **How a selection holds its price of another situation** (`Chooser.decide`'s `others`): the
@@ -67,8 +74,13 @@ export interface Cue {
  * it holds another situation's price.
  */
 interface Selecting {
-  readonly choices: readonly Option[]; readonly appraise: Appraise; readonly deciding: Deciding; readonly cue: Cue;
-  readonly chance: Chance; readonly memory: Readonly<Record<string, object>>; readonly holding: Holding | null;
+  readonly choices: readonly Option[];
+  readonly appraise: Appraise;
+  readonly deciding: Deciding;
+  readonly cue: Cue;
+  readonly chance: Chance;
+  readonly memory: Readonly<Record<string, object>>;
+  readonly holding: Holding | null;
 }
 
 /**
@@ -90,7 +102,8 @@ interface Choice {
 
 /** Whether two claims share a resource, the whole sharing every one. */
 const overlaps = (a: readonly Resource[], b: readonly Resource[]): boolean =>
-  hasResource(a, BODY_RESOURCE) && b.length > 0 || hasResource(b, BODY_RESOURCE) && a.length > 0 || a.some((resource) => hasResource(b, resource));
+  hasResource(a, BODY_RESOURCE) && b.length > 0 || hasResource(b, BODY_RESOURCE) && a.length > 0
+  || a.some((resource) => hasResource(b, resource));
 
 /** A selection's stream of chance: its word, kept in the selection's memory, and its next draw. */
 interface Stream {
@@ -477,8 +490,12 @@ export class Selection implements Chooser {
  * proportion to its worth above the floor; `best` alone where no other is, with nothing drawn.
  */
 function drawn(values: readonly number[], floor: number, best: number, next: () => number): number {
-  let total = 0, count = 0;
-  for (const value of values) if (value > floor) { total += value - floor; count++; }
+  let total = 0;
+  let count = 0;
+  for (const value of values) if (value > floor) {
+    total += value - floor;
+    count++;
+  }
   if (count < 2) return best;
   let left = next() * total;
   for (let i = 0; i < values.length; i++) {

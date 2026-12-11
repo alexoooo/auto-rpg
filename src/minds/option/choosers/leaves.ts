@@ -47,8 +47,16 @@ const tailLeaf: Leaf = (search) => ({ worth: (at, from) => search.leaf(at, "whol
  */
 export const LEAVES = Object.freeze({
   tail: Object.freeze({ label: "Tail", reads: Object.freeze([]), make: () => tailLeaf }),
-  fitted: Object.freeze({ label: "Fitted to what followed", reads: Object.freeze(["fitted-value"] as const), make: (body: BodySpec) => predictedLeaf(fittedValue(dataOf("fitted-value"), body), evenly) }),
-  "fitted-when": Object.freeze({ label: "Fitted to what followed, by when it comes", reads: Object.freeze(["fitted-value"] as const), make: (body: BodySpec) => predictedLeaf(fittedValue(dataOf("fitted-value"), body), byWhen) }),
+  fitted: Object.freeze({
+    label: "Fitted to what followed",
+    reads: Object.freeze(["fitted-value"] as const),
+    make: (body: BodySpec) => predictedLeaf(fittedValue(dataOf("fitted-value"), body), evenly),
+  }),
+  "fitted-when": Object.freeze({
+    label: "Fitted to what followed, by when it comes",
+    reads: Object.freeze(["fitted-value"] as const),
+    make: (body: BodySpec) => predictedLeaf(fittedValue(dataOf("fitted-value"), body), byWhen),
+  }),
 } satisfies Readonly<Record<string, LeafKind>>);
 
 /**
@@ -62,7 +70,9 @@ export const LEAVES = Object.freeze({
 function predictedLeaf(value: ValuePredictor, weighing: Weighing): Leaf {
   return (search, root) => {
     // The root's grace is read at every search, one with no reader too: reading it counts the reach memory to now.
-    const grace = graceAt(root), valued = value.from(root), tail = tailLeaf(search, root);
+    const grace = graceAt(root);
+    const valued = value.from(root);
+    const tail = tailLeaf(search, root);
     if (!valued) return tail;
     const read = valued.read;
     // A state's reading, by the seconds left, read once: a state is reached again by other lines (`SearchSpace`'s states, made once).
@@ -73,7 +83,10 @@ function predictedLeaf(value: ValuePredictor, weighing: Weighing): Leaf {
       let followed = byLeft.get(left);
       if (followed === undefined) {
         const offered: Offered[] = [];
-        for (const pair of search.pairsAt(at)) { const terms = search.modelAt(pair, at); if (terms) offered.push(offeredOf(pair.option.kind, pair.option.open, terms)); }
+        for (const pair of search.pairsAt(at)) {
+          const terms = search.modelAt(pair, at);
+          if (terms) offered.push(offeredOf(pair.option.kind, pair.option.open, terms));
+        }
         byLeft.set(left, followed = read(at, at.grace ?? grace, offered, left));
       }
       return followed;

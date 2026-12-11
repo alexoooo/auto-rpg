@@ -4,7 +4,7 @@
  * no result: the search goes on as it would.
  */
 /** Where the tree search makes its states and its leaf (`treeSearch`). */
-const AT = /const at = new SearchSpace\(root, searched\), leafAt = [^;]*;/;
+const AT = /const at = new SearchSpace\(root, searched\);\r?\n\s*const leafAt = [^;]*;/;
 const textOf = (source) => typeof source === "string" ? source : new TextDecoder().decode(source);
 
 export async function load(url, context, next) {
