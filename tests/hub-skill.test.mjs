@@ -564,6 +564,17 @@ test("a fight reading banks its matchups not banked whole, at once", async () =>
     const dirty = await fightReader({ facts: () => facts, ranNode, bank, changed: () => [" M assets/skill.json"] })(task);
     assert.deepEqual([banks, dirty.failed.includes("assets/skill.json changed and not committed")], [[], true],
       "a fight reading is of committed code: where the game is not committed it says so at once, and runs no bank");
+    // A driver that reshaped every body's memory left each task's fights unread, its forks refusing every bank's saves, until its banks were made again.
+    let refusals = 1;
+    const refusing = async (args) => args[0].endsWith("fork-bank.mjs") && refusals-- > 0
+      ? { exit: 1, out: "", err: "Error: that save's memory of left's body is built otherwise by this code; it was saved on git:abc\n" } : ranNode(args);
+    const again = await fightReader({ facts: () => facts, ranNode: refusing, bank, changed: () => [] })(task);
+    assert.deepEqual([[...new Set(banks.map(([opponent]) => opponent))].sort(), again.read], [["bare", "option-imitator-forked", "option-outcomes"], 20],
+      "a fork that refuses its bank's saves as built otherwise banks every matchup again on the game in hand, and the reading is made again");
+    refusals = 2;
+    banks.length = 0;
+    assert.match((await fightReader({ facts: () => facts, ranNode: refusing, bank, changed: () => [] })(task)).failed, /its forks against .*built otherwise/,
+      "once: banked again and still refused, it says why");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

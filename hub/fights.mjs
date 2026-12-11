@@ -176,6 +176,13 @@ const banked = (entrants, bank) => {
   } catch { return false; }
 };
 
+/**
+ * A fork's refusal of its bank's saves as the code now builds the game (`Duel.load`'s "built
+ * otherwise" of a part's memory, the physics' "built otherwise" or "older format" of its world):
+ * every save a bank holds was made so, and the matchups are banked again on the game in hand.
+ */
+const REFUSED_SAVE = /built otherwise|in an older format/;
+
 /** The fights a matchup's bank holds: each state saved, by its bout, side, tick and what it is. Null where it has no bank. */
 const fightsIn = (entrants, bank) => {
   try {
@@ -199,37 +206,51 @@ const fightsIn = (entrants, bank) => {
  * stance: `optionless`, `fork-bank.mjs`) is read at every state, and its reading says so. It is of committed code: a bank is of one commit and each fork names the game it was
  * forked on, so where a file of the game is changed and not committed (`changed`, `gameChanged`)
  * there is none, said at once and its scripts not run: a probe of such a tree found it out from
- * its bank's refusal, then from its forks'.
+ * its bank's refusal, then from its forks'. Where a fork refuses its bank's saves (`REFUSED_SAVE`),
+ * every matchup is banked again on the game in hand and the reading made again, once: a driver that
+ * reshaped every body's memory left each task's fights unread until its banks were made again.
  */
-export const fightReader = ({ facts, ranNode, bank = bankFor, changed = gameChanged }) => async (task, beside = null) => {
-  const told = new Map();
-  const matchups = fightMatchups(facts(), task), reads = [], { variation } = task;
-  if (!matchups.length) return { failed: "its panel's strongest fighter, or every opponent of it, has no name as an entrant" };
-  const dirty = changed().map((line) => line.slice(3));
-  if (dirty.length) return { failed: `a fight reading is of committed code, each fork naming the game it was forked on: ${dirty.join(", ")} changed and not committed. Commit it and report it to read it in fights` };
-  const toBank = matchups.filter(({ entrants }) => !banked(entrants, bank)), lanes = Math.max(1, Math.floor(defaultLanes() / toBank.length));
-  const banks = await Promise.all(toBank.map(({ entrants }) => ranNode(["research/minds/bank.mjs", ...entrants, "--every", "10", "--bouts", String(FIGHT_BOUTS), "--workers", String(lanes)])));
-  const unbanked = banks.findIndex((ran) => ran.exit !== 0);
-  if (unbanked >= 0) return { failed: `its bank against ${toBank[unbanked].opponent}: ${errorLine(banks[unbanked])}` };
-  // Each opponent whose fights an earlier one's bank holds is that one.
-  const distinct = matchups.filter(({ opponent, entrants }) => {
-    const held = fightsIn(entrants, bank), first = held === null ? undefined : told.get(held);
-    if (first === undefined) return held === null || told.set(held, opponent);
-    reads.push({ opponent, read: 0, same: first, bank: basename(bank(entrants)) });
-    return false;
-  });
-  // The states still to read, each matchup its share of what those before it did not.
-  let gate = FIGHT_GATE;
-  for (const [k, { opponent, entrants }] of distinct.entries()) {
-    const total = Math.ceil(gate / (distinct.length - k));
-    const ran = await ranNode(["research/minds/fork-bank.mjs", ...entrants, "--skill", variation, "--total", String(total),
-      "--nudges", String(FIGHT_NUDGES), "--horizon", String(FIGHT_HORIZON)]);
-    if (ran.exit !== 0) return { failed: `its forks against ${opponent}: ${errorLine(ran)}` };
-    const { forked } = JSON.parse(ran.out.trim().split("\n").at(-1));
-    gate = Math.max(0, gate - forked.total);
-    const read = await ranNode(["research/skills/fight-reading.mjs", ...entrants, "--skill", variation, "--horizon", String(FIGHT_HORIZON), ...(beside ? ["--beside", beside] : [])]);
-    if (read.exit !== 0) return { failed: `its reading against ${opponent}: ${errorLine(read)}` };
-    reads.push({ opponent, ...JSON.parse(read.out.trim().split("\n").at(-1)).fights, ...(forked.optionless ? { optionless: true } : {}) });
-  }
-  return combinedFights(reads);
+export const fightReader = ({ facts, ranNode, bank = bankFor, changed = gameChanged }) => {
+  /** Matchups `toBank` banked on `FIGHT_BOUTS` bouts, all at once on the machine's lanes, or why one was not. */
+  const bankAll = async (toBank) => {
+    const lanes = Math.max(1, Math.floor(defaultLanes() / toBank.length));
+    const banks = await Promise.all(toBank.map(({ entrants }) => ranNode(["research/minds/bank.mjs", ...entrants, "--every", "10", "--bouts", String(FIGHT_BOUTS), "--workers", String(lanes)])));
+    const unbanked = banks.findIndex((ran) => ran.exit !== 0);
+    return unbanked < 0 ? null : `its bank against ${toBank[unbanked].opponent}: ${errorLine(banks[unbanked])}`;
+  };
+  const reading = async (task, beside, rebanked) => {
+    const told = new Map();
+    const matchups = fightMatchups(facts(), task), reads = [], { variation } = task;
+    if (!matchups.length) return { failed: "its panel's strongest fighter, or every opponent of it, has no name as an entrant" };
+    const dirty = changed().map((line) => line.slice(3));
+    if (dirty.length) return { failed: `a fight reading is of committed code, each fork naming the game it was forked on: ${dirty.join(", ")} changed and not committed. Commit it and report it to read it in fights` };
+    const toBank = matchups.filter(({ entrants }) => !banked(entrants, bank)), unbanked = toBank.length ? await bankAll(toBank) : null;
+    if (unbanked) return { failed: unbanked };
+    // Each opponent whose fights an earlier one's bank holds is that one.
+    const distinct = matchups.filter(({ opponent, entrants }) => {
+      const held = fightsIn(entrants, bank), first = held === null ? undefined : told.get(held);
+      if (first === undefined) return held === null || told.set(held, opponent);
+      reads.push({ opponent, read: 0, same: first, bank: basename(bank(entrants)) });
+      return false;
+    });
+    // The states still to read, each matchup its share of what those before it did not.
+    let gate = FIGHT_GATE;
+    for (const [k, { opponent, entrants }] of distinct.entries()) {
+      const total = Math.ceil(gate / (distinct.length - k));
+      const ran = await ranNode(["research/minds/fork-bank.mjs", ...entrants, "--skill", variation, "--total", String(total),
+        "--nudges", String(FIGHT_NUDGES), "--horizon", String(FIGHT_HORIZON)]);
+      if (ran.exit !== 0 && !rebanked && REFUSED_SAVE.test(ran.err)) {
+        const again = await bankAll(matchups);
+        return again ? { failed: `banked again, its saves refused by the game in hand: ${again}` } : reading(task, beside, true);
+      }
+      if (ran.exit !== 0) return { failed: `its forks against ${opponent}: ${errorLine(ran)}` };
+      const { forked } = JSON.parse(ran.out.trim().split("\n").at(-1));
+      gate = Math.max(0, gate - forked.total);
+      const read = await ranNode(["research/skills/fight-reading.mjs", ...entrants, "--skill", variation, "--horizon", String(FIGHT_HORIZON), ...(beside ? ["--beside", beside] : [])]);
+      if (read.exit !== 0) return { failed: `its reading against ${opponent}: ${errorLine(read)}` };
+      reads.push({ opponent, ...JSON.parse(read.out.trim().split("\n").at(-1)).fights, ...(forked.optionless ? { optionless: true } : {}) });
+    }
+    return combinedFights(reads);
+  };
+  return (task, beside = null) => reading(task, beside, false);
 };
