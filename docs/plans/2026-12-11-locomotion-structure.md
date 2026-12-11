@@ -90,9 +90,13 @@ gains, each general to every task and none locomotion's own case:
 
 - **H1. A measure is judged on the files it plays.** Today any commit to main marks every running
   measure "not judged, the code moved past it"; the merge of 2026-12-11 threw away all three
-  locomotion tasks' readings. A commit that changes nothing a measure plays leaves it standing;
-  so might one that moves no pose on the fingerprint, by an alias where the key is made (`codeKey`,
-  `hub/code.mjs`), unless it reshapes a save the fights fork from.
+  locomotion tasks' readings. The hub keys a measure by the content of the files it plays
+  (`codeKey`, `hub/code.mjs`), but those are all of `src/`, and the merge rewrote comments and
+  renamed locals across about 420 of them. Each file is keyed by its code with comments and
+  whitespace taken out, so a commit that only rewrites comments leaves a measure standing; one
+  that renames a local still moves it. Not by the fingerprint: it is a sample, and a measure is
+  not skipped on a sample. A measure that plays a snapshot of its commit is the whole mend, and a
+  large one.
 - **H2. The events a person never has, counted.** Each drill trial counts its falls, stubs, seconds
   walked backwards and slips off the facing, as the bouts' lapses (`hub/lapses.mjs`) count them in
   fights; a measure reports both, its drill's and its fights'.
