@@ -45,7 +45,12 @@ export interface Fighter {
 
 /** The freedoms whose muscles `muscles` hold through a contact with, and what each gives toward either sense (`Hold`). */
 export function holdsOf(muscles: Pick<MuscleDriver, "channels" | "bounds">): Hold[] {
-  return muscles.channels.map((channel, i) => ({ joint: channel.joint, index: channel.index, negative: muscles.bounds.negative[i]!, positive: muscles.bounds.positive[i]! }));
+  return muscles.channels.map((channel, i) => ({
+    joint: channel.joint,
+    index: channel.index,
+    negative: muscles.bounds.negative[i]!,
+    positive: muscles.bounds.positive[i]!,
+  }));
 }
 
 /** The stiffness of two surfaces in series, N/m: `Infinity` where both are rigid (null). */
@@ -58,7 +63,10 @@ interface BlowSide {
   readonly segment: string;
   /** The held item whose shape was touched, by name; null for the segment's own. */
   readonly item: string | null;
-  /** The contact region on the segment or held item, where it states a separate collider; or the place on the segment's own shape that was touched (`PlaceSpec`). */
+  /**
+   * The contact region on the segment or held item, where it states a separate collider; or the
+   * place on the segment's own shape that was touched (`PlaceSpec`).
+   */
   readonly region?: string;
   /** Absent for blunt contact; the opposing surface's aligned mechanism prices this wound. */
   readonly mechanism?: Mechanism;
@@ -66,7 +74,10 @@ interface BlowSide {
   readonly kg: number;
   /** The compliance share of the two surfaces, 0 to 1; load injury uses impulse directly. */
   readonly share: number;
-  /** Where a brain's part was struck on its own surface, the blow's jolt to it, J (`joltEnergy`), which `damage` prices beside the share. */
+  /**
+   * Where a brain's part was struck on its own surface, the blow's jolt to it, J (`joltEnergy`),
+   * which `damage` prices beside the share.
+   */
   readonly jolt?: number;
   /** Hit points requested from this physical cause of injury, before the struck part's cost in life (`lifeTaken`). */
   readonly damage: number;
@@ -134,6 +145,23 @@ const thicknessOf = (spec: BodySpec): ReadonlyMap<string, number> => {
 };
 
 /**
+ * **The surface a blow touches** (`watchBlows`' `surfaceOf`): the item that owns the shape, or
+ * null on a body's own; its region or place, where it states one; its stiffness, N/m, null for an
+ * item, which is rigid; and how it wounds where it is directed, in the body's reference frame.
+ */
+interface TouchedSurface {
+  readonly item: string | null;
+  readonly region?: string;
+  readonly stiffness: number | null;
+  readonly directed?: {
+    readonly mechanism: "point" | "edge";
+    readonly direction: Vec3;
+    readonly alignment: number;
+    readonly depth?: number;
+  };
+}
+
+/**
  * Read the blows among `fighters` in `world` under `rules`; `onBlow` hears each as it lands. A
  * fighter with a segment that states no surface, or one not in N/m, is refused. What it holds
  * states none: an item is rigid.
@@ -143,17 +171,27 @@ export function watchBlows(world: World, fighters: readonly Fighter[], rules: Ru
   const place = new Map(fighters.map((fighter, at) => [fighter, at]));
   for (const fighter of fighters) {
     for (const segment of fighter.built.segments.values()) {
-      const own = [segment.spec.surface, ...(segment.spec.contacts ?? []).map(c => c.surface), ...(segment.spec.places ?? []).map(place => place.surface)];
-      if (own.some(surface => surface?.stiffness?.unit !== "N/m")) throw new Error(`${fighter.id}'s ${segment.spec.name} states no surface in N/m: a blow has nothing to share by`);
+      const own = [
+        segment.spec.surface,
+        ...(segment.spec.contacts ?? []).map(c => c.surface),
+        ...(segment.spec.places ?? []).map(place => place.surface),
+      ];
+      if (own.some(surface => surface?.stiffness?.unit !== "N/m")) {
+        throw new Error(`${fighter.id}'s ${segment.spec.name} states no surface in N/m: a blow has nothing to share by`);
+      }
       const held: readonly FaceSpec[] = segment.rigid.owners.flatMap((owner) => owner.kind === "held-region" ? [owner.region.surface] : []);
       for (const face of [...own, ...held]) {
         const depth = face.directed?.depth;
-        if (depth && !(depth.unit === "m" && depth.value > 0 && Number.isFinite(depth.value))) throw new Error("a point's depth is a finite length over 0, m");
+        if (depth && !(depth.unit === "m" && depth.value > 0 && Number.isFinite(depth.value))) {
+          throw new Error("a point's depth is a finite length over 0, m");
+        }
         const directed = face.directed;
         if (directed && ((directed.mechanism !== "point" && directed.mechanism !== "edge")
           || directed.direction.unit !== "1" || directed.alignment.unit !== "1" || directed.direction.value.length !== 3
           || !directed.direction.value.every(Number.isFinite) || !directed.direction.value.some(v => v !== 0)
-          || !(directed.alignment.value >= 0 && directed.alignment.value <= 1))) throw new Error("a directed surface states point or edge, a finite direction and a normal cosine in 0..1");
+          || !(directed.alignment.value >= 0 && directed.alignment.value <= 1))) {
+          throw new Error("a directed surface states point or edge, a finite direction and a normal cosine in 0..1");
+        }
       }
     }
   }
@@ -171,27 +209,44 @@ export function watchBlows(world: World, fighters: readonly Fighter[], rules: Ru
   const placeAt = (segment: Part<Fighter>["segment"], point: Vec3): PlaceSpec | undefined => {
     if (!segment.spec.places) return undefined;
     const at = referencePointToRef(segment, point, where);
-    return segment.spec.places.find(place => place.within.some(box =>
-      AXES.every(axis => (box[axis]?.min === undefined || at[axis] >= box[axis].min.value) && (box[axis]?.max === undefined || at[axis] <= box[axis].max.value))));
+    return segment.spec.places.find(place => place.within.some(box => AXES.every(axis =>
+      (box[axis]?.min === undefined || at[axis] >= box[axis].min.value)
+      && (box[axis]?.max === undefined || at[axis] <= box[axis].max.value))));
   };
   /** The surface touched: the shape's owner, and on a segment's own shape the place `point` (world) is in, where one is given. */
-  const surfaceOf = ({ segment }: Part<Fighter>, shape: number, point?: Vec3): { readonly item: string | null; readonly region?: string; readonly stiffness: number | null; readonly directed?: { readonly mechanism: "point" | "edge"; readonly direction: Vec3; readonly alignment: number; readonly depth?: number } } => {
+  const surfaceOf = ({ segment }: Part<Fighter>, shape: number, point?: Vec3): TouchedSurface => {
     const owner = segment.rigid.owners[shape]!;
-    const read = (face: FaceSpec) => face.directed ? { directed: { mechanism: face.directed.mechanism, direction: face.directed.direction.value, alignment: face.directed.alignment.value,
-      ...(face.directed.depth ? { depth: face.directed.depth.value } : {}) } } : {};
+    const read = (face: FaceSpec) => face.directed
+      ? {
+        directed: {
+          mechanism: face.directed.mechanism,
+          direction: face.directed.direction.value,
+          alignment: face.directed.alignment.value,
+          ...(face.directed.depth ? { depth: face.directed.depth.value } : {}),
+        },
+      }
+      : {};
     switch (owner.kind) {
       case "segment": {
         const place = point && placeAt(segment, point);
         return place ? { item: null, region: place.name, stiffness: place.surface.stiffness.value, ...read(place.surface) }
           : { item: null, stiffness: segment.spec.surface.stiffness.value, ...read(segment.spec.surface) };
       }
-      case "region": return { item: null, region: owner.region.name, stiffness: owner.region.surface.stiffness.value, ...read(owner.region.surface) };
+      case "region": return {
+        item: null,
+        region: owner.region.name,
+        stiffness: owner.region.surface.stiffness.value,
+        ...read(owner.region.surface),
+      };
       case "held": return { item: owner.held.item.name, stiffness: null };
       case "held-region": {
-        const result = { item: owner.held.item.name, region: owner.region.name, stiffness: null }, face = read(owner.region.surface);
+        const result = { item: owner.held.item.name, region: owner.region.name, stiffness: null };
+        const face = read(owner.region.surface);
         if (!face.directed) return result;
-        const frame = heldFrame(owner.held), v = face.directed.direction;
-        const direction = [0, 1, 2].map(k => frame.x[k]! * v[0] + frame.y[k]! * v[1] + frame.z[k]! * v[2]) as unknown as Vec3;
+        const frame = heldFrame(owner.held);
+        const v = face.directed.direction;
+        const along = (k: number): number => frame.x[k]! * v[0] + frame.y[k]! * v[1] + frame.z[k]! * v[2];
+        const direction: Vec3 = [along(0), along(1), along(2)];
         return { ...result, directed: { ...face.directed, direction } };
       }
       default: {
@@ -200,39 +255,64 @@ export function watchBlows(world: World, fighters: readonly Fighter[], rules: Ru
       }
     }
   };
-  const normal = new Vector3(), inverse = new Quaternion();
-  const mechanismOf = (part: Part<Fighter>, surface: ReturnType<typeof surfaceOf>, direction: Vec3, sign: number): Mechanism => {
+  const normal = new Vector3();
+  const inverse = new Quaternion();
+  const mechanismOf = (part: Part<Fighter>, surface: TouchedSurface, direction: Vec3, sign: number): Mechanism => {
     if (!surface.directed) return "blunt";
     normal.set(...direction).scaleInPlace(sign)
       .applyRotationQuaternionToRef(Quaternion.InverseToRef(turnOfToRef(part.segment, inverse), inverse), normal);
-    return pointsInto(surface.directed.direction, [normal.x, normal.y, normal.z], surface.directed.alignment) ? surface.directed.mechanism : "blunt";
+    const into = pointsInto(surface.directed.direction, [normal.x, normal.y, normal.z], surface.directed.alignment);
+    return into ? surface.directed.mechanism : "blunt";
   };
-  const parts = new Map(fighters.flatMap(body => [...body.built.segments.values()].map(segment => [segment.body.id, { body, segment }] as const)));
-  const publish = (blow: LandedBlow) => { deepFreeze(blow); blows.push(blow); onBlow?.(blow); };
+  const parts = new Map(fighters.flatMap(body =>
+    [...body.built.segments.values()].map(segment => [segment.body.id, { body, segment }] as const)));
+  const publish = (blow: LandedBlow) => {
+    deepFreeze(blow);
+    blows.push(blow);
+    onBlow?.(blow);
+  };
   /** `blow` dealt to `fighter`'s pool, and what it does to the body (`woundBody`). */
   const wound = (fighter: Fighter, blow: Parameters<Pool["wound"]>[0]): Wound => {
     const done = fighter.pool.wound(blow);
     woundBody(fighter.built, done, rules);
     return done;
   };
-  /** Each fighter's bare limbs, which a blow on a body's own surface spares up to `Rulebook.fist`: its hands and its feet (`foot-threshold`). */
+  /**
+   * Each fighter's bare limbs, which a blow on a body's own surface spares up to `Rulebook.fist`:
+   * its hands and its feet (`foot-threshold`).
+   */
   const limbs = new Map(fighters.map(fighter => [fighter, new Set(fighter.built.spec.wounds.bareExtremities ?? [])]));
   /** Each fighter's parts that hold a brain, which a blow on their own surface also jolts (`Rulebook.jolt`). */
   const brains = new Map(fighters.map(fighter => [fighter, new Set(fighter.built.spec.wounds.brain ?? [])]));
-  const land =(first: Part<Fighter>, second: Part<Fighter>, pair: ContactPair, location: Pick<ContactPair, "point" | "normal">, energy: number,
-    kg: readonly [number, number], closing: number) => {
+  const land = (
+    first: Part<Fighter>,
+    second: Part<Fighter>,
+    pair: ContactPair,
+    location: Pick<ContactPair, "point" | "normal">,
+    energy: number,
+    kg: readonly [number, number],
+    closing: number,
+  ) => {
     const surfaces = [surfaceOf(first, pair.mine, location.point), surfaceOf(second, pair.theirs, location.point)] as const;
     const shares = energyShares(surfaces.map(surface => surface.stiffness));
     const mechanisms = [mechanismOf(first, surfaces[0], pair.normal, 1), mechanismOf(second, surfaces[1], pair.normal, -1)] as const;
     const side = (part: Part<Fighter>, k: 0 | 1): BlowSide => {
-      const name = part.segment.spec.name, share = shares[k]!, opposing = surfaces[k === 0 ? 1 : 0];
+      const name = part.segment.spec.name;
+      const share = shares[k]!;
+      const opposing = surfaces[k === 0 ? 1 : 0];
       const spared = surfaces[k].item === null && opposing.item === null && limbs.get(part.body)!.has(name) ? rules.fist.value : 0;
       // A point wounds a body's own surface by its depth (held) or its press (anatomical, `readLoads`); it meets an item blunt.
-      const met = mechanisms[k === 0 ? 1 : 0], held = met === "point" && opposing.item !== null && surfaces[k].item === null;
-      const pierce = held && share > 0 ? pointWound(rules, share * energy, opposing.directed!.depth!, thickness.get(part.body)!.get(name)!, part.body.pool.total) : null;
+      const met = mechanisms[k === 0 ? 1 : 0];
+      const held = met === "point" && opposing.item !== null && surfaces[k].item === null;
+      const pierce = held && share > 0
+        ? pointWound(rules, share * energy, opposing.directed!.depth!, thickness.get(part.body)!.get(name)!, part.body.pool.total)
+        : null;
       const mechanism: Mechanism = met === "point" ? (opposing.item === null || pierce?.kind === "pierced" ? "point" : "blunt") : met;
-      const jolt = surfaces[k].item === null && brains.get(part.body)!.has(name) ? joltEnergy(kg[k === 0 ? 1 : 0], kg[k], closing, part.segment.rigid.mass) : 0;
-      const damage = (mechanism === "point" ? pierce?.damage ?? 0 : pierce?.damage ?? sideDamage(rules, mechanism, energy, share, spared)) + joltDamage(rules, jolt);
+      const jolt = surfaces[k].item === null && brains.get(part.body)!.has(name)
+        ? joltEnergy(kg[k === 0 ? 1 : 0], kg[k], closing, part.segment.rigid.mass)
+        : 0;
+      const damage = (mechanism === "point" ? pierce?.damage ?? 0 : pierce?.damage ?? sideDamage(rules, mechanism, energy, share, spared))
+        + joltDamage(rules, jolt);
       return { fighter: part.body.id, segment: name, item: surfaces[k].item, ...(surfaces[k].region ? { region: surfaces[k].region } : {}),
         ...(mechanism === "blunt" ? {} : { mechanism }), kg: kg[k], share, ...(jolt > 0 ? { jolt } : {}), damage,
         wound: share > 0 ? wound(part.body, { part: name, damage, mechanism }) : null };
@@ -244,7 +324,8 @@ export function watchBlows(world: World, fighters: readonly Fighter[], rules: Ru
     const surface = surfaceOf(part, shape);
     return surface.item === null && surface.directed?.mechanism === "point";
   });
-  const ordered = [...parts.values()], indices = new Map(ordered.map((part, i) => [part.segment.body, i]));
+  const ordered = [...parts.values()];
+  const indices = new Map(ordered.map((part, i) => [part.segment.body, i]));
   const points = new Set(ordered.filter(pointed).map(part => part.segment.body));
   const readLoads = () => {
     if (points.size === 0) return;
@@ -270,7 +351,8 @@ export function watchBlows(world: World, fighters: readonly Fighter[], rules: Ru
         if (!selected) continue;
         const damage = impulses.map(impulse => pointLoadDamage(rules, impulse, world.dt));
         if (!damage.some(value => value > 0)) continue;
-        const pair = selected, surfaces = [surfaceOf(first, pair.mine, pair.point), surfaceOf(second, pair.theirs, pair.point)];
+        const pair = selected;
+        const surfaces = [surfaceOf(first, pair.mine, pair.point), surfaceOf(second, pair.theirs, pair.point)];
         const shares = energyShares(surfaces.map(surface => surface.stiffness));
         const side = (part: Part<Fighter>, k: 0 | 1): BlowSide => ({ fighter: part.body.id, segment: part.segment.spec.name,
           item: surfaces[k]!.item, ...(surfaces[k]!.region ? { region: surfaces[k]!.region } : {}),
@@ -287,17 +369,25 @@ export function watchBlows(world: World, fighters: readonly Fighter[], rules: Ru
     lasts: "pushed",
     holds: (fighter: Fighter) => (fighter.muscles ? holdsOf(fighter.muscles) : []),
     // Each pair of bodies is read once, from the one given first; a blow earlier in the step may have ended either's fight.
-    counts: (first: Part<Fighter>, second: Part<Fighter> | null) => second !== null && second.body.side !== first.body.side && place.get(second.body)! > place.get(first.body)!
-      && inFight(first) && inFight(second),
+    counts: (first: Part<Fighter>, second: Part<Fighter> | null) => second !== null && second.body.side !== first.body.side
+      && place.get(second.body)! > place.get(first.body)! && inFight(first) && inFight(second),
   }, (touch: Touch<Fighter>) => {
-    const first = touch.of, second = touch.on!;
+    const first = touch.of;
+    const second = touch.on!;
     const pair = strongest(touch.pairs);
-    const stiffness = seriesStiffness([surfaceOf(first, pair.mine, touch.point).stiffness, surfaceOf(second, pair.theirs, touch.point).stiffness]);
-    const { ofKg, onKg, energy } = touches.priced(touch, stiffness), kg = [ofKg, onKg] as const;
+    const stiffness = seriesStiffness([
+      surfaceOf(first, pair.mine, touch.point).stiffness,
+      surfaceOf(second, pair.theirs, touch.point).stiffness,
+    ]);
+    const { ofKg, onKg, energy } = touches.priced(touch, stiffness);
+    const kg = [ofKg, onKg] as const;
     land(first, second, pair, touch, energy, kg, touch.closing);
   });
 
   const physical = world.afterStep(readLoads);
   const state: BlowState = { touches: touches.state, blows };
-  return { state, get blows() { return state.blows; }, dispose() { physical.dispose(); touches.dispose(); } };
+  return { state, get blows() { return state.blows; }, dispose() {
+    physical.dispose();
+    touches.dispose();
+  } };
 }

@@ -33,7 +33,9 @@ export interface Rulebook {
   readonly mode: Mode;
   /** **What a blow costs the body's life**, by the struck part's group: the life it takes over its damage (`src/combat/pool.ts`). */
   readonly life: Readonly<Record<PartGroup, Quantity<number>>>;
-  /** **A crippled limb's strength**: the share of their peak torques the muscles of every joint whose child is in it keep (`crippleLimb`). */
+  /**
+   * **A crippled limb's strength**: the share of their peak torques the muscles of every joint whose child is in it keep (`crippleLimb`).
+   */
   readonly crippled: Quantity<number>;
   /** **A cut that takes off a limb**: an edge's or an axe's damage at least this share of the limb's full bar, with the bar left empty. */
   readonly severBlow: Quantity<number>;
@@ -99,7 +101,8 @@ interface Layer {
 export type RulebookOverride = Partial<Omit<Rulebook, "mode">>;
 
 /**
- * Each mechanism's price, joules per point of wound (`weapon-ratios`). Only their ratios to the blunt price are read; the unit sets the scale.
+ * Each mechanism's price, joules per point of wound (`weapon-ratios`). Only their ratios to the
+ * blunt price are read; the unit sets the scale.
  */
 const MECHANISM_PRICE: Readonly<Record<Priced, Quantity<number>>> = Object.freeze({
   blunt: sourced(1134.99, "J", "weapon-ratios", "blunt 1134.99 (crushJoulesPerDamage)"),
@@ -128,8 +131,17 @@ const RULES: Omit<Rulebook, "mode"> = Object.freeze({
   worth: Object.freeze(Object.fromEntries(PRICED.map((mechanism) => [mechanism,
     derive("1", "the blunt price over this mechanism's", [MECHANISM_PRICE.blunt, MECHANISM_PRICE[mechanism]], (blunt, own) => blunt / own)],
   )) as Record<Priced, Quantity<number>>),
-  layers: Object.freeze([Object.freeze({ name: "skin", breach: Object.freeze({
-    point: sourced(.25, "J", "gilchrist-2008", "the energy for a knife to penetrate the skin simulant, approximately 0.25 J (0.17 to 0.56 J)") }) })]),
+  layers: Object.freeze([Object.freeze({
+    name: "skin",
+    breach: Object.freeze({
+      point: sourced(
+        .25,
+        "J",
+        "gilchrist-2008",
+        "the energy for a knife to penetrate the skin simulant, approximately 0.25 J (0.17 to 0.56 J)",
+      ),
+    }),
+  })]),
   resistance: sourced(20, "N", "gilchrist-2008", "the force for a knife to penetrate the skin simulant, in the order of 20 N (18 to 36 N): "
     + "past the skin the tissue resists no more (negligible, Knight 1975, as Horsfall et al. 1999 read it)"),
   pointLoad: Object.freeze({
@@ -168,6 +180,14 @@ export function joltDamage(rules: Rulebook, jolt: number): number {
 }
 
 /**
+ * **What a point does** (`pointWound`): pierced to a depth, m, or stopped by a layer, with the
+ * damage it does, HP.
+ */
+export type PointWound =
+  | { readonly kind: "pierced"; readonly depth: number; readonly damage: number }
+  | { readonly kind: "stopped"; readonly layer: string; readonly damage: number };
+
+/**
  * **How deep a point goes and what it wounds** (`point-depth`): its side's share of the
  * blow, `energy` J, breaches the layers (`Rulebook.layers`) in turn; past them it goes in against
  * the tissue's resistance (`Rulebook.resistance`) as deep as the energy left drives it, no deeper
@@ -176,10 +196,11 @@ export function joltDamage(rules: Rulebook, jolt: number): number {
  * a point through. Stopped by a layer, it meets as blunt with the energy that reached it
  * (`blowDamage`).
  */
-export function pointWound(rules: Rulebook, energy: number, length: number, thickness: number, life: number):
-  { readonly kind: "pierced"; readonly depth: number; readonly damage: number } | { readonly kind: "stopped"; readonly layer: string; readonly damage: number } {
+export function pointWound(rules: Rulebook, energy: number, length: number, thickness: number, life: number): PointWound {
   if (!(energy >= 0) || !Number.isFinite(energy)) throw new Error(`a point's energy is a finite joules >= 0, not ${energy}`);
-  if (!(length > 0 && Number.isFinite(length) && thickness > 0 && Number.isFinite(thickness) && life >= 0 && Number.isFinite(life))) throw new Error("a point wound needs a positive length and thickness and a finite life");
+  if (!(length > 0 && Number.isFinite(length) && thickness > 0 && Number.isFinite(thickness) && life >= 0 && Number.isFinite(life))) {
+    throw new Error("a point wound needs a positive length and thickness and a finite life");
+  }
   let left = energy;
   for (const layer of rules.layers) {
     const breach = layer.breach.point?.value ?? 0;
@@ -192,7 +213,9 @@ export function pointWound(rules: Rulebook, energy: number, length: number, thic
 
 /** Piercing injury, HP, from the interval's summed aligned normal impulse, N s. */
 export function pointLoadDamage(rules: Rulebook, impulse: number, seconds: number): number {
-  if (!(impulse >= 0) || !Number.isFinite(impulse) || !(seconds > 0) || !Number.isFinite(seconds)) throw new Error("a point load needs finite nonnegative impulse and positive duration");
+  if (!(impulse >= 0) || !Number.isFinite(impulse) || !(seconds > 0) || !Number.isFinite(seconds)) {
+    throw new Error("a point load needs finite nonnegative impulse and positive duration");
+  }
   return rules.pointLoad.rate.value * Math.max(0, impulse - rules.pointLoad.threshold.value * seconds);
 }
 
@@ -219,9 +242,16 @@ export function rulebook(mode: Mode, override: RulebookOverride = {}): Rulebook 
     || !Number.isFinite(load.threshold.value) || load.threshold.value < 0
     || !Number.isFinite(load.rate.value) || load.rate.value < 0) throw new Error("point-load rules need finite nonnegative N and HP/(N s)");
   const pointLoad = Object.freeze({ threshold: Object.freeze({ ...load.threshold }), rate: Object.freeze({ ...load.rate }) });
-  const resistance = override.resistance ?? RULES.resistance, layers = override.layers ?? RULES.layers;
-  if (resistance.unit !== "N" || !(resistance.value > 0 && Number.isFinite(resistance.value))) throw new Error("a point's resistance is a finite N over 0");
-  if (!layers.every((layer) => Object.values(layer.breach).every((q) => q !== undefined && q.unit === "J" && q.value >= 0 && Number.isFinite(q.value)))) throw new Error("a layer's breach is finite J, none or more");
+  const resistance = override.resistance ?? RULES.resistance;
+  const layers = override.layers ?? RULES.layers;
+  if (resistance.unit !== "N" || !(resistance.value > 0 && Number.isFinite(resistance.value))) {
+    throw new Error("a point's resistance is a finite N over 0");
+  }
+  const breachable = (q: Quantity<number> | undefined): boolean =>
+    q !== undefined && q.unit === "J" && q.value >= 0 && Number.isFinite(q.value);
+  if (!layers.every((layer) => Object.values(layer.breach).every(breachable))) {
+    throw new Error("a layer's breach is finite J, none or more");
+  }
   switch (mode) {
     case "arena":
     case "dungeon":

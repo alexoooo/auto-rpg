@@ -12,12 +12,16 @@ export function energyShares(stiffness: readonly (number | null)[]): number[] {
 
 /** What `energyShares([first, second])` gives `second`, read without its arrays: a blow's priced at each step of a search. */
 export function secondShare(first: number | null, second: number | null): number {
-  const a = compliance(first), b = compliance(second), sum = 0 + a + b;
+  const a = compliance(first);
+  const b = compliance(second);
+  const sum = 0 + a + b;
   return sum > 0 ? b / sum : 0;
 }
 
 /** A surface's compliance, 1/k, m/N: 0 for a rigid one (null). */
 function compliance(k: number | null): number {
-  if (k !== null && !(k > 0 && Number.isFinite(k))) throw new Error(`a surface's stiffness is a finite N/m over 0, or null for a rigid one, not ${k}`);
+  if (k !== null && !(k > 0 && Number.isFinite(k))) {
+    throw new Error(`a surface's stiffness is a finite N/m over 0, or null for a rigid one, not ${k}`);
+  }
   return k === null ? 0 : 1 / k;
 }

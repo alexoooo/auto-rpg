@@ -114,7 +114,9 @@ export function watchTouches<B extends { readonly built: BuiltBody }>(
     massesOf.set(body, masses);
     for (const segment of body.built.segments.values()) {
       if (owners.has(segment.body)) throw new Error(`${body.built.spec.model}'s ${segment.spec.name} is another watched body's`);
-      const { origin, x, y, z } = segment.frame, c = segment.rigid.centre, d = [c[0] - origin[0], c[1] - origin[1], c[2] - origin[2]];
+      const { origin, x, y, z } = segment.frame;
+      const c = segment.rigid.centre;
+      const d = [c[0] - origin[0], c[1] - origin[1], c[2] - origin[2]];
       const local = new Vector3(...[x, y, z].map((a) => d[0]! * a[0] + d[1]! * a[1] + d[2]! * a[2]) as [number, number, number]);
       owners.set(segment.body, { key: state.last.length, body, segment, masses, local });
       state.last.push({ velocity: new Vector3(), spin: new Vector3(), centre: new Vector3() });
@@ -122,7 +124,8 @@ export function watchTouches<B extends { readonly built: BuiltBody }>(
   }
   const remember = () => {
     for (const owned of owners.values()) {
-      const { segment } = owned, last = state.last[owned.key]!;
+      const { segment } = owned;
+      const last = state.last[owned.key]!;
       segment.body.linearVelocityToRef(last.velocity);
       segment.body.angularVelocityToRef(last.spin);
       owned.local.applyRotationQuaternionToRef(segment.pose.rotation, last.centre).addInPlace(segment.pose.position);
@@ -139,11 +142,17 @@ export function watchTouches<B extends { readonly built: BuiltBody }>(
   /** The bodies whose contact mass has this step's pose: it is taken once a body a step. */
   const posed = new Set<ContactMass>();
   const massAt = (owned: Owned<B>, point: Vec3, normal: Vec3): number => {
-    if (!posed.has(owned.masses)) { owned.masses.update(); posed.add(owned.masses); }
+    if (!posed.has(owned.masses)) {
+      owned.masses.update();
+      posed.add(owned.masses);
+    }
     return owned.masses.along(owned.segment, point, normal);
   };
   const yieldAt = (owned: Owned<B>, point: Vec3, direction: Vec3, holds: readonly Hold[], most: number) => {
-    if (!posed.has(owned.masses)) { owned.masses.update(); posed.add(owned.masses); }
+    if (!posed.has(owned.masses)) {
+      owned.masses.update();
+      posed.add(owned.masses);
+    }
     return owned.masses.yielding(owned.segment, point, direction, holds, most);
   };
   /** Whether a step's touches are being told: outside it, a pose taken is not kept. */
@@ -165,10 +174,12 @@ export function watchTouches<B extends { readonly built: BuiltBody }>(
         // A body that is not watched is no touch.
         if (on === undefined || !options.counts(part, on)) continue;
         const key = on ? `${part.key}:${on.key}` : `${part.key}:f${contact.fixed}`;
-        const pushed = contact.impulse > 0, under = state.touching.has(key);
+        const pushed = contact.impulse > 0;
+        const under = state.touching.has(key);
         if (pushed || (under && options.lasts === "contact")) now.add(key);
         if (!pushed || under) continue;
-        const point = new Vector3(...contact.point), normal = new Vector3(...contact.normal);
+        const point = new Vector3(...contact.point);
+        const normal = new Vector3(...contact.normal);
         const closing = Vector3.Dot(on ? velocityAt(part, point).subtract(velocityAt(on, point)) : velocityAt(part, point), normal);
         // A touch that was not closing is none: a hand laid on, or brushing past.
         if (!(closing > 0)) continue;
@@ -185,7 +196,8 @@ export function watchTouches<B extends { readonly built: BuiltBody }>(
   return {
     state,
     priced(touch, stiffness) {
-      const of = owners.get(touch.of.segment.body), on = touch.on ? owners.get(touch.on.segment.body) : null;
+      const of = owners.get(touch.of.segment.body);
+      const on = touch.on ? owners.get(touch.on.segment.body) : null;
       if (!of || on === undefined) throw new Error("a touch is priced by the watch that read it");
       if (!telling) posed.clear();
       const ofKg = massAt(of, touch.point, touch.normal);
@@ -193,9 +205,14 @@ export function watchTouches<B extends { readonly built: BuiltBody }>(
       // A contact with no compliance, or none closing, meets the free masses (`contactGive`).
       if (stiffness !== undefined && stiffness < Infinity && touch.closing > 0 && on && options.holds) {
         // The impulse pushes `of` back along the normal, and `on` on along it.
-        const back: Vec3 = [-touch.normal[0], -touch.normal[1], -touch.normal[2]], most = blowChange(ofKg, onKg, touch.closing, stiffness);
-        const give = contactGive(yieldAt(of, touch.point, back, options.holds(of.body), most), yieldAt(on, touch.point, touch.normal, options.holds(on.body), most),
-          touch.closing, stiffness);
+        const back: Vec3 = [-touch.normal[0], -touch.normal[1], -touch.normal[2]];
+        const most = blowChange(ofKg, onKg, touch.closing, stiffness);
+        const give = contactGive(
+          yieldAt(of, touch.point, back, options.holds(of.body), most),
+          yieldAt(on, touch.point, touch.normal, options.holds(on.body), most),
+          touch.closing,
+          stiffness,
+        );
         return { ofKg: give.aKg, onKg: give.bKg, energy: impactEnergy(give.aKg, give.bKg, touch.closing) };
       }
       return { ofKg, onKg, energy: impactEnergy(ofKg, onKg, touch.closing) };
