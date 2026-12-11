@@ -728,8 +728,7 @@ export function createRapierPhysics(R: Rapier, { hz, gravity }: PhysicsOptions, 
       for (const body of pending) forced.add(body);
       restorePoses(read, bodies);
     },
-    addBody(pose, shapes, mass, { ccd = false, materials: givenMaterials = [] } = {}) {
-      if (typeof ccd !== "boolean") throw new Error("CCD must be a boolean");
+    addBody(pose, shapes, mass, { materials: givenMaterials = [] } = {}) {
       const preparedMaterials = givenMaterials.map(given => {
         if (given?.friction !== undefined && !(given.friction >= 0 && Number.isFinite(given.friction))) {
           throw new Error("a friction coefficient must be finite and nonnegative");
@@ -740,7 +739,6 @@ export function createRapierPhysics(R: Rapier, { hz, gravity }: PhysicsOptions, 
       let rigid = raw.createRigidBody(R.RigidBodyDesc.dynamic()
         .setTranslation(pose.position.x, pose.position.y, pose.position.z)
         .setRotation(xyzw(q))
-        .setCcdEnabled(ccd)
         .setCanSleep(false));
       const colliders = shapes.map((shape, k) => {
         const material = preparedMaterials[k];
@@ -843,7 +841,7 @@ export function createRapierPhysics(R: Rapier, { hz, gravity }: PhysicsOptions, 
         },
       };
       bodies.add(body);
-      makeup.addBody(body, ["body", shapes, mass, ccd, preparedMaterials]);
+      makeup.addBody(body, ["body", shapes, mass, preparedMaterials]);
       for (const collider of colliders) owners.body[ownerAt(collider)] = body;
       rebinds.set(body, () => { rigid = raw.getRigidBody(handle); });
       colliderHandles.set(body, colliders);

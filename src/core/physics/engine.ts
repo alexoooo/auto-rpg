@@ -267,8 +267,6 @@ export interface ContactManifold {
 
 /** **What a body is added with beyond its shapes and its mass** (`PhysicsWorld.addBody`). */
 export interface BodyOptions {
-  /** Continuous collision detection against moving colliders too; off unless true. */
-  readonly ccd?: boolean;
   /** Each shape's own contact material, in the shapes' order. */
   readonly materials?: readonly ContactMaterial[];
 }
@@ -288,8 +286,7 @@ export interface PhysicsWorld {
   readonly gravity: Vec3;
   /**
    * A dynamic body at `pose`, its colliders massless: its mass is `mass`; `pose` follows it after each step.
-   * Rapier sweeps a fast body against fixed colliders by default; `ccd` adds continuous
-   * collision detection against moving colliders too.
+   * Rapier sweeps a fast body against fixed colliders by default.
    */
   addBody(pose: Pose, shapes: readonly ColliderShape[], mass: MassProperties, options?: BodyOptions): SegmentBody;
   addJoint(parent: SegmentBody, child: SegmentBody, frames: JointFrames): EngineJoint;

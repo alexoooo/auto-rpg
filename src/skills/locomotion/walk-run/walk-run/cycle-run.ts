@@ -291,11 +291,7 @@ export interface RunCycleMemory {
   trim: number;
   /** The order whose initial reference acceleration has completed, or none yet. */
   trimOrder: number | null;
-  /**
-   * The pelvis's forward pitch at the last step, rad, none (NaN) as the run begins; and the lean
-   * last asked before the trunk's balance took its share off (`pitchLean`).
-   */
-  pitch: number;
+  /** The lean last asked before the trunk's balance took its share off (`pitchLean`). */
   asked: number;
   /** Whether each sole touched at the last step. */
   touching: { left: boolean; right: boolean };
@@ -494,7 +490,6 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
     pace: 0,
     trim: 0,
     trimOrder: null,
-    pitch: 0,
     asked: 0,
     touching: { left: true, right: true },
     bear: { left: 0, right: 0 },
@@ -577,7 +572,6 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
       memory.heading = heading;
       memory.lean = settings.lean;
       memory.asked = settings.lean;
-      memory.pitch = NaN;
       memory.bank = 0;
       memory.steer = neutral();
       memory.steps = 0;
@@ -679,7 +673,6 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
       memory.root.copyFrom(turn);
       // How far the pelvis has pitched forward past the lean last asked (`pitchLean`).
       const tipped = pitch - memory.asked;
-      memory.pitch = pitch;
       const pushes: { channel: string; sense: 1 | -1; level: number; speed: number }[] = [];
       scratch.pushes.fill(-1);
       const drive = (name: string, i: number, goal: number, level: number, more = 0): void => {
