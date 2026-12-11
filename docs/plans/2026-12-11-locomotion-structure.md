@@ -174,23 +174,3 @@ Done when balance, Walk's two records, the run, Move as the one picker (for peop
 stand; the vocabulary holds (no `stance` outside a step's phase, no `gait` outside what Move
 switches to); step 0's rule run again finds nothing; the `--full` fingerprint shows nothing moved
 but step 3's lean and what step 4 names; and the hub was not run.
-
-## Beside it
-
-Cleanups outside locomotion's structure, each its own task, each a change of behaviour or saved
-state as noted:
-
-- **A fight's recipe by its sides**: `DuelRecipe` as `sides: Record<Side, SideRecipe>`. A saved
-  fight row or bank is a cache, never a reason to keep a worse shape.
-- **Ways up by the strikes' door** (`TechniquePart`, `makeSkills`' `more`,
-  `src/skills/assembly/assembly.ts`): held back at `19b3dc2b5`, since a technique needs three
-  things no executor's maker has (the mind's motor and guard, the one shared ground body, a role
-  of its own).
-- **One Cholesky** (`src/core/math/flat.ts`, `src/control/solve.ts`): one factoring function if the
-  two solves' operations and order match.
-- **The hub's two workflows one shape**: the ratings task behind `skillWorkflow`'s `list`, `take`
-  and `result` (`hub/server.mjs`, `hub/skill.mjs`).
-- **A strike searched on its first runs in fights** (`hub/design.mjs` built; the search not).
-- **A bar read from first runs**: whether a skill can reach its bar, read before its fights.
-- **The guard holds a free hand firm at its rest place** (`guardRestOf`, `GUARD`,
-  `src/skills/guard/shared/guard.ts`): moves every body's guard.
