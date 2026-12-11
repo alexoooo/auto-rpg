@@ -312,10 +312,11 @@ steps and walks to about 1.7 m/s straight (`af46f126`, `62c7a814`).
   `5bcd462f6438`); at the body's own speed, a slow start pushes before its hip passes and never
   gathers speed (7 down, `388dec02fc40`); at most the slowest clip's, 6 down (`89401ac124de`); and
   so but no faster than the clock, 13 down (`ef30ccbef325`). Each saved some of the stop's falls
-  and lost others. Its held run sits at 3.1 to 3.5 m/s with its pace at 4, short of the eased
-  bar's 3.6 m/s at the stop's order in 11 to 24 of the 24, which each of these moved; its
-  `paceGain` trim (0.002 rad per m) takes minutes to act; and `braking` settings act whenever the
-  pace asked dips under the cycle's, inside the held run too. *Shown.*
+  and lost others. Its held run sits at 3.1 to 3.5 m/s with its pace at 4 (its dips under 4 all
+  the run's own `ahead` over the body, never `braking`'s), short of the eased bar's 3.6 m/s at
+  the stop's order in 23 of the 24 that reach it; its `paceGain` trim (0.002 rad per m) takes
+  minutes to act. With `rampLean` the run holds 3.64 to 3.85 m/s and 10 of the 24 miss
+  (`56f216c3e67b`). *Shown.*
 
 ## Standing up
 
