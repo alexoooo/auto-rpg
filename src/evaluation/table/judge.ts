@@ -30,11 +30,19 @@ type Judged = Pick<Reading, "judge"> & { readonly hit?: HitFigure };
  * A trial as the table reads it: its condition's name (`caseName`), what its judge keeps of it
  * (null for a fault), and its outcome's label where its result says.
  */
-export interface Trial { readonly at: string; readonly kept: Kept | null; readonly outcome: string | null }
+export interface Trial {
+  readonly at: string;
+  readonly kept: Kept | null;
+  readonly outcome: string | null;
+}
 
 /** A result's trials on the conditions `names`, its list's. */
 export const resultTrials = (result: Pick<Result, "trials" | "outcomes">, names: readonly string[]): Trial[] =>
-  (result.trials ?? []).map((row, k) => ({ at: names[k]!, kept: row && row.slice(ROW_HEAD), outcome: row && (result.outcomes?.[row[1]!]?.label ?? null) }));
+  (result.trials ?? []).map((row, k) => ({
+    at: names[k]!,
+    kept: row && row.slice(ROW_HEAD),
+    outcome: row && (result.outcomes?.[row[1]!]?.label ?? null),
+  }));
 
 /** What a value is counted in, and which way is better. */
 export interface ValueUnit {
@@ -230,7 +238,11 @@ const loadoutOf = (condition: Record<string, unknown>): Loadout => condition.loa
   : { left: (condition.left ?? "empty") as Loadout["left"], right: (condition.held ?? "empty") as Loadout["right"] };
 
 /** Those of `cases` on `cell`'s body, and on its loadout where `reading` lays its trials out by loadout. */
-export function casesOn<T extends { readonly condition: Json }>(cell: Pick<Cell, "body" | "loadout">, reading: Pick<Reading, "byLoadout">, cases: readonly T[]): T[] {
+export function casesOn<T extends { readonly condition: Json }>(
+  cell: Pick<Cell, "body" | "loadout">,
+  reading: Pick<Reading, "byLoadout">,
+  cases: readonly T[],
+): T[] {
   return cases.filter(({ condition }) => {
     const one = condition as Record<string, unknown>;
     return one.model === cell.body && (!reading.byLoadout || loadoutKey(loadoutOf(one)) === loadoutKey(cell.loadout));
@@ -242,7 +254,12 @@ export function casesOn<T extends { readonly condition: Json }>(cell: Pick<Cell,
  * whole (every case has a trial, none faulted); the trials' mean (null where it is not whole or
  * none counts); and the figures beside it in words.
  */
-export interface Valued { readonly trials: ReadonlyMap<string, number>; readonly whole: boolean; readonly value: number | null; readonly figures: string }
+export interface Valued {
+  readonly trials: ReadonlyMap<string, number>;
+  readonly whole: boolean;
+  readonly value: number | null;
+  readonly figures: string;
+}
 
 /**
  * **`trials` valued as `reading` reads them**, a fall's rest costing `rise` s, against the
@@ -250,8 +267,10 @@ export interface Valued { readonly trials: ReadonlyMap<string, number>; readonly
  * so one trial never stands for a protocol.
  */
 export function valueOf(reading: Judged, trials: readonly Trial[], required: readonly string[], rise: number): Valued {
-  const present = new Set(trials.map(trial => trial.at)), missing = required.filter(name => !present.has(name)).length;
-  const read = trials.filter(trial => trial.kept !== null), faulted = trials.length - read.length;
+  const present = new Set(trials.map(trial => trial.at));
+  const missing = required.filter(name => !present.has(name)).length;
+  const read = trials.filter(trial => trial.kept !== null);
+  const faulted = trials.length - read.length;
   const judge = JUDGES[reading.judge];
   const values = new Map<string, number>();
   for (const trial of read) {
@@ -280,7 +299,10 @@ function figureOf(figure: HitFigure, hit: Hit): number {
     case "fist": case "foot": return hit.speed ?? 0;
     case "energy": return hit.energy;
     case "point": case "teeth": return hit.closing;
-    default: { const never: never = figure; throw new Error(`no hit figure ${String(never)}`); }
+    default: {
+      const never: never = figure;
+      throw new Error(`no hit figure ${String(never)}`);
+    }
   }
 }
 
@@ -292,8 +314,23 @@ export function personOf(figure: HitFigure): string {
     case "energy": return `${BAR.held.energy} J`;
     case "point": return `${BAR.held.point} m/s`;
     case "teeth": return "none: a person does not bite";
-    default: { const never: never = figure; throw new Error(`no hit figure ${String(never)}`); }
+    default: {
+      const never: never = figure;
+      throw new Error(`no hit figure ${String(never)}`);
+    }
   }
+}
+
+/**
+ * A comparison of two versions (`compareValues`): the verdict, the conditions paired, and the mean
+ * difference with its interval's low and high ends (null where none paired).
+ */
+export interface Comparison {
+  readonly verdict: "better" | "worse" | "within" | "unpaired";
+  readonly pairs: number;
+  readonly difference: number | null;
+  readonly low: number | null;
+  readonly high: number | null;
 }
 
 /**
@@ -302,8 +339,7 @@ export function personOf(figure: HitFigure): string {
  * or `worse` where the interval leaves zero on that side (`better` the way `unit` says), else
  * `within` the spread of the trials; `unpaired` where no condition counted in both.
  */
-export function compareValues(now: ReadonlyMap<string, number>, then: ReadonlyMap<string, number>, unit: ValueUnit):
-  { readonly verdict: "better" | "worse" | "within" | "unpaired"; readonly pairs: number; readonly difference: number | null; readonly low: number | null; readonly high: number | null } {
+export function compareValues(now: ReadonlyMap<string, number>, then: ReadonlyMap<string, number>, unit: ValueUnit): Comparison {
   const differences = [...now].flatMap(([key, value]) => then.has(key) ? [value - then.get(key)!] : []);
   const estimate = pairBootstrap(differences, mean);
   if (estimate === null) return { verdict: "unpaired", pairs: 0, difference: null, low: null, high: null };

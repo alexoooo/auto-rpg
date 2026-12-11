@@ -25,7 +25,10 @@ export const TABLE_BODIES: readonly BodyModel[] = Object.freeze(["man", "woman",
 /** The loadouts the table reads: the five minds are rated on (`REPRESENTATIVE`), each on the bodies that can hold it. */
 export const TABLE_LOADOUTS: readonly Loadout[] = REPRESENTATIVE;
 
-/** The mind every cell reads: the drills' Option Mind (`option-ranked`), so no profile and no tree search decides what it does in a cell. */
+/**
+ * The mind every cell reads: the drills' Option Mind (`option-ranked`), so no profile and no tree
+ * search decides what it does in a cell.
+ */
 const TABLE_MIND = "option-ranked";
 
 /**
@@ -57,7 +60,13 @@ export type Reading = {
 } & ({ readonly judge: "strike"; readonly hit: HitFigure } | { readonly judge: Exclude<Judge, "strike"> });
 
 /** **A cell**: its body, loadout and skill, what its value is in words (`value`), and its readings. */
-export type Cell = { readonly body: BodyModel; readonly loadout: Loadout; readonly skill: string; readonly value: string; readonly readings: readonly Reading[] };
+export type Cell = {
+  readonly body: BodyModel;
+  readonly loadout: Loadout;
+  readonly skill: string;
+  readonly value: string;
+  readonly readings: readonly Reading[];
+};
 
 /** Whether a hand of `loadout` holds `held`. */
 const holds = (loadout: Loadout, held: Held): boolean => loadout.left === held || loadout.right === held;
@@ -70,14 +79,19 @@ const strikeSubject = (action: string, loadout: Loadout): string =>
  * **A skill**: its name, what its value is in words, whether a body holding a loadout does it
  * (`has`), and its readings there.
  */
-type Skill = { readonly name: string; readonly value: string; readonly has: (body: BodyModel, loadout: Loadout) => boolean;
-  readonly readings: (body: BodyModel, loadout: Loadout) => readonly Reading[] };
+type Skill = {
+  readonly name: string;
+  readonly value: string;
+  readonly has: (body: BodyModel, loadout: Loadout) => boolean;
+  readonly readings: (body: BodyModel, loadout: Loadout) => readonly Reading[];
+};
 
 /** The bodies with a run to read: the Warrior's Travel drill and the Rogue's Locomotion runs. */
 const RUNNERS: readonly BodyModel[] = Object.freeze(["man", "woman"]);
 
 /** What a blow's value is, in words. */
-const BLOW = "the life each trial took from the target less the life it cost, a second of the action's cycle, a fall adding a fall's price (10 s), a blow not begun worth 0";
+const BLOW = "the life each trial took from the target less the life it cost, a second of the action's cycle, "
+  + "a fall adding a fall's price (10 s), a blow not begun worth 0";
 
 /** What a move's value is, in words. */
 const MOVE = "the seconds each trial lost against its orders, a trial ended down charged the rest of a fall's price (10 s)";
@@ -91,7 +105,8 @@ export const createTableCells = perContext((context: GameContext) => {
   const { WAY_UP_CASES } = createWayUpCases(context);
   /** The bodies the way-up drill fells (its `standard` protocol): where a way up may have a cell. */
   const fallers = new Set<BodyModel>(WAY_UP_CASES.standard!.conditions.map((condition) => condition.model));
-  const parts = context.catalog.partLookup, techniqueOf = (way: TechniqueName) => parts.of("technique", { kind: way });
+  const parts = context.catalog.partLookup;
+  const techniqueOf = (way: TechniqueName) => parts.of("technique", { kind: way });
 
   /** Whether the way up `way` fits `body` holding `loadout`, a body its drill fells: where it has a cell. */
   const fits = (way: TechniqueName) => (body: BodyModel, loadout: Loadout): boolean => fallers.has(body) &&
@@ -102,13 +117,24 @@ export const createTableCells = perContext((context: GameContext) => {
    * loadout, shoved and from bouts, risen by the table's mind with it ranked first, so no other way
    * up runs in its place from a posture it begins from.
    */
-  const wayUp = (way: TechniqueName): Skill => ({ name: way, has: fits(way),
-    readings: () => ["standard", "bouts"].map((protocol) => ({ drill: "way-up", protocol, subject: `${TABLE_MIND}/${way}`, judge: "way-up" as const, byLoadout: true })),
-    value: `the seconds each attempt at ${techniqueOf(way).label.toLowerCase()} took to reach where it goes, one that did not at ${ATTEMPT_CAP} s, `
-      + "over the body's falls holding the loadout, shoved and from bouts, that reach a posture it begins from" });
+  const wayUp = (way: TechniqueName): Skill => ({
+    name: way,
+    has: fits(way),
+    readings: () => ["standard", "bouts"].map((protocol) => ({
+      drill: "way-up",
+      protocol,
+      subject: `${TABLE_MIND}/${way}`,
+      judge: "way-up" as const,
+      byLoadout: true,
+    })),
+    value: `the seconds each attempt at ${techniqueOf(way).label.toLowerCase()} took to reach where it goes, `
+      + `one that did not at ${ATTEMPT_CAP} s, `
+      + "over the body's falls holding the loadout, shoved and from bouts, that reach a posture it begins from",
+  });
 
   /** Whether the table's mind strikes by `action` on a body holding a loadout (`strikesBy`): where a blow has a cell. */
-  const struck = (action: string) => (body: BodyModel, loadout: Loadout): boolean => strikesBy(context.catalog.minds[TABLE_MIND]!.config, action, body, loadout);
+  const struck = (action: string) => (body: BodyModel, loadout: Loadout): boolean =>
+    strikesBy(context.catalog.minds[TABLE_MIND]!.config, action, body, loadout);
 
   /**
    * The Strike drill's protocol that throws `rung` from `body`: the rung's own, or its `-bodies`
@@ -132,36 +158,84 @@ export const createTableCells = perContext((context: GameContext) => {
   /** **Every skill the table reads**, in the order it prints them. */
   const TABLE_SKILLS: readonly Skill[] = Object.freeze([
     ...drillWaysUp().map(wayUp),
-    { name: "walk", has: (body) => walkers.has(body), readings: () => [{ drill: "locomotion", protocol: "every", subject: TABLE_MIND, judge: "orders", byLoadout: true }],
-      value: `${MOVE}: the Locomotion screen's walks eight ways at paces up to the body's fastest each way, runs, turns and shoves, its walks again in the gusts` },
-    { name: "run", has: (body) => RUNNERS.includes(body),
+    {
+      name: "walk",
+      has: (body) => walkers.has(body),
+      readings: () => [{ drill: "locomotion", protocol: "every", subject: TABLE_MIND, judge: "orders", byLoadout: true }],
+      value: `${MOVE}: the Locomotion screen's walks eight ways at paces up to the body's fastest each way, runs, turns and shoves, `
+        + "its walks again in the gusts",
+    },
+    {
+      name: "run",
+      has: (body) => RUNNERS.includes(body),
       readings: body => body === "man"
         ? [{ drill: "travel", protocol: "eased-confirmation", subject: TABLE_MIND, judge: "orders", byLoadout: true }]
         : [{ drill: "locomotion", protocol: "run", subject: TABLE_MIND, judge: "orders", byLoadout: true }],
-      value: `${MOVE}: Warrior, the Travel drill's forward, directional, steering, corner, reversal and stop orders, a run from a walk, and places by a route with a corner and moved as it runs, held to the eased bar (nine tenths of the pace, still within 3 s of the stop); Rogue, the Locomotion runs, the same three among them; calm and gusts, seeds 1 to 4` },
-    { name: "punch", has: struck("straight-punch"), readings: (body, loadout) => blowRungs("straight-punch", "fist", body, loadout),
-      value: `${BLOW}; the fist's speed over its last 0.1 m beside it` },
-    { name: "low-kick", has: struck("low-kick"), readings: (body, loadout) => [strikeRung("lying", "foot", "low-kick", body, loadout)],
-      value: `${BLOW}; the foot's speed into the contact beside it` },
-    { name: "kick", has: struck("kick"), readings: (body, loadout) => [strikeRung("middle", "foot", "kick", body, loadout), strikeRung("base", "foot", "kick", body, loadout)],
-      value: `${BLOW}; the foot's speed over its last 0.1 m beside it` },
-    { name: "bite", has: struck("bite"), readings: (body, loadout) => [strikeRung("biting", "teeth", "bite", body, loadout)],
-      value: `${BLOW}; the teeth's closing speed at the contact beside it` },
-    { name: "bonk", has: struck("bonk"),
+      value: `${MOVE}: Warrior, the Travel drill's forward, directional, steering, corner, reversal and stop orders, a run from a walk, `
+        + "and places by a route with a corner and moved as it runs, held to the eased bar (nine tenths of the pace, "
+        + "still within 3 s of the stop); Rogue, the Locomotion runs, the same three among them; calm and gusts, seeds 1 to 4",
+    },
+    {
+      name: "punch",
+      has: struck("straight-punch"),
+      readings: (body, loadout) => blowRungs("straight-punch", "fist", body, loadout),
+      value: `${BLOW}; the fist's speed over its last 0.1 m beside it`,
+    },
+    {
+      name: "low-kick",
+      has: struck("low-kick"),
+      readings: (body, loadout) => [strikeRung("lying", "foot", "low-kick", body, loadout)],
+      value: `${BLOW}; the foot's speed into the contact beside it`,
+    },
+    {
+      name: "kick",
+      has: struck("kick"),
+      readings: (body, loadout) => [strikeRung("middle", "foot", "kick", body, loadout), strikeRung("base", "foot", "kick", body, loadout)],
+      value: `${BLOW}; the foot's speed over its last 0.1 m beside it`,
+    },
+    {
+      name: "bite",
+      has: struck("bite"),
+      readings: (body, loadout) => [strikeRung("biting", "teeth", "bite", body, loadout)],
+      value: `${BLOW}; the teeth's closing speed at the contact beside it`,
+    },
+    {
+      name: "bonk",
+      has: struck("bonk"),
       readings: (body, loadout) => ["bonk", "walk"].map((rung) => strikeRung(rung, "energy", "bonk", body, loadout)),
-      value: `${BLOW}; the blow's energy on the head beside it` },
-    { name: "thrust", has: struck("sword-thrust"), readings: (body, loadout) => blowRungs("sword-thrust", "point", body, loadout),
-      value: `${BLOW}; the point's closing speed at the contact beside it` },
-    { name: "buckler-cover", has: (_body, loadout) => holds(loadout, "buckler"),
-      readings: () => [{ drill: "cover", protocol: "club", subject: TABLE_MIND, judge: "cover", byLoadout: true },
-        { drill: "cover", protocol: "sword", subject: TABLE_MIND, judge: "cover", byLoadout: true }],
-      value: "against a club and a sword on a rhythm, the life each trial lost to the opponent's blows; the share the buckler met first beside it" },
+      value: `${BLOW}; the blow's energy on the head beside it`,
+    },
+    {
+      name: "thrust",
+      has: struck("sword-thrust"),
+      readings: (body, loadout) => blowRungs("sword-thrust", "point", body, loadout),
+      value: `${BLOW}; the point's closing speed at the contact beside it`,
+    },
+    {
+      name: "buckler-cover",
+      has: (_body, loadout) => holds(loadout, "buckler"),
+      readings: () => [
+        { drill: "cover", protocol: "club", subject: TABLE_MIND, judge: "cover", byLoadout: true },
+        { drill: "cover", protocol: "sword", subject: TABLE_MIND, judge: "cover", byLoadout: true },
+      ],
+      value: "against a club and a sword on a rhythm, the life each trial lost to the opponent's blows; "
+        + "the share the buckler met first beside it",
+    },
   ] satisfies readonly Skill[]);
 
   /** **Every cell** of the table: body by loadout by skill, where the body holding the loadout does the skill (`Skill.has`). */
-  const tableCells = (): readonly Cell[] => TABLE_BODIES.flatMap((body) => TABLE_LOADOUTS.filter((loadout) => !isRefused(modelHoldingChecked(body, loadout))).flatMap((loadout) => TABLE_SKILLS
-    .filter((skill) => skill.has(body, loadout))
-    .map((skill): Cell => ({ body, loadout, skill: skill.name, value: skill.value, readings: skill.readings(body, loadout) }))));
+  const tableCells = (): readonly Cell[] => TABLE_BODIES.flatMap((body) => {
+    const held = TABLE_LOADOUTS.filter((loadout) => !isRefused(modelHoldingChecked(body, loadout)));
+    return held.flatMap((loadout) => TABLE_SKILLS
+      .filter((skill) => skill.has(body, loadout))
+      .map((skill): Cell => ({
+        body,
+        loadout,
+        skill: skill.name,
+        value: skill.value,
+        readings: skill.readings(body, loadout),
+      })));
+  });
 
   return { TABLE_SKILLS, tableCells };
 });
