@@ -34,14 +34,21 @@ export type Settled = { readonly verdict: Verdict; readonly at: number } | { rea
  */
 export function settle(differences: readonly number[], rule: SettleRule): Settled {
   const { delta, alpha, beta, minimum, prior } = rule;
-  const upper = log((1 - beta) / (alpha / 2)), lower = log(beta / (1 - alpha / 2));
-  let sum = 0, mean = 0, squares = 0;
+  const upper = log((1 - beta) / (alpha / 2));
+  const lower = log(beta / (1 - alpha / 2));
+  let sum = 0;
+  let mean = 0;
+  let squares = 0;
   for (let n = 1; n <= differences.length; n++) {
-    const x = differences[n - 1], step = x - mean;
-    sum += x; mean += step / n; squares += step * (x - mean);
+    const x = differences[n - 1];
+    const step = x - mean;
+    sum += x;
+    mean += step / n;
+    squares += step * (x - mean);
     if (n < minimum) continue;
     const variance = (squares + prior.weight * prior.sd * prior.sd) / (n - 1 + prior.weight);
-    const up = delta / variance * (sum - n * delta / 2), down = delta / variance * (-sum - n * delta / 2);
+    const up = delta / variance * (sum - n * delta / 2);
+    const down = delta / variance * (-sum - n * delta / 2);
     if (up >= upper) return { verdict: "better", at: n };
     if (down >= upper) return { verdict: "worse", at: n };
     if (up <= lower && down <= lower) return { verdict: "within", at: n };
