@@ -1,163 +1,159 @@
 # Locomotion, restructured
 
-**Begun 2026-12-11.** The owner: "what i really want is to clean up the architecture, delete old
-stuff that's irrelevant, and get the basic locomotion to a good state (in terms of not tripping
-over itself, etc.). i want a simple and general locomotion framework that basically works,
-something that can serve as a reasonable baceline for future developent"; and, of this plan,
-"let's just do the restructure, and then have separate tasks for skills development".
+**Begun 2026-12-11.** The owner: "i want to have locomotion that works in a fight and also works to
+get somewhere fast. i want clean code, and i don't want to waste time. that's literally all i'm
+saying." And: "what i really want is to clean up the architecture, delete old stuff that's
+irrelevant, and get the basic locomotion to a good state (in terms of not tripping over itself,
+etc.)"; "let's just do the restructure, and then have separate tasks for skills development";
+"everything that the fighter selects should be a skill"; "i don't want dead code".
 
-Before it, the same day: a fighting gait (sturdy) and a travel gait (fast), where the work had grown
-"a sprawling number of different concepts (different variations, stance, etc.)" with names that
-"are not intuitive"; "i want to rubustly be able to switch from walk to run, and to be able to have
-a casual walk and a braced walk. and all of this to be well factored without duplication";
-"everything that the fighter selects should be a skill"; "i think a discrete choice of gait makes
-sense"; "i don't want dead code".
-
-This plan is the restructure alone: the code takes the framework below and computes what it
-computes now. Making locomotion work better is skill development, each piece its own hub task
-after it ([after the restructure](#after-the-restructure)).
+This plan is the restructure, then the hub's measure that makes the skill work after it fast to
+judge. The restructure changes no fighter's movement but where it names one. Making locomotion work
+better is skill development, each piece its own hub task after it
+([after the restructure](#after-the-restructure)). Every step below was read against the code on
+2026-12-11.
 
 ## Where it stands
 
-The locomotion a fighter holds is spread over three skills, which overlap:
+The locomotion a fighter holds is spread over three skills:
 
 - **`stance`** is the balance engine: it carries the centre of mass over the feet and steps to
   catch it, under every action. It is listed as a skill with two variations, `stance` and
-  `upright`, fixed when the fighter is built; the Mind never selects it. `upright` carries any walk
-  at the body's own height.
-- **`stance-walk`** is five settings of the balance engine's walk: braced, footwork (braced, first
-  step on the foot nearer the way), quick-start (braced, a lean before the first lift), staggered
-  and strides. A fighter may hold several; Move changes between them on the move, and each carries
-  its own height (`GAIT_STANCES`), so the Mind already picks height by picking a walk.
-- **`walk-run`** walks by its own stride settings on the balance engine below 0.86 m/s, runs on its
-  run cycle above, and hands over inside itself.
-
-So there are two walks, a height setting on the engine that the fighter cannot select, and a
-handover only one gait has.
+  `upright`, fixed when the fighter is built; the Mind never selects it.
+- **`stance-walk`** is five settings of the balance engine's walk: braced, footwork, quick-start,
+  staggered and strides. The warrior holds quick-start and staggered, the rogue and the skeleton
+  braced. Move changes between held walks on the move, each at its own height (`GAIT_STANCES`).
+- **`walk-run`** walks on the balance engine by its own stride, runs on its run cycle above its
+  record's switch speed (the man's 0.95 m/s), and hands over inside itself, under one learned actor
+  that corrects both. Its variations: walk-run (every character's), quick-start, authored and
+  its-way.
 
 ## The framework
 
 | Piece | What it is | Who chooses |
 | --- | --- | --- |
 | **Balance** | the engine that stands, walks and catches whenever a foot bears: today's `stance`, renamed | no one: always on, internal, not a skill |
-| **Run cycle** | the engine that runs, with a flight phase: today's run cycle | no one: used above a walk's top speed |
-| **Walk** | one skill whose variations are settings records: height, feet, knee, how the stride grows with speed, how it starts | the Mind, per move, with the place and the pace |
-| **The handover** | walk to run above the walk's top speed, run back to the walk it came from below it; one mechanism for every walk | no one: the pace asked decides |
-| **Posture asked** | whichever skill is active asks balance for the posture it needs: a walk record while walking, a guard or a strike while it holds the body | the skill itself |
+| **Walk** | the fighting walks: one skill whose variations are records of settings (height, feet, knee, stride, start) | the Mind, per move |
+| **Run** | getting somewhere fast: one skill, its own walk, the run cycle and the handover between them, under its learned actor | the Mind, per move |
+| **Move** | changes to the walk or run the Mind picks, on the move | the Mind's pick |
 
-- Each concern lives once: balance holds posture, a record says how to step, the run cycle runs,
-  the handover switches. A new way of walking is a new record, with no code and no seam.
+- Each concern lives once. A new way of walking is a new record, not new code.
+- The run keeps its own walk: its learned actor corrects the walk's height and heading as well as
+  the run, so the two are one skill. The walk changes to the run by pace inside the run; Move
+  changes between skills by the Mind's pick, at double support. They are two mechanisms because
+  they do two things.
 - The arms stay the guard's. The legs publish their state (the step's phase, which foot bears, the
-  speed) for the guard to read, as agreed for the legs and the rest together on 2026-12-08.
-- Two engines, not one: a walk always has a foot bearing, and balance keeps the body over it; a run
-  flies, and is held up by where each foot lands. One engine for both is a research project; one
-  handover between the two is not.
+  speed) for the guard to read.
 
 ## The restructure
 
-The owner: "clean up the code and don't waste time". Each step lands on main on `npm run check`
-and `npm test`; a step that renames what a config names adds `npm run build`, a headless look at
-the Arena with the mind editor open, and the inventory. Steps 0 and 1 delete and rename, which the
-type check proves, and run no fingerprint. Steps 2 to 4 move logic, and each runs the default
+Each step lands on main on `npm run check` and `npm test`; a step that renames what a config names
+adds `npm run build`, a headless look at the Arena with the mind editor open, and the inventory
+(it names the measured minds' read stamps a rename moves). Steps 0 and 1 delete and rename, which
+the type check proves, and run no fingerprint. Steps 2 to 4 move logic, and each runs the default
 fingerprint (a few minutes), naming every case it moves; the `--full` fingerprint runs once, after
-step 4. What a step leaves that nothing uses (a type, a setting, a script, an asset, a test) is
-deleted in that step: no dead code stays. A save a step reshapes is a cache: its stale banks are
-deleted and rebuilt by the next task that needs one, never replayed up front.
+step 4. What a step leaves that nothing uses is deleted in that step. A renamed skill gives its
+fighters new hub ids (`hub/fighter.mjs` hashes the config): their ratings and banks are caches,
+rebuilt by the next task that needs one, never replayed up front.
 
-0. **The dead swept first**: every locomotion type, setting, script, asset and test that nothing
-   uses today is deleted, found by what imports and reads it, before anything is renamed.
-1. **Balance**: `stance` renamed `balance`, its `upright` setting gone to step 2. Balance leaves
-   the skill list: a fighter never selects it.
-2. **The walk's records**: `stance-walk` becomes `walk`, its variations records of settings, each
-   named for what it is:
-   - `square`, today's braced: the feet side by side, at standing height, now with quick-start's
-     lean before the first lift (`fallsToStart`), which the warrior holds, so the warrior moves as
-     before;
-   - `staggered`, as it is: one foot ahead, lower;
+0. **The dead swept first** (about 12 files edited, 4 deleted):
+   - `TurnStartup`, set by nothing, and its plumbing (`shared/locomotion.ts`,
+     `shared/stance-walk.ts`, `stance-walk/index.ts`); the `turnLimit` and `turnStep` knobs no
+     config sets, their defaults kept as constants.
+   - walk-run's stop lookup, which `stops.json` has no row for, and that file's unused `runs` header.
+   - the stance part's `kneeBend`, `soleMargin` and `supportInset`, set by nothing.
+   - `research/skills/locomotion/locomotion-run.mjs` and `person-gait.ts`, which nothing runs.
+   - `export` dropped from what only its own file uses (`BodyCarriage`, `CARRIAGES`, `kneeLower`,
+     `STANCE_STOPPING`, `STANCE_LAG`, `STANCE_STOPS`, `StanceWalkSettings`, `stopsTable`,
+     `cornerRoom`, `WalkRunRecord`).
+1. **Balance**: `stance` renamed `balance`, and it leaves the skill list: a fighter never selects
+   it. Its `upright` setting moves to step 2's record.
+2. **The walk's records**: `stance-walk` becomes `walk`, its variations records of settings:
+   - `square`, today's braced with quick-start's lean before the first lift (`fallsToStart`) and
+     quick-start's measured stop row (`stops.json`), so the warrior, who holds quick-start, moves
+     as before; the rogue and the skeleton take the lean, the one change to how a fighter moves,
+     named by the step's fingerprint;
+   - `staggered`, as it is;
    - `boxer`, today's strides: staggered feet on a boxer's guard knee, steps lengthening to a
      person's stride;
    - `upright`, today's `stance/upright` over strides: the boxer's steps at the body's own height.
 
-   Footwork and quick-start, each braced with one start setting, go; footwork's first step on the
-   nearer foot (`startsToward`), held by none, goes with it. The rogue and the skeleton, which walk
-   braced without the lean, take it: the one change to how a fighter moves in the restructure,
-   named by the step's fingerprint, not judged in the hub first.
-3. **The run and the handover**: walk-run's own walk becomes the walk record `travel`, `walk-run`
-   becomes `run`, and the handover moves out of it into the shared layer, one for every walk. Its
-   versions: `run`, today's default, and `run-new`, today's its-way (it runs only on a way a run
-   can take, with its own arms, lean and placing). The run's quick-start (its walk's lean, now the
-   record's) and `authored` (the run with its learned corrections off, held by no fighter) go.
-   Nothing else moves.
+   Footwork (`FOOTWORK_STEPS`, its stop row, a copy of braced's) and quick-start as a variation go,
+   with `startsToward` and its branch in `gait.ts` (`START_EVEN`). `docs/architecture.md`'s line
+   on footwork goes with it.
+3. **The run**: `walk-run` becomes `run`, its own walk and learned actor kept. Its handover, the
+   walk-to-run and run-to-walk decision now inside its goal (`walk-run.ts`), becomes one function
+   of the walk and the cycle inside the run. Its-way goes (the owner, 2026-12-11): its record
+   (`its-way.json`), its `onItsWay` path and the nine run-cycle options only it sets
+   (`cycle-run.ts`), keeping `stepBrake`, which the run's stop reads. The run's quick-start and
+   `authored` go, with `authored.json`, their gait entries, their rows in `stance-stops.mjs` and
+   `stance-trials.mjs`, and `tests/skills/variations.test.mjs`'s test built on them, rewritten on
+   the run that stays. Its-way's hub task closes with its finding in
+   [the approaches](../approaches.md#travel).
+4. **The legs say what they can do in one record**: `Locomotion`'s ten optionals one required
+   report with nulls, each null meaning what absent means now
+   (`src/skills/framework/locomotion-part.ts`); the two types named `Gait` (that file's and
+   `locomotion/shared/quadruped/parts.ts`'s) two names; the `GaitPart`-then-`PawGaitPart` lookup in
+   `assembly.ts` and `src/minds/option/options/places.ts` one export.
+5. **The hub counts what a person never does in a drill**: in every drill trial, as the lapses
+   count them in bouts (`hub/lapses.mjs`): falls with nothing touching, stubs (a foot sliding past
+   0.25 m once down), walking backwards when going forwards, twists off the facing at a stop, and
+   the swing foot's lift at its middle, in cm. A task is judged by them, and may be judged on a
+   named drill, not only its variation's.
 
-After it: balance, internal; the walk's `square`, `staggered`, `boxer`, `upright` and `travel`; the
-run's `run` and `run-new`. `boxer`, `upright` and `run-new` are in development: each skill task
-ends with one of what it was built to beat, so the run task leaves one run and one walk to travel
-in, and no name says "new".
-4. **The legs' and the motor's insides**, each on the allocation ceilings (arithmetic every bout
-   runs), a step that touches the paw motor naming the test that covers it:
-   - **The legs say what they can do in one record**: `Locomotion`'s nine optionals one required
-     report with nulls (`src/skills/framework/locomotion-part.ts`); the two types named `Gait`
-     (that file's and `locomotion/shared/quadruped/parts.ts`'s) two names; the lookup that tries
-     `GaitPart` then `PawGaitPart` (`assembly.ts`, `gait-choice/index.ts`,
-     `src/minds/option/options/places.ts`) one export.
-   - **A step of balance is one value**: a union by phase that says whose step it is (a skill's
-     swing has no owner, the gait's has; the kick and the back-step read it), in place of
-     `reading.phase`, `reading.own`, `step.swing` and seven flags beside them, and `reset`'s twenty
-     fields (`src/control/stance/state.ts`, `gait.ts`, `stance.ts`). It reshapes what a body
-     remembers, so its fingerprint runs with `--relay 127`.
-   - **A motor's reading is not balance's**: a motor reads its support (the centre of mass, what
-     bears the body), and phase, step and strides are asked of balance (`MotorControl.reading`,
-     `BodyView.stance`, `Body.envelope`, `LayerOptions.stance`, `Carrying<G>`'s readers; the paw
-     motor makes one up, `quadruped/paw-motor.ts`).
-   - **A goal's kind is a field**: `StanceGoal`, `SwingGoal` and `EffectorGoal` (thirteen optionals)
-     unions, and two effector goals one path by an id they carry, not a compare of their fields.
-   - **Who drives a freedom is written once a motor** (`src/control/motor.ts`, `paw-motor.ts`,
-     `supported-motor.ts`): the angle, rate, acceleration, seconds and firmness chains, each its
-     own rule, written out first as a table of the three motors, then filled by channel once a
-     step into arrays made once.
-
-Done when the framework stands, the fingerprint shows nothing moved but what a step named, and no
-dead code is left. The three hub tasks on the old names (its-way, strides, upright) close then;
-what they found is in [the approaches](../approaches.md#travel).
+Done when balance, the walk's four records and the run stand, the fingerprint shows nothing moved
+but what a step named, no dead code is left, and step 5 reads the walk and the run. The strides
+and upright tasks are opened again under `boxer` and `upright`.
 
 ## After the restructure
 
-Skill development, each its own hub task, judged by what a person never does: a
-person walking, turning, running or stopping with nothing touching them does not fall, does not
-drag or stub a foot, does not walk backwards when going forwards, and does not twist off their
-facing when they stop. In a drill, none of these is the bar; in bouts, no change may raise one.
-The tasks as they stand now, the bars first:
+Skill development, each its own hub task, in this order. Each is judged first on step 5's direct
+measures (minutes), then a look, then fights once at the end, only to show no bout got worse. Its
+status opens with whether its fault measurably improved.
 
-- **The run's bars from people**: the walk changes to the run at 2 m/s, where people change (0.86
-  m/s now); the run's drill asks paces up to its measured top speed (4.0 m/s), not a fixed 3.6.
-- **The hub counts those events** in every drill trial, as the lapses count them in bouts, and
-  judges a change by them; a task may be judged on a named drill, not only a variation's.
-- **One drill per piece**: balance (standing, pushes, catches); every walk record by the same
-  battery; the handover both ways from every walk; the run. Today's walk-run drill asks one trial
-  to enter, hold, keep its corridor, stop, settle and face, so its 6 of 32 hides which is short.
-- **Measured numbers from the records**, measured again by the hub when a record changes
-  (`GAIT_STANCES` today cannot be measured again).
-- **Balance stops as a person does**: a walk follows a stop cleanly at no more than 0.5 m/s² now
-  (`assets/skills/locomotion/stops.json`), where a person stops a walk in a step or two.
-- **Not tripping over itself**, and **the handover made robust** (the run's entry and its stop).
+1. **The swing foot stops dragging**, in balance's stepping, so every walk takes it: in bouts the
+   warrior stubs 0.82 ± 0.18 times a bout, every long slide a foot lifted under 1 to 2 cm where
+   its walk asks 5. Why the lift falls short is the first reading.
+2. **Balance stops as a person does**: a walk follows a stop at no more than 0.5 m/s² now
+   (`stops.json`), where a person stops a walk in a step or two; a sidestep's stop yaws about 23°.
+3. **The fighting walk**: `boxer` and `upright` against `staggered` and `square` on the same
+   measures, ending with the records the fighters hold; the rest go.
+4. **The run's handover made robust**: its entry from a stand and its stop. The walk changes to the
+   run at 2 m/s, where people change; the run's drill asks paces up to its measured top speed (4.0
+   m/s), not a fixed 3.6; one drill per piece (the walk's battery, the run, the handover both ways)
+   in place of one trial that asks all of them.
+5. **Measured numbers from the records**, measured again by the hub when a record changes
+   (`GAIT_STANCES` today cannot be).
 
 ## Beside it
 
+Cleanups outside locomotion's structure, each its own task, each a change of behaviour or saved
+state as noted:
+
+- **A step of balance is one value**: a union by phase that says whose step it is, in place of
+  `reading.phase`, `reading.own`, `step.swing` and the step's flags, and `reset`'s twenty fields
+  (`src/control/stance/state.ts`, `gait.ts`, `stance.ts`, about 140 uses). Reshapes what a body
+  remembers: fingerprint with `--relay 127`.
+- **A motor's reading is not balance's** (`MotorControl.reading`, `BodyView.stance`, about 115
+  reads in 35 files). The paw motor makes up a phase that strike windows, steering and percepts
+  read: changes quadrupeds unless an equal one is kept.
+- **A goal's kind is a field**: `EffectorGoal`'s thirteen optionals and `StanceGoal`'s and
+  `SwingGoal`'s six each as unions; one path per goal by an id it carries, not a compare of its
+  fields, which changes when a path restarts.
+- **Who drives a freedom is written once per motor** (`motor.ts`, `paw-motor.ts`,
+  `supported-motor.ts`): the three motors handle firmness differently today (the paw motor drops
+  `path.firm`), so one table changes behaviour unless it keeps the differences.
 - **A fight's recipe by its sides**: `DuelRecipe` as `sides: Record<Side, SideRecipe>`. A saved
-  fight row or bank is a cache of what the game plays, never a reason to keep a worse shape; a kept
-  row no replay can make again is converted to the new shape.
+  fight row or bank is a cache, never a reason to keep a worse shape.
 - **Ways up by the strikes' door** (`TechniquePart`, `makeSkills`' `more`,
-  `src/skills/assembly/assembly.ts`): read and held back at `19b3dc2b5`, since a technique needs
-  three things no executor's maker has (the mind's motor and guard, the one shared ground body,
-  a role of its own).
-- **One Cholesky** (`src/core/math/flat.ts`, `src/control/solve.ts`): the bearing's solve and the
-  stance's each write the factoring and the two triangular solves; if the operations and their
-  order match, one function in `flat.ts`. They stay two solves.
+  `src/skills/assembly/assembly.ts`): held back at `19b3dc2b5`, since a technique needs three
+  things no executor's maker has (the mind's motor and guard, the one shared ground body, a role
+  of its own).
+- **One Cholesky** (`src/core/math/flat.ts`, `src/control/solve.ts`): one factoring function if the
+  two solves' operations and order match.
 - **The hub's two workflows one shape**: the ratings task behind `skillWorkflow`'s `list`, `take`
-  and `result` (`hub/server.mjs`, `hub/skill.mjs`), so the routes are one.
-- **A strike searched on its first runs in fights**: the design is built (`hub/design.mjs`); a
-  search scored on that level, with the tune's budget, stop and confirmation, is not.
+  and `result` (`hub/server.mjs`, `hub/skill.mjs`).
+- **A strike searched on its first runs in fights** (`hub/design.mjs` built; the search not).
 - **A bar read from first runs**: whether a skill can reach its bar, read before its fights.
 - **The guard holds a free hand firm at its rest place** (`guardRestOf`, `GUARD`,
-  `src/skills/guard/shared/guard.ts`), as the head punch's stroke does: after a blow the hand
-  drops under joint angles alone. It moves every body's guard.
+  `src/skills/guard/shared/guard.ts`): moves every body's guard.
