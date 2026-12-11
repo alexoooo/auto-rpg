@@ -14,11 +14,11 @@ import type { HumanoidModel } from "../../core/bodies/models.ts";
 import type { Loadout } from "../../core/bodies/items/held.ts";
 import { deepFreeze } from "../../core/state.ts";
 import { HUMANOID_MODELS } from "../../core/bodies/models.ts";
-import { standCheck } from "../../game/lab/ground-mode.ts";
-import { STAND_ORDERS, type Orders } from "../../minds/orders.ts";
+import { standCheck, type StandVerification } from "../../game/lab/ground-mode.ts";
+import { STAND_ORDERS } from "../../minds/orders.ts";
 import { mindOf, sideCharacters, type CaseWorld, type Json, type Reader, type Seat } from "../evaluation.ts";
 import type { BuiltBout } from "../bout.ts";
-import { FALL_AFTER, FALL_CAP, groundLedger, type FallReading, type GroundAttempt } from "../fall.ts";
+import { FALL_AFTER, FALL_CAP, groundLedger, type FallReading, type GroundAttempt, type GroundLedger } from "../fall.ts";
 import { REPRESENTATIVE } from "../loadouts.ts";
 import { between } from "../twin.ts";
 import type { EngineName } from "../../core/physics/engines.ts";
@@ -71,31 +71,6 @@ export function boutFallWorld(mind: Json, condition: WayUpBoutCondition, engine:
 }
 
 /**
- * What a bout's reader uses of a stand's verification (`standCheck`): its state, its sample of a
- * step, the orders it gives the riser, and whether it has come to its verdict.
- */
-interface Verification {
-  readonly state: {
-    readonly stage: string;
-    readonly takeover: number | null;
-    readonly verified: number | null;
-    readonly walked: number | null;
-  };
-  sample(): void;
-  orders(): Orders;
-  done(): boolean;
-}
-
-/**
- * What a bout's reader uses of a mind's ground attempts (`groundLedger`): its sample of a step, and
- * the attempts it has kept by a time.
- */
-interface Ledger {
-  sample(): void;
-  attempts(time: number): readonly GroundAttempt[];
-}
-
-/**
  * **A bout's fall as the fall bed reads one** (`FallReading`): waiting `BOUT_WAIT` s for a side to
  * go down, then that side's stand verified (`standCheck`) and its ground attempts kept from the
  * step it fell, until the verification's verdict or `FALL_CAP` s and `FALL_AFTER` past it.
@@ -108,8 +83,8 @@ export function readBoutFall(
   let fallen: Side | null = null;
   let at = 0;
   let ended = false;
-  let check: Verification | null = null;
-  let ledger: Ledger | null = null;
+  let check: StandVerification | null = null;
+  let ledger: GroundLedger | null = null;
   return {
     fallen: () => fallen,
     afterStep() {
