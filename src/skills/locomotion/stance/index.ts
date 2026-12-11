@@ -43,7 +43,7 @@ export const STANCE_BALANCE = deepFreeze<BalancePart<StanceBalanceConfig>>({
   slots: [],
   defaults: { kind: "stance" },
   keys: { kind: true, variation: true, tuning: true },
-  tuning: ["seconds", "track", "soleMargin", "kneeBend", "ankleSpare", "supportInset", "recovery", "gait", "upright"],
+  tuning: ["seconds", "track", "recovery", "gait", "upright"],
   reference: { fits: soleRefusal, read: standingHeight },
   fits: fitsAll(soleRefusal, variationFault("stance", "stance", VARIATIONS)),
   faults: (config) => config.tuning === undefined ? []

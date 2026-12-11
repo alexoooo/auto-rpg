@@ -149,23 +149,12 @@ interface ReachMeter {
 }
 
 /**
- * How a tracker reads the body: `fromActual`, its fixed freedoms at their actual angles rather
- * than the posture's, unless a step says otherwise; `seedActual`, a goal's free freedoms begun
- * from their actual angles.
- */
-interface TrackerSettings {
-  readonly fromActual?: boolean;
-  readonly seedActual?: boolean
-}
-
-/**
  * Named physical endpoint paths and bounded IK, independent of a body's support controller. An
  * effector is a segment, a named point on it and an ancestor base (`EffectorSpec`); only the
  * channels between the base and the segment are its reach. A foot's points (`sole`, `strike`) are
  * named points like a hand's, adding no mass, collision or strength.
  */
-export function effectorTracker(built: ReadBody, root: ReadSegment, settings: TrackerSettings = {}) {
-  const { fromActual: actualByDefault = false, seedActual = false } = settings;
+export function effectorTracker(built: ReadBody, root: ReadSegment) {
   const names = (joint: ReadJoint) => joint.dofs.map((_, k) => channelName(joint, k));
   const descriptions = bodyEffectors(built);
   const limbOf = (description: typeof descriptions[number]): Effector => {
@@ -349,7 +338,7 @@ export function effectorTracker(built: ReadBody, root: ReadSegment, settings: Tr
       if (!limb || !at) throw new Error(`no effector point ${segment}/${point}`);
       return pointNowToRef(limb.segment, root, at, out);
     },
-    step(driver: MuscleReading, pose: Readonly<Record<string, number>>, dt: number, fromActual = actualByDefault) {
+    step(driver: MuscleReading, pose: Readonly<Record<string, number>>, dt: number, fromActual = false) {
     driving = driver;
     for (const limb of all) {
       const m = limb.memory;
@@ -366,7 +355,7 @@ export function effectorTracker(built: ReadBody, root: ReadSegment, settings: Tr
       }
       for (const f of limb.free) f.preferred = pose[f.name] ?? 0;
       if (!m.started) {
-        if (seedActual) for (const f of limb.free) m.angles[f.joint]![f.k] = driver.angle(driver.channel(f.name));
+        for (const f of limb.free) m.angles[f.joint]![f.k] = driver.angle(driver.channel(f.name));
         m.from = m.goal.places.map((place) => {
           pointNowToRef(limb.segment, root, limb.points.get(place.point)!, at);
           return [at.x, at.y, at.z] as Vec3;

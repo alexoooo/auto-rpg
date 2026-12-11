@@ -254,7 +254,7 @@ export function motorControl(body: MotorBody, options: MotorOptions, balance: Ba
   // A path's solve begins from the limb's angles as they are: begun from another solve's, or the
   // reference pose's, it can find a limb otherwise placed, and the servo drives the limb there
   // (a foot lifted from the ground pressed into it).
-  const tracker = effectorTracker(built, root, { seedActual: true });
+  const tracker = effectorTracker(built, root);
   const commanded = new CommandedEffectors(tracker);
   const points = pointLimbs(built);
   const freedoms = [...built.joints.values()].reduce((count, joint) => count + joint.dofs.length, 0);

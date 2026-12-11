@@ -199,8 +199,6 @@ export interface DungeonRunOptions {
   readonly mind?: (participant: Participant) => MindConfig | null;
   /** Hears each blow as it lands. */
   readonly onBlow?: (blow: LandedBlow) => void;
-  /** The actor and its world, before its first step: presentation can subscribe even during run construction. */
-  readonly onBuilt?: (actor: DungeonActor, world: World) => void;
   /** The levels' rule; `LEVELS` unless given. */
   readonly levels?: LevelRule;
   /** The party's Commander; the person's (`party`) unless given. */
@@ -463,7 +461,6 @@ export class DungeonRun {
       this.options.onBlow?.(blow);
     });
     this.state.watch = this.watch.state;
-    this.options.onBuilt?.(actor, this.world);
   }
 
   /**

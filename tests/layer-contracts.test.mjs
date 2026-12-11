@@ -319,8 +319,12 @@ test("a moved destination retries an unreachable route within the tracking dista
  * drills hide the small per-step rotation.
  */
 test("walking preserves requested world velocity while facing turns", () => {
-  const legs = locomotion({ "foot.left": "left", "foot.right": "right" }, null, {
-    turnLimit: 1, segments: { left: "foot.left", right: "foot.right" },
+  // An envelope that walks anywhere up to 10 m/s and turns 1 rad/s, so the heading turns over steps.
+  const quantity = (value) => ({ value });
+  const envelope = { ways: { forward: quantity(10), right: quantity(10), back: quantity(10), left: quantity(10) },
+    turns: [{ speed: quantity(10), turn: quantity(1) }], tried: null };
+  const legs = locomotion({ "foot.left": "left", "foot.right": "right" }, envelope, {
+    segments: { left: "foot.left", right: "foot.right" },
   });
   const dt = 1 / 120;
   const view = { time: 1, born: 0, standing: 1, root: { rotation: Quaternion.Identity() },

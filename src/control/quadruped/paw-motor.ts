@@ -42,7 +42,7 @@ function pawMotor(body: MotorBody, options: MotorOptions): Carrying<"effectors" 
   const names = endpoints.map((end) => end.segment);
   const supported = supportedMotor({ built, muscles, assist: options.assist }, endpoints, PAW_SUPPORT, reader);
   const root = supported.root;
-  const tracker = effectorTracker(built, root, { seedActual: true });
+  const tracker = effectorTracker(built, root);
   const commanded = new CommandedEffectors(tracker);
   const channels = muscles.channels;
   const freedoms = channels.length;

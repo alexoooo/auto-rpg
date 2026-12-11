@@ -104,13 +104,9 @@ export interface RunCycleSettings {
    */
   readonly placeGain?: number;
   /**
-   * The trunk's balance, fed back where the run places its feet (`place`): per rad the pelvis has
-   * pitched forward past the lean asked, and past that its pitch's rate over `pitchLead` s, the
-   * ankle landed `pitchPlace` m further out, and the lean asked `pitchLean` rad less for each rad
-   * of it. None, none: a run that leans as asked whatever its trunk does.
+   * The trunk's balance: the lean asked `pitchLean` rad less for each rad the pelvis has pitched
+   * forward past the lean asked. None, none: a run that leans as asked whatever its trunk does.
    */
-  readonly pitchPlace?: number;
-  readonly pitchLead?: number;
   readonly pitchLean?: number;
   /** Offsets on the cycle's angles: the stance knee while it bears, the ankles, and the swinging hip. */
   readonly kneeAdd: number;
@@ -222,7 +218,7 @@ export function runCycleSettings(tuning: Partial<RunCycleSettings> = {}, base: R
 
 /** The run's settings none of its records name, set together or not at all: none, the run's own swing. */
 const OPTIONAL_RUN = [
-  "place", "placeAhead", "placeGain", "pitchPlace", "pitchLead", "pitchLean", "travels", "stepBrake", "flies", "armPaths", "elbowSwing",
+  "place", "placeAhead", "placeGain", "pitchLean", "travels", "stepBrake", "flies", "armPaths", "elbowSwing",
   "ankleBear", "armBack", "strideSpeed",
 ] as const;
 
@@ -681,9 +677,8 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
       const roll = atan2(up.x * rx + up.z * rz, up.y);
       const spin = spinBetweenToRef(memory.root, turn, dt, scratch.spin);
       memory.root.copyFrom(turn);
-      // How far, and how fast, the pelvis has pitched forward past the lean last asked (`pitchPlace`, `pitchLean`).
+      // How far the pelvis has pitched forward past the lean last asked (`pitchLean`).
       const tipped = pitch - memory.asked;
-      const tipping = dt > 0 && Number.isFinite(memory.pitch) ? (pitch - memory.pitch) / dt : 0;
       memory.pitch = pitch;
       const pushes: { channel: string; sense: 1 | -1; level: number; speed: number }[] = [];
       scratch.pushes.fill(-1);
@@ -739,8 +734,7 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
         const ahead = (c.x - hp[0]!) * fx + (c.z - hp[2]!) * fz
           + (p.placeGain === undefined
             ? placing * (p.placeAhead ?? blended.lands)
-            : placing * blended.leaves * blended.period / 2 + p.placeGain * (placing - asked))
-          + (p.pitchPlace ?? 0) * (tipped + (p.pitchLead ?? 0) * tipping);
+            : placing * blended.leaves * blended.period / 2 + p.placeGain * (placing - asked));
         const down = Math.max(0.1, height - (a[1]! - ground));
         const reach = Math.min(upper + lower - 1e-3, hypot(ahead, down));
         const cosine = (x: number): number => acos(Math.max(-1, Math.min(1, x)));

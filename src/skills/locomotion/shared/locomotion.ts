@@ -119,9 +119,6 @@ const IDLE_SETTLE = 1;
  */
 const TURNED_WITHIN = 0.2;
 
-/** Whether `turnStep` (`WalkOptions.turnStep`) is how far a step of a turn on the spot turns, rad: none, or more than none. */
-export const validTurnStep = (turnStep?: number): boolean => turnStep === undefined || Number.isFinite(turnStep) && turnStep > 0;
-
 /** A carriage's stride at its requested width, cached per stride and carriage. */
 const carriageSteps = new WeakMap<GaitTuning, WeakMap<Carriage, GaitTuning>>();
 const stepsOf = (carriage: Carriage, width: number, base = STANCE_GAIT): GaitTuning => {
@@ -235,8 +232,6 @@ interface WalkOptions {
   /** A configured gait's current stride; omitted leaves stride planning to the motor. */
   readonly gait?: () => GaitTuning | undefined;
   readonly segments: Readonly<Record<Side, string>>;
-  readonly turnLimit?: number;
-  readonly turnStartup?: TurnStartup;
   /**
    * How far a step of a turn on the spot turns, rad: standing and asked to face within a facing
    * (`LegsGoal.facing`) it is not within, it steps round toward that facing by no more than this a
@@ -289,9 +284,7 @@ export const stanceOf = (drive: LegsDrive): StanceGoal | null => drive.kind === 
  *   asked. A heading still to turn at a pace the envelope turns none at is walked no faster
  *   than the fastest pace it turns at (`steeredPace`), or it would never turn.
  *
- * An optional `turnLimit` also bounds heading speed below the envelope's limit; it never raises
- * it. Without an envelope, the walk is uncapped and the heading follows the intent within that
- * optional limit.
+ * Without an envelope, the walk is uncapped and the heading follows the intent at once.
  *
  * Resumed (`Skill.resume`), it stands facing the way the pelvis faces (read from its left-to-right
  * axis, which says it however far forward the pelvis is pitched), or the heading it is handed
@@ -321,8 +314,6 @@ interface LocomotionState extends LegsMemory {
   pace: number;
   /** The pace under way, m/s: the pace last asked, or one asked before, slowing no faster than `STANCE_STOPPING`. */
   going: number;
-  /** Completed time in the current requested walk, capped at the optional startup interval. */
-  walkTime?: number;
   placing: Placing | null;
   placed: boolean;
   /** Where the carriage's feet stand, taken where the walk last stopped; null walking, or in a carriage of no width. */
@@ -347,21 +338,6 @@ interface Placing {
   lifted: boolean;
 }
 
-/** An omitted ceiling retains the envelope; a granted ceiling is finite and positive. */
-export function validTurnLimit(turnLimit?: number): boolean {
-  return turnLimit === undefined || (Number.isFinite(turnLimit) && turnLimit > 0);
-}
-
-/**
- * An optional heading-speed ceiling, `limit` rad/s, for the first `seconds` of a continuous asked
- * walk. Standing, placing a footing, resuming after recovery or a zero-speed ask starts the
- * interval again. Like `turnLimit`, it only lowers the envelope's turn.
- */
-export interface TurnStartup {
-  readonly seconds: number;
-  readonly limit: number
-}
-
 /**
  * The arms' pose from `arms` while the stance's steps are lengthened as a person's
  * (`StanceReading.lengthened`), read from the step under way; null while the steps are short, and
@@ -372,19 +348,11 @@ function swingingArms(arms: ArmSwing, view: BodyView, heading: number): Pose | n
   return s.lengthened ? arms(view, heading, { step: s.own, swung: s.swung, off: s.swung > 0 }) : null;
 }
 
-/** A startup interval and ceiling are finite and positive; omitted retains ordinary turning. */
-export function validTurnStartup(startup?: TurnStartup): boolean {
-  return startup === undefined || (startup !== null && Number.isFinite(startup.seconds) && startup.seconds > 0
-    && Number.isFinite(startup.limit) && startup.limit > 0);
-}
-
 export function locomotion(
   feet: StanceFeet,
   limits: StanceEnvelope | null | (() => StanceEnvelope | null),
   {
     gait,
-    turnLimit,
-    turnStartup,
     turnStep,
     carriage = CARRIAGES.square,
     builtFooting,
@@ -394,9 +362,6 @@ export function locomotion(
   }: WalkOptions,
 ): StanceWalk {
   const envelopeNow = (): StanceEnvelope | null => typeof limits === "function" ? limits() : limits;
-  if (!validTurnLimit(turnLimit)) throw new Error("locomotion turn limit must be finite and positive");
-  if (!validTurnStartup(turnStartup)) throw new Error("locomotion turn startup needs a finite positive interval and ceiling");
-  if (!validTurnStep(turnStep)) throw new Error("locomotion turn step must be finite and positive");
   if (!validCarriage(carriage)) throw new Error("locomotion carriage needs a positive width or none, and a finite stagger and lowering");
   const state: LocomotionState = {
     reference: null,
@@ -412,7 +377,6 @@ export function locomotion(
     asked: null,
     askedHeight: null,
     unmet: { ...ALL_MET },
-    ...(turnStartup ? { walkTime: 0 } : {}),
   };
   const names = Object.freeze(Object.keys(feet));
   const legs = stanceLegs(state, names);
@@ -449,7 +413,6 @@ export function locomotion(
     born(view);
     state.pace = 0;
     state.going = 0;
-    if (turnStartup) state.walkTime = 0;
     const base = legs.goal(view, state.heading, null, height);
     if (!base) return null;
     const s = view.stance;
@@ -501,7 +464,6 @@ export function locomotion(
       state.heading = heading;
       state.pace = 0;
       state.going = 0;
-      if (turnStartup) state.walkTime = 0;
       state.placing = null;
       state.placed = false;
       state.stood = null;
@@ -743,14 +705,11 @@ export function locomotion(
     if (!walk) {
       state.pace = 0;
       state.going = Math.max(0, state.going - STANCE_STOPPING * dt);
-      if (turnStartup) state.walkTime = 0;
     }
     else if (view.time > view.born) {
       const turn = wrap(face - state.heading);
-      const startupLimit = turnStartup && state.walkTime! < turnStartup.seconds ? turnStartup.limit : Infinity;
-      if (envelope || turnLimit !== undefined || turnStartup) {
-        const turning = envelope ? turnAt(envelope, Math.max(state.pace, state.going)) : Infinity;
-        const rate = Math.min(turning, turnLimit ?? Infinity, startupLimit) * dt;
+      if (envelope) {
+        const rate = turnAt(envelope, Math.max(state.pace, state.going)) * dt;
         state.heading += Math.max(-rate, Math.min(rate, turn));
       } else state.heading += turn;
       const speed = hypot(walk[0], walk[1]);
@@ -760,7 +719,6 @@ export function locomotion(
       if (speed > most) walk = [walk[0] * most / speed, walk[1] * most / speed];
       state.pace = Math.min(speed, most);
       state.going = Math.max(state.pace, state.going - STANCE_STOPPING * dt);
-      if (turnStartup) state.walkTime = speed > 0 ? Math.min(turnStartup.seconds, state.walkTime! + dt) : 0;
     } else state.pace = hypot(walk[0], walk[1]);
     return legs.goal(view, state.heading, walk, height, walkHeading);
   }

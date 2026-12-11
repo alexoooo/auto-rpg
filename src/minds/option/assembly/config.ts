@@ -1,7 +1,4 @@
 import { recordingKey } from "../../../core/world/recording.ts";
-import { GOING, type MoveConfig } from "../../../skills/locomotion/move/index.ts";
-import { stockGaits } from "../../../skills/locomotion/move/gaits.ts";
-import type { Carriage } from "../../../skills/locomotion/shared/locomotion.ts";
 import type { MindConfig } from "../../catalog/config.ts";
 import type { ConfigFor, PartLookup } from "../../../parts/lookup.ts";
 
@@ -48,31 +45,6 @@ export const isOptionMind = (mind: MindConfig): mind is OptionMindConfig => mind
 export function optionMind(mind: MindConfig, doing: string): OptionMindConfig {
   if (!isOptionMind(mind)) throw new Error(`a ${mind.kind} mind is not ${doing}`);
   return mind;
-}
-
-/**
- * **`mind`'s Option Mind config, and its legs, Move's** (`GOING` where its config names none): a
- * mind that is no Option Mind, or walks by legs other than Move, refused as `doing` it.
- */
-function onMove(mind: MindConfig, doing: string): { readonly config: OptionMindConfig; readonly move: MoveConfig } {
-  const config = optionMind(mind, doing);
-  const legs = config.tuning?.parts?.legs ?? GOING;
-  if (legs.kind !== "move") throw new Error(`legs of kind ${legs.kind} are not ${doing}`);
-  return { config, move: legs };
-}
-
-/**
- * **`mind` with every stance walk of its legs held in `carriage`** (`Carriage`): its legs Move's
- * with its gaits (the stock ones among `parts`, `stockGaits`, where it names none) so held, the
- * others as they are (`onMove`).
- */
-export function inCarriage(parts: PartLookup, mind: MindConfig, carriage: Carriage): MindConfig {
-  const { config, move } = onMove(mind, "held in a carriage");
-  return withLegs(config, {
-    ...move,
-    gaits: (move.gaits ?? stockGaits(parts)).map((gait) =>
-      gait.legs.kind === "stance-walk" ? { ...gait, legs: { ...gait.legs, carriage } } : gait),
-  });
 }
 
 /**

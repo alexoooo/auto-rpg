@@ -7,10 +7,6 @@
     "distances": [0.5, 1, 2, 4],
     "walking": [0, 1]
   },
-  "runs": {
-    "distances": [4, 8, 15],
-    "walking": [0, 2]
-  },
   "models": {
     "man": {
       "empty": {

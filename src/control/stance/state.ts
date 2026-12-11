@@ -9,7 +9,7 @@ import type { Limb, LimbTask } from "../bearing.ts";
 import type { WholeBodyAsk } from "../solve.ts";
 import { makeSwingShiftWork, type SwingShift, type SwingShiftWork } from "../swing-leg.ts";
 import type { SwingBow } from "../swing-path.ts";
-import { resolveStance, SUPPORT_INSET, type GaitTuning, type ResolvedStance, type StanceTuning } from "./stance-tuning.ts";
+import { resolveStance, type GaitTuning, type ResolvedStance, type StanceTuning } from "./stance-tuning.ts";
 import { footStatesOf, restWidth, soleRefusal, type FootMemory, type FootState } from "../support.ts";
 import { massOf, partsOn, type Parts } from "../../core/bodies/read-motion.ts";
 import type { BearingEnd } from "../../core/bodies/spec/body.ts";
@@ -200,7 +200,7 @@ export interface Stance {
 export function makeStance(built: ReadBody, tuning: StanceTuning, assist: AssistReading | null): Stance {
   const refused = soleRefusal(built.spec);
   if (refused) throw new Error(`${built.spec.model}: the stance ${refused}`);
-  const feet = footStatesOf(built, tuning.supportInset ?? SUPPORT_INSET);
+  const feet = footStatesOf(built);
   const segments = [...built.segments.values()];
   const total = massOf(segments);
   // The rigid bodies' masses and centres, what a carried item adds included, as the goal's height reads them (`standingHeight`).

@@ -76,14 +76,14 @@ export function validWalkRun(settings: WalkRunSettings): boolean {
 }
 
 /**
- * How fast the walk and run is braked where it runs and its stops are not measured, m/s²: under
+ * How fast the walk and run is braked where it runs, m/s²: under
  * its run's `brake`, since the run goes faster than the pace asked and slows from it late. Set so
  * that a run to a place stops close past it with how long it goes on before it slows counted in, so
  * it states no lag of its own (`GaitStop.lag`); a higher rate overshoots.
  */
 const RUN_STOPPING = 0.2;
 
-/** A stop at `RUN_STOPPING`, taken to stop on its place: how the walk and run is braked where its stops are not measured. */
+/** A stop at `RUN_STOPPING`, taken to stop on its place: how the walk and run is braked. */
 const RUN_RATES: GaitStop["rates"] = deepFreeze([{ stopping: RUN_STOPPING, past: 0 }]);
 
 /**
@@ -187,10 +187,9 @@ const RUN_LEAVES = maskOf(["carriage", "gait", "feet", "height", "heading", "cen
  * body up as it is, moving (`Locomotion.resume`). Asked to stand while running, the run brakes and
  * the walk stops the body.
  *
- * Its envelope is its run's (`walkRunEnvelope`, or `envelope`), and it stops as `stops` says,
- * as measured (`measuredStops`: its walk's stretch under the pace its walk is held under, `run`,
- * then its run's); where none is given, its walk's and its run's, each at `RUN_STOPPING` with no
- * lag. A run whose envelope holds it no faster forward than the stance's walk's
+ * Its envelope is its run's (`walkRunEnvelope`, or `envelope`), and it stops by two stretches, its
+ * walk's under the pace its walk is held under (`run`) and its run's, each at `RUN_STOPPING` with
+ * no lag. A run whose envelope holds it no faster forward than the stance's walk's
  * (`Body.envelope`) is not run, and it walks by that envelope, stopping as its walk does. Its
  * settings and the run's are taken scaled to the body's leg (`scaledGait`, `legOf`) from the leg
  * they were set for, and quickened by its haste (`quickness`), as the run's envelope is; so is
@@ -206,12 +205,11 @@ export function walkRun(
   body: Body,
   given: WalkRunSettings = WALK_RUN,
   givenRun: RunCycleSettings = WALK_RUN_CYCLE,
-  { braking = givenRun, stride = STANCE_GAIT, steps = {}, envelope, entry = "landing", trim, steer, stops, onItsWay = false }: {
+  { braking = givenRun, stride = STANCE_GAIT, steps = {}, envelope, entry = "landing", trim, steer, onItsWay = false }: {
     readonly braking?: RunCycleSettings;
     readonly stride?: GaitTuning;
     readonly steps?: Partial<GaitTuning>;
     readonly envelope?: StanceEnvelope;
-    readonly stops?: readonly GaitStop[] | null;
     readonly onItsWay?: boolean;
     readonly entry?: "landing" | "first-lift";
     readonly trim?: RunTrim;
@@ -322,11 +320,11 @@ export function walkRun(
     envelope: pacedBy,
     // Running, it goes along its heading, turning onto the way asked (`turnToward`): its pace is read along it.
     get turnsOnto() { return memory.running; },
-    // Unmeasured, its two stretches, its walk's under its switch and its run's, are braked as its run is, with no lag: braked as its
+    // Its two stretches, its walk's under its switch and its run's, are braked as its run is, with no lag: braked as its
     // walk stops under its switch, or after its walk's lag alone, the Warrior's knockouts within 60 s are 0.40 to 0.50 against 0.68,
     // its downs a bout 2.6 to 2.9 against 1.6, most as its walk takes a body backing off at speed from its back step.
     stops: may
-      ? stops ?? deepFreeze([{ below: settings.run, lag: 0, rates: RUN_RATES }, { below: Infinity, lag: 0, rates: RUN_RATES }])
+      ? deepFreeze([{ below: settings.run, lag: 0, rates: RUN_RATES }, { below: Infinity, lag: 0, rates: RUN_RATES }])
       : legs.stops,
     get heading() { return memory.running ? memory.heading : legs.heading; },
     get pace() { return memory.running ? memory.pace : legs.pace; },

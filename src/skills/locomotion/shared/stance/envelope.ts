@@ -22,8 +22,7 @@ import { envelopeIn } from "../envelope-table.ts";
  * Measured on the body as a fight plays it, at the rate the asset names: in the guard, under its
  * character's steadiness, with each thing a fight puts in its right hand. A body holding one of them
  * reads that loadout's own envelope where the asset measured it, and the least of them where not.
- * Another rate, or another thing carried, is a body the table did not see. A walk may apply a lower
- * turn ceiling (`turnLimit`), never a higher one.
+ * Another rate, or another thing carried, is a body the table did not see.
  */
 
 /** The measured envelope of `spec`'s model, walking by the stance's own walk (`stance-walk`). */

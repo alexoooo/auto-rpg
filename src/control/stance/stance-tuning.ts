@@ -17,14 +17,6 @@ export interface StanceTuning {
   readonly seconds?: { readonly across: number; readonly height: number; readonly turn: number; readonly swing: number };
   /** `STANCE_TRACK`. */
   readonly track?: number;
-  /** `SOLE_MARGIN`. */
-  readonly soleMargin?: number;
-  /** The least knee bend the height is held for, rad (`STANCE_KNEE_BEND`). */
-  readonly kneeBend?: number;
-  /** The ankle's dorsiflexion left unused, rad; null holds the goal's height however far the ankles bend. */
-  readonly ankleSpare?: number | null;
-  /** `SUPPORT_INSET`. */
-  readonly supportInset?: number;
   /** How a stance on both feet steps to catch a push (`STANCE_RECOVERY`); null never steps unasked. */
   readonly recovery?: RecoveryTuning | null;
   /** How a stance walks (`STANCE_GAIT`). */
@@ -167,7 +159,7 @@ export interface RecoveryTuning {
  * straight is brought back to (`fixedSolve`). A straight knee is a singular leg: past it the leg's
  * Jacobian shortens the leg by extending the knee further, into its stop.
  */
-const STANCE_KNEE_BEND = 0.2;
+export const STANCE_KNEE_BEND = 0.2;
 
 /**
  * The ankle dorsiflexion, rad, the stance's height leaves unused. With the feet flat and the pelvis
@@ -176,7 +168,7 @@ const STANCE_KNEE_BEND = 0.2;
  * height asked it would press its ankles on their stops. A lower
  * stance needs the hip to hinge, which the stance does not do.
  */
-const STANCE_ANKLE_SPARE = 0.01;
+export const STANCE_ANKLE_SPARE = 0.01;
 
 /**
  * A stance on both feet steps to catch a push (`recoveryStep`) once its capture point is `margin` m
@@ -278,25 +270,19 @@ export const SUPPORT_INSET = 0.5;
 /** The stance's settings as it reads them: each one `StanceTuning`'s, or the constant it stands in for. */
 export interface ResolvedStance {
   readonly seconds: NonNullable<StanceTuning["seconds"]>;
-  readonly bend: number;
-  /** Null where the tuning turns the limit, or the step, off. */
-  readonly spare: number | null;
+  /** Null where the tuning turns the step off. */
   readonly recovery: RecoveryTuning | null;
   readonly gait: GaitTuning;
   readonly track: number;
-  readonly soleMargin: number;
   readonly upright: boolean;
 }
 
 export function resolveStance(tuning: StanceTuning): ResolvedStance {
   return {
     seconds: tuning.seconds ?? STANCE_SECONDS,
-    bend: tuning.kneeBend ?? STANCE_KNEE_BEND,
-    spare: tuning.ankleSpare === undefined ? STANCE_ANKLE_SPARE : tuning.ankleSpare,
     recovery: tuning.recovery === undefined ? STANCE_RECOVERY : tuning.recovery,
     gait: tuning.gait ?? STANCE_GAIT,
     track: tuning.track ?? STANCE_TRACK,
-    soleMargin: tuning.soleMargin ?? SOLE_MARGIN,
     upright: tuning.upright ?? false,
   };
 }

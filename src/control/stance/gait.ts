@@ -7,7 +7,7 @@
 import type { StanceGoal, SwingGoal } from "./goal.ts";
 import type { Vector3 } from "../../core/math/vector.ts";
 import { gravityOf, type Stance } from "./state.ts";
-import type { GaitTuning, RecoveryTuning } from "./stance-tuning.ts";
+import { STANCE_KNEE_BEND, type GaitTuning, type RecoveryTuning } from "./stance-tuning.ts";
 import {
   DOWN, bearingOf, clearAcross, clearAlong, landingHeading, legLength, pivotWithin, pressureRegions, soleHeight, withinSupport,
   type FootState,
@@ -494,7 +494,7 @@ export function steadyGait(
   }
   const going = (): boolean => {
     const p = hypot(walk![0], walk![1]);
-    const fastest = p > 0 ? fastestPace(s.feet, walk![0] / p, walk![1] / p, heading, gait, hip - gait.crouch, s.tuning.bend) : 0;
+    const fastest = p > 0 ? fastestPace(s.feet, walk![0] / p, walk![1] / p, heading, gait, hip - gait.crouch, STANCE_KNEE_BEND) : 0;
     const speed = hypot(v[0], v[1]);
     return speed > within && speed <= fastest + within;
   };
@@ -1117,7 +1117,7 @@ function reachablePace(ask: Omit<WalkAsk, "walk" | "hipPlan" | "under">, pace: r
 export function paceToward(s: Stance, walk: readonly [number, number] | null | undefined, heading: number, hip: number, dt: number): void {
   const { state } = s;
   const { pace, gait } = state;
-  const { bend } = s.tuning;
+  const bend = STANCE_KNEE_BEND;
   const wx = walk?.[0] || 0;
   const wz = walk?.[1] || 0;
   const dx = wx - pace[0];
@@ -1234,7 +1234,8 @@ interface OwnStepAsk {
 export function ownStep(s: Stance, { heading, hip, halted, walk }: OwnStepAsk): void {
   const { feet, rest, state } = s;
   const { reading, pace, step, gait } = state;
-  const { recovery, bend } = s.tuning;
+  const { recovery } = s.tuning;
+  const bend = STANCE_KNEE_BEND;
   const hips = hip - state.crouch;
   const turned = !!walk && !!state.striding && walk[0] * state.striding[0] + walk[1] * state.striding[1] <= 0;
   if ((halted || turned) && reading.own && !step.recovering && reading.phase === "shift") {

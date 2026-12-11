@@ -5,9 +5,7 @@ import { soleRefusal } from "../../../control/support.ts";
 import type { GaitPart } from "../../framework/locomotion-part.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import { si, sourced } from "../../../core/quantity.ts";
-import {
-  STAGGERED, validCarriage, validTurnLimit, validTurnStartup, validTurnStep, type Carriage, type TurnStartup,
-} from "../shared/locomotion.ts";
+import { STAGGERED, validCarriage, type Carriage } from "../shared/locomotion.ts";
 import { stanceWalk } from "../shared/stance-walk.ts";
 import { measuredStops } from "../shared/stops.ts";
 import { STANCE_GAIT, type GaitTuning } from "../../../control/stance/stance-tuning.ts";
@@ -15,14 +13,6 @@ import { STANCE_GAIT, type GaitTuning } from "../../../control/stance/stance-tun
 /** **The walk** within the body's stance envelope (`locomotion`). */
 interface StanceWalkConfig extends Varied {
   readonly kind: "stance-walk";
-  readonly tuning?: {
-    /** A heading-speed ceiling, rad/s: it only lowers the envelope's turn, never raises it. */
-    readonly turnLimit?: number;
-    /** A brief heading-speed ceiling while setting off (`TurnStartup`). */
-    readonly turnStartup?: TurnStartup;
-    /** How far a step of a turn on the spot turns, rad (`WalkOptions.turnStep`); none, `TURN_STEP`. */
-    readonly turnStep?: number;
-  };
   /** The carriage it holds until a legs goal names another (`Carriage`); the square stance where none. */
   readonly carriage?: Carriage;
 }
@@ -103,9 +93,7 @@ const TURN_STEP = 1.6;
  */
 const walk = (body: Body, config: StanceWalkConfig, variation: string, steps?: GaitTuning, arms?: number) =>
   stanceWalk(body, {
-    turnLimit: config.tuning?.turnLimit,
-    turnStartup: config.tuning?.turnStartup,
-    turnStep: config.tuning?.turnStep ?? TURN_STEP,
+    turnStep: TURN_STEP,
     carriage: config.carriage,
     stops: measuredStops(body.built.spec, `stance-walk/${variation}`) ?? undefined,
     ...(arms === undefined ? {} : { arms }),
@@ -153,8 +141,7 @@ export const STANCE_WALK_PART = deepFreeze<GaitPart<StanceWalkConfig>>({
     { name: "footwork", label: "Footwork", legs: { kind: "stance-walk", variation: "footwork" } },
     { name: "staggered", label: "Staggered", legs: { kind: "stance-walk", variation: "staggered" } },
     { name: "strides", label: "Strides", legs: { kind: "stance-walk", variation: "strides" } }],
-  keys: { kind: true, variation: true, tuning: true, carriage: true },
-  tuning: ["turnLimit", "turnStartup", "turnStep"],
+  keys: { kind: true, variation: true, carriage: true },
   ...varied({
     skill: "stance-walk",
     label: "walk in the stance",
@@ -163,9 +150,6 @@ export const STANCE_WALK_PART = deepFreeze<GaitPart<StanceWalkConfig>>({
     fits: [soleRefusal],
   }),
   faults: (config) => [
-    ...(validTurnLimit(config.tuning?.turnLimit) ? [] : ["locomotion turn limit must be finite and positive"]),
-    ...(validTurnStartup(config.tuning?.turnStartup) ? [] : ["invalid combat turn startup settings"]),
-    ...(validTurnStep(config.tuning?.turnStep) ? [] : ["a turn on the spot's step must be finite and positive"]),
     ...(config.carriage === undefined || validCarriage(config.carriage)
       ? [] : ["a carriage needs a positive width or none, and a finite stagger and lowering"]),
   ],

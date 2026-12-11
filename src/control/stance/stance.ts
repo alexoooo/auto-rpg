@@ -6,7 +6,7 @@ import type { AssistReading } from "../../core/bodies/assist.ts";
 import type { Limb } from "../bearing.ts";
 import type { WholeBodyAsk } from "../solve.ts";
 import { rotationAtToRef } from "../kinematics.ts";
-import type { StanceTuning } from "./stance-tuning.ts";
+import { SOLE_MARGIN, STANCE_ANKLE_SPARE, STANCE_KNEE_BEND, type StanceTuning } from "./stance-tuning.ts";
 import { aimRecovery, catchStep, LEAST_HEIGHT, named, otherFoot, ownStep, paceToward, pendulumRate, steadyGait } from "./gait.ts";
 import { gravityOf, makeStance, type Stance } from "./state.ts";
 import {
@@ -252,7 +252,7 @@ function heightLimits(s: Stance, goal: StanceGoal, stance: readonly FootState[],
   { high: number; floors: [FootState, number, SoleEnd][] } {
   const { feet } = s;
   const { plan, reading, step } = s.state;
-  const { bend, spare, upright } = s.tuning;
+  const { upright } = s.tuning;
   const { hipAt, ankleAt, kneeAt, shank, footTurn } = s.scratch;
   const r = plan.at;
   const u = plan.velocity;
@@ -286,21 +286,19 @@ function heightLimits(s: Stance, goal: StanceGoal, stance: readonly FootState[],
       ankleAt.addInPlaceFromFloats(to[0] - foot.middle.x, landingHeight(landing.bearer, foot) - foot.middle.y, to[1] - foot.middle.z);
     }
     if (!s.state.pose) {
-      const long = legLength(foot, bend);
+      const long = legLength(foot, STANCE_KNEE_BEND);
       const spread = hypot(hx - ankleAt.x, hz - ankleAt.z);
       if (spread < long) high = Math.min(high, ankleAt.y + reachedHeight(long, spread) + rise);
     }
-    if (spare !== null) {
-      // The shank's turn is the foot's with the ankle's own undone (rel = D_shank^-1 D_foot).
-      const end: SoleEnd = foot.memory.rolled ?? (endPast(foot, r.x, r.z) === "heel" ? "heel" : "front");
-      rotationAtToRef(ankle!, [stopLessSpare(ankle!.dofs[0]!.spec, end, spare), 0], shank);
-      turnOfToRef(foot.segment, footTurn).multiplyToRef(Quaternion.InverseToRef(shank, shank), shank);
-      const k = knee!.spec.centre.value;
-      const o = ankle!.spec.centre.value;
-      kneeAt.set(k[0] - o[0], k[1] - o[1], k[2] - o[2]).applyRotationQuaternionToRef(shank, kneeAt).addInPlace(ankleAt);
-      const spread = hypot(hx - kneeAt.x, hz - kneeAt.z);
-      if (spread < a) floors.push([foot, kneeAt.y + Math.sqrt(a * a - spread * spread) + rise, end]);
-    }
+    // The shank's turn is the foot's with the ankle's own undone (rel = D_shank^-1 D_foot).
+    const end: SoleEnd = foot.memory.rolled ?? (endPast(foot, r.x, r.z) === "heel" ? "heel" : "front");
+    rotationAtToRef(ankle!, [stopLessSpare(ankle!.dofs[0]!.spec, end, STANCE_ANKLE_SPARE), 0], shank);
+    turnOfToRef(foot.segment, footTurn).multiplyToRef(Quaternion.InverseToRef(shank, shank), shank);
+    const k = knee!.spec.centre.value;
+    const o = ankle!.spec.centre.value;
+    kneeAt.set(k[0] - o[0], k[1] - o[1], k[2] - o[2]).applyRotationQuaternionToRef(shank, kneeAt).addInPlace(ankleAt);
+    const kneeSpread = hypot(hx - kneeAt.x, hz - kneeAt.z);
+    if (kneeSpread < a) floors.push([foot, kneeAt.y + Math.sqrt(a * a - kneeSpread * kneeSpread) + rise, end]);
   }
   return { high, floors };
 }
@@ -511,7 +509,7 @@ function soleDrop(foot: FootState, turn: Quaternion, work: Vector3): number {
 function swingFoot(s: Stance, { swing, bearer }: Stepping, heading: number, dt: number): void {
   const { feet } = s;
   const { step, tasks, reading, gait } = s.state;
-  const { seconds, spare } = s.tuning;
+  const { seconds } = s.tuning;
   const { sole, level, path, along, accel, turn, wholeAxis, progress, v, bow } = s.scratch;
   const foot = named(feet, swing.foot);
   soleMiddleToRef(foot, sole);
@@ -529,7 +527,7 @@ function swingFoot(s: Stance, { swing, bearer }: Stepping, heading: number, dt: 
   if (met) step.met = true;
   // It lands facing the heading, on its heel stepping ahead (`landingTurnToRef`). (Held at the
   // turn it left with, a foot's yaw drifts step by step.)
-  landingTurnToRef(foot, heading, swing.lean, spare ?? 0, s.scratch.footTurn, level);
+  landingTurnToRef(foot, heading, swing.lean, STANCE_ANKLE_SPARE, s.scratch.footTurn, level);
   step.time += dt;
   const tau = Math.min(1, step.time / swing.seconds);
   const from = step.from;
@@ -551,7 +549,7 @@ function swingFoot(s: Stance, { swing, bearer }: Stepping, heading: number, dt: 
   turnBetweenToRef(step.lift, level, eased, step.turn);
   // The turn the foot can have now (`ankleTurnToRef`), whose drop the path lifts.
   const { ankleHeld, ankleRelative, ankleInverse } = s.scratch;
-  const allowed = ankleTurnToRef(foot, ankleHeld.copyFrom(step.turn), spare ?? 0, ankleRelative, ankleInverse);
+  const allowed = ankleTurnToRef(foot, ankleHeld.copyFrom(step.turn), STANCE_ANKLE_SPARE, ankleRelative, ankleInverse);
   // The path is the sole's lowest corner's, from where it was as the foot left to the ground the
   // foot last stood on (`FootMemory.ground`) where it lands: its middle goes higher by what its
   // turn drops a corner below it, so a foot leaving or landing pitched neither jumps nor digs in.
@@ -765,7 +763,7 @@ function leverOf(s: Stance, height: number): number {
  */
 function aimLimb(s: Stance, foot: FootState, limb: Limb, muscles: MuscleReading): void {
   const { gait } = s.state;
-  const { bend, spare, seconds, soleMargin } = s.tuning;
+  const { seconds } = s.tuning;
   const { task, work } = limb;
   const { ahead } = work;
   // The point: bearing, where the foot bears, as last read; swinging, its sole's middle, now.
@@ -789,18 +787,18 @@ function aimLimb(s: Stance, foot: FootState, limb: Limb, muscles: MuscleReading)
     // A knee past straight is on the Jacobian's other branch, where the leg shortens by extending
     // the knee further, into its stop. That knee is asked back toward `STANCE_KNEE_BEND` at the
     // height's constant, and the leg's other freedoms take the task.
-    else if (flexed < 0) aimFreedom(s, foot, muscles, ahead, knee, bend - flexed, seconds.height);
+    else if (flexed < 0) aimFreedom(s, foot, muscles, ahead, knee, STANCE_KNEE_BEND - flexed, seconds.height);
   }
   // On one end of its sole, the foot's turn about the edge it bears on is free: the leg pivots on
   // the edge. Of the spin's rows the task keeps the one about the level normal to the edge, and
   // the one about up.
   work.rows = task.bearing && bearingEnd(foot) !== null ? rolledRows(foot) : null;
-  if (task.bearing && foot.memory.rolled && spare !== null) {
+  if (task.bearing && foot.memory.rolled) {
     // Rolled, the ankle is held at that end's stop less the spare (the front's the dorsiflexion
     // stop, the heel's the plantar flexion stop), at the height's constant; pre-swinging, it goes
     // where the leg takes it.
     if (!lifting) {
-      const stop = stopLessSpare(foot.chain[2]!.dofs[0]!.spec, foot.memory.rolled, spare);
+      const stop = stopLessSpare(foot.chain[2]!.dofs[0]!.spec, foot.memory.rolled, STANCE_ANKLE_SPARE);
       aimFreedom(s, foot, muscles, ahead, ankle, stop - muscles.angle(foot.memory.channels[ankle]!), seconds.height);
     }
   } else if (task.bearing && !s.state.pose && foot.memory.rolled === null && bearingEnd(foot) !== null) {
@@ -814,7 +812,7 @@ function aimLimb(s: Stance, foot: FootState, limb: Limb, muscles: MuscleReading)
     // free and the heel comes down only as the body's motion carries it.
     aimFreedom(s, foot, muscles, ahead, ankle, soleFlatTurn(foot), bearingEnd(foot) === "heel" ? seconds.swing : seconds.height);
   }
-  work.patch = task.bearing ? bearingSole(foot, 1 - soleMargin) : null;
+  work.patch = task.bearing ? bearingSole(foot, 1 - SOLE_MARGIN) : null;
   work.share = 1;
 }
 

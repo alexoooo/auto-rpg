@@ -13,7 +13,6 @@ import { runCycleSettings, validRunCycle, type RunCycleSettings, type RunTrim } 
 import { WALK_RUN, WALK_RUN_CYCLE, validWalkRun, walkRun, type WalkRunSettings } from "./walk-run/walk-run.ts";
 import { learnedRun, learnedRunFaults, type LearnedRunSettings } from "./walk-run/learned-run.ts";
 import { validStanceEnvelope, type StanceEnvelope } from "../../../control/stance/stance-envelope.ts";
-import { measuredStops } from "../shared/stops.ts";
 
 /** **The walk and run's settings for a body**: its physical gait and optional learned corrections. */
 export interface WalkRunRecord {
@@ -124,15 +123,14 @@ const RECORDS = {
 
 /**
  * The walk and run of the variation `variation` as `config` and its body's record of it set it
- * (`RECORDS`), `steps` laid over the stride its walk steps by, stopping as the variation `stopping`
- * was measured to (`measuredStops`).
+ * (`RECORDS`), `steps` laid over the stride its walk steps by.
  */
 function made(
   body: Body,
   config: WalkRunConfig,
   variation: keyof typeof RECORDS,
   steps: Partial<GaitTuning>,
-  { onItsWay = false, stopping = variation }: { readonly onItsWay?: boolean; readonly stopping?: string } = {},
+  { onItsWay = false }: { readonly onItsWay?: boolean } = {},
 ) {
   const recorded = RECORDS[variation].map((record) => dataOf(record)[body.built.spec.model]?.settings)
     .find((settings) => settings !== undefined);
@@ -142,7 +140,6 @@ function made(
   const actor = alone ? undefined : learned;
   const motion = walkRun(body, walk, run, {
     braking, stride, steps, envelope, entry: actor?.entry ?? entry, trim: actor?.trim ?? trim, onItsWay,
-    stops: measuredStops(body.built.spec, `walk-run/${stopping}`),
   });
   // Steered with no learned corrections, or alone, there is no actor: the gait runs as it is, and a trainer finds no learner in it.
   return actor ? learnedRun(body, motion, actor, run.settle, { steered }) : motion;
@@ -154,13 +151,13 @@ function made(
  * does; the authored run, by its own record with no learned corrections: what code alone runs; and
  * `its-way`, the walk and run entering its run only asked a way it runs on (`walkRun`'s
  * `onItsWay`), by its own record (`assets/skills/locomotion/walk-run/its-way.json`, its run's
- * arms, lean and placing, as its row's `made` says) and stopping as the walk and run was measured to.
+ * arms, lean and placing, as its row's `made` says).
  */
 const VARIATIONS = {
   "walk-run": (body: Body, config: WalkRunConfig) => made(body, config, "walk-run", {}),
   "quick-start": (body: Body, config: WalkRunConfig) => made(body, config, "quick-start", { fallsToStart: true }),
   authored: (body: Body, config: WalkRunConfig) => made(body, config, "authored", {}),
-  "its-way": (body: Body, config: WalkRunConfig) => made(body, config, "its-way", {}, { onItsWay: true, stopping: "walk-run" }),
+  "its-way": (body: Body, config: WalkRunConfig) => made(body, config, "its-way", {}, { onItsWay: true }),
 };
 
 /**
@@ -168,8 +165,7 @@ const VARIATIONS = {
  * `dataOf("walk-run")`), else the defaults (`WALK_RUN`, `WALK_RUN_CYCLE`) scaled to its leg, a
  * research `tuning` over either, with the record's learned corrections (`learnedRun`) where it
  * has them, their actor steered by a trainer where the tuning says `steered`, and none where it
- * says `alone`. It holds its run's envelope (`walkRunEnvelope`, or the record's) and stops
- * as its variation was measured to (`measuredStops`, `walkRun`).
+ * says `alone`. It holds its run's envelope (`walkRunEnvelope`, or the record's).
  */
 export const WALK_RUN_PART = deepFreeze<GaitPart<WalkRunConfig>>({
   // Two footprints, with the marks of their speed behind them.
