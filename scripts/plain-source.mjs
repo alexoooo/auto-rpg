@@ -44,6 +44,7 @@ export const PLAIN = Object.freeze([
   "src/app/browser/worker/",
   "src/app/data/",
   "src/app/node/",
+  "src/app/registration/",
   "src/app/worker/",
   "src/combat/",
   "src/control/",
