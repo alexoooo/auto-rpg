@@ -12,6 +12,7 @@ import { loadoutKey } from "../../core/bodies/items/held.ts";
 import type { MindConfig } from "../../minds/catalog/config.ts";
 import { presetFitsModel } from "../../minds/catalog/controller.ts";
 import type { BodyModel } from "../../core/bodies/models.ts";
+import type { BuiltSegment } from "../../core/bodies/build/build-body.ts";
 
 import { deepFreeze } from "../../core/state.ts";
 import { PHYSICS_HZ } from "../../core/world/world.ts";
@@ -40,10 +41,20 @@ const COURT = deepFreeze({
 const HELD = Object.freeze({ left: "buckler", right: "sword" } as const);
 
 /** One case's conditions: the striker's body, the gap, m, the side it starts on, and whether its target stands or walks. */
-export type CourtCondition = { readonly model: BodyModel; readonly gap: number; readonly side: Side; readonly target: "still" | "moving" };
+export type CourtCondition = {
+  readonly model: BodyModel;
+  readonly gap: number;
+  readonly side: Side;
+  readonly target: "still" | "moving";
+};
 
 /** What a case came to: when the striker arrived (null, never), its steps pushing on the furniture, its falls, and the time read to, s. */
-export type CourtReading = { readonly arrived: number | null; readonly contactSteps: number; readonly falls: number; readonly seconds: number };
+export type CourtReading = {
+  readonly arrived: number | null;
+  readonly contactSteps: number;
+  readonly falls: number;
+  readonly seconds: number;
+};
 
 export const createCourtCases = perContext((context: GameContext) => {
   const { controllers: CONTROLLERS } = context.catalog;
@@ -52,43 +63,72 @@ export const createCourtCases = perContext((context: GameContext) => {
 
   /** Why `value` is no mind, or what keeps it from sword and buckler on `model` (`mindFaults`). */
   function faultsOf(value: Json, model: BodyModel, subject?: Subject): readonly string[] {
-    const kind = typeof value === "object" && value !== null && !Array.isArray(value) ? (value as { kind?: unknown }).kind : undefined;
-    if (typeof kind !== "string" || !Object.hasOwn(CONTROLLERS, kind)) return [`no mind: a config names its kind (${Object.keys(CONTROLLERS).join(", ")})`];
+    const record = typeof value === "object" && value !== null && !Array.isArray(value);
+    const kind = record ? (value as { kind?: unknown }).kind : undefined;
+    if (typeof kind !== "string" || !Object.hasOwn(CONTROLLERS, kind)) {
+      return [`no mind: a config names its kind (${Object.keys(CONTROLLERS).join(", ")})`];
+    }
     if (!presetFitsModel(subject ?? {}, model))
       return [`named calibration allows ${subject?.models?.join(", ") || "no bodies"}; ${model} is unavailable`];
-    return mindFaults(mindOf(value), seatBody(model, HELD, subject), { entry: FIGHT_ENTRY }).map((fault) => `${model} carrying ${loadoutKey(HELD)}: ${fault}`);
+    const faults = mindFaults(mindOf(value), seatBody(model, HELD, subject), { entry: FIGHT_ENTRY });
+    return faults.map((fault) => `${model} carrying ${loadoutKey(HELD)}: ${fault}`);
   }
 
   function courtCases(protocol: typeof COURT): Cases<CourtCondition, CourtReading> {
     const conditions: CourtCondition[] = [];
-    for (const model of protocol.models) for (const gap of protocol.gaps) for (const side of protocol.sides) for (const target of protocol.targets) conditions.push({ model, gap, side, target });
+    for (const model of protocol.models) {
+      for (const gap of protocol.gaps) {
+        for (const side of protocol.sides) {
+          for (const target of protocol.targets) conditions.push({ model, gap, side, target });
+        }
+      }
+    }
     /** The moving target's orders: to and fro across the line, a leg at a time, each given at the step it begins. */
-    const walks = (foe: Side): OrdersEntry[] => Array.from({ length: Math.ceil(protocol.seconds / protocol.leg) }, (_, k) => ({ step: Math.round(k * protocol.leg * PHYSICS_HZ.value), side: foe,
-      orders: { move: { kind: "direct", direction: { x: 0, z: (k % 2 ? -1 : 1) * protocol.pace } }, face: null } }));
+    const walks = (foe: Side): OrdersEntry[] => Array.from({ length: Math.ceil(protocol.seconds / protocol.leg) }, (_, k) => ({
+      step: Math.round(k * protocol.leg * PHYSICS_HZ.value),
+      side: foe,
+      orders: { move: { kind: "direct", direction: { x: 0, z: (k % 2 ? -1 : 1) * protocol.pace } }, face: null },
+    }));
     return {
       arity: 1,
-      play: protocol as unknown as Json,
+      play: protocol,
       conditions,
       seconds: protocol.seconds,
       faults: (value, { model }, subject) => faultsOf(value, model, subject),
       world: ([mind], { model, gap, side, target }, engine, [seat]) => {
-        const foe = otherSide(side), models = { [side]: model, [foe]: "man" } as Record<Side, BodyModel>;
+        const foe = otherSide(side);
+        const models = { [side]: model, [foe]: "man" } as Record<Side, BodyModel>;
         return { kind: "bout", engine, tape: target === "moving" ? walks(foe) : [],
-          // A task, not a fight: the target throws nothing, so the bout asks no attack of either side (`EntryRule`); the subject's own is asked in `faultsOf`.
-          recipe: { level: "obstacle-court", ...models, gap, capSeconds: protocol.seconds + 1, recoverySeconds: null, entry: [], ...sideCharacters(models, { [side]: seat }),
+          recipe: {
+            level: "obstacle-court",
+            ...models,
+            gap,
+            capSeconds: protocol.seconds + 1,
+            recoverySeconds: null,
+            // A task, not a fight: the target throws nothing, so the bout asks no attack of either
+            // side (`EntryRule`); the subject's own is asked in `faultsOf`.
+            entry: [],
+            ...sideCharacters(models, { [side]: seat }),
             loadouts: { [side]: HELD, [foe]: { left: "empty", right: "empty" } } as Record<Side, typeof HELD>,
-            minds: { [side]: mindOf(mind), [foe]: target === "moving" ? MOVES : STANDS } as Record<Side, MindConfig> } };
+            minds: { [side]: mindOf(mind), [foe]: target === "moving" ? MOVES : STANDS } as Record<Side, MindConfig>,
+          } };
       },
       read({ world, duel, colliders }, { side }) {
         const furniture = new Set(LEVELS["obstacle-court"].furniture.map(({ solid }) => colliders.get(solid.name)));
-        const striker = duel.duelists[side], skills = striker.minded.skills;
+        const striker = duel.duelists[side];
+        const skills = striker.minded.skills;
         if (!skills) throw new Error("the striker runs no skills");
-        let arrived: number | null = null, contactSteps = 0, falls = 0, down = false;
+        let arrived: number | null = null;
+        let contactSteps = 0;
+        let falls = 0;
+        let down = false;
+        /** Whether `segment` pushes on a piece of the court's furniture this step. */
+        const pushesFurniture = (segment: BuiltSegment) => world.physics.contactsOf(segment.body)
+          .some((touch) => touch.fixed !== null && furniture.has(touch.fixed) && touch.impulse > 0);
         return {
           afterStep() {
             if (skills.report.actions.length > 0) arrived = world.time;
-            if ([...striker.built.segments.values()].some((segment) => world.physics.contactsOf(segment.body)
-              .some((touch) => touch.fixed !== null && furniture.has(touch.fixed) && touch.impulse > 0))) contactSteps++;
+            if ([...striker.built.segments.values()].some(pushesFurniture)) contactSteps++;
             if (striker.body.down && !down) falls++;
             down = striker.body.down;
           },

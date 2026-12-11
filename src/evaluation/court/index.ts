@@ -5,7 +5,7 @@
  * reference is Option Mind.
  */
 import { recordingKey } from "../../core/world/recording.ts";
-import { mindSubject, type Evaluation, type Json } from "../evaluation.ts";
+import { mindSubject, type Evaluation, type Subject, type SubjectChoice } from "../evaluation.ts";
 import { sha256Text } from "../sha256.ts";
 import { createCourtCases, type CourtCondition, type CourtReading } from "./cases.ts";
 import { type GameContext, perContext } from "../../game/context.ts";
@@ -24,10 +24,13 @@ export const createCourtIndex = perContext((context: GameContext) => {
     analysis: {},
     /** The minds named, by id or kind or given whole. None names Option Mind. */
     subjects(choice) {
-      return (choice.length > 0 ? choice : ["option-base"]).map((one) => typeof one !== "string" ? mindSubject(one.id, one.label, one.value, one)
-        : Object.hasOwn(MINDS, one) ? mindSubject(one, MINDS[one].label, MINDS[one].config, MINDS[one])
-        : Object.hasOwn(CONTROLLERS, one) ? mindSubject(one, CONTROLLERS[one].label, CONTROLLERS[one].defaults)
-        : (() => { throw new Error(`${one} is no mind: name a mind (${Object.keys(MINDS).join(", ")}), a kind, or a config`); })());
+      const subjectOf = (one: SubjectChoice[number]): Subject => {
+        if (typeof one !== "string") return mindSubject(one.id, one.label, one.value, one);
+        if (Object.hasOwn(MINDS, one)) return mindSubject(one, MINDS[one].label, MINDS[one].config, MINDS[one]);
+        if (Object.hasOwn(CONTROLLERS, one)) return mindSubject(one, CONTROLLERS[one].label, CONTROLLERS[one].defaults);
+        throw new Error(`${one} is no mind: name a mind (${Object.keys(MINDS).join(", ")}), a kind, or a config`);
+      };
+      return (choice.length > 0 ? choice : ["option-base"]).map(subjectOf);
     },
     figures: [
       { name: "arrived", unit: "share of cases", kind: "rate", better: "higher", of: (r) => r.arrived !== null },
@@ -38,15 +41,20 @@ export const createCourtIndex = perContext((context: GameContext) => {
     /** Each subject's cases as a table, in the conditions' order. */
     summary({ subjects, cases }) {
       const rows = cases.map(({ subjects: [id], condition, reading }) => ({ subject: id, ...condition, ...reading }));
+      /** One row of the table: a case's conditions and what it came to. */
+      const line = (row: (typeof rows)[number]) => {
+        const arrived = row.arrived?.toFixed(2) ?? "never";
+        return `| ${row.model} | ${row.gap} | ${row.side} | ${row.target} | ${arrived} | ${row.contactSteps} | ${row.falls} |`;
+      };
       return {
         lines: subjects.flatMap((subject) => [
           `${subject.label} (${sha256Text(recordingKey(subject.value)).slice(0, 16)})`, "",
-          "| Striker | Gap, m | Side | Target | Arrived, s | Furniture contact steps | Falls |", "|---|---|---|---|---|---|---|",
-          ...rows.filter((row) => row.subject === subject.id).map((row) =>
-            `| ${row.model} | ${row.gap} | ${row.side} | ${row.target} | ${row.arrived?.toFixed(2) ?? "never"} | ${row.contactSteps} | ${row.falls} |`),
+          "| Striker | Gap, m | Side | Target | Arrived, s | Furniture contact steps | Falls |",
+          "|---|---|---|---|---|---|---|",
+          ...rows.filter((row) => row.subject === subject.id).map(line),
           "",
         ]),
-        json: rows as unknown as Json,
+        json: rows,
       };
     },
   };
