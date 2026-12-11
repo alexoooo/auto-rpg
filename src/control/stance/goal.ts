@@ -20,13 +20,6 @@ export interface StanceGoal {
   readonly centre: readonly [number, number] | null;
   /** The centre of mass's height over the stance feet's soles, m. */
   readonly height: number;
-  /**
-   * How far `height` is lowered under the body's height in its reference pose for a carriage's
-   * standing pose, m, where it is not asked: what a walk may stand up out of. Taken over `height`,
-   * so a skill that moves `height` moves the walk's with it. A walk by steps lengthened as a
-   * person's (`GaitTuning.stepLength`) holds `height` plus it; any other, `height`.
-   */
-  readonly lowered?: number;
   /** The pelvis's heading, rad about the world's up: 0 faces it as in the reference pose. */
   readonly heading: number;
   /**
@@ -143,10 +136,6 @@ export interface StanceReading {
   /** How many steps the stance has taken to catch a push, and to walk. */
   readonly recoveries: number;
   readonly strides: number;
-  /** Whether the steps the stance walks by are lengthened as a person's (`GaitTuning.stepLength`, `steadyGait`). */
-  readonly lengthened: boolean;
-  /** How long the step under way (`own`) has swung since its foot left the ground, s; 0 while none is off it. */
-  readonly swung: number;
   /**
    * The pace the stance walks at, world (x, z), m/s: toward the goal's walk at the gait's
    * acceleration, and no faster than its legs can step that way (`paceToward`). Short of the

@@ -134,11 +134,6 @@ export interface Locomotion extends Skill {
   readonly gaits?: readonly GaitName[];
   /** The limits it walks by going by `gait` (`GaitLimits`), for legs that walk by gaits by name; null where it has no such gait. */
   limitsOf?(gait: GaitName): GaitLimits | null;
-  /**
-   * The arms' posture as this walk swings them, for the arms no other skill holds (`skillSet`);
-   * absent or null, a walk that leaves them in the guard.
-   */
-  arms?(view: BodyView): Pose | null;
 }
 
 /**

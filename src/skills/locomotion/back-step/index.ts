@@ -277,7 +277,6 @@ function backStep(body: Body, config: BackStepConfig): Locomotion {
       state.facing = null;
     },
     goal: legsGoal,
-    ...(walk.arms ? { arms: (view: BodyView) => walk.arms?.(view) ?? null } : {}),
   };
 }
 

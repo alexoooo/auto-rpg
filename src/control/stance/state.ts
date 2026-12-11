@@ -46,12 +46,6 @@ interface StanceState {
   /** The walk's pace, world (x, z), m/s: toward the goal's at the gait's acceleration, toward none standing. */
   readonly pace: [number, number];
   /**
-   * The walk asked as it came within `GaitTuning.steadyWithin` of where it is held, world (x, z),
-   * m/s, NaN asking none; how long it has held there, s; and the body's velocity over the ground
-   * smoothed over a step, world (x, z), m/s, NaN standing (`steadyGait`).
-   */
-  readonly steady: { readonly from: [number, number]; held: number; readonly going: [number, number] };
-  /**
    * How far below the goal's height the walk holds the plan, m, so that its legs reach the steps its pace takes (`paceToward`); 0 standing.
    */
   crouch: number;
@@ -218,7 +212,6 @@ export function makeStance(built: ReadBody, tuning: StanceTuning, assist: Assist
     last: null,
     pace,
     crouch: 0,
-    steady: { from: [NaN, NaN], held: 0, going: [NaN, NaN] },
     step: {
       swing: null,
       lifted: false,
@@ -250,8 +243,6 @@ export function makeStance(built: ReadBody, tuning: StanceTuning, assist: Assist
       own: null,
       recoveries: 0,
       strides: 0,
-      lengthened: false,
-      swung: 0,
       pace,
       shortfall: { force: new Vector3(), moment: new Vector3() },
       ends: Object.fromEntries(feet.map((foot) => {

@@ -798,7 +798,7 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
         pushes[at]!.sense = speed >= 0 ? 1 : -1;
       }
       // The arms swing at the sides, neither drawn in nor out (`RUN_ARMS`), whatever the guard holds.
-      const swung = (p === braking ? brakeRunner : runner)(view, heading, { step: null, swung: 0, off: false });
+      const swung = (p === braking ? brakeRunner : runner)(view, heading);
       // Each elbow bent with its shoulder's swing (`elbowSwing`), no straighter than straight.
       const bend = (flexion: number): number => Math.max(0, p.elbow + (p.elbowSwing ?? 0) * flexion);
       const arms: Pose = {

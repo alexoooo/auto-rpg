@@ -213,13 +213,9 @@ export function reachedHeight(long: number, spread: number): number {
  * of it: within the ellipse of its reach (`reachAt`) ahead or behind and out or in, with the hip
  * `hip` over the ankle and the leg no longer than `long` (hip to ankle at the knee's least bend).
  * The leg reaches straight within its hip's range; behind, where the hip's range stops the thigh,
- * its knee bends for the rest if it `bends`. A hip that `falls` is read no higher than the leg
- * reaches the ankle straight (`reachedHeight`), as a person's hips fall over a long step's landing:
- * the step is then bounded by the hip's range, not by the height. Scalars and flags, as `reachAt`'s,
- * for the same reason.
+ * its knee bends for the rest if it `bends`. Scalars and flags, as `reachAt`'s, for the same reason.
  */
-function shareOfReach(leg: SwingLeg, ahead: number, out: number, hip: number, long: number, bends: boolean, falls: boolean): number {
-  if (falls) hip = Math.min(hip, reachedHeight(long, hypot(ahead, out)));
+function shareOfReach(leg: SwingLeg, ahead: number, out: number, hip: number, long: number, bends: boolean): number {
   const ra = ahead >= 0 ? reachAt(leg, leg.range.ahead, false, hip, long) : reachAt(leg, leg.range.behind, bends, hip, long);
   const ro = reachAt(leg, out >= 0 ? leg.range.out : leg.range.in, false, hip, long);
   if (ra <= 0 || ro <= 0) return 0;
@@ -233,24 +229,24 @@ function shareOfReach(leg: SwingLeg, ahead: number, out: number, hip: number, lo
  * carries it, the centre at (`cx`, `cz`) from the bearing sole's middle as the foot lands (midway
  * between the soles in a steady walk), with its ankle, `back` behind that sole's middle along the
  * facing, within the leg's reach with the hip `hip` over it and the leg no longer than `long`
- * (`shareOfReach`, the hip fallen to the leg's reach if it `falls`). The share of the hip's way
+ * (`shareOfReach`). The share of the hip's way
  * to the ankle within it, 1 if all of it. The bearing leg's sole is its own, at (0, 0), where the
  * body's centre has gone ahead of it by the landing.
  */
 export function withinReach(
   leg: SwingLeg, dx: number, dz: number, cx: number, cz: number, at: Vector3,
-  rx: number, rz: number, sign: number, hip: number, long: number, back: number, falls = false,
+  rx: number, rz: number, sign: number, hip: number, long: number, back: number,
 ): number {
   const [ahead, out] = ankleFromHip(dx, dz, cx, cz, at, rx, rz, sign, back);
-  return shareOfReach(leg, ahead, out, hip, long, true, falls);
+  return shareOfReach(leg, ahead, out, hip, long, true);
 }
 
 /**
  * **What `reachableSole` is asked**: the `leg` and the sole asked of it, the body's centre, the
  * hip where the body carries it (`at`), the pelvis's right (`rx`, `rz`) and the leg's side of it
  * (`sign`), the hips' height `hip`, the leg's `long` reach and its ankle `back`, as
- * `withinReach` takes them; the share of the reach it keeps within (`reserve`); whether the knee
- * `bends` behind for it; and whether the hip `falls` to the leg's reach (`shareOfReach`).
+ * `withinReach` takes them; the share of the reach it keeps within (`reserve`); and whether the knee
+ * `bends` behind for it.
  */
 interface SoleReach {
   readonly leg: SwingLeg;
@@ -267,12 +263,11 @@ interface SoleReach {
   readonly back: number;
   readonly reserve: number;
   readonly bends: boolean;
-  readonly falls?: boolean;
 }
 
 /**
  * Where `leg` lands a sole asked at (`dx`, `dz`) from the bearing sole's middle, world, the rest as
- * `withinReach` (the hip fallen to the leg's reach if it `falls`), and whether it lands it there:
+ * `withinReach`, and whether it lands it there:
  * there, if its ankle is within `reserve` of the leg's reach from its hip, its knee bending behind
  * for it if it `bends`; else with the ankle drawn in toward the hip along the hip's way to it by
  * the share the leg reaches. A step out of reach shortens toward under the hip, where the leg
@@ -280,10 +275,10 @@ interface SoleReach {
  * ahead loses its width too, and the body it is to catch falls past the landing to the side.
  */
 export function reachableSole(
-  { leg, dx, dz, cx, cz, at, rx, rz, sign, hip, long, back, reserve, bends, falls = false }: SoleReach,
+  { leg, dx, dz, cx, cz, at, rx, rz, sign, hip, long, back, reserve, bends }: SoleReach,
 ): [number, number, boolean] {
   const [ahead, out] = ankleFromHip(dx, dz, cx, cz, at, rx, rz, sign, back);
-  const share = shareOfReach(leg, ahead / reserve, out / reserve, hip, long, bends, falls);
+  const share = shareOfReach(leg, ahead / reserve, out / reserve, hip, long, bends);
   if (share >= 1) return [dx, dz, true];
   // The hip's way to the ankle, world (`ankleFromHip`), drawn in by the share.
   const hx = dx + back * rz - cx - at.x;

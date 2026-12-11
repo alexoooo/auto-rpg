@@ -124,6 +124,5 @@ export function move(gaits: readonly MoveGait[], otherwise: number): Locomotion 
       memory.driven = drive.kind === "drive";
       return report(goal, drive, chosen);
     },
-    ...(walks.some((walk) => walk.arms) ? { arms: (view: BodyView) => now().arms?.(view) ?? null } : {}),
   };
 }

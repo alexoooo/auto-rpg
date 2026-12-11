@@ -144,7 +144,7 @@ driven points, a stance goal) into muscle commands.
   by forces the ground can give, steps placed from the capture point. It is a skill a character
   holds in a variation (`stance`). How its walk steps is a gait's (`GaitTuning`): each way of
   moving the legs is a gait, named by the legs' part that walks it (`GaitPart.gaits`: braced,
-  footwork, run and others), and a body walks by those whose variation its character has
+  staggered, run and others), and a body walks by those whose variation its character has
   (`stockGaits`, `src/skills/locomotion/move/gaits.ts`). Option Mind builds one walk Option
   for each enabled gait and navigator combination. Walks using the same gait share its movement model.
 - **The assist** (`Assist`, `src/core/bodies/assist.ts`) is a force at the root and a moment that no muscle gives:

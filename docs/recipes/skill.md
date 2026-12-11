@@ -264,9 +264,8 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 - **What its bodies hold beside it on its cell** (`Held`, `src/app/hub-record.ts`; `POST
   /tasks/<id>/with { by, with: ["skill/variation", ...], note }`, by whoever holds it): a stance
   read on a walk its variation does not name, as the stance owns the posture and the walk its
-  steps and arms (`stance/upright` on `stance-walk/strides`). Its looks play with them
-  (`npm run look -- ... --with`) and its code is measured again; its fighters hold its variation
-  alone, so its fights stand.
+  steps and arms. Its looks play with them (`npm run look -- ... --with`) and its code is measured
+  again; its fighters hold its variation alone, so its fights stand.
 - **Then its trial** (`TRIAL`, `hub/recipe.mjs`; `POST /tasks/<id>/run { by, run: "trial" }`): the
   finish (step 5) on its panel's strongest fighter alone, the one its fights are read from, one of
   the finish's pairs, about 20 minutes, met unless it fights worse there by more than twice its

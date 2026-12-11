@@ -30,7 +30,6 @@ const GAITS = {
   "braced": "stance-walk/stance-walk",
   "quick-start": "stance-walk/quick-start",
   "staggered": "stance-walk/staggered",
-  "footwork": "stance-walk/footwork",
 };
 
 const { values } = parseArgs({ options: { models: { type: "string" }, holds: { type: "string" }, gaits: { type: "string" }, workers: { type: "string" },

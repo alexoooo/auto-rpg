@@ -33,36 +33,6 @@ export interface GaitTuning {
   /** The longest step, from the bearing sole's middle, as a fraction of the leg (thigh and shank). */
   readonly longest: number;
   /**
-   * Whether its steps vault over the bearing leg as a person's: each step's reach is read with the
-   * hips fallen to where the legs reach the soles straight (`reachedHeight`), as the plan lets them
-   * fall as the foot lands, not at the walk's height; a step is then bounded by the hip's range and
-   * `longest`. None, the hips are read at the walk's height, and a step lengthens only by crouching.
-   */
-  readonly vaults?: boolean;
-  /**
-   * How long a walk's steps are at its pace, as a person's: the leg's length times this times the
-   * root of the pace's Froude number (the pace over the root of the leg times gravity), a person's
-   * about 1.2 (0.43 m at 0.5 m/s and 0.67 m at 1.2 for a leg of 0.88 m), its steps timed to it
-   * (`stepTimes`). None, a step swings in `seconds` at every pace, a slow walk's steps short.
-   */
-  readonly stepLength?: number;
-  /**
-   * The longest a step lengthened by `stepLength` swings, s (`stepTimes`): a person walking slowly
-   * stands longer on both feet, the swing near 0.4 to 0.5 s at every walking pace, and the rest of a
-   * step's time is spent on both. None, the leg's
-   * own swing as a pendulum, half its period (0.78 s for a leg of 0.9 m), over which the body, falling
-   * ahead on one leg, gains on a slow pace.
-   */
-  readonly swingMost?: number;
-  /**
-   * How long, s, the walk asked must have held, and longer, within `steadyWithin` m/s of where it was, with the
-   * body going within `steadyWithin` of it, before its steps lengthen by `stepLength` (`steadyGait`):
-   * a person steps short and quick while they adjust, and takes a full stride once the walk is
-   * steady. 0, from the first tick it is; none, the steps lengthen at once.
-   */
-  readonly steadyAfter?: number;
-  readonly steadyWithin?: number;
-  /**
    * The share of the leg's reach (`withinReach`) a walk's steady steps take (`stepsWithin`: the
    * pace the legs can walk at, `fastestPace`, and the height they walk at, `walkHeight`), the rest
    * left for the corrections a step makes when the body misses its plan: each step lands within
@@ -113,11 +83,6 @@ export interface GaitTuning {
    * straight, critically damped at `seconds`, the ankle going where the leg takes it.
    */
   readonly preswing: { readonly knee: number; readonly seconds: number };
-  /**
-   * Whether a walk starts with the foot whose first landing is the further the walk's way from
-   * where it stands (`startingSide`); false or none, with the one on the side the walk goes.
-   */
-  readonly startsToward?: boolean;
   /**
    * Whether a walk from a stand falls the way it goes before its first lift (`SwingGoal.handover`),
    * its first step planned at the pace the walk will have as it lands; false or none, it shifts
@@ -206,9 +171,7 @@ export function validGaitTuning(value: unknown): value is GaitTuning {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const gait = value as GaitTuning;
   const keys = ["seconds", "lift", "width", "longest", "reserve", "effort", "clearance", "accel", "crouch", "horizon", "transfer"] as const;
-  const optional = [
-    "preswing", "startsToward", "fallsToStart", "stepLength", "swingMost", "vaults", "steadyAfter", "steadyWithin",
-  ] as const;
+  const optional = ["preswing", "fallsToStart"] as const;
   if (Object.keys(gait).some(key => ![...keys, ...optional].some(known => known === key))) return false;
   if (!keys.every(key => Number.isFinite(gait[key]))) return false;
   return gait.seconds > 0 && gait.longest > 0 && gait.accel > 0 && gait.horizon > 0
@@ -219,14 +182,7 @@ export function validGaitTuning(value: unknown): value is GaitTuning {
       && Object.keys(gait.preswing).every(key => key === "knee" || key === "seconds")
       && Number.isFinite(gait.preswing.knee) && gait.preswing.knee >= 0
       && Number.isFinite(gait.preswing.seconds) && gait.preswing.seconds > 0)
-    && (gait.startsToward === undefined || typeof gait.startsToward === "boolean")
-    && (gait.fallsToStart === undefined || typeof gait.fallsToStart === "boolean")
-    && (gait.stepLength === undefined || Number.isFinite(gait.stepLength) && gait.stepLength > 0)
-    && (gait.swingMost === undefined || Number.isFinite(gait.swingMost) && gait.swingMost > 0)
-    && (gait.vaults === undefined || typeof gait.vaults === "boolean")
-    && (gait.steadyAfter === undefined) === (gait.steadyWithin === undefined)
-    && (gait.steadyAfter === undefined
-      || Number.isFinite(gait.steadyAfter) && gait.steadyAfter >= 0 && Number.isFinite(gait.steadyWithin) && gait.steadyWithin! > 0);
+    && (gait.fallsToStart === undefined || typeof gait.fallsToStart === "boolean");
 }
 
 /**

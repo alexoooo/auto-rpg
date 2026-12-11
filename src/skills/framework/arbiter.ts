@@ -137,14 +137,12 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
   const instances = actionInstances(executors, actions, resources, { attached: (effector) => on(body.built.segments.get(effector)!) });
   const guarding = guard.posture;
   // The channels a guard may write are fixed, so their slots are found once, as are the slots of
-  // the guard's hands and of each effector's chain. Its posture is one object, which choosing
-  // another guard rewrites in place (`guardRepertoire`): held once, read each step.
+  // the guard's hands. Its posture is one object, which choosing another guard rewrites in place
+  // (`guardRepertoire`): held once, read each step.
   const guardChannels = guard.channels ?? Object.keys(guarding);
   const guardSlots = guardChannels.map((channel) => resources.channel.get(channel) ?? -1);
   const guardEffectors = guard.effectors.map((hand) => resources.effector.get(hand) ?? -1);
   const guardPoses = guard.effectors.map((hand) => resources.pose.get(hand) ?? -1);
-  const modelEffectors = models.map((model) => resources.effector.get(model.segment) ?? -1);
-  const modelChannels = models.map((model) => model.channels.map((channel) => resources.channel.get(channel) ?? -1));
   const assisting = resources.ids.get("assist") ?? -1;
   const writes = writerOf(slots, models, resources.channel, legsHeld);
   const state = {
@@ -488,26 +486,6 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
       }
     }
   };
-  /**
-   * The arm swing's layer: the legs' swing of the arms as they walk (`Locomotion.arms`), on each
-   * of the guard's hands that no action writes and the guard drives at nothing.
-   */
-  const layArmSwing = (view: BodyView, draft: CommandDraft): void => {
-    const swung = legs.arms?.(view);
-    if (!swung) return;
-    for (let m = 0; m < models.length; m++) {
-      const model = models[m]!;
-      const channels = modelChannels[m]!;
-      if (!guard.effectors.includes(model.segment) || !available(modelEffectors[m]!) || draft.effectors[model.segment]) continue;
-      for (let i = 0; i < model.channels.length; i++) {
-        const channel = model.channels[i]!;
-        if (swung[channel] !== undefined && available(channels[i]!)) {
-          draft.posture[channel] = swung[channel]!;
-          owned(channels[i]!, LOCOMOTION);
-        }
-      }
-    }
-  };
   /** The actions' claims, each laid over the defaults in the order the actions are live. */
   const layClaims = (draft: CommandDraft): void => {
     for (let i = 0; i < claims.length; i++) {
@@ -586,7 +564,6 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
       layGuard(view, intent, dt, draft);
       layLegs(view, intent, dt, draft);
       laySupport(draft);
-      layArmSwing(view, draft);
       layClaims(draft);
       const command = checkedCommand(draft);
       settleOwners();

@@ -18,9 +18,7 @@ export { SHAPES, type ShapeName, type ShapeValues } from "./shapes.ts";
 
 /**
  * Seconds a body has been told one travel before its shape is read: a person's walk or run is its
- * steady travel. Its start, its stop and a step to a place are footwork, read by no walk's shape:
- * a fighter's stance walk takes short quick steps in its guard and strides once it goes steadily:
- * it is read so, by its pace.
+ * steady travel. Its start, its stop and a step to a place are footwork, read by no walk's shape.
  */
 const AFTER = 1;
 /**

@@ -5,11 +5,6 @@ export function legOf(spec: BodySpec): number {
   return jointGap(spec, "hip.left", "ankle.left");
 }
 
-/** `spec`'s left thigh and shank, m: its hip's centre to its knee's, and its knee's to its ankle's, in the reference pose. */
-export function legPartsOf(spec: BodySpec): readonly [number, number] {
-  return [jointGap(spec, "hip.left", "knee.left"), jointGap(spec, "knee.left", "ankle.left")];
-}
-
 /** The distance between two of `spec`'s joints' centres, m. */
 function jointGap(spec: BodySpec, a: string, b: string): number {
   const centre = (name: string): readonly number[] => {

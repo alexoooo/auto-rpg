@@ -9,8 +9,7 @@ import type { Skill } from "./skill.ts";
 import type { KeysOf, Part, PartConfig } from "../../parts/parts.ts";
 
 /**
- * The arms hanging: each upper arm by the trunk, the elbow a little bent. It is the arms lowered's
- * guard, and the rest of an arm swinging at a walk (`armSwing`).
+ * The arms hanging: each upper arm by the trunk, the elbow a little bent: the arms lowered's guard.
  */
 export const ARMS_HANGING: Pose = Object.freeze({
   "shoulder.right flexion": 0, "shoulder.right abduction": -0.5, "elbow.right flexion": -0.6,
