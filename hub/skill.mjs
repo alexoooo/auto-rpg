@@ -151,8 +151,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   fights ??= fightReader({ facts, ranNode });
   moments ??= momentsReader({ facts, ranNode });
 
-  /** What is in flight here: who holds each task (an agent, or the hub at work), what last stopped its measure, its measure queued, the jobs queued (`kind id`) and the kind running, each search's process and who asked it stopped. */
-  const holders = keptHolds(join(root, ".tmp/hub/holds.json")), errors = new Map(), waiting = new Set(), queued = new Set(), jobs = new Set(), running = new Map(), searching = new Map(), stopping = new Map();
+  /** What is in flight here: who holds each task (an agent, or the hub at work), what last stopped its measure, its measure queued, the jobs queued (each its `kind id`, by what it was asked) and the kind running, each search's process and who asked it stopped. */
+  const holders = keptHolds(join(root, ".tmp/hub/holds.json")), errors = new Map(), waiting = new Set(), queued = new Set(), jobs = new Map(), running = new Map(), searching = new Map(), stopping = new Map();
   const stateOf = (id) => skillTasks(facts()).find((s) => s.task.task === id) ?? null;
   const mine = (s) => s.task.hub === HUB;
   /** Where `s` is on `code`. */
@@ -182,6 +182,8 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     }
   };
   /** The kind of job task `id` has running, one other than a probe where it has one (a measure runs as no kind): null where none. */
+  /** Whether a job `kind id` is queued, however asked. */
+  const queuedJob = (label) => [...jobs.values()].includes(label);
   const doingOf = (id) => { const kinds = running.get(id) ?? []; return kinds.find((kind) => kind !== "probe") ?? kinds[0] ?? null; };
 
   /** Measure task `id` on the hub's queue, once however often asked. */
@@ -190,11 +192,15 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     queued.add(id);
     run(() => measure(id), id);
   }
-  /** Run `job` for task `id` on the hub's queue, once however often asked (`kind`: a search, a write, a probe, a run), as the kind running while it runs. */
-  function queueJob(id, kind, job) {
-    const key = `${kind} ${id}`;
+  /**
+   * Run `job` for task `id` on the hub's queue, once however often asked the same (`kind`: a search, a write, a probe, a run; `asked`, what
+   * tells one such job from another), as the kind running while it runs. A worker's three probes of three trees, posted while the first
+   * waited, were each answered taken, and the second and third never ran.
+   */
+  function queueJob(id, kind, job, { asked = "" } = {}) {
+    const key = `${kind} ${id} ${asked}`;
     if (jobs.has(key)) return;
-    jobs.add(key);
+    jobs.set(key, `${kind} ${id}`);
     // A probe plays a worker's tree into a folder of its own and judges nothing, so it runs beside its own task's measure or search: the run's worker waited an hour behind its measure's fights for each probe.
     run(async () => {
       jobs.delete(key);
@@ -296,7 +302,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    */
   const readFights = (s) => {
     const id = s.task.task;
-    if (!mine(s) || s.closed || !s.baseline || unreadyToTune(s) || fightsOn(s) || jobs.has(`probe ${id}`) || running.has(id) || stepAt(s, codeKey()) === "measure" || repo.worktreeKey() !== s.baseline.code) return;
+    if (!mine(s) || s.closed || !s.baseline || unreadyToTune(s) || fightsOn(s) || queuedJob(`probe ${id}`) || running.has(id) || stepAt(s, codeKey()) === "measure" || repo.worktreeKey() !== s.baseline.code) return;
     queueJob(id, "probe", (task) => probe(task, "hub"));
   };
 
@@ -309,9 +315,9 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
   const shown = (s, code = codeKey()) => {
     const { task: id, body, variation, cell, hub } = s.task, offered = s.candidate, looked = offered?.look ?? s.baseline?.look ?? null, step = stepOf(s, code), fights = fightsOn(s);
     const search = searchOf(variation, code);
-    const stages = stagesOf(s, step, code, { doing: doingOf(id), queued: (kind) => jobs.has(`${kind} ${id}`), winning: !notWinning(fights, s.task.trade), search });
+    const stages = stagesOf(s, step, code, { doing: doingOf(id), queued: (kind) => queuedJob(`${kind} ${id}`), winning: !notWinning(fights, s.task.trade), search });
     return { id, workflow: "skill", step, holder: holders.get(id) ?? null, mine: mine(s), error: errors.get(id) ?? null,
-      next: mine(s) ? nextOf(id, step, stages, { holder: holders.get(id) ?? null, fights, trade: s.task.trade, error: errors.get(id) ?? null, probing: !!running.get(id)?.includes("probe") || jobs.has(`probe ${id}`), best: backTo(s, fights), unready: unreadyToTune(s), asked: queued.has(id) || holders.get(id)?.by === "hub" }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
+      next: mine(s) ? nextOf(id, step, stages, { holder: holders.get(id) ?? null, fights, trade: s.task.trade, error: errors.get(id) ?? null, probing: !!running.get(id)?.includes("probe") || queuedJob(`probe ${id}`), best: backTo(s, fights), unready: unreadyToTune(s), asked: queued.has(id) || holders.get(id)?.by === "hub" }) : { who: "none", say: `it is ${s.task.hub}'s: worked there`, call: null },
       input: { instruction: instruction(id, { bar: s.task.bar, search }), body, variation, cell, hub, curriculum: LEVELS, panel: s.task.panel ?? null, bar: s.task.bar ?? null, trade: s.task.trade ?? null, search, searches: searchesOf(variation, code) },
       facts: s.facts, baseline: s.baseline, fights: fights ?? null, foretold: foretold(s.changes.map(({ before, after }) => saidOf(before, after))), candidate: offered, tuning: s.tuning ? { ...s.tuning, progress: progressOf(s.tuning.out) } : null,
       looked, strips: looked ? stripsOf(looked).map((strip) => `${looked}/${strip}`) : [], shows: looked ? showsOf(looked) : [],
@@ -1063,7 +1069,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (trace !== undefined && (to !== CELL || typeof trace !== "object" || !words(trace.trials, 4) || !words(trace.paths, 40) || (trace.every !== undefined && !(Number.isInteger(trace.every) && trace.every >= 1))))
         return refuse(400, `trace: probed to "${CELL}", { trials: [up to 4 of its trials' names], paths: [up to 40 dotted paths of a case's state: world, script, body, mind, senses], every: <each how many steps, 1 where none> }; its trace.json holds the names that state holds, to find a path by`);
       if (!beside) holders.delete(id);
-      queueJob(id, "probe", (task) => probe(task, by, to ?? null, design ?? null, inTree, trace ?? null));
+      queueJob(id, "probe", (task) => probe(task, by, to ?? null, design ?? null, inTree, trace ?? null), { asked: JSON.stringify([by, to, design, inTree, trace]) });
       return answer(200, shown(stateOf(id)));
     },
 
@@ -1100,7 +1106,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
       if (!mine(s)) return refuse(409, `it is ${s.task.hub}'s: drawn there`);
       if (by !== "owner") return refuse(409, "a task's panel is drawn again at the owner's word alone: it is fixed as the task opens");
       if (s.closed) return refuse(409, "it is closed");
-      if (holders.get(id)?.by === "hub" || queued.has(id) || [...jobs].some((key) => key.endsWith(` ${id}`)) || s.pending || s.tuning) return refuse(409, "the hub is working on it: once it is done");
+      if (holders.get(id)?.by === "hub" || queued.has(id) || [...jobs.values()].some((job) => job.endsWith(` ${id}`)) || s.pending || s.tuning) return refuse(409, "the hub is working on it: once it is done");
       // Those said with it not to fight back (`limp`) are on no panel from here on, this one's first.
       const said = typeof note === "string" && note.trim() ? { note: note.trim() } : {}, at = now();
       if (!Array.isArray(limp) || limp.some((fighter) => !facts().some((e) => e.type === "tried" && e.fighter === fighter))) return refuse(400, "limp: the fighters of the record that do not fight back, or none");

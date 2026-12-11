@@ -225,6 +225,14 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.deepEqual([facts.at(-1).to, facts.at(-1).files.includes("src/skill.json"), momentsOf, facts.at(-1).moments, "fights" in facts.at(-1), fightsRead - readBefore, facts.at(-1).drill],
       [FIRST_RUNS, true, [12], { asked: 12, read: 12, same: 12, landed: LANDED }, false, 0, [moved, { ...moved, level: FIRST_RUNS }]],
       "probed to its first runs in fights, a tree not committed plays the moments its baseline's fights read, each set beside the baseline's same moment, and no fights are read");
+    // The run's worker posted three trees' probes while the first waited, each answered taken, and the second and third never ran.
+    const probedFacts = facts.filter((f) => f.type === "probed").length;
+    ok(hub.take(id, agent));
+    ok(hub.probe(id, { by: agent, to: "its cell" }));
+    ok(hub.take(id, agent));
+    ok(hub.probe(id, { by: agent, to: FIRST_RUNS }));
+    await settled();
+    assert.deepEqual(facts.filter((f) => f.type === "probed").slice(probedFacts).map((f) => f.to), ["its cell", FIRST_RUNS], "two probes asked otherwise, the second posted while the first waits, each run");
     git("stash");
     ok(hub.take(id, agent));
     assert.match(hub.probe(id, { by: agent, to: FIRST_RUNS }).body.error, /the working tree is its baseline's code/, "and its baseline's own code has no moments to set beside its own");
@@ -427,7 +435,7 @@ test("an agent alone takes a skill from not written to installed through the hub
       "changed agent", "measured change", "judged true",
       "changed agent", "measured change", "judged true same",
       "changed agent", "measured change", "judged true same",
-      "probed agent", "probed agent", "probed agent",
+      "probed agent", "probed agent", "probed agent", "probed agent", "probed agent",
       "changed agent", "measured change", "judged true",
       "verdict looker true",
       "changed agent", "measured change", "judged true worse",
