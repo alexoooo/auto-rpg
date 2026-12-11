@@ -93,7 +93,7 @@ export interface Part<C extends PartConfig = PartConfig> extends Edited<C> {
   /** What it is as a skill a character chooses, for a part that is one (`AsSkill`). */
   readonly asSkill?: AsSkill;
 
-  // The parts its config holds (`heldBy`).
+  // The parts its config holds (`placesOf`).
   readonly slots: readonly Slot[];
   /**
    * Configured parts outside its slots, each with its role and where it is in the config. One it

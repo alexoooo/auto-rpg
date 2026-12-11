@@ -11,7 +11,7 @@ export type ConfigPath = readonly (string | number)[];
  * its slots (`Part.children`), which is given a slot of its own here, named by where it is, so
  * that every place reads alike.
  */
-export interface Held {
+export interface Place {
   readonly slot: Slot;
   /** Where the place is in the part's config. */
   readonly path: ConfigPath;
@@ -22,16 +22,16 @@ export interface Held {
 /** What `config` has under `slot`'s key, as it is and unchecked. */
 export const slotValue = (config: PartConfig, slot: Slot): unknown => (config as PartConfig & Record<string, unknown>)[slot.key];
 
-/** **Every place `config` of `part` holds other parts** (`Held`): its slots, in order, then what it declares outside them. */
-export function heldBy(part: Part, config: PartConfig): readonly Held[] {
-  const slots = part.slots.map((slot): Held => {
+/** **Every place `config` of `part` holds other parts** (`Place`): its slots, in order, then what it declares outside them. */
+export function placesOf(part: Part, config: PartConfig): readonly Place[] {
+  const slots = part.slots.map((slot): Place => {
     const value = slotValue(config, slot);
     const none = value == null;
     if (!slot.many) return { slot, path: [slot.key], parts: none ? [] : [value] };
     const listed = none && slot.optional ? [] : Array.isArray(value) ? value : [value];
     return { slot, path: [slot.key], parts: listed };
   });
-  const declared = (part.children?.(config) ?? []).map((child): Held => {
+  const declared = (part.children?.(config) ?? []).map((child): Place => {
     const key = child.path.join(".");
     const picked = child.picked ? { skills: true } : {};
     const slot: Slot = { key, label: key, role: child.role, many: false, optional: child.picked === true, ...picked };
@@ -85,7 +85,7 @@ export function holdingOf(at: PartAt): Holding {
  * tree it is in.
  */
 export function leftOut(parts: PartLookup, part: Part, config: PartConfig, spec: BodySpec): boolean {
-  return heldBy(part, config).some(({ slot, parts: held }) => slotHolding(slot) === "skill" && held.some((child) => {
+  return placesOf(part, config).some(({ slot, parts: placed }) => slotHolding(slot) === "skill" && placed.some((child) => {
     const skill: Part | null = parts.find(slot.role, child);
     return skill !== null && skill.fits(spec, child as PartConfig, parts) !== null;
   }));
@@ -120,7 +120,7 @@ export type Walk = void | "skip" | "stop";
 
 /**
  * **Visits every part of the tree `config` roots**, whatever its role, each before what it holds:
- * what its slots hold, in order, what it declares outside them (`heldBy`), then what it runs that
+ * what its slots hold, in order, what it declares outside them (`placesOf`), then what it runs that
  * its config does not say (`Part.supplies`), each of those with a null path, and all below it. A
  * visit that reads only what the config says skips a null path. What a slot holds that is no part
  * of the slot's role is passed over: the tree's faults say so (`treeFaults`).
@@ -130,10 +130,10 @@ export function eachPart(parts: PartLookup, config: PartConfig, visit: (at: Part
     const said = visit({ part, config, path, at, slot });
     if (said === "stop") return true;
     if (said === "skip") return false;
-    for (const { slot, path: place, parts: held } of heldBy(part, config)) {
+    for (const { slot, path: place, parts: placed } of placesOf(part, config)) {
       const below = at ? `${at}.${slot.key}` : slot.key;
       const under = path === null ? null : [...path, ...place];
-      for (const [i, child] of held.entries()) {
+      for (const [i, child] of placed.entries()) {
         const found: Part | null = parts.find(slot.role, child);
         if (!found) continue;
         const childPath = under && slot.many ? [...under, i] : under;
@@ -217,7 +217,7 @@ export function treeValidation(parts: PartLookup, config: PartConfig, at: string
   if (!part) return { formed: false, faults: [where(kind(config))] };
   const below: string[] = [];
   let formed = true;
-  for (const { slot, parts: held } of heldBy(part, config)) {
+  for (const { slot, parts: placed } of placesOf(part, config)) {
     const value = slotValue(config, slot);
     const path = at ? `${at}.${slot.key}` : slot.key;
     if (slot.many && !(value == null && slot.optional) && !Array.isArray(value)) {
@@ -225,12 +225,12 @@ export function treeValidation(parts: PartLookup, config: PartConfig, at: string
       below.push(where(`a list of ${slot.role} parts`, path));
       continue;
     }
-    if (!slot.many && held.length === 0 && !slot.optional) {
+    if (!slot.many && placed.length === 0 && !slot.optional) {
       formed = false;
       below.push(where(`a ${slot.role} part is needed`, path));
       continue;
     }
-    held.forEach((child, i) => {
+    placed.forEach((child, i) => {
       const here = slot.many ? `${path}.${i}` : path;
       const found = parts.any(child);
       if (!found) {
@@ -320,7 +320,7 @@ export function replacedAt<C extends PartConfig>(parts: PartLookup, config: C, p
     return [...keys].filter((key) => key !== "kind");
   };
   /** What `at`, a config of `part`, holds at `key`: what it says, or where it holds nothing what its part runs there (`emptyRuns`). */
-  const heldAt = (part: Part | null, at: PartConfig & Record<string, unknown>, key: string): unknown => {
+  const placedAt = (part: Part | null, at: PartConfig & Record<string, unknown>, key: string): unknown => {
     const slot = part?.slots.find((one) => one.key === key);
     if (at[key] != null || !slot) return at[key];
     const runs = emptyRuns(parts, part!, at, slot);
@@ -345,7 +345,7 @@ export function replacedAt<C extends PartConfig>(parts: PartLookup, config: C, p
     const open = part ? keysOf(part) : Object.keys(at);
     if (!open.includes(step)) throw new Error(`${holder} has no slot or setting ${step}: ${open.join(", ")}`);
     if (last) return { ...at, [step]: value };
-    const below = heldAt(part ?? null, at as PartConfig & Record<string, unknown>, step);
+    const below = placedAt(part ?? null, at as PartConfig & Record<string, unknown>, step);
     return { ...at, [step]: walk(below, k + 1, `${holder}.${step}`) };
   };
   return walk(config, 0, config.kind) as C;
