@@ -103,7 +103,7 @@ export interface Lapses {
   /** Each strike it ended (an action aimed at a body): when it began, s, the action, the limb, how it ended, whether it committed, the share of the foe's full life the blows took while it ran, and whether the foe was down as it began; none on a bout read before they were. */
   /** The seconds its foe was down, by what it did then: `down` itself, or its Mind's kind of course. */
   readonly beside?: Readonly<Record<string, number>>;
-  readonly ends?: readonly (readonly [began: number, action: string, limb: string, how: string, committed: boolean, life: number, lying: boolean])[];
+  readonly ends?: readonly (readonly [began: number, action: string, limb: string, how: string, committed: boolean, life: number, lying: boolean, stood?: readonly [stagger: number, width: number, height: number] | null])[];
   /** How many times what its Mind ran changed while it was up, and the seconds it was up; none on a bout read before they were. */
   readonly picks?: readonly [changes: number, seconds: number];
   /** The seconds it travelled on its feet, by the way it went against the way its pelvis faced; and, of those backward, the seconds its foe was behind it. */

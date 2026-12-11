@@ -7,12 +7,14 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import "./harness/preload-data.mjs"; // the frontier names its fighters from the game's data, as the hub's server loads it
 import { FIGHT_BOUTS, fightReader } from "../hub/fights.mjs";
+import { watchLapses } from "../hub/lapses.mjs";
 import { nextOf, notWinning, RUNS, stagesOf, STALL } from "../hub/recipe.mjs";
 import { scheduler } from "../hub/schedule.mjs";
 import { skillWorkflow } from "../hub/skill.mjs";
 import { addedRuns, firstRunsOf, landedOf, landedText, runsOf, runsText } from "../research/skills/fight-runs.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
-import { characterNamed, modelCharacter } from "../src/core/bodies/models.ts";
+import { characterNamed, modelCharacter, modelSpec } from "../src/core/bodies/models.ts";
+import { stanceFeet } from "../src/control/support.ts";
 import { COMPUTE_METHOD, FIGHT_HORIZON, FIRST_RUNS, foretold, judge, ratingHistory, saidOf, skillStep, skillTasks, strongest } from "../src/app/hub-record.ts";
 
 /**
@@ -664,4 +666,21 @@ test("the workers' probes are counted apart from the hub's own jobs", async () =
   for (const end of ends.splice(0)) end();
   await new Promise((done) => setImmediate(done));
   assert.equal(started.at(-1), "ratings", "and a job of no lane still runs alone, once nothing else runs");
+});
+
+// Upright's mirror lost a fifth of what each moving punch dealt, and nothing a bout kept said how its striker stood as it threw.
+test("each strike a bout keeps says how its striker stood as it began", () => {
+  const spec = modelSpec("man"), foot = (side) => stanceFeet(spec).find((one) => one.side === side).end.segment;
+  const duelist = (id, z) => ({ id, built: { spec }, pool: { total: 1 }, minded: { report: { engagement: null, ended: [] } },
+    body: { view: { down: false, root: { rotation: { x: 0, y: 0, z: 0, w: 1 } }, stance: { centre: { x: 0, y: 0.95, z }, ends: {} },
+      segments: { [foot("left")]: { position: { x: 0.2, y: 0.05, z: z + 0.3 } }, [foot("right")]: { position: { x: -0.1, y: 0.05, z } } } } } });
+  const duel = { duelists: { left: duelist("a", 0), right: duelist("b", 3) }, clock: 0, blows: [], verdict: null }, lapses = watchLapses(duel);
+  duel.clock = 0.1; lapses.take();
+  // It sinks as it throws: what is kept is how it stood as the strike began.
+  duel.duelists.left.body.view.stance.centre.y = 0.8;
+  duel.clock = 0.3;
+  duel.duelists.left.minded.report.ended = [{ sequence: 0, target: { kind: "body" }, began: 0.1, ended: 0.3, action: "straight-punch/moving", effector: "hand.right", ending: { kind: "landed" }, committed: true }];
+  lapses.take();
+  assert.deepEqual(lapses.read()[0].ends, [[0.1, "straight-punch/moving", "hand.right", "landed", true, 0, false, [0.3, 0.3, 0.9]]],
+    "its feet's stagger and width toward its foe and its centre's height over them, as it began");
 });

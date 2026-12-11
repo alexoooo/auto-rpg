@@ -19,8 +19,10 @@
  * - **how each of its strikes ended**: each action it ended that was aimed at a body (its skills'
  *   own record, `MindReport.ended`): when it began, the action and limb, how it ended (its
  *   ending's kind, and why where it says), whether it committed (went past its preparation),
- *   the share of the foe's full life the blows took between its beginning and its end, and
- *   whether the foe was down as it began;
+ *   the share of the foe's full life the blows took between its beginning and its end,
+ *   whether the foe was down as it began, and how it stood toward its foe as it began (its feet's
+ *   stagger and width and its centre's height over them, `ownStance`): upright's mirror lost a fifth
+ *   of what each moving punch dealt, and nothing kept said how its striker stood;
  * - **what it did while its foe lay**: the seconds its foe was down, by what it was doing then:
  *   down itself, or what kind of course its Mind was running (`Engagement.kind`: a walk, a
  *   strike, a hold). Where the seconds a foe lies go that no blow is begun in;
@@ -67,6 +69,7 @@ import { Vector3 } from "../src/core/math/vector.ts";
 import { massCentreToRef, massOf } from "../src/core/bodies/read-motion.ts";
 import { rootSegment } from "../src/core/bodies/read-body.ts";
 import { uprightness } from "../src/control/ground.ts";
+import { ownStance } from "../src/skills/perception/stance-numbers.ts";
 
 /** How long before a fall a touch counts as what came before it, s. */
 export const BEFORE = 1;
@@ -89,13 +92,17 @@ export const GAP = 0.05, SLID = 0.03, STUB = 0.25;
 export const AFTER = 1;
 
 const round = (x) => Math.round(x * 100) / 100, fine = (x) => Math.round(x * 1000) / 1000;
+/** How long how each side stood is kept, s: longer than a strike runs, so each is read as its striker stood when it began. */
+const STOOD = 5;
+/** How `one` stood at `time` (`[stagger, width, height]`, m, `StanceNumbers`): the last kept at or before it, null where none is or it was not read. */
+const stoodAt = (one, time) => one.stood.findLast(([at]) => at <= time + 1e-9)?.[1] ?? null;
 
 /**
  * Watch `duel`: `take()` after each step of its world, `read()` once it is over, each side's
  * lapses in `SIDES`' order, `{ falls: [[time, touched, doing, apart, picks lately]], lay: [[from,
  * to, hit]], wounds: [blows standing, life they took, blows lying, life they took], strikes: [begun at a
  * foe standing, begun at a foe lying, life they took standing, life they took lying], ends:
- * [[began, action, limb, how, committed, life, foe lying]], beside: { what it did: seconds its foe lay }, picks:
+ * [[began, action, limb, how, committed, life, foe lying, stood]], beside: { what it did: seconds its foe lay }, picks:
  * [changes, seconds up], went: [forward, sideways, backward, backward with the
  * foe behind], backs: [[from, to, foe behind, doing]], landings: [landings, [[time, foot, slid,
  * seconds, phase, from its aim, doing]]] }`.
@@ -115,7 +122,7 @@ function shown(one) {
 }
 
 export function watchLapses(duel) {
-  const sides = SIDES.map((side) => ({ me: duel.duelists[side], down: false, doing: null, falls: [], lay: [], wounds: [0, 0, 0, 0], strikes: [0, 0, 0, 0], striking: false, ends: [], beside: {}, sequence: -1, hurts: [], changed: [], picks: [0, 0], trail: [], went: [0, 0, 0, 0], back: null, backs: [], feet: {}, landings: 0, landed: [] }));
+  const sides = SIDES.map((side) => ({ me: duel.duelists[side], down: false, doing: null, falls: [], lay: [], wounds: [0, 0, 0, 0], strikes: [0, 0, 0, 0], striking: false, ends: [], stood: [], beside: {}, sequence: -1, hurts: [], changed: [], picks: [0, 0], trail: [], went: [0, 0, 0, 0], back: null, backs: [], feet: {}, landings: 0, landed: [] }));
   let read = 0, last = duel.clock;
   /** The stretch `one` was going backward in ends at `now`: kept where it was long enough. */
   const ended = (one, now) => {
@@ -159,6 +166,12 @@ export function watchLapses(duel) {
         for (const s of blows[read].sides) if (s.fighter === one.me.id && lifeTaken(s) > 0) { const at = one.down ? 2 : 0, life = lifeTaken(s) / one.me.pool.total, foe = sides[1 - k]; one.wounds[at]++; one.wounds[at + 1] += life; one.hurts.push([blows[read].time, life]); if (foe.striking) foe.strikes[one.down ? 3 : 2] += life; }
       }
       const seen = sides.map(shown), [a, b] = seen.map((one) => one.centre), apart = Math.hypot(a.x - b.x, a.z - b.z);
+      // How each stands toward the other (`ownStance`, the Mind's own reading), kept a while: a strike is read as its striker stood when it began.
+      sides.forEach((one, k) => {
+        const stance = seen[k].stance && one.me.body.view ? ownStance(one.me.built.spec, one.me.body.view, seen[1 - k].centre) : null;
+        one.stood.push([now, stance ? [stance.stagger, stance.width, stance.height] : null]);
+        while (one.stood[0][0] < now - STOOD) one.stood.shift();
+      });
       for (const [k, one] of sides.entries()) {
         const down = seen[k].down;
         const spell = one.lay.at(-1);
@@ -189,7 +202,7 @@ export function watchLapses(duel) {
         if (ended.target.kind !== "body") continue;
         const foe = sides[1 - k], life = foe.hurts.reduce((sum, [at, lost]) => at >= ended.began && at <= ended.ended ? sum + lost : sum, 0);
         const lying = foe.lay.some(([from, to]) => ended.began >= from && (to === null || ended.began < to));
-        one.ends.push([round(ended.began), ended.action, ended.effector, ended.ending.kind + (ended.ending.reason ? `: ${ended.ending.reason}` : ""), ended.committed, fine(life), lying]);
+        one.ends.push([round(ended.began), ended.action, ended.effector, ended.ending.kind + (ended.ending.reason ? `: ${ended.ending.reason}` : ""), ended.committed, fine(life), lying, stoodAt(one, ended.began)]);
       }
       // Which way each went: its centre's travel over the last `OVER` seconds against the way its pelvis faces.
       sides.forEach((one, k) => {
