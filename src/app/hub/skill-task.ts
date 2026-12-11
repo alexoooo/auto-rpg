@@ -5,7 +5,7 @@
  */
 import {
   CELL, FIGHT_HORIZON,
-  type Changed, type Count, type FightReading, type HubEvent, type Measured, type Said, type SkillEvent, type SkillTask,
+  type Changed, type Count, type FightRead, type FightReading, type HubEvent, type Measured, type Said, type SkillEvent, type SkillTask,
   type Tuned, type Tuning, type Verdict,
 } from "./facts.ts";
 
@@ -24,11 +24,20 @@ import {
  * it plays is said: `better` where nothing played before (a skill not written yet) and it plays,
  * `worse` where it played and no longer does.
  */
-export function judge(before: Count, after: Count, { against = null, first = null }: { readonly against?: { readonly mean: number; readonly se: number } | null; readonly first?: Said | null } = {}): "better" | "same" | "worse" {
+export function judge(before: Count, after: Count, { against = null, first = null }: JudgedOn = {}): "better" | "same" | "worse" {
   if (against && Math.abs(against.mean) > 2 * against.se) return against.mean > 0 ? "better" : "worse";
   if (first && told(first)) return told(first) > 0 ? "better" : "worse";
   if (!before.trials !== !after.trials) return after.trials ? "better" : "worse";
   return "same";
+}
+
+/**
+ * What `judge` reads of a change beside its counts: its fights against its baseline's, state by
+ * state (`against`), and its first runs' reading (`first`).
+ */
+interface JudgedOn {
+  readonly against?: { readonly mean: number; readonly se: number } | null;
+  readonly first?: Said | null;
 }
 
 /** Which way a reading tells a change went: up (1) or down (-1) where it moved past twice its error, else neither (0). */
@@ -60,10 +69,16 @@ export const DEAREST = "its fights";
  */
 export function saidOf(before: Count, after: Count & { readonly fights?: FightReading; readonly drill?: readonly Said[] }): Said[] {
   const byTrial = (level: string) => (after.drill ?? []).find((one) => one.level === level);
-  const { trials: m, passed: had } = before.actor ?? before, { trials: n, passed } = after.actor ?? after, p = passed / n, q = had / m;
-  const cell = byTrial(CELL) ?? (n && m ? { level: CELL, moved: +(p - q).toFixed(4), se: +Math.sqrt(p * (1 - p) / n + q * (1 - q) / m).toFixed(4) } : null);
-  const first = byTrial(FIRST_RUNS), against = after.fights && "against" in after.fights ? after.fights.against : undefined;
-  return [...(cell ? [cell] : []), ...(first ? [first] : []), ...(against ? [{ level: DEAREST, moved: against.mean, se: against.se }] : [])];
+  const { trials: m, passed: had } = before.actor ?? before;
+  const { trials: n, passed } = after.actor ?? after;
+  const p = passed / n;
+  const q = had / m;
+  const error = Math.sqrt(p * (1 - p) / n + q * (1 - q) / m);
+  const cell = byTrial(CELL) ?? (n && m ? { level: CELL, moved: +(p - q).toFixed(4), se: +error.toFixed(4) } : null);
+  const first = byTrial(FIRST_RUNS);
+  const against = after.fights && "against" in after.fights ? after.fights.against : undefined;
+  const fights = against ? [{ level: DEAREST, moved: against.mean, se: against.se }] : [];
+  return [...(cell ? [cell] : []), ...(first ? [first] : []), ...fights];
 }
 
 /**
@@ -97,7 +112,8 @@ export function foretold(changes: readonly (readonly Said[])[]): Foretold[] {
     for (const one of said) {
       if (one === dearest) continue;
       const row = levels.get(one.level) ?? levels.set(one.level, { read: 0, agreed: 0, opposed: 0, missed: 0, alone: 0 }).get(one.level)!;
-      const cheap = told(one), fights = told(dearest);
+      const cheap = told(one);
+      const fights = told(dearest);
       row.read++;
       if (cheap && fights) row[cheap === fights ? "agreed" : "opposed"]++;
       else if (fights) row.missed++;
@@ -131,9 +147,9 @@ export interface Change {
  * code now (`kept`; a revert of the hub's took one off); its best code (`best`: the first, then
  * each a change made progress to or a run of the hub's wrote); the latest verdict on each code; a change not judged yet; the
  * search running (`tuning`); its best looked at and awaiting a verdict, or judged and
- * awaiting its write (`candidate`; `approved`, what its verdict said, which holds no write back); when its panel was last drawn again (`drawn`,
- * null where it is as it opened; its `task` holds the panel it has now); and whether it is
- * closed, as one with no panel is.
+ * awaiting its write (`candidate`; `approved`, what its verdict said, which holds no write back);
+ * when its panel was last drawn again (`drawn`, null where it is as it opened; its `task` holds the
+ * panel it has now); and whether it is closed, as one with no panel is.
  */
 export interface SkillTaskState {
   readonly task: SkillTask;
@@ -147,75 +163,153 @@ export interface SkillTaskState {
   readonly pending: Changed | null;
   readonly tuning: Tuning | null;
   readonly candidate: Tuned | null;
-  /** What was said of its search's best's look: null where nothing yet, false where it was refused (it stays the task's, not written, until a change or another search). */
+  /**
+   * What was said of its search's best's look: null where nothing yet, false where it was refused
+   * (it stays the task's, not written, until a change or another search).
+   */
   readonly approved: boolean | null;
   readonly drawn: string | null;
   readonly closed: boolean;
 }
 
-const isSkillEvent = (e: HubEvent): e is SkillEvent => e.type !== "tried" && e.type !== "compute" && e.type !== "limp" && e.type !== "lapses";
+const isSkillEvent = (e: HubEvent): e is SkillEvent =>
+  e.type !== "tried" && e.type !== "compute" && e.type !== "limp" && e.type !== "lapses";
 
-/** Whether two measures are of one skill on one game: the same look (the skill's code and records) read in fights forked on the same game. Only what measures it differs between them. */
+/**
+ * Whether two measures are of one skill on one game: the same look (the skill's code and records)
+ * read in fights forked on the same game. Only what measures it differs between them.
+ */
 const sameSkill = (a: Measured, b: Measured): boolean => a.look !== null && a.look === b.look
   && !!a.fights && !!b.fights && "game" in a.fights && "game" in b.fights && a.fights.game === b.fights.game;
+
+/**
+ * A skill task as `skillTasks` builds it from its facts: its state so far, and the change measured
+ * last and not judged yet (`after`).
+ */
+interface Building {
+  task: SkillTask;
+  facts: SkillEvent[];
+  kept: Kept[];
+  changes: Change[];
+  verdicts: Map<string, Verdict>;
+  pending: Changed | null;
+  after: Measured | null;
+  best: Measured | null;
+  tuning: Tuning | null;
+  candidate: Tuned | null;
+  approved: boolean | null;
+  drawn: string | null;
+  closed: boolean;
+}
 
 /** Every skill task in the record, the oldest opened first. */
 export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
   const facts = events.filter(isSkillEvent).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-  type Building = { task: SkillTask; facts: SkillEvent[]; kept: Kept[]; changes: Change[]; verdicts: Map<string, Verdict>; pending: Changed | null; after: Measured | null; best: Measured | null;
-    tuning: Tuning | null; candidate: Tuned | null; approved: boolean | null; drawn: string | null; closed: boolean };
   const tasks = new Map<string, Building>();
   for (const e of facts) {
-    if (e.type === "skill-task") { tasks.set(e.task, { task: e, facts: [e], kept: [], changes: [], verdicts: new Map(), pending: null, after: null, best: null, tuning: null, candidate: null, approved: null, drawn: null, closed: false }); continue; }
+    if (e.type === "skill-task") {
+      tasks.set(e.task, {
+        task: e,
+        facts: [e],
+        kept: [],
+        changes: [],
+        verdicts: new Map(),
+        pending: null,
+        after: null,
+        best: null,
+        tuning: null,
+        candidate: null,
+        approved: null,
+        drawn: null,
+        closed: false,
+      });
+      continue;
+    }
     const t = tasks.get(e.task);
     if (!t) continue;
     t.facts.push(e);
     switch (e.type) {
       case "measured":
-        if (e.of !== "baseline") { t.after = e; break; }
+        if (e.of !== "baseline") {
+          t.after = e;
+          break;
+        }
         t.kept.push({ measured: e, change: null });
-        // The code first read, or read again (as fights are read again, or as what measures it changed), is the best until a change makes progress on it.
+        // The code first read, or read again (as fights are read again, or as what measures it
+        // changed), is the best until a change makes progress on it.
         if (!t.best || t.best.code === e.code || sameSkill(t.best, e)) t.best = e;
         break;
       case "changed":
-        t.pending = e; t.after = null;
+        t.pending = e;
+        t.after = null;
         // A search's best is of the code it was searched on: written, or the code changed, it is no longer the task's.
-        t.candidate = null; t.approved = null;
+        t.candidate = null;
+        t.approved = null;
         break;
       case "judged":
         if (t.after && t.kept.length) t.changes.push({ before: t.kept.at(-1)!.measured, after: t.after });
         if (e.kept && t.after) t.kept.push({ measured: t.after, change: e.commit });
-        // A change making progress on the best is the best. Facts before `progress` were judged against the code they changed.
-        // A run's writing (a price fitted again, what each Option brings) is the hub's own and no try to take back: every fighter's Mind reads it,
-        // so no reading before it is of the game it leaves, and its measure is what the task makes progress on from there.
-        // And a code kept that is the best's skill on the best's game (`sameSkill`) is the best measured as it is measured now: nothing of it is to go back to.
-        if (e.kept && t.after && (t.pending?.by === "run" || (e.progress ?? e.did ?? "better") === "better" || (t.best !== null && sameSkill(t.best, t.after)))) t.best = t.after;
-        t.pending = null; break;
+        // A change making progress on the best is the best. Facts before `progress` were judged
+        // against the code they changed.
+        // A run's writing (a price fitted again, what each Option brings) is the hub's own and no
+        // try to take back: every fighter's Mind reads it, so no reading before it is of the game
+        // it leaves, and its measure is what the task makes progress on from there. And a code kept
+        // that is the best's skill on the best's game (`sameSkill`) is the best measured as it is
+        // measured now: nothing of it is to go back to.
+        if (e.kept && t.after && (t.pending?.by === "run"
+          || (e.progress ?? e.did ?? "better") === "better"
+          || (t.best !== null && sameSkill(t.best, t.after)))) t.best = t.after;
+        t.pending = null;
+        break;
       case "verdict":
         t.verdicts.set(e.look, e);
         if (e.candidate && t.candidate) t.approved = e.looks;
         if (e.reverted) t.kept.pop();
         break;
-      case "tuning": t.tuning = e; t.candidate = null; t.approved = null; break;
-      case "tuned": t.tuning = null; t.candidate = e.kept === "best" && e.look ? e : null; t.approved = null; break;
-      case "panel": t.task = { ...t.task, panel: e.panel }; t.drawn = e.at; break;
-      case "trade": t.task = { ...t.task, trade: e.cost }; break;
+      case "tuning":
+        t.tuning = e;
+        t.candidate = null;
+        t.approved = null;
+        break;
+      case "tuned":
+        t.tuning = null;
+        t.candidate = e.kept === "best" && e.look ? e : null;
+        t.approved = null;
+        break;
+      case "panel":
+        t.task = { ...t.task, panel: e.panel };
+        t.drawn = e.at;
+        break;
+      case "trade":
+        t.task = { ...t.task, trade: e.cost };
+        break;
       case "priced": case "probed": case "ran": case "reported": break;
-      case "reopened": t.closed = false; break;
-      case "closed": t.closed = true; break;
-      default: { const never: never = e; throw new Error(`no skill fact ${JSON.stringify(never)}`); }
+      case "reopened":
+        t.closed = false;
+        break;
+      case "closed":
+        t.closed = true;
+        break;
+      default: {
+        const never: never = e;
+        throw new Error(`no skill fact ${JSON.stringify(never)}`);
+      }
     }
   }
-  return [...tasks.values()].map(({ after: _, ...state }) => ({ ...state, closed: state.closed || !state.task.panel, baseline: state.kept.at(-1)?.measured ?? null }));
+  return [...tasks.values()].map(({ after: _, ...state }) => ({
+    ...state,
+    closed: state.closed || !state.task.panel,
+    baseline: state.kept.at(-1)?.measured ?? null,
+  }));
 }
-
-/** A fight reading that read something. */
-export type FightRead = Exclude<FightReading, { readonly failed: string } | { readonly waits: string }>;
 
 /** Whether a fight reading is read as they are read now: at `FIGHT_HORIZON`. */
 export const fightsNow = (fights: FightRead): boolean => fights.horizon === FIGHT_HORIZON;
 
-/** Whether a reading of `state`'s task made at `at` (a measure's, a probe's, a trial's or finish's) is against the panel it has now: not one from before its panel was drawn again. */
+/**
+ * Whether a reading of `state`'s task made at `at` (a measure's, a probe's, a trial's or finish's)
+ * is against the panel it has now: not one from before its panel was drawn again.
+ */
 export const readNow = (state: Pick<SkillTaskState, "drawn">, at: string): boolean => state.drawn === null || at >= state.drawn;
 
 /**
@@ -229,7 +323,10 @@ export function skillStep(state: SkillTaskState, code: string): SkillStep {
   if (state.pending) return "measure";
   if (state.tuning || (state.candidate && state.approved !== null)) return "tune";
   const fights = state.baseline?.fights;
-  if (state.baseline?.code !== code || (state.baseline.look !== null && (fights === undefined || !readNow(state, state.baseline.at) || (!("failed" in fights) && !("waits" in fights) && !fightsNow(fights))))) return "measure";
+  if (state.baseline?.code !== code) return "measure";
+  const readAgain = fights === undefined || !readNow(state, state.baseline.at)
+    || (!("failed" in fights) && !("waits" in fights) && !fightsNow(fights));
+  if (state.baseline.look !== null && readAgain) return "measure";
   if (state.candidate && state.approved === null) return "look";
   return state.baseline.look !== null && !state.verdicts.has(state.baseline.look) ? "look" : "change";
 }
