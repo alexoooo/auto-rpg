@@ -1,4 +1,4 @@
-import type { Evaluation, Json } from "../evaluation.ts";
+import type { Evaluation } from "../evaluation.ts";
 import type { BuiltLone } from "../lone.ts";
 import { type GameContext, perContext } from "../../game/context.ts";
 import { createLocomotionIndex } from "../locomotion/index.ts";
@@ -29,7 +29,7 @@ export const createTravelIndex = perContext((context: GameContext) => {
       const rows = table.cases.filter(row => row.subjects[0] === subject.id);
       return `${subject.label}: ${rows.filter(row => row.reading.met).length}/${rows.length} met; `
         + `${rows.filter(row => !row.reading.entryMade).length} entries unreached; ${travelLegCoverage(rows)} groups lack both first legs`;
-    }), json: table.cases.map(row => ({ condition: row.condition, reading: row.reading })) as unknown as Json }),
+    }), json: table.cases.map(row => ({ condition: row.condition, reading: row.reading })) }),
   };
   return { TRAVEL_DRILL };
 });
