@@ -147,6 +147,12 @@ fingerprint.
      `supported-motor.ts`): the angle, rate, acceleration, seconds and firmness chains, each its
      own rule, written out first as a table of the three motors, then filled by channel once a
      step into arrays made once.
+   - **A fight's recipe by its sides**: `DuelRecipe` as `sides: Record<Side, SideRecipe>`. A saved
+     fight row or bank is a cache of what the game plays, never a reason to keep a worse shape;
+     a kept row no replay can make again is converted to the new shape.
+
+   Every change in this step that reshapes a save lands together, so the banks are played again
+   once.
 4. **One drill per piece**, each a hub task on its drill (H4): balance (standing, pushes,
    catches); every walk record by the same battery; the handover both ways from every walk; the
    run. A miss names its piece. Today's
