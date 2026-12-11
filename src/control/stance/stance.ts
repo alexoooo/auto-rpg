@@ -460,18 +460,18 @@ function ankleTurnToRef(foot: FootState, turn: Quaternion, spare: number, relati
   Quaternion.InverseToRef(foot.segment.rest, inverse);
   relative.multiplyInPlace(inverse);
   anglesOf(relative, ankle.axes, abc);
-  let held = false;
+  let clamped = false;
   for (let k = 0; k < ankle.dofs.length; k++) {
     const dof = ankle.dofs[k]!;
     const own = dof.sign * abc[k]!;
     const within = withinRange(dof.spec, spare, own);
     if (within !== own) {
       abc[k] = dof.sign * within;
-      held = true;
+      clamped = true;
     }
   }
   // A locked axis at a half turn has no rotation to recompose (`rotationOfToRef`): the target stands.
-  if (!held || !(Math.abs(abc[0]) < Math.PI && Math.abs(abc[1]) < Math.PI && Math.abs(abc[2]) < Math.PI)) return turn;
+  if (!clamped || !(Math.abs(abc[0]) < Math.PI && Math.abs(abc[1]) < Math.PI && Math.abs(abc[2]) < Math.PI)) return turn;
   // turn = shank * shank.rest^-1 * relative * foot.rest, the composition undone.
   rotationOfToRef(ankle.axes, abc[0], abc[1], abc[2], relative);
   Quaternion.InverseToRef(shank.rest, inverse);
@@ -539,7 +539,8 @@ function swingFoot(s: Stance, { swing, bearer }: Stepping, heading: number, dt: 
   if (late > 0) along.y -= LATE_DESCENT;
   turnBetweenToRef(step.lift, level, eased, step.turn);
   // The turn the foot can have now (`ankleTurnToRef`), whose drop the path lifts.
-  const held = ankleTurnToRef(foot, s.scratch.ankleHeld.copyFrom(step.turn), spare ?? 0, s.scratch.ankleRelative, s.scratch.ankleInverse);
+  const { ankleHeld, ankleRelative, ankleInverse } = s.scratch;
+  const allowed = ankleTurnToRef(foot, ankleHeld.copyFrom(step.turn), spare ?? 0, ankleRelative, ankleInverse);
   // The path is the sole's lowest corner's, from where it was as the foot left to the ground the
   // foot last stood on (`FootMemory.ground`) where it lands: its middle goes higher by what its
   // turn drops a corner below it, so a foot leaving or landing pitched neither jumps nor digs in.
@@ -548,7 +549,7 @@ function swingFoot(s: Stance, { swing, bearer }: Stepping, heading: number, dt: 
   // back lands, lands its toes as high again, and higher each step.
   // The path's rate carries these terms' rates too, the turn's drop's over the last command: without
   // it, the leg follows a corner dropping under way a swing's constant late, and low.
-  const drop = soleDrop(foot, held, v);
+  const drop = soleDrop(foot, allowed, v);
   const dropLift = soleDrop(foot, step.lift, v);
   const descent = foot.memory.ground - (from.y - dropLift);
   path.y += drop - dropLift + eased * descent;

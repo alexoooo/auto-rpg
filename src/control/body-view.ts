@@ -190,9 +190,9 @@ export class BodyViewReader {
     this.head.update();
     motor.read();
     const standing = this.balancing?.standing ?? null;
-    const held = standing !== null || (this.supporting?.supported ?? null) !== null;
+    const borne = standing !== null || (this.supporting?.supported ?? null) !== null;
     state.down = this.upright.down(standing ? standing.height : state.held ?? undefined, standing?.pose !== undefined);
-    state.groundActive = state.down || state.released || state.groundActive && !held;
+    state.groundActive = state.down || state.released || state.groundActive && !borne;
     if (state.groundActive) this.ground.read();
     else this.ground.reset();
   }

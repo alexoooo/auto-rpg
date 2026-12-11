@@ -45,8 +45,8 @@ function downRule(built: ReadBody, spec: DownSpec, standing: number, height: () 
     case "asked": case "touch": {
       const fallen = spec.fallen.value;
       return (asked = standing, posed = false) => {
-        const held = posed ? Math.max(asked, standing - fallen) : asked;
-        return Math.min(held, standing) - height() > fallen;
+        const target = posed ? Math.max(asked, standing - fallen) : asked;
+        return Math.min(target, standing) - height() > fallen;
       };
     }
     case "low": {

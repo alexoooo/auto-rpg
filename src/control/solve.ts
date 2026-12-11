@@ -289,7 +289,7 @@ export function solveBody(
   const share = bearing.length ? prepareShares(b, bearing, R, ask.lever) : null;
   // Nothing bearing, the ground gives no wrench and the root goes as gravity
   // and the limbs have it: its rows are held to none from the first pass.
-  let held = bearing.length === 0;
+  let rootToWrench = bearing.length === 0;
   let asked = false;
   b.given.fill(0);
   const passes = PASSES + (freed ? FREE_PASSES : 0);
@@ -298,8 +298,8 @@ export function solveBody(
     // The root held to a wrench: its rows stand in for the aims' (the first six), its spin's
     // aimed at the turn the wrench given makes (`rigidTurn`) beneath every task (`WEIGHT.spin`),
     // and with nothing bearing, nothing.
-    for (let r = 0; r < 6; r++) b.w[r] = held ? (r < 3 && bearing.length ? WEIGHT.spin : 0) : WEIGHT.aim;
-    if (held) rows = rootRows(b, rows, R, ask.lever);
+    for (let r = 0; r < 6; r++) b.w[r] = rootToWrench ? (r < 3 && bearing.length ? WEIGHT.spin : 0) : WEIGHT.aim;
+    if (rootToWrench) rows = rootRows(b, rows, R, ask.lever);
     for (let i = 0; i < n; i++) if (!Number.isNaN(pinned[i]!)) {
       known[6 + i] = NaN;
       rows = torqueRow(b, rows, muscles, i, pinned[i]!, b.contact[i]!);
@@ -314,7 +314,7 @@ export function solveBody(
       // around what the ground gives or a pinned torque shares only for the torques.
       if (!asked && !shortfall(b, share, ask, assist) && !last) {
         // The root is asked for the motion the ground and the assist give together.
-        held = true;
+        rootToWrench = true;
         asked = true;
         const { force, moment } = b.missed;
         const { W, given } = b;
@@ -389,7 +389,7 @@ export function solveBody(
  */
 function holdStops(b: WholeBodyWork, muscles: MuscleReading): boolean {
   const { inLimb, stopped, pinned, known, x } = b;
-  let held = false;
+  let stoppedAny = false;
   for (let i = 0; i < b.count; i++) {
     if (!inLimb[i] || stopped[i] || !Number.isNaN(pinned[i]!)) continue;
     const { min, max } = muscles.channels[i]!.dof.spec;
@@ -398,10 +398,10 @@ function holdStops(b: WholeBodyWork, muscles: MuscleReading): boolean {
     if ((a > 0 && angle >= max.value - STOP_NEAR) || (a < 0 && angle <= min.value + STOP_NEAR)) {
       stopped[i] = 1;
       known[6 + i] = 0;
-      held = true;
+      stoppedAny = true;
     }
   }
-  return held;
+  return stoppedAny;
 }
 
 /**

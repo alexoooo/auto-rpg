@@ -199,9 +199,9 @@ export function groundReading(built: ReadBody, dt: number): GroundReader {
     sitting: new Set([trunk[0]!, ...stanceAll, ...handsAll, ...thighs]),
   };
   const bears = (i: number) => i >= 0 && reading.load[i]! >= BEARS;
-  /** Each segment's load through what it holds, as `load`'s: a hand on all fours bears on its shield or its club as on its palm. */
-  const heldLoad = new Float64Array(parts.length);
-  const bearsHolding = (i: number) => bears(i) || i >= 0 && heldLoad[i]! >= BEARS;
+  /** Each segment's load through what it carries, as `load`'s: a hand on all fours bears on its shield or its club as on its palm. */
+  const carriedLoad = new Float64Array(parts.length);
+  const bearsCarrying = (i: number) => bears(i) || i >= 0 && carriedLoad[i]! >= BEARS;
   /** Whether foot `f` is ahead of the shin `shin` the way the root faces (`work.turn`, the root's turn as the lie reads it). */
   const ahead = (f: number, shin: number): boolean => {
     centreOfToRef(parts[shin]!, work.knee);
@@ -233,7 +233,7 @@ export function groundReading(built: ReadBody, dt: number): GroundReader {
     }
     if (shins.length > 0 && shins.every(shinBears)) {
       if (reading.upright >= KNEEL_UP && only(allowed.kneeling)) return "kneeling";
-      if (hands.every(side => side.some(bearsHolding)) && only(allowed.fours)) return "fours";
+      if (hands.every(side => side.some(bearsCarrying)) && only(allowed.fours)) return "fours";
     }
     if (bears(trunk[0]!) && work.upper.y - work.lower.y >= SITTING && only(allowed.sitting)) return "sitting";
     if (trunk.some(bears) || reading.height < LYING) {
@@ -256,7 +256,7 @@ export function groundReading(built: ReadBody, dt: number): GroundReader {
     },
     read(): GroundReading {
       reading.load.fill(0);
-      heldLoad.fill(0);
+      carriedLoad.fill(0);
       reading.against = 0;
       bearing.clear();
       side.solids.length = 0;
@@ -271,7 +271,7 @@ export function groundReading(built: ReadBody, dt: number): GroundReader {
           for (const pair of contact.pairs) {
             if (!(pair.impulse > 0 && weight > 0)) continue;
             if (-pair.normal[1] >= GROUND_UP) {
-              (shapeIsBody[i]![pair.mine] ? reading.load : heldLoad)[i] += pair.impulse * -pair.normal[1] / (dt * weight);
+              (shapeIsBody[i]![pair.mine] ? reading.load : carriedLoad)[i] += pair.impulse * -pair.normal[1] / (dt * weight);
               bearing.add(contact.fixed);
             } else {
               side.solids.push(contact.fixed);

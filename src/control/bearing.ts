@@ -399,7 +399,7 @@ function rootRows(b: Bearing, R: BodyDynamics["root"]): void {
  * `w0`). `inLimb` marks the driven limbs' freedoms. Few steps hold one, and this reads as it is
  * written.
  */
-function heldFreedoms(b: Bearing, inLimb: Uint8Array, dynamics: BodyDynamics, work: ServoWork): void {
+function fixedFreedoms(b: Bearing, inLimb: Uint8Array, dynamics: BodyDynamics, work: ServoWork): void {
   const { held } = b;
   const { P, w0, solves } = b.scratch;
   const R = dynamics.root;
@@ -631,7 +631,7 @@ export function carryRoot(b: Bearing, muscles: MuscleReading, work: ServoWork,
   // The root's rows, W = P a_root + w0: the limbs' freedoms as their tasks have them, those held
   // at a torque as it moves them, and the rest at the servo's asks.
   rootRows(b, R);
-  heldFreedoms(b, inLimb, dynamics, work);
+  fixedFreedoms(b, inLimb, dynamics, work);
   const { w0 } = scratch;
   for (let i = 0; i < n; i++) {
     if (inLimb[i] || work.fixed[i]) continue;

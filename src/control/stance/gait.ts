@@ -1101,10 +1101,10 @@ export function catchStep(s: Stance): boolean {
   const off = swing.handover ? fromHandover(s, reading.velocity, swing.handover) : outside(s, reading.velocity, [bearer]);
   const away = off > step.off;
   step.off = off;
-  const held = assistReach(s);
+  const assistMargin = assistReach(s);
   const hold = holding(s);
   const carried = carriedVelocity(s);
-  if (!away || outside(s, carried, hold) <= recovery.margin + held) return false;
+  if (!away || outside(s, carried, hold) <= recovery.margin + assistMargin) return false;
   reading.own = recoveryStep(s, { recovery, holding: hold, under: null });
   step.recovering = true;
   state.stride = state.striding ? named(feet, reading.own.foot).side : null;
@@ -1194,10 +1194,10 @@ export function ownStep(s: Stance, { heading, hip, halted, walk }: OwnStepAsk): 
   };
   if (!reading.own && reading.phase === "stand") {
     const going = pace[0] !== 0 || pace[1] !== 0;
-    const held = assistReach(s);
+    const assistMargin = assistReach(s);
     const hold = holding(s);
     const carried = carriedVelocity(s);
-    if (going || (state.stride && recovery && outside(s, carried, hold) > recovery.margin + held)) {
+    if (going || (state.stride && recovery && outside(s, carried, hold) > recovery.margin + assistMargin)) {
       // Walking, or stopping a walk still under way: its steps keep their alternation, each at the
       // pace the leg can take it (`reachablePace`), which the walk's pace goes on from.
       // A walk's first step, no stride before it, is planned at the pace the walk will have as it
@@ -1211,7 +1211,7 @@ export function ownStep(s: Stance, { heading, hip, halted, walk }: OwnStepAsk): 
         pace[1] = reach[1];
       }
       state.striding = reach ? [reach[0], reach[1]] : [pace[0], pace[1]];
-      const caught = reach || !recovery || !unheld(s, hold, recovery.margin + held)
+      const caught = reach || !recovery || !unheld(s, hold, recovery.margin + assistMargin)
         ? null
         : recoveryStep(s, { recovery, holding: hold, under: null });
       if (caught) {
@@ -1232,7 +1232,7 @@ export function ownStep(s: Stance, { heading, hip, halted, walk }: OwnStepAsk): 
       state.striding = null;
       reading.own = settleStep(feet, state.stride, heading, rest, gait);
       step.recovering = false;
-    } else if (recovery && outside(s, carried, feet) > recovery.margin + held) {
+    } else if (recovery && outside(s, carried, feet) > recovery.margin + assistMargin) {
       state.striding = null;
       reading.own = recoveryStep(s, { recovery, holding: hold, under: null });
       step.recovering = true;
