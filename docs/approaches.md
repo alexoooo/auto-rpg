@@ -191,6 +191,18 @@ steps and walks to about 1.7 m/s straight (`af46f126`, `62c7a814`).
   within the hips' turn (the 0.5 walks' knees unmoved, the 1.39 diagonals' to 50 degrees, cell
   -0.094 ± 0.073); no reach kept in reserve (every shape met, cell -0.103 ± 0.086, more walks
   running on past their stop). *Shown.*
+- **A run's landing lead is set by its speed term, not by where its placing aims**: its-way's run
+  at 3.1 to 3.3 m/s against a pace of 4 lands its ankle 0.11 to 0.16 m ahead of its centre, where
+  its clips' lead asks 0.20 and they land 0.16 to 0.28 from the hip. The swing's phase reaches its
+  landing as the sole lands (`flies` times it to the flight), and 0.05 s before, its foot is 0.25 to
+  0.27 m ahead with the shank upright, as the clip's is, but still 4 to 6 cm up; from 0.92 of its
+  phase (`late`) the hip comes back 0.15 rad more than the clip's own retraction, as its speed
+  feedback asks, 0.28 × (3.2 − 4.0) rad: under its pace, it sets the foot back to speed up. In the
+  air the placing aims the ankle down to the bearing leg's ankle (`a`, the leg whose own phase is
+  under a half), which by then has left the ground behind and risen. Aimed instead at the ground
+  the bearing ankle last stood on, or at the lowest sole with the swinging ankle's own height over
+  it, the landing lead moved 2 to 6 mm (0.087 to 0.089 and 0.093) and 5 and 4 more runs fell (0/32
+  each; its cell's probes `a384ad46109f`, `a84d9b3db8d7`). The aim stays as it is. *Shown.*
 
 ## Standing up
 
