@@ -12,15 +12,31 @@ import { BALANCE_STEP, type StepTuning } from "../../../control/balance/tuning.t
 /** **The walk** within the body's walk envelope (`locomotion`). */
 interface WalkLegsConfig extends Varied {
   readonly kind: "walk";
-  /** The carriage it holds until a legs goal names another (`Carriage`); the square carriage where none. */
+  /** The carriage it holds until a legs goal names another (`Carriage`); its record's where none. */
   readonly carriage?: Carriage;
+  /**
+   * Whether a walk from a stand falls the way it goes before its first lift, so that its first step
+   * goes that way (`StepTuning.fallsToStart`); its record's where none says, else not.
+   */
+  readonly leans?: boolean;
 }
 
+/** **A record of the walk**: the settings one of its variations walks by where its config names none. */
+type WalkRecord = Pick<WalkLegsConfig, "carriage" | "leans">;
+
 /**
- * The quick start's steps: the balance's own (`BALANCE_STEP`), a walk from a stand falling the way it
- * goes before its first lift (`StepTuning.fallsToStart`), so that its first step goes that way.
+ * The walk's records, each a variation: square, the fighting step in the square carriage;
+ * staggered, that walk in the staggered carriage (`STAGGERED`); and the quick start, square
+ * leaning to start.
  */
-const QUICK_START_STEPS: StepTuning = deepFreeze({ ...BALANCE_STEP, fallsToStart: true });
+const RECORDS: Readonly<Record<string, WalkRecord>> = deepFreeze({
+  "square": {},
+  "staggered": { carriage: STAGGERED },
+  "quick-start": { leans: true },
+});
+
+/** The steps of a walk that leans to start: the balance's own (`BALANCE_STEP`), falling to start. */
+const LEANING_STEPS: StepTuning = deepFreeze({ ...BALANCE_STEP, fallsToStart: true });
 
 /**
  * How far each placement of a turn on the spot turns, rad (`WalkOptions.turnStep`), authored: the
@@ -31,27 +47,22 @@ const QUICK_START_STEPS: StepTuning = deepFreeze({ ...BALANCE_STEP, fallsToStart
 const TURN_STEP = 1.6;
 
 /**
- * The walk on balance (`balanceWalk`) of the variation `variation` as `config` sets it, by
- * balance's own steps or by `steps`, stopping as that variation was measured to (`measuredStops`).
+ * The walk on balance (`balanceWalk`) of the variation `variation`: in the carriage and leaning as
+ * `config` sets, else as its record does (`RECORDS`), stopping as that variation was measured to
+ * (`measuredStops`). One that leans asks its steps (`LEANING_STEPS`) of balance with each goal, so
+ * balance tuned to other steps walks them under it; one that does not walks by the balance's own.
  */
-const walk = (body: Body, config: WalkLegsConfig, variation: string, steps?: StepTuning) =>
-  balanceWalk(body, {
+const walk = (variation: string) => (body: Body, config: WalkLegsConfig) => {
+  const record = RECORDS[variation]!;
+  return balanceWalk(body, {
     turnStep: TURN_STEP,
-    carriage: config.carriage,
+    carriage: config.carriage ?? record.carriage,
     stops: measuredStops(body.built.spec, `walk/${variation}`) ?? undefined,
-  }, steps);
-
-/**
- * The walk's variations: square, by the steps balance has; staggered, that walk held in the
- * staggered carriage (`STAGGERED`) where its config names none; and the quick start, the walk by
- * steps that fall to start (`QUICK_START_STEPS`), which it asks of balance with each goal, so
- * balance tuned to other steps walks the quick start's under it.
- */
-const VARIATIONS = {
-  "square": (body: Body, config: WalkLegsConfig) => walk(body, config, "square"),
-  "staggered": (body: Body, config: WalkLegsConfig) => walk(body, { ...config, carriage: config.carriage ?? STAGGERED }, "staggered"),
-  "quick-start": (body: Body, config: WalkLegsConfig) => walk(body, config, "quick-start", QUICK_START_STEPS),
+  }, config.leans ?? record.leans ? LEANING_STEPS : undefined);
 };
+
+/** The walk's variations: one for each of its records, each walked by the one walk (`walk`). */
+const VARIATIONS = Object.fromEntries(Object.keys(RECORDS).map((name) => [name, walk(name)]));
 
 /**
  * **The walk** (`locomotion`): it holds the body's walk envelope (`Body.envelope`) and
@@ -75,7 +86,7 @@ export const WALK_PART = deepFreeze<GaitPart<WalkLegsConfig>>({
   gaits: [{ name: "square", label: "Square", legs: { kind: "walk", variation: "square" } },
     { name: "quick-start", label: "Quick start", legs: { kind: "walk", variation: "quick-start" } },
     { name: "staggered", label: "Staggered", legs: { kind: "walk", variation: "staggered" } }],
-  keys: { kind: true, variation: true, carriage: true },
+  keys: { kind: true, variation: true, carriage: true, leans: true },
   ...varied({
     skill: "walk",
     label: "walk",
@@ -86,6 +97,7 @@ export const WALK_PART = deepFreeze<GaitPart<WalkLegsConfig>>({
   faults: (config) => [
     ...(config.carriage === undefined || validCarriage(config.carriage)
       ? [] : ["a carriage needs a positive width or none, and a finite stagger and lowering"]),
+    ...(config.leans === undefined || typeof config.leans === "boolean" ? [] : ["leans: true or false"]),
   ],
   asSkill: { group: "Travel", ends: ["standing"] },
 });
