@@ -203,7 +203,7 @@ export function makeStance(built: ReadBody, tuning: StanceTuning, assist: Assist
   const feet = footStatesOf(built, tuning.supportInset ?? SUPPORT_INSET);
   const segments = [...built.segments.values()];
   const total = massOf(segments);
-  // The rigid bodies' masses and centres, what a held item adds included, as the goal's height reads them (`standingHeight`).
+  // The rigid bodies' masses and centres, what a carried item adds included, as the goal's height reads them (`standingHeight`).
   const rise = segments.reduce((sum, part) => sum + part.rigid.mass * part.rigid.centre[1], 0) / total
     - feet.reduce((sum, foot) => sum + foot.chain[0]!.spec.centre.value[1], 0) / feet.length;
   const pace: [number, number] = [0, 0];

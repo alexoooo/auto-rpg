@@ -34,7 +34,7 @@ export function lyingSince(since: Record<string, number>, view: TeamView): void 
 export const worthFighting = (foe: SensedBody, since: Readonly<Record<string, number>>, time: number): boolean =>
   foe.fighting && !(foe.down && time - (since[foe.id] ?? time) >= PASS_OVER_DOWN);
 
-/** The room a goal is given beyond a body's footprint, m: about what a club held at its side reaches out. */
+/** The room a goal is given beyond a body's footprint, m: about what a club carried at its side reaches out. */
 const ROOM = 0.4;
 
 /**

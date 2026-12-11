@@ -24,7 +24,7 @@ import { sensedActionTarget } from "../../framework/action-aim.ts";
 import { stepShare, timedPushes, validPush, type TimedPush } from "./timed-push.ts";
 import { handConfiguration, closesToStrike } from "../../reach/hand.ts";
 import { keepsWalk, steerChannels, steerFeatures, stanceAsks, steerPushes, type SteerChannels, type SteerLayout } from "./steer.ts";
-import type { StrikingFace } from "./held-face.ts";
+import type { StrikingFace } from "./carried-face.ts";
 import { act, ask, learnerOf, start, stop, type Learner } from "../../../core/math/learning/learner.ts";
 import { legOf } from "../../locomotion/shared/leg.ts";
 
@@ -267,7 +267,7 @@ export interface StraightDriveOptions {
   /** How its steer reads and pushes (`SteerLayout`): its network's inputs and outputs. */
   readonly layout: SteerLayout;
   /**
-   * The hands that strike with a held face (`StrikingFace`), gripped; a hand it names none for is
+   * The hands that strike with a carried face (`StrikingFace`), gripped; a hand it names none for is
    * refused. Absent, each hand strikes with its fist.
    */
   readonly faces?: Partial<Record<Side, StrikingFace>>;
@@ -739,7 +739,7 @@ export class StraightTechnique {
    * The angles of `hand`'s arm that put its striking point `out` m from the shoulder on the line
    * to the target, into the limb's `angles`: the `trunk` as it stands, or at its contact goals
    * where `turned`; the elbow drawn toward `elbow`, a fist's wrist toward the line, the shoulder
-   * and a held face's wrist toward where they are, a held face's arm from its guard.
+   * and a carried face's wrist toward where they are, a carried face's arm from its guard.
    */
   private solve(view: BodyView, hand: Side, { trunk, out, elbow }: {
     readonly trunk: TrunkAt; readonly out: (apart: number, along: number) => number; readonly elbow: number | null;
@@ -751,7 +751,7 @@ export class StraightTechnique {
     const shoulder = this.shoulder;
     chain.forEach((joint, j) => joint.dofs.forEach((_, k) => { angles[j]![k] = view.angles[channelName(joint, k)] ?? 0; }));
     if (trunk === "turned") for (const g of goals) angles[g.joint]![g.k] = g.angle;
-    // A held face's arm is solved from the guard, wherever a chamber has drawn it: one contact pose, not the one nearest a drawn-back arm.
+    // A carried face's arm is solved from the guard, wherever a chamber drew it: one contact pose, not the one nearest a drawn-back arm.
     if (limb.behind) for (const f of free) angles[f.joint]![f.k] = this.guard[f.name] ?? angles[f.joint]![f.k]!;
     intoFrameToRef(view.root, state.target, target);
     pointAtToRef(limb.trunkChain, limb.trunkAngles, limb.shoulder, shoulder);
@@ -777,7 +777,7 @@ export class StraightTechnique {
       : [{ point: limb.point, target: [tx, ty, tz] }], undefined, limb.work);
   }
 
-  /** Where a held face's striking point is, world, as `view` has it. */
+  /** Where a carried face's striking point is, world, as `view` has it. */
   private struck(view: BodyView, hand: Side, limb: Limb): Vector3 {
     const point = view.effectors[`hand.${hand}`]!.points[limb.aim]!;
     return point.applyRotationQuaternionToRef(view.root.rotation, this.struckAt).addInPlace(view.root.position);
@@ -874,7 +874,7 @@ function driveReadiness(
  * **A straight drive's executor**, the straight punch's and the sword thrust's: an instance owns
  * settling, its committed drive and its bounded guard return. Its skill gives it what it is
  * called, its steer's layout and the network that steers it, the faces its hands strike with,
- * and how it throws (`StraightDriveOptions`, `Throw`). With a held face, from its chamber
+ * and how it throws (`StraightDriveOptions`, `Throw`). With a carried face, from its chamber
  * through its drive, the wrist turns the face onto the line from it to the target, facing first
  * (`faceAligner`), and the schedule's and the solve's pushes leave the wrist to it.
  */

@@ -392,7 +392,7 @@ test("source imports follow responsibility, runtime and package ownership", () =
     ["src/skills/strikes/bonk/swing/steer.ts", `import { BONK_PART } from "../index.ts";`],
     ["src/skills/strikes/shared/reads.ts", `import { LOW_KICK_PART } from "../low-kick/index.ts";`],
     ["src/skills/strikes/low-kick/index.ts", `import { drive } from "../straight-punch/drive/drive.ts";`],
-    ["src/skills/strikes/straight-punch/index.ts", `import { drive } from "./drive/drive.ts"; import { face } from "../shared/held-face.ts";`],
+    ["src/skills/strikes/straight-punch/index.ts", `import { drive } from "./drive/drive.ts"; import { face } from "../shared/carried-face.ts";`],
     ["src/skills/strikes/straight-punch/drive/drive.ts", `import { steer } from "../../shared/steer.ts"; import { push } from "./push.ts";`],
     ["src/skills/locomotion/shared/gaits.ts", `import { WALK_RUN_PART } from "../walk-run/index.ts"; import { STANCE_LOWER } from "./locomotion.ts";`],
     ["src/skills/recovery/brace/brace/brace.ts", `import { regaining } from "../../regain/regain/regain.ts"; import { MODE } from "../../shared/modes.ts"; import { stanceOf } from "../../../locomotion/shared/locomotion.ts";`],

@@ -56,7 +56,7 @@ export function releasedScore(reading: StrikeReading): number {
  * bar tests by its speed (`Bar.foot`, `StrikeHit.foot`), scores alike: landed, 9 and up to 1 more as
  * the speed goes from the bar to 1.5 times it; else up to 8 by its share of the bar. Another
  * effector's (a rat's bite), which no person's bar reads: landed, 9; else 8 where it met the mark
- * with what it strikes with and 4 where not. A held item's blow,
+ * with what it strikes with and 4 where not. A carried item's blow,
  * which the bar tests by its energy, a point's by its closing speed, and its face (`Bar.held`,
  * `StrikeHit.held`, `StrikeHit.faced`), scores a landed action as 8 plus its share of the
  * bar, capped at 2; else up to 8, half by its share of the bar and half for meeting with its face. A bonk's scores

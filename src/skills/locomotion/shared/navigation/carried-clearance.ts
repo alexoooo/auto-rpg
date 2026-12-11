@@ -51,15 +51,15 @@ function supportOf(shape: ShapeSpec, segment: SegmentSpec): { readonly points: r
  * carrying equipment. Their complete colliders include hand envelopes and item contact regions.
  * Named points anchor each observed segment; they do not substitute for its physical extent.
  */
-export function heldClearance(spec: BodySpec): (view: Sight) => number {
+export function carriedClearance(spec: BodySpec): (view: Sight) => number {
   const names = new Set((spec.held ?? []).map(carried => carried.segment));
   const carriers = [...names].map(name => {
     const segment = segmentOf(spec, name);
     const effector = spec.effectors?.find(effector => effector.segment === name);
-    if (!segment) throw new Error(`${spec.model}: held clearance needs segment ${name}`);
+    if (!segment) throw new Error(`${spec.model}: carried clearance needs segment ${name}`);
     const anchorName = effector?.point;
     const anchor = anchorName === undefined ? frameOf(segment).origin : rigidPoints(spec, segment).get(anchorName)?.value;
-    if (!anchor) throw new Error(`${spec.model}: held clearance needs ${name}'s point ${anchorName}`);
+    if (!anchor) throw new Error(`${spec.model}: carried clearance needs ${name}'s point ${anchorName}`);
     const shapesOf = (configuration: string | undefined) => rigidOf(
       spec,
       configuration === undefined ? segment : { ...segment, shape: configurationShapeAt(spec, segment, configuration) },
@@ -106,7 +106,7 @@ export function heldClearance(spec: BodySpec): (view: Sight) => number {
         }
         continue;
       }
-      if (!root || !observed || !anchor) throw new Error(`${spec.model}: held clearance has no current observation for ${carrier.name}`);
+      if (!root || !observed || !anchor) throw new Error(`${spec.model}: carried clearance has no current observation for ${carrier.name}`);
       segmentTurn.copyFromFloats(observed.rotation.x, observed.rotation.y, observed.rotation.z, observed.rotation.w);
       rootTurn.copyFromFloats(root.rotation.x, root.rotation.y, root.rotation.z, root.rotation.w);
       for (const shape of shapes) for (const offset of shape.offsets) {

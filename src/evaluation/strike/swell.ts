@@ -1,8 +1,8 @@
 import type { Rigid } from "../../core/bodies/build/rigid.ts";
 
 /**
- * **The colliders of a held club's swell** on a hand's rigid body, by their index among its shapes:
- * each held item's capsule that spans its declared `swellFrom` to `swellTo`. Empty where the hand
+ * **The colliders of a carried club's swell** on a hand's rigid body, by their index among its shapes:
+ * each carried item's capsule that spans its declared `swellFrom` to `swellTo`. Empty where the hand
  * holds nothing with a swell.
  */
 export function swellShapes(rigid: Rigid): ReadonlySet<number> {

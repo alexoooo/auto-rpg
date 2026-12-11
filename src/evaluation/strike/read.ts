@@ -23,7 +23,7 @@ import { acos, cos } from "../../core/math/real.ts";
 import { covers, skillOf } from "../../skills/framework/menu.ts";
 import type { ActionStatus } from "../../skills/framework/action.ts";
 import type { Skills } from "../../skills/framework/skills.ts";
-import { faceOf } from "../../skills/strikes/shared/held-face.ts";
+import { faceOf } from "../../skills/strikes/shared/carried-face.ts";
 import type { Mechanism } from "../../combat/rulebook.ts";
 import type { FightMember } from "../../game/arena/fight.ts";
 import type { BuiltBout } from "../bout.ts";
@@ -126,7 +126,7 @@ type Bar = {
   readonly along: number;
   readonly bend: number;
   readonly lean: number;
-  /** A held item's blow: its energy, J; a point's, its closing speed at the contact, m/s. */
+  /** A carried item's blow: its energy, J; a point's, its closing speed at the contact, m/s. */
   readonly held: { readonly energy: number; readonly point: number };
   /** A foot's blow: the foot's speed into the contact over its last `run` m, m/s. */
   readonly foot: number;
@@ -281,14 +281,15 @@ type StrikeHit = StrikeContact & {
   readonly fast: boolean | null; readonly heavy: boolean | null; readonly square: boolean | null; readonly soon: boolean | null;
   readonly lined: boolean | null; readonly extended: boolean | null; readonly upright: boolean | null;
   /**
-   * A held item's blow: what its bar reads (`Bar.held`: a point's closing speed, m/s, else the
+   * A carried item's blow: what its bar reads (`Bar.held`: a point's closing speed, m/s, else the
    * energy, J) and that bar; null for a limb that holds nothing.
    */
   readonly held: { readonly value: number; readonly bar: number } | null;
-  /** Whether a held item's blow met its bar (`held`); null for a limb that holds nothing. */
+  /** Whether a carried item's blow met its bar (`held`); null for a limb that holds nothing. */
   readonly hard: boolean | null;
   /**
-   * Whether a held item's blow met the target with what its action strikes with (`ExecutorPart.meets`); null for a limb that holds nothing.
+   * Whether a carried item's blow met the target with what its action strikes with (`ExecutorPart.meets`); null for a limb that
+   * holds nothing.
    */
   readonly faced: boolean | null;
   /** A bonk's reading, a club's blow at the head (`Overhead`); null for any other blow. */
@@ -985,7 +986,7 @@ class StrikeReader implements Reader<StrikeReading> {
   private readonly effector: string;
   /** The limb's segment on the striker's body. */
   private readonly segment: BuiltSegment;
-  /** Whether the asked hand holds an item: its blow is judged by the held item's bar (`Bar.held`) and its strike point is the item's. */
+  /** Whether the asked hand holds an item: its blow is judged by the carried item's bar (`Bar.held`) and its strike point is the item's. */
   private readonly armed: boolean;
   private readonly bar: Bar;
   /** The target's segments at the mark, and its arms (`armsOf`). */

@@ -16,7 +16,7 @@ import { readProfile } from "../../src/skills/framework/profile/reading.ts";
 import { skillDigest } from "../../research/skills/profile-origin.mjs";
 import { loadData, dataIdentity } from "../../src/core/data/store.ts";
 import { bodyRecords } from "../../src/skills/framework/records.ts";
-import { heldClearance } from "../../src/skills/locomotion/shared/navigation/held-clearance.ts";
+import { carriedClearance } from "../../src/skills/locomotion/shared/navigation/carried-clearance.ts";
 import { withLoadout } from "../../src/core/bodies/items/carried.ts";
 import { coreStand } from "../harness/core-stand.mjs";
 
@@ -88,16 +88,16 @@ test("profiles retain every observed exit percept and hash global data", async (
 });
 
 /**
- * Reproduce a valid held carrier without an effector being refused. Drills use bodies whose
+ * Reproduce a valid carrier of an item without an effector being refused. Drills use bodies whose
  * carriers have effectors.
  */
-test("a held rigid carrier can be observed without an effector actuator", async () => {
+test("a rigid carrier of an item can be observed without an effector actuator", async () => {
   const armed = withLoadout(stock, { left: "empty", right: "club" });
   const spec = { ...armed, effectors: armed.effectors.filter(one => one.segment !== "hand.right") };
   const stand = await coreStand(spec, { gravity: false });
   try {
     const segments = Object.fromEntries([...stand.built.segments].map(([name, segment]) => [name, segment.pose]));
-    const radius = heldClearance(spec)({ segments, stance: { centre: { x: 0, z: 0 } } });
+    const radius = carriedClearance(spec)({ segments, stance: { centre: { x: 0, z: 0 } } });
     assert.ok(Number.isFinite(radius) && radius > 0);
   } finally { stand.dispose(); }
 });

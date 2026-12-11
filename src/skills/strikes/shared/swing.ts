@@ -11,8 +11,8 @@ import { type BearingEnd, type BodySpec } from "../../../core/bodies/spec/body.t
 import { footOn } from "../../../control/support.ts";
 import type { ActionEnding, ActionRequest, Executor, LifecycleUpdate, TargetResolver } from "../../framework/action.ts";
 import { placedHeightFits } from "../../reach/arm-reach.ts";
-import type { StrikingFace } from "./held-face.ts";
-import type { HeldStrikeMaking } from "./held-strike.ts";
+import type { StrikingFace } from "./carried-face.ts";
+import type { CarriedStrikeMaking } from "./carried-strike.ts";
 import type { StrikeSettings } from "./strike-skill.ts";
 import { faceSteering } from "./face-steering.ts";
 import { bodiesClear, clearAhead, quietToStrike, strikeWindow } from "./strike-window.ts";
@@ -114,7 +114,7 @@ export const SWING_SETTINGS: StrikeSettings<Swing> = Object.freeze({
 });
 
 /** **A swing's executor as a held strike makes it** (`swingExecutor`). */
-export const swingStrike = (making: HeldStrikeMaking<Swing>): Executor =>
+export const swingStrike = (making: CarriedStrikeMaking<Swing>): Executor =>
   swingExecutor(making.body, making.guard, making.actions, making.settings, making.resolve, making.faces, making);
 
 /**
@@ -125,7 +125,7 @@ const WOUND_WITHIN = 0.1;
 const WOUND_STILL = 0.5;
 
 /**
- * **A swing**: a held item's blow thrown on an arc that meets the target with the item's face
+ * **A swing**: a carried item's blow thrown on an arc that meets the target with the item's face
  * first (`StrikingFace`: the club's head). Admitted where its window says
  * (`strikeWindow`), it winds the trunk and the striking arm up to its record's angles and, each
  * there or still (`WOUND_WITHIN`), stands quiet there `settle` s; then its schedule pushes each

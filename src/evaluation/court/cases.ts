@@ -38,7 +38,7 @@ const COURT = deepFreeze({
 });
 
 /** The striker's loadout. */
-const HELD = Object.freeze({ left: "buckler", right: "sword" } as const);
+const LOADOUT = Object.freeze({ left: "buckler", right: "sword" } as const);
 
 /** One case's conditions: the striker's body, the gap, m, the side it starts on, and whether its target stands or walks. */
 export type CourtCondition = {
@@ -70,8 +70,8 @@ export const createCourtCases = perContext((context: GameContext) => {
     }
     if (!presetFitsModel(subject ?? {}, model))
       return [`named calibration allows ${subject?.models?.join(", ") || "no bodies"}; ${model} is unavailable`];
-    const faults = mindFaults(mindOf(value), seatBody(model, HELD, subject), { entry: FIGHT_ENTRY });
-    return faults.map((fault) => `${model} carrying ${loadoutKey(HELD)}: ${fault}`);
+    const faults = mindFaults(mindOf(value), seatBody(model, LOADOUT, subject), { entry: FIGHT_ENTRY });
+    return faults.map((fault) => `${model} carrying ${loadoutKey(LOADOUT)}: ${fault}`);
   }
 
   function courtCases(protocol: typeof COURT): Cases<CourtCondition, CourtReading> {
@@ -109,7 +109,7 @@ export const createCourtCases = perContext((context: GameContext) => {
             // side (`EntryRule`); the subject's own is asked in `faultsOf`.
             entry: [],
             ...sideCharacters(models, { [side]: seat }),
-            loadouts: { [side]: HELD, [foe]: { left: "empty", right: "empty" } } as Record<Side, typeof HELD>,
+            loadouts: { [side]: LOADOUT, [foe]: { left: "empty", right: "empty" } } as Record<Side, typeof LOADOUT>,
             minds: { [side]: mindOf(mind), [foe]: target === "moving" ? MOVES : STANDS } as Record<Side, MindConfig>,
           } };
       },

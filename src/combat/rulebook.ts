@@ -77,7 +77,7 @@ export interface Rulebook {
    * **A pointed surface pressed on a body**, the same for every surface: HP = `rate` × max(0,
    * impulse − `threshold` × seconds) over a step, N and HP/(N s) (`pointLoadDamage`). A body's
    * aligned impulses are summed before the threshold, so splitting a press over more points adds
-   * nothing; a held item takes the press without passing it to its holder; the blow is published
+   * nothing; a carried item takes the press without passing it to its carrier; the blow is published
    * as a `load` (`LandedBlow.kind`), with its impulse and duration.
    */
   readonly pointLoad: { readonly threshold: Quantity<number>; readonly rate: Quantity<number> };

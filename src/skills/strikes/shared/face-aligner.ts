@@ -9,7 +9,7 @@ import { channelName } from "../../../core/bodies/muscle/driver.ts";
 import type { JointKinematics } from "../../../core/bodies/read-body.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
-import type { StrikingFace } from "./held-face.ts";
+import type { StrikingFace } from "./carried-face.ts";
 import type { Side } from "../../../core/bodies/bilateral.ts";
 
 /** How far along its facing the second point that reads the face's facing stands from the face, m. */

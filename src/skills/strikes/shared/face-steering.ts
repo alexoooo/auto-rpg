@@ -7,11 +7,11 @@ import { Vector3 } from "../../../core/math/vector.ts";
 import type { Vec3 } from "../../../core/quantity.ts";
 import type { Side } from "../../../core/bodies/bilateral.ts";
 import { legOf } from "../../locomotion/shared/leg.ts";
-import type { StrikingFace } from "./held-face.ts";
+import type { StrikingFace } from "./carried-face.ts";
 import { steerChannels, steerFeatures, type SteerLayout } from "./steer.ts";
 
 /**
- * **A held face's steer as `layout` lays it out**: each hand's channels (`steerChannels`), and for
+ * **A carried face's steer as `layout` lays it out**: each hand's channels (`steerChannels`), and for
  * each hand with a face, what its readings are measured from: the shoulder's centre on the trunk
  * chain, and the arm's straight length from it to the face's point (the elbow straight, the
  * reference pose otherwise). `read` writes what a steered blow reads into `out`.

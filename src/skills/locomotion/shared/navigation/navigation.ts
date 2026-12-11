@@ -2,7 +2,7 @@ import { atan2, cos, hypot, sin } from "../../../../core/math/real.ts";
 import type { BodySpec } from "../../../../core/bodies/spec/body.ts";
 import type { Vec3 } from "../../../../core/quantity.ts";
 import { bodyClearance } from "./sensed-bounds.ts";
-import { heldClearance } from "./held-clearance.ts";
+import { carriedClearance } from "./carried-clearance.ts";
 import { clearanceExit, clearMove, clearStep, stockClearance, footprinter, footprints, NO_SOLIDS } from "./clear-step.ts";
 import { crowdWalk, fallenSolids, type FallenMemory } from "./crowd.ts";
 import { copyMovement, sameMovement, stands, type MovementRequest, type GroundPoint } from "../../../framework/movement.ts";
@@ -102,7 +102,7 @@ type PlaceSearch = (
  */
 export function routeWalker(spec: BodySpec, search: PlaceSearch): Navigator {
   const baseRadius = bodyClearance(spec) + NAV.margin;
-  const carriedRadius = heldClearance(spec);
+  const carriedRadius = carriedClearance(spec);
   const radiusOf = (view: NavigationSight["view"]) => {
     const now = carriedRadius(view);
     const held = state.reach;

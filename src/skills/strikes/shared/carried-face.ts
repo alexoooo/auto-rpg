@@ -41,16 +41,16 @@ export function faceOf(spec: BodySpec, hand: Side, mechanism: Mechanism): Striki
  * The face `effector` of `spec` strikes with by `mechanism` where its hand holds `item` (`faceOf`):
  * null where it is no hand, or holds something else or nothing.
  */
-export function heldFace(spec: BodySpec, effector: string, item: Carried, mechanism: Mechanism): StrikingFace | null {
+export function carriedFace(spec: BodySpec, effector: string, item: Carried, mechanism: Mechanism): StrikingFace | null {
   const hand: Side | null = effector === "hand.left" ? "left" : effector === "hand.right" ? "right" : null;
   return hand && carriedIn(spec, hand) === item ? faceOf(spec, hand, mechanism) : null;
 }
 
-/** **The faces each hand of `spec` strikes with by `mechanism`** (`heldFace`), those holding `item`. */
-export function heldFaces(spec: BodySpec, item: Carried, mechanism: Mechanism): Partial<Record<Side, StrikingFace>> {
+/** **The faces each hand of `spec` strikes with by `mechanism`** (`carriedFace`), those holding `item`. */
+export function carriedFaces(spec: BodySpec, item: Carried, mechanism: Mechanism): Partial<Record<Side, StrikingFace>> {
   const faces: Partial<Record<Side, StrikingFace>> = {};
   for (const hand of SIDES) {
-    const face = heldFace(spec, `hand.${hand}`, item, mechanism);
+    const face = carriedFace(spec, `hand.${hand}`, item, mechanism);
     if (face) faces[hand] = face;
   }
   return faces;

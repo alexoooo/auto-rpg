@@ -73,7 +73,7 @@ const STRIDE_ROOM = sourced(0.03, "m", "stride-room", "the room between the thig
  * `strike` is the fist's surface ahead of the knuckles and its `palm` where the open hand bears.
  * Without them, the open hand is the segment's capsule and the fist the capsule ended at the
  * knuckles, its `strike` the fist's distal surface. Either way the grip is that capsule fist and
- * the hand's own shape the open capsule, which a held item seats against (`rigidOf`, `grip.ts`).
+ * the hand's own shape the open capsule, which a carried item seats against (`rigidOf`, `grip.ts`).
  *
  * **A hand's right.** A hand's frame takes its own right (`SegmentSpec.right`, the figure's
  * `handRight`): across its knuckles toward the thumb on the right hand, toward the little finger

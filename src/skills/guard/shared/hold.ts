@@ -8,7 +8,7 @@ import { atan2 } from "../../../core/math/real.ts";
 import { damping } from "../../../control/approach.ts";
 import type { ReadBody } from "../../../core/bodies/read-body.ts";
 
-/** The time constant a held item's line is turned up at, s: about the guard's posture's own. */
+/** The time constant a carried item's line is turned up at, s: about the guard's posture's own. */
 const HOLD_SECONDS = 0.1;
 
 /**

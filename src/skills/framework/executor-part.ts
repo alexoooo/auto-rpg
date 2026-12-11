@@ -38,7 +38,7 @@ export interface ExecutorPart<C extends PartConfig = PartConfig> extends Part<C>
   readonly aims: boolean;
   /**
    * What its blow meets a target with, as the rules read the contact (`Mechanism`): blunt where it
-   * says none. A drill reads a held item's blow against it.
+   * says none. A drill reads a carried item's blow against it.
    */
   readonly meets?: Mechanism;
   /**

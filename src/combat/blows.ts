@@ -20,9 +20,9 @@ import { energyShares } from "./share.ts";
  * Contact injury is physical and has no striker. New closing touches share their impact energy
  * by compliance and are priced by the strongest pair's directed mechanism. Anatomical points
  * instead injure the opposing body under sustained normal load, once per rigid-body pair and
- * interval, with every qualifying shape included. Held points wound only on impact, by their depth
+ * interval, with every qualifying shape included. Carried points wound only on impact, by their depth
  * into the body's own surface (`pointWound`); a point meeting an item meets it blunt. Sides and
- * reverse contacts remain blunt. A held item intercepts sustained piercing injury. A bare hand or
+ * reverse contacts remain blunt. A carried item intercepts sustained piercing injury. A bare hand or
  * foot meeting a body's own surface lets the first of its share go (`Rulebook.fist`). A touch on a
  * segment's own shape reads the place it lands in, where the segment states one there (`PlaceSpec`).
  */
@@ -61,10 +61,10 @@ export const seriesStiffness = (stiffness: readonly (number | null)[]): number =
 interface BlowSide {
   readonly fighter: string;
   readonly segment: string;
-  /** The held item whose shape was touched, by name; null for the segment's own. */
+  /** The carried item whose shape was touched, by name; null for the segment's own. */
   readonly item: string | null;
   /**
-   * The contact region on the segment or held item, where it states a separate collider; or the
+   * The contact region on the segment or carried item, where it states a separate collider; or the
    * place on the segment's own shape that was touched (`PlaceSpec`).
    */
   readonly region?: string;

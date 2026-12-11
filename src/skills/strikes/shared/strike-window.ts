@@ -4,7 +4,7 @@ import { hypot, sin, cos } from "../../../core/math/real.ts";
 import type { Readiness } from "../../framework/action.ts";
 import type { BodySense } from "../../../core/bodies/senses.ts";
 import { bodyClearance, ownShapesOf, sensedNearest, type OwnSegment } from "../../locomotion/shared/navigation/sensed-bounds.ts";
-import { bodyAhead } from "../../locomotion/shared/navigation/held-clearance.ts";
+import { bodyAhead } from "../../locomotion/shared/navigation/carried-clearance.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 
 /** How far nearer than its stand-off a foe may come before a strike backs out from it, m. */
