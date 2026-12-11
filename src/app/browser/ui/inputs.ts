@@ -13,7 +13,7 @@ export interface SelectOption {
   readonly title?: string;
 }
 
-/** Shared DOM inputs give keyboard control back to the screen after use. */
+/** **A button** that runs `run` when clicked, then gives keyboard control back to the screen, as every shared DOM input does. */
 export function buttonInput(text: string, run: () => void, options: ButtonOptions = {}): HTMLButtonElement {
   const button = Object.assign(document.createElement("button"), {
     type: "button",

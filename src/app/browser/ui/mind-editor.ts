@@ -31,7 +31,7 @@ interface EditorOptions {
    * does not meet it has that fault. Nothing unless given.
    */
   readonly entry?: readonly EntryRule[];
-  /** Called after each change a person makes. */
+  /** Hears the config after each change a person makes. */
   readonly onChange?: (config: MindConfig) => void;
   /** Shown, never changed: an enemy's mind. */
   readonly readOnly?: boolean;

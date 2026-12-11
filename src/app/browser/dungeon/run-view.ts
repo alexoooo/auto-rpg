@@ -218,7 +218,7 @@ export class RunView {
   /** The frames to draw between at `now`, ms on `performance.now()`'s clock (`WorldLink.between`). */
   between(now: number): Between { return this.link.between(now); }
 
-  /** Since the last call, the steps the worker has sent, its time for them, ms, and the steps drawn (`WorldLink.received`). */
+  /** The steps the worker has sent since the last call, its time for them, ms, and the steps drawn (`WorldLink.received`). */
   received(): ReturnType<WorldLink["received"]> { return this.link.received(); }
 
   /** How fast the world plays: world seconds a real second, 1 in real time. */

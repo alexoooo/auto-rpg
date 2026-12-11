@@ -76,9 +76,9 @@ export interface WorldLink<Card = unknown> {
   between(now: number): Between;
   /** Whether the moment shown is the newest frame and no frame is on its way: a held world then has nothing more to show. */
   caughtUp(): boolean;
-  /** Since the last call: the steps sent, the worker's time for them, ms, and the steps of world time drawn (`between`). */
+  /** The steps sent since the last call, the worker's time for them, ms, and the steps of world time drawn (`between`). */
   received(): { readonly steps: number; readonly ms: number; readonly drawn: number };
-  /** Called with each piece of news as it arrives, with its frame or between frames, and with a fault's message. */
+  /** Tell `listener` each piece of news as it arrives, with its frame or between frames, and each fault's message. */
   listen(listener: { readonly news?: (news: StageNews) => void; readonly fault?: (message: string) => void }): void;
   dispose(): void;
 }

@@ -374,9 +374,9 @@ export class SideSetup {
   }
 
   /**
-   * Where the hub has a frontier for the body as it holds (`frontierFor`), the controller's menu is
-   * that frontier, each fighter with its rating and compute, and what the side plays now where it
-   * is not on it.
+   * **Offer the hub's frontier as the controller's menu**, where the hub has one for the body as it
+   * holds (`frontierFor`): each fighter with its rating and compute, and what the side plays now
+   * where it is not on it.
    */
   private offerFrontier(): void {
     const front = frontierFor(this.model(), this.loadout());
