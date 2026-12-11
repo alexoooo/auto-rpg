@@ -27,9 +27,12 @@ export class Checkout {
     return this.repo.head().slice(0, 9);
   }
 
-  /** Its files changed and not committed, which a run would play. */
+  /**
+   * Its files changed and not committed, which a run would play (`dirty`). Not only those a measure
+   * reads (`uncommitted`): a checkout reads none, as it is given no scripts, and so would find none.
+   */
   uncommitted() {
-    return this.repo.uncommitted();
+    return this.repo.dirty();
   }
 }
 

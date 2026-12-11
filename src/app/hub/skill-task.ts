@@ -152,7 +152,9 @@ export interface Change {
  * search running (`tuning`); its best looked at and awaiting a verdict, or judged and
  * awaiting its write (`candidate`; `approved`, what its verdict said, which holds no write back);
  * when its panel was last drawn again (`drawn`, null where it is as it opened; its `task` holds the
- * panel it has now); and whether it is closed, as one with no panel is.
+ * panel it has now); when the variations its bodies have beside its own were last set
+ * (`accompanied`, null where never; its `task` holds them); and whether it is closed, as one with
+ * no panel is.
  */
 export interface SkillTaskState {
   readonly task: SkillTask;
@@ -172,6 +174,7 @@ export interface SkillTaskState {
    */
   readonly approved: boolean | null;
   readonly drawn: string | null;
+  readonly accompanied: string | null;
   readonly closed: boolean;
 }
 
@@ -202,6 +205,7 @@ interface Building {
   candidate: Tuned | null;
   approved: boolean | null;
   drawn: string | null;
+  accompanied: string | null;
   closed: boolean;
 }
 
@@ -224,6 +228,7 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
         candidate: null,
         approved: null,
         drawn: null,
+        accompanied: null,
         closed: false,
       });
       continue;
@@ -286,6 +291,10 @@ export function skillTasks(events: readonly HubEvent[]): SkillTaskState[] {
       case "trade":
         t.task = { ...t.task, trade: e.cost };
         break;
+      case "with":
+        t.task = { ...t.task, with: e.with };
+        t.accompanied = e.at;
+        break;
       case "priced": case "probed": case "ran": case "reported": break;
       case "reopened":
         t.closed = false;
@@ -316,17 +325,25 @@ export const fightsNow = (fights: FightRead): boolean => fights.horizon === FIGH
 export const readNow = (state: Pick<SkillTaskState, "drawn">, at: string): boolean => state.drawn === null || at >= state.drawn;
 
 /**
+ * Whether a look of `state`'s task made at `at` is of the variations its bodies have now: not one
+ * from before they were set (`Accompanying`).
+ */
+export const accompaniedNow = (state: Pick<SkillTaskState, "accompanied">, at: string): boolean =>
+  state.accompanied === null || at >= state.accompanied;
+
+/**
  * Where `state` is, the code checked out now being `code` (`codeKey`, the hub's): a code the task
  * has not read is measured first, and a code whose look played is looked at before it is changed.
  * A code whose look played and whose fights were not read as they are read now (`fightsNow`), or
- * against the panel it has now (`readNow`), is measured again, its look reused.
+ * against the panel it has now (`readNow`), is measured again, its look reused; one looked at before
+ * the variations its bodies have beside its own were set (`accompaniedNow`) is looked at again.
  */
 export function skillStep(state: SkillTaskState, code: string): SkillStep {
   if (state.closed) return "closed";
   if (state.pending) return "measure";
   if (state.tuning || (state.candidate && state.approved !== null)) return "tune";
   const fights = state.baseline?.fights;
-  if (state.baseline?.code !== code) return "measure";
+  if (state.baseline?.code !== code || !accompaniedNow(state, state.baseline.at)) return "measure";
   const readAgain = fights === undefined || !readNow(state, state.baseline.at)
     || (!("failed" in fights) && !("waits" in fights) && !fightsNow(fights));
   if (state.baseline.look !== null && readAgain) return "measure";

@@ -4,6 +4,7 @@ import { SUPPORT_REFERENCE } from "../../../control/support-reference.ts";
 import { soleRefusal } from "../../../control/support.ts";
 import type { GaitPart } from "../../framework/locomotion-part.ts";
 import { deepFreeze } from "../../../core/state.ts";
+import { si, sourced } from "../../../core/quantity.ts";
 import {
   STAGGERED, validCarriage, validTurnLimit, validTurnStartup, validTurnStep, type Carriage, type TurnStartup,
 } from "../shared/locomotion.ts";
@@ -70,6 +71,24 @@ const STRIDES_STEPS: GaitTuning = deepFreeze({ ...QUICK_START_STEPS, lift: 0.1, 
 const STRIDES_ARMS = 1;
 
 /**
+ * **The knee a fighter's guard stands on**, rad of flexion: the boxer's rear knee in the ready
+ * position a straight punch starts from, 164 degrees included (`cheraghi-2014`). Of the guards
+ * measured, the nearest ours: a striker's staggered stance before a punch, in 3D, its angle read
+ * as the same paper's elbow in guard is. A karateka's starting knee, 13 to 22 degrees, names no leg
+ * and no convention; a taekwondo kicker's 30 is at the kick's onset, not the guard.
+ */
+const GUARD_KNEE = Math.PI - si(sourced(164, "deg", "cheraghi-2014", "table 4, the knee's onset angle")).value;
+
+/**
+ * **The strides' carriage** (`Carriage`): the staggered carriage's feet (`STAGGERED`) on the knees a
+ * fighter's guard stands on (`GUARD_KNEE`): the man's centre 3.2 cm low on his legs. The staggered
+ * carriage's 0.1 m bends his knees past 50 degrees, deeper than a striker's measured guard, as the
+ * lookers read it ("crouch too deep"); it keeps that, the stance a Mind's measured gait stances
+ * (`GAIT_STANCES`) were read in.
+ */
+const STRIDES_CARRIAGE: Carriage = deepFreeze({ ...STAGGERED, lower: { knee: GUARD_KNEE } });
+
+/**
  * How far each placement of a turn on the spot turns, rad (`WalkOptions.turnStep`), authored: the
  * empty-handed man in the guard, asked to face a quarter round standing, faces within 0.2 rad of it
  * in 1.7 s by three steps, and half round in 4.3 s by six, none falling; at 1 rad a step, a quarter
@@ -98,7 +117,7 @@ const walk = (body: Body, config: StanceWalkConfig, variation: string, steps?: G
  * so a stance tuned to other steps walks the footwork's under it; the walk held in the
  * staggered carriage (`STAGGERED`) where its config names none; and the quick start, the walk
  * by steps that fall to start (`QUICK_START_STEPS`); and the strides, the man's fighting walk,
- * the quick start's steps in the staggered carriage, with a full stride once the walk is steady
+ * the quick start's steps in its own carriage (`STRIDES_CARRIAGE`), with a full stride once the walk is steady
  * (`STRIDES_STEPS`) and the arms swinging with it (`STRIDES_ARMS`), developed toward a person's.
  */
 const VARIATIONS = {
@@ -107,7 +126,7 @@ const VARIATIONS = {
   "staggered": (body: Body, config: StanceWalkConfig) => walk(body, { ...config, carriage: config.carriage ?? STAGGERED }, "staggered"),
   "quick-start": (body: Body, config: StanceWalkConfig) => walk(body, config, "quick-start", QUICK_START_STEPS),
   strides: (body: Body, config: StanceWalkConfig) =>
-    walk(body, { ...config, carriage: config.carriage ?? STAGGERED }, "strides", STRIDES_STEPS, STRIDES_ARMS),
+    walk(body, { ...config, carriage: config.carriage ?? STRIDES_CARRIAGE }, "strides", STRIDES_STEPS, STRIDES_ARMS),
 };
 
 /**

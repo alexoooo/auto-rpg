@@ -483,7 +483,8 @@ export function steadyGait(
   const { from, going: v } = state.steady;
   const within = gait.steadyWithin ?? Infinity;
   const now = state.reading.velocity;
-  const share = Math.min(1, dt / ((state.reading.own?.seconds ?? gait.seconds) + gait.transfer));
+  const own = state.reading.own;
+  const share = Math.min(1, dt / ((own?.seconds ?? gait.seconds) + (own?.transfer ?? gait.transfer)));
   if (Number.isNaN(v[0])) {
     v[0] = now.x;
     v[1] = now.z;
@@ -520,31 +521,41 @@ export function steadyGait(
  */
 const STEP_GRAVITY = 9.81;
 
+/** A step's swing and transfer times, s (`stepTimes`). */
+interface StepTimes {
+  readonly swing: number;
+  readonly transfer: number;
+}
+
 /**
- * A step's swing time, s: the gait's, or longer if the swing hip needs it at the walk's `pace`,
- * m/s (`swingSeconds`).
+ * A step's swing and transfer times, s. The swing is the gait's, or longer if the swing hip needs
+ * it at the walk's `pace`, m/s (`swingSeconds`); the transfer is the gait's.
  *
- * With `stepLength`, the step is longer by the square of the share of the pace that goes ahead
- * along the facing (`ahead`, negative going back). It moves toward the time that makes the step,
- * swing and transfer, as long as a person's at that pace. A person's steps lengthen with the pace
+ * With `stepLength`, each is longer by the square of the share of the pace that goes ahead along
+ * the facing (`ahead`, negative going back). They move toward a step (swing and transfer) as long
+ * as a person's at that pace. The swing is no longer than `swingMost`, or, where that is not set,
+ * than the leg's own swing as a pendulum (half its period); the rest of the step is spent on both
+ * feet, as a person walking slowly stands longer on both. A person's steps lengthen with the pace
  * ahead; a step to the side (the body drifts aside the longer it swings) and a step back keep the
- * gait's time.
+ * gait's times.
  *
- * The swing is no longer than `swingMost`, or, where that is not set, than the leg's own swing as a
- * pendulum (half its period). Nor is it longer than the leg can reach the step, with the pace
- * `aside` across the facing as well (`reachSeconds`): past that, the steps quicken instead, as a
- * person's cadence rises with the pace.
+ * Nor is the step longer than the leg can reach it, with the pace `aside` across the facing as well
+ * (`reachSeconds`): past that, the steps quicken instead, as a person's cadence rises with the
+ * pace. With the swing cut short at `swingMost` and the transfer the gait's, a walk asked 0.5 m/s
+ * stepped 0.35 m every 0.70 s, where a person's walk ratio steps it 0.42 m every 0.85 s
+ * (huber-2022).
  */
-function stepSeconds(foot: FootState, pace: number, tuning: GaitTuning, ahead = pace, aside = 0): number {
+function stepTimes(foot: FootState, pace: number, tuning: GaitTuning, ahead = pace, aside = 0): StepTimes {
   const least = Math.max(tuning.seconds, swingSeconds(foot.leg, pace, tuning.transfer, tuning.effort));
-  if (tuning.stepLength === undefined || ahead <= 0) return least;
+  if (tuning.stepLength === undefined || ahead <= 0) return { swing: least, transfer: tuning.transfer };
   const leg = foot.leg.length;
   const length = tuning.stepLength * leg * Math.sqrt(pace / Math.sqrt(STEP_GRAVITY * leg));
   const share = ahead / pace;
+  const k = share * share;
+  const whole = Math.min(length / pace, reachSeconds(foot, ahead, aside, tuning));
   const most = tuning.swingMost ?? Math.PI * Math.sqrt(2 * leg / (3 * STEP_GRAVITY));
-  const reach = reachSeconds(foot, ahead, aside, tuning) - tuning.transfer;
-  const person = Math.max(least, Math.min(length / pace - tuning.transfer, most, reach));
-  return least + (person - least) * share * share;
+  const swing = Math.max(least, Math.min(whole - tuning.transfer, most));
+  return { swing: least + (swing - least) * k, transfer: tuning.transfer + Math.max(0, whole - swing - tuning.transfer) * k };
 }
 
 /**
@@ -701,7 +712,7 @@ function centreAtLanding(
 /**
  * Whether the legs, their hips `hip` over the soles, can take whole a walk's steady steps at `v`
  * m/s the way (`ux`, `uz`), unit, facing `heading`: `transferStep`'s, each the pace over the swing's
- * own time (`stepSeconds`) and the transfer, the width (`stepWidth`) across, the body midway
+ * own times, its swing and transfer (`stepTimes`), the width (`stepWidth`) across, the body midway
  * between the soles as the foot lands; the landing leg reaching the step straight (`reachableStep`)
  * and the bearing leg keeping its sole (`bearingShare`). A steady step back is not taken further by
  * the knee's bend, which a catch or a stop may take: a swing reaching behind past the hip's range on
@@ -713,14 +724,14 @@ function stepsWithin(
 ): boolean {
   const rx = cos(heading);
   const rz = -sin(heading);
-  const Tds = tuning.transfer;
   for (let k = 0; k < feet.length; k++) {
     const foot = feet[k]!;
     const bearer = feet[1 - k]!;
     const sign = foot.side === "right" ? 1 : -1;
     const ahead = v * (ux * sin(heading) + uz * cos(heading));
     const aside = v * Math.abs(ux * rx + uz * rz);
-    const T = stepSeconds(foot, v, tuning, ahead, aside) + Tds;
+    const { swing, transfer } = stepTimes(foot, v, tuning, ahead, aside);
+    const T = swing + transfer;
     const W = stepWidth(foot, aside, T, tuning);
     const dx = v * ux * T + sign * W * rx;
     const dz = v * uz * T + sign * W * rz;
@@ -820,7 +831,7 @@ function startingSide(feet: readonly FootState[], walk: readonly [number, number
   const pace = hypot(walk[0], walk[1]);
   if (tuning.startsToward && pace > 0) {
     const aside = walk[0] * fz - walk[1] * fx;
-    const T = stepSeconds(right, pace, tuning, walk[0] * fx + walk[1] * fz, Math.abs(aside));
+    const T = stepTimes(right, pace, tuning, walk[0] * fx + walk[1] * fz, Math.abs(aside)).swing;
     const W = stepWidth(right, Math.abs(aside), T, tuning);
     const wide = (right.middle.x - left.middle.x) * fz - (right.middle.z - left.middle.z) * fx;
     const further = ((wide - W) * aside + split * ahead) / pace;
@@ -842,7 +853,7 @@ function startingSide(feet: readonly FootState[], walk: readonly [number, number
  * steady landing wants it, and the foot lands at e less that offset. A pivot fixed at b would let a
  * landing's miss grow by exp(w T) each step, until the feet cannot reach.
  *
- * The swing's time is the step's own (`stepSeconds`) and the width the walk's (`stepWidth`); the
+ * The swing's time is the step's own (`stepTimes`) and the width the walk's (`stepWidth`); the
  * step is what the leg can take (`reachableStep`), and at least a sole's width and the swing's
  * clearance out to its own side.
  * Walking nowhere, the steps stop a walk under
@@ -861,7 +872,7 @@ function walkStep(ask: WalkAsk): Planned {
   const facing = landingHeading(bearer, heading);
   const rx = cos(facing);
   const rz = -sin(facing);
-  const T = stepSeconds(foot, hypot(walk[0], walk[1]), tuning, walk[1] * rx - walk[0] * rz, Math.abs(walk[0] * rx + walk[1] * rz));
+  const T = stepTimes(foot, hypot(walk[0], walk[1]), tuning, walk[1] * rx - walk[0] * rz, Math.abs(walk[0] * rx + walk[1] * rz)).swing;
   const w = pendulumRate(g, centre.y - b.y);
   const grow = exp(w * T);
   const W = stepWidth(foot, Math.abs(walk[0] * rx + walk[1] * rz), T, tuning);
@@ -970,8 +981,9 @@ function transferStep({ feet, centre, velocity, g, walk, heading, tuning, hip, h
   const facing = landingHeading(bearer, heading);
   const rx = cos(facing);
   const rz = -sin(facing);
-  const Tss = stepSeconds(foot, hypot(walk[0], walk[1]), tuning, walk[1] * rx - walk[0] * rz, Math.abs(walk[0] * rx + walk[1] * rz));
-  const Tds = tuning.transfer;
+  const times = stepTimes(foot, hypot(walk[0], walk[1]), tuning, walk[1] * rx - walk[0] * rz, Math.abs(walk[0] * rx + walk[1] * rz));
+  const Tss = times.swing;
+  const Tds = times.transfer;
   const T = Tss + Tds;
   const w = pendulumRate(g, centre.y - b.y);
   const W = stepWidth(foot, Math.abs(walk[0] * rx + walk[1] * rz), T, tuning);

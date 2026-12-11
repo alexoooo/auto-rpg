@@ -7,11 +7,14 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import "./harness/preload-data.mjs"; // the frontier names its fighters from the game's data, as the hub's server loads it
 import { FIGHT_BOUTS, fightReader } from "../hub/fights.mjs";
-import { nextOf, notWinning, RUNS, STALL } from "../hub/recipe.mjs";
+import { watchLapses } from "../hub/lapses.mjs";
+import { nextOf, notWinning, RUNS, stagesOf, STALL } from "../hub/recipe.mjs";
+import { scheduler } from "../hub/schedule.mjs";
 import { skillWorkflow } from "../hub/skill.mjs";
 import { addedRuns, firstRunsOf, landedOf, landedText, runsOf, runsText } from "../research/skills/fight-runs.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
-import { characterNamed, modelCharacter } from "../src/core/bodies/models.ts";
+import { characterNamed, modelCharacter, modelSpec } from "../src/core/bodies/models.ts";
+import { stanceFeet } from "../src/control/support.ts";
 import { COMPUTE_METHOD, FIGHT_HORIZON } from "../src/app/hub/facts.ts";
 import { ratingHistory, strongest } from "../src/app/hub/ratings.ts";
 import { FIRST_RUNS, foretold, judge, saidOf, skillStep, skillTasks } from "../src/app/hub/skill-task.ts";
@@ -52,17 +55,18 @@ test("an agent alone takes a skill from not written to installed through the hub
     git("add", "-A"); git("commit", "-qm", "start");
 
     // The look: what `skill.json` (or the settings looked at) counts, in a folder of its counts, its verdict a template's no.
-    let looks = 0, withActors = [];
-    const look = async (body, variation, cell, tuning = null, into = null, tree = null, trace = null, withActor = true) => {
-      looks++; withActors.push(withActor);
+    let looks = 0, withActors = [], besides = [];
+    const look = async (body, variation, cell, { tuning = null, into = null, withActor = true, beside = [] } = {}) => {
+      looks++; withActors.push(withActor); besides.push(beside);
       const file = join(root, "src/skill.json");
       if (!tuning && !existsSync(file)) return { failed: "Error: kick/front is not written" };
-      const count = tuning ?? JSON.parse(readFileSync(file, "utf8")), code = createHash("sha1").update(JSON.stringify(count)).digest("hex").slice(0, 12);
+      // Its folder is named by what it counts and the variations held beside it, as `lookCode` names one.
+      const count = tuning ?? JSON.parse(readFileSync(file, "utf8")), code = createHash("sha1").update(JSON.stringify(beside.length ? { count, beside } : count)).digest("hex").slice(0, 12);
       const dir = into ?? `research/looks/${body}/${variation.replace("/", "-")}/${code}`;
       mkdirSync(join(root, dir), { recursive: true });
-      // Its one strip draws what it counts with its actor off: a learned actor moves no frame of it.
+      // Its one strip draws what it counts with its actor off, on the walk held: a learned actor moves no frame of it.
       const { actor: _, ...drawn } = count;
-      writeFileSync(join(root, dir, "strip-0.png"), JSON.stringify(drawn));
+      writeFileSync(join(root, dir, "strip-0.png"), JSON.stringify(beside.length ? { drawn, beside } : drawn));
       writeFileSync(join(root, dir, "look.json"), JSON.stringify({ ...count, strips: [{ strip: "strip-0.png" }] }));
       if (!existsSync(join(root, dir, "verdict.md"))) writeFileSync(join(root, dir, "verdict.md"), "Looks like the motion: no\n");
       // Each trial's value, as a look keeps it: twelve of them, each the skill's value and a little of its own.
@@ -180,6 +184,17 @@ test("an agent alone takes a skill from not written to installed through the hub
       "its agent does not judge its own work: every verdict on the head punch was its agent's, and every one yes");
     assert.equal(step(), "look");
     await verdict("a kick");
+    // A stance read on a walk its variation does not name (upright on strides, whose arms swing): its bodies hold the walk beside it, set by whoever holds the task.
+    assert.match(hub.with(id, { by: agent, with: ["stance-walk/strides"] }).body.error, /take it first/, "what its cell is read on is set by whoever holds it");
+    ok(hub.take(id, agent));
+    assert.match(hub.with(id, { by: agent, with: ["kick/low"] }).body.error, /another skill/, "a variation of its own skill is no walk beside it: it is another variation of it");
+    const [lookedBefore, foughtBefore] = [looks, fightsRead];
+    ok(hub.with(id, { by: agent, with: ["stance-walk/strides"], note: "upright's arms swing on a person's walk" }));
+    await settled();
+    assert.deepEqual([looks - lookedBefore, besides.at(-1), fightsRead - foughtBefore, step(), ok(hub.get(id)).input.with], [1, ["stance-walk/strides"], 0, "look", ["stance-walk/strides"]],
+      "its code is looked at again with the walk beside it, a look of its own to judge; its fighters hold its variation alone, so its fights, an hour of them, are not read again");
+    await verdict("a kick on strides");
+    assert.equal(step(), "change", "and it is worked on from there, every look of it with the walk held");
     await change("src/skill.json", skill(1, 0, 0.05), "a worse one");
     assert.deepEqual([judged(), readFileSync(join(root, "src/skill.json"), "utf8")], [{ kept: true, did: "worse", progress: "worse" }, skill(1, 0, 0.05)],
       "the hub says a worse change is worse, and reverts nothing: what to keep is the agent's");
@@ -196,12 +211,19 @@ test("an agent alone takes a skill from not written to installed through the hub
       "a code measured before whose look's folder another has played into since is looked at again, and its fights, an hour of them, are not read again");
     assert.equal(git("status", "--porcelain", "--", "research"), "", "and the hub leaves none of a look's files uncommitted for want of a verdict: the head punch's tree held 36 such looks");
     ok(hub.take(id, agent));
-    writeFileSync(join(root, "src/skill.json"), skill(1, 0, 0.2));
+    writeFileSync(join(root, "src/skill.json"), JSON.stringify({ trials: 4, passed: 1, down: 0, value: 0.2, short: { "held speed": 3, "stop and settle": 1 } }));
     unbanked = true;
     assert.equal(ok(hub.probe(id, { by: agent })).next.who, "hub", "a probe is the hub's turn, so a wait on it is held: the head punch's agent asked forty times within a minute, each answered at once");
+    // Each worker's queued probes were dropped at every restart of the hub and posted again by hand: one asked and not ended is asked again by the hub started next.
+    const askedAgain = [];
+    skillWorkflow({ root, facts: () => facts, record: () => {}, now: () => new Date().toISOString(), look, node, exported: () => banks, commitRecord: () => {}, run: (_, lane, pool) => askedAgain.push([lane, pool]), fight, spar, fights, moments });
+    assert.deepEqual(askedAgain, [[`${id} probe`, "probes"]], "a probe asked before the hub stopped is asked again as the next starts");
     await settled();
     unbanked = false;
     assert.equal(facts.at(-1).count.passed, 1, "a probe counts the working tree as it stands");
+    assert.deepEqual(JSON.parse(readFileSync(join(root, ".tmp/hub/probes.json"), "utf8")), {}, "and one that ended is kept no longer");
+    // A trial fails at the first gate it misses: the run's stop was mended all night under "8/32 passed" while 24 of its trials never reached the stop.
+    assert.match(git("log", "-1", "--format=%s"), /1\/4 passed, 0 down, value 0\.2; short of held speed 3, stop and settle 1/, "and its record says how many trials fell short of each gate its drill names");
     // The head punch's cell passed 28 of 32 or 29 at every change, and its harder rungs a few of six: counts that told none of the changes its fights told. The same trials' values, set side by side, are read as its fights are.
     const stood = skillTasks(facts).find((s) => s.task.task === id).baseline.value, moved = { level: "its cell", moved: +(0.2 - stood).toFixed(4), se: 0, trials: 12 };
     assert.deepEqual(facts.at(-1).drill, [moved], "and sets its trials beside its baseline's, each by its name: how far a trial's value moved, and its error");
@@ -227,6 +249,14 @@ test("an agent alone takes a skill from not written to installed through the hub
     assert.deepEqual([facts.at(-1).to, facts.at(-1).files.includes("src/skill.json"), momentsOf, facts.at(-1).moments, "fights" in facts.at(-1), fightsRead - readBefore, facts.at(-1).drill],
       [FIRST_RUNS, true, [12], { asked: 12, read: 12, same: 12, landed: LANDED }, false, 0, [moved, { ...moved, level: FIRST_RUNS }]],
       "probed to its first runs in fights, a tree not committed plays the moments its baseline's fights read, each set beside the baseline's same moment, and no fights are read");
+    // The run's worker posted three trees' probes while the first waited, each answered taken, and the second and third never ran.
+    const probedFacts = facts.filter((f) => f.type === "probed").length;
+    ok(hub.take(id, agent));
+    ok(hub.probe(id, { by: agent, to: "its cell" }));
+    ok(hub.take(id, agent));
+    ok(hub.probe(id, { by: agent, to: FIRST_RUNS }));
+    await settled();
+    assert.deepEqual(facts.filter((f) => f.type === "probed").slice(probedFacts).map((f) => f.to), ["its cell", FIRST_RUNS], "two probes asked otherwise, the second posted while the first waits, each run");
     git("stash");
     ok(hub.take(id, agent));
     assert.match(hub.probe(id, { by: agent, to: FIRST_RUNS }).body.error, /the working tree is its baseline's code/, "and its baseline's own code has no moments to set beside its own");
@@ -425,11 +455,13 @@ test("an agent alone takes a skill from not written to installed through the hub
       "verdict looker true",
       // Its fights waited on its motion until a looker said it is the motion: then the hub read them.
       "probed hub",
+      // A walk held beside it: its code looked at again, and its look judged again.
+      "with agent", "measured baseline", "verdict looker true",
       "changed agent", "measured change", "judged true worse",
       "changed agent", "measured change", "judged true",
       "changed agent", "measured change", "judged true same",
       "changed agent", "measured change", "judged true same",
-      "probed agent", "probed agent", "probed agent",
+      "probed agent", "probed agent", "probed agent", "probed agent", "probed agent",
       "changed agent", "measured change", "judged true",
       "verdict looker true",
       "changed agent", "measured change", "judged true worse",
@@ -498,7 +530,11 @@ test("a skill is trialled and installed only once its fights show it helps", () 
   // The head punch's fingerprint, a run that prices it, was run with its trial not run yet (2026-12-07): its next said "run its trial", the agent's turn, a wait on it was answered at once, and another run could be posted over it.
   const stage = (name, phase, state) => ({ name, phase, state }), winning = { read: 240, gap: 0.0262, se: 0.0081 };
   assert.deepEqual(["now", "queued", "ahead"].map((state) => nextOf("t", "change", [stage("trial", "trial", "next"), stage("tune", "tune", "next"), stage("fingerprint", "install", state)], { holder: { by: "hub" }, fights: winning })).map((next) => [next.who, /its (\w+)/.exec(next.say)[1]]),
-    [["hub", "fingerprint"], ["hub", "fingerprint"], ["you", "trial"]], "a run running or asked for is the hub's turn, whichever run is the first not done");
+    [["hub", "fingerprint"], ["hub", "fingerprint"], ["you", "trial"]], "a run running or asked for is the hub's turn, whichever run is the first not done");  // Strides' trial crashed (exit 1) two days before its fights read worse: its next said run it again, and the run was refused for those fights.
+  const losing = { read: 960, gap: -0.0106, se: 0.0025 }, crashed = { type: "ran", run: "trial", at: "t", failed: "exit 1" };
+  const trialOf = (winning) => stagesOf({ task: { variation: "v" }, facts: [{ type: "verdict", at: "t" }, crashed] }, "change", "c", { winning }).find((one) => one.name === "trial").state;
+  assert.deepEqual([trialOf(true), trialOf(false)], ["failed", "ahead"], "a trial that read nothing is run again only where a trial not yet run could be");
+  assert.match(nextOf("t", "change", [stage("trial", "trial", "ahead")], { holder: { by: "w" }, fights: losing, trade: 0.05 }).say, /it fights worse/, "and its next is the change its fights ask for");
 });
 
 // The head punch's first task rated the fighters its finishes gave the punch to, ten of them, four the highest-rated (the record, 2026-12-05): the task opened after it was to be judged against fighters throwing the punch it was to develop.
@@ -554,31 +590,21 @@ test("a fight reading banks its matchups not banked whole, at once", async () =>
     const once = await fightReader({ facts: () => facts, ranNode, bank, changed: () => [] })(task);
     assert.deepEqual([once.read, once.opponents["option-imitator-forked"]], [20, { read: 0, same: "option-outcomes", bank: "option-imitator-forked" }],
       "two opponents whose banks hold the same fights are one, read once: the head punch's reading counted 61 of its 249 states twice, carry-0.25's and carry-0.75's");
-    // A bank of an older game whose saves the game in hand refuses: its forks fail until the matchup is banked on the game in hand.
-    banks.length = 0;
-    const stale = new Set(["option-outcomes"]), forks = [];
-    const refusing = async (args) => {
-      const [script, , opponent] = args, mind = opponent.split("/")[0];
-      if (script.endsWith("fork-bank.mjs")) {
-        forks.push(mind);
-        if (stale.has(mind)) return { exit: 1, out: "", err: "Error: that save's memory of muscles is built otherwise by this code" };
-      }
-      if (script.endsWith("bank.mjs") && !script.endsWith("fork-bank.mjs")) stale.delete(mind);
-      return ranNode(args);
-    };
-    const again = await fightReader({ facts: () => facts, ranNode: refusing, bank, changed: () => [], game: () => "the game in hand" })(task);
-    const whole = `--every 10 --bouts ${FIGHT_BOUTS} --workers ${defaultLanes()}`;
-    assert.deepEqual([banks, forks, again.read], [[["bare", whole], ["option-outcomes", whole]], ["option-outcomes", "option-outcomes", "bare"], 20],
-      "a matchup whose forks fail on a bank of another game is banked again on the game in hand, after the bank not whole is played on, then forked and read");
-    banks.length = 0;
-    const current = await fightReader({ facts: () => facts, ranNode: async (args) => args[0].endsWith("fork-bank.mjs") ? { exit: 1, out: "", err: "Error: no" } : ranNode(args),
-      bank, changed: () => [], game: () => "option-outcomes" })(task);
-    assert.deepEqual([banks, current.failed], [[["bare", whole]], "its forks against option-outcomes: Error: no"],
-      "forks that fail on the bank of the game in hand are a failure, and that matchup is not banked again");
     banks.length = 0;
     const dirty = await fightReader({ facts: () => facts, ranNode, bank, changed: () => [" M assets/skill.json"] })(task);
     assert.deepEqual([banks, dirty.failed.includes("assets/skill.json changed and not committed")], [[], true],
       "a fight reading is of committed code: where the game is not committed it says so at once, and runs no bank");
+    // A driver that reshaped every body's memory left each task's fights unread, its forks refusing every bank's saves, until its banks were made again.
+    let refusals = 1;
+    const refusing = async (args) => args[0].endsWith("fork-bank.mjs") && refusals-- > 0
+      ? { exit: 1, out: "", err: "Error: that save's memory of left's body is built otherwise by this code; it was saved on git:abc\n" } : ranNode(args);
+    const again = await fightReader({ facts: () => facts, ranNode: refusing, bank, changed: () => [] })(task);
+    assert.deepEqual([[...new Set(banks.map(([opponent]) => opponent))].sort(), again.read], [["bare", "option-imitator-forked", "option-outcomes"], 20],
+      "a fork that refuses its bank's saves as built otherwise banks every matchup again on the game in hand, and the reading is made again");
+    refusals = 2;
+    banks.length = 0;
+    assert.match((await fightReader({ facts: () => facts, ranNode: refusing, bank, changed: () => [] })(task)).failed, /its forks against .*built otherwise/,
+      "once: banked again and still refused, it says why");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -621,4 +647,42 @@ test("a fight reading says what each run of the skill traded, beside the runs it
     "a skill said alone, as a body holding one variation of it says it, is its own run");
   assert.ok(runsText(addedRuns([runs, runs])).includes("holding it, kick/front, 2 of 4 begun: dealt 0.1200 ± 0.0000, took 0.0400, net +0.0800 ± 0.0000, first on head 100% (0.120); without it, punch, 2 of 2 begun: dealt 0.2000"),
     "readings against several opponents add up, and are said in bars a run");
+});
+
+// Three measures reading fights held every worker's probe for an hour and a half, the probes counted among the hub's three jobs.
+test("the workers' probes are counted apart from the hub's own jobs", async () => {
+  const run = scheduler(2), started = [], ends = [];
+  const job = (name) => () => { started.push(name); return new Promise((done) => ends.push(done)); };
+  run(job("measure a"), "a");
+  run(job("measure b"), "b");
+  run(job("measure c"), "c");
+  run(job("probe a"), "a probe", "probes");
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual(started, ["measure a", "measure b", "probe a"], "two measures fill the jobs' pool, and a probe runs beside them in its own; the third measure waits");
+  run(job("ratings"));
+  ends.shift()();
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual(started, ["measure a", "measure b", "probe a", "measure c"], "a measure that ends lets the next one in its pool start");
+  for (const end of ends.splice(0)) end();
+  await new Promise((done) => setImmediate(done));
+  for (const end of ends.splice(0)) end();
+  await new Promise((done) => setImmediate(done));
+  assert.equal(started.at(-1), "ratings", "and a job of no lane still runs alone, once nothing else runs");
+});
+
+// Upright's mirror lost a fifth of what each moving punch dealt, and nothing a bout kept said how its striker stood as it threw.
+test("each strike a bout keeps says how its striker stood as it began", () => {
+  const spec = modelSpec("man"), foot = (side) => stanceFeet(spec).find((one) => one.side === side).end.segment;
+  const duelist = (id, z) => ({ id, built: { spec }, pool: { total: 1 }, minded: { report: { engagement: null, ended: [] } },
+    body: { commanded: { view: { down: false, root: { rotation: { x: 0, y: 0, z: 0, w: 1 } }, stance: { centre: { x: 0, y: 0.95, z }, ends: {} },
+      segments: { [foot("left")]: { position: { x: 0.2, y: 0.05, z: z + 0.3 } }, [foot("right")]: { position: { x: -0.1, y: 0.05, z } } } } } } });
+  const duel = { duelists: { left: duelist("a", 0), right: duelist("b", 3) }, clock: 0, blows: [], verdict: null }, lapses = watchLapses(duel);
+  duel.clock = 0.1; lapses.take();
+  // It sinks as it throws: what is kept is how it stood as the strike began.
+  duel.duelists.left.body.commanded.view.stance.centre.y = 0.8;
+  duel.clock = 0.3;
+  duel.duelists.left.minded.report.ended = [{ sequence: 0, target: { kind: "body" }, began: 0.1, ended: 0.3, action: "straight-punch/moving", effector: "hand.right", ending: { kind: "landed" }, committed: true }];
+  lapses.take();
+  assert.deepEqual(lapses.read()[0].ends, [[0.1, "straight-punch/moving", "hand.right", "landed", true, 0, false, [0.3, 0.3, 0.9]]],
+    "its feet's stagger and width toward its foe and its centre's height over them, as it began");
 });

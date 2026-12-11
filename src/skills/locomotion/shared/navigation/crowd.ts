@@ -1,7 +1,7 @@
 import type { GaitLimits } from "../../../framework/locomotion-part.ts";
 import { stoppingWithin } from "../travel.ts";
 import { cos, hypot, sin } from "../../../../core/math/real.ts";
-import { envelopePace } from "../../../../control/stance/stance-envelope.ts";
+import { gaitPace } from "../../../../control/stance/stance-envelope.ts";
 import { bodyClearance, sensedBounds } from "./sensed-bounds.ts";
 import type { GroundPoint } from "../../../framework/movement.ts";
 import type { SolidSense } from "../../../../core/bodies/object-senses.ts";
@@ -175,7 +175,7 @@ const NONE: readonly SolidSense[] = Object.freeze([]);
  *   velocity changes toward the walk no faster than its gait stops within `CROWD.margin` (`Locomotion.stops`), so a
  *   body still going one way sweeps that way while it brakes.
  * - **Each walk is as fast** as `want`, no faster than its gait holds that way from `heading`
- *   (`envelopePace` on its envelope), and no faster than it stops from before another body ahead of
+ *   (`gaitPace` on its envelope), and no faster than it stops from before another body ahead of
  *   it on that way, at its gait's stopping rate, plus that body's own speed away.
  * - **Another body** goes on at its velocity now. A body already within another's room may move
  *   away from it. A body behind it, on the way it is asked, it leaves to give way: in a queue the
@@ -240,10 +240,12 @@ export function crowdWalk(view: CrowdView, radius: number, heading: number, want
     return Infinity;
   };
   /** How fast a walk the unit way (`ux`, `uz`) may go with no body near: `want`'s speed, and what its gait holds that way. */
-  const free = (ux: number, uz: number): number =>
-    gait.envelope
-      ? Math.min(speed, envelopePace(gait.envelope, ux * sin(heading) + uz * cos(heading), ux * cos(heading) - uz * sin(heading)))
-      : speed;
+  const free = (ux: number, uz: number): number => {
+    if (!gait.envelope) return speed;
+    const forward = ux * sin(heading) + uz * cos(heading);
+    const right = ux * cos(heading) - uz * sin(heading);
+    return Math.min(speed, gaitPace(gait.envelope, forward, right, gait.turnsOnto));
+  };
   /** How fast a walk the unit way (`ux`, `uz`) may go: as `free`, and no faster than it stops from before each body ahead. */
   const fastest = (ux: number, uz: number): number => {
     let most = free(ux, uz);

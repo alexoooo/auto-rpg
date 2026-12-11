@@ -5,7 +5,8 @@ import { Quaternion, Vector3 } from "../../../core/math/vector.ts";
 
 import type { BodyView } from "../../../control/body.ts";
 import { envelopePace, steeredPace, turnAt, type StanceEnvelope } from "../../../control/stance/stance-envelope.ts";
-import type { BearingEnd } from "../../../core/bodies/spec/body.ts";
+import type { BearingEnd, BodySpec } from "../../../core/bodies/spec/body.ts";
+import { legPartsOf } from "./leg.ts";
 import { STANCE_GAIT, type GaitTuning } from "../../../control/stance/stance-tuning.ts";
 import { atan2, sin, cos, hypot } from "../../../core/math/real.ts";
 import { wrap } from "../../../core/math/turn.ts";
@@ -40,19 +41,26 @@ export const legsReadiness = (view: Pick<BodyView, "down">): Readiness => view.d
  * distance apart across the heading, m, which a walk keeps as its steps' width (`GaitTuning.width`);
  * null for the feet where they stand and the walk's own width (the square stance the body is built
  * in). `stagger`, how far the `lead` foot's sole stands ahead of the other's along the heading, m,
- * which a walk does not keep. `lower`, the centre of mass's lowering under its reference height, m.
+ * which a walk does not keep. `lower`, the centre of mass's lowering under its reference height, m;
+ * or the knees' bend the carriage stands on, rad of flexion, which lowers it as far as the body's
+ * own legs reach so bent over its stagger (`kneeLower`). Both: a lowering in metres is what the
+ * square stance and the staggered carriage were tuned and measured at, the same on every body; a
+ * bend is what a source measures a fighter standing on, and lowers each body by its own legs.
  */
 export interface Carriage {
   readonly width: number | null;
   readonly stagger: number;
   readonly lead: Side;
-  readonly lower: number;
+  readonly lower: number | { readonly knee: number };
 }
+
+/** **A carriage on a body**: its `lower` in metres (`carriageOn`). */
+export type BodyCarriage = Carriage & { readonly lower: number };
 
 /** **The carriages**, by name: the square stance the body is built in. Another is one entry here. */
 export const CARRIAGES = deepFreeze({
   square: { width: null, stagger: 0, lead: "left", lower: STANCE_LOWER },
-} satisfies Readonly<Record<string, Carriage>>);
+} satisfies Readonly<Record<string, BodyCarriage>>);
 
 /**
  * **The staggered carriage** (`Carriage`): the left foot 0.4 m ahead of the right, the soles
@@ -61,12 +69,38 @@ export const CARRIAGES = deepFreeze({
  */
 export const STAGGERED = deepFreeze({ lead: "left", width: .25, stagger: .4, lower: .1 } as const satisfies Carriage);
 
-/** Whether `carriage` can be held: a positive width, or none and no stagger; a stagger and lowering finite and not negative. */
+/**
+ * **How far a carriage's knees lower the body** (`Carriage.lower`), m, on legs of thigh and shank
+ * `parts`: a leg bent `knee` reaches from hip to ankle as `legLength` does, its ankle half the
+ * `stagger` ahead of or behind its hip, so the hip stands that far under the two lengths' sum. How
+ * far each ankle stands out across from its hip, a few centimetres in the staggered carriage, is
+ * left out: it moves the lowering by under a millimetre.
+ */
+export function kneeLower([thigh, shank]: readonly [number, number], knee: number, stagger: number): number {
+  const reach = Math.sqrt(thigh * thigh + shank * shank + 2 * thigh * shank * cos(knee));
+  const out = stagger / 2;
+  return thigh + shank - Math.sqrt(reach * reach - out * out);
+}
+
+/** `carriage` on a body of `spec` (`BodyCarriage`): its knees' lowering read on that body's legs (`kneeLower`). */
+export const carriageOn = (carriage: Carriage, spec: BodySpec): BodyCarriage =>
+  typeof carriage.lower === "number"
+    ? { ...carriage, lower: carriage.lower }
+    : { ...carriage, lower: kneeLower(legPartsOf(spec), carriage.lower.knee, carriage.stagger) };
+
+/**
+ * Whether `carriage` can be stood in: a positive width, or none and no stagger; a stagger and
+ * lowering finite and not negative, or knees bent short of folded.
+ */
 export const validCarriage = (carriage: Carriage): boolean =>
   !!carriage && typeof carriage === "object" && !Array.isArray(carriage)
   && (carriage.width === null ? carriage.stagger === 0 : Number.isFinite(carriage.width) && carriage.width > 0)
-  && Number.isFinite(carriage.stagger) && carriage.stagger >= 0 && Number.isFinite(carriage.lower) && carriage.lower >= 0
+  && Number.isFinite(carriage.stagger) && carriage.stagger >= 0 && validLower(carriage.lower)
   && (carriage.lead === "left" || carriage.lead === "right");
+
+/** Whether a carriage's `lower` is a lowering finite and not negative, or knees bent short of folded. */
+const validLower = (lower: Carriage["lower"]): boolean => typeof lower === "number" ? Number.isFinite(lower) && lower >= 0
+  : !!lower && typeof lower === "object" && Number.isFinite(lower.knee) && lower.knee >= 0 && lower.knee < Math.PI;
 
 /** Idle placement's quiet horizontal speed before beginning a step, m/s. */
 const CARRIAGE_STILL = 0.1;
@@ -154,7 +188,7 @@ interface LegsMemory {
   /** Rising: the height over the soles it was resumed at, m, and when, s of the world's clock; null at its height. */
   rising: { from: number; at: number } | null;
   /** The carriage held (`CARRIAGES`, or a configuration's). */
-  carriage: Carriage;
+  carriage: BodyCarriage;
 }
 
 function stanceLegs(state: LegsMemory, feet: readonly BearingEnd[]): StanceLegs {
@@ -209,7 +243,7 @@ interface WalkOptions {
    * step (`turnOnTheSpot`); none, standing it faces where it stands, and leaves the facing unmet.
    */
   readonly turnStep?: number;
-  readonly carriage?: Carriage;
+  readonly carriage?: BodyCarriage;
   /**
    * The footing the body is built standing in (`standingFooting`): each sole's middle about their
    * midpoint, across and ahead, m, and a sole's length, m; what the square carriage settles to.

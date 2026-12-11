@@ -65,6 +65,8 @@ export function repository(root, reads) {
   };
   /** Every file changed or new in the working tree. */
   const changed = () => status("--untracked-files=all");
+  /** Every tracked file changed and not committed, the hub's record and the looks kept aside (`notCode`). */
+  const dirty = () => status("--untracked-files=no").filter((path) => !notCode(path));
   /** The blobs of the working tree, by path: HEAD's with each changed or new file's as it stands. */
   const worktreeBlobs = () => {
     const blobs = blobsOf("HEAD");
@@ -77,7 +79,7 @@ export function repository(root, reads) {
     return blobs;
   };
   return {
-    git, codeKey, changed,
+    git, codeKey, changed, dirty,
     head: () => git(["rev-parse", "HEAD"]),
     /** The other worktrees of this repository, each by its path. */
     worktrees: () => git(["worktree", "list", "--porcelain"]).split("\n").filter((line) => line.startsWith("worktree "))
@@ -95,10 +97,10 @@ export function repository(root, reads) {
      * and a hub edit threw away two fight readings at their end.
      */
     uncommitted: () => {
-      const dirty = status("--untracked-files=no").filter((path) => !notCode(path));
-      if (!dirty.length) return dirty;
+      const files = dirty();
+      if (!files.length) return files;
       const read = new Set([...codeOf(blobsOf("HEAD")), ...codeOf(worktreeBlobs())].map(([path]) => path));
-      return dirty.filter((path) => read.has(path));
+      return files.filter((path) => read.has(path));
     },
     /** What a run wrote: each file under `WRITES` changed or new. */
     written: () => status("--untracked-files=all", "--", WRITES),

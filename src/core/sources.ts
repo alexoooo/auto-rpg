@@ -103,6 +103,13 @@ const SOURCES = Object.freeze(ownerQuoted({
       + "expensive. Biol Lett 10(1):20131006. Preferred sideways speed 0.575 m/s (SD 0.123).",
     link: "https://doi.org/10.1098/rsbl.2013.1006",
   },
+  "cheraghi-2014": {
+    kind: "literature",
+    cite: "Cheraghi M, Alinejad HA, Arshi AR, Shirzad E (2014). Kinematics of straight right punch in boxing. Ann Appl "
+      + "Sport Sci 2(2):39-50. Eight elite amateur boxers, 3D video at 250 Hz; Table 4, the rear knee in the ready position "
+      + "(its onset angle) 164 ± 4 degrees, 158 to 170, an included angle (the elbow's in guard reads 67 the same way).",
+    link: "https://aassjournal.com/article-1-136-en.pdf",
+  },
   "huber-2022": {
     kind: "literature",
     cite: "Huber SK, Knols RH, Held JPO, Christen T, de Bruin ED (2022). Agreement, reliability, and concurrent "
@@ -166,6 +173,13 @@ const SOURCES = Object.freeze(ownerQuoted({
       + "its palm patch, and each bare foot cut at the ball into a foot and a toe piece with their "
       + "hinge, sole and toe pad; body frame, authored size, rounded to 0.1 mm; written by "
       + "scripts/humanoid/man-envelope.mjs --write.",
+  },
+  "zajac-1989-deactivation": {
+    kind: "literature",
+    cite: "Zajac FE (1989). Muscle and tendon: properties, models, scaling, and application to biomechanics "
+      + "and motor control. Crit Rev Biomed Eng 17(4):359-411: activation and deactivation time constants "
+      + "of about 10 and 40 ms, as OpenSim's first-order activation dynamics takes them.",
+    link: "https://opensimconfluence.atlassian.net/wiki/spaces/OpenSim/pages/53090590/First-Order+Activation+Dynamics",
   },
   "falisse-2022-toes": {
     kind: "literature",

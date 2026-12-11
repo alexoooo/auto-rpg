@@ -44,9 +44,15 @@ const TRAVEL = 1;
  * 0.14 to 0.18 m ahead where its swung steps landed 0.26 to 0.29.
  */
 const SWING = .1;
-/** The segments a trunk's lean is read between, and a body's hands, by side. */
+/**
+ * The segments a trunk's lean is read between, and a body's hands and shoulders (its upper arms'
+ * landmark), by side. A hand's swing is read about its shoulder, so a trunk that yaws over the steps
+ * carrying arms that hang still is no swing: read about the trunk, the upright walk's arms held still
+ * read 0.33 to 0.65.
+ */
 const TRUNK = ["lowerTrunk", "upperTrunk"] as const;
 const HAND = (side: string) => `hand.${side}`;
+const SHOULDER = (side: string) => `upperArm.${side}`;
 const KNEE = (side: string) => `knee.${side}`;
 
 /** What `shapeReader` makes: a reader told each step, the world's seconds and the travel the body is told, and summed up. */
@@ -68,8 +74,10 @@ export function shapeReader(body: ReadBody, hz: number, pace: readonly [number, 
   const trunk = TRUNK.map((name) => body.segments.get(name));
   const sides = ["left", "right"] as const;
   const hands = sides.map((side) => body.segments.get(HAND(side)));
+  const shoulders = sides.map((side) => body.segments.get(SHOULDER(side)));
   const knees = sides.map((side) => body.joints.get(KNEE(side)));
-  if (feet.length !== 2 || trunk.some((s) => !s) || hands.some((s) => !s) || knees.some((j) => !j)) return null;
+  const missing = trunk.some((s) => !s) || hands.some((s) => !s) || shoulders.some((s) => !s) || knees.some((j) => !j);
+  if (feet.length !== 2 || missing) return null;
   const parts = [...body.segments.values()];
   const mass = massOf(parts);
   const upright = uprightness(body);
@@ -99,7 +107,7 @@ export function shapeReader(body: ReadBody, hz: number, pace: readonly [number, 
   let readSince = Infinity;
   let was: string | null = null;
   let toldAt = 0;
-  // The correlation's sums: the hands' fore-and-aft difference against the feet's, opposite.
+  // The correlation's sums: the hands' fore-and-aft difference about their shoulders against the feet's, opposite.
   let n = 0;
   let sa = 0;
   let sb = 0;
@@ -160,7 +168,8 @@ export function shapeReader(body: ReadBody, hz: number, pace: readonly [number, 
           }
         }
         const footAt = (side: "left" | "right") => along(feet.find((f) => f.side === side)!.segment.pose.position, dx, dz);
-        const a = along(hands[0]!.pose.position, dx, dz) - along(hands[1]!.pose.position, dx, dz);
+        const swung = (k: number) => along(hands[k]!.pose.position, dx, dz) - along(shoulders[k]!.pose.position, dx, dz);
+        const a = swung(0) - swung(1);
         const b = footAt("right") - footAt("left");
         n++;
         sa += a;

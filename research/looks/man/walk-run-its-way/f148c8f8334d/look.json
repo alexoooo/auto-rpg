@@ -1,0 +1,964 @@
+{
+ "body": "man",
+ "variation": "walk-run/its-way",
+ "code": "f148c8f8334d",
+ "tuning": null,
+ "alone": true,
+ "better": "lower",
+ "cell": "man run travel/eased-confirmation-twin",
+ "trials": 32,
+ "passed": 5,
+ "landed": 0,
+ "down": 2,
+ "ends": [
+  "standing"
+ ],
+ "endedAsItMust": 31,
+ "outcomes": {
+  "unentered": 24,
+  "met": 5,
+  "short": 3
+ },
+ "values": {
+  "unentered": 8.049,
+  "met": 1.852,
+  "short": 1.914
+ },
+ "short": {
+  "entry not reached": 24,
+  "held speed": 24,
+  "fall": 2,
+  "corridor": 4,
+  "stop entry not reached": 24,
+  "stop and settle": 11,
+  "facing": 3
+ },
+ "shape": [
+  {
+   "name": "flight",
+   "says": "the share of its travel with no foot on the ground",
+   "value": 0.366,
+   "within": [
+    0.05,
+    0.5
+   ],
+   "met": true
+  },
+  {
+   "name": "double support",
+   "says": "the share of its travel on both feet",
+   "value": 0,
+   "within": [
+    0,
+    0.05
+   ],
+   "met": true
+  },
+  {
+   "name": "lean",
+   "says": "the trunk's lean forward, deg",
+   "value": 12.801,
+   "within": [
+    5,
+    15
+   ],
+   "met": true
+  },
+  {
+   "name": "landing lead",
+   "says": "how far ahead of its centre of mass a sole's middle lands over its speed, s",
+   "value": 0.089,
+   "within": [
+    0,
+    0.09
+   ],
+   "met": true
+  },
+  {
+   "name": "stance knee",
+   "says": "the most the knee bends on a foot's stance, deg",
+   "value": 37.145,
+   "within": [
+    20,
+    45
+   ],
+   "met": true
+  },
+  {
+   "name": "counter-swing",
+   "says": "how its hands swing against the opposite feet, 1 opposite them",
+   "value": 0.958,
+   "within": [
+    0.3,
+    1
+   ],
+   "met": true
+  },
+  {
+   "name": "step time",
+   "says": "the time from one foot's landing to the next, s",
+   "value": 0.365,
+   "within": [
+    0.3,
+    0.4
+   ],
+   "met": true
+  }
+ ],
+ "rungs": {
+  "eased-confirmation-twin": {
+   "trials": 32,
+   "passed": 5,
+   "landed": 0,
+   "down": 2,
+   "endedAsItMust": 31,
+   "value": 6.505,
+   "each": {
+    "941d249a": 16.3803,
+    "fe2bfcf7": 6.2754,
+    "dafe2cb1": 9.4729,
+    "bb16810c": 1.925,
+    "14dcf867": 8.023,
+    "289bf4a4": 6.262,
+    "3faee7aa": 8.6212,
+    "521cf624": 1.9333,
+    "a707a53f": 7.5567,
+    "03c184e3": 6.2856,
+    "141405d9": 8.4443,
+    "e5b54ccf": 1.8667,
+    "e3ad879e": 8.0348,
+    "b35d54f5": 6.323,
+    "01e80db1": 9.1819,
+    "6f9d22e0": 1.7417,
+    "6d38570a": 7.4399,
+    "dd502864": 6.0527,
+    "97d29446": 8.865,
+    "63eb1b63": 2.5083,
+    "5012dc51": 7.0459,
+    "5ea6f17b": 6.0827,
+    "f81950d2": 9.0698,
+    "39989d53": 1.9333,
+    "0cb8f125": 7.5979,
+    "2ccfd353": 5.9625,
+    "e454715d": 10.0103,
+    "44129f6d": 1.7917,
+    "fc705d46": 7.4607,
+    "0a4cc6b2": 6.2071,
+    "b05962e4": 10.5182,
+    "dea195bb": 1.3
+   },
+   "missed": {
+    "941d249a": [
+     "entry not reached",
+     "held speed",
+     "fall",
+     "corridor",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "fe2bfcf7": [
+     "entry not reached",
+     "held speed",
+     "stop entry not reached"
+    ],
+    "dafe2cb1": [
+     "entry not reached",
+     "held speed",
+     "stop entry not reached"
+    ],
+    "14dcf867": [
+     "entry not reached",
+     "held speed",
+     "corridor",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "289bf4a4": [
+     "entry not reached",
+     "held speed",
+     "stop entry not reached"
+    ],
+    "3faee7aa": [
+     "entry not reached",
+     "held speed",
+     "stop entry not reached"
+    ],
+    "a707a53f": [
+     "entry not reached",
+     "held speed",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "03c184e3": [
+     "entry not reached",
+     "held speed",
+     "stop entry not reached"
+    ],
+    "141405d9": [
+     "entry not reached",
+     "held speed",
+     "stop entry not reached"
+    ],
+    "e3ad879e": [
+     "entry not reached",
+     "held speed",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "b35d54f5": [
+     "entry not reached",
+     "held speed",
+     "stop entry not reached"
+    ],
+    "01e80db1": [
+     "entry not reached",
+     "held speed",
+     "stop entry not reached"
+    ],
+    "6d38570a": [
+     "entry not reached",
+     "held speed",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "dd502864": [
+     "entry not reached",
+     "held speed",
+     "stop entry not reached"
+    ],
+    "97d29446": [
+     "entry not reached",
+     "held speed",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "63eb1b63": [
+     "facing"
+    ],
+    "5012dc51": [
+     "entry not reached",
+     "held speed",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "5ea6f17b": [
+     "entry not reached",
+     "held speed",
+     "stop entry not reached"
+    ],
+    "f81950d2": [
+     "entry not reached",
+     "held speed",
+     "stop entry not reached"
+    ],
+    "39989d53": [
+     "facing"
+    ],
+    "0cb8f125": [
+     "entry not reached",
+     "held speed",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "2ccfd353": [
+     "entry not reached",
+     "held speed",
+     "stop entry not reached"
+    ],
+    "e454715d": [
+     "entry not reached",
+     "held speed",
+     "fall",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "fc705d46": [
+     "entry not reached",
+     "held speed",
+     "corridor",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "0a4cc6b2": [
+     "entry not reached",
+     "held speed",
+     "stop entry not reached"
+    ],
+    "b05962e4": [
+     "entry not reached",
+     "held speed",
+     "corridor",
+     "stop entry not reached",
+     "stop and settle"
+    ],
+    "dea195bb": [
+     "facing"
+    ]
+   },
+   "shapes": {
+    "941d249a": {
+     "flight": 0.356,
+     "double support": 0,
+     "lean": 12.779,
+     "landing ahead": 0.308,
+     "landing lead": 0.095,
+     "step time": 0.37,
+     "stance knee": 36.84,
+     "counter-swing": 0.97
+    },
+    "fe2bfcf7": {
+     "flight": null,
+     "double support": null,
+     "lean": null,
+     "landing ahead": null,
+     "landing lead": null,
+     "step time": null,
+     "stance knee": null,
+     "counter-swing": null
+    },
+    "dafe2cb1": {
+     "flight": 0.377,
+     "double support": 0,
+     "lean": 12.326,
+     "landing ahead": 0.285,
+     "landing lead": 0.087,
+     "step time": 0.362,
+     "stance knee": 37.175,
+     "counter-swing": 0.959
+    },
+    "bb16810c": {
+     "flight": null,
+     "double support": null,
+     "lean": null,
+     "landing ahead": null,
+     "landing lead": null,
+     "step time": null,
+     "stance knee": null,
+     "counter-swing": null
+    },
+    "14dcf867": {
+     "flight": 0.364,
+     "double support": 0,
+     "lean": 12.969,
+     "landing ahead": 0.31,
+     "landing lead": 0.092,
+     "step time": 0.366,
+     "stance knee": 37.651,
+     "counter-swing": 0.958
+    },
+    "289bf4a4": {
+     "flight": null,
+     "double support": null,
+     "lean": null,
+     "landing ahead": null,
+     "landing lead": null,
+     "step time": null,
+     "stance knee": null,
+     "counter-swing": null
+    },
+    "3faee7aa": {
+     "flight": 0.374,
+     "double support": 0,
+     "lean": 13.046,
+     "landing ahead": 0.3,
+     "landing lead": 0.09,
+     "step time": 0.364,
+     "stance knee": 36.997,
+     "counter-swing": 0.96
+    },
+    "521cf624": {
+     "flight": null,
+     "double support": null,
+     "lean": null,
+     "landing ahead": null,
+     "landing lead": null,
+     "step time": null,
+     "stance knee": null,
+     "counter-swing": null
+    },
+    "a707a53f": {
+     "flight": 0.371,
+     "double support": 0,
+     "lean": 12.805,
+     "landing ahead": 0.294,
+     "landing lead": 0.089,
+     "step time": 0.366,
+     "stance knee": 36.927,
+     "counter-swing": 0.961
+    },
+    "03c184e3": {
+     "flight": null,
+     "double support": null,
+     "lean": null,
+     "landing ahead": null,
+     "landing lead": null,
+     "step time": null,
+     "stance knee": null,
+     "counter-swing": null
+    },
+    "141405d9": {
+     "flight": 0.378,
+     "double support": 0,
+     "lean": 12.791,
+     "landing ahead": 0.299,
+     "landing lead": 0.088,
+     "step time": 0.362,
+     "stance knee": 37.33,
+     "counter-swing": 0.953
+    },
+    "e5b54ccf": {
+     "flight": null,
+     "double support": null,
+     "lean": null,
+     "landing ahead": null,
+     "landing lead": null,
+     "step time": null,
+     "stance knee": null,
+     "counter-swing": null
+    },
+    "e3ad879e": {
+     "flight": 0.373,
+     "double support": 0,
+     "lean": 12.311,
+     "landing ahead": 0.289,
+     "landing lead": 0.086,
+     "step time": 0.359,
+     "stance knee": 37.37,
+     "counter-swing": 0.962
+    },
+    "b35d54f5": {
+     "flight": null,
+     "double support": null,
+     "lean": null,
+     "landing ahead": null,
+     "landing lead": null,
+     "step time": null,
+     "stance knee": null,
+     "counter-swing": null
+    },
+    "01e80db1": {
+     "flight": 0.358,
+     "double support": 0,
+     "lean": 12.051,
+     "landing ahead": 0.297,
+     "landing lead": 0.091,
+     "step time": 0.368,
+     "stance knee": 37.349,
+     "counter-swing": 0.962
+    },
+    "6f9d22e0": {
+     "flight": null,
+     "double support": null,
+     "lean": null,
+     "landing ahead": null,
+     "landing lead": null,
+     "step time": null,
+     "stance knee": null,
+     "counter-swing": null
+    },
+    "6d38570a": {
+     "flight": 0.353,
+     "double support": 0,
+     "lean": 12.998,
+     "landing ahead": 0.31,
+     "landing lead": 0.094,
+     "step time": 0.373,
+     "stance knee": 37.133,
+     "counter-swing": 0.973
+    },
+    "dd502864": {
+     "flight": null,
+     "double support": null,
+     "lean": null,
+     "landing ahead": null,
+     "landing lead": null,
+     "step time": null,
+     "stance knee": null,
+     "counter-swing": null
+    },
+    "97d29446": {
+     "flight": 0.369,
+     "double support": 0,
+     "lean": 12.668,
+     "landing ahead": 0.282,
+     "landing lead": 0.083,
+     "step time": 0.36,
+     "stance knee": 37.946,
+     "counter-swing": 0.941
+    },
+    "63eb1b63": {
+     "flight": null,
+     "double support": null,
+     "lean": null,
+     "landing ahead": null,
+     "landing lead": null,
+     "step time": null,
+     "stance knee": null,
+     "counter-swing": null
+    },
+    "5012dc51": {
+     "flight": 0.358,
+     "double support": 0,
+     "lean": 13.566,
+     "landing ahead": 0.313,
+     "landing lead": 0.093,
+     "step time": 0.367,
+     "stance knee": 35.505,
+     "counter-swing": 0.963
+    },
+    "5ea6f17b": {
+     "flight": null,
+     "double support": null,
+     "lean": null,
+     "landing ahead": null,
+     "landing lead": null,
+     "step time": null,
+     "stance knee": null,
+     "counter-swing": null
+    },
+    "f81950d2": {
+     "flight": 0.368,
+     "double support": 0,
+     "lean": 11.927,
+     "landing ahead": 0.281,
+     "landing lead": 0.085,
+     "step time": 0.363,
+     "stance knee": 37.777,
+     "counter-swing": 0.941
+    },
+    "39989d53": {
+     "flight": null,
+     "double support": null,
+     "lean": null,
+     "landing ahead": null,
+     "landing lead": null,
+     "step time": null,
+     "stance knee": null,
+     "counter-swing": null
+    },
+    "0cb8f125": {
+     "flight": 0.37,
+     "double support": 0,
+     "lean": 12.913,
+     "landing ahead": 0.295,
+     "landing lead": 0.088,
+     "step time": 0.362,
+     "stance knee": 36.727,
+     "counter-swing": 0.955
+    },
+    "2ccfd353": {
+     "flight": null,
+     "double support": null,
+     "lean": null,
+     "landing ahead": null,
+     "landing lead": null,
+     "step time": null,
+     "stance knee": null,
+     "counter-swing": null
+    },
+    "e454715d": {
+     "flight": 0.351,
+     "double support": 0,
+     "lean": 13.054,
+     "landing ahead": 0.299,
+     "landing lead": 0.091,
+     "step time": 0.365,
+     "stance knee": 37.075,
+     "counter-swing": 0.956
+    },
+    "44129f6d": {
+     "flight": null,
+     "double support": null,
+     "lean": null,
+     "landing ahead": null,
+     "landing lead": null,
+     "step time": null,
+     "stance knee": null,
+     "counter-swing": null
+    },
+    "fc705d46": {
+     "flight": 0.369,
+     "double support": 0,
+     "lean": 13.046,
+     "landing ahead": 0.306,
+     "landing lead": 0.09,
+     "step time": 0.367,
+     "stance knee": 37.32,
+     "counter-swing": 0.953
+    },
+    "0a4cc6b2": {
+     "flight": null,
+     "double support": null,
+     "lean": null,
+     "landing ahead": null,
+     "landing lead": null,
+     "step time": null,
+     "stance knee": null,
+     "counter-swing": null
+    },
+    "b05962e4": {
+     "flight": 0.368,
+     "double support": 0,
+     "lean": 13.571,
+     "landing ahead": 0.295,
+     "landing lead": 0.087,
+     "step time": 0.36,
+     "stance knee": 37.205,
+     "counter-swing": 0.965
+    },
+    "dea195bb": {
+     "flight": null,
+     "double support": null,
+     "lean": null,
+     "landing ahead": null,
+     "landing lead": null,
+     "step time": null,
+     "stance knee": null,
+     "counter-swing": null
+    }
+   }
+  }
+ },
+ "strips": [
+  {
+   "strip": "strip-0.png",
+   "trial": "63eb1b63",
+   "rung": "eased-confirmation-twin",
+   "drill": "travel",
+   "condition": {
+    "model": "man",
+    "loadout": {
+     "left": "empty",
+     "right": "empty"
+    },
+    "gusts": true,
+    "seed": 5,
+    "heading": 1.1780972450961724,
+    "bar": {
+     "share": 0.9,
+     "stop": 3,
+     "face": "upperTrunk"
+    },
+    "mode": "facing",
+    "way": 348.75,
+    "sense": 1,
+    "pace": 1
+   },
+   "outcome": "short",
+   "down": false,
+   "frames": [
+    {
+     "time": 0.008,
+     "stage": "run:told to stand"
+    },
+    {
+     "time": 0.108,
+     "stage": "run:told to stand"
+    },
+    {
+     "time": 1.008,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 2.033,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 3.875,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 5.675,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 7.475,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 9.275,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 11.075,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 12.875,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 14.675,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 15.008,
+     "stage": "run:told to stand"
+    },
+    {
+     "time": 16.525,
+     "stage": "run:told to stand"
+    },
+    {
+     "time": 18.392,
+     "stage": "run:told to stand"
+    }
+   ]
+  },
+  {
+   "strip": "strip-1.png",
+   "trial": "941d249a",
+   "rung": "eased-confirmation-twin",
+   "drill": "travel",
+   "condition": {
+    "model": "man",
+    "loadout": {
+     "left": "empty",
+     "right": "empty"
+    },
+    "gusts": false,
+    "seed": 5,
+    "heading": 1.1780972450961724,
+    "bar": {
+     "share": 0.9,
+     "stop": 3,
+     "face": "upperTrunk"
+    },
+    "mode": "forward",
+    "way": 0,
+    "sense": 1,
+    "pace": 4
+   },
+   "outcome": "unentered",
+   "down": true,
+   "frames": [
+    {
+     "time": 0.008,
+     "stage": "run:told to stand"
+    },
+    {
+     "time": 0.108,
+     "stage": "run:told to stand"
+    },
+    {
+     "time": 1.008,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 2.75,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 5.275,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 7.775,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 10.275,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 12.775,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 15.008,
+     "stage": "run:told to stand"
+    },
+    {
+     "time": 15.308,
+     "stage": "run:told to stand"
+    },
+    {
+     "time": 16.958,
+     "stage": "run:down"
+    },
+    {
+     "time": 16.967,
+     "stage": "run:told to stand"
+    },
+    {
+     "time": 17.217,
+     "stage": "run:down"
+    },
+    {
+     "time": 17.933,
+     "stage": "run:down"
+    }
+   ]
+  },
+  {
+   "strip": "strip-2.png",
+   "trial": "bb16810c",
+   "rung": "eased-confirmation-twin",
+   "drill": "travel",
+   "condition": {
+    "model": "man",
+    "loadout": {
+     "left": "empty",
+     "right": "empty"
+    },
+    "gusts": false,
+    "seed": 5,
+    "heading": 1.1780972450961724,
+    "bar": {
+     "share": 0.9,
+     "stop": 3,
+     "face": "upperTrunk"
+    },
+    "mode": "facing",
+    "way": 348.75,
+    "sense": 1,
+    "pace": 1
+   },
+   "outcome": "met",
+   "down": false,
+   "frames": [
+    {
+     "time": 0.008,
+     "stage": "run:told to stand"
+    },
+    {
+     "time": 0.108,
+     "stage": "run:told to stand"
+    },
+    {
+     "time": 1.008,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 2.033,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 3.875,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 5.675,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 7.475,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 9.275,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 11.075,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 12.875,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 14.675,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 15.008,
+     "stage": "run:told to stand"
+    },
+    {
+     "time": 16.525,
+     "stage": "run:told to stand"
+    },
+    {
+     "time": 18.392,
+     "stage": "run:told to stand"
+    }
+   ]
+  },
+  {
+   "strip": "strip-3.png",
+   "trial": "a707a53f",
+   "rung": "eased-confirmation-twin",
+   "drill": "travel",
+   "condition": {
+    "model": "man",
+    "loadout": {
+     "left": "empty",
+     "right": "empty"
+    },
+    "gusts": false,
+    "seed": 7,
+    "heading": 4.319689898685965,
+    "bar": {
+     "share": 0.9,
+     "stop": 3,
+     "face": "upperTrunk"
+    },
+    "mode": "forward",
+    "way": 0,
+    "sense": 1,
+    "pace": 4
+   },
+   "outcome": "unentered",
+   "down": false,
+   "frames": [
+    {
+     "time": 0.008,
+     "stage": "run:told to stand"
+    },
+    {
+     "time": 0.108,
+     "stage": "run:told to stand"
+    },
+    {
+     "time": 1.008,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 2.033,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 3.875,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 5.675,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 7.475,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 9.275,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 11.075,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 12.875,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 14.675,
+     "stage": "run:travelling"
+    },
+    {
+     "time": 15.008,
+     "stage": "run:told to stand"
+    },
+    {
+     "time": 16.525,
+     "stage": "run:told to stand"
+    },
+    {
+     "time": 18.392,
+     "stage": "run:told to stand"
+    }
+   ]
+  }
+ ]
+}

@@ -49,13 +49,13 @@
         "armPaths": 0.05,
         "elbow": 1.5,
         "place": 0.3,
-        "placeAhead": 0.2,
         "pitchLean": 1,
         "travels": 0.5,
         "elbowSwing": 0.4,
         "armBack": 0.4,
         "ankleBear": -0.1,
-        "strideSpeed": 1
+        "strideSpeed": 1,
+        "flies": 1
       },
       "braking": {
         "blend": 0.6302,
@@ -9646,6 +9646,7 @@
           "heading": 0.15
         }
       },
+      "trim": "after-pace",
       "envelope": {
         "ways": {
           "forward": {

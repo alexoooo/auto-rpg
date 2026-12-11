@@ -89,6 +89,8 @@ export interface RunCycleSettings {
    * the hip and knee that put it there, the leg as two links in the heading's plane, between them
    * blended. None, neither: the clip's swing, every run's own. The clip's knee reaching out late in
    * the swing, not its thigh, sets where a sole lands: the thigh's feedback alone moves it little.
+   * `place` without `placeAhead` lands it as far ahead as the blended clip's own does as it lands,
+   * its hip and knee at its landing on a leg of the body's, in s of the clip's speed.
    */
   readonly place?: number;
   readonly placeAhead?: number;
@@ -234,7 +236,7 @@ export function validRunCycle(run: RunCycleSettings): boolean {
   const { settle, pelvis, period, accel, brake, ahead, contact, stance, swing, ankle, hold, early, wait, paceMost, leanMost, short } = run;
   return Object.keys(run).every((key) => Object.hasOwn(RUN_CYCLE, key) || OPTIONAL_RUN.some((known) => known === key))
     && Object.keys(RUN_CYCLE).every(key => Object.hasOwn(run, key))
-    && (Object.values(run) as number[]).every(Number.isFinite) && (run.place === undefined) === (run.placeAhead === undefined)
+    && (Object.values(run) as number[]).every(Number.isFinite) && (run.placeAhead === undefined || run.place !== undefined)
     && (run.place === undefined || run.place >= 0 && run.place <= 1)
     && [settle, pelvis, period, accel, brake, ahead, contact].every((x) => x > 0)
     && [stance, swing, ankle, hold].every((x) => x > 0 && x <= 1)
@@ -401,7 +403,7 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
   const terms = CYCLES[0]!.hip.length;
   const series = { hip: new Float64Array(terms), knee: new Float64Array(terms), ankle: new Float64Array(terms) };
   /** The cycle at `pace`: the blended series, its time, s, when its sole leaves, its lean and the speed it runs at, m/s. */
-  const blended = { period: 0, leaves: 0, lean: 0, speed: 0 };
+  const blended = { period: 0, leaves: 0, lean: 0, speed: 0, lands: 0 };
   const blend = (pace: number, p: RunCycleSettings): void => {
     // The two clips whose paces bracket the pace, the slowest two under the slowest and the fastest two past the fastest.
     let i = 0;
@@ -426,6 +428,16 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
     blended.lean = slow.lean + w * (fast.lean - slow.lean);
     blended.speed = (speeds[i]! + w * (speeds[i + 1]! - speeds[i]!)) * (periods[i]! + w * (periods[i + 1]! - periods[i]!))
       * under / blended.period;
+    // The clip's own lead as its sole lands (phase 0): its ankle ahead of its hip, the thigh from the
+    // clip's lean, on a leg of the body's. A series' value at phase 0 is the sum of its constant and
+    // its cosine terms.
+    const atLanding = (x: Float64Array): number => {
+      let y = x[0]!;
+      for (let k = 1; 2 * k < terms; k++) y += x[2 * k - 1]!;
+      return y;
+    };
+    const thigh = atLanding(series.hip) - blended.lean;
+    blended.lands = (leg / 2) * (sin(thigh) + sin(thigh - atLanding(series.knee))) / blended.speed;
   };
   // The harmonics' cosines and sines at a phase, by the angle sum from the first.
   const harmonics = { cos: new Float64Array(terms), sin: new Float64Array(terms) };
@@ -719,14 +731,14 @@ export function runCycle(body: Body, settings: RunCycleSettings, leg: number, qu
       // Placed (`place`), late in its swing the thigh and knee that land the ankle `placeAhead` s of the speed ahead of the centre of mass.
       let thigh = angle("hip") - blended.lean;
       let knee = angle("knee");
-      if (p.place !== undefined && p.placeAhead !== undefined && p.place > 0 && (p !== braking || stopping) && (ow >= p.late || ow < 0.5)) {
+      if (p.place !== undefined && p.place > 0 && (p !== braking || stopping) && (ow >= p.late || ow < 0.5)) {
         const kp = dynamics.pivot(sw.knee);
         const ap = dynamics.pivot(sw.ankle[0]);
         const upper = hypot(kp[0]! - hp[0]!, kp[1]! - hp[1]!, kp[2]! - hp[2]!);
         const lower = hypot(ap[0]! - kp[0]!, ap[1]! - kp[1]!, ap[2]! - kp[2]!);
         const ahead = (c.x - hp[0]!) * fx + (c.z - hp[2]!) * fz
           + (p.placeGain === undefined
-            ? placing * p.placeAhead
+            ? placing * (p.placeAhead ?? blended.lands)
             : placing * blended.leaves * blended.period / 2 + p.placeGain * (placing - asked))
           + (p.pitchPlace ?? 0) * (tipped + (p.pitchLead ?? 0) * tipping);
         const down = Math.max(0.1, height - (a[1]! - ground));

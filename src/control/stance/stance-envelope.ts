@@ -75,6 +75,16 @@ export function envelopePace(envelope: StanceEnvelope, forward: number, right: n
 }
 
 /**
+ * The fastest pace `envelope` holds going `forward` and `right` m/s of a heading: as `envelopePace`
+ * reads that way, or, for legs that turn onto a way rather than walk across it (`turnsOnto`, as a
+ * run), along the heading, where they will go it.
+ */
+export function gaitPace(envelope: StanceEnvelope, forward: number, right: number, turnsOnto = false, share = 1): number {
+  if (!turnsOnto) return envelopePace(envelope, forward, right, share);
+  return envelopePace(envelope, Math.sqrt(forward * forward + right * right), 0, share);
+}
+
+/**
  * The fastest walk `way` that held at least `share` of its trials at its speed, or by the rule
  * (`StanceEnvelope.ways`) where that is faster, m/s.
  */

@@ -58,12 +58,13 @@ export interface GaitTuning {
    * How long a walk's steps are at its pace, as a person's: the leg's length times this times the
    * root of the pace's Froude number (the pace over the root of the leg times gravity), a person's
    * about 1.2 (0.43 m at 0.5 m/s and 0.67 m at 1.2 for a leg of 0.88 m), its steps timed to it
-   * (`stepSeconds`). None, a step swings in `seconds` at every pace, a slow walk's steps short.
+   * (`stepTimes`). None, a step swings in `seconds` at every pace, a slow walk's steps short.
    */
   readonly stepLength?: number;
   /**
-   * The longest a step lengthened by `stepLength` swings, s (`stepSeconds`): a person walking slowly
-   * stands longer on both feet, the swing near 0.4 to 0.5 s at every walking pace. None, the leg's
+   * The longest a step lengthened by `stepLength` swings, s (`stepTimes`): a person walking slowly
+   * stands longer on both feet, the swing near 0.4 to 0.5 s at every walking pace, and the rest of a
+   * step's time is spent on both. None, the leg's
    * own swing as a pendulum, half its period (0.78 s for a leg of 0.9 m), over which the body, falling
    * ahead on one leg, gains on a slow pace.
    */

@@ -175,6 +175,175 @@ steps and walks to about 1.7 m/s straight (`af46f126`, `62c7a814`).
   27 to 32 on the 1.39 diagonals, every shape met, none falling more (cell -0.038 ± 0.049); taken
   from a stand, the first step fell a long step's way before lifting, 0.6 s, and the walks kept
   their pace worse (cell -0.124 ± 0.058). *Shown.*
+- **A slow stride a person's length, landing on its heel**: the strides' slow
+  steps were cut at their longest swing with the gait's transfer, 0.35 m every 0.70 s at 0.5 m/s
+  where a person's walk ratio (huber-2022) steps 0.42 m every 0.85, and a look read them as a
+  shuffle. A slow step's time past its longest swing spent on both feet steps them 0.46 m every 0.80
+  s, but the stance knee rose to 31.5 pooled (29 to 33 on the 0.5 walks), out of a person's 5 to 30:
+  the walk crouches 2.5 to 5 cm to keep the steps within its reach, the landing leg's and the
+  trailing leg's equally. Read to the sole's end toward the body, the foot a link at the ankle's stop
+  (a heel strike and a push-off), the crouch fell to 0 to 0.5 cm and every strides shape was met,
+  stance knee 28.1; but the stance makes neither: it lands a step ahead as flat as plantar flexion
+  lets it, and rolls the trailing foot onto its front with the ankle at its dorsiflexion stop. The
+  planner then allowed landings the leg reached only by yawing the pelvis: its-way's stopping step
+  landed 0.82 m against 0.72, the pelvis yawed 0.47 rad, and its walks' facing gate failed 8 of 32
+  against 3, its 5 passes to none. A catch read to its sole's end landed further than its flat foot
+  takes, and two of the man's rising attempts failed. A step ahead that lands on its heel, its ankle
+  no further plantar flexed than it stands, answers the knee with the planner's reach unchanged:
+  every strides shape met, stance knee 29.7, none falling more (cell +0.030 ± 0.066); upright's
+  counter-swing fell to 0.14, out, and its-way passed 6 of 32 against 5, two falling against none.
+  Its foot is laid flat at the swing's constant: at the height's, it bore on its heel half a slow
+  step and braked the walk, and a slow walk fell; a foot on its toes laid flat that fast failed the
+  man's and woman's rises. Not kept: the planner reading where a heel landing holds the ankle (its-way
+  0 of 32, five falling); a push-off at a person's 20 degrees (strides two falling, upright's lean
+  and knee out). Not kept either: the hips vaulting over the bearing leg until the
+  landing nears (nothing moved: the height is held by the walk's crouch, not the landing leg); a
+  stride's steps along the walk's way within the hips' turn (the 0.5 walks' knees unmoved, the 1.39
+  diagonals' to 50 degrees, cell -0.094 ± 0.073); no reach kept in reserve (every shape met, cell
+  -0.103 ± 0.086, more walks running on past their stop). *Shown.*
+- **A walk on a person's steps takes no crouch off its height**: the walk's crouch, which keeps the
+  steps within the legs' reach, lowered the height's ceiling over the whole stride, where only the
+  spread legs need it, and each leg's own reach already lowers it there. Traced on upright's walk on
+  the strides' steps, its hip moved 1.3 cm over a stance against a person's 4 to 5, and the knee bent
+  most, 28 degrees, as the foot passed under the hip (49 % of the stance), landing at 20: stance knee
+  30.4, out. Walking upright or on a person's steps, the ceiling takes no crouch, the footwork's
+  keeps it: strides' stance knee 29.7 to 26.7 and upright's 30.4 to 27.0, every shape met on both,
+  neither cell moved (-0.030 ± 0.092, -0.0007 ± 0.060), its-way the same to the digit (6 of 32, two
+  falling, 6.901). The hip then rose 2.0 cm, the knee 24.9 as the foot passed under, 14.5 landing:
+  still short of a person's vault. What then caps the hip over the stance leg is the swinging leg's
+  reach at its landing, held as the ceiling the whole swing: the stance leg alone reached 4 cm
+  higher (traced with the ceiling's parts, the goal's never binding, the plan 0.7 cm under it). Not
+  kept, each probed: that reach raised by how far the stance leg's arc carries the hip down by the
+  landing (strides' stance knee 22.0 and upright's 24.9, the hip rising 2.7 cm and landing on a knee
+  of 6; but a fall more on each, cell -0.36 ± 0.31 and -0.18 ± 0.21: the plan ran over its falling
+  ceiling with both knees at their straight stop, the hip dropped 10 cm in a quarter second to a long
+  step's landing and the walk ran on from 1.2 to 2.5 m/s); and that fall given only as far as the
+  height's response comes back in the swing's time left (the knees back to 27, upright's 0.3 m/s walk
+  standing 4 cm taller over its long swing and tipping forward from 0.03 to 1.44 m/s with no step
+  landed). A height the ceiling gives and takes back is energy the plan's pendulum, of a constant
+  height, does not count: a person's vault trades speed for height over the stance leg and back. *Shown.*
+- **A slow walk on long steps runs away off a straight stance knee**: asked 0.3 m/s, upright's walk
+  on the strides' steps (every-twin d0743d12) swings each long step about 0.6 s, and over it the
+  stance knee goes to its straight stop under a hip standing 1.04 to 1.08 m. Main holds it narrowly
+  (31 of 32 passing); three unrelated changes each tipped it the same way. The vault given back as far
+  as the height's response comes back: the hip 4 cm taller, from 0.03 to 1.44 m/s with no step
+  landed. The guard brought down by the stride's opening, the arms swinging only 9 to 14 degrees at
+  that pace: from 4.26 s the right knee at -6 to -8 degrees, the hip down from 1.036 to 0.893 m in
+  0.45 s as the body ran from 0.25 to 2.1 m/s, a swing landing short and down at 5.16 (upright
+  -2.98 to -12.28; on the strides' own walk a stumble 3 s after its stop). And the vault's first form
+  ran the same way on 23970097, at 1.2 to 2.5 m/s. Height the hip gives up over a straight stance leg
+  is forward speed the plan's pendulum, of a constant height, does not count. *Suspected.*
+- **A fighter's guard stands on a boxer's knee, not the staggered carriage's crouch**: both fresh
+  lookers at the strides read the crouch as too deep. The staggered carriage's 0.1 m holds the man's
+  knees at 52 to 57 degrees, where a striker's measured guard bends them 13 to 31 (a boxer's rear knee
+  at the ready 16, Cheraghi et al. 2014; a karateka's start 13 to 22; a taekwondo kicker's 30 at the
+  kick's onset); only a fencer's lunge and a side-on stance reach 40 to 55. The strides' own carriage
+  stands on the boxer's 16 degrees, its lowering read on each body's legs over the stagger
+  (`kneeLower`): 3.2 cm on the man. Upright 32 of 32 against 31 (the slow walk d0743d12 standing,
+  cell +0.28 ± 0.23), strides 31 of 32 (+0.06 ± 0.13), every shape met on both; the arms brought down
+  by the stride's opening on top of it fell more (upright 30, flight, lean and stance knee not met).
+  The staggered carriage keeps its 0.1 m, the stance the Mind's gait stances were measured in.
+  *Shown.*
+- **A run's landing lead is set by its speed term, not by where its placing aims**: its-way's run
+  at 3.1 to 3.3 m/s against a pace of 4 lands its ankle 0.11 to 0.16 m ahead of its centre, where
+  its clips' lead asks 0.20 and they land 0.16 to 0.28 from the hip. The swing's phase reaches its
+  landing as the sole lands (`flies` times it to the flight), and 0.05 s before, its foot is 0.25 to
+  0.27 m ahead with the shank upright, as the clip's is, but still 4 to 6 cm up; from 0.92 of its
+  phase (`late`) the hip comes back 0.15 rad more than the clip's own retraction, as its speed
+  feedback asks, 0.28 × (3.2 − 4.0) rad: under its pace, it sets the foot back to speed up. In the
+  air the placing aims the ankle down to the bearing leg's ankle (`a`, the leg whose own phase is
+  under a half), which by then has left the ground behind and risen. Aimed instead at the ground
+  the bearing ankle last stood on, or at the lowest sole with the swinging ankle's own height over
+  it, the landing lead moved 2 to 6 mm (0.087 to 0.089 and 0.093) and 5 and 4 more runs fell (0/32
+  each; its cell's probes `a384ad46109f`, `a84d9b3db8d7`). The aim stays as it is. *Shown.*
+- **A run held at 3.9 m/s stands partly on a muscle ceiling read where the step begins**: with
+  its clips' lean (`clipLean` 1), its-way runs 3.9 m/s and falls in 15 of its cell's 32 trials.
+  The stance hip's extension pull alternates from step to step: a step begun slow (−3.4 rad/s)
+  reaches its asked speed under a ceiling read there (379 N·m); the next, begun at that speed
+  (−5.5), reads its ceiling there (298), saturates, and the joint falls back. Its mean pull was
+  214 N·m over the run's right stances, 7 to 10 s of trial `fc705d46`. The muscle driver reads
+  the force-velocity curve at the speed a step begins with and the solver holds that ceiling for
+  the step. Read instead by the solver on the curve's tangent at the speed the step ends with
+  (Rapier motor bounds sloped in the joint's velocity, solved within the joint row; package
+  `0.21.0-auto-rpg.13`, kept unlanded), the alternation fell (the pull's change from step to step
+  74 → 48 N·m), and so did the pull, 214 → 126: the hip ends each step faster than it began, so
+  the old ceiling gave more than the curve does at the speed reached. The run then held 3.1 to
+  3.3 m/s and passed none of 32 (11 down with the clips' lean, 1 without; probes `c56b630e227a`,
+  `9d46c4e0de5d`, on `4aa252347`, where the run passes 5 or 6). Under the game's law it moved 88
+  of the fingerprint's 104 cases, the table's man cells from (old → solved): run 5.52 → 6.43, walk
+  0.825 → 1.41, staged roll 1.53 → none, staged down 1.33 → 1.25, sit back 3.57 → 3.28, front sit
+  back 4.87 → 4.42, punch 0.98 → 0.77, kick 0.099 → −0.019, bonk 0.19 → 0.51, buckler cover 0 →
+  0.337, thrust 1.13 → 0.67. Physics at 240 Hz halves the lag too, and the clips' lean then
+  fell in 3, but every controller's timing moves with the rate and it ran 2.2 to 2.75 m/s
+  (`ecc12f6cc33d`). *Shown*; the solved ceiling waits as a world `actuation` law for the owner.
+- **A run with nothing holding its height sinks stance by stance until one cannot lift**: its-way
+  with its clips' lean (`clipLean` 1, on `4aa252347`: 6 of 32, 14 down, probe `1f0fe7fac7a1`)
+  lands lower each stride as its speed grows, 0.99 → 0.956 m over 4 s with the landing knee 23 →
+  37°, its stance knee the clip's angle and a constant `kneeAdd`. Then one stance ends at 0.942
+  m rising 0.01 m/s (the stride before, 0.969 and 0.28) with its joints within 5° of the stride
+  before's, the next swing lands 0.17 of a cycle early with its knee bent 56°, and each landing
+  after is lower and earlier until it falls (trial `941d249a`, 9.4 to 10.5 s; `fc705d46` the same
+  at 15.9 s). `flies` does not act there: its fall is to the height the centre last landed at, and
+  a centre below it reads no fall time, so the swing stays on the clock exactly in the low stride.
+  Acting from the bearing sole's leaving as well changed nothing (`54c2cf5989d1`, 6 of 32, 14 down,
+  the trace the same). *Shown.*
+- **Holding the run's height, leaning into its acceleration and timing `flies` from the ground
+  each fail to buy its-way's entry**, which needs its 1-s speed 3.6 m/s by 5.0 s from rest at 1
+  s, and which 24 of its cell's 32 trials miss. On `4aa252347` (its-way 6 of 32, 2 down):
+  - *the stance ankle's push grown by the last flight's shortfall from the clip's own* (half its
+    period less its `leaves`), 3 rad/s: with the clips' lean, 14 → 9 down, and in the traced
+    trials, landings held at 0.962 to 0.966 m with flights of 0.09 to 0.105 s, where without it
+    one sank to 0.919 and fell. On its own run it went 6 down, or 4 counting only a shortfall
+    (probes `ed7b943998df`, `917880918750`, `426cb721b9e8`). At 6 rad/s, 16 down.
+  - *the lean of a body accelerating as asked, atan(a / g) over `lean`*: on the pace ramp's rate,
+    capped at the body's speed and `ahead`, the mean lean rose 12.6 → 13.4° (6 down); on the
+    ramp's `accel` scaled by how far short of the pace the body is over `ahead`, to 19.8° (6 down,
+    `550d330a22fa`, `3dc1e4efc5e2`). That run then holds 3.64 to 3.85 m/s from 6.5 s where its
+    own holds 3.0 to 3.3, but gains 0.9 m/s² from 2.5 s and is at 2.7 to 2.8 m/s at 5.0 s.
+  - *`flies` timed to the swinging sole's fall* slows every swing, its sole raised by its own
+    swing (8 down, `e63d2d12db7c`); *at its fastest when no fall is left*, 3 down
+    (`7cf7e3ed7d74`).
+
+  The run begins only at 2.5 s: from 1.0 s the walk start creeps at 0.05 to 0.25 m/s, faces the
+  way asked from 1.1 s, and its `first-lift` entry (the first swing clear of the ground once faced
+  0.6 s) never fires in its two swings from 1.54 and 1.88 s; the landing entry takes it at 0.9
+  m/s. *Shown.*
+- **A run looked at alone loses what its learned settings chose for it**: a look runs a skill
+  with a learned actor without it (`research/look.mjs`, unless `--actor`), and alone the walk and
+  run drop their learned settings, its-way's `entry` (`first-lift`) and `trim` (`after-pace`)
+  with them, so its cell has run on the defaults, a landing entry and a continuous trim. Its
+  record's own `trim`, `after-pace`, took it to 6 of 32 with none down, value 6.462, against 6,
+  2 down and 6.9 (`891e59869d13`), and is how its-way runs. Its record's own `first-lift` entry
+  hands over at 1.6 s at 0.1 to 0.2 m/s, and the authored run falls from there by 3.4 s (6 of
+  32, 9 down, `968fdd2b4448`): its learned actor carried that start. The stance's start that
+  falls to its first step (`fallsToStart` in its-way's own `stride`) has its walk at 0.47 m/s by
+  2.0 s against 0.15 and its run from 2.3 s, and passed 8 of 32 with 4 down (`121cb66d02f2`); with
+  `rampLean` as well, 8 with 6 down (`56f216c3e67b`). Its run then gains 0.8 m/s² and is at 2.55
+  to 2.68 m/s at 5.0 s. *Shown.*
+- **Its stop at speed falls on the stance after its braking one** (on that quick start, `trim`
+  as main): the stop's first landing puts the sole 0.41 to 0.51 m ahead where the run's land 0.25
+  to 0.31, and that one stance takes 0.9 to 1.3 m/s off the body; but the sole leaves by the
+  cycle's clock 0.03 to 0.31 m behind the centre where a running stance leaves it 0.55, the body
+  drops 0.97 → 0.74 m and pitches to 49° in the 0.36 s after, and the next sole lands behind it.
+  Not mended by: the stop's lean on `rampLean` from `brake` (14 down, `16c238a67a27`) or from the
+  body's own braking over a step (9 down, `c478aa14f279`); the stop's pace stepped down by gravity
+  times the landing's lead over the centre's height, with the lean on the same (`leadBrake`, 14
+  down, `cf249cbe6fa8`); `braking` taking the run's `travels` (9 down, `5fe7044203e3`); or a
+  bearing sole's phase on by where the sole is, to the trail its clip's stance leaves it (`passes`,
+  run and braking): at the asked pace's clip, the held run settles at 3.1 m/s (7 down,
+  `5bcd462f6438`); at the body's own speed, a slow start pushes before its hip passes and never
+  gathers speed (7 down, `388dec02fc40`); at most the slowest clip's, 6 down (`89401ac124de`); and
+  so but no faster than the clock, 13 down (`ef30ccbef325`). Each saved some of the stop's falls
+  and lost others. Its held run sits at 3.1 to 3.5 m/s with its pace at 4 (its dips under 4 all
+  the run's own `ahead` over the body, never `braking`'s), short of the eased bar's 3.6 m/s at
+  the stop's order in 23 of the 24 that reach it; its `paceGain` trim (0.002 rad per m) takes
+  minutes to act. With `rampLean` the run holds 3.64 to 3.85 m/s and 10 of the 24 miss
+  (`56f216c3e67b`), and its falls are all in the stop. Each stop step's pace set from the body's
+  speed as its sole lands less what it lost over its last stance (`stepLoss`, in place of
+  `stepBrake`'s 1.2) times each swing for the body there, and 7 fall (`efb30b02e4cf`): each
+  braking stance still takes 1 m/s off over a stance knee straightening to 6 to 15°, the hip
+  rising to 1.04 m and the trunk pitching 10 → 25°, and the next sole lands behind. `braking`
+  taking the run's `pitchLean` as well, 9 down (`05e2bce1db19`). *Shown.*
 
 ## Standing up
 

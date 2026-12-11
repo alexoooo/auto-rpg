@@ -91,6 +91,7 @@ export function move(gaits: readonly MoveGait[], otherwise: number): Locomotion 
     supports: Object.freeze([...new Set(walks.flatMap(walk => walk.supports))]),
     get lower() { return now().lower; },
     get envelope() { return now().envelope; },
+    get turnsOnto() { return now().turnsOnto; },
     get stops() { return now().stops; },
     get heading() { return now().heading; },
     get pace() { return now().pace; },

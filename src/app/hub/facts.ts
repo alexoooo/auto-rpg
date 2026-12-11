@@ -154,7 +154,10 @@ export interface Lapses {
 type Fall = readonly [time: number, touched: boolean, doing: string | null, apart: number, picks?: number];
 
 /** A strike ended in a bout (`Lapses.ends`). */
-type StrikeEnd = readonly [began: number, action: string, limb: string, how: string, committed: boolean, life: number, lying: boolean];
+type StrikeEnd = readonly [
+  began: number, action: string, limb: string, how: string, committed: boolean, life: number, lying: boolean,
+  stood?: readonly [stagger: number, width: number, height: number] | null,
+];
 
 /** A foot of the stance that slid along the ground while it bore the body (`Lapses.landings`). */
 type Slide = readonly [
@@ -271,6 +274,11 @@ export interface SkillTask {
   readonly bar?: Bar;
   /** What its skill may cost in fights for how it moves, a bout, where one was set (`Trade`). */
   readonly trade?: number;
+  /**
+   * The variations its bodies have beside its own on its cell, each of another skill, where they
+   * were set (`Accompanying`): a stance's walk.
+   */
+  readonly with?: readonly string[];
   /** Who asked its bar and on whose word, in their words. */
   readonly note?: string;
 }
@@ -306,6 +314,23 @@ export interface Drawn {
   readonly panel: readonly string[];
   readonly was: readonly string[];
   /** Who asked it and on whose word, in their words, where it was not asked on the page. */
+  readonly note?: string;
+}
+
+/**
+ * **The variations a skill task's bodies have beside its own** on its cell (`with`, each of another
+ * skill; none, its cell's own), set by `POST /tasks/<id>/with`: a stance read on a walk its
+ * variation does not name (`stance/upright` on `stance-walk/strides`, whose arms swing). A look
+ * with other variations is another look, so its code is measured again (`accompaniedNow`); its
+ * fighters have its variation alone, so its fights stand.
+ */
+export interface Accompanying {
+  readonly type: "with";
+  readonly at: string;
+  readonly by: string;
+  readonly task: string;
+  readonly with: readonly string[];
+  /** On whose word, in their words. */
   readonly note?: string;
 }
 
@@ -674,6 +699,7 @@ export type SkillEvent =
   | SkillTask
   | Drawn
   | Trade
+  | Accompanying
   | Measured
   | Changed
   | Judged
