@@ -116,19 +116,7 @@ export const MEASURED_PREDICTIONS = deepFreeze<PredictionsPart<MeasuredConfig>>(
     ),
   ],
   fits: anyBody,
-  faults: config => [
-    ...config.pressure === undefined || config.pressure === "rate" ? [] : ["pressure: rate or none"],
-    ...config.walkStart === undefined || STARTED.some(([start]) => start === config.walkStart)
-      ? [] : [`walkStart: ${STARTED.map(([start]) => start).join(", ")} or none`],
-    ...config.sways === undefined || config.sways === "own" ? [] : ["sways: own or none"],
-    ...config.strikesTo === undefined || config.strikesTo === "exit" ? [] : ["strikesTo: exit or none"],
-    ...config.walks === undefined || config.walks === "measured" ? [] : ["walks: measured or none"],
-    ...config.ground === undefined || config.ground === "measured" ? [] : ["ground: measured or none"],
-    ...config.switches === undefined || config.switches === "measured" ? [] : ["switches: measured or none"],
-    ...config.falls === undefined || config.falls === "measured" ? [] : ["falls: measured or none"],
-    ...config.brings === undefined || config.brings === "measured" ? [] : ["brings: measured or none"],
-    ...config.goes === undefined || config.goes === "measured" ? [] : ["goes: measured or none"],
-  ],
+  faults: () => [],
   reads: config => [
     "strike-predictors", "step-predictors", "edge-predictors",
     ...config.pressure !== "rate" ? ["pressure"] as const : [],

@@ -2,7 +2,7 @@ import { aimOn } from "../framework/aim-on.ts";
 import type { Vec3 } from "../../core/quantity.ts";
 import { deepFreeze } from "../../core/state.ts";
 import type { AimPart } from "../framework/aim-part.ts";
-import { number } from "../../parts/fields.ts";
+import { NOT_NEGATIVE, number } from "../../parts/fields.ts";
 import { anyBody } from "../../parts/parts.ts";
 /**
  * **The centre aim**'s config: the centre of the region's nearest segment, led by `lead` s of its
@@ -13,8 +13,6 @@ interface CentreConfig {
   readonly lead: number;
   readonly below?: number
 }
-const validLead = (lead: number) => Number.isFinite(lead) && lead >= 0;
-const validBelow = (below: number | undefined) => below === undefined || Number.isFinite(below) && below >= 0;
 export const CENTRE_AIM = deepFreeze<AimPart<CentreConfig>>({
   role: "aim",
   label: "Centre",
@@ -23,17 +21,14 @@ export const CENTRE_AIM = deepFreeze<AimPart<CentreConfig>>({
   defaults: { kind: "centre", lead: 0 },
   keys: { kind: true, lead: true, below: true },
   fields: [
-    number<CentreConfig, "lead">("lead", "Prediction", 0, 1, .005, "s"),
-    number<CentreConfig, "below">("below", "Below", 0, .3, .005, "m", 0),
+    number<CentreConfig, "lead">("lead", "Prediction", { least: 0, most: 1, step: .005, unit: "s", holds: NOT_NEGATIVE }),
+    number<CentreConfig, "below">("below", "Below", { least: 0, most: .3, step: .005, unit: "m", preset: 0, holds: NOT_NEGATIVE }),
   ],
   fits: anyBody,
-  faults: (config: CentreConfig) => [
-    ...validLead(config.lead) ? [] : ["invalid prediction"],
-    ...validBelow(config.below) ? [] : ["invalid aim depth"],
-  ],
+  faults: () => [],
   make(_spec, config: CentreConfig) {
-    if (!validLead(config.lead)) throw new Error("invalid aim prediction");
-    if (!validBelow(config.below)) throw new Error("invalid aim depth");
+    if (!NOT_NEGATIVE.test(config.lead)) throw new Error("invalid aim prediction");
+    if (config.below !== undefined && !NOT_NEGATIVE.test(config.below)) throw new Error("invalid aim depth");
     const below = config.below ?? 0;
     return aimOn((view, foe, names) => {
       let chosen: Vec3 | null = null;

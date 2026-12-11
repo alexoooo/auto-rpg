@@ -1,7 +1,7 @@
 import { motorRequirementRefusal } from "../../../control/motor-part.ts";
 import { remembered } from "../../../core/remembered.ts";
 import { deepFreeze } from "../../../core/state.ts";
-import { number, period } from "../../../parts/fields.ts";
+import { COUNT, MORE_THAN_NONE, number, period } from "../../../parts/fields.ts";
 import { RETHINK } from "../contract/chooser.ts";
 import { CONSIDERS } from "../situation/reader.ts";
 import { slotList, slotOne, type PartConfig, type Slot } from "../../../parts/parts.ts";
@@ -52,9 +52,23 @@ export function optionController(assembly: OptionAssembly) {
     // control step), and how often it searches with none; then how many foes besides its focus it
     // weighs switching to, the nearest.
     fields: [
-      period<OptionMindConfig, "rate">("rate", "Notices changes every", .001, 1, .001),
-      number<OptionMindConfig, "rethink">("rethink", "Searches every", .01, 1, .01, "s", RETHINK),
-      number<OptionMindConfig, "considers">("considers", "Weighs switching to the nearest", 0, 8, 1, "foes", CONSIDERS),
+      period<OptionMindConfig, "rate">("rate", "Notices changes every", { least: .001, most: 1, step: .001, holds: MORE_THAN_NONE }),
+      number<OptionMindConfig, "rethink">("rethink", "Searches every", {
+        least: .01,
+        most: 1,
+        step: .01,
+        unit: "s",
+        preset: RETHINK,
+        holds: MORE_THAN_NONE,
+      }),
+      number<OptionMindConfig, "considers">("considers", "Weighs switching to the nearest", {
+        least: 0,
+        most: 8,
+        step: 1,
+        unit: "foes",
+        preset: CONSIDERS,
+        holds: COUNT,
+      }),
     ],
     keys: { kind: true, chooser: true, options: true, predictions: true, rate: true, rethink: true, considers: true, tuning: true },
     tuning: ["parts"],

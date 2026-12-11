@@ -60,8 +60,8 @@ export interface FewTermsConfig {
  * horizon almost none.
  */
 const SETTING_FIELDS = [
-  number<FewTermsConfig, "aggression">("aggression", "Aggression", 1, 5, .1, "×", AGGRESSION),
-  number<FewTermsConfig, "initiative">("initiative", "Initiative", 0, .6, .01, "/s", 0),
+  number<FewTermsConfig, "aggression">("aggression", "Aggression", { least: 1, most: 5, step: .1, unit: "×", preset: AGGRESSION }),
+  number<FewTermsConfig, "initiative">("initiative", "Initiative", { least: 0, most: .6, step: .01, unit: "/s", preset: 0 }),
 ];
 
 /**
@@ -125,11 +125,7 @@ export const FEW_TERMS_PART = deepFreeze<ObjectivePart<FewTermsConfig>>({
   role: "objective", label: "Combat", fields: SETTING_FIELDS, slots: [], defaults: { kind: "few-terms" },
   keys: { kind: true, aggression: true, initiative: true },
   fits: anyBody,
-  // A field reads a setting left out as what that means, so only a number given and out of its range is a fault.
-  faults: (config: FewTermsConfig) => SETTING_FIELDS.flatMap(({ key, least, most, unit, read }) => {
-    const value = Number(read(config));
-    return value >= least && value <= most ? [] : [`${key}: a number from ${least} to ${most} ${unit}`];
-  }),
+  faults: () => [],
   make: (config: FewTermsConfig) => fewTerms(config.aggression ?? AGGRESSION, config.initiative ?? 0),
 });
 

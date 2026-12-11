@@ -307,11 +307,9 @@ function strikeKind<K extends keyof ExecutorConfigs, N extends string = K>(
     } as StrikeConfig<N>,
     keys: { kind: true, skill: true, limbs: true, regions: true, aim: true, support: true, foe: true } as KeysOf<StrikeConfig<N>>,
     fits: anyBody,
-    faults: (config: StrikeConfig<N>, parts: PartLookup) => config.skill.kind !== skill ? [`skill: a ${skill}`] : [
-      ...LIMB_ROLES.some(([role]) => role === config.limbs) ? [] : ["limbs: a limb role"],
-      ...config.foe === undefined || FOE_POSTURES.some(([posture]) => posture === config.foe) ? [] : ["foe: standing, lying or none"],
-      ...aimingFaults(config, parts),
-    ],
+    faults: (config: StrikeConfig<N>, parts: PartLookup) => {
+      return config.skill.kind !== skill ? [`skill: a ${skill}`] : aimingFaults(config, parts);
+    },
     strikes: (spec: BodySpec, config: StrikeConfig<N>, parts: PartLookup) => strikeLimbs(parts, spec, config),
     skills(config: StrikeConfig<N>, spec: BodySpec, parts: PartLookup, options: readonly PartConfig[]): NamedSkills | null {
       const made = strikeSkills(parts, spec, config, options);

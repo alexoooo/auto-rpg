@@ -119,8 +119,10 @@ export interface Part<C extends PartConfig = PartConfig> extends Edited<C> {
    */
   fits(spec: BodySpec, config: C, parts: PartLookup): string | null;
   /**
-   * What is wrong with `config` itself, each a sentence, a fault found at a slot prefixed with its
-   * key (`blow: `). Its slots' parts answer for their own; it is asked only once every descendant slot holds parts of its role and owner.
+   * What is wrong with `config` itself beyond each setting's own check (`PartField.fault`): what
+   * relates two settings, and a setting no field shows. Each a sentence, a fault found at a slot
+   * prefixed with its key (`blow: `). Its slots' parts answer for their own; it is asked only
+   * once every descendant slot holds parts of its role and owner.
    */
   faults(config: C, parts: PartLookup): readonly string[];
 

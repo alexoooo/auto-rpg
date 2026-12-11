@@ -85,7 +85,7 @@ const VARIATIONS = {
  */
 export const MOVE_PART = deepFreeze<LocomotionPart<MoveConfig>>({
   role: "locomotion", label: "Move", defaults: GOING, keys: { kind: true, variation: true, gaits: true, otherwise: true },
-  fields: [choice<MoveConfig, "otherwise">("otherwise", "Otherwise", gaitChoices)],
+  fields: [choice<MoveConfig, "otherwise">("otherwise", "Otherwise", gaitChoices, { checks: false })],
   slots: [],
   // A gait of its own list the body does not fit is passed over, as a stock one is: it walks by those that fit (`fits`).
   children: config => Array.isArray(config.gaits)

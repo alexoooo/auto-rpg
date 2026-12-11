@@ -383,10 +383,6 @@ export const FLATTEN_OPTION = deepFreeze<OptionPart<FlattenConfig>>({
   ...FLATTEN, keys: { ...FLATTEN.keys, already: true } as KeysOf<FlattenConfig>,
   fields: [optionalChoice<FlattenConfig, "already">("already", "Where the body lies on its lie already", "It is on offer", () =>
     [["not", "It is not on offer"]])],
-  faults: (config: FlattenConfig, parts: PartLookup) => [
-    ...FLATTEN.faults(config, parts),
-    ...config.already === undefined || config.already === "not" ? [] : ["already: not or none"],
-  ],
 });
 
 /**

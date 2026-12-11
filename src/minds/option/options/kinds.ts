@@ -59,10 +59,10 @@ const ARRIVE_FIELD = optionalChoice<WalkConfig, "arrive">(
 
 export const WALK_OPTION = deepFreeze<OptionPart<WalkConfig>>({
   role: "option", label: "Walk to a site", stands: false,
-  fields: [optionalChoice<WalkConfig, "gait">("gait", "Gait", "Every gait", gaitChoices), ARRIVE_FIELD],
+  fields: [optionalChoice<WalkConfig, "gait">("gait", "Gait", "Every gait", gaitChoices, { checks: false }), ARRIVE_FIELD],
   slots: [slotOne("navigation", "Navigation", "navigation", true)], defaults: { kind: "walk" },
   keys: { kind: true, gait: true, navigation: true, arrive: true }, fits: anyBody,
-  faults: (config: WalkConfig) => config.arrive === undefined || config.arrive === "stopping" ? [] : ["arrive: stopping or none"],
+  faults: () => [],
   applicable: (config: WalkConfig, { parts, legs, spec }) =>
     legs === null || gaitsOf(parts, legs, spec).some(gait => config.gait === undefined || gait.name === config.gait),
   skills: (config: WalkConfig) => config.navigation ? { navigation: config.navigation } : {},

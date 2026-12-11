@@ -73,7 +73,10 @@ interface SurfaceConfig {
   readonly kind: "surface";
   readonly tuning?: OpeningTuning
 }
-/** The opening reader's preference for `key`'s part, a score; written empty, the reader's own. */
+/**
+ * The opening reader's preference for `key`'s part, a score; written empty, the reader's own. Its
+ * value is checked with the rest of the tuning, as the reader reads it (`validOpeningTuning`).
+ */
 const preference = (key: "head" | "upperTrunk" | "middleTrunk", label: string): PartField<SurfaceConfig> => ({
   kind: "number", key, label, least: -2, most: 2, step: .05, unit: "score",
   read: (config) => config.tuning?.[key] === undefined ? "" : String(config.tuning[key]),
@@ -83,6 +86,7 @@ const preference = (key: "head" | "upperTrunk" | "middleTrunk", label: string): 
     const value = Number(text);
     return Number.isFinite(value) && value >= -2 && value <= 2 ? { ...config, tuning: { ...rest, [key]: value } } : null;
   },
+  fault: () => null,
 });
 export const SURFACE_AIM = deepFreeze<AimPart<SurfaceConfig>>({
   role: "aim", label: "Surface opening", unit: "opening", slots: [], defaults: { kind: "surface", tuning: {} },

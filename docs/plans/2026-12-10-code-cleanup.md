@@ -768,7 +768,7 @@ this stage does not merge them. It takes out what is copied and makes each one r
   still made by `Object.create`: `Sight` and `BodySense` are other layers' types. Timed by hand, a
   situation made and read 160 times took 352 ns before and 320 now; one read through two imagined
   states 18 µs before and 2.9 µs now.
-- [ ] **4.5 A setting is declared once** (`src/parts/parts.ts`). A part's setting is written in
+- [x] **4.5 A setting is declared once** (`src/parts/parts.ts`). A part's setting is written in
   its interface, `keys`, `fields`, `faults` and `make` (worst: `predictions/part.ts`,
   `choosers/parts.ts`). One schema a setting (key, label, kind, default, its own check), from
   which the keys, the defaults, the editor's field and that setting's fault are read; `faults`
@@ -776,6 +776,18 @@ this stage does not merge them. It takes out what is copied and makes each one r
   `children`; `supplies`, parts the config does not name; the flags `optional`, `skills`,
   `picked`) is decoded in two places of `src/parts/tree.ts` in two ways: one function there
   that both call. Checks add the build and the headless Arena with the mind editor open.
+  *Landed*, smaller than the sketch: a field carries its setting's own check (`PartField.fault`),
+  which its maker derives (a choice from its options, a number from its range or what it
+  `holds`: `MORE_THAN_NONE`, `NOT_NEGATIVE`, `WHOLE`, `COUNT`). `treeValidation` reads it, prefixed
+  with the key (`settingFaults`), so a part's `faults` keep only what relates two settings or a
+  setting no field shows. A choice says the value an absent key means (`preset`), which made the
+  obedience and leaf fields plain choices. `keys` stays: the compiler holds it to the config's
+  interface (`KeysOf`), which a list read from the fields would lose. `defaults` stays: no setting
+  was written twice there. How a part is held is one type (`Holding`, `holdingOf`), read by
+  `leftOut`, `partRequirements` and `fitRefusal`. A probe of 6,236 configs (each preset, each
+  part's defaults, each key set to 35 values) refuses what it refused before but 30 junk values:
+  `considers` had no check and is now a count, and the few terms no longer read null or an empty
+  string as their preset.
 - [x] **4.6 The chooser's pieces are classes** (`choosers/select-set.ts`, `space.ts`): a
   `Selection` and a `SearchSpace` with named fields and declared interfaces. The scratch arrays
   stay.

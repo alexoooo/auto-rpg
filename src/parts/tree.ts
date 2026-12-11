@@ -59,12 +59,33 @@ export function emptyRuns(parts: PartLookup, part: Part, config: PartConfig, slo
 }
 
 /**
- * **Whether a part is left out on a body of `spec`**: a skill it holds (`Slot.skills`) is one the
+ * **How a part is held**, which says what a body it does not fit (`Part.fits`) makes of it. One
+ * its holder's config names (`said`) refuses that body. A skill in a slot of one (`Slot.skills`)
+ * is left out on it with its holder (`leftOut`). One its holder picks among by the body (`picked`:
+ * a skill in an optional slot, or a picked child, `Child.picked`) is passed over alone. One its
+ * holder runs though its config does not say it (`supplied`, `Part.supplies`) is its holder's to
+ * answer for.
+ */
+export type Holding = "said" | "skill" | "picked" | "supplied";
+
+/** How a part in `slot` is held (`Holding`); the root, in none, is said. */
+export function slotHolding(slot: Slot | undefined): Holding {
+  if (!slot?.skills) return "said";
+  return slot.optional ? "picked" : "skill";
+}
+
+/** How the part a walk has come to is held (`Holding`): by its slot, or supplied where its config does not say it. */
+export function holdingOf(at: PartAt): Holding {
+  return at.path === null ? "supplied" : slotHolding(at.slot);
+}
+
+/**
+ * **Whether a part is left out on a body of `spec`**: a skill it holds (`Holding`) is one the
  * body cannot use (`Part.fits`). It is left out with all it holds, and that is no refusal of the
  * tree it is in.
  */
 export function leftOut(parts: PartLookup, part: Part, config: PartConfig, spec: BodySpec): boolean {
-  return heldBy(part, config).some(({ slot, parts: held }) => slot.skills === true && !slot.optional && held.some((child) => {
+  return heldBy(part, config).some(({ slot, parts: held }) => slotHolding(slot) === "skill" && held.some((child) => {
     const skill: Part | null = parts.find(slot.role, child);
     return skill !== null && skill.fits(spec, child as PartConfig, parts) !== null;
   }));
@@ -138,10 +159,12 @@ export function eachPart(parts: PartLookup, config: PartConfig, visit: (at: Part
  */
 export function partRequirements(parts: PartLookup, config: PartConfig, spec: BodySpec): readonly Requirement[] {
   const found = new Set<Requirement>();
-  eachPart(parts, config, ({ part, config, path, slot }) => {
+  eachPart(parts, config, (at) => {
+    const { part, config } = at;
     if (leftOut(parts, part, config, spec)) return "skip";
-    const picked = path === null || slot?.skills && slot.optional;
-    if (picked && part.fits(spec, config, parts) !== null) return "skip";
+    const holding = holdingOf(at);
+    const chosen = holding === "picked" || holding === "supplied";
+    if (chosen && part.fits(spec, config, parts) !== null) return "skip";
     for (const requirement of part.requires ?? []) found.add(requirement);
     return undefined;
   });
@@ -165,6 +188,14 @@ function unknownSettings(part: Part, config: PartConfig): readonly string[] {
   ];
 }
 
+/** What is wrong with each setting of `config` on its own (`PartField.fault`), each a sentence prefixed with its key. */
+export function settingFaults(part: Part, config: PartConfig, parts: PartLookup): readonly string[] {
+  return part.fields.flatMap((field) => {
+    const fault = field.fault(config, parts);
+    return fault === null ? [] : [`${field.key}: ${fault}`];
+  });
+}
+
 /** What `treeValidation` finds: whether every place in the tree holds parts of its role, and each fault. */
 export interface TreeValidation {
   readonly formed: boolean;
@@ -173,7 +204,8 @@ export interface TreeValidation {
 
 /**
  * **What is wrong with the tree `config` roots**, each a sentence prefixed with where it is under
- * `at` (`options.0: `): a part's own faults first, then each place it holds parts. What is no
+ * `at` (`options.0: `): a part's own faults first (a key it has no setting for, each setting's
+ * check, `settingFaults`, then its part's), then each place it holds parts. What is no
  * part, a part of another role, or nothing where one is needed is a fault, and the tree is then
  * not `formed`: a part's own faults (`Part.faults`) are read only once every place below it holds
  * parts of its role, so its checks may read them.
@@ -216,8 +248,12 @@ export function treeValidation(parts: PartLookup, config: PartConfig, at: string
       }
     });
   }
-  return { formed, faults: [...unknownSettings(part, config).map((fault) => where(fault)),
-    ...(formed ? part.faults(config, parts).map((fault) => where(fault)) : []), ...below] };
+  const own = [
+    ...unknownSettings(part, config),
+    ...settingFaults(part, config, parts),
+    ...(formed ? part.faults(config, parts) : []),
+  ];
+  return { formed, faults: [...own.map((fault) => where(fault)), ...below] };
 }
 
 /**
@@ -229,11 +265,13 @@ export function treeValidation(parts: PartLookup, config: PartConfig, at: string
  */
 export function fitRefusal(parts: PartLookup, spec: BodySpec, config: PartConfig, at = ""): string | null {
   let refusal: string | null = null;
-  eachPart(parts, config, ({ part, config: one, path, at: below, slot }) => {
-    if (path === null) return "skip";
+  eachPart(parts, config, (here) => {
+    const { part, config: one, at: below } = here;
+    const holding = holdingOf(here);
+    if (holding === "supplied") return "skip";
     const own = part.fits(spec, one, parts);
     const where = at && below ? `${at}.${below}` : at || below;
-    if (slot?.skills && slot.optional && own !== null) return "skip";
+    if (holding === "picked" && own !== null) return "skip";
     if (own !== null) {
       refusal = where ? `${where}: ${own}` : own;
       return "stop";

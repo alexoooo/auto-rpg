@@ -146,12 +146,5 @@ function tunedFaults(config: OptionMindConfig): readonly string[] {
  */
 export function optionMindFaults(config: ResolvedConfig): readonly string[] {
   const options = config.options;
-  const faults = [...optionsFaults(options), ...tunedFaults(config)];
-  if (config.rate !== undefined && !(Number.isFinite(config.rate) && config.rate > 0)) {
-    faults.push("rate: a positive number of times a second");
-  }
-  if (config.rethink !== undefined && !(Number.isFinite(config.rethink) && config.rethink > 0)) {
-    faults.push("rethink: a positive number of seconds");
-  }
-  return faults;
+  return [...optionsFaults(options), ...tunedFaults(config)];
 }
