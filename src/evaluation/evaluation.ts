@@ -302,3 +302,13 @@ export interface Evaluation<C extends Json = Json, R extends Json = Json, B exte
   /** What the evaluation states of a complete table beside its figures: lines to print, and JSON to keep. */
   summary(table: Table<C, R>): { readonly lines: readonly string[]; readonly json: Json };
 }
+
+/**
+ * **An evaluation as the catalogue holds it** (`Evaluation`): `evaluation`, checked against its
+ * own conditions, readings and worlds (`C`, `R`, `B`), with those types erased. Its cases are
+ * only ever handed back what they made themselves, so the erasure loses nothing. The types cannot
+ * say that, since a reader of its own readings takes no other JSON: the erasure is one cast, here.
+ */
+export function defineEvaluation<C extends Json, R extends Json, B extends BuiltCase>(evaluation: Evaluation<C, R, B>): Evaluation {
+  return evaluation as Evaluation;
+}

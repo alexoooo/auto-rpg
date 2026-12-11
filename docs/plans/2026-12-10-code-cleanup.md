@@ -882,9 +882,12 @@ digest moved, and the whole table's one trial a reading.
   *Landed.* Each judge reads its reading by a plain `as` from `Json` in place of `as unknown as`,
   and `strike/index.ts` needs no cast to keep a trial. No test file but `swap.test.mjs` was run:
   `npm test` is left to the session that lands it.
-- [ ] **6.4 An evaluation's type is erased once** (`evaluations.ts`): seventeen
+- [x] **6.4 An evaluation's type is erased once** (`evaluations.ts`): seventeen
   `as unknown as Evaluation`. One `defineEvaluation` that checks the description against its
   own types and gives the erased form.
+  *Landed.* The types cannot say the erasure: one cast stays inside `defineEvaluation`, a plain
+  `as Evaluation`. `crowd/index.ts` still erases its protocols by `as unknown as`, which this step
+  did not name.
 
 ## 7. The application
 

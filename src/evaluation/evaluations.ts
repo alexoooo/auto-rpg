@@ -1,4 +1,4 @@
-import { variedSubjects, type Evaluation } from "./evaluation.ts";
+import { defineEvaluation, variedSubjects, type Evaluation } from "./evaluation.ts";
 import { createBackStepIndex } from "./back-step/index.ts";
 import { createBaselineIndex } from "./baseline/index.ts";
 import { createCourtIndex } from "./court/index.ts";
@@ -39,23 +39,23 @@ export const createEvaluations = perContext((context: GameContext) => {
 
   /** **Every evaluation**, by its id: the one catalogue, its protocols the case modules a worker plays, its subjects' variations chosen by name (`variedSubjects`). */
   const EVALUATIONS: Readonly<Record<string, Evaluation>> = Object.freeze(Object.fromEntries(Object.entries({
-    baseline: BASELINE as unknown as Evaluation,
-    match: MATCH as unknown as Evaluation,
-    tournament: TOURNAMENT as unknown as Evaluation,
-    scorecard: SCORECARD as unknown as Evaluation,
-    unseen: UNSEEN as unknown as Evaluation,
-    "rising-target": RISING_TARGET as unknown as Evaluation,
-    court: COURT as unknown as Evaluation,
-    crowd: CROWD as unknown as Evaluation,
-    "crypt-clear": CRYPT_CLEAR as unknown as Evaluation,
-    strike: STRIKE as unknown as Evaluation,
-    cover: COVER as unknown as Evaluation,
-    "back-step": BACK_STEP as unknown as Evaluation,
-    stand: STAND as unknown as Evaluation,
-    locomotion: LOCOMOTION as unknown as Evaluation,
-    travel: TRAVEL_DRILL as unknown as Evaluation,
-    rise: RISE as unknown as Evaluation,
-    "way-up": WAY_UP as unknown as Evaluation,
+    baseline: defineEvaluation(BASELINE),
+    match: defineEvaluation(MATCH),
+    tournament: defineEvaluation(TOURNAMENT),
+    scorecard: defineEvaluation(SCORECARD),
+    unseen: defineEvaluation(UNSEEN),
+    "rising-target": defineEvaluation(RISING_TARGET),
+    court: defineEvaluation(COURT),
+    crowd: defineEvaluation(CROWD),
+    "crypt-clear": defineEvaluation(CRYPT_CLEAR),
+    strike: defineEvaluation(STRIKE),
+    cover: defineEvaluation(COVER),
+    "back-step": defineEvaluation(BACK_STEP),
+    stand: defineEvaluation(STAND),
+    locomotion: defineEvaluation(LOCOMOTION),
+    travel: defineEvaluation(TRAVEL_DRILL),
+    rise: defineEvaluation(RISE),
+    "way-up": defineEvaluation(WAY_UP),
   }).map(([id, evaluation]) => [id, variedSubjects(evaluation, context.catalog.skills)])));
 
   return { EVALUATIONS };
