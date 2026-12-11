@@ -1,5 +1,5 @@
 /**
- * **The repository a hub works in, as Git has it** (`repository`): the code a measure reads
+ * **The repository a hub works in, as Git has it** (`repository`): the code a measure plays
  * (`codeKey`, `worktreeKey`), what is changed and not committed, a commit of the hub's own, and
  * what a module exports as the code stands.
  */
@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { closureOf, CODE, importsOf, RUNTIME } from "../scripts/closure.mjs";
+import { syntaxOf } from "../scripts/syntax.mjs";
 
 /** Where a run writes: the game's measured data. What else changes while it runs is not its writing. */
 export const WRITES = "assets/";
@@ -19,7 +20,9 @@ export const notCode = (path) => path === "hub/log.jsonl" || path.startsWith("re
  * The repository at `root`, its code being the closure (`closureOf`: the modules, the data and the
  * workers they load) of the scripts a measure runs (`reads`) and what every run plays (`RUNTIME`),
  * so a commit of nothing among them (a document, a test, the hub, a page of the game no look plays)
- * leaves the code where it was, and nothing is measured again.
+ * leaves the code where it was, and nothing is measured again. A module of it is read by what it
+ * does (`syntaxOf`), so a commit that only rewrites its comments or its layout leaves it where it
+ * was too: a merge of comments rewritten across every layer threw away three tasks' measures.
  */
 export function repository(root, reads) {
   const gitRaw = (args) => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 }), git = (args) => gitRaw(args).trim();
@@ -29,7 +32,7 @@ export function repository(root, reads) {
   const blobsOf = (rev) => new Map(git(["ls-tree", "-r", "-z", rev]).split("\0").filter(Boolean)
     .map((line) => { const [meta, path] = line.split("\t"); return [path, meta.split(" ")[2]]; }));
   /** Each blob's text read from Git, kept: a tree's modules read in one call where it has some not read. */
-  const texts = new Map(), readings = new Map();
+  const texts = new Map(), readings = new Map(), played = new Map();
   const readBlobs = (blobs) => {
     const missing = [...new Set([...blobs].filter(([path, blob]) => CODE.test(path) && !texts.has(blob)).map(([, blob]) => blob))];
     if (!missing.length) return;
@@ -40,7 +43,7 @@ export function repository(root, reads) {
       at = end + 1 + Number(size) + 1;
     }
   };
-  /** The files of `blobs` a measure reads, in order, each with its blob. */
+  /** The files of `blobs` a measure reads, in order, each with what it plays: a module's syntax (`syntaxOf`) hashed, any other file's blob. */
   const codeOf = (blobs) => {
     readBlobs(blobs);
     const readOf = (path) => {
@@ -52,10 +55,16 @@ export function repository(root, reads) {
       return readings.get(key);
     };
     const entries = reads.filter((path) => blobs.has(path)), read = entries.length ? closureOf(entries, readOf) : new Set();
-    return [...blobs.keys()].filter((path) => read.has(path) || RUNTIME(path)).sort().map((path) => [path, blobs.get(path)]);
+    const playedOf = (path) => {
+      const blob = blobs.get(path), key = `${path} ${blob}`;
+      if (!CODE.test(path) || !read.has(path)) return blob;
+      if (!played.has(key)) played.set(key, createHash("sha1").update(syntaxOf(path, texts.get(blob))).digest("hex"));
+      return played.get(key);
+    };
+    return [...blobs.keys()].filter((path) => read.has(path) || RUNTIME(path)).sort().map((path) => [path, playedOf(path)]);
   };
   /** A hash of the files of `blobs` a measure reads (`codeOf`). */
-  const keyOf = (blobs) => createHash("sha1").update(codeOf(blobs).map(([path, blob]) => `${path} ${blob}`).join("\n")).digest("hex").slice(0, 12);
+  const keyOf = (blobs) => createHash("sha1").update(codeOf(blobs).map(([path, plays]) => `${path} ${plays}`).join("\n")).digest("hex").slice(0, 12);
   const keys = new Map(), exportedAt = new Map();
   /** The code at `rev` (`keyOf`), worked out once a tree. */
   const codeKey = (rev = "HEAD") => {
@@ -84,7 +93,7 @@ export function repository(root, reads) {
     /** The other worktrees of this repository, each by its path. */
     worktrees: () => git(["worktree", "list", "--porcelain"]).split("\n").filter((line) => line.startsWith("worktree "))
       .map((line) => resolve(line.slice(9))).filter((one) => one !== resolve(root)),
-    /** The files of the code that differ between `from` and `to`: those a measure reads at either (`codeOf`) whose blob is not the same at both. */
+    /** The files of the code that differ between `from` and `to`: those a measure reads at either (`codeOf`) that do not play the same at both. */
     moved: (from, to) => {
       const before = new Map(codeOf(blobsOf(from))), after = new Map(codeOf(blobsOf(to)));
       return [...new Set([...before.keys(), ...after.keys()])].filter((path) => before.get(path) !== after.get(path)).sort();
@@ -93,14 +102,15 @@ export function repository(root, reads) {
     worktreeKey: () => keyOf(worktreeBlobs()),
     /**
      * The files changed and not committed that a measure reads (`codeOf`), committed or as they
-     * stand: a hub file or a test edited beside a measure is none, where every tracked file was one
-     * and a hub edit threw away two fight readings at their end.
+     * stand, and that do not play as committed: a hub file or a test edited beside a measure is
+     * none, where every tracked file was one and a hub edit threw away two fight readings at their
+     * end; and so is a comment edited.
      */
     uncommitted: () => {
       const files = dirty();
       if (!files.length) return files;
-      const read = new Set([...codeOf(blobsOf("HEAD")), ...codeOf(worktreeBlobs())].map(([path]) => path));
-      return files.filter((path) => read.has(path));
+      const was = new Map(codeOf(blobsOf("HEAD"))), now = new Map(codeOf(worktreeBlobs()));
+      return files.filter((path) => (was.has(path) || now.has(path)) && was.get(path) !== now.get(path));
     },
     /** What a run wrote: each file under `WRITES` changed or new. */
     written: () => status("--untracked-files=all", "--", WRITES),

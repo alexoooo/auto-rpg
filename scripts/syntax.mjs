@@ -1,4 +1,4 @@
-/** Syntax shared by source boundaries, module links and build identity. */
+/** Syntax shared by source boundaries, module links, build identity and the hub's key of the code a measure plays. */
 import { createRequire } from "node:module";
 
 let parser;
@@ -9,6 +9,15 @@ export function parseSource(file, text) {
   return parser.parse(text, { sourceFilename: file, sourceType: "module", attachComment: false,
     allowUndeclaredExports: true, plugins: /\.m?ts$/.test(file) ? [["typescript", { dts: /\.d\.m?ts$/.test(file) }]] : [] }).program;
 }
+
+/** What a syntax node holds that says how its source was written, not what it does: where it lies, its comments and its literals' raw text. */
+const WRITTEN = new Set(["loc", "start", "end", "range", "extra", "comments", "leadingComments", "trailingComments", "innerComments"]);
+
+/**
+ * **What a module does, as text**: its syntax tree without comments, layout or how a literal was
+ * spelt (`WRITTEN`), so two sources that differ only there read the same.
+ */
+export const syntaxOf = (file, text) => JSON.stringify(parseSource(file, text), (key, value) => WRITTEN.has(key) ? undefined : value);
 
 /** Visit syntax nodes in source order, stopping at the first non-undefined result. */
 export function visitSyntax(node, visitor, parent = null) {
