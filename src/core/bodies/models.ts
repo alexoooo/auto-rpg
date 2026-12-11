@@ -19,7 +19,7 @@ import { quadrupedPhysique } from "./quadruped/physique.ts";
 /** Models available to game builders, independent of a family's anatomical constructor. */
 export type BodyModel = HumanoidModel | "reptile" | "rat";
 export const BODY_MODELS: readonly BodyModel[] = Object.freeze([...HUMANOID_MODELS, "reptile", "rat"]);
-/** Whether `model` is a body model (`BODY_MODELS`): a body's spec may be a model's, or a Lab dummy's. */
+/** Whether `model` is a body model (`BODY_MODELS`): a body's spec may name a model that is none of them. */
 export const isBodyModel = (model: string): model is BodyModel => (BODY_MODELS as readonly string[]).includes(model);
 export { HUMANOID_MODELS, type HumanoidModel };
 
@@ -80,7 +80,7 @@ function familyOf(model: BodyModel): Family {
   return family;
 }
 
-/** **A character** (`CHARACTERS`): the body it is built on, what a page calls it, and the skills it holds unless it is given others. */
+/** **A character** (`CHARACTERS`): the body it is built on, its label, and the skills it holds unless it is given others. */
 export interface Character {
   readonly model: BodyModel;
   readonly label: string;
@@ -143,7 +143,7 @@ const FILE: RegistryFile = deepFreeze(characters);
 checkRegistry(FILE);
 const REGISTRY: CharacterRegistry = FILE;
 
-/** **Every character's name** (`CHARACTERS`), in the order a page lists them. */
+/** **Every character's name** (`CHARACTERS`), in its registry's order. */
 export const CHARACTERS: readonly string[] = Object.freeze(Object.keys(REGISTRY.characters));
 
 /** The character `name` (`CHARACTERS`); an unknown name throws. */
@@ -175,7 +175,7 @@ export function readCharacter(text: string | undefined): string | undefined {
   return Object.hasOwn(REGISTRY.models, text) ? REGISTRY.models[text as BodyModel] : undefined;
 }
 
-/** What a page calls `model`: its own character's label. */
+/** **`model`'s label**: its own character's. */
 export const modelLabel = (model: BodyModel): string => characterNamed(modelCharacter(model)).label;
 
 /** Why `skills` are no character's choice, or null: a list of `skill/variation`, both words, none twice. */

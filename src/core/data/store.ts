@@ -1,6 +1,6 @@
 import { deepFreeze } from "../state.ts";
 
-/** **Mind data**, by key: loaded before the minds that read it are built, and read synchronously after. */
+/** **A key of the data store**: its data is loaded before what reads it is built, and read synchronously after. */
 export type DataKey = keyof DataOf;
 
 /**

@@ -113,7 +113,7 @@ export interface BodySpec {
    * `skill/variation`. A skill none of whose variations it names, it does not have; absent, none.
    */
   readonly skills?: SkillChoices;
-  /** When the body is down: the rule every fight, page and mind reads it by (`uprightness`, `src/control/ground.ts`). */
+  /** When the body is down: the one rule it is read down by (`uprightness`, `src/control/ground.ts`). */
   readonly down: DownSpec;
   /** Where another body aims at it. */
   readonly marks: Marks;

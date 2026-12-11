@@ -241,7 +241,10 @@ interface DrivingOptions {
   readonly ring?: CommandRing;
 }
 
-/** Called every world step, before the driver sends the command and applies the one sent `delay` steps ago; `dt` is the step, s. */
+/**
+ * **A body's muscle control**, run every world step before the driver sends the command and
+ * applies the one sent `delay` steps ago; `dt` is the step, s.
+ */
 type MuscleController = (driver: MuscleDriver, dt: number) => void;
 
 /** A driver's memory (`MuscleDriver.state`). Its three pieces each write their own part of it. */

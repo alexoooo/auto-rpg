@@ -131,6 +131,8 @@ interface MirrorDriven {
  * are written in `allocate`'s memory, and as the step's controls run, once the mind has `answered`,
  * its command is carried out as `embody` carries out a mind's, the same ring, assist and sheets;
  * `idle` is called as the body leaves `full`. Written once, with the senses as nothing yet read.
+ * The ring keeps a command a step fewer than the world's delay (`keptSteps`): the mind decides once
+ * its body has taken the step's command, so what it decides goes with the next step's.
  */
 export function mirrorDriven(
   built: BuiltBody,

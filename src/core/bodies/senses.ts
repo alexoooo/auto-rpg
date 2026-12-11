@@ -4,7 +4,7 @@ import type { BodySpec } from "./spec/body.ts";
 import type { ObjectSense, SolidSense } from "./object-senses.ts";
 /**
  * **What a mind is told of the world**, each control step, as the last solver step left it. A
- * mind's own body is not here: it has that whole (`OwnBody`, `mind.ts`). Everything it knows of
+ * mind's own body is not here: it has that whole (`OwnBody`). Everything it knows of
  * another body is in `others`, and nothing of another mind is: not its memory, its command or
  * its orders.
  */

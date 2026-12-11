@@ -1,6 +1,6 @@
 import type { PhysicsWorld } from "../physics/engine.ts";
 
-/** Called with the step, s. */
+/** **What a step runs at one of its points**, given the step, s. */
 export type StepHook = (dt: number) => void;
 
 /** A hook a step runs; disposing it stops it at once. */

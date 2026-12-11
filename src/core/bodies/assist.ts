@@ -67,7 +67,7 @@ export interface BodyAssist {
 /**
  * `built`'s assist under `ceiling`, on `root`. Its asks wait in `ring` with the rest of each
  * step's command (`CommandRing`): `apply` writes the step's ask in the ring and gives the one
- * sent the ring's delay ago, and is the seam's to call (`embody`). The ring is emptied by
+ * sent the ring's delay ago, once a step as the command is settled (`CommandPipeline.settle`). The ring is emptied by
  * whoever resets it, as the body leaves its mind.
  */
 export function createAssist(built: BuiltBody, root: BuiltSegment, ceiling: AssistCeiling, ring: CommandRing): BodyAssist {

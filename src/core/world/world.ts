@@ -9,7 +9,7 @@ export const PHYSICS_HZ: Quantity<number> = sourced(120, "Hz", "physics-rate", "
 
 /**
  * **The command's delay**, steps: a mind's command, made on a step, is applied that many steps
- * later, so the world can step while its minds think (`embody`). The same in every world, on one
+ * later, so the world can step while its minds think. The same in every world, on one
  * thread or many, so a bout is the same whatever runs its minds. The game's is one step, at which
  * motor control holds balance and the rise.
  */
@@ -17,26 +17,25 @@ export const COMMAND_DELAY: Quantity<number> = sourced(1, "1", "command-delay",
   "one step: motor control holds balance and the rise a step late");
 
 /**
- * **Where a world's minds run apart from it**, as the world steps it: the place itself is the minds'
- * (`MindPlace`, `src/minds/seat/apart.ts`); the world only sends, once its preparing hooks have
- * run, what they asked of the minds there, so the minds step together.
+ * **Where a world's minds run apart from it**, as the world steps it: the world only sends, once its
+ * preparing hooks have run, what they asked of the minds there, so the minds step together.
  */
 export interface MindsApart {
   dispatch(): void;
 }
 
 /**
- * **The world**: one fixed step that owns physics, control and the clock. The page, the Node stand
- * and the research runners all advance it through `step` (or `advance`, which turns elapsed time
- * into whole steps), and nothing else moves its bodies or its clock.
+ * **The world**: one fixed step that owns physics, control and the clock. Whatever runs it advances
+ * it through `step` (or `advance`, which turns elapsed time into whole steps), and nothing else
+ * moves its bodies or its clock.
  *
  * A step is: the sensing hooks; the preparing hooks (each body made ready to be read, and a mind on
  * a mirror or apart handed what it reads), then what they asked of minds apart is sent; the step
  * hooks, in the order they were added (minds, motor control, the muscle driver); then one solver
  * step of `dt`, which writes every body's pose; then the clock advances and the post-physics hooks
  * observe the completed interval; then the after-step hooks (events and readings). The physics is
- * the engine's the world was made with (`src/core/physics/engine.ts`). Nothing draws it: a page
- * draws what the steps produced, and drawing never advances it. The clock is the count of steps;
+ * the engine's the world was made with (`src/core/physics/engine.ts`). Nothing draws it: what draws
+ * reads what the steps produced, and drawing never advances it. The clock is the count of steps;
  * `time` is that count over the rate, not a sum of deltas.
  *
  * A hook added while its own list runs waits for the next step, but an after-step hook added by a
@@ -46,7 +45,7 @@ export interface World extends StepHost {
   /** Steps a second. */
   readonly hz: number;
   /**
-   * Where the minds a fight makes run (`MindPlace`, `src/minds/seat/apart.ts`): apart from the
+   * Where the minds a fight makes run (`MindsApart`): apart from the
    * world, each on a mirror of its body, or, null, in the world's own thread on its mirror. A bout is
    * the same either way, step for step.
    */
@@ -77,7 +76,7 @@ export interface World extends StepHost {
   step(n?: number): void;
   /**
    * Take the whole steps `seconds` of elapsed time owes, carrying the remainder to the next call,
-   * but at most `most`: a page that falls behind runs slow rather than catching up in a burst, and
+   * but at most `most`: a runner that falls behind runs slow rather than catching up in a burst, and
    * the time it could not take is dropped. Returns the steps taken.
    */
   advance(seconds: number, most?: number): number;
