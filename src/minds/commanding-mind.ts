@@ -68,7 +68,7 @@ export abstract class CommandingMind<D> implements Mind {
     this.giveUpBody("idle");
   }
 
-  /** Called once, as the Mind is shut down, before what it was built with is disposed: it lets go of what it holds. */
+  /** Let go of what it holds: once, as the Mind is shut down, before what it was built with is disposed. */
   abstract shutDown(): void;
 
   /** Its own turn to think, its body's senses already read: it takes its body back where it was away, then queues what it decides. */

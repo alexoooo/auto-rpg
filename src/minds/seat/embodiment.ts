@@ -47,7 +47,7 @@ export interface Embodying {
   readonly contactIdentity?: ContactIdentity;
   /** Where its order sheets are written (`SheetLog`); nowhere unless given. */
   readonly log?: SheetLog;
-  /** Called as each step's answer is made, before the step's decision where it is still to come (`answer`); nothing unless given. */
+  /** What runs as each step's answer is made, before the step's decision where it is still to come (`answer`); nothing unless given. */
   readonly answered?: () => void;
 }
 

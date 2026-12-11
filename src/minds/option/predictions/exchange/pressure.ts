@@ -192,7 +192,8 @@ export class ProfilePressure implements Pressure {
   }
 
   /**
-   * Made once for the pressure and the stance (`STANCED`), with a search's scratch of its own;
+   * **The pressure read at the stance `own`**, made once for the pressure and the stance (`STANCED`),
+   * with a search's scratch of its own;
    * itself where it reads that body at `own` already, so a walk in the body's carriage asks
    * nothing anew.
    */

@@ -10,7 +10,7 @@ import { graceAt } from "../situation/reach-memory.ts";
 import { treesAt, validTrees, type Trees } from "./value/boosted-trees.ts";
 import { FEATURES, featuresOf, fittedSource, readingAt, STATE_FEATURES, type Reading } from "./value/fitted-value.ts";
 
-/** Not moved. */
+/** **No move**: none along x or z. */
 const NONE = Object.freeze({ x: 0, z: 0 });
 
 /** Where each of the state's features (`STATE_FEATURES`) is among the fitted value's. */
