@@ -34,7 +34,9 @@ export type ShapeValues = Readonly<Record<ShapeName, number | null>>;
  * Walking: no flight,
  * about a fifth of the stride on both feet, the trunk near upright, a heel landing ahead, the knee
  * bending some 15 deg on taking the weight. Running: a time in flight each stride, a lean of 5 to
- * 15 deg, the foot landing near under the body, the knee bending to some 40 deg. A walk is read
+ * 20 deg (the man's own source leans 14 to 19 deg running 2.8 to 4.4 m/s, read on this lean's own
+ * line, the navel to the seventh cervical), the foot landing near under the body, the knee bending
+ * to some 40 deg. A walk is read
  * from 0.3 m/s to 2, a run from 2.5, a person's walk turning to a run near 2.
  */
 export const SHAPES: Readonly<Record<string, MotionShape>> = {
@@ -50,7 +52,7 @@ export const SHAPES: Readonly<Record<string, MotionShape>> = {
   run: { pace: [2.5, Infinity], readings: [
     { name: "flight", says: "the share of its travel with no foot on the ground", within: [.05, .5] },
     { name: "double support", says: "the share of its travel on both feet", within: [0, .05] },
-    { name: "lean", says: "the trunk's lean forward, deg", within: [5, 15] },
+    { name: "lean", says: "the trunk's lean forward, deg", within: [5, 20] },
     { name: "landing lead", says: "how far ahead of its centre of mass a sole's middle lands over its speed, s", within: [0, .09] },
     { name: "stance knee", says: "the most the knee bends on a foot's stance, deg", within: [20, 45] },
     { name: "counter-swing", says: "how its hands swing against the opposite feet, 1 opposite them", within: [.3, 1] },
