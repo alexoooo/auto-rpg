@@ -66,30 +66,33 @@ deleted and rebuilt by the next task that needs one, never replayed up front.
 
 0. **The dead swept first**: every locomotion type, setting, script, asset and test that nothing
    uses today is deleted, found by what imports and reads it, before anything is renamed.
-1. **Balance**: `stance` renamed `balance`, and it leaves the skill list: a fighter never selects
-   it. Its `upright` variation goes, held by no fighter: it lost its mirror (−0.152 ± 0.032 a bout,
-   the frontier with it against the frontier without), and its hub task closes with that note.
+1. **Balance**: `stance` renamed `balance`, its `upright` setting gone to step 2. Balance leaves
+   the skill list: a fighter never selects it.
 2. **The walk's records**: `stance-walk` becomes `walk`, its variations records of settings, each
    named for what it is:
    - `square`, today's braced: the feet side by side, at standing height, now with quick-start's
      lean before the first lift (`fallsToStart`), which the warrior holds, so the warrior moves as
      before;
-   - `staggered`, as it is: one foot ahead, lower.
+   - `staggered`, as it is: one foot ahead, lower;
+   - `boxer`, today's strides: staggered feet on a boxer's guard knee, steps lengthening to a
+     person's stride;
+   - `upright`, today's `stance/upright` over strides: the boxer's steps at the body's own height.
 
    Footwork and quick-start, each braced with one start setting, go; footwork's first step on the
-   nearer foot (`startsToward`), held by none, goes with it. Strides goes, held by no fighter: it
-   was read not to walk in every look the hub took and judged worse on its last three measures,
-   and its hub task closes with that note. The rogue and the skeleton, which walk
+   nearer foot (`startsToward`), held by none, goes with it. The rogue and the skeleton, which walk
    braced without the lean, take it: the one change to how a fighter moves in the restructure,
    named by the step's fingerprint, not judged in the hub first.
 3. **The run and the handover**: walk-run's own walk becomes the walk record `travel`, `walk-run`
-   becomes `run`, today's default, and the handover moves out of it into the shared layer, one for
-   every walk. The run's quick-start (its walk's lean, now the record's), `authored` (the run with
-   its learned corrections off) and its-way (6 of 32 on its drill) go, held by no fighter; its-way's
-   hub task closes with that note. Nothing else moves.
+   becomes `run`, and the handover moves out of it into the shared layer, one for every walk. Its
+   versions: `run`, today's default, and `run-new`, today's its-way (it runs only on a way a run
+   can take, with its own arms, lean and placing). The run's quick-start (its walk's lean, now the
+   record's) and `authored` (the run with its learned corrections off, held by no fighter) go.
+   Nothing else moves.
 
-After it: balance, internal; the walk's `square`, `staggered` and `travel`; the `run`. A better way
-of walking or running is a change to one of these, judged in the hub, never a record beside it.
+After it: balance, internal; the walk's `square`, `staggered`, `boxer`, `upright` and `travel`; the
+run's `run` and `run-new`. `boxer`, `upright` and `run-new` are in development: each skill task
+ends with one of what it was built to beat, so the run task leaves one run and one walk to travel
+in, and no name says "new".
 4. **The legs' and the motor's insides**, each on the allocation ceilings (arithmetic every bout
    runs), a step that touches the paw motor naming the test that covers it:
    - **The legs say what they can do in one record**: `Locomotion`'s nine optionals one required
@@ -114,7 +117,8 @@ of walking or running is a change to one of these, judged in the hub, never a re
      step into arrays made once.
 
 Done when the framework stands, the fingerprint shows nothing moved but what a step named, and no
-dead code is left. What the three closed tasks found is in [the approaches](../approaches.md#travel).
+dead code is left. The three hub tasks on the old names (its-way, strides, upright) close then;
+what they found is in [the approaches](../approaches.md#travel).
 
 ## After the restructure
 
