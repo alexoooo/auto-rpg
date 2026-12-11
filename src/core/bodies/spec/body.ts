@@ -109,7 +109,7 @@ export interface BodySpec {
   /** Items carried rigidly in a segment, such as a club in a hand; absent, nothing. */
   readonly held?: readonly CarriedSpec[];
   /**
-   * The skills its character holds (`SkillChoices`): each variation of a skill it may use, as
+   * The skills its character has (`SkillChoices`): each variation of a skill it may use, as
    * `skill/variation`. A skill none of whose variations it names, it does not have; absent, none.
    */
   readonly skills?: SkillChoices;
@@ -169,34 +169,34 @@ interface EffectorSpec {
 export const pawsOf = (spec: BodySpec): readonly PawLimb[] => (spec.ends ?? []).filter((end): end is PawLimb => end.kind === "paw");
 
 /**
- * **A character's skills**: each variation of a skill it holds, as `skill/variation`
- * (`straight-punch/moving`: the skill a part's kind names, the variation one way of it). It may hold
+ * **A character's skills**: each variation of a skill it has, as `skill/variation`
+ * (`straight-punch/moving`: the skill a part's kind names, the variation one way of it). It may have
  * several variations of one skill; each is a skill of its own to its mind.
  */
 export type SkillChoices = readonly string[];
 
-/** Each spec's held variations by skill (`heldVariations`), found once a skill: a spec is immutable. */
-const HELD = new WeakMap<Pick<BodySpec, "skills">, Map<string, readonly string[]>>();
+/** The variations each spec has, by skill (`variationsItHas`), found once a skill: a spec is immutable. */
+const VARIATIONS_IT_HAS = new WeakMap<Pick<BodySpec, "skills">, Map<string, readonly string[]>>();
 
-/** **The variations of `skill` a body of `spec` holds** (`BodySpec.skills`), in its list's order. */
-export function heldVariations(spec: Pick<BodySpec, "skills">, skill: string): readonly string[] {
-  let bySkill = HELD.get(spec);
-  if (!bySkill) HELD.set(spec, bySkill = new Map());
-  let held = bySkill.get(skill);
-  if (!held) {
+/** **The variations of `skill` a body of `spec` has** (`BodySpec.skills`), in its list's order. */
+export function variationsItHas(spec: Pick<BodySpec, "skills">, skill: string): readonly string[] {
+  let bySkill = VARIATIONS_IT_HAS.get(spec);
+  if (!bySkill) VARIATIONS_IT_HAS.set(spec, bySkill = new Map());
+  let variations = bySkill.get(skill);
+  if (!variations) {
     const named = (spec.skills ?? []).flatMap((name) => name.startsWith(`${skill}/`) ? [name.slice(skill.length + 1)] : []);
-    bySkill.set(skill, held = Object.freeze(named));
+    bySkill.set(skill, variations = Object.freeze(named));
   }
-  return held;
+  return variations;
 }
 
 /** The skill a `skill/variation` names. */
 const skillOf = (name: string): string => name.slice(0, name.indexOf("/"));
 
 /**
- * **`skills` holding `chosen` in place of their skills' variations**: each skill `chosen` names
- * holds only the variations `chosen` names of it, where `skills` held its first; every other skill
- * as `skills` has it; a skill `skills` holds none of, last.
+ * **`skills` having `chosen` in place of their skills' variations**: each skill `chosen` names
+ * has only the variations `chosen` names of it, where `skills` had its first; every other skill
+ * as `skills` has it; a skill `skills` has none of, last.
  */
 export function withVariations(skills: SkillChoices, chosen: SkillChoices): SkillChoices {
   const named = new Set(chosen.map(skillOf));

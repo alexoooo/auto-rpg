@@ -46,6 +46,6 @@ export interface PartLookup {
   fitting<R extends Role & keyof RoleConfigs>(role: R, spec: BodySpec): ConfigFor<R> | string;
   /** Every toolkit part of `role`, so a mind can declare its possible dependencies. */
   candidates<R extends Role & keyof RoleConfigs>(role: R): readonly ConfigFor<R>[];
-  /** Every held variation of `role` that fits the body, without registration-order preferences. */
+  /** Every variation of `role` the body has that fits the body, without registration-order preferences. */
   selected<R extends Role & keyof RoleConfigs>(role: R, spec: BodySpec): readonly ConfigFor<R>[];
 }

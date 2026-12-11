@@ -28,7 +28,7 @@ const executorOf = (executors: readonly ExecutorEntry[], action: ActionConfig): 
 /**
  * **The skill a strike's profile is found by** (`Measured.skill`): the skill `action`'s executor
  * among `executors` runs and the variation of it a body of `spec` runs (`chosenVariation`), as its
- * character holds it (`skill/variation`, `BodySpec.skills`); the action's executor's name where it
+ * character has it (`skill/variation`, `BodySpec.skills`); the action's executor's name where it
  * names none of them.
  */
 export function strikeSkill(spec: BodySpec, executors: readonly ExecutorEntry[], action: ActionConfig): string {
@@ -38,7 +38,7 @@ export function strikeSkill(spec: BodySpec, executors: readonly ExecutorEntry[],
 
 /**
  * **The skill a ground technique's profile is found by** (`Measured.skill`): `technique`'s kind and
- * the variation of it a body of `spec` runs, as its character holds it (`skill/variation`).
+ * the variation of it a body of `spec` runs, as its character has it (`skill/variation`).
  */
 export const techniqueSkill = (spec: BodySpec, technique: PartConfig): string =>
   `${technique.kind}/${chosenVariation(spec, technique.kind, technique) ?? ""}`;

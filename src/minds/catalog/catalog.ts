@@ -1,7 +1,7 @@
 import { loadData, type DataKey, type DataLoaders } from "../../core/data/store.ts";
 import type { MindConfig } from "./config.ts";
 import type { Controller, MindPreset } from "./controller.ts";
-import { heldVariations, type BodySpec } from "../../core/bodies/spec/body.ts";
+import { variationsItHas, type BodySpec } from "../../core/bodies/spec/body.ts";
 import { scopeOf, type Entrant } from "./entrant.ts";
 import type { PartLookup, RoleParts, RoleConfigs } from "../../parts/lookup.ts";
 import type { Part, PartConfig, Role } from "../../parts/parts.ts";
@@ -20,7 +20,7 @@ export interface CatalogLists {
   readonly entrants: readonly Entrant[];
 }
 
-/** **A skill a character may hold** (`Part.variations`): its kind, its part's label and group, and its variations. */
+/** **A skill a character may have** (`Part.variations`): its kind, its part's label and group, and its variations. */
 export interface SkillOffer {
   readonly skill: string;
   readonly label: string;
@@ -82,10 +82,10 @@ export interface Catalog {
   allParts(): Readonly<Record<string, Part>>;
   /** Whether `kind` names a part (`allParts`). */
   isKind(kind: unknown): kind is string;
-  /** **Every skill a character may hold** (`SkillOffer`): each part with variations, in the lists' order. */
+  /** **Every skill a character may have** (`SkillOffer`): each part with variations, in the lists' order. */
   skills(): readonly SkillOffer[];
   /**
-   * **The skills a body of `spec` can run**, its character holding every one offered (`skills`):
+   * **The skills a body of `spec` can run**, its character having every one offered (`skills`):
    * each with the variations of it that fit the body (`Part.fits`), an executor's where it strikes
    * with one of the body's limbs as the body holds what it holds (`ExecutorPart.strikesWith`). A
    * skill none of whose variations fits is left out.
@@ -235,14 +235,14 @@ function lookupOf(kinds: () => Readonly<Record<string, Part>>): PartLookup {
       .map(([, part]) => part.defaults)));
     return found;
   };
-  const held = (role: Role, spec: BodySpec): readonly PartConfig[] => candidates(role).flatMap(config => {
+  const configsItHas = (role: Role, spec: BodySpec): readonly PartConfig[] => candidates(role).flatMap(config => {
     const part = partOf(lookup, config);
-    return part.variations === undefined ? [] : heldVariations(spec, config.kind).map(variation => ({ ...config, variation }));
+    return part.variations === undefined ? [] : variationsItHas(spec, config.kind).map(variation => ({ ...config, variation }));
   });
   const selected = (role: Role, spec: BodySpec): readonly PartConfig[] =>
-    held(role, spec).filter(config => partOf(lookup, config).fits(spec, config, lookup) === null);
+    configsItHas(role, spec).filter(config => partOf(lookup, config).fits(spec, config, lookup) === null);
   const fitting = (role: Role, spec: BodySpec): PartConfig | string => {
-    const enabled = [...candidates(role).filter(config => partOf(lookup, config).variations === undefined), ...held(role, spec)];
+    const enabled = [...candidates(role).filter(config => partOf(lookup, config).variations === undefined), ...configsItHas(role, spec)];
     const refusals = enabled.map((config) => ({ config, refused: partOf(lookup, config).fits(spec, config, lookup) }));
     const fit = refusals.filter(({ refused }) => refused === null);
     if (fit.length === 1) return fit[0]!.config;

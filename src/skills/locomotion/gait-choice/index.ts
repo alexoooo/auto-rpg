@@ -10,7 +10,7 @@ import { move, type MoveGait } from "../shared/move.ts";
 
 interface GaitChoiceConfig { readonly kind: "gait-choice" }
 
-/** Native gaits available without an automatic locomotion policy, each named by its held variation. */
+/** Native gaits available without an automatic locomotion policy, each named by the variation it has. */
 const gaitsOf = (spec: BodySpec, parts: PartLookup) => (["gait", "paw-gait"] as const).flatMap(role => parts.selected(role, spec)
   .map(config => ({ role, name: skillName(config), label: parts.of(role, config).label, legs: config })));
 

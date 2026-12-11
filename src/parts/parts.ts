@@ -86,7 +86,7 @@ export interface Part<C extends PartConfig = PartConfig> extends Edited<C> {
   readonly tuning?: readonly string[];
   /**
    * **A skill's variations** by name (`Variations`): a part with them is a skill a character
-   * chooses (`BodySpec.skills`), and a body runs only those its character holds (`variationFault`).
+   * chooses (`BodySpec.skills`), and a body runs only those its character has (`variationFault`).
    * A skill says what it is as one (`asSkill`); a part with one and not the other is a catalog fault.
    */
   readonly variations?: readonly string[];

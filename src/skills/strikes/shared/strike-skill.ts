@@ -61,7 +61,7 @@ export interface Strike<K extends string, S> {
 
 /**
  * **`strike` as a part**: an executor among the strikes, thrown standing. A body runs the
- * variation its character holds (`varied`). A body fits it that fits what the strike needs, then
+ * variation its character has (`varied`). A body fits it that fits what the strike needs, then
  * has a record of that variation or a whole research tuning in its place (`variationRecordFault`),
  * then has every joint its tuning pushes. It reads its variation's records (`variationReads`).
  */

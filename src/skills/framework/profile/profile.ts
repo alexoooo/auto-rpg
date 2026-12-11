@@ -35,7 +35,7 @@
 
 /**
  * **The question a profile answers**, which it is found by: its body's stature (its model's name
- * labels it and finds nothing), its skill as its character holds it (`skill/variation`,
+ * labels it and finds nothing), its skill as its character has it (`skill/variation`,
  * `strikeSkill`, `techniqueSkill`), the limb a strike was thrown with (absent for a skill thrown
  * with none), the world's rate, Hz, how late its senses showed the other body, s (null for a skill
  * that reads none), the rate its mind's driver ran at, Hz, where that is not the world's (`rateOf`,

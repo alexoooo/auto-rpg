@@ -73,9 +73,9 @@ names a body for everything measured on it.
 - **Models** (`BODY_MODELS`, `modelSpec`, `src/core/bodies/models.ts`): the humans are built in
   `src/core/bodies/human/spec.ts`, the quadrupeds in `src/core/bodies/quadruped/spec.ts`.
 - **A character** (`CharacterConfig`, `resolveCharacter`) is a model plus its attributes and its
-  skills: a list of each variation of a skill it holds, `skill/variation`, several of one skill
+  skills: a list of each variation of a skill it has, `skill/variation`, several of one skill
   if it likes. The characters are `assets/characters/characters.json`; each model has its own.
-  Each variation held is a skill of its own to its mind.
+  Each variation it has is a skill of its own to its mind.
 - **Items** (`src/core/bodies/items/`): `CARRIED` is what a hand may carry; `armedWith` and
   `withLoadout` arm a body. An item's frame is y along the grip or blade, x across, z out.
 - **Every number in a spec is a `Quantity`** (`src/core/quantity.ts`): a value, a unit and its
@@ -144,7 +144,7 @@ driven points, a stance goal) into muscle commands.
   by forces the ground can give, steps placed from the capture point. It is a skill a character
   holds in a variation (`stance`). How its walk steps is a gait's (`GaitTuning`): each way of
   moving the legs is a gait, named by the legs' part that walks it (`GaitPart.gaits`: braced,
-  footwork, run and others), and a body walks by those whose variation its character holds
+  footwork, run and others), and a body walks by those whose variation its character has
   (`stockGaits`, `src/skills/locomotion/move/gaits.ts`). Option Mind builds one walk Option
   for each enabled gait and navigator combination. Walks using the same gait share its movement model.
 - **The assist** (`Assist`, `src/core/bodies/assist.ts`) is a force at the root and a moment that no muscle gives:
@@ -395,7 +395,7 @@ path for Node, its workers and a page; `scripts/evaluate.mjs` runs it.
   none. `--fresh` plays a named subject's cases again. `--write` keeps the run's results in
   `assets/evaluations/<id>.json` (`results.ts`), from rows of the commit it names alone.
 - **A subject's variations**: a subject name may end in one or more `+<skill>/<variation>`
-  (`option+straight-punch/moving`); its bodies' characters then hold those variations in place
+  (`option+straight-punch/moving`); its bodies' characters then have those variations in place
   of their own. Two variations of one skill are read against each other as two subjects on the
   same cases, one the other's `--previous`.
 - **Drills**: a drill's trials pass or fail, its rungs its protocols. A drill's struck target

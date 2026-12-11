@@ -42,7 +42,7 @@ export interface Subject {
   readonly value: Json;
 }
 
-/** **A seated subject's character** (`Subject`), a preset's alike: the attributes its bodies take and the variations they hold. */
+/** **A seated subject's character** (`Subject`), a preset's alike: the attributes its bodies take and the variations they have. */
 export type Seat = Pick<Subject, "character" | "variations">;
 
 /**
@@ -107,7 +107,7 @@ export const belongsTo = (id: string, name: string): boolean => id === name || i
 /**
  * **`evaluation` with its subjects' variations chosen by name**: a name ending in one or more
  * `+<skill>/<variation>` (`option-base/straight-punch+straight-punch/moving`) is each subject the
- * name before them gives, its bodies' characters holding those variations in place of their own of
+ * name before them gives, its bodies' characters having those variations in place of their own of
  * the same skills (`Subject.variations`), its id the name's and its label saying so. A skill
  * `offered` lists no variation of is refused, as is a variation it does not offer.
  *
@@ -270,7 +270,7 @@ export interface Cases<C extends Json = Json, R extends Json = Json, B extends B
   readonly twin?: string;
   /** Why a subject cannot play `condition`; its scheduling metadata is available where admission needs it. */
   faults?(value: Json, condition: C, subject?: Subject): readonly string[];
-  /** `seats` each seated subject's character (`Seat`): the attributes its bodies take and the variations they hold. */
+  /** `seats` each seated subject's character (`Seat`): the attributes its bodies take and the variations they have. */
   world(values: readonly Json[], condition: C, engine: EngineName, seats: readonly Seat[]): CaseWorld | Refused;
   read(built: B, condition: C): Reader<R>;
   /**

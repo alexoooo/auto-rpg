@@ -5,7 +5,7 @@ import type { OptionContext } from "../contract/context.ts";
 import type { OptionConfigs, OptionPart, NamedSkills } from "../contract/parts.ts";
 import { choice, json, optionalChoice } from "../../../parts/fields.ts";
 import { anyBody, slotOne, slotSkill, type KeysOf, type PartConfig } from "../../../parts/parts.ts";
-import { heldVariations, type BodySpec } from "../../../core/bodies/spec/body.ts";
+import { variationsItHas, type BodySpec } from "../../../core/bodies/spec/body.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import { recordingKey } from "../../../core/world/recording.ts";
 import { LIMB_ROLES, limbsOf, type LimbRole } from "./limbs.ts";
@@ -72,7 +72,7 @@ const namedVariation = (config: AnyStrike): string | undefined => (config.skill 
 
 /**
  * **The variations a strike of `config` runs on a body of `spec`**: the one its skill names, which
- * fits only a body holding it; else each its character holds of that skill (`heldVariations`) but
+ * fits only a body having it; else each its character has of that skill (`variationsItHas`) but
  * those another of its mind's `strikes` names; a skill without variations runs as itself (null).
  */
 function strikeVariations(parts: PartLookup, spec: BodySpec, config: AnyStrike, strikes: readonly AnyStrike[]): readonly (string | null)[] {
@@ -80,7 +80,7 @@ function strikeVariations(parts: PartLookup, spec: BodySpec, config: AnyStrike, 
   if (named !== undefined) return [named];
   if (parts.of("executor", config.skill).variations === undefined) return [null];
   const taken = new Set(strikes.filter((other) => other !== config && other.skill.kind === config.skill.kind).map(namedVariation));
-  return heldVariations(spec, config.skill.kind).filter((variation) => !taken.has(variation));
+  return variationsItHas(spec, config.skill.kind).filter((variation) => !taken.has(variation));
 }
 
 /** A region as a strike's name says it: its mark, or its segment. */
@@ -102,7 +102,7 @@ const USES: readonly ((config: AnyStrike) => string)[] = Object.freeze([
  * of them uses that skill, followed by what of its use tells it from each such other (the first of
  * `USES` that differs between the two). Two strikes alike in skill and use are a fault of their
  * mind (`optionMindFaults`), so every strike of a mind has a name of its own. One naming another
- * variation than `config` runs none it runs (`strikeVariations`), and a body holding both is told
+ * variation than `config` runs none it runs (`strikeVariations`), and a body having both is told
  * them by their variations (`strikeSkills`), so it is not told apart here.
  */
 function strikeName(config: AnyStrike, strikes: readonly AnyStrike[]): string {
@@ -180,15 +180,15 @@ interface StrikeSkill {
 /**
  * **A strike of `config`'s executors and actions on a body of `spec`**, one of each a variation it
  * runs (`strikeVariations`): the action named among its mind's strikes (`strikeName`), and by
- * its variation too where the body holds several; none for a variation the body does not fit.
+ * its variation too where the body has several; none for a variation the body does not fit.
  */
 function strikeSkills(parts: PartLookup, spec: BodySpec, config: AnyStrike, options: readonly PartConfig[]): readonly StrikeSkill[] {
   const strikes = strikesIn(parts, options);
   const variations = strikeVariations(parts, spec, config, strikes);
-  const several = heldVariations(spec, config.skill.kind).length > 1;
+  const several = variationsItHas(spec, config.skill.kind).length > 1;
   const name = strikeName(config, strikes);
   return variations.flatMap((variation) => {
-    // Named by its kind, and by its variation too where the body holds several of its skill's.
+    // Named by its kind, and by its variation too where the body has several of its skill's.
     const shown = several ? variation : null;
     const kind = config.skill.kind;
     const executor = executorEntry(config.skill, variation, shown === null ? kind : `${kind}/${shown}`);
@@ -254,7 +254,7 @@ function aimingFaults(config: AnyStrike, parts: PartLookup): readonly string[] {
 
 /**
  * **The kind of strike by `skill`** (`strike-<skill>`, or `strike-<name>` where given): a strike (`strike`) of each of its actions on its
- * body, one a variation the body holds (`strikeSkills`; the one `variation` names, where given, and
+ * body, one a variation the body has (`strikeSkills`; the one `variation` names, where given, and
  * only on a body holding it), with each of its limbs, one Option a limb (`limbAction`, named by the
  * action and the limb), each priced by its profile among the strikes' where one is measured as the
  * body reads it (`strikeMeasure`); none where the body does not fit its skill or has no limb of its
@@ -363,7 +363,7 @@ export const STRAIGHT_PUNCH_OPTION = strikeKind("straight-punch", "Straight punc
 
 /**
  * **The head punch** (`strike-head-punch`, `straight-punch/head`, `assets/skills/strikes/straight-punch/head.json`):
- * the straight punch's variation at the head, offered only to a body holding it, with either hand
+ * the straight punch's variation at the head, offered only to a body having it, with either hand
  * at the head (the `high` mark), aimed at its face (`FACE`), from its low support. The straight
  * punch's own Option leaves that variation to it.
  */

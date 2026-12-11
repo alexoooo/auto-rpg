@@ -48,7 +48,7 @@ const DRILLED = ["option-base/straight-punch"];
 
 /**
  * A subject given whole (a file or JSON): its mind and skill, and the character its bodies take
- * and the skills' variations they hold where it names them (`character`, `variations`, as a preset's).
+ * and the skills' variations they have where it names them (`character`, `variations`, as a preset's).
  */
 function givenSubject(one: Exclude<SubjectChoice[number], string>): Subject {
   const value = one.value as {
@@ -97,7 +97,7 @@ export const createStrikeIndex = perContext((context: GameContext) => {
 
   /**
    * The skills `preset`'s Options strike by on each body it fits holding `held` (empty hands where
-   * none), its character holding `variations` in place of its own of the same skills (none: its own).
+   * none), its character having `variations` in place of its own of the same skills (none: its own).
    */
   const strikeSkills = (preset: (typeof MINDS)[string], carried: Loadout | undefined, variations?: SkillChoices): readonly string[] =>
     [...new Set(BODY_MODELS.filter(model => !preset.models || preset.models.includes(model)).flatMap(model => {

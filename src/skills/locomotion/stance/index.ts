@@ -1,4 +1,4 @@
-import { heldVariation, variationFault, type Varied, type Variations } from "../../framework/variations.ts";
+import { variationItHas, variationFault, type Varied, type Variations } from "../../framework/variations.ts";
 import { fitsAll } from "../../../parts/parts.ts";
 import { deepFreeze } from "../../../core/state.ts";
 import type { BalancePart } from "../../../control/balance-part.ts";
@@ -31,8 +31,8 @@ const VARIATIONS: Variations<StanceTuning> = deepFreeze({ stance: {}, upright: {
 const tuned = (config: StanceBalanceConfig): boolean => Object.keys(config.tuning ?? {}).length > 0;
 
 /**
- * **The stance** as a balance, the game's, in the variation its body's character holds
- * (`heldVariation`). Each variation reads the one envelope, measured on the stance as it is
+ * **The stance** as a balance, the game's, in the variation its body's character has
+ * (`variationItHas`). Each variation reads the one envelope, measured on the stance as it is
  * calibrated (`stanceEnvelope`). A tuned stance, by its config or an experiment's, was not
  * measured, so it reads no envelope, as the envelope's own measurement reads none.
  */
@@ -53,7 +53,7 @@ export const STANCE_BALANCE = deepFreeze<BalancePart<StanceBalanceConfig>>({
       ? ["a stance's tuned gait gives every setting of a walk's steps, each valid"] : [],
   make: (config) => (built, tuning, assist) => stanceControl(
     built,
-    { ...stanceCalibration(built.spec.model), ...heldVariation(built.spec, "stance", config, VARIATIONS), ...config.tuning, ...tuning },
+    { ...stanceCalibration(built.spec.model), ...variationItHas(built.spec, "stance", config, VARIATIONS), ...config.tuning, ...tuning },
     assist,
   ),
   envelope: (spec, config, experiment) =>

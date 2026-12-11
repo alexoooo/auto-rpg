@@ -10,7 +10,7 @@ import { type StanceNumbers } from "../../framework/profile/profile.ts";
 /**
  * **The stock gaits** among `parts`: every registered gait part's own (`GaitPart.gaits`), in the
  * order registered; what Move walks by where its config names none. A body walks by those whose
- * variation its character holds, and Move changes between them on the move (`move`).
+ * variation its character has, and Move changes between them on the move (`move`).
  */
 export const stockGaits = (parts: PartLookup): readonly Gait[] => parts.candidates("gait").flatMap((legs) => parts.of("gait", legs).gaits);
 
