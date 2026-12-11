@@ -21,7 +21,7 @@ position to iterate on a clean state"; a fix to balance is developed "beside the
    rule, then the run on balance; the run cycle goes.
 
 This plan is the first: a code cleanup that runs the hub zero times. It changes how a fighter moves only where
-a step deletes or merges what the owner chose to (step 4's back step, step 5's low fold), each
+a step deletes or merges what the owner chose to (step 1's low fold, step 5's back step), each
 named by the fingerprint; everywhere else the fingerprint shows nothing moved. Every step below was
 read against the code on 2026-12-11.
 
@@ -82,7 +82,7 @@ change one piece of balance; today there are no pieces to change.
   and `stance.ts` (`startsToward` footwork's; `fallsToStart` quick-start's; `stepLength`,
   `swingMost`, `steadyAfter`, `steadyWithin` and `vaults` the strides'), beside
   `StanceTuning.upright` and `StanceReading.lengthened`: walks built into the engine beneath them.
-  Steps 1 and 3 delete all but `fallsToStart`. That one stays, named, because removing it moves how
+  Step 1 deletes all but `fallsToStart`. That one stays, named, because removing it moves how
   the warrior starts; the skills plan's one step rule ends it, every walk leaning to start or none.
 - **Balance is four pieces, each a function of only what it needs**, not one state every function
   reads and writes (today's `Stance`, about 100 fields, passed whole to every function):
@@ -159,8 +159,12 @@ run's quick-start and `authored` had none. This plan runs no hub.
 0. **The dead swept, by rule, not by list.** Deleted: every optional knob, field and flag no config,
    asset or test sets, its default kept as a constant where its code stays; every branch behind
    one; every `export` used only in its own file; every `research/` script no hub recipe
-   (`hub/recipe.mjs`) or test runs, then the knobs only it set. Read on 2026-12-11 and so already
-   in: `TurnStartup` and its plumbing, the `turnLimit` and `turnStep` knobs; the stance part's
+   (`hub/recipe.mjs`) or test runs, then the knobs only it set. The rule is run by a script in
+   `.tmp/locomotion-structure/`, deleted when the plan lands: it lists every `export`, every
+   optional field of a config, tuning or goal type under `src/`, and every `research/` script, and
+   searches `src/`, `assets/`, `hub/`, `scripts/`, `research/` and `tests/` for each outside its
+   own file (the type check already refuses an unused local). Each it finds unused is read before
+   it goes, since a config can reach a field by a string. Found by hand on 2026-12-11: `TurnStartup` and its plumbing, the `turnLimit` and `turnStep` knobs; the stance part's
    `kneeBend`, `soleMargin`, `supportInset`; `ankleSpare` (set only by
    `research/skills/recovery/witness/crouch-regain.mjs`, which no recipe runs); the run cycle's
    `pitchPlace` and `pitchLead`; walk-run's stop lookup, which `stops.json` has no row for, and
@@ -170,67 +174,81 @@ run's quick-start and `authored` had none. This plan runs no hub.
    `WalkRunRecord`; `inCarriage` (`src/minds/option/assembly/config.ts`), which nothing calls, and
    its hard-coded `legs.kind === "stance-walk"` with it. No fingerprint: a knob nothing sets moves
    nothing.
-1. **The vocabulary**, applied everywhere: `stance` renamed `balance` (the skill, `src/control/stance/`
-   and every type of the engine), its `upright` variation gone, `balance` its one variation; the
-   feet one type and one function; balance's settings `StepTuning`; every other gait name renamed by
-   what it is. Renames only; proved by the type check.
-2. **Move is the one picker**: `gait-choice` folded into Move (a Move with no gait held stands on
+1. **What the owner chose to delete goes**, before anything is renamed, so no step renames what a
+   later one deletes. Each is its own landing, with the code only it uses:
+   - balance's `upright` variation and `StanceTuning.upright`;
+   - the walk's footwork (`FOOTWORK_STEPS`, `startsToward` and its branch in `gait.ts`,
+     `START_EVEN`, its stop row) and strides (`stepLength`, `steadyAfter`, `steadyWithin`,
+     `swingMost`, `vaults`, `steadyGait`, the lengthened-step branches in `gait.ts` and `stance.ts`
+     with `StanceReading.lengthened`, `STRIDES_CARRIAGE`, `GUARD_KNEE`, the carriage's knee
+     lowering if nothing else sets it, and `STRIDES_ARMS`), the owner's word (2026-12-11, standing
+     over the revert `5d311d047` that had kept strides, upright and its-way); `docs/architecture.md`'s
+     line on footwork. Their findings stay in
+     [the approaches](../approaches.md#the-walks-height-and-steps), with the commit that deleted
+     them;
+   - the run's its-way (the owner, 2026-12-11): its record (`its-way.json`), its `onItsWay` path
+     and the run-cycle options only it sets (`cycle-run.ts`), keeping `stepBrake`, which the run's
+     stop reads; its finding is written in [the approaches](../approaches.md#travel). The run's
+     quick-start and `authored` (the owner, 2026-12-11), with `authored.json`, their gait entries,
+     their rows in `stance-stops.mjs` and `stance-trials.mjs`, and
+     `tests/skills/variations.test.mjs`' test built on them, rewritten on the variation that stays;
+   - **the low fold** (the owner, 2026-12-11: "we never had punching a downed foe, i think that's
+     some hallucination an LLM came up with"): `support-fold`, a 2 s crouch 0.5 m down that the
+     straight punch, the head punch and the sword drive took under them when their target was low.
+     With it go the `support` role and every piece only it fills: `LowSupportPart`,
+     `LowSupportSkill` and `LowSupportReport` (`src/skills/framework/low-support.ts`), the
+     arbiter's carry and its wait on a fold, the strikes' `support` slot (`strike-kinds.ts`), its
+     registration and assembly (`src/app/registration/supports.ts`,
+     `src/skills/assembly/supports.ts`, the Option assembly's support lines), and its line in each
+     character and in `assets/minds/`. The strikes' asked height stays, carried by balance alone.
+
+   Each landing is fingerprinted and names each case it moves or removes.
+2. **The vocabulary**, applied everywhere, with the three skills' ids in the same landing, so the
+   build, the Arena look, the inventory and the fighters' new hub ids are paid once: `stance`
+   renamed `balance` (the skill, `src/control/stance/` and every type of the engine), `balance` its
+   one variation; `stance-walk` renamed `walk`, its `braced` variation `square`; `walk-run` renamed
+   `run`, its variation `run`; the feet one type and one function; balance's settings
+   `StepTuning`; every other gait name renamed by what it is. The measured stops (`stops.json`) and
+   `GAIT_STANCES` are keyed by the new names. Renames only: proved by the type check, the build, the
+   Arena with the mind editor open, and the inventory, whose rows change only their names and read
+   stamps.
+3. **Move is the one picker**: `gait-choice` folded into Move (a Move with no gait held stands on
    idle legs), its part, registration and labels gone.
-3. **The walk's two records**: `stance-walk` becomes `walk`, its variations two records of
-   settings:
-   - `square`, today's braced;
-   - `staggered`, as it is.
+4. **The walk's two records**: `walk`'s variations become two records of settings, `square`
+   (today's braced) and `staggered`, as it is.
 
-   Quick-start is braced with one difference, the lean before the first lift (`fallsToStart`), so
+   Quick-start is square with one difference, the lean before the first lift (`fallsToStart`), so
    the lean becomes a setting of Walk's config beside `carriage`, off where a config sets nothing,
-   not a record: the warrior holds `square` leaning (today's quick-start) and `staggered`, the rogue
-   and the skeleton `square`. Nothing moves, and the fingerprint and the inventory show it. The
-   measured stops (`stops.json`) are keyed by what makes them differ: `walk/square` braced's,
-   `walk/square` leaning quick-start's, `walk/staggered` its own; `GAIT_STANCES` is keyed
-   `walk/square` and `walk/staggered` until step 4 keys it by carriage. Whether every walk starts by
-   the lean is the skills plan's to measure, in its one step rule.
-
-   Deleted, the owner's word (2026-12-11, standing over the revert `5d311d047` that had kept
-   strides, upright and its-way): footwork (`FOOTWORK_STEPS`, `startsToward` and its
-   branch in `gait.ts`, `START_EVEN`, its stop row), quick-start as a variation, strides and
-   upright, with the code only they use: `stepLength`, `steadyAfter`, `steadyWithin`, `swingMost`,
-   `vaults`, `steadyGait` and the lengthened-step branches in `gait.ts` and `stance.ts`,
-   `STRIDES_CARRIAGE`, `GUARD_KNEE`, the carriage's knee lowering if nothing else sets it, and
-   `STRIDES_ARMS`. Their findings stay in [the approaches](../approaches.md#the-walks-height-and-steps),
-   with the commit that deleted them. `docs/architecture.md`'s line on footwork goes.
-4. **The back step is a skill, not a gait**: it shapes the legs goal (`centre`, `swing`, `footing`,
+   not a record, and the quick-start variation goes: the warrior holds `square` leaning (today's
+   quick-start) and `staggered`, the rogue and the skeleton `square`. Nothing moves, and the
+   fingerprint and the inventory show it. The measured stops (`stops.json`) are keyed by what makes
+   them differ: `walk/square` square's, `walk/square` leaning quick-start's, `walk/staggered` its
+   own; `GAIT_STANCES` is keyed `walk/square` and `walk/staggered` until step 5 keys it by
+   carriage. Whether every walk starts by the lean is the skills plan's to measure, in its one step
+   rule.
+5. **The back step is a skill, not a gait**: it shapes the legs goal (`centre`, `swing`, `footing`,
    `heading`, and `carriage` from its own config, staggered) over whatever walk or run Move holds,
    as a kick sets `footing`. It names no other skill and sets no `gait`, so a fighter holding only
    `square` sways in the staggered carriage as the warrior does. Its own walk inside, its
-   `GaitPart`, `BACK_STEP_GAIT` and `SWAYS_FROM` go. How a walk stands (`GAIT_STANCES`) is keyed by
+   `GaitPart`, `BACK_STEP_GAIT` and `SWAYS_FROM` go. The staggered carriage is named in `CARRIAGES`
+   beside `square`. A carriage the request names holds while the request names it; where it names
+   none, the walk's record's carriage stands, so a fighter returns to its own carriage when the back
+   step ends. Today a carriage asked replaces the walk's and stays (`shared/locomotion.ts`, where
+   `state.carriage` is set), and no skill asks one yet, so the rule moves nothing outside the back
+   step's cases. How a walk stands (`GAIT_STANCES`) is keyed by
    its carriage's name (`square`, `staggered`), not by the walk, since a lean to start does not
    change how a carriage stands; the back step's Option reads its readiness from the staggered
    carriage's row and orders no gait. The walk's state is now the walk Move holds, not one of its
    own. The fingerprint and the inventory name each case that moves: those of the back step, and
    the warrior's leaning `square`, which read no measured stance and now reads the square
    carriage's.
-5. **The low fold goes** (the owner, 2026-12-11: "we never had punching a downed foe, i think
-   that's some hallucination an LLM came up with"): `support-fold`, a 2 s crouch 0.5 m down that the
-   straight punch, the head punch and the sword drive took under them when their target was low.
-   With it go the `support` role and every piece only it fills: `LowSupportPart`,
-   `LowSupportSkill` and `LowSupportReport` (`src/skills/framework/low-support.ts`), the arbiter's
-   carry and its wait on a fold, the strikes' `support` slot (`strike-kinds.ts`), its registration
-   and assembly (`src/app/registration/supports.ts`, `src/skills/assembly/supports.ts`, the Option
-   assembly's support lines), and its line in each character and in `assets/minds/`. The strikes'
-   asked height stays, carried by balance alone. The fingerprint names each case it moves.
-6. **The run**: `walk-run` becomes `run`, its own walk and learned actor kept. Its handover, the
-   walk-to-run and run-to-walk decision now inside its goal (`walk-run.ts`), becomes one function
-   of the walk and the cycle inside the run. Its-way goes (the owner, 2026-12-11): its record
-   (`its-way.json`), its `onItsWay` path and the run-cycle options only it sets (`cycle-run.ts`),
-   keeping `stepBrake`, which the run's stop reads. The run's quick-start and `authored` go (the
-   owner, 2026-12-11), with
-   `authored.json`, their gait entries, their rows in `stance-stops.mjs` and `stance-trials.mjs`,
-   and `tests/skills/variations.test.mjs`' test built on them, rewritten on the run that stays.
-   Its-way's finding is written in [the approaches](../approaches.md#travel).
+6. **The run's handover**: the walk-to-run and run-to-walk decision, now inside its goal (today's
+   `walk-run.ts`), becomes one function of the walk and the cycle inside the run, its own walk and
+   learned actor kept. Fingerprinted; nothing moved.
 7. **What a gait can do, measured, is read in one place**: one module under
    `src/skills/locomotion/shared/` reads each gait's speeds and turns (today's two envelopes),
    its stops (`stops.json`) and how each carriage stands (`GAIT_STANCES`, keyed by carriage since
-   step 4, renamed by what it is and moved from code into an asset beside them), each by the
+   step 5, renamed by what it is and moved from code into an asset beside them), each by the
    measured body nearest, through one lookup. The four envelope files and
    `stops.ts` go. The inventory shows no row moved.
 8. **The legs say what they can do in one record**: `Locomotion`'s ten optionals one required
@@ -253,8 +271,12 @@ run's quick-start and `authored` had none. This plan runs no hub.
 11. **Balance in four pieces**: today's `stance.ts`, `gait.ts` and `state.ts` moved into sense, step,
     swing and carry (the framework's four), each taking only its inputs and returning its output in
     place of reading and writing `Stance`. Four landings, each reshaping what a body remembers, so
-    each fingerprinted with `--relay 127`, nothing moved; a case that moves is found in one landing,
-    not in all four:
+    each fingerprinted with `--relay 127`, and a case that moves is found in one landing, not in all
+    four. The bar for each: every pose hash identical, the general rule's "or names each case it
+    moves" not applying here; a save that differs in shape is expected, and the relay must pass. A
+    pose that moves is a fault in the landing, fixed by restoring the order of operations before it
+    lands; where keeping that order would make a piece's code worse, the old order is kept and the
+    change is left to a task that measures it:
     1. **Balance's memory in its four records** (the framework's): the step under way a union by
        phase that says whose step it is, in place of `reading.phase`, `reading.own`, `step.swing`,
        the step's flags and `reset`'s twenty fields (about 140 uses); the pace, the planned centre
@@ -276,8 +298,9 @@ run's quick-start and `authored` had none. This plan runs no hub.
     `path.firm` as a stated difference. Then the `--full` fingerprint.
 
 Done when balance in four pieces, Walk's two records, the run, Move as the one picker (for people
-and quadrupeds) and the back step as a skill stand; the vocabulary holds (no `stance` outside a
+and quadrupeds) and the back step as a skill stand; the effector goal is a union by kind with one
+path per id, and each motor says once who drives what; the vocabulary holds (no `stance` outside a
 step's phase, no `gait` outside what Move switches to); no setting of balance selects a code path
 but `fallsToStart`; nothing outside balance reads more than the legs publish; no skill names
-another in a legs goal; step 0's rule run again finds nothing; the
-`--full` fingerprint shows nothing moved but what steps 4 and 5 name; and the hub was not run.
+another in a legs goal; step 0's search run again finds nothing; the
+`--full` fingerprint shows nothing moved but what steps 1 and 5 name; and the hub was not run.
