@@ -63,11 +63,20 @@ reshapes a save lands with the others that do, so the banks are played again onc
 
 1. **Balance**: `stance` renamed `balance`, its `upright` setting gone to step 2.
 2. **The walk's records**: `stance-walk` becomes the walk, its variations records of settings:
-   braced, footwork and quick-start (their start settings, `startsToward` and `fallsToStart`, fields
-   of a record), staggered, strides, and `upright` (strides' settings carried at the body's own
-   height). A fighter that held `stance/upright` holds the upright walk. Nothing moves.
-3. **The run and the handover**: walk-run's own walk becomes a walk record, walk-run becomes the
-   run, and the handover moves out of it into the shared layer, one for every walk. Nothing moves.
+   braced, staggered, strides, and `upright` (strides' settings carried at the body's own height).
+   Footwork and quick-start, each braced with one start setting, go: braced takes quick-start's
+   lean before the first lift (`fallsToStart`), which the frontier's fighters hold, so they move as
+   they did; footwork's first step on the nearer foot (`startsToward`), held by none, goes with it.
+   A fighter that held `stance/upright` holds the upright walk. The fingerprint moves only the
+   cases that walked braced without the lean.
+3. **The run and the handover**: walk-run's own walk becomes a walk record (the travel walk),
+   walk-run becomes the run, and the handover moves out of it into the shared layer, one for every
+   walk. The run's quick-start (its walk's lean, now the walk record's) and `authored` (the run
+   with its learned corrections off, held by no fighter) go. Nothing else moves.
+
+After it: balance, internal; the walk, braced, staggered, strides, upright and the travel walk; the
+run, run and its-way. Strides, upright and its-way are in development: each skill task ends with
+one of what it was built to beat, so the run task leaves one run and one upright walk to travel.
 4. **The legs' and the motor's insides**, each on the allocation ceilings (arithmetic every bout
    runs), a step that touches the paw motor naming the test that covers it:
    - **The legs say what they can do in one record**: `Locomotion`'s nine optionals one required
@@ -110,9 +119,6 @@ The tasks as they stand now, the bars first:
 - **One drill per piece**: balance (standing, pushes, catches); every walk record by the same
   battery; the handover both ways from every walk; the run. Today's walk-run drill asks one trial
   to enter, hold, keep its corridor, stop, settle and face, so its 6 of 32 hides which is short.
-- **How a walk starts**, every walk's: the start on the foot nearer the way and the lean before the
-  first lift, each kept where its drill shows it removes a stumble or a slip; then the footwork
-  and quick-start records, braced's twins, go.
 - **Measured numbers from the records**, measured again by the hub when a record changes
   (`GAIT_STANCES` today cannot be measured again).
 - **Balance stops as a person does**: a walk follows a stop cleanly at no more than 0.5 m/s² now
