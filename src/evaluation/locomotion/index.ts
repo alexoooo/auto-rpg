@@ -86,7 +86,7 @@ const trialText = (condition: LocomotionCondition): string => {
     case "run-stop": return "run stopped";
     case "run-route": return `run round a corner ${condition.way > 0 ? "right" : "left"}`;
     case "run-moved": return `run to a goal moved ${condition.way > 0 ? "right" : "left"}`;
-    case "walk-run": return "run from a walk";
+    case "run": return "run from a walk";
     case "step": return `step ${condition.distance} m ${condition.way}° at ${condition.pace} m/s`;
     default: {
       const never: never = condition;

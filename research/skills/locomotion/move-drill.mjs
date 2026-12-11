@@ -9,9 +9,9 @@
  * (`confirmMove`).
  *
  * A candidate's settings: `legs`, Move's legs in place of those the body fits
- * (`withLegs`); `gaits`, by a stock gait's name, research tuning over its own (`withGaitTunings`: the
- * run's `walk`, `run`, `braking`, `stride`, `learned`); `stance`, the stance's tuning over its
- * body's calibration (`withStanceTuning`).
+ * (`withLegs`); `gaits`, by a stock gait's name, research tuning over its own (`withStepTunings`: the
+ * run's `walk`, `run`, `braking`, `stride`, `learned`); `balance`, the balance's tuning over its
+ * body's calibration (`withBalanceTuning`).
  */
 import "../../../tests/harness/preload-data.mjs";
 import { isRefused } from "../../../src/core/refusal.ts";
@@ -19,7 +19,7 @@ import { dataOf } from "../../../src/core/data/store.ts";
 import { modelSpec } from "../../../src/core/bodies/models.ts";
 import { withLegs } from "../../../src/minds/option/assembly/config.ts";
 import { partLookup } from "../../../src/app/catalog.ts";
-import { withGaitTunings, withStanceTuning } from "../../../src/minds/option/index.ts";
+import { withStepTunings, withBalanceTuning } from "../../../src/minds/option/index.ts";
 import { confirmRow, drillTrials, rowOf, subjectOf } from "../../drill-trials.mjs";
 
 /** The skills a move's research works: the walk's row and the run's. */
@@ -32,16 +32,16 @@ export function moveRow({ body, skill, loadout }) {
   return { cells, trials: cells.flatMap((cell) => drillTrials(cell, "twin")) };
 }
 
-/** A drill subject's mind `value` with `settings` (`legs`, `gaits`, `stance`) in it; the value itself where they name none. */
-export function moveValue(value, { legs, gaits = {}, stance } = {}) {
+/** A drill subject's mind `value` with `settings` (`legs`, `gaits`, `balance`) in it; the value itself where they name none. */
+export function moveValue(value, { legs, gaits = {}, balance } = {}) {
   let mind = legs === undefined ? value : withLegs(value, legs);
   if (Object.keys(gaits).length > 0) {
     if (legs !== undefined) throw new Error("a gait's tuning goes onto the stock gaits, not onto legs given whole");
-    const tuned = withGaitTunings(partLookup, mind, gaits);
+    const tuned = withStepTunings(partLookup, mind, gaits);
     if (isRefused(tuned)) throw new Error(tuned.refused);
     mind = tuned;
   }
-  return stance === undefined ? mind : withStanceTuning(mind, stance);
+  return balance === undefined ? mind : withBalanceTuning(mind, balance);
 }
 
 /** Each trial's subject value with `settings` in it (`moveValue`), each subject resolved once; null settings, the cell's own. */
@@ -53,9 +53,9 @@ export function valuesWith(settings) {
   };
 }
 
-/** The walk and run's record of `body` (`walk-run.json`, by its key): its settings, which a search's start and a learned policy go over. */
-export function walkRunRecord(body) {
-  const settings = dataOf("walk-run")[modelSpec(body).model]?.settings;
+/** The walk and run's record of `body` (`run.json`, by its key): its settings, which a search's start and a learned policy go over. */
+export function runRecord(body) {
+  const settings = dataOf("run")[modelSpec(body).model]?.settings;
   if (!settings) throw new Error(`${body} has no walk and run record`);
   return settings;
 }

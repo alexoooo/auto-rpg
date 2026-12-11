@@ -1,7 +1,7 @@
 import type { GaitLimits } from "../../../framework/locomotion-part.ts";
 import { stoppingWithin } from "../travel.ts";
 import { cos, hypot, sin } from "../../../../core/math/real.ts";
-import { gaitPace } from "../../../../control/stance/stance-envelope.ts";
+import { gaitPace } from "../../../../control/balance/walk-envelope.ts";
 import { bodyClearance, sensedBounds } from "./sensed-bounds.ts";
 import type { GroundPoint } from "../../../framework/movement.ts";
 import type { SolidSense } from "../../../../core/bodies/object-senses.ts";
@@ -41,7 +41,7 @@ export const CROWD = Object.freeze({
 
 /** What crowd steering reads of a view: its centre and velocity, and what its senses carry. */
 interface CrowdView {
-  readonly stance: {
+  readonly balance: {
     readonly centre: { readonly x: number; readonly y: number; readonly z: number };
     readonly velocity: { readonly x: number; readonly z: number };
   };
@@ -188,7 +188,7 @@ const NONE: readonly SolidSense[] = Object.freeze([]);
 export function crowdWalk(view: CrowdView, radius: number, heading: number, want: GroundPoint, gait: GaitLimits): CrowdWalk | null {
   // It keeps `CROWD.margin` clear, so it is braked as to stop within that margin, at the slowest of
   // its gait's stretches (`stoppingWithin`).
-  const { centre, velocity } = view.stance;
+  const { centre, velocity } = view.balance;
   const { side, others } = view.senses;
   const stopping = gait.stops.length ? Math.min(...gait.stops.map((stop) => stoppingWithin(stop, CROWD.margin))) : 0;
   const speed = hypot(want.x, want.z);

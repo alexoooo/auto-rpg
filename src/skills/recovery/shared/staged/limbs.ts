@@ -9,7 +9,7 @@ import { UNHELD, type BearingPoint } from "../../../../control/contact-wrench.ts
 import { damping } from "../../../../control/approach.ts";
 import { lowsOf } from "../../../../control/ground.ts";
 import { chainTo } from "../../../../control/kinematics.ts";
-import { SOLE_MARGIN } from "../../../../control/stance/stance-tuning.ts";
+import { SOLE_MARGIN } from "../../../../control/balance/tuning.ts";
 import { DOWN, type FootState, bearingSole, footStatesOf, readSupport, rolledEdge, rolledRows } from "../../../../control/support.ts";
 import { motionAtToRef, pointOfToRef } from "../../../../core/bodies/read-motion.ts";
 import { channelSpeed } from "../../../../core/bodies/muscle/driver.ts";
@@ -429,7 +429,7 @@ function proppedLimb(own: OwnBody, spec: ProppedLimb, prop: FootState, policy?: 
 }
 
 /**
- * A foot as the stance bears on it: on its sole, held flat, or, its heel more than `DOWN` over the
+ * A foot as the balance bears on it: on its sole, held flat, or, its heel more than `DOWN` over the
  * ground, on its sole's front edge, its turn about the edge free. Asked onto its toes, it holds the
  * body over that edge, and bears on it once the centre of mass is ahead of the sole's middle, the
  * posture's ankle then letting the heel up. Its point is the sole's middle,

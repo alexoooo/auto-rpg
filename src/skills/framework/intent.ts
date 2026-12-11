@@ -21,7 +21,7 @@ export interface Intent {
   readonly movement?: MovementRequest;
   /** A movement objective's ceiling on the speed rule's speed (`travelSpeed`), m/s; absent, none. */
   readonly pace?: number;
-  /** Go no faster than the body's plain walk goes forward (the stance's walk, `Body.envelope`): a ceiling, whatever the gait. */
+  /** Go no faster than the body's plain walk goes forward (the balance's walk, `Body.envelope`): a ceiling, whatever the gait. */
   readonly walk?: true;
   /** Face along the route: always with true, or until this many metres remain before the ordered facing takes over. */
   readonly travelFacing?: true | number;
@@ -43,7 +43,7 @@ export interface Intent {
    * a service not named keeps the one it has.
    */
   readonly skills?: Readonly<Partial<Record<Service, string>>>;
-  /** How far under its standing height to hold the centre of mass, m; `STANCE_LOWER` when not given. */
+  /** How far under its standing height to hold the centre of mass, m; `BALANCE_LOWER` when not given. */
   readonly lower?: number;
   /** Discrete commitments requested on this control step. */
   readonly actions: readonly ActionRequest[];

@@ -13,7 +13,7 @@ import { type Side, otherSide } from "../../../core/bodies/bilateral.ts";
  * **A learned steer**: a blow's timed drive steered by a ReLU network, its inputs and outputs named
  * by its variation's layout (`SteerLayout`) and its weights in its body's record (`network`). Every
  * decision interval of its layout it reads the blow (`steerFeatures`), adds levels to the drive's
- * pushes (`steerPushes`) and asks the legs goal for a heading and a centre of mass (`stanceAsks`).
+ * pushes (`steerPushes`) and asks the legs goal for a heading and a centre of mass (`legsAsks`).
  * Its weights were trained by PPO (`research/run-train.py`) and are kept in its record.
  */
 
@@ -24,9 +24,9 @@ import { type Side, otherSide } from "../../../core/bodies/bilateral.ts";
  * m; the fist's velocity and the centre of mass's in the body frame, m/s; whether the hand
  * touches; the arm's straight length, shoulder to knuckles, and the height the body stands at
  * (`BodyView.standing`), m, which tell one body from another; the target's velocity in the body
- * frame, m/s (`aimed`, a foe coming on or going off); and the gait's phase (`StanceReading`): whether
+ * frame, m/s (`aimed`, a foe coming on or going off); and the gait's phase (`BalanceReading`): whether
  * the foot on the punching hand's side (`near`) and the other (`far`) bear, 1 or 0, and whether the
- * stance is shifting its weight or swinging a foot, 1 or 0 (neither, it stands); and the way the
+ * balance is shifting its weight or swinging a foot, 1 or 0 (neither, it stands); and the way the
  * target's body faces, its upper trunk's forward in the body frame, a unit vector (nought where the
  * target is no body seen): -1 ahead where it faces the striker square, across where it stands
  * bladed; and where the target body's forearms are, each one's centre less the target in the body
@@ -42,8 +42,8 @@ const READINGS: readonly string[] = [
   ...axes("target velocity"),
   "near foot bearing",
   "far foot bearing",
-  "stance shifting",
-  "stance swinging",
+  "step shifting",
+  "step swinging",
   ...axes("target facing"),
   ...axes("guard inside"),
   ...axes("guard outside"),
@@ -228,8 +228,8 @@ export function steerFeatures(
   read[k++] = (moved.x - point.x) * side;
   read[k++] = moved.y - point.y;
   read[k++] = moved.z - point.z;
-  const c = view.stance.centre;
-  const v = view.stance.velocity;
+  const c = view.balance.centre;
+  const v = view.balance.velocity;
   framed(view, c.x, c.y, c.z, point);
   framed(view, c.x + v.x, c.y + v.y, c.z + v.z, moved);
   read[k++] = (moved.x - point.x) * side;
@@ -243,8 +243,8 @@ export function steerFeatures(
   read[k++] = (moved.x - point.x) * side;
   read[k++] = moved.y - point.y;
   read[k++] = moved.z - point.z;
-  const ends = view.stance.ends;
-  const phase = view.stance.phase;
+  const ends = view.balance.ends;
+  const phase = view.balance.phase;
   const spec = body.built.spec;
   read[k++] = ends[footOn(spec, hand)]!.touching ? 1 : 0;
   read[k++] = ends[footOn(spec, otherSide(hand))]!.touching ? 1 : 0;
@@ -306,7 +306,7 @@ export function steerFeatures(
  * `steer` (levels, -1 to 1, in `channels`' outputs and senses) added to the pushes
  * the drive asks of the channels its outputs push, in place: each pushed channel's net level, its
  * sign the sense, no more than flat out. A channel the drive does not push is left to what holds it
- * (the posture, the stance): a push of any level takes a channel from them. A `speeds` output adds
+ * (the posture, the balance): a push of any level takes a channel from them. A `speeds` output adds
  * its steer times its full scale to the speed a push drives toward (`MusclePush.speed`), its level
  * kept; a push with no speed it leaves as it is.
  */
@@ -338,7 +338,7 @@ export function steerPushes(pushes: MusclePush[], channels: SteerChannels, steer
  * heading's turn, rad, returned, and the centre of mass's shift, world (x, z), m, into `shift`;
  * nothing asked that `channels` have no output for, or before the steer is set.
  */
-export function stanceAsks(
+export function legsAsks(
   channels: SteerChannels,
   steer: readonly number[],
   face: number,

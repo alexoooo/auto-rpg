@@ -70,7 +70,7 @@ export function gaitStart({ built, root, paws, names }: PawGaitBody): GaitStart 
 
 /**
  * Where the centre of mass `reference` stands from the mean of `points` (x, z), body frame: where
- * a settled stance on them puts the centre (`settledCentre`), wherever the legs meet the trunk.
+ * a settled balance on them puts the centre (`settledCentre`), wherever the legs meet the trunk.
  */
 export function overMean(reference: Vec3, points: readonly (readonly [number, number])[]): readonly [number, number] {
   return [
@@ -87,7 +87,7 @@ export function meanOf(anchors: readonly Place[]): number[] {
 }
 
 /**
- * Sets the `centre` a gait heading `yaw` asks (x, z) where a settled stance on paws whose mean is
+ * Sets the `centre` a gait heading `yaw` asks (x, z) where a settled balance on paws whose mean is
  * `mean` puts it: `over` it (`overMean`), turned to the heading.
  */
 export function settledCentre(

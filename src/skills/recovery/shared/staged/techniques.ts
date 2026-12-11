@@ -2,7 +2,7 @@ import { variationFault, type Varied } from "../../../framework/variations.ts";
 import { fitsAll } from "../../../../parts/parts.ts";
 import type { MotorAndGuard } from "../../../framework/motor-and-guard.ts";
 import { SUPPORT_REFERENCE } from "../../../../control/support-reference.ts";
-import { MOTOR_STANCE } from "../../../../control/motor-part.ts";
+import { MOTOR_BALANCE } from "../../../../control/motor-part.ts";
 import { SERVO_SECONDS, type BodyView } from "../../../../control/body.ts";
 import type { Clock } from "../../../../core/world/clock.ts";
 import { carrying } from "../../../../control/motor.ts";
@@ -24,7 +24,7 @@ import {
   type StepUpRise,
   type StepUpTuning,
 } from "./records.ts";
-import { stanceRegain } from "./regain.ts";
+import { balanceRegain } from "./regain.ts";
 import { REACHED_SECONDS, RISE_ICON, type TechniqueEnd, type TechniquePart, type TechniqueRun } from "../technique.ts";
 import { techniquePart } from "../bilateral.ts";
 import { type Side, otherSide } from "../../../../core/bodies/bilateral.ts";
@@ -220,7 +220,7 @@ function rollPart(own: OwnBody, view: BodyView, kind: StagedKind, tuning: StepUp
  * **A part of the rise**: step up's route played on from the part's first stage; done at the end
  * of the first cut's stage (`CUTS`) where the body has been read in that cut's posture, slow enough to hand over, for
  * `REACHED_SECONDS`, from that stage on until the next cut's begins; read at none, it plays the
- * route to its end, step up's climb, its regain (`stanceRegain`). It yields only while it lies
+ * route to its end, step up's climb, its regain (`balanceRegain`). It yields only while it lies
  * slack: its climb is its own until the body stands ready or falls.
  */
 function risePart(own: OwnBody, view: BodyView, fitted: MotorAndGuard, kind: StagedKind, tuning: StepUpTuning): TechniqueRun<Side> {
@@ -240,10 +240,10 @@ function risePart(own: OwnBody, view: BodyView, fitted: MotorAndGuard, kind: Sta
   const rise: StepUpRise = stagedRise(own, view, unrolled);
   const motor = carrying(
     fitted.motor.make(own, { seconds: SERVO_SECONDS, posture: fitted.posture, assist: null }),
-    ["stance"],
+    ["balance"],
     "a part of step up's route",
   );
-  const regain = stanceRegain(own, view, motor, fitted.posture, tuning.climb);
+  const regain = balanceRegain(own, view, motor, fitted.posture, tuning.climb);
   // `cut`: the latest of `cuts` begun, -1 for none.
   const state = { phase: "rise" as "rise" | "regain", rose: false,
     ended: null as TechniqueEnd | null, elapsed: 0, cut: -1, reached: 0, handover: 0,
@@ -318,7 +318,7 @@ function risePart(own: OwnBody, view: BodyView, fitted: MotorAndGuard, kind: Sta
           return finish("done");
         }
         if (part.to !== "standing") return finish("failed");
-        // The rise is over: the stance takes the body from the height it was left at.
+        // The rise is over: the balance takes the body from the height it was left at.
         regain.begin(g);
         state.phase = "regain";
       }
@@ -358,7 +358,7 @@ export const routeTechnique = <K extends StagedKind>(kind: K, label: string): Te
     moving: true,
     sides: Object.freeze(["left"] as const),
     edges: Object.freeze(PARTS[kind].from.map(from => Object.freeze({ from, to: PARTS[kind].to as Position }))),
-    requires: PARTS[kind].first === null ? [] : [SUPPORT_REFERENCE, MOTOR_STANCE],
+    requires: PARTS[kind].first === null ? [] : [SUPPORT_REFERENCE, MOTOR_BALANCE],
     reads: () => ["step-up", "sit-back"],
     make: (own, view, _clock: Clock, fitted, config) => routePart(own, view, fitted, kind, config.tuning ?? stepUpTuning(own.spec)),
   }),

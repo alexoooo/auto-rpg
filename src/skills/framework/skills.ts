@@ -3,7 +3,7 @@ import type { GaitLimits } from "./locomotion-part.ts";
 import type { GaitName } from "./skill.ts";
 import type { KitEntry, MenuEntry } from "./menu.ts";
 import type { BodyCommand, BodyView } from "../../control/body.ts";
-import type { StanceEnvelope } from "../../control/stance/stance-envelope.ts";
+import type { WalkEnvelope } from "../../control/balance/walk-envelope.ts";
 import type { Intent } from "./intent.ts";
 import { type ActionAround, type ActionStatus, type Ended, type Readiness, type Resource, type TargetRef } from "./action.ts";
 import type { Holders, DefaultOwners } from "./arbiter.ts";
@@ -39,7 +39,7 @@ export interface SkillsLegs {
    * What the legs were measured to hold with this body, as they go now (`Locomotion.envelope`):
    * their fastest walk, and their turns; null where they state none.
    */
-  readonly envelope: StanceEnvelope | null;
+  readonly envelope: WalkEnvelope | null;
   /** The limits the legs walk by going by `gait` (`Locomotion.limitsOf`); null where they have no such gait. */
   limitsOf(gait: GaitName): GaitLimits | null;
   /**
@@ -62,7 +62,7 @@ export interface SkillsActions {
   /** The actions the body has (`KitEntry`). */
   readonly kit: readonly KitEntry[];
   /**
-   * Its choices as the last step left the body (`menuOf`), from a stance with no walk; reading it
+   * Its choices as the last step left the body (`menuOf`), from balance with no walk; reading it
    * changes nothing of the skills: its aims keep nothing they find (`keepingNothing`).
    */
   menu(): readonly MenuEntry[];

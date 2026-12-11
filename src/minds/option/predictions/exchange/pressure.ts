@@ -1,7 +1,7 @@
 import type { BodySpec } from "../../../../core/bodies/spec/body.ts";
 import { deepFreeze } from "../../../../core/state.ts";
 import { handSet } from "../../../../core/hand-set.ts";
-import type { StanceNumbers, Stances } from "../../../../skills/framework/profile/profile.ts";
+import type { CarriageNumbers, Carriages } from "../../../../skills/framework/profile/profile.ts";
 import type { ProfileReading } from "../../../../skills/framework/profile/reading.ts";
 import { given, notPriced, weakest, type Read, type Source } from "../../../../skills/framework/profile/source.ts";
 import type { Guesses, Placing } from "../../contract/predictors.ts";
@@ -64,7 +64,7 @@ const NO_GUESS = notPriced("no strike was measured thrown with it from the postu
  * through its profile at how the two stand, `ProfileReading`), read at the struck body's phase
  * (`phase`) and in its life (`struck`); the most of them a second at any range (`peak`), its
  * latency and what it reads (`Pressure`); how the striker and the struck body stand toward
- * each other (`stance`), at which its model is read, alike any where absent; and what bouts
+ * each other (`carriages`), at which its model is read, alike any where absent; and what bouts
  * measured the focus's fighting took from the body (`measured`: the model as the pair reads it,
  * `PairPressure`, read where it reads, `pressureCurve`, the focus in `doing` as now).
  */
@@ -77,10 +77,10 @@ export interface PressureFields {
   readonly reads: readonly Read[];
   /**
    * The weakest of `reads` (`Pressure.source`), found where the reads are made, so a pressure made
-   * again at another stance does not look for it again.
+   * again at another carriage does not look for it again.
    */
   readonly source: Source;
-  readonly stance?: Stances;
+  readonly carriages?: Carriages;
   readonly measured?: { readonly pair: PairPressure; readonly doing: string };
 }
 
@@ -135,10 +135,10 @@ function startsOf(): Starts {
 }
 
 /**
- * Each pressure read at another own stance (`ProfilePressure.stanced`), by its pressure and that
- * stance: a pressure and a stance are immutable.
+ * Each pressure read at another own carriage (`ProfilePressure.atCarriage`), by its pressure and that
+ * carriage: a pressure and a carriage are immutable.
  */
-const STANCED = new WeakMap<ProfilePressure, WeakMap<object, ProfilePressure>>();
+const AT_CARRIAGE = new WeakMap<ProfilePressure, WeakMap<object, ProfilePressure>>();
 
 /** With no foe a pressure takes nothing, which needs no measuring. */
 const NO_FOE = given("there is no foe to take anything");
@@ -147,7 +147,7 @@ const NO_FOE = given("there is no foe to take anything");
  * **A pressure read from measured profiles** (`Pressure`, of `PressureFields`). What it takes
  * over a span is what bouts measured where their model reads the pair and that range, else the
  * most of its strikes' rates there (a foe's pooled as one, `pooled`). What it is made of never
- * changes: a pressure at another stance, or one keeping a search's scratch, is another pressure.
+ * changes: a pressure at another carriage, or one keeping a search's scratch, is another pressure.
  */
 export class ProfilePressure implements Pressure {
   readonly latency: number;
@@ -192,19 +192,19 @@ export class ProfilePressure implements Pressure {
   }
 
   /**
-   * **The pressure read at the stance `own`**, made once for the pressure and the stance (`STANCED`),
+   * **The pressure read at the carriage `own`**, made once for the pressure and the carriage (`AT_CARRIAGE`),
    * with a search's scratch of its own;
    * itself where it reads that body at `own` already, so a walk in the body's carriage asks
    * nothing anew.
    */
-  stanced(own: StanceNumbers): ProfilePressure {
+  atCarriage(own: CarriageNumbers): ProfilePressure {
     const fields = this.fields;
-    if (fields.stance?.target === own) return this;
-    let by = STANCED.get(this);
-    if (!by) STANCED.set(this, by = new WeakMap());
+    if (fields.carriages?.target === own) return this;
+    let by = AT_CARRIAGE.get(this);
+    if (!by) AT_CARRIAGE.set(this, by = new WeakMap());
     const known = by.get(own);
     if (known) return known;
-    const made = new ProfilePressure({ ...fields, stance: { ...fields.stance, target: own } }, startsOf());
+    const made = new ProfilePressure({ ...fields, carriages: { ...fields.carriages, target: own } }, startsOf());
     by.set(own, made);
     return made;
   }
@@ -252,11 +252,11 @@ export class ProfilePressure implements Pressure {
    * (`ProfileReading.rate`) short of its reach: the reach is where the body is out of it.
    */
   private read(range: number, velocity: readonly [number, number]): number {
-    const { model, phase, stance, struck } = this.fields;
+    const { model, phase, carriages, struck } = this.fields;
     let rate = 0;
     for (const reading of model) {
       if (!within(range, reading.reach(phase))) continue;
-      const expected = reading.rate(stance ? { range, phase, velocity, stance } : { range, phase, velocity }, struck);
+      const expected = reading.rate(carriages ? { range, phase, velocity, carriages } : { range, phase, velocity }, struck);
       if (expected !== null) rate = Math.max(rate, expected);
     }
     return rate;

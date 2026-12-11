@@ -11,13 +11,13 @@ import { CLINCHED } from "./by-hand.ts";
 import type { Falling, Landing } from "../contract/predictors.ts";
 import type { Situation } from "../contract/situation.ts";
 
-/** What a fall's model reads of a state (`Reading`): where the two stand and how they move, the body's posture and stance. */
-export type FallReading = Pick<Reading, "range" | "apart" | "posture" | "stance" | "velocity" | "foeVelocity" | "at" | "foeAt">;
+/** What a fall's model reads of a state (`Reading`): where the two stand and how they move, the body's posture and carriage. */
+export type FallReading = Pick<Reading, "range" | "apart" | "posture" | "carriage" | "velocity" | "foeVelocity" | "at" | "foeAt">;
 
 /**
  * **What a fall's model reads** (`fallFeatures`), by name: of the state as an Option is begun, the
  * range and the centres apart (m), the two closing and crossing along the line between them and
- * each one's speed (m/s), the body's posture and its stance's stagger, width and height; of the
+ * each one's speed (m/s), the body's posture and its carriage's stagger, width and height; of the
  * Option, as its model says, its seconds, how far it moves the body and how far from the foe it
  * leaves it (m; -1 where it names no end). Never its kind or its name.
  */
@@ -41,7 +41,7 @@ function fallState(r: FallReading): number[] {
   const posture = POSITIONS.indexOf(r.posture as (typeof POSITIONS)[number]);
   return [
     r.range, r.apart, rvx * ux + rvz * uz, Math.abs(-rvx * uz + rvz * ux), hypot(...r.velocity), hypot(...r.foeVelocity),
-    posture < 0 ? POSITIONS.length : posture, ...r.stance,
+    posture < 0 ? POSITIONS.length : posture, ...r.carriage,
   ];
 }
 
@@ -82,9 +82,9 @@ export const validFalls = (value: unknown): value is Falls => {
 /** What a fall's model reads of the body at `at` (`FallReading`), as the fitted value reads it (`readingAt`); null with no focus. */
 function fallReading(at: Situation): FallReading | null {
   const focus = at.focus;
-  const own = at.stances?.own;
+  const own = at.carriages?.own;
   return focus && {
-    range: at.range, apart: at.apart, posture: at.posture, stance: own ? [own.stagger, own.width, own.height] : [0, 0, 0],
+    range: at.range, apart: at.apart, posture: at.posture, carriage: own ? [own.stagger, own.width, own.height] : [0, 0, 0],
     velocity: [at.velocity.x, at.velocity.z], foeVelocity: [focus.velocity.x, focus.velocity.z],
     at: [at.where.x, at.where.z], foeAt: [focus.centre.x, focus.centre.z],
   };

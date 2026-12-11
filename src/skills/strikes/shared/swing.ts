@@ -25,11 +25,11 @@ import { moveAim, PREPARE_LIMIT, strikingHand } from "./striking-hand.ts";
  * **A swing's settings.** It is admitted with the body moving no faster than `pace` m/s, facing
  * the target, its head `reach` m from it across the ground (`band` m further at most, `CROWDED`
  * nearer), no more than `aside` m to either side of the line it faces, the target within the arm's
- * height band for its face (`placedHeightFits`), and with `poised` its stance already quiet. From
+ * height band for its face (`placedHeightFits`), and with `poised` its balance already quiet. From
  * the admission the striking hand's trunk and arm channels `wound` names stand at its angles, rad
  * (the windup); with `footing`, the striking hand's, each foot first steps to its place, m behind
  * the target along the way the head faced it at the admission and to that way's right, and the
- * stance faces that way through the swing; once the feet are placed, the stance is quiet and has
+ * balance faces that way through the swing; once the feet are placed, the balance is quiet and has
  * stood wound `settle` s, each such channel at its angle or still (`WOUND_WITHIN`), `timed` pushes
  * each channel it names flat out over its own window of the swing (`TimedPush`), the rest held
  * wound.
@@ -130,8 +130,8 @@ const WOUND_STILL = 0.5;
  * (`strikeWindow`), it winds the trunk and the striking arm up to its record's angles and, each
  * there or still (`WOUND_WITHIN`), stands quiet there `settle` s; then its schedule pushes each
  * channel it names flat out over its window (`timedPushes`), the arc's speed coming from the windup's range, the face meeting the target
- * where the arc passes it. With a footing, it steps the feet to it and turns the stance to the
- * target before it settles, so the arc starts from the same stance wherever the walk left it.
+ * where the arc passes it. With a footing, it steps the feet to it and turns the balance to the
+ * target before it settles, so the arc starts from the same balance wherever the walk left it.
  * After the swing it brings the arm back to the guard. An attack given up
  * before the swing is dropped; a swing begun is thrown to its end. It has the hand, the trunk and
  * the legs from its windup to its return, and the hand grips throughout. With a `layout` (`SteerLayout`), a
@@ -174,7 +174,7 @@ export function swingExecutor(body: Body, guard: Pose, actions: readonly string[
        * facing at the admission; null with none.
        */
       footing: Record<BearingEnd, [number, number]> | null;
-      /** The way the stance faces with a footing, rad: the head's to the target at the admission. */
+      /** The way the balance faces with a footing, rad: the head's to the target at the admission. */
       heading: number;
       /** Each wound channel's angle last step, rad, by name: how fast it still turns toward its windup. */
       last: Record<string, number>;
@@ -313,7 +313,7 @@ export function swingExecutor(body: Body, guard: Pose, actions: readonly string[
       live.time += dt;
       live.step = dt;
       if (live.phase === "prepare") {
-        // The feet are placed before the stance settles; the legs say so a step after they were asked.
+        // The feet are placed before the balance settles; the legs say so a step after they were asked.
         const set = live.footing === null || live.stage !== "admitting" && (live.stage === "settle" || around.placed === true);
         live.stage = set ? "settle" : "set";
         let reached = true;

@@ -21,7 +21,7 @@
  *   ending's kind, and why where it says), whether it committed (went past its preparation),
  *   the share of the foe's full life the blows took between its beginning and its end,
  *   whether the foe was down as it began, and how it stood toward its foe as it began (its feet's
- *   stagger and width and its centre's height over them, `ownStance`): upright's mirror lost a fifth
+ *   stagger and width and its centre's height over them, `ownCarriage`): upright's mirror lost a fifth
  *   of what each moving punch dealt, and nothing kept said how its striker stood;
  * - **what it did while its foe lay**: the seconds its foe was down, by what it was doing then:
  *   down itself, or what kind of course its Mind was running (`Engagement.kind`: a walk, a
@@ -37,13 +37,13 @@
  *   seconds, those its foe was behind it (it backed toward its foe). And each stretch it went
  *   backward for `STRETCH` seconds or longer: from when to when, whether the foe was behind it
  *   for most of it, and what its Mind was running as it began;
- * - **its feet's landings**: how many times a foot of its stance met the ground while it was up
- *   (`StanceEnd.touching` turned on: the ground pushed on its sole; off for less than `GAP` it
+ * - **its feet's landings**: how many times a foot of its balance met the ground while it was up
+ *   (`FootReading.touching` turned on: the ground pushed on its sole; off for less than `GAP` it
  *   is the same touch), and each that **slid** farther than `SLID`: the sole's middle went that
  *   far from where it met the ground while the ground bore it. Each with when it met the ground,
- *   which foot, how far it slid at the most, m, how long the ground bore it, s, where the stance
- *   was in its step as it met the ground (`StancePhase`), how far from the aim of the stance's
- *   own step it met the ground (null where it was no step of the stance's own), and what its
+ *   which foot, how far it slid at the most, m, how long the ground bore it, s, where the balance
+ *   was in its step as it met the ground (`StepPhase`), how far from the aim of the balance's
+ *   own step it met the ground (null where it was no step of the balance's own), and what its
  *   Mind was running. One that slid farther than `STUB` is a **stub**: a foot that meets the
  *   ground before it is set down and goes on along it. Set from three fresh lookers on thirty
  *   touches drawn close (2026-12-08). The speed a foot met the ground at (to 5.2 m/s) and how far
@@ -69,7 +69,7 @@ import { Vector3 } from "../src/core/math/vector.ts";
 import { massCentreToRef, massOf } from "../src/core/bodies/read-motion.ts";
 import { rootSegment } from "../src/core/bodies/read-body.ts";
 import { uprightness } from "../src/control/ground.ts";
-import { ownStance } from "../src/skills/perception/stance-numbers.ts";
+import { ownCarriage } from "../src/skills/perception/carriage-numbers.ts";
 
 /** How long before a fall a touch counts as what came before it, s. */
 export const BEFORE = 1;
@@ -94,7 +94,7 @@ export const AFTER = 1;
 const round = (x) => Math.round(x * 100) / 100, fine = (x) => Math.round(x * 1000) / 1000;
 /** How long how each side stood is kept, s: longer than a strike runs, so each is read as its striker stood when it began. */
 const STOOD = 5;
-/** How `one` stood at `time` (`[stagger, width, height]`, m, `StanceNumbers`): the last kept at or before it, null where none is or it was not read. */
+/** How `one` stood at `time` (`[stagger, width, height]`, m, `CarriageNumbers`): the last kept at or before it, null where none is or it was not read. */
 const stoodAt = (one, time) => one.stood.findLast(([at]) => at <= time + 1e-9)?.[1] ?? null;
 
 /**
@@ -110,16 +110,16 @@ const stoodAt = (one, time) => one.stood.findLast(([at]) => at <= time + 1e-9)?.
 /**
  * What `one`'s body shows of itself: its view, or, for a body whose Mind never looks (a bare Mind,
  * whose bouts against a panel's fighter failed at the first step for want of one), the same read
- * from its physics: its centre of mass, whether it is down and its root's turn, with no stance.
+ * from its physics: its centre of mass, whether it is down and its root's turn, with no balance.
  */
 function shown(one) {
   // The view is the commanded body's (`PhysicalBody.commanded`), none where no Mind commands it.
   const view = one.me.body.commanded?.view;
-  if (view) return { centre: view.stance.centre, down: view.down, rotation: view.root.rotation, stance: view.stance };
+  if (view) return { centre: view.balance.centre, down: view.down, rotation: view.root.rotation, balance: view.balance };
   const built = one.me.built, parts = [...built.segments.values()];
   one.read ??= { parts, mass: massOf(parts), root: rootSegment(built), upright: uprightness(built), centre: new Vector3(), work: new Vector3() };
   massCentreToRef(one.read.parts, one.read.mass, one.read.centre, one.read.work);
-  return { centre: one.read.centre, down: one.read.upright.fallen(), rotation: one.read.root.pose.rotation, stance: null };
+  return { centre: one.read.centre, down: one.read.upright.fallen(), rotation: one.read.root.pose.rotation, balance: null };
 }
 
 export function watchLapses(duel) {
@@ -137,11 +137,11 @@ export function watchLapses(duel) {
     if (touch.slid > SLID) one.landed.push([round(touch.from), touch.name, fine(touch.slid), round(touch.on - touch.from), touch.phase, touch.aim, touch.doing]);
     foot.touch = null;
   };
-  /** Each foot of `one`'s stance as the ground bears it: each touch counted, how far it slid read while it lasts. */
+  /** Each foot of `one`'s balance as the ground bears it: each touch counted, how far it slid read while it lasts. */
   const landings = (one) => {
-    const stance = shown(one).stance;
-    if (!stance) return;
-    const now = duel.clock, { ends, phase, own } = stance;
+    const balance = shown(one).balance;
+    if (!balance) return;
+    const now = duel.clock, { ends, phase, own } = balance;
     for (const [name, end] of Object.entries(ends ?? {})) {
       const foot = one.feet[name] ??= { touch: null, was: end.touching }, { x, z } = end.middle;
       if (end.touching) {
@@ -167,11 +167,11 @@ export function watchLapses(duel) {
         for (const s of blows[read].sides) if (s.fighter === one.me.id && lifeTaken(s) > 0) { const at = one.down ? 2 : 0, life = lifeTaken(s) / one.me.pool.total, foe = sides[1 - k]; one.wounds[at]++; one.wounds[at + 1] += life; one.hurts.push([blows[read].time, life]); if (foe.striking) foe.strikes[one.down ? 3 : 2] += life; }
       }
       const seen = sides.map(shown), [a, b] = seen.map((one) => one.centre), apart = Math.hypot(a.x - b.x, a.z - b.z);
-      // How each stands toward the other (`ownStance`, the Mind's own reading), kept a while: a strike is read as its striker stood when it began.
+      // How each stands toward the other (`ownCarriage`, the Mind's own reading), kept a while: a strike is read as its striker stood when it began.
       sides.forEach((one, k) => {
         const view = one.me.body.commanded?.view;
-        const stance = seen[k].stance && view ? ownStance(one.me.built.spec, view, seen[1 - k].centre) : null;
-        one.stood.push([now, stance ? [stance.stagger, stance.width, stance.height] : null]);
+        const carriage = seen[k].balance && view ? ownCarriage(one.me.built.spec, view, seen[1 - k].centre) : null;
+        one.stood.push([now, carriage ? [carriage.stagger, carriage.width, carriage.height] : null]);
         while (one.stood[0][0] < now - STOOD) one.stood.shift();
       });
       for (const [k, one] of sides.entries()) {

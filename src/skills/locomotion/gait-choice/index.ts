@@ -20,7 +20,7 @@ function idleLegs(body: Body): Locomotion {
   const all = maskOf(LEGS_FIELDS);
   return { state, supports: (body.built.spec.ends ?? []).filter(standsOn).map(end => end.name),
     lower: 0, stops: [], envelope: null, gaits: [], limitsOf: () => null,
-    get heading() { return body.view.stance.facing; }, get unmet() { return state.unmet; }, resume() {},
+    get heading() { return body.view.balance.facing; }, get unmet() { return state.unmet; }, resume() {},
     goal(_view, goal) {
       state.unmet.fields = fieldsOf(setIn(goal, all));
       return { kind: "drive", posture: {}, pushes: [] };

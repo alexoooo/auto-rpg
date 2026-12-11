@@ -56,7 +56,7 @@ import { mindInspector } from "../ui/mind-inspector.ts";
 import { dresserFor } from "../render/dress.ts";
 import { skinSlot, type SkinSlot } from "../render/skin-slot.ts";
 import { appearanceFor, type Appearance } from "../../../game/appearance/appearance.ts";
-import { stanceScenario } from "./stance-scenario.ts";
+import { balanceScenario } from "./balance-scenario.ts";
 import { groundScenario } from "./ground-scenario.ts";
 import { drawBody, drawCarried, type BodyShapes } from "../render/body-shapes.ts";
 import { followBody, puppetBody, type Puppet } from "../render/puppet.ts";
@@ -101,7 +101,7 @@ const RULES = rulebook("arena");
 const PERCENT = steadinessPercent(RULES);
 
 const SCENARIO: Readonly<Record<ScenarioId, (scene: Scene, shell: LabShell) => LabScenario>> = {
-  stance: (scene) => stanceScenario(scene),
+  balance: (scene) => balanceScenario(scene),
   attack: attackScenario,
   locomotion: locomotionScenario,
   ground: groundScenario,

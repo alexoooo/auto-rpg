@@ -27,7 +27,7 @@ import { describeMind } from "../../src/minds/catalog/catalog.ts";
  */
 test("deselecting an optional skill leaves the remaining combat repertoire usable", async () => {
   const base = withLoadout(resolveCharacter({ model: "man" }).spec, { left: "empty", right: "empty" });
-  for (const dropped of ["staged-roll/staged-roll", "walk-run/walk-run", "stance-walk/stance-walk"]) {
+  for (const dropped of ["staged-roll/staged-roll", "run/run", "walk/square"]) {
     const spec = { ...base, skills: base.skills.filter(name => name !== dropped) };
     assert.equal(GAME.stageRefusal(spec, config, []), null, `${dropped}: remaining selected skills can start`);
     const made = skillsOf(parts, spec, optionsOf(config, parts));
@@ -107,7 +107,7 @@ test("selected navigation choices keep separate routes and restore the active pl
   const enabled = parts.of("locomotion", given.legs).gaits(given.legs, spec, parts).filter(gait => parts.any(gait.legs).travels && parts.any(gait.legs).fits(spec, gait.legs, parts) === null);
   assert.ok(enabled.length > 1, "the fixture holds more than one gait");
   assert.equal(options.length, configs.length * enabled.length, "each enabled planner is paired with each enabled gait");
-  const sight = { view: { time: 0, stance: { centre: { x: 0, y: 1, z: 0 }, velocity: { x: 0, y: 0, z: 0 } },
+  const sight = { view: { time: 0, balance: { centre: { x: 0, y: 1, z: 0 }, velocity: { x: 0, y: 0, z: 0 } },
     senses: { side: "party", others: [], solids: [] } }, report: { legs: { heading: 0 } } };
   const gait = { envelope: null, stops: [{ below: Infinity, lag: 0, rates: [{ stopping: 1, past: 0 }] }] }, request = x => ({ kind: "place", points: [{ x, z: 6 }], near: .1 });
   let saved, expected;
@@ -149,15 +149,15 @@ const config = MINDS["option-base"].config, parts = treeLookup(config);
  * A Warrior holding the walk and run beside another of its variations (the quick start's, or the
  * authored run's) stopped its bout at startup: the run gait names no variation, and of several
  * held the body ran none (`chosenVariation`). The default character holds one of each skill but
- * the stance walk, of which it holds two. Build the legs of the Warrior holding the stance walk's
+ * the balance walk, of which it holds two. Build the legs of the Warrior holding the balance walk's
  * third variation beside them, and check each held variation's gait is offered, the run's too.
  */
 test("a character holding several variations of a walk builds each one's gait", async () => {
   const base = withLoadout(resolveCharacter({ model: "man" }).spec, { left: "empty", right: "empty" });
-  const spec = { ...base, skills: [...base.skills, "stance-walk/stance-walk"] };
+  const spec = { ...base, skills: [...base.skills, "walk/square"] };
   const stand = await coreStand(spec), actor = stockBody(stand.built, stand.world, { servoSeconds: .1, motor: motorOf(parts, parts.fitting("motor", spec)) });
   try {
     const legs = legsOf(parts, actor.commanded, parts.fitting("locomotion", spec));
-    for (const gait of ["braced", "quick-start", "staggered", "run"]) assert.ok(legs.gaits.includes(gait), `${gait}: ${legs.gaits.join(", ")}`);
+    for (const gait of ["square", "quick-start", "staggered", "run"]) assert.ok(legs.gaits.includes(gait), `${gait}: ${legs.gaits.join(", ")}`);
   } finally { actor.dispose(); stand.dispose(); }
 });

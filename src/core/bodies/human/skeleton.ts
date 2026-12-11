@@ -256,7 +256,7 @@ const ARM_JOINTS: ReadonlySet<string> = new Set(SIDES.flatMap((side) => [`should
  *
  * A side's motor gives the muscle's peak power (`samePower`). Kept at the muscle's unloaded speed,
  * the straight line would give over twice that power and fall off far more slowly with speed, and
- * the stance rocks on it. The arms' motors run faster (`ARM_MOTOR_SPEED`).
+ * the balance rocks on it. The arms' motors run faster (`ARM_MOTOR_SPEED`).
  */
 export function skeletonMotors(spec: BodySpec): BodySpec {
   const joints = spec.joints.map((joint) => ({ ...joint, dofs: joint.dofs.map((dof) => {

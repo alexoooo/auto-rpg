@@ -27,13 +27,13 @@ const meanOf = ({ steps, force, moment }) => steps ? [force / steps, moment / st
 const LAST_STEPS = 120, OVER = { force: 0.05, moment: 5 };
 
 /**
- * What `duelist`'s soles miss of what its stance asks of the ground (`StanceReading.shortfall`),
+ * What `duelist`'s soles miss of what its balance asks of the ground (`BalanceReading.shortfall`),
  * taken after each step: the force's size in the body's weights and the moment's in N m. Its row is
  * the mean of each, the share of steps either is over `OVER`, and the mean of each over the last
  * second taken. Steps after a verdict are not for it: past a fall the ask has no bound.
  */
 function shortfallMeter(duelist, world) {
-  const weight = weightOf(duelist.built, world), { shortfall } = duelist.body.commanded.view.stance;
+  const weight = weightOf(duelist.built, world), { shortfall } = duelist.body.commanded.view.balance;
   const force = [], moment = [];
   const mean = (values) => values.reduce((sum, v) => sum + v, 0) / Math.max(1, values.length);
   return {

@@ -6,8 +6,8 @@ import { modelSpec } from "../../../src/core/bodies/models.ts";
 import { stockBody } from "../../../src/app/stock-body.ts";
 import { Vector3 } from "../../../src/core/math/vector.ts";
 import { guardPosture } from "../../../src/skills/guard/shared/guard.ts";
-import { runCycle } from "../../../src/skills/locomotion/walk-run/walk-run/cycle-run.ts";
-import { WALK_RUN_CYCLE } from "../../../src/skills/locomotion/walk-run/walk-run/walk-run.ts";
+import { runCycle } from "../../../src/skills/locomotion/run/run/cycle-run.ts";
+import { RUN_CYCLE } from "../../../src/skills/locomotion/run/run/run.ts";
 import { legOf } from "../../../src/skills/locomotion/shared/leg.ts";
 
 /**
@@ -24,11 +24,11 @@ test("run cadence scales clip feedforward with the reference phase", async () =>
     host = stockBody(stand.built, stand.world, { servoSeconds: .1, measuring: true });
     stand.step();
     const body = host.commanded, channel = body.muscles.channel("knee.right flexion"), angle = body.muscles.angle(channel), dt = 1 / stand.world.hz;
-    const stance = { ...body.view.stance, velocity: new Vector3(0, 0, 4),
-      ends: Object.fromEntries(Object.entries(body.view.stance.ends).map(([name, end]) => [name, { ...end, touching: false }])) };
-    const view = Object.create(body.view, { stance: { value: stance } });
+    const balance = { ...body.view.balance, velocity: new Vector3(0, 0, 4),
+      ends: Object.fromEntries(Object.entries(body.view.balance.ends).map(([name, end]) => [name, { ...end, touching: false }])) };
+    const view = Object.create(body.view, { balance: { value: balance } });
     const read = (cadence, phase, settle) => {
-      const tuning = { ...WALK_RUN_CYCLE, wait: 0, settle };
+      const tuning = { ...RUN_CYCLE, wait: 0, settle };
       const cycle = runCycle(body, tuning, legOf(spec), 1, tuning, { steer: () => ({
         swingHip: 0, swingOut: 0, swingKnee: 0, swingAnkle: 0, stanceKnee: 0, stanceAnkle: 0,
         stanceRoll: 0, lean: 0, bank: 0, cadence, pace: 0, effort: 0,

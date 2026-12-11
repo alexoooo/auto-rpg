@@ -22,7 +22,7 @@ interface GaitSettings {
 /**
  * **How far and how fast a gait carries the body**: its fastest travel forward at its full travel
  * asked, m/s; the share of that it goes to a side or back; and its fastest turn, rad/s. What its
- * legs state of it to the speed rule and the walks that price it (`StanceEnvelope`).
+ * legs state of it to the speed rule and the walks that price it (`WalkEnvelope`).
  */
 export interface GaitReach {
   readonly forward: number;

@@ -57,8 +57,8 @@ type TechniqueFields<C extends { readonly kind: string } & Varied> =
 
 /**
  * A technique part over configs `C` (`TechniqueFields`), its one variation the technique itself
- * (`varied`), fitted to a body the stance stands on its feet (`soleRefusal`), as a technique's
- * regain and stance do.
+ * (`varied`), fitted to a body the balance stands on its feet (`soleRefusal`), as a technique's
+ * regain and balance do.
  */
 export const techniquePart = <C extends { readonly kind: string } & Varied>(
   { sides, make, defaults, keys, ...rest }: TechniqueFields<C>,

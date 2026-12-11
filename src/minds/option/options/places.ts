@@ -7,7 +7,7 @@ import type { PartLookup } from "../../../parts/lookup.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { PROFILE_SPANS } from "../../../skills/framework/profile/nearest.ts";
 import { startVelocity } from "../../../skills/framework/profile/numbers.ts";
-import { type StanceNumbers } from "../../../skills/framework/profile/profile.ts";
+import { type CarriageNumbers } from "../../../skills/framework/profile/profile.ts";
 import { legsReadiness } from "../../../skills/locomotion/shared/locomotion.ts";
 import { blocked, PLAIN_OPTION, READY, standing, still } from "./readiness.ts";
 import type { Option, Sites, Status } from "../contract/option.ts";
@@ -15,7 +15,7 @@ import type { Situation } from "../contract/situation.ts";
 import { LEGS } from "../../../skills/framework/action.ts";
 import { bearingAround } from "../situation/percepts.ts";
 import { graceAt } from "../situation/reach-memory.ts";
-import { gaitStance } from "../../../skills/locomotion/move/gaits.ts";
+import { gaitCarriage } from "../../../skills/locomotion/move/gaits.ts";
 import { CLINCH_FALLS } from "../predictions/by-hand.ts";
 import type { Falling } from "../contract/predictors.ts";
 import { leavingBy, NO_BLOW, PRESSED, STILL, upOrDown } from "./outcomes.ts";
@@ -72,7 +72,7 @@ const WALK_SPACING = PROFILE_SPANS.range / 2;
  * body still at the spot with that grace, the focus turned toward it as far as it turns in that
  * time (`Predictions.turns`), and down in its chance of going down on the way as `falls` says
  * (`Falling`: the clinch's, `CLINCHED`, where nothing measured them). Given how the gait stands the
- * body (`stance`, `gaitStance`), the pressure along the way is read at it, and the body is left
+ * body (`carriage`, `gaitCarriage`), the pressure along the way is read at it, and the body is left
  * standing so. Where walks were measured to arrive (`Walker.arrival`), its legs take the measured
  * seconds between them as the rule shares them out, and it leaves the body at the spot moving along
  * its last leg at the measured speed. A walk timed so (`Walker.measured`) has no model where its
@@ -85,13 +85,13 @@ export function walkTerms(
   gait: GaitOf,
   walk: Walker,
   falls: Falling,
-  stance: StanceNumbers | null = null,
+  carriage: CarriageNumbers | null = null,
 ): Terms | null {
   // Walking by the gait, the body stands as the gait stands it, and the focus's pressure is read there.
   const focus = at.focus;
   const from = at.where;
   const offset = at.apart - at.range;
-  const pressure = stance ? at.predictions.pressure.stanced(stance) : at.predictions.pressure;
+  const pressure = carriage ? at.predictions.pressure.atCarriage(carriage) : at.predictions.pressure;
   const reach = focus ? pressure.edge(at) + offset : 0;
   const points = spot.route ?? [spot];
   // The walk to a spot is ordered as a place to stand within its own nearness of (`Spot.near`, `approachSpot`), and priced so.
@@ -162,7 +162,7 @@ export function walkTerms(
       taken: at.predictions.danger.life,
       orders: 0,
       outcomes: upOrDown(
-        { where: { x: spot.x, z: spot.z, face: spot.face }, velocity: STILL, ...(stance ? { stance } : {}) },
+        { where: { x: spot.x, z: spot.z, face: spot.face }, velocity: STILL, ...(carriage ? { carriage: carriage } : {}) },
         0,
         falls.lands(at),
       ),
@@ -183,7 +183,7 @@ export function walkTerms(
     taken: at.predictions.danger.life + taken,
     orders: 0,
     outcomes: upOrDown(
-      { where, around, velocity, grace, ...(stance ? { stance } : {}) },
+      { where, around, velocity, grace, ...(carriage ? { carriage: carriage } : {}) },
       falls.chance(at, duration, where),
       falls.lands(at),
     ),
@@ -218,14 +218,14 @@ const awayAt = (sites: Sites["all"]) => (at: Situation, k: number): Spot | null 
 /**
  * **What a walk by `gait` to each of `sites` brings** (`Option.model`): where the body stands and
  * is not still at the site, the walk there from where it stands (`walkTerms`), standing as the gait
- * stands it where that was measured on the body nearest it in its numbers (`gaitStance`); else nothing.
+ * stands it where that was measured on the body nearest it in its numbers (`gaitCarriage`); else nothing.
  */
 export function walkModel(gait: GaitOf, { all: sites }: Sites, walk: Walker, spec: BodySpec, falls: Falling): Option["model"] {
-  const stance = gaitStance(gait.legs as { readonly kind: string; readonly variation?: string }, spec);
+  const carriage = gaitCarriage(gait.legs as { readonly kind: string; readonly variation?: string }, spec);
   const away = awayAt(sites);
   return (at, target) => {
     const spot = standing(at) ? away(at, target) : null;
-    return spot ? walkTerms(at, spot, gait, walk, falls, stance) : null;
+    return spot ? walkTerms(at, spot, gait, walk, falls, carriage) : null;
   };
 }
 

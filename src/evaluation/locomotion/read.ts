@@ -142,7 +142,7 @@ export function readLocomotion({ world, body }: BuiltLone, condition: Locomotion
           trail = Math.max(trail, Math.abs(atan2(dx * az - dz * ax, dx * ax + dz * az)));
         }
       }
-      if (condition.kind === "run-stop" || condition.kind === "walk-run") {
+      if (condition.kind === "run-stop" || condition.kind === "run") {
         speed = gap(last - 1, last);
         for (let step = Math.round(last * hz); step <= Math.round((ended - HALT_SPAN) * hz); step++)
           if (gap(step / hz, step / hz + HALT_SPAN) / HALT_SPAN < HALTED) {

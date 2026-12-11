@@ -55,7 +55,7 @@ export const STALL = 12, BUDGET_HOURS = 4;
  * reading (`moved` on its fact), never its failure. A task closes only once every run has run, and
  * each `final` one, compared, on the code it closes on. What each `does` is said on the hub's page.
  * A run that prices the skill's own Option (`own`: its bank, forks, predictor and its reading)
- * is asked of no variation that makes none (a stance, `installOf`).
+ * is asked of no variation that makes none (balance, `installOf`).
  */
 export const INSTALL = Object.freeze([
   { run: "fingerprint", after: [], prices: true, does: "What the game computes, a fight of every mind and a trial of every skill's drill: kept as the reference now, compared with it once installed.", keeps: true, final: true, moved: 2, args: (t) => ["scripts/fingerprint.mjs", t.kept ? "--compare" : "--json", t.file] },
@@ -96,7 +96,7 @@ export const MIRROR = Object.freeze({ run: "mirror", after: [], rates: true, mir
   does: "Whole bouts before its trial: its panel's strongest fighter holding the skill against itself without it, in one bout, from both sides at many gaps. Half the trial's error at its cost, and less at more bouts asked." });
 
 /**
- * Whether task state `s`'s variation makes no Option of the Mind (a stance, under every walk and
+ * Whether task state `s`'s variation makes no Option of the Mind (balance, under every walk and
  * blow), as its last fight reading found (`optionless`, `fork-bank.mjs`): it has no price of its
  * own to fit, and its fights are read at every state.
  */

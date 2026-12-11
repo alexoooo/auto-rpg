@@ -1,7 +1,7 @@
 import type { LegsDrive, Locomotion } from "../../framework/locomotion-part.ts";
 import type { BodyView } from "../../../control/body.ts";
 import { cos, hypot, sin } from "../../../core/math/real.ts";
-import { envelopePace, type StanceEnvelope } from "../../../control/stance/stance-envelope.ts";
+import { envelopePace, type WalkEnvelope } from "../../../control/balance/walk-envelope.ts";
 import { ALL_MET, FIELD_BIT, fieldsOf, maskOf, type LegsGoal, type GaitName } from "../../framework/skill.ts";
 
 /** **A gait of Move**: its name (`Gait.name`) and the walk it walks by. Two gaits may share one walk. */
@@ -11,7 +11,7 @@ export interface MoveGait {
 }
 
 /** `walk`, no faster than `envelope` holds that way (`envelopePace`); as it is where `envelope` states no limits. */
-function within(walk: readonly [number, number] | null, envelope: StanceEnvelope | null | undefined): readonly [number, number] | null {
+function within(walk: readonly [number, number] | null, envelope: WalkEnvelope | null | undefined): readonly [number, number] | null {
   if (!walk || !envelope) return walk;
   const speed = hypot(walk[0], walk[1]);
   const most = envelopePace(envelope, walk[0], walk[1]);
@@ -19,9 +19,9 @@ function within(walk: readonly [number, number] | null, envelope: StanceEnvelope
 }
 
 /** Whether `envelope` holds the body's ground speed, read in the frame of `heading`: true where it states no limits. */
-function holds(envelope: StanceEnvelope | null | undefined, view: BodyView, heading: number): boolean {
+function holds(envelope: WalkEnvelope | null | undefined, view: BodyView, heading: number): boolean {
   if (!envelope) return true;
-  const v = view.stance.velocity;
+  const v = view.balance.velocity;
   const forward = v.x * sin(heading) + v.z * cos(heading);
   const right = v.x * cos(heading) - v.z * sin(heading);
   return hypot(forward, right) <= envelopePace(envelope, forward, right);
@@ -30,12 +30,12 @@ function holds(envelope: StanceEnvelope | null | undefined, view: BodyView, head
 /**
  * **Move**: a locomotion skill (`Locomotion`) that walks by one of `gaits`: the one a legs goal
  * names (`LegsGoal.gait`) where it has it, else `otherwise`. The gait changes only between steps
- * (the stance standing or shifting its weight, and taking no step of its own) with the body going
+ * (the balance standing or shifting its weight, and taking no step of its own) with the body going
  * no faster than the one it changes to holds (`holds` its envelope), and the one it changes to
  * takes the body up as it is, moving, by the heading the one before walked by
  * (`Locomotion.resume`); the first is not resumed, since none has driven the body. While another
  * gait is wanted, a gait that drives the legs itself (`LegsDrive`) is asked to stand, and gives
- * them back to the stance at its next step, still moving; the stance's walk is then asked no
+ * them back to the balance at its next step, still moving; the balance's walk is then asked no
  * faster than the gait wanted holds (`within` its envelope), and the gait changes between its
  * steps, on the move. Two gaits of one walk change at once. Before the body's first step, and as
  * it is resumed, it walks by `otherwise`. Its envelope, which minds plan by, and its arms are the
@@ -52,7 +52,7 @@ export function move(gaits: readonly MoveGait[], otherwise: number): Locomotion 
   const now = (): Locomotion => gaits[memory.gait]!.legs;
   /** Whether the gait now is the one wanted, changing to it between steps if not: false while a gait that drives the legs has them. */
   const choose = (view: BodyView, named?: GaitName): boolean => {
-    const s = view.stance;
+    const s = view.balance;
     const wants = memory.wants = wanted(named);
     if (!memory.chosen) {
       memory.chosen = true;
@@ -116,7 +116,7 @@ export function move(gaits: readonly MoveGait[], otherwise: number): Locomotion 
         memory.driven = false;
         return report(goal, now().goal(view, goal, dt), true);
       }
-      // Not yet the gait wanted: one driving the legs stands, giving them back to the stance, whose
+      // Not yet the gait wanted: one driving the legs stands, giving them back to the balance, whose
       // walk goes no faster than the one wanted holds.
       const chosen = choose(view, goal.gait);
       const asked = chosen ? goal : { ...goal, walk: memory.driven ? null : within(goal.walk, gaits[memory.wants]!.legs.envelope) };

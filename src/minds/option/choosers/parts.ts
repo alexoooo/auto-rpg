@@ -47,7 +47,7 @@ const FOE_HOLDING: Holding = Object.freeze({
   key: (other: Situation) => other.focus?.id ?? "",
   drift: (other: Situation) => {
     const foe = other.focus;
-    const centre = other.sight.view.stance.centre;
+    const centre = other.sight.view.balance.centre;
     if (!foe) return [];
     return [{ at: [foe.centre.x - centre.x, foe.centre.z - centre.z], within: HELD_FOE.moved }, { at: [foe.down ? 1 : 0], within: 1 / 2 }];
   },

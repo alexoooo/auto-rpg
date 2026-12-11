@@ -16,7 +16,7 @@ type Point = { readonly x: number; readonly y: number; readonly z: number };
 type Turn = Point & { readonly w: number };
 
 type Sight = {
-  readonly stance: { readonly centre: { readonly x: number; readonly z: number } };
+  readonly balance: { readonly centre: { readonly x: number; readonly z: number } };
   readonly segments?: Readonly<Record<string, { readonly position: Point; readonly rotation: Turn }>>;
   readonly configurations?: Readonly<Record<string, { readonly applied: string }>>;
   readonly root?: { readonly position: Point; readonly rotation: Turn };
@@ -100,8 +100,8 @@ export function carriedClearance(spec: BodySpec): (view: Sight) => number {
           at.set(point[0], point[1], point[2]);
           at.applyRotationQuaternionToRef(segmentTurn, at)
             .addInPlaceFromFloats(physical.position.x, physical.position.y, physical.position.z);
-          const dx = at.x - view.stance.centre.x;
-          const dz = at.z - view.stance.centre.z;
+          const dx = at.x - view.balance.centre.x;
+          const dz = at.z - view.balance.centre.z;
           radius = Math.max(radius, Math.sqrt(dx * dx + dz * dz) + shape.radius);
         }
         continue;
@@ -113,8 +113,8 @@ export function carriedClearance(spec: BodySpec): (view: Sight) => number {
         at.set(offset[0], offset[1], offset[2]).applyRotationQuaternionToRef(segmentTurn, at)
           .addInPlaceFromFloats(anchor.x, anchor.y, anchor.z);
         at.applyRotationQuaternionToRef(rootTurn, at).addInPlaceFromFloats(root.position.x, root.position.y, root.position.z);
-        const dx = at.x - view.stance.centre.x;
-        const dz = at.z - view.stance.centre.z;
+        const dx = at.x - view.balance.centre.x;
+        const dz = at.z - view.balance.centre.z;
         radius = Math.max(radius, Math.sqrt(dx * dx + dz * dz) + shape.radius);
       }
     }
@@ -163,8 +163,8 @@ export function bodyAhead(spec: BodySpec): (view: Sight, ax: number, az: number)
     const root = view.root;
     if (!root) return ahead;
     const r = root.rotation;
-    const cx = view.stance.centre.x;
-    const cz = view.stance.centre.z;
+    const cx = view.balance.centre.x;
+    const cz = view.balance.centre.z;
     for (const limb of limbs) {
       const observed = view.effectors?.[limb.name];
       const anchor = observed?.points[limb.anchor];

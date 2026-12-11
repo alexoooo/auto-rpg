@@ -72,7 +72,7 @@ const stopOf = ({ lag, past, fell }: Curve): GaitStop => ({ below: Infinity, lag
 
 /**
  * **How `spec`'s body stops walking by the legs `key` names** (`assets/skills/locomotion/stops.json`,
- * `research/skills/locomotion/stance/stance-stops.mjs`), as measured holding what its right hand
+ * `research/skills/locomotion/walk/walk-stops.mjs`), as measured holding what its right hand
  * carries (`carriedIn`), at every speed. Null where that body, so armed, was not measured walking by them.
  */
 export function measuredStops(spec: BodySpec, key: string): readonly GaitStop[] | null {

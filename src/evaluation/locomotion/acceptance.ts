@@ -1,7 +1,7 @@
 /**
  * **How a walk must go to have held**, shares of the pace asked: its pace along the way asked at
  * least `along`, and across that way at most `across`. A walk that stands, or goes another way, has
- * not walked at the pace asked however long it stays up. At these shares the stance's walk holds
+ * not walked at the pace asked however long it stays up. At these shares the balance's walk holds
  * the speeds it held by its falls alone.
  */
 const WENT = Object.freeze({ along: 0.7, across: 0.35 });

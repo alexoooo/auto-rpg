@@ -40,7 +40,7 @@ export function lieOf(root: ReadSegment, belly: Vec3, work = { turn: new Quatern
 
 /**
  * **A posture: what bears the body**, named only from its present physical readings. On the ends
- * its stance stands on (`BodySpec.ends`: a human's feet, a quadruped's paws) it stands; on its
+ * its balance stands on (`BodySpec.ends`: a human's feet, a quadruped's paws) it stands; on its
  * trunk it lies, named by the side up (`Lie`). Between, it is named by the ends that bear it: on
  * its feet and hands, a crouch; on its shins (propped ends) upright, kneeling; on its shins and
  * hands, on all fours; on one shin and the other foot, half kneeling; on its trunk's base,
@@ -136,7 +136,7 @@ function bearersOf(built: ReadBody, parts: readonly ReadSegment[], feet: readonl
   const root = rootSegment(built);
   const trunk = [parts.indexOf(root), ...spec.marks.middle.filter((name) => name !== root.spec.name).map(at)];
   return {
-    stance: ends.flatMap((end) => standsOn(end) ? [on(end)] : []),
+    balance: ends.flatMap((end) => standsOn(end) ? [on(end)] : []),
     hands: ends.flatMap((end) => end.kind === "end" ? [on(end)] : []),
     shins: ends.flatMap((end) => end.kind === "propped"
       ? [{ shin: at(end.segment), thigh: above(end.segment), other: feet.findIndex((foot) => foot.segment.spec.name !== end.prop) }] : []),
@@ -166,7 +166,7 @@ export function groundReading(built: ReadBody, dt: number): GroundReader {
   const on = partsOn(built);
   const attached = attachment(built);
   const shapeIsBody = parts.map(p => p.rigid.owners.map(o => o.kind === "segment" || o.kind === "region"));
-  const { stance, hands, shins, trunk, root, upper } = bearersOf(built, parts, feet);
+  const { balance, hands, shins, trunk, root, upper } = bearersOf(built, parts, feet);
   const belly = bellyOf(built.spec);
   const low = uprightness(built);
   const feetUp = feet.map(f => Vector3.UpReadOnly.applyRotationQuaternionToRef(Quaternion.Inverse(f.segment.rest), new Vector3()));
@@ -187,16 +187,16 @@ export function groundReading(built: ReadBody, dt: number): GroundReader {
     way: new Vector3(),
     knee: new Vector3(),
   };
-  const stanceAll = stance.flat();
+  const feetAll = balance.flat();
   const handsAll = hands.flat();
   const thighs = shins.map((one) => one.thigh);
   /** The segments each posture bears on, and nothing else (`only`). */
   const allowed = {
-    standing: new Set(stanceAll), crouch: new Set([...stanceAll, ...handsAll]),
-    half: shins.map((one) => new Set([...stanceAll, ...handsAll, one.shin])),
-    kneeling: new Set([...stanceAll, ...shins.map((one) => one.shin)]),
-    fours: new Set([...stanceAll, ...shins.map((one) => one.shin), ...handsAll]),
-    sitting: new Set([trunk[0]!, ...stanceAll, ...handsAll, ...thighs]),
+    standing: new Set(feetAll), crouch: new Set([...feetAll, ...handsAll]),
+    half: shins.map((one) => new Set([...feetAll, ...handsAll, one.shin])),
+    kneeling: new Set([...feetAll, ...shins.map((one) => one.shin)]),
+    fours: new Set([...feetAll, ...shins.map((one) => one.shin), ...handsAll]),
+    sitting: new Set([trunk[0]!, ...feetAll, ...handsAll, ...thighs]),
   };
   const bears = (i: number) => i >= 0 && reading.load[i]! >= BEARS;
   /** Each segment's load through what it carries, as `load`'s: a hand on all fours bears on its shield or its club as on its palm. */
@@ -218,7 +218,7 @@ export function groundReading(built: ReadBody, dt: number): GroundReader {
     return true;
   };
   const classify = (): Position => {
-    if (stance.length > 0 && stance.every(endBears)) {
+    if (balance.length > 0 && balance.every(endBears)) {
       if (reading.flat.every(isFlat) && reading.height >= STANDING && only(allowed.standing)) return "standing";
       if (only(allowed.crouch)) return "crouch";
     }
@@ -309,7 +309,7 @@ export function groundReading(built: ReadBody, dt: number): GroundReader {
         }
         reading.flat[i] = front && back ? 1 : 0;
       }
-      reading.onFeet = stance.some(endBears) && only(allowed.crouch);
+      reading.onFeet = balance.some(endBears) && only(allowed.crouch);
       massCentreToRef(kept, mass, reading.centre, work.vector, reading.velocity);
       reading.height = low.height() / low.standing;
       centreOfToRef(upper, work.upper);

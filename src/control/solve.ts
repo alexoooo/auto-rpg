@@ -9,7 +9,7 @@ import type { BodyControl } from "../core/bodies/body-control.ts";
  *     minimize sum_r w_r (A_r x - y_r)^2 + d |x|^2
  *
  * whose rows are the root's spin's aim and the centre of mass's, each driven limb's point's motion
- * (`Limb`, as the stance asks it: its sole held still, its swinging foot on its path, a freedom
+ * (`Limb`, as the balance asks it: its sole held still, its swinging foot on its path, a freedom
  * asked ahead of the task; as a strike asks it, a hand's point driven), a limb's freedoms drawn
  * beneath its task toward what they are asked (`LimbWork.toward`) and a pushed freedom's torque;
  * `d` is a small damping that keeps a straight knee from asking for unbounded accelerations. The
@@ -53,7 +53,7 @@ import { linearWork, solveLinearTo, type LinearWork } from "../core/math/flat.ts
 
 /**
  * **What the solve is asked for a step**, and where it leaves what it finds, each its caller's own
- * record (the stance's, `StanceControl.ask`): the root's aims, the limbs with their tasks, and the
+ * record (the balance's, `BalanceControl.ask`): the root's aims, the limbs with their tasks, and the
  * lever a missed moment is weighed against a missed force at; then the root's acceleration found,
  * what the assist is asked, what the ground could not give, and each limb's share of the ground's
  * wrench, in the limbs' order.

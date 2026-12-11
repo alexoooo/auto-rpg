@@ -23,7 +23,7 @@ import type { BodySense } from "../../../core/bodies/senses.ts";
 import { sensedActionTarget } from "../../framework/action-aim.ts";
 import { stepShare, timedPushes, validPush, type TimedPush } from "./timed-push.ts";
 import { handConfiguration, closesToStrike } from "../../reach/hand.ts";
-import { keepsWalk, steerChannels, steerFeatures, stanceAsks, steerPushes, type SteerChannels, type SteerLayout } from "./steer.ts";
+import { keepsWalk, steerChannels, steerFeatures, legsAsks, steerPushes, type SteerChannels, type SteerLayout } from "./steer.ts";
 import type { StrikingFace } from "./carried-face.ts";
 import { act, ask, learnerOf, start, stop, type Learner } from "../../../core/math/learning/learner.ts";
 import { legOf } from "../../locomotion/shared/leg.ts";
@@ -45,11 +45,11 @@ const turnSense = (hand: Side): 1 | -1 => hand === "right" ? -1 : 1;
  * (with `squared`, of the line the striking shoulder faces along as the drive carries it, so a
  * target is struck from in front of that shoulder rather than across the body),
  * the target no more than `reach` of the arm above or below the shoulder, nor more than `above` m
- * above it where given, and with `poised` its stance already quiet (`quietToStrike`), so that it never
+ * above it where given, and with `poised` its balance already quiet (`quietToStrike`), so that it never
  * waits to settle while a foe closes (`driveReadiness`: the mind brings the body there), and stands for `settle` s with
  * both feet bearing (no foot swinging in a step), its striking point set on the
  * line from the shoulder to the target `chamber` m from the shoulder (none at 0). Then the hips
- * turn its striking shoulder forward by `hips` rad (the stance's heading, `Claim.steer`), the
+ * turn its striking shoulder forward by `hips` rad (the balance's heading, `Claim.steer`), the
  * chest by `turn` rad and the trunk leans `lean` rad (with `rise`, the chest is held risen `rise` rad
  * from upright, its flexion's goal the other way: a blow at a target above the shoulder, the chest
  * not let fold forward under it), and `lead` s later the arm is driven at its
@@ -59,7 +59,7 @@ const turnSense = (hand: Side): 1 | -1 => hand === "right" ? -1 : 1;
  * rad of its goal, then held there by the posture. The drive ends `follow` s after the hand begins
  * to touch something, or `longest` s after it began; the arm comes back to the guard over
  * `recover` s. With `halts`, it stops a walk at once from its
- * start (`LegsGoal.halt`, `StanceGoal.halt`): a step not yet lifted is not taken. With `timed`, a
+ * start (`LegsGoal.halt`, `BalanceGoal.halt`): a step not yet lifted is not taken. With `timed`, a
  * channel the striking hand's schedule names is not pushed toward its goal: each of its pushes
  * (`TimedPush`) drives the channel flat out over its own window of the drive. A channel it does
  * not name is pushed toward its goal as above, and the posture beneath is the one above. With `fire`,
@@ -67,7 +67,7 @@ const turnSense = (hand: Side): 1 | -1 => hand === "right" ? -1 : 1;
  * the target, if that is before `lead`: the arm opens at the same distance whatever the range.
  * With `steered`, every decision interval of its layout it reads itself (`steerFeatures`, into its
  * state's `features`) and adds its state's `steer` to the pushes of its trunk and arm
- * (`steerPushes`) and asks the stance with it (`stanceAsks`): a turn added to the legs' heading
+ * (`steerPushes`) and asks the balance with it (`legsAsks`): a turn added to the legs' heading
  * (`LegsGoal.heading`) and a shift of its centre from the support's middle (`LegsGoal.centre`),
  * and keeps a walk under way or halts it in place of `halts` (`keepsWalk`), as its layout lays
  * the steer out (`StraightDriveOptions.layout`); the steer is its trainer's to set, and none
@@ -480,7 +480,7 @@ interface DriveMotion {
  * point, so that it meets its target with the arm's mass behind it rather than an elbow giving way.
  * It is what a throw (`Throw`) drives, reaches and steers by. Admitted with the target `reach`
  * from the head, facing it (`driveReadiness`), it stands there `settle` s with both feet bearing,
- * its striking point on the line (its chamber): a stance shifting its weight for a step still
+ * its striking point on the line (its chamber): balance shifting its weight for a step still
  * bears on both, and so counts while the body moves no faster than a shift's pace
  * (`quietToStrike`), since waiting for the step to land costs it blows. Then it turns the hips
  * and the chest and leans the trunk to bring the striking shoulder forward, and drives the arm,
@@ -608,7 +608,7 @@ export class StraightTechnique {
     const hips = this.settings.hips;
     // The head from the centre of mass, across and forward of the way the legs head, and up from the pelvis.
     const r = view.root;
-    const centre = view.stance.centre;
+    const centre = view.balance.centre;
     const h = heading ?? this.facingOf(r);
     const c = cos(h);
     const sn = sin(h);
@@ -798,10 +798,10 @@ const NONE: ReadonlySet<string> = new Set();
 
 /**
  * **The drive's own throw** (`Throw`): it holds its hand, the trunk and the legs and stands on
- * them; begins once the stance is quiet (`quietToStrike`); drives its technique's drive (`drive`:
+ * them; begins once the balance is quiet (`quietToStrike`); drives its technique's drive (`drive`:
  * its schedule, its brake and its steer) until `follow` s after its first touch or `longest` s; and
  * asks the legs to stand at its height, halted where its settings or its steer say, the hips
- * turned and the weight shifted as its steer asks (`stanceAsks`, `keepsWalk`).
+ * turned and the weight shifted as its steer asks (`legsAsks`, `keepsWalk`).
  */
 export const DRIVE_THROW: ThrowMaker = ({ technique, settings }) => {
   const motion = technique.state;
@@ -821,10 +821,10 @@ export const DRIVE_THROW: ThrowMaker = ({ technique, settings }) => {
     legs(view, hand, phase, lower, heading) {
       const sense = technique.sense[hand];
       const shift: [number, number] = [0, 0];
-      const turn = phase === "commit" ? stanceAsks(technique.steeredChannels[hand], motion.learner.outputs, motion.face, sense, shift) : 0;
-      // The hips turned from the legs' heading, and the weight moved from the middle of the soles the stance stands on.
+      const turn = phase === "commit" ? legsAsks(technique.steeredChannels[hand], motion.learner.outputs, motion.face, sense, shift) : 0;
+      // The hips turned from the legs' heading, and the weight moved from the middle of the soles the balance stands on.
       const steer = phase === "commit" ? sense * settings.hips + turn : 0;
-      const support = view.stance.support;
+      const support = view.balance.support;
       // A walk under way kept where the steer keeps it (`keepsWalk`), else stood, and halted where the steer or `halts` says.
       const keeps = phase === "commit" ? keepsWalk(technique.steeredChannels[hand], motion.learner.outputs) : null;
       return {

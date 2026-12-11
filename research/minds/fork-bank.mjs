@@ -55,7 +55,7 @@
  *
  * With `--horizon` H (with `--skill`), a fork is not an Option's run but the fight from there,
  * whether holding the skill makes it better: at each state where one of the skill's Options is on
- * offer, or at every state where the skill makes no Option (`optionless`: a stance), the side's Mind holding the skill (`free`) and the bank's own Mind, not holding it
+ * offer, or at every state where the skill makes no Option (`optionless`: balance), the side's Mind holding the skill (`free`) and the bank's own Mind, not holding it
  * (`without`), each decide as they always do, the foe as it does, for H s (`rollout` without an
  * Option), both starting fresh from the save (`cold`), under the same nudges; each fork keeps the
  * two bars at its end (`end`: its side's and its foe's; the forks of a state start from one save,
@@ -220,7 +220,7 @@ function recipeOf(save, state, point = null) {
 }
 
 /**
- * Whether the skill added makes no Option of `recipe`'s `side`'s Mind (a stance, under every
+ * Whether the skill added makes no Option of `recipe`'s `side`'s Mind (balance, under every
  * walk and blow): it acts at every state, so under `--horizon` every state is read, where a skill
  * the Mind chooses is read where it is on offer. A side whose recipe names no Mind is read as one
  * whose skill is chosen.

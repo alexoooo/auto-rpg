@@ -69,8 +69,8 @@
     "swing knee flexion velocity",
     "swing ankle dorsiflexion velocity",
     "swing ankle inversion velocity",
-    "stance height",
-    "stance heading"
+    "balance height",
+    "balance heading"
   ],
   "interval": 0.03333333333333333
 }

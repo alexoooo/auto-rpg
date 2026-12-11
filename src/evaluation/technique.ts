@@ -15,7 +15,7 @@ import {
   poseDrive, type TechniqueEnd, type TechniqueName, type TechniquePart, type TechniqueRun,
 } from "../skills/recovery/shared/technique.ts";
 import type { GroundReading } from "../control/ground-reading.ts";
-import { stanceFeet } from "../control/support.ts";
+import { feetOf } from "../control/support.ts";
 import { cos, sin } from "../core/math/real.ts";
 import { modelSpec, type HumanoidModel } from "../core/bodies/models.ts";
 import { guardPosture } from "../skills/guard/shared/guard.ts";
@@ -279,8 +279,8 @@ export const createTechnique = perContext((context: GameContext) => {
       body.mind.drive(() => ({
         posture: guardPosture(spec),
         pushes: [],
-        stance: {
-          feet: stanceFeet(spec).map((foot) => foot.end.name),
+        balance: {
+          feet: feetOf(spec).map((foot) => foot.end.name),
           centre: null,
           height: supportHeight(body.commanded.view) - .03,
           heading: 0,

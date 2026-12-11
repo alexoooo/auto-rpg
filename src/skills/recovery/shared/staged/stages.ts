@@ -162,7 +162,7 @@ export type Stage = PoseStage | BearStage;
  * segments and joints of the bodies it is for, and nothing in the player does.
  */
 export interface Recipe {
-  /** The stance may take the last rise stage early once this foot load, pelvis uprightness and speed hold for `seconds`. */
+  /** The balance may take the last rise stage early once this foot load, pelvis uprightness and speed hold for `seconds`. */
   readonly handover?: { readonly load: number; readonly upright: number; readonly speed: number; readonly seconds: number };
   /** Channels selected for each bearing task; omitted ends use the staged policy. */
   readonly takes?: BearingPolicy;
@@ -432,7 +432,7 @@ const BEAR_LIMIT = 4;
 /**
  * The game's recipe, for a human and the skeleton, whose channels, segments and joints have the
  * same names: from the front onto knees and hands, a kneel-up, a step to a half kneel, and a lunge
- * onto both feet, where the stance has the body.
+ * onto both feet, where the balance has the body.
  */
 export const RISE: Recipe = deepFreeze({
   // From its back a body rolls over its right side; on a side, it goes on over that side.
@@ -476,7 +476,7 @@ export const RISE: Recipe = deepFreeze({
       on: [{ limb: "shin.right", share: 0.4 }, { limb: "foot.left", share: 0.6 }], leave: [], overProp: true,
       height: null, pitch: null, posture: bothSides(HALF_KNEEL), seconds: BEAR_SECONDS, limit: BEAR_LIMIT,
     },
-    // The lunge, on both feet, up its rungs; then the weight even on the feet, which the stance's
+    // The lunge, on both feet, up its rungs; then the weight even on the feet, which the balance's
     // own recovery reads as standing.
     ...LUNGE.map(({ height, share, posture }, k): BearStage => ({
       kind: "bear", name: `lunge ${k}`,
@@ -518,7 +518,7 @@ const UPRIGHT = {
 /**
  * **The sit-back**: from the front, the game's rise onto hands and knees (`fold` to `prop`); then
  * the toes planted under the feet, sat back onto the heels and the hands off, and the weight
- * brought up over the feet at the pace their balls stay down, where the stance takes the body to
+ * brought up over the feet at the pace their balls stay down, where the balance takes the body to
  * standing. Each stage ends on what the body has done (`Until`). For a body with toes, which the
  * plant stands on, on the game's humans' names.
  */
@@ -643,7 +643,7 @@ export function unknownStage(stage: never): never {
   throw new Error(`a stage of no known kind: ${JSON.stringify(stage)}`);
 }
 
-/** The segments a stance's feet are (`footStatesOf`). */
+/** The segments balance's feet are (`footStatesOf`). */
 const FEET: readonly string[] = SIDES.map((side) => `foot.${side}`);
 
 /** What is wrong with `spec`'s bearing ends (`BodySpec.ends`) for a rise, in words. */
@@ -688,13 +688,13 @@ function limbFaults(spec: BodySpec, policy: BearingPolicy | undefined): string[]
       case "propped":
         onEnd(limb, 4);
         if (!FEET.includes(limb.prop)) {
-          faults.push(`limb ${limb.name} is propped on ${limb.prop}, which is not a foot a stance stands on`);
+          faults.push(`limb ${limb.name} is propped on ${limb.prop}, which is not a foot balance stands on`);
         } else if (!chainOf(spec, limb.prop).some((joint) => joint.child === limb.segment)) {
           faults.push(`limb ${limb.name} is propped on ${limb.prop}, which does not hang from ${limb.segment}`);
         }
         return;
       case "foot":
-        if (!FEET.includes(limb.segment)) faults.push(`limb ${limb.name} is on ${limb.segment}, which is not a foot a stance stands on`);
+        if (!FEET.includes(limb.segment)) faults.push(`limb ${limb.name} is on ${limb.segment}, which is not a foot balance stands on`);
         if (!limbChannels(limb, spec)) faults.push(`limb ${limb.name} begins at ${limb.from}, which is not on the way to ${limb.segment}`);
         return;
       case "paw":
@@ -738,7 +738,7 @@ function recipeFaults(recipe: Recipe, spec: BodySpec): string[] {
   if (recipe.handover) {
     const { load, upright, speed, seconds } = recipe.handover;
     if (!(load > 0 && load <= 1 && upright >= -1 && upright <= 1 && speed > 0 && seconds >= 0)
-      || ![load, upright, speed, seconds].every(Number.isFinite)) faults.push("invalid stance handover readings");
+      || ![load, upright, speed, seconds].every(Number.isFinite)) faults.push("invalid balance handover readings");
   }
   for (const [name, value] of Object.entries(recipe.progress ?? {})) {
     if (!(value > 0) || !Number.isFinite(value)) faults.push(`recovery progress ${name} must be finite and positive`);

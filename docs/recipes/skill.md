@@ -23,7 +23,7 @@ Each step's output is the next step's input. A step that fails goes back to step
   makes it (foot placement from balance for a start or a stop, timed pushes or paths for a blow)
   and check it against [the approaches](../approaches.md).
 - **The simplest controller that can make it**: a schedule of timed pushes or timed paths over a
-  posture, a gait, a stance (the stomp, `41c828d4`; the front kick, `42b7a9aac`).
+  posture, a gait, a footing (the stomp, `41c828d4`; the front kick, `42b7a9aac`).
 - **A skill says where it leaves its body** (`AsSkill.ends`, `src/parts/parts.ts`): standing, or
   the ground position a skill done on the ground ends in (`1f0b04d3e`).
 - **A step and a strike are each a skill**, met by the Mind and the Move, never a strike made again
@@ -233,9 +233,9 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   against, so it is read against the rate's, each apart.
 - **A task's variation takes the place of the fighter's own of its skill**, as an entrant's
   `+skill/variation` does (`withVariations`; `subjectsOf`, `hub/fights.mjs`; `fork-bank.mjs
-  --skill`): a stance or a run's way of starting is read in place of the one the Warrior holds, a
+  --skill`): a balance or a run's way of starting is read in place of the one the Warrior holds, a
   strike of a skill it does not hold is added. A variation that makes no Option of the Mind (a
-  stance, under every walk and blow: `optionless`) is read in fights at every state, not where it
+  balance, under every walk and blow: `optionless`) is read in fights at every state, not where it
   is on offer, and its install asks none of the runs that price its own Option (`own`,
   `installOf`, `hub/recipe.mjs`). Its look draws each trial whole, as a gait's (`research/look.mjs`).
   The owner, 2026-12-08: "100% of skill and Mind dvelopment work must be done via the hub
@@ -262,8 +262,8 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
   stands says it looks like the motion. The owner, 2026-12-08, for the walk's tasks: a loss of at
   most one bout in twenty (0.05).
 - **What its bodies hold beside it on its cell** (`Held`, `src/app/hub-record.ts`; `POST
-  /tasks/<id>/with { by, with: ["skill/variation", ...], note }`, by whoever holds it): a stance
-  read on a walk its variation does not name, as the stance owns the posture and the walk its
+  /tasks/<id>/with { by, with: ["skill/variation", ...], note }`, by whoever holds it): a balance
+  read on a walk its variation does not name, as balance owns the posture and the walk its
   steps and arms. Its looks play with them (`npm run look -- ... --with`) and its code is measured
   again; its fighters hold its variation alone, so its fights stand.
 - **Then its trial** (`TRIAL`, `hub/recipe.mjs`; `POST /tasks/<id>/run { by, run: "trial" }`): the
@@ -332,7 +332,7 @@ By hand, on its drill, read by its score ([a skill's value](#a-skills-value)):
 - **A learned actor over it** where an open-loop schedule is too narrow (one lands within about 2 cm
   of its searched distance, `166c1e54`): one PPO actor correcting the controller, by
   [Training](#training) (the run, `1e4dd787`; the punch, `35b6998e`; the club, `4a2354fe`). It adds
-  to the controller's pushes and asks its stance (`0b5af8eb`, `7d9ee206`), from scratch or this
+  to the controller's pushes and asks its balance (`0b5af8eb`, `7d9ee206`), from scratch or this
   skill's own earlier actor (`d6154220`, `e0bbce4a`).
 - **No tune waits on the skill's fight reading or its trial**: a search is how a movement that
   works some of the time is made to work, gated by its look alone (the look gate). The owner,

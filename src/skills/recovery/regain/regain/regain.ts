@@ -1,14 +1,13 @@
-import type { StanceGoal } from "../../../../control/stance/goal.ts";
+import type { BalanceGoal } from "../../../../control/balance/goal.ts";
 import type { MotorAndGuard } from "../../../framework/motor-and-guard.ts";
 import { supportHeight } from "../../../../control/support-reference.ts";
-import { standingFooting } from "../../../../control/support.ts";
+import { feetOf, standingFooting } from "../../../../control/support.ts";
 import { Quaternion, Vector3 } from "../../../../core/math/vector.ts";
-import { stanceFeetOf, stanceSegmentsOf } from "../../../locomotion/shared/stance-feet.ts";
 import { carrying, NO_PUSHES } from "../../../../control/motor.ts";
 import { turnOfToRef } from "../../../../core/bodies/read-motion.ts";
 import { atan2, cos, sin } from "../../../../core/math/real.ts";
 import { SERVO_SECONDS, type BodyView } from "../../../../control/body.ts";
-import { locomotion, STANCE_LOWER, stanceOf } from "../../../locomotion/shared/locomotion.ts";
+import { locomotion, BALANCE_LOWER, balanceOf } from "../../../locomotion/shared/locomotion.ts";
 import { deepFreeze } from "../../../../core/state.ts";
 import type { OwnBody } from "../../../../core/bodies/own-body.ts";
 import { quietOnFeet } from "../../../../control/ground-reading.ts";
@@ -20,25 +19,25 @@ import type { BodyControl } from "../../../../core/bodies/body-control.ts";
  * height): the centre of mass carried from where it is, at its speed, to standing height over the
  * feet's middle at rest on a quintic over `seconds`, the pelvis from its pitch to upright, the
  * posture from the crouch's angles to the guard's on a minimum-jerk path, the feet planted
- * (`StanceGoal.pose`, followed at `response` s); then the stance's own goal at standing height.
+ * (`BalanceGoal.pose`, followed at `response` s); then the balance's own goal at standing height.
  */
 const CLIMB = deepFreeze({ seconds: .6, response: .08, below: .9 });
 
 /**
- * **The regain**: a body on its feet held by its own stance (its mind's motor, `fitted`, carrying the
- * stance alone), standing in place at its heading, and climbed to standing height from a quiet
+ * **The regain**: a body on its feet held by its own balance (its mind's motor, `fitted`, carrying the
+ * balance alone), standing in place at its heading, and climbed to standing height from a quiet
  * crouch (`CLIMB`). Its memory is the climb's, the posture it last asked of its motor, the
  * motor's and the legs'.
  */
 export function regaining(own: OwnBody, view: BodyView, fitted: MotorAndGuard) {
   const motor = carrying(
     fitted.motor.make(own, { seconds: SERVO_SECONDS, posture: fitted.posture, assist: own.assist }),
-    ["stance"],
+    ["balance"],
     "the regain",
   );
-  const feet = stanceFeetOf(own.spec);
-  const legs = locomotion(feet, null, { segments: stanceSegmentsOf(own.spec), builtFooting: standingFooting(own.built) });
-  const both = Object.freeze(Object.keys(feet));
+  const feet = feetOf(own.spec);
+  const legs = locomotion(feet, null, { builtFooting: standingFooting(own.built) });
+  const both = Object.freeze(feet.map((foot) => foot.end.name));
   const state = {
     begun: null as number | null,
     climb: { on: false, done: false, time: 0, centre: [0, 0], velocity: [0, 0], to: [0, 0], height: 0, rise: 0, pitch: 0,
@@ -49,14 +48,14 @@ export function regaining(own: OwnBody, view: BodyView, fitted: MotorAndGuard) {
   const turn = new Quaternion();
   const up = new Vector3();
   const climbPose: Record<string, number> = {};
-  /** The command its motor is given each step: the posture last asked and the step's stance, written into one record. */
-  const command = { posture: fitted.posture, pushes: NO_PUSHES, stance: null as StanceGoal | null };
+  /** The command its motor is given each step: the posture last asked and the step's balance, written into one record. */
+  const command = { posture: fitted.posture, pushes: NO_PUSHES, balance: null as BalanceGoal | null };
   /** The regain's goal this step: `goal`, or the climb's while it runs (`CLIMB`), beginning it where the body allows. */
-  const climbing = (goal: StanceGoal, dt: number): StanceGoal => {
+  const climbing = (goal: BalanceGoal, dt: number): BalanceGoal => {
     const c = state.climb;
-    const r = motor.stance.reading;
+    const r = motor.balance.reading;
     const h = legs.heading;
-    const top = supportHeight(view) - STANCE_LOWER;
+    const top = supportHeight(view) - BALANCE_LOWER;
     if (c.done) return { ...goal, height: top };
     if (!c.on) {
       const g = view.ground;
@@ -109,20 +108,20 @@ export function regaining(own: OwnBody, view: BodyView, fitted: MotorAndGuard) {
       state.climb.on = false;
       state.climb.done = false;
       state.posture = fitted.posture;
-      motor.stance.read();
-      legs.resume({ ...view, born: Math.min(view.born, state.begun ?? view.born), stance: motor.stance.reading });
+      motor.balance.read();
+      legs.resume({ ...view, born: Math.min(view.born, state.begun ?? view.born), balance: motor.balance.reading });
     },
     /** Hold the body a step of `dt` s; whether it is climbing. */
     step(control: BodyControl, dt: number): boolean {
       state.begun ??= view.time;
-      motor.stance.read();
-      const goal = stanceOf(legs.goal(
-        { ...view, born: Math.min(view.born, state.begun ?? view.born), stance: motor.stance.reading },
+      motor.balance.read();
+      const goal = balanceOf(legs.goal(
+        { ...view, born: Math.min(view.born, state.begun ?? view.born), balance: motor.balance.reading },
         { walk: null, face: legs.heading, feet: both },
         dt,
       ));
-      // The climb may ask another posture, so the stance is read before the posture is.
-      command.stance = goal && climbing(goal, dt);
+      // The climb may ask another posture, so the balance is read before the posture is.
+      command.balance = goal && climbing(goal, dt);
       command.posture = state.posture;
       motor.step(command, control, dt);
       return state.climb.on;

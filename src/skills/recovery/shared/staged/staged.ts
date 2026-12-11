@@ -166,7 +166,7 @@ function readTables(recipe: Recipe, spec: BodySpec, channels: MuscleReading["cha
  * **Rising by stages.** It wants the body from the step it is down until it stands or is taken
  * from it. It lies slack until it is still; reads how it lies; if not on its front, plays that
  * lie's roll and lies slack again; on its front, plays the rise to its last stage. Its host's
- * stance has the body from there if it is up, or stands on its feet alone (`onFeet`). A rise that
+ * balance has the body from there if it is up, or stands on its feet alone (`onFeet`). A rise that
  * ends with the body still down, a bearing stage that runs out of time, or the trunk down again
  * once the rise had raised it (`RAISED`), is followed by another attempt, from the body as it
  * is, as often as it takes.
@@ -238,7 +238,7 @@ export function stagedRise(own: OwnBody, view: BodyView, recipe: Recipe = RISE):
   const onFeet = (): boolean => {
     if (upright.clearance(footSegments) <= DOWN) return false;
     readSupport(feet, feet, soles);
-    const c = view.stance.centre;
+    const c = view.balance.centre;
     const [x, z] = withinSupport(feet, c.x, c.z, 0);
     return x === c.x && z === c.z;
   };
@@ -384,7 +384,7 @@ export function stagedRise(own: OwnBody, view: BodyView, recipe: Recipe = RISE):
       }
       if (pace) {
         // The way on from the posture it began in, while the balls are down and the body slow.
-        const v = view.stance.velocity;
+        const v = view.balance.velocity;
         let down = v.x * v.x + v.y * v.y + v.z * v.z < pace.slow * pace.slow;
         for (let k = 0; k < feet.length; k++) if (work.heights[k]! >= pace.lift) down = false;
         if (down) state.along = Math.min(1, state.along + pace.rate * dt);
@@ -430,7 +430,7 @@ export function stagedRise(own: OwnBody, view: BodyView, recipe: Recipe = RISE):
   /** Whether the readings `until` names hold for pose `stage`, its balls read this step. */
   const endsAt = (stage: PoseStage, until: Until): boolean => {
     if (until.balls !== undefined) for (let k = 0; k < feet.length; k++) if (work.heights[k]! >= until.balls) return false;
-    const v = view.stance.velocity;
+    const v = view.balance.velocity;
     if (until.slow !== undefined && v.x * v.x + v.y * v.y + v.z * v.z >= until.slow * until.slow) return false;
     if (until.along !== undefined && state.along < until.along) return false;
     for (const { index, angle } of pastOf.get(stage) ?? []) if (muscles.angle(index) < angle) return false;
@@ -461,8 +461,8 @@ export function stagedRise(own: OwnBody, view: BodyView, recipe: Recipe = RISE):
     // The limbs: those the stage names bear where they are once they are down, and are the
     // servo's until then; the place is the middle of where the body is held over those that
     // bear, by their shares, and with none down, where the centre of mass is.
-    const c = view.stance.centre;
-    const v = view.stance.velocity;
+    const c = view.balance.centre;
+    const v = view.balance.velocity;
     made.read({ ground, overProp: stage.overProp, toes, centre: c });
     const bearing = { goal: goals, rate: n, ground, transfer: !keeps, dt };
     place.setAll(0);
@@ -480,7 +480,7 @@ export function stagedRise(own: OwnBody, view: BodyView, recipe: Recipe = RISE):
     if (borne > 0) place.scaleInPlace(1 / borne);
     else place.set(c.x, 0, c.z);
     // Those it leaves bear where they are, while they are down, until the centre of mass is over
-    // the others (within the outline of where they bear, drawn in as a stance's is); the rest
+    // the others (within the outline of where they bear, drawn in as balance's is); the rest
     // are the servo's.
     let supporting = 0;
     for (let l = 0; l < made.limbs.length; l++) if (on[l] && made.limbs[l]!.task.bearing) {
@@ -579,7 +579,7 @@ export function stagedRise(own: OwnBody, view: BodyView, recipe: Recipe = RISE):
           return;
         case "settle": {
           slack(control);
-          const v = view.stance.velocity;
+          const v = view.balance.velocity;
           state.still = v.x * v.x + v.y * v.y + v.z * v.z < settleSpeed * settleSpeed ? state.still + dt : 0;
           if (state.still + dt / 2 < settleSeconds) return;
           state.lie = lieOf(root, belly, lying);

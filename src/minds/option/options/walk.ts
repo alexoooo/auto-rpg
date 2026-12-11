@@ -1,7 +1,7 @@
 import type { GaitName } from "../../../skills/framework/skill.ts";
 import { atan2, cos, hypot, sin } from "../../../core/math/real.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
-import { envelopePace, steeredPace } from "../../../control/stance/stance-envelope.ts";
+import { envelopePace, steeredPace } from "../../../control/balance/walk-envelope.ts";
 import { legSeconds } from "../../../skills/locomotion/shared/travel.ts";
 import type { GroundPoint } from "../../../skills/framework/movement.ts";
 import { keepOut } from "../../../skills/locomotion/shared/navigation/clear-step.ts";
@@ -117,7 +117,7 @@ export function walker(_spec: BodySpec, start: WalkStart, arrivals: Arrivals | n
     facing(now: Situation): number {
       const { focus, sight } = now;
       return focus
-        ? atan2(focus.centre.x - sight.view.stance.centre.x, focus.centre.z - sight.view.stance.centre.z)
+        ? atan2(focus.centre.x - sight.view.balance.centre.x, focus.centre.z - sight.view.balance.centre.z)
         : sight.report.legs.heading;
     },
     kept<A extends Walk>(now: Situation, asked: A, exempt: string | null = null): A {

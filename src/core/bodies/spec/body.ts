@@ -31,13 +31,13 @@ export interface ProppedLimb {
   /** Which end it is on: the one nearer the joint that carries the segment, or the farther. */
   readonly end: "near" | "far";
   readonly from: string;
-  /** The foot that props it: a foot the stance stands on, hanging from `segment`. */
+  /** The foot that props it: a foot the balance stands on, hanging from `segment`. */
   readonly prop: string;
 }
 
 /**
- * **A foot, bearing on its sole, or on its sole's front edge once its heel is up**: a foot a stance
- * stands on, as the stance bears on it (`bearingSole`, `src/control/support.ts`). Its limb chain
+ * **A foot, bearing on its sole, or on its sole's front edge once its heel is up**: a foot balance
+ * stands on, as the balance bears on it (`bearingSole`, `src/control/support.ts`). Its limb chain
  * begins at `from`.
  */
 export interface FootLimb {
@@ -65,7 +65,7 @@ interface PawLimb {
 /** **An end a body can bear its weight on**, by kind: a capsule's end, a capsule propped on a foot, a foot, a paw. */
 export type BearingEndSpec = EndLimb | ProppedLimb | FootLimb | PawLimb;
 
-/** Whether `end` is one the body stands on, which its stance and its gaits bear it on: a foot or a paw. */
+/** Whether `end` is one the body stands on, which its balance and its gaits bear it on: a foot or a paw. */
 export const standsOn = (end: BearingEndSpec): end is FootLimb | PawLimb => end.kind === "foot" || end.kind === "paw";
 
 /**

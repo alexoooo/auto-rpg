@@ -16,7 +16,7 @@ import type { BearingEnd } from "../../core/bodies/spec/body.ts";
 /**
  * **One compiled map** serves both admission conflicts and command-write validation. Every control
  * a resource holds is a slot: a channel (`channel:<name>`), an effector (`effector:<segment>`), a
- * hand's pose (`pose:<segment>`), the stance or the assist, named by its place in `slots`, its id.
+ * hand's pose (`pose:<segment>`), the balance or the assist, named by its place in `slots`, its id.
  * A step reads slots by id; names are for building a body's skills and for reports.
  */
 export interface ResourceMap {
@@ -25,8 +25,8 @@ export interface ResourceMap {
   readonly slots: readonly string[];
   /** Each slot's id by its name; none for a slot the body has not. */
   readonly ids: ReadonlyMap<string, number>;
-  /** The stance's slot. */
-  readonly stance: number;
+  /** The balance's slot. */
+  readonly balance: number;
   /** Each channel's, effector's and pose's slot by its channel's or segment's name. */
   readonly channel: ReadonlyMap<string, number>;
   readonly effector: ReadonlyMap<string, number>;
@@ -45,7 +45,7 @@ export interface ResourceMap {
 }
 
 /**
- * Compile anatomical chains, segment configuration actuators and the stance's support limbs (its
+ * Compile anatomical chains, segment configuration actuators and the balance's support limbs (its
  * feet, each by its end's name and its segment) into concrete control slots.
  */
 export function actionResources(
@@ -93,7 +93,7 @@ export function actionResources(
   put(ASSIST_RESOURCE, ["assist"]);
   const supportChannels = new Set(feet.flatMap(foot => foot.channels));
   put(TRUNK_RESOURCE, channels.filter(c => !limbChannels.has(c) && !supportChannels.has(c)).map(c => `channel:${c}`));
-  put(LEG_RESOURCE, ["stance", ...feet.flatMap(foot => [`effector:${foot.segment}`, ...foot.channels.map(channel => `channel:${channel}`),
+  put(LEG_RESOURCE, ["balance", ...feet.flatMap(foot => [`effector:${foot.segment}`, ...foot.channels.map(channel => `channel:${channel}`),
     ...posable.includes(foot.segment) ? [`pose:${foot.segment}`] : []])]);
   // Each slot's id, in the order the resources first hold it; each resource's slots by id.
   const slots: string[] = [];
@@ -118,7 +118,7 @@ export function actionResources(
   const channel = byKind("channel");
   const effector = byKind("effector");
   const pose = byKind("pose");
-  const stance = ids.get("stance")!;
+  const balance = ids.get("balance")!;
   const assist = ids.get("assist")!;
   // Which slots a reading has marked: a slot is marked where it holds the reading's mark, so a reading clears nothing.
   const marks = new Uint32Array(slots.length);
@@ -178,19 +178,19 @@ export function actionResources(
       owns(effector.get(segment), "effector:", segment);
     }
     for (let i = 0; i < support.length; i++) {
-      if (patch.effectors?.[support[i]!] && marks[stance] !== readingMark) throw new Error("a support effector needs legs");
+      if (patch.effectors?.[support[i]!] && marks[balance] !== readingMark) throw new Error("a support effector needs legs");
     }
     for (const segment in patch.configurations) owns(pose.get(segment), "pose:", segment);
     if (patch.assist !== undefined) owns(assist, "", "assist");
-    if (patch.stance !== undefined) owns(stance, "", "stance");
-    if (patch.stance) for (const end of patch.stance.feet) {
+    if (patch.balance !== undefined) owns(balance, "", "balance");
+    if (patch.balance) for (const end of patch.balance.feet) {
       const segment = feet.find((foot) => foot.name === end)?.segment;
       if (segment !== undefined && patch.effectors?.[segment]) throw new Error(`two controllers own ${segment}`);
     }
   };
   deepFreeze(named);
   return {
-    all: deepFreeze(all), slots: Object.freeze(slots), ids, stance, channel, effector, pose, slotsOf,
+    all: deepFreeze(all), slots: Object.freeze(slots), ids, balance: balance, channel, effector, pose, slotsOf,
     controls: (resources) => slotsOf(resources).map((id) => slots[id]!),
     check(resources) { marked(resources); },
     holds(resources, slot) {
@@ -208,7 +208,7 @@ export function actionResources(
     validate(resources, claim) {
       const readingMark = marked(resources);
       writes(readingMark, claim);
-      if (claim.legs !== undefined && marks[stance] !== readingMark) throw new Error("action has no legs");
+      if (claim.legs !== undefined && marks[balance] !== readingMark) throw new Error("action has no legs");
       for (const one of effectors) {
         if (support.includes(one.segment) && claim.effectors?.[one.segment] && !hasResource(resources, LEG_RESOURCE)) {
           throw new Error("a support effector needs legs");

@@ -18,7 +18,7 @@ import { centreReading } from "../../control/observation.ts";
 import { aimOf } from "../../skills/reach/hand.ts";
 import { effectorAim } from "../../control/effectors.ts";
 import { sensedPosture } from "../../skills/perception/threat.ts";
-import { ownStance, sensedStance } from "../../skills/perception/stance-numbers.ts";
+import { ownCarriage, sensedCarriage } from "../../skills/perception/carriage-numbers.ts";
 import { acos, cos } from "../../core/math/real.ts";
 import { covers, skillOf } from "../../skills/framework/menu.ts";
 import type { ActionStatus } from "../../skills/framework/action.ts";
@@ -31,7 +31,7 @@ import type { BodySpec } from "../../core/bodies/spec/body.ts";
 import type { BodyView } from "../../control/body.ts";
 import { modelSpec } from "../../core/bodies/models.ts";
 import { startVelocity } from "../../skills/framework/profile/numbers.ts";
-import { type Stances } from "../../skills/framework/profile/profile.ts";
+import { type Carriages } from "../../skills/framework/profile/profile.ts";
 import { placeInWindow, windowHeight } from "../../skills/intent/action-window.ts";
 import type { Reader } from "../evaluation.ts";
 import { type Side, SIDES } from "../../core/bodies/bilateral.ts";
@@ -57,7 +57,7 @@ interface Sensing {
   readonly spec: BodySpec;
   readonly senses: BodyView["senses"];
   readonly head: Vector3;
-  readonly view: Pick<BodyView, "segments" | "stance"> | null;
+  readonly view: Pick<BodyView, "segments" | "balance"> | null;
   readonly at: { readonly x: number; readonly y: number; readonly z: number };
   readonly going: { readonly x: number; readonly z: number };
 }
@@ -66,26 +66,26 @@ interface Sensing {
  * **The foe `foe` as `body` senses it now**: its phase (`sensedPhase`); and, where it is sensed,
  * its posture (`sensedPosture`), how far apart the two are, the body's velocity against the foe's
  * sensed one along the line between them and across it (`startVelocity`), and how each stands
- * (`ownStance` where the body has a view, `sensedStance`; absent where neither is read). Its `at`
+ * (`ownCarriage` where the body has a view, `sensedCarriage`; absent where neither is read). Its `at`
  * null where the foe is not sensed.
  */
 export function sensedFoe(body: Sensing, foe: string): { readonly phase: string; readonly at: StrikeReading["foeAt"] } {
   const { spec, senses, head, view, at, going: own } = body;
-  const phase = sensedPhase({ senses, head, stance: { centre: SENSING.set(at.x, at.y, at.z) } }, foe);
+  const phase = sensedPhase({ senses, head, balance: { centre: SENSING.set(at.x, at.y, at.z) } }, foe);
   const other = senses.others.find((one) => one.id === foe);
   if (!other) return { phase, at: null };
   const dx = other.centre.x - at.x;
   const dz = other.centre.z - at.z;
-  const mine = view ? ownStance(spec, view, other.centre) : null;
-  const theirs = sensedStance(other, at);
-  const stance = mine || theirs ? { ...(mine ? { own: mine } : {}), ...(theirs ? { target: theirs } : {}) } : null;
+  const mine = view ? ownCarriage(spec, view, other.centre) : null;
+  const theirs = sensedCarriage(other, at);
+  const carriages = mine || theirs ? { ...(mine ? { own: mine } : {}), ...(theirs ? { target: theirs } : {}) } : null;
   return {
     phase,
     at: {
       posture: sensedPosture(other),
       apart: Math.sqrt(dx * dx + dz * dz),
       velocity: startVelocity({ x: dx, z: dz }, { x: own.x - other.velocity.x, z: own.z - other.velocity.z }),
-      ...(stance ? { stance } : {}),
+      ...(carriages ? { carriages } : {}),
     },
   };
 }
@@ -349,17 +349,17 @@ export type StrikeReading = {
   readonly foePhase: string | null;
   /**
    * The target as the striker sensed it then: its posture (`sensedPosture`), how far apart the two
-   * were, centre to centre across the ground (the striker's stance centre to the target's sensed
+   * were, centre to centre across the ground (the striker's balance centre to the target's sensed
    * centre), m, and the striker's velocity against the target's (`startVelocity`): closing on it
    * and across the line to it, positive to the striker's right, m/s; and how each stood
-   * (`Stances`: the striker's from its view, `ownStance`, the target's as sensed, `sensedStance`),
+   * (`Carriages`: the striker's from its view, `ownCarriage`, the target's as sensed, `sensedCarriage`),
    * each absent where it was not read; null where it never sensed it.
    */
   readonly foeAt: {
     readonly posture: string;
     readonly apart: number;
     readonly velocity: readonly [number, number];
-    readonly stance?: Stances;
+    readonly carriages?: Carriages;
   } | null;
   /**
    * Where the striker stood then in the window of the drill's choice, as its menu read it
@@ -884,7 +884,7 @@ class StrikerSenses {
       && covers(one.region, { kind: "mark", mark: asking.mark }) && (asking.skill === undefined || one.skill === asking.skill));
     const ready = entry?.readiness;
     if (!((ready?.kind === "ready" || ready?.kind === "position") && ready.window)) return { window: null, height: null };
-    const centre = view.stance.centre;
+    const centre = view.balance.centre;
     const window = placeInWindow(ready.window, centre.x, centre.z, skills.report.legs.heading);
     return { window, height: windowHeight(ready.window, view) };
   }

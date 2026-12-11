@@ -43,7 +43,7 @@ export const createDrillOpponents = perContext((context: GameContext) => {
   /** What it is built of (`optionsOf`). */
   const OPTIONS = optionsOf(OPTION, context.catalog.partLookup);
 
-  const WALKS = OPTIONS.filter((option) => option.kind === "walk");
+  const WALKS = OPTIONS.filter((option) => option.kind === "walk-to");
 
   /**
    * Option Mind standing where it is (`STANDING_OPTIONS`), its hands at guard, throwing nothing and

@@ -56,7 +56,7 @@ export function risenAt(downs, hz) {
 /**
  * Watch a body that is down for `watch` s of `world`'s steps, and give its row: whether it
  * rose and when (`risenAt`), the fastest any of its segments' centres of mass moved from
- * `LYING_SECONDS` after the fall, m/s, the most its stance asked of the ground beyond what its
+ * `LYING_SECONDS` after the fall, m/s, the most its balance asked of the ground beyond what its
  * soles gave over the same span, in its weights (`Infinity` once it is not finite), the
  * seconds from the fall to the last step it was not still (`STILL`), how it lay `LYING_SECONDS`
  * after the fall (`lieOf`), the furthest stage of the game's rise (`RISE`) its last attempt's
@@ -81,7 +81,7 @@ export function watchFall(world, built, body, watch = WATCH_SECONDS) {
     if (i < Math.round(LYING_SECONDS * hz)) continue;
     lie ??= lieOf(body.muscles.dynamics.root.segment);
     peak = Math.max(peak, fastest);
-    const ask = body.commanded.view.stance.shortfall.force.length() / weight;
+    const ask = body.commanded.view.balance.shortfall.force.length() / weight;
     asked = Number.isFinite(ask) ? Math.max(asked, ask) : Infinity;
   }
   const seconds = risenAt(downs, hz);

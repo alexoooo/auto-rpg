@@ -363,7 +363,7 @@ when a change affects them.
   mirror. Scene drawing was suspended after startup. Of 10,167 samples inside `answer`
   (`src/minds/execution.ts`), 25.9% ran the selected skills, 25.0% updated body dynamics,
   19.3% solved the whole body, 12.3% read the body and its feedback, and 10.1% computed the
-  stance command. Other motor application took 4.6%, reading or writing the mirror outside
+  balance command. Other motor application took 4.6%, reading or writing the mirror outside
   dynamics took 1.8%, and the remaining 1.1% fell elsewhere. These groups count each sample
   once. Within those totals, combining the carried segments' mass, centre and inertia took
   6.7% of reply samples, the punch reach solve 4.4%, and neural inference 2.1%. The fight

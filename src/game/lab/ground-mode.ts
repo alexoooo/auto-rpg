@@ -18,7 +18,7 @@ import { mulberry32 } from "../../core/math/rng.ts";
 import type { Actor } from "./actor.ts";
 import type { LabAddress } from "./scenarios.ts";
 import { groundMeter } from "./ground-meter.ts";
-import { shoveBody } from "./stance-mode.ts";
+import { shoveBody } from "./balance-mode.ts";
 import { dummySpec, hangDummy } from "./targets.ts";
 import { CALM, labGusts, startWind } from "./wind.ts";
 import { groundEnvironment } from "./ground-environment.ts";
@@ -54,7 +54,7 @@ const ROUND_UNFELLED = 3;
 /**
  * A shoved start's shove, given at 1 s, is given again with doubled impulse the same way
  * `again` s after the last while the body holds it, at most `most` shoves in all: the target's falls are falls, and a body whose
- * stance holds one shove has no stand-up to read.
+ * balance holds one shove has no stand-up to read.
  */
 export const SHOVED = deepFreeze({ first: 1, again: 1.5, most: 3 });
 /** When a shoved start's body not taken over is counted as not felled, s: `ROUND_UNFELLED` after its last shove. */

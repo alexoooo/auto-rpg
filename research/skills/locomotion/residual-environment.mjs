@@ -41,8 +41,8 @@ import { rootSegment } from '../../../src/core/bodies/read-body.ts';
 import { uprightness } from '../../../src/control/ground.ts';
 import { footOn } from '../../../src/control/support.ts';
 import { guardPosture } from '../../../src/skills/guard/shared/guard.ts';
-import { walkRun, WALK_RUN, WALK_RUN_CYCLE } from '../../../src/skills/locomotion/walk-run/walk-run/walk-run.ts';
-import { runCycleSettings } from '../../../src/skills/locomotion/walk-run/walk-run/cycle-run.ts';
+import { runMotion, RUN_SETTINGS, RUN_CYCLE } from '../../../src/skills/locomotion/run/run/run.ts';
+import { runCycleSettings } from '../../../src/skills/locomotion/run/run/cycle-run.ts';
 import { legOf } from '../../../src/skills/locomotion/shared/leg.ts';
 import { steadinessCeiling, steadinessPercent, rulebook } from '../../../src/combat/rulebook.ts';
 import { learnedRunFeatures, steeringFrom, STEERING_LAYOUT } from './learned-run-steering.mjs';
@@ -50,7 +50,7 @@ import { recoveryNetwork } from '../../../src/core/math/learning/recovery-networ
 import { act, ask, learnerOf, restart, start } from '../../../src/core/math/learning/learner.ts';
 import { decide } from '../../learner-adapter.mjs';
 
-const ROLES = Object.freeze(['stance', 'swing']);
+const ROLES = Object.freeze(['balance', 'swing']);
 const JOINTS = Object.freeze(['hip flexion', 'hip abduction', 'hip internal rotation', 'knee flexion', 'ankle dorsiflexion', 'ankle inversion']);
 export const RESIDUAL_LAYOUT = Object.freeze({ interval: 1 / 30,
   inputs: Object.freeze(['command', 'playback', 'phase sin', 'phase cos', 'forward speed', 'side speed', 'vertical speed',
@@ -123,7 +123,7 @@ export async function residualEnvironment(configuration = {}) {
   if (!(o.fromRestShare >= 0 && o.fromRestShare <= 1) || !(o.speedWidth > 0) || !Number.isFinite(o.speedWidth))
     throw Error('residual training needs a from-rest share in [0,1] and a finite positive speed width');
   const { at, swerve, ...cycle } = JSON.parse(readFileSync(o.settings, 'utf8'));
-  const running = runCycleSettings(o.cycleTuning, runCycleSettings(cycle, WALK_RUN_CYCLE));
+  const running = runCycleSettings(o.cycleTuning, runCycleSettings(cycle, RUN_CYCLE));
   const braking = o.braking ? runCycleSettings(JSON.parse(readFileSync(o.braking, 'utf8')), running) : running;
   const stride = o.stride ? JSON.parse(readFileSync(o.stride, 'utf8')) : undefined;
   if (o.steeringPolicy !== undefined) throw Error('a frozen steering actor is `frozenSteeringPolicy`, with `hasted` where it ran hasted');
@@ -151,20 +151,20 @@ export async function residualEnvironment(configuration = {}) {
   const random = () => ((randomState = (Math.imul(randomState, 1664525) + 1013904223) >>> 0) / 4294967296);
   let episode = { steps: 0, ticks: 0, along: 0, maxOff: 0 };
   const reading = () => {
-    const s = body.view.stance;
+    const s = body.view.balance;
     massCentreToRef(physicalParts, mass, centre, work, velocity);
     physicalRoot.pose.rotation.multiplyToRef(rootInverse, physicalTurn);
     return { time: (Math.round(stand.world.time * stand.world.hz) - stand.seconds(o.settle)) / stand.world.hz,
       centre: [centre.x, centre.y, centre.z], velocity: [velocity.x, velocity.y, velocity.z], root: { ...physicalTurn },
       control: { centre: [s.centre.x, s.centre.y, s.centre.z], velocity: [s.velocity.x, s.velocity.y, s.velocity.z], root: { ...body.view.root.rotation } },
-      phase: skill.state.run.phase, running: skill.state.walkRun.running,
+      phase: skill.state.run.phase, running: skill.state.runMotion.running,
       ...(o.controlTrace ? { controlDecision: control.lastDecision } : {}),
       ...(o.actuationTrace ? { actuation: { pace: skill.state.run.pace, trim: skill.state.run.trim, lean: skill.state.run.lean,
         channels: Object.values(channels).flat().map(i => ({ name: host.muscles.channels[i].name,
           angle: host.muscles.angle(i), speed: host.muscles.speed(i), requested: host.muscles.velocity[i],
           activation: host.muscles.activation[i], torque: host.muscles.pulled[i],
           negative: host.muscles.bounds.negative[i], positive: host.muscles.bounds.positive[i] })) } } : {}),
-      ...(o.stanceTrace ? { stance: structuredClone(s) } : {}),
+      ...(o.balanceTrace ? { balance: structuredClone(s) } : {}),
       down: o.fallRule === 'physical' ? host.down : body.view.down, postureDown: body.view.down, physicalDown: host.down, lineX: control.physicalLineX,
       ...(o.contacts ? { feet: Object.fromEntries(['left', 'right'].map(side => {
         const foot = body.built.segments.get(ends[side]);
@@ -196,7 +196,7 @@ export async function residualEnvironment(configuration = {}) {
   const dispose = () => { host?.dispose(); stand?.dispose(); host = null; stand = null; };
   const observe = view => {
     const command = control.stopOrder ? 0 : o.warm || o.warmStarts ? control.asked?.[0] ?? o.pace : o.pace;
-    const s = view.stance, phase = skill.state.run.phase, h = skill.state.walkRun.heading;
+    const s = view.balance, phase = skill.state.run.phase, h = skill.state.runMotion.heading;
     const fx = sin(h), fz = cos(h), rx = fz, rz = -fx;
     const side = phase < .5 ? 'left' : 'right', mirror = side === 'left' ? 1 : -1;
     up.set(0, 1, 0).applyRotationQuaternionToRef(view.root.rotation, up);
@@ -219,9 +219,9 @@ export async function residualEnvironment(configuration = {}) {
     }
     if (referencePolicy) control.referenceObservation = observation.slice();
     if (frozenSteering) control.steeringObservation = steeringFeatures(view, h,
-      command, skill.state.walkRun.spin, skill.state.run).slice();
+      command, skill.state.runMotion.spin, skill.state.run).slice();
     if (o.residual === 'steering') observation.splice(0, observation.length,
-      ...steeringFeatures(view, h, command, skill.state.walkRun.spin, skill.state.run));
+      ...steeringFeatures(view, h, command, skill.state.runMotion.spin, skill.state.run));
   };
   const reset = async given => {
     dispose();
@@ -241,7 +241,7 @@ export async function residualEnvironment(configuration = {}) {
     physicalRoot = rootSegment(stand.built); rootInverse = Quaternion.Inverse(physicalRoot.rest);
     channels = Object.fromEntries(['left', 'right'].map(side => [side, names[side].map(name => body.muscles.channel(name))]));
     steeringFeatures = learnedRunFeatures(body);
-    skill = walkRun(body, { ...WALK_RUN, run: at, swerve: swerve ?? WALK_RUN.swerve,
+    skill = runMotion(body, { ...RUN_SETTINGS, run: at, swerve: swerve ?? RUN_SETTINGS.swerve,
       ...(o.hasted !== undefined ? { hasted: o.hasted } : {}) }, running,
       { stride, braking, entry: o.entry, trim: o.trim, steer: o.residual === 'steering'
         ? () => steeringFrom(control.action) : frozenSteering ? () => steeringFrom(control.frozenSteerAction) : undefined });
@@ -260,15 +260,15 @@ export async function residualEnvironment(configuration = {}) {
       const answer = act(learner, native);
       for (let i = 0; i < 12; i++) control.action[i] = answer[i] ?? 0;
       if (o.controlTrace) control.lastDecision = {
-        time: view.time - o.settle, runningBefore: skill.state.walkRun.running, phaseBefore: skill.state.run.phase,
+        time: view.time - o.settle, runningBefore: skill.state.runMotion.running, phaseBefore: skill.state.run.phase,
         previousTouch: { ...skill.state.run.touching },
         sensed: Object.fromEntries(['left', 'right'].map(side => [side, {
-          touching: view.stance.ends[ends[side]].touching, middle: { ...view.stance.ends[ends[side]].middle },
-        }])), velocity: { ...view.stance.velocity },
+          touching: view.balance.ends[ends[side]].touching, middle: { ...view.balance.ends[ends[side]].middle },
+        }])), velocity: { ...view.balance.velocity },
       };
       const d = skill.goal(o.fallRule === 'physical' ? runView : view, { walk: control.asked, face: 0 }, dt);
       if (o.controlTrace) Object.assign(control.lastDecision, { phaseAfter: skill.state.run.phase,
-        runningAfter: skill.state.walkRun.running, waited: skill.state.run.waited, cadence: skill.state.run.steer.cadence });
+        runningAfter: skill.state.runMotion.running, waited: skill.state.run.waited, cadence: skill.state.run.steer.cadence });
       observe(view);
       if (d.kind === 'drive') {
         const side = skill.state.run.phase < .5 ? 'left' : 'right', opposite = side === 'left' ? 'right' : 'left';
@@ -289,10 +289,10 @@ export async function residualEnvironment(configuration = {}) {
             speed += control.action[i] * o.scale;
           return { ...push, speed, sense: speed >= 0 ? 1 : -1 };
         });
-        return { posture: { ...guard, ...d.posture }, pushes, stance: null };
+        return { posture: { ...guard, ...d.posture }, pushes, balance: null };
       }
       goal = d.goal ?? goal;
-      return { posture: guard, pushes: [], stance: view.time > 0 ? goal : null };
+      return { posture: guard, pushes: [], balance: view.time > 0 ? goal : null };
     };
     host.mind.drive((view, dt) => {
       const commands = commandsOf(view, dt);
@@ -312,7 +312,7 @@ export async function residualEnvironment(configuration = {}) {
     } else {
       if (o.trace) for (let i = 0; i < stand.seconds(o.settle); i++) { stand.step(); setup.push(reading()); }
       else stand.step(stand.seconds(o.settle));
-      control.lineX = body.view.stance.centre.x;
+      control.lineX = body.view.balance.centre.x;
       massCentreToRef(physicalParts, mass, centre, work, velocity); control.physicalLineX = centre.x;
       control.asked = [warmPace, 0];
       start(learner);
@@ -321,11 +321,11 @@ export async function residualEnvironment(configuration = {}) {
     massCentreToRef(physicalParts, mass, centre, work, velocity);
     const rejectSetup = message => { const error = new Error(message, { cause: { setup } }); dispose(); throw error; };
     if (o.fallRule === 'physical' ? host.down : body.view.down) rejectSetup(`residual fixture is down at ${startAt}s`);
-    if (!fromRest && !skill.state.walkRun.running) rejectSetup(`residual fixture did not enter its run at ${startAt}s`);
+    if (!fromRest && !skill.state.runMotion.running) rejectSetup(`residual fixture did not enter its run at ${startAt}s`);
     if (!fromRest && Math.abs(centre.x - control.physicalLineX) > 1)
       rejectSetup(`residual fixture left its corridor at ${startAt}s`);
-    if (fromRest && Math.hypot(body.view.stance.velocity.x, body.view.stance.velocity.z) > .15)
-      rejectSetup(`residual from-rest fixture is still moving: stance ${Math.hypot(body.view.stance.velocity.x, body.view.stance.velocity.z)} m/s, physical ${Math.hypot(velocity.x, velocity.z)} m/s after ${o.settle}s`);
+    if (fromRest && Math.hypot(body.view.balance.velocity.x, body.view.balance.velocity.z) > .15)
+      rejectSetup(`residual from-rest fixture is still moving: balance ${Math.hypot(body.view.balance.velocity.x, body.view.balance.velocity.z)} m/s, physical ${Math.hypot(velocity.x, velocity.z)} m/s after ${o.settle}s`);
     if (o.cacheWarmStarts && !cached) warmCache.set(cacheKey,
       saveStand(stand.world, { host: host.state, skill: skill.state, control, observation, learner, local: { goal } }));
     // The episode's first request reads its own order: one step on it, which answers a warm-up request and asks.
@@ -333,7 +333,7 @@ export async function residualEnvironment(configuration = {}) {
     restart(learner);
     stand.step(1);
     native = null;
-    episode = { steps: 0, ticks: 0, along: 0, maxOff: 0, everRan: skill.state.walkRun.running, fromRest,
+    episode = { steps: 0, ticks: 0, along: 0, maxOff: 0, everRan: skill.state.runMotion.running, fromRest,
       warmStart: { pace: warmPace, start: startAt } };
     if (o.stopOnReset) { control.asked = null; control.stopOrder = true; }
     return learner.inputs.slice();
@@ -345,14 +345,14 @@ export async function residualEnvironment(configuration = {}) {
     let down = false, off = 0;
     const played = decide(learner, squashed ? action : action.map(tanh), () => {
       stand.step(1);
-      episode.everRan ||= skill.state.walkRun.running;
+      episode.everRan ||= skill.state.runMotion.running;
       episode.ticks++;
       samples?.push(reading());
       massCentreToRef(physicalParts, mass, centre, work, velocity);
       const along = velocity.z; off = Math.abs(centre.x - control.physicalLineX);
       episode.along += along; episode.maxOff = Math.max(episode.maxOff, off);
       down ||= o.fallRule === 'physical' ? host.down : body.view.down;
-      const failed = down || off > 1, stopped = episode.everRan && !skill.state.walkRun.running && !control.stopOrder;
+      const failed = down || off > 1, stopped = episode.everRan && !skill.state.runMotion.running && !control.stopOrder;
       const effort = control.action.reduce((sum, x) => sum + x * x, 0) / 12;
       const currentRewardPace = o.rewardPace ?? o.pace;
       const target = control.stopOrder ? 0 : o.paceRelativeShare ? skill.pace : currentRewardPace;

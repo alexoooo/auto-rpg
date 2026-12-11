@@ -11,7 +11,7 @@ import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 export const CROWDED = 0.05;
 
 /**
- * The fastest its centre of mass may move across the ground, m/s, for a stance shifting its weight
+ * The fastest its centre of mass may move across the ground, m/s, for balance shifting its weight
  * for a step to count as set: a stroke begun from a shift while the body still carries its walk
  * throws it over.
  */
@@ -19,11 +19,12 @@ const SHIFTING_PACE = 0.25;
 
 /** Whether the body stands quiet enough to begin a stroke: standing, or shifting its weight no faster than `SHIFTING_PACE`. */
 export const quietToStrike = (view: BodyView): boolean =>
-  view.stance.phase === "stand" || view.stance.phase === "shift" && hypot(view.stance.velocity.x, view.stance.velocity.z) < SHIFTING_PACE;
+  view.balance.phase === "stand"
+  || view.balance.phase === "shift" && hypot(view.balance.velocity.x, view.balance.velocity.z) < SHIFTING_PACE;
 
 /**
  * Where a strike is thrown from (`strikeWindow`): its stand-off and how far past it, to either side
- * and how fast it may be, and whether the stance must be quiet.
+ * and how fast it may be, and whether the balance must be quiet.
  */
 interface StrikeStand {
   /** How far across the ground the head stands from the target, facing it, m. */
@@ -33,10 +34,10 @@ interface StrikeStand {
   readonly aside: number;
   /** How far the line is set across from the head, m (a shoulder's, where the strike is squared to it). */
   readonly across: number;
-  /** The fastest the body may move to be admitted, m/s; and whether its stance must be quiet (`quietToStrike`). */
+  /** The fastest the body may move to be admitted, m/s; and whether its balance must be quiet (`quietToStrike`). */
   readonly pace: number;
   readonly poised: boolean;
-  /** The least distance ahead of the stance centre the target may be for the two bodies to stand clear (`clearAhead`), m. */
+  /** The least distance ahead of the balance centre the target may be for the two bodies to stand clear (`clearAhead`), m. */
   readonly clear: number;
   /** The body the target is on, where it is on one (`Window.on`). */
   readonly on?: string;
@@ -76,7 +77,7 @@ export function trunksClear(spec: BodySpec): Clearance {
 }
 
 /**
- * **How far ahead of the stance centre, facing `heading`, the mark `at` must be for the striker's
+ * **How far ahead of the balance centre, facing `heading`, the mark `at` must be for the striker's
  * body to stand clear of `foe`'s**, m, as `clear` counts them (`Clearance`): how far the striker
  * stands out ahead of its centre less how far ahead of the mark the foe's body comes nearest
  * (`sensedNearest`); 0 where the mark is on no body.
@@ -102,8 +103,8 @@ export function clearAhead(
  * ready within it, and quiet where `poised`; else the window to walk to.
  */
 export function strikeWindow(view: BodyView, at: readonly [number, number, number], heading: number, stand: StrikeStand): Readiness {
-  const dx = view.head.x - view.stance.centre.x;
-  const dz = view.head.z - view.stance.centre.z;
+  const dx = view.head.x - view.balance.centre.x;
+  const dz = view.head.z - view.balance.centre.z;
   const ahead = dx * sin(heading) + dz * cos(heading);
   const across = dx * cos(heading) - dz * sin(heading) + stand.across;
   // Entry permits the configured approach speed and a modest bearing error before settling.

@@ -242,7 +242,7 @@ const saveDifference = (straight, relay) => difference(straight.state, relay.sta
 
 /**
  * A bout of `asked` capped at `FIGHT_SECONDS`, to its verdict, then 2 s more: a body that fell
- * goes on moving, and so does the stance under it. Its record has the pose, the bout's state and the
+ * goes on moving, and so does the balance under it. Its record has the pose, the bout's state and the
  * physics' bytes at the verdict and 2 s on, the verdict and the blows; with `watch`, also how long that
  * side was down and which minds had its body (`downMeter`), over the whole case. Under `--relay` it
  * is told with `relay`: where the save a relay of it ends on differs from its own (`relayed`,

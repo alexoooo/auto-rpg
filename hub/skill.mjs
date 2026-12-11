@@ -21,7 +21,7 @@
  *   note }`, a `trade` fact, `Trade`): its gate, mirror and trial ask only that it lose no more,
  *   and its finish that it also fall and stub less and look like the motion. Whoever holds it may set
  *   variations its bodies have beside its own on its cell (`POST /tasks/<id>/with { by, with:
- *   ["stance-walk/staggered"] }`, a `with` fact, `Accompanying`): a stance read on another walk. Opened with a
+ *   ["walk/staggered"] }`, a `with` fact, `Accompanying`): balance read on another walk. Opened with a
  *   bar (`bar: { against, within, share }`, the owner's words for it its `note`: its fighters
  *   holding the skill beat that fighter of the record within so many seconds in so many of their
  *   bouts against it), the bar's opponent is on its panel, and its finish is met only where the
@@ -272,7 +272,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     const { strips, outcomes = {}, trials } = JSON.parse(readFileSync(file, "utf8"));
     const term = (v) => typeof v === "number" ? +v.toFixed(3) : v;
     const asked = (s) => !s.condition ? "" : ` of ${s.drill} asking ${Object.entries(s.condition).filter(([k, v]) => k !== "seed" && (typeof v !== "object" || v === null)).map(([k, v]) => `${k} ${term(v)}`).join(", ")}`;
-    // Which of its frames are its travel, where its frames say (a gait's: `look.mjs`): a stance walk's strip drew 9 of its 14 frames standing before and after its walk, read by its looker as the walk.
+    // Which of its frames are its travel, where its frames say (a gait's: `look.mjs`): balance walk's strip drew 9 of its 14 frames standing before and after its walk, read by its looker as the walk.
     const travel = (s) => { const at = (s.frames ?? []).flatMap((f, k) => f.stage?.endsWith(":travelling") ? [k + 1] : []); return at.length ? `; its frames ${at.join(", ")} of ${s.frames.length} told to travel, the others told to stand or down` : ""; };
     return strips.map((s) => `${s.strip}: a trial${asked(s)} that came out "${s.outcome}", as ${outcomes[s.outcome] ?? "?"} of its ${trials} did${travel(s)}`);
   };
@@ -316,7 +316,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
    * Whether task state `s`'s motion has once been ready to tune: a looker said a look of it is the
    * motion, of a code that passed a trial, its shape within a person's where its cell reads one; or
    * it has been tuned (a search run). Its fights are read at every measure from then on. A run
-   * alone is not that: the stance walk's strides ran its trial before the gate was, and its
+   * alone is not that: the balance walk's strides ran its trial before the gate was, and its
    * measures read an hour of fights on a motion no looker had passed.
    */
   const developed = (s) => s.facts.some((f) => f.type === "tuned") || s.facts.some((v) => {
@@ -628,7 +628,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     // A commit landed as it was measured (another task's change, on the one tree they share): what was played is no longer the code, and a fight reading begun on it reads the new game against the old bank and fails. Measured again from the start, nothing recorded of it.
     const moved = () => {
       if (codeKey() === code) return false;
-      // The commits that moved it, each whose code is not the one before's, and what they moved: a record commit landing after them moves nothing, and was named in their place (a report on the upright stance, taken by its worker for the cause).
+      // The commits that moved it, each whose code is not the one before's, and what they moved: a record commit landing after them moves nothing, and was named in their place (a report on the upright balance, taken by its worker for the cause).
       const revs = repo.git(["rev-list", "--reverse", `${commit}..HEAD`]).split(/\s+/).filter(Boolean);
       let was = code;
       const by = revs.filter((rev) => { const key = codeKey(rev), moves = key !== was; was = key; return moves; }).map((rev) => rev.slice(0, 9));
@@ -1161,7 +1161,7 @@ export function skillWorkflow({ root, facts, record, commitRecord, run, now, loo
     /**
      * The variations task `id`'s bodies have beside its own on its cell set (`Accompanying`), by whoever
      * holds it or the owner: `with`, each `skill/variation` of another skill than its own and of
-     * each other (none, its cell's own), a stance read on a walk its variation does not name. Its
+     * each other (none, its cell's own), balance read on a walk its variation does not name. Its
      * code is measured again, looked at with them; its fights stand.
      */
     with(id, { by, with: beside, note }) {

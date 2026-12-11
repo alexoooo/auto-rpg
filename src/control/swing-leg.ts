@@ -15,7 +15,7 @@
  * of the sole is what the sole can give; the shift over the swing's time left is folded into where
  * the capture point and the centre of mass come to as the foot lands.
  */
-import type { SwingGoal } from "./stance/goal.ts";
+import type { SwingGoal } from "./balance/goal.ts";
 import type { Vector3 } from "../core/math/vector.ts";
 import { acos, asin, atan2, cos, cosh, exp, hypot, sin, sinh } from "../core/math/real.ts";
 import { swingPathToRef, SWING_PEAK, swingProgressToRef, type SwingBow } from "./swing-path.ts";
@@ -201,7 +201,7 @@ export function landingLean(
 /**
  * How high a hip stands over an ankle `spread` m from it across the ground on a leg `long` reaching
  * it straight, m; none past its reach: the inverted pendulum's height over the leg, the one the
- * stance's plan holds its hips no higher than (`heightLimits`) and a falling hip is read at
+ * balance's plan holds its hips no higher than (`heightLimits`) and a falling hip is read at
  * (`shareOfReach`).
  */
 export function reachedHeight(long: number, spread: number): number {

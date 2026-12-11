@@ -18,7 +18,7 @@ type StepListener = (step: number, time: number) => void;
  * calls the steps in order each control step; `D` is what that Mind decides.
  *
  * The body holds its reference pose until a command is applied. The motor is of the maker the
- * options name; what it cannot drive it refuses as it is made (the stance a body without soles),
+ * options name; what it cannot drive it refuses as it is made (the balance a body without soles),
  * and a command that asks a goal it does not carry (`MotorControl.carries`) is refused as it is
  * given (`checkCommand`). The effectors' touch is read where the options ask for it
  * (`LayerOptions.feedback`), labelled by the body's own contact labels
@@ -46,7 +46,7 @@ export class CommandLayers<D> {
   constructor(own: OwnBody, options: LayerOptions, clock: Clock) {
     const { built } = own;
     const maker = options.motor;
-    const made = maker.make(own, { seconds: options.servoSeconds, posture: {}, stance: options.stance, assist: own.assist });
+    const made = maker.make(own, { seconds: options.servoSeconds, posture: {}, balance: options.balance, assist: own.assist });
     const motor = carrying(made, ["effectors"], "the command layers");
     const reaching = new Set(motor.effectors.map((model) => model.segment));
     // An effector's touch is its segment's and that of the segments that hang from it and are no effector's: a head's, its jaw's.
@@ -190,6 +190,6 @@ export class CommandLayers<D> {
     if (command.configurations) {
       for (const segment in command.configurations) control.configurations.request(segment, command.configurations[segment]!);
     }
-    this.reader.holdLow(command.stance || command.support ? null : command.held ?? null);
+    this.reader.holdLow(command.balance || command.support ? null : command.held ?? null);
   }
 }

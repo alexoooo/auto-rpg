@@ -15,7 +15,7 @@ const ROOT = resolve(import.meta.dirname, "../..");
 const ART = standing().art;
 /**
  * The legs' muscles: each girdle, bend and ankle peak this many times the authored quadruped's, and
- * their unloaded speed, rad/s. A trot at 1 m/s swings each paw at twice that, its stance on two
+ * their unloaded speed, rad/s. A trot at 1 m/s swings each paw at twice that, its balance on two
  * legs: docs/reference/reptile.md#the-rat.
  */
 const LEG_STRENGTH = 2, LEG_SPEED = 40;

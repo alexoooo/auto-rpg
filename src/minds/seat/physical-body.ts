@@ -70,7 +70,7 @@ export interface SeatedBodyParts<C extends Body | null> {
 
 /**
  * A built body with a mind seated on it (`PhysicalBody`). It reads the body on its own senses
- * and builds no stance, skill or motion controller. `C` says whether it is known to be commanded.
+ * and builds no balance, skill or motion controller. `C` says whether it is known to be commanded.
  */
 export class SeatedBody<C extends Body | null = Body | null> implements PhysicalBody {
   readonly built: BuiltBody;

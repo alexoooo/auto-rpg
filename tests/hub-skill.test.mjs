@@ -14,7 +14,7 @@ import { skillWorkflow } from "../hub/skill.mjs";
 import { addedRuns, firstRunsOf, landedOf, landedText, runsOf, runsText } from "../research/skills/fight-runs.mjs";
 import { defaultLanes } from "../scripts/lanes.mjs";
 import { characterNamed, modelCharacter, modelSpec } from "../src/core/bodies/models.ts";
-import { stanceFeet } from "../src/control/support.ts";
+import { feetOf } from "../src/control/support.ts";
 import { COMPUTE_METHOD, FIGHT_HORIZON } from "../src/app/hub/facts.ts";
 import { ratingHistory, strongest } from "../src/app/hub/ratings.ts";
 import { FIRST_RUNS, foretold, judge, saidOf, skillStep, skillTasks } from "../src/app/hub/skill-task.ts";
@@ -184,14 +184,14 @@ test("an agent alone takes a skill from not written to installed through the hub
       "its agent does not judge its own work: every verdict on the head punch was its agent's, and every one yes");
     assert.equal(step(), "look");
     await verdict("a kick");
-    // A stance read on a walk its cell does not hold: its bodies hold the walk beside it, set by whoever holds the task.
-    assert.match(hub.with(id, { by: agent, with: ["stance-walk/staggered"] }).body.error, /take it first/, "what its cell is read on is set by whoever holds it");
+    // Balance read on a walk its cell does not hold: its bodies hold the walk beside it, set by whoever holds the task.
+    assert.match(hub.with(id, { by: agent, with: ["walk/staggered"] }).body.error, /take it first/, "what its cell is read on is set by whoever holds it");
     ok(hub.take(id, agent));
     assert.match(hub.with(id, { by: agent, with: ["kick/low"] }).body.error, /another skill/, "a variation of its own skill is no walk beside it: it is another variation of it");
     const [lookedBefore, foughtBefore] = [looks, fightsRead];
-    ok(hub.with(id, { by: agent, with: ["stance-walk/staggered"], note: "its stance on the staggered walk" }));
+    ok(hub.with(id, { by: agent, with: ["walk/staggered"], note: "its balance on the staggered walk" }));
     await settled();
-    assert.deepEqual([looks - lookedBefore, besides.at(-1), fightsRead - foughtBefore, step(), ok(hub.get(id)).input.with], [1, ["stance-walk/staggered"], 0, "look", ["stance-walk/staggered"]],
+    assert.deepEqual([looks - lookedBefore, besides.at(-1), fightsRead - foughtBefore, step(), ok(hub.get(id)).input.with], [1, ["walk/staggered"], 0, "look", ["walk/staggered"]],
       "its code is looked at again with the walk beside it, a look of its own to judge; its fighters hold its variation alone, so its fights, an hour of them, are not read again");
     await verdict("a kick on the staggered walk");
     assert.equal(step(), "change", "and it is worked on from there, every look of it with the walk held");
@@ -618,20 +618,20 @@ test("a fight reading banks its matchups not banked whole, at once", async () =>
 test("a fight reading says what each run of the skill traded, beside the runs it stands in for", () => {
   const fork = (picks, blows) => ({ trial: 0, picks, blows, end: { own: 1, foe: 1 } });
   const line = { side: "left",
-    free: [fork([[0, "walk", "run to kick/front foot.right's window"], [0.5, "strike", "kick/front foot.right (stance)"], [2.5, "strike", "kick/front foot.left (stance)"]],
+    free: [fork([[0, "walk", "run to kick/front foot.right's window"], [0.5, "strike", "kick/front foot.right (balance)"], [2.5, "strike", "kick/front foot.left (balance)"]],
       [[0.2, "right", "thigh", "foot.left", 0.5], [0.9, "right", "head", "foot.right", 0.1], [1, "left", "upperTrunk", "hand.right", 0.04], [1.2, "right", "skull", "foot.right", 0.02], [1.6, "right", "head", "foot.right", 0.3]])],
-    without: [fork([[0.5, "strike", "punch hand.left (stance)"]], [[0.8, "right", "upperTrunk", "hand.left", 0.2]])] };
+    without: [fork([[0.5, "strike", "punch hand.left (balance)"]], [[0.8, "right", "upperTrunk", "hand.left", 0.2]])] };
   const runs = runsOf([line], "kick/front", 3);
   assert.deepEqual(runs.held, { "kick/front": { begun: 2, whole: 1, dealt: 0.12, taken: 0.04, dealt2: 0.0144, net2: 0.0064, first: { head: [1, 0.12] } } },
     "a run is the skill's own Option, not a walk to its window; read over the second from its pick, the blows of the limb it names and what its side took; one begun later than that from the end is begun, not read");
   assert.deepEqual(runs.without, { punch: { begun: 1, whole: 1, dealt: 0.2, taken: 0, dealt2: 0.04, net2: 0.04, first: { upperTrunk: [1, 0.2] } } }, "and the runs of its kind the Mind makes without it, the bar it has to clear");
   // The head punch ran in 1384 of its 3872 forks, and the arm that won it moved the 2488 others by nothing: each first run is one moment of a real fight, its state under its nudge, played by both codes.
-  const later = { ...line, file: "b", free: [fork([[2.5, "strike", "kick/front foot.left (stance)"]], [[2.6, "right", "head", "foot.left", 0.3]]), fork([[0, "walk", "run to kick/front foot.right's window"]], [])] };
+  const later = { ...line, file: "b", free: [fork([[2.5, "strike", "kick/front foot.left (balance)"]], [[2.6, "right", "head", "foot.left", 0.3]]), fork([[0, "walk", "run to kick/front foot.right's window"]], [])] };
   const first = firstRunsOf([{ ...line, file: "a" }, later], "kick/front", 3), [name] = Object.keys(first);
   assert.deepEqual([Object.keys(first).length, name, first[name]], [1, "a 0", 0.08],
     "each fork's first run of the skill with a second of the fork left, what its side dealt less what it took in that second: by its state and its trial; a fork that ran none, or ran it too late, has none");
   // A moment was named by the picks before its run too, and the head punch's lean, which moved when it was thrown, set 410 of 2070 beside the baseline's (2026-12-07): a change is read over its baseline's window, whatever it does there.
-  const moved = { ...line, file: "a", free: [{ ...line.free[0], picks: [[0, "walk", "another walk"], [1.5, "strike", "kick/front foot.right (stance)"]] }] };
+  const moved = { ...line, file: "a", free: [{ ...line.free[0], picks: [[0, "walk", "another walk"], [1.5, "strike", "kick/front foot.right (balance)"]] }] };
   const never = { ...line, file: "a", free: [{ ...line.free[0], picks: [[0, "walk", "another walk"]] }] };
   assert.deepEqual([firstRunsOf([moved], "kick/front", 3), firstRunsOf([moved], "kick/front", 3, [{ ...line, file: "a" }]), firstRunsOf([never], "kick/front", 3, [{ ...line, file: "a" }]), firstRunsOf([never], "kick/front", 3)],
     [{ "a 0": 0.3 }, { "a 0": 0.08 }, { "a 0": 0.08 }, {}],
@@ -644,7 +644,7 @@ test("a fight reading says what each run of the skill traded, beside the runs it
   assert.equal(landedText(addedRuns([landed, landed])), "of 4 runs begun at its baseline's moment, a run's limb dealt 0.0150 against 0.1200 and its side took 0.0200 against 0.0400; most of it on head 0% against 100%, forearm 50% against 0%, nothing 50% against 0%",
     "said a run, each beside its baseline's, and readings against several opponents add up");
   // The low kick's Options are "low-kick foot.right" on a body holding low-kick/front alone, and every reading of its runs read none (2026-12-06).
-  const alone = { side: "left", file: "c", free: [fork([[0, "walk", "run to low-kick foot.right's window"], [0.5, "strike", "low-kick foot.right (stance)"]], [[0.9, "right", "thigh", "foot.right", 0.1]])], without: [] };
+  const alone = { side: "left", file: "c", free: [fork([[0, "walk", "run to low-kick foot.right's window"], [0.5, "strike", "low-kick foot.right (balance)"]], [[0.9, "right", "thigh", "foot.right", 0.1]])], without: [] };
   assert.deepEqual([runsOf([alone], "low-kick/front", 3).held["low-kick"].whole, Object.values(firstRunsOf([alone], "low-kick/front", 3)), runsText(runsOf([alone], "low-kick/front", 3)).includes("holding it, low-kick, 1 of 1 begun")], [1, [0.1], true],
     "a skill said alone, as a body holding one variation of it says it, is its own run");
   assert.ok(runsText(addedRuns([runs, runs])).includes("holding it, kick/front, 2 of 4 begun: dealt 0.1200 ± 0.0000, took 0.0400, net +0.0800 ± 0.0000, first on head 100% (0.120); without it, punch, 2 of 2 begun: dealt 0.2000"),
@@ -674,14 +674,14 @@ test("the workers' probes are counted apart from the hub's own jobs", async () =
 
 // Upright's mirror lost a fifth of what each moving punch dealt, and nothing a bout kept said how its striker stood as it threw.
 test("each strike a bout keeps says how its striker stood as it began", () => {
-  const spec = modelSpec("man"), foot = (side) => stanceFeet(spec).find((one) => one.side === side).end.segment;
+  const spec = modelSpec("man"), foot = (side) => feetOf(spec).find((one) => one.side === side).end.segment;
   const duelist = (id, z) => ({ id, built: { spec }, pool: { total: 1 }, minded: { report: { engagement: null, ended: [] } },
-    body: { commanded: { view: { down: false, root: { rotation: { x: 0, y: 0, z: 0, w: 1 } }, stance: { centre: { x: 0, y: 0.95, z }, ends: {} },
+    body: { commanded: { view: { down: false, root: { rotation: { x: 0, y: 0, z: 0, w: 1 } }, balance: { centre: { x: 0, y: 0.95, z }, ends: {} },
       segments: { [foot("left")]: { position: { x: 0.2, y: 0.05, z: z + 0.3 } }, [foot("right")]: { position: { x: -0.1, y: 0.05, z } } } } } } });
   const duel = { duelists: { left: duelist("a", 0), right: duelist("b", 3) }, clock: 0, blows: [], verdict: null }, lapses = watchLapses(duel);
   duel.clock = 0.1; lapses.take();
   // It sinks as it throws: what is kept is how it stood as the strike began.
-  duel.duelists.left.body.commanded.view.stance.centre.y = 0.8;
+  duel.duelists.left.body.commanded.view.balance.centre.y = 0.8;
   duel.clock = 0.3;
   duel.duelists.left.minded.report.ended = [{ sequence: 0, target: { kind: "body" }, began: 0.1, ended: 0.3, action: "straight-punch/moving", effector: "hand.right", ending: { kind: "landed" }, committed: true }];
   lapses.take();

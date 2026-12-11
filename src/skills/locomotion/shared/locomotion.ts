@@ -1,27 +1,28 @@
-import type { StanceGoal, SwingGoal } from "../../../control/stance/goal.ts";
+import type { BalanceGoal, SwingGoal } from "../../../control/balance/goal.ts";
 import type { GaitStop, LegsDrive, Locomotion } from "../../framework/locomotion-part.ts";
 import { supportHeight } from "../../../control/support-reference.ts";
 import { Quaternion, Vector3 } from "../../../core/math/vector.ts";
 
 import type { BodyView } from "../../../control/body.ts";
-import { envelopePace, steeredPace, turnAt, type StanceEnvelope } from "../../../control/stance/stance-envelope.ts";
+import { envelopePace, steeredPace, turnAt, type WalkEnvelope } from "../../../control/balance/walk-envelope.ts";
 import type { BearingEnd } from "../../../core/bodies/spec/body.ts";
-import { STANCE_GAIT, type GaitTuning } from "../../../control/stance/stance-tuning.ts";
+import { BALANCE_STEP, type StepTuning } from "../../../control/balance/tuning.ts";
 import { atan2, sin, cos, hypot } from "../../../core/math/real.ts";
 import { wrap } from "../../../core/math/turn.ts";
 import { deepFreeze } from "../../../core/state.ts";
-import { onStanceFeet, type SidedAsk, type StanceFeet } from "./stance-feet.ts";
+import { onFeet, type SidedAsk } from "./feet.ts";
+import { sideOf, type Feet } from "../../../control/support.ts";
 import { ALL_MET, FIELD_BIT, fieldsOf, setIn, type LegsField } from "../../framework/skill.ts";
 import type { Readiness } from "../../framework/action.ts";
 import { type Side, SIDES } from "../../../core/bodies/bilateral.ts";
 
 /**
- * How far under its reference height a body's centre of mass is held, m: the height the stance's
- * tuned constants (`stance-tuning.ts`) are set at, so a change to it calls for them again. A
- * crouch is beyond the stance: asked much lower, a human settles barely lower and falls walking or
+ * How far under its reference height a body's centre of mass is held, m: the height the balance's
+ * tuned constants (`balance-tuning.ts`) are set at, so a change to it calls for them again. A
+ * crouch is beyond the balance: asked much lower, a human settles barely lower and falls walking or
  * stopping from there.
  */
-export const STANCE_LOWER = 0.03;
+export const BALANCE_LOWER = 0.03;
 
 /** The legs' answers to whether they can carry the body: they can, or it is down. */
 const LEGS_READY: Readiness = Object.freeze({ kind: "ready" });
@@ -35,11 +36,11 @@ export const legsReadiness = (view: Pick<BodyView, "down">): Readiness => view.d
 
 /**
  * **A carriage**: a fighting pose the legs hold standing, as data. `width`, the soles' middles'
- * distance apart across the heading, m, which a walk keeps as its steps' width (`GaitTuning.width`);
- * null for the feet where they stand and the walk's own width (the square stance the body is built
+ * distance apart across the heading, m, which a walk keeps as its steps' width (`StepTuning.width`);
+ * null for the feet where they stand and the walk's own width (the square balance the body is built
  * in). `stagger`, how far the `lead` foot's sole stands ahead of the other's along the heading, m,
  * which a walk does not keep. `lower`, the centre of mass's lowering under its reference height, m,
- * the same on every body: what the square stance and the staggered carriage were tuned and measured
+ * the same on every body: what the square balance and the staggered carriage were tuned and measured
  * at.
  */
 export interface Carriage {
@@ -49,14 +50,14 @@ export interface Carriage {
   readonly lower: number;
 }
 
-/** **The carriages**, by name: the square stance the body is built in. Another is one entry here. */
+/** **The carriages**, by name: the square balance the body is built in. Another is one entry here. */
 const CARRIAGES = deepFreeze({
-  square: { width: null, stagger: 0, lead: "left", lower: STANCE_LOWER },
+  square: { width: null, stagger: 0, lead: "left", lower: BALANCE_LOWER },
 } satisfies Readonly<Record<string, Carriage>>);
 
 /**
  * **The staggered carriage** (`Carriage`): the left foot 0.4 m ahead of the right, the soles
- * 0.25 m apart across the heading, the centre 0.1 m lower; what the stance walk's `staggered`
+ * 0.25 m apart across the heading, the centre 0.1 m lower; what the balance walk's `staggered`
  * variation holds, the back step sways from, and a strike's profile is measured in beside square.
  */
 export const STAGGERED = deepFreeze({ lead: "left", width: .25, stagger: .4, lower: .1 } as const satisfies Carriage);
@@ -90,8 +91,8 @@ const IDLE_SETTLE = 1;
 const TURNED_WITHIN = 0.2;
 
 /** A carriage's stride at its requested width, cached per stride and carriage. */
-const carriageSteps = new WeakMap<GaitTuning, WeakMap<Carriage, GaitTuning>>();
-const stepsOf = (carriage: Carriage, width: number, base = STANCE_GAIT): GaitTuning => {
+const carriageSteps = new WeakMap<StepTuning, WeakMap<Carriage, StepTuning>>();
+const stepsOf = (carriage: Carriage, width: number, base = BALANCE_STEP): StepTuning => {
   let carriages = carriageSteps.get(base);
   if (!carriages) carriageSteps.set(base, carriages = new WeakMap());
   let steps = carriages.get(carriage);
@@ -101,43 +102,43 @@ const stepsOf = (carriage: Carriage, width: number, base = STANCE_GAIT): GaitTun
 
 /**
  * How long a resumed body's asked height takes to rise from where its centre of mass is to the
- * stance's, s, by a smoothstep: a stance asked its full height at once from a crouch drives the
+ * balance's, s, by a smoothstep: balance asked its full height at once from a crouch drives the
  * knees straight under a centre of mass that has not come over the feet, and the body falls.
  */
 const RISING_SECONDS = 1.3;
 
 /**
- * How fast the stance's walk is asked to slow to a stop, m/s²: a controller setting. The pace
+ * How fast the balance's walk is asked to slow to a stop, m/s²: a controller setting. The pace
  * under way comes down at it (`LocomotionState.going`), and a walk whose stops are not measured
- * is braked at it (`STANCE_STOPS`).
+ * is braked at it (`WALK_STOPS`).
  */
-const STANCE_STOPPING = 0.5;
+const WALK_STOPPING = 0.5;
 
 /**
- * How long the stance's walk goes on at its speed once asked to slow, s (`GaitStop.lag`): the step
+ * How long the balance's walk goes on at its speed once asked to slow, s (`GaitStop.lag`): the step
  * under way lands where it was planned and the next is planned at the pace the walk has come down
- * to, so it goes on through a swing and a double support (`STANCE_GAIT`'s).
+ * to, so it goes on through a swing and a double support (`BALANCE_STEP`'s).
  */
-const STANCE_LAG = STANCE_GAIT.seconds + STANCE_GAIT.transfer;
+const WALK_LAG = BALANCE_STEP.seconds + BALANCE_STEP.transfer;
 
-/** How a stance walk stops where its stops are not measured: after its lag, at `STANCE_STOPPING`, taken to stop on its place. */
-const STANCE_STOPS: readonly GaitStop[] = deepFreeze([
-  { below: Infinity, lag: STANCE_LAG, rates: [{ stopping: STANCE_STOPPING, past: 0 }] },
+/** How balance walk stops where its stops are not measured: after its lag, at `WALK_STOPPING`, taken to stop on its place. */
+const WALK_STOPS: readonly GaitStop[] = deepFreeze([
+  { below: Infinity, lag: WALK_LAG, rates: [{ stopping: WALK_STOPPING, past: 0 }] },
 ]);
 
 /**
- * **A body's legs, under the stance**: both feet bearing, the centre of mass held at a height (its
+ * **A body's legs, under the balance**: both feet bearing, the centre of mass held at a height (its
  * carriage's `lower` under the height it stands at in the reference pose, where none is asked), the
  * pelvis facing a heading, and walking at a velocity or standing. What it remembers (`LegsMemory`)
  * it keeps in the state it is made with.
  */
-interface StanceLegs {
+interface BalanceLegs {
   /**
-   * The stance goal for this control step: facing `heading` (rad about up, 0 facing +z, growing to
+   * The balance goal for this control step: facing `heading` (rad about up, 0 facing +z, growing to
    * the right), walking at `walk` (m/s, forward along the heading and to its right) or, null,
    * standing, the centre of mass `height` over the soles. Null before the body's first step, when
    * its reference height is read. The walk uses `walkHeading` when supplied; `heading` remains
-   * the stance's turning target.
+   * the balance's turning target.
    */
   goal(
     view: BodyView,
@@ -145,7 +146,7 @@ interface StanceLegs {
     walk: readonly [forward: number, right: number] | null,
     height?: number,
     walkHeading?: number,
-  ): StanceGoal | null;
+  ): BalanceGoal | null;
 }
 
 interface LegsMemory {
@@ -157,7 +158,7 @@ interface LegsMemory {
   carriage: Carriage;
 }
 
-function stanceLegs(state: LegsMemory, feet: readonly BearingEnd[]): StanceLegs {
+function balanceLegs(state: LegsMemory, feet: readonly BearingEnd[]): BalanceLegs {
   return {
     goal(view, heading, walk, asked, walkHeading = heading) {
       // The reference height is the body's (`BodyView.standing`), taken at the first view after a step.
@@ -181,12 +182,12 @@ function stanceLegs(state: LegsMemory, feet: readonly BearingEnd[]): StanceLegs 
   };
 }
 
-/** Where each sole's middle goes, world (x, z), m: a stance taken at a place. */
+/** Where each sole's middle goes, world (x, z), m: balance taken at a place. */
 export type Footing = Readonly<Record<Side, readonly [number, number]>>;
 
 /**
  * **How the feet are placed** (`LegsGoal.footing`): a foot further than `near` (m) from its place
- * steps there, as a walk's step is taken (`STANCE_GAIT`'s swing time and lift, the weight shifted
+ * steps there, as a walk's step is taken (`BALANCE_STEP`'s swing time and lift, the weight shifted
  * off it first); a step that lands short is asked again at the same target.
  */
 const PLACING = { near: 0.02 } as const;
@@ -195,8 +196,7 @@ const PLACING = { near: 0.02 } as const;
 /** Construction settings. */
 interface WalkOptions {
   /** A configured gait's current stride; omitted leaves stride planning to the motor. */
-  readonly gait?: () => GaitTuning | undefined;
-  readonly segments: Readonly<Record<Side, string>>;
+  readonly gait?: () => StepTuning | undefined;
   /**
    * How far a step of a turn on the spot turns, rad: standing and asked to face within a facing
    * (`LegsGoal.facing`) it is not within, it steps round toward that facing by no more than this a
@@ -209,37 +209,37 @@ interface WalkOptions {
    * midpoint, across and ahead, m, and a sole's length, m; what the square carriage settles to.
    */
   readonly builtFooting: { readonly offsets: Footing; readonly length: number };
-  /** How it stops (`Locomotion.stops`): its gait's as measured; `STANCE_STOPS` where none is given. */
+  /** How it stops (`Locomotion.stops`): its gait's as measured; `WALK_STOPS` where none is given. */
   readonly stops?: readonly GaitStop[];
 }
 
 
 /**
- * **`stance` as the legs goal `goal` asks it**: its bearing feet, heading, centre, pose, swing and
- * halt where the goal sets them; as it is where the goal sets none, or where there is no stance.
+ * **`balance` as the legs goal `goal` asks it**: its bearing feet, heading, centre, pose, swing and
+ * halt where the goal sets them; as it is where the goal sets none, or where there is no balance.
  */
-export function completed(stance: StanceGoal | null, goal: SidedAsk): StanceGoal | null {
-  if (!stance || goal.feet === undefined && goal.heading === undefined && goal.centre === undefined && goal.pose === undefined
-    && goal.swing === undefined && !goal.halt) return stance;
-  return { ...stance, ...(goal.feet === undefined ? {} : { feet: goal.feet }), ...(goal.halt ? { halt: true } : {}),
+export function completed(balance: BalanceGoal | null, goal: SidedAsk): BalanceGoal | null {
+  if (!balance || goal.feet === undefined && goal.heading === undefined && goal.centre === undefined && goal.pose === undefined
+    && goal.swing === undefined && !goal.halt) return balance;
+  return { ...balance, ...(goal.feet === undefined ? {} : { feet: goal.feet }), ...(goal.halt ? { halt: true } : {}),
     ...(goal.heading === undefined ? {} : { heading: goal.heading }), ...(goal.centre === undefined ? {} : { centre: goal.centre }),
     ...(goal.pose === undefined ? {} : { pose: goal.pose }), ...(goal.swing === undefined ? {} : { swing: goal.swing }) };
 }
 
-/** The stance goal a legs' command asks (`LegsDrive`), or none where the legs drive themselves. */
-export const stanceOf = (drive: LegsDrive): StanceGoal | null => drive.kind === "stance" ? drive.goal : null;
+/** The balance goal a legs' command asks (`LegsDrive`), or none where the legs drive themselves. */
+export const balanceOf = (drive: LegsDrive): BalanceGoal | null => drive.kind === "balance" ? drive.goal : null;
 
 /**
- * **The stance walk** (`locomotion`): an intent's walk and facing made a stance goal, within what the stance
- * holds with the body (`StanceEnvelope`, `Body.envelope`).
+ * **The balance walk** (`locomotion`): an intent's walk and facing made balance goal, within what the balance
+ * holds with the body (`WalkEnvelope`, `Body.envelope`).
  *
  * - **The walk** is the intent's velocity (forward along the heading and to its right, m/s), its
  *   speed capped at the envelope's fastest walk that way (`envelopePace`). None stands.
- * - **The heading** turns toward the intent's facing only while the body walks, as the stance
+ * - **The heading** turns toward the intent's facing only while the body walks, as the balance
  *   turns (each step lands its foot facing the heading; standing, a pelvis turned a quarter over
  *   planted feet falls), no faster than the envelope turns at the pace under way (`turnAt`): the
  *   pace last asked, or one asked before it, slowing no faster than the walk is asked to stop
- *   (`STANCE_STOPPING`), so a body braking from a faster walk turns as that walk does. The
+ *   (`WALK_STOPPING`), so a body braking from a faster walk turns as that walk does. The
  *   envelope's turns were measured from the walk's setting off as well as under way, at the pace
  *   asked. A heading still to turn at a pace the envelope turns none at is walked no faster
  *   than the fastest pace it turns at (`steeredPace`), or it would never turn.
@@ -249,10 +249,10 @@ export const stanceOf = (drive: LegsDrive): StanceGoal | null => drive.kind === 
  * Resumed (`Skill.resume`), it stands facing the way the pelvis faces (read from its left-to-right
  * axis, which says it however far forward the pelvis is pitched), or the heading it is handed
  * (`Locomotion.resume`), with no footing asked, and
- * asks the height the centre of mass is at, rising to the stance's over `RISING_SECONDS`, its
+ * asks the height the centre of mass is at, rising to the balance's over `RISING_SECONDS`, its
  * feet where they are. The reference height stays: it is the body's.
  */
-interface StanceWalk extends Locomotion {
+interface BalanceWalk extends Locomotion {
   readonly pace: number;
   /** The centre of mass's height over the soles in the reference pose (`BodyView.standing`), m; null before the body's first step. */
   readonly reference: number | null;
@@ -263,8 +263,8 @@ interface StanceWalk extends Locomotion {
    * other, each once for this footing; one within `PLACING.near` of its place stays.
    */
   readonly placed: boolean;
-  /** The selected gait's current limits (`StanceEnvelope`); null where the body has none. */
-  readonly envelope: StanceEnvelope | null;
+  /** The selected gait's current limits (`WalkEnvelope`); null where the body has none. */
+  readonly envelope: WalkEnvelope | null;
 }
 
 
@@ -272,7 +272,7 @@ interface StanceWalk extends Locomotion {
 interface LocomotionState extends LegsMemory {
   heading: number;
   pace: number;
-  /** The pace under way, m/s: the pace last asked, or one asked before, slowing no faster than `STANCE_STOPPING`. */
+  /** The pace under way, m/s: the pace last asked, or one asked before, slowing no faster than `WALK_STOPPING`. */
   going: number;
   placing: Placing | null;
   placed: boolean;
@@ -283,7 +283,7 @@ interface LocomotionState extends LegsMemory {
    * whether it is a step of a turn on the spot (`turnOnTheSpot`).
    */
   idle: { seconds: number; target: Footing | null; centre: [number, number] | null; turn: boolean };
-  /** The centre and the height its last stance goal asked, world (x, z) and over the soles, m; null where it asked none. */
+  /** The centre and the height its last balance goal asked, world (x, z) and over the soles, m; null where it asked none. */
   asked: readonly [number, number] | null;
   askedHeight: number | null;
   /** What of its last goal it did not carry out (`Locomotion.unmet`). */
@@ -299,18 +299,17 @@ interface Placing {
 }
 
 export function locomotion(
-  feet: StanceFeet,
-  limits: StanceEnvelope | null | (() => StanceEnvelope | null),
+  feet: Feet,
+  limits: WalkEnvelope | null | (() => WalkEnvelope | null),
   {
     gait,
     turnStep,
     carriage = CARRIAGES.square,
     builtFooting,
-    segments,
-    stops = STANCE_STOPS,
+    stops = WALK_STOPS,
   }: WalkOptions,
-): StanceWalk {
-  const envelopeNow = (): StanceEnvelope | null => typeof limits === "function" ? limits() : limits;
+): BalanceWalk {
+  const envelopeNow = (): WalkEnvelope | null => typeof limits === "function" ? limits() : limits;
   if (!validCarriage(carriage)) throw new Error("locomotion carriage needs a positive width or none, and a finite stagger and lowering");
   const state: LocomotionState = {
     reference: null,
@@ -327,12 +326,15 @@ export function locomotion(
     askedHeight: null,
     unmet: { ...ALL_MET },
   };
-  const names = Object.freeze(Object.keys(feet));
-  const legs = stanceLegs(state, names);
-  /** The stance's foot on each side, by name (`StanceFeet`). */
-  const ends = { left: names.find((end) => feet[end] === "left")!, right: names.find((end) => feet[end] === "right")! };
-  /** The middle of the sole on `side`, world, as the stance last read it (`StanceEnd.middle`). */
-  const soleOf = (view: BodyView, side: Side) => view.stance.ends[ends[side]]!.middle;
+  const names = Object.freeze(feet.map((foot) => foot.end.name));
+  const legs = balanceLegs(state, names);
+  /** The balance's foot on each side, by name (`Feet`). */
+  const footOf = (side: Side) => feet.find((foot) => foot.side === side)!.end;
+  const ends = { left: footOf("left").name, right: footOf("right").name };
+  /** The segment of the foot on each side. */
+  const segments = { left: footOf("left").segment, right: footOf("right").segment };
+  /** The middle of the sole on `side`, world, as the balance last read it (`FootReading.middle`). */
+  const soleOf = (view: BodyView, side: Side) => view.balance.ends[ends[side]]!.middle;
   const acrossScratch = new Vector3();
   const footTurn = new Quaternion();
   const footInverse = new Quaternion();
@@ -342,7 +344,7 @@ export function locomotion(
     if (effector) view.root.rotation.multiplyToRef(effector.rotation, footTurn);
     else {
       const observed = view.segments[segments[side]];
-      if (!observed) throw new Error(`no physical stance segment ${segments[side]}`);
+      if (!observed) throw new Error(`no physical balance segment ${segments[side]}`);
       const rest = observed.rest;
       Quaternion.InverseToRef(footInverse.set(rest.x, rest.y, rest.z, rest.w), footInverse);
       observed.rotation.multiplyToRef(footInverse, footTurn);
@@ -356,15 +358,17 @@ export function locomotion(
     const across = acrossScratch.set(1, 0, 0).applyRotationQuaternionToRef(view.root.rotation, acrossScratch);
     return atan2(-across.z, across.x);
   };
-  /** Turn the stance's heading to the way the body faces, until its first step: it faces as the body was built. */
+  /** Turn the balance's heading to the way the body faces, until its first step: it faces as the body was built. */
   const born = (view: BodyView): void => { if (view.time <= view.born) state.heading = facing(view); };
-  const place = (view: BodyView, footing: Footing, height?: number, near: number = PLACING.near, alignment?: number): StanceGoal | null => {
+  const place = (
+    view: BodyView, footing: Footing, height?: number, near: number = PLACING.near, alignment?: number,
+  ): BalanceGoal | null => {
     born(view);
     state.pace = 0;
     state.going = 0;
     const base = legs.goal(view, state.heading, null, height);
     if (!base) return null;
-    const s = view.stance;
+    const s = view.balance;
     const was = state.placing;
     if (was && (apart(was.footing.left, footing.left) > PLACING.near || apart(was.footing.right, footing.right) > PLACING.near)) {
       state.placing = null;
@@ -373,13 +377,13 @@ export function locomotion(
     const error = (foot: Side): number => Math.max(apart([soleOf(view, foot).x, soleOf(view, foot).z], placing.footing[foot]),
       alignment === undefined ? 0 : turned(view, foot) * near / alignment);
     if (placing.step) {
-      // The stance ending a swing proves contact, not that the foot reached its place or heading.
+      // The balance ending a swing proves contact, not that the foot reached its place or heading.
       if (s.phase !== "stand") placing.lifted = true;
       else if (placing.lifted && s.ends[placing.step.foot]!.touching) {
-        const side = feet[placing.step.foot]!;
+        const side = sideOf(feet, placing.step.foot)!;
         placing.stepped[side] = error(side) <= near;
         placing.step = null;
-        // The stance keeps an identical swing completed until its command is released.
+        // The balance keeps an identical swing completed until its command is released.
         if (!placing.stepped[side]) {
           state.placed = false;
           return { ...base, swing: null };
@@ -388,7 +392,7 @@ export function locomotion(
       if (placing.step) return { ...base, swing: placing.step };
     }
     state.placed = false;
-    // A step of the stance's own under way is finished first.
+    // A step of the balance's own under way is finished first.
     if (s.phase !== "stand") return base;
     const off = (foot: Side): number => placing.stepped[foot] ? 0 : error(foot);
     const foot: Side = off("left") >= off("right") ? "left" : "right";
@@ -396,7 +400,7 @@ export function locomotion(
       state.placed = true;
       return base;
     }
-    placing.step = { foot: ends[foot], to: placing.footing[foot], seconds: STANCE_GAIT.seconds, lift: STANCE_GAIT.lift, shift: true };
+    placing.step = { foot: ends[foot], to: placing.footing[foot], seconds: BALANCE_STEP.seconds, lift: BALANCE_STEP.lift, shift: true };
     placing.lifted = false;
     return { ...base, swing: placing.step };
   };
@@ -424,20 +428,20 @@ export function locomotion(
       state.unmet.fields = ALL_MET.fields;
       state.unmet.centre = 0;
       state.unmet.height = 0;
-      state.rising = { from: view.stance.centre.y - view.stance.support.y, at: view.time };
+      state.rising = { from: view.balance.centre.y - view.balance.support.y, at: view.time };
     },
     goal(view, given, dt) {
-      // The goal's ends made the stance's feet; an end the stance does not stand on is unmet.
-      const { goal, refused } = onStanceFeet(given, feet);
-      // What the last goal asked, as the stance held it standing; and the gait by name, which the stance walk has none of.
-      const s = view.stance;
+      // The goal's ends made the balance's feet; an end the balance does not stand on is unmet.
+      const { goal, refused } = onFeet(given, feet);
+      // What the last goal asked, as the balance held it standing; and the gait by name, which the balance walk has none of.
+      const s = view.balance;
       const asked = state.asked;
       const height = state.askedHeight;
       const unmet = state.unmet;
       const standing = s.phase === "stand";
       unmet.centre = asked && standing ? hypot(asked[0] - s.place.x, asked[1] - s.place.z) : 0;
       unmet.height = height !== null && standing ? Math.abs(height - s.plan.y) : 0;
-      // A heading asked beside a walk is not carried out: the walk's steps turn the stance to its own.
+      // A heading asked beside a walk is not carried out: the walk's steps turn the balance to its own.
       const carriage = goal.carriage !== undefined && Object.hasOwn(CARRIAGES, goal.carriage)
         ? CARRIAGES[goal.carriage as keyof typeof CARRIAGES]
         : undefined;
@@ -455,44 +459,44 @@ export function locomotion(
         state.placing = null;
       }
       const current = state.carriage;
-      let stance: StanceGoal | null;
+      let balance: BalanceGoal | null;
       const settles = idleGoal(view, goal, dt);
       if (settles) {
-        stance = settles;
+        balance = settles;
         state.stood = null;
         state.placed = false;
       }
       else if (goal.footing) {
         state.stood = null;
-        stance = place(view, goal.footing, goal.height);
+        balance = place(view, goal.footing, goal.height);
       }
       else if (goal.walk === null && current.width !== null && goal.feet === undefined && goal.pose === undefined
         && goal.swing === undefined && (state.stood || still(view))) {
         // Stopped, the feet are set where the carriage stands them; no footing was asked, and the
         // goal stands the body by no feet, pose or swing of its own.
         state.stood ??= footingOf(view, current, current.width);
-        stance = place(view, state.stood, goal.height);
+        balance = place(view, state.stood, goal.height);
         // Set there and asked to face another way, it turns on the spot: the heading a step round, and the footing at it.
         const toward = state.placed ? turnOnTheSpot(state.heading, goal) : null;
         if (toward !== null) {
           state.heading = toward;
           state.stood = footingOf(view, current, current.width);
-          stance = place(view, state.stood, goal.height);
+          balance = place(view, state.stood, goal.height);
         }
         state.placed = false;
       } else {
         state.stood = null;
-        stance = walking(view, goal.walk, goal.face, dt, goal.height);
+        balance = walking(view, goal.walk, goal.face, dt, goal.height);
       }
       const stride = gait?.();
-      if (stance && (current.width !== null || stride)) stance = { ...stance,
-        gait: current.width === null ? stride! : stepsOf(current, current.width, stride) };
+      if (balance && (current.width !== null || stride)) balance = { ...balance,
+        step: current.width === null ? stride! : stepsOf(current, current.width, stride) };
       // A turn on the spot's placement holds its own centre over the one asked (`idleGoal`).
       const asks = settles && state.idle.turn ? { ...goal, centre: undefined } : goal;
-      const done = completed(stance, leaves & FIELD_BIT.heading ? { ...asks, heading: undefined } : asks);
+      const done = completed(balance, leaves & FIELD_BIT.heading ? { ...asks, heading: undefined } : asks);
       state.asked = done?.centre ?? null;
       state.askedHeight = done ? goal.height ?? null : null;
-      return { kind: "stance", goal: done };
+      return { kind: "balance", goal: done };
     },
   };
 
@@ -502,9 +506,9 @@ export function locomotion(
    * 0.2 rad, else the soles' midpoint); off by a quarter sole length or 0.2 rad, the feet step
    * there, each step aimed within 0.05 rad.
    */
-  function idleGoal(view: BodyView, goal: SidedAsk, dt: number): StanceGoal | null {
+  function idleGoal(view: BodyView, goal: SidedAsk, dt: number): BalanceGoal | null {
     const idle = state.idle;
-    const s = view.stance;
+    const s = view.balance;
     // A turn on the spot, asked or under way, stands the body by its own placements over a centre asked.
     const turning = idle.turn && idle.target !== null || turnOnTheSpot(state.heading, goal) !== null;
     const free = state.carriage.width === null && !view.down && goal.footing === undefined
@@ -518,7 +522,7 @@ export function locomotion(
       idle.turn = false;
     };
     // A settling placement stands its feet within a few centimetres and 0.05 rad; a turn's, within what it would step for.
-    const boundedPlacement = (): StanceGoal | null => {
+    const boundedPlacement = (): BalanceGoal | null => {
       const result = idle.turn ? place(view, idle.target!, undefined, builtFooting.length / 4, TURNED_WITHIN)
         : place(view, idle.target!, undefined, Math.min(PLACING.near, builtFooting.length / 8), 0.05);
       if (!result) return null;
@@ -533,7 +537,7 @@ export function locomotion(
         const dx = s.support.x - idle.centre[0];
         const dz = s.support.z - idle.centre[1];
         const distance = hypot(dx, dz);
-        const share = distance > 0 ? Math.min(dt / STANCE_GAIT.seconds, IDLE_SHIFT_SPEED * dt / distance) : 0;
+        const share = distance > 0 ? Math.min(dt / BALANCE_STEP.seconds, IDLE_SHIFT_SPEED * dt / distance) : 0;
         idle.centre[0] += share * dx;
         idle.centre[1] += share * dz;
       }
@@ -623,13 +627,13 @@ export function locomotion(
 
   /** Whether the body stands still enough to take its carriage's footing: no step under way, and slower than `CARRIAGE_STILL`. */
   function still(view: BodyView): boolean {
-    const s = view.stance;
+    const s = view.balance;
     return view.time > view.born && s.phase === "stand" && hypot(s.velocity.x, s.velocity.z) < CARRIAGE_STILL;
   }
 
   /** Where `carriage` stands the soles' middles about the centre of mass across the ground, facing the legs' heading. */
   function footingOf(view: BodyView, carriage: Carriage, width: number): Footing {
-    const c = view.stance.centre;
+    const c = view.balance.centre;
     const h = state.heading;
     const fx = sin(h);
     const fz = cos(h);
@@ -642,8 +646,8 @@ export function locomotion(
     return { left: at("left"), right: at("right") };
   }
 
-  /** The stance goal walking at `asked` toward `face`, or standing (`StanceWalk`). */
-  function walking(view: BodyView, asked: readonly [number, number] | null, face: number, dt: number, height?: number): StanceGoal | null {
+  /** The balance goal walking at `asked` toward `face`, or standing (`BalanceWalk`). */
+  function walking(view: BodyView, asked: readonly [number, number] | null, face: number, dt: number, height?: number): BalanceGoal | null {
     const envelope = envelopeNow();
     let walk = asked;
     born(view);
@@ -652,7 +656,7 @@ export function locomotion(
     state.placed = false;
     if (!walk) {
       state.pace = 0;
-      state.going = Math.max(0, state.going - STANCE_STOPPING * dt);
+      state.going = Math.max(0, state.going - WALK_STOPPING * dt);
     }
     else if (view.time > view.born) {
       const turn = wrap(face - state.heading);
@@ -666,7 +670,7 @@ export function locomotion(
       if (envelope && wrap(face - state.heading) !== 0) most = Math.min(most, steeredPace(envelope, Math.min(speed, most)));
       if (speed > most) walk = [walk[0] * most / speed, walk[1] * most / speed];
       state.pace = Math.min(speed, most);
-      state.going = Math.max(state.pace, state.going - STANCE_STOPPING * dt);
+      state.going = Math.max(state.pace, state.going - WALK_STOPPING * dt);
     } else state.pace = hypot(walk[0], walk[1]);
     return legs.goal(view, state.heading, walk, height, walkHeading);
   }

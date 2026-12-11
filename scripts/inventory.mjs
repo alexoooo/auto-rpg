@@ -101,7 +101,7 @@ export function failing(source) {
 const ENTRIES = new Map(handSetEntries().map((entry) => [entry.name, entry]));
 /** Whom a guess in the registry fails for: it is a row of its own, whichever body reads it. */
 const WHEREVER = "wherever it is read";
-/** A Mind stood with its stance's envelope taken as not yet measured (`Experiment.measuring`). */
+/** A Mind stood with its balance's envelope taken as not yet measured (`Experiment.measuring`). */
 const MEASURING = Object.freeze({ measuring: true });
 /** An error's first line. */
 const said = (error) => String(error?.message ?? error).split("\n")[0];
@@ -179,7 +179,7 @@ function notGiven(spec, mind) {
 
 /**
  * **One body's rows.** Where its Mind cannot be made as the game makes it, the row says why
- * (`built`), and the body is stood again with its stance's envelope taken as not yet measured,
+ * (`built`), and the body is stood again with its balance's envelope taken as not yet measured,
  * as a Mind that measures it is (`Experiment.measuring`), to list what else a new body meets.
  */
 function rowOf(engine, subject, foe) {

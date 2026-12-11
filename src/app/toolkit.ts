@@ -17,7 +17,7 @@ import type { RoleConfigs } from "../parts/lookup.ts";
 import type { Part } from "../parts/parts.ts";
 import { REPTILE_PARTS } from "./registration/quadruped-parts.ts";
 import { STRIKE_DATA } from "./data/registration.ts";
-import { WALK_RUN_DATA } from "../skills/locomotion/walk-run/data/registration.ts";
+import { RUN_DATA } from "../skills/locomotion/run/data/registration.ts";
 import { STAGED_DATA } from "../skills/recovery/shared/staged/data/registration.ts";
 import { RECOVERY_DATA } from "../skills/recovery/data/registration.ts";
 import { RIGHTING_DATA } from "../skills/recovery/righting-recipe/data/registration.ts";
@@ -61,7 +61,7 @@ export function toolkitLists(): CatalogLists {
     parts: [below],
     entrants: [],
     data: [
-      STRIKE_DATA, WALK_RUN_DATA, STAGED_DATA, RECOVERY_DATA, RIGHTING_DATA, BITE_DATA, STEP_PREDICTORS_DATA, PRESSURE_DATA,
+      STRIKE_DATA, RUN_DATA, STAGED_DATA, RECOVERY_DATA, RIGHTING_DATA, BITE_DATA, STEP_PREDICTORS_DATA, PRESSURE_DATA,
       FITTED_VALUE_DATA, WALK_TIMES_DATA, GROUND_TRIES_DATA, SWITCH_COSTS_DATA, CHOICE_DATA, FALLS_DATA, BRINGS_DATA, GOES_DATA,
     ],
   };

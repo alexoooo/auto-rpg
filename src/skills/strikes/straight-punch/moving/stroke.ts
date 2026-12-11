@@ -44,7 +44,7 @@ const borneOf = (body: Body, hands: readonly Side[]): ReadonlySet<string> => new
  * **`moving`'s throw** (`Throw`): its stroke (`drive`), steered as the drive is after it where
  * its settings are `steered`, on legs it leaves to whatever walks them. It holds its hand and the
  * trunk and no legs, gives the legs no goal (no stand, halt or height, no turn of the hips and no
- * shift of the weight), and begins its stroke `settle` s after it starts, whatever the stance
+ * shift of the weight), and begins its stroke `settle` s after it starts, whatever the balance
  * does under it; of the guard it returns to and of its pushes it asks its own arm's and the
  * trunk's channels, and none of a limb the body bears on (`BodySpec.ends`, `borneOf`). It is
  * touched by the body it is thrown at, not by a guard it drives through. With `guarded`, it holds

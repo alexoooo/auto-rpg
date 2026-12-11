@@ -141,10 +141,10 @@ interface Lapses {
    */
   readonly backs: readonly (readonly [from: number, to: number, foeBehind: boolean, doing: string | null])[];
   /**
-   * How many times a foot of its stance met the ground while it was up, and each that slid along it
+   * How many times a foot of its balance met the ground while it was up, and each that slid along it
    * while the ground bore it: when it met the ground, which foot, how far it slid at the most, m,
-   * how long the ground bore it, s, where its stance was in its step, how far from its aim it met
-   * the ground where it was the stance's own step's (m, else null), and what its Mind was running;
+   * how long the ground bore it, s, where its balance was in its step, how far from its aim it met
+   * the ground where it was the balance's own step's (m, else null), and what its Mind was running;
    * none on a bout read before they were.
    */
   readonly landings?: readonly [landings: number, slid: readonly Slide[]];
@@ -159,7 +159,7 @@ type StrikeEnd = readonly [
   stood?: readonly [stagger: number, width: number, height: number] | null,
 ];
 
-/** A foot of the stance that slid along the ground while it bore the body (`Lapses.landings`). */
+/** A foot of the balance that slid along the ground while it bore the body (`Lapses.landings`). */
 type Slide = readonly [
   time: number, foot: string, slid: number, seconds: number, phase: string, fromAim: number | null, doing: string | null,
 ];
@@ -276,7 +276,7 @@ export interface SkillTask {
   readonly trade?: number;
   /**
    * The variations its bodies have beside its own on its cell, each of another skill, where they
-   * were set (`Accompanying`): a stance's walk.
+   * were set (`Accompanying`): balance's walk.
    */
   readonly with?: readonly string[];
   /** Who asked its bar and on whose word, in their words. */
@@ -319,8 +319,8 @@ export interface Drawn {
 
 /**
  * **The variations a skill task's bodies have beside its own** on its cell (`with`, each of another
- * skill; none, its cell's own), set by `POST /tasks/<id>/with`: a stance read on a walk its cell
- * does not hold (on `stance-walk/staggered`). A look
+ * skill; none, its cell's own), set by `POST /tasks/<id>/with`: balance read on a walk its cell
+ * does not hold (on `walk/staggered`). A look
  * with other variations is another look, so its code is measured again (`accompaniedNow`); its
  * fighters have its variation alone, so its fights stand.
  */

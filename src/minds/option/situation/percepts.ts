@@ -1,13 +1,13 @@
-import type { StanceReading } from "../../../control/stance/goal.ts";
+import type { BalanceReading } from "../../../control/balance/goal.ts";
 import { atan2, hypot } from "../../../core/math/real.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { Cover } from "../../../skills/framework/intent.ts";
 import { ordersAsked, type Orders } from "../../orders.ts";
-import type { Stances } from "../../../skills/framework/profile/profile.ts";
+import type { Carriages } from "../../../skills/framework/profile/profile.ts";
 import type { BodySense } from "../../../core/bodies/senses.ts";
 import type { Sight } from "../../decider.ts";
 import { foePhase, sensedPosture } from "../../../skills/perception/threat.ts";
-import { stancesOf } from "../../../skills/perception/stance-numbers.ts";
+import { carriagesOf } from "../../../skills/perception/carriage-numbers.ts";
 import { carriageOf } from "../../../skills/locomotion/move/gaits.ts";
 import type { RiseMemory } from "./rise-memory.ts";
 import type { ExchangePredictor } from "../contract/predictors.ts";
@@ -44,7 +44,7 @@ const heads = ({ focus, sight }: Seen) => ({
 });
 
 /** The feet of `ends` the ground bears. */
-const bearingOf = (ends: StanceReading["ends"]): Bearing => Object.keys(ends).filter((end) => ends[end]!.touching);
+const bearingOf = (ends: BalanceReading["ends"]): Bearing => Object.keys(ends).filter((end) => ends[end]!.touching);
 
 /** The way `body`'s `marks.base` faces across the ground, as a vector (its +z); null where it is not sensed. */
 function aheadOf(body: BodySense): { readonly x: number; readonly z: number } | null {
@@ -72,17 +72,17 @@ const reactionOf = ({ focus, sight }: Seen): number | null =>
   focus?.time === undefined ? null : sight.view.senses.reaction ?? sight.view.senses.time - focus.time;
 
 /**
- * **How the body and `other` stand toward each other, each in its carriage** (`stancesOf`,
+ * **How the body and `other` stand toward each other, each in its carriage** (`carriagesOf`,
  * `carriageOf`): what the Mind reads a profile at. Read so, a body walking in its own carriage is
- * asked at the stance it stands at, and a stride's swing of the feet asks nothing new.
+ * asked at the carriage it stands at, and a stride's swing of the feet asks nothing new.
  */
-export function carriedStances(spec: BodySpec, view: Sight["view"], other: BodySense): Stances {
-  const { own, target } = stancesOf(spec, view, other);
+export function seenCarriages(spec: BodySpec, view: Sight["view"], other: BodySense): Carriages {
+  const { own, target } = carriagesOf(spec, view, other);
   return { ...(own ? { own: carriageOf(spec, own) } : {}), ...(target ? { target: carriageOf(other.spec, target) } : {}) };
 }
 
 /** How two bodies stand with no focus: neither read. */
-const NO_STANCES: Stances = Object.freeze({});
+const NO_CARRIAGES: Carriages = Object.freeze({});
 
 /**
  * **How each percept is read** (`Percepts`, which says what each is), by its name, in the order a
@@ -95,13 +95,13 @@ const PERCEPTS = Object.freeze<{ readonly [K in keyof Percepts]: Percept<Percept
   ground: { read: ({ risen, sight }) => risen.state.rising ? sight.view.ground : null },
   tumbled: { read: (seen) => seen.risen.state.tumbled },
   regained: { read: (seen) => seen.risen.state.regained },
-  where: { read: ({ sight }) => ({ x: sight.view.stance.centre.x, z: sight.view.stance.centre.z, face: sight.report.legs.heading }) },
+  where: { read: ({ sight }) => ({ x: sight.view.balance.centre.x, z: sight.view.balance.centre.z, face: sight.report.legs.heading }) },
   reached: { read: (seen) => seen.reach },
   orders: { read: (seen) => seen.orders, cue: ordersAsked },
   focus: { read: (seen) => seen.focus, cue: (focus) => focus?.id ?? null },
   apart: { read: ({ focus, sight }) => {
     if (!focus) return Infinity;
-    const centre = sight.view.stance.centre;
+    const centre = sight.view.balance.centre;
     return hypot(focus.centre.x - centre.x, focus.centre.z - centre.z);
   } },
   incoming: { read: (seen) => seen.blow?.cover ?? null, cue: (incoming) => incoming !== null },
@@ -110,21 +110,21 @@ const PERCEPTS = Object.freeze<{ readonly [K in keyof Percepts]: Percept<Percept
     const { mine, theirs } = heads(seen);
     return theirs ? hypot(theirs.x - mine.x, theirs.z - mine.z) : Infinity;
   } },
-  around: { read: ({ focus, sight }) => focus ? bearingAround(focus, sight.view.stance.centre.x, sight.view.stance.centre.z) : 0 },
+  around: { read: ({ focus, sight }) => focus ? bearingAround(focus, sight.view.balance.centre.x, sight.view.balance.centre.z) : 0 },
   reaction: { read: reactionOf },
   lead: { read: ({ focus, sight }) => focus ? sight.view.senses.life - focus.life : 0 },
   lateness: { read: ({ sight }) => {
     const { begins, ends, time } = sight.view.senses;
     return begins === undefined || ends === undefined || !(ends > begins) ? 0 : Math.min(1, Math.max(0, (time - begins) / (ends - begins)));
   } },
-  stride: { read: ({ sight }) => sight.view.stance.phase },
-  bearing: { read: ({ sight }) => bearingOf(sight.view.stance.ends) },
-  velocity: { read: ({ sight }) => ({ x: sight.view.stance.velocity.x, z: sight.view.stance.velocity.z }) },
+  stride: { read: ({ sight }) => sight.view.balance.phase },
+  bearing: { read: ({ sight }) => bearingOf(sight.view.balance.ends) },
+  velocity: { read: ({ sight }) => ({ x: sight.view.balance.velocity.x, z: sight.view.balance.velocity.z }) },
   legsUnmet: { read: ({ sight }) => sight.report.legs.unmet },
   motorUnmet: { read: ({ sight }) => sight.view.unmet },
   phase: { read: ({ focus, blow }) => foePhase(focus, blow) },
   foePosture: { read: ({ focus }) => focus ? sensedPosture(focus) : "standing" },
-  stances: { read: ({ focus, spec, sight }) => focus ? carriedStances(spec, sight.view, focus) : NO_STANCES },
+  carriages: { read: ({ focus, spec, sight }) => focus ? seenCarriages(spec, sight.view, focus) : NO_CARRIAGES },
   contact: { read: ({ focus, blow }) => focus && blow?.foe.id === focus.id ? blow.seconds : Infinity },
 });
 
@@ -251,7 +251,7 @@ class SensedSituation implements Situation {
   private motorUnmetRead: Percepts["motorUnmet"] | Unread = UNREAD;
   private phaseRead: Percepts["phase"] | Unread = UNREAD;
   private foePostureRead: Percepts["foePosture"] | Unread = UNREAD;
-  private stancesRead: Percepts["stances"] | Unread = UNREAD;
+  private carriagesRead: Percepts["carriages"] | Unread = UNREAD;
   private contactRead: Percepts["contact"] | Unread = UNREAD;
 
   constructor(seen: ReaderSeen, exchange: ExchangePredictor, cues: AskedCues) {
@@ -367,8 +367,8 @@ class SensedSituation implements Situation {
     return this.foePostureRead === UNREAD ? this.foePostureRead = PERCEPTS.foePosture.read(this.seen) : this.foePostureRead;
   }
 
-  get stances(): Percepts["stances"] {
-    return this.stancesRead === UNREAD ? this.stancesRead = PERCEPTS.stances.read(this.seen) : this.stancesRead;
+  get carriages(): Percepts["carriages"] {
+    return this.carriagesRead === UNREAD ? this.carriagesRead = PERCEPTS.carriages.read(this.seen) : this.carriagesRead;
   }
 
   get contact(): Percepts["contact"] {

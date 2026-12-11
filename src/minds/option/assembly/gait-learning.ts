@@ -5,15 +5,15 @@ import { GOING } from "../../../skills/locomotion/move/index.ts";
 import { stockGaits } from "../../../skills/locomotion/move/gaits.ts";
 import type { Gait } from "../../../skills/framework/locomotion-part.ts";
 import type { ConfigFor, PartLookup } from "../../../parts/lookup.ts";
-import type { StanceTuning } from "../../../control/stance/stance-tuning.ts";
+import type { BalanceTuning } from "../../../control/balance/tuning.ts";
 
 /**
  * **Gaits given research settings**: `preset` on Move's stock gaits among `parts` (`GOING`), each
- * one `tunings` names given its tuning over its own research tuning (`WalkRunConfig.tuning` for the
+ * one `tunings` names given its tuning over its own research tuning (`RunConfig.tuning` for the
  * run), all at once, as a search over gaits' settings scores them in a drill. A gait Move has not is
  * refused; a setting the gait's part does not list is a fault where the tree is checked (`Part.tuning`).
  */
-export function withGaitTunings(
+export function withStepTunings(
   parts: PartLookup,
   preset: OptionMindConfig,
   tunings: Readonly<Record<string, object>>,
@@ -29,13 +29,13 @@ export function withGaitTunings(
 }
 
 /**
- * **A stance given research settings**: `preset` on the whole-body motor whose balance is the
- * stance, `tuning` over its body's calibration (`STANCE_BALANCE`), as a search over the stance's
+ * **Balance given research settings**: `preset` on the whole-body motor whose balance is the
+ * balance skill, `tuning` over its body's calibration (`BALANCE_PART`), as a search over balance's
  * settings scores it in a drill.
  */
-export const withStanceTuning = (preset: OptionMindConfig, tuning: StanceTuning): OptionMindConfig => ({
+export const withBalanceTuning = (preset: OptionMindConfig, tuning: BalanceTuning): OptionMindConfig => ({
   ...preset,
-  tuning: { ...preset.tuning, parts: { ...preset.tuning?.parts, motor: { kind: "whole-body", balance: { kind: "stance", tuning } } } },
+  tuning: { ...preset.tuning, parts: { ...preset.tuning?.parts, motor: { kind: "whole-body", balance: { kind: "balance", tuning } } } },
 });
 
 /**
@@ -50,5 +50,5 @@ export function gaitLearningMind(
   request: { readonly gait: string; readonly steered?: true },
 ): MindConfig | Refused {
   if (preset.kind !== "option") return { refused: `${preset.kind} is not an Option Mind` };
-  return withGaitTunings(parts, preset as OptionMindConfig, { [request.gait]: request.steered ? { steered: true } : {} });
+  return withStepTunings(parts, preset as OptionMindConfig, { [request.gait]: request.steered ? { steered: true } : {} });
 }

@@ -80,7 +80,7 @@ function groundBody(body: Body, runs: readonly TechniqueRun[]): GroundBody {
       driven.take();
       for (const run of runs) run.forget?.();
     },
-    /** What a ground action pushes: every muscle as its run commanded it, at its activation and toward its speed, asking no stance. */
+    /** What a ground action pushes: every muscle as its run commanded it, at its activation and toward its speed, asking no balance. */
     claim(): ActionClaim {
       return { pushes: pushes(), legs: null, configurations: state.configurations, ...(state.assistAsked ? { assist: state.assist } : {}) };
     },

@@ -16,7 +16,7 @@
  * marked every `TICK` along the line, so a foot sliding shows beside one planted. It writes
  * `strip.png` and `strip.json`: each panel's time, how far apart the two bodies' centres were, and
  * each side's being down, its speed over the ground (m/s), the way its pelvis faced (rad, as a
- * heading is counted), which of its feet the ground bore (`StanceEnd.touching`), how it carried
+ * heading is counted), which of its feet the ground bore (`FootReading.touching`), how it carried
  * itself (`carriageOf`: its height, its lean, its hips, knees and ankles), what its Mind
  * was running and what it weighed at its last decision
  * (`Engagement.offers`: each offer's name, its worth, and the seconds, the life dealt and taken and
@@ -69,7 +69,7 @@ const LEG_FREEDOMS = /^(hip|knee|ankle)\.(left|right) (flexion|dorsiflexion)$/;
  * flexion of its hips, knees and ankles, rad.
  */
 const carriageOf = (one) => {
-  const view = one.body.commanded.view, { velocity, facing, ends = {}, centre, support } = view.stance, height = centre.y - support.y;
+  const view = one.body.commanded.view, { velocity, facing, ends = {}, centre, support } = view.balance, height = centre.y - support.y;
   const ahead = (view.head.x - support.x) * Math.sin(facing) + (view.head.z - support.z) * Math.cos(facing);
   return { speed: r(Math.hypot(velocity.x, velocity.z)), facing: r(facing), feet: Object.keys(ends).filter((end) => ends[end].touching),
     height: r(height), ...(view.standing === null ? {} : { under: r(view.standing - height) }), lean: r(Math.atan2(ahead, view.head.y - support.y)),
@@ -100,7 +100,7 @@ try {
   };
   for (let k = 0; k < count && !duel.verdict; k++) {
     while (!duel.verdict && duel.clock < from + k * every) step();
-    const [a, b] = cast.map((one) => one.body.commanded.view.stance.centre), apart = Math.hypot(b.x - a.x, b.z - a.z);
+    const [a, b] = cast.map((one) => one.body.commanded.view.balance.centre), apart = Math.hypot(b.x - a.x, b.z - a.z);
     heading ??= apart > 1e-6 ? [(b.x - a.x) / apart, (b.z - a.z) / apart] : [1, 0];
     const origin = about === "left" ? [a.x, a.z] : about === "right" ? [b.x, b.z] : [(a.x + b.x) / 2, (a.z + b.z) / 2];
     panels.push([...ticks(origin, heading), ...drawBodies(shapes, { origin, heading })]);

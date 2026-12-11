@@ -19,7 +19,7 @@ import { holdsNetwork, installShares, lookedOf, requireLook, sharesMade } from "
 import { validSitBack, validStepUp } from "../../src/skills/recovery/shared/staged/records.ts";
 import { validSwordThrust } from "../../src/skills/strikes/sword-thrust/index.ts";
 import { validSwing } from "../../src/skills/strikes/shared/swing.ts";
-import { WALK_RUN_PART } from "../../src/skills/locomotion/walk-run/index.ts";
+import { RUN_PART } from "../../src/skills/locomotion/run/index.ts";
 import { wholeRecipe } from "../../src/skills/recovery/righting-recipe/righting-recipe/recipe.ts";
 import { wholeBite } from "../../src/skills/strikes/bite/bite/bite.ts";
 import { wholeFrontKick } from "../../src/skills/strikes/shared/kick.ts";
@@ -31,8 +31,8 @@ export const SKILLS = Object.freeze({
   "sit-back": validSitBack,
   righting: (s) => s !== null && typeof s === "object" && wholeRecipe(s),
   bite: (s) => s !== null && typeof s === "object" && wholeBite(s),
-  "walk-run": (s) => s !== null && typeof s === "object" && "walk" in s && "run" in s
-    && Object.keys(s).every((key) => WALK_RUN_PART.tuning.includes(key)) && WALK_RUN_PART.faults({ kind: "walk-run", tuning: s }).length === 0,
+  "run": (s) => s !== null && typeof s === "object" && "walk" in s && "run" in s
+    && Object.keys(s).every((key) => RUN_PART.tuning.includes(key)) && RUN_PART.faults({ kind: "run", tuning: s }).length === 0,
   "sword-thrust": (s) => s !== null && typeof s === "object" && validSwordThrust(s),
   "club-blow": (s) => s !== null && typeof s === "object" && validSwing(s),
   bonk: (s) => s !== null && typeof s === "object" && validSwing(s),
@@ -46,10 +46,10 @@ const VARIATIONS = Object.freeze({ bite: "bite", "sword-thrust": "drive", "club-
 
 /** Where `skill`'s records are, without their extension; a name with a variation (`kick/front`) is that variation's of the strike. */
 const pathOf = (skill) => {
-  if (skill.startsWith("walk-run/")) return `assets/skills/locomotion/${skill}`;
+  if (skill.startsWith("run/")) return `assets/skills/locomotion/${skill}`;
   if (skill.includes("/")) return `assets/skills/strikes/${skill}`;
   const directory = skill === "step-up" || skill === "sit-back" ? "recovery/staged"
-    : skill === "righting" ? "recovery/righting" : skill === "walk-run" ? "locomotion/walk-run" : `strikes/${skill}`;
+    : skill === "righting" ? "recovery/righting" : skill === "run" ? "locomotion/run" : `strikes/${skill}`;
   return `assets/skills/${directory}/${VARIATIONS[skill] ?? skill}`;
 };
 

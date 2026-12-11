@@ -128,7 +128,7 @@ export interface Blow {
 interface ThreatView {
   readonly senses: BodyView["senses"];
   readonly head: BodyView["head"];
-  readonly stance: Pick<BodyView["stance"], "centre">;
+  readonly balance: Pick<BodyView["balance"], "centre">;
 }
 
 export function threatReader() {
@@ -238,7 +238,7 @@ function threatOf(
         const late = senses.time - other.time;
         point.addInPlaceFromFloats(velocity.x * late, velocity.y * late, velocity.z * late);
       }
-      const at = body ? axisPoint(view.stance.centre, head, point) : [head.x, head.y, head.z] as const;
+      const at = body ? axisPoint(view.balance.centre, head, point) : [head.x, head.y, head.z] as const;
       const dx = point.x - at[0];
       const dy = point.y - at[1];
       const dz = point.z - at[2];

@@ -1,6 +1,6 @@
 {
   "kind": "cases",
-  "look": {"body": "man", "variation": "walk-run/walk-run"},
+  "look": {"body": "man", "variation": "run/run"},
   "evaluation": "travel",
   "layout": "research/skills/locomotion/environments/run.layout.json",
   "subject": {"preset": "option-ranked", "gait": "run", "steered": true},

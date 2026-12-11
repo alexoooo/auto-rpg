@@ -1,5 +1,5 @@
 import type { Body, BodyView } from "../control/body.ts";
-import type { StanceEnvelope } from "../control/stance/stance-envelope.ts";
+import type { WalkEnvelope } from "../control/balance/walk-envelope.ts";
 import type { SkillReport, Skills } from "../skills/framework/skills.ts";
 import type { Intent } from "../skills/framework/intent.ts";
 
@@ -25,7 +25,7 @@ export interface Script {
 export interface Sight {
   readonly view: BodyView;
   /** What the body's plain walk holds (`Body.envelope`): the ceiling of orders to walk, not run (`Intent.walk`). */
-  readonly walkEnvelope: StanceEnvelope | null;
+  readonly walkEnvelope: WalkEnvelope | null;
   /** How the skills are going, as the last step left them. */
   readonly report: SkillReport;
   /** How fast its legs can go, by each gait (`SkillsLegs`). */

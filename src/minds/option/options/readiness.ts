@@ -32,7 +32,7 @@ export const PLAIN_OPTION: Pick<Option, "targets" | "rest" | "open" | "bound" | 
 export const standing = (at: Situation): boolean => !at.down && at.posture === "standing";
 
 /**
- * **Whether the body stands still at `at`**: its stance standing, not in a step (`stride`), and its
+ * **Whether the body stands still at `at`**: its balance standing, not in a step (`stride`), and its
  * centre moving no faster than a standing body's once its sway has died out (`SETTLED`).
  */
 export const still = (at: Situation): boolean => at.stride === "stand" && hypot(at.velocity.x, at.velocity.z) <= SETTLED;

@@ -183,7 +183,7 @@ export interface ActionClaim {
   /** Hand poses by the hand's segment (`BodyCommand.configurations`). */
   readonly configurations?: Readonly<Partial<Record<string, ConfigurationName>>>;
   /**
-   * With the legs held, the legs goal (`LegsGoal`), which the legs complete; null, no stance at
+   * With the legs held, the legs goal (`LegsGoal`), which the legs complete; null, no balance at
    * all: the legs' muscles are the claim's own (pushed), and the legs, the guard and the
    * navigation resume once no claim holds them so.
    */

@@ -57,10 +57,10 @@ export class BodyViewReader {
     readonly root: { position: Vector3; rotation: Quaternion };
     readonly head: Vector3;
     down: boolean;
-    /** The height the last command held the body low at with no stance (`BodyCommand.held`), m, or null. */
+    /** The height the last command held the body low at with no balance (`BodyCommand.held`), m, or null. */
     held: number | null;
     readonly ground: object;
-    /** Whether another has the body (`givenAway`): the ground is then read whatever the stance. */
+    /** Whether another has the body (`givenAway`): the ground is then read whatever the balance. */
     released: boolean;
     groundActive: boolean;
     /** Whether the body is back with its mind and no decision has been queued since (`BodyView.resumed`). */
@@ -71,7 +71,7 @@ export class BodyViewReader {
   private readonly built: ReadBody;
   private readonly muscles: OwnBody["muscles"];
   private readonly motor: Carrying<"effectors">;
-  private readonly balancing: Carrying<"stance"> | null;
+  private readonly balancing: Carrying<"balance"> | null;
   private readonly supporting: Carrying<"support"> | null;
   private readonly points: readonly PointSample[];
   private readonly head: { centre: Vector3; update(): void };
@@ -91,7 +91,7 @@ export class BodyViewReader {
     this.built = built;
     this.muscles = muscles;
     this.motor = motor;
-    this.balancing = carries(motor, "stance") ? motor : null;
+    this.balancing = carries(motor, "balance") ? motor : null;
     this.supporting = carries(motor, "support") ? motor : null;
     this.points = (own.spec.effectors ?? []).flatMap((effector) => {
       const segment = built.segments.get(effector.segment);
@@ -149,7 +149,7 @@ export class BodyViewReader {
       pointMotion,
       root: state.root,
       head: this.head.centre,
-      stance: motor.reading,
+      balance: motor.reading,
       unmet: motor.unmet,
       standing: parts.standing,
       get down() { return state.down; },
@@ -210,7 +210,7 @@ export class BodyViewReader {
     this.state.born ??= time;
   }
 
-  /** Says the last command held the body low at `height` m with no stance (`BodyCommand.held`), or at none with null. */
+  /** Says the last command held the body low at `height` m with no balance (`BodyCommand.held`), or at none with null. */
   holdLow(height: number | null): void {
     this.state.held = height;
   }

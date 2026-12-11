@@ -6,7 +6,7 @@
  * (`buildStandFall`): shoved, dropped or placed on the ground of the Stand-up mode (`startGround`,
  * `src/game/lab/ground-mode.ts`), its actor read. It is not bit-equal
  * between JavaScript engines: the starts and the shove (`src/game/lab/ground-starts.ts`,
- * `stance-mode.ts`) use arithmetic each engine rounds its own way.
+ * `balance-mode.ts`) use arithmetic each engine rounds its own way.
  */
 import { mindOf } from "./evaluation.ts";
 import { addArenaSolids } from "../game/arena/solids.ts";
@@ -35,7 +35,7 @@ import {
   type StandVerification,
 } from "../game/lab/ground-mode.ts";
 import { groundMeter } from "../game/lab/ground-meter.ts";
-import { shoveBody } from "../game/lab/stance-mode.ts";
+import { shoveBody } from "../game/lab/balance-mode.ts";
 import { CALM, labGusts, startWind } from "../game/lab/wind.ts";
 import { groundEnvironment, type GroundLevel } from "../game/lab/ground-environment.ts";
 import { directMovement } from "../skills/framework/movement.ts";
@@ -75,7 +75,7 @@ export interface FallCase {
   readonly mind: MindConfig;
 }
 
-/** Whether the Lab's stand bed can play `fall`: a body the stance stands on its feet (`soleRefusal`). */
+/** Whether the Lab's stand bed can play `fall`: a body the balance stands on its feet (`soleRefusal`). */
 const onStandBed = (spec: BodySpec): boolean => soleRefusal(spec) === null;
 
 /** The longest recovery a fall is given, s, and how long past it a fall may run. */
@@ -305,7 +305,7 @@ export const createFall = perContext((context: GameContext) => {
     if (!Number.isFinite(factor) || factor < 1 || factor > 2) return { refused: "research strength factor stays between 1 and 2" };
     const checked = loadoutSpecChecked(address);
     if (isRefused(checked)) return checked;
-    if (!onStandBed(checked)) return { refused: "the Lab's stand bed drives a body the stance stands on its feet" };
+    if (!onStandBed(checked)) return { refused: "the Lab's stand bed drives a body the balance stands on its feet" };
     const spec = strengthSpec(checked, factor);
     return { address, spec, placement: groundPlacement(spec, address) };
   }

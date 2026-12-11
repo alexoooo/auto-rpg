@@ -1,4 +1,4 @@
-import type { StanceEnd, StanceReading } from "../stance/goal.ts";
+import type { FootReading, BalanceReading } from "../balance/goal.ts";
 import { standingHeight } from "../support.ts";
 import type { BodyControl } from "../../core/bodies/body-control.ts";
 import { Quaternion, Vector3 } from "../../core/math/vector.ts";
@@ -32,7 +32,7 @@ const PAW_GOALS = Object.freeze(["effectors", "support", "paths"] as const);
  * motion afresh. A freedom carried along a path (`FreedomPath`) goes by it, at its own response
  * where it names one. With no support it servoes the posture, the paths and the effectors' places,
  * and drives the pushes. It reads its paws by the body's paw reader (`pawReader`), and what bears
- * the body as a stance reads it (`StanceReading`): a paw touches where the ground bears it; the
+ * the body as balance reads it (`BalanceReading`): a paw touches where the ground bears it; the
  * support is the touching paws' middle; the place, the plan and the pace are the support goal's.
  */
 function pawMotor(body: MotorBody, options: MotorOptions): Carrying<"effectors" | "support" | "paths"> {
@@ -54,8 +54,8 @@ function pawMotor(body: MotorBody, options: MotorOptions): Carrying<"effectors" 
   const front = new Vector3();
   const forward = new Vector3(0, 0, 1);
   const work = { offset: new Vector3(), motion: new Vector3(), local: new Vector3(), turn: new Quaternion() };
-  const zero = (): StanceEnd["asked"] => ({ at: new Vector3(), force: new Vector3(), moment: new Vector3() });
-  const ends: Record<string, StanceEnd> = Object.fromEntries(endpoints.map((end, i) => {
+  const zero = (): FootReading["asked"] => ({ at: new Vector3(), force: new Vector3(), moment: new Vector3() });
+  const ends: Record<string, FootReading> = Object.fromEntries(endpoints.map((end, i) => {
     const paw = reader.state.endpoints[i]!;
     const asked = zero();
     return [end.segment, { middle: paw.at, get touching() { return paw.contact; }, asked }];
@@ -70,7 +70,7 @@ function pawMotor(body: MotorBody, options: MotorOptions): Carrying<"effectors" 
     place: new Vector3(),
     plan: new Vector3(),
     planVelocity: new Vector3(),
-    phase: "stand" as StanceReading["phase"],
+    phase: "stand" as BalanceReading["phase"],
     own: null,
     recoveries: 0,
     strides: 0,

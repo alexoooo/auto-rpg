@@ -1,18 +1,18 @@
-import { turnAt } from "../../../../control/stance/stance-envelope.ts";
-import { stanceEnvelopeOf } from "../../../../skills/locomotion/shared/stance/envelope.ts";
+import { turnAt } from "../../../../control/balance/walk-envelope.ts";
+import { walkEnvelopeOf } from "../../../../skills/locomotion/shared/balance/envelope.ts";
 import { hypot } from "../../../../core/math/real.ts";
 import type { BodySpec } from "../../../../core/bodies/spec/body.ts";
 import { startVelocity } from "../../../../skills/framework/profile/numbers.ts";
 import type { BodySense } from "../../../../core/bodies/senses.ts";
 import { foePhase, sensedPosture } from "../../../../skills/perception/threat.ts";
-import { turned } from "../../../../skills/perception/stance-numbers.ts";
+import { turned } from "../../../../skills/perception/carriage-numbers.ts";
 import type { Position } from "../../../../control/ground-reading.ts";
 import type { ExchangePredictor, Guesses, Placing } from "../../contract/predictors.ts";
 import type { Coming, DownCost, Seen } from "../../contract/situation.ts";
 import { pairPressure, type PairPressure, type PressureModel } from "./pressure-model.ts";
 import { UNMEASURED_TURN } from "../by-hand.ts";
 import { blowLife } from "../damage.ts";
-import { carriedStances } from "../../situation/percepts.ts";
+import { seenCarriages } from "../../situation/percepts.ts";
 import type { FoeReader } from "./foe.ts";
 import { pressureBy, type PressureFields, ProfilePressure, NO_PRESSURE, weakestOf } from "./pressure.ts";
 import { given, notPriced } from "../../../../skills/framework/profile/source.ts";
@@ -35,12 +35,12 @@ const TURNS = new WeakMap<BodySpec, number>();
 
 /**
  * **How fast a body of `spec` turns to face**, rad/s: its measured turn walking slowest (`turnAt`,
- * `stanceEnvelopeOf`); where none was measured, what it is taken for (`UNMEASURED_TURN`).
+ * `walkEnvelopeOf`); where none was measured, what it is taken for (`UNMEASURED_TURN`).
  */
 function turnOf(spec: BodySpec): number {
   const known = TURNS.get(spec);
   if (known !== undefined) return known;
-  const envelope = stanceEnvelopeOf(spec);
+  const envelope = walkEnvelopeOf(spec);
   const turn = envelope ? turnAt(envelope, 0) : 0;
   const rate = turn > 0 ? turn : UNMEASURED_TURN;
   TURNS.set(spec, rate);
@@ -162,7 +162,7 @@ export class ProfileExchange implements ExchangePredictor {
       placing: placingAt(posture),
       guesses: this.guesses,
     });
-    return { ...fields, stance: turned(carriedStances(spec, seen.sight.view, focus)) };
+    return { ...fields, carriages: turned(seenCarriages(spec, seen.sight.view, focus)) };
   }
 
   /**
@@ -176,11 +176,11 @@ export class ProfileExchange implements ExchangePredictor {
    */
   private coming(seen: Seen, blow: NonNullable<Seen["blow"]>): Coming {
     const { spec, sight } = seen;
-    const centre = sight.view.stance.centre;
+    const centre = sight.view.balance.centre;
     const foe = blow.foe;
     const range = hypot(foe.centre.x - centre.x, foe.centre.z - centre.z);
     const phase = ownPhase(seen);
-    const own = sight.view.stance.velocity;
+    const own = sight.view.balance.velocity;
     const velocity = startVelocity(
       { x: foe.centre.x - centre.x, z: foe.centre.z - centre.z },
       { x: own.x - foe.velocity.x, z: own.z - foe.velocity.z },
@@ -192,9 +192,10 @@ export class ProfileExchange implements ExchangePredictor {
     if (!model.length) return BLOW_UNREAD;
     let life = 0;
     let source = model[0]!.source;
-    const stance = turned(carriedStances(spec, sight.view, foe));
+    const carriages = turned(seenCarriages(spec, sight.view, foe));
     for (const one of model) {
-      const dealt = one.reading.expect({ range: Math.min(range, one.reading.reach(phase)), phase, velocity, stance }, spec)?.dealt ?? 0;
+      const asked = { range: Math.min(range, one.reading.reach(phase)), phase, velocity, carriages };
+      const dealt = one.reading.expect(asked, spec)?.dealt ?? 0;
       if (dealt > life) source = one.source;
       life = Math.max(life, dealt);
     }

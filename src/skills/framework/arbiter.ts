@@ -1,4 +1,4 @@
-import type { StanceGoal } from "../../control/stance/goal.ts";
+import type { BalanceGoal } from "../../control/balance/goal.ts";
 import type { Clearance } from "./navigation.ts";
 import type { GaitLimits, GaitStop, LegsDrive, Locomotion, LocomotionPart } from "./locomotion-part.ts";
 import { kitOf, menuOf, type SpotFinder } from "./menu.ts";
@@ -17,7 +17,7 @@ import type { Running } from "./skills.ts";
 import type { VariedConfig } from "./variations.ts";
 import type { NavigationSight, Navigator } from "./navigation.ts";
 import { ALL_MET, type LegsAsked, type LegsGoal, type GaitName } from "./skill.ts";
-import type { StanceEnvelope } from "../../control/stance/stance-envelope.ts";
+import type { WalkEnvelope } from "../../control/balance/walk-envelope.ts";
 import { directMovement } from "./movement.ts";
 import { cos, hypot, sin } from "../../core/math/real.ts";
 import { chainTo } from "../../control/kinematics.ts";
@@ -66,8 +66,8 @@ interface CommandDraft {
   readonly effectors: Record<string, EffectorGoal | null>;
   readonly paths: Record<string, FreedomPath>;
   readonly configurations: Partial<Record<string, ConfigurationName>>;
-  /** The legs' answer where they stand on a stance, or on a support; null where they give none. */
-  stance: StanceGoal | null;
+  /** The legs' answer where they stand on balance, or on a support; null where they give none. */
+  balance: BalanceGoal | null;
   support: SupportGoal | null;
   /** The height legs that drive themselves hold the body low at on purpose (`BodyCommand.held`). */
   held: number | undefined;
@@ -146,7 +146,7 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
     legs: legs.state,
     navigation: navigation?.state ?? null,
     guard: guard.state ?? null,
-    command: { posture: guarding, pushes: [], stance: null } as BodyCommand,
+    command: { posture: guarding, pushes: [], balance: null } as BodyCommand,
     /** Each slot's holder: an action's id, the defaults (`DEFAULT`) or none yet (`UNHELD`). */
     owners: new Float64Array(count).fill(UNHELD),
     /** Each slot's default owner (`DEFAULTS`), where the defaults write it. */
@@ -155,11 +155,11 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
     reservations: new Float64Array(count).fill(UNHELD),
     /** The hands a cover drove at the last step (`GuardReport.covering`). */
     covering: [] as string[],
-    /** Whether last step an action held the legs with no stance (`ActionClaim.legs` null): the services resume when none does. */
-    unstanced: false,
-    /** Whether the last step's owner of the stance let a walk through: what a route may ask of the legs now. */
+    /** Whether last step an action held the legs with no balance (`ActionClaim.legs` null): the services resume when none does. */
+    pushedLegs: false,
+    /** Whether the last step's owner of the balance let a walk through: what a route may ask of the legs now. */
     walkable: true };
-  const claims: { id: number; claim: ActionClaim; stance: boolean }[] = [];
+  const claims: { id: number; claim: ActionClaim; balance: boolean }[] = [];
   // Whether the defaults may write each slot this step: no action holds it, or the one that holds it leaves it unwritten.
   const open = new Uint8Array(count);
   const contacts: ActionContact[] = [];
@@ -170,9 +170,9 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
   const available = (slot: number): boolean => slot < 0 || open[slot] === 1;
   /** `slot`'s default owner is `owner`, where the body has the slot. */
   const owned = (slot: number, owner: number): void => { if (slot >= 0) state.defaultOwners[slot] = owner; };
-  /** The claim that holds the stance this step, if any. */
-  const stanceClaim = () => {
-    for (let i = 0; i < claims.length; i++) if (claims[i]!.stance) return claims[i];
+  /** The claim that holds the balance this step, if any. */
+  const balanceClaim = () => {
+    for (let i = 0; i < claims.length; i++) if (claims[i]!.balance) return claims[i];
     return undefined;
   };
   const stopObserving = body.afterPhysics((step, time) => {
@@ -264,7 +264,7 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
   // An envelope's quantities carry the rule that computed them, a function, so a gait's is copied as
   // data (as `structuredClone` copies, its enumerable fields) once for each envelope the legs give.
   let limits: readonly GaitLimits[] = [];
-  let envelopes: readonly (StanceEnvelope | null)[] = [];
+  let envelopes: readonly (WalkEnvelope | null)[] = [];
   const gaitLimits = (): readonly GaitLimits[] => {
     const names = legs.gaits && legs.limitsOf ? legs.gaits : null;
     const count = names ? names.length : 1;
@@ -295,7 +295,7 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
   };
   /**
    * The navigation's stage: `requested` with its movement made a walk (`navigated`). The legs
-   * may walk where the last step's owner of the stance let a walk through.
+   * may walk where the last step's owner of the balance let a walk through.
    */
   const routed = (view: BodyView, requested: Intent, dt: number): Intent => {
     if (!navigation && requested.movement) throw new Error("a movement request to a skill set with no navigation");
@@ -327,10 +327,10 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
         state.reservations[slot] = item.id;
         open[slot] = writes(claim, slot) ? 0 : 1;
       }
-      claims.push({ id: item.id, claim, stance: itemSlots.includes(resources.stance) });
+      claims.push({ id: item.id, claim, balance: itemSlots.includes(resources.balance) });
     }
-    const legsAsked = stanceClaim()?.claim.legs;
-    state.walkable = legsAsked ? legsAsked.walk === undefined && legsAsked.footing === undefined : available(resources.stance);
+    const legsAsked = balanceClaim()?.claim.legs;
+    state.walkable = legsAsked ? legsAsked.walk === undefined && legsAsked.footing === undefined : available(resources.balance);
   };
   /** A command with nothing laid yet, but the assist an action asks: the last claim's that asks one. */
   const emptyDraft = (): CommandDraft => {
@@ -340,7 +340,7 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
       if (claim.assist) assist = claim.assist;
     }
     return { posture: {}, pushes: [], points: [], effectors: {}, paths: {}, configurations: {},
-      stance: null, support: null, held: undefined, assist };
+      balance: null, support: null, held: undefined, assist };
   };
   /**
    * The guard's layer: its posture, then for each of its hands the cover it drives, the hand's
@@ -381,26 +381,26 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
     }
   };
   /**
-   * The legs' layer. The legs are asked the goal of the action that holds the stance; an empty
-   * goal where no action writes the stance; and nothing where an action holds the legs with no
-   * stance. The intent completes the goal (`legsGoal`), and the legs answer with a stance, a support or a drive of their
-   * own (`layOwnDrive`). On the step an action lets go of legs it held with no stance, the
+   * The legs' layer. The legs are asked the goal of the action that holds the balance; an empty
+   * goal where no action writes the balance; and nothing where an action holds the legs with no
+   * balance. The intent completes the goal (`legsGoal`), and the legs answer with balance, a support or a drive of their
+   * own (`layOwnDrive`). On the step an action lets go of legs it held with no balance, the
    * services begin again first.
    */
   const layLegs = (view: BodyView, intent: Intent, dt: number, draft: CommandDraft): void => {
-    const legOwner = stanceClaim();
-    const asked = legOwner?.claim.legs !== undefined ? legOwner.claim.legs : available(resources.stance) ? {} : null;
-    const unstanced = legOwner?.claim.legs === null;
-    if (state.unstanced && !unstanced) resumeServices(view);
-    state.unstanced = unstanced;
+    const legOwner = balanceClaim();
+    const asked = legOwner?.claim.legs !== undefined ? legOwner.claim.legs : available(resources.balance) ? {} : null;
+    const pushedLegs = legOwner?.claim.legs === null;
+    if (state.pushedLegs && !pushedLegs) resumeServices(view);
+    state.pushedLegs = pushedLegs;
     if (!asked) return;
     const drive = legs.goal(view, legsGoal(asked, intent, view, legs.heading), dt);
     if (drive.kind !== "drive" && drive.goal) {
       for (let i = 0; i < legsSlots.length; i++) if (available(legsSlots[i]!)) owned(legsSlots[i]!, LOCOMOTION);
     }
     switch (drive.kind) {
-      case "stance":
-        draft.stance = drive.goal;
+      case "balance":
+        draft.balance = drive.goal;
         break;
       case "support":
         draft.support = drive.goal;
@@ -464,17 +464,17 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
     }
   };
   /**
-   * The step's command of what was laid. A stance that stands on a foot an effector goal also
+   * The step's command of what was laid. Balance that stands on a foot an effector goal also
    * drives is a defect: two controllers would own the foot.
    */
   const checkedCommand = (draft: CommandDraft): BodyCommand => {
-    const { posture, pushes, points, effectors, configurations, stance, assist, support: supported, paths, held } = draft;
-    const command: BodyCommand = { posture, pushes, points, effectors, configurations, stance,
+    const { posture, pushes, points, effectors, configurations, balance, assist, support: supported, paths, held } = draft;
+    const command: BodyCommand = { posture, pushes, points, effectors, configurations, balance: balance,
       ...(assist ? { assist } : {}), ...(supported ? { support: supported } : {}),
       ...(Object.keys(paths).length ? { paths } : {}), ...(held === undefined ? {} : { held }) };
-    if (!command.stance) return command;
-    for (let i = 0; i < command.stance.feet.length; i++) {
-      const end = command.stance.feet[i]!;
+    if (!command.balance) return command;
+    for (let i = 0; i < command.balance.feet.length; i++) {
+      const end = command.balance.feet[i]!;
       let k = 0;
       while (k < feet.length && feet[k]!.name !== end) k++;
       const segment = feet[k]?.segment;
@@ -514,7 +514,7 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
       state.owners.fill(DEFAULT);
       state.defaultOwners.fill(MOTOR);
       state.walkable = true;
-      state.unstanced = false;
+      state.pushedLegs = false;
     },
     /**
      * One step of the skills: the body's command for `requested`. Its stages run in this order,
@@ -538,17 +538,17 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
   };
 }
 
-/** What a slot controls, its kind, read from its name (`channel:<name>`, `stance`). */
+/** What a slot controls, its kind, read from its name (`channel:<name>`, `balance`). */
 const CHANNEL = 0;
 const EFFECTOR = 1;
 const POSE = 2;
-const STANCE = 3;
+const BALANCE = 3;
 const ASSIST = 4;
 const KINDS: Readonly<Record<string, number>> = Object.freeze({
   channel: CHANNEL,
   effector: EFFECTOR,
   pose: POSE,
-  stance: STANCE,
+  balance: BALANCE,
   assist: ASSIST,
 });
 
@@ -557,7 +557,7 @@ const KINDS: Readonly<Record<string, number>> = Object.freeze({
  * controls by id, each effector's chain's channels (`models`, by `channel`'s slots), and the legs'
  * slots (`legs`, 1 for each of theirs). A claim writes a channel's posture or push; an effector's
  * goal or point, or any channel of its chain, which a goal of the defaults' would take from it; a
- * hand's pose; a legs goal writes every control of the legs (the stance and its feet's chains),
+ * hand's pose; a legs goal writes every control of the legs (the balance and its feet's chains),
  * which the legs complete.
  */
 function writerOf(
@@ -599,7 +599,7 @@ function writerOf(
         return false;
       }
       case POSE: return claim.configurations?.[name] !== undefined;
-      case STANCE: return claim.legs !== undefined;
+      case BALANCE: return claim.legs !== undefined;
       default: return claim.assist !== undefined;
     }
   };
@@ -649,7 +649,7 @@ function legsGoal(
 function navigated(navigation: Navigator | null, { sight, legs, envelope, requested, dt, available }: {
   readonly sight: NavigationSight;
   readonly legs: Pick<Locomotion, "heading" | "envelope" | "stops">;
-  readonly envelope: StanceEnvelope | null;
+  readonly envelope: WalkEnvelope | null;
   readonly requested: Intent;
   readonly dt: number;
   readonly available: boolean;

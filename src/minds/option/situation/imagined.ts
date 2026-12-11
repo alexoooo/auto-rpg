@@ -41,7 +41,7 @@ class PastDanger extends ThroughPredictions {
 }
 
 /** Predictions with the body standing otherwise: the focus's pressure on it as read there, and every other prediction its parent's. */
-class StancedPredictions extends ThroughPredictions {
+class CarriedPredictions extends ThroughPredictions {
   private readonly stood: Pressure;
 
   constructor(parent: Predictions, stood: Pressure) {
@@ -67,19 +67,22 @@ class SearchPredictions extends ThroughPredictions {
 const afterDanger = (predictions: Predictions): Predictions => new PastDanger(predictions);
 
 /**
- * Each overlay of predictions at another own stance (`stancedPredictions`), by the predictions and
- * the stance. A cache: neither ever changes.
+ * Each overlay of predictions at another own carriage (`predictionsAtCarriage`), by the predictions and
+ * the carriage. A cache: neither ever changes.
  */
-const STANCED_PREDICTIONS = new WeakMap<Predictions, WeakMap<object, Predictions>>();
+const CARRIED_PREDICTIONS = new WeakMap<Predictions, WeakMap<object, Predictions>>();
 
-/** **`predictions` with the body standing at `own`**: its focus's pressure on it read there (`Pressure.stanced`); made once for the two. */
-function stancedPredictions(predictions: Predictions, own: NonNullable<Leaves["stance"]>): Predictions {
-  let by = STANCED_PREDICTIONS.get(predictions);
-  if (!by) STANCED_PREDICTIONS.set(predictions, by = new WeakMap());
+/**
+ * **`predictions` with the body standing at `own`**: its focus's pressure on it read there
+ * (`Pressure.atCarriage`); made once for the two.
+ */
+function predictionsAtCarriage(predictions: Predictions, own: NonNullable<Leaves["carriage"]>): Predictions {
+  let by = CARRIED_PREDICTIONS.get(predictions);
+  if (!by) CARRIED_PREDICTIONS.set(predictions, by = new WeakMap());
   let made = by.get(own);
   if (!made) {
-    const pressure = predictions.pressure.stanced(own);
-    by.set(own, made = pressure === predictions.pressure ? predictions : new StancedPredictions(predictions, pressure));
+    const pressure = predictions.pressure.atCarriage(own);
+    by.set(own, made = pressure === predictions.pressure ? predictions : new CarriedPredictions(predictions, pressure));
   }
   return made;
 }
@@ -113,7 +116,7 @@ class ImaginedSituation implements Situation {
   private strideThere: Percepts["stride"] | AsBefore = AS_BEFORE;
   private velocityThere: Percepts["velocity"] | AsBefore = AS_BEFORE;
   private phaseThere: Percepts["phase"] | AsBefore = AS_BEFORE;
-  private stancesThere: Percepts["stances"] | AsBefore = AS_BEFORE;
+  private carriagesThere: Percepts["carriages"] | AsBefore = AS_BEFORE;
 
   private constructor(parent: Situation, sight: Sight, predictions: Predictions) {
     this.sight = sight;
@@ -138,11 +141,11 @@ class ImaginedSituation implements Situation {
     at: Situation, leaves: Leaves, seconds: number, sight: Sight, predictions: Predictions, focus: BodySense | null,
   ): Situation {
     const where = leaves.where;
-    // Standing otherwise, the body reads the two pressures at its stance there.
-    const there = new ImaginedSituation(at, sight, leaves.stance ? stancedPredictions(predictions, leaves.stance) : predictions);
+    // Standing otherwise, the body reads the two pressures at its carriage there.
+    const there = new ImaginedSituation(at, sight, leaves.carriage ? predictionsAtCarriage(predictions, leaves.carriage) : predictions);
     there.groundThere = null;
     there.incomingThere = null;
-    if (leaves.stance) there.stancesThere = { ...at.stances, own: leaves.stance };
+    if (leaves.carriage) there.carriagesThere = { ...at.carriages, own: leaves.carriage };
     if (focus !== at.focus) there.focusThere = focus;
     if (where) there.whereThere = where;
     const from = where ?? (focus !== at.focus ? at.where : undefined);
@@ -193,7 +196,7 @@ class ImaginedSituation implements Situation {
   get motorUnmet(): Percepts["motorUnmet"] { return this.parent.motorUnmet; }
   get phase(): Percepts["phase"] { return this.phaseThere === AS_BEFORE ? this.parent.phase : this.phaseThere; }
   get foePosture(): Percepts["foePosture"] { return this.parent.foePosture; }
-  get stances(): Percepts["stances"] { return this.stancesThere === AS_BEFORE ? this.parent.stances : this.stancesThere; }
+  get carriages(): Percepts["carriages"] { return this.carriagesThere === AS_BEFORE ? this.parent.carriages : this.carriagesThere; }
   get contact(): Percepts["contact"] { return this.parent.contact; }
 }
 
@@ -210,7 +213,7 @@ export function searchRoot(root: Situation): Situation {
  * **The state `leaves` leaves the body in** (`Leaves`), from `at`, read through it: where it stands
  * (`where`), and from there its range centre to centre and head to head to the focus, the head as
  * far from the centre as at `at`, and its bearing around the focus, unless `leaves` names it; its
- * posture, down where it is not standing, and its velocity, its stance standing where that leaves
+ * posture, down where it is not standing, and its velocity, its carriage standing where that leaves
  * it still (`stride`, `still`). A state an Option leaves is later than
  * the blow coming and the body's own blows under way: no blow comes there (`incoming`,
  * `Predictions.danger`), none of its own is under way there (`SkillReport.actions`), and no ground

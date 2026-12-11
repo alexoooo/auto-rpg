@@ -2,12 +2,12 @@ import type { PartLookup } from "../parts/lookup.ts";
 import type { KeysOf, Part, PartConfig, Requirement } from "../parts/parts.ts";
 import { SUPPORT_REFERENCE } from "./support-reference.ts";
 
-export const MOTOR_STANCE = "motor-stance";
+export const MOTOR_BALANCE = "motor-balance";
 export const MOTOR_SUPPORT = "motor-support";
 const MOTOR_PATHS = "motor-paths";
 declare module "../parts/parts.ts" {
   interface Requirements {
-    readonly [MOTOR_STANCE]: true;
+    readonly [MOTOR_BALANCE]: true;
     readonly [MOTOR_SUPPORT]: true;
     readonly [MOTOR_PATHS]: true
   }
@@ -15,7 +15,7 @@ declare module "../parts/parts.ts" {
 import type { MotorBody, MotorControl, MotorGoal, MotorOptions } from "./motor.ts";
 import type { BodySpec } from "../core/bodies/spec/body.ts";
 import type { Experiment } from "./body.ts";
-import type { StanceEnvelope } from "./stance/stance-envelope.ts";
+import type { WalkEnvelope } from "./balance/walk-envelope.ts";
 
 /**
  * **What makes a motor control** for a body (`MotorBody`) from its options (`MotorOptions`). It
@@ -27,12 +27,12 @@ export interface MotorMaker {
   readonly reference?: import("./support-reference.ts").SupportReference;
   make(body: MotorBody, options: MotorOptions): MotorControl;
   /** The calibration this implementation supplies for the body and research settings. */
-  envelope(spec: BodySpec, experiment: Experiment): StanceEnvelope | null;
+  envelope(spec: BodySpec, experiment: Experiment): WalkEnvelope | null;
 }
 
 /** The goal a motor carries to meet each requirement skills make of a motor. */
 const REQUIRED_GOAL: Readonly<Partial<Record<Requirement, MotorGoal>>> = Object.freeze({
-  [MOTOR_STANCE]: "stance",
+  [MOTOR_BALANCE]: "balance",
   [MOTOR_SUPPORT]: "support",
   [MOTOR_PATHS]: "paths",
 });

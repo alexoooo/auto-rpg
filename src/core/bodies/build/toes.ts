@@ -15,7 +15,7 @@ import { toesShape, type Rigid } from "./rigid.ts";
  * the foot's mass properties are its spec's. The slab is the box's width, `length` ahead of the
  * ball and `thickness` up from the sole, no longer than the box is high.
  *
- * The stance reads a sole from the heel to the toes' tips while those tips, read rigid with the
+ * The balance reads a sole from the heel to the toes' tips while those tips, read rigid with the
  * foot, are within `DOWN` of the ground, and from the heel to the ball when bent further
  * (`soleCorners`, `fitSole`, `src/control/support.ts`); a foot standing flat reads as the
  * whole foot. Drawing and contact tracking read the segment's rigid body, which follows the bend.

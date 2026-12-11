@@ -20,7 +20,7 @@ import { REPRESENTATIVE } from "./loadouts.ts";
 import { optionsOf, type OptionMindConfig } from "../minds/option/assembly/config.ts";
 import type { MindConfig } from "../minds/catalog/config.ts";
 import { groundReading } from "../control/ground-reading.ts";
-import { stanceFeet } from "../control/support.ts";
+import { feetOf } from "../control/support.ts";
 import { motorAndGuardOf } from "../skills/assembly/filled.ts";
 import { isWayUp, type TechniqueName, type TechniquePart, type TechniqueRun } from "../skills/recovery/shared/technique.ts";
 import { declaredWaysUp, withWaysUp, withWayUpFirst } from "../minds/option/options/rise.ts";
@@ -352,7 +352,7 @@ export const createRising = perContext((context: GameContext) => {
     body.mind.drive(view => ({
       posture: guardPosture(spec),
       pushes: [],
-      stance: { feet: stanceFeet(spec).map((foot) => foot.end.name), centre: null, height: supportHeight(view) - .03, heading: 0 },
+      balance: { feet: feetOf(spec).map((foot) => foot.end.name), centre: null, height: supportHeight(view) - .03, heading: 0 },
     }));
     const trail: TrailEntry[] = [];
     const saturation: Record<string, { peak: number; saturatedSeconds: number }> = {};

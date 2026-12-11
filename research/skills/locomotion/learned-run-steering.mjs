@@ -26,7 +26,7 @@ export function learnedRunFeatures(body) {
   const ends = Object.fromEntries(['left', 'right'].map(side => [side, footOn(body.built.spec, side)]));
   const channels = Object.fromEntries(['left', 'right'].map(side => [side, joints.map(name => body.muscles.channel(name.replace('%s', side)))]));
   return (view, heading, asked, turning, run) => {
-    const s = view.stance, c = s.centre, v = s.velocity, m = s.momentum;
+    const s = view.balance, c = s.centre, v = s.velocity, m = s.momentum;
     const bearing = run.phase < .5 ? 'left' : 'right', swinging = bearing === 'left' ? 'right' : 'left', side = bearing === 'left' ? 1 : -1;
     const own = bearing === 'left' ? run.phase : run.phase - .5;
     const fx = sin(heading), fz = cos(heading), rx = cos(heading), rz = -sin(heading);

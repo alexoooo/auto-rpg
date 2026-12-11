@@ -30,7 +30,7 @@ import { CONTACT_FRICTION } from "../../../src/core/constants.ts";
 import { FIT_SCALE } from "../../../src/core/bodies/human/model.ts";
 import { modelSpec } from "../../../src/core/bodies/models.ts";
 import { driveMuscles } from "../../../src/core/bodies/muscle/driver.ts";
-import { STANCE_LOWER } from "../../../src/skills/locomotion/shared/locomotion.ts";
+import { BALANCE_LOWER } from "../../../src/skills/locomotion/shared/locomotion.ts";
 import { derive, sourced } from "../../../src/core/quantity.ts";
 import { add, cross, dot, normalize, scale, sub } from "../../../src/core/bodies/spec/vec.ts";
 import { createWorld, PHYSICS_HZ } from "../../../src/core/world/world.ts";
@@ -1327,7 +1327,7 @@ const FELL = 5 * STAYED;
 const LEAST_MOST = 1.5, LEAST_STEPS = 8;
 /** How long a handed-over body is watched, s: long enough to rise and be up `UP_SECONDS`. */
 const HANDED_SECONDS = 6;
-/** How far under the height its stance asks a handed-over body's centre of mass may end and it have stood, m. */
+/** How far under the height its balance asks a handed-over body's centre of mass may end and it have stood, m. */
 const STOOD = 0.05;
 
 /** `spec` with each stop `variant` strips put at `STRIPPED` (`VARIANTS`), each a fresh leaf. */
@@ -1476,8 +1476,8 @@ export async function least({ row, posture, variant = "built", drive = "side", s
 
 /**
  * **The handover**: the body as the game makes it (`stockBody`) put in `posture` while it is
- * `held`, then at `full` and asked what a standing body is asked: the stance on both feet, its
- * centre of mass `STANCE_LOWER` under the height it stands at as built, facing as built, the rest
+ * `held`, then at `full` and asked what a standing body is asked: the balance on both feet, its
+ * centre of mass `BALANCE_LOWER` under the height it stands at as built, facing as built, the rest
  * at the reference pose. Stood: up `UP_SECONDS` running within `HANDED_SECONDS` (`risenAt`), which a
  * body squatting on its feet is, and its centre of mass at the end within `STOOD` of the height
  * asked. When it was first up, the centre's height at the end and the height asked, m, and the
@@ -1485,9 +1485,9 @@ export async function least({ row, posture, variant = "built", drive = "side", s
  */
 export async function handed({ row, posture, seconds = HANDED_SECONDS, lift = LIFT, solver = "game" }) {
   const body = await bodyOnce();
-  const height = standingHeight(body) - STANCE_LOWER;
-  const stance = Object.freeze({ feet: SIDES.map(side => footOn(body.built.spec, side)), centre: null, height, heading: 0 });
-  const command = Object.freeze({ posture: Object.freeze({}), pushes: Object.freeze([]), stance });
+  const height = standingHeight(body) - BALANCE_LOWER;
+  const balance = Object.freeze({ feet: SIDES.map(side => footOn(body.built.spec, side)), centre: null, height, heading: 0 });
+  const command = Object.freeze({ posture: Object.freeze({}), pushes: Object.freeze([]), balance });
   const stand = await placed(posture, { lift, solver, make: (built, world) => stockBody(built, world, { servoSeconds: SERVO_SECONDS }) });
   try {
     stand.driving.mind.drive(() => command);

@@ -63,8 +63,8 @@
     "speed wrist.right pronation",
     "near foot bearing",
     "far foot bearing",
-    "stance shifting",
-    "stance swinging"
+    "step shifting",
+    "step swinging"
   ],
   "interval": 0.016666666666666666,
   "leg": 0.8815024260685317,

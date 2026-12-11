@@ -65,7 +65,7 @@ function figureSpec(figure: HumanFigure): BodySpec | Refused {
       { kind: "propped", name: `shin.${side}`, segment: `shank.${side}`, end: "near", from: `hip.${side}`, prop: `foot.${side}` },
       // A hand's arm chain begins at the shoulder; both arms hang from the trunk.
       { kind: "end", name: `hand.${side}`, segment: `hand.${side}`, from: `shoulder.${side}` },
-      // A foot on its sole, as a stance stands on it.
+      // A foot on its sole, as balance stands on it.
       { kind: "foot", name: `foot.${side}`, segment: `foot.${side}`, from: `hip.${side}` },
     ]),
   });

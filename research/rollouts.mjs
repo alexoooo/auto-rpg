@@ -15,9 +15,9 @@ import { passOf, SPAN } from "./skills/fight-runs.mjs";
 
 const other = (side) => side === "left" ? "right" : "left";
 
-/** A controller with no stance view still has a physical centre of mass. */
+/** A controller with no balance view still has a physical centre of mass. */
 function centreOf(duelist) {
-  if (duelist.body.commanded) return duelist.body.commanded.view.stance.centre;
+  if (duelist.body.commanded) return duelist.body.commanded.view.balance.centre;
   const { segments, mass } = partsOn(duelist.built)(), centre = new Vector3();
   massCentreToRef(segments, mass, centre, new Vector3());
   return centre;

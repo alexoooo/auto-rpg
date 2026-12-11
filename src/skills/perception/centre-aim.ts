@@ -42,9 +42,9 @@ export const CENTRE_AIM = deepFreeze<AimPart<CentreConfig>>({
           segment.centre.y + segment.velocity.y * seconds - below,
           segment.centre.z + segment.velocity.z * seconds,
         ];
-        const dx = at[0] - view.stance.centre.x;
-        const dy = at[1] - view.stance.centre.y;
-        const dz = at[2] - view.stance.centre.z;
+        const dx = at[0] - view.balance.centre.x;
+        const dy = at[1] - view.balance.centre.y;
+        const dz = at[2] - view.balance.centre.z;
         const squared = dx * dx + dy * dy + dz * dz;
         if (squared < best) {
           chosen = at;

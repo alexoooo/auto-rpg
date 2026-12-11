@@ -21,7 +21,7 @@
  *   `COURSE.aside` m to the side `way` names (1 toward +x), met within the commanders' arrival;
  * - `run-moved`: told to run with no pace to a place `COURSE.ahead` m forward, which moves
  *   `COURSE.aside` m to the side `way` names `RUN_UP` s on, as the body runs;
- * - `walk-run`: told to walk forward at `WALKING_PACE` for `RUN_UP` s, then to run forward with no
+ * - `run`: told to walk forward at `WALKING_PACE` for `RUN_UP` s, then to run forward with no
  *   pace for `RUN_UP` s and `SETTLE` s more, then to stop;
  * - `step`: told to stand at a place `distance` m from where it is put, `way` degrees from forward,
  *   within `ARRIVED` of it, at `pace` m/s, facing forward, from `START` for `WALK` s, then to stop.
@@ -38,8 +38,8 @@ import type { Orders } from "../../minds/orders.ts";
 import { cos, sin } from "../../core/math/real.ts";
 import { modelHolding, modelSpec, type BodyModel } from "../../core/bodies/models.ts";
 import { EMPTY_LOADOUT, loadoutKey, type Loadout } from "../../core/bodies/items/carried.ts";
-import { envelopePace } from "../../control/stance/stance-envelope.ts";
-import { stanceEnvelopeOf } from "../../skills/locomotion/shared/stance/envelope.ts";
+import { envelopePace } from "../../control/balance/walk-envelope.ts";
+import { walkEnvelopeOf } from "../../skills/locomotion/shared/balance/envelope.ts";
 import { REPRESENTATIVE } from "../loadouts.ts";
 import { deepFreeze } from "../../core/state.ts";
 import type { Cases, Json, Subject } from "../evaluation.ts";
@@ -98,7 +98,7 @@ export type LocomotionCondition = Fixed & (
   | { readonly kind: "run-stop"; readonly model: BodyModel }
   | { readonly kind: "run-route"; readonly model: BodyModel; readonly way: 1 | -1 }
   | { readonly kind: "run-moved"; readonly model: BodyModel; readonly way: 1 | -1 }
-  | { readonly kind: "walk-run"; readonly model: BodyModel }
+  | { readonly kind: "run"; readonly model: BodyModel }
   | { readonly kind: "step"; readonly model: BodyModel; readonly way: number; readonly distance: number; readonly pace: number });
 
 /** What a trial may name beside its kind: what its body holds, the lab's gusts, and its seed. */
@@ -266,7 +266,7 @@ export function scriptOf(condition: LocomotionCondition): { readonly cues: reado
         { at: START + RUN_UP, orders: moved },
       ] };
     }
-    case "walk-run": {
+    case "run": {
       const walk: Orders = { move: { kind: "direct", direction: FORWARD }, pace: WALKING_PACE, face: FORWARD };
       const run: Orders = { move: { kind: "direct", direction: FORWARD }, gait: "run", face: null };
       return { last: START + 2 * RUN_UP + SETTLE, cues: [
@@ -304,13 +304,13 @@ const shoveOf = (model: BodyModel, impulse: number): number =>
 
 /**
  * **The paces `protocol` walks `model` holding `loadout` the way `way` degrees from forward**, m/s:
- * its paces; and where it asks the `fastest` and the stance's envelope was measured on the body
- * holding it (`stanceEnvelopeOf`), the fastest that envelope holds that way (`envelopePace`, the rule
+ * its paces; and where it asks the `fastest` and the balance's envelope was measured on the body
+ * holding it (`walkEnvelopeOf`), the fastest that envelope holds that way (`envelopePace`, the rule
  * the game's walk is held to), to the centimetre below, its paces past that left out, as the game
  * asks no walk faster than its body holds.
  */
 function pacesOf(protocol: Protocol, model: BodyModel, loadout: Loadout | undefined, way: number): readonly number[] {
-  const envelope = protocol.fastest ? stanceEnvelopeOf(modelHolding(model, loadout ?? EMPTY_LOADOUT)) : null;
+  const envelope = protocol.fastest ? walkEnvelopeOf(modelHolding(model, loadout ?? EMPTY_LOADOUT)) : null;
   if (!envelope) return protocol.paces;
   const angle = way * Math.PI / 180;
   const fastest = Math.floor(envelopePace(envelope, cos(angle), sin(angle)) * 100) / 100;
@@ -365,7 +365,7 @@ const runsOf = (protocol: typeof RUN_BAR): LocomotionCondition[] => protocol.mod
       { kind: "run-route", model, way: -1, ...fixed },
       { kind: "run-moved", model, way: 1, ...fixed },
       { kind: "run-moved", model, way: -1, ...fixed },
-      { kind: "walk-run", model, ...fixed },
+      { kind: "run", model, ...fixed },
     ];
   }))));
 

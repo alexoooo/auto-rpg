@@ -1,12 +1,12 @@
 import type { GroundReading, Position } from "../../../control/ground-reading.ts";
 import type { MotorUnmet } from "../../../control/motor.ts";
-import type { StancePhase } from "../../../control/stance/goal.ts";
+import type { StepPhase } from "../../../control/balance/goal.ts";
 import type { Rulebook } from "../../../combat/rulebook.ts";
 import type { BodySense } from "../../../core/bodies/senses.ts";
 import type { BearingEnd, BodySpec } from "../../../core/bodies/spec/body.ts";
 import type { Cover } from "../../../skills/framework/intent.ts";
 import type { Footing } from "../../../skills/framework/menu.ts";
-import type { StanceNumbers, Stances } from "../../../skills/framework/profile/profile.ts";
+import type { CarriageNumbers, Carriages } from "../../../skills/framework/profile/profile.ts";
 import type { Read, Source } from "../../../skills/framework/profile/source.ts";
 import type { LegsUnmet } from "../../../skills/framework/skill.ts";
 import type { Blow, FoePhase } from "../../../skills/perception/threat.ts";
@@ -54,7 +54,7 @@ export interface Seen {
   readonly blow: Blow | null;
 }
 
-/** The stance's feet the ground bears (`StanceEnd.touching`), by name, in the stance's order. */
+/** The balance's feet the ground bears (`FootReading.touching`), by name, in the balance's order. */
 export type Bearing = readonly BearingEnd[];
 
 /**
@@ -76,7 +76,7 @@ export interface Percepts {
   readonly tumbled: number;
   /** The seconds its regain has held it in its try. */
   readonly regained: number;
-  /** Where on the ground it stands and the way it faces: its stance's centre and its heading. */
+  /** Where on the ground it stands and the way it faces: its balance's centre and its heading. */
   readonly where: Footing;
   /** What its reader keeps of the stretches it has spent within each foe's reach (`ReachMemory`). */
   readonly reached: ReachMemory;
@@ -103,8 +103,8 @@ export interface Percepts {
    * has passed; 0 where no clock ends the bout.
    */
   readonly lateness: number;
-  /** Where the stance is in a step. */
-  readonly stride: StancePhase;
+  /** Where the balance is in a step. */
+  readonly stride: StepPhase;
   /** Which feet the ground bears (`Bearing`). */
   readonly bearing: Bearing;
   /** The centre of mass's velocity over the ground, m/s. */
@@ -117,8 +117,8 @@ export interface Percepts {
   readonly phase: FoePhase;
   /** The focus's posture as sensed; standing with no focus. */
   readonly foePosture: Position;
-  /** How the body and the focus stand toward each other, each in its carriage (`Stances`); neither read with no focus. */
-  readonly stances: Stances;
+  /** How the body and the focus stand toward each other, each in its carriage (`Carriages`); neither read with no focus. */
+  readonly carriages: Carriages;
   /** The time to contact of the blow the focus strikes with, s; Infinity with none. */
   readonly contact: number;
 }
@@ -200,7 +200,7 @@ export interface Pressure {
   /** How far it reaches, m head to head, as the range at `now` places it; 0 where it has no blow. */
   edge(now: Pick<Situation, "range" | "apart">): number;
   /** The same pressure with the struck body standing at `own`. */
-  stanced(own: StanceNumbers): Pressure;
+  atCarriage(own: CarriageNumbers): Pressure;
   /** The same pressure keeping scratch for one search's repeated questions. The scratch ends with the search. */
   cached(): Pressure;
 }

@@ -459,7 +459,7 @@ export const LAND_OPTION = groundKind("landing", "Land", "land", null, (given, c
 /**
  * **Brace while tumbling**, in its rise off its feet and moving: not calm (`calm`), or lying, its
  * position read, where one of its mind's ways up (`waysUpIn`) begins but none admits the body yet
- * (`SkillsActions.readiness`: too fast for it). A body on its feet is the stance's to catch, and bracing it
+ * (`SkillsActions.readiness`: too fast for it). A body on its feet is the balance's to catch, and bracing it
  * would fold the legs under it. Priced as lying where it is: tumbling, for what is left of what a
  * brace saves (`BRACED`); else until a way up admits it, where the body is then, by its profile from
  * where it lies where one is measured, by its Mind's guess of a brace else (`groundWay`).

@@ -34,7 +34,7 @@ function trialStart(
     ...(r.foeAt.velocity ? { velocity: r.foeAt.velocity.map(round) as [number, number] } : {}),
     ...(r.inWindow ? { window: r.inWindow.map(round) as [number, number] } : {}),
     ...(r.aimHeight === null ? {} : { height: round(r.aimHeight) }),
-    ...(r.foeAt.stance ? { stance: r.foeAt.stance } : {}),
+    ...(r.foeAt.carriages ? { carriages: r.foeAt.carriages } : {}),
     ...(carried ? { held: carried } : {}),
     struck: struckNumbers(struck),
   };

@@ -173,5 +173,5 @@ of a test.
 - **A new need is not a new trailing parameter.** A function written, reshaped or added to takes
   named fields past three positionals or at its first boolean; a boolean that is the value itself
   (what a setter sets, an outcome recorded) is a value, not a mode. A kernel on the step's dear
-  path (the stance's geometry, the swing leg's reach) may keep its scalars, and its comment says
+  path (balance's geometry, the swing leg's reach) may keep its scalars, and its comment says
   why: an object a call there is allocation the step's ceiling counts.

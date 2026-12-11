@@ -16,19 +16,19 @@ import type { Pose } from "../../../core/bodies/spec/pose.ts";
 import type { ActionEnding, ActionRequest, Executor, LifecycleUpdate, TargetResolver } from "../../framework/action.ts";
 import type { LegsGoal } from "../../framework/skill.ts";
 import { windowMiss } from "../../intent/action-window.ts";
-import { pendulumRate } from "../../../control/stance/gait.ts";
+import { pendulumRate } from "../../../control/balance/step.ts";
 import { SIDES, type Side, otherSide } from "../../../core/bodies/bilateral.ts";
 
 /**
  * **A kick's stages' settings** (`FRONT_KICK_PATH`). Control data, not anatomy; seconds, metres,
  * radians and m/s. A kick runs in stages: transfer moves the centre over the standing foot, both
  * feet bearing, until the place it is going (`capture`) is over that foot, or as near it as a
- * stance too wide to bring it there lets the kicking foot catch once it is set down again, and it
+ * balance too wide to bring it there lets the kicking foot catch once it is set down again, and it
  * is quiet; then it
  * stands on that foot alone, anchored where it stands, as its drive carries the leg at the target,
- * each freedom neither moves held where the drive found it; set-down is the stance's standing,
+ * each freedom neither moves held where the drive found it; set-down is the balance's standing,
  * which steps the kicking foot down where it catches what the drive left moving, until the foot
- * bears; recentre is the stance's standing, stepping where it must, until both feet bear and are
+ * bears; recentre is the balance's standing, stepping where it must, until both feet bear and are
  * quiet.
  */
 const KICK_STAGES = Object.freeze({
@@ -42,7 +42,7 @@ const KICK_STAGES = Object.freeze({
    * How much of the way to its capture point (the centre led by its velocity over the pendulum's
    * rate) the place the transfer waits to have over the standing sole lies: none, the centre
    * itself, the body standing still on the foot before it lifts the other; all of it, the capture
-   * point, as the stance's own step lifts its foot (`SwingGoal.shift`), the centre still going
+   * point, as the balance's own step lifts its foot (`SwingGoal.shift`), the centre still going
    * onto the standing foot as the kick begins.
    */
   capture: 0,
@@ -75,7 +75,7 @@ const KICK_STAGES = Object.freeze({
 /**
  * **The front kick's settings** (`frontKickExecutor`): its stages' (`KICK_STAGES`) and its authored
  * drive's, the keys every body's record of it holds, each record whole. The kicking leg is carried
- * along timed paths, the stance on the standing leg solving for what they ask of it. Chamber: the
+ * along timed paths, the balance on the standing leg solving for what they ask of it. Chamber: the
  * knee brought up at the target, the hip flexed `chamberLift` past where it points the leg at the
  * target, and the knee folded to `chamberKnee`, over `chamberSeconds`; extend: the leg carried to
  * its drive through (`solveThrough`), its strike point `through` m past the target,
@@ -86,7 +86,7 @@ const KICK_STAGES = Object.freeze({
  * past where it points the leg at the target, over `retractSeconds`. With the chamber's own lift
  * the leg goes back to its chamber. With no lift the leg is folded where it was driven, and is set
  * down from there. Throughout, the trunk counters the leg: the lumbar extended by `counter` of the
- * hip's flexion. Each path is followed at `pathSeconds`' response: at the motor's own, the stance's
+ * hip's flexion. Each path is followed at `pathSeconds`' response: at the motor's own, the balance's
  * solve holds a leg reaching forward short of its path.
  */
 export const FRONT_KICK_PATH = Object.freeze({
@@ -140,9 +140,9 @@ export function kickRefusal(spec: BodySpec): string | null {
 
 /**
  * **The step a kick takes first where its weight stands far to the side of its standing foot**:
- * further than half the body's own stance, the standing foot steps in toward the weight. Its time,
+ * further than half the body's own balance, the standing foot steps in toward the weight. Its time,
  * s, its lift, m, and the most it is waited for, s, before the kick goes on without it. A body can
- * bring its weight that far across onto one foot only by a lurch, which the stance catches with a
+ * bring its weight that far across onto one foot only by a lurch, which the balance catches with a
  * step of its own.
  */
 const GATHER = Object.freeze({ seconds: .3, lift: .05, most: 1 });
@@ -160,8 +160,8 @@ interface Footing {
  * **The front kick**: a drive of either foot ahead at a target its leg reaches, from where the body
  * stands, with no step to square up, on `path` (`FRONT_KICK_PATH`). Its weight goes onto the other
  * foot, which first steps in where the weight stands further to its side than half the body's own
- * stance (`GATHER`); the kicking leg is carried along authored paths through a chamber, an extension at the
- * target and a retraction, each its own stage; the stance then steps it down. Its stroke ends (`release`) once
+ * balance (`GATHER`); the kicking leg is carried along authored paths through a chamber, an extension at the
+ * target and a retraction, each its own stage; the balance then steps it down. Its stroke ends (`release`) once
  * that foot is set down: until then the leg it kicks with bears nothing, and what holds the legs
  * next would take them with a foot in the air. A transfer, a set-down or a recentre past its
  * deadline ends it `stalled`; the body down ends it `interrupted`.
@@ -194,7 +194,7 @@ export function frontKickExecutor(
     return hypot(hip[0] - sole[0], hip[1] - sole[1], hip[2] - sole[2]);
   };
   const reaches = { left: reachOf("left"), right: reachOf("right") };
-  /** How far apart the soles' middles stand side to side as the body was built, m: the body's own stance. */
+  /** How far apart the soles' middles stand side to side as the body was built, m: the body's own balance. */
   const ownWidth = Math.abs(
     segmentOf(body.built.spec, "foot.left")!.points!.sole!.value[0] - segmentOf(body.built.spec, "foot.right")!.points!.sole!.value[0],
   );
@@ -343,7 +343,7 @@ export function frontKickExecutor(
     ending: ActionEnding;
     /**
      * Where the standing foot steps in to first (`GATHER`), world x and z, m, and whether it has
-     * lifted; null where the feet stand no wider than the body's own stance.
+     * lifted; null where the feet stand no wider than the body's own balance.
      */
     gather: { readonly to: readonly [number, number]; lifted: boolean } | null;
     /**
@@ -395,7 +395,7 @@ export function frontKickExecutor(
       const at = resolve(view, target, action, effector);
       if (!at) return { kind: "blocked", reason: "target has no aim" };
       const side = sideOf(effector);
-      const sole = view.stance.ends[nameOf(side)]!.middle.y;
+      const sole = view.balance.ends[nameOf(side)]!.middle.y;
       // The leg's reach, or, where at the target's height it reaches less far along the ground
       // (from the hip) than the window's far edge, what puts that edge there: the window's shares
       // are of it.
@@ -424,10 +424,10 @@ export function frontKickExecutor(
       const foot = sideOf(request.effector);
       const heading = around.heading;
       // How far the standing sole stands to one side of the centre, across the heading. Further than half the body's own
-      // stance, the standing foot first steps in to that, where it stands along the heading: the weight then has no further
-      // to go across onto it than from the middle of the body's own stance.
-      const standing = view.stance.ends[nameOf(otherSide(foot))]!.middle;
-      const centre = view.stance.centre;
+      // balance, the standing foot first steps in to that, where it stands along the heading: the weight then has no further
+      // to go across onto it than from the middle of the body's own balance.
+      const standing = view.balance.ends[nameOf(otherSide(foot))]!.middle;
+      const centre = view.balance.centre;
       const rx = cos(heading);
       const rz = -sin(heading);
       const across = (standing.x - centre.x) * rx + (standing.z - centre.z) * rz;
@@ -459,7 +459,7 @@ export function frontKickExecutor(
       const live = state.live;
       if (!live) return [];
       // The feet read where they stand now: the standing sole's outline the centre is held over moves as the body does.
-      support.read(view.stance.centre, view.stance.velocity, dt);
+      support.read(view.balance.centre, view.balance.velocity, dt);
       readSupport(feet, feet, middle);
       if (view.down) return [finish({ kind: "interrupted", reason: "body is down" })];
       const request = continued.find((one) => one.id === live.request.id);
@@ -473,10 +473,10 @@ export function frontKickExecutor(
       live.step = dt;
       const foot = live.foot;
       const other = otherSide(foot);
-      const centre = view.stance.centre;
+      const centre = view.balance.centre;
       // The place the transfer waits to have over the standing sole: the centre, led toward its capture point by `capture`.
       const standing = feet.find((one) => one.side === other)!;
-      const velocity = view.stance.velocity;
+      const velocity = view.balance.velocity;
       const rate = pendulumRate(-body.built.physics.gravity[1], centre.y - standing.middle.y);
       const lead = tuning.capture / rate;
       const px = centre.x + velocity.x * lead;
@@ -492,11 +492,11 @@ export function frontKickExecutor(
       const bearingReady = support.state.loads[other] > 0 && !support.state.otherSupport && caught;
       switch (live.stage) {
         case "gather": {
-          // The step in is over once its foot has swung and the stance stands again, or after `GATHER.most` s; the transfer
+          // The step in is over once its foot has swung and the balance stands again, or after `GATHER.most` s; the transfer
           // then reads the standing sole where it landed.
           const step = live.gather!;
-          if (view.stance.phase === "swing" && (view.stance.own?.foot ?? nameOf(other)) === nameOf(other)) step.lifted = true;
-          if (step.lifted && view.stance.phase === "stand" || live.time >= GATHER.most) {
+          if (view.balance.phase === "swing" && (view.balance.own?.foot ?? nameOf(other)) === nameOf(other)) step.lifted = true;
+          if (step.lifted && view.balance.phase === "stand" || live.time >= GATHER.most) {
             live.bearing = footing(view, other);
             stage("transfer");
           }
@@ -504,7 +504,7 @@ export function frontKickExecutor(
         }
         case "transfer": {
           live.held = bearingReady && support.state.speed <= tuning.transferSlow ? live.held + dt : 0;
-          // A centre carried out over neither foot (a blow, as a rule) is caught by the stance's own standing, which steps.
+          // A centre carried out over neither foot (a blow, as a rule) is caught by the balance's own standing, which steps.
           const base = withinSupport(feet, centre.x, centre.z, 0);
           if (base[0] !== centre.x || base[1] !== centre.z) release({ kind: "interrupted", reason: "centre left its base" }, "recenter");
           else if (live.time >= tuning.transferLimit) release({ kind: "stalled", reason: "support transfer deadline" }, "recenter");
@@ -529,7 +529,7 @@ export function frontKickExecutor(
           if (live.time >= path.retractSeconds) stage("set");
           break;
         case "set": {
-          live.held = view.stance.phase === "stand" && support.state.loads[foot] > 0 ? live.held + dt : 0;
+          live.held = view.balance.phase === "stand" && support.state.loads[foot] > 0 ? live.held + dt : 0;
           if (live.held >= tuning.hold) {
             live.phase = "release";
             stage("recenter");
@@ -582,7 +582,7 @@ export function frontKickExecutor(
         ],
         height: live.height,
         heading: live.heading,
-        // The set-down and the recentre are the stance's own standing, which steps the kicking foot down where it catches
+        // The set-down and the recentre are the balance's own standing, which steps the kicking foot down where it catches
         // what the kick left moving: a pose holds a body only on planted feet, and takes no step; a step back to where the
         // foot stood lands where the body is no longer going.
         ...(own ? {}

@@ -130,7 +130,7 @@ export function rightingByRoutes(own: OwnBody, view: BodyView, _clock: Clock, fi
     state.elapsed = 0;
     state.sequence++;
     motor.reset();
-    state.yaw = view.stance.facing;
+    state.yaw = view.balance.facing;
     heading.set(0, sin(state.yaw / 2), 0, cos(state.yaw / 2)).multiplyToRef(root.rest, turn);
     state.rotation.splice(0, 4, turn.x, turn.y, turn.z, turn.w);
     state.centre[0] = feet.reduce((sum, foot) => sum + foot.at.x / names.length, 0);
@@ -159,7 +159,7 @@ export function rightingByRoutes(own: OwnBody, view: BodyView, _clock: Clock, fi
     ends: riseEnds,
   } satisfies SupportGoal;
   /** The command its motor is given each step of the rise: the support over its paws, and nothing beside it. */
-  const riseCommand: MotorCommand = { posture: {}, pushes: NO_PUSHES, stance: null, support: riseGoal };
+  const riseCommand: MotorCommand = { posture: {}, pushes: NO_PUSHES, balance: null, support: riseGoal };
   /** The rise this step: the body carried up over its placed paws, each not bearing brought down where it stands; whether it is done. */
   const rise = (control: BodyControl, dt: number): TechniqueEnd | null => {
     state.centre[1] = state.ground + reference * REPTILE_CRAWL.height;

@@ -9,7 +9,7 @@ import {
 import { deepFreeze } from "../../core/state.ts";
 
 /** The gaits this fighter may walk by, in preference order. */
-const WALKS: readonly WalkConfig[] = deepFreeze(["braced", "run", "trot", "crawl"].map((gait) => ({ kind: "walk" as const, gait })));
+const WALKS: readonly WalkConfig[] = deepFreeze(["square", "run", "trot", "crawl"].map((gait) => ({ kind: "walk-to" as const, gait })));
 
 /** Where it walks to, m on the ground from where it starts: ahead and to its left, so it turns on the way. */
 const PLACE = deepFreeze({ x: 2, z: 6 });

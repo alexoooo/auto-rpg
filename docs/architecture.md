@@ -121,7 +121,7 @@ whole-world save and in-place load, refused by a world built otherwise.
 ## Motor control
 
 Motor control (`src/control/`) turns a `BodyCommand` (a posture, effector goals, timed pushes,
-driven points, a stance goal) into muscle commands.
+driven points, a balance goal) into muscle commands.
 
 - **The command layers** (`CommandLayers`, `src/minds/motor-layers.ts`) are what a mind builds
   on its own body, read each step through a `BodyView` (`src/control/body.ts`); they are
@@ -139,11 +139,11 @@ driven points, a stance goal) into muscle commands.
   way up's regain) steps it the same way.
 - **Effector goals** (`EffectorGoal`, `effector-tracker.ts`): named points of an effector follow
   minimum-jerk paths to places in the root's frame.
-- **Balance** is a part of role `balance` (`BALANCES`); the game's is the stance
-  (`STANCE_BALANCE`, `src/skills/locomotion/stance/`): the centre of mass kept inside the support
+- **Balance** is a part of role `balance` (`BALANCES`); the game's is `balance`
+  (`BALANCE_PART`, `src/skills/locomotion/balance/`): the centre of mass kept inside the support
   by forces the ground can give, steps placed from the capture point. It is a skill a character
-  holds in a variation (`stance`). How its walk steps is a gait's (`GaitTuning`): each way of
-  moving the legs is a gait, named by the legs' part that walks it (`GaitPart.gaits`: braced,
+  holds in a variation (`balance`), stepping by its step settings (`StepTuning`) or a walk's. Each
+  way of travelling is a gait, named by the legs' part that walks it (`GaitPart.gaits`: square,
   staggered, run and others), and a body walks by those whose variation its character has
   (`stockGaits`, `src/skills/locomotion/move/gaits.ts`). Option Mind builds one walk Option
   for each enabled gait and navigator combination. Walks using the same gait share its movement model.
@@ -175,7 +175,7 @@ beneath, executors running discrete actions over them. What a mind holds is one 
   `StrikeConfig`.
 - **Locomotion** (`Locomotion`): legs take one goal (`LegsGoal`) and say what they left undone
   (`LegsUnmet`). `move` goes by the gait its goal names, else by its config's `otherwise`;
-  `stance-walk` walks within the stance's envelope; `walk-run` hands over to a run cycle fitted
+  `walk` walks within its walk envelope; `run` hands over to a run cycle fitted
   to motion capture, steered by a learned actor where its record has one. A body on paws has
   `paw-move`.
 - **Learned decisions** (`Learner`, `src/core/math/learning/learner.ts`): a learned controller

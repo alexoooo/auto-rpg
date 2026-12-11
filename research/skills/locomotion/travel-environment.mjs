@@ -17,7 +17,7 @@ import { uprightness } from '../../../src/control/ground.ts';
 import { footStatesOf, groundContact } from '../../../src/control/support.ts';
 import { GOING } from '../../../src/skills/locomotion/move/index.ts';
 import { stockGaits } from '../../../src/skills/locomotion/move/gaits.ts';
-import { TRAVEL_LAYOUT } from '../../../src/skills/locomotion/walk-run/walk-run/learned-run.ts';
+import { TRAVEL_LAYOUT } from '../../../src/skills/locomotion/run/run/learned-run.ts';
 import { isOrders } from '../../../src/minds/orders.ts';
 import { decide, untilAsked } from '../../learner-adapter.mjs';
 
@@ -66,7 +66,7 @@ export async function travelEnvironment(configuration) {
   const loadout = o.loadouts ? o.loadouts[(o.seed >>> 0) % o.loadouts.length] : o.loadout ?? { left: 'empty', right: 'empty' };
   const base = defaultMind(o.model);
   const mind = { ...base, tuning: { ...base.tuning, parts: { ...base.tuning?.parts, legs: { ...GOING,
-    gaits: stockGaits(partLookup).map(gait => gait.legs.kind === 'walk-run' ? { ...gait, legs: { ...gait.legs, tuning } } : gait) } } } };
+    gaits: stockGaits(partLookup).map(gait => gait.legs.kind === 'run' ? { ...gait, legs: { ...gait.legs, tuning } } : gait) } } } };
   const built = await LONE_WORLD.build({ kind: 'lone', engine: o.engine ?? DEFAULT_ENGINE, lone: {
     model: o.model, mind, floorSize: 400, steadiness: 0, heading: heading + yaw, seed: o.seed, loadout,
     script: yaw === 0 && lower === 0 ? [] : [{ at: 0, orders: { move: null, face: { x: sin(heading), z: cos(heading) }, ...(lower > 0 ? { lower } : {}) } }],
@@ -88,7 +88,7 @@ export async function travelEnvironment(configuration) {
         part.chain.every(joint => joint.attached()) && body.built.physics.contactsOf(part.segment.body).some(c => groundContact(c, .5))));
       return { time: world.time, centre: [centre.x, centre.y, centre.z], velocity: [velocity.x, velocity.y, velocity.z],
         down: upright.fallen(), standing,
-        ...(o.controlTrace ? { control: { running: state.motion.walkRun.running, travel: state.inference.travel,
+        ...(o.controlTrace ? { control: { running: state.motion.runMotion.running, travel: state.inference.travel,
           command: state.inference.command, phase: state.motion.run.phase, action: state.inference.action.slice(),
           touching: Object.fromEntries(feet.map(foot => [foot.side, foot.contactParts.some(part => part.chain.every(joint => joint.attached())
             && body.built.physics.contactsOf(part.segment.body).some(c => groundContact(c, .5)))])) } } : {}),
@@ -97,7 +97,7 @@ export async function travelEnvironment(configuration) {
     };
     const rests = [], times = [...new Set(o.restTimes)].sort((a, b) => a - b);
     for (const requested of times) {
-      // At rest the braced gait has the legs; the run's learner asks once an order hands them to it.
+      // At rest the square gait has the legs; the run's learner asks once an order hands them to it.
       while (world.time < requested - world.dt / 2) world.step();
       const sample = physical();
       if (sample.down || !sample.standing || Math.hypot(velocity.x, velocity.z) >= .15)

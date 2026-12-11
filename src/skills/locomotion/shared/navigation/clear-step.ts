@@ -98,11 +98,11 @@ export function footprinter() {
 export function stockClearance(spec: BodySpec): Clearance {
   const radius = bodyClearance(spec) + KEEP_CLEAR.margin;
   const printsOf = footprinter();
-  const solidsOf = (view: BodyView) => printsOf(view.senses.solids ?? NO_SOLIDS, view.stance.centre.y, view.stance.support.y);
+  const solidsOf = (view: BodyView) => printsOf(view.senses.solids ?? NO_SOLIDS, view.balance.centre.y, view.balance.support.y);
   return {
-    keepClear: (view, heading, move) => clearMove(view.stance.centre, solidsOf(view), heading, move, radius, KEEP_CLEAR.ahead),
+    keepClear: (view, heading, move) => clearMove(view.balance.centre, solidsOf(view), heading, move, radius, KEEP_CLEAR.ahead),
     exit: (view) => {
-      const centre = view.stance.centre;
+      const centre = view.balance.centre;
       return clearanceExit([centre.x, centre.y, centre.z], radius, solidsOf(view));
     },
   };
@@ -132,7 +132,7 @@ export function keepOut<A extends Walk>(view: BodyView, clearance: Clearance, as
 
 /** The ground direction away from the nearest segment within `FALLEN` m of a fallen body other than `exempt`; null with none. */
 function awayFromFallen(view: BodyView, exempt: string | null): readonly [number, number] | null {
-  const { centre } = view.stance;
+  const { centre } = view.balance;
   let near = FALLEN;
   let from: { readonly x: number; readonly z: number } | null = null;
   for (const other of view.senses.others) {

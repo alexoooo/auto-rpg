@@ -6,7 +6,7 @@
  *
  * Free of the page.
  */
-import { LAB_TURN_RATE } from "./stance-mode.ts";
+import { LAB_TURN_RATE } from "./balance-mode.ts";
 import { cos, sin } from "../../core/math/real.ts";
 
 /**
@@ -127,12 +127,12 @@ export function trackOf(pieces: readonly Piece[]): Track {
 /**
  * The big circle's radius by default, m: about 25 m a lap. Walked at
  * 0.5 m/s it asks the heading to turn 0.125 rad/s, inside the turn each body holds walking at its
- * fastest (`Body.envelope`, `assets/skills/locomotion/stance/stance-envelope.json`). The scenario's slider sets another.
+ * fastest (`Body.envelope`, `assets/skills/locomotion/balance/walk-envelope.json`). The scenario's slider sets another.
  */
 const CIRCLE_RADIUS = 4;
 /**
- * The walking pace of a turn on the stance, m/s: slow enough that `LAB_TURN_RATE`
- * (`stance-mode.ts`) is inside every body's envelope, and that each human takes the shuttle's
+ * The walking pace of a turn on the balance, m/s: slow enough that `LAB_TURN_RATE`
+ * (`balance-mode.ts`) is inside every body's envelope, and that each human takes the shuttle's
  * half-turns from standing; faster, a human falls or pivots off the turn.
  */
 const TURN_PACE = 0.3;

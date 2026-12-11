@@ -11,7 +11,7 @@ import { dataOf } from "../../core/data/store.ts";
 import { foeReach } from "../../minds/option/predictions/exchange/foe.ts";
 import { wrap } from "../../core/math/turn.ts";
 import { centreReading } from "../../control/observation.ts";
-import type { Stances } from "../../skills/framework/profile/profile.ts";
+import type { Carriages } from "../../skills/framework/profile/profile.ts";
 import { LANDED, sensedFoe } from "../strike/read.ts";
 import { stepBlows } from "../contest.ts";
 
@@ -64,7 +64,7 @@ export type BackStepReading = {
 /**
  * **A sway as a trial records it**: when it was ordered, s; the attacker as the subject
  * sensed it then (its phase, `sensedPhase`; its posture; how far apart the two stood, m; the
- * subject's velocity against the attacker's, `startVelocity`; how each stood, `Stances`); the
+ * subject's velocity against the attacker's, `startVelocity`; how each stood, `Carriages`); the
  * subject's own action under way then, by its name and phase, where one was (`own`); how
  * long it was ordered, s; the life the subject lost meanwhile, HP; where it left the two (`exit`:
  * their range head to head as it was ordered no more, m, as a strike's trial records it, centre
@@ -79,7 +79,7 @@ export type Sway = {
     readonly posture: string;
     readonly apart: number;
     readonly velocity: readonly [number, number];
-    readonly stance?: Stances;
+    readonly carriages?: Carriages;
   };
   readonly own?: string;
   readonly seconds: number;
@@ -196,7 +196,7 @@ function followSways(duel: Duel): { readonly sways: readonly Sway[]; afterStep(n
     const other = view && subject.senses().others.find((one) => one.id === attacker.id);
     const heading = subject.minded.skills?.report.legs?.heading;
     if (!view || !other || heading === undefined) return null;
-    const own = [view.stance.centre.x, view.stance.centre.z] as const;
+    const own = [view.balance.centre.x, view.balance.centre.z] as const;
     return { own, foe: [other.centre.x, other.centre.z], heading, line: atan2(other.centre.x - own[0], other.centre.z - own[1]) };
   };
   /** How the subject faces the attacker from `from` to now (`Facing`). */
@@ -220,8 +220,8 @@ function followSways(duel: Duel): { readonly sways: readonly Sway[]; afterStep(n
       senses: subject.senses(),
       head: head.centre,
       view,
-      at: view.stance.centre,
-      going: view.stance.velocity,
+      at: view.balance.centre,
+      going: view.balance.velocity,
     }, attacker.id);
     return foe.at ? { phase: foe.phase, foeAt: foe.at } : null;
   };

@@ -20,7 +20,7 @@ interface StageTiming {
 type StageTimings = Readonly<Record<string, StageTiming>>;
 /**
  * **Step up's settings**, found by search: how still a body lies
- * before it reads its lie, the stance's climb from where the rise leaves the body to standing
+ * before it reads its lie, the balance's climb from where the rise leaves the body to standing
  * height, s, and each of the recipe's stages' timings and pose adjustments by name (`StageTimings`); and, where
  * a body's bearing stages come to rest short of their aims, how long at rest and within how many
  * times their tolerances hands them on (`Recipe.progress`);

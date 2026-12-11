@@ -308,7 +308,7 @@ export function biteExecutor(body: Body, actions: readonly string[], T: BiteTuni
       if (view.down) return { kind: "blocked", reason: "body is down" };
       if (state.live) return { kind: "waiting", reason: "a bite is under way" };
       mouthToRef(view, jaw, mouth);
-      const centre = view.stance.centre;
+      const centre = view.balance.centre;
       const heading = around.heading;
       const s = sin(heading);
       const c = cos(heading);
@@ -350,7 +350,7 @@ export function biteExecutor(body: Body, actions: readonly string[], T: BiteTuni
         tooth: aimed.with ?? null,
         reach: cycle.sequence,
         returnPitch: 0,
-        anchor: [view.stance.centre.x, view.stance.centre.z],
+        anchor: [view.balance.centre.x, view.balance.centre.z],
         shift: [0, 0],
         jaw: { sequence: -1, opening: false, time: 0, start: 0, rate: 0, sample: [0, 0, 0] },
         neck: 0,

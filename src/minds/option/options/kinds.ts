@@ -38,7 +38,7 @@ export const ORDERS_OPTION = deepFreeze({ ...kind("orders", "Follow orders",
  * every enabled gait and navigation is available to the chooser.
  */
 export interface WalkConfig {
-  readonly kind: "walk";
+  readonly kind: "walk-to";
   readonly gait?: GaitName;
   readonly navigation?: ConfigFor<"navigation"> | null;
   readonly arrive?: "stopping";
@@ -60,7 +60,7 @@ const ARRIVE_FIELD = optionalChoice<WalkConfig, "arrive">(
 export const WALK_OPTION = deepFreeze<OptionPart<WalkConfig>>({
   role: "option", label: "Walk to a site", stands: false,
   fields: [optionalChoice<WalkConfig, "gait">("gait", "Gait", "Every gait", gaitChoices, { checks: false }), ARRIVE_FIELD],
-  slots: [slotOne("navigation", "Navigation", "navigation", true)], defaults: { kind: "walk" },
+  slots: [slotOne("navigation", "Navigation", "navigation", true)], defaults: { kind: "walk-to" },
   keys: { kind: true, gait: true, navigation: true, arrive: true }, fits: anyBody,
   faults: () => [],
   applicable: (config: WalkConfig, { parts, legs, spec }) =>
@@ -160,7 +160,7 @@ export function makeOptions(configs: readonly PartConfig[], given: Omit<OptionCo
 declare module "../contract/parts.ts" {
   interface OptionConfigs {
     readonly orders: { readonly kind: "orders" };
-    readonly walk: WalkConfig;
+    readonly "walk-to": WalkConfig;
     readonly "hold-at-place": PlaceConfig;
     readonly covers: { readonly kind: "covers" };
     readonly "steps-back": { readonly kind: "steps-back" };

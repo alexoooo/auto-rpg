@@ -1,7 +1,7 @@
 /**
  * **The critically damped approach** a caller of the bearing solve (`bearing.ts`) asks of a point,
  * a frame or a freedom: the acceleration that brings it to its goal at rate `n`, 1/s, without
- * overshoot. The servo, the stance, the supported motor and the staged rise all aim by it.
+ * overshoot. The servo, the balance, the supported motor and the staged rise all aim by it.
  */
 import type { Quaternion, Vector3 } from "../core/math/vector.ts";
 import { exp } from "../core/math/real.ts";

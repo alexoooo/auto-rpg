@@ -3,7 +3,7 @@ import { MODE, NO_EDGES, ONE_SIDE } from "../shared/modes.ts";
 import { type TechniqueRun } from "../shared/technique.ts";
 import { technique } from "../shared/bilateral.ts";
 import { SUPPORT_REFERENCE } from "../../../control/support-reference.ts";
-import { MOTOR_STANCE } from "../../../control/motor-part.ts";
+import { MOTOR_BALANCE } from "../../../control/motor-part.ts";
 
 declare module "../shared/technique.ts" {
   interface TechniqueConfigs {
@@ -15,13 +15,13 @@ declare module "../shared/technique.ts" {
 const CLIMBING = "regain:climb";
 
 /**
- * **The regain**, a mode of the ground: a body on its feet held by its own stance and climbed from
+ * **The regain**, a mode of the ground: a body on its feet held by its own balance and climbed from
  * a quiet crouch (`regaining`), its stage `regain`, or `regain:climb` while it climbs. Begun with no
  * ground skill carried over, its motor forgets what it had under way.
  */
 export const REGAIN_MODE = technique("regain", {
   asSkill: { group: "Balance", ends: ["standing"] },
-  requires: [SUPPORT_REFERENCE, MOTOR_STANCE],
+  requires: [SUPPORT_REFERENCE, MOTOR_BALANCE],
   mode: { braces: false, climbs: CLIMBING },
   label: "Regain",
   sides: ONE_SIDE,

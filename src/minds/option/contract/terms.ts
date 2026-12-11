@@ -1,6 +1,6 @@
 import type { Position } from "../../../control/ground-reading.ts";
 import type { Footing } from "../../../skills/framework/menu.ts";
-import type { StanceNumbers } from "../../../skills/framework/profile/profile.ts";
+import type { CarriageNumbers } from "../../../skills/framework/profile/profile.ts";
 import type { FoePhase } from "../../../skills/perception/threat.ts";
 import type { Source } from "../../../skills/framework/profile/source.ts";
 import type { Situation } from "./situation.ts";
@@ -17,7 +17,7 @@ export interface Ground {
  * around the focus where the focus has not turned to face it there (`around`; else as `where`
  * reads it), what bears it (`posture`; down unless standing) and its velocity over the ground,
  * m/s (`velocity`); and, where it reckons it, the seconds before the focus's pressure reaches the
- * body there (`grace`, `Situation.grace`); and how it stands there (`stance`, `StanceNumbers`),
+ * body there (`grace`, `Situation.grace`); and how it stands there (`carriage`, `CarriageNumbers`),
  * where its Option knows. What it does not name is as it was, the foe included (`situationAfter`).
  */
 export interface Leaves {
@@ -26,7 +26,7 @@ export interface Leaves {
   readonly posture?: Position;
   readonly grace?: number;
   readonly velocity?: Ground;
-  readonly stance?: StanceNumbers;
+  readonly carriage?: CarriageNumbers;
   /** What the focus is doing as it leaves it (`FoePhase`), where its trials say; as at the decision where none do. */
   readonly phase?: FoePhase;
 }

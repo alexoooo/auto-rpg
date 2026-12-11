@@ -1,6 +1,6 @@
 import { supportConfigurationRefusal } from "./support-shapes.ts";
 /**
- * The feet a stance stands on: each foot's sole, read in the world, the region the soles hold, and
+ * The feet balance stands on: each foot's sole, read in the world, the region the soles hold, and
  * the frame helpers that read a segment where it is now.
  */
 import { Quaternion, Vector3 } from "../core/math/vector.ts";
@@ -10,7 +10,7 @@ import { chainTo, specChainTo } from "./kinematics.ts";
 import { swingLegOf, type SwingLeg } from "./swing-leg.ts";
 import type { Vec3 } from "../core/quantity.ts";
 import { turnOfToRef, partsOn, type Parts } from "../core/bodies/read-motion.ts";
-import { SUPPORT_INSET } from "./stance/stance-tuning.ts";
+import { SUPPORT_INSET } from "./balance/tuning.ts";
 import { CONTACT_FRICTION, STANDARD_GRAVITY } from "../core/constants.ts";
 import { acos, asin, atan2, cos, hypot } from "../core/math/real.ts";
 import { wrap } from "../core/math/turn.ts";
@@ -51,7 +51,7 @@ interface SoleEdge {
   readonly axis: Vector3;
 }
 
-/** What of a foot a stance keeps from one step to the next. */
+/** What of a foot balance keeps from one step to the next. */
 export interface FootMemory {
   /** The stance leg's channels, the chain's freedoms in order. */
   channels: number[];
@@ -62,7 +62,7 @@ export interface FootMemory {
   rolled: SoleEnd | null;
   /**
    * The hip joint's centre from the body's centre of mass, world, as last read
-   * (`StanceControl.read`): where the leg hangs from, which a step's reach is planned from
+   * (`BalanceControl.read`): where the leg hangs from, which a step's reach is planned from
    * (`withinReach`) as the body carries it, the trunk leaning or a held weight ahead moving the
    * centre off the hips.
    */
@@ -70,12 +70,12 @@ export interface FootMemory {
   /**
    * The ground's height under the sole, m: the bearing contact's for an articulated foot, the
    * lowest corner's for a rigid sole, or the ground a rising body is given. Read where the ground
-   * last pressed it (`StanceEnd.touching`); a foot in the air keeps the ground it left.
+   * last pressed it (`FootReading.touching`); a foot in the air keeps the ground it left.
    */
   ground: number;
   /**
-   * How long the ground has not pressed the sole, s (`StanceEnd.touching`, the stance's
-   * `command`): 0 while it does. A sole of a stance on both feet that the ground has not pressed
+   * How long the ground has not pressed the sole, s (`FootReading.touching`, the balance's
+   * `command`): 0 while it does. A sole of balance on both feet that the ground has not pressed
    * for longer than the height's constant, or that has risen off its ground (`soleHeight`,
    * `DOWN`), has left it (`holding`): a landed sole that bounces is pressed again within both,
    * and one the body has tipped off is not.
@@ -94,12 +94,12 @@ export function lowestCorner(foot: FootState): number {
 export const soleHeight = (foot: FootState): number => lowestCorner(foot) - foot.memory.ground;
 
 /**
- * A foot as the stance reads it. What it reads from its sole (`SoleFit`) is its sole's to its toes'
+ * A foot as the balance reads it. What it reads from its sole (`SoleFit`) is its sole's to its toes'
  * tips while those, read with the foot, are within `DOWN` of the ground, and its box's, heel to
  * ball, once they are bent further (`fitSole`).
  */
 export interface FootState {
-  /** The end it is among its body's (`BodySpec.ends`), by name: what a stance goal and reading name it by. */
+  /** The end it is among its body's (`BodySpec.ends`), by name: what balance goal and reading name it by. */
   readonly name: BearingEnd;
   readonly side: Side;
   readonly segment: ReadSegment;
@@ -129,7 +129,7 @@ export interface FootState {
    */
   ankleHold: AnkleHold;
   /**
-   * The regions of the sole the stance plans in, in the segment's own frame: from under the ankle,
+   * The regions of the sole the balance plans in, in the segment's own frame: from under the ankle,
    * as far each way as the hold that way reaches at the load on the foot, no further than the
    * sole's edge drawn toward the ankle by `SUPPORT_INSET` (`holdOf`). Toward the toes the plantar
    * flexors hold the whole sole; toward the heel the dorsiflexors hold a few centimetres at the
@@ -141,12 +141,12 @@ export interface FootState {
   /** How far `hold` reaches from under the ankle toward the toes and the heel, and to each side, m, at the whole weight. */
   holdReach: { readonly toe: number; readonly heel: number; readonly side: number };
   readonly memory: FootMemory;
-  /** The sole's corners and middle, world, as last read (the reading's `StanceEnd.middle`). */
+  /** The sole's corners and middle, world, as last read (the reading's `FootReading.middle`). */
   readonly corners: Vector3[];
   readonly middle: Vector3;
   /**
    * `hold` where the foot is now, world, as last read: its points, the middle of the line under
-   * the ankle (`under`), the ankle's centre, and the regions the stance bears on (`bearingOf`),
+   * the ankle (`under`), the ankle's centre, and the regions the balance bears on (`bearingOf`),
    * at the whole weight (`full`) and at half (`half`): the whole, flat; its toe half, landed on the
    * toes; its heel half, landed on the heel.
    */
@@ -209,14 +209,17 @@ interface HoldRegions {
   readonly heel: Sole;
 }
 
-/** Each spec's stance feet (`stanceFeet`), found once: a spec is immutable. */
+/** Each spec's feet (`feetOf`), found once: a spec is immutable. */
 const FEET = new WeakMap<BodySpec, readonly { readonly end: FootLimb; readonly side: Side }[]>();
 
 /**
- * **The feet a stance stands on**: `spec`'s foot ends (`FootLimb`, `BodySpec.ends`), in its spec's
+ * **The feet balance stands on** (`feetOf`): foot ends (`FootLimb`, `BodySpec.ends`), in their spec's
  * order, each with its side: the side its segment's centre of mass is on (+x the right).
  */
-export function stanceFeet(spec: BodySpec): readonly { readonly end: FootLimb; readonly side: Side }[] {
+export type Feet = readonly { readonly end: FootLimb; readonly side: Side }[];
+
+/** `spec`'s feet (`Feet`). */
+export function feetOf(spec: BodySpec): Feet {
   let feet = FEET.get(spec);
   if (!feet) {
     const found = (spec.ends ?? []).flatMap((end) => {
@@ -229,9 +232,12 @@ export function stanceFeet(spec: BodySpec): readonly { readonly end: FootLimb; r
   return feet;
 }
 
-/** The name of `spec`'s stance foot on `side` (`stanceFeet`): what a skill of a two-footed body reads that foot by. */
+/** The side of the foot `end` among `feet`, or undefined where it is none of them. */
+export const sideOf = (feet: Feet, end: BearingEnd): Side | undefined => feet.find((foot) => foot.end.name === end)?.side;
+
+/** The name of `spec`'s foot on `side` (`feetOf`): what a skill of a two-footed body reads that foot by. */
 export function footOn(spec: BodySpec, side: Side): BearingEnd {
-  const foot = stanceFeet(spec).find((one) => one.side === side);
+  const foot = feetOf(spec).find((one) => one.side === side);
   if (!foot) throw new Error(`${spec.model} has no foot on its ${side}`);
   return foot.end.name;
 }
@@ -240,8 +246,8 @@ export function footOn(spec: BodySpec, side: Side): BearingEnd {
 const SOLES = new WeakMap<BodySpec, string | null>();
 
 /**
- * What a body of `spec` lacks for the stance to stand it, a sentence, or null where it has a left
- * and a right foot (`stanceFeet`), each with a box sole.
+ * What a body of `spec` lacks for the balance to stand it, a sentence, or null where it has a left
+ * and a right foot (`feetOf`), each with a box sole.
  */
 export function soleRefusal(spec: BodySpec): string | null {
   let refused = SOLES.get(spec);
@@ -251,7 +257,7 @@ export function soleRefusal(spec: BodySpec): string | null {
 
 /** `soleRefusal`, read anew. */
 function soleRefusalOf(spec: BodySpec): string | null {
-  const feet = stanceFeet(spec);
+  const feet = feetOf(spec);
   const paired = feet.length === 2 && feet[0]!.side === "left" && feet[1]!.side === "right";
   if (!(paired && feet.every(foot => segmentOf(spec, foot.end.segment)?.shape.kind === "box"))) {
     return "needs a left and a right foot, each with a box sole";
@@ -272,14 +278,14 @@ function soleRefusalOf(spec: BodySpec): string | null {
 }
 
 /**
- * `built`'s feet as a stance reads them (`stanceFeet`), left then right on a body the stance stands
+ * `built`'s feet as balance reads them (`feetOf`), left then right on a body the balance stands
  * (`soleRefusal`), each read as the body stands now. What is a foot's own (its sole, its ends'
  * corners, its heel's height flat) is the reference pose's, whatever pose the body is in.
  */
 export function footStatesOf(built: ReadBody, inset = SUPPORT_INSET): FootState[] {
   const parts = partsOn(built);
   const weight = parts().mass * STANDARD_GRAVITY.value;
-  const feet = stanceFeet(built.spec).map(({ end, side }): FootState => {
+  const feet = feetOf(built.spec).map(({ end, side }): FootState => {
     const segment = built.segments.get(end.segment);
     if (!segment) throw new Error(`${built.spec.model} has no segment ${end.segment} for its foot ${end.name}`);
     const chain = chainTo(built, segment);
@@ -386,7 +392,7 @@ function fitOf(segment: ReadSegment, chain: readonly ReadJoint[], read: SoleRead
 }
 
 /**
- * What a stance reads from the sole of `segment`, a foot on `chain` (`soleCorners`, its `toes` as
+ * What balance reads from the sole of `segment`, a foot on `chain` (`soleCorners`, its `toes` as
  * read), reference pose: the sole, what its ankle holds over it at `weight` drawn in by `inset`
  * (`holdOf`), and its measures.
  */
@@ -442,7 +448,7 @@ interface AnklePull {
  * (`MuscleSpec`'s speed, `eccentricCeiling`). Across, a load that pushes the sole onto its edge
  * lengthens the invertors or evertors holding it, and they resist up to that ceiling of their peak
  * (Thelen 2003). Along it, a sole held past its peak tips onto its toes or its heel, which the
- * stance reads and plans on (`bearingEnd`).
+ * balance reads and plans on (`bearingEnd`).
  */
 function ankleStrength(muscle: MuscleSpec, { strength, sense, across }: AnklePull): number {
   const curve = sense === "peakPositive" ? muscle.speedPositive : muscle.speedNegative;
@@ -451,7 +457,7 @@ function ankleStrength(muscle: MuscleSpec, { strength, sense, across }: AnklePul
 
 /**
  * What a sole's ankle holds (`FootState.ankleHold`), how far (`FootState.holdReach`) and the regions
- * of the sole the stance plans in (`FootState.hold`): the sole's `corners` (body frame, reference
+ * of the sole the balance plans in (`FootState.hold`): the sole's `corners` (body frame, reference
  * pose), in order `ahead` of the `ankle`'s centre, its edges drawn toward the ankle by `inset`,
  * cut to what the hold reaches at the body's `weight` and at half of it. The centre of pressure
  * a distance d from under the ankle along the ground loads the ankle with the load on the foot
@@ -536,8 +542,8 @@ export function landingHeading(bearer: FootState, heading: number): number {
 
 /**
  * The centre of mass's height over the middle of `built`'s soles in the reference pose, m: the
- * height a body stands at whatever posture it was built in, from which the stance's height is
- * asked (`STANCE_LOWER`). Its soles are those of the ends it stands on (`BodySpec.ends`): a
+ * height a body stands at whatever posture it was built in, from which the balance's height is
+ * asked (`BALANCE_LOWER`). Its soles are those of the ends it stands on (`BodySpec.ends`): a
  * foot's box's lowest corners (`soleCorners`), a paw's point it bears at.
  */
 export function standingHeight(built: ReadBody): number {
@@ -570,7 +576,7 @@ export function standingHeight(built: ReadBody): number {
 /** The reference soles' offsets about their midpoint and the shorter sole's length, m; independent of the built pose. */
 export function standingFooting(built: ReadBody): { offsets: Record<Side, readonly [number, number]>; length: number } {
   const middle = (side: Side): readonly [number, number] => {
-    const foot = built.segments.get(stanceFeet(built.spec).find(foot => foot.side === side)!.end.segment)!;
+    const foot = built.segments.get(feetOf(built.spec).find(foot => foot.side === side)!.end.segment)!;
     const corners = soleCorners(foot, "flat");
     return [corners.reduce((sum, corner) => sum + corner[0], 0) / corners.length,
       corners.reduce((sum, corner) => sum + corner[2], 0) / corners.length];
@@ -580,7 +586,7 @@ export function standingFooting(built: ReadBody): { offsets: Record<Side, readon
   const x = (left[0] + right[0]) / 2;
   const z = (left[1] + right[1]) / 2;
   const length = (side: Side): number => {
-    const foot = built.segments.get(stanceFeet(built.spec).find(foot => foot.side === side)!.end.segment)!;
+    const foot = built.segments.get(feetOf(built.spec).find(foot => foot.side === side)!.end.segment)!;
     const shape = foot.spec.shape;
     if (shape.kind !== "box") throw new Error("standing footing requires box soles");
     return shape.size.value[1] + (foot.spec.toes?.length.value ?? 0);
@@ -616,16 +622,16 @@ export function landingHeight(bearer: FootState, foot: FootState): number {
   return groundOf(bearer) + foot.stand;
 }
 
-/** Each of `feet`'s soles read into it, and the middle of `stance`'s into `out`. */
-export function readSupport(feet: readonly FootState[], stance: readonly FootState[], out: Vector3): void {
+/** Each of `feet`'s soles read into it, and the middle of `balance`'s into `out`. */
+export function readSupport(feet: readonly FootState[], balance: readonly FootState[], out: Vector3): void {
   for (const foot of feet) {
     soleMiddleToRef(foot, foot.middle);
     edgeOf(foot);
     holdNowOf(foot);
   }
   out.setAll(0);
-  for (const foot of stance) out.addInPlace(foot.middle);
-  if (stance.length) out.scaleInPlace(1 / stance.length);
+  for (const foot of balance) out.addInPlace(foot.middle);
+  if (balance.length) out.scaleInPlace(1 / balance.length);
 }
 
 /**
@@ -848,7 +854,7 @@ export function rolledRows(foot: FootState): Row[] {
 }
 
 /**
- * What of its sole a foot bears on, for the region the stance holds, bearing the whole weight:
+ * What of its sole a foot bears on, for the region the balance holds, bearing the whole weight:
  * landed on an end (`landedOn`), the half of what its ankle holds from under the ankle to that end;
  * otherwise on an end (`bearingEnd`), that edge; flat, all of what its ankle holds
  * (`FootState.holdNow`).
@@ -969,9 +975,9 @@ function endToRef(a: Vector3, b: Vector3, out: SoleEdge): void {
 }
 
 /**
- * The friction the stance takes the ground to give, the coefficient: the floor's own
+ * The friction the balance takes the ground to give, the coefficient: the floor's own
  * (`CONTACT_FRICTION`, `src/core/physics/engine.ts`). A sole that grips better
- * (`SurfaceSpec.friction`) leaves the stance that much more margin.
+ * (`SurfaceSpec.friction`) leaves the balance that much more margin.
  */
 export const GROUND_FRICTION = CONTACT_FRICTION;
 
@@ -998,7 +1004,7 @@ function lengthsOf(chain: readonly ReadJoint[]): [number, number] {
  */
 function soleCorners(foot: ReadSegment, toes: "flat" | "bent"): Vec3[] {
   const shape = foot.spec.shape;
-  if (shape.kind !== "box") throw new Error(`${foot.spec.name} is a ${shape.kind}; a stance reads a box's sole`);
+  if (shape.kind !== "box") throw new Error(`${foot.spec.name} is a ${shape.kind}; balance reads a box's sole`);
   const { x, y, z } = foot.frame;
   const centre = shape.centre.value;
   const size = shape.size.value;

@@ -10,7 +10,7 @@ import { POSITIONS } from "../../../../control/ground-reading.ts";
 import type { Terms } from "../../contract/terms.ts";
 import { sharedTrees, validTrees, type Trees } from "./boosted-trees.ts";
 import type { BodySpec } from "../../../../core/bodies/spec/body.ts";
-import type { Origin, StanceNumbers } from "../../../../skills/framework/profile/profile.ts";
+import type { Origin, CarriageNumbers } from "../../../../skills/framework/profile/profile.ts";
 
 /**
  * **What a state is read as for a value fitted to what followed it** (`featuresOf`): how the two
@@ -39,9 +39,9 @@ export interface Reading {
   readonly foeLife: number;
   /** The seconds before the focus's pressure reaches the body (`graceAt`), at most `LONGEST`. */
   readonly grace: number;
-  /** Its stance's stagger, width and height (`StanceNumbers`), and the focus's; zeros where unknown. */
-  readonly stance: readonly [number, number, number];
-  readonly foeStance: readonly [number, number, number];
+  /** Its carriage's stagger, width and height (`CarriageNumbers`), and the focus's; zeros where unknown. */
+  readonly carriage: readonly [number, number, number];
+  readonly foeCarriage: readonly [number, number, number];
   /** Over the ground: the body's velocity and the focus's, m/s; where each stands, m. */
   readonly velocity: readonly [number, number];
   readonly foeVelocity: readonly [number, number];
@@ -81,13 +81,13 @@ const TRADE = handSet({
 export function readingAt(at: Situation, grace: number, offered: readonly Offered[]): Reading | null {
   const focus = at.focus;
   if (!focus) return null;
-  const stance = (s: StanceNumbers | null | undefined) => s ? [s.stagger, s.width, s.height] as const : [0, 0, 0] as const;
+  const carriage = (s: CarriageNumbers | null | undefined) => s ? [s.stagger, s.width, s.height] as const : [0, 0, 0] as const;
   return {
     range: at.range, apart: at.apart, down: at.down, posture: at.posture, foePosture: at.foePosture, phase: at.phase,
     incoming: !!at.incoming, ward: !!at.ward, contact: Math.min(at.contact, LONGEST), rising: !!at.rising,
     tumbled: at.tumbled, regained: at.regained, around: at.around, lead: at.lead, lateness: at.lateness,
     life: at.sight.view.senses.life, foeLife: focus.life, grace: Math.min(grace, LONGEST),
-    stance: stance(at.stances?.own), foeStance: stance(at.stances?.target),
+    carriage: carriage(at.carriages?.own), foeCarriage: carriage(at.carriages?.target),
     velocity: [at.velocity.x, at.velocity.z], foeVelocity: [focus.velocity.x, focus.velocity.z],
     at: [at.where.x, at.where.z], foeAt: [focus.centre.x, focus.centre.z], offered,
   };
@@ -187,7 +187,7 @@ export function featuresOf(r: Reading): number[] {
     hypot(...r.velocity), hypot(...r.foeVelocity),
     r.down ? 1 : 0, code(POSITIONS, r.posture), code(POSITIONS, r.foePosture), code(PHASES, r.phase), r.phase === "striking" ? 1 : 0,
     r.incoming ? 1 : 0, r.ward ? 1 : 0, r.contact, r.rising ? 1 : 0, r.around, r.life, r.foeLife, r.lead, r.lateness,
-    ...r.stance, ...r.foeStance,
+    ...r.carriage, ...r.foeCarriage,
     finite(bestRate), bestStrikeDealt, finite(bestStrikeRate), finite(bestWalkRate), r.offered.length, strikes, openTakenMax,
     finite(runTakenMin), runTakenMax,
     bestStrikeDur, bestRateDur, r.tumbled, r.regained, r.grace,

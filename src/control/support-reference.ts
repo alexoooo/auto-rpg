@@ -11,7 +11,7 @@ export interface SupportReference {
   read(built: ReadBody): number;
 }
 
-/** The support height required by an applicable stance, strike or recovery implementation. */
+/** The support height required by an applicable balance, strike or recovery implementation. */
 export function supportHeight(view: { readonly standing: number | null }): number {
   if (view.standing === null) throw new Error("this implementation requires a motor support reference");
   return view.standing;

@@ -99,7 +99,7 @@ export function drillTrials(cell, held, variation = null) {
     const [subject] = evaluation.subjects([variation === null ? reading.subject : `${reading.subject}+${variation}`]);
     const scheduled = casesOf(evaluation, protocol, [subject], { engine: cases.engine ?? DEFAULT_ENGINE });
     if (isRefused(scheduled)) throw new Error(`${reading.drill}/${protocol}: ${scheduled.refused}`);
-    // The skill drilled: the subject's, else the variation's (a stance on the walk cell, whose Mind names no skill), else the cell's.
+    // The skill drilled: the subject's, else the variation's (balance on the walk cell, whose Mind names no skill), else the cell's.
     const skill = subject.value?.skill ?? variation?.slice(0, variation.indexOf("/")) ?? cell.skill;
     return casesOn(cell, reading, scheduled.units.flat()).map(({ condition }) => ({ drill: reading.drill, protocol, subject: reading.subject, skill,
       judge: { judge: reading.judge, ...(reading.hit === undefined ? {} : { hit: reading.hit }) }, condition, name: caseName(condition) }));

@@ -6,8 +6,8 @@ import { modelSpec } from "../../src/core/bodies/models.ts";
 import { Vector3, Quaternion } from "../../src/core/math/vector.ts";
 import { frameOf } from "../../src/core/bodies/spec/body.ts";
 import { derive } from "../../src/core/quantity.ts";
-import { validRunCycle, RUN_CYCLE } from "../../src/skills/locomotion/walk-run/walk-run/cycle-run.ts";
-import { WALK_RUN_PART } from "../../src/skills/locomotion/walk-run/index.ts";
+import { validRunCycle, RUN_CYCLE } from "../../src/skills/locomotion/run/run/cycle-run.ts";
+import { RUN_PART } from "../../src/skills/locomotion/run/index.ts";
 import { validStepUp } from "../../src/skills/recovery/shared/staged/records.ts";
 import { validStraightDrivePart } from "../../src/skills/strikes/shared/straight-drive.ts";
 import { surfaceContains } from "../../src/skills/perception/openings.ts";
@@ -37,8 +37,8 @@ test("invalid authored settings return refusals before the implementation consum
   assert.equal(validStepUp({ settle: { speed: .1, seconds: .2 }, climb: 1, stages: {}, roll: {} }), false);
   const joints = stock.joints.map(joint => joint.name === "hip.left" ? { ...joint, name: "hip.port" } : joint);
   const ends = stock.ends.map(end => end.from === "hip.left" ? { ...end, from: "hip.port" } : end);
-  assert.match(WALK_RUN_PART.fits({ ...stock, joints, ends }, WALK_RUN_PART.defaults), /bilateral/);
-  assert.equal(WALK_RUN_PART.fits(stock, WALK_RUN_PART.defaults), null);
+  assert.match(RUN_PART.fits({ ...stock, joints, ends }, RUN_PART.defaults), /bilateral/);
+  assert.equal(RUN_PART.fits(stock, RUN_PART.defaults), null);
 });
 
 /**
@@ -97,7 +97,7 @@ test("a rigid carrier of an item can be observed without an effector actuator", 
   const stand = await coreStand(spec, { gravity: false });
   try {
     const segments = Object.fromEntries([...stand.built.segments].map(([name, segment]) => [name, segment.pose]));
-    const radius = carriedClearance(spec)({ segments, stance: { centre: { x: 0, z: 0 } } });
+    const radius = carriedClearance(spec)({ segments, balance: { centre: { x: 0, z: 0 } } });
     assert.ok(Number.isFinite(radius) && radius > 0);
   } finally { stand.dispose(); }
 });
@@ -170,7 +170,7 @@ for (const [name, makeRegain] of [["witness crouch", crouchRegain], ["regain mod
  * Reproduce a recovery that starts before the host has driven. Drills begin a recovery only after
  * the body has been driven.
  */
-test(`${name} initializes its own stance when it is the first holder`, async () => {
+test(`${name} initializes its own balance when it is the first holder`, async () => {
   const stand = await coreStand(stock);
   let regain, ticks = 0;
   const body = stockBody(stand.built, stand.world, { servoSeconds: .1 }, [(own, view) => {
@@ -225,23 +225,22 @@ test("replacement paw gaits normalize both travel axes and supply their own brak
     assert.equal(legs.stops[0].rates[0].stopping, 1.1);
   } finally { body.dispose(); stand.dispose(); }
 });
-import { standingFooting } from "../../src/control/support.ts";
-import { stanceFeetOf, stanceSegmentsOf } from "../../src/skills/locomotion/shared/stance-feet.ts";
+import { feetOf, standingFooting } from "../../src/control/support.ts";
 import { locomotion } from "../../src/skills/locomotion/shared/locomotion.ts";
 
 /**
- * Reproduce the idle stance missing physical foot yaw on feet without an effector actuator. Drills
+ * Reproduce the idle balance missing physical foot yaw on feet without an effector actuator. Drills
  * use feet with actuators and matching end names.
  */
-test("idle stance reads physical foot yaw without an effector actuator or matching end name", async () => {
+test("idle balance reads physical foot yaw without an effector actuator or matching end name", async () => {
   const spec = { ...stock, ends: stock.ends.map(end => end.kind === "foot" ? { ...end, name: end.name === "foot.left" ? "anchor.port" : "anchor.starboard" } : end),
     effectors: stock.effectors.filter(effector => !effector.segment.startsWith("foot.")) };
   const stand = await coreStand(spec, { posture: { "hip.left internal rotation": .4 } });
   const body = stockBody(stand.built, stand.world, { servoSeconds: .1 });
   try {
-    const legs = locomotion(stanceFeetOf(spec), null, { segments: stanceSegmentsOf(spec), builtFooting: standingFooting(stand.built) });
-    const ends = Object.fromEntries(Object.entries(body.commanded.view.stance.ends).map(([name, end]) => [name, { ...end, touching: true }]));
-    const view = { ...body.commanded.view, time: 1, born: 0, stance: { ...body.commanded.view.stance, velocity: new Vector3(), ends, own: null } };
+    const legs = locomotion(feetOf(spec), null, { builtFooting: standingFooting(stand.built) });
+    const ends = Object.fromEntries(Object.entries(body.commanded.view.balance.ends).map(([name, end]) => [name, { ...end, touching: true }]));
+    const view = { ...body.commanded.view, time: 1, born: 0, balance: { ...body.commanded.view.balance, velocity: new Vector3(), ends, own: null } };
     const result = legs.goal(view, { walk: null, face: 0 }, 1.05);
     assert.equal(result.goal.swing?.foot, "anchor.port", "the yawed physical support is reset by its declared end identifier");
   } finally { body.dispose(); stand.dispose(); }
@@ -273,7 +272,7 @@ test("explicit filled parts obey the same body applicability as automatic select
 });
 
 import { labActor } from "../../src/app/node/game.ts";
-import { shoveBody } from "../../src/game/lab/stance-mode.ts";
+import { shoveBody } from "../../src/game/lab/balance-mode.ts";
 import { standIntent } from "../../src/skills/framework/intent.ts";
 import { rulebook } from "../../src/combat/rulebook.ts";
 import { saveStand, loadStand } from "../harness/core-stand.mjs";
@@ -325,15 +324,15 @@ test("a low quadruped clears its supporting arena floor while retaining real par
   try {
     const solids = arenaSolids(), ground = solids.find(one => one.name === "ground"), wall = solids.find(one => one.name === "room.wall.0.collider");
     assert.ok(ground && wall && wall.kind === "box", "the existing arena floor and vertical parapet fixture are present");
-    const centre = body.commanded.view.stance.centre, y = centre.y;
-    assert.ok(bodyClearance(spec) > y - body.commanded.view.stance.support.y, "the real low body reaches the former floor-overlap error");
+    const centre = body.commanded.view.balance.centre, y = centre.y;
+    assert.ok(bodyClearance(spec) > y - body.commanded.view.balance.support.y, "the real low body reaches the former floor-overlap error");
     const clear = stockClearance(spec), view = { ...body.commanded.view, senses: { ...body.commanded.view.senses, solids: [ground] } };
     assert.equal(clear.exit(view), null);
     assert.deepEqual(clear.keepClear(view, 0, [1, 0]), [1, 0]);
     view.senses.solids = [ground, wall];
-    view.stance = { ...view.stance, centre: new Vector3(wall.centre[0], y, wall.centre[2]) };
+    view.balance = { ...view.balance, centre: new Vector3(wall.centre[0], y, wall.centre[2]) };
     assert.notEqual(clear.exit(view), null, "a real vertical obstacle still requires an exit");
-    view.stance = { ...view.stance, centre: new Vector3(wall.centre[0], y, wall.centre[2] - wall.size[2] / 2 - bodyClearance(spec) - .1) };
+    view.balance = { ...view.balance, centre: new Vector3(wall.centre[0], y, wall.centre[2] - wall.size[2] / 2 - bodyClearance(spec) - .1) };
     assert.notDeepEqual(clear.keepClear(view, 0, [1, 0]), [1, 0], "the walk into the parapet is still blocked or steered");
   } finally { body.dispose(); stand.dispose(); }
 });
@@ -357,7 +356,7 @@ import { MOVE_PART } from "../../src/skills/locomotion/move/index.ts";
 test("resource compilation separates segment names from services and uses physical bearing chains", () => {
   const resources = actionResources(["hip flexion", "arm flexion"], [{ segment: "assist", channels: ["arm flexion"] }],
     [{ name: "support", segment: "bare-foot", channels: ["hip flexion"] }], ["assist"]);
-  assert.deepEqual(resources.controls([LEG_RESOURCE]), ["stance", "effector:bare-foot", "channel:hip flexion"]);
+  assert.deepEqual(resources.controls([LEG_RESOURCE]), ["balance", "effector:bare-foot", "channel:hip flexion"]);
   assert.deepEqual(resources.controls([TRUNK_RESOURCE]), []);
   assert.equal(resources.overlap([segmentResource("assist")], [ASSIST_RESOURCE]), false);
   assert.equal(resources.overlap([segmentResource("assist")], [poseResource("assist")]), true);
@@ -459,16 +458,16 @@ test("idle foot placement survives its own weight-shift tracking error and yield
   const stand = await coreStand(stock, {posture:{"hip.left abduction":.35,"hip.right abduction":.35}});
   const body = stockBody(stand.built, stand.world, {servoSeconds:.1});
   try {
-    const legs = locomotion(stanceFeetOf(stock), null, {segments:stanceSegmentsOf(stock), builtFooting:standingFooting(stand.built)});
-    const ends = Object.fromEntries(Object.entries(body.commanded.view.stance.ends).map(([name,end]) => [name,{...end,touching:true}]));
-    const view = {...body.commanded.view, time:1, born:0, down:false, stance:{...body.commanded.view.stance, phase:"stand", velocity:new Vector3(), planVelocity:new Vector3(), own:null, ends}};
+    const legs = locomotion(feetOf(stock), null, {builtFooting:standingFooting(stand.built)});
+    const ends = Object.fromEntries(Object.entries(body.commanded.view.balance.ends).map(([name,end]) => [name,{...end,touching:true}]));
+    const view = {...body.commanded.view, time:1, born:0, down:false, balance:{...body.commanded.view.balance, phase:"stand", velocity:new Vector3(), planVelocity:new Vector3(), own:null, ends}};
     const first = legs.goal(view, {walk:null,face:0}, 1.05).goal;
     assert.ok(first?.swing, "the wide placed pose must request a neutral-footing step");
-    const shifting = {...view, time:1.1, stance:{...view.stance, phase:"shift", planVelocity:new Vector3(.11,0,0)}};
+    const shifting = {...view, time:1.1, balance:{...view.balance, phase:"shift", planVelocity:new Vector3(.11,0,0)}};
     const next = legs.goal(shifting, {walk:null,face:0}, .01).goal;
     assert.deepEqual(next.swing, first.swing, "tracking lag must retain the pending lift and its target");
-    const catchView = {...shifting, stance:{...shifting.stance, own:{...first.swing,shift:false}}};
+    const catchView = {...shifting, balance:{...shifting.balance, own:{...first.swing,shift:false}}};
     legs.goal(catchView, {walk:null,face:0}, .01);
-    assert.deepEqual({idle:legs.state.idle, placing:legs.state.placing}, {idle:{seconds:0,target:null,centre:null,turn:false},placing:null}, "a stance-owned catch releases idle placement and its centering target");
+    assert.deepEqual({idle:legs.state.idle, placing:legs.state.placing}, {idle:{seconds:0,target:null,centre:null,turn:false},placing:null}, "balance-owned catch releases idle placement and its centering target");
   } finally {body.dispose();stand.dispose();}
 });

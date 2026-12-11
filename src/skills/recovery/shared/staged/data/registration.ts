@@ -1,17 +1,17 @@
 import { bodyRecord } from "../../../../framework/records.ts";
-import { stanceCalibration } from "../../../../locomotion/shared/stance/calibration.ts";
+import { balanceCalibration } from "../../../../locomotion/shared/balance/calibration.ts";
 import type { DataLoader, DataLoaders } from "../../../../../core/data/store.ts";
 import { dataAsset } from "../../../../../core/data/asset.ts";
 
 /**
- * A staged per-body record loader: a body's identity is its row (`bodyRecord`) with the stance
- * calibration its record was measured under (`stanceCalibration`), where its body has one.
+ * A staged per-body record loader: a body's identity is its row (`bodyRecord`) with the balance
+ * calibration its record was measured under (`balanceCalibration`), where its body has one.
  */
 function stagedRecords(load: () => Promise<unknown>): DataLoader {
   return Object.assign(load, {
     identity(data: unknown, body: string) {
       const record = bodyRecord(data, body);
-      const calibration = stanceCalibration(body);
+      const calibration = balanceCalibration(body);
       return calibration === undefined ? record : { record, calibration };
     },
   });

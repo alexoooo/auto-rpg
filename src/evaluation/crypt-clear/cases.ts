@@ -10,7 +10,7 @@ import { isRefused, type Refused } from "../../core/refusal.ts";
  */
 import type { CommanderConfig } from "../../minds/command/kind.ts";
 import { commanderFaults, commanderOf } from "../../minds/command/commander.ts";
-import { envelopePace } from "../../control/stance/stance-envelope.ts";
+import { envelopePace } from "../../control/balance/walk-envelope.ts";
 import type { BodyModel } from "../../core/bodies/models.ts";
 import { deepFreeze } from "../../core/state.ts";
 import { generateEncounterLevel } from "../../game/dungeon/encounters.ts";

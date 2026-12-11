@@ -22,7 +22,7 @@ export const OPTION_KINDS = {
   "strike-low-kick": LOW_KICK_OPTION,
   "strike-kick": KICK_OPTION,
   "strike-bite": BITE_OPTION,
-  walk: WALK_OPTION,
+  "walk-to": WALK_OPTION,
   "steps-back": BACK_STEP_OPTION,
   "brace-tumbling": BRACE_TUMBLING_OPTION,
   regaining: REGAIN_OPTION,

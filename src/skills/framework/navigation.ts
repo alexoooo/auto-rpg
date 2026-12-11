@@ -25,14 +25,14 @@ type Point = { readonly x: number; readonly y: number; readonly z: number };
 type Turn = Point & { readonly w: number };
 
 /**
- * What a navigator sees of its body and the world each step: the time, the stance, what it senses,
+ * What a navigator sees of its body and the world each step: the time, the balance, what it senses,
  * where its parts are and how its hands are shaped (what it carries is kept clear with them), and
  * its heading.
  */
 export interface NavigationSight {
   readonly view: {
     readonly time: number;
-    readonly stance: {
+    readonly balance: {
       readonly centre: Point;
       readonly velocity: { readonly x: number; readonly z: number };
       readonly support?: { readonly y: number };

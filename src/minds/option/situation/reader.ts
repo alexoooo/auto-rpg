@@ -140,13 +140,13 @@ export function situationReader(reading: Reading): SituationReader {
   const candidate = (sight: Sight, orders: Orders | null, other: BodySense): boolean =>
     !other.out && other.side !== sight.view.senses.side && (orders?.foe === undefined || other.id === orders.foe);
   const focusOf = (sight: Sight, orders: Orders | null): BodySense | null => {
-    const { senses, stance } = sight.view;
+    const { senses, balance } = sight.view;
     let near: BodySense | null = null;
     let distance = Infinity;
     for (const other of senses.others) {
       if (!candidate(sight, orders, other)) continue;
       if (other.id === state.focus) return other;
-      const apart = hypot(other.centre.x - stance.centre.x, other.centre.z - stance.centre.z);
+      const apart = hypot(other.centre.x - balance.centre.x, other.centre.z - balance.centre.z);
       if (apart < distance) {
         near = other;
         distance = apart;
@@ -172,7 +172,7 @@ export function situationReader(reading: Reading): SituationReader {
     others(): readonly Situation[] {
       if (!last || considers < 1) return NONE;
       const { sight, orders } = last;
-      const centre = sight.view.stance.centre;
+      const centre = sight.view.balance.centre;
       let foes = sight.view.senses.others.filter((other) => other !== lastFocus && candidate(sight, orders, other));
       if (!foes.length) return NONE;
       if (foes.length > considers) {

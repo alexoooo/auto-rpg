@@ -55,7 +55,7 @@ interface ActorOptions {
   readonly mind: MindConfig;
   /** The most its assist gives it (`steadinessCeiling`); none unless given. */
   readonly assist?: AssistCeiling;
-  /** An experiment's settings of its command layers (`Experiment`): a stance's tuning, the envelope measured; none unless given. */
+  /** An experiment's settings of its command layers (`Experiment`): balance's tuning, the envelope measured; none unless given. */
   readonly experiment?: Experiment;
 }
 

@@ -8,11 +8,11 @@ import { modelSpec } from "../../../src/core/bodies/models.ts";
 import { stockBody } from "../../../src/app/stock-body.ts";
 import { decisionSteps } from "../../../src/core/math/learning/learner.ts";
 import { guardPosture } from "../../../src/skills/guard/shared/guard.ts";
-import { walkRun, WALK_RUN, WALK_RUN_CYCLE } from "../../../src/skills/locomotion/walk-run/walk-run/walk-run.ts";
-import { learnedRun, TRAVEL_LAYOUT } from "../../../src/skills/locomotion/walk-run/walk-run/learned-run.ts";
+import { runMotion, RUN_SETTINGS, RUN_CYCLE } from "../../../src/skills/locomotion/run/run/run.ts";
+import { learnedRun, TRAVEL_LAYOUT } from "../../../src/skills/locomotion/run/run/learned-run.ts";
 import { decide, untilAsked } from "../../../research/learner-adapter.mjs";
 import { travelEnvironment } from "../../../research/skills/locomotion/travel-environment.mjs";
-import { stanceEnvelope } from "../../../src/skills/locomotion/shared/stance/envelope.ts";
+import { walkEnvelope } from "../../../src/skills/locomotion/shared/balance/envelope.ts";
 
 /** A fixed network whose outputs differ by channel. */
 const network = (seed, { inputs, actions }) => ({ actions, layers: [{
@@ -36,15 +36,15 @@ test("a travel answer acts over exactly its own decision interval", async () => 
     const settings = { travel: network(1, { inputs: TRAVEL_LAYOUT.inputs.length, actions: TRAVEL_LAYOUT.outputs.length }),
       reference: network(3, { inputs: 49, actions: 12 }), velocityScale: .01, referenceScale: 0,
       interval: 1 / 30, entry: "landing", trim: "continuous",
-      stanceScale: { height: 0, heading: 0 } };
-    const run = learnedRun(body, walkRun(body, WALK_RUN, WALK_RUN_CYCLE), settings, WALK_RUN_CYCLE.settle);
+      balanceScale: { height: 0, heading: 0 } };
+    const run = learnedRun(body, runMotion(body, RUN_SETTINGS, RUN_CYCLE), settings, RUN_CYCLE.settle);
     const { learner, inference } = run.state;
     let goal = null;
     host.mind.drive((view, dt) => {
       const d = run.goal(view, { walk: [pace, 0], face: 0 }, dt);
-      if (d.kind === "drive") return { posture: { ...guard, ...d.posture }, pushes: d.pushes, stance: null };
+      if (d.kind === "drive") return { posture: { ...guard, ...d.posture }, pushes: d.pushes, balance: null };
       goal = d.goal ?? goal;
-      return { posture: guard, pushes: [], stance: view.time > 0 ? goal : null };
+      return { posture: guard, pushes: [], balance: view.time > 0 ? goal : null };
     });
     const applied = [], step = () => { stand.step(); applied.push(inference.action.slice()); return { reward: 0, ended: null }; };
     assert.equal(untilAsked(learner, step, 8), "asked", "the fixture's travel learner must ask while walking");
@@ -76,9 +76,9 @@ test("restoring a moving start preserves the curriculum's stop and pace orders",
   }] });
   mkdirSync(resolve(".tmp"), { recursive: true });
   const directory = mkdtempSync(join(resolve(".tmp"), "travel-orders-")), settings = join(directory, "settings.json");
-  writeFileSync(settings, JSON.stringify({ envelope: stanceEnvelope(modelSpec("man")), learned: {
+  writeFileSync(settings, JSON.stringify({ envelope: walkEnvelope(modelSpec("man")), learned: {
     travel: zero(TRAVEL_LAYOUT.inputs.length, TRAVEL_LAYOUT.outputs.length), reference: zero(49, 12),
-    velocityScale: 0, referenceScale: 0, interval: 1 / 30, entry: "landing", trim: "continuous", stanceScale: { height: 0, heading: 0 },
+    velocityScale: 0, referenceScale: 0, interval: 1 / 30, entry: "landing", trim: "continuous", balanceScale: { height: 0, heading: 0 },
   } }));
   const direction = { x: 0, z: 1 }, scripts = [
     { start: "moving", seconds: .2, cues: [{ at: 0, orders: { move: null, face: direction } }] },

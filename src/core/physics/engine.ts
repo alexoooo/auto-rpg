@@ -17,7 +17,7 @@ import type { Vec3 } from "../quantity.ts";
  * - **Velocities are the centre of mass's**, not the pose's origin's.
  * - **A contact's friction is `CONTACT_FRICTION`**, unless a collider's material names its own
  *   (`ContactMaterial.friction`), when the contact takes the greater of the two; no contact bounces.
- *   The stance takes the ground to give the floor's own (`GROUND_FRICTION`,
+ *   The balance takes the ground to give the floor's own (`GROUND_FRICTION`,
  *   `src/control/support.ts`).
  * - **A joint's freedom k is angular axis k of the joint's frame**, fixed in the parent, its angle
  *   measured as `jointAngles` reads it (`src/core/bodies/build/joint-state.ts`) and limited there; every

@@ -5,7 +5,7 @@ import type { Body, BodyView } from "../../../../control/body.ts";
 import type { SupportGoal } from "../../../../control/supported-motor.ts";
 import { rootFrameToRef, intoFrameToRef } from "../../../../control/kinematics.ts";
 import { withinSupport } from "../../../../control/support.ts";
-import type { StanceEnvelope } from "../../../../control/stance/stance-envelope.ts";
+import type { WalkEnvelope } from "../../../../control/balance/walk-envelope.ts";
 import { cos, hypot, sin } from "../../../../core/math/real.ts";
 import { motionAtToRef } from "../../../../core/bodies/read-motion.ts";
 import type { LegsAsked } from "../../../framework/skill.ts";
@@ -26,10 +26,10 @@ export type PawGaitName = typeof GAIT_NAMES[number];
 const IN_PLACE = Object.freeze({ x: 0, z: 0 });
 
 /**
- * The way `reach` carries the body as the speed rule and a walk read it (`StanceEnvelope`): forward
+ * The way `reach` carries the body as the speed rule and a walk read it (`WalkEnvelope`): forward
  * at its travel, aside and back at its share of it, turning at its turn.
  */
-function envelopeOf(name: PawGaitName, reach: GaitReach): StanceEnvelope {
+function envelopeOf(name: PawGaitName, reach: GaitReach): WalkEnvelope {
   const forward = derive("m/s", `the ${name}'s fastest travel forward`, [], () => reach.forward);
   const aside = derive("m/s", `the ${name}'s travel aside and back: its share of its travel forward`, [forward], (f) => f * reach.aside);
   const turn = derive("rad/s", `the ${name}'s fastest turn`, [], () => reach.turn);
@@ -104,8 +104,8 @@ export function pawLegs(body: Body, gaits: Readonly<Partial<Record<PawGaitName, 
   /** The orders `goal` asks of a gait, `view` as it stands: its walk a share of that gait's travel, world, its facing and its height. */
   const ordersOf = (goal: LegsAsked, view: BodyView, speed: number): TravelOrders => {
     const walk = goal.walk;
-    const s = sin(view.stance.facing);
-    const c = cos(view.stance.facing);
+    const s = sin(view.balance.facing);
+    const c = cos(view.balance.facing);
     return { move: walk ? { x: (walk[0] * s + walk[1] * c) / speed, z: (walk[0] * c - walk[1] * s) / speed } : null,
       face: { x: sin(goal.face), z: cos(goal.face) }, height: goal.height === undefined ? null : goal.height / supportHeight(view) };
   };
@@ -203,7 +203,7 @@ export function pawLegs(body: Body, gaits: Readonly<Partial<Record<PawGaitName, 
     state,
     supports: Object.freeze(pawsOf(built.spec).map(paw => paw.name)),
     lower: 0,
-    get heading() { return view.stance.facing; },
+    get heading() { return view.balance.facing; },
     get stops() { return stops[state.kind]!; },
     get pace() { return state.pace; },
     get placed() { return !state.reacquire && gaits[state.kind]!.state.phase === "settle"; },

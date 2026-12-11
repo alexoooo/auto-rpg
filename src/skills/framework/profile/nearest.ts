@@ -1,9 +1,9 @@
 /**
  * **How alike two starts are, and the trials nearest one**: the numbers starts are compared by
- * (`bodyNumbers`, `STANCES`, `NEAREST`), a profile's trials as a sample of them (`Sample`) and
+ * (`bodyNumbers`, `CARRIAGE_SPANS`, `NEAREST`), a profile's trials as a sample of them (`Sample`) and
  * the trees its nearest trials are found through (`Tree`, `eachNearest`).
  */
-import type { Asked, ItemNumbers, StanceNumbers, Start, Trial } from "./profile.ts";
+import type { Asked, ItemNumbers, CarriageNumbers, Start, Trial } from "./profile.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { carriedNumbers, struckNumbers } from "./numbers.ts";
 import { remembered } from "../../../core/remembered.ts";
@@ -21,15 +21,15 @@ export const STRUCK_SPANS = handSet({
   value: { stature: .1, mass: 10 },
 });
 
-/** The span each of a body's stance numbers is read over (`STANCES`), m. */
-export const STANCE_SPANS = handSet<Readonly<Record<keyof StanceNumbers, number>>>({
-  name: "STANCE_SPANS", sort: "own",
-  says: "The spans over which two stances are compared: this much of each stance number counts as one step apart.",
+/** The span each of a body's carriage numbers is read over (`CARRIAGE_SPANS`), m. */
+export const CARRIAGE_SPANS = handSet<Readonly<Record<keyof CarriageNumbers, number>>>({
+  name: "CARRIAGE_SPANS", sort: "own",
+  says: "The spans over which two carriages are compared: this much of each carriage number counts as one step apart.",
   value: { stagger: 1, width: .4, height: .02 },
 });
 
 /**
- * **The stance numbers a start is compared by**, beside its range, velocity and place: each body's
+ * **The carriage numbers a start is compared by**, beside its range, velocity and place: each body's
  * each number, and the span over which trials are taken as alike, m. A sparring start is mostly a
  * walking one, and a walk swings the feet's stagger 0.3 m either way a stride and their width
  * 0.2 m, staggered or square alike, while a staggered body's centre stands about 0.045 m lower:
@@ -37,8 +37,8 @@ export const STANCE_SPANS = handSet<Readonly<Record<keyof StanceNumbers, number>
  * a Warrior sparring a Warrior: with these spans a start's ten nearest trials were of
  * its own pairing 0.57 to 0.72 of the time (a quarter by chance), and height alone did as well.
  */
-const STANCES = Object.freeze(((["own", "target"] as const).flatMap((of) =>
-  (["stagger", "width", "height"] as const).map((key) => ({ of, key, span: STANCE_SPANS[key] })))));
+const CARRIAGES_READ = Object.freeze(((["own", "target"] as const).flatMap((of) =>
+  (["stagger", "width", "height"] as const).map((key) => ({ of, key, span: CARRIAGE_SPANS[key] })))));
 
 /**
  * The span over which two window targets' heights are taken as alike (`Start.height`), m: a quarter
@@ -53,11 +53,11 @@ const NEAREST_HEIGHT = handSet({
 
 /**
  * **The numbers a start may record or not**, each read as alike any where a start lacks it: the
- * stance numbers (`STANCES`), and the height of its window's target (`Start.height`), each with
+ * carriage numbers (`CARRIAGE_SPANS`), and the height of its window's target (`Start.height`), each with
  * the span over which trials are taken as alike and how a start gives it.
  */
 const OPTIONAL: readonly { readonly span: number; of(at: Asked): number | undefined }[] = Object.freeze([
-  ...STANCES.map(({ of, key, span }) => ({ span, of: (at: Asked) => at.stance?.[of]?.[key] })),
+  ...CARRIAGES_READ.map(({ of, key, span }) => ({ span, of: (at: Asked) => at.carriages?.[of]?.[key] })),
   { span: NEAREST_HEIGHT, of: (at: Asked) => at.height },
 ]);
 
@@ -68,7 +68,7 @@ function optionalInto(at: Asked, out: Float64Array, from = 0): void {
 
 /**
  * **A number of a trial's bodies a reading compares starts by**, beside range, velocity, place and
- * stance: a level or what a segment holds, of the body whose skill it is or the body it struck; the
+ * carriage: a level or what a segment holds, of the body whose skill it is or the body it struck; the
  * span over which trials are taken as alike; what a trial that records none began at; and what a
  * reading of a body of `striker` against one of `struck` (null with none) asks.
  */
@@ -151,15 +151,15 @@ const TIE = handSet({
 /**
  * **Where each of a start's coordinates lies** in a sample's (`Sample.coords`): the range, m; the
  * velocity closing and across, m/s (`startVelocity`); the place in its window ahead and aside, m;
- * from `levels` on, the body numbers its trials differ in (`Sample.kept`); and from `Sample.stanced`
+ * from `levels` on, the body numbers its trials differ in (`Sample.kept`); and from `Sample.carriageFrom`
  * on, where any of its trials records one, each optional number (`OPTIONAL`'s order).
  */
 const COORDINATE = Object.freeze({ range: 0, closing: 1, across: 2, ahead: 3, aside: 4, levels: 5 });
 
 /**
  * **Trials sorted by the range they began at**, with their starts' coordinates (`COORDINATE`) in one
- * array made once, `dims` a trial, NaN where a trial records no stance number; each coordinate's
- * span (`NEAREST`, the body numbers', `STANCES`), and the least and the most its trials began at,
+ * array made once, `dims` a trial, NaN where a trial records no carriage number; each coordinate's
+ * span (`NEAREST`, the body numbers', `CARRIAGE_SPANS`), and the least and the most its trials began at,
  * which a start is read within (`readWithin`), the range at no bound. Of its profile's body numbers
  * (`bodyNumbers`) it compares those its trials began at more than one of (`kept`, an index into
  * them): a number every trial began alike says nothing a reading clamped to it would. The nearest
@@ -168,9 +168,9 @@ const COORDINATE = Object.freeze({ range: 0, closing: 1, across: 2, ahead: 3, as
 export interface Sample {
   readonly trials: readonly Trial[];
   readonly kept: Int32Array;
-  /** How many coordinates a start has, and where its stance numbers begin: at `dims` where its trials record none. */
+  /** How many coordinates a start has, and where its carriage numbers begin: at `dims` where its trials record none. */
   readonly dims: number;
-  readonly stanced: number;
+  readonly carriageFrom: number;
   readonly coords: Float64Array;
   readonly spans: Float64Array;
   readonly low: Float64Array;
@@ -182,11 +182,11 @@ export interface Sample {
 
 /**
  * **`at`'s coordinates** as a sample of its shape keeps them (`COORDINATE`), its bodies at the body
- * numbers `asked` (`bodyNumbers`' order), into `out` from `from`; a stance number it does not
+ * numbers `asked` (`bodyNumbers`' order), into `out` from `from`; carriage number it does not
  * record NaN.
  */
 function coordinatesInto(
-  shape: Pick<Sample, "kept" | "dims" | "stanced">,
+  shape: Pick<Sample, "kept" | "dims" | "carriageFrom">,
   at: Asked,
   asked: Float64Array,
   out: Float64Array,
@@ -200,7 +200,7 @@ function coordinatesInto(
   out[from + COORDINATE.ahead] = place[0];
   out[from + COORDINATE.aside] = place[1];
   for (let k = 0; k < shape.kept.length; k++) out[from + COORDINATE.levels + k] = asked[shape.kept[k]!]!;
-  if (shape.dims > shape.stanced) optionalInto(at, out, from + shape.stanced);
+  if (shape.dims > shape.carriageFrom) optionalInto(at, out, from + shape.carriageFrom);
 }
 
 /** `trials` as a sample, compared by `numbers` (`bodyNumbers`) beside their starts. */
@@ -209,9 +209,9 @@ export function sampleOf(trials: readonly Trial[], numbers: readonly BodyNumber[
   const n = sorted.length;
   const asked = sorted.map((trial) => numbersAt(trial.start, numbers));
   const kept = Int32Array.from(numbers.keys()).filter((k) => asked.some((one) => one[k] !== asked[0]![k]));
-  const stanced = COORDINATE.levels + kept.length;
-  const dims = stanced + (sorted.some((trial) => trial.start.stance || trial.start.height !== undefined) ? OPTIONAL.length : 0);
-  const shape = { kept, dims, stanced };
+  const carriageFrom = COORDINATE.levels + kept.length;
+  const dims = carriageFrom + (sorted.some((trial) => trial.start.carriages || trial.start.height !== undefined) ? OPTIONAL.length : 0);
+  const shape = { kept, dims, carriageFrom };
   const spans = Float64Array.from([
     NEAREST.range,
     NEAREST.speed,
@@ -219,7 +219,7 @@ export function sampleOf(trials: readonly Trial[], numbers: readonly BodyNumber[
     NEAREST.place,
     NEAREST.place,
     ...Array.from(kept, (k) => numbers[k]!.span),
-    ...dims > stanced ? OPTIONAL.map((one) => one.span) : [],
+    ...dims > carriageFrom ? OPTIONAL.map((one) => one.span) : [],
   ]);
   const coords = new Float64Array(n * dims);
   const low = new Float64Array(dims).fill(Infinity);
@@ -235,7 +235,7 @@ export function sampleOf(trials: readonly Trial[], numbers: readonly BodyNumber[
   }
   low[COORDINATE.range] = -Infinity;
   high[COORDINATE.range] = Infinity;
-  return { trials: sorted, kept, dims, stanced, coords, spans, low, high, distances: new Float64Array(n), asked: new Float64Array(n) };
+  return { trials: sorted, kept, dims, carriageFrom, coords, spans, low, high, distances: new Float64Array(n), asked: new Float64Array(n) };
 }
 
 /**
@@ -251,7 +251,7 @@ function measureApart(tree: Tree, i: number, query: Float64Array, distances: Flo
  * **The square distance from `query` to what `tree` holds at `low` and `high`** in `values`: a
  * trial's numbers (`Tree.coords`, `low` and `high` one place) or a node's box (`Tree.box`): each
  * number's part what lies between the query and the span, over its span (`Tree.spans`), none
- * within it. The numbers before the stances' summed, then the stances', a number the question lacks
+ * within it. The numbers before the carriages' summed, then the carriages', a number the question lacks
  * (NaN) no part of it, then the two: the one arithmetic for a trial and a box, so a box's is never
  * more than a trial's within it, and a search that prunes by it misses none.
  */
@@ -259,23 +259,23 @@ function squaredFrom(tree: Tree, values: Float64Array, low: number, high: number
   const dims = tree.dims;
   const spans = tree.spans;
   let squared = 0;
-  let stanced = 0;
+  let carried = 0;
   for (let d = 0; d < dims; d++) {
     const q = query[d]!;
     if (q !== q) continue;
     const from = values[low + d]!;
     const to = values[high + d]!;
     const by = (q < from ? from - q : q > to ? q - to : 0) / spans[d]!;
-    if (d < tree.stanced) squared += by * by; else stanced += by * by;
+    if (d < tree.carriageFrom) squared += by * by; else carried += by * by;
   }
-  return squared + stanced;
+  return squared + carried;
 }
 
 /**
- * **Those of a sample's trials that record the same stance numbers, as a tree** (a k-d tree): each
+ * **Those of a sample's trials that record the same carriage numbers, as a tree** (a k-d tree): each
  * trial's numbers a distance reads (`coords`, `dims` a trial: range, velocity, place, the levels
- * where its sample records them, and from `stanced` on the stance numbers its trials record), each
- * one's span (`spans`, `NEAREST`, the body numbers', `STANCES`), its trials (`order`, indices of the
+ * where its sample records them, and from `carriageFrom` on the carriage numbers its trials record), each
+ * one's span (`spans`, `NEAREST`, the body numbers', `CARRIAGE_SPANS`), its trials (`order`, indices of the
  * sample) in the tree's order, and its nodes, each the trials `[start, end)` of `order`, the box
  * their numbers lie in (`box`, low then high for each number) and its two halves (`left`, `right`;
  * -1 at a leaf). A search reads a node only where the least distance its box allows is within the
@@ -283,7 +283,7 @@ function squaredFrom(tree: Tree, values: Float64Array, low: number, high: number
  */
 interface Tree {
   readonly dims: number;
-  readonly stanced: number;
+  readonly carriageFrom: number;
   readonly spans: Float64Array;
   readonly coords: Float64Array;
   readonly order: Int32Array;
@@ -292,7 +292,7 @@ interface Tree {
   readonly left: Int32Array;
   readonly right: Int32Array;
   readonly box: Float64Array;
-  /** Which of its sample's coordinates it holds, in order: every one before the stance numbers, then those of them its trials record. */
+  /** Which of its sample's coordinates it holds, in order: every one before the carriage numbers, then those of them its trials record. */
   readonly reads: Int32Array;
 }
 
@@ -311,31 +311,31 @@ const WORK_ROOM = handSet({
 });
 
 /**
- * **`sample`'s trees** (`Tree`), one for the trials that record each set of stance numbers, so each
+ * **`sample`'s trees** (`Tree`), one for the trials that record each set of carriage numbers, so each
  * is searched by every number its trials have; made once a sample, when first searched.
  */
 const forestOf = remembered((sample: Sample): readonly Tree[] => {
-  const { dims, stanced, coords } = sample;
+  const { dims, carriageFrom, coords } = sample;
   const groups = new Map<number, number[]>();
   for (let i = 0; i < sample.trials.length; i++) {
     let recorded = 0;
-    for (let d = stanced; d < dims; d++) {
+    for (let d = carriageFrom; d < dims; d++) {
       const v = coords[i * dims + d]!;
-      if (v === v) recorded |= 1 << d - stanced;
+      if (v === v) recorded |= 1 << d - carriageFrom;
     }
     let group = groups.get(recorded);
     if (!group) groups.set(recorded, group = []);
     group.push(i);
   }
   return [...groups].map(([recorded, trials]) => treeOf(sample, Int32Array.from(trials),
-    Int32Array.from({ length: dims }, (_, d) => d).filter((d) => d < stanced || recorded & 1 << d - stanced)));
+    Int32Array.from({ length: dims }, (_, d) => d).filter((d) => d < carriageFrom || recorded & 1 << d - carriageFrom)));
 });
 
 /** **A tree of `sample`'s `trials`**, holding the coordinates `reads` (`Tree`). */
 function treeOf(sample: Sample, trials: Int32Array, reads: Int32Array): Tree {
   const n = trials.length;
   const dims = reads.length;
-  const stanced = sample.stanced;
+  const carriageFrom = sample.carriageFrom;
   const coords = new Float64Array(sample.trials.length * dims);
   const spans = Float64Array.from(reads, (d) => sample.spans[d]!);
   for (const i of trials) for (let k = 0; k < dims; k++) coords[i * dims + k] = sample.coords[i * sample.dims + reads[k]!]!;
@@ -379,7 +379,7 @@ function treeOf(sample: Sample, trials: Int32Array, reads: Int32Array): Tree {
     return node;
   };
   build(0, n);
-  return { dims, stanced, spans, coords, order, start, end, left, right, box, reads };
+  return { dims, carriageFrom, spans, coords, order, start, end, left, right, box, reads };
 }
 
 /** The nearest distances found, ascending, of a search (`nearestOf`): made once, as long as `NEAREST.trials`. */
@@ -445,7 +445,7 @@ const boxSquared = (tree: Tree, node: number, query: Float64Array): number =>
  * its coordinates (`COORDINATE`), each within the span the sample's trials began at, the range as
  * asked. A start no trial began at says nothing the nearest measured one does not: read as it is,
  * its distance would outweigh the range's and take the few trials begun at the sample's extreme,
- * from whatever range they began at. A stance number not asked, NaN, stays NaN.
+ * from whatever range they began at. Carriage number not asked, NaN, stays NaN.
  */
 export function readWithin(sample: Sample, at: Asked, asked: Float64Array, out: Float64Array): void {
   coordinatesInto(sample, at, asked, out);

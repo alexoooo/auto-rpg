@@ -147,7 +147,7 @@ const BOUT_BUILDER = "src/evaluation/bout.ts", CRYPT_BUILDER = "src/evaluation/c
 /** The falls' builders (the Lab's starts and shoves, and the rising bed's techniques alone) and the Lab's scenarios. */
 const FALL_BUILDERS = ["src/evaluation/fall.ts", "src/evaluation/rising.ts"];
 const LAB_SCENARIOS = ["src/game/lab/scenarios.ts", "src/app/browser/lab/lab-scenario.ts", "src/app/browser/lab/attack-scenario.ts", "src/app/browser/lab/locomotion-scenario.ts",
-  "src/app/browser/lab/stance-scenario.ts", "src/app/browser/lab/ground-scenario.ts", "src/app/browser/lab/reach-scenario.ts"];
+  "src/app/browser/lab/balance-scenario.ts", "src/app/browser/lab/ground-scenario.ts", "src/app/browser/lab/reach-scenario.ts"];
 
 /** The world worker's entry, which steps the Arena's, the crowd fight's and the Crypt's worlds (`src/app/worker/`). */
 const WORLD_WORKER = "src/app/browser/worker/world.worker.ts";
@@ -191,7 +191,7 @@ test("the core, and what builds a case's world, compute with IEEE's operations a
   // The core's own functions and vectors, the bout's and the Crypt's worlds and a battery's cases are read.
   assert.ok(["src/core/math/real.ts", "src/core/math/vector.ts"].every((name) => files.includes(name)) && ["src/game/arena/duel.ts", "src/game/arena/solids.ts",
     "src/evaluation/strike/cases.ts", "src/game/dungeon/run.ts", "src/game/dungeon/party-placement.ts", "src/game/dungeon/level.ts", "src/game/dungeon/solids.ts",
-    "src/game/lab/ground-mode.ts", "src/game/lab/ground-starts.ts", "src/game/lab/stance-mode.ts", "src/game/lab/ground-environment.ts", "src/game/lab/track.ts",
+    "src/game/lab/ground-mode.ts", "src/game/lab/ground-starts.ts", "src/game/lab/balance-mode.ts", "src/game/lab/ground-environment.ts", "src/game/lab/track.ts",
     ...FALL_BUILDERS, ...LAB_SCENARIOS].every((name) => builders.includes(name)) && builders.every((name) => fs.existsSync(path.join(ROOT, name))),
   `the builders found are ${builders.join(", ")}`);
   assert.deepEqual(files.flatMap((file) => engineArithmetic(fs.readFileSync(path.join(ROOT, file), "utf8"), file)), []);
@@ -394,8 +394,8 @@ test("source imports follow responsibility, runtime and package ownership", () =
     ["src/skills/strikes/low-kick/index.ts", `import { drive } from "../straight-punch/drive/drive.ts";`],
     ["src/skills/strikes/straight-punch/index.ts", `import { drive } from "./drive/drive.ts"; import { face } from "../shared/carried-face.ts";`],
     ["src/skills/strikes/straight-punch/drive/drive.ts", `import { steer } from "../../shared/steer.ts"; import { push } from "./push.ts";`],
-    ["src/skills/locomotion/shared/gaits.ts", `import { WALK_RUN_PART } from "../walk-run/index.ts"; import { STANCE_LOWER } from "./locomotion.ts";`],
-    ["src/skills/recovery/brace/brace/brace.ts", `import { regaining } from "../../regain/regain/regain.ts"; import { MODE } from "../../shared/modes.ts"; import { stanceOf } from "../../../locomotion/shared/locomotion.ts";`],
+    ["src/skills/locomotion/shared/gaits.ts", `import { RUN_PART } from "../run/index.ts"; import { BALANCE_LOWER } from "./locomotion.ts";`],
+    ["src/skills/recovery/brace/brace/brace.ts", `import { regaining } from "../../regain/regain/regain.ts"; import { MODE } from "../../shared/modes.ts"; import { balanceOf } from "../../../locomotion/shared/locomotion.ts";`],
     ["src/skills/recovery/roll/roll/roll.ts", `import { ROLL_BACK } from "../../roll-back/index.ts"; import { PROFILES } from "../../data/profiles.ts";`],
     ["src/skills/guard/rest/index.ts", `import { covering } from "../cover-guard/cover-guard/cover.ts"; import { guardSkill } from "../shared/guard.ts";`],
   ]);
@@ -407,7 +407,7 @@ test("source imports follow responsibility, runtime and package ownership", () =
   // In every area of skills, a variation reads its own folder and shared code, and only its skill reads it; shared code reads no skill's.
   assert.deepEqual(probe.ownership.filter((crossing) => crossing.startsWith("src/skills/")), [
     "src/skills/guard/rest/index.ts -> src/skills/guard/cover-guard/cover-guard/cover.ts",
-    "src/skills/locomotion/shared/gaits.ts -> src/skills/locomotion/walk-run/index.ts",
+    "src/skills/locomotion/shared/gaits.ts -> src/skills/locomotion/run/index.ts",
     "src/skills/recovery/brace/brace/brace.ts -> src/skills/recovery/regain/regain/regain.ts",
     "src/skills/recovery/roll/roll/roll.ts -> src/skills/recovery/data/profiles.ts",
     "src/skills/recovery/roll/roll/roll.ts -> src/skills/recovery/roll-back/index.ts",

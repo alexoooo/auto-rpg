@@ -59,7 +59,7 @@ const DRILLING = deepFreeze({
 const SET_GAIT: Gait = deepFreeze({
   name: "set",
   label: "Set",
-  legs: { kind: "stance-walk", variation: "stance-walk", carriage: CARRIAGE },
+  legs: { kind: "walk", variation: "square", carriage: CARRIAGE },
 });
 
 /**

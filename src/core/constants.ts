@@ -12,6 +12,6 @@ export const STANDARD_GRAVITY: Quantity<number> = sourced(9.80665, "m/s2", "cgpm
 
 /**
  * A contact's friction coefficient where neither collider names its own: Rapier's default
- * (`rapier-default-friction`). The stance's limits on a sole are read from the coefficient.
+ * (`rapier-default-friction`). The balance's limits on a sole are read from the coefficient.
  */
 export const CONTACT_FRICTION = 0.5;

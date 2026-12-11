@@ -1,6 +1,6 @@
 import { isRefused, type Refused } from "../../core/refusal.ts";
 import type { CommandedBody } from "../../minds/seat/hosted-body.ts";
-import { paceOfTurn, paceRound, turnAt, type StanceEnvelope } from "../../control/stance/stance-envelope.ts";
+import { paceOfTurn, paceRound, turnAt, type WalkEnvelope } from "../../control/balance/walk-envelope.ts";
 import { NO_COVER, type Intent } from "../../skills/framework/intent.ts";
 import { wrap } from "../../core/math/turn.ts";
 import type { Script } from "../../minds/decider.ts";
@@ -139,9 +139,9 @@ const LOOK_STEP = 0.05;
 /**
  * The fastest pace no faster than `top` at which `envelope`'s turns carry the body round a bend of
  * `radius` m, m/s (`paceRound`); past the envelope's fastest walk, at the turn it held there
- * (`turnAt`). A body with no envelope (one measured, or under an experiment's stance tuning) is not slowed.
+ * (`turnAt`). A body with no envelope (one measured, or under an experiment's balance tuning) is not slowed.
  */
-function paceRoundTo(envelope: StanceEnvelope | null, radius: number, top: number | undefined): number {
+function paceRoundTo(envelope: WalkEnvelope | null, radius: number, top: number | undefined): number {
   if (!envelope) return Infinity;
   const within = paceRound(envelope, radius);
   if (top === undefined || top <= envelope.ways.forward.value) return within;
@@ -153,7 +153,7 @@ function paceRoundTo(envelope: StanceEnvelope | null, radius: number, top: numbe
  * none), and the fastest of its ways for one facing one way, whose locomotion skill takes each way at
  * the most it holds (`envelopePace`). With no envelope, none.
  */
-function fastestOf(envelope: StanceEnvelope | null, facing: number | undefined): number {
+function fastestOf(envelope: WalkEnvelope | null, facing: number | undefined): number {
   if (!envelope) return 0;
   const { forward, right, back, left } = envelope.ways;
   return facing === undefined ? forward.value : Math.max(forward.value, right.value, back.value, left.value);
@@ -192,8 +192,8 @@ function trackScript(track: Track, { top, pace: most, turn, facing }: TrackOptio
   return {
     state,
     decide({ view, report, legs: { envelope } }, dt): Intent {
-      const c = view.stance.centre;
-      const v = view.stance.velocity;
+      const c = view.balance.centre;
+      const v = view.balance.velocity;
       const fastest = Math.min(top ?? fastestOf(envelope, facing), most ?? Infinity);
       if (view.time > 0) {
         state.setOff ??= view.time;
@@ -306,8 +306,8 @@ function commandsScript(commands: Commands, { top }: { readonly top?: number } =
     state,
     decide({ view, report, legs: { envelope } }): Intent {
       if (view.time <= 0) return stand();
-      const c = view.stance.centre;
-      const v = view.stance.velocity;
+      const c = view.balance.centre;
+      const v = view.balance.velocity;
       const dt = state.last === null ? 0 : view.time - state.last;
       state.last = view.time;
       if (state.standUntil !== null) {
@@ -403,7 +403,7 @@ export function startLocomotion(
   if (isRefused(blowing)) return blowing;
   const meter = startGaitMeter(body.built, world);
   const frame = (): LocomotionFrame => {
-    const s = body.commanded.view.stance;
+    const s = body.commanded.view.balance;
     const time = body.commanded.view.time;
     return {
       ...script.frame(time, s.centre.x, s.centre.z),

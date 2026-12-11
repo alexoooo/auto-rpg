@@ -113,8 +113,8 @@ export type WindowMiss = "near" | "far" | "aside" | "facing" | "fast";
 
 /** **The first of `window`'s terms `view`'s body, facing `heading`, misses** (`WindowMiss`), or null where it stands within it. */
 export function windowMiss(view: BodyView, window: Window, heading: number): WindowMiss | null {
-  return placeMiss(window, view.stance.centre.x, view.stance.centre.z, heading)
-    ?? (hypot(view.stance.velocity.x, view.stance.velocity.z) <= window.speed ? null : "fast");
+  return placeMiss(window, view.balance.centre.x, view.balance.centre.z, heading)
+    ?? (hypot(view.balance.velocity.x, view.balance.velocity.z) <= window.speed ? null : "fast");
 }
 
 /**
@@ -157,9 +157,9 @@ export function placeInWindow(window: Window, x: number, z: number, heading: num
 }
 
 /** **How high `window`'s target is over `view`'s lower sole**, m: what a profile reads a strike's start at (`Start.height`). */
-export function windowHeight(window: Window, view: Pick<BodyView, "stance">): number {
+export function windowHeight(window: Window, view: Pick<BodyView, "balance">): number {
   let sole = Infinity;
-  for (const end of Object.values(view.stance.ends)) sole = Math.min(sole, end.middle.y);
+  for (const end of Object.values(view.balance.ends)) sole = Math.min(sole, end.middle.y);
   return window.at[1] - sole;
 }
 
@@ -199,8 +199,8 @@ export const windowNear = (window: Window): number => Math.min(window.along[1] -
 
 /** The ground offset from the body's centre to where it stands facing `face` with `window`'s middle on it: x, z and the facing, rad. */
 function offsetAt(view: BodyView, window: Window, face: number): Offset {
-  const dx = window.at[0] - view.stance.centre.x;
-  const dz = window.at[2] - view.stance.centre.z;
+  const dx = window.at[0] - view.balance.centre.x;
+  const dz = window.at[2] - view.balance.centre.z;
   const along = (window.along[0] + window.along[1]) / 2;
   const across = (window.across[0] + window.across[1]) / 2;
   return { x: dx - along * sin(face) - across * cos(face), z: dz - along * cos(face) + across * sin(face), face };
@@ -208,8 +208,8 @@ function offsetAt(view: BodyView, window: Window, face: number): Offset {
 
 /** The ground offset from the body's centre to `window`'s middle, as a walk into it straight faces (`offsetAt`). */
 function windowOffset(view: BodyView, window: Window): Offset {
-  const dx = window.at[0] - view.stance.centre.x;
-  const dz = window.at[2] - view.stance.centre.z;
+  const dx = window.at[0] - view.balance.centre.x;
+  const dz = window.at[2] - view.balance.centre.z;
   const along = (window.along[0] + window.along[1]) / 2;
   const across = (window.across[0] + window.across[1]) / 2;
   return offsetAt(view, window, atan2(dx, dz) - atan2(across, along));
@@ -277,11 +277,11 @@ function besideLying(
   const obstacle = stepObstacle(view, lying);
   const clear = obstacle.clear;
   const axis = lyingAxis(lying);
-  const { ends, centre } = view.stance;
-  const y = view.stance.support.y;
+  const { ends, centre } = view.balance;
+  const y = view.balance.support.y;
   const supports = Object.values(ends);
-  const velocity = view.stance.velocity;
-  const facing = view.stance.facing;
+  const velocity = view.balance.velocity;
+  const facing = view.balance.facing;
   // How far either side of the way its feet stand: as far from the centre as the soles stand now.
   const spread = supports.reduce((most, end) => Math.max(most, hypot(end.middle.x - centre.x, end.middle.z - centre.z)), 0);
   const walked = feetClearance(clear, spread);
@@ -416,7 +416,7 @@ export function windowSpot(
   const place = placeOf(view, window, heading, side, kept, going);
   if (!place) return null;
   const { offset: { x, z, face }, beside } = place;
-  const centre = view.stance.centre;
+  const centre = view.balance.centre;
   const on = window.on === undefined ? undefined : view.senses.others.find((other) => other.id === window.on);
   const at = {
     x: centre.x + x,
@@ -441,8 +441,8 @@ export function windowSpot(
 export function approachSpot(view: BodyView, spot: Spot, ceiling: number, heading: number, stopping = false, turns = false): {
   readonly move: null; readonly face: number; readonly facing?: number; readonly movement?: MovementRequest; readonly pace?: number;
 } {
-  const x = spot.x - view.stance.centre.x;
-  const z = spot.z - view.stance.centre.z;
+  const x = spot.x - view.balance.centre.x;
+  const z = spot.z - view.balance.centre.z;
   const distance = hypot(x, z);
   const velocity = spot.velocity;
   const drift = velocity && distance > 0 ? (velocity.x * x + velocity.z * z) / distance : 0;

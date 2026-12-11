@@ -132,7 +132,7 @@ const limbsOf = (rung: RungLimbs): Limb[] => [
 
 /**
  * **A rung at a target**: the still rung's settings (`STILL`), and what another rung adds to
- * them: how a walk-rung trial asks (`starts`), the target's mind (`opponent`), where the drill
+ * them: how a rung trial asks (`starts`), the target's mind (`opponent`), where the drill
  * lets its strike go (`letGo`), the bodies struck (`targets`), how the target is laid down
  * (`laid`), whether the trial reads the swing's motion (`motion`), and the bout's physics rate
  * and command delay (`timing`). It is plain data: a case's key holds it whole (`Cases.play`).
@@ -326,7 +326,7 @@ const BITING = deepFreeze({
   effectors: ["head"],
 });
 
-/** How a walk-rung trial asks: once settled in its window's middle, or the first step it is ready, still walking. */
+/** How a rung trial asks: once settled in its window's middle, or the first step it is ready, still walking. */
 type Start = "settled" | "walking";
 
 /**

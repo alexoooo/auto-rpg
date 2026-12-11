@@ -1,9 +1,8 @@
 import { windowSpotFinder } from "../skills/intent/action-window.ts";
 import type { Body } from "../control/body.ts";
 import type { SplitDriver } from "../minds/scripted-mind.ts";
-import { standingFooting } from "../control/support.ts";
+import { feetOf, standingFooting } from "../control/support.ts";
 import { skillSet } from "../skills/framework/arbiter.ts";
-import { stanceFeetOf, stanceSegmentsOf } from "../skills/locomotion/shared/stance-feet.ts";
 import type { Skills } from "../skills/framework/skills.ts";
 import { standIntent, type Intent } from "../skills/framework/intent.ts";
 import { guardSkill } from "../skills/guard/shared/guard.ts";
@@ -12,8 +11,7 @@ import { stockClearance } from "../skills/locomotion/shared/navigation/clear-ste
 
 /** Continuous locomotion and the guard, with no action, for stock standing probes. */
 export const standingSkills = (body: Body): Skills => skillSet(body, {
-  legs: locomotion(stanceFeetOf(body.built.spec), body.envelope, {
-    segments: stanceSegmentsOf(body.built.spec),
+  legs: locomotion(feetOf(body.built.spec), body.envelope, {
     builtFooting: standingFooting(body.built),
   }),
   navigation: null,

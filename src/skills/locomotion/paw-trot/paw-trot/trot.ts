@@ -22,11 +22,11 @@ export function trot(body: PawGaitBody, T: typeof REPTILE_TROT): Gait {
   const start = gaitStart(body);
   const { nominal, reference } = start;
   const groups = pairsOf(nominal);
-  const stance = stanceOf(built, names, nominal, groups, reference, T.lift);
-  const room = T.reach * stance.room;
-  const neutral = stance.neutral;
+  const balance = stanceOf(built, names, nominal, groups, reference, T.lift);
+  const room = T.reach * balance.room;
+  const neutral = balance.neutral;
   const over = overMean(reference, neutral);
-  /** The fastest the trot carries the body: a stance's sweep within the room at its cycle. */
+  /** The fastest the trot carries the body: balance's sweep within the room at its cycle. */
   const fastest = 2 * room / (T.swing + T.settle);
   /**
    * Where a free paw lands: its place about the centre, led by the travel until it lands (the last
@@ -76,7 +76,7 @@ export function trot(body: PawGaitBody, T: typeof REPTILE_TROT): Gait {
   return {
     state, resume, settings: T, grounded: T.swingResponse,
     get holding() { return state.standing && state.phase === "settle"; },
-    // It carries the body forward at its speed, no faster than its stance's sweep lets it; aside
+    // It carries the body forward at its speed, no faster than its balance's sweep lets it; aside
     // and back at what it keeps of travel across its heading.
     reach: { forward: Math.min(T.speed, fastest), aside: T.sideways, turn: T.turnRate },
     travel: { speed: T.speed, stopping: T.acceleration },
@@ -136,7 +136,7 @@ export function trot(body: PawGaitBody, T: typeof REPTILE_TROT): Gait {
         view.feet.forEach((e, i) => {
           if (free.includes(i) || !e.contact) return;
           const along = (e.at.x - view.centre.x) * f + (e.at.z - view.centre.z) * g + reference[2];
-          const [back, ahead] = stance.limits[i]!;
+          const [back, ahead] = balance.limits[i]!;
           most = Math.min(most, forward >= 0 ? along - back : ahead - along);
         });
         most = Math.max(0, most) / Math.max(left, dt);

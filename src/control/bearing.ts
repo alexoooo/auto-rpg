@@ -5,7 +5,7 @@ import type { BodyControl } from "../core/bodies/body-control.ts";
  * the ground, or to move free. `carryRoot` finds the root's acceleration its caller aims for and
  * the patches can give; `bearLimbs`, once the servo has solved the rest of the body around it, the
  * limbs' torques. It knows no foot: which segment a limb ends in, where its point is and what it
- * bears on are its caller's to say (the stance, `stance.ts`; a rise, `src/skills/recovery/shared/staged/limbs.ts`).
+ * bears on are its caller's to say (the balance, `balance.ts`; a rise, `src/skills/recovery/shared/staged/limbs.ts`).
  *
  * A limb need not begin at the root: the freedoms between the root and its chain are its stem
  * (`Limb.stem`; the trunk's, for an arm), which limbs may share and none owns.
@@ -24,7 +24,7 @@ import type { MuscleCommand, MuscleReading } from "../core/bodies/muscle/driver.
 import type { AssistReading } from "../core/bodies/assist.ts";
 import { groundWrenchWork, patchPlace, shareGroundWrench, type GroundWrenchWork, type Patch, type ShareEffort } from "./contact-wrench.ts";
 import type { ServoWork } from "./servo.ts";
-import { LEG_DAMPING } from "./stance/stance-tuning.ts";
+import { LEG_DAMPING } from "./balance/tuning.ts";
 import { GROUND_FRICTION } from "./support.ts";
 import type { ReadSegment } from "../core/bodies/read-body.ts";
 
@@ -469,7 +469,7 @@ function rootAim(b: Bearing, aim: { readonly spin: Vector3; readonly centre: Vec
  * Whether `limb` takes a share of the ground's wrench: driven and bearing. A bearing sole the
  * ground is not pressing takes its share too: a landing sole is a step from its contact, and a
  * walk whose landing foot bears nothing until the ground presses it runs away; what the sole does
- * not give is the solve's shortfall until it does, and its own leg brings it down (`holdStance`).
+ * not give is the solve's shortfall until it does, and its own leg brings it down (`holdBalance`).
  */
 export const bearsNow = (limb: Limb): boolean => limb.task.on && limb.task.bearing;
 

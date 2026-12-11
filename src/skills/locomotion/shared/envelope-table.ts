@@ -2,7 +2,7 @@ import { carriedIn } from "../../../core/bodies/items/carried.ts";
 import type { SourceKey } from "../../../core/sources.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
 import { derive, sourced, type Quantity } from "../../../core/quantity.ts";
-import type { StanceEnvelope } from "../../../control/stance/stance-envelope.ts";
+import type { WalkEnvelope } from "../../../control/balance/walk-envelope.ts";
 
 /**
  * **The rule**: the fastest speed of a battery at which every one of its `trials` held, whatever a
@@ -28,7 +28,7 @@ interface EnvelopeEntry {
 }
 
 /**
- * An envelope's asset, as `research/skills/locomotion/stance/stance-envelope.mjs` writes it: its speeds and ways (degrees
+ * An envelope's asset, as `research/skills/locomotion/walk/walk-envelope.mjs` writes it: its speeds and ways (degrees
  * to the right of forward), and each model's readings over every thing its right hand held, the
  * least of them, with each one's own where it measured them (`holds`).
  */
@@ -38,7 +38,7 @@ interface EnvelopeTable {
   readonly models: Readonly<Record<string, EnvelopeEntry & { readonly holds?: Readonly<Record<string, EnvelopeEntry>> }>>;
 }
 
-/** The ways `StanceEnvelope.ways` names, by their degrees to the right of forward. */
+/** The ways `WalkEnvelope.ways` names, by their degrees to the right of forward. */
 const CARDINAL = { forward: 0, right: 90, back: 180, left: 270 } as const;
 
 /**
@@ -46,7 +46,7 @@ const CARDINAL = { forward: 0, right: 90, back: 180, left: 270 } as const;
  * hand carries (`carriedIn`) where the asset measured that apart, and over everything it measured carried
  * where not: `what` walks, for an error.
  */
-export function envelopeIn(table: EnvelopeTable, source: SourceKey, spec: BodySpec, what: string): StanceEnvelope {
+export function envelopeIn(table: EnvelopeTable, source: SourceKey, spec: BodySpec, what: string): WalkEnvelope {
   const key = spec.model;
   const model = table.models[key];
   if (!model) throw new Error(`${what}'s envelope was not measured on ${key}`);

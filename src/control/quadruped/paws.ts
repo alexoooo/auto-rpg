@@ -36,7 +36,7 @@ export function pawReader(built: ReadBody): SupportReader {
 
 /**
  * **What a paw gait reads of the body**: what bears it on its paws (`PawReading`), the way it faces
- * (`StanceReading.facing`) and whether it is down (`BodyView.down`), as its view last read them.
+ * (`BalanceReading.facing`) and whether it is down (`BodyView.down`), as its view last read them.
  */
 export interface PawView extends PawReading {
   readonly yaw: number;
@@ -50,6 +50,6 @@ export function pawReading(built: ReadBody): PawReading {
 }
 
 /** The paw view (`PawView`) of a body seen through `view`, its paws read by `pawReader`. */
-export function pawView(built: ReadBody, view: Pick<BodyView, "stance" | "down">): PawView {
-  return { ...pawReading(built), get yaw() { return view.stance.facing; }, get down() { return view.down; } };
+export function pawView(built: ReadBody, view: Pick<BodyView, "balance" | "down">): PawView {
+  return { ...pawReading(built), get yaw() { return view.balance.facing; }, get down() { return view.down; } };
 }

@@ -134,7 +134,7 @@ test("a commanding Mind's decision waits its queue, then its body's rings, and i
       decide: () => memory.decisions++,
       carry(_view, k) {
         carried[k] = step;
-        return { posture: {}, stance: null, pushes: [{ channel: name, sense: 1, level: level(k) }],
+        return { posture: {}, balance: null, pushes: [{ channel: name, sense: 1, level: level(k) }],
           assist: { force: new Vector3(k + 1, 0, 0), moment: new Vector3() }, configurations: { [hand]: poses[k % 2] } };
       } });
     const queue = delay;
@@ -444,7 +444,7 @@ test("a fallback recovery Option does not count its own transition as an ordinar
   const technique = GAME.partLookup.of("technique", fallback.skill), from = technique.edges[0]?.from;
   assert.equal(technique.fits(spec, fallback.skill, GAME.partLookup), null, "the real fallback technique must fit the fixture body");
   assert.ok(from && technique.starts.length, "the fallback must expose a transition and a declared beginning");
-  const [option] = REPOSITION_OPTION.make(fallback, { spec, hz: 120, rate: 120, delay: 0, parts: GAME.partLookup, legs: { kind: "move", otherwise: "braced" },
+  const [option] = REPOSITION_OPTION.make(fallback, { spec, hz: 120, rate: 120, delay: 0, parts: GAME.partLookup, legs: { kind: "move", otherwise: "square" },
     options: [fallback], outcomes: predicted({}), guesses: BY_HAND, tries: null, walk: walker(spec, "speed", null), record: optionRecord(), sites: { all: [], names: [] } });
   assert.ok(option, "the fallback constructor must produce its transition Option");
   const ground = { settled: true, position: from, raw: from, side: "left", velocity: new Vector3(), spin: 0 };

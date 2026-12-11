@@ -21,11 +21,11 @@
  * actor and writes their counts beside them (`actor.json`), which an install reads
  * (`installShares`). A search or a training run reads them before it starts
  * (`requireLook`), and a change to the skill's code is a new `<code>` with no verdict. `--dir` keeps it in another folder: a look of a working tree not committed (the hub's probes), which is no look of the code that stands, `<code>` naming only the skill's own code. `--tuning` gives a strike's settings over its record (its `network`, an actor not yet written), or a move drill's
- * the move's (`moveValue`: its legs, its gaits' tuning, its stance), or, naming none of those, the
+ * the move's (`moveValue`: its legs, its gaits' tuning, its balance), or, naming none of those, the
  * skill's own settings on each of its gaits (a record being written). `--hz` plays it at another rate than the game's, a look of its own
  * (its code names the rate) that no search reads; `--down` draws the strips of trials that went
  * down, to read a fall. `--with` names variations its bodies hold beside it, each of another skill:
- * a stance read on a walk its cell does not hold (on `stance-walk/staggered`).
+ * balance read on a walk its cell does not hold (on `walk/staggered`).
  *
  *   npm run look -- <body> <skill/variation> [--cell <the table's skill>] [--with <skill/variation>,...] [--loadout left,right] [--tuning settings.json] [--actor] [--trials 32] [--strips 4] [--hz 480] [--down] [--dir <folder>]
  */
@@ -59,7 +59,7 @@ const RUN = 3;
 /**
  * The subject's value of `trial` with `variationsOn`, the variation looked at first and those its bodies have beside it (a move drill's, its bodies having them: `withVariations`),
  * with `tuning` over its record where given (a move drill's, the move's settings, `moveValue`, or
- * the skill's own on each of its gaits where it names no legs, gaits or stance), and `alone`, its
+ * the skill's own on each of its gaits where it names no legs, gaits or balance), and `alone`, its
  * learned actor off: a move drill's gaits of the skill each `alone`, a strike given a research tuning with no network, under which none steers it, and
  * not `steered`, so no learner waits on a trainer: its authored drive alone.
  */
@@ -74,12 +74,12 @@ function valueOf(trial, variationsOn, tuning, alone) {
   // A subject that is a Mind's config (a move drill's) walks the skill's gaits; its bodies have the variations (`withVariations`).
   const own = stockGaits(partLookup).filter((gait) => gait.legs.kind === skill).map((gait) => gait.name);
   if (isMind(value) && own.length > 0) {
-    const asMove = !tuning || ["legs", "gaits", "stance"].some((key) => key in tuning);
+    const asMove = !tuning || ["legs", "gaits", "balance"].some((key) => key in tuning);
     if (asMove && !alone) return tuning ? moveValue(value, tuning) : value;
     const gaits = { ...(asMove ? tuning?.gaits : {}), ...Object.fromEntries(own.map((name) => [name, { ...(asMove ? tuning?.gaits?.[name] : tuning), ...(alone ? { alone: true } : {}) }])) };
     return moveValue(value, { ...(asMove ? tuning : {}), gaits });
   }
-  // A skill under every gait (a stance) the move drill's bodies have (`withVariations`); the Mind's config names none.
+  // A skill under every gait (balance) the move drill's bodies have (`withVariations`); the Mind's config names none.
   if (isMind(value)) return tuning ? moveValue(value, tuning) : value;
   // A strike's subject throws the variation's skill, on whichever cell's trials it plays (`--cell`).
   const variations = (value.variations ?? []).filter((one) => !skills.includes(one.split("/")[0])).concat(variationsOn), { network: _network, ...settings } = tuning ?? {}, tuned = alone ? { ...settings, steered: false } : tuning;
@@ -116,13 +116,13 @@ async function strip(trial, value, names, hz, whole) {
       // A gait is no action: it acts the whole trial. Its stage says whether it is down, or on its feet
       // told to travel or told to stand, so a looker knows which frames are its travel (the hub's `showsOf`).
       const actions = me.minded.skills?.report.actions ?? [], own = whole ? { id: "whole", action: names[1], stage: me.body.commanded.view.down ? "down" : toldToTravel(built) ? "travelling" : "told to stand" } : actions.find((a) => names.includes(a.action));
-      if (first === null && own) { first = own.id; const c = me.body.commanded.view.stance.centre; view = { origin: [c.x, c.z], heading: facing(me) }; }
+      if (first === null && own) { first = own.id; const c = me.body.commanded.view.balance.centre; view = { origin: [c.x, c.z], heading: facing(me) }; }
       const action = first === null || ended !== null ? undefined : whole ? own : actions.find((a) => a.id === first), acts = action ? `${action.action}:${action.stage ?? action.phase}` : "";
       if (first !== null && !action && ended === null) ended = time;
       const changed = acts !== seen && acts !== "", timed = acts && time >= nextAt, after = ended !== null && AFTER.some((a) => time >= ended + a && time - 1 / (hz ?? 120) < ended + a);
       if (first !== null && (changed || timed || after)) {
         // A gait carries its body off: its frames follow it, across the facing it set off on.
-        if (whole) { const c = me.body.commanded.view.stance.centre; view = { origin: [c.x, c.z], heading: view.heading }; }
+        if (whole) { const c = me.body.commanded.view.balance.centre; view = { origin: [c.x, c.z], heading: view.heading }; }
         frames.push({ time: +time.toFixed(3), stage: acts || (me.body.commanded.view.down ? "down" : "standing"), key: changed || after,
           drawn: drawBodies(shapes.map((s, k) => ({ ...s, colour: k === 0 ? [60, 110, 210] : [205, 70, 60] })), view) });
         nextAt = time + EVERY;
@@ -177,7 +177,7 @@ async function main() {
   for (const at of order) {
     if (shown.length === strips) break;
     const drawn = whole || played[at].outcome === "outside", value = valueOf(trials[at], variationsOn, tuning, alone);
-    // A skill that is no action of its own (a stance, under every walk) never acts in a trial: drawn whole, as a gait is.
+    // A skill that is no action of its own (balance, under every walk) never acts in a trial: drawn whole, as a gait is.
     const frames = await strip(trials[at], value, names, hz, drawn).then((some) => some.length || drawn ? some : strip(trials[at], value, names, hz, true));
     if (frames.length === 0) continue;
     const name = `strip-${shown.length}.png`;

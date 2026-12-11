@@ -69,7 +69,7 @@ async function traceFall(job) {
       // Each idle settling begun: how far each sole stands from its target, m.
       const target = legs?.idle?.target ?? null;
       if (target && target !== idleTarget) {
-        const ends = built.combatant.body.commanded.view.stance.ends;
+        const ends = built.combatant.body.commanded.view.balance.ends;
         const soles = { left: ends["foot.left"].middle, right: ends["foot.right"].middle };
         const off = (side) => Math.hypot(soles[side].x - target[side][0], soles[side].z - target[side][1]);
         idles.push({ at: time, left: +off("left").toFixed(3), right: +off("right").toFixed(3),
@@ -91,7 +91,7 @@ async function traceFall(job) {
         seen.from ??= fromOf(mind, action.id);
         seen.run ??= runOf(mind, action.id);
         const stage = action.stage.startsWith("ended:") ? action.stage : stageOf(seen.run, action.action, action.stage);
-        // How the body is as a staged rise hands it to the stance's regain.
+        // How the body is as a staged rise hands it to the balance's regain.
         if (stage === "regain" && !seen.handed) {
           const g = built.combatant.body.commanded.view.ground;
           seen.handed = g && { height: +g.height.toFixed(3), position: g.position, onFeet: g.onFeet, feet: +(g.footLoad[0] + g.footLoad[1]).toFixed(2),

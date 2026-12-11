@@ -220,7 +220,7 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
     if (!reading || !focus) return null;
     const height = heightOf(now);
     const start: StartAsked & { readonly progress?: number } = {
-      range: Math.min(now.apart, reading.reach(now.phase)), phase: now.phase, velocity: startOf(now), stance: now.stances,
+      range: Math.min(now.apart, reading.reach(now.phase)), phase: now.phase, velocity: startOf(now), carriages: now.carriages,
       ...(place ? { window: place } : {}), ...(height === null ? {} : { height }), ...(progress === undefined ? {} : { progress }),
     };
     return reading.expect(start, focus.spec);
@@ -499,7 +499,7 @@ export function strike({ action, walk, throws, measure, guesses, name, foe }: St
     model(at) {
       if (!at.focus || !standing(at)) return null;
       const where = at.where;
-      const centre = at.sight.view.stance.centre;
+      const centre = at.sight.view.balance.centre;
       if (where.x === centre.x && where.z === centre.z) return readinessAt(at).kind === "ready" ? priceOf(at, placeOf(at)) : null;
       const site = atSite(at);
       if (site) return priceOf(at, site.place);

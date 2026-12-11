@@ -15,7 +15,7 @@ import type { World } from "../../core/world/world.ts";
  * `rate` times the step), each from a direction drawn at random about up. A gust's force is level,
  * rises and falls as a half-sine of `strength` N at its peak over `GUST_SECONDS`, and is given each
  * physics step as its impulse (force times the step) at the upper trunk's centre of mass, after the
- * body's control and before the solver, as a shove is (`stance-mode.ts`). Gusts that overlap add.
+ * body's control and before the solver, as a shove is (`balance-mode.ts`). Gusts that overlap add.
  *
  * What it draws and what blows are plain data in `state`: the generator's word and the gusts under
  * way. A wind made again with the same seed blows the same gusts at the same steps.

@@ -10,12 +10,12 @@ engine and the rate.
 by. This page says only where a kind of script lives and what a comment cannot hold.
 
 A script that writes a data file the core reads does so only when asked (`--write`, or
-`skills/locomotion/stance/stance-envelope.mjs`'s `--add`); without it, it prints. Two always
+`skills/locomotion/walk/walk-envelope.mjs`'s `--add`); without it, it prints. Two always
 write:
 
 | Script | Writes, every run |
 |---|---|
-| `skills/locomotion/walk-run/run-cycle.mjs` | `assets/skills/locomotion/cycle-run/run-cycle.json`, or `--out` |
+| `skills/locomotion/run/run-cycle.mjs` | `assets/skills/locomotion/cycle-run/run-cycle.json`, or `--out` |
 | `skills/skill-records.mjs` | a body's row, `assets/skills/<capability>/<implementation>/<skill>.json` (a strike's `assets/skills/strikes/<skill>/<variation>.json`) and its `.meta.json` |
 
 Other output goes to `.tmp/` or `--out`; `research/runs/` is kept outside Git, each folder with a
@@ -25,7 +25,7 @@ README naming its files.
 
 | Folder | Holds |
 |---|---|
-| `skills/` | one folder a capability, as `src/skills/`: `locomotion/` (the walk's and the run's drills, `move-drill.mjs`; the stance's batteries in `stance/`; the clip cycle in `walk-run/`; the travel and residual environments), `recovery/` (the falls' trials, `rise-trials.mjs`; the staged rise's search and traces; the witnesses that a fast rise exists; [the owner's target](../docs/reference/rising.md#the-owners-target)'s `rising-*.mjs`), `strikes/` (what a strike did in saved Arena bouts, `strike-bouts.mjs` and its readers; the punch's mass audit). `skill-search.mjs` searches a way up's settings by CMA-ES on its cells' training twins; `skill-records.mjs` writes a row |
+| `skills/` | one folder a capability, as `src/skills/`: `locomotion/` (the walk's and the run's drills, `move-drill.mjs`; balance's batteries in `walk/`; the clip cycle in `run/`; the travel and residual environments), `recovery/` (the falls' trials, `rise-trials.mjs`; the staged rise's search and traces; the witnesses that a fast rise exists; [the owner's target](../docs/reference/rising.md#the-owners-target)'s `rising-*.mjs`), `strikes/` (what a strike did in saved Arena bouts, `strike-bouts.mjs` and its readers; the punch's mass audit). `skill-search.mjs` searches a way up's settings by CMA-ES on its cells' training twins; `skill-records.mjs` writes a row |
 | `humanoid/` | statics and kinematics: which support postures the Warrior can hold (`posture/`) |
 | `entrants/`, `minds/` | the bare entrant's learning environments; a mind's pending control; the fight record and the measuring command (`minds/record.mjs`, `minds/measure.mjs`); the forked record's bank of saved decision states (`minds/bank.mjs`), its forks of each Option on offer there, each measured to its end beside what its model predicted (`minds/fork-bank.mjs`), read through `minds/runs.mjs` |
 | `physics-bakeoff/` | [`REPORT.md`](physics-bakeoff/REPORT.md): the physics engines compared, and the choice of Rapier |
@@ -47,7 +47,7 @@ that the sword thrust's, the club blow's and the bonk's records name as how they
 ## Commands
 
 ```powershell
-node research/skills/locomotion/stance/stance-envelope.mjs --legs walk-run --models man --holds empty --walks
+node research/skills/locomotion/walk/walk-envelope.mjs --legs run --models man --holds empty --walks
 node research/blow-shares.mjs                     # the tables of docs/reference/wounds.md
 ```
 

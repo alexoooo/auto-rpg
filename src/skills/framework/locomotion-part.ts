@@ -1,10 +1,10 @@
-import type { StanceGoal } from "../../control/stance/goal.ts";
+import type { BalanceGoal } from "../../control/balance/goal.ts";
 import type { GaitName, Skill, LegsAsked, LegsUnmet } from "./skill.ts";
 import type { Body, BodyView, BodyCommand } from "../../control/body.ts";
 import type { ConfigFor, PartLookup } from "../../parts/lookup.ts";
 import type { KeysOf, Part, PartConfig } from "../../parts/parts.ts";
 import type { BearingEnd, BodySpec } from "../../core/bodies/spec/body.ts";
-import type { StanceEnvelope } from "../../control/stance/stance-envelope.ts";
+import type { WalkEnvelope } from "../../control/balance/walk-envelope.ts";
 import type { Pose } from "../../core/bodies/spec/pose.ts";
 import type { SupportGoal } from "../../control/supported-motor.ts";
 import type { MusclePush } from "../../control/motor.ts";
@@ -48,7 +48,7 @@ export interface LocomotionPart<C extends PartConfig = PartConfig> extends Part<
  * **A gait**: what a body gets about by, as Move walks by it (`MoveConfig.gaits`): its name, which
  * a legs goal and Move's rules name it by (`LegsGoal.gait`), its label, and its legs (a gait part's
  * config, `GaitPart`), measured on each body by its envelope
- * (`src/control/stance/stance-envelope.ts`) and its profile (the Gait drill).
+ * (`src/control/balance/walk-envelope.ts`) and its profile (the Gait drill).
  */
 export interface Gait {
   readonly name: GaitName;
@@ -79,8 +79,8 @@ declare module "../../parts/lookup.ts" {
 /**
  * **Legs**: what every locomotion part makes, and all a mind's skills ask of its legs. Each
  * control step the legs complete the legs goal (`goal`) as the legs' command, and say which way
- * they face and how fast they stop. What a walk under the stance says besides is its own
- * (`StanceWalk`): the readers of it ask whether the legs say it.
+ * they face and how fast they stop. What a walk under the balance says besides is its own
+ * (`BalanceWalk`): the readers of it ask whether the legs say it.
  */
 export interface Locomotion extends Skill {
   /** The ends whose limb controls belong to this locomotion service, fixed at construction. */
@@ -88,10 +88,10 @@ export interface Locomotion extends Skill {
   /** The default lowering of its centre of mass below the body's reference height, m. */
   readonly lower: number;
   /**
-   * The legs goal `goal` completed this control step: the stance goal that carries out what it
+   * The legs goal `goal` completed this control step: the balance goal that carries out what it
    * sets and fills what it leaves out from its walk (`completed`), null before the body's first
    * step; or, for legs that drive themselves, their own drive (`LegsDrive`), which carries out
-   * none of the stance's fields. Asked a `footing`, legs that place no feet stand.
+   * none of the balance's fields. Asked a `footing`, legs that place no feet stand.
    */
   goal(view: BodyView, goal: LegsAsked, dt: number): LegsDrive;
   /**
@@ -114,10 +114,10 @@ export interface Locomotion extends Skill {
   /** The height the legs hold the centre of mass at, m, null before the body's first step; absent, legs that hold none. */
   readonly reference?: number | null;
   /**
-   * What the legs were measured to hold with the body (`StanceEnvelope`), which caps their walk and
+   * What the legs were measured to hold with the body (`WalkEnvelope`), which caps their walk and
    * turn and which minds plan by (`SkillsLegs.envelope`); null or absent where they state none.
    */
-  readonly envelope?: StanceEnvelope | null;
+  readonly envelope?: WalkEnvelope | null;
   /**
    * Whether it goes only along its heading, turning onto a way asked off it rather than walking
    * across it, as a run does: what it holds a way is then its envelope's along the heading
@@ -137,14 +137,14 @@ export interface Locomotion extends Skill {
 }
 
 /**
- * **What the legs ask** (`Locomotion.goal`): the stance's goal; the body held over the ends it
+ * **What the legs ask** (`Locomotion.goal`): the balance's goal; the body held over the ends it
  * bears on as their gait asks (`SupportGoal`, `BodyCommand.support`); or the legs driven with no
- * stance: some freedoms by their muscles alone, as pushes (`MusclePush`), and the rest by the
+ * balance: some freedoms by their muscles alone, as pushes (`MusclePush`), and the rest by the
  * servo, toward the angles of `posture`, laid over the command's; legs that hold the body low on
  * purpose say the centre of mass's height they hold it at (`held`, `BodyCommand.held`).
  */
 export type LegsDrive =
-  | { readonly kind: "stance"; readonly goal: StanceGoal | null }
+  | { readonly kind: "balance"; readonly goal: BalanceGoal | null }
   | { readonly kind: "support"; readonly goal: SupportGoal | null }
   | {
     readonly kind: "drive";
@@ -160,7 +160,7 @@ export type LegsDrive =
  * (Infinity, the last stretch), it goes on at its speed for `lag` s once asked to slow, then slows
  * at a rate the speed rule brakes it by; `rates` are the rates it may be braked at, m/s², slowest
  * first, each with the farthest past a place it went braked at it (`past`, m; Infinity where it
- * fell), as measured (`research/skills/locomotion/stance/stance-stops.mjs`) or as set for legs
+ * fell), as measured (`research/skills/locomotion/walk/walk-stops.mjs`) or as set for legs
  * not measured. A request's tolerance picks the rate (`stoppingWithin`).
  */
 export interface GaitStop {

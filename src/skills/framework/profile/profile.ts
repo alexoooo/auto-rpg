@@ -108,7 +108,7 @@ export const STANDING: Postures = Object.freeze({ own: "standing", target: "stan
  * still; and, for a skill begun from a window (`Window`), where in it the body stood
  * (`placeInWindow`: the target's offset from the window's middle, ahead and to the right, m),
  * absent where it begins from none or its drill did not record it, read as at the middle; how each
- * body stood (`Stances`), absent where its drill did not record it, read as alike any; and how
+ * body stood (`Carriages`), absent where its drill did not record it, read as alike any; and how
  * high its window's target was over the striker's lower sole, m (`Window.at`), absent where it
  * begins from no window or its drill did not record it, read as alike any. A trial
  * records as well what its bodies carried (`CarriedAtStart`) and the body it struck (`StruckNumbers`, absent
@@ -120,7 +120,7 @@ export interface Start {
   readonly postures?: Postures;
   readonly velocity?: readonly [number, number];
   readonly window?: readonly [number, number];
-  readonly stance?: Stances;
+  readonly carriages?: Carriages;
   readonly height?: number;
   readonly held?: CarriedAtStart;
   readonly struck?: StruckNumbers;
@@ -138,24 +138,24 @@ export interface StruckNumbers {
 }
 
 /**
- * **How a body stands**, m (`stanceNumbers`, `src/skills/perception/stance-numbers.ts`): its feet's stagger along the line to the other
+ * **How a body stands**, m (`carriageNumbers`, `src/skills/perception/carriage-numbers.ts`): its feet's stagger along the line to the other
  * body, positive with its left foot nearer it; their width across that line; and its centre's
- * height over them. Numbers, not a named stance, so a reading takes the trials begun nearest how
+ * height over them. Numbers, not a named carriage, so a reading takes the trials begun nearest how
  * the bodies stand whatever gait stood them so.
  */
-export type StanceNumbers = {
+export type CarriageNumbers = {
   readonly stagger: number;
   readonly width: number;
   readonly height: number;
 };
 
 /**
- * **How the two bodies of a start stood** (`StanceNumbers`): the body whose skill it is, `own`, and
+ * **How the two bodies of a start stood** (`CarriageNumbers`): the body whose skill it is, `own`, and
  * the body it struck, `target`; each absent where it was not read.
  */
-export type Stances = {
-  readonly own?: StanceNumbers;
-  readonly target?: StanceNumbers;
+export type Carriages = {
+  readonly own?: CarriageNumbers;
+  readonly target?: CarriageNumbers;
 };
 
 /** Where a reading is asked at: a start less what its bodies hold, which the reading takes from their specs. */

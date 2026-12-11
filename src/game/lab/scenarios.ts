@@ -28,7 +28,7 @@ import { attackTargetPart as targetPart } from "./attack-target.ts";
  * Pure and free of the DOM. The menu reads its options from here, so an option offered is one the lab has.
  */
 
-export type ScenarioId = "stance" | "attack" | "locomotion" | "ground" | "reach";
+export type ScenarioId = "balance" | "attack" | "locomotion" | "ground" | "reach";
 
 interface ScenarioInfo {
   readonly id: ScenarioId;
@@ -52,7 +52,7 @@ const NO_STAGING: Staging = { entry: [] };
 
 /** Every scenario, in the menu's order; the first is the default. */
 export const SCENARIOS: readonly ScenarioInfo[] = [
-  { id: "stance", name: "Stance", staging: NO_STAGING, byItself: false },
+  { id: "balance", name: "Balance", staging: NO_STAGING, byItself: false },
   { id: "ground", name: "Stand-up", staging: NO_STAGING, byItself: false },
   { id: "attack", name: "Attack", staging: { entry: ["attacks"] }, byItself: false },
   { id: "locomotion", name: "Locomotion", staging: NO_STAGING, byItself: false },

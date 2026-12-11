@@ -1,4 +1,4 @@
-import type { StanceGoal, SwingGoal } from "../../control/stance/goal.ts";
+import type { BalanceGoal, SwingGoal } from "../../control/balance/goal.ts";
 import type { BodyView } from "../../control/body.ts";
 import type { BearingEnd } from "../../core/bodies/spec/body.ts";
 
@@ -11,7 +11,7 @@ export interface Skill<V = BodyView> {
 }
 
 /**
- * **The legs goal**: what the legs are asked this control step, a walk and the stance goal's own
+ * **The legs goal**: what the legs are asked this control step, a walk and the balance goal's own
  * fields in part, any of them left out. The legs complete it (`Locomotion.goal`): what it sets they
  * carry out, and what it leaves out they fill from the walk.
  *
@@ -22,9 +22,9 @@ export interface Skill<V = BodyView> {
  *   place is keyed by its end's name (`BearingEnd`).
  * - **The carriage** the legs hold from now on, by a name their implementation understands; left out, the one they hold.
  *   **The gait** they move by, by name (`Gait.name`), where their set has it; left out, their set's choice.
- * - **The stance's fields** (`StanceGoal`): `feet`, the ends that bear (`BearingEnd`, the body's
+ * - **The balance's fields** (`BalanceGoal`): `feet`, the ends that bear (`BearingEnd`, the body's
  *   own names: a human's `foot.left`), a human standing on its two feet;
- *   `height`, the centre of mass's over the soles, m; `heading`, the stance's, rad, unstored (the
+ *   `height`, the centre of mass's over the soles, m; `heading`, the balance's, rad, unstored (the
  *   legs keep their own); `centre`, the centre of mass's place over the ground, world (x, z), m,
  *   null for the middle of the bearing feet; `pose`, a supported root pitch, its anchors keyed by
  *   end; `swing`, an end not bearing carried to a landing place; `halt`, a step not yet lifted not
@@ -42,7 +42,7 @@ export interface LegsGoal {
   readonly height?: number;
   readonly heading?: number;
   readonly centre?: readonly [number, number] | null;
-  readonly pose?: StanceGoal["pose"];
+  readonly pose?: BalanceGoal["pose"];
   readonly swing?: SwingGoal | null;
   readonly halt?: boolean;
 }
@@ -59,8 +59,8 @@ export type LegsField = typeof LEGS_FIELDS[number];
 /**
  * **What the legs did not carry out** of their last goal (`Locomotion.unmet`): the fields they
  * left undone, in `LEGS_FIELDS`' order; and of the centre and height they carried out, how far the
- * stance held the centre of mass from the one asked (its place, `StanceReading.place`) and its
- * plan from the height asked (`StanceReading.plan`), m, read standing, 0 where none was asked.
+ * balance held the centre of mass from the one asked (its place, `BalanceReading.place`) and its
+ * plan from the height asked (`BalanceReading.plan`), m, read standing, 0 where none was asked.
  */
 export interface LegsUnmet {
   readonly fields: readonly LegsField[];

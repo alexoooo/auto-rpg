@@ -171,14 +171,14 @@ export function routeWalker(spec: BodySpec, search: PlaceSearch): Navigator {
   /** Geometry and progress remain current while actuation is unavailable. */
   const plan = ({ sight, request, gait, ceiling, dt, available }: NavigationAsk): NavigationStep => {
     const { view, report } = sight;
-    const centre = view.stance.centre;
+    const centre = view.balance.centre;
     const here = { x: centre.x, z: centre.z };
     const sensed = view.senses.solids ?? NO_SOLIDS;
-    let solids = printsOf(sensed, centre.y, view.stance.support?.y);
+    let solids = printsOf(sensed, centre.y, view.balance.support?.y);
     // The fallen bodies, foe or friend, are fixed solids to route round, but the body it ranges about or goes to a place by.
     const by = request?.kind === "range" ? request.focus : request?.kind === "place" ? request.by ?? null : null;
     const fallen = fallenSolids(view.senses, by, state.lying);
-    const lying = fallen.length ? footprints(fallen, centre.y, view.stance.support?.y) : NO_SOLIDS;
+    const lying = fallen.length ? footprints(fallen, centre.y, view.balance.support?.y) : NO_SOLIDS;
     if (lying.length) solids = [...solids, ...lying];
     const radius = radiusOf(view);
     // Whether the router is ready from here among this step's solids.
@@ -247,7 +247,7 @@ export function routeWalker(spec: BodySpec, search: PlaceSearch): Navigator {
     const going = (x: number, z: number, left: number, corners: readonly Corner[], near: number): number => {
       const h = report.legs.heading;
       const way = hypot(x, z);
-      const velocity = view.stance.velocity;
+      const velocity = view.balance.velocity;
       const on = way > 0 ? (velocity.x * x + velocity.z * z) / way : 0;
       GOING.way = [x * sin(h) + z * cos(h), x * cos(h) - z * sin(h)];
       GOING.left = left;
@@ -464,7 +464,7 @@ export function routeWalker(spec: BodySpec, search: PlaceSearch): Navigator {
       }
     }
     const distance = apart(here, goal);
-    const speed = hypot(view.stance.velocity.x, view.stance.velocity.z);
+    const speed = hypot(view.balance.velocity.x, view.balance.velocity.z);
     state.stood = stands(distance, near, state.stood);
     if (state.stood) {
       update(speed <= NAV.quiet ? "arrived" : "moving", distance, goal);
@@ -493,7 +493,7 @@ export function routeWalker(spec: BodySpec, search: PlaceSearch): Navigator {
     }
     // A body still going the other way while it brakes, or held back by its own side, is not stalled.
     const next = state.route[0]!;
-    const velocity = view.stance.velocity;
+    const velocity = view.balance.velocity;
     const ahead = apart(here, next);
     if (state.held || ahead > 0 && (velocity.x * (next.x - here.x) + velocity.z * (next.z - here.z)) / ahead < -NAV.quiet) {
       state.progress = here;
@@ -521,8 +521,8 @@ export function routeWalker(spec: BodySpec, search: PlaceSearch): Navigator {
   return { state, get report() { return reported(); }, ...stockClearance(spec),
     steer(view: NavigationSight["view"], heading: number, move: readonly [number, number] | null) {
       return clearMove(
-        view.stance.centre,
-        printsOf(view.senses.solids ?? NO_SOLIDS, view.stance.centre.y, view.stance.support?.y),
+        view.balance.centre,
+        printsOf(view.senses.solids ?? NO_SOLIDS, view.balance.centre.y, view.balance.support?.y),
         heading,
         move,
         radiusOf(view),

@@ -1,12 +1,12 @@
-import type { StanceReading } from "./stance/goal.ts";
+import type { BalanceReading } from "./balance/goal.ts";
 import type { BodyControl } from "../core/bodies/body-control.ts";
 import type { ContactIdentity } from "../core/bodies/contact-identity.ts";
 import type { Quaternion, Vector3 } from "../core/math/vector.ts";
 import type { AssistReading } from "../core/bodies/assist.ts";
 import type { Frame } from "./kinematics.ts";
 import type { Carrying, MotorCommand, MotorUnmet } from "./motor.ts";
-import type { StanceTuning } from "./stance/stance-tuning.ts";
-import type { StanceEnvelope } from "./stance/stance-envelope.ts";
+import type { BalanceTuning } from "./balance/tuning.ts";
+import type { WalkEnvelope } from "./balance/walk-envelope.ts";
 
 import type { Senses } from "../core/bodies/senses.ts";
 import type { BodyLevel, MuscleReading } from "../core/bodies/muscle/driver.ts";
@@ -35,11 +35,11 @@ export interface Body {
   /** The view as the last step left it, or as built before the first. */
   readonly view: BodyView;
   /**
-   * What the stance was measured to hold with this body (`stance-envelope.ts`), so its mind asks for
-   * its fastest walk and not a number; null under a stance tuning other than the core's, which the
+   * What the balance was measured to hold with this body (`walk-envelope.ts`), so its mind asks for
+   * its fastest walk and not a number; null under balance tuning other than the core's, which the
    * measurement did not see, or while the envelope is being measured (`LayerOptions.measuring`).
    */
-  readonly envelope: StanceEnvelope | null;
+  readonly envelope: WalkEnvelope | null;
   /** Its assist (`Assist`), for its meter; a fight withdraws it. */
   readonly assist: AssistReading;
   /** The steps between a decision and motor control carrying it out (`OwnBody.delay`). */
@@ -71,16 +71,16 @@ export interface BodyCommand extends MotorCommand {
   /** A coarse contact configuration, by the hand's segment; omitted hands retain their pending request. */
   readonly configurations?: Readonly<Partial<Record<string, ConfigurationName>>>;
   /**
-   * With no stance, the centre of mass's height over the ground, m, at which the body is held low
+   * With no balance, the centre of mass's height over the ground, m, at which the body is held low
    * on purpose (a kneel): it is down only once that far under it as under its standing height
    * (`Uprightness.down`). Absent, its standing height.
    */
   readonly held?: number;
 }
 
-/** Whether `command`'s stance bears on `segment`: one of the ends its feet name (`BodySpec.ends`) is that segment's. */
+/** Whether `command`'s balance bears on `segment`: one of the ends its feet name (`BodySpec.ends`) is that segment's. */
 function bearsOn(command: BodyCommand, spec: BodySpec, segment: string): boolean {
-  const feet = command.stance?.feet;
+  const feet = command.balance?.feet;
   if (!feet) return false;
   return (spec.ends ?? []).some((end) => end.segment === segment && feet.includes(end.name));
 }
@@ -121,7 +121,7 @@ export function checkCommand(command: BodyCommand, motor: Carrying<"effectors">,
 function uncarried(command: BodyCommand, motor: Carrying<"effectors">): string | null {
   const carried = motor.carries;
   if (command.points?.length && !carried.includes("points")) return "driven points";
-  if (command.stance && !carried.includes("stance")) return "a stance";
+  if (command.balance && !carried.includes("balance")) return "balance";
   if (command.support && !carried.includes("support")) return "a support";
   if (command.paths && Object.keys(command.paths).length && !carried.includes("paths")) return "freedoms' paths";
   return null;
@@ -176,8 +176,8 @@ export interface BodyView {
    * where a strike's reach is measured from (`placedReach`, `src/skills/reach/arm-reach.ts`).
    */
   readonly head: Vector3;
-  /** The centre of mass, the stance's support, and what the stance last asked (`StanceReading`). */
-  readonly stance: StanceReading;
+  /** The centre of mass, the balance's support, and what the balance last asked (`BalanceReading`). */
+  readonly balance: BalanceReading;
   /** What the motor did not carry out of the last step's command (`MotorUnmet`). */
   readonly unmet: MotorUnmet;
   /**
@@ -189,7 +189,7 @@ export interface BodyView {
   readonly down: boolean;
   /**
    * Current physical ground support while down, released to another holder, or, once down, while the
-   * command asks no stance (an action that holds the legs and asks none, `ActionClaim.legs`); null
+   * command asks no balance (an action that holds the legs and asks none, `ActionClaim.legs`); null
    * while the host stands.
    */
   readonly ground: GroundReading | null;
@@ -237,13 +237,13 @@ export interface LayerOptions {
    * motion with natural frequency 1 / servoSeconds.
    */
   readonly servoSeconds: number;
-  /** An experiment's stance tuning in place of the stance's constants. */
-  readonly stance?: StanceTuning;
-  /** The envelope's own measurement (`research/skills/locomotion/stance/stance-envelope.mjs`): the body has none to read yet. */
+  /** An experiment's balance tuning in place of the balance's constants. */
+  readonly balance?: BalanceTuning;
+  /** The envelope's own measurement (`research/skills/locomotion/walk/walk-envelope.mjs`): the body has none to read yet. */
   readonly measuring?: boolean;
   /** The configured motor and its implementation-owned calibration (`motorOf`). */
   readonly motor: MotorMaker;
 }
 
-/** Research overrides for the command layers: stance tuning and envelope measurement. */
-export type Experiment = Pick<LayerOptions, "stance" | "measuring">;
+/** Research overrides for the command layers: balance tuning and envelope measurement. */
+export type Experiment = Pick<LayerOptions, "balance" | "measuring">;

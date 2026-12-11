@@ -8,7 +8,7 @@ import { impactCue, substanceOf, voiceOf, type SoundCue } from "./cues.ts";
 
 /**
  * **What a body sounds of**, read from the world and nothing else: its touches, and its air. No
- * scenario, stance or strike says when a sound is due.
+ * scenario, balance or strike says when a sound is due.
  *
  * - **A touch** (`hearTouches`): a segment meeting another body, or something fixed, that it was
  *   not in contact with, while closing on it (`src/combat/touches.ts`, lasting as long as the

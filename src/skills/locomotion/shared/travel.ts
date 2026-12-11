@@ -1,6 +1,6 @@
 import type { GaitLimits, GaitStop } from "../../framework/locomotion-part.ts";
 import type { GroundPoint } from "../../framework/movement.ts";
-import { gaitPace, turnAt } from "../../../control/stance/stance-envelope.ts";
+import { gaitPace, turnAt } from "../../../control/balance/walk-envelope.ts";
 import { hypot } from "../../../core/math/real.ts";
 
 /** How near a corner of its way a body counts it passed at the least, m: about where a walk's step lands past it. */

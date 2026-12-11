@@ -12,9 +12,9 @@ import { move, type MoveGait } from "../shared/move.ts";
 
 /**
  * The legs a body gets about by (`move`): by the gait its legs goal names (`LegsGoal.gait`), the
- * braced fighting step where it names none.
+ * square fighting step where it names none.
  */
-export const GOING: MoveConfig = deepFreeze({ kind: "move", otherwise: "braced" });
+export const GOING: MoveConfig = deepFreeze({ kind: "move", otherwise: "square" });
 
 /**
  * **Move** (`move`, `skills/locomotion/shared/move.ts`): of its gaits (`gaits`, the stock ones, `stockGaits`, where
