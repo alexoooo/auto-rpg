@@ -104,16 +104,27 @@ export const CRYPT_CAP = 200;
 
 /** `layout` as the run's map: the floor rows read, one room the size of the map. */
 function cryptMap(layout: CryptLayout): DungeonMap {
-  const size = layout.floor.length, floor = new Uint8Array(size * size);
+  const size = layout.floor.length;
+  const floor = new Uint8Array(size * size);
   layout.floor.forEach((row, z) => { for (let x = 0; x < size; x++) floor[z * size + x] = row[x] === "." ? 1 : 0; });
-  return { seed: 0, size, floor, rooms: [{ id: 0, centre: { ...layout.start }, min: { x: 0, z: 0 }, max: { x: size - 1, z: size - 1 } }], doors: layout.doors.map((door) => ({ ...door, point: { ...door.point } })),
-    obstacles: layout.obstacles.map((o) => ({ ...o })), start: { ...layout.start }, exit: { ...layout.exit }, spawns: layout.spawns.map((p) => ({ ...p })),
-    ...(layout.enemies ? { encounters: layout.enemies.map((model, i) => ({ room: 0, model, point: { ...layout.spawns[i]! } })) } : {}) };
+  return {
+    seed: 0,
+    size,
+    floor,
+    rooms: [{ id: 0, centre: { ...layout.start }, min: { x: 0, z: 0 }, max: { x: size - 1, z: size - 1 } }],
+    doors: layout.doors.map((door) => ({ ...door, point: { ...door.point } })),
+    obstacles: layout.obstacles.map((o) => ({ ...o })),
+    start: { ...layout.start },
+    exit: { ...layout.exit },
+    spawns: layout.spawns.map((p) => ({ ...p })),
+    ...(layout.enemies ? { encounters: layout.enemies.map((model, i) => ({ room: 0, model, point: { ...layout.spawns[i]! } })) } : {}),
+  };
 }
 
 /** `map`'s floor as `CryptLayout` rows. */
 export function floorRows(map: Pick<DungeonMap, "size" | "floor">): string[] {
-  return Array.from({ length: map.size }, (_, z) => Array.from({ length: map.size }, (_, x) => map.floor[z * map.size + x] === 1 ? "." : "#").join(""));
+  const row = (z: number) => Array.from({ length: map.size }, (_, x) => map.floor[z * map.size + x] === 1 ? "." : "#").join("");
+  return Array.from({ length: map.size }, (_, z) => row(z));
 }
 
 /** A run's world, played a step at a time: after each step `afterStep`, until `ended`; then its `reading`. */
@@ -130,20 +141,45 @@ export interface BuiltCrypt {
 export const createCrypt = perContext((context: GameContext) => {
   /** `crypt`'s run on `engine`: the party placed, every member under the case's mind and the enemies under their own, its script begun. */
   async function buildCrypt(crypt: CryptCase, engine: EngineName): Promise<BuiltCrypt | Refused> {
-    const map = cryptMap(crypt.layout), [hero, ...companions] = crypt.party;
+    const map = cryptMap(crypt.layout);
+    const [hero, ...companions] = crypt.party;
     if (!hero || !hero.at || distance(hero.at, map.start) > 1e-9) return { refused: "the hero stands at the start" };
-    const options = { seed: 0, layout: map, hero: hero.model, companions: companions.map((member) => member.model),
+    const options = {
+      seed: 0,
+      layout: map,
+      hero: hero.model,
+      companions: companions.map((member) => member.model),
       attributes: (participant: { side: string }) => participant.side === "party" ? crypt.character ?? null : null,
-      skills: (participant: { side: string; model: BodyModel }) => participant.side === "party" ? characterSkills(participant.model, crypt.variations) ?? null : null };
+      skills: (participant: { side: string; model: BodyModel }) =>
+        participant.side === "party" ? characterSkills(participant.model, crypt.variations) ?? null : null,
+    };
     const prepared = prepareDungeonCharacters(map, options);
     if (isRefused(prepared)) return prepared;
     companions.forEach((member, i) => { if (member.at) prepared.homes.set(`ally-${i}`, { ...member.at }); });
     return scopedAsync(async (scope) => {
-      const run = scope.own(new DungeonRun({ ...options, prepared, engine: await loadEngine(engine),
-        mind: (participant) => participant.side === "party" ? crypt.mind ?? null : null, party: crypt.commanders?.party, enemies: crypt.commanders?.enemies }, context));
+      const run = scope.own(new DungeonRun({
+        ...options,
+        prepared,
+        engine: await loadEngine(engine),
+        mind: (participant) => participant.side === "party" ? crypt.mind ?? null : null,
+        party: crypt.commanders?.party,
+        enemies: crypt.commanders?.enemies,
+      }, context));
       const party = run.party;
-      const state = { falls: [] as { member: string; time: number }[], down: new Map<string, boolean>(), slain: new Set<string>(),
-        reached: true, leg: -1, began: 0, from: null as Point | null, pending: [] as CryptAct[], done: null as number | null, ended: false, contactSteps: 0, fallenContactSteps: 0 };
+      const state = {
+        falls: [] as { member: string; time: number }[],
+        down: new Map<string, boolean>(),
+        slain: new Set<string>(),
+        reached: true,
+        leg: -1,
+        began: 0,
+        from: null as Point | null,
+        pending: [] as CryptAct[],
+        done: null as number | null,
+        ended: false,
+        contactSteps: 0,
+        fallenContactSteps: 0,
+      };
       const member = (id: string) => {
         const found = party.find((one) => one.id === id);
         if (!found) throw new Error(`no party member ${id}`);
@@ -152,7 +188,9 @@ export const createCrypt = perContext((context: GameContext) => {
       const actor = (id: string) => run.actors.find((one) => one.id === id) ?? (() => { throw new Error(`no body ${id}`); })();
       /** Begin leg `k`: its acts given one a step, from the next. */
       const begin = (k: number): void => {
-        state.leg = k; state.began = run.clock; state.pending = [...(crypt.script[k]?.acts ?? [])];
+        state.leg = k;
+        state.began = run.clock;
+        state.pending = [...(crypt.script[k]?.acts ?? [])];
         const until = crypt.script[k]?.until;
         state.from = until?.kind === "gone" ? member(until.member).feet() : null;
       };
@@ -170,17 +208,29 @@ export const createCrypt = perContext((context: GameContext) => {
             state.slain.add(next.member);
             return;
           }
-          default: { const never: never = next; throw new Error(`no act ${JSON.stringify(never)}`); }
+          default: {
+            const never: never = next;
+            throw new Error(`no act ${JSON.stringify(never)}`);
+          }
         }
       };
       const met = (until: CryptUntil): boolean => {
         switch (until.kind) {
-          case "arrived": return until.members.every((id) => { const task = run.report(member(id)).task; return task === "holding" || task === "standing"; });
+          case "arrived": return until.members.every((id) => {
+            const task = run.report(member(id)).task;
+            return task === "holding" || task === "standing";
+          });
           case "gone": return distance(member(until.member).feet(), state.from!) >= until.metres;
-          case "held": { const enemy = actor(until.enemy); return enemy.alive && enemy.held === until.held; }
+          case "held": {
+            const enemy = actor(until.enemy);
+            return enemy.alive && enemy.held === until.held;
+          }
           case "seconds": return run.clock - state.began >= until.seconds;
           case "unaware": return run.clock - state.began >= until.seconds && run.report(actor(until.enemy)).target === null;
-          default: { const never: never = until; throw new Error(`no condition ${JSON.stringify(never)}`); }
+          default: {
+            const never: never = until;
+            throw new Error(`no condition ${JSON.stringify(never)}`);
+          }
         }
       };
       const bodyOf = new Map<unknown, string>();
@@ -193,10 +243,13 @@ export const createCrypt = perContext((context: GameContext) => {
         afterStep() {
           for (const one of party) {
             const now = !!one.fighter?.body.down;
-            if (now && !state.down.get(one.id) && one.alive && !state.slain.has(one.id)) state.falls.push({ member: one.id, time: run.clock });
+            if (now && !state.down.get(one.id) && one.alive && !state.slain.has(one.id)) {
+              state.falls.push({ member: one.id, time: run.clock });
+            }
             state.down.set(one.id, now);
           }
-          let touched = false, touchedFallen = false;
+          let touched = false;
+          let touchedFallen = false;
           for (const one of party) {
             if (!one.fighter || !one.alive) continue;
             for (const segment of one.fighter.built.segments.values()) for (const touch of run.world.physics.contactsOf(segment.body)) {
@@ -208,19 +261,40 @@ export const createCrypt = perContext((context: GameContext) => {
           if (touched) state.contactSteps++;
           if (touchedFallen) state.fallenContactSteps++;
           if (state.ended) return;
-          if (run.status !== "playing" || run.clock >= CRYPT_CAP) { state.ended = true; return; }
-          if (state.pending.length) { act(); return; }
+          if (run.status !== "playing" || run.clock >= CRYPT_CAP) {
+            state.ended = true;
+            return;
+          }
+          if (state.pending.length) {
+            act();
+            return;
+          }
           // With no script, the run plays to its end.
           const current = crypt.script[state.leg];
           if (!current) return;
           if (met(current.until)) {
-            if (state.leg + 1 >= crypt.script.length) { state.done = run.clock; state.ended = true; return; }
+            if (state.leg + 1 >= crypt.script.length) {
+              state.done = run.clock;
+              state.ended = true;
+              return;
+            }
             begin(state.leg + 1);
             if (state.pending.length) act();
-          } else if (run.clock - state.began > current.most) { state.ended = true; state.reached = !current.fixture; }
+          } else if (run.clock - state.began > current.most) {
+            state.ended = true;
+            state.reached = !current.fixture;
+          }
         },
-        reading: () => ({ reached: state.reached, legs: state.done !== null ? crypt.script.length : state.leg, of: crypt.script.length, done: state.done, falls: state.falls.map((fall) => ({ ...fall })),
-          contactSteps: state.contactSteps, fallenContactSteps: state.fallenContactSteps, seconds: run.clock }),
+        reading: () => ({
+          reached: state.reached,
+          legs: state.done !== null ? crypt.script.length : state.leg,
+          of: crypt.script.length,
+          done: state.done,
+          falls: state.falls.map((fall) => ({ ...fall })),
+          contactSteps: state.contactSteps,
+          fallenContactSteps: state.fallenContactSteps,
+          seconds: run.clock,
+        }),
         dispose: scope.dispose,
       };
     });
@@ -235,9 +309,19 @@ export const createCrypt = perContext((context: GameContext) => {
     build: (world) => buildCrypt(world.crypt, world.engine),
     loads: ({ crypt }) => {
       const [hero, ...companions] = crypt.party;
-      const fielded = runParticipants(cryptMap(crypt.layout), { ...(hero ? { hero: hero.model } : {}), companions: companions.map((member) => member.model) });
-      return { models: fielded.map((participant) => participant.model),
-        keys: fielded.flatMap((participant) => context.catalog.treeData(participant.side === "party" && crypt.mind ? crypt.mind : context.defaultMind(participant.model, modelLoadout(participant.model)))) };
+      const fielded = runParticipants(cryptMap(crypt.layout), {
+        ...(hero ? { hero: hero.model } : {}),
+        companions: companions.map((member) => member.model),
+      });
+      return {
+        models: fielded.map((participant) => participant.model),
+        keys: fielded.flatMap((participant) => {
+          const mind = participant.side === "party" && crypt.mind
+            ? crypt.mind
+            : context.defaultMind(participant.model, modelLoadout(participant.model));
+          return context.catalog.treeData(mind);
+        }),
+      };
     },
     traced: (built) => built.run.actors.flatMap((actor) => actor.fighter ? [actor.fighter.built] : []),
     clock: (built) => built.world.time,
