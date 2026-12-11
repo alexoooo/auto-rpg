@@ -25,7 +25,7 @@ import { workerJobs } from "../../worker-jobs.mjs";
  *   the Lab's (`LAB_MIND`), carrying out the course as orders.
  * - Each body is built as one being measured (`Experiment.measuring`): no envelope caps its walk.
  *   With `--played` it is built as the Lab plays it, its walk taken no faster than its envelope
- *   holds each way (`heldPace`).
+ *   holds each way (`envelopePace`).
  * - `--stance` is an experiment's stance tuning (`StanceTuning`). Its `gait` merges into `STANCE_GAIT`.
  * - `--physique` builds the body with a physique (`Physique`: its strength and speed scale the
  *   muscles), as a probe of whether the body or the controller caps a walk.

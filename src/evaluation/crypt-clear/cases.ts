@@ -10,7 +10,7 @@ import { isRefused, type Refused } from "../../core/refusal.ts";
  */
 import type { CommanderConfig } from "../../minds/command/kind.ts";
 import { commanderFaults, commanderOf } from "../../minds/command/commander.ts";
-import { heldPace } from "../../control/stance/stance-envelope.ts";
+import { envelopePace } from "../../control/stance/stance-envelope.ts";
 import type { BodyModel } from "../../core/bodies/models.ts";
 import { deepFreeze } from "../../core/state.ts";
 import { generateEncounterLevel } from "../../game/dungeon/encounters.ts";
@@ -155,7 +155,7 @@ export const createCryptClearCases = perContext((context: GameContext) => {
         // The route is priced at the slowest pace forward of the hero's gaits: one it keeps whichever it goes by.
         const envelopes = (hero.fighter?.minded.report?.gaits ?? []).flatMap((gait) => gait.envelope ?? []);
         if (!envelopes.length) throw new Error(`level ${seed}, trial ${trial}: the hero's mind states no gait to pace the route by`);
-        const pace = Math.min(...envelopes.map((envelope) => heldPace(envelope, 1, 0)));
+        const pace = Math.min(...envelopes.map((envelope) => envelopePace(envelope, 1, 0)));
         const route = routeLength(map, map.start, map.exit, hero.radius);
         if (route === null) throw new Error(`level ${seed}, trial ${trial}: no route from the start to the exit`);
         const price = priceOf(protocol.walk, route, pace);

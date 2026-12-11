@@ -12,7 +12,7 @@ type Way = (typeof WAYS)[number];
 export interface StanceEnvelope {
   /**
    * The fastest walk held each way, m/s: forward, to the right, back and to the left, the fastest
-   * speed at which every one of that way's trials held (`fastestEvery`; `heldPace` reads between
+   * speed at which every one of that way's trials held (`fastestEvery`; `envelopePace` reads between
    * them). Where the asset measured no way by itself, each is its one fastest walk.
    */
   readonly ways: { readonly [W in Way]: Quantity<number> };
@@ -26,7 +26,7 @@ export interface StanceEnvelope {
   /**
    * Each way's trials, where the asset measured each way by itself: at each speed of the gait
    * battery, slowest first, how many of that way's walks held of how many it walked. `ways` reads
-   * them by the rule; a caller that would go faster than that reads what it risks (`heldPace`'s
+   * them by the rule; a caller that would go faster than that reads what it risks (`envelopePace`'s
    * share). Null where the asset did not keep them.
    */
   readonly tried: {
@@ -63,7 +63,7 @@ export function validStanceEnvelope(value: unknown): value is StanceEnvelope {
  * fastest speed at which at least that share of its trials held (`StanceEnvelope.tried`), where it
  * is faster than the rule's: the pace a caller asks that accepts the rest falling.
  */
-export function heldPace(envelope: StanceEnvelope, forward: number, right: number, share = 1): number {
+export function envelopePace(envelope: StanceEnvelope, forward: number, right: number, share = 1): number {
   const along = risked(envelope, forward >= 0 ? "forward" : "back", share);
   const across = risked(envelope, right >= 0 ? "right" : "left", share);
   if (along === across) return along;
@@ -81,9 +81,9 @@ export function heldPace(envelope: StanceEnvelope, forward: number, right: numbe
 function risked({ ways, tried }: StanceEnvelope, way: Way, share: number): number {
   let fastest = ways[way].value;
   if (share >= 1 || !tried) return fastest;
-  const held = tried.held[way];
+  const counts = tried.held[way];
   const trials = tried.trials.value;
-  for (let i = 0; i < held.length; i++) if (held[i]!.value >= share * trials) fastest = Math.max(fastest, tried.speeds[i]!.value);
+  for (let i = 0; i < counts.length; i++) if (counts[i]!.value >= share * trials) fastest = Math.max(fastest, tried.speeds[i]!.value);
   return fastest;
 }
 

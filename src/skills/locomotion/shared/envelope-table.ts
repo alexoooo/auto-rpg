@@ -58,19 +58,19 @@ export function envelopeIn(table: EnvelopeTable, source: SourceKey, spec: BodySp
   const turnsRead = entry.turns.map((turn, i) => sourced(turn, "rad/s", source, `${at}/turns/${i}`));
   const speeds = table.speeds.map((speed, i) => sourced(speed, "m/s", source, `/speeds/${i}`));
   const trials = wayTrials === undefined ? null : sourced(wayTrials, "1", source, `${at}/wayTrials`);
-  const heldWay = (degrees: number): readonly Quantity<number>[] => {
+  const wayCounts = (degrees: number): readonly Quantity<number>[] => {
     const i = table.ways.indexOf(degrees);
     if (i < 0 || !wayHeld) throw new Error(`${what}'s envelope kept no walks ${degrees} degrees round`);
-    return wayHeld[i]!.map((held, j) => held === null ? derive("1", "a speed the battery did not play through held none", [], () => 0)
-      : sourced(held, "1", source, `${at}/wayHeld/${i}/${j}`));
+    return wayHeld[i]!.map((count, j) => count === null ? derive("1", "a speed the battery did not play through held none", [], () => 0)
+      : sourced(count, "1", source, `${at}/wayHeld/${i}/${j}`));
   };
   const way = (degrees: number): Quantity<number> => {
     if (trials === null || !wayHeld) {
       if (entry.walk === undefined) throw new Error(`${what}'s envelope has neither each way's walks nor one fastest walk`);
       return sourced(entry.walk, "m/s", source, `${at}/walk`);
     }
-    const held = heldWay(degrees);
-    return derive("m/s", "the fastest speed at which every walk that way held (fastestEvery)", [trials, ...speeds, ...held],
+    const counts = wayCounts(degrees);
+    return derive("m/s", "the fastest speed at which every walk that way held (fastestEvery)", [trials, ...speeds, ...counts],
       (n, ...values) => fastestEvery(values.slice(0, speeds.length), n, values.slice(speeds.length)));
   };
   return {
@@ -78,10 +78,10 @@ export function envelopeIn(table: EnvelopeTable, source: SourceKey, spec: BodySp
     tried: trials === null || !wayHeld ? null : {
       speeds, trials,
       held: {
-        forward: heldWay(CARDINAL.forward),
-        right: heldWay(CARDINAL.right),
-        back: heldWay(CARDINAL.back),
-        left: heldWay(CARDINAL.left),
+        forward: wayCounts(CARDINAL.forward),
+        right: wayCounts(CARDINAL.right),
+        back: wayCounts(CARDINAL.back),
+        left: wayCounts(CARDINAL.left),
       },
     },
     turns: turnsRead.map((_, i) => ({
@@ -90,7 +90,7 @@ export function envelopeIn(table: EnvelopeTable, source: SourceKey, spec: BodySp
         "rad/s",
         "the least turn held at this speed or any slower one (fastestHeld)",
         turnsRead.slice(0, i + 1),
-        (...held) => Math.min(...held),
+        (...turns) => Math.min(...turns),
       ),
     })),
   };

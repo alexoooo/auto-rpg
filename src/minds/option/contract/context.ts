@@ -55,7 +55,7 @@ export type Walk = Pick<Intent, "move" | "face" | "facing" | "movement" | "pace"
 export interface Walker {
   /**
    * The speed the rule asks going `forward` and `right` (a direction, in the frame of the way the
-   * body faces) with nothing ahead to stop for, m/s: what the gait holds that way (`heldPace`),
+   * body faces) with nothing ahead to stop for, m/s: what the gait holds that way (`envelopePace`),
    * `gait` where it names one the legs have (`SkillsLegs.limitsOf`), else the one they go by, under
    * the orders' ceiling. Forward unless given.
    */

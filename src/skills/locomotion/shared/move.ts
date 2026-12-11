@@ -1,7 +1,7 @@
 import type { LegsDrive, Locomotion } from "../../framework/locomotion-part.ts";
 import type { BodyView } from "../../../control/body.ts";
 import { cos, hypot, sin } from "../../../core/math/real.ts";
-import { heldPace, type StanceEnvelope } from "../../../control/stance/stance-envelope.ts";
+import { envelopePace, type StanceEnvelope } from "../../../control/stance/stance-envelope.ts";
 import { ALL_MET, FIELD_BIT, fieldsOf, maskOf, type LegsGoal, type GaitName } from "../../framework/skill.ts";
 
 /** **A gait of Move**: its name (`Gait.name`) and the walk it walks by. Two gaits may share one walk. */
@@ -10,11 +10,11 @@ export interface MoveGait {
   readonly legs: Locomotion;
 }
 
-/** `walk`, no faster than `envelope` holds that way (`heldPace`); as it is where `envelope` states no limits. */
+/** `walk`, no faster than `envelope` holds that way (`envelopePace`); as it is where `envelope` states no limits. */
 function within(walk: readonly [number, number] | null, envelope: StanceEnvelope | null | undefined): readonly [number, number] | null {
   if (!walk || !envelope) return walk;
   const speed = hypot(walk[0], walk[1]);
-  const most = heldPace(envelope, walk[0], walk[1]);
+  const most = envelopePace(envelope, walk[0], walk[1]);
   return speed > most ? [walk[0] * most / speed, walk[1] * most / speed] : walk;
 }
 
@@ -24,7 +24,7 @@ function holds(envelope: StanceEnvelope | null | undefined, view: BodyView, head
   const v = view.stance.velocity;
   const forward = v.x * sin(heading) + v.z * cos(heading);
   const right = v.x * cos(heading) - v.z * sin(heading);
-  return hypot(forward, right) <= heldPace(envelope, forward, right);
+  return hypot(forward, right) <= envelopePace(envelope, forward, right);
 }
 
 /**

@@ -28,7 +28,7 @@ import { atan2, cos, hypot, sin } from "../../core/math/real.ts";
  * with it: forward, on a course walked facing along it, and the fastest of its ways on one walked
  * facing one way, `fastestOf`), or the pace the lab asks (`LocomotionOptions.top`), which may be
  * past it: a locomotion skill takes a walk asked past what the body holds that way at the most it
- * holds (`heldPace`). Either
+ * holds (`envelopePace`). Either
  * way it is no faster than the body's turn carries it round each bend (`turnAt` and `paceRound`;
  * past the envelope's fastest walk, at the turn it held there), and a corner is taken at
  * `CORNER_PACE`.
@@ -151,7 +151,7 @@ function paceRoundTo(envelope: StanceEnvelope | null, radius: number, top: numbe
 /**
  * The fastest walk `envelope` holds, m/s: forward, for a walker facing the way it goes (`facing`
  * none), and the fastest of its ways for one facing one way, whose locomotion skill takes each way at
- * the most it holds (`heldPace`). With no envelope, none.
+ * the most it holds (`envelopePace`). With no envelope, none.
  */
 function fastestOf(envelope: StanceEnvelope | null, facing: number | undefined): number {
   if (!envelope) return 0;

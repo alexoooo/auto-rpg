@@ -4,7 +4,7 @@ import { supportHeight } from "../../../control/support-reference.ts";
 import { Quaternion, Vector3 } from "../../../core/math/vector.ts";
 
 import type { BodyView } from "../../../control/body.ts";
-import { heldPace, steeredPace, turnAt, type StanceEnvelope } from "../../../control/stance/stance-envelope.ts";
+import { envelopePace, steeredPace, turnAt, type StanceEnvelope } from "../../../control/stance/stance-envelope.ts";
 import type { BearingEnd } from "../../../core/bodies/spec/body.ts";
 import { STANCE_GAIT, type GaitTuning } from "../../../control/stance/stance-tuning.ts";
 import { atan2, sin, cos, hypot } from "../../../core/math/real.ts";
@@ -238,7 +238,7 @@ export const stanceOf = (drive: LegsDrive): StanceGoal | null => drive.kind === 
  * holds with the body (`StanceEnvelope`, `Body.envelope`).
  *
  * - **The walk** is the intent's velocity (forward along the heading and to its right, m/s), its
- *   speed capped at the envelope's fastest walk that way (`heldPace`). None stands.
+ *   speed capped at the envelope's fastest walk that way (`envelopePace`). None stands.
  * - **The heading** turns toward the intent's facing only while the body walks, as the stance
  *   turns (each step lands its foot facing the heading; standing, a pelvis turned a quarter over
  *   planted feet falls), no faster than the envelope turns at the pace under way (`turnAt`): the
@@ -701,7 +701,7 @@ export function locomotion(
         state.heading += Math.max(-rate, Math.min(rate, turn));
       } else state.heading += turn;
       const speed = hypot(walk[0], walk[1]);
-      let most = envelope ? heldPace(envelope, walk[0], walk[1]) : Infinity;
+      let most = envelope ? envelopePace(envelope, walk[0], walk[1]) : Infinity;
       // A heading still to turn at a pace the envelope turns none at is walked at the fastest pace it turns at.
       if (envelope && wrap(face - state.heading) !== 0) most = Math.min(most, steeredPace(envelope, Math.min(speed, most)));
       if (speed > most) walk = [walk[0] * most / speed, walk[1] * most / speed];

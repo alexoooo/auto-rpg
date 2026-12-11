@@ -1,6 +1,6 @@
 import type { GaitLimits, GaitStop } from "../../framework/locomotion-part.ts";
 import type { GroundPoint } from "../../framework/movement.ts";
-import { heldPace, turnAt } from "../../../control/stance/stance-envelope.ts";
+import { envelopePace, turnAt } from "../../../control/stance/stance-envelope.ts";
 import { hypot } from "../../../core/math/real.ts";
 
 /** How near a corner of its way a body counts it passed at the least, m: about where a walk's step lands past it. */
@@ -136,7 +136,7 @@ export interface Going {
 /**
  * **The speed rule**: how fast the body going (`Going`) goes, m/s, the least of
  *
- * - the gait's top speed the way it is going, relative to where it faces (`heldPace` on its
+ * - the gait's top speed the way it is going, relative to where it faces (`envelopePace` on its
  *   envelope; none stated, no bound);
  * - the speed it stops from in the m it has left, coming no farther past than it stands near its
  *   end, by how its gait stops (`Locomotion.stops`, `slowFrom`); its end moving (`drift`), the
@@ -148,7 +148,7 @@ export interface Going {
 export function travelSpeed(gait: GaitLimits, { way, left, corners, gone, on, ceiling, near, drift = 0 }: Readonly<Going>): number {
   const envelope = gait.envelope;
   const stop = drift === 0 ? slowFrom(gait, left, on, near) : Math.max(0, slowFrom(gait, left, on - drift, near) + drift);
-  let speed = Math.min(ceiling, envelope ? heldPace(envelope, way[0], way[1]) : Infinity, stop);
+  let speed = Math.min(ceiling, envelope ? envelopePace(envelope, way[0], way[1]) : Infinity, stop);
   for (let k = 0; k < corners.length; k++) {
     const corner = corners[k]!;
     if (!(corner.distance > gone)) continue;

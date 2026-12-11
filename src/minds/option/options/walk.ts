@@ -1,7 +1,7 @@
 import type { GaitName } from "../../../skills/framework/skill.ts";
 import { atan2, cos, hypot, sin } from "../../../core/math/real.ts";
 import type { BodySpec } from "../../../core/bodies/spec/body.ts";
-import { heldPace, steeredPace } from "../../../control/stance/stance-envelope.ts";
+import { envelopePace, steeredPace } from "../../../control/stance/stance-envelope.ts";
 import { legSeconds } from "../../../skills/locomotion/shared/travel.ts";
 import type { GroundPoint } from "../../../skills/framework/movement.ts";
 import { keepOut } from "../../../skills/locomotion/shared/navigation/clear-step.ts";
@@ -29,11 +29,11 @@ function ceiling(now: Situation): number {
 export function walker(_spec: BodySpec, start: WalkStart, arrivals: Arrivals | null): Walker {
   const pace = (now: Situation, gait?: GaitName | null, forward = 1, right = 0): number => {
     const envelope = (gait === undefined || gait === null ? null : now.sight.legs.limitsOf(gait)?.envelope) ?? now.sight.legs.envelope;
-    return Math.min(envelope ? heldPace(envelope, forward, right) : Infinity, ceiling(now));
+    return Math.min(envelope ? envelopePace(envelope, forward, right) : Infinity, ceiling(now));
   };
   const stride = (now: Situation): number => {
     const envelope = now.sight.legs.envelope;
-    return envelope ? heldPace(envelope, 1, 0) : now.orders?.pace ?? 0;
+    return envelope ? envelopePace(envelope, 1, 0) : now.orders?.pace ?? 0;
   };
   /** The way the frame of `face` (rad) reads a ground direction: forward and to the right; forward everywhere with none. */
   const frameOf = (face: number | null) => (x: number, z: number): readonly [number, number] =>
@@ -43,7 +43,7 @@ export function walker(_spec: BodySpec, start: WalkStart, arrivals: Arrivals | n
     const where = now.where;
     const v = now.velocity;
     const envelope = limits?.envelope;
-    const most = face === null && envelope ? Math.min(ceiling(now), steeredPace(envelope, heldPace(envelope, 1, 0))) : ceiling(now);
+    const most = face === null && envelope ? Math.min(ceiling(now), steeredPace(envelope, envelopePace(envelope, 1, 0))) : ceiling(now);
     if (!limits) {
       let at: GroundPoint = where;
       return way.map((point) => {
