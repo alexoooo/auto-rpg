@@ -22,8 +22,8 @@ import { describeMind } from "../../src/minds/catalog/catalog.ts";
 /**
  * Removing a gait or recovery prevented startup, while club blow was absent from the
  * default repertoire. Check admission, the constructed gait list on humanoids and bodies on paws,
- * native gaits without an automatic policy, and the selected club blow; the complete
- * default repertoire hides these failures.
+ * a Move with no gait, and the selected club blow; the complete
+ * default repertoire hides these failures. A Move holding none of its gaits stands on idle legs.
  */
 test("deselecting an optional skill leaves the remaining combat repertoire usable", async () => {
   const base = withLoadout(resolveCharacter({ model: "man" }).spec, { left: "empty", right: "empty" });
@@ -48,12 +48,13 @@ test("deselecting an optional skill leaves the remaining combat repertoire usabl
         assert.equal(legs.limitsOf(legs.gaits[0]) !== null, true);
       } finally { actor.dispose(); stand.dispose(); }
     }
-    const withoutPolicy = { ...base, skills: base.skills.filter(name => parts.any({ kind: name.split("/")[0] }).role !== "locomotion") };
-    const stand = await coreStand(withoutPolicy), actor = stockBody(stand.built, stand.world, { servoSeconds: .1, motor: motorOf(parts, parts.fitting("motor", withoutPolicy)) });
+    if (role !== "gait") continue;
+    const gaitless = { ...base, skills: base.skills.filter(name => parts.any({ kind: name.split("/")[0] }).role !== role) };
+    const stand = await coreStand(gaitless), actor = stockBody(stand.built, stand.world, { servoSeconds: .1, motor: motorOf(parts, parts.fitting("motor", gaitless)) });
     try {
-      const legs = legsOf(parts, actor.commanded, parts.fitting("locomotion", withoutPolicy));
-      assert.deepEqual(legs.gaits, gaits.map(skillName), "turning off automatic movement leaves every selected native gait available");
-      assert.equal(GAME.stageRefusal(withoutPolicy, config, []), null);
+      const legs = legsOf(parts, actor.commanded, parts.fitting("locomotion", gaitless));
+      assert.deepEqual(legs.gaits, [], "a Move holding no gait stands on idle legs");
+      assert.equal(GAME.stageRefusal(gaitless, config, []), null);
     } finally { actor.dispose(); stand.dispose(); }
   }
   const club = withLoadout(base, { left: "buckler", right: "club" });

@@ -1,7 +1,8 @@
 import { varied, type Varied } from "../../framework/variations.ts";
 import type { Body } from "../../../control/body.ts";
 import type { Gait, Legs, Locomotion } from "../../framework/locomotion-part.ts";
-import type { GaitName } from "../../framework/skill.ts";
+import { ALL_MET, LEGS_FIELDS, fieldsOf, maskOf, setIn, type GaitName } from "../../framework/skill.ts";
+import { standsOn } from "../../../core/bodies/spec/body.ts";
 import { choice } from "../../../parts/fields.ts";
 import type { LocomotionPart } from "../../framework/locomotion-part.ts";
 import type { PartConfig } from "../../../parts/parts.ts";
@@ -59,6 +60,20 @@ function gaitFaults(config: MoveConfig, parts: PartLookup): readonly string[] {
   return faults;
 }
 
+/** **Legs with no gait**: they drive nothing, and say every field of a legs goal unmet. */
+function idleLegs(body: Body): Locomotion {
+  const state = { unmet: { ...ALL_MET } };
+  const all = maskOf(LEGS_FIELDS);
+  return { state, supports: (body.built.spec.ends ?? []).filter(standsOn).map(end => end.name),
+    lower: 0, stops: [], envelope: null, gaits: [], limitsOf: () => null,
+    get heading() { return body.view.balance.facing; }, get unmet() { return state.unmet; }, resume() {},
+    goal(_view, goal) {
+      state.unmet.fields = fieldsOf(setIn(goal, all));
+      return { kind: "drive", posture: {}, pushes: [] };
+    },
+  };
+}
+
 /** Move's variations: move. */
 const VARIATIONS = {
   move(body: Body, config: MoveConfig, legs: Legs): Locomotion {
@@ -66,8 +81,7 @@ const VARIATIONS = {
       .filter(gait => legs.parts.of("gait", gait.legs).fits(body.built.spec, gait.legs, legs.parts) === null);
     const names = walked.map((gait) => gait.name);
     const built = new Map<string, Locomotion>();
-    // Made where nothing asked its fit first (a lab's legs of one gait alone): the refusal its fit gives, not a walk with no gait.
-    if (walked.length === 0) throw new Error(`${body.built.spec.model} has no enabled gait to move by`);
+    if (walked.length === 0) return idleLegs(body);
     const gaits = walked.map((gait): MoveGait => {
       const of: PartConfig = gait.legs;
       const key = JSON.stringify(of);
@@ -80,7 +94,7 @@ const VARIATIONS = {
 
 /**
  * **Move** (`move`): the legs of the gait it goes by, so it holds that gait's envelope and stops at
- * its stopping. Its gaits are made once for each complete configuration. Its
+ * its stopping; idle legs where the body holds none of its gaits (`idleLegs`). Its gaits are made once for each complete configuration. Its
  * gaits are config (`MoveConfig.gaits`): a new gait is an entry, its legs any gait part's config (`GaitPart`).
  */
 export const MOVE_PART = deepFreeze<LocomotionPart<MoveConfig>>({
@@ -98,10 +112,7 @@ export const MOVE_PART = deepFreeze<LocomotionPart<MoveConfig>>({
     label: "move",
     variations: VARIATIONS,
     of: (body, config) => [body.built.spec, config],
-    fits: [
-      (spec, config, parts) => gaitsOf(config, parts).some(gait => parts.of("gait", gait.legs).fits(spec, gait.legs, parts) === null)
-        ? null : "has no enabled gait to move by",
-    ],
+    fits: [],
   }),
   faults: gaitFaults,
   gaits: (config, _spec, parts) => gaitsOfMove(config, parts),
