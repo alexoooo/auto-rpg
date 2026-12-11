@@ -19,9 +19,10 @@ capture-point steps and walks to about 1.7 m/s (`af46f126`, `62c7a814`), and run
 `cycle-run` under one learned actor, which reaches 4 m/s from rest and holds 4.73 (`10097fac`). In
 bouts the walk is not a person's: it crouches with the trunk back, shuffles with the feet together
 and drags its swing foot, 0.82 stubs a bout in the Warrior's mirror (`db4dc7ce8`). The run holds its
-speed but cannot start from a stand, go below 2.75 m/s or stop quickly (`0c959c5a`, `840a8ac0`); the
-authored its-way run passes 6 of its cell's 32 trials, slow off the start and falling in the stop
-(`4aa252347`).
+speed but cannot start from a stand, go below 2.75 m/s or stop quickly (`0c959c5a`, `840a8ac0`). The
+authored its-way run passed 6 of its cell's 32 trials, slow off the start and falling in the stop
+(`4aa252347`); it, the quick-start run and the authored run were deleted (the owner, 2026-12-11;
+`d5b8b9570`), and the findings below that name them were read on them at `b33960dee`.
 
 ### The run
 
