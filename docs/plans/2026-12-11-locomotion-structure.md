@@ -11,12 +11,19 @@ position to iterate on a clean state"; a fix to balance is developed "beside the
 ... to be able to test old vs new"; "i don't want to have a giant god object that does everything";
 "yes i want to fix the balance mess, i want simple and general code".
 
-This plan is a code cleanup and runs the hub zero times. It changes how a fighter moves only where
+**The order**: three plans, each begun when the one before lands.
+
+1. [The cleanup](2026-12-11-locomotion-structure.md): code only, the hub run zero times. It ends
+   with balance in four pieces (sense, step, swing, carry) and nothing dead.
+2. [The push-off](2026-12-11-push-off.md): hub work. The hub's drill measures, then the step piece
+   counts height and the carry piece pushes off.
+3. [The locomotion skills](2026-12-11-locomotion-skills.md): hub work. The swing foot, one step
+   rule, then the run on balance; the run cycle goes.
+
+This plan is the first: a code cleanup that runs the hub zero times. It changes how a fighter moves only where
 a step deletes or merges what the owner chose to (step 3's lean, step 4's back step, step 5's low
-fold), each named by the fingerprint; everywhere else the fingerprint shows nothing moved. Making
-locomotion work better is hub work after it: first [the push-off](2026-12-11-push-off.md), then
-[the locomotion skills](2026-12-11-locomotion-skills.md). Every step below was read against the
-code on 2026-12-11.
+fold), each named by the fingerprint; everywhere else the fingerprint shows nothing moved. Every
+step below was read against the code on 2026-12-11.
 
 ## Where it stands
 
@@ -137,8 +144,8 @@ run's quick-start and `authored` had none. This plan runs no hub.
    Both start by quick-start's lean before the first lift (`fallsToStart`), set by Walk for every
    record, not by a record. The run's walk does not take it. `square` takes quick-start's measured
    stop row (`stops.json`), so the warrior, who holds quick-start, moves as before; the rogue and the
-   skeleton on `square`, and the warrior on `staggered`, take the lean: **the one change to how a
-   fighter moves in this plan**, landed alone, its fingerprint naming each case it moves.
+   skeleton on `square`, and the warrior on `staggered`, take the lean, landed alone, its
+   fingerprint naming each case it moves.
    `GAIT_STANCES`' rows keyed `walk/square` and `walk/staggered`.
 
    Deleted, the owner's word (2026-12-11): footwork (`FOOTWORK_STEPS`, `startsToward` and its
@@ -201,6 +208,6 @@ run's quick-start and `authored` had none. This plan runs no hub.
     the quadrupeds do not move. Then the `--full` fingerprint.
 
 Done when balance in four pieces, Walk's two records, the run, Move as the one picker (for people
-and quadrupeds) and the back step as a skill stand; the vocabulary holds (no `stance` outside a step's phase, no `gait` outside what Move
-switches to); step 0's rule run again finds nothing; the `--full` fingerprint shows nothing moved
+and quadrupeds) and the back step as a skill stand; the vocabulary holds (no `stance` outside a
+step's phase, no `gait` outside what Move switches to); step 0's rule run again finds nothing; the `--full` fingerprint shows nothing moved
 but step 3's lean and what steps 4 and 5 name; and the hub was not run.
