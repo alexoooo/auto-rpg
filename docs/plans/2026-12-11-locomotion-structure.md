@@ -122,11 +122,11 @@ change one piece of balance; today there are no pieces to change.
   the run, so the two are one skill. The walk changes to the run by pace inside the run; Move
   changes between skills by the Mind's pick, at double support.
 - The arms stay the guard's. The legs publish their state for any skill to read: the centre of
-  mass and its velocity, the facing, which feet bear, the step under way (which foot, where and when
-  it lands), the pace. The guard times by it, and a strike that steps into its punch will time its
+  mass and its velocity, the facing, the height of the ground it stands on, each sole's place and
+  whether it bears, the step under way (which foot, where and when it lands), the pace. The guard times by it, and a strike that steps into its punch will time its
   drive to the landing by it. Balance's own reading is private to it: nothing outside balance reads
   more than that state, so a piece of balance changes without touching its readers (today about 40
-  files outside balance read its whole reading through `BodyView.stance`).
+  files outside balance read its reading through `BodyView.stance`, most only its centre and velocity).
 
 **One vocabulary**, used in code, configs and documents:
 
@@ -226,7 +226,8 @@ run's quick-start and `authored` had none. This plan runs no hub.
    own; `GAIT_STANCES` is keyed `walk/square` and `walk/staggered` until step 5 keys it by
    carriage. Whether every walk starts by the lean is the skills plan's to measure, in its one step
    rule.
-5. **The back step is a skill, not a gait**: it shapes the legs goal (`centre`, `swing`, `footing`,
+5. **The back step is a skill, not a gait**: an executor, as a kick is, that leaves the arms alone
+   and shapes the legs goal (`centre`, `swing`, `footing`,
    `heading`, and `carriage` from its own config, staggered) over the walk Move holds, as a kick
    sets `footing`. It names no other skill and sets no `gait`, so a fighter holding only `square`
    sways in the staggered carriage as the warrior does. It does not work over the run (the owner,
@@ -241,7 +242,8 @@ run's quick-start and `authored` had none. This plan runs no hub.
    step's cases. How a walk stands (`GAIT_STANCES`) is keyed by
    its carriage's name (`square`, `staggered`), not by the walk, since a lean to start does not
    change how a carriage stands; the back step's Option reads its readiness from the staggered
-   carriage's row and orders no gait. The walk's state is now the walk Move holds, not one of its
+   carriage's row and orders the back step's executor, not a gait; it keeps the name `back-step`,
+   so its measured profiles still match it. The walk's state is now the walk Move holds, not one of its
    own. The fingerprint and the inventory name each case that moves: those of the back step, and
    the warrior's leaning `square`, which read no measured stance and now reads the square
    carriage's.
@@ -263,7 +265,8 @@ run's quick-start and `authored` had none. This plan runs no hub.
    quadrupeds do not move.
 9. **The legs publish their state; balance's reading is private** (the framework's): one record of
    what the legs publish, and every reader outside balance moved onto it from balance's whole
-   reading (`MotorControl.reading`, `BodyView.stance`, read in about 40 files), the paw motor making
+   reading (`MotorControl.reading`, `BodyView.stance`, read in about 100 files, most only for the
+   centre and its velocity), the paw motor making
    the same record and keeping the phase it makes up, so the quadrupeds do not move. It comes before
    the four pieces so that they reshape what balance holds without touching a reader. Fingerprinted;
    nothing moved.
