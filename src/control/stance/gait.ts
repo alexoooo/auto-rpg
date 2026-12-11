@@ -53,7 +53,7 @@ interface Underway {
 /**
  * **What a walk's step is planned from**: the `feet`; the body's `centre` of mass and its
  * `velocity`, falling under `g`; the walk's velocity `walk`, world (x, z), m/s, facing `heading`,
- * by the gait `tuning`; the hips `hip` over the soles as the step is planned, and `held`, the
+ * by the gait `tuning`; the hips `hip` over the soles as the step is planned, and `hipPlan`, the
  * height the plan holds them at, which the foot lands leaning from (`landingLeanOf`); the knees'
  * `bend` (null, straight); the foot that stepped `last`, null starting; and `under`, the step
  * under way it re-aims, null for a new one.
@@ -67,7 +67,7 @@ interface WalkAsk {
   readonly heading: number;
   readonly tuning: GaitTuning;
   readonly hip: number;
-  readonly held: number;
+  readonly hipPlan: number;
   readonly bend: number | null;
   readonly last: Side | null;
   readonly under: Underway | null;
@@ -797,10 +797,10 @@ function startingSide(feet: readonly FootState[], walk: readonly [number, number
  * Walking nowhere, the steps stop a walk under
  * way. `under` re-aims a step under way: its foot, the pivot the body falls about, and the swing's
  * time left. The step is planned with the hips `hip` over the soles, the walk's crouch; the foot
- * lands leaning from `held`, the height the plan holds them at (`landingLeanOf`).
+ * lands leaning from `hipPlan`, the height the plan holds them at (`landingLeanOf`).
  */
 function walkStep(ask: WalkAsk): Planned {
-  const { feet, centre, velocity, g, walk, heading, tuning, hip, held, bend, last, under, start } = ask;
+  const { feet, centre, velocity, g, walk, heading, tuning, hip, hipPlan, bend, last, under, start } = ask;
   const side: Side = under ? named(feet, under.foot).side : last ? otherSide(last) : startingSide(feet, start, heading, tuning);
   const foot = feet.find((f) => f.side === side)!;
   const bearer = feet.find((f) => f !== foot)!;
@@ -879,7 +879,7 @@ function walkStep(ask: WalkAsk): Planned {
       ...(steady || !fallsToStart(ask) ? {} : {
         handover: [b.x + (capture[0] - b.x) / grow, b.z + (capture[1] - b.z) / grow] as [number, number],
       }),
-      lean: landingLeanOf(foot, tx - b.x, tz - b.z, lx, lz, rx, rz, sign, held),
+      lean: landingLeanOf(foot, tx - b.x, tz - b.z, lx, lz, rx, rz, sign, hipPlan),
     },
     within,
   };
@@ -908,9 +908,9 @@ const PREVIEW_STEPS = 8;
  * that brings it to the reference, each within what the ankles hold; under way, about the swing's
  * pivot for its time left), misses the reference by, over the share of the landing the reference
  * moves with. A body on its plan moves nothing; a step planned as if it were, when it is not,
- * lands short of catching it, and the steps after cannot. `hip` and `held` are as `walkStep`'s.
+ * lands short of catching it, and the steps after cannot. `hip` and `hipPlan` are as `walkStep`'s.
  */
-function transferStep({ feet, centre, velocity, g, walk, heading, tuning, hip, held, bend, last, under }: WalkAsk): Planned {
+function transferStep({ feet, centre, velocity, g, walk, heading, tuning, hip, hipPlan, bend, last, under }: WalkAsk): Planned {
   const side: Side = under ? named(feet, under.foot).side : last === "left" ? "right" : "left";
   const foot = feet.find((f) => f.side === side)!;
   const bearer = feet.find((f) => f !== foot)!;
@@ -1004,7 +1004,7 @@ function transferStep({ feet, centre, velocity, g, walk, heading, tuning, hip, h
       transfer: Tds,
       capture,
       handover: [b.x + E * (capture[0] - b.x), b.z + E * (capture[1] - b.z)],
-      lean: landingLeanOf(foot, tx - b.x, tz - b.z, lx, lz, rx, rz, sign, held),
+      lean: landingLeanOf(foot, tx - b.x, tz - b.z, lx, lz, rx, rz, sign, hipPlan),
     },
     within,
   };
@@ -1021,10 +1021,10 @@ function transferStep({ feet, centre, velocity, g, walk, heading, tuning, hip, h
  * on from the pace planned; and where no pace has a step that holds the body, a walk's step
  * cannot, and a recovery's catches it (`ownStep`). By bisection, to `PACE_STEP`.
  */
-function reachablePace(ask: Omit<WalkAsk, "walk" | "held" | "under">, pace: readonly [number, number]): [number, number] | null {
+function reachablePace(ask: Omit<WalkAsk, "walk" | "hipPlan" | "under">, pace: readonly [number, number]): [number, number] | null {
   const { velocity, tuning, hip, last } = ask;
   const reaches = (x: number, z: number): boolean => {
-    const planned: WalkAsk = { ...ask, walk: [x, z], held: hip, under: null };
+    const planned: WalkAsk = { ...ask, walk: [x, z], hipPlan: hip, under: null };
     return (tuning.transfer && last ? transferStep(planned) : walkStep(planned)).within;
   };
   if (reaches(pace[0], pace[1])) return [pace[0], pace[1]];
@@ -1179,8 +1179,8 @@ export function ownStep(s: Stance, { heading, hip, halted, walk }: OwnStepAsk): 
     reading.phase = "stand";
   }
   // The height the plan holds the hips at: its own less the centre of mass's rise over them, or the goal's before it has one.
-  const hipHeld = state.plan.on ? state.plan.at.y - s.rise : hip;
-  // What every walk's step here is planned from but its walk, its held height and its last and under way.
+  const hipPlan = state.plan.on ? state.plan.at.y - s.rise : hip;
+  // What every walk's step here is planned from but its walk, its planned hip height and its last and under way.
   const asked = {
     feet,
     centre: reading.centre,
@@ -1221,7 +1221,7 @@ export function ownStep(s: Stance, { heading, hip, halted, walk }: OwnStepAsk): 
         step.recovering = true;
         reading.recoveries += 1;
       } else {
-        const ask: WalkAsk = { ...asked, walk: state.striding, held: hipHeld, last: state.stride, under: null };
+        const ask: WalkAsk = { ...asked, walk: state.striding, hipPlan, last: state.stride, under: null };
         reading.own = (gait.transfer && state.stride ? transferStep(ask) : walkStep(ask)).step;
         step.recovering = false;
         reading.strides += 1;
@@ -1251,7 +1251,7 @@ export function ownStep(s: Stance, { heading, hip, halted, walk }: OwnStepAsk): 
       shift: step.shift.capture,
     };
     // (`state.striding` is the pace the step was planned at.)
-    const ask: WalkAsk = { ...asked, walk: state.striding, held: hipHeld, last: null, under };
+    const ask: WalkAsk = { ...asked, walk: state.striding, hipPlan, last: null, under };
     if (reading.own.transfer) {
       const aimed = transferStep(ask).step;
       reading.own = step.swing = { ...reading.own, to: aimed.to, capture: aimed.capture!, lean: aimed.lean };
