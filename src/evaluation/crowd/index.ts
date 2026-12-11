@@ -6,8 +6,8 @@
  * the members' mind; the reference is their model's own.
  */
 import { recordingKey } from "../../core/world/recording.ts";
-import type { CryptReading } from "../crypt.ts";
-import { mindSubject, type Evaluation, type Json } from "../evaluation.ts";
+import type { BuiltCrypt, CryptReading } from "../crypt.ts";
+import { mindSubject, type Evaluation } from "../evaluation.ts";
 import { sha256Text } from "../sha256.ts";
 import { createCrowdCases, type CrowdCondition } from "./cases.ts";
 import { type GameContext, perContext } from "../../game/context.ts";
@@ -16,21 +16,25 @@ export const createCrowdIndex = perContext((context: GameContext) => {
   const { controllers: CONTROLLERS, minds: MINDS } = context.catalog;
   const { CROWD_CASES, CROWD_MIND } = createCrowdCases(context);
 
-  const CROWD: Evaluation<CrowdCondition, CryptReading> = {
+  const CROWD: Evaluation<CrowdCondition, CryptReading, BuiltCrypt> = {
     id: "crowd",
     title: "The crowd task",
     group: "skills",
     question: "Does a party keep its feet and get where it is sent, with its own side's bodies in the way, moving or fallen?",
-    protocols: CROWD_CASES as unknown as Evaluation<CrowdCondition, CryptReading>["protocols"],
+    protocols: CROWD_CASES,
     defaultProtocol: "standard",
     analysis: {},
     /** The minds named, by id or kind or given whole. None names the members' own (`modelInfo`). */
     subjects(choice) {
-      return (choice.length > 0 ? choice : ["own"]).map((one) => typeof one !== "string" ? mindSubject(one.id, one.label, one.value, one)
-        : one === "own" ? mindSubject("own", "The Warrior's own", CROWD_MIND)
-        : Object.hasOwn(MINDS, one) ? mindSubject(one, MINDS[one].label, MINDS[one].config, { models: MINDS[one].models, character: MINDS[one].character })
-        : Object.hasOwn(CONTROLLERS, one) ? mindSubject(one, CONTROLLERS[one].label, CONTROLLERS[one].defaults)
-        : (() => { throw new Error(`${one} is no mind: name own, a mind (${Object.keys(MINDS).join(", ")}), a kind, or a config`); })());
+      return (choice.length > 0 ? choice : ["own"]).map((one) => {
+        if (typeof one !== "string") return mindSubject(one.id, one.label, one.value, one);
+        if (one === "own") return mindSubject("own", "The Warrior's own", CROWD_MIND);
+        if (Object.hasOwn(MINDS, one)) {
+          return mindSubject(one, MINDS[one].label, MINDS[one].config, { models: MINDS[one].models, character: MINDS[one].character });
+        }
+        if (Object.hasOwn(CONTROLLERS, one)) return mindSubject(one, CONTROLLERS[one].label, CONTROLLERS[one].defaults);
+        throw new Error(`${one} is no mind: name own, a mind (${Object.keys(MINDS).join(", ")}), a kind, or a config`);
+      });
     },
     figures: [
       { name: "no fall", unit: "share of cases", kind: "rate", better: "higher", of: (r) => r.falls.length === 0 },
@@ -44,15 +48,23 @@ export const createCrowdIndex = perContext((context: GameContext) => {
     /** Each subject's cases as a table, in the conditions' order. */
     summary({ subjects, cases }) {
       const rows = cases.map(({ subjects: [id], condition, reading }) => ({ subject: id, ...condition, ...reading }));
+      /** One row of the table: a case's situation and seed, and what it came to. */
+      const line = (row: (typeof rows)[number]) => {
+        const done = row.done?.toFixed(2) ?? (row.reached ? "not done" : "not reached");
+        const falls = row.falls.map((fall) => `${fall.member} ${fall.time.toFixed(2)}`).join(", ") || "none";
+        const pushed = `${row.contactSteps} | ${row.fallenContactSteps}`;
+        return `| ${row.situation} | ${row.seed} | ${row.legs}/${row.of} | ${done} | ${falls} | ${pushed} |`;
+      };
       return {
         lines: subjects.flatMap((subject) => [
-          `${subject.label} (${sha256Text(recordingKey(subject.value)).slice(0, 16)})`, "",
-          "| Situation | Seed | Legs | Done, s | Falls | Members pushed apart, steps | On the fallen, steps |", "|---|---|---|---|---|---|---|",
-          ...rows.filter((row) => row.subject === subject.id).map((row) =>
-            `| ${row.situation} | ${row.seed} | ${row.legs}/${row.of} | ${row.done?.toFixed(2) ?? (row.reached ? "not done" : "not reached")} | ${row.falls.map((fall) => `${fall.member} ${fall.time.toFixed(2)}`).join(", ") || "none"} | ${row.contactSteps} | ${row.fallenContactSteps} |`),
+          `${subject.label} (${sha256Text(recordingKey(subject.value)).slice(0, 16)})`,
+          "",
+          "| Situation | Seed | Legs | Done, s | Falls | Members pushed apart, steps | On the fallen, steps |",
+          "|---|---|---|---|---|---|---|",
+          ...rows.filter((row) => row.subject === subject.id).map(line),
           "",
         ]),
-        json: rows as unknown as Json,
+        json: rows,
       };
     },
   };
