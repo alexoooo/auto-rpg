@@ -14,8 +14,10 @@ export const GAME: Catalog = catalogOf(() => {
   return { ...toolkit, entrants: ENTRANTS };
 });
 
-export const { controllers: CONTROLLERS, minds: MINDS, loadData, controllerOf, allParts, isKind, skillsFor, partOf, partLookup, treeLookup, treeFaults,
-  treeObeys, treeData, kindsFor, replacedAt } = GAME;
+export const {
+  controllers: CONTROLLERS, minds: MINDS, loadData, controllerOf, allParts, isKind, skillsFor, partOf, partLookup, treeLookup, treeFaults,
+  treeObeys, treeData, kindsFor, replacedAt,
+} = GAME;
 
 export { FIGHT_ENTRY, type EntryRule, type Offered } from "../minds/catalog/catalog.ts";
 
@@ -51,7 +53,8 @@ const bodyName = (spec: BodySpec): string =>
  * body's (`DEFAULT_BODIES`), else its model's (`DEFAULT_MINDS`).
  */
 export function defaultMind(model: BodyModel, loadout: Loadout): MindConfig {
-  const spec = modelHoldingChecked(model, loadout), body = isRefused(spec) ? null : bodyName(spec);
+  const spec = modelHoldingChecked(model, loadout);
+  const body = isRefused(spec) ? null : bodyName(spec);
   return MINDS[body !== null && Object.hasOwn(DEFAULT_BODIES, body) ? DEFAULT_BODIES[body]! : DEFAULT_MINDS[model]]!.config;
 }
 
@@ -61,7 +64,11 @@ export function defaultMind(model: BodyModel, loadout: Loadout): MindConfig {
  * the mind must fit the body as it holds it and meet the rules (`stageRefusal`). A mind that works
  * only with one loadout says so in a part's `fits`, and is offered with no other.
  */
-export function modelRefusal({ model, loadout, attributes, skills }: BodyAsked, mind: MindConfig, entry: readonly EntryRule[]): string | null {
+export function modelRefusal(
+  { model, loadout, attributes, skills }: BodyAsked,
+  mind: MindConfig,
+  entry: readonly EntryRule[],
+): string | null {
   const spec = modelHoldingChecked(model, loadout, attributes, skills);
   return isRefused(spec) ? spec.refused : GAME.stageRefusal(spec, mind, entry);
 }

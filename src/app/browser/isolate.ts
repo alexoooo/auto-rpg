@@ -9,7 +9,10 @@
 export async function isolatePage(): Promise<void> {
   if (globalThis.crossOriginIsolated || !("serviceWorker" in navigator)) return;
   let tried = false;
-  try { tried = sessionStorage.getItem("coi-reloaded") === "1"; sessionStorage.setItem("coi-reloaded", "1"); } catch { /* storage refused: try once a load */ }
+  try {
+    tried = sessionStorage.getItem("coi-reloaded") === "1";
+    sessionStorage.setItem("coi-reloaded", "1");
+  } catch { /* storage refused: try once a load */ }
   if (tried) return;
   const script = new URL("coi-sw.js", document.baseURI);
   await navigator.serviceWorker.register(script, { scope: new URL(".", script).pathname });
