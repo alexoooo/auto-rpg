@@ -101,7 +101,8 @@ export function swishStrength(speed: number): number {
 export function debrisCues(blow: LandedBlow): SoundCue[] {
   if (blow.kind === "load") return [];
   return woundedIn(blow).flatMap((side) => {
-    const cue = side.wound.cut.length ? impactCue(`${side.fighter}:debris`, "debris", side.share * blow.energy, { x: blow.point[0], z: blow.point[2] }) : null;
+    if (!side.wound.cut.length) return [];
+    const cue = impactCue(`${side.fighter}:debris`, "debris", side.share * blow.energy, { x: blow.point[0], z: blow.point[2] });
     return cue ? [cue] : [];
   });
 }
@@ -131,12 +132,20 @@ export class CueInbox {
   }
   clear(): void { this.pending.clear(); }
 }
+
+/** Who hears a sound: where they stand, the way they face, and whether they are in a dungeon. */
+interface SoundListener {
+  readonly listener: SoundPoint;
+  readonly toward: SoundPoint;
+  readonly dungeon: boolean;
+}
+
 /**
  * Where a sound at `point` is heard by a `listener` facing `toward` (`PLACEMENT`): its pan, how far
  * to the side it is over `panMetres`, held within `panMost`; and its gain, which in a `dungeon` falls
  * with distance to nothing at `reach`, and in an arena is whole.
  */
-export function soundPlacement(point: SoundPoint, { listener, toward, dungeon }: { readonly listener: SoundPoint; readonly toward: SoundPoint; readonly dungeon: boolean }) {
+export function soundPlacement(point: SoundPoint, { listener, toward, dungeon }: SoundListener) {
   const dx = point.x - listener.x;
   const dz = point.z - listener.z;
   const length = hypot(toward.x, toward.z) || 1;
