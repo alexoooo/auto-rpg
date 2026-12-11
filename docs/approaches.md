@@ -124,6 +124,11 @@ authored its-way run passes 6 of its cell's 32 trials, slow off the start and fa
 
 ### The walk's height and steps
 
+Deleted (the owner, 2026-12-11): the stance's `upright` (`20bd79928`), and the stance walk's
+strides, with their long steps, steady gate, vaulting, knee carriage and swinging arms, and its
+footwork, started toward the walk's way (`2765b27ef`). The findings below were read on them; the
+code is at `b33960dee`.
+
 **Works**
 
 - **A walk upright (`stance/upright`) or striding comes out of the carriage's crouch.** On
