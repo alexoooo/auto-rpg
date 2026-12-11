@@ -105,7 +105,7 @@ import { stockBody } from "../../src/app/stock-body.ts";
 import { guardSkill } from "../../src/skills/guard/shared/guard.ts";
 import { riseLimbs } from "../../src/skills/recovery/shared/staged/limbs.ts";
 import { RISE } from "../../src/skills/recovery/shared/staged/stages.ts";
-import { heldBody, heldCommand } from "../../src/skills/recovery/shared/held-body.ts";
+import { drivenBody, drivenCommand } from "../../src/skills/recovery/shared/driven-body.ts";
 import { saveState, loadState } from "../../src/core/state.ts";
 
 /**
@@ -122,7 +122,7 @@ test("takeover clears a paced ward and staged toe support restores into a fresh 
     assert.ok(guard.state.wards["hand.left"], "the actual guard command began a paced ward");
     guard.resume(host.commanded.view);
     assert.equal(guard.state.wards["hand.left"], null);
-    const own = heldBody(host.commanded, heldCommand(host.commanded.muscles.channels.length)).own;
+    const own = drivenBody(host.commanded, drivenCommand(host.commanded.muscles.channels.length)).own;
     const first = riseLimbs(own, RISE), fresh = riseLimbs(own, RISE);
     const toes = own.spec.ends.map(end => end.kind === "foot");
     first.read({ ground: 1, overProp: false, toes, centre: { x: 0, z: 100 } });

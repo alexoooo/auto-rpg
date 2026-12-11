@@ -1,7 +1,7 @@
 import type { MotorAndGuard } from "../../framework/motor-and-guard.ts";
 import { segmentResource, poseResource, LEG_RESOURCE, TRUNK_RESOURCE, ASSIST_RESOURCE } from "../../framework/action.ts";
 import type { Body, BodyView } from "../../../control/body.ts";
-import { heldBody, heldCommand, heldPushes, type HeldCommand } from "./held-body.ts";
+import { drivenBody, drivenCommand, drivenPushes, type DrivenCommand } from "./driven-body.ts";
 import type { OwnBody } from "../../../core/bodies/own-body.ts";
 import type { BodyControl } from "../../../core/bodies/body-control.ts";
 import type { Clock } from "../../../core/world/clock.ts";
@@ -28,15 +28,15 @@ const endingOf = (end: TechniqueEnd | null): ActionEnding => {
 };
 
 /**
- * **What a body's ground skills share**: the body held whole (`heldBody`), commanded in arrays of
+ * **What a body's ground skills share**: the body driven whole (`drivenBody`), commanded in arrays of
  * their own; what an action of theirs holds (every effector's segment, the legs and the trunk); and
  * the time a ground action last ran (`carriedAt`), so one begun the step another ran carries the
  * command on, and one begun on a body no ground action ran the step before takes the muscles'
  * command as it is, every run forgetting what it had under way (`TechniqueRun.forget`).
  */
-/** The body the ground skills share (`groundBody`): its held command, readings and needs, and how an action takes it. */
+/** The body the ground skills share (`groundBody`): its own command, readings and needs, and how an action takes it. */
 interface GroundBody {
-  readonly state: HeldCommand & { carriedAt: number };
+  readonly state: DrivenCommand & { carriedAt: number };
   readonly own: OwnBody;
   readonly control: BodyControl;
   readonly needs: readonly Resource[];
@@ -49,10 +49,10 @@ interface GroundBody {
 
 function groundBody(body: Body, runs: readonly TechniqueRun[]): GroundBody {
   const n = body.muscles.channels.length;
-  const state = { ...heldCommand(n), carriedAt: -Infinity };
-  const held = heldBody(body, state);
-  const { own, control } = held;
-  const pushes = heldPushes(own.muscles, control.muscles);
+  const state = { ...drivenCommand(n), carriedAt: -Infinity };
+  const driven = drivenBody(body, state);
+  const { own, control } = driven;
+  const pushes = drivenPushes(own.muscles, control.muscles);
   const needs: readonly Resource[] = Object.freeze(
     [
       ...[...body.built.segments.keys()].map(segmentResource),
@@ -63,11 +63,11 @@ function groundBody(body: Body, runs: readonly TechniqueRun[]): GroundBody {
     ],
   );
   return {
-    state, own, control, needs, afterPhysics: held.afterPhysics,
+    state, own, control, needs, afterPhysics: driven.afterPhysics,
     /** A ground action runs at `view`'s step. */
     carry(view: BodyView): void {
       state.carriedAt = view.time;
-      held.reset();
+      driven.reset();
     },
     /** Back from another mind: nothing is carried over. */
     drop(): void { state.carriedAt = -Infinity; },
@@ -77,7 +77,7 @@ function groundBody(body: Body, runs: readonly TechniqueRun[]): GroundBody {
      */
     take(view: BodyView): void {
       if (state.carriedAt === view.time) return;
-      held.take();
+      driven.take();
       for (const run of runs) run.forget?.();
     },
     /** What a ground action pushes: every muscle as its run commanded it, at its activation and toward its speed, asking no stance. */

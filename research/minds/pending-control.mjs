@@ -1,8 +1,8 @@
-import { heldCommand } from "../../src/skills/recovery/shared/held-body.ts";
+import { drivenCommand } from "../../src/skills/recovery/shared/driven-body.ts";
 
 /** Saved outputs computed in a research decision and sent by its following action. */
 export function pendingControl(channels) {
-  const state = { ...heldCommand(channels), ready: false };
+  const state = { ...drivenCommand(channels), ready: false };
   const control = {
     muscles: { activation: state.activation, velocity: state.velocity },
     get assist() { state.assistAsked = true; return state.assist; },
