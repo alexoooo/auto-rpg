@@ -6,12 +6,12 @@ import type { StanceEnvelope } from "../../../control/stance/stance-envelope.ts"
 
 /**
  * **The rule**: the fastest speed of a battery at which every one of its `trials` held, whatever a
- * slower speed did; 0 if none. `held` is how many held at each speed, null where the battery did
+ * slower speed did; 0 if none. `counts` is how many held at each speed, null where the battery did
  * not play them all (it gave up on the speed at a trial that did not hold).
  */
-function fastestEvery(speeds: readonly number[], trials: number, held: readonly (number | null)[]): number {
+function fastestEvery(speeds: readonly number[], trials: number, counts: readonly (number | null)[]): number {
   let fastest = 0;
-  for (let i = 0; i < speeds.length; i++) if (held[i] === trials) fastest = speeds[i]!;
+  for (let i = 0; i < speeds.length; i++) if (counts[i] === trials) fastest = speeds[i]!;
   return fastest;
 }
 

@@ -169,7 +169,7 @@ function drive(at: StrokeAt, pushes: MusclePush[]): Pose {
     const sense = Math.sign(goal.angle) || 1;
     for (const channel of reached.turns) trunk.push({ channel, angle: sense * TURN });
   }
-  const held = (channel: string) => pushes.push({ channel, sense: 1, level: 1, speed: 0 });
+  const hold = (channel: string) => pushes.push({ channel, sense: 1, level: 1, speed: 0 });
   const toward = (goal: Goal, speed: number) => {
     const error = goal.angle - (view.angles[goal.channel] ?? 0);
     const v = Math.max(-speed, Math.min(speed, error / stroke.ahead));
@@ -177,21 +177,21 @@ function drive(at: StrokeAt, pushes: MusclePush[]): Pose {
   };
   for (const goal of [...trunk, ...pose]) posture[goal.channel] = goal.angle;
   for (const goal of trunk) {
-    if (Math.abs(goal.angle - (view.angles[goal.channel] ?? 0)) <= NEAR) held(goal.channel);
+    if (Math.abs(goal.angle - (view.angles[goal.channel] ?? 0)) <= NEAR) hold(goal.channel);
     else toward(goal, stroke.trunkSpeed);
   }
   if (touched !== null) {
-    for (const goal of pose) held(goal.channel);
+    for (const goal of pose) hold(goal.channel);
     return posture;
   }
   kept.near ??= reached.apart <= reached.arm - stroke.nearer;
   if (!kept.near && at.since < stroke.turning) {
-    for (const goal of pose) held(goal.channel);
+    for (const goal of pose) hold(goal.channel);
     return posture;
   }
   const opened = at.since >= (kept.near ? 0 : stroke.turning) + at.elbow;
   for (const goal of pose) {
-    if (reached.elbow.has(goal.channel) && !opened) held(goal.channel);
+    if (reached.elbow.has(goal.channel) && !opened) hold(goal.channel);
     else if (reached.elbow.has(goal.channel)) {
       const sense = goal.angle >= (view.angles[goal.channel] ?? 0) ? 1 : -1;
       pushes.push({ channel: goal.channel, sense, level: 1, speed: sense * stroke.armSpeed });

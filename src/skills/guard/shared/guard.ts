@@ -392,13 +392,13 @@ export function guardSkill(
     const far = length(way);
     if (far < NO_LINE) return null;
     const { points, span, normal } = covers[hand]!;
-    const held = wards[hand] ?? covering;
+    const limits = wards[hand] ?? covering;
     const toward = scale(way, 1 / far);
     const ward = wards[hand];
     const middle = ward
-      ? withinReach(from, toward, Math.min(held.out, far), shoulderOf(view, ward), ward.reach)
-      : add(from, scale(toward, Math.min(held.out, far)));
-    const seconds = cover.seconds === undefined ? held.seconds : Math.min(held.seconds, cover.seconds);
+      ? withinReach(from, toward, Math.min(limits.out, far), shoulderOf(view, ward), ward.reach)
+      : add(from, scale(toward, Math.min(limits.out, far)));
+    const seconds = cover.seconds === undefined ? limits.seconds : Math.min(limits.seconds, cover.seconds);
     if (points.length === 1) {
       const goal = {
         places: [{ point: points[0]!, position: wards[hand] ? paced(view, hand, points[0]!, middle) : middle }],

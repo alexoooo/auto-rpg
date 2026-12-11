@@ -491,7 +491,7 @@ export function locomotion(
         state.idle.turn = false;
         state.placing = null;
       }
-      const held = state.carriage;
+      const current = state.carriage;
       let stance: StanceGoal | null;
       const settles = idleGoal(view, goal, dt);
       if (settles) {
@@ -503,17 +503,17 @@ export function locomotion(
         state.stood = null;
         stance = place(view, goal.footing, goal.height);
       }
-      else if (goal.walk === null && held.width !== null && goal.feet === undefined && goal.pose === undefined
+      else if (goal.walk === null && current.width !== null && goal.feet === undefined && goal.pose === undefined
         && goal.swing === undefined && (state.stood || still(view))) {
         // Stopped, the feet are set where the carriage stands them; no footing was asked, and the
         // goal stands the body by no feet, pose or swing of its own.
-        state.stood ??= footingOf(view, held, held.width);
+        state.stood ??= footingOf(view, current, current.width);
         stance = place(view, state.stood, goal.height);
         // Set there and asked to face another way, it turns on the spot: the heading a step round, and the footing at it.
         const toward = state.placed ? turnOnTheSpot(state.heading, goal) : null;
         if (toward !== null) {
           state.heading = toward;
-          state.stood = footingOf(view, held, held.width);
+          state.stood = footingOf(view, current, current.width);
           stance = place(view, state.stood, goal.height);
         }
         state.placed = false;
@@ -522,8 +522,8 @@ export function locomotion(
         stance = walking(view, goal.walk, goal.face, dt, goal.height);
       }
       const stride = gait?.();
-      if (stance && (held.width !== null || stride)) stance = { ...stance,
-        gait: held.width === null ? stride! : stepsOf(held, held.width, stride) };
+      if (stance && (current.width !== null || stride)) stance = { ...stance,
+        gait: current.width === null ? stride! : stepsOf(current, current.width, stride) };
       // A turn on the spot's placement holds its own centre over the one asked (`idleGoal`).
       const asks = settles && state.idle.turn ? { ...goal, centre: undefined } : goal;
       const done = completed(stance, leaves & FIELD_BIT.heading ? { ...asks, heading: undefined } : asks);
@@ -664,15 +664,15 @@ export function locomotion(
     return view.time > view.born && s.phase === "stand" && hypot(s.velocity.x, s.velocity.z) < CARRIAGE_STILL;
   }
 
-  /** Where `held` stands the soles' middles about the centre of mass across the ground, facing the legs' heading. */
-  function footingOf(view: BodyView, held: Carriage, width: number): Footing {
+  /** Where `carriage` stands the soles' middles about the centre of mass across the ground, facing the legs' heading. */
+  function footingOf(view: BodyView, carriage: Carriage, width: number): Footing {
     const c = view.stance.centre;
     const h = state.heading;
     const fx = sin(h);
     const fz = cos(h);
     const rx = cos(h);
     const rz = -sin(h);
-    const ahead = (side: Side) => (side === held.lead ? held.stagger : -held.stagger) / 2;
+    const ahead = (side: Side) => (side === carriage.lead ? carriage.stagger : -carriage.stagger) / 2;
     const across = (side: Side) => side === "left" ? -width / 2 : width / 2;
     const at = (side: Side): readonly [number, number] =>
       [c.x + rx * across(side) + fx * ahead(side), c.z + rz * across(side) + fz * ahead(side)];

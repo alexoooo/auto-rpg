@@ -437,7 +437,7 @@ export function stagedRise(own: OwnBody, view: BodyView, recipe: Recipe = RISE):
     return true;
   };
   /** Whether pose `stage` is held past its time: its body not yet turned onto its side by the hold's turn, within the hold's time. */
-  const held = (stage: PoseStage, dt: number): boolean => {
+  const holdsOn = (stage: PoseStage, dt: number): boolean => {
     if (!stage.hold || !stage.over || state.time + dt / 2 >= stage.seconds * stage.hold.most) return false;
     const away = lying.way.set(stage.over === "right" ? -1 : 1, 0, 0)
       .applyRotationQuaternionToRef(turnOfToRef(root, lying.turn), lying.way);
@@ -622,7 +622,7 @@ export function stagedRise(own: OwnBody, view: BodyView, recipe: Recipe = RISE):
                 else if (state.time + dt / 2 >= stage.seconds) settle();
                 return;
               }
-              if (state.time + dt / 2 >= stage.seconds && !held(stage, dt)) enter(state.phase, state.stage + 1);
+              if (state.time + dt / 2 >= stage.seconds && !holdsOn(stage, dt)) enter(state.phase, state.stage + 1);
               return;
             }
             case "bear": {

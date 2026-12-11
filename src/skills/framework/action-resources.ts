@@ -160,11 +160,11 @@ export function actionResources(
     }
     return result;
   };
-  /** That the patch writes only the slots marked `held` holds. */
-  const writes = (held: number, patch: Partial<BodyCommand>): void => {
+  /** That the patch writes only the slots marked `readingMark` holds. */
+  const writes = (readingMark: number, patch: Partial<BodyCommand>): void => {
     // A slot's name is made only for the error.
     const owns = (id: number | undefined, kind: string, name: string): void => {
-      if (id === undefined || marks[id] !== held) throw new Error(`undeclared action write ${kind}${name}`);
+      if (id === undefined || marks[id] !== readingMark) throw new Error(`undeclared action write ${kind}${name}`);
     };
     for (const name in patch.posture) owns(channel.get(name), "channel:", name);
     for (const name in patch.paths) owns(channel.get(name), "channel:", name);
@@ -178,7 +178,7 @@ export function actionResources(
       owns(effector.get(segment), "effector:", segment);
     }
     for (let i = 0; i < support.length; i++) {
-      if (patch.effectors?.[support[i]!] && marks[stance] !== held) throw new Error("a support effector needs legs");
+      if (patch.effectors?.[support[i]!] && marks[stance] !== readingMark) throw new Error("a support effector needs legs");
     }
     for (const segment in patch.configurations) owns(pose.get(segment), "pose:", segment);
     if (patch.assist !== undefined) owns(assist, "", "assist");
@@ -194,21 +194,21 @@ export function actionResources(
     controls: (resources) => slotsOf(resources).map((id) => slots[id]!),
     check(resources) { marked(resources); },
     holds(resources, slot) {
-      const held = marked(resources);
-      return slot >= 0 && marks[slot] === held;
+      const readingMark = marked(resources);
+      return slot >= 0 && marks[slot] === readingMark;
     },
     overlap(a, b) {
-      const held = marked(a);
+      const readingMark = marked(a);
       for (let r = 0; r < b.length; r++) {
         const footprint = footprintOf(b[r]!);
-        for (let c = 0; c < footprint.length; c++) if (marks[footprint[c]!] === held) return true;
+        for (let c = 0; c < footprint.length; c++) if (marks[footprint[c]!] === readingMark) return true;
       }
       return false;
     },
     validate(resources, claim) {
-      const held = marked(resources);
-      writes(held, claim);
-      if (claim.legs !== undefined && marks[stance] !== held) throw new Error("action has no legs");
+      const readingMark = marked(resources);
+      writes(readingMark, claim);
+      if (claim.legs !== undefined && marks[stance] !== readingMark) throw new Error("action has no legs");
       for (const one of effectors) {
         if (support.includes(one.segment) && claim.effectors?.[one.segment] && !hasResource(resources, LEG_RESOURCE)) {
           throw new Error("a support effector needs legs");

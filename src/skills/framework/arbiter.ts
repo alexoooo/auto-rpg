@@ -330,15 +330,15 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
       const item = live[i]!;
       const claim = instances.executor(item.id).command(view, item.id, near);
       resources.validate(item.holds, claim);
-      const held = resources.slotsOf(item.holds);
-      for (let k = 0; k < held.length; k++) {
-        const slot = held[k]!;
+      const itemSlots = resources.slotsOf(item.holds);
+      for (let k = 0; k < itemSlots.length; k++) {
+        const slot = itemSlots[k]!;
         if (state.reservations[slot] !== UNHELD) throw new Error(`two instances own ${slots[slot]}`);
         state.owners[slot] = item.id;
         state.reservations[slot] = item.id;
         open[slot] = writes(claim, slot) ? 0 : 1;
       }
-      claims.push({ id: item.id, claim, stance: held.includes(resources.stance) });
+      claims.push({ id: item.id, claim, stance: itemSlots.includes(resources.stance) });
     }
     const legsAsked = stanceClaim()?.claim.legs;
     state.walkable = legsAsked ? legsAsked.walk === undefined && legsAsked.footing === undefined : available(resources.stance);
@@ -384,9 +384,9 @@ export function skillSet(body: Pick<Body, "built" | "muscles" | "view" | "envelo
         configurations[hand] = pose;
         owned(posed, GUARD);
       }
-      const held = !effectors[hand] && available(effector) ? guard.hold?.(hand, dt) : null;
-      if (held) {
-        points.push(held);
+      const guardPoint = !effectors[hand] && available(effector) ? guard.hold?.(hand, dt) : null;
+      if (guardPoint) {
+        points.push(guardPoint);
         owned(effector, GUARD);
       }
     }

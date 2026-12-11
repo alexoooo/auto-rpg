@@ -65,7 +65,7 @@ export const techniquePart = <C extends { readonly kind: string } & Varied>(
 ): TechniquePart<C> => {
   const kind = defaults.kind;
   const supported = (start: string): start is Side => sides.some(side => side === start);
-  const held = varied({
+  const varying = varied({
     skill: kind,
     label: rest.label.toLowerCase(),
     variations: { [kind]: make },
@@ -74,9 +74,9 @@ export const techniquePart = <C extends { readonly kind: string } & Varied>(
   });
   const made: TechniquePart<C> = { moving: false, starts: sides, bindings: (spec: BodySpec) => bilateralBindings(spec, sides), ...rest,
     role: "technique", defaults: Object.freeze(defaults), keys: Object.freeze(keys), fields: [], slots: [],
-    fits: held.fits, faults: () => [], variations: held.variations,
+    fits: varying.fits, faults: () => [], variations: varying.variations,
     make(...args: Parameters<TechniquePart<C>["make"]>): TechniqueRun {
-      const run = held.make(...args);
+      const run = varying.make(...args);
       return { state: run.state, get phase() { return run.phase; }, get stage() { return run.stage; }, get yields() { return run.yields; },
         admits: (reading, start) => supported(start) && run.admits(reading, start),
         reached: (reading, to) => run.reached(reading, to),

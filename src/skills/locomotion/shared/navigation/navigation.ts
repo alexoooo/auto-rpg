@@ -105,8 +105,8 @@ export function routeWalker(spec: BodySpec, search: PlaceSearch): Navigator {
   const carriedRadius = carriedClearance(spec);
   const radiusOf = (view: NavigationSight["view"]) => {
     const now = carriedRadius(view);
-    const held = state.reach;
-    if (held === null || now >= held.radius || view.time - held.at > NAV.hold) state.reach = { radius: now, at: view.time };
+    const reach = state.reach;
+    if (reach === null || now >= reach.radius || view.time - reach.at > NAV.hold) state.reach = { radius: now, at: view.time };
     return Math.max(baseRadius, state.reach!.radius + NAV.margin);
   };
   const printsOf = footprinter();
